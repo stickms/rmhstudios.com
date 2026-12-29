@@ -109,7 +109,7 @@ export const GIF_ALT_READ_PATHS: readonly string[] = [
   'lib/message-events.ts',
   'lib/group-events.ts',
   'app/routes/embed.post.$id.tsx',
-  'app/routes/_site/u/$userid/post/$postid.tsx',
+  'lib/feed/post-head.server.ts',
   'app/routes/api/internal/notify-message.ts',
   'app/routes/api/v1/posts.ts',
   'app/routes/api/v1/posts/$id.ts',
@@ -138,6 +138,8 @@ export const GIF_ALT_EXEMPT_PATHS: Readonly<Record<string, string>> = {
     'copying an old answer in as a text reply: a GIF only adds a link to the original post; no GIF is shown or returned',
   'lib/posts-plus/capsules.server.ts': 'a capsule row says it has a GIF (hasGif); the GIF is not shown until it opens',
   'lib/og/post-image.server.tsx': 'OG cards do not change (the card draws the picture, not an alt)',
+  'app/routes/_site/u/$userid/post/$postid.tsx':
+    'the seed says whether to hold room for a picture; the head (lib/feed/post-head.server.ts) reads the description',
   'lib/feed/first-link.ts': 'reads whether a post has a GIF to skip its link card; no GIF is shown or returned',
   'lib/og/api/og.post.$id.server.ts': 'OG cards do not change (the card draws the picture, not an alt)',
   'lib/messages.server.ts': 'the inbox row shows the "GIF" preview label for a last message, never the GIF',

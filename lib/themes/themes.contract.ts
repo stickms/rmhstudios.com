@@ -7,7 +7,7 @@
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
 import type { createThemeBody, publishThemeBody, shopQuery, updateThemeBody } from '@/lib/themes/themes-schema';
-import type { UserThemeView } from '@/lib/themes/tokens';
+import type { AppliedUserTheme, UserThemeView } from '@/lib/themes/tokens';
 
 export const listMyThemesApi = endpoint<{
   res: {
@@ -87,4 +87,18 @@ export const publishThemeApi = endpoint<{
 }>()({
   method: 'POST',
   path: '/api/themes/$id/publish',
+});
+
+/**
+ * A theme as a device caches it. The Rust-drawn pages ask for it when their cache was derived by an older
+ * `themeCssVars`; the React app derives it itself (`refresh-applied.ts`).
+ */
+export const appliedThemeApi = endpoint<{
+  params: {
+    id: string;
+  };
+  res: AppliedUserTheme;
+}>()({
+  method: 'GET',
+  path: '/api/themes/$id/applied',
 });

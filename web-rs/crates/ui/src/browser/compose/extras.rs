@@ -769,7 +769,7 @@ pub(super) const SCHEDULE: Tool = Tool {
 };
 
 /// A `datetime-local` value as a time, read in the reader's zone.
-fn instant(value: &str) -> Option<f64> {
+pub(super) fn instant(value: &str) -> Option<f64> {
     let at = js_sys::Date::new(&value.into()).get_time();
     (!value.is_empty() && at.is_finite()).then_some(at)
 }

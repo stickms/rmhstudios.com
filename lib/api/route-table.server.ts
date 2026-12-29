@@ -482,6 +482,7 @@ import { route as r_lib_discovery_api_explore } from '@/lib/discovery/api/explor
 import { route as r_lib_discovery_api_explore_map } from '@/lib/discovery/api/explore.map.server';
 import { route as r_lib_feed_api_feed_hashtag_search } from '@/lib/feed/api/feed.hashtag-search.server';
 import { route as r_lib_feed_api_feed_mention_search } from '@/lib/feed/api/feed.mention-search.server';
+import { route as r_lib_feed_api_feed_post_head_id } from '@/lib/feed/api/feed.post-head.$id.server';
 import { route as r_lib_feed_api_feed_repost_mutes } from '@/lib/feed/api/feed.repost-mutes.server';
 import { route as r_lib_feed_api_feed_signal } from '@/lib/feed/api/feed.signal.server';
 import { route as r_lib_api_routes_feedback } from '@/lib/api/routes/feedback.server';
@@ -591,6 +592,7 @@ import { route as r_lib_shop_api_history } from '@/lib/shop/api/history.server';
 import { route as r_lib_shop_api_history_id } from '@/lib/shop/api/history.$id.server';
 import { route as r_lib_history_api_history_beat } from '@/lib/history/api/history.beat.server';
 import { route as r_lib_history_api_history_resume } from '@/lib/history/api/history.resume.server';
+import { route as r_lib_api_routes_home_updates } from '@/lib/api/routes/home.updates.server';
 import { route as r_lib_homes_api_homes_ai_image } from '@/lib/homes/api/homes.ai-image.server';
 import { route as r_lib_homes_api_homes_compare } from '@/lib/homes/api/homes.compare.server';
 import { route as r_lib_homes_api_homes_geocode } from '@/lib/homes/api/homes.geocode.server';
@@ -639,6 +641,7 @@ import { route as r_lib_library_api_library_collections } from '@/lib/library/ap
 import { route as r_lib_library_api_library_continue } from '@/lib/library/api/library.continue.server';
 import { route as r_lib_library_api_library_cover_id } from '@/lib/library/api/library.cover.$id.server';
 import { route as r_lib_library_api_library_draft } from '@/lib/library/api/library.draft.server';
+import { route as r_lib_library_api_library_front } from '@/lib/library/api/library.front.server';
 import { route as r_lib_library_api_library_quota } from '@/lib/library/api/library.quota.server';
 import { route as r_lib_library_api_library_upload } from '@/lib/library/api/library.upload.server';
 import { route as r_lib_lights_out_api_lights_out_b } from '@/lib/lights-out/api/lights-out.b.server';
@@ -1187,6 +1190,9 @@ import { route as r_lib_profile_api_stamps_id } from '@/lib/profile/api/stamps.$
 import { route as r_lib_profile_api_stamps_id_wall } from '@/lib/profile/api/stamps.$id.wall.server';
 import { route as r_lib_profile_api_stamps_image_filename } from '@/lib/profile/api/stamps.image.$filename.server';
 import { route as r_lib_profile_api_stamps_mine } from '@/lib/profile/api/stamps.mine.server';
+import { route as r_lib_listings_api_store_cards } from '@/lib/listings/api/store.cards.server';
+import { route as r_lib_listings_api_store_membership } from '@/lib/listings/api/store.membership.server';
+import { route as r_lib_listings_api_store_products } from '@/lib/listings/api/store.products.server';
 import { route as r_lib_storefront_api_storefront_creator_userid } from '@/lib/storefront/api/storefront.creator.$userid.server';
 import { route as r_lib_storefront_api_storefront_products } from '@/lib/storefront/api/storefront.products.server';
 import { route as r_lib_storefront_api_storefront_products_id } from '@/lib/storefront/api/storefront.products.$id.server';
@@ -1274,6 +1280,7 @@ import { route as r_lib_tf2_loadout_api_tf2_loadout_models } from '@/lib/tf2-loa
 import { route as r_lib_tf2_loadout_api_tf2_loadout_models_id } from '@/lib/tf2-loadout/api/tf2-loadout.models.$id.server';
 import { route as r_lib_themes_api_themes } from '@/lib/themes/api/themes.server';
 import { route as r_lib_themes_api_themes_id } from '@/lib/themes/api/themes.$id.server';
+import { route as r_lib_themes_api_themes_id_applied } from '@/lib/themes/api/themes.$id.applied.server';
 import { route as r_lib_themes_api_themes_id_buy } from '@/lib/themes/api/themes.$id.buy.server';
 import { route as r_lib_themes_api_themes_id_publish } from '@/lib/themes/api/themes.$id.publish.server';
 import { route as r_lib_themes_api_themes_shop } from '@/lib/themes/api/themes.shop.server';
@@ -1850,6 +1857,7 @@ const API_ROUTES_E: readonly ApiRoute[] = [
 const API_ROUTES_F: readonly ApiRoute[] = [
   r_lib_feed_api_feed_hashtag_search, // /api/feed/hashtag-search
   r_lib_feed_api_feed_mention_search, // /api/feed/mention-search
+  r_lib_feed_api_feed_post_head_id, // /api/feed/post-head/$id
   r_lib_feed_api_feed_repost_mutes, // /api/feed/repost-mutes
   r_lib_feed_api_feed_signal, // /api/feed/signal
   r_lib_api_routes_feedback, // /api/feedback
@@ -1965,6 +1973,7 @@ const API_ROUTES_H: readonly ApiRoute[] = [
   r_lib_shop_api_history_id, // /api/history/$id
   r_lib_history_api_history_beat, // /api/history/beat
   r_lib_history_api_history_resume, // /api/history/resume
+  r_lib_api_routes_home_updates, // /api/home/updates
   r_lib_homes_api_homes_ai_image, // /api/homes/ai-image
   r_lib_homes_api_homes_compare, // /api/homes/compare
   r_lib_homes_api_homes_geocode, // /api/homes/geocode
@@ -2025,6 +2034,7 @@ const API_ROUTES_L: readonly ApiRoute[] = [
   r_lib_library_api_library_continue, // /api/library/continue
   r_lib_library_api_library_cover_id, // /api/library/cover/$id
   r_lib_library_api_library_draft, // /api/library/draft
+  r_lib_library_api_library_front, // /api/library/front
   r_lib_library_api_library_quota, // /api/library/quota
   r_lib_library_api_library_upload, // /api/library/upload
   r_lib_lights_out_api_lights_out_b, // /api/lights-out/b
@@ -2594,6 +2604,9 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_profile_api_stamps_id_wall, // /api/stamps/$id/wall
   r_lib_profile_api_stamps_image_filename, // /api/stamps/image/$filename
   r_lib_profile_api_stamps_mine, // /api/stamps/mine
+  r_lib_listings_api_store_cards, // /api/store/cards
+  r_lib_listings_api_store_membership, // /api/store/membership
+  r_lib_listings_api_store_products, // /api/store/products
   r_lib_storefront_api_storefront_creator_userid, // /api/storefront/creator/$userid
   r_lib_storefront_api_storefront_products, // /api/storefront/products
   r_lib_storefront_api_storefront_products_id, // /api/storefront/products/$id
@@ -2684,6 +2697,7 @@ const API_ROUTES_T: readonly ApiRoute[] = [
   r_lib_tf2_loadout_api_tf2_loadout_models_id, // /api/tf2-loadout/models/$id
   r_lib_themes_api_themes, // /api/themes
   r_lib_themes_api_themes_id, // /api/themes/$id
+  r_lib_themes_api_themes_id_applied, // /api/themes/$id/applied
   r_lib_themes_api_themes_id_buy, // /api/themes/$id/buy
   r_lib_themes_api_themes_id_publish, // /api/themes/$id/publish
   r_lib_themes_api_themes_shop, // /api/themes/shop

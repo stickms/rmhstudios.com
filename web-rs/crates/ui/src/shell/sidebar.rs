@@ -3,12 +3,12 @@ use leptos::prelude::*;
 use super::bar::{Account, SearchLink};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
-use crate::islands::{InboxBadge, StemMore};
+use crate::islands::InboxBadge;
 use crate::link::{Link, current_path, link_state, localized};
 use crate::nav::{Group, Place, Section, stem_groups};
-use crate::viewer::{scripted, use_viewer};
+use crate::viewer::use_viewer;
 
-/// The desktop's column of places, in groups, with the room the globe sits in at its foot.
+/// The desktop's column of places, in groups, on the limb of the planet (docs/design/navigation.md).
 #[component]
 pub fn Sidebar() -> impl IntoView {
     let t = use_t("feed");
@@ -24,7 +24,7 @@ pub fn Sidebar() -> impl IntoView {
     let member = use_viewer().with_value(|viewer| viewer.user.is_some());
     let lead = (!groups.is_empty()).then(|| groups.remove(0));
     let (others, alone) = (!groups.is_empty(), groups.is_empty());
-    // A group's head is a row of its own, so its hairline stays while any of its places do.
+    // A group's head is a row of its own, so its room stays while any of its places do.
     let rows = move |group: Group, broken: bool| {
         let head = (broken || !group.name.is_empty()).then(|| {
             let named = (!group.name.is_empty()).then_some(group.name);
@@ -48,7 +48,6 @@ pub fn Sidebar() -> impl IntoView {
     view! {
         <aside class="site-sidebar">
             <div class="site-sidebar__inner">
-                <div class="site-sidebar__surface" aria-hidden="true"></div>
                 <div class="site-sidebar__brand">
                     <Link to="/" class="lq-brand" {..} aria-label=t.s("shell-home-aria", "RMH Studios front page")>
                         <span class="lq-mark" aria-hidden="true"></span>
@@ -79,7 +78,6 @@ pub fn Sidebar() -> impl IntoView {
                             </nav>
                         }
                     })}
-                <div class="site-sidebar__globe-space" aria-hidden="true"></div>
             </div>
         </aside>
     }
@@ -108,25 +106,16 @@ fn PlaceRow(place: &'static Place, member: bool) -> impl IntoView {
     }
 }
 
-/// The row that lists what a short window has no room for. With script it has its menu; without, it only holds its
-/// (hidden) place.
+/// The row for what a short window has no room for (`lib/planet/stem.ts` shows it then): it opens the planet, which
+/// carries every place.
 #[component]
 fn MorePlaces() -> impl IntoView {
     view! {
-        <li class="site-sidebar__overflow" data-yield="" inert="">
-            <button
-                data-slot="button"
-                data-variant="ghost"
-                data-size="icon"
-                class="relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-site border border-transparent text-sm font-medium transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 aria-invalid:border-site-danger text-site-text hover:bg-site-bg-subtle size-9 pointer-coarse:size-11 site-sidebar__link"
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded="false"
-            >
+        <li data-place="more" class="site-sidebar__overflow" data-yield="" inert="">
+            <button type="button" class="site-sidebar__link" data-planet-open="">
                 {icon(Icon::Ellipsis, "")}
                 <span class="site-sidebar__label">{use_t("feed").s("shell-more-places", "More")}</span>
             </button>
-            {scripted().then(|| view! { <StemMore /> })}
         </li>
     }
 }

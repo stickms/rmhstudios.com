@@ -97,7 +97,7 @@ export function ServicesPage() {
   };
 
   return (
-    <PageLayout title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}>
+    <PageLayout wide title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}>
       <div className="hs" data-hub="services">
         <WordmarkSprite chips={SERVICES.map((s) => s.chip)} />
         <ol className="hs-table" ref={table}>

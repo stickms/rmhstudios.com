@@ -1,0 +1,142 @@
+import { DROPS, FRAGMENT, VERTEX } from './shader';
+import type { Drop, Skin } from './water';
+
+export type Ink = readonly [number, number, number];
+
+export interface Scene {
+  /** The canvas's box in the window, CSS px. */
+  box: { left: number; top: number; width: number; height: number };
+  window: { width: number; height: number };
+  planet: Drop;
+  drops: readonly Drop[];
+  moon: Drop;
+  ember: readonly [Drop, Drop];
+  skin: Skin;
+  /** How far the skin's movement counts: 1 at the window's edge, less once the planet is out. */
+  swell: number;
+  join: number;
+  time: number;
+  turn: number;
+  night: boolean;
+  /** 1 where the start is on the left, -1 where it is on the right. */
+  side: 1 | -1;
+  ink: Ink;
+  signal: Ink;
+}
+
+/** The planet's one canvas. `null` where there is no WebGL 2: the stylesheet's still planet stays. */
+export class Painter {
+  private readonly at: Record<string, WebGLUniformLocation | null> = {};
+  private readonly numbers = new Float32Array(DROPS * 3);
+  private readonly skin = new Float32Array(96);
+  /** Device px a CSS px. */
+  private density = 0;
+
+  private constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly gl: WebGL2RenderingContext,
+    private readonly program: WebGLProgram,
+  ) {
+    for (const name of [
+      'View',
+      'Window',
+      'Planet',
+      'Drop',
+      'Count',
+      'Moon',
+      'Ember',
+      'Skin',
+      'Join',
+      'Time',
+      'Turn',
+      'Night',
+      'Side',
+      'Ink',
+      'Signal',
+    ]) {
+      this.at[name] = gl.getUniformLocation(program, `u${name}`);
+    }
+  }
+
+  private mark: WebGLSync | null = null;
+  /** Whether everything drawn up to the first time this is asked has reached the canvas. Never waits for it. */
+  drawn(): boolean {
+    const { gl } = this;
+    if (!this.mark) {
+      this.mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      return false;
+    }
+    return gl.getSyncParameter(this.mark, gl.SYNC_STATUS) === gl.SIGNALED;
+  }
+
+  static on(canvas: HTMLCanvasElement): Painter | null {
+    const gl = canvas.getContext('webgl2', {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      powerPreference: 'low-power',
+    });
+    if (!gl) return null;
+    const program = gl.createProgram();
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, VERTEX],
+      [gl.FRAGMENT_SHADER, FRAGMENT],
+    ] as const) {
+      const shader = gl.createShader(type);
+      if (!shader) return null;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const corner = gl.getAttribLocation(program, 'a');
+    gl.enableVertexAttribArray(corner);
+    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+    return new Painter(canvas, gl, program);
+  }
+
+  paint(scene: Scene, density: number): void {
+    const { gl, canvas, at, numbers } = this;
+    const { box } = scene;
+    const width = Math.max(1, Math.round(box.width * density));
+    const height = Math.max(1, Math.round(box.height * density));
+    if (canvas.width !== width || canvas.height !== height || this.density !== density) {
+      canvas.width = width;
+      canvas.height = height;
+      this.density = density;
+      gl.viewport(0, 0, width, height);
+    }
+    const three = (drops: readonly Drop[]) => {
+      drops.forEach((d, i) => numbers.set([d.x, d.y, Math.max(0, d.r)], i * 3));
+      return numbers.subarray(0, Math.max(1, drops.length) * 3);
+    };
+    const drops = scene.drops.slice(0, DROPS);
+    gl.uniform4f(at.View!, box.left, box.top, height / density, density);
+    gl.uniform2f(at.Window!, scene.window.width, scene.window.height);
+    gl.uniform3fv(at.Planet!, three([scene.planet]));
+    gl.uniform3fv(at.Drop!, three(drops));
+    gl.uniform1i(at.Count!, drops.length);
+    gl.uniform3fv(at.Moon!, three([scene.moon]));
+    gl.uniform3fv(at.Ember!, three(scene.ember));
+    scene.skin.height.forEach((h, i) => (this.skin[i] = h * scene.swell));
+    gl.uniform1fv(at.Skin!, this.skin);
+    gl.uniform1f(at.Join!, scene.join);
+    gl.uniform1f(at.Time!, scene.time);
+    gl.uniform1f(at.Turn!, scene.turn);
+    gl.uniform1f(at.Night!, scene.night ? 1 : 0);
+    gl.uniform1f(at.Side!, scene.side);
+    gl.uniform3fv(at.Ink!, scene.ink as [number, number, number]);
+    gl.uniform3fv(at.Signal!, scene.signal as [number, number, number]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  release(): void {
+    this.gl.deleteProgram(this.program);
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+}

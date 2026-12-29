@@ -65,7 +65,6 @@ struct Page {
 
 /// One open picker.
 struct Picker {
-    composer: Composer,
     panel: Element,
     query: RefCell<String>,
     next: RefCell<Option<String>>,
@@ -80,8 +79,28 @@ fn open(composer: &Composer, at: &Element) {
     let anchor = dom::find::<Element>(composer.root(), "[data-act=more]")
         .filter(|_| composer.surface() == Surface::Dialog)
         .unwrap_or_else(|| at.clone());
+    let composer = composer.clone();
+    let popover = composer.menu().clone();
+    pick_gif(&popover, &anchor, Side::Bottom, move |url, alt| {
+        composer.change(|post| {
+            post.attachment = Attachment::Gif;
+            post.gif_url = url;
+            post.gif_alt = alt;
+            post.poll = Poll::default();
+        });
+        composer.ask_alt_rule();
+    });
+}
+
+/// The search and grid of GIFs by `anchor`; `chosen` hears the address and the description.
+pub fn pick_gif(
+    popover: &super::popover::Popover,
+    anchor: &Element,
+    side: Side,
+    chosen_one: impl Fn(String, String) + 'static,
+) {
     let label = word("menu-add-gif", "Add GIF");
-    let spec = Menu { role: "dialog", label, class: "w-80 p-0", side: Side::Bottom, align: Align::Start, focus: false };
+    let spec = Menu { role: "dialog", label, class: "w-80 p-0", side, align: Align::Start, focus: false };
     let html = [
         r#"<div class="p-4"><div class="flex items-center justify-between gap-2 mb-2"><div class="relative flex-1">"#,
         &markup(Icon::Search, "absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-site-text-muted"),
@@ -92,12 +111,10 @@ fn open(composer: &Composer, at: &Element) {
         r#"" class="w-full surface-field text-site-text placeholder:text-site-text-muted text-sm rounded-site-sm ps-9 pe-3 py-2 outline-none focus:border-site-accent transition-colors"></div></div><div data-list class="h-72 overflow-y-auto"><div data-said></div><div data-grid class="grid grid-cols-2 gap-1"></div><div data-loading class="grid grid-cols-2 gap-1 mt-1"><div class="rounded-site-sm bg-site-bg-subtle h-24"></div><div class="rounded-site-sm bg-site-bg-subtle h-24"></div></div></div></div>"#,
     ]
     .concat();
-    let popover = composer.menu().clone();
-    let Some(panel) = popover.open(&anchor, &spec, &html) else { return };
+    let Some(panel) = popover.open(anchor, &spec, &html) else { return };
     let Some(field) = dom::find::<HtmlInputElement>(&panel, "input") else { return };
     let _ = field.focus();
     let picker = Rc::new(Picker {
-        composer: composer.clone(),
         panel: panel.clone(),
         query: RefCell::default(),
         next: RefCell::default(),
@@ -111,21 +128,14 @@ fn open(composer: &Composer, at: &Element) {
         *this.query.borrow_mut() = typed.value();
         soon(&this);
     });
-    let (this, held) = (picker.clone(), popover.clone());
+    let held = popover.clone();
     let click = on(&panel, "click", move |event| {
         let chosen = event.target().and_then(|t| t.dyn_into::<Element>().ok()?.closest("[data-url]").ok()?);
         let Some(chosen) = chosen else { return };
         let url = chosen.get_attribute("data-url").unwrap_or_default();
         let alt = clean(&chosen.get_attribute("data-alt").unwrap_or_default());
-        let composer = this.composer.clone();
         held.close();
-        composer.change(|post| {
-            post.attachment = Attachment::Gif;
-            post.gif_url = url;
-            post.gif_alt = alt;
-            post.poll = Poll::default();
-        });
-        composer.ask_alt_rule();
+        chosen_one(url, alt);
     });
     let mut listeners = vec![input, click];
     if let Some(list) = dom::find::<Element>(&panel, "[data-list]") {

@@ -2,6 +2,7 @@
  * The lists and drawings the Rust pages take from the React app's own modules, so that each has one source. `bridge.ts`
  * puts them in `web-rs.json`; a page names the one it is drawn from (`Page::data`).
  */
+import { MEMBER_FEATURES } from '@/lib/entitlements/features';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CREDIT_KINDS, licencePage } from '@/components/credits/credit-types';
@@ -12,6 +13,13 @@ import { Thing } from '@/components/hubs/things';
 import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
 import { SecurityBody } from '@/components/security/SecurityPage';
 import { BADGE_ART_IDS, BadgeArt } from '@/components/shop/art/BadgeArt';
+import { ItemPicture } from '@/components/shop/ItemPicture';
+import { isTradable, MAX_PRICE, minPriceFor } from '@/lib/market/tradable';
+import { ThemeMiniShell } from '@/components/themes/ThemeMiniShell';
+import { RARITY_COLORS, RARITY_ORDER, SHOP_ITEMS } from '@/lib/shop/catalog';
+import { OFFICIAL_ID_PREFIX, OFFICIAL_SITE_THEMES } from '@/lib/themes/official';
+import { getPremiumTheme } from '@/lib/shop/themes';
+import { deriveAppliedTheme } from '@/lib/themes/tokens';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
@@ -27,10 +35,18 @@ const draw = renderToStaticMarkup;
 
 /** /credits: the rows by kind, each with its licence's page, and every count as each language writes it. */
 function credits() {
-  const rows = CREDIT_ROWS.map(({ k, n, a, l, lu, u }) => ({ k, n, a, l, u, lu: licencePage({ l, lu }) }));
-  const kinds = CREDIT_KINDS.map((kind) => ({ kind, rows: rows.filter((row) => row.k === kind) })).filter(
-    (group) => group.rows.length > 0,
-  );
+  const rows = CREDIT_ROWS.map(({ k, n, a, l, lu, u }) => ({
+    k,
+    n,
+    a,
+    l,
+    u,
+    lu: licencePage({ l, lu }),
+  }));
+  const kinds = CREDIT_KINDS.map((kind) => ({
+    kind,
+    rows: rows.filter((row) => row.k === kind),
+  })).filter((group) => group.rows.length > 0);
   const totals = [rows.length, ...kinds.map((group) => group.rows.length)];
   const numbers = Object.fromEntries(
     LOCALES.map((locale) => [locale, totals.map((n) => new Intl.NumberFormat(locale).format(n))]),
@@ -93,9 +109,58 @@ function badges() {
     BADGE_ART_IDS.map((id) => {
       const svg = draw(createElement(BadgeArt, { id, size: 16 }));
       const viewBox = /viewBox="([^"]*)"/.exec(svg)?.[1] ?? '';
-      return [id, { viewBox, inner: svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>')) }];
+      return [
+        id,
+        {
+          viewBox,
+          inner: svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>')),
+        },
+      ];
     }),
   );
+}
+
+/**
+ * /store: each item's picture as the React grid draws it (a name colour is drawn by the page, which has its words), a
+ * profile theme's accent, and a site theme's large preview with the blob that applies it.
+ */
+function store() {
+  const art = Object.fromEntries(
+    SHOP_ITEMS.filter((item) => item.kind !== 'NAME_COLOR').map((item) => {
+      const palette = item.kind === 'THEME' ? getPremiumTheme(item.data.themeId) : undefined;
+      const id = item.kind === 'SITE_THEME' ? (item.data.siteThemeId ?? '') : '';
+      const theme = OFFICIAL_SITE_THEMES[id];
+      return [
+        item.id,
+        {
+          picture: draw(createElement(ItemPicture, { kind: item.kind, art: item.data })),
+          ...(palette ? { accent: [palette.accent, palette.accentFg] } : {}),
+          ...(theme
+            ? {
+                stage: draw(
+                  createElement(ThemeMiniShell, {
+                    tokens: theme.tokens,
+                    size: 'lg',
+                    className: 'mx-auto w-full max-w-80',
+                  }),
+                ),
+                apply: deriveAppliedTheme(`${OFFICIAL_ID_PREFIX}${id}`, theme.tokens),
+              }
+            : {}),
+        },
+      ];
+    }),
+  );
+  // What may be listed on the market, with each one's lowest price.
+  const floors = Object.fromEntries(SHOP_ITEMS.filter((i) => isTradable(i.id)).map((i) => [i.id, minPriceFor(i.id)]));
+  return {
+    art,
+    rarity: RARITY_ORDER.map((r) => [r, RARITY_COLORS[r]]),
+    floors,
+    maxPrice: MAX_PRICE,
+    // The gated features the Membership tab lists, each with the plan it starts at.
+    features: MEMBER_FEATURES.map((f) => [f.id, f.minTier]),
+  };
 }
 
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
@@ -107,6 +172,7 @@ export function pageData(sheets: Record<string, string>) {
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
+    store: store(),
     security: { body: draw(createElement(SecurityBody)) },
     // What the lists of the report form offer, fetched by the browser.
     'security-options': {
@@ -118,14 +184,22 @@ export function pageData(sheets: Record<string, string>) {
       sprite: draw(createElement(WordmarkSprite, { chips: SERVICES.map((s) => s.chip) })),
       entries: wordmarks(SERVICES).map((entry) => ({
         ...entry,
-        art: draw(createElement(Thing, { id: entry.id as (typeof SERVICES)[number]['id'] })),
+        art: draw(
+          createElement(Thing, {
+            id: entry.id as (typeof SERVICES)[number]['id'],
+          }),
+        ),
       })),
     },
     ventures: {
       sprite: draw(createElement(WordmarkSprite, { chips: VENTURES.map((v) => v.chip) })),
       entries: wordmarks(VENTURES).map((entry) => ({
         ...entry,
-        art: draw(createElement(Scene, { id: entry.id as (typeof VENTURES)[number]['id'] })),
+        art: draw(
+          createElement(Scene, {
+            id: entry.id as (typeof VENTURES)[number]['id'],
+          }),
+        ),
       })),
     },
   };

@@ -200,6 +200,8 @@ pub struct Post {
     /// What other features send along (code embed, series, a vibe), and whether that alone is a post.
     pub fields: Map<String, Value>,
     pub carries: bool,
+    /// The name of the series chosen, for its chip; `fields` sends the id.
+    pub series: String,
 }
 
 /// `parseInt` of the leading digits.

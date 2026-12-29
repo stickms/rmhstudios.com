@@ -2,7 +2,7 @@
  * The Rust controls (web-rs/crates/ui) hold copies of what React computes or lists: the button's class strings and the
  * languages the first-run dialog offers. Each is held to its source here.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -37,6 +37,17 @@ describe('web-rs controls', () => {
       const size = (rest.join('-') || 'default') as 'default' | 'sm' | 'icon-sm';
       expect(classes, name).toBe(cn(buttonVariants({ variant, size })));
     }
+  });
+
+  it('marks each button as one, which is what the kit draws (docs/design/kit.md)', () => {
+    const bare = readdirSync(UI, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.rs'))
+      .flatMap((file) =>
+        [...read(file).matchAll(/<(?:button|a)\b[^<]*?class=(?:crate::ui::)?Variant::[^<]*/g)]
+          .filter(([tag]) => !/data-slot[=:]/.test(tag))
+          .map(([tag]) => `${file}: ${tag.slice(0, 80)}`),
+      );
+    expect(bare).toEqual([]);
   });
 
   it('styles a toast as sonner does', () => {

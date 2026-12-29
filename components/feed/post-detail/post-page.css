@@ -1,6 +1,6 @@
 /* The post page in Orbit (2026-12-15, owner: "post-specific pages should be updated"). The opened post, the reply field,
    the replies and the related posts are cards of the home feed's family (components/home/home-orbit.css, "The feed under
-   its own heading"): the surface, the `--lq-plate` hairline and resting depth, the 20px card radius, 12px apart. The
+   its own heading"): the surface on the card radius, with no box round it. The
    focal post is the largest card on the page; its time and counts are the card's own footer under one hairline, not a
    second grey box. The section heads, the replies' card and the related posts' cards are the shared pieces in
    components/ui/orbit-page.css (whose header names the same references); this sheet holds what only this page has.
@@ -25,13 +25,10 @@
   min-block-size: 40px;
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
-  transition: box-shadow 240ms var(--ease-orbit);
 }
 .site-shell .post-page__back .page-heading__back:hover {
-  background: var(--site-surface);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--site-edge) 45%, var(--site-border)),
-    var(--site-depth);
+  background: var(--site-text);
+  color: var(--site-bg);
 }
 .site-shell .post-page__back .page-heading__back::after {
   inset: -2px;

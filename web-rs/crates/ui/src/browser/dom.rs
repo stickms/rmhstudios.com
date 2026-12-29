@@ -89,6 +89,19 @@ pub fn build(html: &str) -> Option<Element> {
     holder.unchecked_into::<web_sys::HtmlTemplateElement>().content().first_element_child()
 }
 
+/// The page at `path` as the server draws it now. A template's content is parsed, and nothing in it runs or loads.
+pub async fn served(path: &str) -> Option<web_sys::DocumentFragment> {
+    let answer = wasm_bindgen_futures::JsFuture::from(window().fetch_with_str(path)).await.ok()?;
+    let answer: web_sys::Response = answer.unchecked_into();
+    if !answer.ok() {
+        return None;
+    }
+    let text = wasm_bindgen_futures::JsFuture::from(answer.text().ok()?).await.ok()?.as_string()?;
+    let holder = document().create_element("template").ok()?;
+    holder.set_inner_html(&text);
+    Some(holder.unchecked_into::<web_sys::HtmlTemplateElement>().content())
+}
+
 pub fn body() -> Option<HtmlElement> {
     document().body()
 }

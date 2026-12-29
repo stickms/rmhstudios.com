@@ -17,10 +17,10 @@ new look is a redesign that starts from references (SR1) and is put to the owner
 
 ## 1. Decide the page type first
 
-| Type                                                                            | Where the file goes                 | Gets                                                                                   |
-| ------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
-| Standard site page (feed, wallet, settings, admin, …)                           | `app/routes/_site/<name>.tsx`       | The site shell (sidebar and docked globe), the skip link, the `PageLayout` title block |
-| Full-screen experience (game, `/login`, legal, marketing arm, Discord activity) | `app/routes/<name>.tsx` (top level) | Nothing — you own the whole viewport                                                   |
+| Type                                                                            | Where the file goes                 | Gets                                                                                     |
+| ------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| Standard site page (feed, wallet, settings, admin, …)                           | `app/routes/_site/<name>.tsx`       | The site shell (the sidebar and the planet), the skip link, the `PageLayout` title block |
+| Full-screen experience (game, `/login`, legal, marketing arm, Discord activity) | `app/routes/<name>.tsx` (top level) | Nothing — you own the whole viewport                                                     |
 
 This split is deliberate. Games, `login`, `secret/*`, the legal pages (`terms`, `privacy`, `cookies`, `copyright`,
 `security`) and `discord/*` are intentionally top-level — do not "fix" them into `_site/`.
@@ -66,16 +66,17 @@ an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only w
 a single unlinked crumb would repeat the title), a `headerRight` slot and the content column at the right measure. The
 column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their own; `PageFrame` has no
 gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
-navigation (the sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
+navigation (the sidebar on desktop, the planet's chain on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
 desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
 `<NoMargin />`: the margin's track stays, empty, so the column does not move or widen.
 
 Every page has the same column at a given window width (one frame, `components/shell/site-shell.css` header): 640px from
-1280px, centred on the window between a stem and an end track of the same width. There is no `wide` option: a page with
-grids or tables fits them to the column (auto-fill grids, a labelled scrolling region such as `AdminScroll` for a wide
-table) rather than asking for a wider one.
+1280px, centred on the window between the sidebar and an end track of the same width. A main page redrawn as a set
+([sets](design/sets.md)) may spread over the end track, 912px at 1280, with reading text still at 640; its own sheet
+does it. For every other page there is no `wide` option: a page with grids or tables fits them to the column (auto-fill
+grids, a labelled scrolling region such as `AdminScroll` for a wide table) rather than asking for a wider one.
 
 Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `backTo?`, `backLabel?`, `breadcrumbs?`, `wrapTitle?`.
 
@@ -95,10 +96,10 @@ designed from references (SR1) and put to the owner in its pull request.
 | Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`)    |
 | Messages and notifications                             | Conversation: 20px bubbles, yours in ink and theirs in pool. Notifications: day groups, a glyph badge per kind, unread as tint plus dot   |
 | Settings and forms                                     | Settings: a pool of 56px rows per group (name, one-line explanation, control at the end); the page list in the margin (`SettingsSection`) |
-| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the stem's sidebar as index (design-language.md §11)          |
+| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the sidebar as index (design-language.md §11)                 |
 | Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                      |
 | A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)               |
-| A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)        |
+| A switcher, a field, an action                         | `<Tabs>` (a drop round the chosen one), `Input` (a basin), `Button` (filled for the one primary, outlines that fill for the rest)         |
 
 ## 3. The consistency checklist
 
@@ -205,9 +206,9 @@ Work through this for every new or edited page.
 
 ### Motion and accessibility
 
-- [ ] Motion has a still path: under the Globe motion setting Still the page is still and loses nothing. A loop stops
-      when the tab is hidden, when it is off screen and when nothing moves. Durations and curves are tokens from
-      `lib/motion.ts`; add one if none fits.
+- [ ] Motion has a still path: under the Motion setting Still the page is still and loses nothing. A loop stops when the
+      tab is hidden, when it is off screen and when nothing moves. Durations and curves are tokens from `lib/motion.ts`;
+      add one if none fits.
 - [ ] Icon-only controls have `aria-label` or `sr-only` text; decorative icons `aria-hidden`.
 - [ ] Keyboard path works. The focus ring is global (`2px solid var(--site-text)`, offset 2px; on a text field it sits
       on the border and a field with no box shows none); do not suppress outlines.
@@ -216,8 +217,8 @@ Work through this for every new or edited page.
 - [ ] **Colour is not the only carrier of meaning.** Status survives the colour-vision modes, which retint
       `--site-success` and `--site-danger`; pair the colour with a glyph, a label or a position. `<Badge>` already does.
 - [ ] The page still reads at 125% text size and in `compact` density (Settings, Appearance).
-- [ ] Mobile: bottom padding clears the globe (`pb-dock`, which `PageLayout` and `PageFrame` supply); tap targets are
-      44px.
+- [ ] Mobile: bottom padding clears the planet's chain (`pb-dock`, which `PageLayout` and `PageFrame` supply); tap
+      targets are 44px.
 
 ### Before committing
 
@@ -276,7 +277,7 @@ the exact drift that tier exists to prevent.
 - `components/shared/GameLoadingFallback.tsx` and `components/shared/GameErrorBoundary.tsx` (strings in the `shared`
   namespace).
 - Auth via the same session (`useSession()` from `@/components/Providers`, or a `beforeLoad` redirect).
-- A still path under the Globe motion setting Still where feasible (canvas/WebGL excluded).
+- A still path under the Motion setting Still where feasible (canvas/WebGL excluded).
 - The theme class is _suppressed_ on game routes (`THEME_EXCLUDED_ROUTES` in `components/Providers.tsx`) — game UIs use
   their own palettes, often defined as dedicated variable groups in `globals.css` (e.g. `--temple-*`, `--slice-*`,
   `--neon-*`).
@@ -303,8 +304,8 @@ These are the mistakes that make a page feel "off"; reviewers flag them:
 5. Hand-rolled modals, spinners, empty states or copy buttons instead of the `components/ui/` primitives, or native
    `window.confirm` instead of `useConfirm`.
 6. Untranslated strings (missing `t()`), or `t()` without `defaultValue`.
-7. Forgetting the bottom padding (`pb-dock`) on a custom column, so content hides behind the globe. `.pb-dock` clears
-   the globe, the home indicator and iOS Safari's floating tab bar on a phone and collapses at desktop widths.
+7. Forgetting the bottom padding (`pb-dock`) on a custom column, so content hides behind the planet's chain. `.pb-dock`
+   clears the chain, the home indicator and iOS Safari's floating tab bar on a phone and collapses at desktop widths.
 8. Adding `react-icons`, or a one-off animation system beside `lib/motion.ts`. A new face that is hot-linked instead of
    self-hosted (SR6).
 9. A box hand-written at each call site (`bg-site-surface border rounded-site` around a group) instead of a divider from

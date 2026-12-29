@@ -128,8 +128,8 @@ describe('pre-paint steps', () => {
     expect(at('/games', 'rmh-lang=ar').html.lang).toBe('ar');
     expect(at('/de/games').html.lang).toBe('en');
     // The theme step reads the page's path: a route's own ground is the same in every language.
-    const plain = at('/games');
-    const spanish = at('/es/games');
+    const plain = at('/games/store');
+    const spanish = at('/es/games/store');
     expect(spanish.classes.has('app-route')).toBe(plain.classes.has('app-route'));
     expect(spanish.html.style.backgroundColor).toBe(plain.html.style.backgroundColor);
     expect(plain.html.style.backgroundColor).not.toBe(at('/').html.style.backgroundColor);

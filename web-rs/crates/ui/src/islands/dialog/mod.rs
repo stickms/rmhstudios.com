@@ -30,6 +30,32 @@ pub const LG: &str = concat!(
 );
 pub const SM: &str =
     content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-sm");
+/// `sm:max-w-sm`: full width to the `lg` measure on a phone held sideways, narrow from `sm` up.
+pub const SM_WIDE: &str =
+    content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-lg sm:max-w-sm");
+/// The reminder's: a column that lets its long label be cut off.
+pub const SM_REMIND: &str = content!(
+    "grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-lg sm:max-w-sm"
+);
+/// `mobileFullscreen` with `sm:max-w-lg`: the whole screen on a phone.
+pub const SHEET_LG: &str = concat!(
+    "surface-overlay fixed z-50 grid w-dvw inset-0 left-0 top-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 ",
+    "content-start gap-5 overflow-y-auto rounded-none p-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ",
+    "pt-[max(1rem,env(safe-area-inset-top))] text-site-text rounded-site sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto ",
+    "sm:max-h-[85dvh] sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:content-normal sm:gap-6 ",
+    "sm:rounded-site sm:p-6"
+);
+/// A headed list that scrolls under its heading (insights, "Liked by").
+pub const LIST_MD: &str = concat!(
+    "surface-overlay fixed left-1/2 top-1/2 z-50 w-[calc(100dvw-var(--site-page-gutter)-var(--site-page-gutter))] ",
+    "-translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-site text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-md ",
+    "p-0 gap-0 flex flex-col max-h-[80dvh]"
+);
+pub const SM_LG: &str =
+    content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-lg sm:max-w-lg");
+/// The share sheet: no padding of its own, and it scrolls when the code is open on a short phone.
+pub const SHARE: &str =
+    content!("overflow-y-auto rounded-site text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-sm p-0 gap-0");
 pub const MD: &str =
     content!("overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-md gap-0");
 pub const SM_MD: &str =
@@ -38,6 +64,12 @@ pub const SM_CENTER: &str =
     content!("overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-sm gap-0 text-center");
 pub const XL_FLUSH: &str =
     content!("overflow-y-auto rounded-site text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-xl gap-0 p-0");
+
+pub const XL: &str =
+    content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-xl");
+
+pub const SM_FLUSH: &str =
+    content!("overflow-y-auto rounded-site text-site-text sm:w-full w-full max-w-sm gap-0 p-0 text-center sm:p-0");
 
 pub const HEADER: &str = "flex flex-col gap-2 pr-11 text-left";
 pub const FOOTER: &str = "flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4";

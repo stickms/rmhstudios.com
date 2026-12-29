@@ -74,13 +74,13 @@ const ICON_MANIFEST = join(process.cwd(), 'lib', 'images', 'icon-variants.gen.ts
 /**
  * The rungs generated for every master wide enough for them. 160 is for list icons and small art: a 22–48px slot at
  * 3x needs 66–144 device pixels, and with 320 as the bottom rung `/games`' 34 list icons cost ~17 KB each where
- * ~3 KB covers them. 480 is for a two-up phone grid: `/games`' cards need 334 device pixels at 390px and 3x, which
- * 320 cannot cover and 640 over-serves by 3.7x the pixels. 1920 and 2560 exist for wide art — the library's hero
+ * ~3 KB covers them. 352 is a cover three across a phone: 113 px at 390 px and 3x is 339 device pixels, which 320 just
+ * missed, so each cost 480's 40 KB. 480 is the same three on a larger phone, and 640 over-serves it. 1920 and 2560 exist for wide art — the library's hero
  * banners are masters of 3840 px shown across a 1900 px viewport (3800 device px on a retina screen); with the old
  * ceiling of 1280 the browser stretched a 1280 px file two or three times and the pixels showed. A master narrower than
  * a rung never gets that rung (no upscaling), so cards and thumbnails are unaffected.
  */
-const WIDTHS = [160, 320, 480, 640, 960, 1280, 1920, 2560] as const;
+const WIDTHS = [160, 352, 480, 640, 960, 1280, 1920, 2560] as const;
 
 const SOURCE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 

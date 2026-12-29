@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 const ALLOW: Record<string, string> = {
   'lib/prepaint/access.ts':
     'Pre-paint step: bundled into one inline script, so it cannot import a module (twin of lib/access/prefs).',
+  'lib/prepaint/planet.ts': 'Pre-paint step, as above: the planet as the last page left it, in sessionStorage.',
   'lib/prepaint/generated.ts': 'Generated output of the pre-paint steps.',
   'lib/rmhvibe/vibe-bundle.server.ts':
     'Emits a Web Storage shim as a string for sandboxed iframes; not storage access of its own.',

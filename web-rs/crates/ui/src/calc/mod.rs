@@ -4,6 +4,7 @@
 pub mod altimeter;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
+pub mod caught;
 pub mod chips;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;
@@ -14,16 +15,21 @@ pub mod device_data;
 pub mod drawer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
+pub mod gif;
 #[cfg(any(feature = "hydrate", test))]
 pub mod group_call;
 pub mod grow;
 pub mod html;
+pub mod hue;
 pub mod link_risk;
 #[cfg(any(feature = "hydrate", test))]
 pub mod link_title;
 #[cfg(any(feature = "hydrate", test))]
 pub mod margin;
+pub mod marquee;
+pub mod patch;
 pub mod placement;
+pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
 pub mod risk;
@@ -32,8 +38,13 @@ pub mod search;
 pub mod shortcode;
 #[cfg(any(feature = "hydrate", test))]
 pub mod socketio;
+pub mod store;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
+#[cfg(any(feature = "hydrate", test))]
+pub mod thread;
 pub mod tools;
+#[cfg(any(feature = "hydrate", test))]
+pub mod upkeep;
 #[cfg(any(feature = "hydrate", test))]
 pub mod vitals;

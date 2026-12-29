@@ -17,7 +17,7 @@ Before you design, brief or build anything a reader sees:
 Before you commit:
 
 5. Run `pnpm check:consistency`. It holds the references file, the type caps and the words checks (section 5).
-6. Look at Day and Night at 390px and 1280px, in Arabic, and with Globe motion set to Still.
+6. Look at Day and Night at 390px and 1280px, in Arabic, and with Motion set to Still.
 7. State the cost of anything that paints every frame, and credit every new face, picture or asset beside it (SR4).
 
 There is no house style. A page, a game or a feature is designed for what it is, from references, and is expected to do
@@ -29,8 +29,9 @@ things other sites do not. Two things hold across all of it:
    and asset libraries, and its rules SR1 to SR7.
 
 The site's main pages (everything in the shared shell) also follow one direction: each is its own production on the same
-lot, with its own material, lettering and mechanic. [`docs/design/sets.md`](docs/design/sets.md) says what stays the
-same on all of them and which page is what.
+lot, with its own colour, scale and mechanic, "as bold as possible while still remaining utility (usability-first) and
+aesthetically pleasing and uniquely RMH" (owner, 2026-12-29). [`docs/design/sets.md`](docs/design/sets.md) says how that
+is checked, what stays the same on all of them and which page is what.
 
 Sections 2 to 4 describe the shared kit: the tokens, the type scale, the shell and the controls. The kit is how a theme,
 a language and a screen reader reach every page. It is not a look, and a design may add to it.
@@ -38,7 +39,7 @@ a language and a screen reader reach every page. It is not a look, and a design 
 ship today, and the gates.
 
 Steel, the flat language of 2026-11-11, was retired on 2026-12-06. Its plan is kept as the record the shipped shell,
-controls, spine and globe were built to
+controls and spine were built to
 ([`docs/archive/2026/plans/2026-11-11-steel-design-implementation.md`](docs/archive/2026/plans/2026-11-11-steel-design-implementation.md)),
 beside the languages before it
 ([`docs/archive/2026/plasmatic-jelly-design-language.md`](docs/archive/2026/plasmatic-jelly-design-language.md),
@@ -47,17 +48,17 @@ a rule.
 
 ## 1. What every page owes the reader
 
-| Owed                      | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Readable**              | Every text pair holds 4.5:1 against what it sits on, and every control boundary 3:1, in every theme the page appears in. Text over a picture, a gradient or a canvas is measured at its worst point.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                                                                                                                                                                                                                                                                                                                                         |
-| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller. One exception, for a fine pointer only: rows in a dense list that touch one another (the desktop stem's places, 38px, 34px on a short window) may take their pitch as the target, which stays over WCAG 2.5.8's 24px; under `(pointer: coarse)` they are 44px. A second, for a map whose marks sit closer than 44px (Explore's web): each mark takes a 24px hit area and the node's own box takes no pointer, so the browser's touch adjustment picks the mark nearest the finger, and every mark is also a 44px row elsewhere on the page (WCAG 2.5.8's equivalent). |
-| **A still path**          | Under the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                                                                                                                                                                                                                                                                                                                                                |
-| **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **A cost that is stated** | What a feature adds in bytes, frame time and long tasks is measured and written in its pull request, and the budgets hold (`scripts/check-bundle-budget.ts`, `performance-guardrails.test.ts`, `filter-cost-budget.test.ts`). WebGL and canvas have a fallback for no context and for a weak device (`lib/low-end.ts`).                                                                                                                                                                                                                                                                                                                        |
-| **The shared controls**   | A button, a field, a tab strip, a dialog, a menu and a toast come from `components/ui/`. A page does not hand-write a second copy; a design that needs a control the kit lacks adds it to the kit. A `_site` page sits in the shell and takes its frame from `PageLayout` or `PageFrame`.                                                                                                                                                                                                                                                                                                                                                      |
+| Owed                      | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Readable**              | Every text pair holds 4.5:1 against what it sits on, and every control boundary 3:1, in every theme the page appears in. Text over a picture, a gradient or a canvas is measured at its worst point.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                                                                                                                                                                                                                                                                                                                    |
+| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller. One exception, for a fine pointer only: rows in a dense list that touch one another (the desktop sidebar's places, 36px) may take their pitch as the target, which stays over WCAG 2.5.8's 24px; under `(pointer: coarse)` they are 44px. A second, for a map whose marks sit closer than 44px (Explore's web): each mark takes a 24px hit area and the node's own box takes no pointer, so the browser's touch adjustment picks the mark nearest the finger, and every mark is also a 44px row elsewhere on the page (WCAG 2.5.8's equivalent). |
+| **A still path**          | Under the Motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                                                                                                                                                                                                                                                                                                                           |
+| **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **A cost that is stated** | What a feature adds in bytes, frame time and long tasks is measured and written in its pull request, and the budgets hold (`scripts/check-bundle-budget.ts`, `performance-guardrails.test.ts`, `filter-cost-budget.test.ts`). WebGL and canvas have a fallback for no context and for a weak device (`lib/low-end.ts`).                                                                                                                                                                                                                                                                                                   |
+| **The shared controls**   | A button, a field, a tab strip, a dialog, a menu and a toast come from `components/ui/`. A page does not hand-write a second copy; a design that needs a control the kit lacks adds it to the kit. A `_site` page sits in the shell and takes its frame from `PageLayout` or `PageFrame`.                                                                                                                                                                                                                                                                                                                                 |
 
 Everything else is the design's to decide: colour, depth, material, type, layout and motion.
 
@@ -100,34 +101,31 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 | `--site-notify`        | `#ff5c7a` | `#ff5c7a` | Unread counts and dots, in every theme       |
 | `--site-notify-fg`     | `#0b0d10` | `#0b0d10` | Text on a notify fill                        |
 | `--site-success`       | `#136b32` | `#3fb26b` | Confirmation                                 |
-| `--site-depth`         | soft      | deep      | A card's resting shadow                      |
-| `--site-depth-lift`    | lifted    | lifted    | Hover, overlays and dialogs                  |
+| `--site-depth`         | soft      | deep      | A shadow under a thing that stands up        |
+| `--site-depth-lift`    | lifted    | lifted    | Overlays and dialogs                         |
 | `--site-radius`        | `10px`    | `10px`    | Controls, pictures                           |
 | `--site-radius-sm`     | `6px`     | `6px`     | Tags, small chips                            |
-| `--site-radius-field`  | `14px`    | `14px`    | Text fields                                  |
-| `--site-radius-card`   | `20px`    | `20px`    | Cards and panels                             |
+| `--site-radius-field`  | `22px`    | `22px`    | Text fields                                  |
+| `--site-radius-card`   | `28px`    | `28px`    | Cards, panels, a list's outer corners        |
 | `--site-radius-pool`   | `28px`    | `28px`    | Pools, the hero, dialogs and sheets          |
 | `--site-radius-pill`   | `999px`   | `999px`   | Buttons, capsules, chips, avatars            |
-| `--chrome-flat`        | `#6b737d` | `#6b7480` | A chrome thumb at rest                       |
-| `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient         |
 
-Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
-defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
-`--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, the selected tab's droplet `--lq-thumb` (the sheet in
-Day, ink at 17% over the surface in Night), `--lq-rule`, the pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in
-Night, never fading to the bare surface, with a soft highlight along its top), `--lq-media-radius` (the pool radius less
-8px), `--lq-squircle` (an app icon's corner as a share of its side), the warm release pool `--lq-hearth` (the ground
-with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-spring`. The two radii above are on
-`:root` only, so Night inherits them; markup reads them as `rounded-[var(--site-radius-pool)]`
-(`local/no-hardcoded-radius` accepts any token).
+The shared controls ([docs/design/kit.md](docs/design/kit.md)) mix their fills from these tokens rather than adding
+colours: `components/ui/liquid.css` defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a
+bought theme's glow shows through), `--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, `--lq-rule`, the
+pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in Night, never fading to the bare surface, with a soft
+highlight along its top), `--lq-media-radius` (the pool radius less 8px), `--lq-squircle` (an app icon's corner as a
+share of its side), the warm release pool `--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night)
+and the press spring `--lq-spring`. The two radii above are on `:root` only, so Night inherits them; markup reads them
+as `rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
 
-Orbit (owner direction, 2026-12-14: "super interactive, technologically boundary pushing but clean", chosen by three
-design judges over three other schemes) is the current look: a warm pale page, white instruments, one signal orange,
-soft depth, round pills and 20px cards. The accent never carries state alone; it rides with weight, a bar or an icon. A
-design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
-new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent
-tokens were deleted on 2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of
-one. Every text pair in the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text.
+The current look is a warm pale page, sheets of still water with no box round them, dark water for what you touch, and
+one signal orange ([the shared controls](docs/design/kit.md), [the navigation](docs/design/navigation.md); owner,
+2026-12-29). The accent never carries state alone; it rides with weight, a shape or an icon. A design adds tokens when
+it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them new names. The old glass,
+jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent tokens were deleted on
+2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of one. Every text pair in
+the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text.
 
 A user theme may carry its own colours as gradients: a glow wash behind the page ground and a sheen on the primary
 (`--site-theme-wash`, `--site-accent-fill`, derived and safety-checked in `lib/themes/tokens.ts` and
@@ -177,17 +175,18 @@ Sans, and Elections replaces the text face. What holds for every unit, site page
 What exists for every page to build on. Using it is how a page gets theming, mirroring and accessibility without doing
 the work again.
 
-- **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the sections and the docked globe at the
-  window's edge on desktop, the globe on a phone, an optional margin; `/sections` is the no-script list. On desktop
-  every page has the same column, centred on the window between the stem and an end track of the same width (the
-  margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout` supplies
-  the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under them: the
-  frame already pads it (`lib/__tests__/page-gutter.test.ts`).
-- **Controls** (`components/ui/`). Button (`default`, `primary`, `ghost`, `danger`), IconButton, Input, Select,
-  Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton, `useConfirm`, toasts. A ghost text button
-  has no box at rest, so its words sit flush with the copy around it; it is underlined at rest so it reads as a control,
-  and its hover fill and focus ring overhang on `::before`. A toolbar, header or row action with a clear glyph (Refresh,
-  Edit, Delete, Settings, Copy, Export) is an `IconButton` with a tooltip.
+- **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the planet with the sections on it at the
+  window's edge on desktop, a chain of its drops on a phone, an optional margin; `/sections` is the no-script list. On
+  desktop every page has the same column, centred on the window between the sidebar and an end track of the same width
+  (the margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
+  supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
+  them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
+- **Controls** (`components/ui/`, drawn as [the water set](docs/design/kit.md)). Button (`default`, `primary`, `ghost`,
+  `danger`), IconButton, Input, Select, Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton,
+  `useConfirm`, toasts. A ghost text button has no box at rest, so its words sit flush with the copy around it; it is
+  underlined at rest so it reads as a control, and its hover fill and focus ring overhang on `::before`. A toolbar,
+  header or row action with a clear glyph (Refresh, Edit, Delete, Settings, Copy, Export) is an `IconButton` with a
+  tooltip.
 - **Dividers** (`components/ui/rules.tsx`). `Section`, `Columns`, `Cells`, `Notice`, `Definitions` and `.rule-row` set
   groups off with inset rules. They are one way to structure a page, and the way most shipped pages use. A design may
   use panels, cards or something else; a boxed surface is built once in `components/ui/` or in the feature's own
@@ -196,8 +195,9 @@ the work again.
   toast), `surface-field` for a control's fill, `surface-chrome` for a bar, `surface-press` for a pressable host.
 - **The spine** (`components/ui/spine.tsx`). A vertical line with a dot per item and a hollow dot per section heading,
   used by the feed, threads, profiles, articles and settings.
-- **The globe and the chrome material** (`lib/globe/`, `lib/chrome/`, `app/styles/steel-chrome.css`). The navigation
-  globe, and the toggle and slider thumbs, are polished chrome that reflects the page.
+- **The planet** (`lib/planet/`, `components/shell/globe-nav.css`). The navigation: one body of dark water with every
+  place on it as a drop, the sidebar on a desktop and a chain of drops on a phone.
+  [How it works and what it owes](docs/design/navigation.md).
 - **Motion tokens** (`lib/motion.ts`). The shared durations and curves. A component names a token; a design that needs
   another adds one there. Content that arrives after the view has painted fades in (`components/ui/arrive.tsx`).
 - **Full-screen tiers.** Games and the `--app-*` apps are outside the site shell and keep their own look
@@ -280,9 +280,9 @@ metadata to fill in later. There is no list of exceptions.
   `appHubHead`), which owns the whole `og:*` and `twitter:*` block. Never hand-roll those tags.
 - **Private pages too.** A page outside the sitemap that opens without signing in (settings, drafts, the sign-in page)
   passes its description to `noindexHead(title, description)`; the rest is filled in from that.
-- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn as Orbit's Day edition: the dotted
-  field, one white panel with the measuring rule at its foot, a picture or the planet's rings at the panel's end, pills
-  and the address below. A card type does not improvise its own; a redesign of the cards changes the shared frame.
+- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn as the site's Day edition: the warm
+  field, one white sheet with a picture or the dark planet and its drops at the end, pills and the address below. A card
+  type does not improvise its own; a redesign of the cards changes the shared frame.
 
 Two tests hold this. `testing/integration/page-previews.test.ts` opens every page of the built site in CI and fails on a
 title, description or picture that two pages share, one that is missing, or a card that does not draw.

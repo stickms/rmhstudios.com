@@ -45,11 +45,57 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The vending machine of /store.
+#[wasm_split(store, fallible)]
+pub fn store() -> Loaded<()> {
+    super::store::attach();
+    Ok(())
+}
+
 /// What works on the posts of a page.
 #[wasm_split(posts, fallible)]
 pub fn posts() -> Loaded<()> {
     super::post::attach();
     super::feed_rows::attach();
+    Ok(())
+}
+
+/// /follows: its search, rows and bulk bar.
+#[wasm_split(follows, fallible)]
+pub fn follows() -> Loaded<()> {
+    super::follows::attach();
+    Ok(())
+}
+
+/// A profile: its acts, its menu and dialogs, what arrives after it.
+#[wasm_split(profile, fallible)]
+pub fn profile() -> Loaded<()> {
+    super::profile::attach();
+    Ok(())
+}
+
+#[wasm_split(calls, fallible)]
+pub fn call(person: super::call::Person) -> Loaded<Answer<()>> {
+    Ok(Box::pin(super::call::start(person, None)))
+}
+
+#[wasm_split(calls, fallible)]
+pub fn group_call(user: String) -> Loaded<()> {
+    super::call::group_with(user);
+    Ok(())
+}
+
+/// One post's page: its replies, the reply fields, what is fetched after it.
+#[wasm_split(post_page, fallible)]
+pub fn post_page() -> Loaded<()> {
+    super::post_page::attach();
+    Ok(())
+}
+
+/// Home's feed: the next pages, the other tab, what arrives by itself.
+#[wasm_split(home, fallible)]
+pub fn home() -> Loaded<()> {
+    super::home::attach();
     Ok(())
 }
 
@@ -78,6 +124,8 @@ pub fn reading() -> Loaded<()> {
 #[wasm_split(communities, fallible)]
 pub fn communities() -> Loaded<()> {
     super::communities::attach();
+    // The library's catalogue rides here: a part of its own made the splitter move 7 KB of shared code into the main file.
+    super::library::attach();
     Ok(())
 }
 
@@ -142,6 +190,7 @@ pub fn palette() -> Loaded<()> {
 pub fn appearance() -> Loaded<Answer<()>> {
     Ok(Box::pin(async {
         super::referral::claim().await;
+        super::appearance::refresh_theme().await;
         super::appearance::pull().await;
     }))
 }
@@ -149,6 +198,25 @@ pub fn appearance() -> Loaded<Answer<()>> {
 #[wasm_split(dialogs, fallible)]
 pub fn confirm(question: dialogs::Confirm) -> Loaded<Answer<bool>> {
     Ok(Box::pin(dialogs::confirm(question)))
+}
+
+#[wasm_split(dialogs, fallible)]
+pub fn prompt(question: dialogs::Prompt) -> Loaded<Answer<Option<String>>> {
+    Ok(Box::pin(dialogs::prompt(question)))
+}
+
+/// The report dialog, for a member's words that are not a post.
+#[wasm_split(dialogs, fallible)]
+pub fn report(entity: &'static str, id: String) -> Loaded<()> {
+    super::post_menu::report_text(entity, id);
+    Ok(())
+}
+
+/// The report sheet a shaken phone opens.
+#[wasm_split(dialogs, fallible)]
+pub fn feedback() -> Loaded<()> {
+    super::feedback::open();
+    Ok(())
 }
 
 /// Voice calls: the hub's socket, the banner and the frame that keeps a call through page changes.
@@ -184,7 +252,7 @@ pub fn unsent_work(lines: Vec<String>) -> Loaded<Answer<Option<bool>>> {
 }
 
 /// A post's menu. With no trigger it is only fetched.
-#[wasm_split(dialogs, fallible)]
+#[wasm_split(post_menu, fallible)]
 pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     if let Some(trigger) = trigger {
         super::post_menu::toggle(trigger);

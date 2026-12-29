@@ -4,6 +4,10 @@
 > **Last Updated:** 2026-02-22  
 > **Status:** Draft  
 > **Route:** `/rmhbox`
+>
+> This is the design as it was written in February 2026, before the site moved to TanStack Start and from Prisma to
+> Drizzle. Its models are in `lib/db/schema/` now and its queries go through `server/rmhbox/db-client.ts`. For how RMHbox
+> works today, read [`../info.md`](../info.md) and the code.
 
 ---
 

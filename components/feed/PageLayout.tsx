@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { NoMargin } from '@/components/shell/NoMargin';
 import { Breadcrumbs, type BreadcrumbItem } from '@/components/ui/breadcrumbs';
 import { cn } from '@/lib/utils';
 import { AnimatedMain } from './AnimatedMain';
@@ -93,6 +94,8 @@ interface PageLayoutProps {
    * the end. Page names stay in the page's direction.
    */
   userText?: boolean;
+  /** The page takes the window up to its end edge, margin and all: for a wall of things, never for reading. */
+  wide?: boolean;
 }
 
 /**
@@ -119,12 +122,14 @@ export function PageLayout({
   breadcrumbs,
   wrapTitle,
   userText,
+  wide,
 }: PageLayoutProps) {
   const { t } = useTranslation('feed');
   const descriptionId = useId();
   return (
     <>
       <AnimatedMain className="w-full min-w-0 pb-dock">
+        {wide && <NoMargin wide />}
         <header
           data-slot="page-header"
           className="page-heading"

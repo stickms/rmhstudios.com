@@ -133,16 +133,6 @@ pub fn AnchoredMenu(
                 }
             }
         });
-        // The globe reflects the page as it now looks (`lib/chrome/signal.ts`).
-        Effect::new(move |was: Option<bool>| {
-            let is = present.get();
-            if is != was.unwrap_or(false)
-                && let Ok(event) = leptos::web_sys::Event::new("chrome:content")
-            {
-                let _ = document().dispatch_event(&event);
-            }
-            is
-        });
         Effect::new(move |previous: Option<Option<menu::Open>>| {
             drop(previous.flatten());
             let open = state.open.get();

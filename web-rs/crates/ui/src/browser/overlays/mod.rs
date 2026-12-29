@@ -3,6 +3,7 @@
 
 mod announcement;
 mod delight;
+mod discussion;
 mod language;
 mod notice;
 mod playing;

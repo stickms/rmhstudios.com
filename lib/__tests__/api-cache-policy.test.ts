@@ -115,6 +115,8 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/discord/race': 'raw handler; race lobby state, polled for freshness',
   '/api/gift-sub': 'raw handler; constant price table, cacheable once adopted onto defineHandler (body edit, WS4)',
   '/api/versecraft/world': 'raw handler; GET also writes',
+  '/api/feed/post-head/$id':
+    'the words of a post in its page head; an edit, a deletion or a move to a smaller audience must not be stale',
   '/api/awards': 'the giver must see the award immediately after paying coins for it',
   '/api/ai/takeaways':
     "returns 200 [] when the AI call fails; an HTTP cache would pin that failure (the handler's own memo deliberately never does)",

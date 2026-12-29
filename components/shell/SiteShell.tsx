@@ -45,14 +45,15 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
             <ShellBar />
             <div className="site-shell__frame">
               <Sidebar />
+              {/* Inside the frame: on desktop the globe's box is a grid item laid over the sidebar's cell (globe-nav.css).
+                  Before the page, so that it is there while a page's lists are on their way (web-rs `Page::early`). */}
+              <GlobeNav />
               <main id="main-content" tabIndex={-1} className="site-main page-root">
                 {children}
               </main>
               {/* The page's height as an instrument: in the gutter on desktop, a fast-scroll grip on a phone. */}
               <AltimeterSlot />
               <MarginColumn />
-              {/* Inside the frame: on desktop the globe's box is a grid item laid over the sidebar's cell (globe-nav.css). */}
-              <GlobeNav />
             </div>
             <ShellEffects />
             <FabLane />

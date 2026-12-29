@@ -12,7 +12,6 @@ mod inbox;
 pub mod menu;
 mod search_field;
 pub mod sign_out;
-mod stem_more;
 #[cfg(feature = "hydrate")]
 pub mod toast;
 #[cfg(feature = "hydrate")]
@@ -21,4 +20,3 @@ pub mod tooltip;
 pub use account::ShellAccount;
 pub use inbox::InboxBadge;
 pub use search_field::SearchField;
-pub use stem_more::StemMore;

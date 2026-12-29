@@ -96,7 +96,7 @@ function FabLanePill() {
         {showCompose && (
           <Link
             to={WRITE_HREF}
-          {...composeIntentProps}
+            {...composeIntentProps}
             aria-label={writeLabel}
             title={writeLabel}
             onClick={(e) => {

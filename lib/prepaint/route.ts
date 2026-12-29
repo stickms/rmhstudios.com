@@ -15,7 +15,7 @@ export function pathUnder(pathname: string, base: string): boolean {
 /**
  * Whether a pathname belongs to the app/game tier (no site theme, app chrome
  * background): under one of `excluded`, unless an `exceptions` entry claims it
- * back for the site first.
+ * back for the site first. An exception that ends in `$` claims that one address and nothing under it.
  */
 export function isAppRoute(
   pathname: string | undefined | null,
@@ -23,6 +23,6 @@ export function isAppRoute(
   exceptions: readonly string[],
 ): boolean {
   if (!pathname) return false;
-  if (exceptions.some((b) => pathUnder(pathname, b))) return false;
+  if (exceptions.some((b) => (b.endsWith('$') ? pathname === b.slice(0, -1) : pathUnder(pathname, b)))) return false;
   return excluded.some((b) => pathUnder(pathname, b));
 }

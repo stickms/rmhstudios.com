@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { Beat, CATCH_UP, POINTS, STEP, Skin, aim, drop, ease, pack, settle, spring, unpack } from '../water';
+import { DROPS, FRAGMENT } from '../shader';
+import { SIDEBAR_NAV, SIDEBAR_PINNABLE } from '@/lib/sidebar-nav';
+
+const FRAME = 1 / 60;
+
+describe('a drop', () => {
+  it('comes to rest where it was sent, so the loop can stop', () => {
+    const d = drop();
+    aim(d, 200, 100, 20);
+    let busy = Infinity;
+    let frames = 0;
+    for (; busy > 1 && frames < 600; frames++) for (let i = 0; i < 2; i++) busy = spring(d, FRAME / 2, 150, 15);
+    expect(frames).toBeLessThan(120);
+    expect([d.x, d.y, d.r].map(Math.round)).toEqual([200, 100, 20]);
+  });
+
+  it('holds still once put in place', () => {
+    const d = drop();
+    aim(d, 5, 6, 7);
+    settle(d);
+    expect(spring(d, FRAME, 150, 15)).toBe(0);
+  });
+
+  it('stays finite on the longest step the loop takes', () => {
+    const d = drop();
+    aim(d, 1000, 0, 300);
+    for (let i = 0; i < 400; i++) spring(d, 0.033 / 2, 200, 26);
+    expect(d.x).toBeCloseTo(1000, 0);
+  });
+});
+
+describe('time', () => {
+  /** Where a drop is after 200 ms, drawn at a frame rate, with the steps the loop takes. */
+  function after(rate: number): number {
+    const d = drop();
+    aim(d, 300, 0, 0);
+    const steps = Math.max(2, Math.ceil(1 / rate / STEP));
+    for (let i = 0; i < Math.round(0.2 * rate) * steps; i++) spring(d, 1 / rate / steps, 105, 15);
+    return d.x;
+  }
+
+  it('moves the water as far on a slow screen as on a fast one', () => {
+    const usual = after(60);
+    expect(usual).toBeGreaterThan(150);
+    for (const rate of [10, 20, 30, 120, 240]) expect(Math.abs(after(rate) - usual), `${rate} Hz`).toBeLessThan(9);
+  });
+
+  it('eases as far in one long frame as in four short ones', () => {
+    const left = (dt: number, times: number) => (1 - ease(dt, 13)) ** times;
+    expect(left(1 / 30, 1)).toBeCloseTo(left(1 / 120, 4), 6);
+  });
+
+  it('takes the tremble out of times a browser rounds to a whole millisecond', () => {
+    const beat = new Beat();
+    beat.next(null);
+    const long = [16, 17, 17, 16, 17, 17, 16, 17].map((ms) => beat.next(ms / 1000));
+    expect(Math.max(...long) - Math.min(...long)).toBeLessThan(0.0003);
+  });
+
+  it('knows a fast display at once, a dropped frame for what it is, and forgives a stall', () => {
+    const beat = new Beat();
+    beat.next(null);
+    for (let i = 0; i < 3; i++) beat.next(1 / 120);
+    expect(beat.next(1 / 120)).toBeCloseTo(1 / 120, 4);
+    expect(beat.next(0.05)).toBe(0.05);
+    expect(beat.next(3)).toBe(CATCH_UP);
+    expect(beat.late(0.017)).toBe(false);
+    expect(beat.late(0.034)).toBe(true);
+  });
+});
+
+describe('from one page to the next', () => {
+  it('goes on from the same place at the same speed', () => {
+    const [a, b] = [drop(), drop()];
+    for (const d of [a, b]) aim(d, 200, 90, 20);
+    for (let i = 0; i < 9; i++) spring(a, STEP, 105, 15);
+    unpack(b, JSON.parse(JSON.stringify(pack(a))));
+    for (const d of [a, b]) spring(d, STEP, 105, 15);
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(0.02);
+    expect(b.vx).toBeGreaterThan(100);
+  });
+
+  it('leaves a drop alone when what was kept cannot be read', () => {
+    const d = drop();
+    for (const kept of [undefined, [], [1, 2, 3], [1, 2, 3, 4, 5, NaN]]) unpack(d, kept);
+    expect(d).toEqual(drop());
+    const skin = new Skin();
+    skin.splash(0.5, 400);
+    skin.step(STEP);
+    const next = new Skin();
+    next.unpack(skin.pack());
+    expect(next.at(0.5)).toBeCloseTo(skin.at(0.5), 0);
+  });
+});
+
+describe('the skin', () => {
+  it('carries a splash along itself and settles flat', () => {
+    const skin = new Skin();
+    skin.splash(0.5, 400);
+    let far = 0;
+    let frames = 0;
+    let busy = Infinity;
+    for (; busy > 20 && frames < 900; frames++) {
+      for (let i = 0; i < 2; i++) busy = skin.step(FRAME / 2);
+      far = Math.max(far, Math.abs(skin.at(0.3)));
+    }
+    expect(far).toBeGreaterThan(0.05);
+    expect(frames).toBeLessThan(420);
+    expect(Math.max(...skin.height.map(Math.abs))).toBeLessThan(0.5);
+  });
+
+  it('swells toward a hand held to it, and stays finite', () => {
+    const skin = new Skin();
+    for (let i = 0; i < 300; i++) skin.step(0.033 / 2, (s) => 420 * Math.exp(-(((s - 0.5) * 12) ** 2)));
+    expect(skin.at(0.5)).toBeGreaterThan(2);
+    expect(skin.at(0.5)).toBeLessThan(40);
+    expect(skin.height).toHaveLength(POINTS);
+  });
+});
+
+it('the shader has room for every place, the ones a viewer pins and "More"', () => {
+  expect(DROPS).toBeGreaterThanOrEqual(SIDEBAR_NAV.length + SIDEBAR_PINNABLE.length + 1);
+  expect(FRAGMENT).toContain(String(DROPS));
+});

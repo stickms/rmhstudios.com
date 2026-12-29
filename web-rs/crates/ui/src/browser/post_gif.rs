@@ -28,9 +28,14 @@ pub fn attach() {
             fail(&frame);
         }
     });
-    let Some(page) = document().document_element() else { return };
+    if let Some(page) = document().document_element() {
+        added(&page);
+    }
+}
+
+pub fn added(root: &Element) {
     // One that failed before this part had arrived said so to nobody.
-    for img in all::<HtmlImageElement>(&page, ".feed-media__gif[data-failed] img") {
+    for img in all::<HtmlImageElement>(root, ".feed-media__gif[data-failed] img") {
         if img.complete()
             && img.natural_width() == 0
             && !img.current_src().is_empty()
@@ -55,7 +60,7 @@ pub fn attach() {
     let Ok(observer) = IntersectionObserver::new_with_options(near.into_js_value().unchecked_ref(), &options) else {
         return;
     };
-    for place in all::<Element>(&page, PLACE) {
+    for place in all::<Element>(root, PLACE) {
         observer.observe(&place);
     }
 }

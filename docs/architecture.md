@@ -14,8 +14,9 @@
    ┌──────────┬───────────┼─────────────┬──────────────┐
    │ /        │ /socket/  │ /rmhbox-ws/ │ /rmhtube-ws/ │
    ▼          ▼           ▼             ▼              │
- web:7005   socket:7001  rmhbox:7676  rmhtube:7003     │   ← Node containers
- (Nitro SSR) (Socket.IO) (Socket.IO)  (Socket.IO)      │
+ web:7005   socket:7001  rmhbox:7676  rmhtube:7003     │   ← containers
+ (Rust, then (Socket.IO) (Socket.IO)  (Socket.IO)      │
+  Nitro SSR)                                           │
    │                                                   │
    │  ladder-worker · medschools · jobs │
    │     (Node crons + pg-boss backbone, no port)      │
@@ -28,10 +29,11 @@
  PostgreSQL                                     R2/S3 (media)
 ```
 
-**Production is a hybrid runtime.** Node is authoritative for the web SSR and every user-facing realtime hub and every
-background worker (the jobs worker holds the Discord bot too); Go runs only the status dashboard and asset streaming.
-All container ports bind to `127.0.0.1`; Apache is the only front door. RMHMusic (the piano & guitar learning app) has
-no hub or socket handler: it is web tier only, over HTTP routes.
+**Production is a hybrid runtime.** In the web container a Rust server answers first: it draws the pages that have moved
+to Rust and passes the rest, and the whole API, to the Node workers behind it ([the Rust web server](web-rs.md)). Node
+runs every user-facing realtime hub and every background worker (the jobs worker holds the Discord bot too); Go runs
+only the status dashboard and asset streaming. All container ports bind to `127.0.0.1`; Apache is the only front door.
+RMHMusic (the piano & guitar learning app) has no hub or socket handler: it is web tier only, over HTTP routes.
 
 The former **full-Go topology** — a `gateway` fronting Go hubs (gamehub/rmhbox/rmhtube and the old listening-party
 rmhmusic hub) with a Redis backplane, plus its Helm chart and k8s manifests — was **removed in the rewrite** (design
@@ -79,7 +81,7 @@ Rendered by GitHub and by the docs site (`sphinxcontrib-mermaid`). Dashed edges 
 ```mermaid
 flowchart LR
   subgraph Clients
-    B["Browser / PWA<br/>React 19 + TanStack"]
+    B["Browser / PWA<br/>React 19 + TanStack<br/>Leptos on Rust pages"]
     API3P["3rd-party apps<br/>(Bearer API keys)"]
     DACT["Discord Activity"]
   end
@@ -93,7 +95,7 @@ flowchart LR
     AP["Apache :80<br/>only front door · CSP/headers"]
 
     subgraph Node["Node tier"]
-      WEB["web — Nitro SSR<br/>pages + API routes<br/>Better Auth · defineHandler<br/>:7005 ⇄ :7015 blue/green"]
+      WEB["web — rmh-web (Rust) in front<br/>of the Nitro SSR workers<br/>pages + API routes<br/>Better Auth · defineHandler<br/>:7005 ⇄ :7015 blue/green"]
       SOCK["socket :7001<br/>games"]
       BOX["rmhbox :7676<br/>party games"]
       TUBE["rmhtube :7003<br/>watch-together"]
@@ -213,27 +215,27 @@ flowchart LR
 
 The root `Dockerfile` builds both production images; `vite build` runs once:
 
-| Image                   | Target        | Contents                                                                                                                                          | Runs                                                            |
-| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `rmhstudios-app` (slim) | `runner`      | The Rust web server (`web-rs/rmh-web`) + Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                                                                        | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
-| `rmhstudios-app-full`   | `runner-full` | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                                  |
+| Image                   | Target        | Contents                                                                                                                                          | Runs                                              |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `rmhstudios-app` (slim) | `runner`      | The Rust web server (`web-rs/rmh-web`) + Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                               | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
+| `rmhstudios-app-full`   | `runner-full` | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                    |
 
-Inside `runner`, the Vite build (`vite-builder`) produces only the per-commit layers. The verbatim `public/` files
-and Nitro's `.gz` of them form the static layer, which comes from its own stage, `public-static`. That stage reads
-`public/` and the image variants, so it stays cached until they change. The bundle budget, the entry-composition guard
-and the check that the static layer equals what the build would have shipped all run side by side in `build-gates`, a
-sibling stage of the runner. The runner copies one empty directory from it, so no image exists unless the gates pass;
-that edge also keeps the gates on the image's critical path, overlapping only the runner's copies from `vite-builder`.
-In the build, Tailwind runs in the client environment only, and the server bundles take the entry sheets' URLs from the
-client build (`vite.config.ts`). Every environment keeps fonts out of stylesheets, so the other `*.css?url` sheets
-compile to the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that
-every sheet the server render links exists in the client output.
+Inside `runner`, the Vite build (`vite-builder`) produces only the per-commit layers. The verbatim `public/` files and
+Nitro's `.gz` of them form the static layer, which comes from its own stage, `public-static`. That stage reads `public/`
+and the image variants, so it stays cached until they change. The bundle budget, the entry-composition guard and the
+check that the static layer equals what the build would have shipped all run side by side in `build-gates`, a sibling
+stage of the runner. The runner copies one empty directory from it, so no image exists unless the gates pass; that edge
+also keeps the gates on the image's critical path, overlapping only the runner's copies from `vite-builder`. In the
+build, Tailwind runs in the client environment only, and the server bundles take the entry sheets' URLs from the client
+build (`vite.config.ts`). Every environment keeps fonts out of stylesheets, so the other `*.css?url` sheets compile to
+the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that every sheet
+the server render links exists in the client output.
 
 ### The web container
 
 `server/web-cluster.mjs` starts the Rust web server on the container's port and two Node workers on the loopback behind
-it. The Rust server draws the pages that have moved to Rust and passes every other request on: [the Rust web
-server](web-rs.md).
+it. The Rust server draws the pages that have moved to Rust and passes every other request on:
+[the Rust web server](web-rs.md).
 
 ### Why the services run on Node
 
@@ -278,44 +280,47 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
    and runs the newest queued one next. The listener is driven by CI — not a raw push webhook — so the deploy runs after
    the image exists.) When the merged pull request's candidate images were tested for the same tree (promotion,
    `docs/testing.md`), `deploy.yml` builds nothing: the `release-promoted` job triggers the VPS with those digests as
-   soon as `go-test` (and the asset sync, when the CDN lacks a namespace) passed, then retags them as the commit SHA
-   (a failed retag is reported, not fatal: the release went out by digest).
-   The VPS is asked to prefetch the images earlier still: from the pull request once it is approved or set to merge,
-   and again from `changes` the moment promotion decides (deploy/README.md, "Pre-merge prefetch"). A pull request's
-   prefetch gives way to any deploy or merge prefetch, and its set is dropped once the merge's release has run.
-2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set by the `release-completion` job in `deploy.yml`):
+   soon as `go-test` (and the asset sync, when the CDN lacks a namespace) passed, then retags them as the commit SHA (a
+   failed retag is reported, not fatal: the release went out by digest). The VPS is asked to prefetch the images earlier
+   still: from the pull request once it is approved or set to merge, and again from `changes` the moment promotion
+   decides (deploy/README.md, "Pre-merge prefetch"). A pull request's prefetch gives way to any deploy or merge
+   prefetch, and its set is dropped once the merge's release has run.
+2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set
+   by the `release-completion` job in `deploy.yml`):
    - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
      the git SHA for rollback); an image already on disk by its approved digest (prefetched) is not pulled again, and
-     the routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container
-     sizes the DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container from the new image
-     when it cannot, or when the env file, `docker-compose.yml` or `hotswap-web.sh` changed since it was created, or its
+     the routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container sizes
+     the DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container from the new image when it
+     cannot, or when the env file, `docker-compose.yml` or `hotswap-web.sh` changed since it was created, or its
      database settings differ from the env file's)
-   - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
+   - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is
+     triggered)
    - one `scripts/db/migrate.mjs` container (a no-op when current; skipped outright when no migration changed since the
      last successful release, `deploy/migrate-policy.sh`); a container that did not start and a connection refused
      before any migration are retried, anything else fails the release at once
    - `docker compose up -d --scale web=0` — everything **except** web
    - **blue/green web hotswap** (`deploy/hotswap-web.sh`), in two halves. `prepare` starts the new web container on the
-     spare port (7005 ⇄ 7015) and health-gates it in the background, once the DB pools are sized, while `docker compose up`
-     runs; a failed prepare leaves the old web live and fails the release. `flip` (after `up`) checks the prepared
-     container is still the right one (release, image, pool sizes, `/api/ready`; otherwise it prepares again inline),
-     flips Apache's active-port include with a graceful reload and proves the reload landed by polling Apache's
-     `X-RMH-Upstream` response header (loopback probes of `/__rmh-upstream`, which the vhost answers itself with a 204,
-     `deploy/apache/rmhstudios.conf`) until it names the new port.
-     A flip the header never confirms is reverted with the old container still running. While the live vhost lacks the
-     header, it falls back to the older proof (stop the old container, then probe). The old container is drained by
-     polling its established connections (`ss`) and then stopped (not deleted).
+     spare port (7005 ⇄ 7015) and health-gates it in the background, once the DB pools are sized, while
+     `docker compose up` runs; a failed prepare leaves the old web live and fails the release. `flip` (after `up`)
+     checks the prepared container is still the right one (release, image, pool sizes, `/api/ready`; otherwise it
+     prepares again inline), flips Apache's active-port include with a graceful reload and proves the reload landed by
+     polling Apache's `X-RMH-Upstream` response header (loopback probes of `/__rmh-upstream`, which the vhost answers
+     itself with a 204, `deploy/apache/rmhstudios.conf`) until it names the new port. A flip the header never confirms
+     is reverted with the old container still running. While the live vhost lacks the header, it falls back to the older
+     proof (stop the old container, then probe). The old container is drained by polling its established connections
+     (`ss`) and then stopped (not deleted).
    - **smoke gate + bake** (`deploy/smoke-test.sh`, policy in `deploy/bake-policy.sh`): probe the real user path through
-     Apache — `/` renders, `/api/ready` is 200, `/blog/rss.xml` and `/sitemap.xml` carry their XML — right after the flip
-     (a 4-minute budget), then every 20s for `BAKE_SECONDS` (default 120) with the old container kept stopped as a rollback
-     target. The first 30 s of the bake are a startup grace, 3 consecutive *broken* rounds (or 4 *failed* ones of any kind),
-     or the new container restarting more than once or staying down, **automatically flips traffic back** to the old
-     container (only if the old one comes back healthy, and, when only slow or unreachable answers called it, its own
-     `/api/ready` answers — a shared-dependency outage leaves the new one live and fails the deploy loudly instead). A
-     restart the policy tolerates lengthens the bake to 5 minutes after it, so a slow crash loop is still caught. The bake
-     runs on while the deploy goes on to the health checks (`DEPLOY_ASYNC_BAKE=0` restores the old order). The deploy flock
-     is held until the bake ends, so a newer push queues behind it and can still preempt a clean bake.
+     Apache — `/` renders, `/api/ready` is 200, `/blog/rss.xml` and `/sitemap.xml` carry their XML — right after the
+     flip (a 4-minute budget), then every 20s for `BAKE_SECONDS` (default 120) with the old container kept stopped as a
+     rollback target. The first 30 s of the bake are a startup grace, 3 consecutive _broken_ rounds (or 4 _failed_ ones
+     of any kind), or the new container restarting more than once or staying down, **automatically flips traffic back**
+     to the old container (only if the old one comes back healthy, and, when only slow or unreachable answers called it,
+     its own `/api/ready` answers — a shared-dependency outage leaves the new one live and fails the deploy loudly
+     instead). A restart the policy tolerates lengthens the bake to 5 minutes after it, so a slow crash loop is still
+     caught. The bake runs on while the deploy goes on to the health checks (`DEPLOY_ASYNC_BAKE=0` restores the old
+     order). The deploy flock is held until the bake ends, so a newer push queues behind it and can still preempt a
+     clean bake.
    - parallel health checks, observed while the bake runs (a failed wave is re-checked for 90 s before the non-web
      services are rolled back; that path first waits for the bake's outcome); beside them, a niced background job starts
      the wiki from its image, checks the Demucs model and waits for the exchange's health (best-effort, never a gate; a
@@ -328,54 +333,55 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      post-validated terminal phase `bake-rolledback` in the release journal (`deploy/release-state.mjs`, which restores
      the previous `last-successful` record), sets the deploy status to `rolledback`, pages as D02 does and exits 1; a
      failed rollback records `bake-rollback-failed` and pages as D01. A bake that passes is journaled as ended
-     (`bake: passed`), which CI waits for before it posts `Deployed` (until then the status reads `Validated; web bake
-     running`; a CI run cancelled before the bake ended says its outcome is unknown there).
+     (`bake: passed`), which CI waits for before it posts `Deployed` (until then the status reads
+     `Validated; web bake running`; a CI run cancelled before the bake ended says its outcome is unknown there).
    - Only after the bake: the wiki rebuild when `deploy/mediawiki` changed (or weekly) and the prunes of stale +
      rollback images (which would remove the bake's stopped rollback target), all of which give way to the post-deploy
      guard's rollback or a newer deploy as soon as one waits for the lock.
 3. **Rollback:** _web_ rolls back automatically during the bake (above), even after the release was validated, and the
    deploy reports "auto-rolled back" to Discord. The commit status shows `failure`, set by Actions from the host's
    outcome; after a rollback that came once the release was validated, the `release-completion` job, which waits for the
-   bake, turns its `Validated; web bake running` into `failure`. The rollback is web-only and runs after migrations, so a release must keep the old web
-   compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged images are kept (one per env);
-   replaced Node workers can be revived by restoring their compose command blocks (see
+   bake, turns its `Validated; web bake running` into `failure`. The rollback is web-only and runs after migrations, so
+   a release must keep the old web compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged
+   images are kept (one per env); replaced Node workers can be revived by restoring their compose command blocks (see
    `docs/runbooks/2026-06-22-go-runtime-cutover.md`).
 
 ## 4. CI
 
-The workflows (count: `workflows` in `_generated/facts/ci.json`) live in `.github/workflows/` —
-the fleet was consolidated in the rewrite, and this table used to describe the ~45-workflow one that preceded it
+The workflows (count: `workflows` in `_generated/facts/ci.json`) live in `.github/workflows/` — the fleet was
+consolidated in the rewrite, and this table used to describe the ~45-workflow one that preceded it
 (`typecheck-server.yml`, `vitest-coverage.yml`, `codeql.yml` and the granular linter/scanner set are all gone).
 `ls .github/workflows/` is the truth; this is what each one gates:
 
-| Workflow                                                        | Gates                                                                                                                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy.yml`                                                    | CD — push to `main` → build + push images to GHCR → trigger VPS listener (above). Its in-workflow `ci` job re-runs typecheck/lint/tests and its `integration` job the integration suite on the merge result — all block the deploy. The Discord embed shows a live CI checklist (`.github/scripts/ci-checklist.sh`) before the VPS stages take over. |
-| `web-ci.yml`                                                    | Frontend gate on PRs: `tsc -b` (`pnpm typecheck`) + `eslint` + docs freshness + `pnpm test` (check job — **all blocking**), `build:frontend:sourcemap` + the two size gates (build job), `pnpm audit --prod` (audit job), `pnpm test:integration` against the booted app + Postgres (integration job, blocking)                                      |
-| `epic-tests.yml`                                                | The epic content-build suite (`pnpm test:epic`) with a Chromium install; path-filtered to `scripts/epic/**`                                                                                                                                                                                                                                          |
-| `go-test.yml`                                                   | Go fleet: the Bazel test, called by `deploy.yml`'s `go-test` job (gates the release) and by `web-ci.yml` on every pull request (diffing against its base; `go-credit` then posts `ci/go-verified-tree` for the tree). Skips the Bazel checkout and test (the job still succeeds) when `go-changes.mjs` finds no Go-relevant change, or on a push whose pull request passed it on the same tree (`go-credit.mjs`) |
-| `senior-review.yml`                                             | LLM review gate on PRs (Claude Opus over the diff; fails on a FAIL verdict; short-circuits green for non-owner authors)                                                                                                                                                                                                                              |
-| `synthetic-perf.yml`                                            | Lighthouse runs against the deployed site, scored by `scripts/ci/synthetic-perf-report.mjs`                                                                                                                                                                                                                                                          |
-| `i18n-translate.yml`                                            | Manual (Actions → Run workflow): machine-translates missing and changed `en` keys into the 8 other shipped locales and commits them to the `i18n/catalogs` branch (no PR), then redeploys `main`. Image builds copy that branch in with `scripts/i18n-pull.sh` (`docs/translations.md`)                                                              |
-| `compose-validate.yml`, `database.yml`                          | Build/deploy guards — `docker compose config`, `pnpm db:verify` (migrations and schema agree)                                                                                                                                                                                                                                       |
+| Workflow                               | Gates                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy.yml`                           | CD — push to `main` → build + push images to GHCR → trigger VPS listener (above). Its in-workflow `ci` job re-runs typecheck/lint/tests and its `integration` job the integration suite on the merge result — all block the deploy. The Discord embed shows a live CI checklist (`.github/scripts/ci-checklist.sh`) before the VPS stages take over.                                                             |
+| `web-ci.yml`                           | Frontend gate on PRs: `tsc -b` (`pnpm typecheck`) + `oxlint` + docs freshness + `pnpm test` (check job — **all blocking**), `build:frontend:sourcemap` + the two size gates (build job), `pnpm audit --prod` (audit job), `pnpm test:integration` against the booted app + Postgres (integration job, blocking)                                                                                                  |
+| `epic-tests.yml`                       | The epic content-build suite (`pnpm test:epic`) with a Chromium install; path-filtered to `scripts/epic/**`                                                                                                                                                                                                                                                                                                      |
+| `go-test.yml`                          | Go fleet: the Bazel test, called by `deploy.yml`'s `go-test` job (gates the release) and by `web-ci.yml` on every pull request (diffing against its base; `go-credit` then posts `ci/go-verified-tree` for the tree). Skips the Bazel checkout and test (the job still succeeds) when `go-changes.mjs` finds no Go-relevant change, or on a push whose pull request passed it on the same tree (`go-credit.mjs`) |
+| `senior-review.yml`                    | LLM review gate on PRs (Claude Opus over the diff; fails on a FAIL verdict; short-circuits green for non-owner authors)                                                                                                                                                                                                                                                                                          |
+| `synthetic-perf.yml`                   | Lighthouse runs against the deployed site, scored by `scripts/ci/synthetic-perf-report.mjs`                                                                                                                                                                                                                                                                                                                      |
+| `i18n-translate.yml`                   | Manual (Actions → Run workflow): machine-translates missing and changed `en` keys into the 8 other shipped locales and commits them to the `i18n/catalogs` branch (no PR), then redeploys `main`. Image builds copy that branch in with `scripts/i18n-pull.sh` (`docs/translations.md`)                                                                                                                          |
+| `compose-validate.yml`, `database.yml` | Build/deploy guards — `docker compose config`, `pnpm db:verify` (migrations and schema agree)                                                                                                                                                                                                                                                                                                                    |
 
-Dependabot (`.github/dependabot.yml`) covers npm (root), gomod (`go-services/`), and github-actions weekly. Run at least
-`pnpm typecheck`, `pnpm lint`, and `pnpm test` locally before pushing — or just `pnpm check:consistency`, which runs the
-changed-file subset of all three. Test suites and what gates them: [`testing.md`](./testing.md).
+Dependabot (`.github/dependabot.yml`) covers npm (root), gomod (`go-services/`), cargo (`web-rs/`), the images' base
+images and github-actions weekly. Run at least `pnpm typecheck`, `pnpm lint`, and `pnpm test` locally before pushing —
+or just `pnpm check:consistency`, which runs the changed-file subset of all three. Test suites and what gates them:
+[`testing.md`](./testing.md).
 
 ## 5. Ports reference
 
-| Port      | Service                                            | Runtime | Exposure                                                                                                                                                                                            |
-| --------- | -------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 7005      | web (Nitro SSR) — blue                             | Node    | Apache `/`                                                                                                                                                                                          |
-| 7015      | web — green (hotswap spare)                        | Node    | Apache flip target                                                                                                                                                                                  |
-| 7001      | socket-server (games)                              | Node    | Apache `/socket/`                                                                                                                                                                                   |
-| 7676      | rmhbox                                             | Node    | Apache `/rmhbox-ws/`                                                                                                                                                                                |
-| 7003      | rmhtube                                            | Node    | Apache `/rmhtube-ws/`                                                                                                                                                                               |
-| 7007      | assets                                             | Go      | internal (Apache off-disk CDN path)                                                                                                                                                                 |
-| 7008      | status                                             | Go      | dashboard                                                                                                                                                                                           |
-| 6379      | redis (LRU cache) · redis-state (durable, dormant) | infra   | internal                                                                                                                                                                                            |
-| 9000/9001 | MinIO                                              | infra   | internal                                                                                                                                                                                            |
+| Port      | Service                                            | Runtime | Exposure                            |
+| --------- | -------------------------------------------------- | ------- | ----------------------------------- |
+| 7005      | web (Nitro SSR) — blue                             | Node    | Apache `/`                          |
+| 7015      | web — green (hotswap spare)                        | Node    | Apache flip target                  |
+| 7001      | socket-server (games)                              | Node    | Apache `/socket/`                   |
+| 7676      | rmhbox                                             | Node    | Apache `/rmhbox-ws/`                |
+| 7003      | rmhtube                                            | Node    | Apache `/rmhtube-ws/`               |
+| 7007      | assets                                             | Go      | internal (Apache off-disk CDN path) |
+| 7008      | status                                             | Go      | dashboard                           |
+| 6379      | redis (LRU cache) · redis-state (durable, dormant) | infra   | internal                            |
+| 9000/9001 | MinIO                                              | infra   | internal                            |
 
 (The `ladder-worker`, `medschools-worker`, and `jobs` Node workers bind no port. The old Go
 `gateway`/`gamehub`/`rmhmusic`:7002 hubs were removed with the Go realtime topology.)
@@ -394,9 +400,8 @@ changed-file subset of all three. Test suites and what gates them: [`testing.md`
 
 ## 7. Data & media
 
-- **PostgreSQL** via Drizzle (`lib/db`) in Node and raw pgx in Go — one shared schema (`lib/db/schema/`
-  (per-domain files), table count in `_generated/facts/database.json`). Go models mirror its column casing
-  verbatim.
+- **PostgreSQL** via Drizzle (`lib/db`) in Node and raw pgx in Go — one shared schema (`lib/db/schema/` (per-domain
+  files), table count in `_generated/facts/database.json`). Go models mirror its column casing verbatim.
 - **Media:** R2/S3 via `lib/storage/` (local-FS fallback for dev); MinIO provides the bucket locally; the Go `assets`
   service streams `/library /music /models /sprites` range-aware (main user path still goes through web/Apache under
   Compose).
@@ -448,7 +453,8 @@ changed-file subset of all three. Test suites and what gates them: [`testing.md`
   from pg-boss. The hubs are deliberately NOT probed at `<origin>/socket/health` etc: those paths exist only as rewrites
   in the hand-installed Apache vhost, so probing them reported a permanent 404 outage for hubs that were serving traffic
   normally.
-- **Deploy telemetry:** Discord webhooks from `deploy.sh`; the `deploy/production` GitHub commit status from the `release-completion` job in `deploy.yml`.
+- **Deploy telemetry:** Discord webhooks from `deploy.sh`; the `deploy/production` GitHub commit status from the
+  `release-completion` job in `deploy.yml`.
 
 ## Feature flags
 

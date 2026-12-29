@@ -1,0 +1,59 @@
+# The water set: the shared controls
+
+> Buttons, fields, tabs, switches, lists, menus and toasts, drawn in the language of [the planet](navigation.md) (owner,
+> 2026-12-29: "all aspects of the website must be redesigned"). Written in `components/ui/liquid.css`; the ground and
+> the page head are in `components/shell/orbit-signature.css`. The React and the Rust pages read the same sheets, so a
+> change here is a change to both.
+
+## The idea
+
+The site is navigated by a planet of dark water. Everything you touch is the same water, in one of four states.
+
+| State      | What it is                                                                       | Where                                                           |
+| ---------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Sheet**  | Still water: a white surface, no box and no shadow round it                      | Posts, settings, lists, cards, dialogs                          |
+| **Vessel** | An outline waiting to be filled                                                  | Every button but the primary                                    |
+| **Basin**  | A sheet with a waterline along its foot                                          | Fields, selects, the search                                     |
+| **Dark**   | The planet's own water, `--planet-ink` in every theme (the ink for a chosen tab) | The chosen tab, a menu, a list to pick from, a tooltip, a toast |
+
+What is dark is what you just touched. What is orange is where you are, or the one thing to do.
+
+## How each part behaves
+
+- **Lists cling.** The sheets of one list lie 3px apart (`--lq-gap`) on 6px corners (`--lq-cling`), so they read as one
+  body; its outer corners are 28px. The sheet under the pointer beads up: all its corners go to 28px (`--lq-bead`) in
+  350ms on the spring. That is the hover, so a row needs no fill. A list that is not made of links does not bead.
+- **Buttons fill.** The tide rises from under the button with a curved surface and the word turns to the ground's colour
+  as it goes under, in 460ms. The primary is already full, of the accent, and the ink rises through it. Danger fills
+  with the danger colour. On touch there is no hover, so a press is the tide.
+- **The chosen tab is a drop.** When the choice changes the drop travels under the words to the new one
+  (`components/ui/tab-glide.ts`), in three slices so its round ends never squash.
+- **A switch is a moon.** Off, a new moon at the start of an empty track; on, a full one at the end of a dark track. It
+  waxes as it crosses, so the state is place, shape and tone.
+- **A radio** is a drop in a ring. **A checkbox** is a small vessel that fills.
+- **An empty state** is a moon coming up over a horizon.
+- **A page's title stands on a horizon**: one line that starts level at an ember and falls away as a circle does.
+- **The ground is plain**: the page's colour and one low light above the title. The dots and the stars are gone, because
+  small muted text measured 2.3 to 3.3:1 wherever it crossed them.
+
+## What it must hold
+
+- **Text.** 4.5:1 on every state, both ends of a tide included. On dark water: text 17.5:1, muted 7.9:1, danger 8.6:1.
+- **Edges.** A control's own boundary is 3:1: a vessel's outline is the ink, a basin's waterline and a switch's ring are
+  `--site-edge`.
+- **Cost.** Shapes, never a filter. A blur over a container is the usual way to draw this and stutters on phones. A tide
+  is one gradient moved for 460ms, a bead one radius for 350ms, a switch one inset shadow. Nothing runs at rest.
+- **Still.** The tide is there at once, nothing beads, the moon changes phase without crossing.
+- **Forced colours.** A field's clear border and a checkbox's own picture come back.
+- **44px** on every pointer, whatever is painted.
+
+## Using it
+
+- Use the components; they carry it. A page's own list takes the three tokens and `--lq-beading`: `gap: var(--lq-gap)`,
+  `border-radius: var(--lq-cling)`, and on hover `var(--lq-bead)`.
+- A surface that floats is `.surface-overlay`. With `role="menu"` or `role="listbox"` it is dark water by itself: the
+  `--site-*` tokens are set again on it, so what stands on it needs no dark version of its own. Anything read for longer
+  than a moment (a dialog, a card about a person) stays a sheet.
+- A set ([sets.md](sets.md)) styles what it is made of and leaves these alone.
+
+The references are listed at the top of `components/ui/liquid.css`.

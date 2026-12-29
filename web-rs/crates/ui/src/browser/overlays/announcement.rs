@@ -1,5 +1,5 @@
 //! The newest live sitewide announcement, once (`components/announcements/SitewideAnnouncementModal.tsx`), in its
-//! layout without a discussion: the thread and the related posts are not here yet.
+//! two panes: the article, and beside it the discussion (`discussion.rs`).
 
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
@@ -7,7 +7,7 @@ use std::time::Duration;
 use leptos::prelude::*;
 use serde_json::{Value, json};
 
-use super::{ANNOUNCING, LANG_KEY, WELCOME_KEY, WHATS_NEW, localized, seen, whats_new};
+use super::{ANNOUNCING, LANG_KEY, WELCOME_KEY, WHATS_NEW, discussion, localized, seen, whats_new};
 use crate::browser::dom::{self, esc};
 use crate::browser::{api, cookie, storage};
 use crate::i18n::use_t;
@@ -16,7 +16,7 @@ use crate::islands::dialog::{Close, Dialog, Look};
 use crate::ui::markdown;
 
 const SEEN: &str = "rmh-sitewide-announcements-seen";
-const CLASS: &str = "surface-overlay fixed z-50 rounded-site text-site-text inset-0 left-0 top-0 h-dvh max-h-none w-dvw max-w-none translate-x-0 translate-y-0 content-start rounded-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:content-normal sm:rounded-site flex flex-col gap-0 overflow-hidden p-0 pt-[max(0.25rem,env(safe-area-inset-top))] outline-none sm:h-[min(48rem,calc(100dvh-3rem))] sm:max-h-none sm:max-w-2xl sm:gap-0 sm:p-0 lg:grid lg:grid-rows-[minmax(0,1fr)] lg:max-w-3xl lg:grid-cols-1";
+const CLASS: &str = "surface-overlay fixed z-50 rounded-site text-site-text inset-0 left-0 top-0 h-dvh max-h-none w-dvw max-w-none translate-x-0 translate-y-0 content-start rounded-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:content-normal sm:rounded-site flex flex-col gap-0 overflow-hidden p-0 pt-[max(0.25rem,env(safe-area-inset-top))] outline-none sm:h-[min(48rem,calc(100dvh-3rem))] sm:max-h-none sm:max-w-2xl sm:gap-0 sm:p-0 lg:grid lg:grid-rows-[minmax(0,1fr)] lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_23.75rem]";
 const GOT_IT: &str = "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-site border border-transparent text-sm font-semibold transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*=size-])]:size-4 aria-invalid:border-site-danger bg-site-accent text-site-accent-fg hover:opacity-88 pointer-coarse:h-11 has-[>svg]:px-3 h-11 flex-1 px-6 sm:ms-auto sm:flex-none";
 
 thread_local! {
@@ -105,6 +105,10 @@ fn fetch() {
 
 fn put_body(dialog: &Dialog, content: Option<&str>) {
     let Some(body) = dom::find::<web_sys::Element>(dialog.content(), "[data-part=body]") else { return };
+    // Without the article there is nothing to discuss.
+    if content.is_none() {
+        discussion::without(dialog.content());
+    }
     body.set_inner_html(&match content {
         Some(content) => [
             r#"<div class="arrive-group"><div class="t-prose max-w-[65ch] [overflow-wrap:anywhere] [&_img]:max-w-full arrive">"#,
@@ -162,13 +166,15 @@ fn open(post: Value) {
         .concat()
     });
     let body = [
-        r#"<div class="flex shrink-0 items-center gap-2 ps-3 pe-2 pb-1 sm:pt-2 lg:hidden"><div class="min-w-0 flex-1"></div>"#,
+        r#"<div class="flex shrink-0 items-center gap-2 ps-3 pe-2 pb-1 sm:pt-2 lg:hidden"><div class="min-w-0 flex-1">"#,
+        &discussion::tabs(),
+        "</div>",
         &close_button(&close),
-        r#"</div><div class="flex min-h-0 min-w-0 flex-1 flex-col border-t border-site-border lg:border-t-0"><div class="hidden h-16 shrink-0 items-center justify-between border-b border-site-border ps-8 pe-3 lg:flex"><p class="t-body font-semibold text-site-text">"#,
+        r#"</div><div data-part="article" class="flex min-h-0 min-w-0 flex-1 flex-col"><div class="hidden h-16 shrink-0 items-center justify-between border-b border-site-border ps-8 pe-3 lg:flex"><p class="t-body font-semibold text-site-text">"#,
         &esc(t.s("sitewide-announcement-label", "Announcement")),
-        "</p>",
+        r#"</p><span data-alone class="hidden">"#,
         &close_button(&close),
-        r#"</div><div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-8 sm:px-8 sm:pt-7"><h2 data-dialog-title class="t-heading t-title [overflow-wrap:anywhere]">"#,
+        r#"</span></div><div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-8 sm:px-8 sm:pt-7"><h2 data-dialog-title class="t-heading t-title [overflow-wrap:anywhere]">"#,
         &esc(field(&post, "title")),
         "</h2>",
         &description,
@@ -177,7 +183,7 @@ fn open(post: Value) {
         &esc(t.s("sitewide-announcement-loading", "Loading announcement")),
         r#""><div class="t-prose space-y-2">"#,
         &skeleton,
-        r#"</div></div></div></div><div class="flex shrink-0 items-center gap-4 border-t border-site-border px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-3 lg:pe-4"><a data-act="view" href=""#,
+        r#"</div></div></div><div data-part="related" class="mt-8"></div></div><div class="flex shrink-0 items-center gap-4 border-t border-site-border px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-3 lg:pe-4"><a data-act="view" href=""#,
         &esc(&localized(&["/blog/", field(&post, "slug")].concat())),
         r#"" class="t-body inline-flex min-h-11 items-center gap-1.5 font-medium text-site-text underline underline-offset-4">"#,
         &esc(t.s("sitewide-announcement-view", "View")),
@@ -187,6 +193,7 @@ fn open(post: Value) {
         r#""><span data-slot="button-label" class="contents">"#,
         &esc(t.s("sitewide-announcement-dismiss", "Got it")),
         "</span></button></div></div>",
+        &discussion::pane(field(&post, "slug"), &close_button(&close)),
     ]
     .concat();
     let look = Look {
@@ -198,6 +205,7 @@ fn open(post: Value) {
     };
     let closed = post.clone();
     let Some(dialog) = Dialog::open(look, &body, move || dismiss(&closed)) else { return };
+    discussion::attach(&dialog, field(&post, "slug"));
     // Orbit's controls inside, as on the page beneath.
     let _ = dialog.content().set_attribute("data-orbit-scope", "true");
     let open = dialog.clone();

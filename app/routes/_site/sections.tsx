@@ -26,9 +26,8 @@ export const Route = createFileRoute('/_site/sections')({
 
 function SectionsPage() {
   const { t } = useTranslation('feed');
-  // The normal page frame and its margin, like every other page: the list reads in the one 640px column.
   return (
-    <PageLayout title={t('shell-sections-title', { defaultValue: 'Sections' })}>
+    <PageLayout wide title={t('shell-sections-title', { defaultValue: 'Sections' })}>
       <SectionsList />
     </PageLayout>
   );

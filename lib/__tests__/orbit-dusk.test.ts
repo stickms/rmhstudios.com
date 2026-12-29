@@ -14,36 +14,23 @@ interface FakeLayer {
 function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
   const log: string[] = [];
   const layers: FakeLayer[] = [];
-  const parent = (name: string) => ({ append: () => void log.push(`layer in ${name}`) });
-  // The stem's card, 208px wide and 16px in from the page's start edge. The page is 1270px wide in a window of 1280px:
+  const parent = (name: string) => ({
+    append: () => void log.push(`layer in ${name}`),
+    setAttribute: () => void log.push('words light'),
+    removeAttribute: () => void log.push('words back'),
+  });
+  // The sidebar's cell, 208px wide and 16px in from the page's start edge. The page is 1270px wide in a window of 1280px:
   // the rest is kept for the scrollbar.
   const left = rtl ? 1046 : 16;
-  // What is drawn of the card ends above its foot while the globe is away, and grows when the globe comes home.
-  const sheet = { offsetHeight: 600 };
-  let grow = () => {};
-  const card = {
-    querySelector: () => sheet,
-    getBoundingClientRect: () => ({ left, right: left + 208, width: stem ? 208 : 0, height: 868 }),
-    after: () => void log.push('layer round the card'),
-  };
+  const sidebar = { getBoundingClientRect: () => ({ left, right: left + 208, width: stem ? 208 : 0 }) };
   // The phone's bar is 56px tall, above the frame.
   const frame = {
     offsetTop: 56,
     parentElement: parent('shell'),
-    querySelector: () => card,
+    querySelector: () => sidebar,
     getBoundingClientRect: () => ({ left: 0, right: 1270 }),
+    before: () => void log.push('layer behind the sidebar'),
   };
-  vi.stubGlobal('getComputedStyle', (el: unknown) => ({ borderRadius: el === sheet ? '26px' : '0px' }));
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(run: () => void) {
-        grow = run;
-      }
-      observe() {}
-      disconnect() {}
-    },
-  );
   vi.stubGlobal('document', {
     hidden,
     body: parent('body'),
@@ -72,11 +59,7 @@ function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
   });
   vi.stubGlobal('window', { scrollY: 300 });
   vi.stubGlobal('requestAnimationFrame', (fn: () => void) => setTimeout(fn, 16));
-  const growTo = (height: number) => {
-    sheet.offsetHeight = height;
-    grow();
-  };
-  return { log, layers, growTo };
+  return { log, layers };
 }
 
 describe('the dusk', () => {
@@ -91,35 +74,41 @@ describe('the dusk', () => {
     vi.unstubAllGlobals();
   });
 
-  it('raises the layer round the stem, commits under it, lifts it and takes it away', async () => {
-    const { log, layers, growTo } = page();
+  it('raises the layer under the sidebar’s words, commits under it, lifts it and takes it away', async () => {
+    const { log, layers } = page();
     const done = dusk.throughDusk(async () => void log.push(`commit, up=${dusk.duskIsUp()}`));
     await vi.advanceTimersByTimeAsync(1000);
     await done;
-    expect(log).toEqual(['layer in shell', 'layer round the card', 'rise', 'rise', 'commit, up=true', 'lift', 'lift']);
-    const [over, round] = layers;
-    // One box from 16px past the card to the window's far edge, one round the card with the card's shape left out.
+    expect(log).toEqual([
+      'layer in shell',
+      'layer behind the sidebar',
+      'words light',
+      'rise',
+      'rise',
+      'commit, up=true',
+      'words back',
+      'lift',
+      'lift',
+    ]);
+    const [over, under] = layers;
+    // One box over the page past the sidebar, and one that meets it, behind the sidebar.
     expect(over?.style).toMatchObject({
-      insetInlineStart: '240px',
+      insetInlineStart: '224px',
       insetBlockStart: '56px',
       background: 'var(--nebula-deep-3)',
+      zIndex: '3',
     });
-    expect(round?.style).toMatchObject({ background: 'none', clipPath: 'inset(-16px -16px -16px -16px)' });
-    expect(round?.style.boxShadow).toContain('var(--nebula-deep-3)');
-    // The hole is the drawn sheet's, not the card's whole box, and follows it as it grows.
-    expect(round?.style).toMatchObject({ blockSize: '600px', marginBlockStart: '-868px', borderRadius: '26px' });
-    growTo(868);
-    expect(round?.style.blockSize).toBe('868px');
+    expect(under?.style).toMatchObject({ insetInlineStart: '0', inlineSize: '224px', zIndex: '0' });
     for (const layer of layers) layer.fades[1]?.end();
     await vi.advanceTimersByTimeAsync(0);
     expect(layers.map((l) => l.gone)).toEqual([true, true]);
     expect(dusk.duskIsUp()).toBe(false);
   });
 
-  it('mirrors in Arabic, and is one box where no stem is displayed', () => {
+  it('mirrors in Arabic, and is one box where no sidebar is displayed', () => {
     const arabic = page({ rtl: true });
     dusk.raiseDusk('dusk', 100);
-    expect(arabic.layers[0]?.style.insetInlineStart).toBe('240px');
+    expect(arabic.layers[0]?.style.insetInlineStart).toBe('224px');
     dusk.liftDusk();
     const phone = page({ stem: false });
     dusk.raiseDusk('dusk', 100);

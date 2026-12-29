@@ -1,28 +1,44 @@
 /* Loaded by SectionsList.tsx only (the /sections page and Explore's "All sections"), not by every site page: it moved
    out of site-shell.css to keep the eager site sheet inside its budget (Meniscus spec 16). */
 
-/* /sections (and Explore's "All sections"): each group is an Orbit plate on the card curve holding 56px rows, a 20px glyph and a
-   word, a hairline between rows from the text column (not under the glyph). The six sections lead in the title size. */
+/* /sections (and Explore's "All sections"): each group is sheets of one body (components/ui/liquid.css), a 56px row with a
+   20px glyph and a word on each, beading up under the pointer. The six sections lead in the title size. */
 .sections-list {
+  display: grid;
+  gap: var(--lq-gap);
   margin: 12px 0 0;
-  padding: 4px 8px;
-  border-radius: var(--site-radius-card);
-  background: var(--site-surface);
-  box-shadow: var(--lq-plate);
+  padding: 0;
   list-style: none;
 }
+@media (min-width: 1024px) {
+  .sections-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .sections-list > li {
-  position: relative;
+  overflow: clip;
+  border-radius: var(--lq-cling);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+  transition: var(--lq-beading);
 }
-.sections-list > li + li::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 12px;
-  border-block-start: 1px solid var(--lq-rule);
+.sections-list > li:first-child {
+  border-start-start-radius: var(--lq-bead);
+  border-start-end-radius: var(--lq-bead);
 }
-.sections-list:has(svg) > li + li::before {
-  inset-inline-start: 48px;
+.sections-list > li:last-child {
+  border-end-start-radius: var(--lq-bead);
+  border-end-end-radius: var(--lq-bead);
+}
+@media (hover: hover) {
+  .sections-list > li:hover {
+    border-radius: var(--lq-bead);
+  }
+}
+.sections-list__row:focus-visible {
+  outline-offset: -2px;
+  border-radius: inherit;
+  corner-shape: inherit;
 }
 .sections-list__row {
   display: flex;
@@ -30,7 +46,7 @@
   gap: 16px;
   inline-size: 100%;
   min-block-size: 56px;
-  padding-inline: 12px;
+  padding-inline: 20px;
   border: 0;
   background: none;
   color: var(--site-text);
@@ -55,8 +71,7 @@
   color: var(--site-text);
 }
 .site-shell .sections-list__row::before {
-  inset: 4px -4px;
-  border-radius: var(--lq-media-radius);
+  display: none;
 }
 .sections-list__group {
   margin: 28px 0 0;

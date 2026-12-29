@@ -14,7 +14,7 @@ on:
         description: Comma-separated paths to shoot
         default: /,/terms
       open_globe:
-        description: Also tap the docked globe and shoot it open (best effort, installs idb)
+        description: Also tap the planet's moon and shoot it open (best effort, installs idb)
         type: boolean
         default: true
       theme:

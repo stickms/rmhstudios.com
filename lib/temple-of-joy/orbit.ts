@@ -18,7 +18,7 @@ const DEG = Math.PI / 180;
 
 /**
  * Perspective, as a multiple of the stage width — the same constant the nav
- * globe uses (`lib/globe/`, inherited from the deleted radial globe), and for the same reason:
+ * globe uses (inherited from the deleted radial globe), and for the same reason:
  * the CSS `perspective` on the stage and the projection in JS have to read one
  * number or the pins slide off the wireframe they are standing on.
  */

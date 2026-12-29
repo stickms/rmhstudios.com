@@ -171,7 +171,7 @@ pub fn services(_: &Address, answers: &Answers) -> Option<Drawn> {
         })
         .collect_view();
     drawn(view! {
-        <PageLayout title=feed.s("nav-services", "Services")>
+        <PageLayout title=feed.s("nav-services", "Services") wide=true>
             <div class="hs" data-hub="services">
                 {InertElement::new(sprite)}
                 <ol class="hs-table">{entries}</ol>

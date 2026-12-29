@@ -120,7 +120,7 @@
   animation: home-wait 240ms 260ms backwards;
 }
 
-/* ── The feed under its own heading, in Orbit's cards ───────────────────────────────────────────────────────── */
+/* ── The feed under its own heading, in sheets ───────────────────────────────────────────────────────── */
 
 .home-feed {
   scroll-margin-block-start: 16px;
@@ -159,33 +159,52 @@
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
 }
-/* People's posts: one card each, 12px apart. The row's stretch link covers the card, so its focus ring is the card's. */
+/* What a member left unfinished: a sheet too. `data-resume-off` is set before the first paint (lib/prepaint/margin-lists.ts). */
+.site-shell .home-feed .home-resume {
+  margin-block-start: 16px;
+  padding: 12px 20px 8px;
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+}
+html[data-resume-off] .home-resume {
+  display: none;
+}
+/* People's posts are sheets of one body of water (components/ui/liquid.css): 3px apart on tight corners, the first and last
+   of the stream on the wide one, and the one under the pointer beading up into a drop of its own. The row's stretch link
+   covers the sheet, so its focus ring is the sheet's. */
 .site-shell .home-feed .lq-stream {
   margin-block-start: 16px;
 }
 .site-shell .home-feed .lq-post {
-  margin-block-end: 12px;
-  padding: 18px 18px 6px;
-  border-radius: var(--site-radius-card);
+  margin-block-end: var(--lq-gap);
+  padding: 20px 20px 8px;
+  border-radius: var(--lq-cling);
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
-  transition: box-shadow 240ms var(--ease-orbit);
+  transition: var(--lq-beading);
 }
-.site-shell .home-feed .lq-post:hover {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--site-edge) 45%, var(--site-border)),
-    var(--site-depth);
+.site-shell .home-feed .lq-stream > .lq-post:first-child,
+.site-shell .home-feed .lq-stream > :first-child > .lq-post {
+  border-start-start-radius: var(--lq-bead);
+  border-start-end-radius: var(--lq-bead);
+}
+@media (hover: hover) {
+  .site-shell .home-feed .lq-post:hover {
+    border-radius: var(--lq-bead);
+  }
 }
 .site-shell .home-feed .lq-post::after {
   display: none;
 }
 .site-shell .home-feed .lq-post__hit {
-  inset: -18px -18px -6px;
-  border-radius: var(--site-radius-card);
+  inset: -20px -20px -8px;
+  border-radius: inherit;
+  corner-shape: inherit;
 }
 .site-shell .home-feed .lq-post > .feed-row__menu {
-  inset-block-start: 10px;
-  inset-inline-end: 8px;
+  inset-block-start: 8px;
+  inset-inline-end: 6px;
 }
 .site-shell .home-feed .feed-actions > .feed-action:last-child {
   margin-inline-end: -8px;
@@ -205,10 +224,10 @@
 }
 @media (max-width: 639.98px) {
   .site-shell .home-feed .lq-post {
-    padding: 16px 14px 4px;
+    padding: 16px 16px 4px;
   }
   .site-shell .home-feed .lq-post__hit {
-    inset: -16px -14px -4px;
+    inset: -16px -16px -4px;
   }
 }
 

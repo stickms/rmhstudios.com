@@ -1,0 +1,81 @@
+/* The ground of every page: one colour over the whole window and a drawing in two tones of it (`src/ground.rs`).
+   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
+   - Michelangelus (https://michelangelus.studiogusto.com): the whole window is one screen of two inks. Taken: the ground
+     is a colour and its drawing is made of the same ink, never a picture behind a page.
+   - MODE. (https://mode.calmtechpro.com): flat shapes far larger than the window behind plain content. Taken: the scale.
+   - Creative Design Masters (https://www.creativedesignmasters.it): one mark repeated, thick at the edges, gone where
+     the reading is. Taken: the drawing gathers at the outer edge and the foot.
+   Cost: one still layer the size of the window, drawn once. Nothing on it moves.
+   Contrast: every tone is mixed from the reader's own ground, close to it, and the quiet ink is mixed darker to match
+   (testing/e2e/rust-pages.mjs holds 4.5:1 on all three). */
+[data-set]{
+  --set:oklch(from var(--site-bg) calc(.36 + .46*l) var(--set-c,.13) var(--set-h,48));
+  --ground:color-mix(in oklab,var(--site-bg) 58%,var(--set));
+  --ground-1:color-mix(in oklab,var(--ground) 82%,var(--set));
+  --ground-2:color-mix(in oklab,var(--ground) 66%,var(--set));
+  /* Words and marks in these stand on the ground too. */
+  --on-accent:color-mix(in oklab,var(--site-accent) 82%,var(--site-text));
+  --on-danger:color-mix(in oklab,var(--site-danger) 74%,var(--site-text));
+  --on-success:color-mix(in oklab,var(--site-success) 82%,var(--site-text));
+  --on-warning:color-mix(in oklab,var(--site-warning) 82%,var(--site-text));
+  /* Sheets on it, with a breath of the same colour. */
+  --on-surface:color-mix(in oklab,var(--site-surface) 91%,var(--set));
+  /* Over the plain ground the script in the head gives the root: it shows beside the page (the scrollbar's gutter) and past
+     its ends, and iOS tints its bars from it. */
+  background-color:var(--ground)!important;
+}
+[data-set='home']{--set-h:48}
+[data-set='games']{--set-h:300}
+[data-set='news']{--set-h:262}
+[data-set='library']{--set-h:166}
+[data-set='communities']{--set-h:345}
+[data-set='store']{--set-h:24}
+[data-set='tools']{--set-h:92}
+[data-set='services']{--set-h:212}
+[data-set='ventures']{--set-h:140}
+[data-set='developer']{--set-h:290}
+[data-set='post']{--set-h:200}
+[data-set='profile']{--set-h:300}
+[data-set='tag']{--set-h:72}
+[data-set='paper']{--set-h:88;--set-c:.055}
+[data-set='credits']{--set-h:232;--set-c:.08}
+[data-set='museum']{--set-h:36}
+[data-set='security']{--set-h:248;--set-c:.09}
+[data-set='history']{--set-h:320}
+[data-set='quotes']{--set-h:112}
+[data-set='sections']{--set-h:188}
+[data-set='out']{--set-h:62}
+
+html[data-set] body{
+  position:relative;
+  isolation:isolate;
+  --site-bg:var(--ground);
+  --site-surface:var(--on-surface);
+  --site-bg-subtle:color-mix(in oklab,var(--ground) 92%,var(--site-text));
+  --site-surface-hover:var(--site-bg-subtle);
+  --site-text-muted:color-mix(in oklab,var(--site-text) 74%,var(--ground));
+  --site-accent:var(--on-accent);
+  --site-danger:var(--on-danger);
+  --site-success:var(--on-success);
+  --site-warning:var(--on-warning);
+  background-color:var(--ground);
+}
+.set-ground{position:absolute;z-index:-1;inset:0 0 auto;width:100%;height:min(100%,52rem);pointer-events:none;mask-image:linear-gradient(transparent,#000 5rem calc(100% - 16rem),transparent)}
+.set-ground .g0{fill:var(--ground)}
+.set-ground .g1{fill:var(--ground-1)}
+.set-ground .g2{fill:var(--ground-2)}
+.set-ground .l1,.set-ground .l2{fill:none;stroke:var(--ground-1)}
+.set-ground .l2{stroke:var(--ground-2)}
+[dir=rtl] .set-ground{transform:scaleX(-1)}
+/* A large window: the drawing stands still behind the page. iOS keeps it on the page (the bar contract). */
+@media (min-width:1024px){html:not(.ios-webkit) .set-ground{position:fixed;inset:0;height:100%;mask-image:none}}
+@media (forced-colors:active),(prefers-contrast:more),print{.set-ground{display:none}}
+@media (max-width:1023.98px){.set-ground{opacity:.7}}
+
+/* A page sent before its lists are in (`Page::early`): its own title and controls, still blocks for the rest. */
+.waits{display:grid;gap:var(--lq-gap);min-width:0}
+.wait{min-width:0;border-radius:var(--site-radius-card);background:color-mix(in oklab,var(--site-text) 7%,transparent)}
+/* Not `:only-child`: nothing is the last child of an element that is still arriving. */
+.page-wait:has(+ *){display:none}
+/* What arrived with the waiting page does not arrive again with the full one: it starts where its arrival ends. */
+.page-wait+*,.page-wait+* *,.page-wait+* ::before,.page-wait+* ::after{animation-delay:-9s!important}

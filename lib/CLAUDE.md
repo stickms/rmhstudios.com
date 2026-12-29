@@ -61,17 +61,17 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   `classifiers/`, `pipeline/`, `scoring.ts`, `verification.ts`, `seed/`, `server/`). Driven by `server/ladder-worker` on
   a cron; **heavily unit-tested** — keep colocated `.test.ts` files passing.
 - **Per-game/app logic:** (games moved by redesign A1 live in `features/<id>/engine/` — `balatro`, `void-breaker`,
-  `nightrail`, `altair`, `slice-it`, `hearthworks`, `casino`, `doctrine`, `vega`, `signal-forge`, `cursed-logic`, `dream-rift`,
-  `gabriels-horn`, `synapse-storm`, `laundry-sort`; see `features/CLAUDE.md`) one subdir per game (`altair/`, `rmhbox/`,
-  `slice-it/`, casino games, `doctrine/`, `versecraft/`, …) and per app (`rmhtube/`, `rmhmusic/`, `rmhtype/`,
-  `rmhstudy/`, `rmhvibe/`, `studio/`, `personas/`, `rideshare/`, `homes/`, `predictions/`). Realtime client sockets live
-  at `lib/<app>/socket.ts` with event names in `lib/<app>/events.ts` (see `server/CLAUDE.md`). **`rmhmusic/` is the
-  exception: it has no socket.** It is the piano & guitar learning app, and everything lives in `lib/rmhmusic/learn/` —
-  pure client-safe engines (`pitch/` note maths + YIN detector, `input/` mic/MIDI/keyboard/on-screen adapters fanned
-  into one hub, `content/` lesson path, `audio/`), the client Zustand `store.ts`, and server-only progress
-  (`progress.server.ts`) behind the `app/routes/api/rmhmusic/learn/` routes. **Status, unfinished work, future features
-  and known gaps for it live in [`docs/rmhmusic/roadmap.md`](../docs/rmhmusic/roadmap.md) at the repo root — read it
-  first.**
+  `nightrail`, `altair`, `slice-it`, `hearthworks`, `casino`, `doctrine`, `vega`, `signal-forge`, `cursed-logic`,
+  `dream-rift`, `gabriels-horn`, `synapse-storm`, `laundry-sort`; see `features/CLAUDE.md`) one subdir per game
+  (`altair/`, `rmhbox/`, `slice-it/`, casino games, `doctrine/`, `versecraft/`, …) and per app (`rmhtube/`, `rmhmusic/`,
+  `rmhtype/`, `rmhstudy/`, `rmhvibe/`, `studio/`, `personas/`, `rideshare/`, `homes/`, `predictions/`). Realtime client
+  sockets live at `lib/<app>/socket.ts` with event names in `lib/<app>/events.ts` (see `server/CLAUDE.md`).
+  **`rmhmusic/` is the exception: it has no socket.** It is the piano & guitar learning app, and everything lives in
+  `lib/rmhmusic/learn/` — pure client-safe engines (`pitch/` note maths + YIN detector, `input/`
+  mic/MIDI/keyboard/on-screen adapters fanned into one hub, `content/` lesson path, `audio/`), the client Zustand
+  `store.ts`, and server-only progress (`progress.server.ts`) behind the `app/routes/api/rmhmusic/learn/` routes.
+  **Status, unfinished work, future features and known gaps for it live in
+  [`docs/rmhmusic/roadmap.md`](../docs/rmhmusic/roadmap.md) at the repo root — read it first.**
 - **`core/` (redesign A4):** the primitives every feature used to copy. `math.ts` (`clamp`, `clamp01`, `lerp`,
   `invLerp`, `remap`), `rng.ts` (`mulberry32`, `shuffle`), `format.ts`, and `persist.ts`: the ONE typed, SSR-safe Web
   Storage wrapper (`readJson(key, fallback, { validate })`, `writeJson`, `readString`/`writeString`, `removeKey`,
@@ -89,25 +89,24 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   `api/routes/`), the route table and `server/` are the **backend project** (`tsconfig.backend.json`); the React app
   (`app/`, `components/`, `hooks/`, feature UI) is the **site project**; tests are the **tests project**. Each imports
   only the projects before it, so lib never imports an endpoint or a component: where it needs one, the layer above
-  registers it (`lib/route/route-query.ts` is given its in-process reader by `app/router.tsx`). `pnpm typecheck`
-  builds them in order and skips a project whose inputs did not change; an import that crosses the wrong way fails
-  `tsc` (TS6307) and `lib/__tests__/tsconfig-projects.test.ts`, whose failure names the import. A new module that
-  belongs in core joins both `tsconfig.core.json`'s `include` and `tsconfig.lib.json`'s `exclude`; a new `*.server.ts`
-  inside an engine directory goes in `tsconfig.lib.json`'s `files`, and a test that imports one in
-  `tsconfig.tests.json`'s `files` (name it `*.server.test.ts`, or add it to `tsconfig.engine.json`'s `exclude` too).
+  registers it (`lib/route/route-query.ts` is given its in-process reader by `app/router.tsx`). `pnpm typecheck` builds
+  them in order and skips a project whose inputs did not change; an import that crosses the wrong way fails `tsc`
+  (TS6307) and `lib/__tests__/tsconfig-projects.test.ts`, whose failure names the import. A new module that belongs in
+  core joins both `tsconfig.core.json`'s `include` and `tsconfig.lib.json`'s `exclude`; a new `*.server.ts` inside an
+  engine directory goes in `tsconfig.lib.json`'s `files`, and a test that imports one in `tsconfig.tests.json`'s `files`
+  (name it `*.server.test.ts`, or add it to `tsconfig.engine.json`'s `exclude` too).
 - **`shared/`:** the cross-app tier. `realtime/client.ts` is the socket.io factory every app's `socket.ts` builds on
   (fast reconnect, wake signals, per-attempt auth, an opt-in outbox); `realtime/types.ts` holds the `RealtimeStatus`
   contract and the 15s `PEER_GRACE_MS` that the server's `PresenceGrace` reads too. `platform.ts` wraps the browser APIs
   that aren't everywhere (Web Audio — **always** go through `getAudioContext()`, never `new AudioContext()` — plus
   haptics, idle callbacks, wake lock, fullscreen, WebGL detection). `app-toast.ts` is the toast store for the
   full-screen apps.
-- **The chrome globe's physics (Steel G5a):** `dough.ts` (the soft-body field a poke dents; plain JS, unit-tested),
-  `fluid.ts` (springs, rubber band, the ripple) and `trackball.ts` (free rotation) are the shared primitives
-  `lib/globe/engine.ts` runs on; `lib/chrome/` is the one WebGL renderer. The old material's runtime (`jelly/`,
-  `liquid/`, `eversion/`, `wasm/`) was deleted in Steel phase 6. `lib/low-end.ts` is the separate capability read
-  (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM; it is never a class on `<html>`
-  (`lib/__tests__/no-perf-lite.test.ts`). The Globe motion setting (`lib/appearance/prefs.ts`: `motionStill()`,
-  `html[data-jelly-motion='still']`) stops the globe's idle drift and the games' ambient canvases.
+- **The planet:** `planet/` is the navigation both editions run ([how it works](../docs/design/navigation.md)).
+  `fluid.ts` (springs, rubber band, a ripple) is the older sphere's; the pages with globes of their own use it.
+  `lib/low-end.ts` is the separate capability read (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM;
+  it is never a class on `<html>` (`lib/__tests__/no-perf-lite.test.ts`). The Motion setting (`lib/appearance/prefs.ts`:
+  `motionStill()`, `html[data-jelly-motion='still']`) stops everything that moves by itself, the games' ambient canvases
+  included.
 - **Steam:** `steam/ids.ts` (client-safe: every Steam id form, profile and invite links, custom names, conversions) and
   `steam/web-api.server.ts` (`getPlayerSummaries`, `resolveVanityUrl`, `resolveSteamAccount`; `STEAM_API_KEY`, which
   rides in the URL, so never log one). Any feature that reads Steam accounts goes through these; sign-in with Steam is
@@ -153,8 +152,8 @@ that plugin.
 
 ## Database (Drizzle)
 
-- `lib/db/schema/` is the source of truth, a file per domain, with every relation in `relations.ts`. IDs are
-  `text` with a `cuid()` default; the property is the camelCase field and the table name is snake_case.
+- `lib/db/schema/` is the source of truth, a file per domain, with every relation in `relations.ts`. IDs are `text` with
+  a `cuid()` default; the property is the camelCase field and the table name is snake_case.
 - `db.model.findMany({ where, select, include, … })` in `lib/db/query/` compiles each argument _shape_ once to one SQL
   statement with Drizzle and reuses it, so select the columns you need and pass values, never build shapes from user
   input. A statement that keeps coming back is prepared on its connection, except behind PgBouncer (`DATABASE_PREPARE=1`
@@ -166,11 +165,11 @@ that plugin.
   `(createdAt desc, id desc)` indexes make them scannable). For any NEW append-only / high-volume table, prefer a
   time-sortable key — UUIDv7/ULID or `BigInt` identity — for insert locality, so a second `(fk, createdAt)` index isn't
   needed just to scan it.
-- Workflow: edit the schema, `pnpm db:migration <name>` writes `drizzle/<time>_<name>/migration.sql` from the difference,
-  read and correct it, `pnpm db:migrate` applies it. `scripts/db/migrate.mjs` runs a file with a `$$` body as one
-  transaction and any other statement by statement (so `CREATE INDEX CONCURRENTLY` works). `pnpm db:verify` builds one
-  database from the migrations and one from the schema and compares them; CI runs it. `pnpm db:studio` opens Drizzle
-  Studio.
+- Workflow: edit the schema, `pnpm db:migration <name>` writes `drizzle/<time>_<name>/migration.sql` from the
+  difference, read and correct it, `pnpm db:migrate` applies it. `scripts/db/migrate.mjs` runs a file with a `$$` body
+  as one transaction and any other statement by statement (so `CREATE INDEX CONCURRENTLY` works). `pnpm db:verify`
+  builds one database from the migrations and one from the schema and compares them; CI runs it. `pnpm db:studio` opens
+  Drizzle Studio.
 
 ## i18n pipeline
 
@@ -216,13 +215,13 @@ that plugin.
   (verify; `--strict` gate available).
 - **Refusals (s10-20).** A route that refuses answers `{ error: '<English>', code, ...params }`: spread
   `refusalBody('CODE', params?)` from `@/lib/errors/codes` where `{ error: '…' }` was written (`refusalBeside` when the
-  body already has a `code` another layer reads; `refusalCodeOf(result)` to pass a service result's code through).
-  Every code is in `ERROR_CODES` and `locales/en/errors.json`; the client renders it with `useRefusalText()`
+  body already has a `code` another layer reads; `refusalCodeOf(result)` to pass a service result's code through). Every
+  code is in `ERROR_CODES` and `locales/en/errors.json`; the client renders it with `useRefusalText()`
   (`components/errors/useRefusalText.ts`, a literal `switch`, because the extractor reads only `app/`, `components/`,
-  `features/`), `refusalText.maybe(error) ?? fallback` where a call site has its own fallback. A code's English `text` is
-  the sentence the server sent, so English readers see no change; a new code needs its `case` in the hook (the catalogue
-  test fails without it). New code does not call `serverError(`: `lib/__tests__/server-error-ratchet.test.ts` only lets
-  the count fall.
+  `features/`), `refusalText.maybe(error) ?? fallback` where a call site has its own fallback. A code's English `text`
+  is the sentence the server sent, so English readers see no change; a new code needs its `case` in the hook (the
+  catalogue test fails without it). New code does not call `serverError(`: `lib/__tests__/server-error-ratchet.test.ts`
+  only lets the count fall.
 - Locale resolution: `rmh-lang` cookie → Accept-Language → `en` (`lib/i18n/resolve.ts`); `<html lang/dir>` is set
   pre-paint by the `locale` step of the generated pre-paint script (`lib/prepaint/`, `docs/fouc.md`).
 
@@ -301,14 +300,14 @@ that plugin.
 
 `pnpm check:consistency` (repo `CLAUDE.md` → "The commit gate") runs before every commit. On top of what it checks:
 
-- [ ] **`.server` discipline:** anything touching the database, `node:*`, secrets or heavy Node deps is named `*.server.ts`,
-      the specifier literally contains `.server`, and no client component imports it (it fails at _runtime_ with
-      `undefined` exports, not at build time).
+- [ ] **`.server` discipline:** anything touching the database, `node:*`, secrets or heavy Node deps is named
+      `*.server.ts`, the specifier literally contains `.server`, and no client component imports it (it fails at
+      _runtime_ with `undefined` exports, not at build time).
 - [ ] **One way to do each thing:** coins only through `awardCoins()`, user shapes through
       `userDisplaySelect`/`resolveUser`, user-supplied URLs through `safeFetch`, SSE through `createBus`, audio through
       `getAudioContext()`. A second path is the drift this directory exists to prevent.
-- [ ] **Schema changes carry a migration** (`pnpm db:migration <name>`); deploys run
-      `scripts/db/migrate.mjs`. New high-volume tables take a time-sortable key (rewrite R0-T7).
+- [ ] **Schema changes carry a migration** (`pnpm db:migration <name>`); deploys run `scripts/db/migrate.mjs`. New
+      high-volume tables take a time-sortable key (rewrite R0-T7).
 - [ ] **i18n edits keep the registry honest:** a new `locales/en/<ns>.json` needs its `NAMESPACES` entry in
       `lib/i18n/config.ts` in the same commit, or nothing ever loads it.
 - [ ] **Colocated tests still pass** — `lib/rmhladder/` in particular is heavily unit-tested, and its suite is the

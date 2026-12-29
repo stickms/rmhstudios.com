@@ -29,7 +29,7 @@
 
 ## Overview
 
-RMHbox is a real-time multiplayer party game platform built on Next.js (frontend) and a standalone Socket.io WebSocket server (backend). Players create or join lobbies via room codes, vote on or select minigames, and play together in real time. The platform supports 7 implemented minigames, spectator modes, host controls, match history, leaderboards, and reconnection.
+RMHbox is a real-time multiplayer party game platform built on TanStack Start (frontend) and a standalone Socket.io WebSocket server (backend). Players create or join lobbies via room codes, vote on or select minigames, and play together in real time. The platform supports 7 implemented minigames, spectator modes, host controls, match history, leaderboards, and reconnection.
 
 The seven currently implemented minigames are:
 - **Rhyme Time** — Speed-based vocabulary rhyming game
@@ -46,8 +46,8 @@ The seven currently implemented minigames are:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     Next.js Frontend                         │
-│  app/rmhbox/          — Pages (landing, lobby, minigames)   │
+│                     React Frontend                         │
+│  app/routes/rmhbox*   — Pages (landing, lobby, minigames)   │
 │  components/rmhbox/   — React components                     │
 │  lib/rmhbox/          — Shared types, store, socket, utils   │
 ├─────────────────────────────────────────────────────────────┤
@@ -58,12 +58,12 @@ The seven currently implemented minigames are:
 │  server/rmhbox/       — Server logic, lobby, game, auth      │
 │  server/rmhbox/minigames/ — Server-side minigame handlers   │
 ├─────────────────────────────────────────────────────────────┤
-│                   PostgreSQL (Prisma)                         │
+│                   PostgreSQL (Drizzle)                        │
 │  RMHboxProfile, RMHboxMatch, RMHboxMatchPlayer              │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-The client and server are **separate processes**. The RMHbox WebSocket server runs independently on port 7676 (configurable via `RMHBOX_PORT`), separate from the main Next.js server. Communication is exclusively via Socket.io WebSocket events.
+The client and server are **separate processes**. The RMHbox WebSocket server runs independently on port 7676 (configurable via `RMHBOX_PORT`), separate from the main web server. Communication is exclusively via Socket.io WebSocket events.
 
 ---
 
@@ -107,7 +107,7 @@ server/rmhbox/
 ├── rate-limit.ts               # Per-socket rate limiting
 ├── schemas.ts                  # Re-exports shared schemas + `validated()` wrapper
 ├── logger.ts                   # Structured JSON logger
-├── prisma-client.ts            # Prisma client singleton
+├── db-client.ts                # Drizzle client for this server
 ├── types.ts                    # Server-only type definitions
 └── minigames/
     ├── base-minigame.ts        # Abstract base class for all minigame handlers
@@ -178,11 +178,11 @@ public/music/rmhbox/sfx/       # Sound effect files
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend Framework | Next.js (App Router, React 18+) |
+| Frontend Framework | TanStack Start, React 19 |
 | State Management | Zustand (with `persist` middleware for user settings) |
 | Real-time Communication | Socket.io (client + server) |
 | Validation | Zod (shared schemas, both client and server) |
-| Database | PostgreSQL via Prisma ORM |
+| Database | PostgreSQL via Drizzle |
 | Authentication | Better Auth (session tokens validated against DB) |
 | Styling | Tailwind CSS + CSS custom properties (design tokens) |
 | Sound | Howler.js |
@@ -710,9 +710,9 @@ The list API (`GET /api/rmhbox/history`) includes `gameLog` in list responses to
 
 ## Database Models
 
-Defined in `prisma/schema.prisma`:
+Defined in `lib/db/schema/` (Drizzle). In outline:
 
-```prisma
+```text
 model RMHboxProfile {
   id, userId (unique), totalGamesPlayed, totalWins, totalScore,
   minigameStats (Json), currentWinStreak, bestWinStreak, createdAt, updatedAt

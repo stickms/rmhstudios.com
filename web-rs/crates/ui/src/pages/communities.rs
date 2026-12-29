@@ -7,9 +7,10 @@ use serde::Deserialize;
 
 use super::{Answers, Drawn, drawn};
 use crate::address::Address;
+use crate::calc::patch;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
-use crate::layout::{Badge, PageLayout};
+use crate::layout::{Waiting, early};
 use crate::link::localized;
 use crate::ui::button::{Button, Size, Variant};
 use crate::ui::{EmptyState, PageTabs, Tab};
@@ -50,7 +51,7 @@ pub fn communities(address: &Address, answers: &Answers) -> Option<Drawn> {
     if matches!(address.query("tab"), Some("events" | "spaces")) {
         return None;
     }
-    let found: Found = answers.found(0)?;
+    let found = if early() { Found { communities: Vec::new() } } else { answers.found(0)? };
     let searched = address.query("q").is_some_and(|q| !q.trim().is_empty());
     drawn(view(found.communities, searched))
 }
@@ -82,8 +83,8 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
                 type="button"
                 data-slot="button"
                 data-variant="default"
-                data-size="sm"
-                class=Variant::Default.class(Size::Sm)
+                data-size="default"
+                class=Variant::Default.class(Size::Default)
                 data-act="create"
             >
                 {icon(Icon::Plus, "h-4 w-4")}
@@ -93,11 +94,15 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
         }
     });
     view! {
-        <PageLayout title=site.s("communities-title", "Communities")>
-            <PageTabs
-                label=site.s("communities-sections", "Community sections")
-                tabs=tabs.into_iter().collect()
-            />
+        <div data-slot="site-main-column" class="cm-page w-full min-w-0 pb-dock">
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
+            <header data-slot="page-header" class="cm-head">
+                <h1 class="cm-title">{site.s("communities-title", "Communities")}</h1>
+                <PageTabs
+                    label=site.s("communities-sections", "Community sections")
+                    tabs=tabs.into_iter().collect()
+                />
+            </header>
             <div
                 id="communities-panel-communities"
                 data-communities
@@ -108,9 +113,10 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
                 data-say-created=t.s("community-created", "Community created!")
                 data-say-uncreated=t.s("community-create-error", "Could not create community")
                 data-say-creating=t.s("creating-button", "Creating…")
+                data-say-unjoined=t.s("could-not-update-membership", "Could not update membership")
             >
                 <div>
-                    <div class="flex items-center gap-2 pb-3" data-search-row>
+                    <div class="cm-bar" data-search-row>
                         <div class="relative min-w-0 flex-1" data-slot="search-field">
                             {icon(
                                 Icon::Search,
@@ -118,7 +124,7 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
                             )}
                             <input
                                 type="search"
-                                class="h-10 w-full rounded-site border border-site-border bg-site-surface py-2 ps-10 pe-11 text-base sm:text-sm text-site-text transition-[border-color] duration-(--m1) ease-[ease] placeholder:text-site-text-muted"
+                                class="h-11 w-full rounded-site border border-site-border bg-site-surface py-2 ps-10 pe-11 text-base sm:text-sm text-site-text transition-[border-color] duration-(--m1) ease-[ease] placeholder:text-site-text-muted"
                                 placeholder=search
                                 aria-label=search
                                 value=""
@@ -138,11 +144,14 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
                 </div>
                 {member.then(|| (create_form(t), request_form(locked)))}
             </div>
-        </PageLayout>
+        </div>
     }
 }
 
 fn results(t: T, communities: Vec<Community>, searched: bool, member: bool) -> AnyView {
+    if early() {
+        return view! { <Waiting count=8 class="cm-wall" height="19rem" /> }.into_any();
+    }
     if communities.is_empty() {
         let (title, hint) = match searched {
             true => (
@@ -155,34 +164,31 @@ fn results(t: T, communities: Vec<Community>, searched: bool, member: bool) -> A
             ),
         };
         if !member {
-            return view! { <EmptyState title=title description=hint.to_owned() /> }.into_any();
+            return view! { <div class="cm-none"><EmptyState title=title description=hint.to_owned() /></div> }
+                .into_any();
         }
         return view! {
-            <EmptyState title=title description=hint.to_owned()>
-                <button
-                    type="button"
-                    data-slot="button"
-                    data-variant="default"
-                    data-size="default"
-                    class=Variant::Default.class(Size::Default)
-                    data-act="create"
-                >
-                    {icon(Icon::Plus, "h-4 w-4")}
-                    " "
-                    {t.s("create-community-title", "Create a community")}
-                </button>
-            </EmptyState>
+            <div class="cm-none">
+                <EmptyState title=title description=hint.to_owned()>
+                    <button
+                        type="button"
+                        data-slot="button"
+                        data-variant="default"
+                        data-size="default"
+                        class=Variant::Default.class(Size::Default)
+                        data-act="create"
+                    >
+                        {icon(Icon::Plus, "h-4 w-4")}
+                        " "
+                        {t.s("create-community-title", "Create a community")}
+                    </button>
+                </EmptyState>
+            </div>
         }
         .into_any();
     }
-    let rows = communities
-        .into_iter()
-        .map(|community| match community.locked {
-            true => locked_card(community, member),
-            false => row(t, community),
-        })
-        .collect_view();
-    view! { <ul class="flex flex-col pb-12">{rows}</ul> }.into_any()
+    let rows = communities.into_iter().map(|community| tile(t, community, member)).collect_view();
+    view! { <ul class="cm-wall">{rows}</ul> }.into_any()
 }
 
 /// 1.2k, 3M.
@@ -198,131 +204,141 @@ fn short_count(n: usize) -> String {
     }
 }
 
-fn row(t: T, community: Community) -> AnyView {
+fn members_of(t: T, n: usize) -> String {
+    t.count("members-count", "{{formatted}} member", "{{formatted}} members", n)
+        .replace("{{formatted}}", &short_count(n))
+}
+
+/// One community on the wall: its patch, its name, and the way in.
+fn tile(t: T, community: Community, member: bool) -> impl IntoView {
+    let plus = use_t("f-communities-plus");
     let to = ["/c/", &community.slug].concat();
+    let style = patch::colour(community.color.as_deref(), &community.name);
+    let art = patch::svg(&community.name);
+    let mark = community
+        .icon
+        .filter(|icon| !icon.is_empty())
+        .unwrap_or_else(|| community.name.trim().chars().next().into_iter().flat_map(char::to_uppercase).collect());
+    let locked = community.locked;
     let tag = match community.role.as_deref() {
         Some("ADMIN") => Some(t.s("role-owner", "Owner")),
         Some("MOD") => Some(t.s("role-mod", "Mod")),
         _ => community.joined.then(|| t.s("joined-badge", "Joined")),
     };
-    let members = t
-        .count("members-count", "{{formatted}} member", "{{formatted}} members", community.member_count)
-        .replace("{{formatted}}", &short_count(community.member_count));
-    let posts = t
-        .count("posts-count", "{{formatted}} post", "{{formatted}} posts", community.post_count)
-        .replace("{{formatted}}", &short_count(community.post_count));
-    let media = match community.icon.filter(|icon| !icon.is_empty()) {
-        Some(icon) => icon.into_any(),
-        None => {
-            let first: String = community.name.trim().chars().next().into_iter().flat_map(char::to_uppercase).collect();
-            view! { <span aria-hidden="true">{first}</span> }.into_any()
+    let posts = (!locked).then(|| {
+        let n = t
+            .count("posts-count", "{{formatted}} post", "{{formatted}} posts", community.post_count)
+            .replace("{{formatted}}", &short_count(community.post_count));
+        view! { <span>{icon(Icon::MessageSquare, "h-3.5 w-3.5")} {n}</span> }
+    });
+    let count = members_of(t, community.member_count);
+    let after = (member && !locked && !community.joined).then(|| members_of(t, community.member_count + 1));
+    let way_in = if locked {
+        match member {
+            true => join(plus, community.slug.clone(), community.request_state.as_deref()),
+            false => {
+                let back = ["/login?callbackURL=%2Fc%2F", &community.slug].concat();
+                view! {
+                    <a
+                        data-slot="button"
+                        data-variant="default"
+                        data-size="sm"
+                        class=Variant::Default.class(Size::Sm)
+                        href=localized(&back)
+                    >
+                        {plus.s("request-signin", "Sign in to request to join")}
+                    </a>
+                }
+                .into_any()
+            }
         }
+    } else if community.joined {
+        ().into_any()
+    } else if member {
+        let slug = community.slug.clone();
+        view! {
+            <button
+                type="button"
+                data-slot="button"
+                data-variant="default"
+                data-size="sm"
+                class=Variant::Default.class(Size::Sm)
+                data-act="join"
+                data-slug=slug
+            >
+                {icon(Icon::Plus, "h-4 w-4")}
+                " "
+                {t.s("join", "Join")}
+                <span class="cm-sr">" " {community.name.clone()}</span>
+            </button>
+        }
+        .into_any()
+    } else {
+        let back = ["/login?callbackURL=%2Fc%2F", &community.slug].concat();
+        view! {
+            <a
+                data-slot="button"
+                data-variant="default"
+                data-size="sm"
+                class=Variant::Default.class(Size::Sm)
+                href=localized(&back)
+            >
+                {t.s("join", "Join")}
+                <span class="cm-sr">" " {community.name.clone()}</span>
+            </a>
+        }
+        .into_any()
     };
     view! {
-        <li class="rule-row after:start-[72px] after:end-0 after:bg-(--lq-rule)">
-            <a data-slot="directory-item" class="row-hover relative flex items-start gap-4 py-5" href=localized(&to)>
-                <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lq-squircle,26%)] bg-(--lq-pool-2) text-2xl font-semibold text-site-text">
-                    {media}
-                </div>
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2">
-                        <p class="truncate text-base font-semibold text-site-text">{community.name}</p>
-                        {tag
-                            .map(|tag| {
-                                view! {
-                                    <span class="shrink-0 rounded-full bg-(--lq-pool-2) px-2 py-0.5 text-xs font-medium text-site-text-muted">
-                                        {tag}
-                                    </span>
-                                }
-                            })}
-                    </div>
-                    {community
-                        .description
-                        .filter(|text| !text.is_empty())
-                        .map(|text| {
+        <li
+            class="cm-patch"
+            style=style
+            data-joined=community.joined.then_some("")
+            data-locked=locked.then_some("")
+        >
+            <a class="cm-face" href=localized(&to) tabindex="-1" aria-hidden="true">
+                <span class="cm-art" inner_html=art></span>
+                <span class="cm-eye">{mark}</span>
+            </a>
+            <div class="cm-label">
+                <h2 class="cm-name">
+                    <a data-slot="directory-item" href=localized(&to) dir="auto">{community.name}</a>
+                </h2>
+                {community
+                    .description
+                    .filter(|text| !text.is_empty())
+                    .map(|text| view! { <p class="cm-about" dir="auto">{text}</p> })}
+                <p class="cm-meta">
+                    {locked
+                        .then(|| {
                             view! {
-                                <p dir="auto" class="mt-0.5 line-clamp-2 text-sm text-site-text-muted">
-                                    {text}
-                                </p>
+                                <span>{icon(Icon::Lock, "h-3.5 w-3.5")} {plus.s("locked-badge", "Private")}</span>
                             }
                         })}
-                    <div class="t-meta mt-2 flex items-center gap-4">
-                        <span class="inline-flex items-center gap-1">{icon(Icon::Users, "h-3.5 w-3.5")} {members}</span>
-                        <span class="inline-flex items-center gap-1">
-                            {icon(Icon::MessageSquare, "h-3.5 w-3.5")} {posts}
-                        </span>
-                    </div>
+                    <span data-count>{icon(Icon::Users, "h-3.5 w-3.5")} {count}</span>
+                    {after
+                        .map(|after| {
+                            view! {
+                                <span data-count-after hidden="">{icon(Icon::Users, "h-3.5 w-3.5")} {after}</span>
+                            }
+                        })}
+                    {posts}
+                </p>
+                <div class="cm-act">
+                    {way_in}
+                    {(!locked)
+                        .then(|| {
+                            view! {
+                                <span class="cm-tag" data-tag hidden=tag.is_none()>
+                                    {icon(Icon::Check, "h-3.5 w-3.5")}
+                                    {tag.unwrap_or_else(|| t.s("joined-badge", "Joined"))}
+                                </span>
+                            }
+                        })}
                 </div>
-            </a>
-        </li>
-    }
-    .into_any()
-}
-
-/// A private community, to someone outside it: that it is there, and the way in.
-fn locked_card(community: Community, member: bool) -> AnyView {
-    let t = use_t("f-communities-plus");
-    let to = ["/c/", &community.slug].concat();
-    let color = community.color.filter(|c| !c.is_empty()).unwrap_or_else(|| "var(--site-accent)".to_owned());
-    let tile = community.icon.filter(|icon| !icon.is_empty()).unwrap_or_else(|| "👥".to_owned());
-    let members = t.count("locked-members", "{{count}} member", "{{count}} members", community.member_count);
-    let join = match member {
-        true => join(t, community.slug, community.request_state.as_deref()),
-        false => {
-            let back = ["/login?callbackURL=%2Fc%2F", &community.slug].concat();
-            view! {
-                <a
-                    data-slot="button"
-                    data-variant="primary"
-                    data-size="sm"
-                    class=Variant::Primary.class(Size::Sm).replace("justify-center", "justify-end")
-                    href=localized(&back)
-                >
-                    {t.s("request-signin", "Sign in to request to join")}
-                </a>
-            }
-            .into_any()
-        }
-    };
-    view! {
-        <li class="rule-row py-3">
-            <div class="flex flex-col gap-3 relative">
-                <a class="row-hover block" href=localized(&to)>
-                    <div class="flex items-start gap-4">
-                        <div
-                            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-site text-3xl"
-                            style=format!("background:{color}22")
-                            aria-hidden="true"
-                        >
-                            {tile}
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h2 class="truncate text-base font-semibold text-site-text">{community.name}</h2>
-                                <Badge>{icon(Icon::Lock, "")} {t.s("locked-badge", "Private")}</Badge>
-                            </div>
-                            {community
-                                .description
-                                .filter(|text| !text.is_empty())
-                                .map(|text| {
-                                    view! {
-                                        <p dir="auto" class="mt-0.5 line-clamp-3 text-sm text-site-text-muted">
-                                            {text}
-                                        </p>
-                                    }
-                                })}
-                            <p class="mt-2 inline-flex items-center gap-1 text-xs text-site-text-muted">
-                                {icon(Icon::Users, "h-3.5 w-3.5")}
-                                {members.into_owned()}
-                            </p>
-                        </div>
-                    </div>
-                </a>
-                {join}
             </div>
         </li>
     }
-    .into_any()
 }
 
 /// Both of a member's states with a locked community: asking, and waiting. `state` says which is shown.

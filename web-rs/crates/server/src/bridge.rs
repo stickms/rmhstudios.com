@@ -13,6 +13,7 @@ use site_ui::pages::Answer;
 pub struct Bridge {
     pub site_sheet: String,
     pub latin_font: String,
+    pub bold_font: String,
     pub css_cookie: CssCookie,
     /// The text of each stylesheet a first visit gets in the page.
     #[serde(skip)]
@@ -39,6 +40,15 @@ pub struct Bridge {
     /// The realtime hub a member's browser connects to, on a build that has one (`VITE_SOCKET_URL`).
     #[serde(default)]
     pub hub: Option<Hub>,
+    /// The script that plays the idle takeover, a widget of the island build.
+    #[serde(default)]
+    pub idle: Option<String>,
+    /// The script that moves the navigation (docs/design/navigation.md), another.
+    #[serde(default)]
+    pub planet: Option<String>,
+    /// The script that fills a place for an advertisement, for a page with one. None in a build that serves no ads.
+    #[serde(default)]
+    pub ad: Option<String>,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
@@ -150,8 +160,12 @@ impl Bridge {
                 bridge.inlined.insert(sheet.clone(), css.replace("</style", "<\\/style"));
             }
         }
-        bridge.sheets =
-            site_ui::pages::PAGES.iter().filter_map(|page| page.sheet).map(|css| (css, shortened(css))).collect();
+        bridge.sheets = site_ui::pages::PAGES
+            .iter()
+            .filter_map(|page| page.sheet)
+            .chain([site_ui::ground::SHEET])
+            .map(|css| (css, shortened(css)))
+            .collect();
         if let Some(games) = bridge.games.take() {
             site_ui::pages::games::provide(games);
         }
@@ -212,6 +226,7 @@ pub fn for_tests() -> &'static Bridge {
     Box::leak(Box::new(Bridge {
         site_sheet: "/assets/site.css".into(),
         latin_font: "/assets/font.woff2".into(),
+        bold_font: "/assets/bold.woff2".into(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
         sheets: HashMap::default(),
         inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),
@@ -234,6 +249,9 @@ pub fn for_tests() -> &'static Bridge {
         },
         ads: false,
         hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
+        idle: Some("/islands/idle.js".into()),
+        planet: Some("/islands/planet.js".into()),
+        ad: Some("/islands/ads.js".into()),
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
         games: None,
@@ -245,10 +263,12 @@ pub fn for_tests() -> &'static Bridge {
 
 #[cfg(test)]
 mod tests {
+    use super::shortened;
+
     #[test]
     fn a_sheet_loses_what_only_its_author_reads() {
         let css = "/* a */\n.a,\n.b > :is(h1, h2) {\n  content: \"/* b */  c\";\n  margin: 0 auto; /* d */\n}\n";
-        assert_eq!(super::shortened(css), ".a,.b > :is(h1,h2){content: \"/* b */  c\";margin: 0 auto;}");
+        assert_eq!(shortened(css), ".a,.b > :is(h1,h2){content: \"/* b */  c\";margin: 0 auto;}");
     }
 
     #[test]

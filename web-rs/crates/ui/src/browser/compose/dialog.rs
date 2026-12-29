@@ -180,6 +180,7 @@ fn html(quote: Option<&Quote>) -> String {
         r#"<div class="flex items-center justify-between border-b border-site-border py-3 ps-4 pe-3"><h2 data-dialog-title class="t-heading text-sm font-semibold">"#,
         &esc(title),
         r#"</h2><div class="flex items-center gap-2">"#,
+        &super::ai::draft_button(),
         &tool_button("image", Icon::ImagePlus, t.s("attach-images", "Attach images"), ""),
         r#"<div class="relative" data-more>"#,
         &more,

@@ -1,0 +1,805 @@
+/* Games and apps: a stage over a wall of posters. The title that is on fills the stage: its key art behind, its name set
+   across it tile by tile, one large Play on a band in the art's own hue. Search and filters are one bar under it, and
+   the whole catalog is in the wall.
+   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
+   - Working Stiff Films (https://stiff.madebybuzzworthy.com, SOTD): words as wide as the screen on one flat ground,
+     under one thin row of links. Taken: the name spans the stage and everything else stays small.
+   - Ocean (https://oceanfilms.com.br, SOTD): one still cropped large to the edges, the name in one flat colour over it.
+     Taken: the key art is the stage's whole ground, and one colour speaks for it.
+   - Depo Luxe (https://depoluxe.xyz, SOTD): one work huge and the rest small beside it, each with its name in plain
+     type. Taken: a double poster leads the wall, and every name is under its picture.
+   RMH's own drawing: the mark's six petals are the stage's lamp and the chosen poster's mark, the globe's dots edge the
+   band, and the lamp sits on them in the ember of its dial point.
+   Motion: the letters are set and the lamp lights petal by petal, transform and opacity, once. Nothing runs at rest.
+   Contrast is by construction: every word on the art is on a solid tile (L 0.97 under L 0.2) or the solid band
+   (L 0.27 under L 0.97), whatever the hue and the edition. */
+.mq-page {
+  --h: 40;
+  --paper: oklch(0.97 0.012 var(--h));
+  --ink: oklch(0.2 0.06 var(--h));
+  --hall: oklch(0.27 0.09 var(--h));
+  --stage: clamp(17rem, 100svh - 29.5rem, 27rem);
+  --band: 6.5rem;
+  --petals: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg id='p'%3E%3Cellipse cx='12' cy='6' rx='2.6' ry='5'/%3E%3Cellipse cx='12' cy='18' rx='2.6' ry='5'/%3E%3C/g%3E%3Cuse href='%23p' transform='rotate(60 12 12)'/%3E%3Cuse href='%23p' transform='rotate(120 12 12)'/%3E%3C/svg%3E");
+}
+.mq-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mq-page [hidden] {
+  display: none !important;
+}
+
+/* The page's name and the library's other rooms. */
+.mq-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+  padding-bottom: 0.25rem;
+}
+.mq-title {
+  margin: 0;
+  font: 620 clamp(2rem, 6vw, 3.25rem) / 1.15 var(--site-font-display);
+  letter-spacing: -0.025em;
+}
+.mq-rooms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+.mq-rooms a,
+.mq-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding-inline: 0.6rem;
+  color: var(--site-text-muted);
+}
+.mq-rooms a[aria-current] {
+  color: var(--site-text);
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 0.45em;
+}
+.mq-rooms a:hover,
+.mq-foot a:hover {
+  color: var(--site-text);
+}
+.mq-rooms .mq-me {
+  color: var(--site-text);
+}
+.mq-badge {
+  min-width: 1.15rem;
+  padding-inline: 0.25rem;
+  border-radius: 99px;
+  background: var(--site-notify);
+  color: var(--site-notify-fg);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+.mq-face {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 99px;
+  object-fit: cover;
+}
+.mq-face-none {
+  display: grid;
+  place-items: center;
+  background: var(--site-bg-subtle);
+  font-weight: 700;
+}
+
+/* The stage. */
+.mq-canopy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: var(--stage);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--hall);
+  border-radius: var(--site-radius-card);
+}
+.mq-arts {
+  position: absolute;
+  inset: 0 0 var(--band);
+  z-index: -1;
+}
+.mq-art {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-smooth);
+}
+.mq-art.mq-on {
+  opacity: 1;
+}
+.mq-art picture,
+.mq-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mq-lamp {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--stage) - var(--band) - 1.125rem);
+  inset-inline-start: 1.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.2rem;
+  fill: var(--paper);
+  background: var(--site-accent);
+  border: 3px solid var(--hall);
+  border-radius: 99px;
+}
+.mq-lamp ellipse {
+  animation: mq-chase 0.3s var(--ease-smooth) calc(var(--i) * 60ms) backwards;
+}
+@keyframes mq-chase {
+  from {
+    opacity: 0.15;
+  }
+}
+.mq-board {
+  --tall: calc(var(--stage) - var(--band) - 2rem);
+  position: relative;
+  height: calc(var(--stage) - var(--band));
+  container-type: inline-size;
+}
+.mq-set {
+  position: absolute;
+  inset: 0 0.75rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.05em;
+  /* As large as the longer rail lets it be, and as the board's height holds its rails. */
+  font: 700 min(10rem, 100cqi / (var(--n) * 0.82), var(--tall) / (var(--rows) * 1.2)) / 1.1 var(--site-font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.mq-rail {
+  display: flex;
+  justify-content: center;
+  gap: 0.03em;
+}
+.mq-word {
+  display: contents;
+}
+.mq-word + .mq-word > :first-child {
+  margin-left: 0.24em;
+}
+/* The tiles share the rail's whole width. */
+.mq-tile {
+  flex: 1 1 0;
+  max-width: 1.15em;
+  padding-block: 0.02em;
+  text-align: center;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: var(--site-radius-sm);
+  transform: translateY(calc(var(--y) * 0.15px)) rotate(calc(var(--r) * 0.1deg));
+  animation: mq-set 0.2s var(--ease-overshoot) calc(80ms + var(--i) * 160ms / var(--all)) backwards;
+}
+.mq-off .mq-tile {
+  animation: mq-off 0.14s var(--ease-exit-in) calc(var(--i) * 30ms / var(--all)) forwards;
+}
+@keyframes mq-set {
+  from {
+    opacity: 0;
+    translate: 45% -40%;
+  }
+}
+@keyframes mq-off {
+  to {
+    opacity: 0;
+    translate: 0 -75%;
+  }
+}
+/* The band, edged with the globe's dots; the lamp sits on them where the globe has its ember point. */
+.mq-under {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: var(--band);
+  padding-inline: 1.25rem;
+  color: var(--paper);
+  background: var(--hall);
+}
+.mq-under::before {
+  content: '';
+  position: absolute;
+  inset: -3px 0 auto;
+  height: 6px;
+  background: radial-gradient(circle, var(--paper) 2px, #0000 3px) 0 0 / 14px 6px repeat-x;
+}
+.mq-says {
+  flex: 1;
+  min-width: 0;
+}
+.mq-facts {
+  height: 1.5rem;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mq-about {
+  display: -webkit-box;
+  max-width: 40rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  height: 2.5rem;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.mq-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 11rem;
+  min-height: 4rem;
+  padding-inline: 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: var(--site-radius-pill);
+  transition: transform 0.12s var(--ease-smooth);
+}
+.mq-go:hover {
+  transform: scale(1.04);
+}
+.mq-canopy a:focus-visible,
+.mq-slim a:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 3px;
+}
+
+/* What stands in for the stage once the wall has scrolled it away. It takes no room. */
+.mq-slim-hold {
+  position: sticky;
+  top: var(--site-sticky-edge);
+  z-index: 20;
+  height: 0;
+}
+.mq-slim {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  color: var(--paper);
+  background: var(--hall);
+  border-radius: var(--site-radius-card);
+  box-shadow: var(--site-depth-lift);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-0.5rem);
+  transition: 0.18s var(--ease-smooth);
+}
+.mq-slim[data-away] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+.mq-slim-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 700 1.5rem/1.4 var(--site-font-display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mq-slim .mq-go {
+  min-width: 6rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+/* Search and filters, one bar. */
+.mq-window {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.75rem 0;
+}
+.mq-search {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 0.9rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius-field);
+}
+.mq-search:focus-within,
+.mq-menu summary:focus-visible,
+.mq-page .mq-fold:focus-visible,
+.mq-sheet:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+.mq-search svg {
+  width: 1.1rem;
+  flex: none;
+}
+.mq-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+}
+.mq-stubs {
+  display: flex;
+  gap: 3px;
+}
+.mq-stubs button {
+  min-width: 3.5rem;
+  min-height: 3rem;
+  padding-inline: 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-pill);
+  cursor: pointer;
+}
+.mq-stubs button[aria-pressed='true'] {
+  color: var(--site-bg);
+  background: var(--site-text);
+  border-color: var(--site-text);
+}
+.mq-menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 2.75rem;
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-pill);
+  cursor: pointer;
+  list-style: none;
+}
+.mq-menu summary svg {
+  width: 1.1rem;
+}
+.mq-menu summary .mq-menu-icon {
+  display: none;
+}
+.mq-menu summary::-webkit-details-marker {
+  display: none;
+}
+.mq-menu[data-active] summary {
+  border-color: var(--site-text);
+  font-weight: 700;
+}
+.mq-menu-count {
+  min-width: 1.15rem;
+  border-radius: 99px;
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+.mq-panel {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  inset-inline: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  padding: 0.5rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius-field);
+  box-shadow: var(--site-depth-lift);
+}
+.mq-panel label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.mq-panel input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--site-accent);
+}
+.mq-clear,
+.mq-text-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mq-count {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--site-text-muted);
+}
+.mq-count:empty {
+  position: absolute;
+}
+
+/* The wall. */
+.mq-hall section {
+  margin-top: 0.5rem;
+}
+.mq-hall h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  font: 700 1.25rem/1.3 var(--site-font-display);
+}
+.mq-hall h2::after {
+  content: '';
+  flex: 1;
+  height: 6px;
+  background: radial-gradient(circle, var(--site-edge) 1.5px, #0000 2.5px) 0 0 / 14px 6px repeat-x;
+}
+.mq-fold {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+.mq-fold svg {
+  width: 1rem;
+}
+.mq-fold span {
+  color: var(--site-text-muted);
+}
+.mq-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.9rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mq-poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mq-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  scroll-margin-block: 5rem 6rem;
+  border-radius: var(--site-radius);
+}
+.mq-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--site-bg-subtle);
+  border-radius: var(--site-radius);
+  transition: transform 0.16s var(--ease-orbit);
+}
+.mq-sheet:hover .mq-frame {
+  transform: translateY(-4px);
+}
+/* The title on the stage: a heavy edge and the six petals. */
+.mq-poster[data-on] .mq-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--site-accent);
+  border-radius: inherit;
+}
+.mq-poster[data-on] .mq-sheet::before,
+.mq-poster[data-on] .mq-sheet::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0.4rem;
+  inset-inline-start: 0.4rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 99px;
+  background: var(--hall);
+}
+.mq-poster[data-on] .mq-sheet::after {
+  background: var(--paper);
+  mask: var(--petals) center / 70% no-repeat;
+}
+.mq-frame picture,
+.mq-frame img,
+.mq-type {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mq-type {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  container-type: inline-size;
+  color: oklch(0.96 0.01 var(--h));
+  background: oklch(0.32 0.06 var(--h));
+}
+.mq-type b {
+  font: 700 15cqi/1.15 var(--site-font-display);
+  text-align: center;
+}
+.mq-name {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.mq-poster[data-on] .mq-name {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.3em;
+}
+.mq-fav {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--site-text);
+  scroll-margin-block: 5rem 6rem;
+  cursor: pointer;
+}
+.mq-fav::before {
+  content: '';
+  position: absolute;
+  inset: 0.55rem;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--site-surface) 92%, transparent);
+}
+.mq-fav svg {
+  position: relative;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.mq-fav[aria-pressed='true'] {
+  color: var(--site-accent);
+}
+.mq-fav[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.mq-fav:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: -4px;
+  border-radius: 99px;
+}
+/* The first poster is double: what a member played last, or else the first game. */
+@media (min-width: 1024px) {
+  [data-section='recent'] .mq-poster:nth-child(1 of :not([hidden])),
+  .mq-hall:not([data-has-recents='1']) [data-section='games'] .mq-poster:nth-child(1 of :not([hidden])) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+.mq-empty {
+  margin-block: 2rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 1px dashed var(--site-edge);
+  border-radius: var(--site-radius-field);
+}
+
+/* A member's: the playtime notice and what friends are playing. */
+.mq-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.9rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius-field);
+  font-size: 0.875rem;
+}
+.mq-notice > svg {
+  width: 1.1rem;
+  flex: none;
+}
+.mq-notice p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+.mq-note {
+  color: var(--site-text-muted);
+  font-size: 0.8125rem;
+}
+.mq-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mq-person {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  font-size: 0.875rem;
+}
+.mq-person .mq-face {
+  width: 2rem;
+  height: 2rem;
+}
+.mq-person-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mq-person-sub {
+  color: var(--site-text-muted);
+  font-size: 0.8125rem;
+}
+.mq-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 2rem;
+  border-top: 1px solid var(--site-border);
+  font-size: 0.8125rem;
+}
+.mq-foot svg {
+  width: 0.95rem;
+}
+
+@media (max-width: 767px) {
+  .mq-page {
+    --stage: 17.5rem;
+    --band: 7rem;
+  }
+  .mq-rooms {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .mq-rooms a {
+    padding-inline: 0.35rem;
+    min-width: 2.75rem;
+    justify-content: center;
+  }
+  /* Nothing to point with: the slim bar is worth its room only where it offers what a member played last. */
+  .mq-page:not(:has([data-has-recents='1'])) .mq-slim-hold {
+    display: none;
+  }
+  /* The stage runs to the screen's edges. */
+  .mq-canopy {
+    margin-inline: -1rem;
+    border-radius: 0;
+  }
+  .mq-lamp {
+    inset-inline-start: 1rem;
+  }
+  .mq-under {
+    gap: 0.75rem;
+    padding-inline: 1rem;
+  }
+  .mq-facts {
+    font-size: 0.875rem;
+  }
+  .mq-about {
+    -webkit-line-clamp: 3;
+    height: 3.75rem;
+    font-size: 0.8125rem;
+  }
+  .mq-under .mq-go {
+    min-width: 6.5rem;
+    padding-inline: 1rem;
+  }
+  .mq-slim-name {
+    font-size: 1.125rem;
+  }
+  .mq-search {
+    flex-basis: 100%;
+  }
+  .mq-stubs {
+    flex: 1;
+  }
+  .mq-stubs button {
+    flex: 1;
+    min-width: 0;
+  }
+  .mq-menu summary .mq-menu-icon {
+    display: block;
+  }
+  .mq-menu summary .mq-menu-chevron {
+    display: none;
+  }
+  .mq-menu-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mq-wall {
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    gap: 0.9rem 0.6rem;
+  }
+  .mq-fav::before {
+    inset: 0.65rem;
+  }
+  .mq-name {
+    font-size: 0.8125rem;
+  }
+}
+@media (forced-colors: active) {
+  .mq-tile,
+  .mq-under,
+  .mq-slim,
+  .mq-go,
+  .mq-stubs button {
+    border: 1px solid CanvasText;
+  }
+  .mq-stubs button[aria-pressed='true'],
+  .mq-poster[data-on] .mq-frame::after {
+    border: 4px solid Highlight;
+  }
+  .mq-lamp,
+  .mq-poster[data-on] .mq-sheet::before,
+  .mq-poster[data-on] .mq-sheet::after {
+    display: none;
+  }
+}
+html[data-jelly-motion='still'] .mq-page *,
+html[data-jelly-motion='still'] .mq-page *::before,
+html[data-jelly-motion='still'] .mq-page *::after {
+  animation: none !important;
+  transition: none !important;
+}

@@ -15,6 +15,8 @@ export const MARGIN_IDS = Object.keys(MARGIN_ROWS) as MarginSectionId[];
  * first visit) reserves nothing, and the sections arrive with their own fade.
  */
 export function marginListsStep({ html }: PrepaintCtx): void {
+  // Home's unfinished things, which the server draws and this device may have hidden (components/feed/ResumeRail.tsx).
+  if (localStorage.getItem('rmh-resume-hidden') === 'true') html.setAttribute('data-resume-off', '');
   const held = (localStorage.getItem(MARGIN_LISTS_KEY) || '').split(':');
   if (held.length !== MARGIN_IDS.length) return;
   MARGIN_IDS.forEach((id, i) => {

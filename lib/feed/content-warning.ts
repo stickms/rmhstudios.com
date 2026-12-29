@@ -198,7 +198,7 @@ export const CONTENT_WARNING_READ_PATHS: readonly string[] = [
   'lib/og/post-visibility.ts',
   'lib/og/api/og.post.$id.server.ts',
   'lib/og/api/og.post.$id.story.server.ts',
-  'app/routes/_site/u/$userid/post/$postid.tsx',
+  'lib/feed/post-head.server.ts',
   'app/routes/embed.post.$id.tsx',
   'lib/api/routes/embed.oembed.server.ts',
   'lib/search/posts.server.ts',

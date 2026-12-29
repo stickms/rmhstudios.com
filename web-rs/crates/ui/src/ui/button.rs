@@ -61,6 +61,13 @@ pub const GHOST: &str = concat!(
     base!("border-transparent ", "gap-2 "),
     "text-site-text hover:bg-site-bg-subtle h-9 px-4 pointer-coarse:h-11 has-[>svg]:px-3"
 );
+/// The xs size overrides the base's text and icon sizes, so it is written out whole.
+#[cfg(feature = "hydrate")]
+pub const GHOST_XS: &str = "relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-site border \
+    border-transparent font-medium transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] \
+    disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 \
+    aria-invalid:border-site-danger text-site-text hover:bg-site-bg-subtle h-7 gap-1 px-3 text-xs pointer-coarse:h-11 \
+    has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3";
 pub const GHOST_SM: &str = concat!(
     base!("border-transparent ", ""),
     "text-site-text hover:bg-site-bg-subtle h-9 gap-1.5 px-4 pointer-coarse:h-11 has-[>svg]:px-3"

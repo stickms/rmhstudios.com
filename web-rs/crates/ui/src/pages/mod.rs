@@ -1,27 +1,41 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
+mod announcement_related;
 mod communities;
+mod community;
 mod cookies;
 mod copyright;
 mod credits;
 mod developer;
+mod follows;
 pub mod games;
 mod games_member;
 mod history;
 mod home;
+mod home_mine;
 mod hubs;
 mod legal;
+mod library;
 mod museum;
 mod news;
 mod news_article;
+mod news_picture;
 mod news_stories;
 mod out;
 mod page;
+mod post;
 mod privacy;
+mod profile;
 mod quotes;
 mod sections;
 mod security;
+mod store;
+mod store_daily;
+mod store_lists;
+mod store_market;
+mod store_member;
+mod store_seller;
 mod tag;
 mod terms;
 pub mod tools;
@@ -31,10 +45,12 @@ use leptos::prelude::*;
 pub use page::{Answer, Answers, Drawn, Head, Image, Kept, PAGE, Page, Said, drawn};
 
 use crate::address::Address;
-use crate::i18n::{Locale, URL_LOCALES};
+use crate::i18n::{Locale, URL_LOCALES, use_t};
 pub use crate::i18n::{is_localized, with_locale};
+use crate::layout::Early;
 use crate::link::AddressLocale;
 use crate::shell::SiteShell;
+use crate::ui::{ButtonLink, EmptyState};
 use crate::viewer::{Scripted, Viewer};
 
 /// The year a page says it is, handed in so that a page kept in memory is redrawn when it changes.
@@ -106,7 +122,9 @@ pub static PAGES: &[Page] = &[
         kept: Kept::Shortly,
         script: true,
         asks: Some(news::front_asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news::front,
+        early: true,
         ..PAGE
     },
     Page {
@@ -115,12 +133,15 @@ pub static PAGES: &[Page] = &[
         title: "RMH Studios",
         description: "A social-first home for original games, creative tools, music, learning, and the people making them.",
         asks: Some(home::asks),
-        member_asks: Some(home::member_asks),
+        member_asks: Some(home::own_asks),
+        seo: Some("home-about"),
+        kept: Kept::Shortly,
         script: true,
         parts: &["posts"],
         full_pictures: true,
         data: Some("feed"),
         draw: home::page,
+        early: true,
         ..PAGE
     },
     Page {
@@ -133,6 +154,39 @@ pub static PAGES: &[Page] = &[
         draw: tag::page,
         ..PAGE
     },
+    Page {
+        path: "/follows",
+        route: "/_site/follows",
+        script: true,
+        asks: Some(follows::asks),
+        sheet: Some(include_str!("../../sheets/follows.css")),
+        parts: &["follows"],
+        early: true,
+        draw: follows::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/u/:userid",
+        route: "/_site/u/$userid/",
+        asks: Some(profile::asks),
+        script: true,
+        parts: &["posts", "profile"],
+        data: Some("post-badges"),
+        sheet: Some(include_str!("../../sheets/profile.css")),
+        draw: profile::page,
+        ..PAGE
+    },
+    Page {
+        path: "/u/:userid/post/:postid",
+        route: "/_site/u/$userid/post/$postid",
+        asks: Some(post::asks),
+        script: true,
+        parts: &["posts"],
+        data: Some("post-badges"),
+        sheet: Some(include_str!("../../sheets/post.css")),
+        draw: post::page,
+        ..PAGE
+    },
     // Before `/news/:slug`, which would take it for an article.
     Page {
         path: "/news/stories",
@@ -143,6 +197,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_stories::index_asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news_stories::index,
         ..PAGE
     },
@@ -153,6 +208,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_stories::story_asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news_stories::story,
         ..PAGE
     },
@@ -164,19 +220,21 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_article::asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news_article::article,
         ..PAGE
     },
     Page {
         path: "/games",
-        route: "/games/_library/",
+        // A page of the site, on the site's sheets.
+        route: "/_site/tools/",
+        sheet: Some(include_str!("../../sheets/games.css")),
         title: "Games and apps | RMH Studios",
         description: "Every game and app made at RMH Studios: party games, puzzles, city builders, racers, multiplayer arenas, and tools to watch, listen, study, type and code. Free to play in the browser, no install.",
         seo: Some("games"),
         kept: Kept::Shortly,
         script: true,
         parts: &["games"],
-        bare: true,
         full_pictures: true,
         // Drawn for each request: the address's filters change it.
         asks: Some(|_| Vec::new()),
@@ -195,6 +253,20 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/library",
+        route: "/_site/library/",
+        sheet: Some(include_str!("../../sheets/library.css")),
+        title: "Library | RMH Studios",
+        description: "Browse and read the RMH Studios library: a shelf of documents, theses, and plans.",
+        seo: Some("library"),
+        script: true,
+        parts: &["communities"],
+        asks: Some(library::asks),
+        draw: library::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
         path: "/communities",
         route: "/_site/communities",
         title: "Communities | RMH Studios",
@@ -202,8 +274,25 @@ pub static PAGES: &[Page] = &[
         // Its search and its dialogs.
         script: true,
         parts: &["communities"],
+        sheet: Some(include_str!("../../sheets/communities.css")),
         asks: Some(communities::asks),
         draw: communities::communities,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/c/:slug",
+        route: "/_site/c/$slug",
+        title: "Community | RMH Studios",
+        description: "A community on RMH Studios.",
+        // Its post cards work in the browser.
+        script: true,
+        parts: &["posts"],
+        sheet: Some(include_str!("../../sheets/communities.css")),
+        asks: Some(community::asks),
+        data: Some("post-badges"),
+        visitors_only: true,
+        draw: community::community,
         ..PAGE
     },
     Page {
@@ -302,11 +391,85 @@ pub static PAGES: &[Page] = &[
         draw: history::draw,
         ..PAGE
     },
+    Page {
+        path: "/store",
+        route: "/_site/store/",
+        title: "Store",
+        description: "Membership tiers, the cosmetics shop, and the player marketplace — all in one place.",
+        sheet: Some(include_str!("../../sheets/store.css")),
+        script: true,
+        parts: &["store"],
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/store/:userid",
+        route: "/_site/store/$userid",
+        title: "Store",
+        description: "Things one creator sells for coins on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/store.css")),
+        script: true,
+        parts: &["store"],
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::page,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
-pub static PARTS: &[Page] = &[];
+pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
+    Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
+    Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
+    Page {
+        path: "/api/rs/feed",
+        asks: Some(home::part_asks),
+        member_asks: Some(home::member_asks),
+        data: Some("feed"),
+        draw: home::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/announcement-related/:slug",
+        asks: Some(announcement_related::asks),
+        draw: announcement_related::draw,
+        ..PAGE
+    },
+    Page { path: "/api/rs/post-replies", asks: Some(post::replies_asks), draw: post::replies, ..PAGE },
+    Page {
+        path: "/api/rs/post-related",
+        asks: Some(post::related_asks),
+        data: Some("post-badges"),
+        draw: post::related,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-rows",
+        asks: Some(profile::rows_asks),
+        data: Some("post-badges"),
+        draw: profile::more,
+        ..PAGE
+    },
+    Page { path: "/api/rs/follows-rows", asks: Some(follows::part_asks), draw: follows::part, ..PAGE },
+    Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
+    Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },
+    Page { path: "/api/rs/post-author", asks: Some(post::author_asks), draw: post::author, ..PAGE },
+    Page {
+        path: "/api/rs/store",
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::part,
+        ..PAGE
+    },
+];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {
     PARTS.iter().find_map(|part| Address::matched(part.path, path, query).map(|address| (part, address)))
@@ -361,6 +524,8 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
     }
     URL_LOCALES.into_iter().find_map(|code| {
         let rest = path.strip_prefix('/')?.strip_prefix(code)?;
+        // `/es` is the home page.
+        let rest = if rest.is_empty() { "/" } else { rest };
         at(rest, true).map(|(page, address)| (page, address, Some(code)))
     })
 }
@@ -401,15 +566,26 @@ impl Page {
 
     /// The page for `reader`, drawn from `answers`. None hands it to React.
     pub fn body(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
-        self.markup(address, answers, reader, !self.bare)
+        self.markup(address, answers, reader, !self.bare, false)
+    }
+
+    /// The page before its answers are in: its frame, its title and controls, and still blocks for the rest.
+    pub fn early(&self, address: &Address, reader: Reader) -> Option<Body> {
+        self.markup(address, &Answers::default(), reader, true, true)
+    }
+
+    /// In place of a page whose answers did not come after its frame had gone.
+    pub fn failed(&self, address: &Address, reader: Reader) -> Option<Body> {
+        let missing = Page { draw: failed, bare: true, ..PAGE };
+        missing.markup(address, &Answers::default(), reader, false, false)
     }
 
     /// One of [`PARTS`]: what is drawn and nothing around it.
     pub fn part(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
-        self.markup(address, answers, reader, false)
+        self.markup(address, answers, reader, false, false)
     }
 
-    fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool) -> Option<Body> {
+    fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool, early: bool) -> Option<Body> {
         let Reader { locale, address: language, year, viewer } = reader;
         let owner = Owner::new();
         let body = owner.with(|| {
@@ -421,7 +597,24 @@ impl Page {
             if let Some(code) = language {
                 provide_context(AddressLocale(code));
             }
+            if early {
+                provide_context(Early);
+            }
             let Drawn { view, head, status } = (self.draw)(address, answers)?;
+            let view = if early {
+                // Gone from sight as soon as the page is after it (`sheets/ground.css`), and then for good
+                // (`browser::start`).
+                let loading = use_t("common").s("loading", "Loading…");
+                view! {
+                    <div class="page-wait" aria-busy="true">
+                        <p role="status" class="sr-only">{loading}</p>
+                        {view}
+                    </div>
+                }
+                .into_any()
+            } else {
+                view
+            };
             let view = if framed { view! { <SiteShell>{view}</SiteShell> }.into_any() } else { view };
             let html = without_marks(&view.to_html());
             Some(Body { html, head, status })
@@ -429,6 +622,23 @@ impl Page {
         owner.unset_with_forced_cleanup();
         body
     }
+}
+
+fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let again = address.path.to_string();
+    drawn(view! {
+        <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
+            <EmptyState
+                title=t.s("page-error-title", "Something went wrong")
+                description=t
+                    .s("page-error-description", "We could not load this page. Try again, or head back home.")
+                    .to_owned()
+            >
+                <ButtonLink to=again>{t.s("page-error-retry", "Try again")}</ButtonLink>
+            </EmptyState>
+        </div>
+    })
 }
 
 /// `html` without the marks Leptos leaves for the script that takes a page over (`<!>`), which only islands need. In

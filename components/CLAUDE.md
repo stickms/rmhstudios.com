@@ -150,7 +150,7 @@ cannot see, and it is the half that decides whether the change looks native:
       namespace, `pnpm i18n:extract` run, key present in `locales/en/`. New
       namespace ⇒ also register it in `NAMESPACES` (`lib/i18n/config.ts`).
 - [ ] **Looked at in both themes × two widths** — Daylight and `.style-graphite`,
-      phone and desktop, once with Globe motion `still`.
+      phone and desktop, once with Motion `still`.
       Nothing in CI can do this for you (design-language.md §0.11).
 - [ ] **iOS bars stay clear**: nothing new is `fixed`/`sticky` flush to the top or bottom
       edge, and no new full-viewport fixed layer (hide it on `html.ios-webkit`).
@@ -160,7 +160,7 @@ cannot see, and it is the half that decides whether the change looks native:
       (app/globals.css, "Bottom-anchored fixed UI that follows Safari's toolbar, in CSS only"), never a bare
       `bottom: <offset>`. `--vv-follow` is `100% - 100dvh` on iOS WebKit and `0px` elsewhere, so the element stays on the
       visible area while the toolbar resizes, resolved by layout with no script. Don't add a script that measures and
-      writes the position: it runs on the main thread and trails the toolbar. There is no exception: the docked globe follows the same way (`components/shell/globe-nav.css`);
+      writes the position: it runs on the main thread and trails the toolbar. There is no exception: the planet's chain follows the same way (`components/shell/globe-nav.css`);
       `--vv-shift` and its probe are gone (`lib/__tests__/viewport-follow-css.test.ts`).
 - [ ] **Keyboard + screen reader**: icon-only controls named, decorative icons
       `aria-hidden`, focus ring visible against the surface it lands on, no new

@@ -43,6 +43,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/hl2-game/assets/*` | `GET` | `app/routes/api/hl2-game/assets/$.ts` |
 
+## `/api/home`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/home/updates` | `GET` | `lib/api/routes/home.updates.server.ts` |
+
 ## `/api/homes`
 
 | Route | Methods | Source |

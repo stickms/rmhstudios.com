@@ -214,8 +214,14 @@ pub fn attach() {
             let _ = replaced.replace_with_with_node_1(&other);
         }
     });
-    let Some(root) = page.document_element() else { return };
-    check(all::<Element>(&root, WRITTEN));
+    if let Some(root) = page.document_element() {
+        added(&root);
+    }
+}
+
+/// What is done to each card under `root`, once.
+pub fn added(root: &Element) {
+    check(all::<Element>(root, WRITTEN));
     let near = Closure::<dyn FnMut(js_sys::Array, IntersectionObserver)>::new(
         |entries: js_sys::Array, observer: IntersectionObserver| {
             for entry in entries.iter() {
@@ -232,7 +238,7 @@ pub fn attach() {
     let Ok(observer) = IntersectionObserver::new_with_options(near.into_js_value().unchecked_ref(), &options) else {
         return;
     };
-    for place in all::<Element>(&root, "[data-slot='link-preview-skeleton'][data-preview]") {
+    for place in all::<Element>(root, "[data-slot='link-preview-skeleton'][data-preview]") {
         observer.observe(&place);
     }
 }

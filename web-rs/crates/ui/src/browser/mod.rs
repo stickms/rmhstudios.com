@@ -6,9 +6,8 @@ mod altimeter;
 pub mod api;
 mod appearance;
 pub mod avatar;
+mod bedtime;
 pub mod call;
-pub mod calm;
-pub mod chrome;
 mod communities;
 pub mod compose;
 pub mod cookie;
@@ -19,14 +18,17 @@ mod drawer;
 mod emoji;
 pub mod emoji_table;
 mod feed_rows;
+mod feedback;
+mod follows;
 mod games;
 mod glide;
-pub mod globe;
-pub mod globe_home;
+mod globe;
 pub mod grow_panel;
 mod history;
+mod home;
 pub mod inbox;
 pub mod lazy;
+mod library;
 mod margin;
 pub mod menu;
 pub mod motion;
@@ -38,7 +40,10 @@ mod post_gif;
 mod post_kinds;
 mod post_links;
 mod post_menu;
+mod post_page;
 mod post_polls;
+mod profile;
+mod profile_dialogs;
 mod reading;
 mod referral;
 mod report;
@@ -49,14 +54,15 @@ mod scrolled_to;
 mod security;
 mod select;
 pub mod session;
+mod shake;
 mod shell_data;
 mod sign_out_row;
-pub mod slide;
 pub mod socket;
 mod spotlight;
 pub mod stay;
-pub mod stem;
 pub mod storage;
+mod store;
+mod surfaces;
 mod sw;
 mod swap_reveal;
 pub mod tab_badge;
@@ -76,6 +82,12 @@ use crate::i18n::{Catalog, Locale};
 pub fn start() {
     report::install();
     page_locale();
+    // What stood in for the page while its answers were on their way.
+    if let Ok(Some(waited)) = document().query_selector(".page-wait:has(+ *)") {
+        // Empty at once, so that nothing starts in it; gone once no arrival it held back could still be running.
+        waited.set_inner_html("");
+        set_timeout(move || waited.remove(), Duration::from_secs(2));
+    }
     leptos::mount::hydrate_islands();
 }
 
@@ -89,7 +101,6 @@ pub fn member() -> Option<String> {
 pub fn attach() {
     ago::attach();
     avatar::attach();
-    stem::attach();
     globe::attach();
     if let Some(member) = member() {
         session::keep(member);
@@ -127,6 +138,8 @@ pub fn attach() {
     swap_reveal::attach();
     fetch(lazy::rum());
     sw::attach();
+    bedtime::attach();
+    shake::attach();
     cookie::attach();
     parts();
     // A call may ring on any page a member has open.
@@ -166,10 +179,13 @@ fn parts() {
     if has("[data-composer]") {
         fetch(lazy::composer_row());
     }
-    if has(".steam") {
+    if has("[data-slot=home-feed]") {
+        fetch(lazy::home());
+    }
+    if has(".mq-page") {
         fetch(lazy::games());
     }
-    if has("[data-communities]") {
+    if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
     if has("[data-toolbox]") {
@@ -186,6 +202,18 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
+    }
+    if has("[data-pass]") {
+        fetch(lazy::profile());
+    }
+    if has("[data-door] .door-list") {
+        fetch(lazy::follows());
+    }
+    if has(".store-body") {
+        fetch(lazy::store());
+    }
+    if has("[data-post-page]") {
+        fetch(lazy::post_page());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

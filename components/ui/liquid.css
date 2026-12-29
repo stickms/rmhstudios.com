@@ -1,24 +1,36 @@
-/* Orbit's shared controls (design.md section 2; docs/design-language.md section 11). The file and its `lq-` names are
-   kept from Meniscus so every caller keeps working; Orbit (owner direction 2026-12-14) changed what they draw.
+/* THE WATER SET: the site's shared controls, in the language of the planet that navigates it (docs/design/kit.md;
+   docs/design-language.md section 11). The file and its `lq-` names are older than the set: every caller keeps working,
+   and what they draw is the set's.
 
-   Orbit sets instruments on a warm page: white surfaces with a hairline and a soft depth, round pill actions, one signal
-   orange for the primary action, and a thin ink bar under the chosen tab. Three materials do it, built once here:
+   Everything is water in one of four states:
 
-     pool      a faint ink tint on the page (a quiet pill, a search capsule, a field at rest)
-     plate     a white surface with a 1px border and `--site-depth` (cards, overlays, the chosen segment)
-     signal    the one filled primary per view: the accent with its own ink, a sheen that crosses it on hover
+     sheet     still water: a white surface with no box round it. Sheets of one list lie 3px apart on tight corners, as
+               one body; the one you point at beads up, its corners rounding to a drop (`--lq-cling`, `--lq-bead`).
+     vessel    an outline to be filled: a button. The tide rises in it under the pointer, its surface curved, and the
+               word turns to the ground's colour as it goes under.
+     basin     a field: a sheet with a waterline along its foot (3:1), which darkens under the pointer.
+     dark      the planet's own water: the chosen tab, a menu, a tooltip, a toast. What is dark is what you just touched.
 
-   Every value is mixed from the theme's --site-* tokens, so Day, Night, every bought theme and every colour-vision mode
-   carry it. Radii are --site-radius-sm (tags), --site-radius-field (fields), --site-radius-card (cards and overlays),
-   --site-radius-pool and --site-radius-pill.
+   One filled primary per view keeps the accent. Every value is mixed from the theme's --site-* tokens, so Day, Night,
+   every bought theme and every colour-vision mode carry it; dark water is `--planet-ink`, the same in all of them.
 
-   Scope: the controls take Orbit's form inside `.site-shell`. A dialog is portalled to <body>, outside the shell, so a
-   dialog that is designed in Orbit opts in with `data-orbit-scope` on its content (the sitewide announcement dialog,
-   2026-12-16): its buttons, fields, tab strip, meta and spine stations then draw as they do on the page beneath it,
-   and it floats on the pool curve. The two are matched with `:is()`, so the specificity is that of `.site-shell`.
+   Scope: the controls take this form inside `.site-shell`. A dialog is portalled to <body>, outside the shell, so a
+   dialog designed with the site opts in with `data-orbit-scope` on its content: its buttons, fields, tab strip, meta and
+   spine stations then draw as they do on the page beneath it. The two are matched with `:is()`, so the specificity is
+   that of `.site-shell`.
 
-   Cost: every paint here is static. The motion is a press (90ms in, a 320ms spring out), the primary's sheen (one
-   transform on hover, 760ms, then still) and the tab bar's glide; nothing runs at rest. */
+   Shapes, never a filter: the gooey look is usually a blur over the whole container, which is paid on every frame and
+   stutters on a phone (both references say so). Here a tide is one gradient moved by `background-position` on the one
+   control, for 460ms after a hover, and a bead is one `border-radius` for 350ms. Nothing runs at rest.
+
+   References (SR1, docs/design-sources.md). Ideas and measurements only, no markup, styles or copy:
+   - Creative Gooey Effects, https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/: a mark that stretches out of
+     the thing it leaves and merges into the thing it joins. Left its filter: "quite resource intensive".
+   - The Gooey Effect, https://css-tricks.com/gooey-effect/: the same, with its notes on Safari and on phones, which is why
+     this set is drawn with shapes.
+   - Material 3 Expressive, https://m3.material.io/components/button-groups/specs and
+     https://m3.material.io/styles/motion/overview/specs: connected members on tight inner corners, the chosen or pressed
+     one changing shape, and a 350ms spring for a change of shape. Left its colours, its sizes and its tonal fills. */
 
 :root {
   /* Poured against transparent, not the ground: a bought theme's glow wash (on <body>) shows through every pool, so a
@@ -31,12 +43,16 @@
   --lq-pool-solid: color-mix(in oklab, var(--site-text) 3.5%, var(--site-bg));
   --lq-sheet: var(--site-surface);
   /* A capsule's selected droplet: the sheet, lifted further off its pool track in Night (below). */
-  --lq-thumb: var(--lq-sheet);
   --lq-rule: color-mix(in oklab, var(--site-text) 8%, transparent);
   --lq-media-radius: var(--site-radius-card);
-  /* Orbit's plate: a container drawn as an instrument, the surface with a 1px hairline (an inset shadow, so it takes no
-     room) and the resting depth. Read as `background: var(--site-surface); box-shadow: var(--lq-plate);`. */
-  --lq-plate: inset 0 0 0 1px var(--site-border), var(--site-depth);
+  /* A sheet's edge: no box, only enough of a rim that a theme whose surface is close to its ground still shows where
+     the sheet ends. Read as `background: var(--site-surface); box-shadow: var(--lq-plate);`. */
+  --lq-plate: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 4%, transparent);
+  /* Sheets of one list: the gap between them, the corner they cling on, the corner one beads up to, and the change. */
+  --lq-gap: 3px;
+  --lq-cling: var(--site-radius-sm);
+  --lq-bead: var(--site-radius-card);
+  --lq-beading: border-radius 350ms var(--lq-spring);
   /* An app icon's corner as a share of its side, so a 40px and a 96px icon are the same shape. */
   --lq-squircle: 26%;
   /* The hearth: the studio's own releases are poured warm (spec decision 6), the ground with a little of the warning
@@ -79,17 +95,21 @@
     1
   );
   --lq-out: var(--m4-curve);
+  /* A field's waterline: a faint rim, and the control's edge along the foot. */
+  --lq-basin: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 8%, transparent), inset 0 -2px 0 var(--site-edge);
+  --lq-basin-hover:
+    inset 0 0 0 1px color-mix(in oklab, var(--site-text) 8%, transparent), inset 0 -2px 0 var(--site-text);
 }
 /* Night: deeper pours (a few percent of light reads as less on a dark ground), a droplet lifted clearly off the pour,
    and a brighter rim. Keyed on `.style-graphite`, which every dark edition carries (a dark bought theme gets it from
    `editionForBackground` in lib/themes); a future dark scheme must carry it too, or these stay at their Day values. */
 .style-graphite {
+  --lq-plate: inset 0 1px 0 color-mix(in oklab, var(--site-text) 9%, transparent);
   --lq-pool: color-mix(in oklab, var(--site-text) 7%, transparent);
   --lq-pool-2: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, transparent);
   --lq-pool-solid: color-mix(in oklab, var(--site-text) 7%, var(--site-bg));
   --lq-sheet: color-mix(in oklab, var(--site-text) 8%, var(--site-surface));
-  --lq-thumb: color-mix(in oklab, var(--site-text) 17%, var(--site-surface));
   --lq-rule: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-hearth: color-mix(in oklab, var(--site-bg) 93%, var(--site-warning) 7%);
   --lq-rim: linear-gradient(
@@ -128,16 +148,9 @@
 }
 .lq-quiet {
   padding-inline: 20px;
-  background: var(--site-surface);
-  box-shadow:
-    inset 0 0 0 1px var(--site-edge),
-    var(--site-depth);
+  border: 1.5px solid var(--site-text);
+  background: transparent;
   color: var(--site-text);
-}
-.lq-quiet:hover {
-  box-shadow:
-    inset 0 0 0 1px var(--site-text),
-    var(--site-depth);
 }
 .lq-act {
   min-inline-size: 44px;
@@ -176,10 +189,11 @@
   padding-inline: 16px 10px;
   border-radius: var(--site-radius-pill);
   background: var(--site-surface);
-  box-shadow:
-    inset 0 0 0 1px var(--site-border),
-    var(--site-depth);
+  box-shadow: var(--lq-basin);
   color: var(--site-text-muted);
+}
+.lq-capsule:hover {
+  box-shadow: var(--lq-basin-hover);
 }
 .lq-capsule:has(.lq-capsule__field:focus-visible) {
   outline: 2px solid var(--site-text);
@@ -199,6 +213,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--site-text);
   font-size: 14.5px;
 }
@@ -213,6 +228,10 @@
   background: var(--lq-pool-2);
   color: var(--site-text-muted);
   font: 500 12px/18px var(--site-font-body);
+}
+/* Arabic's Sign in is a longer word beside the search, so the word for search takes the hint's room. */
+.lq-capsule:lang(ar) .lq-kbd {
+  display: none;
 }
 /* A face with no picture: the initials on a deeper pool, so a list of people does not read as one grey stamp. */
 .lq-initials {
@@ -245,87 +264,231 @@
 
 /* ── The shared controls, poured (site tier only) ──────────────────────────────────────────────────────────────── */
 
-/* Buttons. The primary is the signal: the accent with its own ink, a light inset edge and a tinted depth, and a sheen
-   that crosses it once on hover. Default, outline and secondary are plates: the surface, a 1px edge and the resting
-   depth; the edge darkens to the ink on hover. Danger is a plate in the danger ink. Ghost keeps its flush form
-   (steel-surfaces.css) and only takes the round end. */
+/* Buttons are vessels: an outline in the ink, empty until the pointer comes, when the tide rises in it. Its surface is
+   curved, the middle ahead of the ends, because the water is one ellipse a little wider than the button and far taller,
+   brought up from under it. The primary is already full, of the signal, and the ink rises through that. Danger is a
+   vessel in the danger colour. Ghost keeps its flush form (steel-surfaces.css) and only takes the round end. */
 :is(.site-shell, [data-orbit-scope]) [data-slot='button'] {
   border-radius: var(--site-radius-pill);
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary'] {
+:is(.site-shell, [data-orbit-scope])
+  :is(
+    [data-slot='button']:is(
+      [data-variant='primary'],
+      [data-variant='default'],
+      [data-variant='outline'],
+      [data-variant='secondary'],
+      [data-variant='danger']
+    ),
+    .lq-quiet
+  ) {
+  --tide: var(--site-text);
+  --tide-on: var(--site-bg);
+  position: relative;
   isolation: isolate;
-  background: var(--site-accent);
-  color: var(--site-accent-fg);
+  border: 1.5px solid var(--tide);
+  background: transparent;
+  color: var(--site-text);
   font-weight: 600;
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 25%, transparent),
-    0 6px 16px -6px color-mix(in oklab, var(--site-accent) 80%, transparent);
+  box-shadow: none;
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']:hover:not(:disabled) {
-  background: var(--site-accent-hover);
-  opacity: 1;
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 25%, transparent),
-    0 10px 24px -8px var(--site-accent);
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary'] {
+  border-color: var(--site-accent);
+  background: var(--site-accent-fill, none) var(--site-accent);
+  color: var(--site-accent-fg);
 }
-/* The sheen: a soft band of light parked off the start edge of a gradient three times the button's width, swept across
-   once on hover by moving the gradient. Clipped by the pseudo-element's own round box, so the button needs no overflow
-   clip and keeps its 44px hit area. Paints only during the 760ms after a hover. */
-:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']::before {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='danger'] {
+  --tide: var(--site-danger);
+  --tide-on: var(--site-danger-fg);
+  color: var(--site-danger);
+}
+/* The tide. Drawn on a pseudo-element with the button's own round box, so the button needs no overflow clip and keeps its
+   44px hit area. The picture is 3.4 times the button's height, so its top edge meets the foot at -42%. */
+:is(.site-shell, [data-orbit-scope])
+  :is(
+    [data-slot='button']:is(
+      [data-variant='primary'],
+      [data-variant='default'],
+      [data-variant='outline'],
+      [data-variant='secondary'],
+      [data-variant='danger']
+    ),
+    .lq-quiet
+  )::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -1.5px;
   z-index: -1;
   border-radius: inherit;
   corner-shape: inherit;
   pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 30%,
-    color-mix(in oklab, white 34%, transparent) 48%,
-    color-mix(in oklab, white 10%, transparent) 55%,
-    transparent 70%
-  )
-    100% 0 / 300% 100% no-repeat;
+  background: radial-gradient(50% 50%, var(--tide) 99%, transparent) 50% -46% / 190% 340% no-repeat;
+  transition: background-position 460ms var(--lq-ease);
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']:hover:not(:disabled)::before {
-  background-position: 0 0;
-  transition: background-position 760ms var(--lq-ease);
-}
-:is(.site-shell, [data-orbit-scope]) [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary']),
-:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='danger'] {
-  border: 1px solid var(--site-edge);
-  background: var(--site-surface);
-  color: var(--site-text);
-  font-weight: 600;
-  box-shadow: var(--site-depth);
-}
-:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='danger'] {
-  color: var(--site-danger);
+/* A finger leaves `:hover` on the last thing it pressed, so there the tide is the press's own. */
+@media (hover: hover) {
+  :is(.site-shell, [data-orbit-scope])
+    :is(
+      [data-slot='button']:is(
+        [data-variant='primary'],
+        [data-variant='default'],
+        [data-variant='outline'],
+        [data-variant='secondary'],
+        [data-variant='danger']
+      ),
+      .lq-quiet
+    ):hover:not(:disabled) {
+    border-color: var(--tide);
+    color: var(--tide-on);
+    opacity: 1;
+  }
+  :is(.site-shell, [data-orbit-scope])
+    :is(
+      [data-slot='button']:is(
+        [data-variant='primary'],
+        [data-variant='default'],
+        [data-variant='outline'],
+        [data-variant='secondary'],
+        [data-variant='danger']
+      ),
+      .lq-quiet
+    ):hover:not(:disabled)::before {
+    background-position: 50% 50%;
+  }
 }
 :is(.site-shell, [data-orbit-scope])
-  [data-slot='button']:is(
-    [data-variant='default'],
-    [data-variant='outline'],
-    [data-variant='secondary'],
-    [data-variant='danger']
-  ):hover:not(:disabled) {
-  border-color: currentColor;
-  background: var(--site-surface);
+  :is(
+    [data-slot='button']:is(
+      [data-variant='primary'],
+      [data-variant='default'],
+      [data-variant='outline'],
+      [data-variant='secondary'],
+      [data-variant='danger']
+    ),
+    .lq-quiet
+  ):active:not(:disabled) {
+  border-color: var(--tide);
+  color: var(--tide-on);
+}
+:is(.site-shell, [data-orbit-scope])
+  :is(
+    [data-slot='button']:is(
+      [data-variant='primary'],
+      [data-variant='default'],
+      [data-variant='outline'],
+      [data-variant='secondary'],
+      [data-variant='danger']
+    ),
+    .lq-quiet
+  ):active:not(:disabled)::before {
+  background-position: 50% 50%;
+  transition-duration: 200ms;
 }
 :is(.site-shell, [data-orbit-scope])
   [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
   padding-inline: 18px;
 }
 
-/* The switch: off is the pool with a 1px ring in the control edge (3:1, WCAG 1.4.11); on is the signal, and the thumb
-   moves to the end, so the state is position as well as colour. */
+/* The switch is a moon. Off, a new moon: a thin crescent at the start of an empty track with a 3:1 edge. On, it has crossed
+   to the end and is full, on dark water. State is place and shape as well as tone. The phase is the moon's own inset
+   shadow growing across it, so it waxes as it travels. */
+.site-shell [data-slot='switch'] {
+  inline-size: 52px;
+  block-size: 28px;
+}
+.site-shell [data-slot='switch']::after {
+  inset-block: -8px;
+}
 .site-shell [data-slot='switch'][aria-checked='false'] {
-  background: var(--lq-pool-2);
-  box-shadow: inset 0 0 0 1px var(--site-edge);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--site-edge);
 }
 .site-shell [data-slot='switch'][aria-checked='true'] {
-  background: var(--site-accent);
+  background: var(--site-text);
+}
+.site-shell [data-slot='switch'] > span {
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  inline-size: 20px;
+  block-size: 20px;
+  background: transparent;
+  box-shadow: inset 4px -1.5px 0 0 var(--site-edge);
+  transition:
+    translate 350ms var(--lq-spring),
+    box-shadow 260ms var(--lq-ease);
+}
+.site-shell [data-slot='switch'][aria-checked='true'] > span {
+  translate: 24px 0;
+  box-shadow: inset 20px 0 0 0 var(--site-bg);
+}
+[dir='rtl'] .site-shell [data-slot='switch'] > span {
+  box-shadow: inset -4px -1.5px 0 0 var(--site-edge);
+}
+[dir='rtl'] .site-shell [data-slot='switch'][aria-checked='true'] > span {
+  translate: -24px 0;
+  box-shadow: inset -20px 0 0 0 var(--site-bg);
+}
+html[data-jelly-motion='still'] .site-shell [data-slot='switch'] > span {
+  transition: none;
+}
+
+/* A radio is a drop falling into a ring, a checkbox a small vessel that fills. Both are the platform's own control with
+   its picture replaced (keyboard, form and reader unchanged); forced colours give the platform's picture back. */
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='checkbox'], [data-slot='radio']) {
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1.5px solid var(--site-edge);
+  border-radius: var(--site-radius-sm);
+  background: var(--site-surface);
+}
+:is(.site-shell, [data-orbit-scope]) [data-slot='radio'] {
+  border-radius: 50%;
+  corner-shape: round;
+}
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='checkbox'], [data-slot='radio']):hover:not(:disabled) {
+  border-color: var(--site-text);
+}
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='checkbox'], [data-slot='radio'])::before {
+  content: '';
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-text);
+  scale: 0;
+  transition: scale 260ms var(--lq-spring);
+}
+:is(.site-shell, [data-orbit-scope]) [data-slot='checkbox']::before {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 0;
+  background: var(--site-bg);
+  clip-path: polygon(14% 47%, 0 62%, 38% 100%, 100% 22%, 85% 8%, 37% 69%);
+}
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='checkbox'], [data-slot='radio']):is(:checked, :indeterminate) {
+  border-color: var(--site-text);
+}
+:is(.site-shell, [data-orbit-scope]) [data-slot='checkbox']:is(:checked, :indeterminate) {
+  background: var(--site-text);
+}
+:is(.site-shell, [data-orbit-scope]) [data-slot='checkbox']:indeterminate::before {
+  clip-path: inset(5px 0);
+}
+:is(.site-shell, [data-orbit-scope])
+  :is([data-slot='checkbox']:is(:checked, :indeterminate), [data-slot='radio']:checked)::before {
+  scale: 1;
+}
+html[data-jelly-motion='still'] :is([data-slot='checkbox'], [data-slot='radio'])::before {
+  transition: none;
+}
+@media (forced-colors: active) {
+  :is(.site-shell, [data-orbit-scope]) :is([data-slot='checkbox'], [data-slot='radio']) {
+    appearance: auto;
+  }
 }
 
 /* Every shared button keeps a 44px target on every pointer (spec decision 9), whatever it paints: a 36px pill or icon,
@@ -350,7 +513,6 @@
     border-color 90ms ease,
     color 90ms ease,
     opacity 90ms ease,
-    box-shadow 240ms var(--lq-ease),
     transform 320ms var(--lq-spring);
 }
 :is(.site-shell, [data-orbit-scope]) :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
@@ -359,18 +521,26 @@
   transition-timing-function: var(--lq-out);
 }
 
-/* Fields: an instrument well. The surface with a 1px control edge (3:1 on the page) on the 14px field curve; the edge
-   turns to the ink on hover. The focus ring stays where design-language section 8 puts it. */
+/* Fields are basins: a sheet on a round corner with a waterline along its foot, the control edge at 3:1, which turns to the
+   ink under the pointer. The border stays, clear, for forced colours to draw. The focus ring stays where
+   design-language section 8 puts it. */
 :is(.site-shell, [data-orbit-scope]) :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']),
 :is(.site-shell, [data-orbit-scope]) .surface-field {
-  border-color: var(--site-edge);
+  border-color: transparent;
   background: var(--site-surface);
+  background-clip: border-box;
   border-radius: var(--site-radius-field);
-  transition: border-color 160ms var(--lq-ease);
+  box-shadow: var(--lq-basin);
+  transition: box-shadow 160ms var(--lq-ease);
 }
 :is(.site-shell, [data-orbit-scope]) :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']):hover,
 :is(.site-shell, [data-orbit-scope]) .surface-field:hover {
-  border-color: var(--site-text-muted);
+  box-shadow: var(--lq-basin-hover);
+}
+:is(.site-shell, [data-orbit-scope])
+  :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select'], .surface-field)[aria-invalid='true'] {
+  border-color: var(--site-danger);
+  box-shadow: inset 0 -2px 0 var(--site-danger);
 }
 /* A single-line field or a select is a 44px target, the same height as the pills beside it (spec decision 9). */
 :is(.site-shell, [data-orbit-scope]) :is(input[data-slot='input'], [data-slot='select-trigger'], [data-slot='select']) {
@@ -379,68 +549,108 @@
 :is(.site-shell, [data-orbit-scope]) :is(textarea[data-slot], textarea.surface-field) {
   border-radius: var(--site-radius-field);
 }
-/* The search field (components/ui/search-field.tsx) is a pill well, 44px. */
+/* The search field (components/ui/search-field.tsx) is a round basin, 48px. */
 .site-shell [data-slot='search-field'] > input {
-  block-size: 44px;
-  border-color: var(--site-edge);
+  block-size: 48px;
+  border-color: transparent;
   background: var(--site-surface);
   border-radius: var(--site-radius-pill);
+  box-shadow: var(--lq-basin);
+}
+.site-shell [data-slot='search-field'] > input:hover {
+  box-shadow: var(--lq-basin-hover);
 }
 
-/* Tabs: words on a hairline, and a 3px ink bar under the chosen one. The chosen tab is the ink at 600 over the bar,
-   so the choice is weight and a mark as well as tone (never colour alone). The bar is painted as a background on the
-   tab itself, so it costs nothing at rest. */
+/* Tabs: words, and a drop of dark water round the chosen one, its word in the ground's colour at 600: the choice is a
+   filled shape and weight as well as tone. The drop is the tab's own background, so it costs nothing at rest. */
 :is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
   max-inline-size: 100%;
-  gap: 4px;
+  gap: 2px;
   padding: 0;
   border: 0;
-  border-block-end: 1px solid var(--site-border);
   border-radius: 0;
   background: none;
+  isolation: isolate;
 }
 /* Every tab is a 44px target, under a mouse too (design.md section 1). */
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]) {
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  > :not([data-tab-indicator]) {
   border: 0;
-  border-radius: var(--site-radius-sm) var(--site-radius-sm) 0 0;
+  border-radius: var(--site-radius-pill);
   min-block-size: 44px;
-  margin-block-end: -1px;
+  margin: 0;
+  padding-inline: 18px;
   color: var(--site-text-muted);
-  transition:
-    background-color 160ms var(--lq-ease),
-    color 160ms var(--lq-ease);
+  transition: color 200ms var(--lq-ease);
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]):hover {
-  background-color: var(--lq-pool);
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  > :not([data-tab-indicator]):hover {
   color: var(--site-text);
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator])::after {
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  > :not([data-tab-indicator], [data-tab-active='true']):hover {
+  background-color: var(--lq-pool-2);
+}
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  > :not([data-tab-indicator])::after {
   display: none;
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
-  background: linear-gradient(var(--site-text), var(--site-text)) bottom / 100% 3px no-repeat;
-  color: var(--site-text);
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'],
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  > [data-tab-active='true']:hover {
+  background: var(--site-text);
+  color: var(--site-bg);
   font-weight: 600;
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] * {
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  > [data-tab-active='true']
+  > :not([data-slot='notification-badge']) {
+  color: inherit;
   font-weight: 600;
 }
-/* The bar glides (M8, components/ui/tab-glide.ts): while the selection changes, the chosen tab gives up its own bar and
-   the strip's indicator, drawn here as the same 3px of ink, travels to it on the spring. Three slices, so the round ends
-   never squash. When it lands the tab takes the bar back; the two are the same pixels. */
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] {
+/* The drop travels (M8, components/ui/tab-glide.ts): while the selection changes, the chosen tab gives up its own fill
+   and the strip's indicator, the same drop, goes to it on the spring, under the words. Three slices, so the round ends
+   never squash. When it lands the tab takes the fill back; the two are the same pixels. */
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding]
+  > [data-tab-active='true'] {
   background: none;
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-indicator] {
+  z-index: -1;
+}
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  [data-tab-indicator]
+  > [data-tab-indicator-slice] {
   display: block;
   border: 0;
-  background: linear-gradient(var(--site-text), var(--site-text)) bottom / 100% 3px no-repeat;
+  background: var(--site-text);
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='start'] {
-  border-radius: 0;
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  [data-tab-indicator]
+  > [data-tab-indicator-slice='start'] {
+  border-radius: var(--site-radius-pill) 0 0 var(--site-radius-pill);
 }
-:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='end'] {
-  border-radius: 0;
+:is(.site-shell, [data-orbit-scope])
+  [data-slot='liquid-tabs'][data-tab-appearance='rule']
+  [data-tab-indicator]
+  > [data-tab-indicator-slice='end'] {
+  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
+}
+
+/* A choice between equals (components/ui/choice-group.css): the same drop on a shallow pool. */
+.site-shell [data-slot='choice-group'] {
+  --choice-track: var(--lq-pool-2);
+  --choice-edge: transparent;
+  --choice-radius: var(--site-radius-pill);
 }
 
 /* Filter chips (components/ui/filter-chips.tsx): the chosen chip's pool-2 droplet glides the same way, borderless. The
@@ -470,22 +680,61 @@
   border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
 }
 
-/* Menus, popovers and dialogs: a plate on the card curve, lifted (`--site-depth-lift`) so it reads above the page. */
+/* What floats is a sheet with its depth under it. */
 @layer components {
   html:not(.app-route) .surface-overlay {
-    border: 1px solid var(--site-border);
+    border: 1px solid transparent;
     border-radius: var(--site-radius-card);
     background: var(--lq-sheet);
     box-shadow: var(--site-depth-lift);
   }
 }
-/* A dialog designed in Orbit sits on the pool curve (design.md section 2: "the hero, dialogs and sheets") once it floats
-   as a dialog; on a phone it is a full-screen sheet with square corners. Unlayered, so it outranks the primitive's
-   `sm:rounded-site` utility. */
-@media (min-width: 640px) {
-  [data-orbit-scope][data-slot='dialog-content'] {
-    border-radius: var(--site-radius-pool);
-  }
+/* Dark water: a menu, a list to pick from, a tooltip and a toast are the planet's own, in every theme. They hold short
+   words and are gone in a moment; a dialog or a card you read stays a sheet. The tokens are set again on the surface, so
+   whatever stands on it (a row, its muted hint, a danger row) is drawn for a dark ground without knowing it. Text on it
+   measures 17.5:1, muted 7.9:1, danger 8.6:1. */
+html:not(.app-route)
+  :is(
+    .surface-overlay:is([role='menu'], [role='listbox']),
+    [role='tooltip'] .surface-overlay,
+    .surface-overlay[role='tooltip'],
+    [data-sonner-toaster]
+  ) {
+  color-scheme: dark;
+  --site-bg: var(--planet-ink);
+  --site-surface: var(--planet-ink);
+  --site-bg-subtle: color-mix(in oklab, var(--planet-on) 13%, var(--planet-ink));
+  --site-surface-hover: var(--site-bg-subtle);
+  --site-surface-active: var(--site-bg-subtle);
+  --site-border: color-mix(in oklab, var(--planet-on) 18%, var(--planet-ink));
+  --site-edge: color-mix(in oklab, var(--planet-on) 48%, var(--planet-ink));
+  --site-text: var(--planet-on);
+  --site-text-muted: color-mix(in oklab, var(--planet-on) 70%, var(--planet-ink));
+  --site-accent: var(--planet-ember);
+  --site-accent-fg: var(--planet-ink);
+  --site-danger: var(--planet-danger);
+  --site-success: var(--planet-success);
+  --site-warning: var(--planet-warning);
+  --focus-ring: var(--planet-on);
+  --lq-sheet: var(--planet-ink);
+  --lq-pool: var(--site-bg-subtle);
+  --lq-pool-2: var(--site-bg-subtle);
+  --lq-rule: var(--site-border);
+  color: var(--site-text);
+}
+html:not(.app-route) .surface-overlay:is([role='menu'], [role='listbox']) {
+  border-color: var(--site-border);
+}
+/* A row of a menu is a drop when it is pointed at, inset from the menu's own curve. */
+html:not(.app-route) .surface-overlay[role='menu']:not(.account-menu) {
+  padding: 8px;
+}
+html:not(.app-route) .surface-overlay :is([data-menu-item], [data-slot='select-item']) {
+  border-radius: var(--site-radius-card);
+}
+/* A toast's corner is `--site-radius` (site-toaster.tsx), a drop's here. */
+html:not(.app-route) [data-sonner-toaster] {
+  --site-radius: var(--site-radius-card);
 }
 
 /* Meta in the body face at the meta size, 13.6/20, on every site-tier page (spec decision 13: DM Mono is for code
@@ -496,21 +745,32 @@
   line-height: 20px;
 }
 
-/* An empty state (components/ui/empty-state.tsx) is the feed's ripple (feed.css): three hairline rings round an 8px ink
-   droplet, above centred words and the one next move. One gradient on the block's own ::before, so the markup is
-   unchanged and a bespoke scope's empty state keeps its own form. Static: one paint. */
+/* An empty state (components/ui/empty-state.tsx): a dark moon coming up over the horizon, two faint rings of light round
+   it, above centred words and the one next move. One gradient on the block's own ::before, so the markup is unchanged
+   and a bespoke scope's empty state keeps its own form. Static: one paint. */
 .site-shell [data-slot='empty-state'] {
-  --r: color-mix(in oklab, var(--site-text) 13%, transparent);
+  --r: color-mix(in oklab, var(--site-text) 22%, transparent);
   align-items: center;
-  padding-block: 32px 48px;
+  padding-block: 40px 48px;
   text-align: center;
 }
 .site-shell [data-slot='empty-state']::before {
   content: '';
-  inline-size: 96px;
-  block-size: 96px;
-  margin-block-end: 8px;
-  background: radial-gradient(var(--site-text) 0 3.5px, transparent 4px 17.5px, var(--r) 18px 19px, transparent 19.5px 31.5px, var(--r) 32px 33px, transparent 33.5px 46.5px, var(--lq-rule) 47px 48px, transparent 0);
+  inline-size: 176px;
+  block-size: 72px;
+  margin-block-end: 16px;
+  border-block-end: 1.5px solid var(--site-text);
+  background:
+    radial-gradient(circle at 44% 58%, var(--site-accent) 0 3px, transparent 3.6px),
+    radial-gradient(
+      circle at 50% 100%,
+      var(--site-text) 0 41.5px,
+      transparent 42px 53px,
+      var(--r) 53.5px 54.5px,
+      transparent 55px 67px,
+      var(--lq-rule) 67.5px 68.5px,
+      transparent 69px
+    );
 }
 .site-shell [data-slot='empty-state'] > p {
   margin-inline: auto;
@@ -531,12 +791,17 @@
 }
 
 /* The still path: no press scale, colour changes only. */
-html[data-jelly-motion='still'] :is(.site-shell, [data-orbit-scope]) :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+html[data-jelly-motion='still']
+  :is(.site-shell, [data-orbit-scope])
+  :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: none;
 }
-/* Still: the sheen stays parked, so hover changes colour only. */
-html[data-jelly-motion='still'] :is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']::before {
-  display: none;
+/* Still: the tide is there at once, so hover changes colour only, and nothing beads. */
+html[data-jelly-motion='still'] :is([data-slot='button'], .lq-quiet)::before {
+  transition: none;
+}
+html[data-jelly-motion='still'] {
+  --lq-beading: border-radius 0s;
 }
 
 @media (forced-colors: active) {

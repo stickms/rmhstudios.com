@@ -10,7 +10,6 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 use serde_json::json;
 use wasm_bindgen::JsCast;
-use wasm_bindgen_futures::JsFuture;
 use web_sys::{Element, Event, HtmlElement, HtmlInputElement, HtmlTemplateElement};
 
 use super::dom::{find, focus, set_attr};
@@ -70,16 +69,8 @@ const RESULTS: &str = "[data-search-row] + *";
 async fn results(query: &str) -> Option<String> {
     let path = window().location().pathname().ok()?;
     let query = String::from(js_sys::encode_uri_component(query));
-    let answer = JsFuture::from(window().fetch_with_str(&[&path, "?q=", &query].concat())).await.ok()?;
-    let answer: web_sys::Response = answer.unchecked_into();
-    if !answer.ok() {
-        return None;
-    }
-    let text = JsFuture::from(answer.text().ok()?).await.ok()?.as_string()?;
-    // A template's content is parsed and nothing in it runs or loads.
-    let holder: HtmlTemplateElement = document().create_element("template").ok()?.unchecked_into();
-    holder.set_inner_html(&text);
-    Some(holder.content().query_selector(RESULTS).ok()??.outer_html())
+    let page = super::dom::served(&[&path, "?q=", &query].concat()).await?;
+    Some(page.query_selector(RESULTS).ok()??.outer_html())
 }
 
 fn click(root: &Element, latest: &Rc<Cell<u32>>, event: &Event) {
@@ -96,6 +87,7 @@ fn click(root: &Element, latest: &Rc<Cell<u32>>, event: &Event) {
     let card = button.closest("[data-join]").ok().flatten();
     match (button.get_attribute("data-act").as_deref(), card) {
         (Some("create"), _) => create(root),
+        (Some("join"), _) => join(root, button),
         (Some("ask"), Some(card)) => ask(root, card),
         (Some("withdraw"), Some(card)) => withdraw(root, card, button),
         _ => {}
@@ -243,4 +235,53 @@ fn withdraw(root: &Element, card: Element, button: Element) {
         }
         set_attr(&button, "disabled", None);
     });
+}
+
+/// Joins from the wall. A community with something to agree to first refuses with a 400: its own page asks for that.
+fn join(root: &Element, button: Element) {
+    let Some(slug) = button.get_attribute("data-slug") else { return };
+    set_attr(&button, "disabled", Some(""));
+    let root = root.clone();
+    leptos::task::spawn_local(async move {
+        let path = ["/api/communities/", &slug, "/join"].concat();
+        match api::send::<Joined>("POST", &path, &json!({})).await {
+            Ok(Joined { joined: true }) => stitch(&button),
+            // The call toggles: a stale wall offered Join to a member, who must not be left out of it.
+            Ok(_) => match api::send::<Joined>("POST", &path, &json!({})).await {
+                Ok(Joined { joined: true }) => stitch(&button),
+                _ => refused(&root, &button, None),
+            },
+            Err(error) if error.status == 400 => {
+                let here = window().location().pathname().unwrap_or_default();
+                super::stay::go(&here.replace("/communities", &["/c/", &slug].concat()));
+            }
+            Err(error) => refused(&root, &button, error.message),
+        }
+    });
+}
+
+#[derive(Deserialize)]
+struct Joined {
+    joined: bool,
+}
+
+fn refused(root: &Element, button: &Element, message: Option<String>) {
+    set_attr(button, "disabled", None);
+    toast::error(message.unwrap_or_else(|| say(root, "data-say-unjoined")));
+}
+
+/// The patch is now the reader's: its edge is stitched and its count is one more.
+fn stitch(button: &Element) {
+    let Some(patch) = button.closest("li").ok().flatten() else { return };
+    set_attr(&patch, "data-joined", Some(""));
+    for (selector, shown) in [("[data-tag]", true), ("[data-count-after]", true), ("[data-count]", false)] {
+        if let Some(part) = find::<Element>(&patch, selector) {
+            set_attr(&part, "hidden", (!shown).then_some(""));
+        }
+    }
+    // The button that was pressed goes away: the name takes its focus.
+    if let Some(name) = find::<HtmlElement>(&patch, ".cm-name a") {
+        focus(&name);
+    }
+    button.remove();
 }

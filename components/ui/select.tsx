@@ -38,7 +38,6 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { chromeContentChanged } from '@/lib/chrome/signal';
 import { usePopPresence } from '@/hooks/usePopPresence';
 import { pushLayer, type OverlayLayer } from './overlay-layers';
 import { useFocusScopeBranch } from './use-focus-branch';
@@ -280,7 +279,7 @@ const Select = ({
   const current = value === undefined ? inner : String(value);
   const selected = current === undefined ? undefined : flat.find((o) => o.value === current);
 
-  const [open, setOpenState] = React.useState(false);
+  const [open, setOpen] = React.useState(false);
   const [highlighted, setHighlighted] = React.useState(-1);
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
   const panelRef = React.useRef<HTMLDivElement | null>(null);
@@ -299,15 +298,6 @@ const Select = ({
     [ref],
   );
 
-  const setOpen = React.useCallback((next: boolean) => {
-    setOpenState((prev) => {
-      if (prev !== next) {
-        // V8: the chrome reflects the open list, and the page again once it closes.
-        queueMicrotask(chromeContentChanged);
-      }
-      return next;
-    });
-  }, []);
 
   const enabled = React.useCallback(() => flat.filter((o) => !o.disabled).map((o) => o.index), [flat]);
 

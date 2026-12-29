@@ -12,11 +12,13 @@
 //!   changed, or it takes the focus from the reader ([`set_html`]). Its fields are listened to with
 //!   [`Composer::listen`].
 
+mod ai;
 pub mod dialog;
 mod extras;
 mod field;
-mod gif;
-mod popover;
+pub mod gif;
+mod more;
+pub mod popover;
 mod row;
 pub mod tools;
 
@@ -39,7 +41,8 @@ use crate::islands::toast;
 pub use row::attach as attach_row;
 
 /// The places under the field, in the order they stand.
-pub const SLOTS: [&str; 9] = ["thread", "chips", "poll", "gif", "pictures", "notice", "error", "schedule", "saved"];
+pub const SLOTS: [&str; 11] =
+    ["tags", "thread", "chips", "extra", "poll", "gif", "pictures", "notice", "error", "schedule", "saved"];
 
 /// An upload may take this long (`UPLOAD_TIMEOUT_MS`).
 const UPLOAD_MS: u32 = 240_000;
@@ -442,6 +445,13 @@ fn files_of(list: Option<web_sys::FileList>) -> Vec<web_sys::File> {
 
 fn carries_files(event: &web_sys::DragEvent) -> bool {
     event.data_transfer().is_some_and(|data| data.types().includes(&"Files".into(), 0))
+}
+
+/// A reply field grows with what it holds, as the composer's does.
+pub fn grow_field(field: &Element) {
+    if let Some(field) = field.dyn_ref() {
+        field::grow(field);
+    }
 }
 
 /// Sets what `element` holds, only when it is something else than was last set.

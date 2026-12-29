@@ -1,6 +1,7 @@
 //! The reader's look on this device and on their account (`components/Providers.tsx`, `lib/appearance`). The pre-paint
 //! script has already set the page from this browser's copy; what is here takes the account's word, and saves a change.
 
+use crate::calc::upkeep::THEME_DERIVATION;
 use leptos::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
@@ -52,7 +53,10 @@ fn apply_style(style: &Style, all: &[Style]) {
     if let Some(body) = document().body() {
         let _ = body.style().set_property("background-color", "");
     }
-    paint_bar(&style.bg, classes.contains("ios-webkit"));
+    // The page's ground, mixed from the edition's (`sheets/ground.css`).
+    let ground =
+        window().get_computed_style(&html).ok().flatten().and_then(|s| s.get_property_value("background-color").ok());
+    paint_bar(ground.as_deref().unwrap_or(&style.bg), classes.contains("ios-webkit"));
 }
 
 /// The browser's own chrome takes the ground's colour, except on iOS, where it would cover the page's.
@@ -206,4 +210,39 @@ pub async fn pull() {
         toggle_key("rmh-jelly-motion", own);
     }
     fonts(&html, &data, &account);
+}
+
+const USER_THEME: &str = "rmh-user-theme";
+
+/// A bought theme cached by an older derivation is derived afresh and painted. A theme that is gone, or no answer,
+/// leaves the cache: the old look beats no look.
+pub async fn refresh_theme() {
+    let Some(kept) = storage::read_json::<Value>(USER_THEME) else { return };
+    if kept["dv"].as_u64() == Some(THEME_DERIVATION) || !kept["vars"].is_object() {
+        return;
+    }
+    let Some(id) = kept["id"].as_str() else { return };
+    let path = ["/api/themes/", &String::from(js_sys::encode_uri_component(id)), "/applied"].concat();
+    let Ok(made) = api::get::<Value>(&path).await else { return };
+    // It may have been switched or taken off meanwhile.
+    if storage::read_json::<Value>(USER_THEME).is_none_or(|now| now["id"] != kept["id"]) {
+        return;
+    }
+    let (Some(vars), Some(bg), Some(html)) = (made["vars"].as_object(), made["bg"].as_str(), root()) else { return };
+    storage::write_json(USER_THEME, &made);
+    // Painted only where the cached one is: an app's own screen keeps its palette.
+    if !html.has_attribute("data-user-theme") {
+        return;
+    }
+    let css = html.style();
+    for name in kept["vars"].as_object().into_iter().flat_map(|old| old.keys()) {
+        let _ = css.remove_property(name);
+    }
+    for (name, value) in vars {
+        let _ = css.set_property(name, value.as_str().unwrap_or_default());
+    }
+    let _ = css.set_property("background-color", bg);
+    let _ = css.set_property("color-scheme", if dark(bg) { "dark" } else { "light" });
+    let _ = html.class_list().toggle_with_force("style-graphite", dark(bg));
+    paint_bar(bg, html.class_list().contains("ios-webkit"));
 }

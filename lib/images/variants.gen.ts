@@ -12,7 +12,7 @@
 export type ImageVariant = { readonly hash: string; readonly widths: readonly number[] };
 
 // A master gets every rung narrower than itself, so a row stores how many rungs it has (the first N of these).
-const RUNGS = [160, 320, 480, 640, 960, 1280, 1920, 2560] as const;
+const RUNGS = [160, 352, 480, 640, 960, 1280, 1920, 2560] as const;
 const r = (hash: string, rungs: number): ImageVariant => ({ hash, widths: RUNGS.slice(0, rungs) });
 
 export const IMAGE_VARIANTS: Readonly<Record<string, ImageVariant>> = {

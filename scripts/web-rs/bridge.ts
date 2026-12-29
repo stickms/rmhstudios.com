@@ -14,6 +14,7 @@ import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
+import { keyArt } from './key-art';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
@@ -132,7 +133,7 @@ const days = () => {
  * The games library's titles as the Rust page draws and filters them: A to Z, with the place each has in the catalog
  * (the order Favorites lists them in), the access options it satisfies, and its art drawn by the component React uses.
  */
-function games() {
+async function games() {
   const titles = listCuratedBuilds();
   const art = (build: CuratedBuild, props: { width: number; height: number; sizes?: string; icon?: boolean }) =>
     renderToStaticMarkup(createElement(TitleArt, { build, ...props }));
@@ -141,6 +142,7 @@ function games() {
       const [play, access] = filter(option);
       return matchesAccess(capabilitiesFor(id), { play, access } as Parameters<typeof matchesAccess>[1]);
     });
+  const arts = await Promise.all(titles.map((build) => keyArt(build.bannerUrl, build.hue)));
   return {
     items: [...titles]
       .sort((a, b) => a.title.localeCompare(b.title))
@@ -155,8 +157,14 @@ function games() {
         words: [build.title, ...build.tags].join('\n').toLowerCase(),
         play: met(build.id, PLAY_OPTIONS, (option) => [[option], []]),
         access: met(build.id, ACCESS_OPTIONS, (option) => [[], [option]]),
-        icon: art(build, { width: 22, height: 22, icon: true }),
         capsule: art(build, { width: 240, height: 360, sizes: CAPSULE_SIZES }),
+        // What the marquee says under the name, and where its Play leads.
+        href: build.href,
+        about: build.description,
+        status: build.status ?? '',
+        genre: build.tags.slice(0, 2),
+        // The stage behind the marquee: its key art and the hue it is lit in.
+        ...arts[titles.indexOf(build)],
       })),
     jsonLd: [
       catalogItemListSchema('game'),
@@ -201,6 +209,29 @@ const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
 const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
 
+/** The address of a widget of the island build (vite.islands.config.ts), or null on a build without its islands. */
+function widget(source: string): string | null {
+  const manifest = resolve('dist-islands/.vite/widgets-manifest.json');
+  if (!existsSync(manifest)) return null;
+  const built = JSON.parse(readFileSync(manifest, 'utf8')) as Record<
+    string,
+    { file: string; imports?: string[]; isEntry?: boolean }
+  >;
+  const entry = built[source];
+  if (!entry) return null;
+  // A chunk that imports another widget would start it on every page.
+  const reached = new Set<string>();
+  const visit = (key: string) => {
+    if (reached.has(key)) return;
+    reached.add(key);
+    built[key]?.imports?.forEach(visit);
+  };
+  entry.imports?.forEach(visit);
+  const other = [...reached].find((key) => built[key]?.isEntry);
+  if (other) throw new Error(`${source} would start ${other} too`);
+  return `/islands/${entry.file}`;
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 const bridge = {
@@ -208,6 +239,7 @@ const bridge = {
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
   cssCookie,
   latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
+  boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, 'woff2'),
   css: await stylesheets(),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
@@ -231,11 +263,14 @@ const bridge = {
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
+  idle: widget('features/mjify/idle/widget.ts'),
+  planet: widget('lib/planet/widget.ts'),
+  ad: process.env.VITE_ADSENSE_CLIENT_ID?.trim() ? widget('lib/ads/widget.entry.ts') : null,
   // Voice calls on a member's page (lib/shared/realtime/client.ts); none on a build without a hub.
   hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
   catalogs: catalogs(),
   days: days(),
-  games: games(),
+  games: await games(),
   tools: tools(),
   data: (await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
 };

@@ -51,6 +51,9 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   use the [iOS screenshot workflow](docs/ios-safari-screenshots.md).
 - A UI brief handed to a subagent names the design.md sections that apply (3 Type, 6 Words, 8 Sources, and 9 for a
   full-screen app) and links the file, so the builder reads design.md itself and not a summary of it.
+- The site's main pages are being redrawn in Rust, each as bold as it can be with usability first (owner, 2026-12-29).
+  Before one, read [sets](docs/design/sets.md): what bold means, what stays the same on every page, and which page is
+  what. Headings stay in the site's heading face.
 - A redesign, a new page recipe, a new visual treatment or a new full-screen screen starts from
   [design sources](docs/design-sources.md), which states rules SR1 to SR7: find at least three references with the
   Awwwards MCP or the galleries there, take ideas and measurements and never another site's code or assets, and pull
@@ -71,6 +74,8 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   `*.product.test.*` uses `pnpm test:product <path>`. Engine gameplay, integration and epic tests also have dedicated
   commands. For CI-equivalent date fixtures, run Vitest in UTC. For integration, use UTC for the disposable database and
   SSR process too. [Suite selection and prerequisites](docs/testing.md)
+- For a change under `web-rs/`, run `cargo fmt`, `cargo clippy` and `cargo test` there, then open the pages in Chromium
+  and Firefox with `testing/e2e/rust-pages.mjs`. [Rust web server](docs/web-rs.md#tests)
 - Run `pnpm typecheck` for TypeScript contracts, including test fixtures. It builds the six projects with `tsc -b`, the
   site split at the router by `scripts/typecheck-projects.ts`. `pnpm lint` runs oxlint. Keep warnings and ratchets at or
   below the base branch.

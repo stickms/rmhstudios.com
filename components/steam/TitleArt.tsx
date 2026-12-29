@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
  * a capsule's `sizes` came from its 240px intrinsic width, which on a 3x phone
  * asked for 720 device pixels and fetched the 960 variant into a 111px tile.
  */
-export const CAPSULE_SIZES = '(max-width: 767px) 34vw, 240px';
+export const CAPSULE_SIZES = '(max-width: 767px) 30vw, 240px';
 
 /**
  * A title's card art, Steam-style: the portrait image when it has one, else a flat

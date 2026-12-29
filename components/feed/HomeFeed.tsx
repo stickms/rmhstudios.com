@@ -257,7 +257,7 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
     );
     io.observe(sentinel);
     return () => io.disconnect();
-  }, [ready, onEndReached, entries.length]);
+  }, [ready, onEndReached, entries.length, hasMore]);
 
   const label = t('feed', { defaultValue: 'Feed' });
 
@@ -298,7 +298,7 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
           </div>
         ) : null}
         {!hasMore && ready && !loading && !search ? <FeedEnd /> : null}
-        <div ref={sentinelRef} aria-hidden />
+        {hasMore ? <div ref={sentinelRef} aria-hidden /> : null}
         {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
       </>
     );

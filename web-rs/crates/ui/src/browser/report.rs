@@ -12,6 +12,7 @@ use crate::calc::report::{Limit, scrub_path};
 thread_local! {
     static LIMIT: RefCell<Limit> = RefCell::default();
     static PANICKED: Cell<bool> = const { Cell::new(false) };
+    static RECENT: RefCell<Vec<String>> = RefCell::default();
 }
 
 pub fn install() {
@@ -34,6 +35,11 @@ pub fn install() {
     });
 }
 
+/// This tab's last few messages, oldest first, which the feedback form offers to send.
+pub fn recent() -> Vec<String> {
+    RECENT.with_borrow(Clone::clone)
+}
+
 /// `thrown` is what was thrown, and `said` the words to use when it was nothing.
 fn report(thrown: &JsValue, said: &str, source: &str) {
     let error = thrown.dyn_ref::<js_sys::Error>().cloned().unwrap_or_else(|| {
@@ -46,6 +52,12 @@ fn report(thrown: &JsValue, said: &str, source: &str) {
         message = "Unknown client error".to_owned();
     }
     let message = clip(&JsString::from(message), 500);
+    RECENT.with_borrow_mut(|recent| {
+        recent.push(String::from(&clip(&message, 200)));
+        if recent.len() > 3 {
+            recent.remove(0);
+        }
+    });
     let allowed = LIMIT.with(|limit| {
         limit.try_borrow_mut().is_ok_and(|mut l| l.allows(&String::from(&message), source, js_sys::Date::now()))
     });

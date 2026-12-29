@@ -129,10 +129,24 @@
 .site-shell:has(.xn)::after {
   inset-block-start: 100svh;
 }
-/* Over the sky: the stem's card and the page's head stand in front of it. */
-.site-shell__frame:has(.xn) .site-sidebar__inner {
-  z-index: 1;
+/* The sidebar stays in view down the whole page, past the sky's end, so a piece of the dusk goes with it, under the
+   planet, for its words, which take the sky's ink (site-shell.css, with the dusk's own). 16px off the window's edges like
+   the box it is in, and fading before them. */
+@media (min-width: 1024px) {
+.site-shell__frame:has(.xn) > .globe-nav::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--frame-start, 16px)) -8px;
+  background: linear-gradient(to right, var(--nebula-deep-3) 72%, transparent);
+  mask-image: linear-gradient(transparent, black 40px calc(100% - 40px), transparent);
 }
+[dir='rtl'] .site-shell__frame:has(.xn) > .globe-nav::before {
+  background: linear-gradient(to left, var(--nebula-deep-3) 72%, transparent);
+}
+}
+/* Over the sky: the page's head stands in front of it. */
 .site-main:has(.xn) .page-heading {
   z-index: 1;
   --site-text: var(--nebula-ink-strong);

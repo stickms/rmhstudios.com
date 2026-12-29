@@ -25,6 +25,8 @@ pub struct User {
     pub image: Option<String>,
     pub handle: Option<String>,
     pub username: Option<String>,
+    /// Their plan (`lib/entitlements/tiers.ts`).
+    pub tier: Option<String>,
     #[serde(default)]
     pub is_admin: bool,
 }

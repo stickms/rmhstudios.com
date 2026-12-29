@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { motionStill } from '@/lib/appearance/prefs';
 import { fractionAt, marksFor, MIN_SCREENS, sectionAt, type AltimeterMark } from '@/lib/altimeter';
 import { hapticsEnabled, vibrate } from '@/lib/shared/platform';
@@ -13,8 +20,7 @@ const FAST_SCROLL = 1.8;
 
 /**
  * THE ALTIMETER (Orbit, owner 2026-12-14: "i want RMH Studios to truly be unique… still prioritize usage, … like
- * apple-designed human interfacing"). The page's height drawn as an instrument: a graduated ruler (the globe bezel's
- * degree ticks, turned upright) with one long tick per section heading and a lit dot at where you are.
+ * apple-designed human interfacing"). The page's height drawn as an instrument: a graduated ruler with one long tick per section heading and a lit dot at where you are.
  *
  *  - Desktop: it stands in the gutter between the column and the margin, sticky like the margin. At rest it is the
  *    ticks and the dot; under the pointer the section names open beside it, and pressing or dragging anywhere on it
@@ -98,7 +104,8 @@ export function Altimeter() {
       lastY = y;
       lastT = t;
       if (!root || !phone.matches) return;
-      if (fast && !root.hasAttribute('data-active') && root.hasAttribute('data-tall')) root.setAttribute('data-active', '');
+      if (fast && !root.hasAttribute('data-active') && root.hasAttribute('data-tall'))
+        root.setAttribute('data-active', '');
       if (!root.hasAttribute('data-active')) return;
       if (linger) clearTimeout(linger);
       linger = setTimeout(() => {
@@ -177,7 +184,12 @@ export function Altimeter() {
     >
       <div ref={trackRef} className="altimeter__track" onPointerDown={onPointerDown}>
         {marks.map((m, i) => (
-          <span key={`${i}-${m.label}`} data-mark="" className="altimeter__mark" style={{ '--at': m.at } as CSSProperties}>
+          <span
+            key={`${i}-${m.label}`}
+            data-mark=""
+            className="altimeter__mark"
+            style={{ '--at': m.at } as CSSProperties}
+          >
             <span className="altimeter__label">{m.label}</span>
           </span>
         ))}

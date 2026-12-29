@@ -24,11 +24,12 @@ pub fn SiteShell(children: Children) -> impl IntoView {
             <bar::ShellBar />
             <div class="site-shell__frame">
                 <sidebar::Sidebar />
+                // Before the page: a page may be sent while its lists are on their way, and the way out of it is there.
+                <globe::GlobeNav />
                 <main id="main-content" tabindex="-1" class="site-main page-root">
                     {children()}
                 </main>
                 <margin::MarginColumn />
-                <globe::GlobeNav />
             </div>
             {scripted().then(|| view! { <fab::FabLane /> })}
             // Its buttons are script's.

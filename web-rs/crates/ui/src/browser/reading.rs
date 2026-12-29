@@ -94,7 +94,7 @@ fn click(element: &Element, mut then: impl FnMut() + 'static) {
 
 /// A picture that does not load leaves its empty frame, not its alternative text (`NewsPicture`).
 fn pictures(page: &Element) {
-    for picture in all::<HtmlImageElement>(page, "article > div > img") {
+    for picture in all::<HtmlImageElement>(page, ".np-shot > img") {
         if picture.complete() && picture.natural_width() == 0 {
             picture.remove();
         } else {
@@ -105,7 +105,7 @@ fn pictures(page: &Element) {
 }
 
 fn share(page: &Element, slug: &str) {
-    let Some(button) = find::<Element>(page, "article > div > button[title]") else { return };
+    let Some(button) = find::<Element>(page, "button.np-share") else { return };
     let link: Rc<str> = format!("{SITE}/news/{slug}").into();
     let reset = Rc::new(Cell::new(None::<TimeoutHandle>));
     let target = button.clone();
@@ -485,23 +485,7 @@ fn followed(button: &Element, following: bool) {
     let _ = button.append_with_str_1(word);
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Page {
-    stories: Vec<Row>,
-    next_cursor: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Row {
-    slug: String,
-    title: String,
-    summary: String,
-    count: usize,
-    latest: String,
-}
-
-/// "More stories" appends the next thirty.
+/// "More stories" appends the next thirty, drawn by the server.
 fn more_stories(page: &Element) {
     let Some(button) = find::<HtmlElement>(page, "button[data-cursor]") else { return };
     let Some(list) = find::<Element>(page, "ul[aria-label]") else { return };
@@ -516,16 +500,14 @@ fn more_stories(page: &Element) {
             old.remove();
         }
         spawn_local(async move {
-            match api::get::<Page>(&href("/api/news/stories", &[("cursor", Some(&cursor))])).await {
-                Ok(page) => {
-                    for story in &page.stories {
-                        if let Some(row) = story_row(story) {
-                            let _ = list.append_child(&row);
-                        }
-                    }
-                    match page.next_cursor {
-                        Some(next) => {
-                            let _ = button.set_attribute("data-cursor", &next);
+            match api::part(&href("/api/rs/news-stories", &[("cursor", Some(&cursor))])).await {
+                Ok(rows) => {
+                    let _ = list.insert_adjacent_html("beforeend", &rows);
+                    match find::<Element>(&list, "li[data-next]") {
+                        Some(mark) => {
+                            let _ = button
+                                .set_attribute("data-cursor", &mark.get_attribute("data-next").unwrap_or_default());
+                            mark.remove();
                         }
                         None => wrap.remove(),
                     }
@@ -543,26 +525,4 @@ fn more_stories(page: &Element) {
             let _ = button.set_attribute("aria-busy", "false");
         });
     });
-}
-
-fn story_row(story: &Row) -> Option<Element> {
-    let row = make("li", "border-b border-site-border last:border-b-0 arrive", "")?;
-    let link = make("a", "group block space-y-1 py-4", "")?;
-    link.set_attribute("href", &format!("/news/stories/{}", segment(&story.slug))).ok()?;
-    let title = make("h2", "t-heading text-site-text group-hover:underline", &story.title)?;
-    title.set_attribute("dir", "auto").ok()?;
-    link.append_child(&title).ok()?;
-    if !story.summary.is_empty() {
-        let summary = make("p", "t-body line-clamp-2 text-site-text-muted", &story.summary)?;
-        summary.set_attribute("dir", "auto").ok()?;
-        link.append_child(&summary).ok()?;
-    }
-    let count = use_t("news-stories").count("story-count", "{{count}} article", "{{count}} articles", story.count);
-    let meta = make("p", "t-meta", &format!("{count} · "))?;
-    let latest = make("time", "", &story.latest)?;
-    latest.set_attribute("datetime", &story.latest).ok()?;
-    meta.append_child(&latest).ok()?;
-    link.append_child(&meta).ok()?;
-    row.append_child(&link).ok()?;
-    Some(row)
 }

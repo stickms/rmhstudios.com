@@ -17,12 +17,12 @@
    Layout switches use @container on the descendants of a container. A container cannot restyle itself from its own
    @container block, so each container is a flex-wrap box and the breakpoint changes its children's flex-basis and
    rules. Every edge is a logical property, so right-to-left reverses with no extra rule. Every colour is a
-   section-2 token; no effects but the Orbit plate below.
+   section-2 token; no effects but the sheet below.
 
-   Orbit (2026-12-14): inside the site shell a Cells grid and a Definitions list sit on one white plate (the surface,
-   a hairline ring and the --site-depth shadow, card radius), with their inner rules kept as the seams between cells,
-   and a Notice is a tinted card in its tone. The plate is scoped to .site-shell so a full-screen app that reuses a
-   primitive keeps its own theme. Sections and columns keep their rules: the plate is for a grid, not for the page. */
+   Inside the site shell a Cells grid and a Definitions list are sheets of one body (docs/design/kit.md): the gap between
+   the cells is the seam, and a Notice is a tinted sheet in its tone. This is scoped to .site-shell so a full-screen app
+   that reuses a primitive keeps its own theme. Sections and columns keep their rules: sheets are for a grid, not for the
+   page. */
 
 :root {
   --rule-inset: 0.75rem;
@@ -256,20 +256,100 @@
     }
   }
 
-  /* Orbit: the plate. A grid of cells, or a definitions list, is one object on the page. */
-  .site-shell .rule-cells,
+  /* On the site a grid of cells is sheets of one body (components/ui/liquid.css): no rules between them, a gap, and a cell
+     that is a link beading up under the pointer. A definitions list is one sheet. */
   .site-shell .rule-defs {
-    background: var(--site-surface);
     border-radius: var(--site-radius-card);
-    box-shadow:
-      inset 0 0 0 1px var(--site-border),
-      var(--site-depth);
-    padding: 0.25rem 0.5rem;
+    background: var(--site-surface);
+    box-shadow: var(--lq-plate);
+    padding: 0.5rem;
   }
-  /* A hub's cells carry the whole margin themselves, so a hover fill is 0.5rem from the plate's edge as it is from the
-     rules between cells, on all four sides. */
-  .site-shell .rule-cells:has(> li > .hub-link-row) {
-    padding: 0;
+  .site-shell .rule-cells {
+    gap: var(--lq-gap);
+  }
+  .site-shell .rule-cells > li {
+    padding: 1rem;
+    border-radius: var(--lq-cling);
+    background: var(--site-surface);
+    box-shadow: var(--lq-plate);
+    transition: var(--lq-beading);
+  }
+  .site-shell .rule-cells > li::before,
+  .site-shell .rule-cells > li::after,
+  .site-shell .rule-cells > li > :is(.row-hover, .hub-link-row)::before {
+    display: none;
+  }
+  .site-shell .rule-cells > li:first-child {
+    border-start-start-radius: var(--lq-bead);
+    border-start-end-radius: var(--lq-bead);
+  }
+  .site-shell .rule-cells > li:last-child {
+    border-end-start-radius: var(--lq-bead);
+    border-end-end-radius: var(--lq-bead);
+  }
+  @media (hover: hover) {
+    .site-shell .rule-cells > li:has(> :is(.row-hover, .hub-link-row)):hover {
+      border-radius: var(--lq-bead);
+    }
+  }
+  /* Side by side, the group's corners are its corner cells': the first row's two ends and the last row's. */
+  @container (min-width: 30rem) {
+    .site-shell .rule-cells[data-columns] > li:first-child:not(:last-child) {
+      border-start-end-radius: var(--lq-cling);
+    }
+    .site-shell .rule-cells[data-columns] > li:last-child:not(:first-child) {
+      border-end-start-radius: var(--lq-cling);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(2),
+    .site-shell .rule-cells[data-columns='3'] > li:nth-child(3),
+    .site-shell .rule-cells[data-columns='4'] > li:nth-child(4) {
+      border-start-end-radius: var(--lq-bead);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(odd):nth-last-child(-n + 2),
+    .site-shell .rule-cells[data-columns='3'] > li:nth-child(3n + 1):nth-last-child(-n + 3),
+    .site-shell .rule-cells[data-columns='4'] > li:nth-child(4n + 1):nth-last-child(-n + 4) {
+      border-end-start-radius: var(--lq-bead);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li {
+      flex: 1 1 calc(50% - var(--lq-gap));
+    }
+    .site-shell .rule-cells[data-columns='3'] > li {
+      flex: 1 1 calc(100% / 3 - var(--lq-gap));
+    }
+    .site-shell .rule-cells[data-columns='4'] > li {
+      flex: 1 1 calc(25% - var(--lq-gap));
+    }
+  }
+  /* A page that takes the window (`data-shell-wide`): three beside one another, then four. The corners move with them. */
+  @container (min-width: 54rem) {
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(2) {
+      border-start-end-radius: var(--lq-cling);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(odd):nth-last-child(-n + 2) {
+      border-end-start-radius: var(--lq-cling);
+    }
+  }
+  @container (min-width: 54rem) and (max-width: 71.99rem) {
+    .site-shell .rule-cells[data-columns='2'] > li {
+      flex-basis: calc(100% / 3 - var(--lq-gap));
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(3) {
+      border-start-end-radius: var(--lq-bead);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(3n + 1):nth-last-child(-n + 3) {
+      border-end-start-radius: var(--lq-bead);
+    }
+  }
+  @container (min-width: 72rem) {
+    .site-shell .rule-cells[data-columns='2'] > li {
+      flex-basis: calc(25% - var(--lq-gap));
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(4) {
+      border-start-end-radius: var(--lq-bead);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(4n + 1):nth-last-child(-n + 4) {
+      border-end-start-radius: var(--lq-bead);
+    }
   }
   .site-shell .rule-defs > div {
     padding-inline: var(--rule-inset);

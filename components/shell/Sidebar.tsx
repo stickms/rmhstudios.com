@@ -1,7 +1,7 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
+import { Ellipsis, Search } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { currentSection, type SectionId } from './sections';
 import { ShellAccount } from './ShellAccount';
@@ -9,9 +9,6 @@ import { usePathname, useRenderedPathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { localSlotKey, placeSlotKey, useSidebarSlotRef } from './sidebar-slot';
-import { StemMore } from './StemMore';
-import { useStemFit } from './use-stem-fit';
-import { useStemGlide } from './use-stem-glide';
 import {
   ADMIN_PLACE,
   SIDEBAR_WORD_NAV_IDS,
@@ -20,28 +17,27 @@ import {
   type NavLeaf,
   type ResolvedSegment,
 } from '@/lib/sidebar-nav';
-import { useLayoutStore } from '@/stores/layoutStore';
-import { useLayoutPrefs } from '@/components/shell/use-layout-prefs';
+import { useSidebarArrangement } from '@/components/shell/use-layout-prefs';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 
 /**
- * The desktop STEM (Meniscus, 2026-12-08), top to bottom: the studio's mark and name, the places in groups, each an icon
- * and a word on one left edge, and at the foot the BULB where the globe sits. By default the first group is the four
- * section words (Feed, Inbox, Explore, Create) and the rest are the places in three (play and read; buy and trade; what
- * the studio builds). The viewer can rearrange all of it in Settings → Layout (owner, 2026-12-18: "entirely
- * customizable"): name, add and order the groups, move any place into any group, hide any place
- * (`sidebarSegments`, lib/sidebar-nav.ts). The current place is a pearl
- * droplet. When the places outgrow the room above the bulb, the globe moves to the margin and they take its room; what
- * still does not fit goes into a "More" row, a whole link at a time, except Feed and the place on screen
- * (use-stem-fit.ts). Only a page's own index scrolls, and only when it is taller than the room those two leave it.
+ * The desktop sidebar, top to bottom: the studio's mark and name, then the places in groups, each an icon on a drop of the
+ * planet and a word beside it (docs/design/navigation.md). By default the first group is the four section words (Feed,
+ * Inbox, Explore, Create) and the rest are the places in three (play and read; buy and trade; what the studio builds). The
+ * viewer can rearrange all of it in Settings → Layout (owner, 2026-12-18: "entirely customizable"): name, add and order
+ * the groups, move any place into any group, hide any place (`sidebarSegments`, lib/sidebar-nav.ts).
+ *
+ * The stylesheet stands the links on the planet's curve, and lib/planet (started by GlobeNav) moves them with the water
+ * and fits them to the window: what does not fit over the moon goes into a "More" row, a whole link at a time, except Feed
+ * and the place on screen. Only a page's own index scrolls, and only when it is taller than the room those two leave it.
  *
  * Wherever the margin is not displayed (1024 to 1279, and a page with no margin), the brand row carries what the margin
  * would: search and the account (ShellAccount: the avatar opens the menu whose first item is "You", or "Sign in").
  * The studio's name gives them its room there, and stays the link's accessible name. They cost the places no height.
  *
  * It is plain markup with links, so it is complete with scripting off (B1). Below 1024px it is not displayed
- * (site-shell.css) and the phone bar and the globe navigate.
+ * (site-shell.css) and the phone bar and the planet's chain navigate.
  */
 export function Sidebar() {
   const { t } = useTranslation('feed');
@@ -73,10 +69,7 @@ export function Sidebar() {
   // page, so the server render and the first paint already draw it (owner, 2026-12-18: the sidebar shifted on reload);
   // the store takes over once it has read this device and the account. Signed out, the store reads this device's copy
   // after load.
-  const seed = useLayoutPrefs();
-  const hydrated = useLayoutStore((s) => s.hydrated);
-  const stored = useLayoutStore((s) => s.sidebar);
-  const arrangement = hydrated || !seed ? stored : seed.sidebar;
+  const arrangement = useSidebarArrangement();
   const placesOrder = arrangement.order;
   const placesHidden = arrangement.hidden;
   // The optional places the viewer added (the Toolbox; lib/sidebar-nav.ts SIDEBAR_PINNABLE).
@@ -107,23 +100,26 @@ export function Sidebar() {
   }, [placesOrder, placesHidden, placesPinned, placesSegments, signedIn, isAdmin, riskHidden]);
   const [lead, ...others] = groups;
 
-  // The lists show as many places as the window's height leaves room for, with no scrollbar (owner, 2026-11-12). Feed and
-  // the place on screen, with its page's index, always stay (./use-stem-fit.ts).
-  const innerRef = useRef<HTMLDivElement | null>(null);
-  useStemGlide(innerRef);
-  useStemFit(innerRef, [groups, pathname, renderedPath]);
-
   /** A place's word: a section word says the section's own. */
   const wordFor = (leaf: NavLeaf): string => {
     const word = SIDEBAR_WORD_NAV_IDS.has(leaf.id) ? currentSection(leaf.href) : null;
     return word ? labels[word] : t(leaf.tKey, { defaultValue: leaf.label });
   };
-  const more = <StemMore key="more" places={groups.flatMap((group) => group.items)} wordFor={wordFor} />;
+  // What a short window has no room for: it opens the planet, which carries every place (lib/planet shows the row then).
+  const more = (
+    <li key="more" data-place="more" className="site-sidebar__overflow" data-yield="" inert>
+      {/* ui-handrolled-ok: it is a place's row (site-shell.css), and lib/planet answers it, in both editions. */}
+      <button type="button" className="site-sidebar__link" data-planet-open="">
+        <Ellipsis aria-hidden />
+        <span className="site-sidebar__label">{t('shell-more-places', { defaultValue: 'More' })}</span>
+      </button>
+    </li>
+  );
 
   /**
-   * One group's rows: its head (the hairline, and its name when the viewer named it), then its places. A section word (Feed, Inbox,
+   * One group's rows: its head (the room over it, and its name when the viewer named it), then its places. A section word (Feed, Inbox,
    * Explore, Create, Games) is lit for its whole section and says the section's own word; the place whose page is on
-   * screen carries that page's own index under it (./sidebar-slot). `broken` draws the hairline.
+   * screen carries that page's own index under it (./sidebar-slot). `broken` leaves room over it.
    */
   const renderGroup = (group: ResolvedSegment, broken: boolean) => {
     const rows = group.items.map((leaf) => {
@@ -167,7 +163,7 @@ export function Sidebar() {
       );
     });
     if (!broken && !group.name) return rows;
-    // The group's head is a row of its own, so the hairline stays while any of its places do.
+    // The group's head is a row of its own, so its room stays while any of its places do.
     return [
       <li
         key={`head:${group.id}`}
@@ -187,9 +183,7 @@ export function Sidebar() {
 
   return (
     <aside className="site-sidebar">
-      <div ref={innerRef} className="site-sidebar__inner">
-        {/* The sheet the stem is drawn on; it ends under the last row while the globe is away (use-stem-fit.ts). */}
-        <div className="site-sidebar__surface" aria-hidden />
+      <div className="site-sidebar__inner">
         <div className="site-sidebar__brand">
           <Link
             to="/"
@@ -246,9 +240,6 @@ export function Sidebar() {
             </ul>
           </nav>
         )}
-
-        {/* The globe itself is GlobeNav's (one element for phone and desktop); this is the bulb it sits in. */}
-        <div className="site-sidebar__globe-space" aria-hidden />
       </div>
     </aside>
   );

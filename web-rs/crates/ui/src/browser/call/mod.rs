@@ -265,6 +265,11 @@ pub async fn ice_servers() -> Value {
     }
 }
 
+pub fn group_with(user: String) {
+    attach();
+    group::adhoc(user);
+}
+
 /// Places a call.
 pub async fn start(callee: Person, conversation: Option<String>) {
     attach();

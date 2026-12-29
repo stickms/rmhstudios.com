@@ -84,7 +84,6 @@ import { COMMAND_PALETTE_EVENT } from './command-palette-bus';
 import { useEffectiveKeys } from '@/hooks/useEffectiveShortcuts';
 import { eventMatchesKeystroke, isCharacterKeyBinding } from '@/lib/shortcuts/bindings';
 import { isTypingTarget } from '@/lib/shortcuts/registry';
-import { OverlaySignal } from '@/components/ui/overlay-signal';
 import { useDeviceSignOut } from '@/components/settings/useDeviceSignOut';
 import { LazyComposeModal } from '@/components/feed/compose-modal-chunk';
 
@@ -608,7 +607,6 @@ export function CommandPalette({
                 defaultValue: 'Command palette',
               })}
             </DialogPrimitive.Title>
-            <OverlaySignal />
             {/* The search row is the panel's HEADER, not a field floating on it.
                 It used to be a `.surface-field` well with its own margin, radius
                 and dark inset shadow — a light box sitting on a darker sheet,

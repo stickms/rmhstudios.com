@@ -1,5 +1,8 @@
 {
   "back-to-news": "Back to News",
+  "days-label": "Jump to a day",
+  "days-later_one": "{{count}} day later",
+  "days-later_other": "{{count}} days later",
   "description": "Running stories from RMH News: related articles kept together on one dated timeline.",
   "empty": "No stories yet",
   "error-more": "Could not load more stories. Try again.",

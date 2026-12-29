@@ -51,7 +51,10 @@ export const THEME_EXCLUDED_ROUTES = [
  * near-black background while the suppressed style class left `--site-text` at
  * Daylight's `#000000` — a 1.07:1 `<h1>`, measured. The page was unreadable.
  */
-export const THEME_EXCLUDED_EXCEPTIONS = ['/studio/themes'];
+//
+// `/games$` is that one address: the list of every title is a page of the site, and each title's own page is the app
+// tier still.
+export const THEME_EXCLUDED_EXCEPTIONS = ['/studio/themes', '/games$'];
 
 /**
  * Whether a pathname belongs to the app/game tier (no site theme, app chrome

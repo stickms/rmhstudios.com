@@ -205,7 +205,12 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
       steps: centred ? [120, 100, 84, 68, 56, 46] : [104, 92, 80, 70, 60, 52, 45, 39, 34],
       lineHeight: TITLE_LINE,
     });
-    return { subtitleSize, subtitleLines, titleSize, titleLines: Math.max(1, Math.floor(titleBox / (titleSize * TITLE_LINE))) };
+    return {
+      subtitleSize,
+      subtitleLines,
+      titleSize,
+      titleLines: Math.max(1, Math.floor(titleBox / (titleSize * TITLE_LINE))),
+    };
   };
   // The largest supporting line that fits and still leaves the title clearly the larger of the two.
   const subtitleSteps = centred ? [64, 56, 48] : [38, 34, 30, 27, 24];
@@ -319,7 +324,7 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   const body = pane({
     pad,
     hug: centred,
-    rings: !centred && !hasArt,
+    globe: !centred && !hasArt,
     media: tiles.length > 0 ? collage(tiles, beside.media) : art ? framedImage(art) : undefined,
     style: {
       justifyContent: 'center',

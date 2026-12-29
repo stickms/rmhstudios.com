@@ -15,20 +15,24 @@ import { BASE_URL } from './lib/client';
 
 const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/ui/src/pages/mod.rs'), 'utf8');
 /** Each `Page { path: …, seo: … }`. One with a part that varies (`/news/:slug`) is not in this list. */
-const PAGES = [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+const PAGES = [...SOURCE.split('pub static PARTS')[0]!.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
   .map(([, page]) => ({ path: /path: "([^"]+)"/.exec(page!)![1]!, localized: /\bseo: Some/.test(page!) }))
   .filter(({ path }) => !path.includes(':'));
+/** One with a sheet of its own is drawn new (docs/design/sets.md): React's is the page it replaces. */
+const REDRAWN = new Set(
+  [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+    .filter(([, page]) => /^ {8}sheet: Some/m.test(page!))
+    .map(([, page]) => /path: "([^"]+)"/.exec(page!)![1]!),
+);
 /** A page that needs a query to be one. */
 const QUERY: Record<string, string> = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
 /** React draws a skeleton and fetches what the page is about; Rust draws the page. */
 const DRAWN_SOONER = new Set(['/museum']);
 /** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
 const TABS_ARE_LINKS = new Set(['/communities']);
-/** Written in Rust but left to React until they are done (`unfinished()` in their page). */
-const UNFINISHED = new Set(['/']);
-const PATHS = PAGES.filter(({ path }) => !UNFINISHED.has(path)).flatMap(({ path, localized }) => [
+const PATHS = PAGES.filter(({ path }) => !REDRAWN.has(path)).flatMap(({ path, localized }) => [
   path + (QUERY[path] ?? ''),
-  ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path}`) : []),
+  ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path === '/' ? '' : path}`) : []),
 ]);
 
 async function load(path: string, cookie?: string) {
@@ -46,6 +50,8 @@ const NAMING = new Set(['id', 'for', 'aria-labelledby', 'aria-describedby', 'ari
 /** What draws nothing: icons to copy, what is shown only once script says so, and the sidebar's place for a page's own. */
 const isUnseen = (e: HTMLElement) =>
   /^template$/i.test(e.rawTagName) ||
+  // Home's trending chips: Rust draws them in the page, React adds them once it is idle.
+  e.classList.contains('lq-chips') ||
   e.hasAttribute('hidden') ||
   (e.classList.contains('site-sidebar__local') && e.childNodes.length === 0);
 
@@ -66,6 +72,7 @@ class Reader {
   /** Differences of spelling that mean the same to a browser. */
   private spelled(name: string, value: string): string {
     value = value.replace(/url\(#([^)]+)\)/g, (url, id: string) => (this.ids.has(id) ? url : 'url(#ID)'));
+    if (name === 'class') return value.split(/\s+/).filter(Boolean).toSorted().join(' ');
     if (name === 'style') return value.replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '');
     if (!NAMING.has(name)) return value;
     if (name === 'href') return value.startsWith('#') && !this.ids.has(value.slice(1)) ? '#ID' : value;
@@ -146,14 +153,21 @@ const isCode = (e: HTMLElement) =>
 const headTags = (document: HTMLElement, reader: Reader) =>
   document
     .querySelector('head')!
-    .children.filter((e) => !isCode(e) && !e.hasAttribute('data-rmh-css'))
+    .children.filter((e) => !isCode(e) && !e.hasAttribute('data-rmh-css') && !e.hasAttribute('data-ground'))
     .map((e) =>
       e.getAttribute('rel') === 'stylesheet' ? `sheet ${e.getAttribute('href')}` : reader.outline(e).join('\n'),
     )
     .sort();
 
-/** What only Rust's document has: how it moves to the next one. */
-const MOVES = /^(<script type="speculationrules">|<style>\n\s*"(@view-transition|leptos-island))/;
+/** What only Rust's document has: how it moves to the next one, and the face its title is set in, asked for early. */
+const MOVES = /^(<script type="speculationrules">|<style>\n\s*"(@view-transition|leptos-island)|<link as="font" )/;
+
+/** What is asked for early. On a first visit Rust leaves out the sheet, which is in the page. */
+const early = (headers: Headers) =>
+  headers
+    .get('link')!
+    .split(', ')
+    .filter((link) => !link.includes('as=style'));
 
 /** The page's frame and all in it: the site's, or a page's own (the games library). */
 const shell = (document: HTMLElement, reader: Reader) =>
@@ -190,7 +204,6 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
       'content-language',
       'content-type',
       'content-security-policy',
-      'link',
       'referrer-policy',
       'reporting-endpoints',
       'x-content-type-options',
@@ -198,6 +211,7 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     ];
     const pick = (h: Headers) => Object.fromEntries(headers.map((name) => [name, h.get(name)?.toLowerCase()]));
     expect(pick(rust.headers)).toEqual(pick(react.headers));
+    expect(early(rust.headers)).toEqual(early(react.headers));
   });
 
   it('sets a reader who chose fonts here in them, as React does', async () => {
@@ -212,13 +226,16 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     expect(html).toContain('data-font-main=');
     expect(html).toBe(reader.element(react.document.querySelector('html')!));
     expect(headTags(rust.document, reader)).toEqual(headTags(react.document, reader));
-    for (const name of ['link', 'cache-control']) expect(rust.headers.get(name), name).toBe(react.headers.get(name));
+    expect(early(rust.headers)).toEqual(early(react.headers));
+    expect(rust.headers.get('cache-control')).toBe(react.headers.get('cache-control'));
   });
 
   it('allows every inline script it carries, by hash', async () => {
     const { headers, document } = await load('/privacy');
     const policy = headers.get('content-security-policy-report-only') ?? '';
-    const inline = document.querySelectorAll('script').filter((s) => !/json$/.test(s.getAttribute('type') ?? ''));
+    const inline = document
+      .querySelectorAll('script')
+      .filter((s) => !s.hasAttribute('src') && !/json$/.test(s.getAttribute('type') ?? ''));
     expect(inline.length).toBe(3);
     for (const script of inline) {
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(script.rawText));

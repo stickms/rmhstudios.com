@@ -1,7 +1,7 @@
-//! The games library (`app/routes/games/_library.tsx` and its index).
+//! Games and apps: a picture house at night. A marquee over the wall of posters sets the chosen title's name letter by
+//! letter, and the search and filters are its ticket window. React's page is `app/routes/games/_library.tsx`.
 //!
-//! It is its own frame (`components/steam/SteamShell.tsx`), not the site's. Every title is drawn, those a filter leaves
-//! out as `hidden`, so that `browser/games.rs` filters what is there.
+//! Every title is drawn, those a filter leaves out as `hidden`, so that `browser/games.rs` filters what is there.
 
 use std::sync::OnceLock;
 
@@ -13,9 +13,11 @@ use serde_json::Value;
 use super::games_member::{self as member, Library, Member};
 use super::{Answers, Drawn, Head};
 use crate::address::Address;
+use crate::calc::html::esc;
+use crate::calc::marquee;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
-use crate::link::{current_path, localized};
+use crate::link::localized;
 use crate::viewer::{User, use_user};
 
 const SITE: &str = "https://rmhstudios.com";
@@ -45,9 +47,24 @@ struct Title {
     words: String,
     play: Vec<String>,
     access: Vec<String>,
-    /// Its art, as React draws it in the list and on the shelf.
-    icon: String,
+    /// Its art, as React draws it on a shelf.
     capsule: String,
+    /// Where it is played.
+    #[serde(default)]
+    href: String,
+    #[serde(default)]
+    about: String,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    genre: Vec<String>,
+    /// The stem its key art's variants share, their widths, and the hue the stage is lit in.
+    #[serde(default)]
+    art: String,
+    #[serde(default)]
+    widths: String,
+    #[serde(default)]
+    hue: u32,
 }
 
 static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
@@ -124,7 +141,9 @@ pub fn games(address: &Address, answers: &Answers) -> Option<Drawn> {
     };
     let view = view(&Query::of(address), signed.as_ref()).into_any();
     let (page, ..) = super::find("/games", None)?;
+    let ground = on_stage(signed.as_ref()).map(|title| (f64::from(title.hue), 0.13));
     let head = Head {
+        ground,
         title: page.title.to_owned(),
         description: page.description.to_owned(),
         path: "/games".to_owned(),
@@ -134,21 +153,31 @@ pub fn games(address: &Address, answers: &Answers) -> Option<Drawn> {
     Some(Drawn { view, head: Some(head), status: 200 })
 }
 
+/// What a member played last is on the stage, and otherwise the catalog's first title.
+fn on_stage(signed: Option<&Signed>) -> Option<&'static Title> {
+    let titles = &catalogue().items;
+    let played = signed.and_then(|(_, mine)| mine.recent_ids.iter().find_map(|id| titles.iter().find(|t| t.id == *id)));
+    played.or_else(|| titles.iter().min_by_key(|title| title.at))
+}
+
 fn view(query: &Query, signed: Option<&Signed>) -> impl IntoView + use<> {
     let t = use_t("games-hub");
     let titles = &catalogue().items;
+    let featured = on_stage(signed);
+    let hue = featured.map(|title| ["--h:", &title.hue.to_string()].concat());
     view! {
-        <div class="steam">
-            {top_bar(t, signed).into_any()}
-            <div class="stm-body">
-                <div class="stm-lib">
-                    {list(t, query, titles, signed).into_any()} <main class="stm-main">
-                        {signed.and_then(|(_, mine)| member::notice(mine))}
-                        <div class="stm-enter">{home(t, query, titles, signed).into_any()}</div>
-                    </main>
-                </div>
-            </div>
-            <footer class="stm-bottombar">
+        <div data-slot="site-main-column" class="mq-page w-full min-w-0 pb-dock" style=hue>
+            // The page takes the margin's track: its search and account sit in the stem.
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
+            <header class="mq-head">
+                <h1 class="mq-title">{t.s("steam-home-title", "Games and apps")}</h1>
+                {box_office(t, signed).into_any()}
+            </header>
+            {featured.map(|title| stage(t, title).into_any())}
+            {ticket_window(t, query, titles).into_any()}
+            {signed.and_then(|(_, mine)| member::notice(mine))}
+            {wall(t, query, titles, featured.map(|title| title.id.as_str()), signed).into_any()}
+            <footer class="mq-foot">
                 <a href="/create/builds">
                     {icon(Icon::Plus, "")} {t.s("steam-add-game", "Add a Game")}
                 </a>
@@ -163,94 +192,113 @@ fn view(query: &Query, signed: Option<&Signed>) -> impl IntoView + use<> {
     }
 }
 
-fn sign_in(t: T) -> impl IntoView {
-    let to = format!("/login?callbackURL={}", current_path().replace('/', "%2F"));
-    view! { <a href=to>{t.s("steam-sign-in", "Sign in")}</a> }
-}
-
-fn logo(label: Option<&'static str>) -> impl IntoView {
-    view! {
-        <a class="stm-logo" aria-label=label href=localized("/")>
-            <img src="/favicon.svg" alt="" width="36" height="36" />
-            <span>"RMH Studios"</span>
-        </a>
-    }
-}
-
-fn nav_links(t: T, pending: u32) -> impl IntoView {
-    [
+/// The library's other rooms, and the reader's own name or the way in.
+fn box_office(t: T, signed: Option<&Signed>) -> impl IntoView + use<> {
+    let pending = signed.map_or(0, |(_, mine)| mine.pending_trades);
+    let links = [
         ("/games/store", t.s("steam-nav-store", "Store")),
         ("/games", t.s("steam-nav-library", "Library")),
         ("/games/market", t.s("steam-nav-community", "Community")),
         ("/arcade", t.s("steam-nav-arcade", "Arcade")),
     ]
     .map(|(to, label)| {
-        let here = (to == "/games").then_some("true");
+        let here = (to == "/games").then_some("page");
         view! {
-            <a
-                data-tab-current=here
-                aria-current=here.map(|_| "page")
-                href=localized(to)
-                data-status=here.map(|_| "active")
-            >
+            <a aria-current=here href=localized(to)>
                 {label}
                 {(to == "/games/market" && pending > 0).then(|| member::pending_badge(pending))}
             </a>
         }
     })
-    .collect_view()
-}
-
-fn top_bar(t: T, signed: Option<&Signed>) -> impl IntoView + use<> {
-    let user = signed.map(|(user, _)| user);
-    let pending = signed.map_or(0, |(_, mine)| mine.pending_trades);
-    let menu = t.s("steam-menu", "Menu");
-    let close = t.s("steam-menu-close", "Close menu");
-    let main = t.s("steam-nav", "Main");
+    .collect_view();
+    let user = signed.map(|(user, _)| member::user_link(user));
     view! {
-        <header class="stm-topbar">
-            <button type="button" class="stm-burger" aria-expanded="false" aria-controls="stm-drawer" aria-label=menu>
-                {icon(Icon::Menu, "")}
-            </button>
-            {logo(Some(t.s("steam-home", "RMH Studios home")))}
-            <nav class="stm-nav" aria-label=main>
-                {nav_links(t, pending).into_any()}
-            </nav>
-            <div class="stm-user">
-                {match user {
-                    Some(user) => member::user_link(user, None),
-                    None => sign_in(t).into_any(),
-                }}
-            </div>
-            // Phones: the row collapses into this drawer.
-            <div id="stm-drawer" class="stm-drawer" data-open="false" inert="">
-                <button type="button" class="stm-drawer-backdrop" tabindex="-1" aria-label=close></button>
-                <nav class="stm-drawer-panel" aria-label=main>
-                    <div class="stm-drawer-head">
-                        {logo(None)}
-                        <button type="button" class="stm-burger" aria-label=close>
-                            {icon(Icon::X, "")}
-                        </button>
-                    </div>
-                    {nav_links(t, pending).into_any()}
-                    <hr />
-                    {match user {
-                        Some(user) => member::user_link(user, Some("stm-drawer-user")),
-                        None => sign_in(t).into_any(),
-                    }}
-                    <a href="/settings/privacy">{t.s("steam-playtime-settings", "Playtime settings")}</a>
-                    <a href="/messages">{t.s("steam-friends-chat", "Friends & Chat")}</a>
-                </nav>
-            </div>
-        </header>
+        <nav class="mq-rooms" aria-label=t.s("steam-nav", "Main")>
+            {links}
+            {user}
+        </nav>
     }
 }
 
-/// The list on the left (`components/steam/LibraryList.tsx`). The words the browser needs ride on it.
-fn list(t: T, query: &Query, titles: &'static [Title], signed: Option<&Signed>) -> impl IntoView + use<> {
+/// What a title is, in a line: its badge and what kind of thing it is.
+fn facts(title: &Title) -> String {
+    let status = (!title.status.is_empty()).then_some(title.status.as_str());
+    status.into_iter().chain(title.genre.iter().map(String::as_str)).collect::<Vec<_>>().join(" · ")
+}
+
+/// The mark's six petals: the stage's lamp.
+fn lamp() -> impl IntoView {
+    let petals: String = (0..6)
+        .map(|i| {
+            let turn = (i * 60).to_string();
+            [
+                r#"<ellipse cx="12" cy="6" rx="2.6" ry="5" style="--i:"#,
+                &i.to_string(),
+                r#"" transform="rotate("#,
+                &turn,
+                r#" 12 12)"/>"#,
+            ]
+            .concat()
+        })
+        .collect();
+    view! { <svg class="mq-lamp" viewBox="0 0 24 24" aria-hidden="true" inner_html=petals></svg> }
+}
+
+/// The stage, and the slim bar that stands in for it once the wall has scrolled it away. The words the browser needs to
+/// put another title on it ride on it.
+fn stage(t: T, title: &'static Title) -> impl IntoView + use<> {
+    let play = t.with("marquee-play-title", "Play {{title}}", &[("title", &"%s")]);
+    let open = t.with("marquee-open-title", "Open {{title}}", &[("title", &"%s")]);
+    let (word, said) = match title.game {
+        true => (t.s("marquee-play", "Play"), &play),
+        false => (t.s("marquee-open", "Open"), &open),
+    };
+    let said = said.replace("%s", &title.title);
+    let go = move || {
+        view! {
+            <a class="mq-go" href=title.href.clone() aria-label=said.clone()>
+                {word}
+            </a>
+        }
+    };
+    let art = marquee::key_art(&title.art, &title.widths);
+    view! {
+        <section
+            class="mq-canopy"
+            aria-label=t.s("marquee-label", "On the marquee")
+            data-play=play
+            data-open=open
+            data-play-word=t.s("marquee-play", "Play")
+            data-open-word=t.s("marquee-open", "Open")
+        >
+            <div class="mq-arts" aria-hidden="true" inner_html=["<span class=\"mq-art mq-on\">", &art, "</span>"].concat()></div>
+            {lamp()}
+            // The letters are a picture of the name, which is said below.
+            <div class="mq-board" dir="ltr" aria-hidden="true" inner_html=marquee::letters(&title.title)></div>
+            <div class="mq-under">
+                <div class="mq-says">
+                    <p class="mq-facts">
+                        <b class="mq-sr">{title.title.clone()}</b>
+                        <span dir="auto">{facts(title)}</span>
+                    </p>
+                    <p class="mq-about" dir="auto">{title.about.clone()}</p>
+                </div>
+                {go()}
+            </div>
+        </section>
+        <div class="mq-slim-hold">
+            <div class="mq-slim">
+                <b class="mq-slim-name" dir="auto">{title.title.clone()}</b>
+                {go()}
+            </div>
+        </div>
+    }
+}
+
+/// Search and filters.
+fn ticket_window(t: T, query: &Query, titles: &[Title]) -> impl IntoView + use<> {
     let a = use_t("game-access");
-    let shown: Vec<bool> = titles.iter().map(|title| query.keeps(title)).collect();
-    let matches = shown.iter().filter(|shown| **shown).count();
+    let matches = titles.iter().filter(|title| query.keeps(title)).count();
     let search = t.s("steam-search", "Search games and apps");
     let count = a.with("filter-count", "Matching titles: {{n}}", &[("n", &"%s")]);
     let kinds = [
@@ -272,125 +320,38 @@ fn list(t: T, query: &Query, titles: &'static [Title], signed: Option<&Signed>) 
         a.s("filter-access-subtitles", "Subtitles"),
     ];
     let clear = a.s("filter-clear", "Clear");
-    let nothing = t.s("steam-empty", "Nothing matches that search.");
-    let nothing_filtered = a.s("filter-empty", "No game claims all of those. Turn one off to see more.");
-    let collections = signed.map_or(&[][..], |(_, mine)| &mine.collections);
-    let favorites: Vec<&str> = collections
-        .iter()
-        .filter(|collection| collection.name == FAVORITES)
-        .flat_map(|collection| collection.ids.iter().map(String::as_str))
-        .collect();
-    // A title with its place in the whole list, which the browser reorders by.
-    let section = |key: String, label: &str, mut members: Vec<(usize, &'static Title)>, custom: bool| {
-        if key == FAVORITES {
-            members.sort_by_key(|(_, title)| title.at);
-        }
-        let count = members.iter().filter(|(index, _)| shown[*index]).count();
-        let rows: Vec<_> = members
-            .into_iter()
-            .map(|(index, title)| row(t, index, title, shown[index], favorites.contains(&title.id.as_str())).into_any())
-            .collect();
-        let id = ["stm-sec-", &key].concat();
-        view! {
-            <section data-section=key data-custom=custom.then_some("") hidden={count == 0}>
-                <h2>
-                    <button type="button" class="stm-fold" aria-expanded="true" aria-controls=id.clone()>
-                        {icon(Icon::Minus, "")}
-                        {label.to_owned()}
-                        " "
-                        <span>"("{count}")"</span>
-                    </button>
-                </h2>
-                <ul id=id>{rows}</ul>
-            </section>
-        }
-        .into_any()
-    };
-    let chosen = |keep: &dyn Fn(&Title) -> bool| -> Vec<(usize, &'static Title)> {
-        titles.iter().enumerate().filter(|(_, title)| keep(title)).collect()
-    };
-    let others = |game: bool| chosen(&|title| title.game == game && !favorites.contains(&title.id.as_str()));
-    let custom = collections
-        .iter()
-        .filter(|collection| collection.name != FAVORITES)
-        .map(|collection| {
-            let members = chosen(&|title| collection.ids.contains(&title.id));
-            // A collection with nothing the library knows is not listed.
-            (!members.is_empty()).then(|| section(["c:", &collection.name].concat(), &collection.name, members, true))
-        })
-        .collect_view();
-    let sections = view! {
-        {section(
-            FAVORITES.to_owned(),
-            t.s("steam-section-favorites", "Favorites"),
-            chosen(&|title| favorites.contains(&title.id.as_str())),
-            false,
-        )}
-        {custom}
-        {section("games".to_owned(), t.s("steam-section-games", "Games"), others(true), false)}
-        {section("apps".to_owned(), t.s("steam-section-apps", "Apps"), others(false), false)}
-    };
     view! {
-        <nav
-            class="stm-side"
-            data-hide-on-phone="false"
-            aria-label=t.s("steam-list-label", "Games and apps")
-            data-member=signed.map(|_| "")
-            data-add=t.with("steam-favorite", "Add {{title}} to favorites", &[("title", &"%s")])
-            data-remove=t
-                .with("steam-unfavorite", "Remove {{title}} from favorites", &[("title", &"%s")])
-        >
-            <div class="stm-side-head">
-                <a class="stm-home-row active" aria-current="page" href=localized("/games") data-status="active">
-                    {icon(Icon::House, "")}
-                    {t.s("steam-library-home", "Home")}
-                </a>
-                <label class="stm-search">
-                    {icon(Icon::Search, "")}
-                    <span class="stm-sr">{search}</span>
-                    <input type="search" class="field-bare" placeholder=search value="" />
-                </label>
-                <div class="stm-kinds" role="group" aria-label=t.s("steam-filter-label", "Show")>
-                    {kinds
-                        .map(|(kind, label)| {
-                            view! {
-                                <button type="button" data-kind=kind aria-pressed=(query.kind == kind).to_string()>
-                                    {label}
-                                </button>
-                            }
-                        })}
-                </div>
-                <div class="stm-access-filters">
-                    {filter_menu(
-                        "play",
-                        a.s("filter-play-label", "Can be played with"),
-                        &PLAY,
-                        &play,
-                        &query.play,
-                        clear,
-                    )
-                        .into_any()}
-                    {filter_menu(
-                        "access",
-                        a.s("filter-access-label", "Accessibility"),
-                        &ACCESS,
-                        &access,
-                        &query.access,
-                        clear,
-                    )
-                        .into_any()}
-                    <p class="stm-sr" role="status" aria-live="polite" data-template=count.clone()>
-                        {query.filtering().then(|| count.replace("%s", &matches.to_string()))}
-                    </p>
-                </div>
+        <div class="mq-window" role="search">
+            <label class="mq-search">
+                {icon(Icon::Search, "")}
+                <span class="mq-sr">{search}</span>
+                <input type="search" class="field-bare" placeholder=search value="" />
+            </label>
+            <div class="mq-stubs" role="group" aria-label=t.s("steam-filter-label", "Show")>
+                {kinds
+                    .map(|(kind, label)| {
+                        view! {
+                            <button type="button" data-kind=kind aria-pressed=(query.kind == kind).to_string()>
+                                {label}
+                            </button>
+                        }
+                    })}
             </div>
-            <div class="stm-list">
-                {sections}
-                <p class="stm-empty" hidden={matches > 0} data-search=nothing data-access=nothing_filtered>
-                    {if query.filtering() { nothing_filtered } else { nothing }}
-                </p>
-            </div>
-        </nav>
+            {filter_menu("play", a.s("filter-play-label", "Can be played with"), &PLAY, &play, &query.play, clear)
+                .into_any()}
+            {filter_menu(
+                "access",
+                a.s("filter-access-label", "Accessibility"),
+                &ACCESS,
+                &access,
+                &query.access,
+                clear,
+            )
+                .into_any()}
+            <p class="mq-count" role="status" aria-live="polite" data-template=count.clone()>
+                {query.filtering().then(|| count.replace("%s", &matches.to_string()))}
+            </p>
+        </div>
     }
 }
 
@@ -404,38 +365,20 @@ fn filter_menu(
 ) -> impl IntoView + use<> {
     let count = chosen.len();
     view! {
-        <details
-            class="stm-collmenu stm-filtermenu"
-            data-name=name
-            data-clear=clear
-            data-active=(count > 0).then_some("true")
-        >
+        <details class="mq-menu" data-name=name data-clear=clear data-active=(count > 0).then_some("true")>
             <summary>
-                <span>{label}</span>
-                {(count > 0).then(|| view! { <span class="stm-filtermenu-count">{count}</span> })}
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="lucide lucide-chevron-down"
-                    aria-hidden="true"
-                >
-                    <path d="m6 9 6 6 6-6"></path>
-                </svg>
+                {icon(if name == "play" { Icon::Gamepad2 } else { Icon::Accessibility }, "mq-menu-icon")}
+                <span class="mq-menu-label">{label}</span>
+                {(count > 0).then(|| view! { <span class="mq-menu-count">{count}</span> })}
+                {icon(Icon::ChevronDown, "mq-menu-chevron")}
             </summary>
-            <div class="stm-collmenu-panel" role="group" aria-label=label>
+            <div class="mq-panel" role="group" aria-label=label>
                 {options
                     .iter()
                     .zip(labels)
                     .map(|(&option, &label)| {
                         view! {
-                            <label class="stm-collmenu-row">
+                            <label>
                                 <input type="checkbox" data-value=option checked=chosen.contains(&option) />
                                 {label}
                             </label>
@@ -445,7 +388,7 @@ fn filter_menu(
                 {(count > 0)
                     .then(|| {
                         view! {
-                            <button type="button" class="stm-btn stm-filtermenu-clear">
+                            <button type="button" class="mq-clear">
                                 {clear}
                             </button>
                         }
@@ -455,119 +398,187 @@ fn filter_menu(
     }
 }
 
-fn row(t: T, index: usize, title: &'static Title, shown: bool, favorite: bool) -> impl IntoView + use<> {
-    let label = match favorite {
-        true => t.with("steam-unfavorite", "Remove {{title}} from favorites", &[("title", &title.title)]),
-        false => t.with("steam-favorite", "Add {{title}} to favorites", &[("title", &title.title)]),
-    };
-    let to = ["/games/", &title.id].concat();
-    view! {
-        <li
-            class="stm-row-wrap"
-            hidden=!shown
-            data-id=&*title.id
-            data-i=index
-            data-at=title.at
-            data-game=title.game.then_some("")
-            data-words=&*title.words
-            data-play=title.play.join(" ")
-            data-access=title.access.join(" ")
-        >
-            <a class="stm-row" href=localized(&to) inner_html=[&title.icon, "<span>", &escaped(&title.title), "</span>"].concat()></a>
-            <button
-                type="button"
-                class="stm-fav"
-                aria-pressed=favorite.to_string()
-                aria-label=label
-            >
-                {icon(Icon::Star, "")}
-            </button>
-        </li>
-    }
-}
+/// A title with its place in the whole list, which the browser orders by.
+type Placed = (usize, &'static Title);
 
-/// The library's Home (`components/steam/LibraryHomePage.tsx`): every title on two shelves.
-fn home(t: T, query: &Query, titles: &'static [Title], signed: Option<&Signed>) -> impl IntoView + use<> {
-    let shelf = |id: &'static str, kind: &'static str, label: &'static str| {
-        let game = kind == "game";
-        let items: Vec<_> = titles.iter().filter(|title| title.game == game).collect();
-        let count = items.len();
+/// Every title: what was played, what is kept, then all of them by kind.
+fn wall(
+    t: T,
+    query: &Query,
+    titles: &'static [Title],
+    on: Option<&str>,
+    signed: Option<&Signed>,
+) -> impl IntoView + use<> {
+    let a = use_t("game-access");
+    let mine = signed.map(|(_, mine)| mine);
+    let collections = mine.map_or(&[][..], |mine| &mine.collections);
+    let favorites: Vec<&str> = collections
+        .iter()
+        .filter(|collection| collection.name == FAVORITES)
+        .flat_map(|collection| collection.ids.iter().map(String::as_str))
+        .collect();
+    let chosen = |keep: &dyn Fn(&Title) -> bool| -> Vec<Placed> {
+        titles.iter().enumerate().filter(|(_, title)| keep(title)).collect()
+    };
+    // `lit` is the one section whose poster of the title on the marquee has its light on.
+    let section = |key: &str, label: &str, members: Vec<Placed>, lit: Option<&str>, most: usize| {
+        let mut left = most;
+        let mut count = 0;
+        let posters: String = members
+            .iter()
+            .map(|&(index, title)| {
+                let shown = query.keeps(title) && left > 0;
+                left -= usize::from(shown);
+                count += usize::from(shown);
+                poster(t, index, title, shown, favorites.contains(&title.id.as_str()), lit == Some(title.id.as_str()))
+            })
+            .collect();
+        let recent = key == "recent";
+        let custom = key.starts_with("c:");
+        let id = ["mq-sec-", key].concat();
         view! {
-            <section aria-labelledby=id data-shelf=kind hidden=!query.kind.is_empty() && query.kind != kind>
-                <h2 id=id class="stm-shelf-head">
-                    {label}
-                    " "
-                    <span class="stm-count">"("{count}")"</span>
+            <section
+                data-section=key.to_owned()
+                data-custom=custom.then_some("")
+                data-most=recent.then_some(most)
+                hidden={count == 0}
+            >
+                <h2>
+                    {if recent {
+                        Either::Left(label.to_owned())
+                    } else {
+                        Either::Right(
+                            view! {
+                                <button type="button" class="mq-fold" aria-expanded="true" aria-controls=id.clone()>
+                                    {icon(Icon::Minus, "")}
+                                    {label.to_owned()}
+                                    " "
+                                    <span>"("{count}")"</span>
+                                </button>
+                            },
+                        )
+                    }}
                 </h2>
-                <ul class="stm-capsules">
-                    {items
-                        .into_iter()
-                        .map(|title| view! { <li>{capsule(title)}</li> }.into_any())
-                        .collect_view()}
-                </ul>
+                <ul class="mq-wall" id=id inner_html=posters></ul>
             </section>
         }
+        .into_any()
     };
-    let mine = signed.map(|(_, mine)| mine);
-    let recent = mine.map(|mine| recent_shelf(t, query, titles, &mine.recent_ids));
+    let recent = mine.map(|mine| {
+        let played =
+            mine.recent_ids.iter().filter_map(|id| titles.iter().enumerate().find(|(_, title)| title.id == *id));
+        section("recent", t.s("marquee-now", "Now showing"), played.collect(), None, SHELF)
+    });
     let friends = mine.and_then(|mine| member::friends(mine.friends.as_ref()));
+    let mut kept = chosen(&|title| favorites.contains(&title.id.as_str()));
+    kept.sort_by_key(|(_, title)| title.at);
+    let custom = collections
+        .iter()
+        .filter(|collection| collection.name != FAVORITES)
+        .map(|collection| {
+            let members = chosen(&|title| collection.ids.contains(&title.id));
+            // A collection with nothing the library knows is not listed.
+            (!members.is_empty())
+                .then(|| section(&["c:", &collection.name].concat(), &collection.name, members, None, usize::MAX))
+        })
+        .collect_view();
+    let matches = titles.iter().any(|title| query.keeps(title));
+    let nothing = t.s("steam-empty", "Nothing matches that search.");
+    let nothing_filtered = a.s("filter-empty", "No game claims all of those. Turn one off to see more.");
     // For the page React holds open while the next visit loads (`library-hints.ts`), and the browser to write down.
     let recents_hint = mine.map(|mine| flag(!mine.recent_ids.is_empty()));
     let follows_hint = mine.and_then(|mine| mine.friends.as_ref()).map(|friends| flag(friends.followed > 0));
-    if titles.is_empty() {
-        return Either::Left(view! { <h1 class="stm-sr">{t.s("steam-home-title", "Games and apps")}</h1> });
-    }
-    Either::Right(view! {
-        <div data-has-recents=recents_hint data-follows=follows_hint>
-            <h1 class="stm-sr">{t.s("steam-home-title", "Games and apps")}</h1>
+    view! {
+        <div
+            class="mq-hall"
+            data-member=signed.map(|_| "")
+            data-has-recents=recents_hint
+            data-follows=follows_hint
+            data-add=t.with("steam-favorite", "Add {{title}} to favorites", &[("title", &"%s")])
+            data-remove=t.with("steam-unfavorite", "Remove {{title}} from favorites", &[("title", &"%s")])
+        >
             {recent}
             {friends}
-            {shelf("stm-all-games", "game", t.s("steam-section-games", "Games"))}
-            {shelf("stm-all-apps", "app", t.s("steam-section-apps", "Apps"))}
+            {section("favorites", t.s("steam-section-favorites", "Favorites"), kept, None, usize::MAX)}
+            {custom}
+            {section("games", t.s("steam-section-games", "Games"), chosen(&|title| title.game), on, usize::MAX)}
+            {section("apps", t.s("steam-section-apps", "Apps"), chosen(&|title| !title.game), on, usize::MAX)}
+            <p class="mq-empty" hidden=matches data-search=nothing data-access=nothing_filtered>
+                {if query.filtering() { nothing_filtered } else { nothing }}
+            </p>
         </div>
-    })
+    }
 }
 
 fn flag(on: bool) -> &'static str {
     if on { "1" } else { "0" }
 }
 
-fn capsule(title: &'static Title) -> impl IntoView {
-    let inner = [&title.capsule, r#"<span class="stm-capsule-name">"#, &escaped(&title.title), "</span>"].concat();
-    view! { <a class="stm-capsule" href=localized(&["/games/", &title.id].concat()) inner_html=inner></a> }
-}
-
-/// What a member played last, of the kind shown: eight of them. All they have are drawn, for the browser's filter.
-fn recent_shelf(t: T, query: &Query, titles: &'static [Title], ids: &[String]) -> AnyView {
-    let recent: Vec<&'static Title> = ids.iter().filter_map(|id| titles.iter().find(|t| t.id == *id)).collect();
-    let mut left = SHELF;
-    let items = recent
-        .into_iter()
-        .map(|title| {
-            let of_kind = query.kind.is_empty() || (query.kind == "game") == title.game;
-            let shown = of_kind && left > 0;
-            left -= usize::from(shown);
-            view! {
-                <li hidden=!shown data-game=title.game.then_some("")>
-                    {capsule(title)}
-                </li>
-            }
-            .into_any()
-        })
-        .collect_view();
-    view! {
-        <section aria-labelledby="stm-recent" data-recent=SHELF hidden={left == SHELF}>
-            <h2 id="stm-recent" class="stm-shelf-head">
-                {t.s("steam-recent-games", "Recent Games")}
-            </h2>
-            <ul class="stm-capsules">{items}</ul>
-        </section>
+/// A title with no art is set in type: its name, a word to a line, on a ground of its own colour.
+fn art(title: &Title) -> String {
+    if title.capsule.contains("<img") {
+        return title.capsule.clone();
     }
-    .into_any()
+    let hue = title.id.bytes().fold(0_u32, |hue, byte| (hue * 31 + u32::from(byte)) % 360);
+    let words: String = title.title.split_whitespace().map(|word| ["<b>", &esc(word), "</b>"].concat()).collect();
+    [r#"<span class="mq-type" aria-hidden="true" style="--h:"#, &hue.to_string(), r#"">"#, &words, "</span>"].concat()
 }
 
-fn escaped(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+/// One poster in its frame, as markup: a wall of them is one string.
+fn poster(t: T, index: usize, title: &Title, shown: bool, favorite: bool, lit: bool) -> String {
+    let label = match favorite {
+        true => t.with("steam-unfavorite", "Remove {{title}} from favorites", &[("title", &title.title)]),
+        false => t.with("steam-favorite", "Add {{title}} to favorites", &[("title", &title.title)]),
+    };
+    let name = esc(&title.title);
+    let flags = [
+        if title.game { " data-game" } else { "" },
+        if shown { "" } else { " hidden" },
+        if lit { " data-on" } else { "" },
+    ]
+    .concat();
+    [
+        r#"<li class="mq-poster" data-id=""#,
+        &esc(&title.id),
+        r#"" data-i=""#,
+        &index.to_string(),
+        r#"" data-at=""#,
+        &title.at.to_string(),
+        r#"" data-words=""#,
+        &esc(&title.words),
+        r#"" data-play=""#,
+        &title.play.join(" "),
+        r#"" data-access=""#,
+        &title.access.join(" "),
+        r#"" data-facts=""#,
+        &esc(&facts(title)),
+        r#"" data-about=""#,
+        &esc(&title.about),
+        r#"" data-href=""#,
+        &esc(&title.href),
+        r#"" data-art=""#,
+        &esc(&title.art),
+        r#"" data-widths=""#,
+        &esc(&title.widths),
+        r#"" data-h=""#,
+        &title.hue.to_string(),
+        r#"""#,
+        &flags,
+        r#"><a class="mq-sheet" href=""#,
+        &esc(&localized(&["/games/", &title.id].concat())),
+        r#""><span class="mq-frame">"#,
+        &art(title),
+        r#"</span><span class="mq-name">"#,
+        &name,
+        r#"</span></a><button type="button" class="mq-fav" aria-pressed=""#,
+        if favorite { "true" } else { "false" },
+        r#"" aria-label=""#,
+        &esc(&label),
+        r#"">"#,
+        &crate::icons::markup(Icon::Star, ""),
+        "</button></li>",
+    ]
+    .concat()
 }
 
 #[cfg(test)]
@@ -586,13 +597,29 @@ mod tests {
             words: empty(),
             play: own(play),
             access: own(access),
-            icon: empty(),
             capsule: empty(),
+            href: empty(),
+            about: empty(),
+            status: empty(),
+            genre: Vec::new(),
+            art: empty(),
+            widths: empty(),
+            hue: 0,
         }
     }
 
     fn query(search: &str) -> Query {
         Query::of(&Address::matched("/games", "/games", Some(search)).unwrap())
+    }
+
+    #[test]
+    fn a_title_with_no_art_is_set_in_its_name() {
+        let mut bare = title(true, &[], &[]);
+        bare.title = "Night <Shift>".to_owned();
+        let drawn = art(&bare);
+        assert!(drawn.contains("<b>Night</b><b>&lt;Shift&gt;</b>"));
+        bare.capsule = r#"<img src="x">"#.to_owned();
+        assert_eq!(art(&bare), bare.capsule);
     }
 
     /// `parseAccessParam` and `matchesAccess`: unknown values are dropped, and every chosen one must hold.

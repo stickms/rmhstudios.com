@@ -50,7 +50,7 @@ describe('CONTENT_WARNING_READ_PATHS', () => {
     const joined = CONTENT_WARNING_READ_PATHS.join('\n');
     for (const needle of [
       'map-feed-item', // the feed
-      'postid', // the post page
+      'post-head', // the post page
       'profile.$id.rmharks', // profile
       'search/posts', // search
       'embed.post', // embeds

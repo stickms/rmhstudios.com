@@ -1,0 +1,101 @@
+# The planet: how the site is navigated
+
+> Owner, 2026-12-29: "redesign how we even navigate and the left sidebar as well, make it avant garde and absolutely
+> mesmerizing to use, integrate 'liquidity' as well with some form of spherical geometries (e.g. liquid globe, but if it
+> were left to 'evolve' for a thousand years of iteration and design)". It replaces the pouring stem, the bulb and the
+> chrome globe of Orbit and Meniscus.
+
+## The idea
+
+There is no menu beside a globe any more. **The navigation is the globe**, seen from close by: one body of dark water,
+and every place on the site is a drop of it.
+
+- **Desktop.** The planet's limb rises along the window's start edge and the places ride on it, so the list is a curve.
+  The water swells toward the pointer, and the drop under it swells with it. The place on screen is the **ember**, the
+  one drop in the signal colour. Press another place and the ember runs along the limb to it.
+- **The moon** hangs under the places. Press it and the planet rolls out to the middle of the window with every place in
+  orbit round it; the name of the place you point at is written across the planet. Press it, the ground or Escape and it
+  goes home.
+- **Phone.** A chain of five drops above the bottom edge, held together by their own surface: Feed, Explore, the moon,
+  Create, Games. A pull up on the moon brings the planet out under the finger; a swipe across it steps to the section
+  before or after.
+- **A short window or a long index.** Places give way from the last one up, and each one goes into the moon. A "More"
+  row stands where they were and opens the planet, which always has all of them. Feed and the place on screen stay.
+
+It is useful first. Every place has its word beside it at rest, takes one press as before, and is in the same order. The
+liquid is what those links stand on, never something to wait for or to find them behind.
+
+## How it is built
+
+The links are plain links in the server's HTML, and the stylesheet alone puts them in their places. The script moves
+what is already there.
+
+| Part                                           | What it does                                                                                                                                                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components/shell/GlobeNav.tsx`, `Sidebar.tsx` | The markup in React. `web-rs/crates/ui/src/shell/{globe,sidebar}.rs` draws the same, held equal by the parity test                                                                                                     |
+| `components/shell/site-shell.css`, THE LIMB    | The sidebar's rows on the circle: a float with `shape-outside: circle()` that the lines of links flow round. Rows stay ordinary boxes, so nothing between the float and a link may be a flex, a grid or clip           |
+| `components/shell/globe-nav.css`               | The planet, its moon, the phone's chain, the places in orbit and the veil, all at rest and in every state. The circle's three numbers (`--planet-r`, `--planet-reach`, `--planet-y`) are here and both sheets use them |
+| `lib/planet/planet.ts`                         | The driver: where every drop is heading, the pointer and the keyboard, opening and closing, and the loop                                                                                                               |
+| `lib/planet/water.ts`                          | The drops' springs and the skin, a string of points that carries a wave along the limb                                                                                                                                 |
+| `lib/planet/shader.ts`, `painter.ts`           | The picture: the distance to every drop, blended by a smooth minimum into one outline, lit by a small dark studio. One triangle, one draw                                                                              |
+| `lib/planet/stem.ts`, `stem-fit.ts`            | Which rows fit                                                                                                                                                                                                         |
+| `lib/planet/gesture.ts`, `keys.ts`             | What a finger or a key means                                                                                                                                                                                           |
+| `lib/planet/widget.ts`                         | The same script for a page drawn by Rust: named by the bridge and loaded on every such page, one with no other script included                                                                                         |
+
+Both editions run the one script, so the navigation cannot differ between a React page and a Rust one. It goes to Rust
+when React goes.
+
+### Time, and the next page
+
+- **The water is the same at any frame rate.** A frame is stepped in pieces of at most 1/120 s, so a slow screen shows
+  fewer pictures of the same movement and never a slower one. A stall longer than a tenth of a second is not made up
+  for: the water goes on from where it was seen. The time between frames is steadied, because Firefox and Safari round
+  it to a millisecond, which shows as a tremble (`Beat` in `water.ts`).
+- **A page that loads whole takes the water over.** On leaving, the page writes every body of water with its speed to
+  session storage (`rmh-planet`, good for five seconds), whatever caused the move: a place, a link in a page, Back. The
+  next page's first frame is the one this page would have drawn next. Where the planet was ready within 50 ms on the
+  last page, the first paint waits for it (`blocking="render"`, `lib/prepaint/planet.ts`). Elsewhere the first paint
+  shows the still planet with the ember where it was, and the canvas goes on from there.
+- **A hand is followed at once.** The moon under a finger has a spring twelve times as stiff, the ring turns with the
+  finger one to one and goes on at the speed it was let go.
+
+State is attributes, and the script owns them: `data-live` (it runs) and `data-open` (the menu is open) on `.globe-nav`;
+`data-planet-wet` (the canvas draws the water) and `data-planet-out` (the planet is away from home) on
+`.site-shell__frame`; `data-yield` on a row that gave way.
+
+## What it owes
+
+- **Without WebGL** the drops and the planet are circles drawn by the stylesheet, with the globe's dots in them, and
+  everything works. Firefox without a display runs this way.
+- **Without script** the links stand on the still limb and the moon is a link to
+  [`/sections`](https://rmhstudios.com/sections).
+- **Still** (Settings, Motion): nothing travels. Every press shows its end state in one frame.
+- **Words**: 4.5:1 on the page, on the water and on the veil, in Day, Night, every theme and at Explore's dusk
+  (`data-dusk`). The place on screen has weight and a label as well as the ember's colour.
+- **Hands and readers**: 36px rows for a fine pointer, 44px for a coarse one, 60px on the phone's chain. The moon is a
+  button with `aria-expanded`; the arrow keys go round the orbit, Escape closes and gives focus back. While the menu is
+  open the page under it is inert.
+- **Safari's bars**: at rest nothing fixed touches the window's top or bottom edge, and the canvas while the planet is
+  out stays 16px off both on iOS (`lib/__tests__/ios-edge-contract.test.ts`).
+- **Cost**: nothing while nothing moves. The loop stops itself once every spring is at rest and while the tab is hidden.
+  In motion it is one draw of a strip about 300px wide, or of the window while open (at most 2.4 million pixels), with
+  fewer pixels on a machine that falls behind, more again once it keeps up, and one full frame when it comes to rest. A
+  frame reads the page's layout once and before it writes. The script is about 10 KB compressed.
+
+Checked by `components/shell/__tests__/shell.test.tsx`, `lib/planet/__tests__/`, `testing/e2e/site-rest.mjs`,
+`testing/e2e/rust-pages.mjs` and, frame by frame, `testing/e2e/liquid-frames.mjs`.
+
+## References (SR1)
+
+Ideas and measurements only; the shader, the springs and the layout are our own.
+
+- [Yichen Xie's portfolio](https://yichenxie.com/) and
+  [his account of it on Codrops](https://tympanus.net/codrops/2026/10/06/yichen-xie-portfolio/): took one full-window
+  triangle in which up to 32 shapes are one surface by a smooth minimum, and a pixel-density cap of two. Not taken: its
+  glass, its drifting at rest.
+- [Codrops, underwater navigation](https://tympanus.net/codrops/?p=39952): took the menu's items as things floating in a
+  medium that reacts to the hand. Not taken: the distortion of the words, which cost their legibility.
+- [Metaballs and WebGL, Jamie Wong](https://jamie-wong.com/2016/07/06/metaballs-and-webgl): took the drops as an array
+  of centre and radius read by every pixel.
+- Shopify's Live Globe 2026 and Multiuser Fluid (both on Awwwards, looked at in their previews only): took a planet as
+  the whole of a screen's furniture, and water that answers a pointer with a wave.

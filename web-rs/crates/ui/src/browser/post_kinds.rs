@@ -48,7 +48,7 @@ pub fn attach() {
 }
 
 /// Starts each one not yet watched when it nears the screen.
-fn watch() {
+pub fn watch() {
     let Some(page) = document().document_element() else { return };
     let found = all::<Element>(&page, "[data-kind]:not([data-watched])");
     if found.is_empty() {

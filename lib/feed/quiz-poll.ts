@@ -191,7 +191,7 @@ export const QUIZ_READ_PATHS = [
 export const QUIZ_NEVER_PATHS: Readonly<Record<string, string>> = {
   'lib/og/api/og.post.$id.server.ts': 'OG cards show the question and option texts, never an answer',
   'lib/og/post-image.server.tsx': 'OG cards draw the question and options, never an answer',
-  'app/routes/_site/u/$userid/post/$postid.tsx': 'head() reads only the poll question',
+  'lib/feed/post-head.server.ts': 'head() reads only the poll question',
   'app/routes/embed.post.$id.tsx': 'the embed shows the post text, no poll body and no answer',
   'lib/rss.ts': 'feeds carry post text, never an answer',
   'lib/feed/rss-community.server.ts': 'a community feed item shows the question and the option texts, never an answer',

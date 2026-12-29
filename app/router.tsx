@@ -11,7 +11,6 @@ import { installNotFoundHeadGuard } from '@/lib/router/not-found-head';
 import { installStyleTierPreload } from '@/lib/style-tier';
 import { installWorlds } from '@/lib/worlds';
 import { installHistoryTrail } from '@/lib/router/history-trail';
-import { installChrome } from '@/lib/chrome/install';
 import { installExplorePopGuard } from '@/lib/explore-pop-guard';
 import appTierCss from '@/app/app-tier.css?url';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
@@ -52,7 +51,6 @@ const registerServerReads = createIsomorphicFn()
 // installed here behind a latch rather than from a component effect.
 let styleTierPreloadInstalled = false;
 let historyTrailInstalled = false;
-let chromeInstalled = false;
 let orbitDepartureInstalled = false;
 let routeAnnouncerInstalled = false;
 
@@ -219,12 +217,6 @@ export function getRouter() {
         ownEntrance(to as ParsedLocation),
       ),
     );
-  }
-
-  // Steel 4.3: chrome reflections load at idle, on pages that have a chrome element.
-  if (typeof document !== 'undefined' && !chromeInstalled) {
-    chromeInstalled = true;
-    installChrome(router);
   }
 
   ownEntrance = (to) => router.matchRoutes(to).some((m) => m.staticData?.ownEntrance?.(m.search) === true);

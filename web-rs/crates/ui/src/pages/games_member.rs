@@ -1,4 +1,4 @@
-//! What the games library draws for a member only: their name in the frame, the playtime notice and their friends
+//! What the games page draws for a member only: their name, the playtime notice and their friends
 //! (`SteamShell.tsx`, `PlaytimeNotice.tsx`, `FriendActivity.tsx`). Their shelves and collections are in `games.rs`.
 
 use leptos::prelude::*;
@@ -91,11 +91,11 @@ fn initial(name: &str) -> String {
 fn avatar(image: Option<String>, name: &str, lazy: bool) -> AnyView {
     match image.filter(|image| !image.is_empty()) {
         Some(src) => view! {
-            <img class="stm-avatar" src=src alt="" width="32" height="32" loading=lazy.then_some("lazy") />
+            <img class="mq-face" src=src alt="" width="32" height="32" loading=lazy.then_some("lazy") />
         }
         .into_any(),
         None => view! {
-            <span class="stm-avatar stm-avatar-fallback" aria-hidden="true">
+            <span class="mq-face mq-face-none" aria-hidden="true">
                 {initial(name)}
             </span>
         }
@@ -104,11 +104,11 @@ fn avatar(image: Option<String>, name: &str, lazy: bool) -> AnyView {
 }
 
 /// Their avatar and name, to their profile.
-pub fn user_link(user: &User, class: Option<&'static str>) -> AnyView {
+pub fn user_link(user: &User) -> AnyView {
     let name = user.name.clone().or_else(|| user.handle.clone()).unwrap_or_default();
     let to = ["/games/profile/", user.handle.as_deref().unwrap_or(&user.id)].concat();
     view! {
-        <a class=class href=localized(&to)>
+        <a class="mq-me" href=localized(&to)>
             {avatar(user.image.clone(), &name, false)}
             <span>{name}</span>
         </a>
@@ -121,7 +121,7 @@ pub fn pending_badge(n: u32) -> impl IntoView {
     let t = use_t("games-hub");
     let label = t.with("steam-pending-trades", "Pending trade offers: {{n}}", &[("n", &n)]);
     view! {
-        <span class="stm-nav-badge" role="status" aria-label=label>
+        <span class="mq-badge" role="status" aria-label=label>
             {if n > 9 { "9+".to_owned() } else { n.to_string() }}
         </span>
     }
@@ -135,7 +135,7 @@ pub fn notice(member: &Member) -> Option<AnyView> {
         return None;
     }
     let view = view! {
-        <aside class="stm-notice" aria-label=t.s("playtime-notice-label", "Playtime visibility")>
+        <aside class="mq-notice" aria-label=t.s("playtime-notice-label", "Playtime visibility")>
             {icon(Icon::Eye, "")}
             <p>
                 {t
@@ -144,10 +144,10 @@ pub fn notice(member: &Member) -> Option<AnyView> {
                         "Your playtime is now visible to other signed-in members. You can change who sees it.",
                     )}
             </p>
-            <a class="stm-btn stm-btn-ghost" href=localized("/settings/privacy")>
+            <a class="mq-text-btn" href=localized("/settings/privacy")>
                 {t.s("playtime-notice-change", "Change")}
             </a>
-            <button type="button" class="stm-btn stm-btn-ghost">
+            <button type="button" class="mq-text-btn">
                 {t.s("playtime-notice-dismiss", "Got it")}
             </button>
         </aside>
@@ -178,7 +178,7 @@ pub fn friends(friends: Option<&Friends>) -> Option<AnyView> {
         return None;
     }
     let t = use_t("games-friends");
-    let note = |key, english| view! { <p class="stm-muted stm-card-note">{t.s(key, english)}</p> }.into_any();
+    let note = |key, english| view! { <p class="mq-note">{t.s(key, english)}</p> }.into_any();
     let body = match friends {
         None => note("friends-error", "Could not load what the people you follow are playing."),
         Some(friends) if friends.in_game.is_empty() && friends.events.is_empty() => {
@@ -188,15 +188,15 @@ pub fn friends(friends: Option<&Friends>) -> Option<AnyView> {
             let playing = (!friends.in_game.is_empty()).then(|| {
                 let people = friends.in_game.iter().map(|p| playing_row(t, p)).collect_view();
                 view! {
-                    <h3 class="stm-card-note stm-muted">{t.s("friends-playing-now", "Playing now")}</h3>
-                    <ul class="stm-people">{people}</ul>
+                    <h3 class="mq-note">{t.s("friends-playing-now", "Playing now")}</h3>
+                    <ul class="mq-people">{people}</ul>
                 }
             });
             let events = friends.events.iter().map(|event| event_row(t, event)).collect_view();
             view! {
                 <div>
                     {playing}
-                    <ul class="stm-people" data-days>
+                    <ul class="mq-people" data-days>
                         {events}
                     </ul>
                 </div>
@@ -205,8 +205,8 @@ pub fn friends(friends: Option<&Friends>) -> Option<AnyView> {
         }
     };
     let view = view! {
-        <section id="friends" aria-labelledby="stm-friends-home-h">
-            <h2 id="stm-friends-home-h" class="stm-shelf-head">
+        <section id="friends" aria-labelledby="mq-friends-h">
+            <h2 id="mq-friends-h" class="mq-shelf">
                 {t.s("friends-title", "Friends")}
             </h2>
             {body}
@@ -217,9 +217,9 @@ pub fn friends(friends: Option<&Friends>) -> Option<AnyView> {
 
 fn person(to: String, image: Option<String>, name: &str, line: AnyView) -> AnyView {
     view! {
-        <a class="stm-person" href=localized(&to)>
+        <a class="mq-person" href=localized(&to)>
             {avatar(image, name, true)}
-            <span class="stm-person-body">{line}</span>
+            <span class="mq-person-body">{line}</span>
         </a>
     }
     .into_any()
@@ -228,10 +228,10 @@ fn person(to: String, image: Option<String>, name: &str, line: AnyView) -> AnyVi
 fn playing_row(t: T, playing: &Playing) -> AnyView {
     let name = playing.user.name.clone();
     let line = view! {
-        <span class="stm-person-name">
+        <span class="mq-person-name">
             <bdi>{name.clone()}</bdi>
         </span>
-        <span class="stm-person-sub">
+        <span class="mq-person-sub">
             {t.with("friends-playing-game", "is playing {{game}}", &[("game", &playing.game.title)])}
         </span>
     };
@@ -272,7 +272,7 @@ fn event_row(t: T, event: &Event) -> AnyView {
     };
     let topic = (event.kind == "thread").then(|| event.detail.as_str().map(str::to_owned)).flatten();
     let line = view! {
-        <span class="stm-person-name">
+        <span class="mq-person-name">
             <bdi>{event.user.name.clone()}</bdi>
             " "
             {sentence}
@@ -280,7 +280,7 @@ fn event_row(t: T, event: &Event) -> AnyView {
         {topic
             .map(|topic| {
                 view! {
-                    <span class="stm-person-sub" dir="auto">
+                    <span class="mq-person-sub" dir="auto">
                         {topic}
                     </span>
                 }
