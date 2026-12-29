@@ -106,6 +106,31 @@ fn px(value: f64) -> String {
     [((value + 0.5).floor() as i64).to_string().as_str(), "px"].concat()
 }
 
+/// `lightness`: how light a colour is to the eye, the L of OKLCH.
+fn lightness(colour: &str) -> f64 {
+    let [r, g, b] = parse(colour).map(|byte| {
+        let s = byte / 255.0;
+        if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+    });
+    let l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b).cbrt();
+    let m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b).cbrt();
+    let s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b).cbrt();
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+}
+
+/// `groundLightness`.
+fn ground_lightness(canvas: &str) -> f64 {
+    let l = lightness(canvas);
+    0.36 + if l < 0.5 { 0.3 } else { 0.46 } * l
+}
+
+/// `toFixed(3)` of a number between 0 and 1, without the float formatter's weight.
+fn thousandths(value: f64) -> String {
+    let n = (value * 1000.0 + 0.5).floor() as i64;
+    let digits = (1000 + n % 1000).to_string();
+    [(n / 1000).to_string().as_str(), ".", &digits[1..]].concat()
+}
+
 /// `themeCssVars`.
 pub fn css_vars(t: &Tokens) -> Vec<(&'static str, String)> {
     let surface = over(&t.tint, t.tint_alpha, &t.canvas_base);
@@ -150,6 +175,11 @@ pub fn css_vars(t: &Tokens) -> Vec<(&'static str, String)> {
         ("--site-theme-edge", t.canvas_base.clone()),
         ("--site-theme-ramp-top", ramp("bottom")),
         ("--site-theme-ramp-bottom", ramp("top")),
+        ("--site-glow-1", t.glow1.clone()),
+        ("--site-glow-2", t.glow2.clone()),
+        ("--site-glow-3", t.glow3.clone()),
+        ("--site-glow-4", t.accent.clone()),
+        ("--site-ground-l", thousandths(ground_lightness(&t.canvas_base))),
     ]
 }
 

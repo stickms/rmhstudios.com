@@ -56,6 +56,10 @@
   translate: 50% 0;
 }
 .globe-nav__water {
+  /* Neither text nor border: where planet.ts reads the water and the theme's four glasses from. */
+  color: var(--planet-ink);
+  border: 0 solid;
+  border-color: var(--planet-dye-1) var(--planet-dye-2) var(--planet-dye-3) var(--planet-dye-4);
   position: absolute;
   inset: 0;
   inline-size: 100%;
@@ -172,6 +176,11 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
 [dir='rtl'] [data-planet-out] .globe-nav__dock {
   translate: 50% -50%;
 }
+/* On its way home the button is still as large as the planet was: its focus ring comes back once it is the moon again. */
+[data-planet-out] .globe-nav:not([data-open]) .globe-nav__globe:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .globe-nav__dot {
   position: absolute;
   inset-block-start: 6px;
@@ -224,40 +233,42 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
     opacity 0.3s ease,
     visibility 0s;
 }
+/* With the canvas the veil is the night's own dark and goes up and down with it, frame by frame (planet.ts, `nightfall`):
+   in the page's colour, on a clock of its own, it was seen as a flash of light on the way there and back. */
+[data-planet-wet] .globe-nav__veil {
+  background: var(--planet-night, transparent);
+  transition: none;
+}
+[data-planet-wet][data-planet-out] .globe-nav__veil {
+  visibility: visible;
+}
 /* iOS: Safari fills the strip behind its floating tab bar from a painted fixed layer at the edge, and the veil is one. It
-   keeps its job as the press target but paints nothing, and the page behind it is dimmed itself: the same picture. */
+   keeps its job as the press target but paints nothing. What goes dark is a sheet on the page itself, as long as it is. */
 html.ios-webkit .globe-nav__veil {
   background: transparent;
 }
-html.ios-webkit .site-main {
-  transition: opacity 0.3s ease;
+.globe-nav__sheet {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hub-overlay);
+  background: var(--planet-night, transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
-html.ios-webkit:not([data-jelly-motion='still']) .set-ground,
-html.ios-webkit:not([data-jelly-motion='still']) body::before {
-  transition: opacity 0.3s ease;
+/* What is past the page, at the window's edges, is the root's own colour: never a layer there. Elsewhere that is only the
+   scrollbar's gutter. The theme's script writes the root's colour inline (lib/prepaint/theme.ts). The colour is a property
+   that is not inherited, so a step of it restyles one element and not the page. */
+@property --planet-dim {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
 }
-/* The dark under the ground changes in one step, while the ground covers it: at once as the ground starts to go, and once
-   it is back. A fade of its own would paint the whole window in every frame. */
-html.ios-webkit:not([data-jelly-motion='still'], [data-planet-night]),
-html.ios-webkit:not([data-jelly-motion='still'], [data-planet-night]) body {
-  transition: background-color 0s linear 0.3s;
-}
-/* The night at the window's edges is the ground of the page itself: never a layer there. Elsewhere that is only what shows
-   beside the page, in the scrollbar's gutter. The theme's script writes the root's colour inline (lib/prepaint/theme.ts). */
 html[data-planet-night] {
-  background-color: var(--planet-night) !important;
+  background-color: var(--planet-dim) !important;
 }
 html.ios-webkit[data-planet-night] body {
-  background-color: var(--planet-night);
-}
-html.ios-webkit[data-planet-night] body::before,
-html.ios-webkit[data-planet-night] .site-shell::before,
-html.ios-webkit[data-planet-night] .set-ground {
-  opacity: 0;
-}
-html.ios-webkit .site-shell:has(.globe-nav[data-open]) .lq-bar,
-html.ios-webkit .globe-nav[data-open] ~ .site-main {
-  opacity: 0.05;
+  background-color: var(--planet-dim);
 }
 .globe-nav__pins {
   position: fixed;

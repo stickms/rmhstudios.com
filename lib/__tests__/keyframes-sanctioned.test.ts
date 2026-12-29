@@ -49,8 +49,6 @@ export const SANCTIONED: Record<string, string> = {
   'motion-presence': 'no-op presence animation so Radix keeps a [data-motion] node until its exit transition ends',
   'vinyl-spin': 'feed VinylRecord while playing (components/feed/VinylRecord.tsx)',
   // Game / arm effects whose classes live in the global sheet (owner is the game, not the site):
-  'rainbow-shift': 'signal-forge title (.rainbow-text)',
-  glitch: 'signal-forge title (.glitch-text)',
   'dr-title-glow': 'dream-rift title glow (game)',
 
   // --- components/ui ----------------------------------------------------------------------------

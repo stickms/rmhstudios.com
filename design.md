@@ -127,6 +127,11 @@ jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and
 2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of one. Every text pair in
 the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text.
 
+**Colour follows the theme** (owner, 2026-12-29). A theme has four colours besides its accent, `--site-glow-1` to `-4`:
+gold, rose, sea and night blue in Day and Night, its three glows and its accent in a bought theme. A page's ground, the
+large shapes on it, and the glass and the night of the navigation are mixed from these. No page brings a hue of its own;
+[the ground](docs/design/sets.md#the-ground) says how a page still looks like itself.
+
 A user theme may carry its own colours as gradients: a glow wash behind the page ground and a sheen on the primary
 (`--site-theme-wash`, `--site-accent-fill`, derived and safety-checked in `lib/themes/tokens.ts` and
 `lib/themes/validate.ts`), and on a profile an equipped shop theme's gradient behind the header

@@ -135,7 +135,8 @@ describe('v1 → v2 upcast (§14.1)', () => {
 });
 
 describe('themeCssVars (v2 derivation)', () => {
-  // The Steel section-2 names plus the two R1-amendment gradients a bought theme carries (owner, 2026-11-17).
+  // The Steel section-2 names, the gradients a bought theme carries (R1 amendment, owner, 2026-11-17), and what the page
+  // grounds and the planet are mixed from (owner, 2026-12-29).
   it('derives exactly the Steel section-2 contract from the closed token map', () => {
     const vars = themeCssVars(DEFAULT_THEME_TOKENS);
     expect(Object.keys(vars).sort()).toEqual(
@@ -158,6 +159,11 @@ describe('themeCssVars (v2 derivation)', () => {
         '--site-theme-ramp-top',
         '--site-theme-ramp-bottom',
         '--site-accent-fill',
+        '--site-glow-1',
+        '--site-glow-2',
+        '--site-glow-3',
+        '--site-glow-4',
+        '--site-ground-l',
       ].sort(),
     );
     for (const value of Object.values(vars)) expect(value.length).toBeGreaterThan(0);

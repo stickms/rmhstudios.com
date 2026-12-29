@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Beat,
   CATCH_UP,
+  CLOSING,
   POINTS,
   STEP,
   Skin,
@@ -13,7 +14,10 @@ import {
   rollSpeed,
   settle,
   spring,
+  swing,
   unpack,
+  whirl,
+  winding,
   within,
 } from '../water';
 import { ARMS, ARM_FRAGMENT, ARM_VERTEX, DROPS, FRAGMENT, REACH, THREADS, dye } from '../shader';
@@ -236,9 +240,51 @@ describe('every display', () => {
 describe('the open planet', () => {
   it('has a thread for every place, in a colour a screen can show', () => {
     expect(ARMS).toBeGreaterThanOrEqual(SIDEBAR_NAV.length);
-    const parts = THREADS.flatMap(dye);
+    const glasses = [
+      [1, 0.8, 0.42],
+      [0.93, 0.24, 0.4],
+      [0.08, 0.62, 0.62],
+      [0.18, 0.3, 0.92],
+    ] as const;
+    const parts = THREADS.flatMap((at) => dye(at, glasses));
     expect(Math.min(...parts)).toBeGreaterThan(0);
     expect(Math.max(...parts)).toBeLessThan(1);
+    // At a glass's own corner a thread is nearly that glass: another theme's glasses give other threads.
+    const corner = 1 / Math.sqrt(3);
+    dye([corner, corner, corner], glasses).forEach((n, i) => expect(Math.abs(n - glasses[0][i]!)).toBeLessThan(0.1));
+    expect(
+      dye(
+        [0, 0.5, 0.8],
+        [
+          [0, 1, 0],
+          [0, 1, 0],
+          [0, 1, 0],
+          [0, 1, 0],
+        ],
+      )[1],
+    ).toBeCloseTo(1, 9);
+  });
+  it('winds in on its way home and spins down: whole at first, gone at the end, and never the other way', () => {
+    expect(winding(0)).toBe(1);
+    expect(winding(CLOSING)).toBe(0);
+    expect(winding(9)).toBe(0);
+    let [ring, angle, fastest, last] = [1, 0, 0, 0];
+    for (let t = FRAME; t <= CLOSING; t += FRAME) {
+      expect(winding(t)).toBeLessThan(ring);
+      last = (whirl(t) - angle) / FRAME;
+      expect(last).toBeGreaterThan(0);
+      fastest = Math.max(fastest, last);
+      [ring, angle] = [winding(t), whirl(t)];
+    }
+    // It is pushed off, not thrown: no speed at all in the first instant. By the time it is home it has run down.
+    expect(whirl(0.001) / 0.001).toBeLessThan(1);
+    expect(last).toBeLessThan(fastest * 0.5);
+    expect(angle).toBeGreaterThan(1.5);
+  });
+  it('turns a drop and its speed about the planet, as far from it as before', () => {
+    const d = { ...drop(), x: 10, y: 0, vx: 0, vy: 5 };
+    swing(d, { x: 4, y: 0 }, Math.cos(Math.PI / 2), Math.sin(Math.PI / 2));
+    expect([d.x, d.y, d.vx, d.vy].map((n) => Math.round(n * 1e6) / 1e6 + 0)).toEqual([4, 6, -5, 0]);
   });
   it('draws every cell its balls and their light reach, and leaves the empty rest', () => {
     const size = { width: 1440, height: 900 };
