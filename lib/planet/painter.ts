@@ -87,27 +87,40 @@ export class Painter {
     return gl.getSyncParameter(this.mark, gl.SYNC_STATUS) === gl.SIGNALED;
   }
 
-  static on(canvas: HTMLCanvasElement): Painter | null {
+  /**
+   * Hands over the painter of a canvas, or null where there can be none. At once where the driver has the program (it keeps
+   * those of earlier pages), and otherwise when it is done with it: the page is not held up for a compiler.
+   */
+  static on(canvas: HTMLCanvasElement, ready: (painter: Painter | null) => void): void {
     const gl = canvas.getContext('webgl2', {
       alpha: true,
       antialias: false,
       depth: false,
       powerPreference: 'low-power',
     });
-    if (!gl) return null;
+    if (!gl) return ready(null);
     const program = gl.createProgram();
     for (const [type, source] of [
       [gl.VERTEX_SHADER, VERTEX],
       [gl.FRAGMENT_SHADER, FRAGMENT],
     ] as const) {
       const shader = gl.createShader(type);
-      if (!shader) return null;
+      if (!shader) return ready(null);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+    const aside = gl.getExtension('KHR_parallel_shader_compile');
+    const look = () => {
+      if (gl.isContextLost()) ready(null);
+      else if (aside && !gl.getProgramParameter(program, aside.COMPLETION_STATUS_KHR)) setTimeout(look, 16);
+      else ready(gl.getProgramParameter(program, gl.LINK_STATUS) ? Painter.with(canvas, gl, program) : null);
+    };
+    look();
+  }
+
+  private static with(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, program: WebGLProgram): Painter {
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
