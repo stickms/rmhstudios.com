@@ -58,6 +58,13 @@ struct Title {
     status: String,
     #[serde(default)]
     genre: Vec<String>,
+    /// The stem its key art's variants share, their widths, and the hue the stage is lit in.
+    #[serde(default)]
+    art: String,
+    #[serde(default)]
+    widths: String,
+    #[serde(default)]
+    hue: u32,
 }
 
 static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
@@ -144,23 +151,24 @@ pub fn games(address: &Address, answers: &Answers) -> Option<Drawn> {
     Some(Drawn { view, head: Some(head), status: 200 })
 }
 
-/// The lamps over the board.
-const BULBS: usize = 7;
-
 fn view(query: &Query, signed: Option<&Signed>) -> impl IntoView + use<> {
     let t = use_t("games-hub");
     let titles = &catalogue().items;
-    // The catalogue's first title is the one that is on until the reader points at another.
-    let featured = titles.iter().min_by_key(|title| title.at);
+    // What a member played last is on the stage, and otherwise the catalog's first title.
+    let played = signed.and_then(|(_, mine)| mine.recent_ids.iter().find_map(|id| titles.iter().find(|t| t.id == *id)));
+    let featured = played.or_else(|| titles.iter().min_by_key(|title| title.at));
+    let hue = featured.map(|title| ["--h:", &title.hue.to_string()].concat());
     view! {
-        <div data-slot="site-main-column" class="mq-page w-full min-w-0 pb-dock">
+        <div data-slot="site-main-column" class="mq-page w-full min-w-0 pb-dock" style=hue>
+            // The page takes the margin's track: its search and account sit in the stem.
+            <span hidden="" data-shell-margin="off"></span>
             <header class="mq-head">
                 <h1 class="mq-title">{t.s("steam-home-title", "Games and apps")}</h1>
                 {box_office(t, signed).into_any()}
             </header>
-            {featured.map(|title| canopy(t, title).into_any())}
-            {signed.and_then(|(_, mine)| member::notice(mine))}
+            {featured.map(|title| stage(t, title).into_any())}
             {ticket_window(t, query, titles).into_any()}
+            {signed.and_then(|(_, mine)| member::notice(mine))}
             {wall(t, query, titles, featured.map(|title| title.id.as_str()), signed).into_any()}
             <footer class="mq-foot">
                 <a href="/create/builds">
@@ -205,19 +213,33 @@ fn box_office(t: T, signed: Option<&Signed>) -> impl IntoView + use<> {
     }
 }
 
-fn bulbs() -> impl IntoView {
-    let lamps: String = (0..BULBS).map(|i| ["<i style=\"--i:", &i.to_string(), "\"></i>"].concat()).collect();
-    view! { <div class="mq-bulbs" aria-hidden="true" inner_html=lamps></div> }
-}
-
 /// What a title is, in a line: its badge and what kind of thing it is.
 fn facts(title: &Title) -> String {
     let status = (!title.status.is_empty()).then_some(title.status.as_str());
     status.into_iter().chain(title.genre.iter().map(String::as_str)).collect::<Vec<_>>().join(" · ")
 }
 
-/// The marquee. The words the browser needs to put another title on it ride on it.
-fn canopy(t: T, title: &'static Title) -> impl IntoView + use<> {
+/// The mark's six petals: the stage's lamp.
+fn lamp() -> impl IntoView {
+    let petals: String = (0..6)
+        .map(|i| {
+            let turn = (i * 60).to_string();
+            [
+                r#"<ellipse cx="12" cy="6" rx="2.6" ry="5" style="--i:"#,
+                &i.to_string(),
+                r#"" transform="rotate("#,
+                &turn,
+                r#" 12 12)"/>"#,
+            ]
+            .concat()
+        })
+        .collect();
+    view! { <svg class="mq-lamp" viewBox="0 0 24 24" aria-hidden="true" inner_html=petals></svg> }
+}
+
+/// The stage, and the slim bar that stands in for it once the wall has scrolled it away. The words the browser needs to
+/// put another title on it ride on it.
+fn stage(t: T, title: &'static Title) -> impl IntoView + use<> {
     let play = t.with("marquee-play-title", "Play {{title}}", &[("title", &"%s")]);
     let open = t.with("marquee-open-title", "Open {{title}}", &[("title", &"%s")]);
     let (word, said) = match title.game {
@@ -225,6 +247,14 @@ fn canopy(t: T, title: &'static Title) -> impl IntoView + use<> {
         false => (t.s("marquee-open", "Open"), &open),
     };
     let said = said.replace("%s", &title.title);
+    let go = move || {
+        view! {
+            <a class="mq-go" href=title.href.clone() aria-label=said.clone()>
+                {word}
+            </a>
+        }
+    };
+    let art = marquee::key_art(&title.art, &title.widths);
     view! {
         <section
             class="mq-canopy"
@@ -234,7 +264,8 @@ fn canopy(t: T, title: &'static Title) -> impl IntoView + use<> {
             data-play-word=t.s("marquee-play", "Play")
             data-open-word=t.s("marquee-open", "Open")
         >
-            {bulbs()}
+            <div class="mq-arts" aria-hidden="true" inner_html=["<span class=\"mq-art mq-on\">", &art, "</span>"].concat()></div>
+            {lamp()}
             // The letters are a picture of the name, which is said below.
             <div class="mq-board" dir="ltr" aria-hidden="true" inner_html=marquee::letters(&title.title)></div>
             <div class="mq-under">
@@ -245,11 +276,15 @@ fn canopy(t: T, title: &'static Title) -> impl IntoView + use<> {
                     </p>
                     <p class="mq-about" dir="auto">{title.about.clone()}</p>
                 </div>
-                <a class="mq-go" href=title.href.clone() aria-label=said>
-                    {word}
-                </a>
+                {go()}
             </div>
         </section>
+        <div class="mq-slim-hold">
+            <div class="mq-slim">
+                <b class="mq-slim-name" dir="auto">{title.title.clone()}</b>
+                {go()}
+            </div>
+        </div>
     }
 }
 
@@ -325,9 +360,10 @@ fn filter_menu(
     view! {
         <details class="mq-menu" data-name=name data-clear=clear data-active=(count > 0).then_some("true")>
             <summary>
-                <span>{label}</span>
+                {icon(if name == "play" { Icon::Gamepad2 } else { Icon::Accessibility }, "mq-menu-icon")}
+                <span class="mq-menu-label">{label}</span>
                 {(count > 0).then(|| view! { <span class="mq-menu-count">{count}</span> })}
-                {icon(Icon::ChevronDown, "")}
+                {icon(Icon::ChevronDown, "mq-menu-chevron")}
             </summary>
             <div class="mq-panel" role="group" aria-label=label>
                 {options
@@ -513,6 +549,12 @@ fn poster(t: T, index: usize, title: &Title, shown: bool, favorite: bool, lit: b
         &esc(&title.about),
         r#"" data-href=""#,
         &esc(&title.href),
+        r#"" data-art=""#,
+        &esc(&title.art),
+        r#"" data-widths=""#,
+        &esc(&title.widths),
+        r#"" data-h=""#,
+        &title.hue.to_string(),
         r#"""#,
         &flags,
         r#"><a class="mq-sheet" href=""#,
@@ -553,6 +595,9 @@ mod tests {
             about: empty(),
             status: empty(),
             genre: Vec::new(),
+            art: empty(),
+            widths: empty(),
+            hue: 0,
         }
     }
 

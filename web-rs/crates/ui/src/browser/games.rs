@@ -1,6 +1,5 @@
 //! The games page in the browser: its search, filters, folds and favourites (`components/steam/LibraryList.tsx`), and
-//! the marquee, which takes the name of the poster pointed at or focused, or on a phone the one at the middle of the
-//! screen. The server draws every title; this shows and hides them. A member's favourites are on their account, their
+//! the stage, which takes the title of the poster pointed at or focused. The server draws every title; this shows and hides them. A member's favourites are on their account, their
 //! notice is dismissed there, and their friends' days are dated here.
 
 use std::cell::{Cell, RefCell};
@@ -12,13 +11,14 @@ use serde::de::IgnoredAny;
 use serde_json::json;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::JsFuture;
 use web_sys::{
-    Element, Event, HtmlElement, HtmlInputElement, IntersectionObserver, IntersectionObserverEntry,
+    Element, Event, HtmlElement, HtmlImageElement, HtmlInputElement, IntersectionObserver, IntersectionObserverEntry,
     IntersectionObserverInit, KeyboardEvent, Node, PointerEvent,
 };
 
-use super::dom::{all, build, esc, find, set_attr};
-use super::motion::{media, motion_still};
+use super::dom::{all, build, esc, find, set_attr, set_style};
+use super::motion::motion_still;
 use super::{api, listen, storage};
 use crate::calc::marquee;
 use crate::islands::toast;
@@ -461,12 +461,15 @@ fn menus(list: &Rc<List>) {
 
 /// What the marquee announces, and the poster whose light is on.
 struct Marquee {
+    root: Element,
     canopy: Element,
     lit: RefCell<Option<Element>>,
     /// The name on the board.
     on: RefCell<String>,
     /// Rises with every change: a waiting one that is out of date does nothing.
     turn: Cell<u32>,
+    /// The last turn whose words are on the stage.
+    applied: Cell<u32>,
 }
 
 impl Marquee {
@@ -488,7 +491,7 @@ impl Marquee {
         );
     }
 
-    fn show(&self, poster: &Element) {
+    fn show(self: &Rc<Self>, poster: &Element) {
         if let Some(before) = self.lit.borrow_mut().replace(poster.clone()) {
             set_attr(&before, "data-on", None);
         }
@@ -499,22 +502,66 @@ impl Marquee {
         }
         *self.on.borrow_mut() = name.clone();
         let get = |attr| poster.get_attribute(attr).unwrap_or_default();
+        let art = marquee::key_art(&get("data-art"), &get("data-widths"));
+        let Some(arts) = find::<Element>(&self.canopy, ".mq-arts") else { return };
+        let _ = arts.insert_adjacent_html("beforeend", &[r#"<span class="mq-art">"#, &art, "</span>"].concat());
+        let Some(layer) = arts.last_element_child() else { return };
+        let turn = self.turn.get();
+        // The old picture stays until the new one is ready to be painted, and so does the rest of the stage, unless the
+        // picture is slow: then the words go first.
+        let decoded = find::<HtmlImageElement>(&layer, "img").map(|img| img.decode());
+        let (own, at) = (self.clone(), poster.clone());
+        set_timeout(move || own.apply(&at, turn), Duration::from_millis(250));
+        let (own, at) = (self.clone(), poster.clone());
+        leptos::task::spawn_local(async move {
+            if let Some(decoded) = decoded {
+                let _ = JsFuture::from(decoded).await;
+            }
+            if own.turn.get() != turn {
+                return layer.remove();
+            }
+            own.apply(&at, turn);
+            let _ = layer.class_list().add_1("mq-on");
+            set_timeout(
+                move || {
+                    while let Some(older) = layer.previous_element_sibling() {
+                        older.remove();
+                    }
+                },
+                Duration::from_millis(300),
+            );
+        });
+    }
+
+    /// Puts a title's words, colour and letters on the stage, once.
+    fn apply(&self, poster: &Element, turn: u32) {
+        if self.turn.get() != turn || self.applied.replace(turn) == turn {
+            return;
+        }
+        let name = self.on.borrow().clone();
+        let get = |attr| poster.get_attribute(attr).unwrap_or_default();
         let canopy = &self.canopy;
-        let text = |selector, words: &str| {
-            if let Some(element) = find::<Element>(canopy, selector) {
+        set_style(&self.root, "--h", Some(&get("data-h")));
+        let text = |root: &Element, selector, words: &str| {
+            if let Some(element) = find::<Element>(root, selector) {
                 element.set_text_content(Some(words));
             }
         };
-        text(".mq-facts b", &name);
-        text(".mq-facts span", &get("data-facts"));
-        text(".mq-about", &get("data-about"));
-        if let Some(link) = find::<Element>(canopy, ".mq-go") {
-            let game = poster.has_attribute("data-game");
-            let own = |attr| canopy.get_attribute(attr).unwrap_or_default();
-            let said = own(if game { "data-play" } else { "data-open" }).replace("%s", &name);
+        text(canopy, ".mq-facts b", &name);
+        text(canopy, ".mq-facts span", &get("data-facts"));
+        text(canopy, ".mq-about", &get("data-about"));
+        text(&self.root, ".mq-slim-name", &name);
+        let game = poster.has_attribute("data-game");
+        let own = |attr| canopy.get_attribute(attr).unwrap_or_default();
+        let said = own(if game { "data-play" } else { "data-open" }).replace("%s", &name);
+        for link in all::<Element>(&self.root, ".mq-go") {
             link.set_text_content(Some(&own(if game { "data-play-word" } else { "data-open-word" })));
             set_attr(&link, "aria-label", Some(&said));
             set_attr(&link, "href", Some(&get("data-href")));
+        }
+        // Moved to where it already is, the lamp lights again.
+        if let Some(lamp) = find::<Element>(canopy, ".mq-lamp") {
+            let _ = canopy.append_child(&lamp);
         }
         self.letters(&name);
     }
@@ -539,51 +586,49 @@ fn marquee(root: &Element) {
     let Some(canopy) = find::<Element>(root, ".mq-canopy") else { return };
     let lit = find::<Element>(root, ".mq-poster[data-on]");
     let on = find::<Element>(&canopy, ".mq-facts b").and_then(|name| name.text_content()).unwrap_or_default();
-    let marquee = Rc::new(Marquee { canopy, lit: RefCell::new(lit), on: RefCell::new(on), turn: Cell::new(0) });
+    let marquee = Rc::new(Marquee {
+        root: root.clone(),
+        canopy,
+        lit: RefCell::new(lit),
+        on: RefCell::new(on),
+        turn: Cell::new(0),
+        applied: Cell::new(0),
+    });
+    slim(root, &marquee.canopy);
     let poster = |event: &Event| above(event, ".mq-poster");
-    let own = marquee.clone();
-    listen(root, "pointerover", false, move |event| {
+    // The poster the pointer last asked for. A movement asks, not a page that scrolls under a still pointer.
+    let pointed: Rc<RefCell<Option<Element>>> = Rc::default();
+    let (own, last) = (marquee.clone(), pointed.clone());
+    listen(root, "pointermove", false, move |event| {
         if event.unchecked_ref::<PointerEvent>().pointer_type() == "mouse"
             && let Some(poster) = poster(&event)
+            && last.borrow().as_ref() != Some(&poster)
         {
+            *last.borrow_mut() = Some(poster.clone());
             own.ask(poster, 90);
         }
     });
-    let own = marquee.clone();
     listen(root, "focusin", false, move |event| {
         if let Some(poster) = poster(&event) {
-            own.ask(poster, 0);
+            pointed.borrow_mut().take();
+            marquee.ask(poster, 0);
         }
     });
-    if media("(hover: none), (max-width: 767px)") {
-        follow(root, marquee);
-    }
 }
 
-/// A phone has nothing to point with: the poster crossing the middle of the screen is the one that is on.
-fn follow(root: &Element, marquee: Rc<Marquee>) {
+/// Once the stage has scrolled away its slim bar comes down.
+fn slim(root: &Element, canopy: &Element) {
+    let Some(bar) = find::<Element>(root, ".mq-slim") else { return };
     let seen = Closure::<dyn FnMut(js_sys::Array, IntersectionObserver)>::new(
         move |entries: js_sys::Array, _: IntersectionObserver| {
-            // At the top of the page the featured title stays on.
-            if window().scroll_y().unwrap_or(0.0) < 1.0 {
-                return;
-            }
-            let first = entries
-                .iter()
-                .map(|entry| entry.unchecked_into::<IntersectionObserverEntry>())
-                .find(IntersectionObserverEntry::is_intersecting);
-            if let Some(entry) = first {
-                marquee.ask(entry.target(), 120);
-            }
+            let Ok(entry) = entries.get(0).dyn_into::<IntersectionObserverEntry>() else { return };
+            let away = !entry.is_intersecting() && entry.bounding_client_rect().top() < 0.0;
+            set_attr(&bar, "data-away", away.then_some(""));
         },
     );
     let options = IntersectionObserverInit::new();
-    // A line across the middle of the screen.
-    options.set_root_margin("-55% 0px -44% 0px");
-    let Ok(observer) = IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options) else {
-        return;
-    };
-    for poster in all::<Element>(root, ".mq-poster") {
-        observer.observe(&poster);
+    options.set_root_margin("-72px 0px 0px 0px");
+    if let Ok(observer) = IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options) {
+        observer.observe(canopy);
     }
 }

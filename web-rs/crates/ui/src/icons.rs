@@ -3,6 +3,7 @@ use leptos::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
+    Accessibility,
     AlertTriangle,
     AppWindow,
     Archive,
@@ -149,6 +150,10 @@ impl Icon {
     /// The class names lucide gives the icon, and its shapes.
     pub const fn data(self) -> (&'static str, &'static str) {
         match self {
+            Icon::Accessibility => (
+                r#"lucide lucide-person-wheelchair-mobility lucide-accessibility"#,
+                r#"<path d="M13.76 17.5a5 5 0 0 0-6.88-6"></path><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"></path><path d="M4.24 14.5a5 5 0 0 0 6.88 6"></path><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"></path><circle cx="16" cy="4" r="1" fill="currentColor"></circle>"#,
+            ),
             Icon::AlertTriangle => (
                 r#"lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert"#,
                 r#"<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>"#,

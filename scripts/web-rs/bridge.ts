@@ -14,6 +14,7 @@ import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
+import { keyArt } from './key-art';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
@@ -132,7 +133,7 @@ const days = () => {
  * The games library's titles as the Rust page draws and filters them: A to Z, with the place each has in the catalog
  * (the order Favorites lists them in), the access options it satisfies, and its art drawn by the component React uses.
  */
-function games() {
+async function games() {
   const titles = listCuratedBuilds();
   const art = (build: CuratedBuild, props: { width: number; height: number; sizes?: string; icon?: boolean }) =>
     renderToStaticMarkup(createElement(TitleArt, { build, ...props }));
@@ -141,6 +142,7 @@ function games() {
       const [play, access] = filter(option);
       return matchesAccess(capabilitiesFor(id), { play, access } as Parameters<typeof matchesAccess>[1]);
     });
+  const arts = await Promise.all(titles.map((build) => keyArt(build.bannerUrl, build.hue)));
   return {
     items: [...titles]
       .sort((a, b) => a.title.localeCompare(b.title))
@@ -161,7 +163,8 @@ function games() {
         about: build.description,
         status: build.status ?? '',
         genre: build.tags.slice(0, 2),
-        hue: build.hue,
+        // The stage behind the marquee: its key art and the hue it is lit in.
+        ...arts[titles.indexOf(build)],
       })),
     jsonLd: [
       catalogItemListSchema('game'),
@@ -265,7 +268,7 @@ const bridge = {
   hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
   catalogs: catalogs(),
   days: days(),
-  games: games(),
+  games: await games(),
   tools: tools(),
   data: (await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
 };
