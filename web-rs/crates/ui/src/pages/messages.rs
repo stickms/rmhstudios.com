@@ -800,25 +800,21 @@ fn signed_out() -> impl IntoView {
     }
 }
 
-/// A page of a member's own messages (requests, a conversation) for a visitor.
-pub(super) fn for_a_visitor(address: &Address) -> Option<Drawn> {
+/// A page of a member's own messages (requests, a conversation) for a visitor, under the page's own title.
+pub(super) fn for_a_visitor(address: &Address, title: &str, description: &str) -> Option<Drawn> {
     let view = view! {
         <div data-slot="site-main-column" class="tape-page mail-page w-full min-w-0 pb-dock">
             {super::inbox::sign("messages")}
             {signed_out()}
         </div>
     };
-    Some(
-        drawn(view)?.with_head(Head {
-            title: format!("{} | RMH Studios", use_t("feed").s("inbox-title", "Inbox")),
-            description: use_t("notifications-inbox")
-                .s("messages-description", "Your direct messages and group chats on RMH Studios.")
-                .to_owned(),
-            path: address.path.to_string(),
-            hidden: true,
-            ..Head::default()
-        }),
-    )
+    Some(drawn(view)?.with_head(Head {
+        title: format!("{title} | RMH Studios"),
+        description: description.to_owned(),
+        path: address.path.to_string(),
+        hidden: true,
+        ..Head::default()
+    }))
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
