@@ -8,6 +8,8 @@ pub mod altimeter;
 pub mod call;
 pub mod caught;
 pub mod chart;
+#[cfg(any(feature = "hydrate", test))]
+pub mod chat_commands;
 pub mod chips;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;

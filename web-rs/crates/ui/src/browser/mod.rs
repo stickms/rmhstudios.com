@@ -75,6 +75,7 @@ mod sw;
 mod swap_reveal;
 pub mod tab_badge;
 mod talk;
+mod talk_sheets;
 mod tools;
 
 use std::cell::OnceCell;
