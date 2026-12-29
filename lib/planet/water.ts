@@ -24,8 +24,8 @@ export function aim(d: Drop, x: number, y: number, r: number): void {
 /** What is left of a distance closed at `rate` a second, after `dt`: the same path however long the frames are. */
 export const ease = (dt: number, rate: number): number => 1 - Math.exp(-dt * rate);
 
-/** The longest step the springs take, s. A long frame is several of these, so it lands where short ones would have. */
-export const STEP = 1 / 120;
+/** The longest step the springs take, s: one frame of a 240 Hz display. A longer frame is several of these. */
+export const STEP = 1 / 240;
 /** The most time one frame makes up for, s: after a longer stall the water goes on from where it was seen. */
 export const CATCH_UP = 0.1;
 
@@ -35,19 +35,28 @@ export const CATCH_UP = 0.1;
  */
 export class Beat {
   private usual = 1 / 60;
+  /** The shortest frame this display has kept up, s: its own rate, once something light enough has moved on it. */
+  best = 1 / 60;
+  private run = 0;
+  private length = 1;
 
   /** `gap` is the time since the last frame, s, or `null` for the first one after a rest. */
   next(gap: number | null): number {
     if (gap === null || gap <= 0) return this.usual;
+    // Eight alike in a row: after a held-up frame one or two come early, and those say nothing.
+    if (Math.abs(gap - this.length) < this.length * 0.3) this.run++;
+    else [this.run, this.length] = [0, gap];
+    this.length += (gap - this.length) * 0.2;
+    if (this.run > 8 && this.length < this.best) this.best = Math.max(1 / 360, this.length);
     if (gap < this.usual * 0.7) this.usual = Math.max(1 / 360, gap);
     else if (gap < this.usual * 1.45) this.usual += (gap - this.usual) * 0.08;
     else return Math.min(CATCH_UP, gap);
     return this.usual;
   }
 
-  /** Whether a frame came late: this display has shown more in the time. */
-  late(gap: number): boolean {
-    return gap > Math.max(0.022, this.usual * 1.45);
+  /** Whether a frame came late. `keen` asks for the display's own rate, and otherwise 60 a second is enough. */
+  late(gap: number, keen: boolean): boolean {
+    return gap > (keen ? this.best : Math.max(this.best, 1 / 75)) * 1.6;
   }
 }
 
@@ -80,14 +89,26 @@ export function settle(d: Drop): void {
   d.vx = d.vy = d.vr = 0;
 }
 
-/** One step toward where it is heading. Says how far from rest it is: px, and px a second. */
+/**
+ * One step toward where it is heading: the spring's own equation solved, not added up, so one long step lands exactly where
+ * many short ones do and no frame rate can shake it. Says how far from rest it is: px, and px a second.
+ */
 export function spring(d: Drop, dt: number, stiffness: number, damping: number): number {
-  d.vx += ((d.tx - d.x) * stiffness - d.vx * damping) * dt;
-  d.vy += ((d.ty - d.y) * stiffness - d.vy * damping) * dt;
-  d.vr += ((d.tr - d.r) * stiffness - d.vr * damping) * dt;
-  d.x += d.vx * dt;
-  d.y += d.vy * dt;
-  d.r += d.vr * dt;
+  const half = damping / 2;
+  const under = stiffness - half * half;
+  const w = Math.sqrt(Math.abs(under)) || 1e-3;
+  const fall = Math.exp(-half * dt);
+  const c = fall * (under > 0 ? Math.cos(w * dt) : Math.cosh(w * dt));
+  const s = (fall * (under > 0 ? Math.sin(w * dt) : Math.sinh(w * dt))) / w;
+  // From (off, speed) now to (off, speed) then.
+  const [a, b, e] = [c + half * s, -stiffness * s, c - half * s];
+  const [ox, oy, or] = [d.x - d.tx, d.y - d.ty, d.r - d.tr];
+  d.x = d.tx + a * ox + s * d.vx;
+  d.y = d.ty + a * oy + s * d.vy;
+  d.r = d.tr + a * or + s * d.vr;
+  d.vx = b * ox + e * d.vx;
+  d.vy = b * oy + e * d.vy;
+  d.vr = b * or + e * d.vr;
   return (
     Math.abs(d.vx) +
     Math.abs(d.vy) +
