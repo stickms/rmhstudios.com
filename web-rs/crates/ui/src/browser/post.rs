@@ -1,7 +1,7 @@
 //! What works on a post card the server drew (`ui/post/card.rs`): opening it, its covers, spoilers and links, like,
 //! repost, reactions and share, and counting it as seen. Every listener is on the document, so posts added later are worked on too.
 //!
-//! The post's menu, edit history and picture viewer are dialogs and are not here yet.
+//! The post's menu and picture viewer are parts of their own (`post_menu.rs`, `viewer.rs`).
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -24,6 +24,13 @@ use crate::islands::toast::{self, Kind, Toast};
 
 pub const CARD: &str = "article[data-feed-post]";
 const MENU: &str = "article[data-feed-post] [data-act='menu']";
+const PICTURE: &str = "article[data-feed-post] .feed-media__tile";
+
+fn viewer_part(tile: Option<Element>) {
+    spawn_local(async move {
+        let _ = super::lazy::viewer(tile).await;
+    });
+}
 
 fn menu_part(trigger: Option<Element>) {
     spawn_local(async move {
@@ -51,12 +58,15 @@ pub fn attach() {
             let _ = img.replace_with_with_str_1(&glyph);
         }
     });
-    // The menu's code is fetched as soon as a trigger is pointed at or focused.
+    // The menu's code is fetched as soon as a trigger is pointed at or focused, and the viewer's at a picture.
     for event in ["pointerover", "focusin"] {
         listen(&document(), event, false, |event| {
             let on = event.target().and_then(|t| t.dyn_into::<Element>().ok());
-            if on.is_some_and(|on| on.closest(MENU).ok().flatten().is_some()) {
+            let Some(on) = on else { return };
+            if on.closest(MENU).ok().flatten().is_some() {
                 menu_part(None);
+            } else if on.closest(PICTURE).ok().flatten().is_some() {
+                viewer_part(None);
             }
         });
     }
@@ -100,6 +110,12 @@ fn act(event: &Event, key: bool) {
     } else if let Some(button) = closest(".feed-media__reveal") {
         if !key && let Some(holder) = button.parent_element() {
             unpack(&holder);
+        }
+    } else if let Some(tile) = closest(".feed-media__tile") {
+        if !key {
+            // The row's own link to the post is under it.
+            event.prevent_default();
+            viewer_part(Some(tile));
         }
     } else if let Some(chip) = closest("button[data-emoji]") {
         if !key {

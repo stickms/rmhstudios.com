@@ -77,6 +77,7 @@ mod swap_reveal;
 pub mod tab_badge;
 mod talk;
 mod tools;
+mod viewer;
 
 use std::cell::OnceCell;
 use std::time::Duration;

@@ -334,6 +334,23 @@ pub fn unsent_work(lines: Vec<String>) -> Loaded<Answer<Option<bool>>> {
     Ok(Box::pin(dialogs::unsent_work(lines)))
 }
 
+/// The picture viewer, opened at a pressed tile. With none, it and the dialog it stands in are only fetched.
+#[wasm_split(viewer, fallible)]
+pub fn viewer(tile: Option<web_sys::Element>) -> Loaded<()> {
+    match tile {
+        Some(tile) => super::viewer::open(tile),
+        None => leptos::task::spawn_local(async {
+            let _ = dialogs_ready().await;
+        }),
+    }
+    Ok(())
+}
+
+#[wasm_split(dialogs, fallible)]
+pub fn dialogs_ready() -> Loaded<()> {
+    Ok(())
+}
+
 /// A post's menu. With no trigger it is only fetched.
 #[wasm_split(post_menu, fallible)]
 pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
