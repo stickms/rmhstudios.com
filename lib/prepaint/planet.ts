@@ -3,7 +3,7 @@ import type { PrepaintCtx } from './types';
 /** How long after a page is left the next one may still pick the water up, ms (lib/planet/planet.ts writes the key). */
 const FRESH_MS = 5000;
 /** A planet that was there this fast, ms, is worth waiting for: about three frames. */
-const QUICK_MS = 50;
+export const QUICK_MS = 50;
 
 /**
  * The water goes on across a page load (docs/design/navigation.md): this page is first seen as the last one was left.

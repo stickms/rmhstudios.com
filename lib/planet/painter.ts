@@ -16,14 +16,24 @@ export interface Scene {
   swell: number;
   join: number;
   time: number;
+  /** How far the ball has turned about its own axis, and rolled with the page, radians. */
   turn: number;
-  /** How far the moon has rolled with the page, radians. */
   roll: number;
+  /** How far the sphere in it has turned in four dimensions, radians. */
+  hyper: number;
+  /** The thread that is lit: the place on screen (THREADS in shader.ts). */
+  here: readonly [number, number, number];
+  /** The most steps a ray takes in the glass. */
+  steps: number;
+  /** 1 while words are read off the planet, 0 where there are none. */
+  calm: number;
   night: boolean;
   /** 1 where the start is on the left, -1 where it is on the right. */
   side: 1 | -1;
   ink: Ink;
   signal: Ink;
+  /** The page's own colour, which the glass lets through. */
+  ground: Ink;
 }
 
 /** The planet's one canvas. `null` where there is no WebGL 2: the stylesheet's still planet stays. */
@@ -51,7 +61,11 @@ export class Painter {
       'Join',
       'Time',
       'Turn',
-      'Roll',
+      'Hyper',
+      'Here',
+      'Steps',
+      'Calm',
+      'Ground',
       'Night',
       'Side',
       'Ink',
@@ -73,27 +87,40 @@ export class Painter {
     return gl.getSyncParameter(this.mark, gl.SYNC_STATUS) === gl.SIGNALED;
   }
 
-  static on(canvas: HTMLCanvasElement): Painter | null {
+  /**
+   * Hands over the painter of a canvas, or null where there can be none. At once where the driver has the program (it keeps
+   * those of earlier pages), and otherwise when it is done with it: the page is not held up for a compiler.
+   */
+  static on(canvas: HTMLCanvasElement, ready: (painter: Painter | null) => void): void {
     const gl = canvas.getContext('webgl2', {
       alpha: true,
       antialias: false,
       depth: false,
       powerPreference: 'low-power',
     });
-    if (!gl) return null;
+    if (!gl) return ready(null);
     const program = gl.createProgram();
     for (const [type, source] of [
       [gl.VERTEX_SHADER, VERTEX],
       [gl.FRAGMENT_SHADER, FRAGMENT],
     ] as const) {
       const shader = gl.createShader(type);
-      if (!shader) return null;
+      if (!shader) return ready(null);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+    const aside = gl.getExtension('KHR_parallel_shader_compile');
+    const look = () => {
+      if (gl.isContextLost()) ready(null);
+      else if (aside && !gl.getProgramParameter(program, aside.COMPLETION_STATUS_KHR)) setTimeout(look, 16);
+      else ready(gl.getProgramParameter(program, gl.LINK_STATUS) ? Painter.with(canvas, gl, program) : null);
+    };
+    look();
+  }
+
+  private static with(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, program: WebGLProgram): Painter {
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -130,8 +157,14 @@ export class Painter {
     gl.uniform1fv(at.Skin!, this.skin);
     gl.uniform1f(at.Join!, scene.join);
     gl.uniform1f(at.Time!, scene.time);
-    gl.uniform1f(at.Turn!, scene.turn);
-    gl.uniform1f(at.Roll!, scene.roll);
+    // The sines are worked out here once, and not again for every pixel.
+    const angles = (a: number, b: number) => [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)] as const;
+    gl.uniform4f(at.Turn!, ...angles(scene.turn, scene.roll));
+    gl.uniform4f(at.Hyper!, ...angles(scene.hyper, scene.hyper * 0.618));
+    gl.uniform3f(at.Here!, ...scene.here);
+    gl.uniform1f(at.Steps!, scene.steps);
+    gl.uniform1f(at.Calm!, scene.calm);
+    gl.uniform3f(at.Ground!, ...scene.ground);
     gl.uniform1f(at.Night!, scene.night ? 1 : 0);
     gl.uniform1f(at.Side!, scene.side);
     gl.uniform3fv(at.Ink!, scene.ink as [number, number, number]);
