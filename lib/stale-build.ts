@@ -24,7 +24,11 @@
  * through to the boundary instead, where it is reported and shown.
  */
 
-import { LEAVE_EVENT } from '@/lib/worlds';
+/**
+ * Fired as a move into another world starts (lib/worlds.ts); the progress bar shows on it too. It is named here because
+ * every game's error screen imports this file, and worlds.ts would bring the site's route lists into each game.
+ */
+export const LEAVE_EVENT = 'rmh:leave';
 
 const RELOAD_KEY = 'rmh:stale-build-reload-at';
 

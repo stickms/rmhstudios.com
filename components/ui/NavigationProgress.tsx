@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { DURATION } from '@/lib/motion';
-import { LEAVE_EVENT } from '@/lib/worlds';
+import { LEAVE_EVENT } from '@/lib/stale-build';
 
 /**
  * The route-progress bar. Three phases, changed three times per navigation, not once per tick: `running` (the bar creeps

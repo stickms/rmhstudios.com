@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installWorlds, LEAVE_EVENT, worldOf } from '../worlds';
+import { LEAVE_EVENT } from '../stale-build';
+import { installWorlds, worldOf } from '../worlds';
 
 const IDS: Record<string, string[]> = {
   '/news': ['__root__', '/_site', '/_site/news'],

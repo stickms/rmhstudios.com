@@ -1,3 +1,4 @@
+import { LEAVE_EVENT } from '@/lib/stale-build';
 import { isAppThemeRoute } from '@/lib/prepaint/theme-routes';
 import { NATIVE_MATERIAL_BASES } from '@/lib/native-material-routes';
 import { styleTierFor } from '@/lib/style-tier';
@@ -24,9 +25,6 @@ interface WorldRouter {
 }
 
 type Move = { to?: unknown; href?: string; reloadDocument?: boolean };
-
-/** Fired as a move into another world starts; the progress bar shows on it. */
-export const LEAVE_EVENT = 'rmh:leave';
 
 /** `site`, or the first part of a game's or app's address. The Steam pages are one world. */
 export function worldOf(pathname: string, routeIds: readonly string[]): string {
