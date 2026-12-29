@@ -6,11 +6,14 @@
    - Creative Design Masters (https://www.creativedesignmasters.it): one mark repeated, thick at the edges, gone where
      the reading is. Taken: the drawing gathers at the outer edge and the foot.
    Cost: one still layer the size of the window, drawn once. Nothing on it moves.
+   Colour: one of the theme's own (--site-glow-1..4 or the accent, app/globals/tokens-themes.css), whatever the theme.
    Contrast: every tone is mixed from the reader's own ground, close to it, and the quiet ink is mixed darker to match
    (testing/e2e/rust-pages.mjs holds 4.5:1 on all three). */
 /* The document alone: a control may have a `data-set` of its own, and would be painted as a page. */
 :where(html)[data-set]{
-  --set:oklch(from var(--site-bg) calc(.36 + .46*l) var(--set-c,.13) var(--set-h,48));
+  /* One of the theme's own colours, turned a little for the page: another theme, other grounds. */
+  --set-hue:oklch(from var(--set-glow,var(--site-accent)) .6 min(calc(c*1.2),.17) calc(h + var(--set-turn,0)));
+  --set:oklch(from var(--set-hue) var(--site-ground-l,.796) min(c,var(--set-c,.13)) h);
   --ground:color-mix(in oklab,var(--site-bg) 58%,var(--set));
   --ground-1:color-mix(in oklab,var(--ground) 82%,var(--set));
   --ground-2:color-mix(in oklab,var(--ground) 66%,var(--set));
@@ -25,32 +28,52 @@
      its ends, and iOS tints its bars from it. */
   background-color:var(--ground)!important;
 }
-[data-set='home']{--set-h:48}
-[data-set='games']{--set-h:300}
-[data-set='news']{--set-h:262}
-[data-set='explore']{--set-h:282}
-[data-set='library']{--set-h:166}
-[data-set='communities']{--set-h:345}
-[data-set='store']{--set-h:24}
-[data-set='predictions']{--set-h:228}
-[data-set='create']{--set-h:68}
-[data-set='inbox']{--set-h:152}
-[data-set='tools']{--set-h:92}
-[data-set='services']{--set-h:212}
-[data-set='ventures']{--set-h:140}
-[data-set='developer']{--set-h:290}
-[data-set='post']{--set-h:200}
-[data-set='profile']{--set-h:300}
-[data-set='tag']{--set-h:72}
-[data-set='paper']{--set-h:88;--set-c:.055}
-[data-set='credits']{--set-h:232;--set-c:.08}
-[data-set='museum']{--set-h:36}
-[data-set='security']{--set-h:248;--set-c:.09}
-[data-set='history']{--set-h:320}
-[data-set='quotes']{--set-h:112}
-[data-set='sections']{--set-h:188}
-[data-set='out']{--set-h:62}
-[data-set='settings']{--set-h:4;--set-c:.14}
+/* A theme's own text can be softer and its ground greyer than Day's and Night's (Latte, Fjord), so the drawing keeps closer
+   to the ground there and the inks closer to the text. */
+[data-set][data-user-theme]{
+  --quiet:88%;
+  --ground-1:color-mix(in oklab,var(--ground) 87%,var(--set));
+  --ground-2:color-mix(in oklab,var(--ground) 75%,var(--set));
+  --on-accent:color-mix(in oklab,var(--site-accent) 74%,var(--site-text));
+  --on-danger:color-mix(in oklab,var(--site-danger) 52%,var(--site-text));
+  --on-success:color-mix(in oklab,var(--site-success) 64%,var(--site-text));
+  --on-warning:color-mix(in oklab,var(--site-warning) 74%,var(--site-text));
+}
+/* A page of a thing with a colour (a game, a tag, a member's profile) has that colour, unless the reader chose a theme. */
+[data-own-ground]:not([data-user-theme]){--set-hue:oklch(.6 .17 var(--own-h));--set-c:var(--own-c)}
+/* In a chosen theme what draws its hue from a name draws one of the theme's instead. */
+html[data-user-theme] body{--theme-dye:var(--set-hue)}
+html[data-user-theme] :is(li,.np-folds>a){--theme-dye:var(--site-glow-1)}
+html[data-user-theme] :is(li,.np-folds>a):nth-child(4n+2){--theme-dye:var(--site-glow-2)}
+html[data-user-theme] :is(li,.np-folds>a):nth-child(4n+3){--theme-dye:var(--site-glow-3)}
+html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-glow-4)}
+
+[data-set='home']{--set-turn:8}
+[data-set='games']{--set-glow:var(--site-glow-2);--set-turn:-30}
+[data-set='news']{--set-glow:var(--site-glow-4);--set-turn:-5}
+[data-set='explore']{--set-glow:var(--site-glow-4);--set-turn:15}
+[data-set='library']{--set-glow:var(--site-glow-3);--set-turn:-25}
+[data-set='communities']{--set-glow:var(--site-glow-2);--set-turn:-12}
+[data-set='store']{--set-turn:-16}
+[data-set='predictions']{--set-glow:var(--site-glow-4);--set-turn:-25}
+[data-set='create']{--set-glow:var(--site-glow-1);--set-turn:-14}
+[data-set='inbox']{--set-glow:var(--site-glow-3);--set-turn:-10}
+[data-set='tools']{--set-glow:var(--site-glow-1);--set-turn:10}
+[data-set='services']{--set-glow:var(--site-glow-3);--set-turn:17}
+[data-set='ventures']{--set-glow:var(--site-glow-3);--set-turn:-30}
+[data-set='developer']{--set-glow:var(--site-glow-4);--set-turn:22}
+[data-set='post']{--set-glow:var(--site-glow-3);--set-turn:5}
+[data-set='profile']{--set-glow:var(--site-glow-4);--set-turn:28}
+[data-set='tag']{--set-glow:var(--site-glow-1);--set-turn:-10}
+[data-set='paper']{--set-glow:var(--site-glow-1);--set-turn:6;--set-c:.055}
+[data-set='credits']{--set-glow:var(--site-glow-4);--set-turn:-20;--set-c:.08}
+[data-set='museum']{--set-turn:0}
+[data-set='security']{--set-glow:var(--site-glow-4);--set-turn:-12;--set-c:.09}
+[data-set='history']{--set-glow:var(--site-glow-2);--set-turn:-24}
+[data-set='quotes']{--set-glow:var(--site-glow-1);--set-turn:24}
+[data-set='sections']{--set-glow:var(--site-glow-3);--set-turn:-6}
+[data-set='out']{--set-glow:var(--site-glow-1);--set-turn:-20}
+[data-set='settings']{--set-glow:var(--site-glow-2);--set-turn:-8;--set-c:.14}
 
 html[data-set] body{
   position:relative;
@@ -59,7 +82,7 @@ html[data-set] body{
   --site-surface:var(--on-surface);
   --site-bg-subtle:color-mix(in oklab,var(--ground) 92%,var(--site-text));
   --site-surface-hover:var(--site-bg-subtle);
-  --site-text-muted:color-mix(in oklab,var(--site-text) 74%,var(--ground));
+  --site-text-muted:color-mix(in oklab,var(--site-text) var(--quiet,74%),var(--ground));
   --site-accent:var(--on-accent);
   --site-danger:var(--on-danger);
   --site-success:var(--on-success);

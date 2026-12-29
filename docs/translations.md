@@ -68,6 +68,8 @@ A run pays for each string at most once:
 - **The model's own words are no translation.** Asked for one word, it has answered with an apology or an essay, and
   that was shipped as the word. `isModelTalking` (`lib/i18n/diff.ts`) recognises such an answer: it is not saved, and
   one saved earlier is removed and sent again. English shows until it is translated.
+- **Neither are another language's letters.** Chinese has come back for an Arabic or a Russian word. `hasStrayScript`,
+  in the same file, treats an answer in a script that neither the language nor the English uses in the same way.
 - **Older paid work was reused, once.** The pipeline before this branch left per-run `i18n/auto-translate*` branches
   whose output never merged; the workflow used to gather them (`scripts/i18n-collect-reuse.ts`, removed) and adopt each
   translation whose recorded English was still today's. The `i18n/catalogs` branch holds that work now, so the step is

@@ -81,6 +81,28 @@ export const rollSpeed = (speed: number): number => ROLL_MOST * Math.tanh(speed 
 /** `n` held within `most` either way, softly. */
 export const within = (n: number, most: number): number => most * Math.tanh(n / most);
 
+/** How long the open planet's ring takes to wind in on its way home, s. */
+export const CLOSING = 0.55;
+/** How much of the ring is left `t` seconds into that, 1 to 0: it holds for a moment, and lands softly. */
+export function winding(t: number): number {
+  const s = Math.min(1, Math.max(0, t / CLOSING));
+  return 1 - s * s * (3 - 2 * s);
+}
+/** How far it has turned by then, radians: pushed off within a few frames, and running down from there. */
+const SPIN = 13;
+const DOWN = 2.6;
+const PUSH = 26;
+export const whirl = (t: number): number =>
+  SPIN * ((1 - Math.exp(-DOWN * t)) / DOWN - (1 - Math.exp(-(DOWN + PUSH) * t)) / (DOWN + PUSH));
+
+/** Turns a drop about a point, and its speed with it. */
+export function swing(d: Drop, about: { x: number; y: number }, cos: number, sin: number): void {
+  const [x, y] = [d.x - about.x, d.y - about.y];
+  d.x = about.x + x * cos - y * sin;
+  d.y = about.y + x * sin + y * cos;
+  [d.vx, d.vy] = [d.vx * cos - d.vy * sin, d.vx * sin + d.vy * cos];
+}
+
 /** Puts a drop where it is heading, at rest. */
 export function settle(d: Drop): void {
   d.x = d.tx;

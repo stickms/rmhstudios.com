@@ -58,8 +58,8 @@
 }
 .ex-plot,
 .ex-none {
-  --ex-sky: oklch(0.25 0.08 285);
-  --ex-ink: oklch(0.95 0.02 285);
+  --ex-sky: oklch(from var(--set-hue) 0.25 min(calc(c*1.2),0.08) h);
+  --ex-ink: oklch(from var(--set-hue) 0.95 min(calc(c*1.2),0.02) h);
   display: grid;
   gap: 1rem;
   align-items: start;
@@ -268,8 +268,9 @@
   margin: 0;
   padding: 1.5rem 1.5rem 1.5rem 5.5rem;
   padding-inline: 5.5rem 1.5rem;
-  background: oklch(0.42 0.14 var(--tg-h));
-  color: oklch(0.98 0.015 var(--tg-h));
+  --dye: var(--theme-dye,oklch(.6 .17 var(--tg-h)));
+  background: oklch(from var(--dye) 0.42 min(calc(c*1.2),0.14) h);
+  color: oklch(from var(--dye) 0.98 min(calc(c*1.2),0.015) h);
   border-radius: var(--site-radius);
   font: 620 clamp(1.5rem, (100cqi - 8rem) / var(--tg-n) * 1.65, 9rem) / 1.15 var(--site-font-display);
   letter-spacing: -0.03em;

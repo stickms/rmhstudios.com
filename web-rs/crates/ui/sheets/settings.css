@@ -17,13 +17,13 @@
    Nothing on it moves by itself. */
 
 .desk-page {
-  --desk: color-mix(in oklab, oklch(0.4 0.13 4) 90%, var(--site-bg));
+  --desk: color-mix(in oklab, oklch(from var(--set-hue) 0.4 min(calc(c*1.2),0.13) h) 90%, var(--site-bg));
   --desk-deep: color-mix(in oklab, var(--desk) 70%, #000);
   --desk-on: #fff5f1;
   --desk-quiet: color-mix(in oklab, var(--desk-on) 82%, var(--desk));
-  --desk-look: #ffc44d;
-  --desk-content: #62dccb;
-  --desk-account: #ff9db0;
+  --desk-look: oklch(from var(--site-glow-1) 0.86 min(calc(c*1.2),0.15) h);
+  --desk-content: oklch(from var(--site-glow-3) 0.82 min(calc(c*1.2),0.11) h);
+  --desk-account: oklch(from var(--site-glow-2) 0.8 min(calc(c*1.2),0.12) h);
   container-type: inline-size;
 }
 .desk-page [hidden] { display: none !important; }

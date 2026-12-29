@@ -65,12 +65,22 @@ which, `web-rs/crates/ui/sheets/ground.css` the colours.
 - **It is the page's own.** The tide for Home, stage lamps for Games, halftone for News, marbled endpaper for Library, a
   quilt for Communities, the machine's coils for the Store, a cutting mat for the Toolbox, a guilloche for Ventures,
   crossed pass straps for a profile, a ledger for the legal pages. A new page gets a new drawing, not a neighbour's.
-- **A page about one thing takes that thing's colour.** A post has its writer's name colour, a community its own, Games
-  the poster on stage. The page gives a hue and a chroma (`Head::ground`); how light it is comes from the edition.
-- **Mixed, never picked.** `--ground` and its two tones come from `--site-bg` and the set's hue, so Day, Night and a
-  bought theme each get their own. The quiet inks and the cards are mixed with it.
-- **It holds 4.5:1.** Everything written straight on the ground, on all three tones, in both editions.
-  `testing/e2e/rust-pages.mjs` measures it on every page.
+- **The colour is the theme's** (owner, 2026-12-29: "try to enforce color schemes according to the site theme the user
+  has selected"). A theme has four colours of its own, `--site-glow-1` to `-4`, and its accent. Day and Night have gold,
+  rose, sea and night blue; a bought theme has its three glows and its accent. A page says which of them it takes
+  (`--set-glow`) and how far it is turned from it (`--set-turn`, 30 degrees at most), and never a hue. A test holds it.
+- **So are the large shapes on it.** The library's case, the departures board, the slate, the settings desk and the
+  store's front are `oklch(from var(--set-hue) …)`: they say how light and how strong they are, and the theme says the
+  colour. A chroma is `min(calc(c*1.2),…)`, so a grey theme gives grey and not red.
+- **A thing keeps its colour in Day and Night, and gives way to a chosen theme.** A post has its writer's name colour, a
+  community its own, Games the poster on stage: the page gives a hue and a chroma (`Head::ground`). In a bought theme
+  the page is the theme's, and so is what draws a hue from its name (a poster with no picture, a plate in the store, a
+  section of the news): write it as `var(--theme-dye, oklch(.6 .17 var(--h)))`. A colour that somebody picked, a
+  community's or a member's, stays on the thing itself.
+- **Mixed, never picked.** `--ground` and its two tones come from `--site-bg` and that colour. How light it is comes
+  from the theme too (`--site-ground-l`). The quiet inks and the cards are mixed with it.
+- **It holds 4.5:1.** Everything written straight on the ground, on all three tones, in both editions and in bought
+  themes. `testing/e2e/rust-pages.mjs` measures it on every page.
 - **It is still.** One inline SVG under 12 KB, drawn once. Past 1024px it stays behind the page as it scrolls; on a
   phone, and always on iOS, it is at the top of the page and fades out, so that Safari's bars take the plain colour. It
   is gone in forced colours, more contrast and print.

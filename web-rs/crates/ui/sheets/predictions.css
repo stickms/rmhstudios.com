@@ -6,12 +6,12 @@
    - Working Stiff Films (working-stiff-films): a dark field as the stage and one loud accent. Taken: the board is dark
      in both editions and only the odds are lit. */
 .dep-page{
-  --dep-board:oklch(.245 .04 244);
-  --dep-gone:oklch(.31 .012 244);
-  --dep-tile:oklch(.165 .028 244);
+  --dep-board:oklch(from var(--set-hue) .245 min(calc(c*1.2),.04) h);
+  --dep-gone:oklch(from var(--set-hue) .31 min(calc(c*1.2),.012) h);
+  --dep-tile:oklch(from var(--set-hue) .165 min(calc(c*1.2),.028) h);
   --dep-ink:oklch(.965 .012 90);
-  --dep-dim:oklch(.83 .028 230);
-  --dep-lamp:oklch(.855 .15 82);
+  --dep-dim:oklch(from var(--set-hue) .83 min(calc(c*1.2),.028) h);
+  --dep-lamp:oklch(from var(--site-glow-1) .855 min(calc(c*1.2),.15) h);
   container-type:inline-size;
   color:var(--site-text);
 }
