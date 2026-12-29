@@ -2,6 +2,7 @@
 import { endpoint } from '@/lib/contract/endpoint';
 import type { ExploreResult } from '@/lib/explore.server';
 import type { ExploreIndexModel } from '@/lib/explore-index';
+import type { ExploreShelves } from '@/lib/explore-index.server';
 import type { ResolvedUser } from '@/lib/user-display';
 
 export const exploreApi = endpoint<{
@@ -19,6 +20,8 @@ export const exploreApi = endpoint<{
 export const exploreMapApi = endpoint<{
   res: {
     index: ExploreIndexModel;
+    /** What a hub's view lists beyond the index: the builds, and the writing with its dates. */
+    sidebar: ExploreShelves;
   };
 }>()({
   method: 'GET',

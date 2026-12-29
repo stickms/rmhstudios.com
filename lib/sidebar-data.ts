@@ -56,7 +56,7 @@ type SidebarPost = {
   date: string;
 };
 
-function getOfficialBuilds(): SidebarOfficialBuild[] {
+export function getOfficialBuilds(): SidebarOfficialBuild[] {
   const allBuilds = [
     ...games.filter((g) => !g.unlisted).slice(0, 2),
     ...apps.filter((a) => !a.hidden && !a.unlisted).slice(0, 2),
@@ -70,7 +70,7 @@ function getOfficialBuilds(): SidebarOfficialBuild[] {
   }));
 }
 
-async function getUserBuilds(): Promise<SidebarBuild[]> {
+export async function getUserBuilds(): Promise<SidebarBuild[]> {
   // Global key, shared across instances via L1+L2 so all replicas reuse one warm
   // copy instead of each recomputing this scan.
   return cached<SidebarBuild[]>('sidebar:userBuilds', BUILDS_TTL, async () => {

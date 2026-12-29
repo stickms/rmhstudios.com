@@ -35,6 +35,17 @@ fn landing(section: Section, user: Option<&User>) -> (String, Icon) {
 
 #[component]
 pub fn SectionsPage() -> impl IntoView {
+    let title = use_t("feed").s("shell-sections-title", "Sections");
+    view! {
+        <PageLayout title=title wide=true>
+            <SectionsList />
+        </PageLayout>
+    }
+}
+
+/// The list itself: the page's body, and Explore's "Everything".
+#[component]
+pub fn SectionsList() -> impl IntoView {
     let t = use_t("feed");
     let (user, risk_hidden) = use_viewer().with_value(|viewer| (viewer.user.clone(), viewer.risk_hidden));
     let admin = user.as_ref().is_some_and(|user| user.is_admin);
@@ -97,7 +108,6 @@ pub fn SectionsPage() -> impl IntoView {
         None => view! { {row("/login", t.s("shell-sign-in", "Sign in"))} {settings} }.into_any(),
     };
     view! {
-        <PageLayout title=t.s("shell-sections-title", "Sections") wide=true>
             <nav aria-label=t.s("shell-sections-label", "Sections")>
                 <ul class="sections-list sections-list--main">{sections}</ul>
             </nav>
@@ -107,6 +117,5 @@ pub fn SectionsPage() -> impl IntoView {
             <ul class="sections-list">{foot}</ul>
             <h2 class="sections-list__group">{t.s("shell-sections-account", "Account")}</h2>
             <ul class="sections-list">{account}</ul>
-        </PageLayout>
     }
 }

@@ -59,6 +59,7 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   idle: 'features/mjify/idle/widget.ts',
   planet: 'lib/planet/widget.ts',
   ads: 'lib/ads/widget.entry.ts',
+  nebula: 'components/explore/nebula/widget.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */
