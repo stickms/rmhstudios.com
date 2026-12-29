@@ -4,7 +4,7 @@
 mod announcement;
 mod delight;
 mod discussion;
-mod language;
+pub(super) mod language;
 mod notice;
 mod playing;
 mod promo;

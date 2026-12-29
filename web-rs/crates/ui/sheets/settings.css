@@ -1,0 +1,243 @@
+/* /settings and its pages: a mixing desk. Each destination is a channel strip with its number, name and fader; the
+   groups are buses; on a setting's own page the bank of channels stands beside it and the channel that is open is
+   the lit, raised one. The settings themselves are modules of plain rows: name, what it means, control.
+   References (SR1), ideas only (SR2), nothing copied:
+   - awwwards.com/sites/callshop-radio: a whole page ruled into cells by one strict grid, the name of each cell standing
+     on it. Taken: the hard grid of labelled strips. Not its type, marks or colours.
+   - awwwards.com/sites/kube-pill: flat bands of one signal colour, labels like panel lettering, at large scale.
+     Taken: colour over an area and the numbered bands. Not its 3D, art or type.
+   - awwwards.com/sites/synthetic-theatre: a dark frame holding lit tiles, numbered in the corner. Taken: the dark desk
+     with light strips on it and the corner number. Not its pictures or motion.
+   One moving thing: the fader caps run up their slots once. */
+
+.desk-page {
+  --desk: color-mix(in oklab, oklch(0.4 0.13 4) 90%, var(--site-bg));
+  --desk-deep: color-mix(in oklab, var(--desk) 70%, #000);
+  --desk-on: #fff5f1;
+  --desk-quiet: color-mix(in oklab, var(--desk-on) 82%, var(--desk));
+  --desk-look: #ffc44d;
+  --desk-content: #62dccb;
+  --desk-account: #ff9db0;
+  container-type: inline-size;
+}
+.desk-page [hidden] { display: none !important; }
+.desk-page ul { list-style: none; margin: 0; padding: 0; }
+[data-bus='look'] { --lamp: var(--desk-look); }
+[data-bus='content'] { --lamp: var(--desk-content); }
+[data-bus='account'] { --lamp: var(--desk-account); }
+
+/* Until the browser has filled the controls in, nothing eases from the blank state to what was chosen. */
+.desk-page:not([data-ready]) *, .desk-page:not([data-ready]) *::before, .desk-page:not([data-ready]) *::after { transition: none !important; }
+
+/* The name of the page. */
+.desk-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-block: 0.5rem 1rem; container-type: inline-size; }
+.desk-title {
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--site-font-display);
+  font-weight: 620;
+  /* As large as its longest word fits: `--n` is that word's length. */
+  font-size: min(5.5rem, calc(165cqw / var(--n)));
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.desk-head__no { align-self: flex-end; font-family: var(--site-font-mono, monospace); font-size: clamp(4rem, 16cqw, 9rem); font-weight: 500; line-height: 0.8; font-variant-numeric: tabular-nums; }
+.desk-page--hub .desk-title { font-size: min(8.5rem, calc(170cqw / var(--n))); }
+.desk-back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 600; text-decoration: none; }
+.desk-back svg { width: 1.1rem; height: 1.1rem; }
+
+.desk-search { flex: 1 1 100%; }
+.desk-search svg.desk-search__mark { z-index: 1; color: var(--site-text); position: absolute; inset-inline-start: 0.9rem; top: 50%; width: 1rem; height: 1rem; translate: 0 -50%; pointer-events: none; }
+.desk-input { width: 100%; min-height: 48px; padding-block: 0.6rem; padding-inline: 2.6rem 1rem; font-size: 1rem; background: var(--site-surface); color: var(--site-text); border: 1px solid var(--site-border); border-radius: var(--site-radius); }
+.desk-empty { margin: 0 0 1rem; padding: 1rem; border-radius: var(--site-radius); background: var(--site-surface); }
+
+/* The hub's master section: what is changed most, in the first screen. */
+.desk-master { background: var(--site-surface); border-radius: var(--site-radius); padding: 1rem; margin-bottom: 1rem; display: grid; gap: 0.75rem; }
+.desk-note { margin: 0; font-size: 0.875rem; color: var(--site-text-muted); max-width: 60ch; }
+
+@container (min-width: 700px) {
+  .desk-page--hub .desk-master { grid-template-columns: minmax(0, 1fr) 16rem; align-items: start; }
+  .desk-master .desk-theme-row { grid-row: span 3; }
+  .desk-master .desk-row { flex-direction: column; align-items: stretch; }
+  .desk-master .desk-row__text { flex: none; }
+}
+
+/* The desk: buses of strips. */
+.desk-desk { display: grid; gap: 0.75rem; }
+.desk-bus { background: var(--desk); color: var(--desk-on); border-radius: var(--site-radius); padding: 0.75rem; }
+.desk-bus__name { display: flex; align-items: center; gap: 0.5rem; margin: 0 0.25rem 0.6rem; font-size: 1.05rem; font-weight: 650; color: inherit; }
+.desk-bus__name::before { content: ''; width: 0.75rem; height: 0.75rem; border-radius: 50%; corner-shape: round; background: var(--lamp); }
+.desk-bus ul { display: grid; gap: 4px; }
+.desk-strip {
+  position: relative;
+  display: grid;
+  grid-template: 'no icon name' 'no icon hint' / auto auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  column-gap: 0.75rem;
+  height: 100%;
+  min-height: 58px;
+  padding: 0.6rem 0.75rem;
+  border-radius: calc(var(--site-radius) / 2);
+  background: var(--site-surface);
+  color: var(--site-text);
+  text-decoration: none;
+  overflow: hidden;
+}
+.desk-strip__no { grid-area: no; font-family: var(--site-font-mono, monospace); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.desk-strip__icon { grid-area: icon; display: flex; }
+.desk-strip__icon svg { width: 1.2rem; height: 1.2rem; }
+.desk-strip__name { grid-area: name; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; }
+.desk-strip__hint { grid-area: hint; font-size: 0.8125rem; line-height: 1.35; color: var(--site-text-muted); }
+.desk-strip:not(:has(.desk-strip__hint)) .desk-strip__name { grid-row: span 2; }
+.desk-strip:hover { background: color-mix(in oklab, var(--site-surface) 88%, var(--lamp)); }
+.desk-strip:focus-visible { outline: 3px solid var(--desk-on); outline-offset: 1px; }
+.desk-fader { display: none; }
+
+/* A wide desk: the strips stand. */
+@container (min-width: 700px) {
+  .desk-page--hub .desk-bus ul { grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); }
+  .desk-page--hub .desk-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding: 0.75rem;
+    min-height: 15rem;
+    border-top: 6px solid var(--lamp);
+  }
+  .desk-page--hub .desk-strip__no { font-size: 2.75rem; line-height: 1; }
+  .desk-page--hub .desk-strip__icon { position: absolute; top: 0.9rem; inset-inline-end: 0.75rem; }
+  .desk-page--hub .desk-strip__name { grid-row: auto; font-size: 1.0625rem; hyphens: auto; }
+  .desk-page--hub .desk-fader { display: block; position: relative; margin-top: auto; align-self: center; width: 2.25rem; height: 4.5rem; }
+  .desk-fader::before { content: ''; position: absolute; inset-block: 0; left: calc(50% - 2px); width: 4px; border-radius: 2px; background: color-mix(in oklab, var(--site-text) 30%, transparent); }
+  .desk-fader i { position: absolute; inset-inline: 0; bottom: calc(var(--at) * 1%); height: 1rem; border-radius: 4px; background: var(--site-text); animation: desk-fader 420ms var(--ease-orbit) backwards; }
+  .desk-fader i::after { content: ''; position: absolute; inset-inline: 6px; top: 7px; height: 2px; background: var(--lamp); }
+}
+/* The whole desk in one view: every strip the same width, the groups side by side as far as they fit. A search
+   takes strips out, so the desk then closes up. */
+@container (min-width: 880px) {
+  .desk-page--hub .desk-desk { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.75rem 0.5rem; }
+  .desk-page--hub:not([data-searching]) .desk-bus { display: grid; grid-template-rows: auto 1fr; grid-column: span var(--span); padding: 0.5rem; }
+  .desk-page--hub:not([data-searching]) .desk-bus ul { grid-template-columns: repeat(var(--span), minmax(0, 1fr)); }
+  .desk-page--hub[data-searching] .desk-bus { grid-column: 1 / -1; }
+  .desk-page--hub .desk-strip { padding: 0.6rem 0.5rem; }
+  .desk-page--hub .desk-strip__name { font-size: 0.9375rem; }
+  .desk-page--hub .desk-strip__hint { font-size: 0.75rem; }
+}
+@keyframes desk-fader { from { transform: translateY(2.5rem); } }
+html[data-jelly-motion='still'] .desk-fader i { animation: none; }
+
+.desk-extras { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.75rem; }
+.desk-extra { display: flex; flex: 1 1 16rem; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.75rem 1rem; border: 0; border-radius: var(--site-radius); background: var(--site-surface); color: var(--site-text); text-align: start; text-decoration: none; cursor: pointer; }
+.desk-extra svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.desk-extra span { display: grid; }
+.desk-extra small { font-size: 0.8125rem; color: var(--site-text-muted); }
+.desk-signin { margin: 0.75rem 0 0; padding: 1rem; border-radius: var(--site-radius); background: var(--site-surface); }
+.desk-signin a { font-weight: 650; text-decoration: underline; }
+
+/* A setting's page: the bank beside it. */
+.desk-cols { display: grid; gap: 1rem; align-items: start; }
+.desk-rail { display: none; }
+@media (min-width: 1024px) {
+  .site-shell__frame:has(.desk-page) .site-main { grid-column: 2 / 4; }
+  .desk-cols { grid-template-columns: 15.5rem minmax(0, 1fr); }
+  .desk-back { display: none; }
+  .desk-rail {
+    display: grid;
+    gap: 6px;
+    position: sticky;
+    top: 0.75rem;
+    max-height: calc(100vh - 1.5rem);
+    overflow-y: auto;
+    padding: 0.5rem;
+    border-radius: var(--site-radius);
+    background: var(--desk);
+    color: var(--desk-on);
+    scrollbar-width: thin;
+  }
+  .desk-rail .desk-bus { padding: 0; }
+  .desk-rail .desk-bus__name { margin: 0.5rem 0.5rem 0.25rem; font-size: 0.875rem; }
+  .desk-rail .desk-bus ul { gap: 1px; }
+  .desk-rail .desk-strip { grid-template: 'no name' / 1.75rem minmax(0, 1fr); min-height: 44px; padding: 0.35rem 0.6rem; background: transparent; color: var(--desk-on); }
+  .desk-rail .desk-strip__no { font-size: 0.8125rem; color: var(--desk-quiet); }
+  .desk-rail .desk-strip__icon, .desk-rail .desk-strip__hint { display: none; }
+  .desk-rail .desk-strip__name { grid-area: name; font-weight: 500; font-size: 0.9375rem; }
+  .desk-rail .desk-strip:hover { background: var(--desk-deep); }
+  /* The open channel: its cap is up and lit, and it carries a mark besides its colour. */
+  .desk-rail .desk-strip[aria-current] { background: var(--site-surface); color: var(--site-text); box-shadow: inset 0.35rem 0 0 var(--lamp); }
+  [dir='rtl'] .desk-rail .desk-strip[aria-current] { box-shadow: inset -0.35rem 0 0 var(--lamp); }
+  .desk-rail .desk-strip[aria-current] .desk-strip__no { color: inherit; }
+  .desk-rail .desk-strip[aria-current] .desk-strip__name { font-weight: 700; }
+  .desk-rail .desk-input { min-height: 44px; }
+}
+
+/* Modules of rows. */
+.desk-body { min-width: 0; container-type: inline-size; }
+.desk-form { display: grid; gap: 0.75rem; }
+.desk-module { min-width: 0; border-radius: var(--site-radius); background: var(--site-surface); overflow: clip; }
+.desk-module__name { margin: 0; padding: 0.7rem 1rem; background: var(--desk); color: var(--desk-on); font-size: 1.05rem; font-weight: 650; }
+.desk-rows { display: grid; }
+.desk-row, .desk-theme-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.85rem 1rem; }
+.desk-rows > * + * { border-top: 1px solid var(--site-border); }
+.desk-master .desk-row, .desk-master .desk-theme-row { padding: 0; }
+.desk-row__text { display: grid; flex: 1 1 14rem; min-width: 0; }
+.desk-row__name { font-weight: 600; }
+.desk-row__hint { font-size: 0.8125rem; color: var(--site-text-muted); max-width: 55ch; }
+.desk-row__said:empty { display: none; }
+.desk-row__said { font-size: 0.8125rem; font-weight: 650; color: var(--site-success); }
+.desk-row__said::before { content: '\2713\00a0'; }
+.desk-row__said[data-bad] { color: var(--site-danger); }
+.desk-row__said[data-bad]::before { content: '!\00a0'; }
+.desk-row__control { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; max-width: 100%; }
+.desk-switch { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 44px; }
+.desk-state { font-size: 0.875rem; font-weight: 600; }
+.desk-select { min-height: 44px; min-width: 11rem; max-width: 100%; padding-inline: 0.75rem 2rem; font-size: 1rem; background: var(--site-surface); color: var(--site-text); border: 1px solid var(--site-border); border-radius: var(--site-radius); }
+.desk-preview { margin: 0; padding: 0 1rem 0.85rem; font-size: 0.875rem; color: var(--site-text-muted); }
+
+/* Choices: every one in sight; the chosen one is filled and ticked. */
+.desk-choices { display: flex; flex-wrap: wrap; gap: 3px; }
+.desk-choice { position: relative; display: inline-flex; }
+.desk-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.desk-choice span { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 0.9rem; border: 1px solid var(--site-text); border-radius: 999px; corner-shape: round; font-size: 0.875rem; pointer-events: none; }
+.desk-choice input:checked + span { background: var(--site-text); color: var(--site-surface); font-weight: 650; }
+.desk-choice input:checked + span::before { content: '\2713'; }
+.desk-choice input:focus-visible + span { outline: 3px solid var(--site-accent); outline-offset: 2px; }
+.desk-choice input:disabled + span { opacity: 0.55; }
+
+/* The themes, each a small picture of the site in it. */
+.desk-theme-row { display: grid; justify-content: stretch; }
+.desk-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.desk-theme { max-width: 12rem; position: relative; display: grid; grid-template: 'pic pic' 'name scheme' / minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; padding: 0.4rem; border: 2px solid transparent; border-radius: var(--site-radius); cursor: pointer; }
+.desk-theme input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.desk-theme__picture { grid-area: pic; position: relative; height: 5rem; border-radius: calc(var(--site-radius) / 2); background: var(--site-bg); border: 1px solid color-mix(in oklab, var(--site-text) 35%, transparent); pointer-events: none; }
+.desk-theme__picture i { position: absolute; inset-inline-start: 12%; height: 0.5rem; border-radius: 999px; corner-shape: round; background: var(--site-text); }
+.desk-theme__picture i:nth-child(1) { top: 20%; width: 45%; height: 0.75rem; }
+.desk-theme__picture i:nth-child(2) { top: 50%; width: 70%; opacity: 0.45; }
+.desk-theme__picture i:nth-child(3) { top: 70%; width: 22%; background: var(--site-accent); }
+.desk-theme__name { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.desk-theme__scheme { grid-area: scheme; font-size: 0.8125rem; color: var(--site-text-muted); }
+.desk-theme:has(input:checked) { border-color: var(--site-text); }
+.desk-theme:has(input:checked) .desk-theme__name::before { content: '\2713\00a0'; }
+.desk-theme:has(input:focus-visible) { outline: 3px solid var(--site-accent); outline-offset: 2px; }
+.desk-more { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; gap: 0.25rem; font-weight: 600; text-decoration: none; }
+.desk-more svg { width: 1rem; height: 1rem; }
+.wait.desk-theme { min-height: 6.5rem; }
+
+.desk-samples { display: flex; flex-wrap: wrap; gap: 4px; }
+.desk-samples i { padding: 0.2rem 0.6rem; border-radius: 999px; corner-shape: round; border: 2px solid currentColor; font-size: 0.75rem; font-style: normal; font-weight: 650; }
+.desk-sample--success { color: var(--site-success); }
+.desk-sample--warning { color: var(--site-warning); }
+.desk-sample--danger { color: var(--site-danger); }
+.desk-video { margin: 0 1rem 1rem; padding: 2.5rem 1rem 1rem; border-radius: var(--site-radius); background: #14161c; text-align: center; }
+.desk-video span { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 4px; background: var(--rmh-cue-bg, rgb(0 0 0 / 0.6)); color: #fff; font-size: calc(1rem * var(--rmh-cue-scale, 1)); }
+
+@media (forced-colors: active) {
+  .desk-bus, .desk-module, .desk-rail { border: 1px solid CanvasText; }
+  .desk-choice input:checked + span { background: Highlight; color: HighlightText; }
+}
+/* The real controls under the painted ones are never seen, disabled or not. */
+.desk-choice input, .desk-theme input { opacity: 0 !important; transition: none !important; }
+.desk-choice input::before, .desk-choice input::after, .desk-theme input::before, .desk-theme input::after { content: none !important; }
