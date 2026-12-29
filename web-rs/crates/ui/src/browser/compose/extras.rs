@@ -215,10 +215,11 @@ fn option_rows(poll: &Poll, dialog: bool) -> String {
         let (at_s, n) = (at.to_string(), (at + 1).to_string());
         html.push_str(r#"<div class="flex items-center gap-2">"#);
         if poll.quiz {
-            let name = use_t("quiz-polls").with(
+            let name = use_t("quiz-polls").count(
                 "quiz-mark-correct",
                 "Option {{count}} is the correct answer",
-                &[("count", &n)],
+                "Option {{count}} is the correct answer",
+                at + 1,
             );
             let on = if poll.correct == Some(at) { " checked" } else { "" };
             html.extend([r#"<input type="radio" name="cm-correct" data-slot="radio" data-k="correct-"#, &at_s]);
@@ -228,7 +229,7 @@ fn option_rows(poll: &Poll, dialog: bool) -> String {
         let name = if dialog {
             t.with("field-poll-option", "Poll option {{index}}", &[("index", &n)])
         } else {
-            t.with("poll-option-aria", "Poll option {{count}}", &[("count", &n)])
+            t.count("poll-option-aria", "Poll option {{count}}", "Poll option {{count}}", at + 1)
         };
         html.push_str(&text_input(&["option-", &at_s].concat(), option, &name, &hint, "80", "flex-1"));
         if poll.options.len() > min {
@@ -236,7 +237,7 @@ fn option_rows(poll: &Poll, dialog: bool) -> String {
             html.push_str(&if dialog {
                 small_x(&act, t.s("remove-poll-option", "Remove option"))
             } else {
-                let name = t.with("poll-remove-option", "Remove option {{count}}", &[("count", &n)]);
+                let name = t.count("poll-remove-option", "Remove option {{count}}", "Remove option {{count}}", at + 1);
                 let class = "p-2 rounded-full text-site-text-muted hover:text-site-danger hover:bg-site-danger/10 \
                     transition-colors";
                 icon_button(&act, Icon::X, &name, class, "w-3.5 h-3.5")
