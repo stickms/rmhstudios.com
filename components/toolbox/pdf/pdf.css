@@ -1,0 +1,111 @@
+.pdf-sheet {
+  background: var(--pdf-paper);
+  color: var(--pdf-ink);
+}
+
+/* The page is paper in every theme, so what is drawn on it has colours of its own. */
+.pdf-mark {
+  outline: none;
+}
+.pdf-mark:focus-visible > polygon {
+  stroke: var(--pdf-select);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.pdf-field {
+  color: var(--pdf-ink);
+  background-color: color-mix(in srgb, var(--pdf-select) 10%, transparent);
+  border-color: color-mix(in srgb, var(--pdf-select) 55%, transparent);
+}
+.pdf-field:focus-visible {
+  background-color: var(--pdf-paper);
+  outline: 2px solid var(--pdf-select);
+  outline-offset: 0;
+}
+
+/* The tools: what a press on the page does, on one tray with the one in use on a sliding thumb, and beside it what adds
+   something at once. The thumb is ink with the ground for its words, so the tool in use reads in every theme. */
+.pdf-tools {
+  display: grid;
+  grid-template-columns: 4fr 2fr;
+  gap: 0.5rem;
+}
+.pdf-tray {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 4px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--site-depth);
+  isolation: isolate;
+}
+.pdf-thumb {
+  position: absolute;
+  z-index: 0;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  inline-size: calc((100% - 8px) / 4);
+  border-radius: calc(var(--site-radius-card) - 5px);
+  background: var(--site-text);
+  translate: calc(var(--pdf-tool) * 100%) 0;
+  pointer-events: none;
+}
+.pdf-thumb:dir(rtl) {
+  translate: calc(var(--pdf-tool) * -100%) 0;
+}
+html:not([data-jelly-motion='still']) .pdf-thumb {
+  transition: translate 220ms var(--ease-smooth);
+}
+.pdf-tray > [data-slot='button'] {
+  position: relative;
+  z-index: 1;
+  block-size: auto;
+  inline-size: auto;
+  min-block-size: 3.375rem;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.375rem 0.125rem;
+  border: 0;
+  border-radius: calc(var(--site-radius-card) - 5px);
+  background: transparent;
+  color: var(--site-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: none;
+}
+.pdf-tray > [data-slot='button']::before {
+  display: none;
+}
+.pdf-tray > [data-slot='button'] svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  stroke-width: 1.75;
+}
+.pdf-tray > [aria-pressed='true'] {
+  color: var(--site-bg);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .pdf-tray > [data-slot='button']:not([aria-pressed='true']):hover {
+    background: var(--site-bg-subtle);
+  }
+}
+
+/* Under the browser's own edge, and under the site's bar where there is one. */
+.pdf-bar {
+  inset-block-start: calc(var(--safe-top, 0px) + var(--site-sticky-edge, 0px));
+}
+/* And what scrolls past does not show in the gap over it. */
+.pdf-bar::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: calc(var(--safe-top, 0px) + var(--site-sticky-edge, 0px));
+  background: var(--site-bg);
+}

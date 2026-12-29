@@ -129,6 +129,7 @@
     "@audio/decode": "^4.4.0",
     "@better-auth/passkey": "1.7.31",
     "@better-auth/stripe": "^1.7.31",
+    "@cantoo/pdf-lib": "2.11.1",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-markdown": "^6.5.3",
@@ -223,6 +224,9 @@
   },
   "devDependencies": {
     "@deepailab/ocr-recognizer-ko": "3.10.0",
+    "@expo-google-fonts/arimo": "0.4.3",
+    "@expo-google-fonts/cousine": "0.4.3",
+    "@expo-google-fonts/tinos": "0.4.2",
     "@img-text-selection/model-ppocrv6-small": "1.1.0",
     "@img-text-selection/model-ppocrv6-tiny": "1.1.0",
     "@tailwindcss/vite": "^4.3.5",

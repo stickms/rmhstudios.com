@@ -393,7 +393,7 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
   },
   // The toolbox: the tools pinned to the top of the hub (`components/toolbox/use-pinned-tools.ts`), and the file tools'
   // settings, comforts and last-chosen format per kind of file (`components/toolbox/convert/use-file-queue.ts`), and the
-  // language image to text reads (`components/toolbox/ocr/OcrTool.tsx`).
+  // language image to text reads (`components/toolbox/ocr/use-ocr-language.ts`).
   // Preferences, not the member's content: the files themselves never leave the page's memory.
   {
     id: 'toolbox',

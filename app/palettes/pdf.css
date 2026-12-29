@@ -1,0 +1,7 @@
+/* The pages in the PDF editor (components/toolbox/pdf): paper and ink, whatever the theme, and the blue that marks what is
+   selected on them, 6:1 on the paper. Loaded by that page alone. */
+:root {
+  --pdf-paper: #fff;
+  --pdf-ink: #000;
+  --pdf-select: #0b57d0;
+}

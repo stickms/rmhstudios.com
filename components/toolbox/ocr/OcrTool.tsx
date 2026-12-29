@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-import type { TFunction } from 'i18next';
 import { Download, RotateCcw, Square, WrapText, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -11,48 +9,12 @@ import { ProgressBar } from '@/components/toolbox/convert/ui/QueueList';
 import { LabeledSelect } from '@/components/toolbox/fields';
 import { Thumb } from '@/components/toolbox/metadata/CoverBox';
 import { FieldError, ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
-import { readJson, writeJson } from '@/lib/core/persist';
 import { downloadBlob, safeFileName } from '@/lib/shared/download';
 import { formatBytes } from '@/lib/toolbox/image-resize';
-import { OCR_LANGUAGES, isOcrLanguage, isPdf, joinLines, languageForLocale, modelFor, type OcrLanguage, type OcrModel } from '@/lib/toolbox/ocr';
-import type { OcrFailure } from './read-picture';
+import { OCR_LANGUAGES, isPdf, joinLines, modelFor, type OcrModel } from '@/lib/toolbox/ocr';
+import { failureText } from './failure-text';
+import { useOcrLanguage } from './use-ocr-language';
 import { canGoOn, useOcr, type OcrItem } from './use-ocr';
-
-const LANGUAGE_KEY = 'rmh-ocr-language';
-
-/** The language read, kept on the device once it is chosen, and the site's own language until then. */
-function useOcrLanguage(): [OcrLanguage, (next: OcrLanguage) => void] {
-  const { i18n } = useTranslation('toolbox');
-  const [chosen, setChosen] = useState<OcrLanguage | null>(null);
-  useEffect(() => {
-    const saved = readJson<unknown>(LANGUAGE_KEY, null);
-    if (isOcrLanguage(saved)) setChosen(saved);
-  }, []);
-  return [
-    chosen ?? languageForLocale(i18n.language || 'en'),
-    (next) => {
-      writeJson(LANGUAGE_KEY, next);
-      setChosen(next);
-    },
-  ];
-}
-
-function failureText(t: TFunction, reason: OcrFailure | undefined): string {
-  switch (reason) {
-    case 'connection':
-      return t('ocr-err-connection', { ns: 'toolbox', defaultValue: 'The text reader could not be downloaded. Check the connection and try again.' });
-    case 'outdated':
-      return t('fc-err-outdated', { ns: 'toolbox', defaultValue: 'The site was updated while this page was open. Reload the page and add your files again.' });
-    case 'memory':
-      return t('ocr-err-memory', { ns: 'toolbox', defaultValue: 'The browser ran out of memory. Close other tabs, or try a smaller file.' });
-    case 'locked':
-      return t('ocr-err-locked', { ns: 'toolbox', defaultValue: 'This PDF needs a password. Save a copy without one and add that.' });
-    case 'start':
-      return t('ocr-err-start', { ns: 'toolbox', defaultValue: 'The text reader stopped. Try again, or use an up-to-date browser.' });
-    default:
-      return t('ocr-err-unreadable', { ns: 'toolbox', defaultValue: 'This file could not be opened. Try a PNG, a JPEG or a PDF.' });
-  }
-}
 
 const saveText = (text: string, name: string) => downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${safeFileName(name.replace(/\.[^.]+$/, ''), 'text')}.txt`);
 

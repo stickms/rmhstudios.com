@@ -67,6 +67,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/ocr` | Image to Text (OCR) | public | `app/routes/_site/tools/ocr.tsx` |
 | `/tools/paper` | Aspect Ratio and Paper Size Reference | public | `app/routes/_site/tools/paper.tsx` |
 | `/tools/password` | Password and Passphrase Generator | public | `app/routes/_site/tools/password.tsx` |
+| `/tools/pdf` | PDF Editor | public | `app/routes/_site/tools/pdf.tsx` |
 | `/tools/percent` | Percentage Calculator | public | `app/routes/_site/tools/percent.tsx` |
 | `/tools/picker` | Random Name Picker and Team Generator | public | `app/routes/_site/tools/picker.tsx` |
 | `/tools/pomodoro` | Pomodoro Timer | public | `app/routes/_site/tools/pomodoro.tsx` |
