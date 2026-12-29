@@ -45,7 +45,9 @@ async function move([from, to], onCall) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   try {
     const page = await context.newPage();
-    await page.goto(BASE + from, { waitUntil: 'load' });
+    const answer = await page.goto(BASE + from, { waitUntil: 'load' });
+    // A page the Rust server draws has no client router: every move from it is a page load already.
+    if (answer?.headers()['server-timing']?.startsWith('rust')) return null;
     await page.waitForFunction(() => window.__TSR_ROUTER__?.state.status === 'idle', null, { timeout: 20_000 });
     await page.waitForTimeout(1200);
     await page.evaluate(
@@ -93,9 +95,11 @@ await Promise.all(
   Array.from({ length: 3 }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const wrong = await move(job.pair, job.onCall).catch((error) => [String(error.message).split('\n')[0]]);
-      if (wrong.length) failed++;
-      console.log(`${wrong.length ? '✗' : '✓'} ${job.pair.join(' > ')}${job.onCall ? ' (on a call)' : ''}`);
-      for (const line of wrong) console.log(`    ${line}`);
+      if (wrong?.length) failed++;
+      console.log(
+        `${wrong?.length ? '✗' : wrong ? '✓' : '· drawn by Rust:'} ${job.pair.join(' > ')}${job.onCall ? ' (on a call)' : ''}`,
+      );
+      for (const line of wrong ?? []) console.log(`    ${line}`);
     }
   }),
 );

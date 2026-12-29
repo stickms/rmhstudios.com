@@ -24,7 +24,9 @@ const QUERY: Record<string, string> = { '/out': '?url=https%3A%2F%2Fexample.com%
 const DRAWN_SOONER = new Set(['/museum']);
 /** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
 const TABS_ARE_LINKS = new Set(['/communities']);
-const PATHS = PAGES.flatMap(({ path, localized }) => [
+/** Written in Rust but left to React until they are done (`unfinished()` in their page). */
+const UNFINISHED = new Set(['/']);
+const PATHS = PAGES.filter(({ path }) => !UNFINISHED.has(path)).flatMap(({ path, localized }) => [
   path + (QUERY[path] ?? ''),
   ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path}`) : []),
 ]);
