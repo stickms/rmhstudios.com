@@ -14,7 +14,14 @@ const { values: args } = parseArgs({ options: { browser: { type: 'string' }, sho
 const site = new URL(process.env.BASE_URL ?? 'http://127.0.0.1:7411');
 const LATE = 3000;
 /** Pages whose lists only a member has: visited with a session. */
-const MEMBERS = ['/messages', '/messages?tab=notifications', '/settings', '/settings/appearance', '/analytics'];
+const MEMBERS = [
+  '/messages',
+  '/messages?tab=notifications',
+  '/settings',
+  '/settings/appearance',
+  '/analytics',
+  '/create/earnings',
+];
 const PAGES = [
   '/',
   '/news',
@@ -23,7 +30,8 @@ const PAGES = [
   '/store',
   '/predictions',
   '/create',
-  '/analytics',
+  '/create/builds',
+  '/create/personas',
   '/follows',
   '/explore',
   '/explore?q=type',

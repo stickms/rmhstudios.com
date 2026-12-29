@@ -265,7 +265,7 @@ fn signed_out() -> impl IntoView + use<> {
                     class=Variant::Primary.class(Size::Default)
                     href="/login?callbackURL=%2Fanalytics"
                 >
-                    {use_t("c-predictions").s("sign-in", "Sign in")}
+                    {use_t("common").s("sign-in", "Sign in")}
                 </a>
             </div>
         </section>
