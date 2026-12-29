@@ -1,14 +1,16 @@
-//! The toolbox's index in the browser (`ToolboxHub.tsx`, `use-pinned-tools.ts`): its filter, and the tools a signed-out
-//! reader pins, kept on this device.
+//! The toolbox's index in the browser (`ToolboxHub.tsx`, `use-pinned-tools.ts`): its filter, and the tools a reader
+//! pins, kept on this device and, for a member, on their account.
 
 use std::rc::Rc;
 
 use leptos::prelude::*;
+use serde::de::IgnoredAny;
+use serde_json::json;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, Event, HtmlInputElement, HtmlTemplateElement, Node};
 
-use super::dom::{all, find, set_attr};
-use super::{listen, storage};
+use super::dom::{all, esc, find, set_attr};
+use super::{api, listen, storage};
 use crate::calc::tools as calc;
 use crate::islands::tooltip;
 
@@ -24,6 +26,10 @@ pub fn attach() {
     let page = hub.clone();
     // A change made in another tab.
     listen(&window(), "storage", false, move |_| draw(&page));
+    // The account's pins came with the page, and are newer than this device's copy.
+    if let Some(account) = hub.get_attribute("data-account") {
+        storage::write(PINS, &account);
+    }
     tooltip::labels(&hub);
     draw(&hub);
 }
@@ -56,6 +62,13 @@ fn click(hub: &Element, event: &Event) {
             None => pins.push(slug),
         }
         storage::write_json(PINS, &pins);
+        if hub.has_attribute("data-account") {
+            // Best effort, as React's: this device already shows the change.
+            leptos::task::spawn_local(async move {
+                let body = json!({ "toolPins": pins });
+                let _ = api::send::<IgnoredAny>("PUT", "/api/preferences/layout", &body).await;
+            });
+        }
     } else {
         return;
     }
@@ -83,6 +96,7 @@ fn draw(hub: &Element) {
                     let _ = list.append_child(&copy);
                 }
             }
+            sidebar(&list);
         }
     }
     let mut any = false;
@@ -109,6 +123,37 @@ fn draw(hub: &Element) {
         set_attr(&empty, "hidden", any.then_some(""));
     }
     paint(hub, &pins);
+}
+
+/// The sidebar's copy of the pinned group, for a member whose sidebar has the Toolbox.
+fn sidebar(pinned: &Element) {
+    let Ok(Some(slot)) = document().query_selector(".site-sidebar__local") else { return };
+    let rows: String = all::<Element>(pinned, "li")
+        .iter()
+        .filter_map(|row| {
+            let link = find::<Element>(row, "a")?;
+            let icon = find::<Element>(&link, "svg")?.outer_html().replacen(" size-5", "", 1);
+            let name = find::<Element>(&link, "span:last-child > span")?.text_content()?;
+            let href = link.get_attribute("href")?;
+            Some(
+                [
+                    r#"<li><a class="site-sidebar__sub-link" href=""#,
+                    &esc(&href),
+                    r#"">"#,
+                    &icon,
+                    "<span>",
+                    &esc(&name),
+                    "</span></a></li>",
+                ]
+                .concat(),
+            )
+        })
+        .collect();
+    let label = slot.get_attribute("data-label").unwrap_or_default();
+    slot.set_inner_html(&match rows.is_empty() {
+        true => rows,
+        false => [r#"<ul class="site-sidebar__sub" aria-label=""#, &esc(&label), r#"">"#, &rows, "</ul>"].concat(),
+    });
 }
 
 /// Each pin button says whether its tool is pinned.

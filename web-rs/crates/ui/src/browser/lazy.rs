@@ -4,13 +4,37 @@
 #![allow(unsafe_code)] // The macro's: it calls a function of another WebAssembly file.
 
 use std::pin::Pin;
+use std::rc::Rc;
 
+use wasm_bindgen::JsValue;
 use wasm_split_helpers::{SplitLoaderError, wasm_split};
+use web_sys::Element;
 
+use super::dom::Listener;
 use crate::islands::dialogs;
 
 type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
 type Loaded<T> = Result<T, SplitLoaderError>;
+
+/// The home feed's composer.
+#[wasm_split(compose, fallible)]
+pub fn composer_row() -> Loaded<()> {
+    super::compose::attach_row();
+    Ok(())
+}
+
+/// "New post", as `rmh:compose` asks for it.
+#[wasm_split(compose, fallible)]
+pub fn compose_dialog(detail: JsValue) -> Loaded<()> {
+    super::compose::dialog::open(&detail);
+    Ok(())
+}
+
+/// The emoji picker, drawn into `host`.
+#[wasm_split(emoji, fallible)]
+pub fn emoji(host: Element, pick: Rc<dyn Fn(String)>) -> Loaded<Vec<Listener>> {
+    Ok(super::emoji::mount(host, pick))
+}
 
 /// What works on the posts of a page.
 #[wasm_split(posts, fallible)]
@@ -19,10 +43,31 @@ pub fn posts() -> Loaded<()> {
     Ok(())
 }
 
+/// The right-hand column's numbers and lists.
+#[wasm_split(margin, fallible)]
+pub fn margin() -> Loaded<()> {
+    super::margin::attach();
+    Ok(())
+}
+
+/// How fast the page was for its reader. The browser keeps what happened before this arrives.
+#[wasm_split(rum, fallible)]
+pub fn rum() -> Loaded<()> {
+    super::rum::attach();
+    Ok(())
+}
+
 /// The controls of a news article and of the stories.
 #[wasm_split(reading, fallible)]
 pub fn reading() -> Loaded<()> {
     super::reading::attach();
+    Ok(())
+}
+
+/// The communities directory's search and dialogs.
+#[wasm_split(communities, fallible)]
+pub fn communities() -> Loaded<()> {
+    super::communities::attach();
     Ok(())
 }
 
@@ -47,6 +92,13 @@ pub fn credits() -> Loaded<()> {
     Ok(())
 }
 
+/// The history's filters and removals.
+#[wasm_split(history, fallible)]
+pub fn history() -> Loaded<()> {
+    super::history::attach();
+    Ok(())
+}
+
 /// The drawer of ventures, turned by key, wheel, touch and tab.
 #[wasm_split(drawer, fallible)]
 pub fn drawer() -> Loaded<()> {
@@ -68,7 +120,44 @@ pub fn overlays() -> Loaded<()> {
     Ok(())
 }
 
+/// The command palette, opened or shut.
+#[wasm_split(palette, fallible)]
+pub fn palette() -> Loaded<()> {
+    super::palette::toggle();
+    Ok(())
+}
+
+/// What a member's device and account settle between them.
+#[wasm_split(appearance, fallible)]
+pub fn appearance() -> Loaded<Answer<()>> {
+    Ok(Box::pin(async {
+        super::referral::claim().await;
+        super::appearance::pull().await;
+    }))
+}
+
+#[wasm_split(dialogs, fallible)]
+pub fn confirm(question: dialogs::Confirm) -> Loaded<Answer<bool>> {
+    Ok(Box::pin(dialogs::confirm(question)))
+}
+
+/// Voice calls: the hub's socket, the banner and the frame that keeps a call through page changes.
+#[wasm_split(calls, fallible)]
+pub fn calls() -> Loaded<()> {
+    super::call::attach();
+    Ok(())
+}
+
 #[wasm_split(dialogs, fallible)]
 pub fn unsent_work(lines: Vec<String>) -> Loaded<Answer<Option<bool>>> {
     Ok(Box::pin(dialogs::unsent_work(lines)))
+}
+
+/// A post's menu. With no trigger it is only fetched.
+#[wasm_split(dialogs, fallible)]
+pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
+    if let Some(trigger) = trigger {
+        super::post_menu::toggle(trigger);
+    }
+    Ok(())
 }

@@ -10,8 +10,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { LibraryFrame } from '@/components/steam/LibraryFrame';
 import { rememberHasRecents } from '@/components/steam/library-hints';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { getPlaytimeSettings, listRecentGameIds } from '@/lib/playtime/playtime.server';
-import { listCollections } from '@/lib/games/collections.server';
+import { libraryShelves } from '@/lib/games/library-page.server';
 import type { LibraryKind } from '@/lib/games/library';
 import {
   ACCESS_OPTIONS,
@@ -20,22 +19,12 @@ import {
   serializeAccessParam,
   type AccessFilter,
 } from '@/lib/games/access-filter';
-import { orFallback } from '@/lib/errors/settle';
 
 const fetchRecents = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
   const userId = session?.user.id;
-  // The playtime notice's settings ride along so the banner is in the first render for the members who should see it,
-  // instead of arriving after a fetch and pushing the page down (components/steam/PlaytimeNotice.tsx). A failed read
-  // leaves it undefined and the notice asks for itself, as it did.
-  const [recentIds, collections, playtime] = userId
-    ? await Promise.all([
-        listRecentGameIds(userId),
-        listCollections(userId),
-        orFallback(getPlaytimeSettings(userId), undefined, { source: 'route:games-playtime' }),
-      ])
-    : [[] as string[], [], undefined];
-  return { recentIds, collections, playtime, signedIn: !!userId };
+  const shelves = userId ? await libraryShelves(userId) : { recentIds: [], collections: [], playtime: undefined };
+  return { ...shelves, signedIn: !!userId };
 });
 
 export const Route = createFileRoute('/games/_library')({

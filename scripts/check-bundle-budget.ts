@@ -650,7 +650,10 @@ const BUDGETS = {
   // measured 860.0 KB. The editor, the formats and the archive reader stay lazy page chunks.
   // 2026-12-28: LOWERED 881,400 -> 843,500 B. Every page's `head()` moved out of the entry into the page's own chunk
   // (patches/README.md, "head"), with the metadata helpers only heads used. A page's record went from a median 255 B to 88.
-  entryRaw: 843_500,
+  // PDF editor (2026-12-29): entry RAISED 843,500 -> 844,900 B (+1,400, OPT-01, named in the PR body) for the /tools/pdf
+  // route record: its loaders and the list of files its page needs. CI measured 824.6 KB. The editor, its PDF library
+  // and its typefaces stay lazy page chunks.
+  entryRaw: 844_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -790,7 +793,8 @@ const BUDGETS = {
   // the same entry bytes; CI measured 1075.6 KB against 1075.1 KB.
   // 2026-12-27: +1,000 B raw for the same route record as entryRaw's metadata editor note (OPT-01).
   // 2026-12-28: LOWERED 1,103,400 -> 1,065,500 B with entryRaw (heads in their page's chunk).
-  criticalPathRaw: 1_065_500, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // 2026-12-29: +1,000 B raw for the same bytes as entryRaw's PDF editor note (OPT-01); CI measured 1041.0 KB.
+  criticalPathRaw: 1_066_500, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

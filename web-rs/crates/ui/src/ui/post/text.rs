@@ -121,10 +121,10 @@ pub fn parse(text: &str) -> Vec<Node> {
     out
 }
 
-const EMOJI_BASE: &str = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.2/assets/svg/";
+pub(super) const EMOJI_BASE: &str = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.2/assets/svg/";
 
 /// The picture's file name for an emoji, as twemoji's `grabTheRightIcon` names it. None stays the reader's own glyph.
-fn emoji_file(glyph: &str) -> Option<String> {
+pub(super) fn emoji_file(glyph: &str) -> Option<String> {
     let joined = glyph.contains('\u{200d}');
     let name = glyph
         .chars()

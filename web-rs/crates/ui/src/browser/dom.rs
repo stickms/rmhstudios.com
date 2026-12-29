@@ -1,5 +1,6 @@
 //! Plain DOM: elements found, marked and made from text, and listeners that stop when dropped.
 
+pub use crate::calc::html::esc;
 use std::cell::RefCell;
 
 use leptos::prelude::*;
@@ -79,11 +80,6 @@ pub fn set_style(element: &Element, name: &str, value: Option<&str>) {
         Some(value) => style.set_property(name, value),
         None => style.remove_property(name).map(drop),
     };
-}
-
-/// Text made safe inside an element or a double-quoted attribute.
-pub fn esc(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 /// The element that `html` (one element) describes. It is in no document yet.

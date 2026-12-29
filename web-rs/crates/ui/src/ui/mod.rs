@@ -2,8 +2,10 @@
 //! `islands/` or `browser/`, which draw some of these as text.
 
 pub mod button;
+pub mod composer_row;
 #[cfg(feature = "ssr")]
 mod empty;
+pub mod history;
 pub mod keys;
 pub mod markdown;
 #[cfg(feature = "ssr")]
@@ -17,9 +19,11 @@ mod time;
 pub use button::ButtonLink;
 pub use button::{Size, Variant};
 #[cfg(feature = "ssr")]
+pub use composer_row::ComposerRow;
+#[cfg(feature = "ssr")]
 pub use empty::EmptyState;
 #[cfg(feature = "ssr")]
-pub use post::{Post, PostCard, User};
+pub use post::{Badges, Post, PostCard, User};
 #[cfg(feature = "ssr")]
 pub use tabs::{PageTabs, Tab};
 #[cfg(feature = "ssr")]

@@ -21,9 +21,34 @@ pub struct Cosmetics {
     pub name_color: Option<Paint>,
     pub avatar_frame: Option<Paint>,
     pub post_flair: Option<Paint>,
-    /// A badge is drawn from art only React has ([`Post::can_draw`]).
-    pub badge: Option<serde::de::IgnoredAny>,
+    pub badge: Option<Badge>,
 }
+
+#[derive(Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct Badge {
+    pub art: Option<String>,
+    pub emoji: Option<String>,
+}
+
+#[derive(Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct Flair {
+    pub name: String,
+    pub color: String,
+}
+
+/// A badge's drawing (`BadgeArt`), as the build drew it: what is inside its `svg`.
+#[derive(Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Art {
+    pub view_box: String,
+    pub inner: String,
+}
+
+/// Every drawn badge, by its catalogue id (`scripts/web-rs/data.ts`, `post-badges`).
+#[derive(Deserialize, Default)]
+pub struct Badges(pub std::collections::HashMap<String, Art>);
 
 #[derive(Deserialize, Clone, Default)]
 #[serde(default)]
@@ -81,6 +106,8 @@ pub struct Post {
     pub liked: bool,
     pub reposted: bool,
     pub pinned: bool,
+    #[serde(default)]
+    pub bookmarked: bool,
     pub edited: bool,
     pub locked: bool,
     pub unlock_price: Option<u64>,
@@ -103,28 +130,17 @@ pub struct Post {
     pub has_trade: bool,
     pub series_id: Option<String>,
     pub expires_at: Option<String>,
-    pub community_flair: Option<serde::de::IgnoredAny>,
+    pub community_flair: Option<Flair>,
 }
 
 impl Post {
     /// Whether the card here is the whole of React's. A page with a post for which it is not is left to React.
     pub fn can_draw(&self) -> bool {
-        let widget = self.is_take
-            || self.has_note
-            || self.has_embed
-            || self.has_vibe
-            || self.has_trade
-            || self.series_id.is_some()
-            || self.expires_at.is_some()
-            || self.community_flair.is_some();
-        let badge = [&self.user, &self.reposted_by]
-            .into_iter()
-            .flatten()
-            .any(|u| u.cosmetics.as_ref().is_some_and(|c| c.badge.is_some()));
+        let widget = self.has_embed || self.has_vibe || self.has_trade;
         let poll = self.poll.as_ref().is_some_and(|p| p.ranked || p.quiz);
         let gif = self.gif_url.as_deref().is_some_and(|url| super::card::gif_source(url).is_none());
         self.kind.as_deref().is_none_or(|kind| kind == "rmhark")
-            && !(widget || badge || poll || gif)
+            && !(widget || poll || gif)
             && self.original.as_ref().is_none_or(|original| original.can_draw())
     }
 }

@@ -32,6 +32,8 @@ pub const SM: &str =
     content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-sm");
 pub const MD: &str =
     content!("overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-md gap-0");
+pub const SM_MD: &str =
+    content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 sm:max-w-md");
 pub const SM_CENTER: &str =
     content!("overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-sm gap-0 text-center");
 pub const XL_FLUSH: &str =

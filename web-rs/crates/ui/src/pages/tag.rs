@@ -3,6 +3,8 @@
 //! Not finished, so left to React unless `WEB_RS_UNFINISHED` is set: the card's dialogs (share, liked by, edit history,
 //! the picture viewer), its menu, the link preview, the next page. It is here to compare the card with React's.
 
+use std::sync::Arc;
+
 use leptos::prelude::*;
 use serde::Deserialize;
 
@@ -10,7 +12,7 @@ use super::{Answers, Drawn, Head, drawn};
 use crate::address::{Address, segment};
 use crate::dates::Moment;
 use crate::i18n::use_t;
-use crate::ui::{EmptyState, Post, PostCard};
+use crate::ui::{Badges, EmptyState, Post, PostCard};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,6 +50,8 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         feed: Some((format!("#{tag} — posts"), format!("/tag/{tag}/rss.xml"))),
         ..Head::default()
     };
+    let badges: Badges = answers.found(1).unwrap_or_default();
+    provide_context(Arc::new(badges));
     Some(drawn(view(tag, feed.items))?.with_head(head))
 }
 

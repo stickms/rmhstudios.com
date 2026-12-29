@@ -95,6 +95,7 @@ fn PlaceRow(place: &'static Place, member: bool) -> impl IntoView {
         None => place.is_current(path),
     };
     let (class, status) = link_state(place.href, "site-sidebar__link");
+    let toolbox = place.href == "/tools" && (path == "/tools" || path.starts_with("/tools/"));
     view! {
         <li data-place=place.id>
             <a class=class data-status=status href=localized(place.href) aria-current=current.then_some("page")>
@@ -102,6 +103,7 @@ fn PlaceRow(place: &'static Place, member: bool) -> impl IntoView {
                 <span class="site-sidebar__label">{place.sidebar_word(t)}</span>
                 {(member && place.id == "/messages").then(|| view! { <InboxBadge class="site-sidebar__count".to_owned() /> })}
             </a>
+            {toolbox.then(crate::pages::tools::sidebar_pins)}
         </li>
     }
 }

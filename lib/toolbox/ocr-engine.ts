@@ -22,6 +22,8 @@ export interface OcrResult {
   text: string;
   /** 0 to 100. */
   confidence: number;
+  /** Each line by itself, its box turned to how it reads. */
+  lines: readonly ReadLine[];
 }
 
 /** What each colour is less, then divided by, in blue, green, red: the order both networks were trained with. */
@@ -150,23 +152,26 @@ const quarterTurn = (box: TextBox): TextBox => ({ ...box, width: box.height, hei
 /** The text in a picture, and how sure the network is of it. */
 export async function readText(find: Network, readLine: LineReader, pixels: Pixels, onProgress: (done: number) => void = () => {}): Promise<OcrResult> {
   const boxes = await findLines(find, pixels);
+  const asFound: ReadLine[] = [];
   const lines: ReadLine[] = [];
   let sum = 0;
   let count = 0;
-  for (const [i, box] of boxes.entries()) {
+  for (const [i, found] of boxes.entries()) {
+    let box = found;
     let line = await readLine(pixels, box);
     // Taller than wide: one narrow letter, or a line running up or down the page.
     if (box.height > box.width * 1.5) {
-      for (const turned of [quarterTurn(box), { ...quarterTurn(box), angle: box.angle + Math.PI / 2 }]) {
+      for (const turned of [quarterTurn(found), { ...quarterTurn(found), angle: found.angle + Math.PI / 2 }]) {
         const other = await readLine(pixels, turned);
-        if (other.confidence * other.text.length > line.confidence * line.text.length) line = other;
+        if (other.confidence * other.text.length > line.confidence * line.text.length) [line, box] = [other, turned];
       }
     }
     onProgress((i + 1) / boxes.length);
     if (!line.text || line.confidence < LEAST) continue;
+    asFound.push({ box: found, text: line.text });
     lines.push({ box, text: line.text });
     sum += line.confidence * line.text.length;
     count += line.text.length;
   }
-  return { text: layOut(lines), confidence: count ? Math.round((sum / count) * 100) : 0 };
+  return { text: layOut(asFound), confidence: count ? Math.round((sum / count) * 100) : 0, lines };
 }

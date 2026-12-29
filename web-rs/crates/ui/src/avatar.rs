@@ -138,6 +138,40 @@ pub fn UserAvatar(
     .into_any()
 }
 
+/// [`UserAvatar`] as html, for what the browser builds itself.
+#[cfg(feature = "hydrate")]
+pub fn html(src: Option<&str>, alt: &str, size: u32, class: &str) -> String {
+    use crate::browser::dom::esc;
+    let src = src.filter(|src| !src.is_empty()).unwrap_or(DEFAULT_AVATAR);
+    let own = src.starts_with('/');
+    let side = if own { size } else { size * 2 }.to_string();
+    let mut html = ["<img src=\"", &esc(&if own { src.to_owned() } else { proxied(src, size * 2) }), "\""].concat();
+    if !own {
+        html += &[" srcset=\"", &esc(&srcset(src)), "\" sizes=\"", &size.to_string(), "px\" fetchpriority=\"low\""]
+            .concat();
+    }
+    let ground = if own { "" } else { "bg-site-bg-subtle " };
+    let box_side = size.to_string();
+    html += &[
+        " alt=\"",
+        &esc(alt),
+        "\" width=\"",
+        &side,
+        "\" height=\"",
+        &side,
+        "\" data-slot=\"avatar\" class=\"rounded-full shrink-0 object-cover ",
+        ground,
+        class,
+        "\" style=\"width:",
+        &box_side,
+        "px;height:",
+        &box_side,
+        "px\">",
+    ]
+    .concat();
+    html
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

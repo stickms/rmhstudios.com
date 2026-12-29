@@ -172,7 +172,7 @@ describe('the reader', () => {
     expect(page.confidence).toBeGreaterThan(90);
     expect(progress.at(-1)).toBe(1);
     const blank = await readText(find, read, { width: 200, height: 100, data: new Uint8Array(200 * 100 * 4).fill(255) });
-    expect(blank).toEqual({ text: '', confidence: 0 });
+    expect(blank).toEqual({ text: '', confidence: 0, lines: [] });
   });
 
   it('knows as many characters as each network in the repository gives', async () => {

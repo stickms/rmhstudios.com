@@ -34,12 +34,14 @@ every part of the shell they use has moved.
 
 A page that shows data names what it needs (`asks`): `GET`s of the site's own API, sent at once with the reader's
 cookies. It is drawn from the answers. If one does not come in 6 seconds, or is not what the page expects, React draws
-the page. For a page that is the same for every signed-out reader (`kept`), the answers are kept for 30 seconds, and
-used for two minutes more while new ones are fetched. A React loader and the endpoint for its Rust page call the same
-function (`lib/news-wire/front.server.ts`).
+the page. `member_asks` are asked only for a reader with a session (the favourites on `/games`). For a page that is the
+same for every signed-out reader (`kept`), the answers are kept for 30 seconds, and used for two minutes more while new
+ones are fetched. A React loader and the endpoint for its Rust page call the same function
+(`lib/news-wire/front.server.ts`).
 
 What a page shows from the repository itself, such as the list of works on `/credits`, is made at build time: the page's
-`data` names an entry of `scripts/web-rs/data.ts`, which the bridge below carries.
+`data` names an entry of `scripts/web-rs/data.ts`, which the bridge below carries. The browser can ask for an entry too,
+at `/assets/rs/<name>.json`: the command palette's catalogue and the composer's emoji come that way.
 
 A page that loads the script gets its styles inline on a first visit, as React's do ([critical CSS](critical-css.md)).
 `INLINE_CRITICAL_CSS=0` turns it off here too.
@@ -59,7 +61,13 @@ them. Arithmetic goes to `crates/ui/src/calc/`, where `cargo test` reaches it.
 
 Every page with script loads the same main file, so `pnpm web-rs:client` fails when it is over 240 KB compressed. What
 only some pages need, or only some readers open, is fetched when it is wanted: `crates/ui/src/browser/lazy.rs` names
-each such part, and the build moves it, and all that nothing else uses, into a file of its own.
+each such part, and the build moves it, and all that nothing else uses, into a file of its own. A part must be reached
+through `lazy.rs` alone, and by something: a direct call from elsewhere, or no caller, puts its code in the main file. A
+page that always needs a part names it in `Page::parts`, and the server's page asks for it early.
+
+While something must go on through a page change, such as a call, `browser/stay.rs` opens the next page in one
+full-window frame over this document. Follow a link from code with `browser::go(path)` or `stay::go(url)`, never with
+`location.assign`, so that it does.
 
 - `pnpm web-rs:client` builds `web-rs/client/`: one JavaScript and one WebAssembly file, named by their content.
 - An island draws the same thing on both sides the first time. What only the browser knows (storage, the window's size,

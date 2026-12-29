@@ -12,6 +12,7 @@ import { Phone } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { useCallStore, startCall } from '@/lib/call/store';
 import { callSupported } from '@/lib/call/peer';
+import { holderBusy } from '@/lib/call/held';
 import { isBusy } from '@/lib/call/state';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -41,9 +42,10 @@ export function CallButton({ user, conversationId, viewerId, variant = 'icon', c
   const { t } = useTranslation('feed');
   const { data: session } = useSession();
   const phase = useCallStore((s) => s.phase);
-  const busy = isBusy({
-    phase,
-  } as never);
+  const busy =
+    isBusy({
+      phase,
+    } as never) || holderBusy();
   const viewer = viewerId ?? session?.user?.id ?? null;
 
   if (!viewer || viewer === user.id) return null;

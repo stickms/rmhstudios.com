@@ -51,6 +51,12 @@ pub struct Asked {
 }
 
 impl Documents {
+    /// A list of `scripts/web-rs/data.ts`, for the browser's part to fetch when it first needs it: the catalogue the
+    /// command palette searches, the emoji.
+    pub fn table(&self, name: &str) -> Option<Bytes> {
+        self.bridge.data_answers.get(name).map(|answer| Bytes::copy_from_slice(&answer.body))
+    }
+
     pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {
         Self { bridge, client, drawn: RwLock::default() }
     }
@@ -130,22 +136,32 @@ fn draw(
     // A page that loads no script has nothing to say when its sheets are in, and keeps its links.
     let first_visit = client.is_some() && !asked.has_css && !bridge.inlined.is_empty();
     head(&mut html, bridge, page, &said, address, own.as_ref(), client, [first_visit, member]);
-    if let Some(Entry { js, wasm, .. }) = client {
-        let _ = write!(
-            html,
-            concat!(
-                r#"<link rel="modulepreload" href="{}{}">"#,
-                r#"<link rel="preload" as="fetch" type="application/wasm" href="{}{}" crossorigin="anonymous">"#,
-                "<style>leptos-island,leptos-children{{display:contents}}</style>",
-            ),
-            BASE, js, BASE, wasm
-        );
+    if let Some(Entry { js, wasm, needs, .. }) = client {
+        let _ = write!(html, r#"<link rel="modulepreload" href="{BASE}{js}">"#);
+        let mut files = vec![wasm];
+        for file in page.parts.iter().filter_map(|part| needs.get(*part)).flatten() {
+            if !files.contains(&file) {
+                files.push(file);
+            }
+        }
+        for file in files {
+            let _ = write!(
+                html,
+                r#"<link rel="preload" as="fetch" type="application/wasm" href="{BASE}{file}" crossorigin="anonymous">"#
+            );
+        }
+        html.push_str("<style>leptos-island,leptos-children{display:contents}</style>");
     }
     if first_visit {
         let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
-    let _ =
-        write!(html, r#"</head><body class="font-body antialiased"><script>{}</script>{body}"#, bridge.prepaint.body);
+    html.push_str(r#"</head><body class="font-body antialiased""#);
+    // Calls reach a member on every page they have open.
+    if member && let Some(hub) = &bridge.hub {
+        let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
+        let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
+    }
+    let _ = write!(html, "><script>{}</script>{body}", bridge.prepaint.body);
     if let Some(Entry { js, .. }) = client {
         if let Some(words) = locale.island_words() {
             let words = words.replace('<', "\\u003c");
@@ -268,7 +284,17 @@ fn head(
         ("name", "twitter:description", description),
         ("name", "twitter:image", &image),
         ("name", "twitter:image:alt", alt),
-        ("name", "robots", if said.hidden { "noindex, follow" } else { "" }),
+        (
+            "name",
+            "robots",
+            if said.hidden {
+                "noindex, follow"
+            } else if said.noindex {
+                "noindex"
+            } else {
+                ""
+            },
+        ),
     ] {
         if !content.is_empty() {
             meta(out, kind, name, content);
@@ -443,7 +469,7 @@ mod tests {
 
     #[test]
     fn a_member_gets_their_own_page_and_its_script() {
-        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into(), parts: Vec::new() };
+        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into(), ..Entry::default() };
         let documents = Documents::new(for_tests(), Some(client));
         let asked = asked("/es/privacy", "es");
         let personal = |user: &str| {
@@ -457,6 +483,7 @@ mod tests {
 
         let member = personal(r#"{"id":"u1","name":"Ada"}"#);
         let html = text(&member);
+        assert!(html.contains(r#"data-hub="https://hub.test/" data-hub-protocol="p1""#));
         for part in [
             r#" data-font-main="a&quot;b">"#,
             r#"<link rel="stylesheet" href="/f.css">"#,
@@ -476,8 +503,26 @@ mod tests {
     }
 
     #[test]
+    fn a_page_asks_early_for_the_parts_it_starts_with() {
+        let client = Entry {
+            js: "site.js".into(),
+            wasm: "site.wasm".into(),
+            needs: [("drawer", vec!["drawer.wasm", "shared.wasm"]), ("games", vec!["games.wasm"])]
+                .map(|(part, files)| (part.to_owned(), files.into_iter().map(str::to_owned).collect()))
+                .into(),
+            ..Entry::default()
+        };
+        let hub = Answers(vec![Answer { status: 200, body: br#"{"sprite":"","entries":[]}"#.as_slice().into() }]);
+        let document = Documents::new(for_tests(), Some(client)).draw(&asked("/ventures", "en"), &hub, None).unwrap();
+        let html = String::from_utf8(document.html.to_vec()).unwrap();
+        let preloaded = |file: &str| html.contains(&format!(r#"type="application/wasm" href="/assets/rs/{file}""#));
+        assert!(preloaded("site.wasm") && preloaded("drawer.wasm") && preloaded("shared.wasm"));
+        assert!(!preloaded("games.wasm"));
+    }
+
+    #[test]
     fn a_first_visit_has_its_styles_in_the_page() {
-        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into(), parts: Vec::new() };
+        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into(), ..Entry::default() };
         let documents = Documents::new(for_tests(), Some(client));
         let front = r#"{"items":[],"total":0,"page":1,"pageSize":30}"#;
         let answers = Answers(vec![Answer { status: 200, body: front.as_bytes().into() }]);

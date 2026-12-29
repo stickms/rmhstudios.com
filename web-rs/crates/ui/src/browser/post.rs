@@ -1,5 +1,5 @@
-//! What works on a post card the server drew (`ui/post/card.rs`): opening it, its covers and spoilers, like, repost and
-//! share, and counting it as seen. Every listener is on the document, so posts added later are worked on too.
+//! What works on a post card the server drew (`ui/post/card.rs`): opening it, its covers, spoilers and links, like,
+//! repost, reactions and share, and counting it as seen. Every listener is on the document, so posts added later are worked on too.
 //!
 //! The post's menu, edit history and picture viewer are dialogs and are not here yet.
 
@@ -10,18 +10,29 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::JsFuture;
 use web_sys::{
     Element, Event, HtmlTemplateElement, IntersectionObserver, IntersectionObserverEntry, IntersectionObserverInit,
     KeyboardEvent,
 };
 
 use super::dom::{all, find, set_attr};
-use super::{api, field, listen, member};
+use super::{api, field, listen, member, post_kinds, post_links};
 use crate::calc::count::count_of;
+use crate::i18n::use_t;
+use crate::islands::toast::{self, Kind, Toast};
 
 pub const CARD: &str = "article[data-feed-post]";
+const MENU: &str = "article[data-feed-post] [data-act='menu']";
+
+fn menu_part(trigger: Option<Element>) {
+    spawn_local(async move {
+        let _ = super::lazy::post_menu(trigger).await;
+    });
+}
+
 /// A press on one of these inside a card is that control's.
-const CONTROL: &str = "a, button, [role='button']";
+const CONTROL: &str = "a, button, [role='button'], form";
 
 pub fn attach() {
     listen(&document(), "click", false, |event| act(&event, false));
@@ -40,11 +51,22 @@ pub fn attach() {
             let _ = img.replace_with_with_str_1(&glyph);
         }
     });
+    // The menu's code is fetched as soon as a trigger is pointed at or focused.
+    for event in ["pointerover", "focusin"] {
+        listen(&document(), event, false, |event| {
+            let on = event.target().and_then(|t| t.dyn_into::<Element>().ok());
+            if on.is_some_and(|on| on.closest(MENU).ok().flatten().is_some()) {
+                menu_part(None);
+            }
+        });
+    }
     count_views();
+    post_links::attach();
+    post_kinds::attach();
 }
 
-fn go(to: &str) {
-    let _ = window().location().assign(to);
+pub fn go(to: &str) {
+    super::stay::go(to);
 }
 
 fn act(event: &Event, key: bool) {
@@ -64,6 +86,10 @@ fn act(event: &Event, key: bool) {
     } else if let Some(button) = closest(".feed-media__reveal") {
         if !key && let Some(holder) = button.parent_element() {
             unpack(&holder);
+        }
+    } else if let Some(chip) = closest("button[data-emoji]") {
+        if !key {
+            react(&chip);
         }
     } else if let Some(button) = closest("button[data-act]") {
         if !key {
@@ -132,6 +158,7 @@ fn press(button: &Element) {
                 go(&to);
             }
         }
+        Some("menu") => menu_part(Some(button.clone())),
         Some("like") => toggle(button, id, "/like", true),
         // React offers repost and quote in a menu; quoting waits for the composer, so a press reposts.
         Some("repost") => toggle(button, id, "/repost", false),
@@ -167,10 +194,25 @@ fn draw(button: &Element, on: bool, pressed: bool, count: Option<u64>) {
     }
 }
 
+/// `useSignInPrompt`: what needs an account says so, with the way in.
+pub(super) fn prompt_sign_in(message: &'static str) {
+    Toast::new(Kind::Error, message)
+        .action(use_t("common").s("sign-in", "Sign in"), || {
+            let location = window().location();
+            let from = [location.pathname().unwrap_or_default(), location.search().unwrap_or_default()].concat();
+            go(&["/login?callbackURL=", &String::from(js_sys::encode_uri_component(&from))].concat());
+        })
+        .show();
+}
+
 fn toggle(button: &Element, id: String, path: &'static str, pressed: bool) {
     if member().is_none() {
-        let from = window().location().pathname().unwrap_or_default();
-        go(&["/login?callbackURL=", &String::from(js_sys::encode_uri_component(&from))].concat());
+        let t = use_t("feed");
+        prompt_sign_in(if path == "/like" {
+            t.s("like-sign-in", "Sign in to like RMHarks.")
+        } else {
+            t.s("rermhark-sign-in", "Sign in to reRMHark.")
+        });
         return;
     }
     // One at a time, as `useOptimisticAction` allows.
@@ -203,14 +245,80 @@ fn share(path: &str) {
     };
     let data = js_sys::Object::new();
     let _ = js_sys::Reflect::set(&data, &"url".into(), &url.as_str().into());
-    let promise = call(&navigator, "share", &data)
-        .or_else(|| call(&field(&navigator, "clipboard"), "writeText", &url.as_str().into()));
-    if let Some(promise) = promise {
+    if let Some(promise) = call(&navigator, "share", &data) {
         // Closing the sheet rejects it: nothing went wrong.
         spawn_local(async move {
-            let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+            let _ = JsFuture::from(promise).await;
         });
+        return;
     }
+    copy(&url);
+}
+
+/// Copies a link and says how it went.
+pub fn copy(url: &str) {
+    let clipboard = field(&window().navigator().into(), "clipboard");
+    let write = field(&clipboard, "writeText").dyn_into::<js_sys::Function>().ok();
+    let copied = write.and_then(|write| write.call1(&clipboard, &url.into()).ok()?.dyn_into::<js_sys::Promise>().ok());
+    spawn_local(async move {
+        let t = use_t("feed");
+        let done = match copied {
+            Some(promise) => JsFuture::from(promise).await.is_ok(),
+            None => false,
+        };
+        if done {
+            toast::success(t.s("post-link-copied", "Link copied"));
+        } else {
+            toast::error(t.s("post-link-copy-failed", "Could not copy the link"));
+        }
+    });
+}
+
+#[derive(serde::Serialize)]
+struct Emoji<'a> {
+    emoji: &'a str,
+}
+
+const CHIP: &str = "flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors ";
+
+/// Draws a reaction chip as the reader's or not, with `count`; with none it is gone.
+fn chip(button: &Element, mine: bool, count: u64) {
+    set_attr(button, "aria-pressed", Some(if mine { "true" } else { "false" }));
+    let look = if mine {
+        "border-site-accent bg-site-accent/15 text-site-text"
+    } else {
+        "border-site-border text-site-text-muted hover:border-site-text-muted"
+    };
+    set_attr(button, "class", Some(&[CHIP, look].concat()));
+    set_attr(button, "hidden", (count == 0).then_some(""));
+    if let Some(shown) = find::<Element>(button, ".font-mono") {
+        shown.set_text_content(Some(&count.to_string()));
+    }
+}
+
+/// A press on a chip adds the reader's reaction or takes it back (`applyReactionToggle`). As in React a signed-out
+/// press is refused by the server and undone.
+fn react(button: &Element) {
+    let Some(id) = button.closest(CARD).ok().flatten().and_then(|card| card.get_attribute("data-post")) else { return };
+    let Some(emoji) = button.get_attribute("data-emoji") else { return };
+    if button.has_attribute("data-busy") {
+        return;
+    }
+    let mine = button.get_attribute("aria-pressed").as_deref() == Some("true");
+    let count = find::<Element>(button, ".font-mono")
+        .and_then(|shown| shown.text_content())
+        .and_then(|text| text.parse::<u64>().ok())
+        .unwrap_or(0);
+    set_attr(button, "data-busy", Some(""));
+    chip(button, !mine, if mine { count.saturating_sub(1) } else { count + 1 });
+    let button = button.clone();
+    spawn_local(async move {
+        let url = ["/api/rmharks/", &id, "/react"].concat();
+        if api::send::<serde::de::IgnoredAny>("POST", &url, &Emoji { emoji: &emoji }).await.is_err() {
+            chip(&button, mine, count);
+        }
+        set_attr(&button, "data-busy", None);
+    });
 }
 
 /// A post is seen when its card comes near the window, once a page.

@@ -1,15 +1,19 @@
 //! The games library in the browser (`components/steam/LibraryList.tsx`, `SteamShell.tsx`, `tilt.ts`): its search,
 //! filters, folds, favourites, drawer and the tilt of a cover. The server draws every title; this shows and hides them.
+//! A member's favourites are on their account, their notice is dismissed there, and their friends' days are dated here.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use leptos::prelude::*;
+use serde::de::IgnoredAny;
+use serde_json::json;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Element, Event, HtmlElement, HtmlInputElement, KeyboardEvent, Node, PointerEvent};
 
-use super::dom::{all, find, set_attr, set_style};
-use super::{listen, storage};
+use super::dom::{all, build, esc, find, set_attr, set_style};
+use super::{api, listen, storage};
+use crate::islands::toast;
 
 const FOLDS: &str = "rmh-library-folds";
 /// A signed-out reader's favourites, kept on this device (`hooks/useLibraryCollections.ts`).
@@ -18,7 +22,9 @@ const FAVORITES: &str = "rmh-library-favorites";
 struct List {
     side: Element,
     main: Element,
+    /// One per title, in Favorites, Games and Apps. A member's own collections hold copies.
     rows: Vec<Element>,
+    member: bool,
     folds: RefCell<Vec<String>>,
     favorites: RefCell<Vec<String>>,
 }
@@ -32,13 +38,25 @@ pub fn attach() {
     let (Some(side), Some(main)) = (find::<Element>(&root, ".stm-side"), find::<Element>(&root, ".stm-main")) else {
         return;
     };
+    let member = side.has_attribute("data-member");
+    if member {
+        member_home(&main);
+    }
+    let account = || {
+        let rows = all::<Element>(&side, "[data-section=favorites] li");
+        rows.iter().filter_map(|row| row.get_attribute("data-id")).collect()
+    };
     let list = Rc::new(List {
-        rows: all(&side, "li[data-id]"),
+        rows: all(&side, "section:not([data-custom]) li[data-id]"),
+        favorites: RefCell::new(if member { account() } else { storage::read_json(FAVORITES).unwrap_or_default() }),
+        member,
         side,
         main,
         folds: RefCell::new(storage::read_json(FOLDS).unwrap_or_default()),
-        favorites: RefCell::new(storage::read_json(FAVORITES).unwrap_or_default()),
     });
+    if member {
+        import(&list);
+    }
     menus(&list);
     let heard = list.clone();
     listen(&list.side, "input", false, move |_| heard.draw());
@@ -75,7 +93,7 @@ impl List {
         all::<Element>(&self.side, &selector).iter().filter_map(|input| input.get_attribute("data-value")).collect()
     }
 
-    fn click(&self, event: &Event) {
+    fn click(self: &Rc<Self>, event: &Event) {
         if let Some(button) = above(event, "[data-kind]") {
             for other in all::<Element>(&self.side, "[data-kind]") {
                 set_attr(&other, "aria-pressed", Some(if other == button { "true" } else { "false" }));
@@ -109,22 +127,41 @@ impl List {
             let Some(id) = button.closest("li").ok().flatten().and_then(|li| li.get_attribute("data-id")) else {
                 return;
             };
-            {
-                let mut favorites = self.favorites.borrow_mut();
-                if let Some(at) = favorites.iter().position(|favorite| *favorite == id) {
-                    favorites.remove(at);
-                } else {
-                    favorites.push(id);
-                }
-                storage::write_json(FAVORITES, &*favorites);
-            }
+            let on = !self.favorites.borrow().contains(&id);
+            self.favor(&id, on);
             let focused = document().active_element().is_some_and(|active| active == button);
             self.draw();
             // The row moved to another section, and moving it dropped the focus.
             if focused {
                 let _ = button.unchecked_ref::<HtmlElement>().focus();
             }
+            if self.member {
+                self.save(id, on);
+            } else {
+                storage::write_json(FAVORITES, &*self.favorites.borrow());
+            }
         }
+    }
+
+    fn favor(&self, id: &str, on: bool) {
+        let mut favorites = self.favorites.borrow_mut();
+        favorites.retain(|favorite| favorite != id);
+        if on {
+            favorites.push(id.to_owned());
+        }
+    }
+
+    /// Tells the account. A refusal puts the star back.
+    fn save(self: &Rc<Self>, id: String, on: bool) {
+        let list = self.clone();
+        leptos::task::spawn_local(async move {
+            let body = json!({ "collection": "favorites", "gameId": id, "on": on });
+            if api::send::<IgnoredAny>("POST", "/api/games/collections/item", &body).await.is_err() {
+                list.favor(&id, !on);
+                list.draw();
+                toast::error("Could not update your collections.");
+            }
+        });
     }
 
     /// Shows what the search and filters leave, each title in its section.
@@ -161,17 +198,25 @@ impl List {
             };
             let order = get(if favorite { "data-at" } else { "data-i" }).parse().unwrap_or(0);
             sections[section].push((order, row));
-            if let Some(button) = find::<Element>(row, ".stm-fav") {
-                set_attr(&button, "aria-pressed", Some(if favorite { "true" } else { "false" }));
-                let template = if favorite { "data-remove" } else { "data-add" };
-                let title = find::<Element>(row, "a > span:last-child").and_then(|span| span.text_content());
-                let words = self.side.get_attribute(template).unwrap_or_default();
-                set_attr(&button, "aria-label", Some(&words.replace("%s", &title.unwrap_or_default())));
-            }
+        }
+        // Their own collections hold the same titles again: shown as above, never moved.
+        let custom = all::<Element>(&self.side, "section[data-custom]");
+        for copy in custom.iter().flat_map(|section| all::<Element>(section, "li")) {
+            let id = copy.get_attribute("data-id");
+            let hidden = self.rows.iter().any(|row| row.get_attribute("data-id") == id && row.has_attribute("hidden"));
+            set_attr(&copy, "hidden", hidden.then_some(""));
+        }
+        for row in all::<Element>(&self.side, "li[data-id]") {
+            let Some(button) = find::<Element>(&row, ".stm-fav") else { continue };
+            let favorite = favorites.contains(&row.get_attribute("data-id").unwrap_or_default());
+            set_attr(&button, "aria-pressed", Some(if favorite { "true" } else { "false" }));
+            let template = if favorite { "data-remove" } else { "data-add" };
+            let title = find::<Element>(&row, "a > span:last-child").and_then(|span| span.text_content());
+            let words = self.side.get_attribute(template).unwrap_or_default();
+            set_attr(&button, "aria-label", Some(&words.replace("%s", &title.unwrap_or_default())));
         }
         // A search or a filter shows what it found, folded or not.
         let searching = !needle.is_empty() || filtering;
-        let folds = self.folds.borrow();
         for (name, rows) in ["favorites", "games", "apps"].into_iter().zip(&mut sections) {
             let selector = ["[data-section=", name, "]"].concat();
             let Some(section) = find::<Element>(&self.side, &selector) else { continue };
@@ -184,17 +229,10 @@ impl List {
                     let _ = ul.insert_before(row, there.as_ref().map(AsRef::<Node>::as_ref));
                 }
             }
-            let count = rows.iter().filter(|(_, row)| !row.has_attribute("hidden")).count();
-            set_attr(&section, "hidden", (count == 0).then_some(""));
-            let open = searching || !folds.iter().any(|fold| fold == name);
-            set_attr(&ul, "hidden", (!open).then_some(""));
-            if let Some(span) = find::<Element>(&section, ".stm-fold span") {
-                span.set_text_content(Some(&["(", &count.to_string(), ")"].concat()));
-            }
-            if let Some(button) = find::<Element>(&section, ".stm-fold") {
-                set_attr(&button, "aria-expanded", Some(if open { "true" } else { "false" }));
-                sign(&button, open);
-            }
+            self.section(&section, searching);
+        }
+        for section in &custom {
+            self.section(section, searching);
         }
         if let Some(empty) = find::<Element>(&self.side, ".stm-empty") {
             set_attr(&empty, "hidden", (matches > 0).then_some(""));
@@ -212,6 +250,34 @@ impl List {
         for shelf in all::<Element>(&self.main, "[data-shelf]") {
             let hidden = !kind.is_empty() && shelf.get_attribute("data-shelf").as_deref() != Some(&kind);
             set_attr(&shelf, "hidden", hidden.then_some(""));
+        }
+        if let Some(recent) = find::<Element>(&self.main, "[data-recent]") {
+            let most = recent.get_attribute("data-recent").and_then(|most| most.parse().ok()).unwrap_or(0);
+            let mut shown = 0;
+            for item in all::<Element>(&recent, "li") {
+                let of_kind = kind.is_empty() || (kind == "game") == item.has_attribute("data-game");
+                let show = of_kind && shown < most;
+                shown += usize::from(show);
+                set_attr(&item, "hidden", (!show).then_some(""));
+            }
+            set_attr(&recent, "hidden", (shown == 0).then_some(""));
+        }
+    }
+
+    /// A section's count, fold and whether it is there at all.
+    fn section(&self, section: &Element, searching: bool) {
+        let Some(ul) = find::<Element>(section, "ul") else { return };
+        let count = all::<Element>(&ul, "li:not([hidden])").len();
+        set_attr(section, "hidden", (count == 0).then_some(""));
+        let name = section.get_attribute("data-section").unwrap_or_default();
+        let open = searching || !self.folds.borrow().contains(&name);
+        set_attr(&ul, "hidden", (!open).then_some(""));
+        if let Some(span) = find::<Element>(section, ".stm-fold span") {
+            span.set_text_content(Some(&["(", &count.to_string(), ")"].concat()));
+        }
+        if let Some(button) = find::<Element>(section, ".stm-fold") {
+            set_attr(&button, "aria-expanded", Some(if open { "true" } else { "false" }));
+            sign(&button, open);
         }
     }
 
@@ -233,6 +299,90 @@ impl List {
         let url = if query.is_empty() { path } else { [&path, "?", &query.join("&")].concat() };
         let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&url));
     }
+}
+
+/// Favourites a member had kept in this browser move to their account, once.
+fn import(list: &Rc<List>) {
+    let ids: Vec<String> = storage::read_json(FAVORITES).unwrap_or_default();
+    if ids.is_empty() {
+        return;
+    }
+    let list = list.clone();
+    leptos::task::spawn_local(async move {
+        if api::send::<IgnoredAny>("POST", "/api/games/collections/import", &json!({ "ids": ids })).await.is_ok() {
+            // The import is idempotent, so a failed removal only repeats it.
+            storage::remove(FAVORITES);
+            for id in &ids {
+                list.favor(id, true);
+            }
+            list.draw();
+        }
+    });
+}
+
+/// The home page's parts that are a member's: the notice, the friends' days, and what the next visit should expect.
+fn member_home(main: &Element) {
+    let own = main.clone();
+    listen(main, "click", false, move |event| {
+        if above(&event, ".stm-notice button").is_none() {
+            return;
+        }
+        if let Some(notice) = find::<Element>(&own, ".stm-notice") {
+            notice.remove();
+        }
+        leptos::task::spawn_local(async {
+            let body = json!({ "dismissNotice": true });
+            let _ = api::send::<IgnoredAny>("POST", "/api/settings/playtime-privacy", &body).await;
+        });
+    });
+    for (name, key) in [("data-has-recents", "rmh-games-has-recents"), ("data-follows", "rmh-games-follows-anyone")] {
+        if let Some(value) = find::<Element>(main, &["[", name, "]"].concat()).and_then(|at| at.get_attribute(name)) {
+            storage::write(key, &value);
+        }
+    }
+    days(main);
+}
+
+/// Lists what the friends did under the day it was where the reader is (`groupEventsByDay`).
+fn days(main: &Element) {
+    let Some(flat) = find::<Element>(main, "[data-days]") else { return };
+    let Some(holder) = flat.parent_element() else { return };
+    let lang = document().document_element().and_then(|page| page.get_attribute("lang")).unwrap_or_default();
+    let options = js_sys::Object::new();
+    for (key, value) in [("dateStyle", "full"), ("timeZone", "UTC")] {
+        let _ = js_sys::Reflect::set(&options, &key.into(), &value.into());
+    }
+    let format = js_sys::Intl::DateTimeFormat::new(&js_sys::Array::of1(&lang.into()), &options).format();
+    let mut lists: Vec<(String, Element)> = Vec::new();
+    for item in all::<Element>(&flat, "li") {
+        let at = js_sys::Date::new(&item.get_attribute("data-at").unwrap_or_default().into());
+        if at.get_time().is_nan() {
+            continue;
+        }
+        // Noon UTC of the reader's day, so that the formatter's zone cannot move it.
+        let noon = js_sys::Date::new_0();
+        noon.set_utc_full_year_with_month_date(at.get_full_year(), at.get_month() as i32, at.get_date() as i32);
+        noon.set_utc_hours(12);
+        let day = format.call1(&JsValue::NULL, &noon).ok().and_then(|day| day.as_string()).unwrap_or_default();
+        let list = match lists.iter().position(|(there, _)| *there == day) {
+            Some(at) => lists[at].1.clone(),
+            None => {
+                let html = [
+                    r#"<div><h3 class="stm-card-note stm-muted">"#,
+                    &esc(&day),
+                    r#"</h3><ul class="stm-people"></ul></div>"#,
+                ]
+                .concat();
+                let Some(made) = build(&html) else { continue };
+                let _ = holder.append_child(&made);
+                let Some(list) = find::<Element>(&made, "ul") else { continue };
+                lists.push((day, list.clone()));
+                list
+            }
+        };
+        let _ = list.append_child(&item);
+    }
+    flat.remove();
 }
 
 /// The fold's minus, or its plus: the same line with an upright through it.

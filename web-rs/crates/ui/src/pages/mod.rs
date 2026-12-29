@@ -1,11 +1,14 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
+mod communities;
 mod cookies;
 mod copyright;
 mod credits;
 mod developer;
 pub mod games;
+mod games_member;
+mod history;
 mod hubs;
 mod legal;
 mod museum;
@@ -36,7 +39,7 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
-pub static PAGES: [Page; 20] = [
+pub static PAGES: [Page; 22] = [
     Page {
         path: "/privacy",
         route: "/_site/privacy",
@@ -104,7 +107,16 @@ pub static PAGES: [Page; 20] = [
         draw: news::front,
         ..PAGE
     },
-    Page { path: "/tag/:tag", route: "/_site/tag/$tag", asks: Some(tag::asks), script: true, draw: tag::page, ..PAGE },
+    Page {
+        path: "/tag/:tag",
+        route: "/_site/tag/$tag",
+        asks: Some(tag::asks),
+        script: true,
+        parts: &["posts"],
+        data: Some("post-badges"),
+        draw: tag::page,
+        ..PAGE
+    },
     // Before `/news/:slug`, which would take it for an article.
     Page {
         path: "/news/stories",
@@ -113,6 +125,7 @@ pub static PAGES: [Page; 20] = [
         description: "Running stories from RMH News: related articles kept together on one dated timeline.",
         kept: Kept::Article,
         script: true,
+        parts: &["reading"],
         asks: Some(news_stories::index_asks),
         draw: news_stories::index,
         ..PAGE
@@ -122,6 +135,7 @@ pub static PAGES: [Page; 20] = [
         route: "/_site/news/stories/$slug",
         kept: Kept::Article,
         script: true,
+        parts: &["reading"],
         asks: Some(news_stories::story_asks),
         draw: news_stories::story,
         ..PAGE
@@ -132,6 +146,7 @@ pub static PAGES: [Page; 20] = [
         route: "/_site/news/$slug",
         kept: Kept::Article,
         script: true,
+        parts: &["reading"],
         asks: Some(news_article::asks),
         draw: news_article::article,
         ..PAGE
@@ -144,10 +159,12 @@ pub static PAGES: [Page; 20] = [
         seo: Some("games"),
         kept: Kept::Shortly,
         script: true,
+        parts: &["games"],
         bare: true,
         full_pictures: true,
         // Drawn for each request: the address's filters change it.
         asks: Some(|_| Vec::new()),
+        member_asks: Some(|_| vec!["/api/games/library".to_owned()]),
         draw: games::games,
         ..PAGE
     },
@@ -157,7 +174,20 @@ pub static PAGES: [Page; 20] = [
         title: "Toolbox | RMH Studios",
         description: "Free, private browser utilities: text, JSON, regex, hashes, IDs, colours, dates, money and more. Almost all of them run entirely on your device.",
         script: true,
+        parts: &["tools"],
         draw: tools::tools,
+        ..PAGE
+    },
+    Page {
+        path: "/communities",
+        route: "/_site/communities",
+        title: "Communities | RMH Studios",
+        description: "Find and join public communities: spaces, events and group discussion.",
+        // Its search and its dialogs.
+        script: true,
+        parts: &["communities"],
+        asks: Some(communities::asks),
+        draw: communities::communities,
         ..PAGE
     },
     Page {
@@ -175,6 +205,7 @@ pub static PAGES: [Page; 20] = [
         title: "Credits | RMH Studios",
         description: "The pictures, fonts, sounds and code by other people that RMH Studios uses, each with its author, licence and source.",
         script: true,
+        parts: &["credits"],
         data: Some("credits"),
         draw: credits::draw,
         ..PAGE
@@ -196,6 +227,7 @@ pub static PAGES: [Page; 20] = [
         title: "RMH Ventures | RMH Studios",
         description: "RMH Capital, RMH Datacenter, RMH PMC, RMH Research, Adaptive Intelligence, RMH Deeplink and RMH Elections, the brands around RMH Studios.",
         script: true,
+        parts: &["drawer"],
         data: Some("ventures"),
         draw: hubs::ventures,
         ..PAGE
@@ -225,9 +257,21 @@ pub static PAGES: [Page; 20] = [
         route: "/_site/out",
         title: "Leaving RMH Studios | RMH Studios",
         script: true,
+        parts: &["out"],
         // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
         asks: Some(|_| Vec::new()),
         draw: out::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/history",
+        route: "/_site/history",
+        title: "History | RMH Studios",
+        description: "The things you watched, played and read on RMH Studios, newest first.",
+        script: true,
+        parts: &["history"],
+        asks: Some(history::asks),
+        draw: history::draw,
         ..PAGE
     },
 ];
@@ -381,6 +425,14 @@ mod tests {
         assert_eq!(at("/privacy/"), None);
         assert_eq!(at("/esprivacy"), None);
         assert_eq!(at("/"), None);
+    }
+
+    #[test]
+    fn a_page_starts_with_parts_that_exist() {
+        let lazy = include_str!("../browser/lazy.rs");
+        for (page, part) in PAGES.iter().flat_map(|page| page.parts.iter().map(move |part| (page.path, part))) {
+            assert!(lazy.contains(&format!("#[wasm_split({part},")), "{page}: {part}");
+        }
     }
 
     #[test]

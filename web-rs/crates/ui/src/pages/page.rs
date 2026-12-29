@@ -19,8 +19,12 @@ pub struct Page {
     pub kept: Kept,
     /// It loads the script for every reader, not only for a member: parts of it work in the browser.
     pub script: bool,
+    /// The parts of `browser/lazy.rs` it starts with, fetched along with the script instead of after it.
+    pub parts: &'static [&'static str],
     /// The `GET`s of the site's own API whose answers it is drawn from, all sent at once with the reader's cookies.
     pub asks: Option<fn(&Address) -> Vec<String>>,
+    /// What it asks for besides, for a reader with a session.
+    pub member_asks: Option<fn(&Address) -> Vec<String>>,
     /// Its frame is its own: it is not drawn inside the site's.
     pub bare: bool,
     /// React draws it for a reader saving data, whose pictures it asks for smaller.
@@ -50,7 +54,9 @@ pub const PAGE: Page = Page {
     seo: None,
     kept: Kept::No,
     script: false,
+    parts: &[],
     asks: None,
+    member_asks: None,
     bare: false,
     full_pictures: false,
     data: None,
@@ -92,6 +98,8 @@ pub struct Head {
     pub image: Option<Image>,
     /// `noindex, follow`: search engines keep it out.
     pub hidden: bool,
+    /// `noindex` alone: the page says nothing about its links.
+    pub noindex: bool,
     /// It names no canonical address.
     pub no_canonical: bool,
     /// The large picture at its top, from another site: fetched with the page.

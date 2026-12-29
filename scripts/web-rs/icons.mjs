@@ -57,7 +57,6 @@ ${icons.map((i) => `            Icon::${i.name} => (\n                r#"${i.cla
 }
 
 /// The same as text, for html built in the browser. \`class\` must be safe inside quotes.
-#[cfg(feature = "hydrate")]
 pub fn markup(icon: Icon, class: &str) -> String {
     let (name, body) = icon.data();
     let space = if class.is_empty() { "" } else { " " };

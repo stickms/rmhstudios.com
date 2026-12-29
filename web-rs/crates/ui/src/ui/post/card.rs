@@ -1,10 +1,13 @@
 //! The card (`components/feed/RMHarkCard.tsx` and what it draws), as a signed-out reader first sees it. What it holds
 //! back until asked (a warned or sensitive post) waits in a `<template>`, so no picture of it is fetched.
 
+use std::sync::Arc;
+
 use leptos::prelude::*;
 
-use super::model::{Paint, Poll, Post, Reaction, User};
-use super::text::{content, emoji, first_url, without_link};
+use super::kinds;
+use super::model::{Badge, Badges, Flair, Paint, Poll, Post, Reaction, User};
+use super::text::{EMOJI_BASE, content, emoji, emoji_file, first_url, without_link};
 use crate::avatar::{UserAvatar, initials_of};
 use crate::calc::count::count_of;
 use crate::dates::{Day, Moment};
@@ -120,14 +123,82 @@ fn byline(user: &User, full: bool) -> AnyView {
         }
     });
     let handle = user.handle.clone().filter(|h| !h.is_empty());
+    let worn = full.then(|| user.cosmetics.as_ref().and_then(|c| c.badge.as_ref())).flatten().and_then(badge);
     view! {
         <span data-slot=full.then_some("author-name") class="truncate font-semibold text-site-text" style=style>
             {name}
         </span>
+        {worn}
         {user.is_verified.then(|| mark(Icon::BadgeCheck, t.s("verified", "Verified")))}
         {bot}
         {user.is_admin.then(|| mark(Icon::ShieldCheck, t.s("admin-title", "Admin")))}
         {handle.map(|handle| view! { <span class="t-meta truncate"><bdi>"@" {handle}</bdi></span> })}
+    }
+    .into_any()
+}
+
+/// `BadgeMark`: its drawing when the catalogue has one, its emoji otherwise.
+fn badge(badge: &Badge) -> Option<AnyView> {
+    let title = use_t("feed").s("equipped-badge", "Equipped badge");
+    let badges = use_context::<Arc<Badges>>();
+    if let Some(art) = badge.art.as_ref().and_then(|id| badges.as_ref()?.0.get(id)) {
+        // The words come first inside the drawing, as React puts them.
+        let words = title.replace('&', "&amp;").replace('<', "&lt;");
+        let inner = ["<title>", &words, "</title>", &art.inner].concat();
+        return Some(
+            view! {
+                <svg
+                    viewBox=art.view_box.clone()
+                    width="16"
+                    height="16"
+                    class="shrink-0"
+                    overflow="visible"
+                    role="img"
+                    focusable="false"
+                    inner_html=inner
+                ></svg>
+            }
+            .into_any(),
+        );
+    }
+    let glyph = badge.emoji.clone().filter(|glyph| !glyph.is_empty())?;
+    let src = emoji_file(&glyph).map(|file| [EMOJI_BASE, &file, ".svg"].concat());
+    Some(
+        view! {
+            <span class="shrink-0" title=title>
+                <img
+                    src=src
+                    alt=glyph
+                    aria-hidden="true"
+                    draggable="false"
+                    loading="lazy"
+                    decoding="async"
+                    style="display:inline-block;width:16px;height:16px;vertical-align:-0.125em"
+                />
+            </span>
+        }
+        .into_any(),
+    )
+}
+
+/// `FlairChip`: the community's label, in one of the theme's colours.
+fn flair_chip(flair: &Flair) -> AnyView {
+    let look = match flair.color.as_str() {
+        "success" => "bg-site-success/15 text-site-success border-site-success/30",
+        "warning" => "bg-site-warning/15 text-site-warning border-site-warning/30",
+        "danger" => "bg-site-danger/15 text-site-danger border-site-danger/30",
+        "neutral" => "bg-site-surface text-site-text-muted border-site-border",
+        _ => "bg-site-bg-subtle text-site-accent border-site-accent/30",
+    };
+    let class = [
+        "inline-flex max-w-full items-center rounded-full border px-2 py-0.5 text-rem-70 font-semibold leading-none mt-2 ",
+        look,
+    ]
+    .concat();
+    view! {
+        <span class=class>
+            <span class="truncate">{flair.name.clone()}</span>
+        </span>
     }
     .into_any()
 }
@@ -282,6 +353,10 @@ fn warned(post: &Post, key: &str, inner: AnyView) -> AnyView {
         </div>
     }
     .into_any()
+}
+
+fn open_poll(poll: &Poll, now: Moment) -> bool {
+    !poll.ended && poll.closes_at.as_deref().and_then(Moment::read).is_none_or(|at| at.ms() > now.ms())
 }
 
 /// `PollDisplay`, without a vote: the options of an open one are disabled for a reader who is not signed in.
@@ -441,6 +516,7 @@ fn chips(reactions: &[Reaction]) -> Option<impl IntoView + use<>> {
             view! {
                 <button
                     type="button"
+                    data-emoji=r.emoji.clone()
                     aria-pressed=if r.reacted_by_me { "true" } else { "false" }
                     class=["flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors ", look]
                         .concat()
@@ -597,11 +673,16 @@ fn body(post: &Post, actual: &str, now: Moment) -> AnyView {
         {text}
         {thread}
         {post.poll.as_ref().map(|p| poll(p, now))}
+        {post.is_take.then(kinds::take)}
+        {post.has_note.then(kinds::notes)}
+        {(post.series_id.is_some() || post.expires_at.is_some())
+            .then(|| kinds::plus(post.series_id.is_some(), post.expires_at.as_deref()))}
         {attached}
         {link.map(preview_place)}
     }
     .into_any();
-    warned(post, &post.id, inner)
+    let flair = post.community_flair.as_ref().map(flair_chip);
+    view! { {flair} {warned(post, &post.id, inner)} }.into_any()
 }
 
 #[component]
@@ -652,7 +733,14 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
     let menu = post.deleted_at.is_none().then(|| {
         let label = t.s("post-actions", "Post actions");
         view! {
-            <div data-slot="post-menu" class="relative ms-auto shrink-0">
+            <div
+                data-slot="post-menu"
+                class="relative ms-auto shrink-0"
+                data-by=post.user.as_ref().map(|user| user.id.clone())
+                data-name=post.user.as_ref().and_then(|u| name_of(u).or(u.handle.as_deref())).map(str::to_owned)
+                data-saved=post.bookmarked.then_some("")
+                data-poll-open=post.poll.as_ref().is_some_and(|poll| open_poll(poll, now)).then_some("")
+            >
                 <button
                     type="button"
                     data-slot="feed-action"
