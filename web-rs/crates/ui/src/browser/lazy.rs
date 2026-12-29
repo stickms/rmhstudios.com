@@ -106,6 +106,13 @@ pub fn explore() -> Loaded<()> {
     Ok(())
 }
 
+/// `~`: Explore over the page being read.
+#[wasm_split(explore_modal, fallible)]
+pub fn explore_modal() -> Loaded<()> {
+    super::explore_modal::open();
+    Ok(())
+}
+
 /// The right-hand column's numbers and lists.
 #[wasm_split(margin, fallible)]
 pub fn margin() -> Loaded<()> {

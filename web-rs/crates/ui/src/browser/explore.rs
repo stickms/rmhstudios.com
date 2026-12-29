@@ -27,6 +27,9 @@ pub fn attach() {
     let Ok(Some(root)) = document().query_selector("[data-explore]") else { return };
     let latest = Rc::new(Cell::new(0));
     widen(&root, &latest);
+    stage(&root);
+    let asked = root.clone();
+    listen(&root, "submit", false, move |event| ask_feed(&asked, &event));
     let (page, mine) = (root.clone(), latest.clone());
     listen(&root, "input", false, move |_| typed(&page, &mine));
     let page = root.clone();
@@ -38,7 +41,8 @@ fn say(of: &Element, name: &str) -> String {
 }
 
 fn target(event: &Event) -> Option<Element> {
-    event.target()?.dyn_into::<Element>().ok()?.closest("[data-act], [data-more]").ok()?
+    let found = "[data-act], [data-more], [data-follow], [data-why]";
+    event.target()?.dyn_into::<Element>().ok()?.closest(found).ok()?
 }
 
 fn field(root: &Element) -> String {
@@ -92,6 +96,7 @@ fn search(root: Element, latest: Rc<Cell<u32>>, mine: u32, query: String, assist
         if latest.get() != mine {
             return;
         }
+        // The stage is going: its painter is told by being taken out of the page (`host.ts` sees it leave the view).
         let Some(there) = find::<Element>(&root, "[data-results]") else { return };
         there.set_outer_html(&html);
         if assist {
@@ -161,6 +166,12 @@ fn fresh(ask: &Element, query: &str) {
 
 fn click(root: &Element, event: &Event) {
     let Some(button) = target(event) else { return };
+    if let Some(id) = button.get_attribute("data-follow") {
+        return follow(button, id);
+    }
+    if let Some(tag) = button.get_attribute("data-why") {
+        return why(root.clone(), &button, tag);
+    }
     match button.get_attribute("data-act").as_deref() {
         Some("surprise") => super::palette::surprise(),
         Some("ask" | "retry") => {
@@ -359,5 +370,125 @@ fn more(page: &Element, event: &Event) {
         if let Some(first) = first {
             super::dom::focus(&first);
         }
+    });
+}
+
+/// The nebula's painter (`components/explore/nebula/widget.ts`): asked for once the page is read and the browser is
+/// idle. Still motion and a browser without WebGL keep the still sky, and nothing is fetched for them.
+fn stage(root: &Element) {
+    let Some(stage) = find::<Element>(root, "[data-nebula]") else { return };
+    let src = say(&stage, "data-nebula");
+    super::when_idle(move || {
+        let still = document()
+            .document_element()
+            .is_some_and(|root| root.get_attribute("data-jelly-motion").as_deref() == Some("still"));
+        let gl = document()
+            .create_element("canvas")
+            .ok()
+            .and_then(|canvas| canvas.dyn_into::<web_sys::HtmlCanvasElement>().ok())
+            .is_some_and(|canvas| canvas.get_context("webgl").ok().flatten().is_some());
+        if still || !gl {
+            set_attr(&stage, "data-nebula", Some("off"));
+            return;
+        }
+        if let (Ok(script), Some(head)) = (document().create_element("script"), document().head()) {
+            set_attr(&script, "type", Some("module"));
+            set_attr(&script, "src", Some(&src));
+            let _ = head.append_child(&script);
+        }
+    });
+}
+
+fn follow(button: Element, id: String) {
+    let was = button.get_attribute("aria-pressed").as_deref() == Some("true");
+    let show = |button: &Element, on: bool| {
+        set_attr(button, "aria-pressed", Some(if on { "true" } else { "false" }));
+        button.set_text_content(Some(&say(button, if on { "data-say-on" } else { "data-say-off" })));
+    };
+    show(&button, !was);
+    set_attr(&button, "disabled", Some(""));
+    leptos::task::spawn_local(async move {
+        let path = ["/api/profile/", &id, "/follow"].concat();
+        if api::send::<IgnoredAny>("POST", &path, &json!({})).await.is_err() {
+            show(&button, was);
+        }
+        set_attr(&button, "disabled", None);
+    });
+}
+
+/// Why a tag is trending, in a dialog of the browser's own: it holds the focus and Escape closes it.
+fn why(root: Element, button: &Element, tag: String) {
+    let Some(dialog) = build(
+        r#"<dialog class="ex-why"><header><h2></h2><button type="button" data-slot="button" data-close class="min-h-11 min-w-11">&#215;</button></header><div aria-busy="true"></div></dialog>"#,
+    ) else {
+        return;
+    };
+    if let Some(title) = find::<Element>(&dialog, "h2") {
+        title.set_text_content(Some(&say(button, "data-title")));
+    }
+    if let Some(close) = find::<Element>(&dialog, "[data-close]") {
+        set_attr(&close, "aria-label", Some(&say(button, "data-say-close")));
+    }
+    let _ = root.append_child(&dialog);
+    let Ok(dialog) = dialog.dyn_into::<web_sys::HtmlDialogElement>() else { return };
+    let shut = dialog.clone();
+    listen(&dialog, "click", false, move |event| {
+        // The close button, the backdrop, or a link followed.
+        let on = event.target().and_then(|t| t.dyn_into::<Element>().ok());
+        if on.is_some_and(|on| on.tag_name() == "DIALOG" || on.closest("[data-close], a").ok().flatten().is_some()) {
+            shut.close();
+        }
+    });
+    let gone = dialog.clone();
+    listen(&dialog, "close", false, move |_| gone.remove());
+    let _ = dialog.show_modal();
+    let failed = say(button, "data-say-failed");
+    leptos::task::spawn_local(async move {
+        let found = api::part(&["/api/rs/explore-why/", &tag].concat()).await;
+        let Some(body) = find::<Element>(&dialog, "[aria-busy]") else { return };
+        match found {
+            Ok(html) => body.set_inner_html(&html),
+            Err(_) => body.set_text_content(Some(&failed)),
+        }
+        set_attr(&body, "aria-busy", None);
+    });
+}
+
+/// "Ask the feed": a question of the reader's own, answered from recent posts.
+fn ask_feed(root: &Element, event: &Event) {
+    let Some(panel) = find::<Element>(root, ".ex-askfeed") else { return };
+    let asked = event.target().and_then(|t| t.dyn_into::<Element>().ok());
+    if !asked.is_some_and(|form| panel.contains(Some(&form))) {
+        return;
+    }
+    event.prevent_default();
+    let question = find::<HtmlInputElement>(&panel, "input").map(|i| i.value().trim().to_owned()).unwrap_or_default();
+    if question.chars().count() < 3 {
+        return;
+    }
+    if let Some(old) = find::<Element>(&panel, ".ex-answer") {
+        old.remove();
+    }
+    let Some(sheet) = build(r#"<div class="ex-answer" role="status"><strong class="t-label"></strong><p></p></div>"#)
+    else {
+        return;
+    };
+    if let Some(label) = find::<Element>(&sheet, "strong") {
+        label.set_text_content(Some(&say(&panel, "data-say-label")));
+    }
+    let Some(words) = find::<Element>(&sheet, "p") else { return };
+    words.set_text_content(Some(&say(&panel, "data-say-working")));
+    let _ = panel.append_child(&sheet);
+    leptos::task::spawn_local(async move {
+        let found = api::send::<Answer>("POST", "/api/ai/ask-feed", &json!({ "question": question })).await;
+        let text = match found {
+            Ok(found) if found.source_count > 0 => {
+                let based = say(&panel, "data-say-based").replace("{{count}}", &found.source_count.to_string());
+                [&found.answer, "\n\n", &based].concat()
+            }
+            Ok(found) => found.answer,
+            Err(_) => say(&panel, "data-say-failed"),
+        };
+        words.set_text_content(Some(&text));
     });
 }

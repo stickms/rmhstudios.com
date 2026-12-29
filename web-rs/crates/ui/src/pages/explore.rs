@@ -5,7 +5,7 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, Head, drawn};
+use super::{Answers, Drawn, Head, drawn, explore_map};
 use crate::address::Address;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
@@ -45,10 +45,22 @@ fn view_of(address: &Address) -> (&'static str, &'static str) {
     VIEWS.into_iter().find(|(view, search)| *view == asked && !search.is_empty()).unwrap_or(VIEWS[0])
 }
 
+/// The view the address names, whether or not it can answer a query.
+fn named(address: &Address) -> &'static str {
+    let asked = address.query("section").or_else(|| address.query("tab")).unwrap_or_default();
+    let asked = match asked {
+        "places" => "games",
+        "builds" => "apps",
+        "blog" => "writing",
+        other => other,
+    };
+    VIEWS.into_iter().find(|(view, _)| *view == asked).unwrap_or(VIEWS[0]).0
+}
+
 pub fn asks(address: &Address) -> Vec<String> {
     let q = query(address);
     if q.chars().count() < 2 {
-        return Vec::new();
+        return explore_map::asks(named(address));
     }
     let q: String = url::form_urlencoded::byte_serialize(q.as_bytes()).collect();
     // The second, wider pass is the browser's to ask for, once the first is on screen.
@@ -56,11 +68,8 @@ pub fn asks(address: &Address) -> Vec<String> {
     vec![["/api/search?q=", &q, "&tab=", view_of(address).1, assist].concat()]
 }
 
-pub fn member_asks(address: &Address) -> Vec<String> {
-    match query(address).chars().count() {
-        0 | 1 => Vec::new(),
-        _ => vec!["/api/search/saved".to_owned()],
-    }
+pub fn member_asks(_: &Address) -> Vec<String> {
+    vec!["/api/search/saved".to_owned()]
 }
 
 #[derive(Deserialize, Default)]
@@ -104,17 +113,30 @@ struct Search {
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let q = query(address);
-    if q.chars().count() < 2 {
-        return None;
-    }
-    let found = match early() {
-        true => None,
-        false => Some(answers.found::<Found>(0)?),
+    let searching = q.chars().count() >= 2;
+    let asked = asks(address).len();
+    let member = use_user().is_some();
+    let saved = (member && !early()).then(|| answers.found::<Saved>(asked)).flatten().map(|s| s.saved);
+    let (view, body) = if searching {
+        let found = match early() {
+            true => None,
+            false => Some(answers.found::<Found>(0)?),
+        };
+        let view = view_of(address).0;
+        let ask = member.then(|| ask(use_t("feed"), q));
+        let results = match found {
+            Some(found) => results(q.to_owned(), view, found).into_any(),
+            None => view! { <div data-results><Waiting count=6 class="ex-hits" height="4.5rem" /></div> }.into_any(),
+        };
+        (view, view! { {ask} {results} }.into_any())
+    } else {
+        let view = named(address);
+        // Everything that was asked for comes before what the page's data adds after it.
+        let extra = asked + usize::from(member);
+        (view, explore_map::landing(view, answers, extra)?)
     };
-    let saved = use_user().and_then(|_| (!early()).then(|| answers.found::<Saved>(1)).flatten());
-    let (view, _) = view_of(address);
     let head = Head { title: "Explore | RMH Studios".to_owned(), path: "/explore".to_owned(), ..Head::default() };
-    drawn(shell(q.to_owned(), view, found, saved.map(|s| s.saved))).map(|page| page.with_head(head))
+    drawn(shell(q.to_owned(), view, body, saved)).map(|page| page.with_head(head))
 }
 
 /// The results alone, for the browser to put in the page's place as the reader types.
@@ -127,7 +149,7 @@ pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
     drawn(results(q.to_owned(), view_of(address).0, found))
 }
 
-fn view_label(view: &str) -> &'static str {
+pub(super) fn view_label(view: &str) -> &'static str {
     let t = use_t("site");
     match view {
         "games" => t.s("explore-index-games", "Games"),
@@ -144,7 +166,7 @@ fn view_label(view: &str) -> &'static str {
 }
 
 /// The address of a view, keeping the query where the view can answer it.
-fn href(view: &str, search: &str, q: &str) -> String {
+pub(super) fn href(view: &str, search: &str, q: &str) -> String {
     let mut out = url::form_urlencoded::Serializer::new(String::new());
     if !search.is_empty() {
         out.append_pair("q", q);
@@ -158,25 +180,24 @@ fn href(view: &str, search: &str, q: &str) -> String {
     }
 }
 
-fn shell(q: String, view: &'static str, found: Option<Found>, saved: Option<Vec<Search>>) -> impl IntoView {
+fn shell(q: String, view: &'static str, body: AnyView, saved: Option<Vec<Search>>) -> impl IntoView {
     let t = use_t("feed");
     let site = use_t("site");
     let member = use_user().is_some();
+    // With nothing typed and nothing saved there is no panel.
+    let saved = saved.filter(|saved| !saved.is_empty() || !q.is_empty());
     let tabs = VIEWS
         .into_iter()
         .map(|(id, search)| Tab { label: view_label(id).to_owned(), to: href(id, search, &q), current: id == view })
         .collect();
     let field = t.s("search-placeholder-column", "Search people, posts, games…");
-    let ask = member.then(|| ask(t, &q));
-    let results = match found {
-        Some(found) => results(q.clone(), view, found).into_any(),
-        None => view! { <div data-results><Waiting count=6 class="ex-hits" height="4.5rem" /></div> }.into_any(),
-    };
     view! {
-        <div data-slot="site-main-column" class="ex-page w-full min-w-0 pb-dock" data-explore data-view=view>
+        <div data-slot="site-main-column" class="ex-page explore-column w-full min-w-0 pb-dock" data-explore data-view=view>
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
-            <header data-slot="page-header" class="ex-head">
+            <header data-slot="page-header" class="ex-head page-heading">
                 <h1 class="ex-title">{site.s("explore-title", "Explore")}</h1>
+            </header>
+            <div class="page-controls">
                 <form class="ex-search" role="search" action=localized("/explore")>
                     <div class="relative min-w-0 flex-1" data-slot="search-field">
                         {icon(
@@ -227,9 +248,9 @@ fn shell(q: String, view: &'static str, found: Option<Found>, saved: Option<Vec<
                 <div class="ex-tabs">
                     <PageTabs label=site.s("explore-views-label", "Explore views") tabs=tabs />
                 </div>
-            </header>
+            </div>
             <div class="ex-body">
-                <div class="ex-main">{ask} {results}</div>
+                <div class="ex-main">{body}</div>
                 {saved.map(|saved| saved_panel(&q, saved))}
             </div>
         </div>
