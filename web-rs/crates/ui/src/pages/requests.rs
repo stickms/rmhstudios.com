@@ -108,16 +108,16 @@ fn words() -> String {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    if answers.0.is_empty() {
-        return super::messages::for_a_visitor(address);
-    }
-    let found: Page = answers.found(1)?;
     let t = use_t("message-requests");
     let title = t.s("page-title", "Message requests");
     let about = t.s(
         "page-description",
         "First messages from people who cannot message you directly. Declining does not tell them.",
     );
+    if answers.0.is_empty() {
+        return super::messages::for_a_visitor(address, title, about);
+    }
+    let found: Page = answers.found(1)?;
     let empty = [
         "<div class=\"mail-ask__none\"><h2>",
         &esc(t.s("empty-title", "No message requests")),
