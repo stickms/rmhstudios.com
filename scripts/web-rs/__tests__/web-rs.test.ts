@@ -3,7 +3,7 @@
  * English catalog's, their icons lucide's, their navigation the site's, and the compiler the image's.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FOOT_LINKS } from '@/components/shell/foot-links';
 import { LOCALES } from '@/lib/i18n/config';
@@ -120,5 +120,19 @@ describe('the Rust pages', () => {
   it('have their browser code bound by the wasm-bindgen they are compiled with', () => {
     const version = /name = "wasm-bindgen"\nversion = "([\d.]+)"/.exec(read('web-rs/Cargo.lock'))![1];
     expect(read('Dockerfile')).toContain(`cargo install wasm-bindgen-cli --locked --version =${version}\n`);
+  });
+
+  // Neither has the whole repository: the image build copies what it needs, CI's job checks it out.
+  it('compile in no file of the site that the image build and CI are not given', () => {
+    const files = sources.flatMap(({ file, code }) =>
+      [...code.matchAll(/include_(?:str|bytes)!\(\s*"([^"]+)"/g)]
+        .map((m) => relative(ROOT, join(UI, dirname(file), m[1]!)))
+        .filter((path) => !path.startsWith('web-rs/')),
+    );
+    expect(files).toContain('components/explore/nebula/nebula.css');
+    const [image, ci] = [read('Dockerfile'), read('.github/workflows/ci-checks.yml')];
+    const copies = image.split('\n').filter((line) => line.startsWith('COPY components/'));
+    expect(files.filter((path) => !copies.some((line) => line.split(' ').includes(path)))).toEqual([]);
+    expect(files.filter((path) => !ci.includes(`\n            /${path}\n`))).toEqual([]);
   });
 });
