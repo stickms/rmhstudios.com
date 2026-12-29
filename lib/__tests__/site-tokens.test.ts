@@ -61,12 +61,12 @@ describe('design.md section 2: the token values are exact', () => {
     expect(NIGHT[name], `Night ${name}`).toBe(night);
   });
 
-  it('Orbit radii: 10px controls, 6px tags, 14px fields, 20px cards, a 28px pool and a pill, one definition', () => {
+  it('Radii: 10px controls, 6px tags, 22px fields, 28px cards and pools, and a pill, one definition', () => {
     expect(DAY['--site-radius']).toBe('10px');
     expect(DAY['--site-radius-sm']).toBe('6px');
     expect(DAY['--site-control-radius']).toBe('10px');
-    expect(DAY['--site-radius-field']).toBe('14px');
-    expect(DAY['--site-radius-card']).toBe('20px');
+    expect(DAY['--site-radius-field']).toBe('22px');
+    expect(DAY['--site-radius-card']).toBe('28px');
     expect(DAY['--site-radius-pool']).toBe('28px');
     expect(DAY['--site-radius-pill']).toBe('999px');
     expect(NIGHT['--site-radius-pool']).toBeUndefined();

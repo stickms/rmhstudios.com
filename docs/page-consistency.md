@@ -99,7 +99,7 @@ designed from references (SR1) and put to the owner in its pull request.
 | Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the sidebar as index (design-language.md §11)                 |
 | Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                      |
 | A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)               |
-| A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)        |
+| A switcher, a field, an action                         | `<Tabs>` (a drop round the chosen one), `Input` (a basin), `Button` (filled for the one primary, outlines that fill for the rest)         |
 
 ## 3. The consistency checklist
 

@@ -84,13 +84,13 @@ arrives.
 
 Roles live in `app/styles/steel-surfaces.css`:
 
-| Class                           | What it is                                                                                                                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `surface-overlay`               | Menus, dialogs, popovers, toasts: `--site-surface`, 1px border, 8px radius, the overlay shadow. Floating UI that is positioned, stacked and edge-anchored must carry it (gate, rule 7)                    |
-| `surface-field`                 | A control's surface: `--site-surface` fill, 1px border, control radius                                                                                                                                    |
-| `surface-chrome`                | A bar: `--site-bg` with a 1px rule on its inner edge                                                                                                                                                      |
-| `surface-press`                 | A pressable host: position and the hover transition only                                                                                                                                                  |
-| `surface-card`, `surface-panel` | Draw nothing on a `_site` page (no background, no border). They belong to full-screen games and apps, where `components/shared/app-theme.css` draws them. A site design that wants a panel builds its own |
+| Class                           | What it is                                                                                                                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `surface-overlay`               | Menus, dialogs, popovers, toasts: a sheet on the card radius with `--site-depth-lift`; dark water for a menu, a listbox, a tooltip and a toast ([kit](design/kit.md)). Floating UI that is positioned, stacked and edge-anchored must carry it (gate, rule 7) |
+| `surface-field`                 | A control's surface: a basin on the site tier: `--site-surface` with a waterline                                                                                                                                                                              |
+| `surface-chrome`                | A bar: `--site-bg` with a 1px rule on its inner edge                                                                                                                                                                                                          |
+| `surface-press`                 | A pressable host: position and the hover transition only                                                                                                                                                                                                      |
+| `surface-card`, `surface-panel` | Draw nothing on a `_site` page (no background, no border). They belong to full-screen games and apps, where `components/shared/app-theme.css` draws them. A site design that wants a panel builds its own                                                     |
 
 They are in `@layer components`, so a Tailwind utility on the same element wins. The shared roles carry no
 `backdrop-filter` (`stacking-consistency.test.ts`): a blur on a class used this widely costs a backdrop sample per
@@ -266,16 +266,12 @@ and each has its own document.
 - **The site and each game or app are worlds of their own** (`lib/worlds.ts`). A move between two is a page load, so no
   frame shows one's page on the other's ground ([`fouc.md`](fouc.md)).
 
-- **Orbit (owner direction 2026-12-14, chosen by three design judges over three other prototypes;
-  `components/shell/REFERENCES.md`).** Orbit keeps Meniscus's frame (below) and redraws what sits in it as instruments
-  on a warm page. Containers are plates: the surface, a 1px hairline and a soft resting depth (`--lq-plate`,
-  `--site-depth`), 20px cards and 28px pools; overlays lift with `--site-depth-lift`. The one primary per view is the
-  signal orange (`--site-accent`) with its own ink and a sheen that crosses it once on hover (parked under Still).
-  Secondary buttons and quiet pills are white plates with a 3:1 control edge (`--site-edge`) that turns to the ink on
-  hover; fields are 44px wells on the 14px field curve. Tabs are words on a hairline with a 3px ink bar under the chosen
-  one that glides on the spring; a second tier under them (the store's kinds) is chips, the chosen one filled with ink.
-  Page titles are 32 to 42px at 600, tracked -0.035em, with a 16px lede. Motion uses `--ease-orbit` and `--lq-spring`.
-  Pictures from outside are credited on `/credits`.
+- **The water set (owner, 2026-12-29; [`design/kit.md`](design/kit.md), `components/ui/liquid.css`).** The shared
+  controls in the planet's language: sheets that cling and bead, buttons that fill, a chosen tab that is a drop of dark
+  water, menus and toasts of dark water, a switch that is a moon, page titles on a horizon over a plain ground. It
+  replaced Orbit's plates (a hairline and a soft shadow round every container), its bar under the chosen tab, its
+  measuring rule and its dotted, starred ground. Kept from Orbit: the warm page, the one signal orange, titles of 32 to
+  42px at 600 tracked -0.035em with a 16px lede, and `--ease-orbit`. Pictures from outside are credited on `/credits`.
 - **The planet (owner, 2026-12-29; [design/navigation.md](design/navigation.md)).** The navigation is one body of dark
   water with every place on it as a drop. It replaced Orbit's white stem, its bulb and the chrome globe, and with them
   the globe's crossing to the margin. The chrome material is gone from the site.
@@ -294,8 +290,8 @@ and each has its own document.
   opened by a gap. The margin's head never leaves the window: a search capsule (a glyph, the field and its "/" key), and
   the account. What scrolls under it blurs (6px) and pales, fading out over 52px below it. Under it the page's own
   section comes first, then Today (signed in), Trending, Popular posts, Who to follow, Communities and From the library.
-  **A section is a 14px title at 600 and its rows, under a hairline across the column** (`MarginSection`); the title is
-  a link with a chevron where the section has a page of its own. A row is one line of 32px with its count at the inline
+  **A section is a 15px title at 650 and its rows, with air between it and the next** (`MarginSection`); the title is a
+  link with a chevron where the section has a page of its own. A row is one line of 32px with its count at the inline
   end, or two lines and 48px for a post or a person; a section with nothing to show is not drawn. The sections ride with
   the page and hold once their foot is in view, so all of them can be reached; the footer links are always the last
   thing in the column and never stand higher than the window's foot. **The account's menu grows out of the avatar's

@@ -196,6 +196,11 @@ html {
      (17.6:1). */
   --planet-ink: #0c0c0f;
   --planet-on: #f4f2ee;
+  /* What burns, warns and confirms on dark water (components/ui/liquid.css). */
+  --planet-ember: #ff6b2c;
+  --planet-danger: #ff8a85;
+  --planet-success: #62cc8d;
+  --planet-warning: #ffb84a;
   /* Steel §3: no display face. The display token is the body stack. */
   --site-font-display: var(--site-font-body);
   --site-font-mono: var(--font-default-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -700,8 +705,8 @@ html {
   --site-radius: 10px; /* controls, pictures */
   --site-radius-sm: 6px; /* tags, small chips */
   --site-control-radius: 10px;
-  --site-radius-field: 14px; /* text fields */
-  --site-radius-card: 20px; /* cards and panels */
+  --site-radius-field: 22px; /* text fields */
+  --site-radius-card: 28px; /* cards and panels */
   /* The two larger curves. A pool (a big surface: the hero, a dialog, a sheet) is 28px; a pill (buttons, capsules,
      avatars, chips) is a full round end. */
   --site-radius-pool: 28px;

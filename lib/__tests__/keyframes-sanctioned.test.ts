@@ -71,8 +71,6 @@ export const SANCTIONED: Record<string, string> = {
     "Home's loading rows stay unseen for 260ms, so a page that has its posts at once never shows them (components/home/home-orbit.css)",
   'xn-shove':
     "Explore's nebula, the supernova's blast reaching the page's head and controls: a shove away from the core that rings back and forth as it dies (8px, 0.8s, once per opening, translate only); a transition cannot overshoot and return. The opening never plays under Still, reduced motion or a low-end device (components/explore/nebula/nebula.css)",
-  'orbit-spin':
-    "Orbit signature, the empty state's satellite: one 8px dot circling the outer ring every 14s, the one ambient motion on an otherwise empty screen; a loop has no state change for a transition to follow. Transform only, on the compositor; not run under Still or reduced motion (components/shell/orbit-signature.css)",
   'orbit-away':
     "Orbit transition, the column a reader leaves: it swings away round the planet's axis (rotateY, opacity) in a typed view transition between two places; view-transition pseudo-elements are animated only by keyframes. Never under Still or reduced motion, where no transition starts (components/shell/orbit-signature.css, lib/orbit-transition.ts)",
   'orbit-toward':

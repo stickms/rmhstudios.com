@@ -45,8 +45,8 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 3. **The planet is on every page.** The same body of dark water, in the same place, with the same places on it. A set
    may light it (Explore's dusk does); it never replaces it.
 4. **The hands.** Text is the reader's own face from the token, 4.5:1 or better. Buttons, fields, menus, dialogs and
-   toasts are the shared kit, which is being redrawn in the planet's language too. A set styles what it is made of, not
-   what a control is.
+   toasts are the shared kit, drawn as [the same water as the planet](kit.md). A set styles what it is made of, not what
+   a control is.
 5. **The colour.** One colour of its own per set, at full strength in Day and in Night, mixed from `--site-*` tokens so
    that the reader's own themes and both editions follow. No set has a fixed background picture.
 6. **The mark.** Something of the site's own drawing is in the set's geometry: the six petals of the mark, the globe's
