@@ -1,0 +1,748 @@
+/* News: a front page coming off the press. One story set as large as its length allows on an area of ink, the rest
+   ranked by size under it, in columns; a section has its own ink. An article opens the same way and then reads plainly.
+   A story is its dates.
+   References (docs/design-sources.md SR1; ideas only, SR2), found through the Awwwards MCP:
+   - The Fold (https://thefold.news): a headline set across the whole sheet, and a printer's colour strip as the index
+     of sections. Left: its WebGL press and its serif.
+   - Matteo Munno (https://matteomunno.com/en): a masthead ruled off as one band, columns under hairlines. Left: the
+     paper colour and the condensed face.
+   - Dazed MENA 100 (https://dazed100.dazed.me): flat blocks of one colour on a strict grid carry the rank, with no
+     card or shadow. Left: the many colours at once and the scattered names.
+   Motion: the opening prints in once behind a roller, clip-path and transform. Nothing runs at rest. */
+.site-main .np-page[data-slot] {
+  max-inline-size: 912px;
+}
+@media (min-width: 1024px) {
+  .site-shell__frame:has(.np-page) .site-main {
+    grid-column: 2 / 4;
+  }
+}
+/* The height ruler stands in the gutter of a 640px column, which here is the middle of the page. */
+@media (min-width: 1024px) {
+  body:has(.np-page) .altimeter {
+    display: none;
+  }
+}
+.np-page {
+  --np-h: 262;
+  --np-ink: oklch(0.42 0.17 var(--np-h));
+  --np-on: #fff;
+  --np-on2: oklch(0.93 0.03 var(--np-h));
+  --np-type: color-mix(in oklab, var(--np-ink) 70%, var(--site-text));
+  --np-rule: color-mix(in oklab, var(--site-text) 20%, transparent);
+  --np-face: var(--site-font-display);
+  container-type: inline-size;
+}
+:root.style-graphite .np-page {
+  --np-type: color-mix(in oklab, var(--np-ink) 35%, var(--site-text));
+}
+.np-mark {
+  width: 0.85em;
+  height: 0.85em;
+  flex: none;
+  color: var(--np-type);
+}
+
+/* The masthead: the name, the search, a heavy rule. */
+.np-mast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  padding-block: 0.25rem 0.5rem;
+  border-block-end: 5px solid var(--site-text);
+}
+.np-title {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0;
+  font: 620 clamp(1.625rem, 5.6cqi, 3rem) / 1.1 var(--np-face);
+  letter-spacing: -0.04em;
+}
+.np-mast form {
+  flex: 1 1 10rem;
+  max-inline-size: 20rem;
+  margin-inline-start: auto;
+}
+.np-mast input {
+  block-size: 2.75rem;
+}
+.np-mast input:placeholder-shown {
+  padding-inline-end: 0.25rem;
+}
+.np-mast--in {
+  display: block;
+  margin-block-end: 0.75rem;
+}
+.np-mast--in .np-title {
+  font-size: clamp(3rem, 14cqi, 7rem);
+  line-height: 1;
+}
+.np-dek {
+  max-inline-size: 40rem;
+  color: var(--site-text-muted);
+}
+.np-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.np-back:hover {
+  text-decoration: underline;
+}
+[dir='rtl'] .np-back svg {
+  transform: scaleX(-1);
+}
+
+/* The sections, as the colour strip at the edge of a sheet. */
+.np-folds {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  padding-block: 0.5rem 0.625rem;
+  scrollbar-width: none;
+}
+.np-folds a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding-inline: 0.55rem;
+  border-block-start: 6px solid oklch(0.6 0.17 var(--h));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.np-folds a:hover {
+  background: var(--site-bg-subtle);
+}
+.np-folds a[aria-current] {
+  order: -1;
+  background: oklch(0.42 0.17 var(--h));
+  border-color: oklch(0.42 0.17 var(--h));
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
+}
+@container (min-width: 700px) {
+  .np-folds {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .np-folds a {
+    flex: 1 0 auto;
+  }
+  .np-folds a[aria-current] {
+    order: 0;
+  }
+}
+
+/* An area of ink, and what is printed on it. */
+.np-field {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--site-radius-sm);
+  background: var(--np-ink);
+  color: var(--np-on);
+  animation: np-print 560ms var(--ease-smooth) both;
+}
+.np-field .t-meta,
+.np-field .np-stand {
+  color: var(--np-on2);
+}
+.np-field :focus-visible {
+  outline: 2px solid var(--np-on);
+  outline-offset: 2px;
+}
+.np-head {
+  margin: 0;
+  font-family: var(--np-face);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.np-head:lang(ar) {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.np-xl {
+  font-size: clamp(2.75rem, 11.5cqi, 6.5rem);
+}
+.np-l {
+  font-size: clamp(2.5rem, 8.4cqi, 4.75rem);
+}
+.np-m {
+  font-size: clamp(2.125rem, 6.6cqi, 3.75rem);
+}
+.np-s {
+  font-size: clamp(1.875rem, 5.4cqi, 3.25rem);
+}
+.np-stand {
+  color: var(--site-text-muted);
+  line-height: 1.45;
+}
+.np-pic,
+.np-shot {
+  overflow: hidden;
+  background: var(--site-bg-subtle);
+}
+.np-pic img,
+.np-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The lead: the headline across the sheet, then the standfirst beside the picture. */
+.np-lead {
+  container-type: inline-size;
+  padding: 0.75rem 1rem 1rem;
+}
+.np-lead .np-head {
+  margin-block: 0.35rem 0.75rem;
+}
+.np-lead:hover .np-head {
+  text-decoration: underline 0.06em;
+  text-underline-offset: 0.12em;
+}
+.np-under {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+}
+.np-under .np-pic {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: 3px;
+}
+@container (min-width: 620px) {
+  .np-under {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  .np-under .np-stand {
+    flex: 1;
+    font-size: 1.125rem;
+  }
+  .np-under .np-pic {
+    width: 62%;
+    margin-inline-start: auto;
+  }
+}
+@media (min-width: 768px) {
+  .np-lead {
+    padding: 1rem 1.5rem 1.25rem;
+  }
+}
+
+/* The ranks under it. */
+.np-item {
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--np-rule);
+}
+.np-item a {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  height: 100%;
+  padding-block: 0.875rem;
+}
+.np-item__text {
+  flex: 1;
+  min-inline-size: 0;
+}
+.np-item h3 {
+  margin-block: 0.25rem 0;
+  font: 620 1.125rem / 1.2 var(--np-face);
+  letter-spacing: -0.015em;
+  overflow-wrap: break-word;
+}
+.np-item a:hover h3 {
+  text-decoration: underline;
+}
+.np-excerpt {
+  margin-block-start: 0.35rem;
+  color: var(--site-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.np-item .np-pic {
+  flex: none;
+  width: 6rem;
+  aspect-ratio: 4 / 3;
+  border-radius: 3px;
+}
+.np-ranks > :first-child a,
+.np-briefs > :nth-child(-n + 3) a,
+.np-results > :nth-child(4) a {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+.np-ranks > :first-child .np-pic,
+.np-briefs > :nth-child(-n + 3) .np-pic,
+.np-results > :nth-child(4) .np-pic {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.np-ranks > :first-child h3 {
+  font-size: clamp(1.75rem, 4.4cqi, 2.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.np-ranks > :nth-child(2) h3 {
+  font-size: 1.5rem;
+}
+.np-ranks > :nth-child(n + 2) .np-excerpt,
+.np-briefs .np-excerpt {
+  display: none;
+}
+@container (min-width: 700px) {
+  .np-ranks {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: repeat(3, 1fr);
+    border-block-end: 1px solid var(--np-rule);
+  }
+  .np-ranks > * {
+    padding-inline-start: 1.25rem;
+  }
+  .np-ranks > :first-child {
+    grid-row: 1 / span 3;
+    padding-inline: 0 1.25rem;
+    border-inline-end: 1px solid var(--np-rule);
+    border-block-end: 0;
+  }
+  .np-ranks > :last-child {
+    border-block-end: 0;
+  }
+}
+.np-section {
+  margin-block: 2rem 0;
+  padding-block-start: 0.5rem;
+  border-block-start: 5px solid var(--site-text);
+  font: 620 clamp(1.75rem, 5cqi, 2.5rem) / 1.15 var(--np-face);
+  letter-spacing: -0.03em;
+}
+.np-section--link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+.np-section--link h2 {
+  font: inherit;
+}
+.np-section--link a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  letter-spacing: 0;
+}
+.np-briefs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 560px) {
+  .np-briefs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+@container (min-width: 840px) {
+  .np-briefs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.np-briefs > :nth-child(-n + 3) h3 {
+  font-size: 1.375rem;
+}
+/* With no lead (a search, a later page) the first answer takes the width. */
+.np-results > :first-child {
+  grid-column: 1 / -1;
+}
+.np-results > :first-child h3 {
+  font-size: clamp(2rem, 6.5cqi, 3.75rem);
+  line-height: 1.05;
+}
+.np-results > :first-child .np-pic {
+  aspect-ratio: 21 / 9;
+}
+.np-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1rem;
+}
+.np-credit {
+  padding-block: 1rem 2rem;
+  border-block-start: 1px solid var(--np-rule);
+}
+
+/* An article's opening, then 640px of reading. */
+.np-open {
+  container-type: inline-size;
+  padding: 0.25rem 1rem 0.75rem;
+}
+.np-open .np-head {
+  margin-block: 0.25rem 0.75rem;
+}
+.np-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-block-size: 2.75rem;
+}
+.np-open .np-share {
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--np-on);
+}
+.np-open .np-share svg {
+  color: var(--np-on);
+}
+.np-open .np-share:hover {
+  background: color-mix(in srgb, var(--np-on) 18%, transparent);
+}
+.np-shot {
+  aspect-ratio: 16 / 9;
+  max-block-size: 21rem;
+  width: 100%;
+  margin-block-start: 0.375rem;
+  border-radius: var(--site-radius-sm);
+}
+.np-col {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  margin-block-start: 1.5rem;
+}
+.np-col a[data-slot='button'],
+.np-col button,
+.np-col a.ms-auto {
+  min-block-size: 2.75rem;
+}
+.np-col a.ms-auto {
+  display: inline-flex;
+  align-items: center;
+}
+.np-part {
+  padding-block-start: 0.75rem;
+  border-block-start: 4px solid var(--np-type);
+}
+.np-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  border-block: 1px solid var(--np-rule);
+}
+.np-banner > a {
+  flex-basis: 15rem;
+}
+
+/* The stories: each is the day it last moved, set large, and a dot for every article. */
+.np-stories > li {
+  border-block-end: 1px solid var(--np-rule);
+}
+.np-stories a {
+  display: grid;
+  gap: 0.25rem 1.25rem;
+  padding-block: 1rem;
+}
+@container (min-width: 620px) {
+  .np-stories a {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+}
+.np-stories .np-head {
+  font-size: clamp(1.5rem, 4.4cqi, 2.25rem);
+  line-height: 1.1;
+}
+.np-stories a:hover .np-head {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.np-stories .np-first {
+  margin-block-end: 0.5rem;
+  border: 0;
+  container-type: inline-size;
+}
+.np-first a {
+  padding: 1.25rem;
+}
+.np-stories .np-first .np-head {
+  margin-block-end: 0.5rem;
+  font-size: clamp(2.5rem, 9cqi, 5rem);
+}
+.np-date {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--np-type);
+  font-family: var(--np-face);
+  line-height: 1;
+}
+.np-date b {
+  font-size: clamp(2rem, 6cqi, 3rem);
+  font-weight: 620;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.np-date span {
+  font-size: 0.8125rem;
+}
+.np-field .np-date {
+  color: var(--np-on);
+}
+@container (min-width: 620px) {
+  .np-stories .np-date {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+}
+.np-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-block-start: 0.5rem;
+}
+.np-beads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.np-beads i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* One story: its shape first, a column of dots a day, then the days in order along a line. */
+.np-story .np-open .np-stand {
+  max-inline-size: 40rem;
+  margin-block-end: 0.75rem;
+}
+.np-story .np-meta [data-follow] {
+  min-block-size: 2.75rem;
+}
+.np-rss {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+.np-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  overflow-x: auto;
+  margin-block-start: 0.5rem;
+}
+.np-days a {
+  display: flex;
+  flex: 1 0 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  min-block-size: 3.5rem;
+  border-block-end: 3px solid var(--np-on);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.np-days a:hover {
+  background: color-mix(in srgb, var(--np-on) 16%, transparent);
+}
+.np-days a:focus-visible {
+  outline-offset: -2px;
+}
+.np-days .np-beads {
+  flex-direction: column-reverse;
+  padding-block-start: 0.35rem;
+}
+.np-line {
+  padding-block-start: 0.75rem;
+}
+.np-line li {
+  position: relative;
+  padding-inline-start: 1.75rem;
+  padding-block-end: 1rem;
+  scroll-margin-block-start: 1rem;
+}
+.np-line li::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.375rem;
+  width: 4px;
+  background: var(--np-type);
+}
+.np-line li::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 1.6rem;
+  inset-inline-start: 0.125rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 3px solid var(--np-type);
+  border-radius: 50%;
+  background: var(--site-bg);
+}
+.np-line li.np-opens::after {
+  inset-block-start: 0.5rem;
+  inset-inline-start: -0.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--np-type);
+  box-shadow: inset 0 0 0 3px var(--site-bg);
+}
+.np-line li:has(> .np-gap)::after {
+  inset-block-start: 2.75rem;
+}
+/* Said to a reader, not shown twice. */
+.np-line li:not(.np-opens) .np-date {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.np-gap {
+  padding-block-end: 0.5rem;
+  color: var(--site-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.np-line li > a {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+  padding-block: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--np-rule);
+}
+.np-line h2 {
+  font: 620 1.375rem / 1.18 var(--np-face);
+  letter-spacing: -0.02em;
+}
+.np-line a:hover h2 {
+  text-decoration: underline;
+}
+.np-line .np-pic {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  border-radius: 3px;
+}
+.np-origin {
+  display: inline-block;
+  margin-block-start: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  background: var(--np-ink);
+  color: var(--np-on);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+@container (min-width: 700px) {
+  .np-line li {
+    padding-inline-start: 13rem;
+  }
+  .np-line li::before {
+    inset-inline-start: 10.875rem;
+  }
+  .np-line li::after {
+    inset-inline-start: 10.625rem;
+  }
+  .np-line li.np-opens::after {
+    inset-inline-start: 10.375rem;
+  }
+  .np-line li.np-opens .np-date {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .np-line li.np-opens:has(> .np-gap) .np-date {
+    inset-block-start: 2.25rem;
+  }
+  .np-line .np-date b {
+    font-size: 2.75rem;
+  }
+  .np-line li > a {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .np-line .np-pic {
+    width: 15rem;
+  }
+}
+
+/* The press: the ink is laid from the top down, the roller going with it. */
+.np-roller {
+  position: absolute;
+  inset: 0;
+  border-block-end: 0.5rem solid var(--np-on);
+  pointer-events: none;
+  opacity: 0;
+  animation: np-roll 560ms var(--ease-smooth) both;
+}
+@keyframes np-print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes np-roll {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .np-field,
+  .np-folds a[aria-current],
+  .np-origin {
+    border: 2px solid CanvasText;
+  }
+  .np-beads i {
+    background: CanvasText;
+  }
+}
+html[data-jelly-motion='still'] .np-field,
+html[data-jelly-motion='still'] .np-roller {
+  animation: none;
+}

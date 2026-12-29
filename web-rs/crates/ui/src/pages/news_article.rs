@@ -3,12 +3,11 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::news::{Story, byline, categories, category_name, feed, row};
+use super::news::{Story, byline, categories, category_name, feed, fit, hue, row};
 use super::{Answers, Drawn, Head, Image, drawn};
 use crate::address::{Address, href, segment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
-use crate::layout::PageLayout;
 use crate::ui::{ButtonLink, Size, Variant};
 use crate::viewer::use_user;
 
@@ -94,77 +93,82 @@ fn view(article: Article, slug: String) -> impl IntoView {
     let all = href("/news", &[("category", known.then_some(article.category.as_str()))]);
     let in_category = category_name(&article.category);
     let title = article.title.clone();
+    let ink = hue(&article.category);
     view! {
-        <PageLayout
-            title=article.title.clone()
-            back_to="/news"
-            back_label=t.s("back-to-rmh-news", "Back to RMH News").to_owned()
-            user_text=true
-        >
-            <article class="orbit-article space-y-6 pb-12">
-                <div
-                    class="flex flex-wrap items-center gap-x-4 gap-y-2"
-                    style=format!("view-transition-name:liquid-news-{slug}")
-                >
-                    {byline(&article.category, &publisher, &article.published_at)}
-                    <button
-                        data-slot="button"
-                        data-variant="ghost"
-                        data-size="icon-sm"
-                        class=format!("{} ms-auto", Variant::Ghost.class(Size::IconSm))
-                        type="button"
-                        aria-label=copy
-                        title=copy
-                    >
-                        {icon(Icon::Share2, "")}
-                        <span class="sr-only" role="status" aria-live="polite"></span>
-                    </button>
-                </div>
-                {article.story.map(banner)}
+        <div data-slot="site-main-column" class="np-page np-read w-full min-w-0 pb-dock" style=format!("--np-h:{ink}")>
+            <span hidden data-shell-margin="off"></span>
+            <article class="orbit-article pb-12">
+                <header class="np-field np-open">
+                    <a class="np-back" href="/news">
+                        {icon(Icon::ArrowLeft, "size-4")}
+                        {t.s("back-to-rmh-news", "Back to RMH News")}
+                    </a>
+                    <h1 class=fit(&article.title) dir="auto">
+                        {article.title.clone()}
+                    </h1>
+                    <div class="np-meta" style=format!("view-transition-name:liquid-news-{slug}")>
+                        {byline(&article.category, &publisher, &article.published_at)}
+                        <button
+                            data-slot="button"
+                            data-variant="ghost"
+                            data-size="icon-sm"
+                            class=format!("{} np-share ms-auto", Variant::Ghost.class(Size::IconSm))
+                            type="button"
+                            aria-label=copy
+                            title=copy
+                        >
+                            {icon(Icon::Share2, "")}
+                            <span class="sr-only" role="status" aria-live="polite"></span>
+                        </button>
+                    </div>
+                    <span class="np-roller" aria-hidden="true"></span>
+                </header>
                 {article
                     .image
                     .filter(|src| !src.is_empty())
                     .map(|src| {
                         view! {
-                            <div class="overflow-hidden rounded-(--lq-media-radius) bg-(--lq-pool-2) aspect-[16/9] w-full">
+                            <div class="np-shot">
                                 <img
                                     src=src
                                     alt=title
                                     loading="eager"
                                     decoding="async"
                                     referrerpolicy="no-referrer"
-                                    class="block h-full w-full object-cover"
                                 />
                             </div>
                         }
                     })}
-                {summary(article.summary, &publisher)}
-                <section aria-labelledby="news-excerpt-heading" class="orbit-panel space-y-3">
-                    <h2 id="news-excerpt-heading" class="t-label">
-                        {t.with("excerpt-heading", "From {{publisher}}", &[("publisher", &publisher)])}
-                    </h2>
-                    {(!article.description.is_empty())
-                        .then(|| view! { <p class="t-prose text-site-text">{article.description}</p> })}
-                    <a
-                        href=article.source_url
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-slot="button"
-                        data-variant="primary"
-                        data-size="default"
-                        class=Variant::Primary.class(Size::Default)
-                    >
-                        {t.with("read-at-publisher", "Read at {{publisher}}", &[("publisher", &publisher)])}
-                        {icon(Icon::ExternalLink, "size-4")}
-                    </a>
-                </section>
-                {discussion(article.discussion, &slug)}
+                <div class="np-col space-y-8">
+                    {article.story.map(banner)}
+                    {summary(article.summary, &publisher)}
+                    <section aria-labelledby="news-excerpt-heading" class="np-part space-y-3">
+                        <h2 id="news-excerpt-heading" class="t-label">
+                            {t.with("excerpt-heading", "From {{publisher}}", &[("publisher", &publisher)])}
+                        </h2>
+                        {(!article.description.is_empty())
+                            .then(|| view! { <p class="t-prose text-site-text" dir="auto">{article.description}</p> })}
+                        <a
+                            href=article.source_url
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-slot="button"
+                            data-variant="primary"
+                            data-size="default"
+                            class=Variant::Primary.class(Size::Default)
+                        >
+                            {t.with("read-at-publisher", "Read at {{publisher}}", &[("publisher", &publisher)])}
+                            {icon(Icon::ExternalLink, "size-4")}
+                        </a>
+                    </section>
+                    {discussion(article.discussion, &slug)}
+                </div>
                 {(!article.related.is_empty())
                     .then(|| {
                         view! {
-                            <section aria-labelledby="news-related-heading" class="orbit-section">
-                                <div class="orbit-section__head">
-                                    <h2 id="news-related-heading" class="orbit-section__title">
+                            <section aria-labelledby="news-related-heading">
+                                <div class="np-section np-section--link">
+                                    <h2 id="news-related-heading">
                                         {t.with(
                                             "more-in-category",
                                             "More in {{category}}",
@@ -175,18 +179,14 @@ fn view(article: Article, slug: String) -> impl IntoView {
                                         {t.s("see-all", "See all")}
                                     </a>
                                 </div>
-                                <ul class="orbit-rows">
-                                    {article
-                                        .related
-                                        .into_iter()
-                                        .map(|story| row(story, false))
-                                        .collect_view()}
+                                <ul class="np-briefs">
+                                    {article.related.into_iter().map(row).collect_view()}
                                 </ul>
                             </section>
                         }
                     })}
             </article>
-        </PageLayout>
+        </div>
     }
 }
 
@@ -194,7 +194,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
 fn banner(story: StoryRef) -> impl IntoView {
     let t = use_t("news-stories");
     view! {
-        <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-site-border">
+        <div class="np-banner">
             <a
                 href=format!("/news/stories/{}", segment(&story.slug))
                 class="row-hover inline-flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-sm text-site-text"
@@ -266,7 +266,7 @@ fn summary(summary: Option<Summary>, publisher: &str) -> impl IntoView + use<> {
         <section
             aria-labelledby="news-summary-heading"
             aria-busy=if waiting { "true" } else { "false" }
-            class="orbit-panel space-y-3"
+            class="np-part space-y-3"
         >
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 id="news-summary-heading" class="t-heading">
@@ -369,7 +369,7 @@ fn discussion(state: Discussion, slug: &str) -> impl IntoView + use<> {
         .into_any()
     };
     view! {
-        <section aria-labelledby="news-discussion-heading" class="orbit-panel space-y-3">
+        <section aria-labelledby="news-discussion-heading" class="np-part space-y-3">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 id="news-discussion-heading" class="t-heading">
                     {t.s("discussion-heading", "Discussion")}

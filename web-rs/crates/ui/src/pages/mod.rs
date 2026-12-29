@@ -108,6 +108,7 @@ pub static PAGES: &[Page] = &[
         kept: Kept::Shortly,
         script: true,
         asks: Some(news::front_asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news::front,
         ..PAGE
     },
@@ -158,6 +159,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_stories::index_asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news_stories::index,
         ..PAGE
     },
@@ -168,6 +170,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_stories::story_asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news_stories::story,
         ..PAGE
     },
@@ -179,6 +182,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_article::asks),
+        sheet: Some(include_str!("../../sheets/news.css")),
         draw: news_article::article,
         ..PAGE
     },
@@ -323,6 +327,7 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
         path: "/api/rs/feed",
         asks: Some(home::part_asks),
