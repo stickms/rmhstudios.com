@@ -35,8 +35,9 @@ describe('validateTheme — the derived stylesheet', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     // Steel T3 and Appendix A cut the derivation from ~30 variables to the section-2 names (13), plus the two R1
-    // amendment gradients a bought theme carries (`--site-theme-wash`, `--site-theme-edge`, `--site-theme-ramp-top`, `--site-theme-ramp-bottom`, `--site-accent-fill`).
-    expect(Object.keys(r.vars).length).toBe(18);
+    // amendment gradients a bought theme carries (`--site-theme-wash`, `--site-theme-edge`, `--site-theme-ramp-top`, `--site-theme-ramp-bottom`, `--site-accent-fill`), and
+    // the five the page grounds and the planet are mixed from (`--site-glow-1..4`, `--site-ground-l`).
+    expect(Object.keys(r.vars).length).toBe(23);
     expect(r.vars['--site-bg']).toBe(DEFAULT_THEME_TOKENS.canvasBase);
   });
 

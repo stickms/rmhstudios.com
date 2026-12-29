@@ -497,6 +497,18 @@ mod tests {
         for page in crate::pages::PAGES.iter().filter(|page| !page.bare) {
             let ground = of(page.path).unwrap_or_else(|| panic!("{} has no ground", page.path));
             assert!(sheet.contains(&["[data-set='", ground.set, "']"].concat()), "{} has no colour", ground.set);
+            // Its colour is one of the theme's, so another theme gives another ground: never a hue written here.
+            let rule =
+                sheet.split(&["[data-set='", ground.set, "']{"].concat()).nth(1).and_then(|r| r.split('}').next());
+            let rule = rule.unwrap_or_else(|| panic!("{} has no rule", ground.set));
+            for part in rule.split(';') {
+                let own = part.starts_with("--set-glow:var(--site-glow-")
+                    || part.starts_with("--set-turn:")
+                    || part.starts_with("--set-c:");
+                assert!(own, "{}: {part}", ground.set);
+                let turn = part.strip_prefix("--set-turn:").map_or(0, |n| n.parse::<i32>().unwrap());
+                assert!(turn.abs() <= 30, "{} is turned out of its theme's colour", ground.set);
+            }
             let drawing = ground.markup();
             // It goes out with every page.
             assert!(drawing.len() < 12_000, "{}: {} bytes", ground.set, drawing.len());

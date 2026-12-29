@@ -228,12 +228,20 @@
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
     pointer-events: none;
-    transition: opacity 120ms ease;
   }
   .site-sidebar__inner > * {
     pointer-events: auto;
   }
+  /* Away while the planet is out. Back with it, a place's mark is there in the frame its drop lands, and the words come up
+     beside it. */
   [data-planet-out] .site-sidebar__inner {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .site-sidebar__inner :is(.site-sidebar__label, .site-sidebar__count, .site-sidebar__brand, .site-sidebar__tools) {
+    transition: opacity 180ms ease;
+  }
+  [data-planet-out] .site-sidebar__inner :is(.site-sidebar__label, .site-sidebar__count, .site-sidebar__brand, .site-sidebar__tools) {
     opacity: 0;
   }
   /* On Explore's sky, and while its dusk stands over a page (lib/orbit-dusk.ts), the words take the sky's ink. */

@@ -8,12 +8,12 @@
    - Zoo Productions (zoo-productions): one huge stated line, then the work as a wall under it. Taken: the order: the
      statement first, loud, then the pictures. */
 .cr-page{
-  --cr-board:oklch(.235 .022 75);
-  --cr-field:oklch(.175 .018 75);
+  --cr-board:oklch(from var(--set-hue) .235 min(calc(c*1.2),.022) h);
+  --cr-field:oklch(from var(--set-hue) .175 min(calc(c*1.2),.018) h);
   --cr-chalk:oklch(.965 .012 90);
   --cr-dim:oklch(.83 .025 85);
   --cr-rule:oklch(.965 .012 90/.22);
-  --cr-lamp:oklch(.855 .15 82);
+  --cr-lamp:oklch(from var(--site-glow-1) .855 min(calc(c*1.2),.15) h);
   container-type:inline-size;
   color:var(--site-text);
 }
@@ -88,8 +88,8 @@ html[data-jelly-motion='still'] .cr-stick--top{animation:none}
 .cr-shot__art img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s var(--ease-smooth)}
 .cr-shot>a:hover img,.cr-shot>a:hover svg{transform:scale(1.04)}
 html[data-jelly-motion='still'] .cr-shot img{transition:none;transform:none!important}
-.cr-shot__art--blank{display:grid;place-items:center;background:oklch(.36 .07 var(--h))}
-.cr-shot__art--blank svg{width:55%;height:70%;fill:oklch(.86 .1 var(--h))}
+.cr-shot__art--blank{--dye:var(--theme-dye,oklch(.6 .17 var(--h)));display:grid;place-items:center;background:oklch(from var(--dye) .36 min(calc(c*1.2),.07) h)}
+.cr-shot__art--blank svg{width:55%;height:70%;fill:oklch(from var(--dye) .86 min(calc(c*1.2),.1) h)}
 .cr-shot__words{display:flex;flex-direction:column;gap:.2rem;min-width:0}
 .cr-shot__title{font-family:var(--site-font-display);font-weight:620;font-size:1.1rem;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .cr-shot>a:hover .cr-shot__title{text-decoration:underline}

@@ -185,6 +185,25 @@ function bgSubtle(t: ThemeTokens): string {
   return contrastRatio(fromTint, t.canvasBase) >= contrastRatio(fromInk, t.canvasBase) ? fromTint : fromInk;
 }
 
+/** How light a colour is to the eye: the L of OKLCH, 0 to 1. */
+function lightness(hex: string): number {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((byte) => {
+    const s = byte / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+}
+
+/** How light a page's own colour is, mixed into that ground: near it, and further off on paper than on a dark page. */
+function groundLightness(canvasBase: string): number {
+  const l = lightness(canvasBase);
+  return 0.36 + (l < 0.5 ? 0.3 : 0.46) * l;
+}
+
 export function themeCssVars(tokens: ThemeTokens): Record<string, string> {
   const t = tokens;
 
@@ -213,6 +232,12 @@ export function themeCssVars(tokens: ThemeTokens): Record<string, string> {
     '--site-theme-edge': themeEdge(t),
     '--site-theme-ramp-top': `linear-gradient(to bottom, ${themeEdge(t)}, transparent)`,
     '--site-theme-ramp-bottom': `linear-gradient(to top, ${themeEdge(t)}, transparent)`,
+    // What page grounds and the planet are mixed from (tokens-themes.css, THE THEME'S COLOURS).
+    '--site-glow-1': t.glow1,
+    '--site-glow-2': t.glow2,
+    '--site-glow-3': t.glow3,
+    '--site-glow-4': t.accent,
+    '--site-ground-l': groundLightness(t.canvasBase).toFixed(3),
   };
 }
 
@@ -272,7 +297,7 @@ export interface AppliedUserTheme {
 }
 
 /** Bump when `themeCssVars` changes what it emits, so every cached applied theme is re-derived once. */
-export const THEME_DERIVATION_VERSION = 8;
+export const THEME_DERIVATION_VERSION = 9;
 
 /** True when a cached applied theme was derived by an older (or unstamped) derivation. */
 export function isStaleAppliedTheme(theme: AppliedUserTheme): boolean {

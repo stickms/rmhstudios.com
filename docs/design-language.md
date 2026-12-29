@@ -276,6 +276,9 @@ and each has its own document.
   a hypersphere turning in it and every place on it a drop (dark water until later that day). It replaced Orbit's white
   stem, its bulb and the chrome globe, and with them the globe's crossing to the margin. The chrome material is gone
   from the site.
+- **Colour follows the theme (owner, 2026-12-29; [`design.md`](../design.md) section 2).** Every page has a coloured
+  ground, and the colour is one of the reader's theme (`--site-glow-1` to `-4`, or the accent), as are the large shapes
+  on it and the planet's glass. It replaced a fixed hue for each page, which looked the same in a bought theme.
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`), its frame still
   current.** Liquid poured into soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08:
   "make sure the content is always centered", "all the main pages have that same width"): three tracks with equal

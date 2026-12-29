@@ -48,6 +48,8 @@ export interface Scene {
   side: 1 | -1;
   ink: Ink;
   signal: Ink;
+  /** The theme's four glasses, which the threads are drawn out of. */
+  dyes: readonly Ink[];
   /** The page's own colour, which the glass lets through. */
   ground: Ink;
 }
@@ -171,6 +173,7 @@ export class Painter {
       'Side',
       'Ink',
       'Signal',
+      'Dye',
     ]) {
       this.at[name] = gl.getUniformLocation(program, `u${name}`);
     }
@@ -271,6 +274,7 @@ export class Painter {
     gl.uniform1f(at.Side!, scene.side);
     gl.uniform3fv(at.Ink!, scene.ink as [number, number, number]);
     gl.uniform3fv(at.Signal!, scene.signal as [number, number, number]);
+    gl.uniform3fv(at.Dye!, scene.dyes.flat());
     // While the planet is out the canvas is the window, and most of that is empty.
     const size = { width: width / density, height: height / density };
     const found = scene.swell

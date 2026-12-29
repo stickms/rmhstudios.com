@@ -113,10 +113,11 @@ describe('iOS edge contract: invariants', () => {
     expect(globe).toMatch(/\.globe-nav__veil \{[^}]*inset:\s*-2rem;[^}]*background:\s*var\(--site-bg\);[^}]*visibility:\s*hidden;[^}]*pointer-events:\s*none/);
   });
 
-  it('while the globe is open the root needs no tint: the veil and the ground are the same flat colour', () => {
-    // The old design mirrored the veil's tint onto the root's canvas so the strips behind the bars matched the menu.
-    // With a flat `--site-bg` ground and a `--site-bg` veil there is nothing to mirror, and no rule may bring a root
-    // background-image back (it is the band).
+  it('while the globe is open the page itself goes dark on iOS: a sheet that scrolls with it, and never a root image', () => {
+    // Not fixed, so Safari takes no strip's colour from it. The strips take the root's own flat colour (`--planet-dim`),
+    // and no rule may bring a root background-image back (it is the band).
+    expect(globe).toMatch(/html\.ios-webkit \.globe-nav__veil \{\s*background: transparent;/);
+    expect(globe).toMatch(/\n\.globe-nav__sheet \{\s*position: absolute;/);
     for (const css of [shell, globe]) // Root-targeting `:has()` only: a descendant rule like `.globe-nav[data-open] ~ .site-main` tints nothing at an edge.
     expect(css).not.toMatch(/html\.ios-webkit(\.[\w-]+)*:has\(|--site-canvas/);
   });
