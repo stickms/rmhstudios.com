@@ -87,6 +87,13 @@ pub fn messages() -> Loaded<()> {
     Ok(())
 }
 
+/// The slate of /create and the audience of /analytics.
+#[wasm_split(create, fallible)]
+pub fn create() -> Loaded<()> {
+    super::create::attach();
+    Ok(())
+}
+
 /// The departures board of /predictions.
 #[wasm_split(predictions, fallible)]
 pub fn predictions() -> Loaded<()> {

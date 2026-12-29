@@ -27,6 +27,8 @@
   "new-empty": "No new followers in this range.",
   "new-title": "New followers",
   "not-following-back": "You do not follow them",
+  "posted-none": "No posts in the last 30 days.",
+  "posted-summary": "Posts in all: {{total}}. The most in one day: {{most}}, on {{day}}.",
   "range-30": "Last 30 days",
   "range-365": "Last 365 days",
   "range-90": "Last 90 days",
@@ -37,6 +39,7 @@
   "slot-count_one": "{{n}} interaction",
   "slot-count_other": "{{n}} interactions",
   "title": "Audience",
+  "totals-heading": "All your posts, all time",
   "unknown-member": "Member",
   "weekly-label": "Net follower change per week",
   "weekly-net": "Net",
@@ -44,5 +47,6 @@
   "weekly-summary_one": "Net change per week over {{weeks}} week, {{total}} in all.",
   "weekly-summary_other": "Net change per week over {{weeks}} weeks, {{total}} in all.",
   "weekly-title": "Net change per week",
-  "weekly-week": "Week starting"
+  "weekly-week": "Week starting",
+  "write-post": "Write a post"
 }
