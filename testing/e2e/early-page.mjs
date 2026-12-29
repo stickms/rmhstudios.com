@@ -19,6 +19,7 @@ const MEMBERS = [
   '/messages?tab=notifications',
   '/settings',
   '/settings/appearance',
+  '/settings/themes',
   '/analytics',
   '/create/earnings',
 ];

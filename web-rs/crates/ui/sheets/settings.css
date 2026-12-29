@@ -8,6 +8,12 @@
      Taken: colour over an area and the numbered bands. Not its 3D, art or type.
    - awwwards.com/sites/synthetic-theatre: a dark frame holding lit tiles, numbered in the corner. Taken: the dark desk
      with light strips on it and the corner number. Not its pictures or motion.
+   The theme studio, two more, studied on their pages:
+   - colorcoordinates.xyz: the palette as one strip of cells, each with its number and its value written in it, and
+     the picture answering while a value is dragged. Taken: swatches that carry their name and value, and the screen
+     that follows the controls. Not its space, curve or type.
+   - colorslagarriga.com: a row of colours to pick from that re-lights the whole stage. Taken: each theme shown as its
+     own lit screen over its row of colours. Not its lines, glow or type.
    Nothing on it moves by itself. */
 
 .desk-page {
@@ -226,8 +232,105 @@
 .desk-video { margin: 0 1rem 1rem; padding: 2.5rem 1rem 1rem; border-radius: var(--site-radius); background: #14161c; text-align: center; }
 .desk-video span { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 4px; background: var(--rmh-cue-bg, rgb(0 0 0 / 0.6)); color: #fff; font-size: calc(1rem * var(--rmh-cue-scale, 1)); }
 
+/* ── The theme studio ────────────────────────────────────────────────────── */
+
+.desk-shelf__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.desk-shelf__head h2 { margin: 0; font-size: inherit; font-weight: inherit; min-width: 0; }
+.desk-studio button[data-act] { min-height: 44px; gap: 0.4rem; }
+.desk-studio button[data-act] svg { width: 1rem; height: 1rem; }
+.desk-shelf__head button[data-act], .desk-trying button[data-act] { background: var(--desk-on); color: #3a0d1a; border-color: var(--desk-on); }
+.desk-shelf__head button[data-act]:focus-visible, .desk-trying button[data-act]:focus-visible { outline: 2px solid var(--desk-on); outline-offset: 2px; }
+.desk-shelf__head .desk-choices { font-size: 0.875rem; }
+.desk-shelf__head .desk-choice span { border-color: var(--desk-on); color: var(--desk-on); }
+.desk-shelf__head .desk-choice input:checked + span { background: var(--desk-on); color: #3a0d1a; }
+.desk-shelf__head .desk-choice input:focus-visible + span { outline-color: var(--desk-on); }
+.desk-shelf__none { margin: 0; padding: 1rem; color: var(--site-text-muted); }
+.desk-gate { padding: 1.25rem; display: grid; gap: 0.75rem; justify-items: start; }
+.desk-gate h2 { margin: 0; font-family: var(--site-font-display); font-weight: 620; font-size: 1.5rem; line-height: 1.15; }
+.desk-gate p { margin: 0; color: var(--site-text-muted); max-width: 52ch; }
+.desk-gate a { min-height: 44px; }
+[data-shelves][aria-busy='true'] { opacity: 0.6; }
+
+.desk-page .desk-tapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.75rem; padding: 0.75rem; }
+.desk-tapes.wait { min-height: 16rem; }
+.desk-tape { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; border: 1px solid var(--site-border); border-radius: var(--site-radius-sm); overflow: clip; background: var(--site-bg); }
+.desk-tape__screen { display: block; padding: 0.5rem; background: var(--site-theme-wash), var(--site-bg); }
+.desk-tape__strip { display: grid; grid-template-columns: repeat(6, 1fr); height: 0.75rem; }
+.desk-tape__name { padding-inline: 0.75rem; font-weight: 650; overflow-wrap: anywhere; }
+.desk-tape__meta { padding-inline: 0.75rem; font-size: 0.8125rem; color: var(--site-text-muted); }
+.desk-tape__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: auto; padding: 0.4rem 0.75rem 0.75rem; }
+.desk-tape__on { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 650; font-size: 0.875rem; flex: 1 1 100%; }
+.desk-tape__on svg { width: 1rem; height: 1rem; }
+
+/* A theme as a small screen: every colour in it is the theme's own. */
+.desk-mini { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0.4rem; height: 6.5rem; font-size: 0.75rem; }
+.desk-mini--large { height: 17rem; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.75rem; font-size: 1.25rem; }
+.desk-mini i { display: block; border-radius: 99px; }
+.desk-mini__rail { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding-block: 0.4rem; background: var(--site-surface); border-radius: var(--site-radius-sm); }
+.desk-mini__rail i { width: 45%; aspect-ratio: 1; background: var(--site-text-muted); }
+.desk-mini__rail i:first-child { background: var(--site-accent); width: 65%; }
+.desk-mini__main { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.desk-mini__head { display: flex; justify-content: space-between; align-items: center; padding: 0.15rem 0.5rem; background: var(--site-surface); color: var(--site-text); border-radius: var(--site-radius-sm); }
+.desk-mini__head i { width: 25%; height: 0.7em; background: var(--site-accent); }
+.desk-mini__card { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.35em; padding: 0.5em; background: var(--site-surface); border: 1px solid var(--site-border); border-radius: var(--site-radius-sm); }
+.desk-mini__card i { height: 0.35em; background: var(--site-text-muted); }
+.desk-mini__card i:first-child { width: 55%; height: 0.55em; background: var(--site-text); }
+.desk-mini__card i:last-child { width: 70%; }
+.desk-mini__foot { display: flex; gap: 0.4rem; }
+.desk-mini__foot i { height: 1.2em; width: 30%; background: var(--site-accent); border-radius: var(--site-radius-sm); }
+.desk-mini__foot i:last-child { background: var(--site-surface-hover); border: 1px solid var(--site-border); }
+
+/* The desk a theme is mixed on: the screen beside the controls, and over them where there is one column. */
+.desk-mix { display: grid; gap: 1rem; padding: 1rem; }
+.desk-mix__controls { display: grid; gap: 1rem; min-width: 0; align-content: start; }
+.desk-monitor { display: grid; gap: 0.75rem; min-width: 0; align-content: start; order: -1; }
+@container (min-width: 560px) {
+  .desk-mix { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .desk-monitor { order: 1; position: sticky; top: 5rem; }
+}
+.desk-monitor__screen { padding: 0.75rem; border-radius: var(--site-radius); background: var(--site-theme-wash), var(--site-bg); border: 1px solid var(--site-border); }
+.desk-monitor button[data-act] { width: 100%; }
+.desk-name { display: grid; gap: 0.3rem; font-weight: 650; }
+.desk-name .desk-input, .desk-publish .desk-input { padding-inline: 0.75rem; font-weight: 400; }
+.desk-group { border: 0; border-top: 1px solid var(--site-border); margin: 0; padding: 0.75rem 0 0; min-width: 0; display: grid; gap: 0.75rem; }
+.desk-group legend { padding: 0; padding-inline-end: 0.5rem; font-weight: 650; }
+.desk-group + .desk-group, [data-colours] > .desk-group + .desk-group { margin-top: 1rem; }
+.desk-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr)); gap: 0.5rem; }
+.desk-swatch { display: grid; gap: 0.2rem; padding: 0.35rem; border: 1px solid var(--site-border); border-radius: var(--site-radius-sm); cursor: pointer; min-width: 0; }
+.desk-swatch:focus-within { outline: 2px solid var(--site-text); outline-offset: 2px; }
+.desk-swatch input { width: 100%; height: 3rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.desk-swatch__name { font-size: 0.8125rem; font-weight: 600; }
+.desk-swatch__hex { font-family: var(--site-font-mono, monospace); font-size: 0.75rem; color: var(--site-text-muted); }
+.desk-level { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; }
+.desk-level label { font-weight: 600; font-size: 0.875rem; }
+.desk-level output { font-variant-numeric: tabular-nums; font-size: 0.875rem; }
+.desk-level input { grid-column: 1 / -1; width: 100%; min-height: 44px; accent-color: var(--site-text); }
+.desk-page .desk-read { display: grid; gap: 0.6rem; }
+.desk-read li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: baseline; }
+.desk-read__name { font-weight: 600; font-size: 0.875rem; }
+.desk-read__ratio { font-family: var(--site-font-display); font-weight: 620; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.desk-read__meter { grid-column: 1 / -1; position: relative; height: 0.5rem; background: var(--site-surface-hover); border-radius: 99px; overflow: clip; }
+.desk-read__meter i { display: block; height: 100%; background: var(--site-success); transform: scaleX(0); transform-origin: left; }
+.desk-read__meter::after { content: ''; position: absolute; inset-block: 0; inset-inline-start: 50%; width: 2px; background: var(--site-text); }
+[dir='rtl'] .desk-read__meter i { transform-origin: right; }
+.desk-read [data-bad] .desk-read__meter i { background: var(--site-danger); }
+.desk-read__word { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; font-weight: 650; }
+.desk-read__word > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.desk-read__word svg { width: 1rem; height: 1rem; }
+.desk-read__word small { font-size: 0.8125rem; font-weight: 400; color: var(--site-text-muted); }
+.desk-editor { overflow: visible; }
+.desk-editor > .desk-module__name { border-radius: var(--site-radius) var(--site-radius) 0 0; }
+.desk-editor__foot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; padding: 1rem; border-top: 1px solid var(--site-border); }
+.desk-publish { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.desk-publish label { display: grid; gap: 0.2rem; font-size: 0.8125rem; font-weight: 600; }
+.desk-publish .desk-input { width: 8rem; min-height: 44px; }
+
+.desk-trying { position: fixed; z-index: 40; inset-inline: 0.75rem; bottom: calc(5.5rem + env(safe-area-inset-bottom)); margin-inline: auto; width: fit-content; max-width: calc(100vw - 1.5rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0.9rem; background: var(--desk); color: var(--desk-on); border: 1px solid var(--desk-on); border-radius: var(--site-radius); }
+@media (min-width: 768px) { .desk-trying { bottom: 1rem; } }
+
 @media (forced-colors: active) {
-  .desk-bus, .desk-module, .desk-rail { border: 1px solid CanvasText; }
+  .desk-bus, .desk-module, .desk-rail, .desk-trying { border: 1px solid CanvasText; }
+  .desk-read__meter i { background: CanvasText; }
   .desk-choice input:checked + span { background: Highlight; color: HighlightText; }
 }
 /* The real controls under the painted ones are never seen, disabled or not. */
