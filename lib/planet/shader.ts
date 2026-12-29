@@ -79,7 +79,7 @@ void main() {
   float x = p.x - uView.x;
   float brink = min(p.y - uView.y, uView.y + uView.z - p.y);
   if (uPlanet.z < .5) brink = min(brink, min(x, uWindow.x - 2. * uView.x - x));
-  halo *= smoothstep(0., 12., brink);
+  halo *= smoothstep(0., 28., brink);
   vec3 haloInk = mix(uInk, uSignal, clamp(ember * 1.4, 0., 1.));
   vec2 slope = vec2(dFdx(d), -dFdy(d)) * uView.w;
   if (cover <= 0.) { o = vec4(haloInk * halo, halo); return; }

@@ -874,8 +874,6 @@ export function historyEntries(t: TFunction<'site-history'>): HistoryEntry[] {
       commit: 'ac1a438a5',
       pr: 1572,
       shot: 'live-2026-11-steel',
-      shotIsCurrent: true,
-      live: '/',
       title: t('e.steel.title', {
         defaultValue: 'Steel',
       }),
@@ -980,7 +978,10 @@ export function historyEntries(t: TFunction<'site-history'>): HistoryEntry[] {
       id: 'planet',
       date: '2026-12-29',
       commit: '69459ba34',
-      kind: 'platform',
+      kind: 'home',
+      shot: 'live-2026-12-planet',
+      shotIsCurrent: true,
+      live: '/',
       title: t('e.planet.title', {
         defaultValue: 'The planet',
       }),

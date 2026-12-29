@@ -295,7 +295,11 @@ pub fn explore_modal() {
 pub fn when_idle(then: impl Fn() + 'static) {
     // Not in every Safari.
     if js_sys::Reflect::has(&window(), &"requestIdleCallback".into()).unwrap_or(false) {
-        request_idle_callback(then);
+        // A slow computer that paints all the time is never idle, and must have its shortcuts too.
+        let soon = web_sys::IdleRequestOptions::new();
+        soon.set_timeout(2000);
+        let run = Closure::once_into_js(then);
+        let _ = window().request_idle_callback_with_options(run.unchecked_ref(), &soon);
     } else {
         set_timeout(then, Duration::from_millis(200));
     }
