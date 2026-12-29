@@ -121,20 +121,7 @@ pub fn parse(text: &str) -> Vec<Node> {
     out
 }
 
-pub(super) const EMOJI_BASE: &str = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.2/assets/svg/";
-
-/// The picture's file name for an emoji, as twemoji's `grabTheRightIcon` names it. None stays the reader's own glyph.
-pub(super) fn emoji_file(glyph: &str) -> Option<String> {
-    let joined = glyph.contains('\u{200d}');
-    let name = glyph
-        .chars()
-        .filter(|c| joined || *c != '\u{fe0f}')
-        .map(|c| format!("{:x}", u32::from(c)))
-        .collect::<Vec<_>>()
-        .join("-");
-    // The arrows of formulas look wrong as pictures (`SKIP`).
-    (!name.is_empty() && name != "21aa" && name != "21a9").then_some(name)
-}
+pub(super) use crate::calc::twemoji::{BASE as EMOJI_BASE, file as emoji_file};
 
 /// A member's words with their emoji as pictures.
 pub fn emoji(text: &str) -> AnyView {
