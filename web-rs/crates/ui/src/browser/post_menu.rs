@@ -25,9 +25,9 @@ use crate::ui::button::{DEFAULT, GHOST, html};
 mod edit;
 mod moderate;
 mod more;
+pub(super) use more::{heading, refusal, refused};
 mod owner;
 mod share;
-use more::refused;
 
 const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center \
     gap-2.5 rounded-none px-3 py-2 text-start text-sm outline-none transition-colors duration-(--m1) ease-[ease] \

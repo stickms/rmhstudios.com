@@ -21,7 +21,9 @@ pub enum Icon {
     Bot,
     Calendar,
     CalendarClock,
+    CalendarDays,
     Car,
+    ChartColumn,
     Check,
     ChevronDown,
     ChevronLeft,
@@ -73,6 +75,7 @@ pub enum Icon {
     Library,
     Lightbulb,
     Link2,
+    ListPlus,
     ListVideo,
     Loader2,
     LoaderCircle,
@@ -80,6 +83,7 @@ pub enum Icon {
     LogIn,
     LogOut,
     Map,
+    MapPin,
     Megaphone,
     MessageCircle,
     MessageSquare,
@@ -104,11 +108,13 @@ pub enum Icon {
     Play,
     Plus,
     Puzzle,
+    QrCode,
     Quote,
     Radio,
     Repeat,
     Repeat2,
     Rocket,
+    RotateCw,
     Rss,
     Scale,
     ScrollText,
@@ -143,7 +149,10 @@ pub enum Icon {
     UserCircle,
     UserPlus,
     UserRound,
+    UserRoundX,
     Users,
+    UsersRound,
+    Volume2,
     VolumeX,
     Wallet,
     Wand2,
@@ -228,9 +237,17 @@ impl Icon {
                 r#"lucide lucide-calendar-clock"#,
                 r#"<path d="M16 2v3"></path><path d="M17 15.5v1.7l1 .625"></path><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"></path><path d="M3 9h9.873"></path><path d="M8 2v3"></path><circle cx="17" cy="17" r="5"></circle>"#,
             ),
+            Icon::CalendarDays => (
+                r#"lucide lucide-calendar-days"#,
+                r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path>"#,
+            ),
             Icon::Car => (
                 r#"lucide lucide-car"#,
                 r#"<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle>"#,
+            ),
+            Icon::ChartColumn => (
+                r#"lucide lucide-chart-column lucide-bar-chart-3"#,
+                r#"<path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path>"#,
             ),
             Icon::Check => (
                 r#"lucide lucide-check"#,
@@ -436,6 +453,10 @@ impl Icon {
                 r#"lucide lucide-link-horizontal lucide-link-2"#,
                 r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line>"#,
             ),
+            Icon::ListPlus => (
+                r#"lucide lucide-list-plus"#,
+                r#"<path d="M16 5H3"></path><path d="M11 12H3"></path><path d="M16 19H3"></path><path d="M18 9v6"></path><path d="M21 12h-6"></path>"#,
+            ),
             Icon::ListVideo => (
                 r#"lucide lucide-list-video"#,
                 r#"<path d="M21 5H3"></path><path d="M10 12H3"></path><path d="M10 19H3"></path><path d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z"></path>"#,
@@ -463,6 +484,10 @@ impl Icon {
             Icon::Map => (
                 r#"lucide lucide-map"#,
                 r#"<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"></path><path d="M15 5.764v15"></path><path d="M9 3.236v15"></path>"#,
+            ),
+            Icon::MapPin => (
+                r#"lucide lucide-map-pin"#,
+                r#"<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle>"#,
             ),
             Icon::Megaphone => (
                 r#"lucide lucide-megaphone"#,
@@ -560,6 +585,10 @@ impl Icon {
                 r#"lucide lucide-puzzle"#,
                 r#"<path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"></path>"#,
             ),
+            Icon::QrCode => (
+                r#"lucide lucide-qr-code"#,
+                r#"<rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path>"#,
+            ),
             Icon::Quote => (
                 r#"lucide lucide-quote"#,
                 r#"<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path>"#,
@@ -579,6 +608,10 @@ impl Icon {
             Icon::Rocket => (
                 r#"lucide lucide-rocket"#,
                 r#"<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"></path><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"></path>"#,
+            ),
+            Icon::RotateCw => (
+                r#"lucide lucide-rotate-cw"#,
+                r#"<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path>"#,
             ),
             Icon::Rss => (
                 r#"lucide lucide-rss"#,
@@ -716,9 +749,21 @@ impl Icon {
                 r#"lucide lucide-user-round lucide-user-2"#,
                 r#"<circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path>"#,
             ),
+            Icon::UserRoundX => (
+                r#"lucide lucide-user-round-x lucide-user-x-2"#,
+                r#"<path d="m16.5 16.5 5 5"></path><path d="M2 21a8 8 0 0 1 11.531-7.18"></path><path d="m21.5 16.5-5 5"></path><circle cx="10" cy="8" r="5"></circle>"#,
+            ),
             Icon::Users => (
                 r#"lucide lucide-users"#,
                 r#"<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle>"#,
+            ),
+            Icon::UsersRound => (
+                r#"lucide lucide-users-round lucide-users-2"#,
+                r#"<path d="M18 21a8 8 0 0 0-16 0"></path><circle cx="10" cy="8" r="5"></circle><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"></path>"#,
+            ),
+            Icon::Volume2 => (
+                r#"lucide lucide-volume-2"#,
+                r#"<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path>"#,
             ),
             Icon::VolumeX => (
                 r#"lucide lucide-volume-x"#,

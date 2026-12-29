@@ -626,6 +626,11 @@ pub fn asked(data: &Value, from: Option<js_sys::Object>) {
     }
 }
 
+/// Rings one person into a new room; more are invited from inside it.
+pub fn adhoc(user: String) {
+    leptos::task::spawn_local(start("adhoc".into(), json!({ "inviteeIds": [user] })));
+}
+
 /// Opens a room, or walks into a space's. `payload` is `gcall:start`'s.
 async fn start(origin: String, payload: Value) {
     if with(|g| g.room.busy()) {

@@ -13,7 +13,7 @@ import playwright from 'playwright';
 const { values: args } = parseArgs({ options: { browser: { type: 'string' }, shots: { type: 'string' } } });
 const site = new URL(process.env.BASE_URL ?? 'http://127.0.0.1:7411');
 const LATE = 3000;
-const PAGES = ['/', '/news', '/library', '/communities', '/store'];
+const PAGES = ['/', '/news', '/library', '/communities', '/store', '/follows'];
 const VIEWS = [
   { width: 390, height: 844, style: 'daylight' },
   { width: 1440, height: 900, style: 'graphite' },

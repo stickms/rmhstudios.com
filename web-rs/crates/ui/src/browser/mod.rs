@@ -19,6 +19,7 @@ mod emoji;
 pub mod emoji_table;
 mod feed_rows;
 mod feedback;
+mod follows;
 mod games;
 mod glide;
 mod globe;
@@ -41,6 +42,8 @@ mod post_links;
 mod post_menu;
 mod post_page;
 mod post_polls;
+mod profile;
+mod profile_dialogs;
 mod reading;
 mod referral;
 mod report;
@@ -199,6 +202,12 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
+    }
+    if has("[data-pass]") {
+        fetch(lazy::profile());
+    }
+    if has("[data-door] .door-list") {
+        fetch(lazy::follows());
     }
     if has(".store-body") {
         fetch(lazy::store());

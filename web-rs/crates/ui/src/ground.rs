@@ -28,6 +28,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("services", _) => ("services", drum),
         ("ventures", _) => ("ventures", guilloche),
         ("developer", _) => ("developer", cords),
+        ("u", "/u/:userid") | ("follows", _) => ("profile", lanyards),
         ("u", _) => ("post", postmark),
         ("tag", _) => ("tag", labels),
         ("privacy" | "terms" | "cookies" | "copyright", _) => ("paper", ledger),
@@ -235,6 +236,23 @@ fn cords() -> String {
     }
     out.push_str("</g>");
     out
+}
+
+/// A profile: the straps of backstage passes, hung across one another.
+fn lanyards() -> String {
+    let mut out = String::new();
+    // Each strap lies over the one before it: its edge in the ground's own colour, the band, and the mark woven in.
+    for (x, lean) in [(1540, -34), (560, 28), (1130, 24), (1010, -30), (1690, 22)] {
+        let _ = write!(
+            out,
+            r#"<g transform="translate({x} -120) rotate({lean})"><path class="g0" d="M-78 0h156v1500h-156z"/><path class="g1" d="M-62 0h124v1500h-124z"/><g class="g2">"#
+        );
+        for at in 0..8 {
+            let _ = write!(out, r##"<use href="#g-m" transform="translate(0 {}) scale(.85)"/>"##, 90 + at * 180);
+        }
+        out.push_str("</g></g>");
+    }
+    format!("<defs>{PETALS}</defs>{out}")
 }
 
 /// A post: a postmark, struck large in its writer's colour.
