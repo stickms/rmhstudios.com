@@ -1,11 +1,13 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
+mod analytics;
 mod announcement_related;
 mod communities;
 mod community;
 mod cookies;
 mod copyright;
+mod create;
 mod credits;
 mod developer;
 mod explore;
@@ -476,11 +478,39 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/create",
+        route: "/_site/create/",
+        title: "Create | RMH Studios",
+        description: "Generate shareable pages, browse community builds, craft AI personas.",
+        sheet: Some(include_str!("../../sheets/create.css")),
+        script: true,
+        parts: &["create"],
+        asks: Some(create::asks),
+        draw: create::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/analytics",
+        route: "/_site/analytics",
+        title: "Creator Analytics | RMH Studios",
+        description: "How your posts are doing on RMH Studios, with impressions, interactions and your top posts.",
+        sheet: Some(include_str!("../../sheets/create.css")),
+        script: true,
+        parts: &["create"],
+        member_asks: Some(analytics::member_asks),
+        draw: analytics::page,
+        early: true,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/vibe-gallery", asks: Some(create::asks), draw: create::part, ..PAGE },
+    Page { path: "/api/rs/audience", asks: Some(analytics::audience_asks), draw: analytics::audience, ..PAGE },
     Page { path: "/api/rs/prediction-talk/:id", asks: Some(predictions::talk_asks), draw: predictions::talk, ..PAGE },
     Page { path: "/api/rs/predictions", asks: Some(predictions::asks), draw: predictions::part, ..PAGE },
     Page { path: "/api/rs/explore-map", asks: Some(explore_map::modal::asks), draw: explore_map::modal::part, ..PAGE },

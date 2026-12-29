@@ -5,6 +5,7 @@ pub mod altimeter;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
 pub mod caught;
+pub mod chart;
 pub mod chips;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;

@@ -9,6 +9,7 @@ pub enum Icon {
     AppWindow,
     Archive,
     ArrowLeft,
+    ArrowRight,
     ArrowUp,
     ArrowUpRight,
     AtSign,
@@ -198,6 +199,10 @@ impl Icon {
             Icon::ArrowLeft => (
                 r#"lucide lucide-arrow-left"#,
                 r#"<path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path>"#,
+            ),
+            Icon::ArrowRight => (
+                r#"lucide lucide-arrow-right"#,
+                r#"<path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path>"#,
             ),
             Icon::ArrowUp => (
                 r#"lucide lucide-arrow-up"#,
