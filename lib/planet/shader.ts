@@ -91,6 +91,7 @@ uniform vec3 uHere;
 uniform float uSteps;
 uniform float uCalm;
 uniform vec3 uInk, uSignal, uGround;
+uniform vec3 uDye[4];
 
 const float WIDE = 1.75;
 const vec3 LIGHT = vec3(-.46, .62, .63);
@@ -137,7 +138,7 @@ float threads(vec3 y, out vec3 h) {
 }
 vec3 dye(vec3 h) {
   vec4 w = exp(1.5 * vec4(h.x + h.y + h.z, h.x - h.y - h.z, h.y - h.x - h.z, h.z - h.x - h.y));
-  return (w.x * vec3(1., .8, .42) + w.y * vec3(.93, .24, .4) + w.z * vec3(.08, .62, .62) + w.w * vec3(.18, .3, .92)) / dot(w, vec4(1.));
+  return (w.x * uDye[0] + w.y * uDye[1] + w.z * uDye[2] + w.w * uDye[3]) / dot(w, vec4(1.));
 }
 vec3 ball(vec3 g, vec3 n, float px, float calm) {
   float bend = mix(1. / 1.45, .97, limb);
@@ -278,17 +279,13 @@ void main() {
   o = vec4(c * cover + page.rgb * (1. - cover), cover + page.a * (1. - cover));
 }`;
 
-/** The colour of a thread, as `dye` has it. */
-export function dye([x, y, z]: readonly [number, number, number]): [number, number, number] {
-  const w = [x + y + z, x - y - z, y - x - z, z - x - y].map((n) => Math.exp(1.5 * n)) as [
-    number,
-    number,
-    number,
-    number,
-  ];
-  const all = w[0] + w[1] + w[2] + w[3];
-  const mix = (a: number, b: number, c: number, d: number) => (w[0] * a + w[1] * b + w[2] * c + w[3] * d) / all;
-  return [mix(1, 0.93, 0.08, 0.18), mix(0.8, 0.24, 0.62, 0.3), mix(0.42, 0.4, 0.62, 0.92)];
+type Three = readonly [number, number, number];
+/** The colour of a thread, as `dye` has it in the shader: the theme's four glasses, each at a corner of the sphere. */
+export function dye([x, y, z]: Three, glasses: readonly Three[]): Three {
+  const w = [x + y + z, x - y - z, y - x - z, z - x - y].map((n) => Math.exp(1.5 * n));
+  const all = w.reduce((sum, n) => sum + n, 0);
+  const mix = (part: number) => glasses.reduce((sum, glass, i) => sum + w[i]! * glass[part]!, 0) / all;
+  return [mix(0), mix(1), mix(2)];
 }
 
 export const ARM_VERTEX = `#version 300 es

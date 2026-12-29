@@ -11,9 +11,10 @@
    Motion: the opening prints in once behind a roller, clip-path and transform. Nothing runs at rest. */
 .np-page {
   --np-h: 262;
-  --np-ink: oklch(0.42 0.17 var(--np-h));
+  --dye: var(--theme-dye,oklch(.6 .17 var(--np-h)));
+  --np-ink: oklch(from var(--dye) 0.42 min(calc(c*1.2),0.17) h);
   --np-on: #fff;
-  --np-on2: oklch(0.93 0.03 var(--np-h));
+  --np-on2: oklch(from var(--dye) 0.93 min(calc(c*1.2),0.03) h);
   --np-type: color-mix(in oklab, var(--np-ink) 70%, var(--site-text));
   --np-rule: color-mix(in oklab, var(--site-text) 20%, transparent);
   --np-face: var(--site-font-display);
@@ -100,7 +101,8 @@
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
   padding-inline: 0.55rem;
-  border-block-start: 6px solid oklch(0.6 0.17 var(--h));
+  --dye: var(--theme-dye,oklch(.6 .17 var(--h)));
+  border-block-start: 6px solid oklch(from var(--dye) 0.6 min(calc(c*1.2),0.17) h);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -110,8 +112,8 @@
 }
 .np-folds a[aria-current] {
   order: -1;
-  background: oklch(0.42 0.17 var(--h));
-  border-color: oklch(0.42 0.17 var(--h));
+  background: oklch(from var(--dye) 0.42 min(calc(c*1.2),0.17) h);
+  border-color: oklch(from var(--dye) 0.42 min(calc(c*1.2),0.17) h);
   color: #fff;
   font-weight: 700;
   text-decoration: underline 2px;

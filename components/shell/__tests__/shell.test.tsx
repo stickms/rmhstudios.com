@@ -397,6 +397,15 @@ describe('Escape closes and Tab stays inside while open (G4, G7)', () => {
 describe('the planet\'s stylesheet', () => {
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
+  // Owner, 2026-12-29: "remove the background "flashes" as it opens and closes". Two fades on two clocks showed the
+  // page's light ground between them, so every dark layer has one level, which planet.ts writes in the frame it draws.
+  it('has one night: with the canvas no dark layer keeps a clock of its own or the page\'s colour', () => {
+    expect(css).toMatch(/\[data-planet-wet\] \.globe-nav__veil \{\s*background: var\(--planet-night, transparent\);\s*transition: none;/);
+    expect(css).not.toMatch(/ios-webkit[^{]*(site-main|set-ground|body::before)[^{]*\{/);
+    expect(css).not.toMatch(/data-planet-night[^{]*\{[^}]*(transition|opacity)/);
+    expect(read('lib/planet/planet.ts')).toMatch(/nightfall\(painter \? dusk : 0\);\s*draw\(\);/);
+  });
+
   it('never transitions a layout property, blurs nothing, and does not move under Still', () => {
     const props = [...css.matchAll(/transition:\s*([^;]+);/g)]
       .filter((m) => m[1]!.trim() !== 'none')
@@ -406,9 +415,7 @@ describe('the planet\'s stylesheet', () => {
           .split(',')
           .map((part) => part.trim().split(/\s+/)[0]),
       );
-    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate', 'background-color']));
-    // The ground's colour changes in one step and never fades: a fade paints the window in every frame.
-    expect(css.match(/background-color [^,;]+/g)).toEqual(['background-color 0s linear 0.3s']);
+    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate']));
     // One filter is allowed: it makes a mark white whatever has become of its colour, and reads no neighbouring pixel.
     expect(css.replace('filter: brightness(0) invert(1);', '').replace('filter: none;', '')).not.toMatch(
       /backdrop-filter|[^-]filter:|blur\(/,

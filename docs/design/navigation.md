@@ -44,13 +44,23 @@ liquid is what those links stand on, never something to wait for or to find them
   has more than twelve places: past the twelfth, two threads share a colour.
 - **On a phone a thread stays off the names.** They are over and under the drops there, so a thread comes from the
   planet's side. On a desktop the names are beside the drops and the threads sweep round like the arms of a galaxy.
-- **It is always night out there.** The canvas lays a dark of the page's own hue behind the open planet, and every name
-  and mark on it is white, on every page and in Day too. White is made by a filter (`brightness(0) invert(1)`) and not
-  by a colour, because a browser's dark-mode add-on rewrites colours: that is what turned the marks black (the owner's
-  picture, matched with Dark Reader on Day). The filter reads no neighbouring pixel and costs what an opacity does. The
-  ember is darkened to where white has 3:1 on it.
+- **It is always night out there.** A dark of the page's own hue lies behind the open planet, and every name and mark on
+  it is white, on every page and in Day too. White is made by a filter (`brightness(0) invert(1)`) and not by a colour,
+  because a browser's dark-mode add-on rewrites colours: that is what turned the marks black (the owner's picture,
+  matched with Dark Reader on Day). The filter reads no neighbouring pixel and costs what an opacity does. The ember is
+  darkened to where white has 3:1 on it.
+- **The night has one level and one clock** (owner, 2026-12-29: "remove the background "flashes" as it opens and
+  closes"). What the canvas lays, the veil under it and the window's edges are all written from it in the frame that is
+  drawn (`nightfall` in planet.ts). They used to fade each by itself: filmed frame by frame, the page went to its light
+  ground before the dark was there, and the strip beside it changed in one step.
 - **On iOS** nothing fixed may be painted at the window's edges, so the canvas's night fades out 16px short of them and
-  the page's own ground is dark under it for as long (`data-planet-night` on `html`).
+  the veil is a sheet on the page itself, as long as it is, that scrolls with it. Past the page is the root's own
+  colour, which goes in twelve steps because each one paints the window.
+- **It goes home spinning down** (owner, the same day: "a closing navigation animation (maybe a spin down?)"). The names
+  go first. The ring turns on the way it was turning, with its drops and its threads, winds in to the ball and runs down
+  while the page is already back; the ball turns on in its place for a moment longer. It is worked out from the time
+  that has passed (`whirl`, `winding`), so it is the same at 60 and at 240 frames a second, and takes a little over half
+  a second. The page under it answers from the first frame.
 
 ## The hypersphere in the glass
 
@@ -64,8 +74,10 @@ lit one is the place on screen**. It goes out and another takes the light when y
   under Still).
 - **It is on the phone's one globe, on the moon and on the open planet.** The limb is too close to show whole threads:
   there you see the tori they lie on, one inside the other, as ropes of glass sweeping round the edge.
-- **Every thread has its colour from where it lies on the sphere**: gold, rose, sea and night blue at four corners. The
-  lit one has the reader's accent. The colour is never the only sign: the ember, the weight and the label say it too.
+- **Every thread has its colour from where it lies on the sphere**, with the theme's four colours at four corners: gold,
+  rose, sea and night blue in Day and Night, and a bought theme's own in that theme (`--planet-dye-1` to `-4`, made
+  clear enough for glass). The lit one has the reader's accent. The colour is never the only sign: the ember, the weight
+  and the label say it too.
 
 **The glass is worked out, not filtered.** `backdrop-filter` with a bend works in one browser only, and no canvas may
 read the page. So a ray is bent into the ball and out of it by glass's own index, the page's colour is dimmed by the

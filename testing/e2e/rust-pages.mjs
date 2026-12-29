@@ -18,7 +18,7 @@
 //   sound     no script error, console error or failed request of the site's own; no broken picture
 //   fits      nothing wider than the window
 //   themed    the ground is dark in Night and light in Day, and is the page's own; every ink that stands on it holds
-//             4.5:1 on each of its tones (not in a full-screen app, which has its own)
+//             4.5:1 on each of its tones (not in a full-screen app, which has its own). In bought themes too
 //   alive     Ctrl+K opens the palette (at 390 a tap opens the globe) and Escape closes it: the page's
 //             WebAssembly runs. On a page with no WebAssembly the globe is what opens, at both widths
 // Then once per browser: the cookie notice stays answered on the next page, the report form names what is missing, and a
@@ -39,6 +39,12 @@ const VIEWS = [
   { name: '1280 Night', width: 1280, height: 800, style: 'graphite', dark: true },
   { name: '390 Day', width: 390, height: 844, style: 'daylight', dark: false },
 ];
+/** Bought themes as their owners have them on: a dark one, a light one and one on black. */
+const THEMES = JSON.parse(
+  readFileSync(new URL('../../web-rs/crates/ui/src/calc/theme_cases.json', import.meta.url), 'utf8'),
+)
+  .filter(({ issues }) => issues.length === 0)
+  .map(({ vars }) => vars);
 /** Pages open at a time in one browser. */
 const LANES = 4;
 
@@ -171,7 +177,7 @@ async function check(browser, path, view) {
     await page.waitForLoadState('load');
     if (args.member && !(await page.locator('.site-shell[data-member]').count())) wrong.push('drawn for a visitor');
 
-    const seen = await page.evaluate(async () => {
+    const seen = await page.evaluate(async (themes) => {
       await document.fonts.ready;
       const rgba = (color) => {
         const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -194,16 +200,34 @@ async function check(browser, path, view) {
       };
       const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       const set = document.documentElement.dataset.set;
-      const faint = !set
-        ? []
-        : ['text', 'text-muted', 'accent', 'danger', 'success', 'warning'].flatMap((ink) =>
-            ['', '-1', '-2']
-              .map((tone) => [ink, tone, contrast(token(`--site-${ink}`), token(`--ground${tone}`))])
-              .filter(([, , ratio]) => ratio < 4.5)
-              .map(([name, tone, ratio]) => `${name} on ground${tone} is ${ratio.toFixed(2)}:1`),
-          );
-      probe.remove();
+      const pale = (where) =>
+        !set
+          ? []
+          : ['text', 'text-muted', 'accent', 'danger', 'success', 'warning'].flatMap((ink) =>
+              ['', '-1', '-2']
+                .map((tone) => [ink, tone, contrast(token(`--site-${ink}`), token(`--ground${tone}`))])
+                .filter(([, , ratio]) => ratio < 4.5)
+                .map(([name, tone, ratio]) => `${name} on ground${tone} is ${ratio.toFixed(2)}:1${where}`),
+            );
+      const faint = pale('');
       const ground = [document.body, document.documentElement].map((el) => luma(getComputedStyle(el).backgroundColor));
+      const html = document.documentElement;
+      const night = html.classList.contains('style-graphite');
+      const [mine, worn] = [html.getAttribute('style'), html.getAttribute('data-user-theme')];
+      for (const vars of set ? themes : []) {
+        for (const [name, value] of Object.entries(vars)) html.style.setProperty(name, value);
+        html.dataset.userTheme = 'official';
+        // A theme has the edition its own ground is nearer to (lib/prepaint/theme.ts).
+        const [r, g, b] = rgba(vars['--site-bg']);
+        html.classList.toggle('style-graphite', r + g + b < 384);
+        faint.push(...pale(` in the theme on ${vars['--site-bg']}`));
+      }
+      html.classList.toggle('style-graphite', night);
+      if (mine === null) html.removeAttribute('style');
+      else html.setAttribute('style', mine);
+      if (worn === null) html.removeAttribute('data-user-theme');
+      else html.setAttribute('data-user-theme', worn);
+      probe.remove();
       return {
         headings: [...document.querySelectorAll('h1')].filter((h1) => h1.getClientRects().length > 0).length,
         ownFrame: document.documentElement.classList.contains('app-route'),
@@ -215,7 +239,7 @@ async function check(browser, path, view) {
           .filter((img) => img.complete && !img.naturalWidth && img.currentSrc)
           .map((img) => img.currentSrc),
       };
-    });
+    }, THEMES);
     if (seen.headings !== 1) wrong.push(`${seen.headings} visible h1`);
     if (seen.over > 0) wrong.push(`${seen.over}px wider than the window`);
     if (!seen.ownFrame && view.dark !== seen.ground < 0.5)

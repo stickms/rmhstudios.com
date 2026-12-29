@@ -3,8 +3,8 @@
    one machine filling the frame; teenage.engineering, enormous numerals on a flat field of colour. */
 .store{
   position:relative;
-  --store-mark:oklch(from var(--site-danger) .47 .18 h);
-  --store-deep:oklch(from var(--site-danger) .34 .13 h);
+  --store-mark:oklch(from var(--set-hue) .47 min(calc(c*1.2),.18) h);
+  --store-deep:oklch(from var(--set-hue) .34 min(calc(c*1.2),.13) h);
   --store-on-mark:#fff8e7;
   --store-petals:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='none' stroke='black' stroke-width='7'%3E%3Cellipse cy='-24' rx='11' ry='23'/%3E%3Cellipse cy='-24' rx='11' ry='23' transform='rotate(60)'/%3E%3Cellipse cy='-24' rx='11' ry='23' transform='rotate(120)'/%3E%3Cellipse cy='-24' rx='11' ry='23' transform='rotate(180)'/%3E%3Cellipse cy='-24' rx='11' ry='23' transform='rotate(240)'/%3E%3Cellipse cy='-24' rx='11' ry='23' transform='rotate(300)'/%3E%3C/g%3E%3C/svg%3E");
   container-type:inline-size;
@@ -61,8 +61,8 @@
 .store-front .store-stage,.store-front .store-alone{color:var(--site-text);background:var(--site-bg);border-radius:var(--site-radius);overflow:hidden}
 .store-front .store-alone{display:grid;place-items:center;min-height:9rem}
 .store-front .store-follow{display:none}
-.store-front--link{position:relative;gap:.35rem;padding:1.25rem;background:oklch(.45 .15 var(--store-hue,25))}
-.store-front--link::before{background:oklch(.36 .13 var(--store-hue,25))}
+.store-front--link{position:relative;gap:.35rem;padding:1.25rem;background:oklch(from var(--theme-dye,oklch(.6 .17 var(--store-hue,25))) .45 min(calc(c*1.2),.15) h)}
+.store-front--link::before{background:oklch(from var(--theme-dye,oklch(.6 .17 var(--store-hue,25))) .36 min(calc(c*1.2),.13) h)}
 .store-front__name{font-family:var(--site-font-display);font-weight:620;font-size:clamp(2rem,8cqi,3.5rem);line-height:1.05;overflow-wrap:anywhere}
 .store-front--link .store-front__price{font-size:clamp(3rem,13cqi,5.5rem);line-height:1.05}
 .store-front__face{position:absolute;inset-block-start:1rem;inset-inline-end:1rem;bottom:1rem;display:flex;align-items:center}
@@ -161,8 +161,8 @@
 .store-sell>li:last-child{border-end-start-radius:var(--lq-bead);border-end-end-radius:var(--lq-bead)}
 
 /* Cards and products: a face in the thing's own hue, the six petals behind a card's number or a product's price. */
-.store-plate{container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;width:100%;aspect-ratio:5/3;border-radius:var(--site-radius);background:oklch(.42 .14 var(--store-hue,25));color:var(--store-on-mark);font-family:var(--site-font-display);font-weight:700;line-height:1.1}
-.store-plate::before{content:"";position:absolute;z-index:-1;inset:-12%;background:oklch(.34 .12 var(--store-hue,25));mask:var(--store-petals) center/contain no-repeat}
+.store-plate{container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;width:100%;aspect-ratio:5/3;border-radius:var(--site-radius);background:oklch(from var(--theme-dye,oklch(.6 .17 var(--store-hue,25))) .42 min(calc(c*1.2),.14) h);color:var(--store-on-mark);font-family:var(--site-font-display);font-weight:700;line-height:1.1}
+.store-plate::before{content:"";position:absolute;z-index:-1;inset:-12%;background:oklch(from var(--theme-dye,oklch(.6 .17 var(--store-hue,25))) .34 min(calc(c*1.2),.12) h);mask:var(--store-petals) center/contain no-repeat}
 .store-plate>span{font-size:clamp(1.5rem,20cqi,3.5rem)}
 [data-tab=cards] .store-plate{aspect-ratio:5/7}
 [data-tab=cards] .store-plate>span{font-size:clamp(3rem,45cqi,6rem)}
@@ -268,8 +268,8 @@ html:not([data-jelly-motion=still]) .store-got[data-fresh]{animation:store-drop 
 .store-plan>[data-slot=button]{width:100%;margin-top:auto}
 .store-plan>p.store-state{margin:auto 0 0}
 .store-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin:0 0 1rem;padding:.75rem 1rem;border-radius:var(--site-radius);background:var(--site-surface)}
-.store-front--seller{background:oklch(.42 .14 var(--store-hue,25))}
-.store-front--seller::before{background:oklch(.34 .12 var(--store-hue,25))}
+.store-front--seller{background:oklch(from var(--theme-dye,oklch(.6 .17 var(--store-hue,25))) .42 min(calc(c*1.2),.14) h)}
+.store-front--seller::before{background:oklch(from var(--theme-dye,oklch(.6 .17 var(--store-hue,25))) .34 min(calc(c*1.2),.12) h)}
 .store-seller__avatar{display:block;width:10rem;height:10rem;border-radius:999px;overflow:hidden;box-shadow:0 0 0 4px var(--store-on-mark)}
 .store-seller__avatar>*{width:100%;height:100%;object-fit:cover}
 .store-got-it{padding-inline-start:.75rem;border-inline-start:3px solid var(--site-border);white-space:pre-wrap;overflow-wrap:anywhere}

@@ -1,7 +1,7 @@
 //! What the browser keeps up to date while a page stays open, apart from the DOM.
 
 /// `THEME_DERIVATION_VERSION` of `lib/themes/tokens.ts`: what a cached bought theme's colours were derived by.
-pub const THEME_DERIVATION: u64 = 8;
+pub const THEME_DERIVATION: u64 = 9;
 
 /// The quiet hours as they are mirrored, "start,end" or "start,end,zone" in minutes of the day; None for no window.
 pub fn quiet_hours(mirror: &str) -> Option<(u32, u32, Option<&str>)> {

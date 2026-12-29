@@ -209,7 +209,7 @@ fn draw(
     if let Some(ground) = &ground {
         let _ = write!(html, r#" data-set="{}""#, ground.set);
         if let Some((hue, chroma)) = said.ground {
-            let _ = write!(html, r#" style="--set-h:{hue:.0};--set-c:{:.3}""#, chroma.min(0.14));
+            let _ = write!(html, r#" data-own-ground style="--own-h:{hue:.0};--own-c:{:.3}""#, chroma.min(0.14));
         }
     }
     html.push_str("><head>");

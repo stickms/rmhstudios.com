@@ -34,7 +34,12 @@
       "--site-accent-fill": "linear-gradient(135deg, #6cc9ff, #82a8ff)",
       "--site-theme-edge": "#0d1b2e",
       "--site-theme-ramp-top": "linear-gradient(to bottom, #0d1b2e, transparent)",
-      "--site-theme-ramp-bottom": "linear-gradient(to top, #0d1b2e, transparent)"
+      "--site-theme-ramp-bottom": "linear-gradient(to top, #0d1b2e, transparent)",
+      "--site-glow-1": "#568cff",
+      "--site-glow-2": "#aa6cff",
+      "--site-glow-3": "#34d0bc",
+      "--site-glow-4": "#6cc9ff",
+      "--site-ground-l": "0.426"
     },
     "issues": []
   },
@@ -73,7 +78,12 @@
       "--site-accent-fill": "none",
       "--site-theme-edge": "#f7f3ea",
       "--site-theme-ramp-top": "linear-gradient(to bottom, #f7f3ea, transparent)",
-      "--site-theme-ramp-bottom": "linear-gradient(to top, #f7f3ea, transparent)"
+      "--site-theme-ramp-bottom": "linear-gradient(to top, #f7f3ea, transparent)",
+      "--site-glow-1": "#ffd27a",
+      "--site-glow-2": "#ff9db0",
+      "--site-glow-3": "#7ad7c8",
+      "--site-glow-4": "#8a3ffc",
+      "--site-ground-l": "0.804"
     },
     "issues": []
   },
@@ -112,7 +122,12 @@
       "--site-accent-fill": "none",
       "--site-theme-edge": "#0d1b2e",
       "--site-theme-ramp-top": "linear-gradient(to bottom, #0d1b2e, transparent)",
-      "--site-theme-ramp-bottom": "linear-gradient(to top, #0d1b2e, transparent)"
+      "--site-theme-ramp-bottom": "linear-gradient(to top, #0d1b2e, transparent)",
+      "--site-glow-1": "#568cff",
+      "--site-glow-2": "#aa6cff",
+      "--site-glow-3": "#34d0bc",
+      "--site-glow-4": "#777777",
+      "--site-ground-l": "0.426"
     },
     "issues": [
       {
@@ -167,7 +182,12 @@
       "--site-accent-fill": "linear-gradient(135deg, #ffffff, #a6a6a6)",
       "--site-theme-edge": "#000000",
       "--site-theme-ramp-top": "linear-gradient(to bottom, #000000, transparent)",
-      "--site-theme-ramp-bottom": "linear-gradient(to top, #000000, transparent)"
+      "--site-theme-ramp-bottom": "linear-gradient(to top, #000000, transparent)",
+      "--site-glow-1": "#568cff",
+      "--site-glow-2": "#000000",
+      "--site-glow-3": "#34d0bc",
+      "--site-glow-4": "#ffffff",
+      "--site-ground-l": "0.360"
     },
     "issues": []
   },
@@ -206,7 +226,12 @@
       "--site-accent-fill": "linear-gradient(135deg, #6cc9ff, #82a8ff)",
       "--site-theme-edge": "#7f7f7f",
       "--site-theme-ramp-top": "linear-gradient(to bottom, #7f7f7f, transparent)",
-      "--site-theme-ramp-bottom": "linear-gradient(to top, #7f7f7f, transparent)"
+      "--site-theme-ramp-bottom": "linear-gradient(to top, #7f7f7f, transparent)",
+      "--site-glow-1": "#568cff",
+      "--site-glow-2": "#aa6cff",
+      "--site-glow-3": "#34d0bc",
+      "--site-glow-4": "#6cc9ff",
+      "--site-ground-l": "0.634"
     },
     "issues": [
       {
@@ -256,7 +281,12 @@
       "--site-accent-fill": "linear-gradient(135deg, #c0ffee, #d6fff4)",
       "--site-theme-edge": "#101010",
       "--site-theme-ramp-top": "linear-gradient(to bottom, #101010, transparent)",
-      "--site-theme-ramp-bottom": "linear-gradient(to top, #101010, transparent)"
+      "--site-theme-ramp-bottom": "linear-gradient(to top, #101010, transparent)",
+      "--site-glow-1": "#fefefe",
+      "--site-glow-2": "#fefefe",
+      "--site-glow-3": "#34d0bc",
+      "--site-glow-4": "#c0ffee",
+      "--site-ground-l": "0.412"
     },
     "issues": [
       {
