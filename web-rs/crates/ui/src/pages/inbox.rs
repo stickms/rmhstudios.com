@@ -1,5 +1,5 @@
-//! /messages, the Inbox. The Notifications tab is drawn here: a ticker tape, newest first, torn off when read. The
-//! other tabs are React's.
+//! /messages, the Inbox. The Notifications tab is drawn here (a ticker tape, newest first, torn off when read), the
+//! Messages tab in `messages.rs`. Groups are React's.
 
 use std::collections::HashMap;
 
@@ -99,7 +99,14 @@ fn list(address: &Address) -> String {
     path
 }
 
+fn messages_tab(address: &Address) -> bool {
+    matches!(address.query("tab"), None | Some("messages"))
+}
+
 pub fn member_asks(address: &Address) -> Vec<String> {
+    if messages_tab(address) {
+        return super::messages::asks(address);
+    }
     if !ours(address) {
         return Vec::new();
     }
@@ -515,25 +522,35 @@ fn said() -> String {
     .collect()
 }
 
-pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    if !ours(address) {
-        return None;
-    }
+/// The Inbox's name and its three tabs, the same over each.
+pub(super) fn sign(current: &str) -> impl IntoView + use<> {
     let t = use_t("feed");
-    let words = use_t("notifications-inbox");
-    let title = t.s("inbox-title", "Inbox");
     let tabs = [
         ("messages", t.s("inbox-tab-messages", "Messages")),
         ("groups", t.s("inbox-tab-groups", "Groups")),
         ("notifications", t.s("inbox-tab-notifications", "Notifications")),
     ]
     .into_iter()
-    .map(|(id, label)| Tab {
-        label: label.to_owned(),
-        to: format!("/messages?tab={id}"),
-        current: id == "notifications",
-    })
+    .map(|(id, label)| Tab { label: label.to_owned(), to: format!("/messages?tab={id}"), current: id == current })
     .collect::<Vec<_>>();
+    view! {
+        <header data-slot="page-header" class="tape-sign">
+            <h1 class="tape-sign__name">{t.s("inbox-title", "Inbox")}</h1>
+            <PageTabs label=t.s("inbox-sections-label", "Inbox sections") tabs=tabs />
+        </header>
+    }
+}
+
+pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    if messages_tab(address) {
+        return super::messages::page(address, answers);
+    }
+    if !ours(address) {
+        return None;
+    }
+    let t = use_t("feed");
+    let words = use_t("notifications-inbox");
+    let title = t.s("inbox-title", "Inbox");
     // A member's answers are the list and the build's words; a visitor has the words alone.
     let listed = (answers.0.len() > 1).then(|| answers.found::<Page>(0)).flatten();
     let member = listed.is_some();
@@ -575,10 +592,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let view = view! {
         <div data-slot="site-main-column" class="tape-page w-full min-w-0 pb-dock">
             <span hidden data-shell-margin="off" data-shell-wide></span>
-            <header data-slot="page-header" class="tape-sign">
-                <h1 class="tape-sign__name">{title}</h1>
-                <PageTabs label=t.s("inbox-sections-label", "Inbox sections") tabs=tabs />
-            </header>
+            {sign("notifications")}
             <div class="tape-desk" data-alone=(!controls).then_some("")>
                 {controls
                     .then(|| {

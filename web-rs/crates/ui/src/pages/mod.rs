@@ -17,6 +17,7 @@ mod hubs;
 mod inbox;
 mod legal;
 mod library;
+mod messages;
 mod museum;
 mod news;
 mod news_article;
@@ -398,7 +399,7 @@ pub static PAGES: &[Page] = &[
         description: "Your direct messages and group chats on RMH Studios.",
         sheet: Some(include_str!("../../sheets/inbox.css")),
         script: true,
-        parts: &["notices"],
+        parts: &["notices", "messages"],
         member_asks: Some(inbox::member_asks),
         data: Some("inbox"),
         draw: inbox::page,
@@ -440,6 +441,7 @@ pub static PAGES: &[Page] = &[
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
+    Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {

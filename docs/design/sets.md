@@ -141,6 +141,7 @@ What each set became, and why it moved from the plan. The composition and its re
 | Profile                 | `profile.css`                      | As planned: a backstage pass on its strap in the person's own colour, their name as large as it fits. What they did stands beside the posts; on a phone the pass turns over                                                                  |
 | Followers and following | `follows.css`                      | The door list of the pass: the two counts are its two sides, each person a sheet with their colour down its edge                                                                                                                             |
 | Notifications           | `inbox.css`                        | As planned: one strip with sprocket holes under its reel, which stands large with the count of new ones. A new row is inked in the page's colour; reading it tears it flat. Drawn at `/messages?tab=notifications`                           |
+| Messages                | `inbox.css`                        | A sorting cabinet in the page's colour, one pigeonhole a conversation: an unread one is a sealed letter with a stamped count, and a new one slides into its hole. A postmark counts what is new. A conversation itself is still React's, so list and conversation do not yet stand side by side |
 
 ## Order
 
