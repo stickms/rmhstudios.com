@@ -181,6 +181,8 @@ fn body(m: &Message, author: &str) -> String {
                 &esc(url),
                 "\" target=\"_blank\" rel=\"noopener\"><img src=\"",
                 &esc(url),
+                "\" data-alt=\"",
+                &esc(alt),
                 "\" alt=\"",
                 &esc(named),
                 "\" loading=\"lazy\" width=\"240\" height=\"180\"></a>",
@@ -270,6 +272,12 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
         &m.expires_at.as_deref().map_or_else(String::new, |at| [" data-expires=\"", &esc(at), "\""].concat()),
         if gone { " data-gone" } else { "" },
         if m.audio_url.is_some() { " data-voice" } else { "" },
+        // Words and pictures can be passed on; a card, a voice note and a retraction cannot.
+        &if gone || m.audio_url.is_some() || m.kind.as_deref().is_some_and(|k| k != "text") {
+            String::new()
+        } else {
+            [" data-forward=\"", &m.forward_count.to_string(), "\""].concat()
+        },
         " data-text=\"",
         &esc(&m.content),
         "\">",
@@ -460,6 +468,7 @@ fn composer(request: Option<&str>) -> String {
         [
             icon_act("attach", Icon::ImagePlus, t.s("menu-add-image", "Add Image"), ""),
             icon_act("gif", Icon::Gif, t.s("menu-add-gif", "Add GIF"), ""),
+            icon_act("add", Icon::Plus, n.s("talk-add", "Poll, checklist or dice"), "aria-haspopup=\"menu\""),
             icon_act("voice", Icon::Mic, n.s("talk-voice", "Record a voice note"), ""),
             icon_act("later", Icon::CalendarClock, n.s("talk-later", "Send later"), ""),
         ]
@@ -550,9 +559,7 @@ fn words() -> String {
         ("block-title", n.s("talk-block-title", "Block this person?")),
         ("block-about", n.s("talk-block-about", "They will not be able to message or call you.")),
         ("blocked", t.s("user-blocked", "User blocked")),
-        ("options", n.s("talk-chat-options", "Chat options and forwarding")),
-        ("commands", n.s("talk-commands", "Commands work in the full view")),
-        ("open-full", n.s("talk-open-full", "Open it")),
+        ("full", n.s("talk-full-view", "Open the full view")),
         ("recording", n.s("talk-recording", "Recording")),
         ("stop", n.s("talk-stop", "Stop and listen")),
         ("cancel", t.s("cancel", "Cancel")),
@@ -641,6 +648,10 @@ fn not_found() -> String {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    // The full view is React's: it asked for nothing, which is not the same as a visitor.
+    if address.query("full").is_some() {
+        return None;
+    }
     let title = use_t("notifications-inbox").s("talk-title", "Conversation");
     let about = use_t("notifications-inbox").s("talk-description", "A private conversation on RMH Studios.");
     if answers.0.is_empty() {
@@ -732,5 +743,15 @@ mod tests {
         let html = message(&m, &who, false);
         assert!(!html.contains("<img onerror"));
         assert!(html.contains("&lt;img onerror=x&gt;"));
+    }
+
+    #[test]
+    fn the_full_view_is_left_to_react() {
+        let owner = Owner::new();
+        owner.set();
+        provide_context(crate::i18n::Locale::ENGLISH);
+        let address =
+            Address::matched("/messages/:conversationId", "/messages/c1", Some("full=1")).expect("an address");
+        assert!(page(&address, &Answers(Vec::new())).is_none());
     }
 }

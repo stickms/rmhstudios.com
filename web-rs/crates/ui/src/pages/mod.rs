@@ -10,9 +10,13 @@ mod copyright;
 mod create;
 mod create_builds;
 mod create_earnings;
+mod create_insights;
+mod create_manage;
 mod create_personas;
+mod create_submit;
 mod credits;
 mod developer;
+mod drafts;
 mod explore;
 mod explore_map;
 mod follows;
@@ -31,6 +35,7 @@ mod news;
 mod news_article;
 mod news_picture;
 mod news_stories;
+mod office;
 mod out;
 mod page;
 mod post;
@@ -949,6 +954,59 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/create/builds/manage",
+        route: "/_site/create_/builds/manage",
+        title: "Manage builds | RMH Studios",
+        description: "Edit, update or delete the builds you have published on RMH Studios.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/office.css"))),
+        script: true,
+        parts: &["office"],
+        member_asks: Some(create_manage::member_asks),
+        draw: create_manage::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/create/builds/submit",
+        route: "/_site/create_/builds/submit",
+        title: "Submit a build | RMH Studios",
+        description: "Publish a build on RMH Studios with its title, link and pictures, for anyone to open.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/office.css"))),
+        script: true,
+        parts: &["office"],
+        asks: Some(create_submit::asks),
+        member_asks: Some(create_submit::member_asks),
+        draw: create_submit::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/create/builds/:slug/insights",
+        route: "/_site/create_/builds/$slug/insights",
+        title: "Build insights | RMH Studios",
+        description: "Views, likes, comments and unlocks of your build, day by day.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/office.css"))),
+        script: true,
+        parts: &["office"],
+        member_asks: Some(create_insights::member_asks),
+        draw: create_insights::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/drafts",
+        route: "/_site/drafts",
+        title: "Drafts | RMH Studios",
+        description: "Drafts, scheduled posts and time capsules you have written and not published yet.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/office.css"))),
+        script: true,
+        parts: &["office"],
+        member_asks: Some(drafts::member_asks),
+        draw: drafts::page,
+        early: true,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -964,6 +1022,7 @@ pub static PARTS: &[Page] = &[
         draw: create_earnings::part,
         ..PAGE
     },
+    Page { path: "/api/rs/drafts", member_asks: Some(drafts::member_asks), draw: drafts::part, ..PAGE },
     Page { path: "/api/rs/audience", asks: Some(analytics::audience_asks), draw: analytics::audience, ..PAGE },
     Page { path: "/api/rs/prediction-talk/:id", asks: Some(predictions::talk_asks), draw: predictions::talk, ..PAGE },
     Page { path: "/api/rs/predictions", asks: Some(predictions::asks), draw: predictions::part, ..PAGE },
@@ -1057,6 +1116,22 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         "/ventures" => {
             let tab = tab().filter(|tab| VENTURE_TABS.contains(&tab.as_str()))?;
             Some((307, ["/ventures#", &tab].concat()))
+        }
+        "/create" => {
+            let to_path = match tab()?.as_str() {
+                "pages" => "/create".to_owned(),
+                "user-builds" => "/create/builds".to_owned(),
+                "personas" => "/create/personas".to_owned(),
+                "earnings" => "/create/earnings".to_owned(),
+                "apps" => "/apps".to_owned(),
+                // Only the games keep `?sub=`.
+                "games" => {
+                    let address = Address::matched("/", "/", query)?;
+                    crate::address::href("/games", &[("sub", address.query("sub"))])
+                }
+                _ => return None,
+            };
+            Some((307, to_path))
         }
         _ => None,
     }

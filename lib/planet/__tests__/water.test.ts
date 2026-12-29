@@ -16,7 +16,8 @@ import {
   unpack,
   within,
 } from '../water';
-import { DROPS, FRAGMENT, THREADS } from '../shader';
+import { ARMS, ARM_FRAGMENT, ARM_VERTEX, DROPS, FRAGMENT, REACH, THREADS, dye } from '../shader';
+import { cells } from '../painter';
 import { SIDEBAR_NAV, SIDEBAR_PINNABLE } from '@/lib/sidebar-nav';
 
 const FRAME = 1 / 60;
@@ -56,7 +57,9 @@ describe('the hypersphere in the glass', () => {
       );
     }
   });
-  it('goes to visitors without comments', () => expect(FRAGMENT).not.toMatch(/\/\/|\/\*/));
+  it.each([FRAGMENT, ARM_VERTEX, ARM_FRAGMENT])('goes to visitors without comments', (source) =>
+    expect(source).not.toMatch(/\/\/|\/\*/),
+  );
 });
 
 describe('a drop', () => {
@@ -132,8 +135,8 @@ describe('time', () => {
     expect(beat.next(1 / 120)).toBeCloseTo(1 / 120, 4);
     expect(beat.next(0.05)).toBe(0.05);
     expect(beat.next(3)).toBe(CATCH_UP);
-    expect(beat.late(0.017)).toBe(false);
-    expect(beat.late(0.034)).toBe(true);
+    expect(beat.late(0.017, true)).toBe(false);
+    expect(beat.late(0.034, true)).toBe(true);
   });
 });
 
@@ -189,4 +192,77 @@ describe('the skin', () => {
 it('the shader has room for every place, the ones a viewer pins and "More"', () => {
   expect(DROPS).toBeGreaterThanOrEqual(SIDEBAR_NAV.length + SIDEBAR_PINNABLE.length + 1);
   expect(FRAGMENT).toContain(String(DROPS));
+});
+
+describe('every display', () => {
+  /** A drop sent across the window, pushed off again on the way, as a display of `rate` frames a second shows it. */
+  const path = (rate: number) => {
+    const d = drop();
+    const at: number[] = [];
+    aim(d, 300, 120, 23);
+    for (let frame = 1; frame <= rate; frame++) {
+      const steps = Math.max(1, Math.ceil(1 / rate / STEP - 0.01));
+      for (let i = 0; i < steps; i++) spring(d, 1 / rate / steps, 95, 13);
+      if (frame % (rate / 12) === 0) at.push(d.x, d.y, d.r);
+      if (frame === rate / 4) aim(d, 40, 500, 30);
+    }
+    return at;
+  };
+  it.each([120, 144, 240, 360])('shows the same movement at %i frames a second as at 60', (rate) => {
+    const sixty = path(60);
+    path(rate).forEach((n, i) => expect(n).toBeCloseTo(sixty[i]!, 6));
+  });
+
+  it.each([1 / 60, 1 / 120, 1 / 240])(
+    'finds out its own rate (%f s a frame) and misses it when it is missed',
+    (gap) => {
+      const beat = new Beat();
+      for (let i = 0; i < 30; i++) beat.next(gap);
+      expect(beat.best).toBeCloseTo(gap, 3);
+      expect(beat.late(gap, true)).toBe(false);
+      expect(beat.late(gap * 2, true)).toBe(true);
+      // Once sharpness has been given up for it, 60 a second will do.
+      expect(beat.late(1 / 60, false)).toBe(false);
+      expect(beat.late(1 / 30, false)).toBe(true);
+    },
+  );
+  it('takes no early frame after a late one for a faster display', () => {
+    const beat = new Beat();
+    for (let i = 0; i < 40; i++) beat.next(i % 5 === 0 ? 0.029 : i % 5 === 1 ? 0.004 : 1 / 60);
+    expect(beat.best).toBeCloseTo(1 / 60, 3);
+  });
+});
+
+describe('the open planet', () => {
+  it('has a thread for every place, in a colour a screen can show', () => {
+    expect(ARMS).toBeGreaterThanOrEqual(SIDEBAR_NAV.length);
+    const parts = THREADS.flatMap(dye);
+    expect(Math.min(...parts)).toBeGreaterThan(0);
+    expect(Math.max(...parts)).toBeLessThan(1);
+  });
+  it('draws every cell its balls and their light reach, and leaves the empty rest', () => {
+    const size = { width: 1440, height: 900 };
+    const balls = [
+      { x: 720, y: 414, r: 243 },
+      { x: 1190, y: 400, r: 27 },
+    ];
+    const grid = new Float32Array(200_000);
+    const n = cells(grid, size, balls);
+    const drawn = new Set<string>();
+    for (let i = 0; i < n; i += 12) {
+      const x = Math.round((((grid[i]! + 1) / 2) * size.width) / 40);
+      const y = Math.round((((1 - grid[i + 1]!) / 2) * size.height) / 40);
+      drawn.add(`${x} ${y}`);
+    }
+    for (let x = 1; x < size.width; x += 7) {
+      for (let y = 1; y < size.height; y += 7) {
+        if (balls.some((b) => Math.hypot(x - b.x, y - b.y) < b.r + REACH)) {
+          expect(drawn.has(`${Math.floor(x / 40)} ${Math.floor(y / 40)}`)).toBe(true);
+        }
+      }
+    }
+    expect(drawn.size / (36 * 23)).toBeLessThan(0.45);
+  });
+  it('draws the whole canvas where there are more cells than room', () =>
+    expect(cells(new Float32Array(12), { width: 9000, height: 9000 }, [])).toBe(0));
 });

@@ -11,7 +11,8 @@
 //   move      a page that loads whole goes on from the last frame of the page before, at the same speed, and shows
 //             nothing else first
 //   rest      the loop stops, and the picture left on screen is a sharp one
-//   layout    a frame lays the page out once at most (Chromium, which counts them)
+//   layout    a frame lays the page out once at most, and with the planet out hardly ever (Chromium, which counts them)
+//   threads   each place in orbit hangs on a thread of its own, which ends in the middle of its drop in every frame
 //
 // How long a frame takes says more about the machine than about the page, so times are printed and not judged.
 // Point it at a BUILT server that has the Rust pages. Firefox needs a display for WebGL (xvfb-run), without one it draws
@@ -65,7 +66,21 @@ function record() {
     if (names.get(at) === 'uView') seen.View = values;
     return uniform4f.call(this, at, ...values);
   };
+  // The threads of the open planet: where each one ends, and how far it is lit.
+  const { uniform4fv } = gl;
+  gl.uniform4fv = function (at, values) {
+    if (names.get(at) === 'uTo') seen.Ends = Array.from(values);
+    return uniform4fv.call(this, at, values);
+  };
+  const { drawArraysInstanced } = gl;
+  gl.drawArraysInstanced = function (...rest) {
+    // Under the glass first, before the ball is drawn, and then over it.
+    if (seen.Ends && !seen.Moon) seen.threads = rest[3];
+    return drawArraysInstanced.apply(this, rest);
+  };
   gl.drawArrays = function (...rest) {
+    // A frame is several draws. The one with the ball in it says where everything is.
+    if (!seen.Moon) return drawArrays.apply(this, rest);
     const { width, height, clientWidth } = this.canvas;
     const at = began + (now ?? performance.now());
     frames.push({ at, page: location.pathname, sharp: width / clientWidth, pixels: width * height, ...seen });
@@ -161,8 +176,8 @@ function jumps(frames) {
         // Nothing is there, or only just.
         if (p[2] < 2 || q[2] < 2 || r[2] < 2) continue;
         const speed = between(p, q) / Math.min(0.1, before);
-        // A loose spring's push (its stiffness, at most 150) over the longest way there is, 1000px across the window.
-        const over = between(q, r) - speed * after - 0.5 * 150 * 1000 * after * after - 2;
+        // A loose spring's push (its stiffness, at most 260) over the longest way there is, 1000px across the window.
+        const over = between(q, r) - speed * after - 0.5 * 260 * 1000 * after * after - 2;
         if (over > worst.over)
           worst = { over, body: `${body} ${n}`, frame: i, ms: Math.round((c.at - b.at) * 10) / 10 };
       }
@@ -257,9 +272,24 @@ for (const [size, width, height] of [
   );
   if (cdp)
     say(
-      out.laidOut <= out.frames.length * 1.2 + 6,
+      out.laidOut <= out.frames.length * 0.25 + 20,
       `${size} open: ${out.laidOut} layouts in ${out.frames.length} frames`,
     );
+  const pins = await page.locator('.globe-nav__pin').count();
+  // From the press on: before it a desktop's planet is the limb, which holds nothing.
+  const began = out.frames.findIndex((f) => f.threads);
+  const hung = out.frames.slice(began).filter((f) => began >= 0 && f.Planet[2] > 20);
+  const loose = hung.filter((f) => {
+    if (f.threads !== pins) return true;
+    const drops = Array.from({ length: f.Drop.length / 3 }, (_, i) => point(f, 'Drop', i));
+    return Array.from({ length: pins }, (_, i) => f.Ends.slice(i * 4, i * 4 + 3)).some(
+      (end) => end[2] > 1 && !drops.some((d) => between(d, end) < 0.05),
+    );
+  });
+  say(
+    hung.length > 2 && loose.length === 0,
+    `${size} open: ${pins} places on ${pins} threads in all of ${hung.length} frames${loose.length ? ` but ${loose.length}` : ''}`,
+  );
   await watch('close', () => page.keyboard.press('Escape'));
 
   const go = async (what, act, from, to) => {

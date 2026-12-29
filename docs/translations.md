@@ -34,14 +34,23 @@ namespace map from whatever catalogs are on disk. A checkout without catalogs ty
 non-English key falls back to English.
 
 A pull request that changes English never touches another locale. A key it adds is English in every other language until
-the next translate run, and a key it removes is pruned from the catalogs by that run. `i18n:extract` writes `locales/en`
-only, and that is what the workflow translates from: it does not extract English itself, so a `t()` key that never
-reached `locales/en` stays English in every locale until it is extracted, committed and the workflow is run again.
+the translate run its merge starts, and a key it removes is pruned from the catalogs by that run. `i18n:extract` writes
+`locales/en` only, and that is what the workflow starts on and translates from: it does not extract English itself. A
+`t()` key that is in no English catalog fails `lib/__tests__/i18n-default-drift.test.ts`.
 
 ### Translating
 
-The **i18n-translate** workflow (`.github/workflows/i18n-translate.yml`) is the only thing that machine-translates. Run
-it from the Actions tab (**Run workflow**) with three inputs:
+The **i18n-translate** workflow (`.github/workflows/i18n-translate.yml`) is the only thing that machine-translates.
+
+**It runs by itself** after every push to `main`, a merge or a commit, that changes `locales/en`, the list of namespaces
+and locales, or the rules for what is due. Nobody has to start it. It translates every shipped locale, waits until the
+deploy of that push is over, since a new deploy would cancel it, and then redeploys `main` with the new strings. So a
+merge with new strings is on the site in English first and in the other languages one deploy later. A push that changes
+no string starts nothing, and a run that finds nothing due commits and deploys nothing. A string that failed is tried
+again by the next run. Pull requests do not start it: a string may still change in review, and the catalogs hold what
+`main` uses.
+
+To run it by hand, use the Actions tab (**Run workflow**) with three inputs:
 
 - `locales`: a comma-separated subset (empty means every shipped locale);
 - `dry_run`: report what would be paid for, and stop;
@@ -56,6 +65,11 @@ meanwhile is never overwritten (the run fails, and the next one picks the fix up
 A run pays for each string at most once:
 
 - **Already current is skipped.** A key whose recorded English matches today's English is never sent again.
+- **The model's own words are no translation.** Asked for one word, it has answered with an apology or an essay, and
+  that was shipped as the word. `isModelTalking` (`lib/i18n/diff.ts`) recognises such an answer: it is not saved, and
+  one saved earlier is removed and sent again. English shows until it is translated.
+- **Neither are another language's letters.** Chinese has come back for an Arabic or a Russian word. `hasStrayScript`,
+  in the same file, treats an answer in a script that neither the language nor the English uses in the same way.
 - **Older paid work was reused, once.** The pipeline before this branch left per-run `i18n/auto-translate*` branches
   whose output never merged; the workflow used to gather them (`scripts/i18n-collect-reuse.ts`, removed) and adopt each
   translation whose recorded English was still today's. The `i18n/catalogs` branch holds that work now, so the step is
@@ -84,13 +98,13 @@ committed it to `i18n/catalogs` by hand.
 
 ### A URL for each language
 
-One URL cannot be indexed in nine languages, so the pages whose text is the site's own also have an address per language:
-`/es/games`, `/fr/terms`. English has no prefix, and its URL still follows the reader's `rmh-lang` cookie or browser
-language as every other page does.
+One URL cannot be indexed in nine languages, so the pages whose text is the site's own also have an address per
+language: `/es/games`, `/fr/terms`. English has no prefix, and its URL still follows the reader's `rmh-lang` cookie or
+browser language as every other page does.
 
-- Every shipped language but English has them (`URL_LOCALES` in `lib/i18n/url-locale.ts`). `lib/i18n/localized-paths.ts` holds the
-  pages: home, `/games`, the pages of the site's own games, `/library` and the four legal pages. A page made of what
-  members write keeps one URL. A prefixed address for anything else redirects (307) to the page's own URL.
+- Every shipped language but English has them (`URL_LOCALES` in `lib/i18n/url-locale.ts`). `lib/i18n/localized-paths.ts`
+  holds the pages: home, `/games`, the pages of the site's own games, `/library` and the four legal pages. A page made
+  of what members write keeps one URL. A prefixed address for anything else redirects (307) to the page's own URL.
 - The language of a document is decided once, from the address it was loaded at, and nothing overrides it: not the
   cookie, not the browser's language. `components/i18n/document-locale.ts` gives the router its `rewrite`, so routes,
   links and `navigate()` go on naming plain paths. A plain `<a href>` is not rewritten: use `Link` on these pages.
@@ -102,10 +116,10 @@ language as every other page does.
   prefixed page shareable only when that is the language in its address, and an unprefixed page only when it is English.
 
 To add a page: list it in `localized-paths.ts` with the namespaces its server render uses, and give it its copy in
-`localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too. Either one
-changes `CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
+`localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too. Either one changes
+`CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
 [critical-css.md](critical-css.md#by-hand-in-the-dashboard), then in the dashboard; a test compares the script with the
-list. New strings show in English until the translate workflow has run.
+list. New strings show in English until the translate run after the merge has shipped.
 
 ## Docs pages (`docs/locale/`)
 

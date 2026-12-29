@@ -5,8 +5,7 @@
 //! APP_PORT        where the Node app listens, on this machine
 //! WEB_RS_BUILD    the file the Vite build left for it (.output/server/web-rs.json)
 //! WEB_RS_CLIENT   the folder with what the browser runs (web-rs/client)
-//! WEB_RS_MEMBERS  1 to draw pages for signed-in readers too. Off until the whole shell has moved: until then theirs
-//!                 come from React
+//! WEB_RS_MEMBERS  0 to leave signed-in readers to React, should their pages need to be taken back
 
 mod asks;
 mod bridge;
@@ -299,7 +298,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let site = Site {
         documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())),
         client: Some(client),
-        members: std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "1"),
+        members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
         asks: Asks::new(app.clone()),
         app,
     };

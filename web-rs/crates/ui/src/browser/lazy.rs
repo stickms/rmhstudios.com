@@ -77,6 +77,36 @@ pub fn talk_emoji(
     Ok(())
 }
 
+/// The dialogs a conversation opens.
+pub enum Sheet {
+    /// `many`: passed on so often that it goes to one chat at a time.
+    Forward {
+        message: String,
+        many: bool,
+    },
+    Options,
+    Poll,
+    Checklist,
+    /// The saved replies, or a new one starting from these words.
+    Replies(Option<String>),
+    Scheduled {
+        id: String,
+        content: String,
+        at: String,
+    },
+    /// The addresses and descriptions of a message's pictures.
+    Alts {
+        message: String,
+        pictures: Vec<(String, String)>,
+    },
+}
+
+#[wasm_split(talk_sheets, fallible)]
+pub fn talk_sheets(sheet: Sheet, chat: String, done: std::rc::Rc<dyn Fn()>) -> Loaded<()> {
+    super::talk_sheets::open(sheet, chat, done);
+    Ok(())
+}
+
 #[wasm_split(talk_gif, fallible)]
 pub fn talk_gif(
     menu: super::compose::popover::Popover,
@@ -98,6 +128,13 @@ pub fn messages() -> Loaded<()> {
 pub fn create() -> Loaded<()> {
     super::create::attach();
     super::studio::attach();
+    Ok(())
+}
+
+/// The studio's back rooms: a build managed or written, and /drafts.
+#[wasm_split(office, fallible)]
+pub fn office() -> Loaded<()> {
+    super::office::attach();
     Ok(())
 }
 

@@ -113,7 +113,7 @@ function systemPrompt(target: string): string {
 }
 
 /** Translate one batch, rejecting incomplete replies so they remain pending. */
-async function translateBatch(entries: Catalog, target: string): Promise<Catalog> {
+async function translateBatch(entries: Catalog, target: string, locale: string): Promise<Catalog> {
   const keys = Object.keys(entries);
   if (keys.length === 0) return {};
   const res = await client.chat.completions.create({
@@ -130,7 +130,7 @@ async function translateBatch(entries: Catalog, target: string): Promise<Catalog
     response_format: { type: 'json_object' },
   });
   const raw = res.choices[0]?.message?.content?.trim() ?? '{}';
-  return validateTranslationBatch(entries, parseModelJson(stripFences(raw)));
+  return validateTranslationBatch(locale, entries, parseModelJson(stripFences(raw)));
 }
 
 /**
@@ -141,10 +141,12 @@ async function translateBatch(entries: Catalog, target: string): Promise<Catalog
 async function translateWithRetry(
   entries: Catalog,
   target: string,
+  locale: string,
   where: string,
 ): Promise<{ translated: Catalog; failed: string[] }> {
   try {
-    return { translated: await translateBatch(entries, target), failed: [] };
+    const translated = await translateBatch(entries, target, locale);
+    return { translated, failed: Object.keys(entries).filter((key) => !(key in translated)) };
   } catch (err) {
     const keys = Object.keys(entries);
     console.warn(`[i18n]   ${where} batch failed, retrying in halves: ${(err as Error).message}`);
@@ -154,7 +156,9 @@ async function translateWithRetry(
       const half: Catalog = {};
       for (const k of part) half[k] = entries[k];
       try {
-        Object.assign(translated, await translateBatch(half, target));
+        const answered = await translateBatch(half, target, locale);
+        Object.assign(translated, answered);
+        failed.push(...part.filter((key) => !(key in answered)));
       } catch (again) {
         failed.push(...part);
         console.warn(`[i18n]   ${where} ${part.length} key(s) failed again: ${(again as Error).message}`);
@@ -289,9 +293,10 @@ async function run() {
       const sourcesPath = join(ROOT, locale, `.sources.${ns}.json`);
       const originalTarget = read(targetPath);
       const originalSources = read(sourcesPath);
-      const plan = planCatalogTranslations({ source, target: originalTarget, sources: originalSources });
+      const plan = planCatalogTranslations({ locale, source, target: originalTarget, sources: originalSources });
       for (const dir of REUSE) {
         totals.adopted += adoptPaidTranslations({
+          locale,
           source,
           target: plan.target,
           sources: plan.sources,
@@ -386,6 +391,7 @@ async function run() {
     const { translated, failed } = await translateWithRetry(
       entries,
       TRANSLATE_TARGETS[job.locale as Exclude<Locale, 'en'>],
+      job.locale,
       `${job.locale}/${job.ns}`,
     );
     for (const k of keys) {

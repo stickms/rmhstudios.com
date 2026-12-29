@@ -16,6 +16,40 @@ export function keysToTranslate(args: { source: Catalog; sources: Catalog; targe
   );
 }
 
+/** How a model opens when it refuses, or asks for the text again, in the languages it does that in. */
+const MODEL_SPEAKS =
+  /\bI(?:'m| am) sorry\b|\bI can(?:not|'t) (?:assist|comply|help|provide|process|translate)|\bas an AI\b|أنا آسف|عذر[ًا]+،|抱歉，我(?:无法|不能)|lo siento, (?:pero )?no puedo|désolé, (?:mais )?je ne|(?:desculpe|sinto muito), (?:mas )?não posso|извините, (?:но )?я не могу|申し訳(?:ありません|ございません)|मुझे खेद है/i;
+
+/**
+ * Whether `text` is the model talking and no translation of `english`. A lone word sent to it ("Discard", "Previous",
+ * "E") came back as a refusal, a request for the text, or an essay about it, and was saved. Each of those is far longer
+ * than its English, or has lines where the English has none.
+ */
+export function isModelTalking(english: string, text: string): boolean {
+  if (MODEL_SPEAKS.test(text) && !/sorry|can(?:'|no)t|unable|could not|couldn/i.test(english)) return true;
+  return text.length > 4 * english.length + 25 || (text.includes('\n') && !english.includes('\n'));
+}
+
+/** The scripts a model slips into, and the languages written in each. */
+const SCRIPTS: readonly (readonly [RegExp, readonly string[]])[] = [
+  [/\p{Script=Han}/u, ['zh', 'ja', 'ko']],
+  [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, ['ja']],
+  [/\p{Script=Hangul}/u, ['ko']],
+  [/\p{Script=Arabic}/u, ['ar', 'fa', 'ur']],
+  [/\p{Script=Cyrillic}/u, ['ru', 'uk']],
+  [/\p{Script=Devanagari}/u, ['hi', 'mr']],
+];
+
+/** Whether `text` has letters neither its language nor its English is written in (Chinese in an Arabic catalog). */
+export function hasStrayScript(locale: string, english: string, text: string): boolean {
+  return SCRIPTS.some(([script, locales]) => !locales.includes(locale) && script.test(text) && !script.test(english));
+}
+
+/** Whether an answer is no translation of `english` into `locale`: it is not saved, and is asked for again. */
+function isNoTranslation(locale: string, english: string, text: string): boolean {
+  return isModelTalking(english, text) || hasStrayScript(locale, english, text);
+}
+
 const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
 
 /** `count_few` -> { base: 'count', category: 'few' }; anything else -> null. */
@@ -168,17 +202,24 @@ function isEnglishPlaceholder(key: string, source: Catalog, target: Catalog, sou
  * it is never replaced. Returns how many keys were taken.
  */
 export function adoptPaidTranslations(args: {
+  locale: string;
   source: Catalog;
   target: Catalog;
   sources: Catalog;
   paidTarget: Catalog;
   paidSources: Catalog;
 }): number {
-  const { source, target, sources, paidTarget, paidSources } = args;
+  const { locale, source, target, sources, paidTarget, paidSources } = args;
   let adopted = 0;
   for (const [key, english] of Object.entries(paidSources)) {
     const text = paidTarget[key];
-    if (typeof english !== 'string' || english !== source[key] || typeof text !== 'string' || !text.trim()) {
+    if (
+      typeof english !== 'string' ||
+      english !== source[key] ||
+      typeof text !== 'string' ||
+      !text.trim() ||
+      isNoTranslation(locale, english, text)
+    ) {
       continue;
     }
     if (isCurrent(key, source, target, sources) && !isEnglishPlaceholder(key, source, target, sources)) {
@@ -194,6 +235,7 @@ export function adoptPaidTranslations(args: {
 
 /** Plan a merge's work, reusing paid translations from the pending PR. */
 export function planCatalogTranslations(args: {
+  locale: string;
   source: Catalog;
   previousSource?: Catalog;
   target: Catalog;
@@ -205,14 +247,23 @@ export function planCatalogTranslations(args: {
   sources: Catalog;
   todo: string[];
 } {
-  const { source, previousSource } = args;
+  const { locale, source, previousSource } = args;
   const target = {
     ...args.target,
   };
   const sources = {
     ...args.sources,
   };
+  // What the model once said instead of translating, or wrote in another language's letters, is no translation: ask
+  // again, and show English until then.
+  for (const [key, text] of Object.entries(target)) {
+    const english = source[key];
+    if (typeof english !== 'string' || typeof text !== 'string' || !isNoTranslation(locale, english, text)) continue;
+    delete target[key];
+    delete sources[key];
+  }
   adoptPaidTranslations({
+    locale,
     source,
     target,
     sources,
@@ -359,7 +410,7 @@ function hasWords(text: string): boolean {
 }
 
 /** Never mark a missing/malformed answer as translated by saving English. */
-export function validateTranslationBatch(entries: Catalog, value: unknown): Catalog {
+export function validateTranslationBatch(locale: string, entries: Catalog, value: unknown): Catalog {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('Translation response must be a JSON object');
   }
@@ -370,7 +421,8 @@ export function validateTranslationBatch(entries: Catalog, value: unknown): Cata
     if (typeof text !== 'string' || !text.trim()) {
       throw new Error(`Translation response is missing key: ${key}`);
     }
-    result[key] = text;
+    // Left out, the key alone stays pending; the rest of the batch is good.
+    if (!isNoTranslation(locale, entries[key]!, text)) result[key] = text;
   }
   return result;
 }

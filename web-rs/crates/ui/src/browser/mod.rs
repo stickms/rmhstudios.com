@@ -37,6 +37,7 @@ pub mod menu;
 mod messages;
 pub mod motion;
 mod notices;
+mod office;
 mod out;
 mod overlays;
 mod palette;
@@ -77,6 +78,7 @@ mod sw;
 mod swap_reveal;
 pub mod tab_badge;
 mod talk;
+mod talk_sheets;
 mod theme_studio;
 mod toolbox;
 mod tools;
@@ -236,6 +238,9 @@ fn parts() {
     }
     if has(".cr-page [data-gallery], .cr-slate, [data-audience], [data-earnings]") {
         fetch(lazy::create());
+    }
+    if has(".of-page :is([data-office], .mb-shelf, .ss-script, time[data-local])") {
+        fetch(lazy::office());
     }
     if has(".dep-page") {
         fetch(lazy::predictions());

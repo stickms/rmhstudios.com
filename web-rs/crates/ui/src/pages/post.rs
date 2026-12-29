@@ -112,7 +112,8 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let Said::Found(post) = answers.said::<Post>(0)? else {
         // Its head still names the author of a post this reader may not see, as React's loader does.
         let said = answers.found::<PostHead>(2).and_then(|said| said.head);
-        return Some(Drawn { view: missing().into_any(), head: Some(head(path, said)), status: 200 });
+        let status = if said.is_some() { 200 } else { 404 };
+        return Some(Drawn { view: missing().into_any(), head: Some(head(path, said)), status });
     };
     let replies: Vec<Reply> = answers.found(1)?;
     let said: PostHead = answers.found(2)?;
@@ -136,7 +137,13 @@ fn ink(post: &Post) -> Option<String> {
 
 fn head(path: String, said: Option<Meta>) -> Head {
     let Some(said) = said else {
-        return Head { title: "Post Not Found | RMH".into(), path, no_canonical: true, ..Head::default() };
+        return Head {
+            title: "Post Not Found | RMH".into(),
+            path,
+            hidden: true,
+            no_canonical: true,
+            ..Head::default()
+        };
     };
     let id = path.rsplit('/').next().unwrap_or_default();
     let canonical = said.handle.as_deref().map(|handle| ["/u/", &segment(handle), "/post/", id].concat());
@@ -164,7 +171,7 @@ fn missing() -> impl IntoView {
     let t = use_t("feed");
     view! {
         <div data-slot="site-main-column" class="post-gone">
-            <p class="post-gone__title">{t.s("post-not-found", "Post not found")}</p>
+            <h1 class="post-gone__title">{t.s("post-not-found", "Post not found")}</h1>
             <p class="post-gone__detail">{t.s("post-not-found-detail", "This post doesn't exist or was deleted.")}</p>
             <a href=localized("/") data-slot="button" data-variant="default" class=crate::ui::Variant::Default.class(crate::ui::Size::Sm)>
                 {t.s("go-home", "Go Home")}

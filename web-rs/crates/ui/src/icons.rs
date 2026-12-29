@@ -8,6 +8,7 @@ pub enum Icon {
     AlertTriangle,
     AppWindow,
     Archive,
+    ArrowDown,
     ArrowLeft,
     ArrowRight,
     ArrowUp,
@@ -60,6 +61,7 @@ pub enum Icon {
     Flame,
     FlaskConical,
     FolderCog,
+    Forward,
     Gamepad2,
     Gem,
     Gif,
@@ -213,6 +215,10 @@ impl Icon {
             Icon::Archive => (
                 r#"lucide lucide-archive"#,
                 r#"<rect width="20" height="5" x="2" y="3" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path>"#,
+            ),
+            Icon::ArrowDown => (
+                r#"lucide lucide-arrow-down"#,
+                r#"<path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path>"#,
             ),
             Icon::ArrowLeft => (
                 r#"lucide lucide-arrow-left"#,
@@ -421,6 +427,10 @@ impl Icon {
             Icon::FolderCog => (
                 r#"lucide lucide-folder-cog lucide-folder-cog-2"#,
                 r#"<path d="M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3"></path><path d="m14.305 19.53.923-.382"></path><path d="m15.228 16.852-.923-.383"></path><path d="m16.852 15.228-.383-.923"></path><path d="m16.852 20.772-.383.924"></path><path d="m19.148 15.228.383-.923"></path><path d="m19.53 21.696-.382-.924"></path><path d="m20.772 16.852.924-.383"></path><path d="m20.772 19.148.924.383"></path><circle cx="18" cy="18" r="3"></circle>"#,
+            ),
+            Icon::Forward => (
+                r#"lucide lucide-forward"#,
+                r#"<path d="m15 17 5-5-5-5"></path><path d="M4 18v-2a4 4 0 0 1 4-4h12"></path>"#,
             ),
             Icon::Gamepad2 => (
                 r#"lucide lucide-gamepad-2"#,

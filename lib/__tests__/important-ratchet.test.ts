@@ -29,6 +29,8 @@ const BASELINE: Record<string, number> = {
   'app/globals/base-interaction.css': 3,
   'app/globals/loader-print-access.css': 20,
   'app/globals/page-motion.css': 1,
+  // The dark behind the open planet, in the scrollbar's gutter: the theme's script writes the root's colour inline.
+  'components/shell/globe-nav.css': 1,
   'features/balatro/ui/balatro.css': 2,
   // Prints the cards alone: the app's root span carries an inline `display: contents`, so the page would print too.
   'components/toolbox/bingo/bingo.css': 1,
