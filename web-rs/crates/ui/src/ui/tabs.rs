@@ -23,6 +23,8 @@ pub fn PageTabs(
 ) -> impl IntoView {
     let at = tabs.iter().position(|tab| tab.current).unwrap_or(0);
     let style = format!("--tab-i:{at};--tab-n:{}", tabs.len());
+    // A strip that marks a tab says so of that one alone: `/create` is also the start of `/create/builds`.
+    let marked = tabs.iter().any(|tab| tab.current);
     let tabs = tabs
         .into_iter()
         .map(|Tab { label, to, current }| {
@@ -36,7 +38,7 @@ pub fn PageTabs(
                         class=class.trim_end().to_owned()
                         href=to
                         data-status=status
-                        aria-current=(current || status.is_some()).then_some("page")
+                        aria-current=(current || (!marked && status.is_some())).then_some("page")
                     >
                         <span class="liquid-tabs__label relative z-1">{label}</span>
                     </a>

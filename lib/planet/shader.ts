@@ -28,6 +28,7 @@ uniform vec3 uEmber[2];
 uniform float uSkin[${POINTS}];
 uniform float uJoin;           // how far apart two drops still hold together
 uniform float uTime, uTurn, uNight, uSide;
+uniform float uRoll;           // how far the moon has rolled with the page, radians
 uniform vec3 uInk, uSignal;
 
 const float BEVEL = 46.;
@@ -75,7 +76,7 @@ void main() {
   float cover = smoothstep(.6, -.6, d);
   // What it throws on the page: a shade in Day, the ember's own light in both.
   float halo = exp(-max(d, 0.) / 18.) * mix(mix(.1, 0., uNight), .34, ember);
-  // It is gone before the canvas ends: the phone's chain, centred in the window, has an edge on every side.
+  // It is gone before the canvas ends: the phone's moon, centred in the window, has an edge on every side.
   float x = p.x - uView.x;
   float brink = min(p.y - uView.y, uView.y + uView.z - p.y);
   if (uPlanet.z < .5) brink = min(brink, min(x, uWindow.x - 2. * uView.x - x));
@@ -96,6 +97,9 @@ void main() {
   vec2 q = (p - ball.xy) / max(ball.z, 1.);
   float far = min(length(q), .9999);
   vec3 s = vec3(q.x, -q.y, sqrt(1. - far * far));
+  // The page rolls the moon under it, as a hand on top of a ball does.
+  float up = moon ? uRoll : 0., cu = cos(up), su = sin(up);
+  s = vec3(s.x, cu * s.y - su * s.z, su * s.y + cu * s.z);
   float turn = moon ? uTurn * 3. + .6 : uTurn, c0 = cos(turn), s0 = sin(turn);
   vec3 g = rolls ? vec3(s.x, c0 * s.y - s0 * s.z, s0 * s.y + c0 * s.z) : vec3(c0 * s.x + s0 * s.z, s.y, c0 * s.z - s0 * s.x);
   float lon = rolls ? atan(g.y, g.z) : atan(g.x, g.z), lat = asin(clamp(rolls ? g.x : g.y, -1., 1.));

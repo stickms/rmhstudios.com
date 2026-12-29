@@ -8,6 +8,9 @@ mod community;
 mod cookies;
 mod copyright;
 mod create;
+mod create_builds;
+mod create_earnings;
+mod create_personas;
 mod credits;
 mod developer;
 mod explore;
@@ -475,7 +478,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/inbox.css")),
         script: true,
         parts: &["requests_desk"],
-        asks: Some(requests::asks),
+        member_asks: Some(requests::asks),
         draw: requests::page,
         ..PAGE
     },
@@ -487,7 +490,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/inbox.css")),
         script: true,
         parts: &["talk"],
-        asks: Some(talk::asks),
+        member_asks: Some(talk::asks),
         draw: talk::page,
         ..PAGE
     },
@@ -560,12 +563,59 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/create/builds",
+        route: "/_site/create/builds",
+        title: "User Builds | RMH Studios",
+        description: "Games and apps published by the RMH Studios community.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/studio.css"))),
+        script: true,
+        parts: &["create"],
+        asks: Some(create_builds::asks),
+        draw: create_builds::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/create/personas",
+        route: "/_site/create/personas",
+        title: "AI Personas | RMH Studios",
+        description: "Create and customize AI personas to talk with across RMH Studios.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/studio.css"))),
+        script: true,
+        parts: &["create"],
+        asks: Some(create_personas::asks),
+        draw: create_personas::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/create/earnings",
+        route: "/_site/create/earnings",
+        title: "Earnings | RMH Studios",
+        description: "Your creator dashboard — views, coins earned, and payouts.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/studio.css"))),
+        script: true,
+        parts: &["create"],
+        member_asks: Some(create_earnings::member_asks),
+        draw: create_earnings::page,
+        early: true,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/vibe-gallery", asks: Some(create::asks), draw: create::part, ..PAGE },
+    Page { path: "/api/rs/builds", asks: Some(create_builds::asks), draw: create_builds::part, ..PAGE },
+    Page { path: "/api/rs/personas", asks: Some(create_personas::asks), draw: create_personas::part, ..PAGE },
+    Page {
+        path: "/api/rs/earnings",
+        member_asks: Some(create_earnings::member_asks),
+        draw: create_earnings::part,
+        ..PAGE
+    },
     Page { path: "/api/rs/audience", asks: Some(analytics::audience_asks), draw: analytics::audience, ..PAGE },
     Page { path: "/api/rs/prediction-talk/:id", asks: Some(predictions::talk_asks), draw: predictions::talk, ..PAGE },
     Page { path: "/api/rs/predictions", asks: Some(predictions::asks), draw: predictions::part, ..PAGE },

@@ -161,7 +161,7 @@ describe('the sidebar never scrolls: the places give way to the moon (owner, 202
   });
 
   it('floats on a phone, and is a top layer only while the planet is out', () => {
-    for (const layer of ['dock', 'tabs', 'sky']) {
+    for (const layer of ['dock', 'sky']) {
       const rest = new RegExp(`\\n\\.globe-nav__${layer} \\{([^}]*)\\}`).exec(css)![1]!;
       expect(rest, layer).toContain('position: fixed');
       expect(rest, layer).toContain('z-index: var(--z-floating)');
@@ -272,12 +272,10 @@ describe('the planet (docs/design/navigation.md)', () => {
     expect(read('components/shell/globe-nav.css')).toMatch(/\.globe-nav\[data-live\] \.globe-nav__fallback \{\s*display: none;/);
   });
 
-  it('gives a phone four places either side of it, as links with their words, and lights the section on screen', () => {
-    const tabs = /<nav class="globe-nav__tabs" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(html('/games/altair'))![1]!;
-    expect([...tabs.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual(['/', '/explore', '/create', '/games']);
-    expect([...tabs.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Feed', 'Explore', 'Create', 'Games']);
-    expect(tabs.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(tabs).toMatch(/data-place="\/games"[^>]*aria-current="page"/);
+  it('is all a phone has at the bottom: one globe, no bar of places beside it (owner, 2026-12-29)', () => {
+    expect(html('/games/altair')).not.toContain('globe-nav__tab');
+    expect(read('components/shell/globe-nav.css')).not.toContain('globe-nav__tab');
+    expect(read('web-rs/crates/ui/src/shell/globe.rs')).not.toContain('globe-nav__tab');
   });
 
   it('carries every destination as a real link with an icon and a name, and marks the current one', () => {
@@ -417,10 +415,6 @@ describe('the planet\'s stylesheet', () => {
     for (const m of css.matchAll(/font-size: (\d+(?:\.\d+)?)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(12);
   });
 
-  it('gives each of a phone\'s places a 60px target', () => {
-    expect(css).toMatch(/\.globe-nav \.globe-nav__tab \{[^}]*inline-size: 60px;\s*block-size: 60px;/);
-  });
-
   it('colours the place on screen and gives its word weight, so colour is never alone', () => {
     const shell = read('components/shell/site-shell.css');
     expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\] \{[^}]*font-weight: 650;/);
@@ -450,10 +444,10 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
     expect(bar).toMatch(/<span className="sr-only">\{inboxLabel\}<\/span>/);
   });
 
-  it('lifts the bottom-centre notices and the write button over a phone\'s chain, and the button over the cookie notice', () => {
+  it('lifts the bottom-centre notices over a phone\'s globe, and sets the write button level with it', () => {
     expect(read('components/shell/globe-nav.css')).toContain('--globe-dish-clear: calc(14px + var(--planet-moon) + 16px);');
     expect(shell).toMatch(
-      /--float-lift-hub: calc\(var\(--globe-dish-clear\) - var\(--site-floating-edge\)\);\s*--float-lane-lift: calc\(var\(--globe-dish-clear\) - var\(--site-fab-row-bottom\) \+ var\(--float-lift-cookie, 0px\)\);/,
+      /--float-lift-hub: calc\(var\(--globe-dish-clear\) - var\(--site-floating-edge\)\);\s*--site-fab-row-bottom: 30px;/,
     );
   });
 
