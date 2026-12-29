@@ -232,17 +232,23 @@ html.ios-webkit .globe-nav__veil {
 html.ios-webkit .site-main {
   transition: opacity 0.3s ease;
 }
-html.ios-webkit:not([data-jelly-motion='still']) :is(body, .set-ground),
+html.ios-webkit:not([data-jelly-motion='still']) .set-ground,
 html.ios-webkit:not([data-jelly-motion='still']) body::before {
-  transition:
-    background-color 0.3s ease,
-    opacity 0.3s ease;
+  transition: opacity 0.3s ease;
+}
+/* The dark under the ground changes in one step, while the ground covers it: at once as the ground starts to go, and once
+   it is back. A fade of its own would paint the whole window in every frame. */
+html.ios-webkit:not([data-jelly-motion='still'], [data-planet-night]),
+html.ios-webkit:not([data-jelly-motion='still'], [data-planet-night]) body {
+  transition: background-color 0s linear 0.3s;
 }
 /* The night at the window's edges is the ground of the page itself: never a layer there. Elsewhere that is only what shows
-   beside the page, in the scrollbar's gutter. */
-html[data-planet-night],
-html.ios-webkit[data-planet-night] body {
+   beside the page, in the scrollbar's gutter. The theme's script writes the root's colour inline (lib/prepaint/theme.ts). */
+html[data-planet-night] {
   background-color: var(--planet-night) !important;
+}
+html.ios-webkit[data-planet-night] body {
+  background-color: var(--planet-night);
 }
 html.ios-webkit[data-planet-night] body::before,
 html.ios-webkit[data-planet-night] .site-shell::before,
