@@ -8,10 +8,12 @@
    - Junsan Law Firm Legal Archive (https://junsan.observerdesign.com/): a drawer seen from above with every divider
      readable at once. Taken: the neighbours of a tool stay in sight and in reach.
    Motion: the tool rises out of the cutout once, transform only. Nothing runs at rest.
-   Contrast: ink on the slab is L 0.96 and quiet ink L 0.82 over foam of L 0.16 to 0.28, in every theme. */
+   Colour: the ground's own, which is the theme's: no hue is written here.
+   Contrast: ink on the slab is L 0.96 and quiet ink L 0.84 over foam of L 0.25, in every theme. */
 .tl-root {
-  --foam: oklch(from var(--site-bg) calc(.16 + .12 * l) .03 var(--set-h));
-  --lit: oklch(.82 .16 80);
+  --hue: var(--set-hue, var(--ground));
+  --foam: oklch(from var(--hue) .25 min(calc(c*1.2),.045) h);
+  --lit: oklch(from var(--hue) .83 min(calc(c*1.2),.15) h);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -31,10 +33,10 @@
 /* The slab. Kit controls and the focus ring inside it take its inks. */
 .tl-head,
 .tl-more {
-  --site-text: oklch(.96 .01 var(--set-h));
-  --site-text-muted: oklch(.82 .02 var(--set-h));
-  --site-bg-subtle: oklch(.96 .01 var(--set-h) / .1);
-  --site-accent: oklch(.82 .16 80);
+  --site-text: oklch(from var(--hue) .96 min(calc(c*1.2),.012) h);
+  --site-text-muted: oklch(from var(--hue) .84 min(calc(c*1.2),.02) h);
+  --site-bg-subtle: oklch(from var(--site-text) l c h / .1);
+  --site-accent: var(--lit);
   color: var(--site-text);
   background: var(--foam);
   border-radius: var(--site-radius-card);
@@ -71,17 +73,17 @@
   aspect-ratio: 1;
   background: var(--lit);
   border-radius: calc(var(--site-radius-card) + 0.25rem);
-  box-shadow: inset 0 0.375rem 0.75rem oklch(.2 .06 80 / .55);
+  box-shadow: inset 0 0.375rem 0.75rem rgb(0 0 0 / .35);
 }
 .tl-lifted {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  color: oklch(.96 .01 var(--set-h));
-  background: oklch(.34 .045 var(--set-h));
+  color: oklch(from var(--hue) .96 min(calc(c*1.2),.012) h);
+  background: oklch(from var(--hue) .36 min(calc(c*1.2),.065) h);
   border-radius: inherit;
-  box-shadow: 0.5rem 0.75rem 1.25rem oklch(.08 .02 var(--set-h) / .6);
+  box-shadow: 0.5rem 0.75rem 1.25rem rgb(0 0 0 / .5);
   transform: translate(0.625rem, -0.625rem);
   animation: tl-lift .5s cubic-bezier(.2, .8, .2, 1) both;
 }
@@ -420,7 +422,7 @@ section.tl-dial .tl-big {
   height: 3rem;
   background: oklch(from var(--foam) calc(l - .06) c h);
   border-radius: var(--site-radius-card);
-  box-shadow: inset 0 0.1875rem 0.375rem oklch(.04 .01 var(--set-h) / .7);
+  box-shadow: inset 0 0.1875rem 0.375rem rgb(0 0 0 / .65);
 }
 .tl-cut svg {
   width: 1.5rem;

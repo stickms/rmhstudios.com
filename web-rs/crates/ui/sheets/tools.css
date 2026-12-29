@@ -7,20 +7,22 @@
      name under it, and a strip of categories with their counts. Taken: the cell and the strip.
    - FORUM Cases (https://forumcases.com/): a foam case open, a dark field with an exact cut shape for each part. Taken:
      the dark field, and the shape a part leaves.
-   RMH's own drawing: the cut shapes follow the theme's card radius, the foam is the reader's ground darkened and tinted
-   with the toolbox's hue, and the layer under it is the sun's amber.
+   RMH's own drawing: the cut shapes follow the theme's card radius, and the foam and the bright layer under it are the
+   ground's own colour, which is the theme's (docs/design/sets.md, "The ground"): dark for the foam, light under it.
    Motion: the tools drop into their cutouts once, transform and opacity. Nothing runs at rest.
-   Contrast: ink L 0.96 and quiet ink L 0.82 on foam of L 0.10 to 0.34, in every theme. */
+   Contrast: ink L 0.96 and quiet ink L 0.84 on foam of L 0.19 to 0.34, in every theme. */
 .tbx-root {
-  --foam: oklch(from var(--site-bg) calc(.16 + .12 * l) .03 var(--set-h));
-  --well: oklch(from var(--site-bg) calc(.10 + .12 * l) .025 var(--set-h));
-  --chip: oklch(from var(--site-bg) calc(.26 + .12 * l) .045 var(--set-h));
-  --lit: oklch(.82 .16 80);
-  --site-text: oklch(.96 .01 var(--set-h));
-  --site-text-muted: oklch(.82 .02 var(--set-h));
+  --hue: var(--set-hue, var(--ground));
+  --foam: oklch(from var(--hue) .25 min(calc(c*1.2),.045) h);
+  --well: oklch(from var(--hue) .19 min(calc(c*1.2),.035) h);
+  --chip: oklch(from var(--hue) .34 min(calc(c*1.2),.06) h);
+  --lit: oklch(from var(--hue) .83 min(calc(c*1.2),.15) h);
+  --shade: rgb(0 0 0 / .55);
+  --site-text: oklch(from var(--hue) .96 min(calc(c*1.2),.012) h);
+  --site-text-muted: oklch(from var(--hue) .84 min(calc(c*1.2),.02) h);
   --site-surface: var(--well);
-  --site-bg-subtle: oklch(.96 .01 var(--set-h) / .1);
-  --site-border: oklch(.96 .01 var(--set-h) / .5);
+  --site-bg-subtle: oklch(from var(--site-text) l c h / .1);
+  --site-border: oklch(from var(--site-text) l c h / .5);
   --site-accent: var(--lit);
   color: var(--site-text);
   background: var(--foam);
@@ -158,7 +160,7 @@
   padding: 0.75rem;
   background: var(--well);
   border-radius: var(--site-radius-card);
-  box-shadow: inset 0 0.25rem 0.75rem oklch(.04 .01 var(--set-h) / .6);
+  box-shadow: inset 0 0.25rem 0.75rem var(--shade);
   scroll-margin-top: 5rem;
 }
 .tbx-tray h2 {
@@ -191,7 +193,7 @@
 .tbx-lifted {
   margin-bottom: 0.875rem;
   background: var(--chip);
-  box-shadow: 0 0.75rem 1.5rem oklch(.04 .01 var(--set-h) / .5);
+  box-shadow: 0 0.75rem 1.5rem var(--shade);
 }
 .tbx-lifted h2 {
   color: var(--lit);
@@ -226,7 +228,7 @@
   height: 3.5rem;
   background: var(--well);
   border-radius: var(--site-radius-card);
-  box-shadow: inset 0 0.25rem 0.5rem oklch(.04 .01 var(--set-h) / .8);
+  box-shadow: inset 0 0.25rem 0.5rem var(--shade);
 }
 .tbx-lifted .tbx-well {
   background: var(--foam);
@@ -312,10 +314,10 @@ li[data-taken] .tbx-chip {
     font-size: 0.8125rem;
     line-height: 1.45;
     pointer-events: none;
-    background: oklch(.96 .01 var(--set-h));
-    color: oklch(.2 .02 var(--set-h));
+    background: oklch(from var(--hue) .96 min(calc(c*1.2),.012) h);
+    color: oklch(from var(--hue) .2 min(calc(c*1.2),.03) h);
     border-radius: var(--site-radius);
-    box-shadow: 0 0.75rem 1.5rem oklch(.04 .01 var(--set-h) / .5);
+    box-shadow: 0 0.75rem 1.5rem var(--shade);
   }
 }
 .tbx-root[data-filtering] .tbx-tray ul {
