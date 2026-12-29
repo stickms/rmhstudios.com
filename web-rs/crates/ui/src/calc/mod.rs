@@ -1,10 +1,13 @@
 //! The arithmetic behind the behaviours and islands, apart from the DOM so that it can be tested natively.
 
 #[cfg(any(feature = "hydrate", test))]
+pub mod access;
+#[cfg(any(feature = "hydrate", test))]
 pub mod altimeter;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
 pub mod caught;
+pub mod chart;
 pub mod chips;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;
@@ -13,6 +16,7 @@ pub mod count;
 pub mod device_data;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
+pub mod earnings;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
 pub mod flaps;
@@ -44,10 +48,14 @@ pub mod socketio;
 pub mod store;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
+pub mod theme;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
 pub mod tools;
+pub mod twemoji;
 #[cfg(any(feature = "hydrate", test))]
 pub mod upkeep;
+#[cfg(any(feature = "hydrate", test))]
+pub mod viewer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod vitals;

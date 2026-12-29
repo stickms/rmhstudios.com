@@ -53,9 +53,51 @@ pub fn notices() -> Loaded<()> {
 }
 
 /// The sorting cabinet of /messages.
+#[wasm_split(requests_desk, fallible)]
+pub fn requests_desk() -> Loaded<()> {
+    super::requests_desk::attach();
+    Ok(())
+}
+
+#[wasm_split(talk, fallible)]
+pub fn talk() -> Loaded<()> {
+    super::talk::attach();
+    Ok(())
+}
+
+/// The conversation's two pickers, each fetched when first opened.
+#[wasm_split(talk_emoji, fallible)]
+pub fn talk_emoji(
+    menu: super::compose::popover::Popover,
+    host: web_sys::Element,
+    pick: std::rc::Rc<dyn Fn(String)>,
+) -> Loaded<()> {
+    let listeners = super::emoji::mount(host, pick);
+    menu.listen(listeners);
+    Ok(())
+}
+
+#[wasm_split(talk_gif, fallible)]
+pub fn talk_gif(
+    menu: super::compose::popover::Popover,
+    anchor: web_sys::Element,
+    chosen: Box<dyn Fn(String, String)>,
+) -> Loaded<()> {
+    super::compose::gif::pick_gif(&menu, &anchor, crate::calc::placement::Side::Top, chosen);
+    Ok(())
+}
+
 #[wasm_split(messages, fallible)]
 pub fn messages() -> Loaded<()> {
     super::messages::attach();
+    Ok(())
+}
+
+/// The slate of /create, the audience of /analytics, the casting sheet and the box office.
+#[wasm_split(create, fallible)]
+pub fn create() -> Loaded<()> {
+    super::create::attach();
+    super::studio::attach();
     Ok(())
 }
 
@@ -220,6 +262,20 @@ pub fn palette() -> Loaded<()> {
     Ok(())
 }
 
+/// The theme studio.
+#[wasm_split(theme_studio, fallible)]
+pub fn theme_studio() -> Loaded<()> {
+    super::theme_studio::attach();
+    Ok(())
+}
+
+/// The settings pages: the desk's search and their controls.
+#[wasm_split(settings, fallible)]
+pub fn settings() -> Loaded<()> {
+    super::settings::attach();
+    Ok(())
+}
+
 /// What a member's device and account settle between them.
 #[wasm_split(appearance, fallible)]
 pub fn appearance() -> Loaded<Answer<()>> {
@@ -284,6 +340,32 @@ pub fn dialog_close(dialog: Dialog) -> Loaded<()> {
 #[wasm_split(dialogs, fallible)]
 pub fn unsent_work(lines: Vec<String>) -> Loaded<Answer<Option<bool>>> {
     Ok(Box::pin(dialogs::unsent_work(lines)))
+}
+
+/// The picture viewer, opened at a pressed tile. With none, it is only fetched.
+#[wasm_split(viewer, fallible)]
+pub fn viewer(tile: Option<web_sys::Element>) -> Loaded<()> {
+    if let Some(tile) = tile {
+        super::viewer::open(tile);
+    }
+    Ok(())
+}
+
+/// What else of a post stands in the menu's part.
+pub enum PostAsk {
+    /// The dialog "edited" opens.
+    History(String),
+    /// The reactions to start a card's with, at a point of the window.
+    React(web_sys::Element, (i32, i32)),
+}
+
+#[wasm_split(post_menu, fallible)]
+pub fn post_ask(ask: PostAsk) -> Loaded<()> {
+    match ask {
+        PostAsk::History(id) => super::post_menu::history(id),
+        PostAsk::React(card, at) => super::post_menu::reactions(card, Some(at)),
+    }
+    Ok(())
 }
 
 /// A post's menu. With no trigger it is only fetched.

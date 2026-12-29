@@ -7,7 +7,7 @@ use serde::Deserialize;
 use super::{Answers, Drawn, drawn};
 use crate::address::Address;
 use crate::calc::flaps::flaps;
-use crate::calc::html::esc;
+use crate::calc::html::{apart, esc, isolated};
 use crate::calc::lmsr::{State, cents, quote, tenths};
 use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
@@ -150,10 +150,11 @@ fn market(market: &Market, signed_in: bool, now: i64, n: usize) -> String {
     .concat();
     if let Some(at) = closes.filter(|_| !resolved) {
         let day = at.day(Day::Medium);
-        let line = t.with("closes", "Closes {{date}}", &[("date", &day)]);
-        out += &[r#"<time datetime=""#, &at.iso(), r#"">"#, &esc(&line), "</time>"].concat();
+        let line = t.with("closes", "Closes {{date}}", &[("date", &apart(day))]);
+        out += &[r#"<time dir="auto" datetime=""#, &at.iso(), r#"">"#, &isolated(&line), "</time>"].concat();
     }
-    out += &["<span>", COIN, &esc(&t.with("volume", "{{n}} vol", &[("n", &market.volume)])), "</span>"].concat();
+    let volume = t.with("volume", "{{n}} vol", &[("n", &apart(market.volume))]);
+    out += &[r#"<span dir="auto">"#, COIN, "<span>", &isolated(&volume), "</span></span>"].concat();
     if market.is_auto {
         let hint = t.s("auto-market-hint", "Settles automatically from RMH data — no admin or AI judge");
         out += &[r#"<span class="dep-tag" title=""#, &esc(hint), r#"">"#, &esc(t.s("auto-market", "Auto")), "</span>"]
@@ -253,14 +254,21 @@ fn market(market: &Market, signed_in: bool, now: i64, n: usize) -> String {
         let mine = t.with(
             "your-position",
             "You: {{yes}} YES / {{no}} NO",
-            &[("yes", &(position.yes_shares.round() as i64)), ("no", &(position.no_shares.round() as i64))],
+            &[("yes", &apart(position.yes_shares.round() as i64)), ("no", &apart(position.no_shares.round() as i64))],
         );
         let money = trades.with(
             "spent-received",
             "spent {{spent}}, received {{received}}",
-            &[("spent", &position.spent), ("received", &position.received)],
+            &[("spent", &apart(position.spent)), ("received", &apart(position.received))],
         );
-        out += &["<p><strong>", &esc(&mine), "</strong> <span>", &esc(&money), "</span></p>"].concat();
+        out += &[
+            r#"<p><strong dir="auto">"#,
+            &isolated(&mine),
+            r#"</strong> <span dir="auto">"#,
+            &isolated(&money),
+            "</span></p>",
+        ]
+        .concat();
         if tradable && signed_in {
             out += &button(Variant::Default, Size::Sm, r#"data-act="sell""#, &esc(trades.s("sell", "Sell")));
         }
@@ -315,7 +323,7 @@ fn balance(signed_in: bool, coins: Option<i64>) -> AnyView {
     if !signed_in {
         return view! {
             <div class="dep-purse dep-purse--out">
-                <p>{t.s("signed-out-balance", "Sign in to claim free RMH Coins and back your calls.")}</p>
+                <p dir="auto">{t.s("signed-out-balance", "Sign in to claim free RMH Coins and back your calls.")}</p>
                 <a
                     data-slot="button"
                     data-variant="default"
@@ -584,8 +592,10 @@ pub(super) fn talk(address: &Address, answers: &Answers) -> Option<Drawn> {
         let name = comment.user.name.as_deref().or(comment.user.handle.as_deref()).unwrap_or_default();
         out += &[r#"<li data-id=""#, &esc(&comment.id), r#""><p class="dep-who"><bdi>"#, &esc(name), "</bdi>"].concat();
         if let Some(side) = comment.side.as_deref().filter(|s| matches!(*s, "YES" | "NO")) {
-            let held = t.with("held", "Held {{n}} {{side}}", &[("n", &tenths(comment.shares)), ("side", &side)]);
-            out += &[r#"<span class="dep-pill" data-side=""#, side, r#"">"#, &esc(&held), "</span>"].concat();
+            let held =
+                t.with("held", "Held {{n}} {{side}}", &[("n", &apart(tenths(comment.shares))), ("side", &apart(side))]);
+            out += &[r#"<span class="dep-pill" data-side=""#, side, r#"" dir="auto">"#, &isolated(&held), "</span>"]
+                .concat();
         }
         if let Some(at) = Moment::read(&comment.created_at) {
             let ago = crate::dates::ago(at, now);

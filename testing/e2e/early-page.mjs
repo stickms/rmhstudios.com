@@ -14,7 +14,15 @@ const { values: args } = parseArgs({ options: { browser: { type: 'string' }, sho
 const site = new URL(process.env.BASE_URL ?? 'http://127.0.0.1:7411');
 const LATE = 3000;
 /** Pages whose lists only a member has: visited with a session. */
-const MEMBERS = ['/messages', '/messages?tab=notifications'];
+const MEMBERS = [
+  '/messages',
+  '/messages?tab=notifications',
+  '/settings',
+  '/settings/appearance',
+  '/settings/themes',
+  '/analytics',
+  '/create/earnings',
+];
 const PAGES = [
   '/',
   '/news',
@@ -22,6 +30,9 @@ const PAGES = [
   '/communities',
   '/store',
   '/predictions',
+  '/create',
+  '/create/builds',
+  '/create/personas',
   '/follows',
   '/explore',
   '/explore?q=type',
@@ -52,7 +63,13 @@ const app = http.createServer((request, response) => {
   );
 });
 await new Promise((done) => app.listen(0, '127.0.0.1', done));
-const PORT = 7413;
+/** One nobody has: a second run, or a server left behind, must not be the one that answers. */
+const PORT = await new Promise((done) => {
+  const spot = http.createServer().listen(0, '127.0.0.1', () => {
+    const { port } = spot.address();
+    spot.close(() => done(port));
+  });
+});
 let front;
 /** A new Rust server for each visit: Home and News keep their answers for everyone once they have them. */
 async function serve() {
@@ -61,7 +78,11 @@ async function serve() {
     stdio: ['ignore', 'pipe', 'ignore'],
     env: { ...process.env, PORT: String(PORT), APP_PORT: String(app.address().port), WEB_RS_MEMBERS: '1' },
   });
-  await new Promise((done, fail) => (front.stdout.once('data', done), front.once('error', fail)));
+  await new Promise((done, fail) => {
+    front.stdout.once('data', done);
+    front.once('error', fail);
+    front.once('exit', (code) => fail(new Error(`rmh-web ended as it started (${code})`)));
+  });
 }
 
 /** A member of this site's own database, made on the first run. */

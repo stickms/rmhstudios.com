@@ -32,6 +32,7 @@
 [data-set='communities']{--set-h:345}
 [data-set='store']{--set-h:24}
 [data-set='predictions']{--set-h:228}
+[data-set='create']{--set-h:68}
 [data-set='inbox']{--set-h:152}
 [data-set='tools']{--set-h:92}
 [data-set='services']{--set-h:212}
@@ -48,6 +49,7 @@
 [data-set='quotes']{--set-h:112}
 [data-set='sections']{--set-h:188}
 [data-set='out']{--set-h:62}
+[data-set='settings']{--set-h:4;--set-c:.14}
 
 html[data-set] body{
   position:relative;

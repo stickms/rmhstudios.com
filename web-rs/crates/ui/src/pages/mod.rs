@@ -1,11 +1,16 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
+mod analytics;
 mod announcement_related;
 mod communities;
 mod community;
 mod cookies;
 mod copyright;
+mod create;
+mod create_builds;
+mod create_earnings;
+mod create_personas;
 mod credits;
 mod developer;
 mod explore;
@@ -29,12 +34,17 @@ mod news_stories;
 mod out;
 mod page;
 mod post;
+mod post_history;
 mod predictions;
 mod privacy;
 mod profile;
 mod quotes;
+mod requests;
 mod sections;
 mod security;
+mod settings;
+mod settings_appearance;
+mod settings_themes;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -42,6 +52,8 @@ mod store_market;
 mod store_member;
 mod store_seller;
 mod tag;
+mod talk;
+mod talk_rich;
 mod terms;
 pub mod tools;
 
@@ -281,6 +293,45 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/settings",
+        route: "/_site/settings/",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Settings | RMH Studios",
+        description: "Your RMH Studios settings, from appearance and notifications to privacy and security.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings::owned_asks),
+        draw: settings::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/appearance",
+        route: "/_site/settings/appearance",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Appearance | RMH Studios",
+        description: "Choose the theme, fonts, text size and motion you want on RMH Studios.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings::owned_asks),
+        draw: settings_appearance::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/themes",
+        route: "/_site/settings/themes",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Theme Studio | RMH Studios",
+        description: "Design a theme of your own for RMH Studios, or buy one that another member made.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings_themes::asks),
+        draw: settings_themes::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
         path: "/library",
         route: "/_site/library/",
         sheet: Some(include_str!("../../sheets/library.css")),
@@ -434,6 +485,30 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/messages/requests",
+        route: "/_site/messages/requests",
+        title: "Message requests",
+        description: "First messages from people who cannot message you directly.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["requests_desk"],
+        member_asks: Some(requests::asks),
+        draw: requests::page,
+        ..PAGE
+    },
+    Page {
+        path: "/messages/:conversationId",
+        route: "/_site/messages/$conversationId",
+        title: "Conversation",
+        description: "A private conversation on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["talk"],
+        member_asks: Some(talk::asks),
+        draw: talk::page,
+        ..PAGE
+    },
+    Page {
         path: "/store",
         route: "/_site/store/",
         title: "Store",
@@ -476,11 +551,87 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/create",
+        route: "/_site/create/",
+        title: "Create | RMH Studios",
+        description: "Generate shareable pages, browse community builds, craft AI personas.",
+        sheet: Some(include_str!("../../sheets/create.css")),
+        script: true,
+        parts: &["create"],
+        asks: Some(create::asks),
+        draw: create::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/analytics",
+        route: "/_site/analytics",
+        title: "Creator Analytics | RMH Studios",
+        description: "How your posts are doing on RMH Studios, with impressions, interactions and your top posts.",
+        sheet: Some(include_str!("../../sheets/create.css")),
+        script: true,
+        parts: &["create"],
+        member_asks: Some(analytics::member_asks),
+        draw: analytics::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/create/builds",
+        route: "/_site/create/builds",
+        title: "User Builds | RMH Studios",
+        description: "Games and apps published by the RMH Studios community.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/studio.css"))),
+        script: true,
+        parts: &["create"],
+        asks: Some(create_builds::asks),
+        draw: create_builds::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/create/personas",
+        route: "/_site/create/personas",
+        title: "AI Personas | RMH Studios",
+        description: "Create and customize AI personas to talk with across RMH Studios.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/studio.css"))),
+        script: true,
+        parts: &["create"],
+        asks: Some(create_personas::asks),
+        draw: create_personas::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/create/earnings",
+        route: "/_site/create/earnings",
+        title: "Earnings | RMH Studios",
+        description: "Your creator dashboard — views, coins earned, and payouts.",
+        sheet: Some(concat!(include_str!("../../sheets/create.css"), include_str!("../../sheets/studio.css"))),
+        script: true,
+        parts: &["create"],
+        member_asks: Some(create_earnings::member_asks),
+        draw: create_earnings::page,
+        early: true,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/theme-studio", asks: Some(settings_themes::asks), draw: settings_themes::part, ..PAGE },
+    Page { path: "/api/rs/vibe-gallery", asks: Some(create::asks), draw: create::part, ..PAGE },
+    Page { path: "/api/rs/builds", asks: Some(create_builds::asks), draw: create_builds::part, ..PAGE },
+    Page { path: "/api/rs/personas", asks: Some(create_personas::asks), draw: create_personas::part, ..PAGE },
+    Page {
+        path: "/api/rs/earnings",
+        member_asks: Some(create_earnings::member_asks),
+        draw: create_earnings::part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/audience", asks: Some(analytics::audience_asks), draw: analytics::audience, ..PAGE },
     Page { path: "/api/rs/prediction-talk/:id", asks: Some(predictions::talk_asks), draw: predictions::talk, ..PAGE },
     Page { path: "/api/rs/predictions", asks: Some(predictions::asks), draw: predictions::part, ..PAGE },
     Page { path: "/api/rs/explore-map", asks: Some(explore_map::modal::asks), draw: explore_map::modal::part, ..PAGE },
@@ -488,6 +639,7 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
     Page { path: "/api/rs/tag-more/:tag", asks: Some(tag::asks), data: Some("post-badges"), draw: tag::more, ..PAGE },
     Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
+    Page { path: "/api/rs/talk", asks: Some(talk::asks), draw: talk::part, ..PAGE },
     Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
@@ -506,6 +658,8 @@ pub static PARTS: &[Page] = &[
         draw: announcement_related::draw,
         ..PAGE
     },
+    Page { path: "/api/rs/post-history", asks: Some(post_history::asks), draw: post_history::draw, ..PAGE },
+    Page { path: "/api/rs/post-unlocked", asks: Some(post::unlocked_asks), draw: post::unlocked, ..PAGE },
     Page { path: "/api/rs/post-replies", asks: Some(post::replies_asks), draw: post::replies, ..PAGE },
     Page {
         path: "/api/rs/post-related",

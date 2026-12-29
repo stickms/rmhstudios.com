@@ -3,7 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { messageThreadApi } from '@/lib/messages/message-actions.contract';
 import { threadQuery } from '@/lib/messages/message-actions-schema';
-import { loadThreadPage } from '@/lib/messages/mutations.server';
+import { loadThreadPage, threadPeer } from '@/lib/messages/mutations.server';
 
 /**
  * GET /api/messages/$conversationId/thread — the viewer-scoped message page.
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/messages/$conversationId/thread', {
         limit: query.limit,
       });
       if (!page) return Response.json({ ...refusalBody('CONVERSATION_NOT_FOUND') }, { status: 404 });
-      return page;
+      return { ...page, other: await threadPeer(params.conversationId, userId) };
     },
   ),
 });

@@ -23,8 +23,8 @@ const AWAY_BODY: &str = "300";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct List {
-    conversations: Vec<Conversation>,
+pub(super) struct List {
+    pub(super) conversations: Vec<Conversation>,
     #[serde(default)]
     next_cursor: Option<String>,
     #[serde(default)]
@@ -33,9 +33,9 @@ struct List {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Conversation {
-    id: String,
-    other_user: Person,
+pub(super) struct Conversation {
+    pub(super) id: String,
+    pub(super) other_user: Person,
     last_message: Option<Message>,
     unread_count: u32,
     last_message_at: String,
@@ -49,14 +49,14 @@ struct Conversation {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Person {
-    id: String,
-    name: Option<String>,
-    image: Option<String>,
+pub(super) struct Person {
+    pub(super) id: String,
+    pub(super) name: Option<String>,
+    pub(super) image: Option<String>,
     #[serde(default)]
-    username: Option<String>,
+    pub(super) username: Option<String>,
     #[serde(default)]
-    is_bot: bool,
+    pub(super) is_bot: bool,
     /// What a search of people calls it when there is no username.
     #[serde(default)]
     handle: Option<String>,
@@ -142,13 +142,13 @@ struct People {
 }
 
 #[derive(Deserialize)]
-struct Me {
-    user: Option<Session>,
+pub(super) struct Me {
+    pub(super) user: Option<Session>,
 }
 
 #[derive(Deserialize)]
-struct Session {
-    id: String,
+pub(super) struct Session {
+    pub(super) id: String,
 }
 
 /// The view an address asks for: `all`, `unread` or a folder's id.
@@ -195,14 +195,14 @@ pub fn asks(address: &Address) -> Vec<String> {
     asks
 }
 
-fn now() -> Moment {
+pub(super) fn now() -> Moment {
     Moment::from_ms(
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
     )
 }
 
 /// `formatTime` of the list: now, minutes, hours, days, then the date.
-fn when(at: &str, now: Moment) -> String {
+pub(super) fn when(at: &str, now: Moment) -> String {
     let t = use_t("feed");
     let Some(then) = Moment::read(at) else { return String::new() };
     let minutes = (now.ms() - then.ms()).max(0) / 60_000;
@@ -229,7 +229,7 @@ fn when(at: &str, now: Moment) -> String {
     ["<time class=\"mail-when\" datetime=\"", &esc(at), "\">", &esc(&short), "</time>"].concat()
 }
 
-fn face(image: Option<&str>, size: u32) -> String {
+pub(super) fn face(image: Option<&str>, size: u32) -> String {
     crate::avatar::html(image, "", size, "mail-face")
 }
 
@@ -237,7 +237,7 @@ fn glyph(icon: Icon) -> String {
     ["<span class=\"mail-face mail-face--mark\">", &markup(icon, "size-6"), "</span>"].concat()
 }
 
-fn name_of(person: &Person) -> &str {
+pub(super) fn name_of(person: &Person) -> &str {
     person.name.as_deref().filter(|n| !n.is_empty()).unwrap_or_else(|| use_t("feed").s("unknown-user", "Unknown"))
 }
 
@@ -263,13 +263,13 @@ fn mark(icon: Icon, label: &str) -> String {
     .concat()
 }
 
-struct Marks {
-    viewer: String,
-    scheduled: HashSet<String>,
-    replied: HashSet<String>,
+pub(super) struct Marks {
+    pub(super) viewer: String,
+    pub(super) scheduled: HashSet<String>,
+    pub(super) replied: HashSet<String>,
 }
 
-fn row(c: &Conversation, marks: &Marks, now: Moment) -> String {
+pub(super) fn row(c: &Conversation, marks: &Marks, now: Moment) -> String {
     let t = use_t("feed");
     let pins = use_t("pinned-conversations");
     let person = &c.other_user;
@@ -412,7 +412,7 @@ fn desk_rows(answers: &Answers) -> String {
 }
 
 /// A kit button, as a string.
-fn button(variant: Variant, act: &str, icon: Option<Icon>, label: &str, extra: &str) -> String {
+pub(super) fn button(variant: Variant, act: &str, icon: Option<Icon>, label: &str, extra: &str) -> String {
     [
         "<button type=\"button\" data-slot=\"button\" data-variant=\"",
         if matches!(variant, Variant::Primary) { "primary" } else { "default" },
@@ -787,6 +787,36 @@ pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
     drawn(view! { <div class="mail-got" inner_html=html></div> })
 }
 
+/// What a visitor finds in place of messages.
+fn signed_out() -> impl IntoView {
+    let t = use_t("feed");
+    view! {
+        <div class="mail-note mail-note--out" data-slot="empty-state">
+            <p class="t-heading">{t.s("sign-in-to-view-messages", "Sign in to view messages")}</p>
+            <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href="/login">
+                {t.s("sign-in", "Sign in")}
+            </a>
+        </div>
+    }
+}
+
+/// A page of a member's own messages (requests, a conversation) for a visitor, under the page's own title.
+pub(super) fn for_a_visitor(address: &Address, title: &str, description: &str) -> Option<Drawn> {
+    let view = view! {
+        <div data-slot="site-main-column" class="tape-page mail-page w-full min-w-0 pb-dock">
+            {super::inbox::sign("messages")}
+            {signed_out()}
+        </div>
+    };
+    Some(drawn(view)?.with_head(Head {
+        title: format!("{title} | RMH Studios"),
+        description: description.to_owned(),
+        path: address.path.to_string(),
+        hidden: true,
+        ..Head::default()
+    }))
+}
+
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let t = use_t("feed");
     let waiting = early();
@@ -800,15 +830,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         let html = desk(&sorted, &folder_dialog(&folders), &away_dialog(away.as_ref()));
         view! { <div class="mail-desk" inner_html=html></div> }.into_any()
     } else {
-        view! {
-            <div class="mail-note mail-note--out" data-slot="empty-state">
-                <p class="t-heading">{t.s("sign-in-to-view-messages", "Sign in to view messages")}</p>
-                <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href="/login">
-                    {t.s("sign-in", "Sign in")}
-                </a>
-            </div>
-        }
-        .into_any()
+        signed_out().into_any()
     };
     let view = view! {
         <div data-slot="site-main-column" class="tape-page mail-page w-full min-w-0 pb-dock">

@@ -1283,6 +1283,7 @@ import { route as r_lib_themes_api_themes_id } from '@/lib/themes/api/themes.$id
 import { route as r_lib_themes_api_themes_id_applied } from '@/lib/themes/api/themes.$id.applied.server';
 import { route as r_lib_themes_api_themes_id_buy } from '@/lib/themes/api/themes.$id.buy.server';
 import { route as r_lib_themes_api_themes_id_publish } from '@/lib/themes/api/themes.$id.publish.server';
+import { route as r_lib_themes_api_themes_owned } from '@/lib/themes/api/themes.owned.server';
 import { route as r_lib_themes_api_themes_shop } from '@/lib/themes/api/themes.shop.server';
 import { route as r_lib_discovery_api_tips_leaderboard } from '@/lib/discovery/api/tips.leaderboard.server';
 import { route as r_lib_quests_api_today } from '@/lib/quests/api/today.server';
@@ -2700,6 +2701,7 @@ const API_ROUTES_T: readonly ApiRoute[] = [
   r_lib_themes_api_themes_id_applied, // /api/themes/$id/applied
   r_lib_themes_api_themes_id_buy, // /api/themes/$id/buy
   r_lib_themes_api_themes_id_publish, // /api/themes/$id/publish
+  r_lib_themes_api_themes_owned, // /api/themes/owned
   r_lib_themes_api_themes_shop, // /api/themes/shop
   r_lib_discovery_api_tips_leaderboard, // /api/tips/leaderboard
   r_lib_quests_api_today, // /api/today

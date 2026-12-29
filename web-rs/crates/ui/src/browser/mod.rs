@@ -11,6 +11,7 @@ pub mod call;
 mod communities;
 pub mod compose;
 pub mod cookie;
+mod create;
 mod credits;
 pub mod device_data;
 pub mod dom;
@@ -46,12 +47,14 @@ mod post_links;
 mod post_menu;
 mod post_page;
 mod post_polls;
+mod post_unlock;
 mod predictions;
 mod profile;
 mod profile_dialogs;
 mod reading;
 mod referral;
 mod report;
+mod requests_desk;
 mod rum;
 mod scrollbars;
 mod scrolled;
@@ -59,6 +62,7 @@ mod scrolled_to;
 mod security;
 mod select;
 pub mod session;
+mod settings;
 mod shake;
 mod shell_data;
 mod sign_out_row;
@@ -67,11 +71,15 @@ mod spotlight;
 pub mod stay;
 pub mod storage;
 mod store;
+mod studio;
 mod surfaces;
 mod sw;
 mod swap_reveal;
 pub mod tab_badge;
+mod talk;
+mod theme_studio;
 mod tools;
+mod viewer;
 
 use std::cell::OnceCell;
 use std::time::Duration;
@@ -211,6 +219,9 @@ fn parts() {
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
     }
+    if has(".cr-page [data-gallery], .cr-slate, [data-audience], [data-earnings]") {
+        fetch(lazy::create());
+    }
     if has(".dep-page") {
         fetch(lazy::predictions());
     }
@@ -226,11 +237,23 @@ fn parts() {
     if has(".tape-page") {
         fetch(lazy::notices());
     }
+    if has(".mail-requests") {
+        fetch(lazy::requests_desk());
+    }
+    if has(".talk .talk-pane") {
+        fetch(lazy::talk());
+    }
     if has(".mail-page .mail-desk") {
         fetch(lazy::messages());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());
+    }
+    if has("[data-desk]") {
+        fetch(lazy::settings());
+    }
+    if has("[data-studio]") {
+        fetch(lazy::theme_studio());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

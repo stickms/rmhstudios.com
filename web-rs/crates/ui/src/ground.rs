@@ -25,6 +25,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("communities" | "c", _) => ("communities", quilt),
         ("store", _) => ("store", coils),
         ("predictions", _) => ("predictions", routes),
+        ("create" | "analytics" | "drafts", _) => ("create", stage),
         ("messages", _) => ("inbox", ribbons),
         ("tools", _) => ("tools", mat),
         ("services", _) => ("services", drum),
@@ -42,6 +43,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("quotes", _) => ("quotes", marks),
         ("sections", _) => ("sections", petals),
         ("out", _) => ("out", petals),
+        ("settings", _) => ("settings", faders),
         _ => return None,
     };
     Some(Ground { set, draw })
@@ -196,6 +198,32 @@ fn routes() -> String {
         );
     }
     out.push_str(r##"<use class="g2" href="#g-m" transform="translate(1240 790) scale(1.8)"/>"##);
+    out
+}
+
+/// Create: the sound stage's floor, its marks taped down where people will stand, and one great clapper stick
+/// leaning in from the corner.
+fn stage() -> String {
+    let mut out = String::from("<defs>");
+    out.push_str(PETALS);
+    out.push_str("</defs>");
+    // The floor's boards, running to a point above the window.
+    for x in [-700, -180, 340, 860, 1380, 1900, 2420] {
+        let _ = write!(out, r#"<path class="l1" fill="none" stroke-width="3" d="M800 -420L{x} 1000"/>"#);
+    }
+    // Tape marks: a T to stand on, a cross to look at.
+    for (x, y, turn) in [(230, 760, -8), (560, 330, 12), (1090, 860, 4), (1420, 420, -14)] {
+        let _ = write!(
+            out,
+            r#"<g class="g2" transform="translate({x} {y}) rotate({turn})"><path d="M-60-12h120v24h-120zM-12 12h24v70h-24z"/></g>"#
+        );
+    }
+    out.push_str(r#"<g transform="translate(1660 1010) rotate(-24)"><path class="g1" d="M-900-70H0v140h-900z"/>"#);
+    for n in 0..6 {
+        let x = -840 + n * 150;
+        let _ = write!(out, r#"<path class="g2" d="M{x}-70h64l-80 140h-64z"/>"#);
+    }
+    out.push_str(r##"</g><use class="g2" href="#g-m" transform="translate(880 170) scale(1.5)"/>"##);
     out
 }
 
@@ -354,6 +382,23 @@ fn ledger() -> String {
     out.push_str(r#"<path class="g2" d="M1180 0h5v1000h-5zM1196 0h3v1000h-3z"/><g transform="translate(1380 780)"><circle class="g2" r="150"/><circle class="g1" r="126"/><g class="g2" transform="scale(2.1)">"#);
     out.push_str(PETALS);
     out.push_str("</g></g>");
+    out
+}
+
+/// Settings: the desk's faders at rest, each slot with its scale and cap, under a row of dials.
+fn faders() -> String {
+    let mut out = String::new();
+    for (at, cap) in [640, 470, 720, 380, 560, 800, 430, 660].into_iter().enumerate() {
+        let x = 120 + at * 196;
+        let _ = write!(
+            out,
+            r#"<path class="l1" stroke-width="10" d="M{x} 300v620"/><path class="g1" d="M{} 320h14v4h-14zm0 100h14v4h-14zm0 100h14v4h-14zm0 100h14v4h-14zm0 100h14v4h-14z"/><rect class="g2" x="{}" y="{cap}" width="84" height="120" rx="22"/><path class="hole" stroke-width="6" d="M{} {}h60"/><circle class="g1" cx="{x}" cy="150" r="54"/><path class="hole" stroke-width="10" d="M{x} 150v-46"/>"#,
+            x - 46,
+            x - 42,
+            x - 30,
+            cap + 60,
+        );
+    }
     out
 }
 

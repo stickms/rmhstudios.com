@@ -40,6 +40,8 @@ features = [
     "AnimationPlayState",
     "Blob",
     "BlobPropertyBag",
+    "BlobEvent",
+    "MediaRecorder",
     "BroadcastChannel",
     "CanvasRenderingContext2d",
     "Clipboard",

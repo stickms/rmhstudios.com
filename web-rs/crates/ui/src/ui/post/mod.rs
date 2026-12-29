@@ -8,7 +8,7 @@ mod text;
 
 pub use card::PostCard;
 pub(crate) use card::{action, byline, chips, face, path_of};
-pub(crate) use card::{actions, automated, badge, fill, mark, media, name_of, preview_place};
+pub(crate) use card::{actions, automated, badge, fill, mark, media, name_of, preview_place, unlocked};
 pub(crate) use kinds::{plus, take};
 pub use model::{Badge, Badges, Post, Reaction, User};
 pub(crate) use text::content;
