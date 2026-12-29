@@ -13,6 +13,7 @@ pub mod games;
 mod games_member;
 mod history;
 mod home;
+mod home_mine;
 mod hubs;
 mod legal;
 mod library;
@@ -132,7 +133,7 @@ pub static PAGES: &[Page] = &[
         title: "RMH Studios",
         description: "A social-first home for original games, creative tools, music, learning, and the people making them.",
         asks: Some(home::asks),
-        member_asks: Some(home::member_asks),
+        member_asks: Some(home::own_asks),
         seo: Some("home-about"),
         kept: Kept::Shortly,
         script: true,
@@ -425,6 +426,7 @@ pub static PAGES: &[Page] = &[
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
+    Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
         path: "/api/rs/feed",

@@ -31,6 +31,7 @@ pub enum Icon {
     ChevronUp,
     Circle,
     CircleCheck,
+    CirclePlay,
     CircleStop,
     Clock,
     Code2,
@@ -276,6 +277,10 @@ impl Icon {
             Icon::CircleCheck => (
                 r#"lucide lucide-circle-check lucide-check-circle-2"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path>"#,
+            ),
+            Icon::CirclePlay => (
+                r#"lucide lucide-circle-play lucide-play-circle"#,
+                r#"<path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"></path><circle cx="12" cy="12" r="10"></circle>"#,
             ),
             Icon::CircleStop => (
                 r#"lucide lucide-circle-stop lucide-stop-circle"#,
