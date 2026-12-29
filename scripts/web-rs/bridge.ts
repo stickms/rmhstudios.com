@@ -272,7 +272,11 @@ const bridge = {
   days: days(),
   games: await games(),
   tools: tools(),
-  data: (await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+  data: {
+    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
+    'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+  },
 };
 
 const file = join(output, 'server/web-rs.json');

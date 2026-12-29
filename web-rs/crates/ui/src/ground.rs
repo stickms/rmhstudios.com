@@ -24,6 +24,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("library", _) => ("library", endpaper),
         ("communities" | "c", _) => ("communities", quilt),
         ("store", _) => ("store", coils),
+        ("predictions", _) => ("predictions", routes),
         ("messages", _) => ("inbox", ribbons),
         ("tools", _) => ("tools", mat),
         ("services", _) => ("services", drum),
@@ -181,6 +182,22 @@ fn quilt() -> String {
     ]
     .concat();
     tiled(640, 480, 0, &tile)
+}
+
+/// Predictions: the hall's route map, great circles leaving one port over a globe of dots.
+fn routes() -> String {
+    let mut out = String::from("<defs>");
+    out.push_str(PETALS);
+    out.push_str(r#"<pattern id="r-d" width="26" height="26" patternUnits="userSpaceOnUse"><circle class="g2" cx="13" cy="13" r="4"/></pattern></defs><circle fill="url(#r-d)" cx="1340" cy="1180" r="640"/><circle class="l1" fill="none" stroke-width="3" cx="1340" cy="1180" r="690"/>"#);
+    for (x, y, bend) in [(120, 640, 60), (380, 230, 30), (760, 60, 90), (1180, 120, 260), (1580, 300, 520)] {
+        let _ = write!(
+            out,
+            r#"<path class="l1" fill="none" stroke-width="7" stroke-dasharray="2 22" stroke-linecap="round" d="M1240 790Q{} {bend} {x} {y}"/><circle class="g1" cx="{x}" cy="{y}" r="26"/><circle class="g0" cx="{x}" cy="{y}" r="9"/>"#,
+            (x + 1240) / 2
+        );
+    }
+    out.push_str(r##"<use class="g2" href="#g-m" transform="translate(1240 790) scale(1.8)"/>"##);
+    out
 }
 
 /// Store: the machine's coils, one row over the other.

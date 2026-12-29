@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { exploreMapApi } from '@/lib/discovery/explore.contract';
-import { loadExploreIndex } from '@/lib/explore-index.server';
+import { loadExploreIndex, loadExploreShelves } from '@/lib/explore-index.server';
 
 /**
  * GET /api/explore/map — Explore's index for the `~` modal over any page (docs/explore-modal.md).
@@ -13,6 +13,9 @@ export const route = apiRoute('/api/explore/map', {
   GET: implement(
     exploreMapApi,
     { auth: 'optional', rateLimit: 'read', cache: { visibility: 'private', maxAge: 60 } },
-    async ({ userId }) => ({ index: await loadExploreIndex(userId) }),
+    async ({ userId }) => {
+      const [index, sidebar] = await Promise.all([loadExploreIndex(userId), loadExploreShelves()]);
+      return { index, sidebar };
+    },
   ),
 });

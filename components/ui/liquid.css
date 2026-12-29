@@ -14,9 +14,9 @@
    One filled primary per view keeps the accent. Every value is mixed from the theme's --site-* tokens, so Day, Night,
    every bought theme and every colour-vision mode carry it; dark water is `--planet-ink`, the same in all of them.
 
-   Scope: the controls take this form inside `.site-shell`. A dialog is portalled to <body>, outside the shell, so a
-   dialog designed with the site opts in with `data-orbit-scope` on its content: its buttons, fields, tab strip, meta and
-   spine stations then draw as they do on the page beneath it. The two are matched with `:is()`, so the specificity is
+   Scope: the controls take this form inside `.site-shell`. A dialog is portalled to <body>, outside the shell, so
+   one opened over a page of the site has `data-orbit-scope` on its content (./dialog.tsx, and web-rs's own): its buttons,
+   fields, tab strip, meta and spine stations then draw as they do on the page beneath it. The two are matched with `:is()`, so the specificity is
    that of `.site-shell`.
 
    Shapes, never a filter: the gooey look is usually a blur over the whole container, which is paid on every frame and

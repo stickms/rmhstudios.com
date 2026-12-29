@@ -9,6 +9,7 @@ mod copyright;
 mod credits;
 mod developer;
 mod explore;
+mod explore_map;
 mod follows;
 pub mod games;
 mod games_member;
@@ -19,6 +20,7 @@ mod hubs;
 mod inbox;
 mod legal;
 mod library;
+mod messages;
 mod museum;
 mod news;
 mod news_article;
@@ -27,6 +29,7 @@ mod news_stories;
 mod out;
 mod page;
 mod post;
+mod predictions;
 mod privacy;
 mod profile;
 mod quotes;
@@ -170,9 +173,13 @@ pub static PAGES: &[Page] = &[
         description: "Search people, posts, builds and writing, or see what the RMH Studios community is talking about right now.",
         script: true,
         parts: &["explore"],
-        sheet: Some(include_str!("../../sheets/explore.css")),
+        sheet: Some(concat!(
+            include_str!("../../../../../components/explore/nebula/nebula.css"),
+            include_str!("../../sheets/explore.css")
+        )),
         asks: Some(explore::asks),
         member_asks: Some(explore::member_asks),
+        data: Some("explore-nebula"),
         early: true,
         draw: explore::page,
         ..PAGE
@@ -447,7 +454,7 @@ pub static PAGES: &[Page] = &[
         description: "Your direct messages and group chats on RMH Studios.",
         sheet: Some(include_str!("../../sheets/inbox.css")),
         script: true,
-        parts: &["notices"],
+        parts: &["notices", "messages"],
         member_asks: Some(inbox::member_asks),
         data: Some("inbox"),
         draw: inbox::page,
@@ -483,14 +490,33 @@ pub static PAGES: &[Page] = &[
         draw: store::page,
         ..PAGE
     },
+    Page {
+        path: "/predictions",
+        route: "/_site/predictions",
+        title: "Predictions | RMH Studios",
+        description: "Prediction markets, plus Plinko, Blackjack, Hold’em, Baccarat and Roulette, played with RMH Coins.",
+        sheet: Some(include_str!("../../sheets/predictions.css")),
+        script: true,
+        parts: &["predictions"],
+        asks: Some(predictions::asks),
+        member_asks: Some(predictions::member_asks),
+        draw: predictions::page,
+        early: true,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/prediction-talk/:id", asks: Some(predictions::talk_asks), draw: predictions::talk, ..PAGE },
+    Page { path: "/api/rs/predictions", asks: Some(predictions::asks), draw: predictions::part, ..PAGE },
+    Page { path: "/api/rs/explore-map", asks: Some(explore_map::modal::asks), draw: explore_map::modal::part, ..PAGE },
+    Page { path: "/api/rs/explore-why/:tag", asks: Some(explore_map::why::asks), draw: explore_map::why::part, ..PAGE },
     Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
     Page { path: "/api/rs/tag-more/:tag", asks: Some(tag::asks), data: Some("post-badges"), draw: tag::more, ..PAGE },
     Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
+    Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },

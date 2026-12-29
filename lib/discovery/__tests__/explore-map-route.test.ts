@@ -19,6 +19,8 @@ vi.mock('@/lib/explore.server', () => ({
 }));
 vi.mock('@/lib/sidebar-data', () => ({
   getBlogPosts: vi.fn(async () => [{ slug: 'hello', title: 'Hello', date: new Date('2026-12-01') }]),
+  getUserBuilds: vi.fn(async () => [{ id: 'b1', slug: 'mine', title: 'Mine', thumbnailUrl: null }]),
+  getOfficialBuilds: vi.fn(() => []),
 }));
 vi.mock('@/lib/explore-stats.server', () => ({
   getExploreStats: vi.fn(async () => ({ people: 1284, posts: 0 })),
@@ -66,6 +68,8 @@ describe('GET /api/explore/map', () => {
     expect(body.index.hubs.find((h) => h.id === 'tags')!.leaves[0]).toMatchObject({ href: '/tag/photography' });
     expect(body.index.stats.map((s) => s.id)).toEqual(['people', 'games']);
     expect(body.index.hubs[0]!.wide).toEqual({ x: expect.any(Number), y: expect.any(Number) });
+    expect(body.sidebar.userBuilds).toMatchObject([{ slug: 'mine' }]);
+    expect(body.sidebar.blogPosts).toMatchObject([{ slug: 'hello' }]);
   });
 
   it('lays it out for the viewer, signed in or not', async () => {

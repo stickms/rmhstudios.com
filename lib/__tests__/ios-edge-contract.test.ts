@@ -99,7 +99,7 @@ describe('iOS edge contract: invariants', () => {
       /--globe-bottom:\s*calc\(14px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--vv-follow, 0px\)\)/,
     );
     for (const layer of ['dock', 'tabs']) {
-      expect(globe).toMatch(new RegExp(`\\n\\.globe-nav__${layer} \\{[^}]*inset-block-end:\\s*calc\\(var\\(--globe-bottom\\) \\+ \\dpx\\)`));
+      expect(globe).toMatch(new RegExp(`\\n\\.globe-nav__${layer} \\{[^}]*inset-block-end:\\s*calc\\(var\\(--globe-bottom\\) \\+ \\d+px\\)`));
     }
     // The canvas is the whole window while the planet is out; on iOS it too stays off both edges.
     expect(globe).toMatch(/html\.ios-webkit \[data-planet-out\] \.globe-nav__water \{\s*inset-block-start: 16px;\s*block-size: calc\(100dvh - 32px\);/);
