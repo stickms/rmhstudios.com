@@ -648,6 +648,10 @@ fn not_found() -> String {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    // The full view is React's: it asked for nothing, which is not the same as a visitor.
+    if address.query("full").is_some() {
+        return None;
+    }
     if answers.0.is_empty() {
         return super::messages::for_a_visitor(address);
     }
