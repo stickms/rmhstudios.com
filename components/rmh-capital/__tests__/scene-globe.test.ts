@@ -38,7 +38,6 @@ import {
 import type { Vec3 } from '../scene/globe/globe-math';
 import { LAND, WATER } from '../scene/globe/land';
 import { readFileSync } from 'node:fs';
-import { MAX_RIPPLES as ENGINE_MAX_RIPPLES, MAX_SPIN as ENGINE_MAX_SPIN, SETTLE_SPRING } from '@/lib/globe/engine';
 import { RIPPLE, rippleWave, spring } from '@/lib/fluid';
 import {
   DIMPLE,
@@ -280,12 +279,10 @@ describe('taking hold of the globe', () => {
     expect(capSpin(Number.NaN, 5)).toEqual({ lon: 0, lat: 5 });
   });
 
-  it('copies the liquid globe\'s own constants', () => {
-    expect(SETTLE).toEqual(SETTLE_SPRING);
+  it('keeps the numbers of the globe it was drawn from', () => {
     expect(SETTLE).toEqual(spring(0.62, 0.1));
-    expect(MAX_SPIN).toBe(ENGINE_MAX_SPIN);
     expect(MAX_SPIN).toBe(900);
-    expect(MAX_RIPPLES).toBe(ENGINE_MAX_RIPPLES);
+    expect(MAX_RIPPLES).toBe(3);
     expect(WOBBLE).toEqual(spring(0.78, 0.62));
     expect(RIPPLE).toEqual({ speed: 3.4, width: 0.34, amplitude: 0.055, life: 1.15 });
     expect(DIMPLE).toEqual({ width: 0.3, depth: 0.05, easeIn: 0.18, easeOut: 0.26 });

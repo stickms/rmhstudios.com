@@ -142,7 +142,6 @@ impl Dialog {
         } else {
             focus_first(&dialog.0.content);
         }
-        redraw_chrome();
         Some(dialog)
     }
 
@@ -272,7 +271,6 @@ impl Dialog {
         for closed in state.closed.take() {
             closed();
         }
-        redraw_chrome();
     }
 
     /// Tab stays inside.
@@ -371,13 +369,6 @@ fn close_button(look: &Look) -> Option<Element> {
 fn style(element: &Element, name: &str, value: &str) {
     if let Some(element) = element.dyn_ref::<HtmlElement>() {
         let _ = element.style().set_property(name, value);
-    }
-}
-
-/// Lets the shell's renderer draw what is behind the dialog again (`lib/chrome/signal.ts`).
-fn redraw_chrome() {
-    if let Ok(event) = Event::new("chrome:content") {
-        let _ = document().dispatch_event(&event);
     }
 }
 

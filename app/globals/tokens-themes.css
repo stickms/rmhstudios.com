@@ -192,6 +192,10 @@ html {
      reader splits them. */
   --site-font-body: var(--font-default-sans), system-ui, sans-serif;
   --site-font-reading: var(--site-font-body);
+  /* The planet the site is navigated by (components/shell/globe-nav.css): dark water in every theme, and what stands on it
+     (17.6:1). */
+  --planet-ink: #0c0c0f;
+  --planet-on: #f4f2ee;
   /* Steel §3: no display face. The display token is the body stack. */
   --site-font-display: var(--site-font-body);
   --site-font-mono: var(--font-default-mono), ui-monospace, SFMono-Regular, Menlo, monospace;

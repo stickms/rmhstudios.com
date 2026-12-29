@@ -117,7 +117,7 @@ pub static PAGES: &[Page] = &[
         description: "A social-first home for original games, creative tools, music, learning, and the people making them.",
         asks: Some(home::asks),
         member_asks: Some(home::member_asks),
-        seo: Some("home"),
+        seo: Some("home-about"),
         kept: Kept::Shortly,
         script: true,
         parts: &["posts"],

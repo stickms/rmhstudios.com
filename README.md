@@ -34,8 +34,8 @@ included, in Day and Night.
 - **Developer API.** A scoped, versioned public API under `/api/v1`, with an OpenAPI spec, an explorer at
   [`/developer/explorer`](https://rmhstudios.com/developer/explorer) and a TypeScript SDK.
 
-Every main page is a production of its own inside one frame: the sections on one side, and a globe that opens into a
-sphere with a pin for each of them. Games is a marquee over a wall of posters; the store, news, library and the rest are
+Every main page is a production of its own inside one frame, whose navigation is [a planet of dark water](docs/design/navigation.md):
+every section is a drop on it, and it rolls out over the page with all of them in orbit. Games is a marquee over a wall of posters; the store, news, library and the rest are
 being redrawn the same way, one at a time ([the plan](docs/design/sets.md)). Games and full-screen apps keep their own
 looks.
 

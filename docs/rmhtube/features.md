@@ -484,7 +484,7 @@ interface RmhTubeUserSettings {
 - Smooth transition between colors: `transition: box-shadow 1s ease`
 - Only works with direct video files (canvas access requires same-origin)
 - For YouTube: fall back to thumbnail dominant color (extract once on load)
-- Disable under the Globe motion setting Still
+- Disable under the Motion setting Still
 - Default OFF — opt-in toggle in settings to avoid performance surprise
 
 **Complexity**: Medium
@@ -1386,7 +1386,7 @@ interface RmhTubeUserSettings {
 
 ### 5.4 Still motion
 
-**Description**: Respect the Globe motion setting Still (`motionStill()`). Disable animations, reaction floats and transitions. The OS `prefers-reduced-motion` query is no longer required (retired 2026-12-08).
+**Description**: Respect the Motion setting Still (`motionStill()`). Disable animations, reaction floats and transitions. The OS `prefers-reduced-motion` query is no longer required (retired 2026-12-08).
 
 **UX Rationale**: Users with vestibular disorders or motion sensitivities experience discomfort from animations. This is also a WCAG 2.1 Level AAA requirement.
 
@@ -1458,7 +1458,7 @@ interface RmhTubeUserSettings {
 - Show skeletons when `connectionStatus === 'connecting'` or `room === null`
 - Skeleton for: player area (dark rectangle), queue items (3 placeholder rows), chat messages (5 placeholder bubbles), member list (4 placeholder rows)
 - Transition from skeleton → real content with fade (150ms)
-- Under the Globe motion setting Still, show static gray blocks instead of shimmer
+- Under the Motion setting Still, show static gray blocks instead of shimmer
 
 **Complexity**: Low
 

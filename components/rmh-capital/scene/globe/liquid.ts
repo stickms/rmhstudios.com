@@ -1,11 +1,10 @@
 /**
  * The liquid globe's behaviour, as pure functions for RMH Capital's line-drawn globe. Three-free.
  *
- * "The liquid globe" is this site's own ball (`lib/globe/engine.ts`, `lib/fluid.ts`): you take hold of it and turn it,
+ * "The liquid globe" is the ball the site was navigated by until 2026-12-29 (`lib/fluid.ts`): you take hold of it and turn it,
  * it coasts when let go, a poke sends a Ricker wave over its surface from the spot you touched, it rocks like jelly
  * after a poke, and a held press sinks into a soft dimple. Every number here is that globe's own; the spring and
- * the wave come from `lib/fluid`, and `__tests__/scene-globe.test.ts` pins the copies of the engine's constants to
- * the engine's own values.
+ * the wave come from `lib/fluid`, and `__tests__/scene-globe.test.ts` holds them.
  *
  * Coordinates: the globe's own (`toVec`) for anything stored on the surface, so a mark stays stuck to the ground while
  * the globe turns; view coordinates (x right, y up, z toward the reader) for the pointer. Angles in degrees unless a
@@ -18,7 +17,7 @@ import type { Vec3 } from './globe-math';
 
 const DEG = Math.PI / 180;
 
-/** `SETTLE_SPRING` of `lib/globe/engine.ts`: the one interruptible spring every turn rides (throw, page, scroll). */
+/** The one interruptible spring every turn rides (throw, page, scroll). */
 export const SETTLE = spring(0.62, 0.1);
 /**
  * The turn while its target comes from the tape (a stack's current item moving with the wheel): critically damped,
@@ -30,9 +29,9 @@ export const FOLLOW = spring(0.25, 0);
 export const DROP_DWELL = 0.3;
 /** `WOBBLE_SPRING` of the engine: the under-damped spring the ball rocks on. */
 export const WOBBLE = spring(0.78, 0.62);
-/** `MAX_SPIN` of the engine: the fastest a release may throw the globe, degrees a second. */
+/** The fastest a release may throw the globe, degrees a second. */
 export const MAX_SPIN = 900;
-/** `MAX_RIPPLES` of the engine: live waves at once; a fourth replaces the oldest. */
+/** Live waves at once; a fourth replaces the oldest. */
 export const MAX_RIPPLES = 3;
 /** The rocking of a poke at the very edge, at most (the engine's is 5.5; this is a bank's globe). */
 export const WOBBLE_MAX_DEG = 4;

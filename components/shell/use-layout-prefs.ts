@@ -25,3 +25,11 @@ export function useLayoutPrefs(): LayoutSeed {
   }, [isPending, signedIn, seed]);
   return signedIn ? seed : null;
 }
+
+/** The viewer's arrangement of the places (Settings → Layout): the copy sent with the page until the store has read theirs. */
+export function useSidebarArrangement(): SidebarPref {
+  const seed = useLayoutPrefs();
+  const hydrated = useLayoutStore((s) => s.hydrated);
+  const stored = useLayoutStore((s) => s.sidebar);
+  return hydrated || !seed ? stored : seed.sidebar;
+}

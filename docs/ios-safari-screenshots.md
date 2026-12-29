@@ -5,7 +5,7 @@ browser in most agent sandboxes) has no such bars, so an emulated iPhone cannot 
 thing, from the cloud, with no device.
 
 **Use it for:** anything that touches what iOS tints its bars from. That is the root, `body` and page ground colour or
-background-image, `theme-color`, a `position: fixed` layer at a screen edge, the globe and its veil, a theme's gradient
+background-image, `theme-color`, a `position: fixed` layer at a screen edge, the planet and its veil, a theme's gradient
 wash. The static contract is `lib/__tests__/ios-edge-contract.test.ts` (CLAUDE.md "iOS Safari bars"); the contract says
 what must hold, the screenshots show whether it looks right. **Do not call an iOS-bars change done on the contract test
 alone**: it passed while the strips were white.
@@ -22,7 +22,7 @@ artifacts, and read the PNGs with `actions_get` `download_workflow_run_artifact`
 Inputs:
 
 - `routes` (default `/,/terms`)
-- `open_globe` (default on): tap the docked globe and shoot it open, needs `idb`, best effort
+- `open_globe` (default on): tap the planet's moon and shoot it open, needs `idb`, best effort
 - `theme` (default `paper`; `none` skips): also shoot with that official bought theme applied, so its gradient wash is
   on the page. Any key of `OFFICIAL_SITE_THEMES` in `lib/themes/official.ts`
 - `runner`, `device`
@@ -36,7 +36,7 @@ route and uploads the PNGs as the artifact `ios-safari-screenshots`:
 - `<route>-light.png`, `<route>-dark.png`: the site's own Day and Night
 - `<route>-<mode>-bottom.png`: scrolled to the bottom of the page (needs `idb`): the strip behind the tab bar is outside
   the document, so this is where a wash that ends at the document's last pixel shows as a seam
-- `<route>-<mode>-globe-open.png`: the same with the globe tapped open
+- `<route>-<mode>-globe-open.png`: the same with the planet out
 - `theme-<id>-<route>-light.png` (and `-globe-open`): the bought theme
 
 To run it by hand on a Mac: build, start the server on 7005, then
@@ -68,17 +68,16 @@ adding a stylesheet.
 - Scrolled content does pass under both bars, unblurred (the mid-scroll shots), so the gradient shows there as itself.
   Only at the two ends of the page, where nothing is above the first row or below the last, is a strip a flat colour.
 
-So the gradient cannot start at the very screen edge at rest, and it cannot match the strip while scrolling either: the wash
-is one gradient stretched over the document (iOS ignores `fixed`), so its tint at the bottom of the screen changes with
-the scroll position while the strip is one flat colour. Measured on a device (newsprint) a few levels of difference showed
-as a line above the tab bar. So on iOS (`app/globals/base-interaction.css`) there is NO wash: `<body>`'s
+So the gradient cannot start at the very screen edge at rest, and it cannot match the strip while scrolling either: the
+wash is one gradient stretched over the document (iOS ignores `fixed`), so its tint at the bottom of the screen changes
+with the scroll position while the strip is one flat colour. Measured on a device (newsprint) a few levels of difference
+showed as a line above the tab bar. So on iOS (`app/globals/base-interaction.css`) there is NO wash: `<body>`'s
 `background-color` and `body::before` (which covers the whole document under the content on every route, because a legal
 page has no site shell) are both `--site-bg`. A theme keeps its ground, text and accent on iOS; only the glows are off
 there. (`--site-theme-edge` and the two ramp variables are still derived but nothing on iOS reads them.) Earlier
 iterations used a strip colour from inside the gradient and 48px end ramps; two traps from those, found by measuring
 simulator shots: a ground as an image layer under the ramps painted only inside the ramps, and putting the layers on
-`.site-shell` left every route outside the shell (legal pages, login) flat strip colour. Check
-`/terms` AND `/`.
+`.site-shell` left every route outside the shell (legal pages, login) flat strip colour. Check `/terms` AND `/`.
 
 ## Reading the pictures
 

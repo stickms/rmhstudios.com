@@ -48,8 +48,8 @@ function translator(copy: LocaleBundle[string] | undefined): Translate {
 /** Each page's title and description. The English is its route's, held equal by components/i18n/localized-head.test.ts. */
 const COPY: Readonly<Record<Exclude<LocalizedPage, 'game'>, (t: Translate) => Copy>> = {
   home: (t) => ({
-    title: t('seo:home-title', { defaultValue: 'RMH Studios' }),
-    description: t('seo:home-about', {
+    title: t('seo:home-about-title', { defaultValue: 'RMH Studios' }),
+    description: t('seo:home-about-description', {
       defaultValue:
         'A social-first home for original games, creative tools, music, learning, and the people making them.',
     }),

@@ -42,7 +42,7 @@ app/                TanStack Start routes (file-based)
   routes/
     __root.tsx      Root document: head, theme/locale bootstrap, error + 404 boundaries,
                     client error reporting + Core Web Vitals (RUM), site-wide JSON-LD
-    _site.tsx       Pathless layout for the public site (components/shell: the stem, the page column, the margin, the globe)
+    _site.tsx       Pathless layout for the public site (components/shell: the sidebar, the page column, the margin, the planet)
     _site/          Public pages: feed (index), profiles (u/$userid), messages, explore,
                     search, achievements, ranked, wallet, admin, developer docs, …
     api/            Server routes (~415 files): feed, auth, games, AI, og, rum, client-error, …
@@ -142,7 +142,7 @@ Bazel is the CI unit-test gate.
   ([`fouc.md`](./fouc.md)).
 - **Theming/motion:** themes (`.style-*` classes: default is Day, graphite is Night, and the curated and members' own
   themes) plus accent presets, over CSS tokens in `globals.css`. Each main page has a design of its own on those tokens
-  ([`design/sets.md`](./design/sets.md)). The Globe motion setting Still (`motionStill()`) is the still path;
+  ([`design/sets.md`](./design/sets.md)). The Motion setting Still (`motionStill()`) is the still path;
   `useReducedMotion()` is a stub that returns false.
 - **Accessibility:** oxlint runs the jsx-a11y rules; native/Radix primitives preferred; the site shell exposes a
   `<main>` landmark + skip link.

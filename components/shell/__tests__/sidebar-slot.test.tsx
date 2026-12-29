@@ -128,7 +128,7 @@ describe('the reserved room (site-shell.css)', () => {
   const css = read('components/shell/site-shell.css');
 
   it('is keyed on the page’s marker, which is in the server’s HTML, not on the portal’s contents', () => {
-    expect(css).toContain('.site-shell:has([data-shell-sidebar-local]) .site-sidebar__inner {');
+    expect(css).toContain(".site-shell:has([data-shell-sidebar-local='1']) .site-sidebar__local {");
     expect(css).not.toContain('.site-sidebar__local:not(:empty)');
   });
 

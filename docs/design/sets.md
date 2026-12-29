@@ -2,8 +2,11 @@
 
 > The direction for the redesign of the site's main pages (owner, 2026-12-29: "I want each page to feel truly unique,
 > unlike any other website experience and I want most pages to have their own identity that is still 'uniquely RMH'").
-> Games and apps with their own shell are not part of it. [design.md](../../design.md) section 1 still binds every page,
-> and [design sources](../design-sources.md) SR1 to SR7 still say how work starts.
+> And all of it: "all aspects of the website must be redesigned" (owner, 2026-12-29). That is the frame and the
+> navigation ([navigation.md](navigation.md)), the shared controls and rows, and every page, the small ones included. No
+> part is done because it already looked fine. Games and apps with their own shell are not part of it.
+> [design.md](../../design.md) section 1 still binds every page, and [design sources](../design-sources.md) SR1 to SR7
+> still say how work starts.
 
 ## The idea
 
@@ -32,17 +35,18 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 ## What makes it RMH (the same on every set)
 
-1. **The frame.** The stem, the globe, the search and the account menu do not move or change size from page to page. A
-   reader never has to find the site again. A page whose content earns the room may take the margin's track too (912px
-   in place of 640 at 1280); reading text stays at 640.
+1. **The frame.** [The planet](navigation.md) with the places on it, the search and the account menu do not move or
+   change size from page to page. A reader never has to find the site again. A page whose content earns the room may
+   take the margin's track too (912px in place of 640 at 1280); reading text stays at 640.
 2. **The title card.** Every set opens with its name, in the site's heading face. On Home the owner turned down a
    copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
    gets its character from its set, its scale and the way its title arrives: ink is written, a flap board flips, a stamp
    lands. The title may be as large as the page can hold. No other display face.
-3. **The planet plays every part.** The globe in the margin takes the set's material (`data-set` on the shell): a
-   gumball, a wax seal, a plotted star. Same place, same size, same function.
+3. **The planet is on every page.** The same body of dark water, in the same place, with the same places on it. A set
+   may light it (Explore's dusk does); it never replaces it.
 4. **The hands.** Text is the reader's own face from the token, 4.5:1 or better. Buttons, fields, menus, dialogs and
-   toasts are the shared kit. A set styles what it is made of, not what a control is.
+   toasts are the shared kit, which is being redrawn in the planet's language too. A set styles what it is made of, not
+   what a control is.
 5. **The colour.** One colour of its own per set, at full strength in Day and in Night, mixed from `--site-*` tokens so
    that the reader's own themes and both editions follow. No set has a fixed background picture.
 6. **The mark.** Something of the site's own drawing is in the set's geometry: the six petals of the mark, the globe's

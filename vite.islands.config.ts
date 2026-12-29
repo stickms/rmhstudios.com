@@ -46,7 +46,8 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
 /**
  * Island entries that are not a feature's: a widget hydrated inside an ordinary page, not an app with a page of its own.
  * `reading` is an article's reading features (components/reading/island.tsx), served by lib/islands/reading-island.server.ts.
- * `idle` is the idle takeover for pages drawn by Rust, named to them by scripts/web-rs/bridge.ts.
+ * `idle` is the idle takeover and `planet` the navigation (docs/design/navigation.md) for pages drawn by Rust, named to
+ * them by scripts/web-rs/bridge.ts.
  *
  * Built by a SECOND run of this config (`ISLAND_BUILD=widgets`, started by `buildWidgetsAfterFeatures` below), not together with the feature
  * islands. In one build the bundler hoists whatever the entries share into common chunks, and a new entry that shares
@@ -56,6 +57,7 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
 export const WIDGET_ISLANDS: Record<string, string> = {
   reading: 'components/reading/island.tsx',
   idle: 'features/mjify/idle/widget.ts',
+  planet: 'lib/planet/widget.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */

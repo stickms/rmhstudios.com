@@ -41,7 +41,7 @@ fn options(name: &str) -> Vec<(&'static str, String)> {
         "feature" => [
             ("post", t.s("restriction-feature-post", "Posting")),
             ("comment", t.s("restriction-feature-comment", "Replying")),
-            ("message", t.s("restriction-feature-message", "Messages and chats")),
+            ("message", t.s("restriction-feature-message-chats", "Messages and chats")),
             ("community", t.s("restriction-feature-community", "Creating communities")),
             ("space", t.s("restriction-feature-space", "Hosting spaces")),
             ("vibe", t.s("restriction-feature-vibe", "Building vibes")),

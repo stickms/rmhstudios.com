@@ -406,16 +406,15 @@ BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs --member         
 `testing/e2e/mjify-idle.mjs` drives the idle takeover (prepare, morph, interrupt, suppression), both against a running
 app with the pre-installed Chromium.
 
-### 6. Still path and globe check (CI: `site-rest`, nightly and manual)
+### 6. Still path and planet check (CI: `site-rest`, nightly and manual)
 
 `testing/e2e/site-rest.mjs` drives the **built** app in Chromium and pins what a unit test cannot see: the still path
-that [`design.md`](../design.md) section 1 owes a reader who sets Globe motion to Still. For `/`, `/terms` and
-`/settings`, with Globe motion set to Still and over a 1.5 s window once the page has settled: no
-`requestAnimationFrame` callback is pending and none is requested (the globe's idle drift is bounded separately). The
-number of WebGL contexts and workers is logged and no longer asserted (Steel's one-context limit was retired on
-2026-12-06). Then, at 390 x 844 on `/`: the docked globe is a button with `aria-expanded=false` that controls a nav, a
-tap opens it (pins visible and inside the viewport), Escape closes it and returns focus, and frames stop once the move
-is over.
+that [`design.md`](../design.md) section 1 owes a reader who sets Motion to Still. For `/`, `/terms` and `/settings`,
+with Motion set to Still and over a 1.5 s window once the page has settled: no `requestAnimationFrame` callback is
+pending and none is requested. The number of WebGL contexts and workers is logged and no longer asserted (Steel's
+one-context limit was retired on 2026-12-06). Then, at 390 x 844 on `/`: the moon is a button with `aria-expanded=false`
+that controls a nav, a tap brings the planet out (every place in view, 44px, with room round it), Escape sends it back
+and returns focus, and frames stop once the move is over.
 
 ```bash
 pnpm build && PORT=7005 node .output/server/index.mjs
@@ -575,7 +574,7 @@ a cache keyed on the lockfile + runner OS/arch and only installs on a miss):
 | `ci-checks.yml` (`audit`)                                    | `pnpm audit --prod --audit-level=high`; on a pull request only when an install input changed                               | blocks on high-severity prod advisories                                         |
 | `ci-checks.yml` (`integration`)                              | x64 `build:frontend` → Postgres → migrate → boot `.output/server` → `pnpm test:integration`; main (unpromoted) and nightly | **blocks**; see §8                                                              |
 | `candidate-image.yml` (`build`, `test`, `candidate-image`)   | the production ARM images, built once with the production config → smoke → the integration suite against the web image     | **blocks** once the ruleset requires `candidate-image` (recommended); see below |
-| `web-ci.yml` (`site-rest`)                                   | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe)                   | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6           |
+| `web-ci.yml` (`site-rest`)                                   | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest, the planet)                                      | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6           |
 | `deploy.yml` (`ci`, `integration`)                           | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                       | **block the deployment** (`deploy-gate`)                                        |
 | `ci-after-promotion.yml` (`checks`)                          | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels       | turns main red; does not hold, fail or roll back the release                    |
 | `epic-tests.yml`                                             | `playwright install chromium` → `pnpm test:epic`                                                                           | blocks; **path-filtered** to `scripts/epic/**`                                  |

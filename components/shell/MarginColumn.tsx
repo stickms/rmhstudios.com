@@ -29,8 +29,7 @@ const MarginLists = lazy(() => import('./MarginLists'));
 const QUIET_MARGIN_PATHS: ReadonlySet<string> = new Set(['/explore']);
 
 /**
- * The margin column. Its head (the search capsule, the account, and the globe while it is here) stays in view; under it
- * come the page's own notes (`ContextRail`), then the margin's sections or a section's own rail (margin-takeover.ts),
+ * The margin column. Its head (the search capsule and the account) stays in view; under it come the page's own notes (`ContextRail`), then the margin's sections or a section's own rail (margin-takeover.ts),
  * and at the bottom "Write a post", "Back to top" and the footer links.
  *
  * The search field is a real GET form to `/explore`, so it works with scripting off; with scripting it navigates in
@@ -90,8 +89,7 @@ export function MarginColumn() {
     <>
       {sentinel}
       <aside className="site-margin" aria-label={label}>
-        {/* THE HEAD, held at the window's top: the search, the account and, while the stem needs its room, the globe
-            (globe-home.ts lays it over this box's lower part). What scrolls under it blurs away. */}
+        {/* THE HEAD, held at the window's top: the search and the account. What scrolls under it blurs away. */}
         <div className="site-margin__pin" data-under={head.past ? '' : undefined}>
           <div className="site-margin__top">
             {!quiet && (

@@ -16,15 +16,12 @@ import { join, posix } from 'node:path';
  * (docs/design-sources.md SR3). A loop that spins while nothing moves or nobody can see it is still refused.
  *   - IDLE-AT-REST — a loop that answers input stops when the response ends.
  *   - IDLE-WHEN-UNSEEN — a loop that moves by itself stops when the tab is hidden or unfocused, when it is off
- *     screen, and under Still. Three files take it today. The second is the RMH PMC microsite's WebGL mount
+ *     screen, and under Still. Files that take it today: the RMH PMC microsite's WebGL mount
  *     (`components/rmh-pmc/motion/webgl/mount.ts`, owner's call for the 2026-12-05 award pass): see its ALLOW entry.
- *     The third is its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
+ *     Its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
  *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
  *     Explore's nebula (`components/explore/nebula/engine.ts`, the
-     owner's request of 2026-12-14) turns its orbits on a 30 Hz tick with the same ones.
- *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
- *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
- *     motion is Still (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). This test
+     owner's request of 2026-12-14) turns its orbits on a 30 Hz tick with the same ones. This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
  * exactly matches {@link ALLOW}. When it fails:
  *   - a NEW file appears → prove it has a settle/stop condition (idle-at-rest for
@@ -175,17 +172,9 @@ const ALLOW = new Set<string>([
   // frame and stops (a MutationObserver restarts it), and it is capped at 30 fps (15 on handhelds and
   // low-end devices) with a buffer sized per layout (no per-frame canvas reallocation).
   'components/rmhmusic/learn/PaperBackdrop.tsx',
-  // The chrome renderer's frame source (Steel 4.3, V9). Not a loop: input requests ONE
-  // coalesced frame; a frame asks for the next only while a thumb's `--c` is mid-fade
-  // or a declared transition (the globe opening) is running. Settle proven in
-  // lib/chrome/__tests__/chrome.test.ts ("leaves no frame pending once input stops").
-  'lib/chrome/index.ts',
-  // The globe's body (owner, 2026-11-12: the chrome globe keeps the liquid globe's physics and rotation). The loop
-  // SLEEPS when nothing moves: a press, a scroll kick, a keyboard focus or the menu opening wakes it and it runs until
-  // lib/globe/engine.ts reports rest. The idle drift advances on a 15 Hz timer (7 on handhelds), one frame per tick,
-  // and not at all while the tab is hidden or unfocused, the ball is off screen, or motion is Still / reduced.
-  // Rest is proven in lib/globe/__tests__/engine.test.ts.
-  'lib/globe/view.ts',
+  // The planet (docs/design/navigation.md). The loop stops itself six frames after every spring is at rest, and while the
+  // page is hidden; a pointer near the limb, a press, focus or a new page wakes it, and Still draws one frame a change.
+  'lib/planet/planet.ts',
   // Explore's nebula (owner, 2026-12-14: "a full-screen 'nebula' experience [...] that react and scroll", with a
   // supernova opening and a black-hole closing). Its loop runs in a worker that owns the canvas (2026-12-15), on the
   // worker's own frame clock, so the page's work cannot drop its frames; the rules are the same. IDLE-AT-REST through the opening, the closing, a scroll, the pointer's
@@ -367,11 +356,6 @@ const ALLOW = new Set<string>([
   'components/rmhladder/front/Specimen.tsx',
   'components/rmhladder/front/flap.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
-  // The stem's fit (2026-12-27): not a loop. One frame after the sidebar mounts or its page changes, which marks the
-  // first fit done so later ones may move, cancelled on cleanup. The fit itself runs from observers.
-  // Holds a move until the page has settled: stops after three steady frames, or 900ms at the most (LIMIT).
-  'components/shell/calm.ts',
-  'components/shell/use-stem-fit.ts',
   'components/site/LanguageSwitcher.tsx',
   'components/studio/arrangement/PlayheadCursor.tsx',
   'components/studio/mixer/VUMeter.tsx',
@@ -651,8 +635,7 @@ describe('§17.3 requestAnimationFrame loop allowlist', () => {
         `\n\nProve each has a settle/stop condition (idle-at-rest for the shared ` +
         `motion tier, or an unmount cancelAnimationFrame for a game/app), then add ` +
         `it to ALLOW in lib/__tests__/raf-loop-allowlist.test.ts. Idle-when-unseen ` +
-        `(a loop that keeps ticking while visible) is reserved for the chrome globe's ` +
-        `idle drift (lib/globe/view.ts).\n`,
+        `(a loop that keeps ticking while visible) needs its reason and its cost there.\n`,
     ).toEqual([]);
   });
 

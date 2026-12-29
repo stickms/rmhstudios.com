@@ -60,8 +60,6 @@ describe('Steel controls (plan section 6)', () => {
   });
 
   it('the chrome stylesheet no longer styles control thumbs', () => {
-    const c = css('app/styles/steel-chrome.css');
-    expect(c).toMatch(/@property --c \{\s*syntax: '<number>';\s*inherits: true;\s*initial-value: 0;/);
-    expect(c).not.toMatch(/\.chrome-(host|thumb|row)\s*[{:,]/);
+    expect(css('app/styles/steel-chrome.css')).not.toMatch(/\.chrome-(host|thumb|row)\s*[{:,]/);
   });
 });

@@ -1,14 +1,13 @@
 /**
- * The docked globe's two gestures on a touch screen (Orbit, owner 2026-12-14: "apple-designed human interfacing with the
- * swipe up tab bar"), the maths only. lib/globe/view.ts feeds it the press; components/shell/GlobeNav.tsx draws it.
+ * What a finger does on the moon (owner, 2026-12-14: "apple-designed human interfacing with the swipe up tab bar"), the
+ * maths only; planet.ts feeds it the press.
  *
- *  - PULL: a press on the docked ball that sets off upward. The ball follows the finger 1:1 toward the middle of the
- *    screen and grows as it goes, the veil coming up with it; let go and it carries on to open, or falls back, by where
- *    the release was heading, not only where it was (the projection below), so a short flick opens it as surely as a
+ *  - PULL: a press that sets off upward takes the moon with it. Let go and the planet comes out, or the moon falls back, by
+ *    where the release was heading, not only where it was (the projection below), so a short flick does it as surely as a
  *    long drag.
- *  - SWIPE: a press that sets off sideways turns the planet as before, and on release steps to the neighbouring section,
- *    as a swipe along the iPhone's home bar steps to the neighbouring app.
- *  - Anything else is a TURN: the ball spins under the finger, and nothing else happens.
+ *  - SWIPE: a press that sets off sideways steps, on release, to the neighbouring section, as a swipe along the iPhone's
+ *    home bar steps to the neighbouring app.
+ *  - Anything else is a TURN, and nothing happens.
  *
  * The decision is made once, at the first 10px of travel, by the larger axis (with a 1.2 margin, so a diagonal does not
  * flip between them), and holds for the rest of the press.
@@ -53,17 +52,6 @@ export function swipeStep(dx: number, vx: number, rtl: boolean): -1 | 0 | 1 {
   // A finger moving left brings in what is to the right: the next section (LTR).
   const toNext = heading < 0;
   return (toNext !== rtl ? 1 : -1) as -1 | 1;
-}
-
-/**
- * The ball's offset for a pull of `dy` toward a target `travel` px above: 1:1 up to the target, then rubber-banded past
- * it (UIKit's `(1 - 1 / (x * c / d + 1)) * d`, c = 0.55), and rubber-banded downward below the dock.
- */
-export function pullOffset(dy: number, travel: number): number {
-  const band = (x: number, d: number) => (1 - 1 / ((x * 0.55) / d + 1)) * d;
-  if (dy > 0) return band(dy, 120);
-  if (-dy <= travel) return dy;
-  return -(travel + band(-dy - travel, 160));
 }
 
 /** A press's recent positions, for its velocity at release: px per ms over the last ~80ms. */

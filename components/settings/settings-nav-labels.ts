@@ -21,9 +21,9 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
   return {
     appearance: {
       label: t('settings-nav-appearance', { ns: 'feed', defaultValue: 'Appearance & accessibility' }),
-      hint: t('settings-nav-appearance-hint', {
+      hint: t('settings-nav-appearance-hint-motion', {
         ns: 'feed',
-        defaultValue: 'Theme, text, colour vision, globe motion, data saver and captions',
+        defaultValue: 'Theme, text, colour vision, motion, data saver and captions',
       }),
     },
     themes: {

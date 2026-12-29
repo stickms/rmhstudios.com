@@ -38,8 +38,8 @@ A change is done when all of this is true, in Day and Night, at 390px and at 128
    `t-post`, `t-prose`, `t-label`, `t-meta`). `PageLayout` supplies the page's `t-title`. Display type is the design's:
    another face, weight, tracking or case is allowed. A new size is a step added to the scale, not `text-[13px]`.
 5. **Logical properties** (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`), so the page mirrors in `ar` and `ur`.
-6. **Motion has a still path.** Under the Globe motion setting Still the page is still and loses nothing. A loop stops
-   when the tab is hidden, when it is off screen and when nothing is moving. Durations and curves are tokens from
+6. **Motion has a still path.** Under the Motion setting Still the page is still and loses nothing. A loop stops when
+   the tab is hidden, when it is off screen and when nothing is moving. Durations and curves are tokens from
    `lib/motion.ts` (add one if none fits); no `transition-all`. Content that replaces a loading state fades in (section
    7).
 7. **Accessible.** Every text pair 4.5:1 and every control boundary 3:1, in every theme the page appears in; state is
@@ -129,22 +129,22 @@ discrete item, a hollow dot per section heading, dotless items for prose and for
 
 ## 6. The shell
 
-`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px a stem of the sections ending in the bulb that
-holds the docked globe, the page column centred on the window, and an end track as wide as the stem, which from 1280px
-holds the margin (`NoMargin` leaves it empty; the column does not move). Every page has the same column box at a given
-width (section 11, "One frame"), except a main page redrawn as a set, which may take the margin's track
-([sets](design/sets.md)); on a phone a 56px bar (`ShellBar`) above the page and the docked globe in its dish (section
-11, Meniscus). Top-level routes (games, login, legal) are full-screen and outside it. `PageLayout` supplies the title
-block, the optional back link and breadcrumbs, and the content column; `PageFrame` supplies the column for a page whose
-content already names itself.
+`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px the places on
+[the planet's limb](design/navigation.md) with its moon under them, the page column centred on the window, and an end
+track as wide as the sidebar, which from 1280px holds the margin (`NoMargin` leaves it empty; the column does not move).
+Every page has the same column box at a given width (section 11, "One frame"), except a main page redrawn as a set,
+which may take the margin's track ([sets](design/sets.md)); on a phone a 56px bar (`ShellBar`) above the page and the
+planet's chain of drops near the bottom edge. Top-level routes (games, login, legal) are full-screen and outside it.
+`PageLayout` supplies the title block, the optional back link and breadcrumbs, and the content column; `PageFrame`
+supplies the column for a page whose content already names itself.
 
 ## 7. Motion
 
 Motion is a design's to choose. What it owes:
 
-- **A still path.** "Globe motion: Still" (`html[data-jelly-motion='still']`, `motionStill()` in
-  `lib/appearance/prefs.ts`) leaves the page still and complete. `testing/e2e/site-rest.mjs` checks, on `/`, `/terms`
-  and `/settings` under Still, that no animation frame is requested at rest.
+- **A still path.** "Motion: Still" (`html[data-jelly-motion='still']`, `motionStill()` in `lib/appearance/prefs.ts`)
+  leaves the page still and complete. `testing/e2e/site-rest.mjs` checks, on `/`, `/terms` and `/settings` under Still,
+  that no animation frame is requested at rest.
 - **Loops that stop.** A `requestAnimationFrame` loop has a stop condition and its file is on the reviewed list
   (`raf-loop-allowlist.test.ts`): a loop that answers input stops when the response ends, and one that moves by itself
   stops when the tab is hidden or unfocused, when it is off screen, and under Still. A new `@keyframes` is added to the
@@ -153,8 +153,8 @@ Motion is a design's to choose. What it owes:
 - **Tokens.** `lib/motion.ts` carries the shared durations, curves and springs; a component names one
   (`local/no-inline-motion`), and a design that needs another adds it there. The shipped controls use 90 ms for hover
   and press fills, 140 ms for the toggle, 240 ms on the M4 ease-out for a tab strip's gliding marker, 160 ms opacity for
-  overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap. Under Still a
-  dialog, its scrim, a sheet and a menu appear and go at once (`app/globals/page-motion.css`).
+  overlays, and 280 ms for a control's own answer. These are the kit's values, not a cap. Under Still a dialog, its
+  scrim, a sheet and a menu appear and go at once (`app/globals/page-motion.css`).
 - **Tab strips glide.** A tab strip's marker travels from the old tab to the new one (M8, `DURATION.glide`,
   `EASE.glide`: 240 ms, `cubic-bezier(.2, 0, 0, 1)`), and the labels' ink moves with it. `Tabs` has one indicator per
   strip (`components/ui/tab-glide.ts`): the droplet in `.site-shell`, the 2px ink rule elsewhere, in tablist and link
@@ -274,65 +274,51 @@ and each has its own document.
   Secondary buttons and quiet pills are white plates with a 3:1 control edge (`--site-edge`) that turns to the ink on
   hover; fields are 44px wells on the 14px field curve. Tabs are words on a hairline with a 3px ink bar under the chosen
   one that glides on the spring; a second tier under them (the store's kinds) is chips, the chosen one filled with ink.
-  The stem is a white panel; the current place has the subtle fill, the ink at 600, the icon in the signal and a 3px
-  signal bar on its inline-start edge, and a row's icon nudges 2px toward its word on hover. Page titles are 32 to 42px
-  at 600, tracked -0.035em, with a 16px lede. Motion uses `--ease-orbit` and `--lq-spring`. The globe is a halftone
-  point planet in a degree bezel. Pictures from outside are credited on `/credits`.
+  Page titles are 32 to 42px at 600, tracked -0.035em, with a 16px lede. Motion uses `--ease-orbit` and `--lq-spring`.
+  Pictures from outside are credited on `/credits`.
+- **The planet (owner, 2026-12-29; [design/navigation.md](design/navigation.md)).** The navigation is one body of dark
+  water with every place on it as a drop. It replaced Orbit's white stem, its bulb and the chrome globe, and with them
+  the globe's crossing to the margin. The chrome material is gone from the site.
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`), its frame still
   current.** Liquid poured into soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08:
   "make sure the content is always centered", "all the main pages have that same width"): three tracks with equal
-  flanks, the end track as wide as the stem and the same gutter either side of the column, so the column is centred on
-  the window and its edges are the same on every page. 1024 to 1279: `208 / column / 208` with 24px gutters and 16px
+  flanks, the end track as wide as the sidebar and the same gutter either side of the column, so the column is centred
+  on the window and its edges are the same on every page. 1024 to 1279: `208 / column / 208` with 24px gutters and 16px
   from the window's edges, the column 520 to 640 (should a window leave under 520, the end track gives way first); from
   1280: `232 / 640 / 232` with 40px gutters, centred, the margin in the end track; from 1600 the gutters are 56px. A
   `NoMargin` page keeps the same frame with the end track empty; only a set may spread over it. The margin's box reaches
   16px past its track and pads it back, so rows' hover pools (10px) and focus rings (14px) stand whole inside its clip;
-  a page's rail flows in it rather than scrolling in a box of its own. Wherever the margin is not displayed, the stem's
-  brand row carries search and the account beside the mark (the studio's name gives them its room), so they cost the
-  places no height. The stem is a sticky sheet 16px inside the window that pours from 1% of the ink at its top to the
-  full pool at its foot, where it closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below
-  884px of height, 908px beside the 232px stem from 1280px, where the places would not all fit beside the bigger ball)
-  sits concentric in the bulb, and in Night two hairline rings and an 8% rim echo the sphere; on a short window the bulb
-  rises behind the last places rather than being cut. **When the places and the open page's index outgrow the room above
-  the bulb** (owner, 2026-12-27) the globe crosses to the margin's head, under the search row, the margin's sections
-  slide down out of its way, and the stem runs its places to its foot (`globe-home.ts`, `slide.ts`); when the list is
-  short again it all runs back. With the globe away the sheet ends 12px under its last row (owner, 2026-12-27) and grows
-  or shrinks with the list. A move that starts with a page waits at its first frame until the page's own transition is
-  over and frames come evenly, 900ms at the most (`calm.ts`), so it never starts and then stalls. What still does not
-  fit, or a page with no margin, gives places up from the last one into a "More" row; Feed and the place on screen
-  always stay, and an index that is still too tall scrolls under its place (`use-stem-fit.ts`, `stem-fit.ts`). Rows are
-  38px pills (44px under a coarse pointer) with a 20px line icon and the focus ring inside them; the current one is a
-  pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim of ink at 12% with a soft top highlight, 600).
-  The places below the four sections are one list in three groups (play, trade, build) opened by a hairline. The
-  margin's head never leaves the window: a search capsule (a glyph, the field and its "/" key), the account, and the
-  globe while it is there. What scrolls under it blurs (6px) and pales, fading out over 52px below it. Under it the
-  page's own section comes first, then Today (signed in), Trending, Popular posts, Who to follow, Communities and From
-  the library. **A section is a 14px title at 600 and its rows, under a hairline across the column** (`MarginSection`);
-  the title is a link with a chevron where the section has a page of its own. A row is one line of 32px with its count
-  at the inline end, or two lines and 48px for a post or a person; a section with nothing to show is not drawn. The
-  sections ride with the page and hold once their foot is in view, so all of them can be reached; the footer links are
-  always the last thing in the column and never stand higher than the window's foot. **The account's menu grows out of
-  the avatar's circle and goes back into it as one shape** (`components/ui/grow-panel.ts`): the panel stands over the
-  trigger with the same picture in the same place, its far edges run out (the width ahead of the height) and its near
-  edges ease 8px past the circle for room. The picture and the rows never move: the rows only fade in. Pools are mixed
-  over transparent, so a bought theme's glow runs through them. On a phone a 56px bar carries the mark, search, the
-  inbox and the account, and the docked globe sits in a dish of page ground with a soft halo, the only shadow in the
-  system; the cookie notice rides above the dish (`--globe-dish-clear`). The mark is the studio's flower cut heavy
-  enough for 30px, as a mask in the ground's colour on an ink disc. The primary button is a flat ink droplet; the others
-  are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back (none under Still or reduced motion). Fields
-  are pool pills, a rule tab strip is a capsule with the active tab as a droplet, and a floating overlay is a pearl
-  sheet with no shadow. A page head is a 32px 600 title with the description in the muted ink. A profile's head, a
-  community's header and a profile's activity are pools. The control restyles are scoped to `.site-shell`, so the
-  venture and service pages with their own schemes keep theirs.
+  a page's rail flows in it rather than scrolling in a box of its own. Wherever the margin is not displayed, the
+  sidebar's brand row carries search and the account beside the mark (the studio's name gives them its room), so they
+  cost the places no height. The places below the four sections are one list in three groups (play, trade, build), each
+  opened by a gap. The margin's head never leaves the window: a search capsule (a glyph, the field and its "/" key), and
+  the account. What scrolls under it blurs (6px) and pales, fading out over 52px below it. Under it the page's own
+  section comes first, then Today (signed in), Trending, Popular posts, Who to follow, Communities and From the library.
+  **A section is a 14px title at 600 and its rows, under a hairline across the column** (`MarginSection`); the title is
+  a link with a chevron where the section has a page of its own. A row is one line of 32px with its count at the inline
+  end, or two lines and 48px for a post or a person; a section with nothing to show is not drawn. The sections ride with
+  the page and hold once their foot is in view, so all of them can be reached; the footer links are always the last
+  thing in the column and never stand higher than the window's foot. **The account's menu grows out of the avatar's
+  circle and goes back into it as one shape** (`components/ui/grow-panel.ts`): the panel stands over the trigger with
+  the same picture in the same place, its far edges run out (the width ahead of the height) and its near edges ease 8px
+  past the circle for room. The picture and the rows never move: the rows only fade in. Pools are mixed over
+  transparent, so a bought theme's glow runs through them. On a phone a 56px bar carries the mark, search, the inbox and
+  the account, and the planet's chain floats near the bottom edge; the cookie notice rides above it
+  (`--globe-dish-clear`). The mark is the studio's flower cut heavy enough for 30px, as a mask in the ground's colour on
+  an ink disc. The primary button is a flat ink droplet; the others are quiet pills (`--lq-pool-2`); a press scales to
+  0.97 and springs back (none under Still or reduced motion). Fields are pool pills, a rule tab strip is a capsule with
+  the active tab as a droplet, and a floating overlay is a pearl sheet with no shadow. A page head is a 32px 600 title
+  with the description in the muted ink. A profile's head, a community's header and a profile's activity are pools. The
+  control restyles are scoped to `.site-shell`, so the venture and service pages with their own schemes keep theirs.
 
   References (SR1)
 
-  - kyh.io (Kaiyu Hsu, Awwwards nominee): took one object as the page's centre of gravity, here the globe in its bulb.
-    Left the squircle tiles' exact shape and the dark tile itself.
+  - kyh.io (Kaiyu Hsu, Awwwards nominee): took one object as the page's centre of gravity. Left the squircle tiles'
+    exact shape and the dark tile itself.
   - pechschwarz (Awwwards nominee): took the pill-in-pill capsule (track as pool, thumb as droplet) and a Night that is
     deep and soft, never black. Left the poured satin background and the brand's type.
-  - Content Software (Awwwards nominee): took the rounded sheet inset in its field with an even margin, the stem's 16px
-    of field all round. Left its iridescent colour entirely.
+  - Content Software (Awwwards nominee): took the rounded sheet inset in its field with an even margin. Left its
+    iridescent colour entirely.
   - Tirus (Awwwards nominee): took one tactile round object beside tight type and the brand row (round mark plus a 600
     wordmark). Left the clay material.
   - Siman Li (Awwwards nominee): took hairline-framed calm with small ambient facts. Left its layout and data widgets.
@@ -388,15 +374,15 @@ and each has its own document.
   one frame like every page (there is no `wide`): they keep the margin and start and end where the feed does (owner,
   2026-12-08: catalogue pages read as wider than normal; their grids auto-fill to the column). Explore has no margin and
   runs across its track (owner, 2026-12-18, 2026-12-27), and the altimeter steps aside. **It has one list of views**
-  (`explore-tabs.ts`: Overview, each hub, Everything): the tab strip, the stem's rows under Explore and every "See all"
-  are links to the same `?tab=` addresses, so they cannot point at different things; the address is the state, the tabs
-  and the search field are one box of one size and place on every view (owner, 2026-12-28), a typed query stays with the
-  view that can search it, and a view's own pill leads on to that hub's page. On the map only the marks (each with a
-  24px hit area) and the hubs' names take a pointer, never a node's 32px box, so Chromium's touch adjustment picks the
-  mark nearest the finger; every node is also a full-size row in the index and the sections, the 44px path to it.
-  Explore's page title shows; its sections head at 21.25/600, and no hub's name carries a count (owner, 2026-12-28). On
-  the Overview each has a quiet "See all", and games and apps run as a sideways row of 4:5 art tiles with Previous and
-  Next pills on a fine pointer from 1024px; a hub's own view is a grid across the page. On the desktop the stem's
+  (`explore-tabs.ts`: Overview, each hub, Everything): the tab strip, the sidebar's rows under Explore and every "See
+  all" are links to the same `?tab=` addresses, so they cannot point at different things; the address is the state, the
+  tabs and the search field are one box of one size and place on every view (owner, 2026-12-28), a typed query stays
+  with the view that can search it, and a view's own pill leads on to that hub's page. On the map only the marks (each
+  with a 24px hit area) and the hubs' names take a pointer, never a node's 32px box, so Chromium's touch adjustment
+  picks the mark nearest the finger; every node is also a full-size row in the index and the sections, the 44px path to
+  it. Explore's page title shows; its sections head at 21.25/600, and no hub's name carries a count (owner, 2026-12-28).
+  On the Overview each has a quiet "See all", and games and apps run as a sideways row of 4:5 art tiles with Previous
+  and Next pills on a fine pointer from 1024px; a hub's own view is a grid across the page. On the desktop the sidebar's
   sidebar carries the same views under Explore (`ExploreSidebarIndex`; the current one a pool droplet with
   `aria-current`) and the hero's own index hides; the web map is a pool whose `--xw-*` palette now derives from the
   theme (pool, ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. The store's eight kinds
@@ -428,7 +414,7 @@ and each has its own document.
 - **MJify** (`docs/superpowers/specs/2026-12-06-mjify-design.md`, `features/mjify/`). After 10 s without input (the page
   is prepared from 8 s) the centre of the screen morphs; any input reverses it within 700 ms. It does not run under
   Still or reduced motion, Data Saver, low-end hardware or an automated browser.
-- **The spine, the globe and the chrome thumbs** (section 5; `lib/globe/`, `lib/chrome/`).
+- **The spine** (section 5) and **the planet** ([design/navigation.md](design/navigation.md); `lib/planet/`).
 
 ## 12. The full-screen viewport contract
 

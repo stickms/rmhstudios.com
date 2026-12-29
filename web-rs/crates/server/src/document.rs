@@ -186,6 +186,10 @@ fn draw(
             let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{idle}"></script>"#);
         }
     }
+    // On every page, with or without the rest of the site's script.
+    if let Some(planet) = &bridge.planet {
+        let _ = write!(html, r#"<script type="module" async src="{planet}"></script>"#);
+    }
     html.push_str("</body></html>");
 
     let mut headers = HeaderMap::new();
@@ -519,6 +523,7 @@ mod tests {
         assert!(!member.headers.contains_key("etag"));
 
         for html in [text(&personal("null")), text(&documents.kept(&asked).unwrap())] {
+            assert!(html.contains(r#"src="/islands/planet.js"></script>"#));
             assert!(!html.contains("/assets/rs/") && !html.contains("rmh-words") && !html.contains("Altimeter"));
         }
     }

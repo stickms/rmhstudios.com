@@ -2,7 +2,7 @@
    laid out whole and invisible; its surface is `__shape`, whose far edges move, and its content is cut to the same
    outline. Closed on the trigger, the shape is the trigger's circle: 44px, the page's ground, one hairline. */
 .anchored-menu.account-menu {
-  /* Over the docked globe, which stands under the account while it is in the margin (globe-home.ts). */
+  /* Over whatever else floats. */
   z-index: calc(var(--z-floating) + 1);
   inline-size: 248px;
   max-inline-size: calc(100dvw - 24px);

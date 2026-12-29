@@ -45,6 +45,8 @@
   "readable-font-desc": "A more legible body font with looser spacing.",
   "reduce-motion": "Reduce motion",
   "reduce-motion-desc": "Minimize animations and transitions.",
+  "site-motion": "Motion",
+  "site-motion-desc": "Still stops what moves by itself or slides into place: the navigation, page openings and effects.",
   "sync": "Sync",
   "text-size": "Text size",
   "text-size-default": "Default",

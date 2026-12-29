@@ -1,6 +1,6 @@
 /**
- * Which places the desktop stem keeps when its window is short or the open page's index is long
- * (`components/shell/stem-fit.ts`), and the stylesheet half of it.
+ * Which places the desktop sidebar keeps when its window is short or the open page's index is long
+ * (`lib/planet/stem-fit.ts`), and the stylesheet half of it.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +14,11 @@ const HEADS = [0, 16, 16];
 const ALL = 10 * 38 + 32;
 
 function shown(open: string | null, room: number, local = 0, more = 0) {
-  const rows: StemRow[] = NAMES.map((name, i) => ({ size: 38, group: GROUP[i]!, keep: name === 'feed' || name === open }));
+  const rows: StemRow[] = NAMES.map((name, i) => ({
+    size: 38,
+    group: GROUP[i]!,
+    keep: name === 'feed' || name === open,
+  }));
   const fit = fitStem(rows, HEADS, room, local, more);
   return { names: NAMES.filter((_, i) => fit.shown[i]), groups: [...fit.groups].sort(), local: fit.local };
 }
@@ -68,14 +72,23 @@ describe('fitStem', () => {
 });
 
 describe('the stylesheet', () => {
-  const css = readFileSync(join(__dirname, '../site-shell.css'), 'utf8');
-
-  it('never lets the fitted lists wrap, which put a tall open place in the clipped second column', () => {
-    expect(css).toMatch(/\.site-sidebar__inner\[data-fit\] \.site-sidebar__list \{\s*flex-wrap: nowrap;/);
-  });
+  const css = readFileSync(join(__dirname, '../../../components/shell/site-shell.css'), 'utf8');
 
   it('defines the heights the fit reads, and draws the rows from them', () => {
-    for (const name of ['--stem-row', '--stem-break', '--stem-name']) expect(css).toMatch(new RegExp(`${name}: \\d+px;`));
-    expect(css).toMatch(/li\[data-break\] \{[^}]*margin-block-start: var\(--stem-break\);\s*padding-block-start: var\(--stem-break\);/);
+    for (const name of ['--stem-row', '--stem-break', '--stem-name', '--stem-moon']) {
+      expect(css).toMatch(new RegExp(`${name}: \\d+px;`));
+    }
+    expect(css).toMatch(/\.site-sidebar__link \{[^}]*block-size: var\(--stem-row, 36px\);/);
+    expect(css).toMatch(/li\[data-break\] \{\s*padding-block-start: var\(--stem-break\);/);
+  });
+
+  it('closes a place that gives way to nothing, and keeps the boxes round the links plain, so they follow the curve', () => {
+    expect(css).toMatch(/li\[data-yield\] \{\s*block-size: 0;/);
+    // A box that lays out or clips its children stands clear of the float's box instead of its shape.
+    for (const box of ['.site-sidebar__sections', '.site-sidebar__more', '.site-sidebar__list']) {
+      for (const [, rules] of css.matchAll(new RegExp(`\\n\\${box}(?:,[^{]*)? \\{([^}]*)\\}`, 'g'))) {
+        expect(rules, box).not.toMatch(/display|overflow|contain|float/);
+      }
+    }
   });
 });

@@ -1,5 +1,8 @@
 # References: Orbit (the site tier, 2026-12-14)
 
+The navigation has been [the planet](../../docs/design/navigation.md) since 2026-12-29; its references are there. What
+is said here of the stem and the globe is what came before it.
+
 Orbit is the site tier's look since the owner asked for an interactive, technologically forward but clean design that
 stays legible and puts design first. Four schemes were built as prototypes and scored by three independent design
 judges; Orbit won, with grafts from the runners-up. These are the references it was drawn from (docs/design-sources.md
@@ -30,7 +33,7 @@ Ideas only:
   rather than a loading veil. Not taken: its timings, its curtain, its type. Orbit's version turns the column round the
   planet (`lib/orbit-transition.ts`, orbit-signature.css section 6), in 340ms times the tempo.
 - Mosby's Files (Awwwards): took the navigation as an object you handle rather than a list you read. Orbit already had
-  the globe; the dock gestures (pull up to open, swipe across to step between places, `lib/globe/dock-gesture.ts`) make
+  the globe; the dock gestures (pull up to open, swipe across to step between places, now `lib/planet/gesture.ts`) make
   it handled.
 - Shorthunt (Awwwards): took the page as a measured length, with where you are shown as a position along it. Orbit's
   altimeter (`Altimeter.tsx`) draws that as the globe bezel's ticks turned upright.

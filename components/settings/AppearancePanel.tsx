@@ -81,7 +81,7 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
   }
 
   const colorVision = colorVisionText(t);
-  const globeMotionLabels: Record<JellyMotion, string> = {
+  const motionLabels: Record<JellyMotion, string> = {
     lively: t('globe-motion-on', { defaultValue: 'On' }),
     still: t('globe-motion-still', { defaultValue: 'Still' }),
   };
@@ -171,16 +171,15 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
 
       <Section title={t('motion', { defaultValue: 'Motion' })}>
         <SettingsSelectRow
-          label={t('globe-motion', { defaultValue: 'Globe motion' })}
-          hint={t('globe-motion-desc', {
-            defaultValue:
-              'The globe drifts slowly when idle. Still stops the drift. Dragging it always works.',
+          label={t('site-motion', { defaultValue: 'Motion' })}
+          hint={t('site-motion-desc', {
+            defaultValue: 'Still stops what moves by itself or slides into place: the navigation, page openings and effects.',
           })}
           value={store.jellyMotion}
           onChange={(v) => {
             if (isJellyMotion(v)) setJellyMotion(v);
           }}
-          options={JELLY_MOTION_LEVELS.map((id) => ({ value: id, label: globeMotionLabels[id] }))}
+          options={JELLY_MOTION_LEVELS.map((id) => ({ value: id, label: motionLabels[id] }))}
         />
         {/* Tilt effects (§5.5x C.3): only renders where iOS gates device orientation behind a prompt. */}
         <TiltEffectsRow />

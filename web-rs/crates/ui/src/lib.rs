@@ -13,7 +13,6 @@ pub mod avatar;
 pub mod browser;
 pub mod calc;
 pub mod dates;
-pub mod globe;
 pub mod i18n;
 #[rustfmt::skip] // generated
 pub mod icons;
@@ -28,7 +27,6 @@ pub mod nav;
 pub mod pages;
 #[cfg(feature = "ssr")]
 pub mod shell;
-pub mod stem;
 
 pub mod ui;
 #[cfg(feature = "ssr")]

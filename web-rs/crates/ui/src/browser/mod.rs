@@ -8,8 +8,6 @@ mod appearance;
 pub mod avatar;
 mod bedtime;
 pub mod call;
-pub mod calm;
-pub mod chrome;
 mod communities;
 pub mod compose;
 pub mod cookie;
@@ -23,8 +21,7 @@ mod feed_rows;
 mod feedback;
 mod games;
 mod glide;
-pub mod globe;
-pub mod globe_home;
+mod globe;
 pub mod grow_panel;
 mod history;
 mod home;
@@ -55,11 +52,9 @@ pub mod session;
 mod shake;
 mod shell_data;
 mod sign_out_row;
-pub mod slide;
 pub mod socket;
 mod spotlight;
 pub mod stay;
-pub mod stem;
 pub mod storage;
 mod surfaces;
 mod sw;
@@ -94,7 +89,6 @@ pub fn member() -> Option<String> {
 pub fn attach() {
     ago::attach();
     avatar::attach();
-    stem::attach();
     globe::attach();
     if let Some(member) = member() {
         session::keep(member);

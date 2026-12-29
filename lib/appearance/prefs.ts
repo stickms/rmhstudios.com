@@ -80,8 +80,8 @@ export const READABLE_FONT_KEY = 'rmh-readable-font';
 export const COLOR_VISION_KEY = 'rmh-color-vision';
 
 // ── Globe motion ────────────────────────────────────────────────────────────
-// The WCAG 2.2.2 control for the one ambient motion Steel has: the globe's idle drift (`lib/globe/view.ts`), and the
-// ambient canvases of the games that read it (`motionStill`). `lively` (default) lets it drift; `still` stops it.
+// The WCAG 2.2.2 control for everything that moves by itself or on the way somewhere: the planet's water (lib/planet), the
+// pages' own motion, and the ambient canvases of the games that read it (`motionStill`). `still` stops it all.
 // The name and the `html[data-jelly-motion]` attribute are kept from the control this replaces, so a stored choice,
 // the account column and every reader keep working. A stored `calm` (the retired middle level) reads as `lively`.
 //

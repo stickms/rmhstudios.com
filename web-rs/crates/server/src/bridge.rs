@@ -42,6 +42,9 @@ pub struct Bridge {
     /// The script that plays the idle takeover, a widget of the island build.
     #[serde(default)]
     pub idle: Option<String>,
+    /// The script that moves the navigation (docs/design/navigation.md), another.
+    #[serde(default)]
+    pub planet: Option<String>,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
@@ -238,6 +241,7 @@ pub fn for_tests() -> &'static Bridge {
         ads: false,
         hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
         idle: Some("/islands/idle.js".into()),
+        planet: Some("/islands/planet.js".into()),
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
         games: None,

@@ -56,8 +56,8 @@ A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `
 What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
 `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
 
-The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island build,
-named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
+The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island
+build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
 
 A page drawn by Rust carries `server-timing: rust`.
 
@@ -68,9 +68,13 @@ Pages are documents: a link loads the next one. What a reader operates on a page
 with no island on it loads no script.
 
 Most of the frame is not an island. A behaviour (`crates/ui/src/browser/`) finds the server's markup and moves, measures
-or marks it: the sidebar's fit, the globe, the margin's rows, the altimeter, the reports of errors and speed. It costs
-no hydration, so use one wherever the markup stays, and an island where the content changes. `browser::attach()` lists
+or marks it: the bar beside the planet, the margin's rows, the altimeter, the reports of errors and speed. It costs no
+hydration, so use one wherever the markup stays, and an island where the content changes. `browser::attach()` lists
 them. Arithmetic goes to `crates/ui/src/calc/`, where `cargo test` reaches it.
+
+[The planet](design/navigation.md) is the exception: one TypeScript script (`lib/planet/`) that React and Rust pages
+both run, built as a widget and loaded on every page, one with no other script included. It moves to Rust when React
+goes.
 
 Every page with script loads the same main file, so `pnpm web-rs:client` fails when it is over 240 KB compressed. What
 only some pages need, or only some readers open, is fetched when it is wanted: `crates/ui/src/browser/lazy.rs` names

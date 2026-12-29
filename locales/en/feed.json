@@ -1539,6 +1539,7 @@
   "settings-look-hint": "Your theme applies at once and follows you across devices when you're signed in.",
   "settings-nav-appearance": "Appearance & accessibility",
   "settings-nav-appearance-hint": "Theme, text, colour vision, globe motion, data saver and captions",
+  "settings-nav-appearance-hint-motion": "Theme, text, colour vision, motion, data saver and captions",
   "settings-nav-blocked": "Blocked and muted",
   "settings-nav-cloud-saves": "Cloud saves",
   "settings-nav-content": "Content preferences",

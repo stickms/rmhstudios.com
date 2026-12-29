@@ -9,8 +9,8 @@
  * lived only in comments; this file is where it is enforced.
  *
  *  1. INVARIANTS: the pieces the contract is made of still exist (viewport-fit=cover, no theme-color on iOS in any of its
- *     three writers, the fixed decoration hidden on iOS, the root carrying the canvas, the shell with no top bar, the docked
- *     globe floated off the bottom edge with its page fade hidden on iOS, and a veil that is the ground colour).
+ *     three writers, the fixed decoration hidden on iOS, the root carrying the canvas, the shell with no top bar, the
+ *     navigation floated off the bottom edge, and a veil that is the ground colour).
  *  2. RATCHET: a site-tier rule or class that pins a fixed/sticky layer flush to the top or bottom edge is counted per
  *     file and frozen in `ios-edge.baseline.json`. A new one fails ("float it off the edge, or hide it on
  *     `html.ios-webkit`, then…"); a file UNDER its frozen count also fails ("lower it"), so the list only goes down.
@@ -78,8 +78,8 @@ describe('iOS edge contract: invariants', () => {
   });
 
   // Steel phase 3 (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 9 L1, 8.1 G1): the top bar, the capsule and
-  // the old hub orb are gone. The phone shell has NO fixed header at all (the page title scrolls) and the docked globe is
-  // the only fixed layer, floated 18px off the bottom edge. These pin that, so none of them quietly comes back.
+  // the old hub orb are gone. The phone shell has NO fixed header at all (the page title scrolls) and the planet's chain is
+  // the only fixed layer, floated 14px off the bottom edge. These pin that, so none of them quietly comes back.
   const shell = read('components/shell/site-shell.css');
   const globe = read('components/shell/globe-nav.css');
 
@@ -94,15 +94,19 @@ describe('iOS edge contract: invariants', () => {
     expect(shell).toMatch(/\.site-sidebar__inner \{[^}]*position:\s*sticky;[^}]*inset-block-start:\s*16px/);
   });
 
-  it('the docked globe floats 18px above the bottom plus the inset, and follows Safari\'s toolbar in CSS', () => {
+  it('the planet\'s chain floats 14px above the bottom plus the inset, and follows Safari\'s toolbar in CSS', () => {
     expect(globe).toMatch(
-      /--globe-bottom:\s*calc\(18px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--vv-follow, 0px\)\)/,
+      /--globe-bottom:\s*calc\(14px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--vv-follow, 0px\)\)/,
     );
-    expect(globe).toMatch(/\.globe-nav__dock \{[^}]*inset-block-end:\s*var\(--globe-bottom\)/);
+    for (const layer of ['dock', 'tabs']) {
+      expect(globe).toMatch(new RegExp(`\\n\\.globe-nav__${layer} \\{[^}]*inset-block-end:\\s*calc\\(var\\(--globe-bottom\\) \\+ \\dpx\\)`));
+    }
+    // The canvas is the whole window while the planet is out; on iOS it too stays off both edges.
+    expect(globe).toMatch(/html\.ios-webkit \[data-planet-out\] \.globe-nav__water \{\s*inset-block-start: 16px;\s*block-size: calc\(100dvh - 32px\);/);
     expect(cssFindings(globe, hiddenOnIos(globe))).toEqual([]);
   });
 
-  it('there is no page fade under the globe: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
+  it('there is no page fade under the chain: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
     expect(globe).not.toContain('globe-nav__fade');
     expect(read('components/shell/GlobeNav.tsx')).not.toContain('globe-nav__fade');
   });

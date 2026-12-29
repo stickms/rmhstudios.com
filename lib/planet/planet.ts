@@ -1,0 +1,746 @@
+/**
+ * THE PLANET: how the site is navigated (docs/design/navigation.md). One body of dark water holds every place as a drop.
+ *
+ *  - On a desktop its limb rises along the window's start edge, and the sidebar's links ride it (the stylesheet lays them
+ *    on the same circle with `shape-outside`, so they stand there before this runs and without it). The surface swells
+ *    toward the pointer. The place on screen is the ember: press another and it runs along the limb to it.
+ *  - On a phone the drops are a short chain above the bottom edge, held together by their own surface.
+ *  - Its moon is a button. Pressed, the planet rolls out to the middle of the window with every place in orbit round it
+ *    and the name of the one you point at written across it. A press on the planet goes there.
+ *
+ * It works on the server's plain links (`.site-sidebar`, `.globe-nav`), which React and Rust draw alike, and owns the
+ * attributes it writes: `data-open` and `data-live` on `.globe-nav`, `inert` and `aria-expanded` on its parts,
+ * `data-planet-out` and `data-planet-wet` on the shell's frame, and `data-yield` on the sidebar's rows.
+ *
+ * COST: nothing while nothing moves: the loop stops itself once every spring is at rest, and while the page is hidden.
+ * In motion it is one draw of a strip about 300px wide (the whole window while open) and a transform a drop. Under
+ * the Still setting it draws single frames, each at rest.
+ */
+import { motionStill } from '@/lib/core/motion-still';
+import { VelocityTracker, classifyDockGesture, pullOpens, swipeStep, type DockGestureKind } from './gesture';
+import { globeKeyAction } from './keys';
+import { Painter, type Ink } from './painter';
+import { fitSidebar, markEdges } from './stem';
+import { Skin, aim, drop, settle, spring, type Drop } from './water';
+
+interface Place {
+  id: string;
+  row: HTMLElement | null;
+  tab: HTMLElement | null;
+  pin: HTMLElement | null;
+  drop: Drop;
+  /** Where its row or tab stands when nothing touches it: the middle of its icon, in the window. */
+  x: number;
+  y: number;
+  r: number;
+  /** Whether it stands there at all: a phone's chain has four, a short window yields some. */
+  docked: boolean;
+  /** How strongly it is pointed at, 0 to 1. */
+  heat: number;
+}
+
+const ROW = 14.5;
+const ROW_HERE = 21;
+const KEPT = 'rmh-planet';
+/** How long after a press the next page may still pick the motion up, ms. */
+const KEPT_MS = 5000;
+
+const canvasInk = (() => {
+  let context: CanvasRenderingContext2D | null | undefined;
+  return (color: string): Ink => {
+    if (context === undefined) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      context = canvas.getContext('2d', { willReadFrequently: true });
+    }
+    if (!context) return [0, 0, 0];
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+    return [r / 255, g / 255, b / 255];
+  };
+})();
+
+/** Starts the planet over the shell's markup. Returns what stops it. */
+export function mountPlanet(root: HTMLElement): () => void {
+  const stop = new AbortController();
+  const on = <T extends Event>(target: EventTarget, type: string, run: (event: T) => void, options = {}) =>
+    target.addEventListener(type, run as EventListener, { signal: stop.signal, ...options });
+  const part = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`.globe-nav__${name}`);
+
+  const frame = root.closest<HTMLElement>('.site-shell__frame');
+  const stem = frame?.querySelector<HTMLElement>('.site-sidebar__inner') ?? null;
+  const moonBox = part('dock');
+  const button = part<HTMLButtonElement>('globe');
+  const body = part('planet');
+  const pins = part('pins');
+  const word = part('word');
+  if (!frame || !moonBox || !button || !body || !pins || !word) return () => {};
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'globe-nav__water';
+  canvas.setAttribute('aria-hidden', 'true');
+  body.after(canvas);
+  const painter = Painter.on(canvas);
+  frame.toggleAttribute('data-planet-wet', painter !== null);
+  root.setAttribute('data-live', '');
+
+  const wide = window.matchMedia('(min-width: 1024px)');
+  const planet = drop();
+  const moon = drop();
+  const ember = drop();
+  const tail = drop();
+  const skin = new Skin();
+  const track = new VelocityTracker();
+  let places: Place[] = [];
+  let width = 0;
+  let height = 0;
+  let side: 1 | -1 = 1;
+  let ink: Ink = [0.05, 0.05, 0.06];
+  let signal: Ink = [1, 0.42, 0.17];
+  let night = false;
+  /** The place on screen, and the one just pressed, until its page is here. */
+  let here: Place | undefined;
+  let headed: { place: Place; until: number } | null = null;
+  /** The place the open planet names. */
+  let named: Place | undefined;
+  let open = false;
+  /** Whether the pins, not the sidebar's rows, are the ones on show: from the press until the planet is home again. */
+  let out = false;
+  let pointer: { x: number; y: number } | null = null;
+  let press: { id: number; x: number; y: number; kind: DockGestureKind; pull: number } | null = null;
+  let spin = 0;
+  let spinning = 0;
+  let turn = 0;
+  let turning = 0;
+  let time = 0;
+  let flow = 0;
+  let density = 0;
+  let slow = 0;
+  let next = 0;
+  let last = 0;
+  let quiet = 0;
+  let first = true;
+  let still = motionStill();
+
+  // ── What stands where ─────────────────────────────────────────────────────────────────────────────────────────
+
+  function collect(): void {
+    const known = new Map(places.map((place) => [place.id, place]));
+    const found = new Map<string, Place>();
+    const of = (id: string): Place => {
+      let place = found.get(id);
+      if (!place) {
+        const was = known.get(id);
+        place = {
+          id,
+          x: 0,
+          y: 0,
+          r: 0,
+          docked: false,
+          heat: 0,
+          drop: was?.drop ?? drop(),
+          row: null,
+          tab: null,
+          pin: null,
+        };
+        found.set(id, place);
+      }
+      return place;
+    };
+    for (const li of stem?.querySelectorAll<HTMLElement>('li[data-place]') ?? []) {
+      of(li.dataset.place!).row = li.querySelector<HTMLElement>('.site-sidebar__link');
+    }
+    for (const a of root.querySelectorAll<HTMLElement>('.globe-nav__tab')) of(a.dataset.place!).tab = a;
+    for (const a of pins!.querySelectorAll<HTMLElement>('.globe-nav__pin')) of(a.dataset.place!).pin = a;
+    places = [...found.values()];
+    locate();
+  }
+
+  function locate(): void {
+    const was = here;
+    here = places.find((p) => [p.row, p.pin, p.tab].some((a) => a?.getAttribute('aria-current') === 'page'));
+    if (named) named = places.find((p) => p.id === named!.id);
+    if (here !== was) headed = null;
+  }
+
+  /** The middle of a link's icon, without the shift this file gives it. */
+  function middle(link: HTMLElement): { x: number; y: number } {
+    const box = (link.querySelector('svg') ?? link).getBoundingClientRect();
+    const [dx = 0, dy = 0] = (link.style.translate || '0 0').split(' ').map(Number.parseFloat);
+    return { x: box.left + box.width / 2 - dx, y: box.top + box.height / 2 - dy };
+  }
+
+  function measure(): void {
+    const desk = wide.matches;
+    width = document.documentElement.clientWidth;
+    height = window.innerHeight;
+    side = document.documentElement.dir === 'rtl' ? -1 : 1;
+    if (desk && stem) fitSidebar(stem);
+    for (const place of places) {
+      const link = desk ? place.row : place.tab;
+      place.docked = link !== null && link.offsetParent !== null && !link.closest('[data-yield]');
+      if (!link || !place.docked) continue;
+      Object.assign(place, middle(link));
+      place.r = desk ? (place === here ? ROW_HERE : ROW) : link.offsetWidth / 2;
+    }
+    first ||= still;
+    wake();
+  }
+
+  function read(): void {
+    const style = getComputedStyle(root);
+    signal = canvasInk(style.getPropertyValue('--site-accent'));
+    ink = canvasInk(style.getPropertyValue('--planet-ink'));
+    const ground = canvasInk(getComputedStyle(document.body).getPropertyValue('--site-bg'));
+    night = ground[0] + ground[1] + ground[2] < 1.5;
+    still = motionStill();
+    wake();
+  }
+
+  // ── Where everything is heading ───────────────────────────────────────────────────────────────────────────────
+
+  function heading(): void {
+    const box = body!.getBoundingClientRect();
+    const dock = moonBox!.getBoundingClientRect();
+    const hub = { x: dock.left + dock.width / 2, y: dock.top + dock.height / 2, r: dock.width / 2 };
+    const desk = wide.matches;
+    if (open) {
+      const r = Math.min(width * 0.36, height * 0.27, 250);
+      const across = desk ? Math.min(width * 0.4, r * 1.95) : width * 0.4;
+      const down = desk ? r * 1.32 : height * 0.33;
+      const middleY = height * 0.46;
+      aim(planet, width / 2, middleY, r);
+      aim(moon, width / 2, middleY, 0);
+      const orbit = places.filter((p) => p.pin);
+      orbit.forEach((place, i) => {
+        const angle = spin + (i / orbit.length) * Math.PI * 2 - Math.PI / 2;
+        const size = (desk ? 27 : 23) * (1 + 0.3 * place.heat);
+        aim(place.drop, width / 2 + Math.cos(angle) * across * side, middleY + Math.sin(angle) * down, size);
+      });
+      for (const place of places) if (!place.pin) aim(place.drop, width / 2, middleY, 0);
+    } else {
+      // A phone's chain has no limb behind it: the planet waits inside the moon.
+      if (desk) aim(planet, box.left + box.width / 2, box.top + box.height / 2, box.width / 2);
+      else aim(planet, hub.x, hub.y, 0);
+      const lift = press?.kind === 'pull' ? press.pull : 0;
+      const drag = press?.kind === 'swipe' ? (pointer!.x - press.x) * 0.5 : 0;
+      const heat = moonHeat;
+      aim(moon, hub.x + drag - (desk ? 8 * heat * side : 0), hub.y + lift - (desk ? 0 : 4 * heat), hub.r + 4 * heat);
+      for (const place of places) {
+        if (!place.docked) aim(place.drop, hub.x, hub.y, 0);
+        else if (desk) aim(place.drop, place.x + 12 * place.heat * side, place.y, place.r + 6 * place.heat);
+        else aim(place.drop, place.x, place.y - 7 * place.heat, place.r + 3 * place.heat);
+      }
+    }
+  }
+
+  /** The ember is under the place on screen, the one just pressed, or the one the open planet names. */
+  function follow(): void {
+    const place = open ? (named ?? here) : (headed?.place ?? here);
+    if (!place || place.drop.tr <= 0) {
+      aim(ember, ember.x, ember.y, 0);
+      tail.tr = 0;
+    } else {
+      const { tx, ty, tr } = place.drop;
+      const far = Math.hypot(tx - ember.x, ty - ember.y);
+      const thin = Math.max(0.62, 1 - far / 420);
+      if (ember.r < 1 && far > 2) Object.assign(ember, { x: tx, y: ty });
+      aim(ember, tx, ty, (tr + 1.5) * thin);
+      tail.tr = tr * 0.8 * thin;
+    }
+    tail.tx = ember.x;
+    tail.ty = ember.y;
+  }
+
+  // ── The loop ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+  let moonHeat = 0;
+  /** Where along the limb a point is, 0 to 1. */
+  const along = (d: { y: number }) => d.y / height;
+  const swell = () => (out || !wide.matches ? 0 : 1);
+
+  function warm(dt: number): number {
+    const focus = document.activeElement;
+    let moved = 0;
+    for (const place of places) {
+      let to = 0;
+      if (open) to = place === named ? 1 : 0;
+      else if (place.docked) {
+        if (focus && (focus === place.row || focus === place.tab) && focus.matches(':focus-visible')) to = 1;
+        else if (pointer && !press && wide.matches && Math.abs(pointer.x - place.x) < 210) {
+          to = Math.exp(-(((pointer.y - place.y) / 30) ** 2));
+        } else if (pointer && !wide.matches && Math.abs(pointer.y - place.y) < 44) {
+          to = Math.exp(-(((pointer.x - place.x) / 30) ** 2));
+        }
+      }
+      const was = place.heat;
+      place.heat += (to - was) * Math.min(1, dt * 13);
+      moved += Math.abs(place.heat - was);
+    }
+    const near = pointer && !open && Math.hypot(pointer.x - moon.x, pointer.y - moon.y) < moon.r + 10;
+    const to = near || (focus === button && button!.matches(':focus-visible')) || press ? 1 : 0;
+    moonHeat += (to - moonHeat) * Math.min(1, dt * 13);
+    return moved + Math.abs(to - moonHeat);
+  }
+
+  function step(dt: number): number {
+    let busy = warm(dt) * 40;
+    if (open) {
+      spin += spinning * dt;
+      spinning *= Math.exp(-dt * 2.2);
+      busy += Math.abs(spinning) * 20;
+    }
+    turn += turning * dt;
+    turning *= Math.exp(-dt * 2.4);
+    busy += Math.abs(turning) * 40;
+    heading();
+    const push =
+      pointer && swell() && Math.abs(pointer.x - planet.x) < planet.r + 210
+        ? (s: number) => 420 * Math.exp(-(((s * height - pointer!.y) / 52) ** 2))
+        : undefined;
+    const loose = open || out;
+    for (let i = 0; i < 2; i++) {
+      const h = dt / 2;
+      busy += spring(planet, h, loose ? 60 : 200, loose ? 13.5 : 26);
+      busy += spring(moon, h, loose ? 95 : 150, 14);
+      places.forEach((p, k) => (busy += spring(p.drop, h, loose ? 95 - k * 1.6 : 150, loose ? 13 : 15)));
+      follow();
+      busy += spring(ember, h, 105, 15) + spring(tail, h, 85, 15);
+      busy += skin.step(h, push) * 0.02;
+    }
+    return busy;
+  }
+
+  function tick(now: number): void {
+    next = 0;
+    const gap = now - last;
+    const dt = Math.min(0.033, Math.max(0.001, gap / 1000));
+    last = now;
+    if (headed && now > headed.until) headed = null;
+    let busy = 0;
+    if (first || still) {
+      if (still) {
+        places.forEach((p) => (p.heat = open ? (p === named ? 1 : 0) : 0));
+        spinning = turning = 0;
+      }
+      heading();
+      for (const d of [planet, moon, ...places.map((p) => p.drop)]) settle(d);
+      follow();
+      ember.x = ember.tx;
+      ember.y = ember.ty;
+      follow();
+      settle(ember);
+      settle(tail);
+      skin.rest();
+      if (first && !still) resume();
+      first = false;
+      busy = still ? 0 : 9;
+    } else {
+      busy = step(dt);
+      pace(gap);
+    }
+    const running = busy > 3;
+    flow += ((running ? 1 : 0) - flow) * Math.min(1, dt * (running ? 6 : 0.9));
+    time += dt * flow;
+    if (out && !open && away() < 24) setOut(false);
+    place();
+    draw();
+    quiet = still || (busy < 1.2 && flow < 0.03) ? quiet + 1 : 0;
+    if (quiet < (still ? 1 : 6) && !document.hidden) next = requestAnimationFrame(tick);
+    // The frame that stays on screen is drawn whole, however few pixels the moving ones had.
+    else if (density < sharp()) draw(sharp());
+  }
+
+  function wake(): void {
+    quiet = 0;
+    if (next || stop.signal.aborted) return;
+    last = performance.now() - 16;
+    next = requestAnimationFrame(tick);
+  }
+
+  /** A machine that cannot keep up draws fewer pixels. */
+  function pace(gap: number): void {
+    slow = gap > 28 && gap < 200 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 12 && density > 0.6) {
+      density *= 0.7;
+      slow = 0;
+    }
+  }
+
+  /** How far the planet is from where it is heading, px. */
+  const away = () => Math.hypot(planet.x - planet.tx, planet.y - planet.ty) + Math.abs(planet.r - planet.tr);
+
+  // ── Drawing ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  const wet = (d: Drop) => (swell() ? d.x + skin.at(along(d)) * 0.9 * side : d.x);
+
+  function place(): void {
+    const calm = Math.max(0, 1 - away() / 90);
+    for (const p of places) {
+      const d = p.drop;
+      const x = wet(d);
+      const dock = wide.matches ? p.row : p.tab;
+      if (!out && dock && p.docked) {
+        dock.style.translate = `${(x - p.x).toFixed(2)}px ${(d.y - p.y).toFixed(2)}px`;
+        if (wide.matches) {
+          dock.style.setProperty('--grow', `${(d.r - p.r).toFixed(2)}px`);
+          dock.style.setProperty('--heat', p.heat.toFixed(3));
+        }
+      }
+      if (out && p.pin) {
+        p.pin.style.translate = `${(x - width / 2).toFixed(2)}px ${(d.y - height / 2).toFixed(2)}px`;
+        p.pin.style.setProperty('--r', `${Math.max(0, d.r).toFixed(2)}px`);
+        const lean = (d.x - width / 2) * side;
+        const at =
+          !wide.matches || Math.abs(lean) < 34 ? (d.y < planet.y ? 'over' : 'under') : lean > 0 ? 'end' : 'start';
+        if (p.pin.dataset.at !== at) p.pin.dataset.at = at;
+      }
+    }
+    if (out) {
+      root.style.setProperty('--names', Math.max(0, 1 - away() / 200).toFixed(3));
+      word!.style.opacity = open ? calm.toFixed(3) : '0';
+      word!.style.translate = `${planet.tx - width / 2}px ${planet.ty - height / 2}px`;
+      button!.style.translate = '';
+    }
+    if (!painter) {
+      const box = body!.offsetWidth / 2;
+      body!.style.transform = out
+        ? `translate(${planet.x - planet0.x}px, ${planet.y - planet0.y}px) scale(${planet.r / Math.max(1, box)})`
+        : '';
+    }
+  }
+
+  /** Device px a CSS px, when the machine keeps up. */
+  const sharp = () => Math.min(window.devicePixelRatio || 1, wide.matches ? 1.5 : 2);
+
+  /** The still planet's own centre, for the browsers that move it. */
+  const planet0 = { x: 0, y: 0 };
+
+  function draw(at = (density ||= sharp())): void {
+    if (!painter) return;
+    const box = canvas.getBoundingClientRect();
+    if (box.width === 0) return;
+    const shifted = places.filter((p) => p.drop.r > 0.5).map((p) => ({ ...p.drop, x: wet(p.drop) }));
+    painter.paint(
+      {
+        box,
+        window: { width, height },
+        planet,
+        drops: shifted,
+        moon: { ...moon, x: swell() ? moon.x + skin.at(along(moon)) * 0.5 * side : moon.x },
+        ember: [
+          { ...ember, x: wet(ember) },
+          { ...tail, x: wet(tail) },
+        ],
+        skin,
+        swell: swell(),
+        join: out ? 30 : wide.matches ? 19 : 26,
+        time,
+        turn: turn + window.scrollY * 0.0009,
+        night,
+        side,
+        ink,
+        signal,
+      },
+      at,
+    );
+  }
+
+  // ── Out and home ──────────────────────────────────────────────────────────────────────────────────────────────
+
+  function setOut(value: boolean): void {
+    out = value;
+    frame!.toggleAttribute('data-planet-out', value);
+    if (value) return;
+    root.style.removeProperty('--names');
+    for (const p of places) p.pin?.style.removeProperty('translate');
+  }
+
+  function name(place: Place | undefined): void {
+    for (const p of places) p.pin?.toggleAttribute('data-named', p === place);
+    named = place;
+    const text = place?.pin?.querySelector('.globe-nav__pin-name')?.textContent ?? '';
+    if (word!.textContent !== text) word!.textContent = text;
+    word!.style.setProperty('--letters', String(Math.max(5, [...text].length)));
+    word!.style.setProperty('--ball', `${Math.min(width * 0.36, height * 0.27, 250).toFixed(0)}px`);
+  }
+
+  const shut = button.getAttribute('aria-label') ?? '';
+
+  function setOpen(value: boolean, speed = 0): void {
+    if (value === open) return;
+    const home = body!.getBoundingClientRect();
+    Object.assign(planet0, { x: home.left + home.width / 2, y: home.top + home.height / 2 });
+    open = value;
+    root.toggleAttribute('data-open', value);
+    button!.setAttribute('aria-expanded', String(value));
+    button!.setAttribute('aria-label', value ? (button!.dataset.close ?? shut) : shut);
+    pins!.inert = !value;
+    const bar = part('bar');
+    if (bar) bar.inert = !value;
+    if (value) {
+      setOut(true);
+      const orbit = places.filter((p) => p.pin);
+      const facing = Math.max(
+        0,
+        orbit.findIndex((p) => p === here),
+      );
+      spin = (-facing / orbit.length) * Math.PI * 2 - (still ? 0 : 0.35);
+      spinning = still ? 0 : 0.9;
+      moon.vy = speed * 1000;
+      name(here?.pin ? here : orbit[facing]);
+      orbit[facing]?.pin?.focus({ preventScroll: true });
+    } else {
+      name(undefined);
+      if (!still) skin.splash(along(moon), 260);
+      if (root.contains(document.activeElement)) button!.focus({ preventScroll: true });
+    }
+    // The canvas is the window while the planet is out (the stylesheet, by `data-planet-out`).
+    wake();
+  }
+
+  // ── From one page to the next ─────────────────────────────────────────────────────────────────────────────────
+
+  /** A page that loads whole takes the water as the last one left it, so the ember arrives where it was going. */
+  function keep(): void {
+    if (still || !headed) return;
+    const { x, y, r, vx, vy } = ember;
+    try {
+      sessionStorage.setItem(
+        KEPT,
+        JSON.stringify({ at: Date.now(), wide: wide.matches, ember: [x, y, r, vx, vy], turn, time, turning }),
+      );
+    } catch {
+      // Without storage the next page starts at rest.
+    }
+  }
+
+  function resume(): void {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null');
+      sessionStorage.removeItem(KEPT);
+      if (!kept || Date.now() - kept.at > KEPT_MS || kept.wide !== wide.matches) return;
+      const [x, y, r, vx, vy] = kept.ember as number[];
+      Object.assign(ember, { x, y, r, vx, vy });
+      Object.assign(tail, { x, y, r: r! * 0.8 });
+      ({ turn, time, turning } = kept);
+      flow = 1;
+    } catch {
+      // Nothing kept, or nothing readable.
+    }
+  }
+
+  // ── Hands ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  const placeAt = (event: Event) => {
+    const link = (event.target as Element | null)?.closest?.<HTMLElement>(
+      '.site-sidebar__link, .globe-nav__pin, .globe-nav__tab',
+    );
+    return link ? places.find((p) => p.row === link || p.pin === link || p.tab === link) : undefined;
+  };
+
+  on<PointerEvent>(
+    window,
+    'pointermove',
+    (event) => {
+      const was = pointer;
+      pointer = { x: event.clientX, y: event.clientY };
+      if (press && event.pointerId === press.id) return dragged(event);
+      if (event.pointerType === 'touch' && !open) return;
+      if (open) {
+        const over = placeAt(event);
+        if (over && over !== named) name(over);
+        return wake();
+      }
+      if (!wide.matches) return;
+      const reach =
+        Math.abs(event.clientX - (side > 0 ? 0 : width)) <
+        Math.abs(planet.tx + planet.tr * side - (side > 0 ? 0 : width)) + 230;
+      if (reach) {
+        if (was && !still) turning += (event.clientY - was.y) * -0.0011;
+        wake();
+      } else if (was && next === 0 && places.some((p) => p.heat > 0.01)) wake();
+    },
+    { passive: true },
+  );
+  on(document.documentElement, 'pointerleave', () => {
+    pointer = null;
+    wake();
+  });
+  on(window, 'scroll', () => (still ? undefined : wake()), { passive: true });
+
+  on<PointerEvent>(root, 'pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const target = event.target as Element;
+    if (!open && !moonBox.contains(target)) return;
+    if (open && target.closest('.globe-nav__bar')) return;
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, kind: 'pending', pull: 0 };
+    pointer = { x: event.clientX, y: event.clientY };
+    track.reset(event.clientX, event.clientY, event.timeStamp);
+    wake();
+  });
+  let dragX = 0;
+  function dragged(event: PointerEvent): void {
+    const dx = event.clientX - press!.x;
+    const dy = event.clientY - press!.y;
+    track.add(event.clientX, event.clientY, event.timeStamp);
+    if (press!.kind === 'pending') {
+      press!.kind = classifyDockGesture(dx, dy);
+      dragX = event.clientX;
+      if (press!.kind !== 'pending' && open) press!.kind = 'turn';
+    }
+    if (open) {
+      if (press!.kind === 'turn') {
+        const step = event.clientX - dragX;
+        dragX = event.clientX;
+        // Over the planet's middle a finger pushes the near side; under it, the ring's.
+        spinning = step * (event.clientY < planet.y ? 0.35 : -0.35) * side;
+      }
+    } else if (press!.kind === 'pull') press!.pull = Math.max(-120, dy * 0.7);
+    else if (press!.kind === 'swipe') {
+      const way = dx < 0 === side > 0 ? 'next' : 'prev';
+      if (Math.abs(dx) > 16 && peek(way)) root.dataset.swipe = way;
+      else delete root.dataset.swipe;
+    }
+    wake();
+  }
+  const peek = (way: string) => root.querySelector<HTMLElement>(`.globe-nav__peek > [data-side="${way}"]`);
+  let dragging = false;
+  const release = (event: PointerEvent) => {
+    if (!press || event.pointerId !== press.id) return;
+    const { kind, x, y } = press;
+    press = null;
+    if (event.pointerType === 'touch') pointer = null;
+    // The click that follows a drag is not a press.
+    dragging = kind !== 'pending';
+    if (dragging) setTimeout(() => (dragging = false), 0);
+    delete root.dataset.swipe;
+    if (event.type === 'pointerup' && !open) {
+      const { vx, vy } = track.velocity(event.timeStamp);
+      if (kind === 'pull' && pullOpens(event.clientY - y, vy, 240)) setOpen(true, vy);
+      else if (kind === 'swipe') {
+        const step = swipeStep(event.clientX - x, vx, side < 0);
+        if (step) peek(step > 0 ? 'next' : 'prev')?.click();
+      }
+    }
+    wake();
+  };
+  on(window, 'pointerup', release);
+  on(window, 'pointercancel', release);
+  on<DragEvent>(root, 'dragstart', (event) => event.preventDefault());
+
+  on<MouseEvent>(
+    window,
+    'click',
+    (event) => {
+      if (!(event.target instanceof Element)) return;
+      if (dragging && root.contains(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (button.contains(event.target)) {
+        // The keyboard's press (no `detail`) closes; a finger on the open planet goes to the place it names.
+        if (!open) setOpen(true);
+        else if (event.detail === 0 || !named?.pin || named === here) setOpen(false);
+        else named.pin.click();
+      } else if (event.target.closest('.globe-nav__veil')) setOpen(false);
+      else if (event.target.closest('[data-planet-open]')) setOpen(true);
+    },
+    { capture: true },
+  );
+  on<MouseEvent>(document, 'click', (event) => {
+    if (open && (event.target as Element).closest?.('.globe-nav__bar-item')) return setOpen(false);
+    const to = placeAt(event);
+    if (!to || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    if (to !== here) headed = { place: to, until: performance.now() + 6000 };
+    if (!still && !open) skin.splash(along(to.drop), 420);
+    if (open) setTimeout(() => setOpen(false), still ? 0 : 180);
+    wake();
+  });
+  on(pins, 'focusin', (event: FocusEvent) => {
+    const to = placeAt(event);
+    if (open && to) {
+      name(to);
+      wake();
+    }
+  });
+  for (const type of ['focusin', 'focusout']) on(frame, type, wake);
+  on<KeyboardEvent>(document, 'keydown', (event) => {
+    if (!open) return;
+    const stops = [...root.querySelectorAll<HTMLElement>('.globe-nav__pin, [data-globe-stop], [data-globe-button]')];
+    const action = globeKeyAction({
+      key: event.key,
+      shiftKey: event.shiftKey,
+      open,
+      stops: stops.length,
+      active: stops.indexOf(document.activeElement as HTMLElement),
+    });
+    if (action.type === 'none') return;
+    event.preventDefault();
+    if (action.type === 'close') setOpen(false);
+    else stops[action.index]?.focus();
+  });
+
+  // ── What changes under it ─────────────────────────────────────────────────────────────────────────────────────
+
+  const sizes = new ResizeObserver(measure);
+  let watched: Element[] = [];
+  function watch(): void {
+    const now = [frame!, ...(stem ? [stem, ...stem.querySelectorAll('li, .site-sidebar__local')] : [])];
+    for (const el of watched) if (!now.includes(el as HTMLElement)) sizes.unobserve(el);
+    for (const el of now) if (!watched.includes(el)) sizes.observe(el);
+    watched = now;
+  }
+  const changes = new MutationObserver((records) => {
+    if (records.some((r) => r.type === 'childList')) {
+      collect();
+      watch();
+    } else {
+      const was = here;
+      locate();
+      // A new page: the planet goes home.
+      if (here !== was && open) setOpen(false);
+    }
+    measure();
+  });
+  const looks = new MutationObserver(read);
+  changes.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] });
+  if (stem) {
+    changes.observe(stem, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] });
+    on(
+      stem,
+      'scroll',
+      (event: Event) => {
+        const slot = event.target as HTMLElement;
+        if (slot.classList.contains('site-sidebar__local')) markEdges(slot);
+      },
+      { capture: true, passive: true },
+    );
+  }
+  looks.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class', 'style', 'data-jelly-motion', 'dir'],
+  });
+  on(window, 'resize', measure);
+  on(window, 'pagehide', keep);
+  on<PageTransitionEvent>(window, 'pageshow', (event) => event.persisted && (setOpen(false), measure()));
+  on(document, 'visibilitychange', () => document.hidden || wake());
+  on(canvas, 'webglcontextlost', () => frame.removeAttribute('data-planet-wet'));
+
+  collect();
+  watch();
+  read();
+  measure();
+
+  return () => {
+    stop.abort();
+    if (next) cancelAnimationFrame(next);
+    for (const observer of [sizes, changes, looks]) observer.disconnect();
+    painter?.release();
+    canvas.remove();
+    for (const name of ['data-live', 'data-open', 'data-swipe']) root.removeAttribute(name);
+    for (const name of ['data-planet-out', 'data-planet-wet']) frame.removeAttribute(name);
+  };
+}

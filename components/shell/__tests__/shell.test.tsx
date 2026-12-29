@@ -1,7 +1,7 @@
 /**
  * The site shell (Steel section 9, 8.1; plan 15.1): it renders complete with no client hooks of its own, the sidebar
- * lists the sections as words ("You" is its account row), and the phone globe is a button that exposes `aria-expanded`, opens on a state
- * attribute and closes on Escape. The suite is `node` (no DOM), so markup is asserted through `renderToString`, the
+ * lists the sections as words ("You" is its account row), and the planet is plain links and one button with
+ * `aria-expanded`. The suite is `node` (no DOM), so markup is asserted through `renderToString`, the
  * keyboard rules through the pure functions the component delegates to, and the motion contract through the stylesheet.
  * `testing/e2e/site-rest.mjs` drives the real thing in a browser.
  */
@@ -11,7 +11,6 @@ import { createElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { placePoints } from '@/lib/globe/points';
 
 const state = vi.hoisted(() => ({ pathname: '/', unread: 0 }));
 
@@ -52,7 +51,7 @@ vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
 
 const { SiteShell } = await import('../SiteShell');
 const { SECTIONS, SIDEBAR_SECTIONS, currentSection, isViewerPath, pageOwnsPrimary } = await import('../sections');
-const { globeKeyAction } = await import('../globe-nav-state');
+const { globeKeyAction } = await import('@/lib/planet/keys');
 
 const ROOT = join(__dirname, '../../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -79,7 +78,7 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
     expect(src).not.toContain('useEffect');
   });
 
-  it('renders the skip link, the sidebar, the content slot, the margin and the docked globe', () => {
+  it('renders the skip link, the sidebar, the content slot, the margin and the planet', () => {
     const out = html();
     expect(out.indexOf('class="site-skip"')).toBeGreaterThan(-1);
     // A5: the skip link is the first focusable element.
@@ -88,18 +87,16 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
     expect(out).toMatch(/<main id="main-content" tabindex="-1" class="site-main page-root">\s*<p id="page-content">The page<\/p>/);
     expect(out).toContain('class="site-margin"');
     expect(out).toContain('globe-nav__globe');
-    expect(out).toContain('data-chrome="ball"');
   });
 
-  it('has the mark and the words RMH Studios as the link home, room for the globe in the sidebar, and a search field in the margin', () => {
+  it('has the mark and the words RMH Studios as the link home, and a search field in the margin', () => {
     const out = html();
     // The mark is a decorative disc (the glyph is a mask in the ground's colour); the words are the link's text.
     expect(out).toMatch(
       /site-sidebar__brand"><a [^>]*href="\/"[^>]*><span class="lq-mark" aria-hidden="true"><\/span><span class="site-sidebar__brand-name">RMH Studios<\/span><\/a>/,
     );
-    // The globe is ONE element for phone and desktop (GlobeNav); the sidebar only keeps its place.
-    expect(out).toContain('site-sidebar__globe-space');
-    expect(out.match(/data-chrome="ball"/g)).toHaveLength(1);
+    // The planet is ONE element for phone and desktop (GlobeNav).
+    expect(out.match(/class="globe-nav"/g)).toHaveLength(1);
     expect(out).toMatch(/<form role="search" class="site-margin__search lq-capsule" action="\/explore" method="get"/);
     // The capsule: a glyph, a bare field (its ring is the capsule's) and the "/" key.
     const form = /<form role="search"[\s\S]*?<\/form>/.exec(out)![0];
@@ -109,91 +106,65 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
   });
 });
 
-describe('the sidebar never scrolls: the lists give way to the globe and the foot (owner, 2026-11-12)', () => {
+describe('the sidebar never scrolls: the places give way to the moon (owner, 2026-11-12)', () => {
   const shell = read('components/shell/site-shell.css');
-  // Meniscus (owner, 2026-12-08; review of part 1): the account no longer takes a row above the bulb, where it pushed
-  // the last places out between 1024 and 1279. Where the margin is not displayed, search and the account sit in the
-  // brand row at the stem's top, beside the mark, so they cost the places no height.
-  it('is, top to bottom: the brand row with its tools, the words, the other places, the bulb', () => {
+  const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const inner = /\n  \.site-sidebar__inner \{([^}]*)\}/.exec(shell)![1]!;
+  const desktop = /\n@media \(min-width: 1024px\) \{[\s\S]*?\n  \.globe-nav \{([^}]*)\}/.exec(css)![1]!;
+
+  // Where the margin is not displayed, search and the account sit in the brand row beside the mark, so they cost the
+  // places no height (owner, 2026-12-08).
+  it('is, top to bottom: the brand row with its tools, the words, the other places', () => {
     const out = html();
-    expect(out).not.toContain('site-sidebar__account');
-    const order = ['site-sidebar__brand', 'site-sidebar__tools', 'site-sidebar__sections', 'site-sidebar__more', 'site-sidebar__globe-space'].map(
-      (name) => out.indexOf(name),
+    const order = ['site-sidebar__brand', 'site-sidebar__tools', 'site-sidebar__sections', 'site-sidebar__more'].map((name) =>
+      out.indexOf(name),
     );
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-  });
-
-  it('clips, never scrolls, and drops whole links when the window is short', () => {
-    const inner = /\.site-sidebar__inner \{([^}]*)\}/.exec(shell)![1]!;
     expect(inner).not.toContain('overflow');
-    expect(shell).toMatch(/\.site-sidebar__sections,\s*\.site-sidebar__more \{\s*min-block-size: 0;\s*overflow: hidden;/);
-    // The second list takes what is left and the five words shrink only after it; the globe's place never shrinks.
-    expect(shell).toMatch(/\.site-sidebar__more \{\s*flex: 1 1 0;/);
-    expect(shell).toMatch(/\.site-sidebar__sections \{\s*flex: 0 1 auto;/);
-    // The bulb is as tall as the stem is wide, so its round foot is concentric with the globe.
-    expect(shell).toMatch(/\.site-sidebar__globe-space \{[^}]*flex: none;\s*block-size: var\(--shell-nav, 208px\);/);
-    expect(shell).toMatch(/flex-flow: column wrap;/);
   });
 
-  it('centres the globe in the bulb: 16px of frame plus the bulb\'s radius less the globe\'s', () => {
-    const css = read('components/shell/globe-nav.css');
-    const desktop = /@media \(min-width: 1024px\) \{\s*\.globe-nav \{([^}]*)\}/.exec(css)![1]!;
-    // 16 + (208 - 124) / 2 = 58: the ball's centre is the bulb's centre.
-    expect(desktop).toContain('--globe-bottom: 58px');
-    expect(shell).not.toContain('site-sidebar__write');
+  it('has a row for what does not fit, which opens the planet with every place on it, and is shut in the server\'s HTML', () => {
+    expect(html()).toMatch(
+      /<li data-place="more" class="site-sidebar__overflow" data-yield="" inert=""><button type="button" class="site-sidebar__link" data-planet-open="">/,
+    );
+    expect(read('lib/planet/planet.ts')).toContain("closest('[data-planet-open]')) setOpen(true)");
   });
 
-  it('keeps the bulb a whole circle on a short window: it rises behind the last places instead of being cut', () => {
-    const short = /@media \(min-width: 1024px\) and \(max-height: 884px\), \(min-width: 1280px\) and \(max-height: 908px\) \{([\s\S]*?)\n\}\n/.exec(shell)![1]!;
-    expect(short).toMatch(/\.site-sidebar__globe-space \{\s*margin-block-start: calc\(76px - var\(--shell-nav, 208px\) \/ 2\);/);
-    expect(short).not.toMatch(/globe-space \{[^}]*block-size/);
-    // Under the stem's contents and never taking their clicks.
-    expect(shell).toMatch(/\.site-sidebar__globe-space \{[^}]*z-index: -1;[^}]*pointer-events: none;/);
+  it('stands its places on the planet\'s own circle, in the stylesheet', () => {
+    for (const name of ['--planet-r', '--planet-reach', '--planet-y']) {
+      expect(css, name).toContain(`${name}:`);
+      expect(/\.site-sidebar__sections::before \{([^}]*)\}/.exec(shell)![1], name).toContain(`var(${name})`);
+      expect(/\n  \.globe-nav__planet \{([^}]*)\}/.exec(css)![1], name).toContain(`var(${name})`);
+    }
+    expect(shell).toMatch(/\[dir='rtl'\] \.site-sidebar__sections::before \{\s*shape-outside: circle\(/);
   });
-});
 
-describe('on desktop the docked globe is part of the sidebar, not a fixed layer (owner, 2026-11-13)', () => {
-  const shell = read('components/shell/site-shell.css');
-  const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const desktop = /@media \(min-width: 1024px\) \{\s*\.globe-nav \{([^}]*)\}/.exec(css)![1]!;
-
-  it('has the sidebar\'s own sticky geometry, so a page that rubber-bands carries both together', () => {
-    const inner = /\.site-sidebar__inner \{([^}]*)\}/.exec(shell)![1]!;
+  it('shares its sticky box with the planet, so a page that rubber-bands carries both together', () => {
     for (const rule of ['position: sticky', 'inset-block-start: 16px', 'margin-block-start: 16px', 'block-size: calc(100dvh - 32px)']) {
       expect(inner, rule).toContain(rule);
       expect(desktop, rule).toContain(rule);
     }
-    // The dock and the pin anchor are placed inside that box; nothing of the docked globe is fixed.
-    const dock = /@media \(min-width: 1024px\) \{[\s\S]*?\.globe-nav \.globe-nav__dock \{([^}]*)\}/.exec(css)![1]!;
-    expect(dock).toContain('position: absolute');
-    expect(dock).toContain('inset-block-end: calc(var(--globe-bottom) - 16px)');
-    const pins = /@media \(min-width: 1024px\) \{[\s\S]*?\.globe-nav \.globe-nav__pins \{([^}]*)\}/.exec(css)![1]!;
-    expect(pins).toContain('position: absolute');
-    expect(pins).toContain('inset-block-end: calc(var(--globe-bottom) - 16px + var(--globe-d) / 2)');
-  });
-
-  it('lies over the sidebar\'s cell without taking its pointer, and the columns are placed by name', () => {
-    expect(desktop).toContain('grid-column: 1');
-    expect(desktop).toContain('grid-row: 1');
-    expect(desktop).toContain('pointer-events: none');
-    expect(css).toMatch(/\.globe-nav \.globe-nav__dock \{[^}]*pointer-events: auto;/);
+    // The planet is under the words and takes no pointer but on its moon.
+    for (const rule of ['grid-column: 1', 'grid-row: 1', 'z-index: 0', 'pointer-events: none']) expect(desktop).toContain(rule);
+    expect(inner).toContain('z-index: 1');
     expect(shell).toMatch(/\.site-sidebar \{\s*grid-column: 1;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-main \{\s*grid-column: 2;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-margin \{\s*grid-column: 3;\s*grid-row: 1;/);
-    // The globe is a child of the frame (the grid), after the columns, so the tab order is unchanged.
+    // It is a child of the frame (the grid), after the columns, so the tab order is the page's.
     const out = html();
-    const frame = out.indexOf('site-shell__frame');
-    expect(out.indexOf('class="site-margin"')).toBeGreaterThan(frame);
+    expect(out.indexOf('class="site-margin"')).toBeGreaterThan(out.indexOf('site-shell__frame'));
     expect(out.indexOf('class="globe-nav"')).toBeGreaterThan(out.indexOf('class="site-margin"'));
     expect(read('components/shell/SiteShell.tsx')).toMatch(/<MarginColumn \/>[\s\S]*?<GlobeNav \/>\s*<\/div>/);
   });
 
-  it('stays a fixed ball on a phone, 18px above the bottom edge', () => {
-    expect(css).toMatch(/\n\.globe-nav__dock \{\s*position: fixed;/);
-    // Docked it is the floating layer; only the open globe is a top layer.
-    expect(css).toMatch(/\n\.globe-nav__dock \{[^}]*z-index: var\(--z-floating\);/);
-    expect(css).toMatch(/\.globe-nav\[data-open\] \.globe-nav__dock \{\s*z-index: var\(--z-hub-orb-open\);/);
+  it('floats on a phone, and is a top layer only while the planet is out', () => {
+    for (const layer of ['dock', 'tabs', 'sky']) {
+      const rest = new RegExp(`\\n\\.globe-nav__${layer} \\{([^}]*)\\}`).exec(css)![1]!;
+      expect(rest, layer).toContain('position: fixed');
+      expect(rest, layer).toContain('z-index: var(--z-floating)');
+    }
+    expect(css).toMatch(/\[data-planet-out\] \.globe-nav__sky \{\s*z-index: var\(--z-hub-orb-open\);/);
   });
 });
 
@@ -281,64 +252,75 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
   });
 });
 
-describe('the phone globe (G1 to G8)', () => {
-  it('is a button with aria-expanded and aria-controls naming the pins nav, labelled Open navigation', () => {
+describe('the planet (docs/design/navigation.md)', () => {
+  it('opens by a button with aria-expanded and aria-controls naming the places, labelled Open navigation', () => {
     const out = html();
     const button = /<button[^>]*globe-nav__globe[^>]*>/.exec(out)![0];
     expect(button).toContain('aria-expanded="false"');
     expect(button).toContain('aria-label="Open navigation"');
-    expect(button).toContain('data-chrome="ball"');
-    // The canvas is sized for the open globe only while it is open (lib/globe/view.ts sets data-chrome-max then).
-    expect(button).not.toContain('data-chrome-max');
+    expect(button).toContain('data-close="Close navigation"');
     const controls = /aria-controls="([^"]+)"/.exec(button)![1];
-    expect(out).toContain(`<nav id="${controls}" class="globe-nav__pins"`);
-    // State is one attribute, absent at rest.
-    expect(out).not.toMatch(/class="globe-nav"[^>]*data-open/);
+    expect(out).toMatch(new RegExp(`<nav id="${controls}" class="globe-nav__pins" inert=""`));
+    // Its states are the script's attributes, absent in the server's HTML.
+    expect(out).not.toMatch(/data-open|data-live|data-planet-(wet|out)/);
   });
 
-  it('is a link to /sections with scripting off (G7)', () => {
-    expect(html()).toMatch(/<noscript><a class="globe-nav__fallback" href="\/sections">Open navigation<\/a><\/noscript>/);
+  it('is a link to /sections until the script is here, and without it (G7)', () => {
+    expect(html()).toMatch(/<a class="globe-nav__fallback" href="\/sections">Open navigation<\/a>/);
+    expect(read('components/shell/globe-nav.css')).toMatch(/\.globe-nav\[data-live\] \.globe-nav__fallback \{\s*display: none;/);
+  });
+
+  it('gives a phone four places either side of it, as links with their words, and lights the section on screen', () => {
+    const tabs = /<nav class="globe-nav__tabs" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(html('/games/altair'))![1]!;
+    expect([...tabs.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual(['/', '/explore', '/create', '/games']);
+    expect([...tabs.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Feed', 'Explore', 'Create', 'Games']);
+    expect(tabs.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(tabs).toMatch(/data-place="\/games"[^>]*aria-current="page"/);
   });
 
   it('carries every destination as a real link with an icon and a name, and marks the current one', () => {
     const out = html('/games');
     const pins = /<nav id="[^"]+" class="globe-nav__pins"[^>]*>([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const links = [...pins.matchAll(/<a [^>]*class="globe-nav__pin"[^>]*>/g)].map((m) => m[0]);
-    // Every destination the liquid globe carried (lib/sidebar-nav), not five words. Signed out: no Inbox, no Admin.
+    // Signed out: no Inbox, no Admin.
     expect(links.length).toBeGreaterThanOrEqual(10);
     for (const href of ['/', '/explore', '/games', '/library', '/store']) {
       expect(links.some((l) => l.includes(`href="${href}"`)), href).toBe(true);
     }
-    // RMexcHange left the globe for the /services hub (owner, 2026-12-15).
+    // RMexcHange left for the /services hub (owner, 2026-12-15).
     expect(links.some((l) => l.includes('href="/rmexchange"'))).toBe(false);
     const current = links.filter((l) => l.includes('aria-current="page"'));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/games"');
-    expect(current[0]).toContain('data-pin="current"');
     expect(pins.match(/globe-nav__pin-dot/g)!.length).toBe(links.length);
     expect(pins.match(/globe-nav__pin-name/g)!.length).toBe(links.length);
     // The front page is named by the section word.
     expect(pins).toMatch(/globe-nav__pin-name">Feed</);
-    // The two text links that hung under the globe are gone: the menu does not write a post (owner, 2026-11-13).
-    expect(pins).not.toContain('Write a post');
-    expect(pins).not.toContain('All sections');
   });
 
-  it('shows unread as a dot with a text equivalent when docked and a number on the Inbox pin (G8)', () => {
+  it('shows unread as a dot with a text equivalent at rest and a number on the Inbox pin (G8)', () => {
     const out = html('/', 3);
     expect(out).toMatch(/globe-nav__dot"><span class="sr-only">3 unread/);
     expect(html('/', 0)).not.toContain('globe-nav__dot');
   });
 
-  it('reaches the chrome renderer only through a dynamic import (V4)', () => {
+  it('names the sections either side as links a swipe follows, out of the tab order', () => {
+    const peek = /<span class="globe-nav__peek" aria-hidden="true">([\s\S]*?)<\/span>/.exec(html('/explore'))![1]!;
+    expect(peek).toMatch(/<a href="\/messages" data-side="prev" tabindex="-1">/i);
+    expect(peek).toMatch(/<a href="\/create" data-side="next" tabindex="-1">/i);
+  });
+
+  it('keeps the script out of the page\'s own (it is fetched), and draws the water in one canvas of its own', () => {
     const src = read('components/shell/GlobeNav.tsx');
-    expect(src).toMatch(/void import\('@\/lib\/chrome'\)\.then\(\(m\) => m\.animateChrome\(360\)\)/);
-    expect(src).not.toMatch(/from\s+['"]@\/lib\/chrome/);
+    expect(src).toMatch(/void import\('@\/lib\/planet\/planet'\)/);
+    expect(src).not.toMatch(/from\s+['"]@\/lib\/planet/);
     expect(src).not.toMatch(/Worker|getContext|requestAnimationFrame|<canvas/);
+    // The still planet is there without it: the canvas hides it, not the other way round.
+    expect(read('components/shell/globe-nav.css')).toMatch(/\[data-planet-wet\] \.globe-nav__planet \{\s*visibility: hidden;/);
   });
 });
 
-describe('the bar under the open globe (G3a; owner, 2026-11-13)', () => {
+describe('the account\'s bar while the planet is out (G3a; owner, 2026-11-13)', () => {
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const bar = (out: string) => /<div class="globe-nav__bar"[^>]*>([\s\S]*?)<\/div>/.exec(out)!;
 
@@ -357,6 +339,8 @@ describe('the bar under the open globe (G3a; owner, 2026-11-13)', () => {
     expect(items).toHaveLength(3);
     for (const item of items) expect(item).toContain('data-globe-stop=""');
     expect(inner!.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(3);
+    // Search is a link to the page that searches, which the palette answers where script runs.
+    expect(inner).toMatch(/<a [^>]*href="\/explore"[^>]*data-palette=""/);
     // Nothing in the menu writes a post (T7): the sidebar's button is the only one.
     expect(inner).not.toContain('Write a post');
   });
@@ -364,29 +348,27 @@ describe('the bar under the open globe (G3a; owner, 2026-11-13)', () => {
   it('comes after the pins, so it is after them in the tab order, and Tab stays inside all three', () => {
     const out = html();
     expect(out.indexOf('class="globe-nav__bar"')).toBeGreaterThan(out.indexOf('class="globe-nav__pins"'));
-    expect(read('components/shell/GlobeNav.tsx')).toContain("'[data-pin], [data-globe-stop], [data-globe-button]'");
+    expect(read('lib/planet/planet.ts')).toContain("'.globe-nav__pin, [data-globe-stop], [data-globe-button]'");
   });
 
-  it('shows only while open, by opacity, and only its items take the pointer', () => {
+  it('shows only while open, by opacity, and takes the pointer only then', () => {
     const rest = /\n\.globe-nav__bar \{([^}]*)\}/.exec(css)![1]!;
     expect(rest).toContain('opacity: 0');
     expect(rest).toContain('visibility: hidden');
     expect(rest).toContain('pointer-events: none');
-    expect(rest).toMatch(/transition:\s*opacity 0\.18s ease,\s*visibility 0s linear 0\.18s;/);
-    expect(css).toMatch(/\.globe-nav\[data-open\] \.globe-nav__bar \{\s*opacity: 1;\s*visibility: visible;/);
-    expect(css).toMatch(/\.globe-nav\[data-open\] \.globe-nav__bar-item \{\s*pointer-events: auto;/);
+    expect(css).toMatch(/\.globe-nav\[data-open\] \.globe-nav__bar \{\s*opacity: 1;\s*visibility: visible;\s*pointer-events: auto;/);
   });
 
-  it('floats above the safe area by the docked globe\'s inset rule, never flush to the edge (iOS)', () => {
+  it('floats 18px above the safe area, never flush to the edge (iOS)', () => {
     const rest = /\n\.globe-nav__bar \{([^}]*)\}/.exec(css)![1]!;
     expect(rest).toContain('inset-block-end: calc(18px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px))');
     expect(rest).not.toMatch(/inset-inline: 0|inline-size: 100/);
-    expect(rest).toContain('z-index: calc(var(--z-hub-orb-open) + 1)');
+    expect(rest).toContain('z-index: calc(var(--z-hub-orb-open) + 2)');
   });
 
   it('gives every item a 44px target, and stands as a column of icons when the window is too short', () => {
     const item = /\.globe-nav \.globe-nav__bar-item \{([^}]*)\}/.exec(css)![1]!;
-    expect(item).toContain('min-inline-size: 44px');
+    expect(item).toContain('min-inline-size: 48px');
     expect(item).toContain('min-block-size: 44px');
     // The words are names, not drawn: clipped at every size (owner, 2026-11-13).
     expect(css).toMatch(/\n\.globe-nav__bar-label \{[^}]*clip-path: inset\(50%\)/);
@@ -412,88 +394,35 @@ describe('Escape closes and Tab stays inside while open (G4, G7)', () => {
   });
 });
 
-describe('the globe animates transform and opacity only, in 360 ms (G2, G6)', () => {
+describe('the planet\'s stylesheet', () => {
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
-  it('opens by transform (4.5x on a phone) in 0.36s on cubic-bezier(0.2, 0, 0, 1), under a flat 80% veil', () => {
-    // 360 ms at rest; a quick reader's tempo shortens it (lib/tempo.ts) and a released pull sets the rest (`--globe-dur`).
-    expect(css).toMatch(/transition: transform var\(--globe-dur, calc\(0\.36s \* var\(--tempo, 1\)\)\) var\(--globe-ease\)/);
-    expect(css).toContain('--globe-ease: var(--m4-curve)');
-    expect(read('app/styles/steel-chrome.css')).toContain('--m4-curve: cubic-bezier(0.2, 0, 0, 1)');
-    expect(css).toMatch(/scale\(var\(--globe-scale, 4\.5\)\)/);
-    expect(css).toMatch(/\.globe-nav\[data-open\] \.globe-nav__veil \{[^}]*opacity: 0\.8/);
-    expect(css).not.toMatch(/backdrop-filter|[^-]filter:|blur\(/);
-  });
-
-  it('brings the drawn body in as a crossfade over the first paint, 360 ms in all', () => {
-    // The first paint is its own element under the canvas, so it can outlast the swap.
-    expect(html()).toMatch(/<button[^>]*globe-nav__globe[^>]*><span class="globe-nav__first" aria-hidden="true"><svg/);
-    // It draws one dot per destination on the near side, where the body's first frame has them (identity pose).
-    const first = /<span class="globe-nav__first[\s\S]*?<\/svg>/.exec(html())![0];
-    const count = (html().match(/class="globe-nav__pin"/g) ?? []).length;
-    expect(count).toBeGreaterThan(4);
-    const near = placePoints(count).filter((p) => p.bz > 0.05);
-    expect(first.match(/<circle class="globe-nav__first-pin"/g)).toHaveLength(near.length);
-    // Orbit (2026-12-14) replaced the chrome ball's white dots: a destination is an accent dot in a collar of the
-    // body's colour, in the first paint and in the body, and the first paint types no colour (tokens, globe-nav.css).
-    expect(first).not.toMatch(/#[0-9a-f]{3,6}"/i);
-    expect(css).toMatch(/\.globe-nav__first-pin \{[^}]*fill: var\(--site-accent\);/);
-    expect(read('lib/globe/shader.ts')).toContain('col = mix(col, u_pal[4], pin * smoothstep(pa + aa, pa - aa, dd));');
-    expect(first).toContain(`cx="${(near[0]!.bx * 50).toFixed(2)}" cy="${(near[0]!.by * 50).toFixed(2)}"`);
-    // The canvas is transparent until the body's first frame, then fades in over 280 ms.
-    expect(css).toMatch(/\.globe-nav \.globe-nav__globe > canvas \{\s*opacity: 0;\s*transition: opacity 0\.28s ease;/);
-    expect(css).toMatch(/\.globe-nav__globe\[data-chrome-live\] > canvas \{\s*opacity: 1;/);
-    // The first paint leaves only after the body is opaque: an 80 ms fade delayed by those 280 ms.
-    expect(css).toMatch(/\.globe-nav \.globe-nav__first \{[^}]*transition: opacity 0\.08s linear 0\.28s;/);
-    expect(css).toMatch(/\.globe-nav__globe\[data-chrome-live\] \.globe-nav__first \{\s*opacity: 0;/);
-    // Nothing is switched off in one frame any more.
-    expect(css).not.toMatch(/data-chrome-live\][^{]*\{[^}]*(display: none|background: none)/);
-  });
-
-  it('never transitions a layout property', () => {
+  it('never transitions a layout property, blurs nothing, and does not move under Still', () => {
     const props = [...css.matchAll(/transition:\s*([^;]+);/g)]
       .filter((m) => m[1]!.trim() !== 'none')
       .flatMap((m) =>
-        // Commas inside a calc() or var() are not list separators.
         m[1]!
-          .replace(/\([^()]*(\([^()]*(\([^()]*\))?[^()]*\))?[^()]*\)/g, '()')
+          .replace(/\([^()]*\)/g, '()')
           .split(',')
           .map((part) => part.trim().split(/\s+/)[0]),
       );
-    // `background-color` is the hover fill on the bar's items (M1, 90 ms) and `color` a pin's hover ink (M1): colours,
-    // not moves. A pin's opacity is written per frame by the globe and is never transitioned.
-    expect(new Set(props)).toEqual(new Set(['transform', 'opacity', 'visibility', 'background-color', 'color']));
+    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate']));
+    expect(css).not.toMatch(/backdrop-filter|[^-]filter:|blur\(/);
+    expect(css).toMatch(/data-jelly-motion='still'[^{]*\{\s*transition: none;/);
   });
 
-  it('floats 18px above the bottom edge and follows Safari\'s toolbar and the inset in CSS', () => {
-    expect(css).toMatch(/--globe-bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--vv-follow, 0px\)\)/);
-    expect(css).toMatch(/\.globe-nav__dock \{[^}]*inset-block-end: var\(--globe-bottom\)/);
+  it('writes no text under 12px', () => {
+    for (const m of css.matchAll(/font-size: (\d+(?:\.\d+)?)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(12);
   });
 
-  it('places pins by transform from the sphere, never from fixed offsets, and hangs no link under the globe', () => {
-    expect(css).not.toMatch(/data-slot-pos/);
-    expect(css).not.toMatch(/globe-nav__write|globe-nav__more/);
-    // The pins wait for the body AND for the menu: docked, the destinations are the dots the body draws on the sphere.
-    expect(css).toMatch(/\.globe-nav\[data-open\]\[data-globe-live\] \.globe-nav__pins \{\s*opacity: 1;/);
-    expect(css).not.toMatch(/\.globe-nav\[data-globe-live\] \.globe-nav__pins \{/);
-    expect(read('lib/globe/view.ts')).toContain('ball.dots[1] = DOTS.docked[1] + (DOTS.open[1] - DOTS.docked[1]) * k;');
+  it('gives each of a phone\'s places a 60px target', () => {
+    expect(css).toMatch(/\.globe-nav \.globe-nav__tab \{[^}]*inline-size: 60px;\s*block-size: 60px;/);
   });
 
-  it('keeps the pin anchor on the ball docked, scaled with it, so the icons arrive in place; they take no pointer until open', () => {
-    const pins = /\n\.globe-nav__pins \{([^}]*)\}/.exec(css)![1]!;
-    expect(pins).toContain('inset-block-end: calc(var(--globe-bottom) + var(--globe-d) / 2)');
-    expect(pins).toContain('transform: scale(calc(1 / var(--globe-scale, 4.5)))');
-    expect(pins).toContain('pointer-events: none');
-    expect(css).toMatch(/\.globe-nav\[data-open\]\[data-globe-live\] \.globe-nav__pins \{[^}]*pointer-events: auto;/);
-    // Docked the pins are not shown: the nav is inert until the menu opens.
-    expect(html()).toMatch(/class="globe-nav__pins"[^>]* inert/);
-  });
-
-  it('is the navigator on desktop too: a 124px ball at the foot of the sidebar that grows to 440px', () => {
-    const desktop = /@media \(min-width: 1024px\) \{\s*\.globe-nav \{([^}]*)\}/.exec(css)![1]!;
-    expect(desktop).toContain('--globe-d: 124px');
-    expect(desktop).toContain('--globe-open-d: 440px');
-    expect(desktop).not.toContain('display: none');
+  it('colours the place on screen and gives its word weight, so colour is never alone', () => {
+    const shell = read('components/shell/site-shell.css');
+    expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\] \{[^}]*font-weight: 650;/);
+    expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\] > svg \{\s*color: var\(--site-accent-fg\);/);
   });
 });
 
@@ -506,8 +435,8 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
     expect(read('app/globals/loader-print-access.css')).toMatch(/:where\(\.vibe-app\)\s*:is\(\s*button,/);
   });
 
-  it('keeps a stem row\'s focus ring inside the clipping list', () => {
-    expect(shell).toMatch(/\.site-sidebar__link:focus-visible \{\s*outline-offset: -2px;/);
+  it('rings the focused place round its word', () => {
+    expect(shell).toMatch(/\.site-sidebar__link:focus-visible > \.site-sidebar__label \{\s*outline: 2px solid var\(--site-text\);/);
   });
 
   it('writes no text under 12px in the shell, and names the phone inbox by its content so the count is read', () => {
@@ -519,15 +448,15 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
     expect(bar).toMatch(/<span className="sr-only">\{inboxLabel\}<\/span>/);
   });
 
-  it('lifts the bottom-centre notices over the phone globe\'s dish, not the old bare ball', () => {
-    expect(read('components/shell/globe-nav.css')).toMatch(/--globe-dish-clear: calc\(18px \+ 64px \+ 12px \+ 28px\);/);
+  it('lifts the bottom-centre notices and the write button over a phone\'s chain', () => {
+    expect(read('components/shell/globe-nav.css')).toContain('--globe-dish-clear: calc(14px + var(--planet-moon) + 16px);');
     expect(shell).toMatch(
-      /@media \(max-width: 1023\.98px\) \{\s*\.site-shell:has\(\[data-floating='hub'\]\) \{\s*--float-lift-hub: calc\(var\(--globe-dish-clear, 122px\) - var\(--site-floating-edge\)\);/,
+      /--float-lift-hub: calc\(var\(--globe-dish-clear\) - var\(--site-floating-edge\)\);\s*--float-lane-lift: calc\(var\(--globe-dish-clear\) - var\(--site-fab-row-bottom\)\);/,
     );
   });
 
-  it('gives stem rows 44px under a coarse pointer (the 38px fine-pointer rows are design.md section 1\'s exception)', () => {
-    expect(shell).toMatch(/\.site-sidebar__link \{[^}]*block-size: var\(--stem-row, 38px\);/);
+  it('gives stem rows 44px under a coarse pointer (the 36px fine-pointer rows are design.md section 1\'s exception)', () => {
+    expect(shell).toMatch(/\.site-sidebar__link \{[^}]*block-size: var\(--stem-row, 36px\);/);
     expect(shell).toMatch(/@media \(min-width: 1024px\) and \(pointer: coarse\) \{\s*\.site-sidebar__inner \{\s*--stem-row: 44px;/);
   });
 });
