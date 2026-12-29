@@ -26,6 +26,7 @@
   "field-time": "Publish at",
   "field-warning": "Content warning",
   "keep-as-draft": "Keep as draft",
+  "no-time": "No time set",
   "read-only-gif": "GIF",
   "read-only-note": "Images, GIF, poll and price stay as they are. To change them, discard the draft and write it again.",
   "read-only-poll": "Poll",

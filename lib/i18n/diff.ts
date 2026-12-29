@@ -16,6 +16,20 @@ export function keysToTranslate(args: { source: Catalog; sources: Catalog; targe
   );
 }
 
+/** How a model opens when it refuses, or asks for the text again, in the languages it does that in. */
+const MODEL_SPEAKS =
+  /\bI(?:'m| am) sorry\b|\bI can(?:not|'t) (?:assist|comply|help|provide|process|translate)|\bas an AI\b|أنا آسف|عذر[ًا]+،|抱歉，我(?:无法|不能)|lo siento, (?:pero )?no puedo|désolé, (?:mais )?je ne|(?:desculpe|sinto muito), (?:mas )?não posso|извините, (?:но )?я не могу|申し訳(?:ありません|ございません)|मुझे खेद है/i;
+
+/**
+ * Whether `text` is the model talking and no translation of `english`. A lone word sent to it ("Discard", "Previous",
+ * "E") came back as a refusal, a request for the text, or an essay about it, and was saved. Each of those is far longer
+ * than its English, or has lines where the English has none.
+ */
+export function isModelTalking(english: string, text: string): boolean {
+  if (MODEL_SPEAKS.test(text) && !/sorry|can(?:'|no)t|unable|could not|couldn/i.test(english)) return true;
+  return text.length > 4 * english.length + 25 || (text.includes('\n') && !english.includes('\n'));
+}
+
 const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
 
 /** `count_few` -> { base: 'count', category: 'few' }; anything else -> null. */
@@ -178,7 +192,13 @@ export function adoptPaidTranslations(args: {
   let adopted = 0;
   for (const [key, english] of Object.entries(paidSources)) {
     const text = paidTarget[key];
-    if (typeof english !== 'string' || english !== source[key] || typeof text !== 'string' || !text.trim()) {
+    if (
+      typeof english !== 'string' ||
+      english !== source[key] ||
+      typeof text !== 'string' ||
+      !text.trim() ||
+      isModelTalking(english, text)
+    ) {
       continue;
     }
     if (isCurrent(key, source, target, sources) && !isEnglishPlaceholder(key, source, target, sources)) {
@@ -212,6 +232,13 @@ export function planCatalogTranslations(args: {
   const sources = {
     ...args.sources,
   };
+  // What the model once said instead of translating is no translation: ask again, and show English until then.
+  for (const [key, text] of Object.entries(target)) {
+    const english = source[key];
+    if (typeof english !== 'string' || typeof text !== 'string' || !isModelTalking(english, text)) continue;
+    delete target[key];
+    delete sources[key];
+  }
   adoptPaidTranslations({
     source,
     target,
@@ -370,7 +397,8 @@ export function validateTranslationBatch(entries: Catalog, value: unknown): Cata
     if (typeof text !== 'string' || !text.trim()) {
       throw new Error(`Translation response is missing key: ${key}`);
     }
-    result[key] = text;
+    // Left out, the key alone stays pending; the rest of the batch is good.
+    if (!isModelTalking(entries[key]!, text)) result[key] = text;
   }
   return result;
 }

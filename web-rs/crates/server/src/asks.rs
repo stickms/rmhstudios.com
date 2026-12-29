@@ -35,8 +35,16 @@ impl Asks {
     }
 
     /// The answers to `paths`, all asked at once. `shared` ones are nobody's in particular. None if one did not come.
+    /// `{me}` in a path is the reader's own id, asked for first; `-`, which is nobody's, for a session that has ended.
     pub async fn answers(&self, paths: &[String], reader: &HeaderMap, shared: bool) -> Option<Answers> {
+        let me = if paths.iter().any(|path| path.contains("{me}")) {
+            self.app.viewer(reader).await?.viewer.user.map(|user| user.id)
+        } else {
+            None
+        };
+        let me = me.as_deref().unwrap_or("-");
         let one = async |path: &String| {
+            let path = &path.replace("{me}", me);
             if shared { self.shared(path, reader).await } else { self.app.get(path, reader).await }
         };
         let answers = tokio::time::timeout(TIMEOUT, join_all(paths.iter().map(one))).await.ok()?;

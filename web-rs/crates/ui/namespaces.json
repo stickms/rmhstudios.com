@@ -94,5 +94,10 @@
   "community-bans",
   "spending-budget",
   "c-creator",
-  "theme-studio"
+  "theme-studio",
+  "user-builds",
+  "c-user-builds",
+  "build-screenshots",
+  "build-insights",
+  "draft-edit"
 ]

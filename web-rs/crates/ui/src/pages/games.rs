@@ -78,6 +78,11 @@ fn catalogue() -> &'static Catalogue {
     CATALOGUE.get_or_init(Catalogue::default)
 }
 
+/// The games a build may be made for: their ids and names.
+pub(super) fn made_for() -> Vec<(&'static str, &'static str)> {
+    catalogue().items.iter().filter(|t| t.game).map(|t| (t.id.as_str(), t.title.as_str())).collect()
+}
+
 /// Whether `path` is the page of a title that has an address per language (`localizedPageOf`).
 pub fn is_localized(path: &str) -> bool {
     let id = path.strip_prefix("/games/");

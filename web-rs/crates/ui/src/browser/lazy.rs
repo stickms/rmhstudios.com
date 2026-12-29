@@ -131,6 +131,13 @@ pub fn create() -> Loaded<()> {
     Ok(())
 }
 
+/// The studio's back rooms: a build managed or written, and /drafts.
+#[wasm_split(office, fallible)]
+pub fn office() -> Loaded<()> {
+    super::office::attach();
+    Ok(())
+}
+
 /// The departures board of /predictions.
 #[wasm_split(predictions, fallible)]
 pub fn predictions() -> Loaded<()> {
