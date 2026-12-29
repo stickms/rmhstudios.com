@@ -33,8 +33,8 @@
   "sort-popular": "Популярное",
   "sort-recent": "Недавние",
   "submit": "Отправить",
-  "views-count_few": "{{count}} views",
-  "views-count_many": "{{count}} views",
+  "views-count_few": "{{count}} просмотра",
+  "views-count_many": "{{count}} просмотров",
   "views-count_one": "{{count}} просмотр",
   "views-count_other": "{{count}} просмотров"
 }

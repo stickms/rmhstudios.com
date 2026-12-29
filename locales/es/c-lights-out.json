@@ -36,7 +36,7 @@
   "lets-go": "Vamos",
   "lights-out-title": "Lights Out",
   "loading": "Cargando...",
-  "moves-count_many": "{{count}} moves",
+  "moves-count_many": "{{count}} movimientos",
   "moves-count_one": "{{count}} movimiento",
   "moves-count_other": "{{count}} movimientos",
   "moves-label": "Movimientos",

@@ -1,5 +1,8 @@
 {
   "all": "All",
+  "clear-all": "Clear all",
+  "clear-desc": "This cannot be undone.",
+  "cleared": "History cleared",
   "empty-games": "Browse games & apps",
   "kind-game": "Games",
   "kind-library_doc": "Reading",

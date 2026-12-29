@@ -32,6 +32,7 @@
   "player-range": "{{minPlayers}}–{{maxPlayers}} players",
   "pts": "pts",
   "public-lobbies": "Public Lobbies",
+  "quit": "Quit",
   "refresh": "Refresh",
   "room-code": "Room code",
   "room-code-length": "Room code must be 6 characters",

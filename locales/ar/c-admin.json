@@ -32,7 +32,7 @@
   "hide-preview": "إخفاء المعاينة",
   "image-url-label": "رابط الصورة",
   "live-preview": "معاينة مباشرة",
-  "markdown-import-failed": "Could not read that file",
+  "markdown-import-failed": "تعذّرت قراءة هذا الملف",
   "markdown-imported": "Imported {{name}}",
   "media-hint": "A YouTube link also works: ![caption](https://youtu.be/…)",
   "media-upload-failed": "Could not upload that file",

@@ -36,15 +36,15 @@
   "mp_invite_offline": "Не в сети",
   "mp_invite_send": "Пригласить",
   "mp_invite_sending": "Отправка…",
-  "mp_invite_sent": "Invited",
+  "mp_invite_sent": "Приглашён(а)",
   "mp_invite_slow_down": "Too many invites. Try again in a minute.",
   "mp_invite_title": "Invite to lobby",
   "phase_download": "Downloading",
-  "phase_starting": "Starting",
+  "phase_starting": "Запуск",
   "phase_unpacking": "Unpacking",
-  "quit": "Quit",
+  "quit": "Выйти",
   "quit_hint": "Quit the game. Your progress is saved.",
   "rotate_hint": "Turn your phone sideways for a bigger table.",
   "rotate_hint_dismiss": "Отклонить",
-  "toolbar": "Game controls"
+  "toolbar": "Управление в играх"
 }

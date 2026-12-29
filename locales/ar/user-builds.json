@@ -23,10 +23,10 @@
   "sign-in-required": "تسجيل الدخول مطلوب",
   "submit-a-build": "تقديم بناء",
   "view": "عرض",
-  "view-count_few": "{{count}} views",
-  "view-count_many": "{{count}} views",
+  "view-count_few": "{{count}} مشاهدات",
+  "view-count_many": "{{count}} مشاهدة",
   "view-count_one": "{{count}} مشاهدة",
   "view-count_other": "{{count}} مشاهدة",
-  "view-count_two": "{{count}} views",
-  "view-count_zero": "{{count}} views"
+  "view-count_two": "مشاهدتان",
+  "view-count_zero": "لا مشاهدات"
 }

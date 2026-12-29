@@ -1,4 +1,9 @@
 {
   "bio-and": "and",
-  "nav-label": "Sections"
+  "nav-label": "Sections",
+  "term-3-status": "Disputed",
+  "unit-days": "Days",
+  "unit-hours": "Hours",
+  "unit-minutes": "Minutes",
+  "unit-seconds": "Seconds"
 }

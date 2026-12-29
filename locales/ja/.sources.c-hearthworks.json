@@ -1,5 +1,7 @@
 {
+  "main-menu": "Main menu",
   "menu-continue": "Continue",
   "menu-nav": "Menu",
-  "mp-room-count_other": "{{players}}/{{max}} players"
+  "mp-room-count_other": "{{players}}/{{max}} players",
+  "quit": "Quit"
 }

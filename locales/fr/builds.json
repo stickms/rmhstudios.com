@@ -32,7 +32,7 @@
   "sort-popular": "Populaire",
   "sort-recent": "Récents",
   "submit": "Soumettre",
-  "views-count_many": "{{count}} views",
+  "views-count_many": "{{count}} vues",
   "views-count_one": "{{count}} vue",
   "views-count_other": "{{count}} vues"
 }

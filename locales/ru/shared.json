@@ -25,7 +25,7 @@
   "save-conflict-keep": "Keep this one",
   "save-conflict-keep-named": "Keep the save {{which}}",
   "save-conflict-keeping": "Keeping this one…",
-  "save-conflict-local": "On this device",
+  "save-conflict-local": "На этом устройстве",
   "save-conflict-local-note": "Played here, signed out or offline.",
   "save-conflict-progress": "Прогресс",
   "save-conflict-saved": "Last saved",

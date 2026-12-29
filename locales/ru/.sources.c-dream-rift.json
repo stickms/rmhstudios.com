@@ -75,6 +75,7 @@
   "menu-public-state": "Public",
   "menu-quickplay-desc": "Jump into the first open public lobby, or start a new one.",
   "menu-quickplay-title": "Quick Play",
+  "menu-quit": "Quit",
   "menu-ready": "Ready",
   "menu-ready-up": "Ready Up",
   "menu-remove": "Remove {{name}}",

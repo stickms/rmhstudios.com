@@ -1,5 +1,8 @@
 {
   "album-item-count_other": "{{total}} items",
+  "book-count_other": "{{count}} books",
+  "cat-books": "Books",
+  "cat-collections": "Collections",
   "cat-reading": "My reading",
   "clear-search": "Clear search",
   "collections-empty-desc": "Create one to group books into a series.",
@@ -9,6 +12,7 @@
   "no-results": "No books match that search.",
   "open-book": "Open {{title}}",
   "open-collection": "Open {{title}}",
+  "page-count_other": "{{count}} pages",
   "remove-from-collection": "Remove from collection",
   "search-label": "Search the library",
   "search-placeholder": "Search books, albums, playlists, and reads…",

@@ -14,6 +14,7 @@
   "react": "React",
   "reconnecting": "Reconnecting…",
   "return-home": "Return Home",
+  "save-conflict-local": "On this device",
   "save-conflict-progress": "Progress",
   "sign-in-required-go": "Sign in",
   "try-again": "Try Again",

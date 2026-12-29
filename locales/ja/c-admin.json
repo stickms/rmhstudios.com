@@ -27,7 +27,7 @@
   "hide-preview": "プレビューを非表示",
   "image-url-label": "画像URL",
   "live-preview": "ライブプレビュー",
-  "markdown-import-failed": "Could not read that file",
+  "markdown-import-failed": "そのファイルを読み込めませんでした",
   "markdown-imported": "Imported {{name}}",
   "media-hint": "A YouTube link also works: ![caption](https://youtu.be/…)",
   "media-upload-failed": "Could not upload that file",

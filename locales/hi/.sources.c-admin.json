@@ -22,6 +22,7 @@
   "hide-preview": "Hide Preview",
   "image-url-label": "Image URL",
   "live-preview": "Live Preview",
+  "markdown-import-failed": "Could not read that file",
   "metadata": "Metadata",
   "new-blog-post": "New Blog Post",
   "newsroom-only-help": "Published only at /rmh-pmc/newsroom. It stays off the blog, library, RSS, sitemap, search and feed, and cannot be announced.",

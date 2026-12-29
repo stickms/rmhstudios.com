@@ -13,5 +13,9 @@
   "mp_invite_offline": "Offline",
   "mp_invite_send": "Invite",
   "mp_invite_sending": "Sending…",
-  "rotate_hint_dismiss": "Dismiss"
+  "mp_invite_sent": "Invited",
+  "phase_starting": "Starting",
+  "quit": "Quit",
+  "rotate_hint_dismiss": "Dismiss",
+  "toolbar": "Game controls"
 }

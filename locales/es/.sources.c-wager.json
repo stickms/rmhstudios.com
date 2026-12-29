@@ -5,12 +5,15 @@
   "cancel-refund": "Cancel & refund",
   "challenge-sent": "Challenge sent!",
   "compete-description": "Challenge anyone to a coin-staked head-to-head match on any skill game.",
+  "detail-title": "Wager Match",
   "game": "Game",
   "loading-list": "Loading wager matches…",
   "loading-match": "Loading the match…",
   "play": "Play",
   "someone": "Someone",
+  "status-disputed": "Disputed",
   "status-live": "In progress",
   "status-open": "Open",
+  "status-settled": "Settled",
   "vs": "vs"
 }

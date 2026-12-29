@@ -34,7 +34,7 @@
   "player-range": "{{minPlayers}}～{{maxPlayers}} プレイヤー",
   "pts": "pts",
   "public-lobbies": "公開ロビー",
-  "quit": "Quit",
+  "quit": "終了",
   "refresh": "更新",
   "room-code": "ルームコード",
   "room-code-length": "ルームコードは6文字である必要があります",

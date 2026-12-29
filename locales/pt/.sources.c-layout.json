@@ -1,7 +1,12 @@
 {
+  "collapse-widget": "Collapse {{name}}",
+  "expand-widget": "Expand {{name}}",
+  "layout": "Layout",
   "open": "Open",
+  "open-widget": "Open {{name}}",
   "pin": "Pin",
   "remove-widget": "Remove {{name}}",
+  "sidebar": "Sidebar",
   "sidebar-add-heading": "Add to the sidebar",
   "sidebar-arrange-hint": "Drag any row to move it. A place can go into another group or below the line to leave the sidebar, and a group moves with its places. With the keyboard, focus a grip and use the up and down arrow keys.",
   "sidebar-grip": "Move {{name}}",

@@ -21,8 +21,8 @@
   "sign-in-required": "Требуется вход",
   "submit-a-build": "Отправить сборку",
   "view": "Просмотреть",
-  "view-count_few": "{{count}} views",
-  "view-count_many": "{{count}} views",
+  "view-count_few": "{{count}} просмотра",
+  "view-count_many": "{{count}} просмотров",
   "view-count_one": "{{count}} просмотр",
   "view-count_other": "{{count}} просмотров"
 }

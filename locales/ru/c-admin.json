@@ -30,7 +30,7 @@
   "hide-preview": "Скрыть предпросмотр",
   "image-url-label": "URL изображения",
   "live-preview": "Предпросмотр в реальном времени",
-  "markdown-import-failed": "Could not read that file",
+  "markdown-import-failed": "Не удалось прочитать этот файл",
   "markdown-imported": "Imported {{name}}",
   "media-hint": "A YouTube link also works: ![caption](https://youtu.be/…)",
   "media-upload-failed": "Could not upload that file",

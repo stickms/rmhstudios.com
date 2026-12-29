@@ -14,6 +14,7 @@
   "cross-desc": "(med speed/dmg)",
   "draw": "DRAW",
   "enter-room-code": "Enter a 6-character room code",
+  "err-room-full": "That room is full.",
   "failed-to-connect": "Failed to connect to server",
   "fight": "FIGHT",
   "fight-again": "FIGHT AGAIN",

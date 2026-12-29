@@ -34,7 +34,7 @@
   "player-range": "{{minPlayers}}–{{maxPlayers}} 名玩家",
   "pts": "pts",
   "public-lobbies": "公共大厅",
-  "quit": "Quit",
+  "quit": "退出",
   "refresh": "刷新",
   "room-code": "房间代码",
   "room-code-length": "房间代码必须为6个字符",

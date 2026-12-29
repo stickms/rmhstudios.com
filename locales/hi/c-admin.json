@@ -28,7 +28,7 @@
   "hide-preview": "पूर्वावलोकन छुपाएं",
   "image-url-label": "छवि URL",
   "live-preview": "लाइव पूर्वावलोकन",
-  "markdown-import-failed": "Could not read that file",
+  "markdown-import-failed": "वह फ़ाइल पढ़ी नहीं जा सकी",
   "markdown-imported": "Imported {{name}}",
   "media-hint": "A YouTube link also works: ![caption](https://youtu.be/…)",
   "media-upload-failed": "Could not upload that file",

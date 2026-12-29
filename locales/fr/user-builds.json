@@ -20,7 +20,7 @@
   "sign-in-required": "Connexion requise",
   "submit-a-build": "Soumettre un build",
   "view": "Voir",
-  "view-count_many": "{{count}} views",
+  "view-count_many": "{{count}} vues",
   "view-count_one": "{{count}} vue",
   "view-count_other": "{{count}} vues"
 }

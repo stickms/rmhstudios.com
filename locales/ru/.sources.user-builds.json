@@ -19,6 +19,8 @@
   "sign-in-required": "Sign In Required",
   "submit-a-build": "Submit a Build",
   "view": "View",
+  "view-count_few": "{{count}} views",
+  "view-count_many": "{{count}} views",
   "view-count_one": "{{count}} view",
   "view-count_other": "{{count}} views"
 }

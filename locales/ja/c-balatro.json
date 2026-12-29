@@ -36,15 +36,15 @@
   "mp_invite_offline": "オフライン",
   "mp_invite_send": "招待",
   "mp_invite_sending": "送信中…",
-  "mp_invite_sent": "Invited",
+  "mp_invite_sent": "招待済み",
   "mp_invite_slow_down": "Too many invites. Try again in a minute.",
   "mp_invite_title": "Invite to lobby",
   "phase_download": "Downloading",
-  "phase_starting": "Starting",
+  "phase_starting": "開始中",
   "phase_unpacking": "Unpacking",
-  "quit": "Quit",
+  "quit": "終了",
   "quit_hint": "Quit the game. Your progress is saved.",
   "rotate_hint": "Turn your phone sideways for a bigger table.",
   "rotate_hint_dismiss": "閉じる",
-  "toolbar": "Game controls"
+  "toolbar": "ゲームの操作"
 }

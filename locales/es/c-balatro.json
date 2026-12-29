@@ -36,15 +36,15 @@
   "mp_invite_offline": "Desconectado",
   "mp_invite_send": "Invitar",
   "mp_invite_sending": "Enviando…",
-  "mp_invite_sent": "Invited",
+  "mp_invite_sent": "Invitado",
   "mp_invite_slow_down": "Too many invites. Try again in a minute.",
   "mp_invite_title": "Invite to lobby",
   "phase_download": "Downloading",
-  "phase_starting": "Starting",
+  "phase_starting": "Iniciando",
   "phase_unpacking": "Unpacking",
-  "quit": "Quit",
+  "quit": "Salir",
   "quit_hint": "Quit the game. Your progress is saved.",
   "rotate_hint": "Turn your phone sideways for a bigger table.",
   "rotate_hint_dismiss": "Dismiss",
-  "toolbar": "Game controls"
+  "toolbar": "Controles del juego"
 }

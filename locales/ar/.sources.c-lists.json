@@ -1,6 +1,9 @@
 {
+  "add-to-list": "Add to list",
   "create": "Create",
+  "delete-desc": "This cannot be undone.",
   "delete-list": "Delete list",
+  "empty-title": "No lists yet",
   "error-add-to-list-sheet": "Couldn't update the list",
   "list-posts-loading": "Loading posts",
   "load-more": "Load more",

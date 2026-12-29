@@ -36,15 +36,15 @@
   "mp_invite_offline": "غير متصل",
   "mp_invite_send": "دعوة",
   "mp_invite_sending": "جارٍ الإرسال…",
-  "mp_invite_sent": "Invited",
+  "mp_invite_sent": "مدعو",
   "mp_invite_slow_down": "Too many invites. Try again in a minute.",
   "mp_invite_title": "Invite to lobby",
   "phase_download": "Downloading",
-  "phase_starting": "Starting",
+  "phase_starting": "جارٍ البدء",
   "phase_unpacking": "Unpacking",
-  "quit": "Quit",
+  "quit": "خروج",
   "quit_hint": "Quit the game. Your progress is saved.",
   "rotate_hint": "Turn your phone sideways for a bigger table.",
   "rotate_hint_dismiss": "رفض",
-  "toolbar": "Game controls"
+  "toolbar": "عناصر تحكم الألعاب"
 }

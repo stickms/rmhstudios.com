@@ -36,7 +36,7 @@
   "lets-go": "C'est parti",
   "lights-out-title": "Lights Out",
   "loading": "Chargement...",
-  "moves-count_many": "{{count}} moves",
+  "moves-count_many": "{{count}} coups",
   "moves-count_one": "{{count}} coup",
   "moves-count_other": "{{count}} coups",
   "moves-label": "Coups",

@@ -28,6 +28,8 @@
   "new-pattern": "New Pattern",
   "no-patterns-yet": "No patterns yet",
   "no-tracks-yet": "No tracks yet",
+  "note-count_few": "{{count}} notes",
+  "note-count_many": "{{count}} notes",
   "note-count_one": "{{count}} note",
   "note-count_other": "{{count}} notes",
   "packs-tab": "Packs",

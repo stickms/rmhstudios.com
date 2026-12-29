@@ -27,7 +27,7 @@
   "hide-preview": "隐藏预览",
   "image-url-label": "图片链接",
   "live-preview": "实时预览",
-  "markdown-import-failed": "Could not read that file",
+  "markdown-import-failed": "无法读取该文件",
   "markdown-imported": "Imported {{name}}",
   "media-hint": "A YouTube link also works: ![caption](https://youtu.be/…)",
   "media-upload-failed": "Could not upload that file",

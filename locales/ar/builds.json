@@ -35,10 +35,10 @@
   "sort-popular": "شائع",
   "sort-recent": "حديثاً",
   "submit": "تقديم",
-  "views-count_few": "{{count}} views",
-  "views-count_many": "{{count}} views",
+  "views-count_few": "{{count}} مشاهدات",
+  "views-count_many": "{{count}} مشاهدة",
   "views-count_one": "{{count}} مشاهدة",
   "views-count_other": "{{count}} مشاهدة",
-  "views-count_two": "{{count}} views",
-  "views-count_zero": "{{count}} views"
+  "views-count_two": "مشاهدتان",
+  "views-count_zero": "لا مشاهدات"
 }

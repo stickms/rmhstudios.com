@@ -25,7 +25,7 @@
   "err-host-left": "The host left, so the match has ended.",
   "err-in-progress": "That match has already started.",
   "err-room-closed": "That match has already ended.",
-  "err-room-full": "That room is full.",
+  "err-room-full": "Эта комната заполнена.",
   "err-room-not-found": "Room not found.",
   "failed-to-connect": "Не удалось подключиться к серверу",
   "ffa": "КАЖДЫЙ ЗА СЕБЯ",

@@ -278,7 +278,7 @@
   "player-a": "Jogador A",
   "player-b": "Jogador B",
   "player-breakdown": "Detalhamento do Jogador",
-  "player-count_many": "{{count}} players",
+  "player-count_many": "{{count}} jogadores",
   "player-count_one": "{{count}} jogador",
   "player-count_other": "{{count}} jogadores",
   "player-passed": "{{player}} passou",

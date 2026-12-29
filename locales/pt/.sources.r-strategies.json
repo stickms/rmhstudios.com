@@ -47,6 +47,7 @@
   "loading-puzzle": "Loading puzzle...",
   "min-remaining_one": "{{count}} min remaining",
   "min-remaining_other": "{{count}} min remaining",
+  "nav-dashboard": "Dashboard",
   "nav-incidents": "Incidents",
   "nav-profile": "Profile",
   "nav-puzzles": "Puzzles",

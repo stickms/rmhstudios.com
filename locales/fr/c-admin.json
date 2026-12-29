@@ -29,7 +29,7 @@
   "hide-preview": "Masquer l'aperçu",
   "image-url-label": "URL de l'image",
   "live-preview": "Aperçu en direct",
-  "markdown-import-failed": "Could not read that file",
+  "markdown-import-failed": "Impossible de lire ce fichier",
   "markdown-imported": "Imported {{name}}",
   "media-hint": "A YouTube link also works: ![caption](https://youtu.be/…)",
   "media-upload-failed": "Could not upload that file",
