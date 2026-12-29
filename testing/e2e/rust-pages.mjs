@@ -1,0 +1,256 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Every page drawn by Rust, in Chromium and Firefox (owner, 2026-12-28: "tested and confirmed to be working across
+// chromium and firefox at a minimum"). The parity test (testing/integration/web-rs-parity.test.ts) proves the markup;
+// this proves what only a browser can: the page paints, its script starts, and it answers a reader.
+//
+//   pnpm build:frontend && pnpm web-rs:build        # docs/web-rs.md, "Run it"
+//   BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs
+//   … --browser firefox                             # one browser; both by default
+//   … --page /news                                  # one page
+//   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
+//
+// The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
+// that varies (`/news/:slug`) is opened through a link to it on its parent, and passed over with a note if there is none.
+//
+// For each page at 1280 px in Night and at 390 px in Day:
+//   drawn     answered 200 by the Rust server, with one visible h1 (React may answer one behind WEB_RS_UNFINISHED)
+//   sound     no script error, console error or failed request of the site's own; no broken picture
+//   fits      nothing wider than the window
+//   themed    the ground is dark in Night and light in Day (not in a full-screen app such as /games, which has its own)
+//   alive     Ctrl+K opens the palette (at 390 a tap opens the globe) and Escape closes it: the page's
+//             WebAssembly runs. On a page with no script the globe is a link to /sections
+// Then once per browser: the cookie notice stays answered on the next page, the report form names what is missing, and a
+// link followed and the back button bring both pages back whole.
+//
+// Exits 1 if anything failed, after running everything.
+// ─────────────────────────────────────────────────────────────────────────────
+import { existsSync, readFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import playwright from 'playwright';
+
+const { values: args } = parseArgs({ options: { browser: { type: 'string' }, page: { type: 'string' } } });
+const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
+const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
+const VIEWS = [
+  { name: '1280 Night', width: 1280, height: 800, style: 'graphite', dark: true },
+  { name: '390 Day', width: 390, height: 844, style: 'daylight', dark: false },
+];
+/** Pages open at a time in one browser. */
+const LANES = 4;
+
+const source = readFileSync(new URL('../../web-rs/crates/ui/src/pages/mod.rs', import.meta.url), 'utf8');
+const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].map(
+  ([, page]) => /path: "([^"]+)"/.exec(page)[1],
+);
+/** Pages still behind WEB_RS_UNFINISHED=1: React may answer these. */
+const UNFINISHED = new Set(
+  [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+    .filter(([, page]) => {
+      const [, module] = /: (\w+)::/.exec(page) ?? [];
+      const file = new URL(`../../web-rs/crates/ui/src/pages/${module}.rs`, import.meta.url);
+      return module && existsSync(file) && /if !unfinished\(\)/.test(readFileSync(file, 'utf8'));
+    })
+    .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]),
+);
+/** The current release notes' "seen" mark. */
+const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
+  readFileSync(new URL('../../web-rs/crates/ui/src/browser/mod.rs', import.meta.url), 'utf8'),
+)[1];
+const paths = args.page ? [args.page] : all;
+/** A page that needs a query to be one. */
+const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
+
+/** Errors that say something about the machine the site runs on here, not about the page. */
+const OUTSIDE = /\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/;
+
+async function open(browser, view, answered = true) {
+  const context = await browser.newContext({
+    viewport: { width: view.width, height: view.height },
+    serviceWorkers: 'block',
+  });
+  const cookies = { 'rmh-style': view.style, 'rmh-lang': 'en' };
+  await context.addCookies(Object.entries(cookies).map(([name, value]) => ({ name, value, url: BASE })));
+  // A returning visitor: the theme set, the language question and the release notes seen, and the cookie notice answered.
+  const stored = { 'rmh-style': view.style, 'rmh-lang-picked-v1': '1', [NOTES_SEEN]: '1' };
+  if (answered) stored['rmh-cookie-consent'] = 'essential';
+  await context.addInitScript((entries) => {
+    for (const [key, value] of entries) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+  }, Object.entries(stored));
+  const page = await context.newPage();
+  const wrong = [];
+  page.on('pageerror', (error) => wrong.push(`script error: ${error.message}`));
+  page.on('console', (message) => {
+    const text = `${message.text()} ${message.location().url}`;
+    if (message.type() === 'error' && !OUTSIDE.test(text)) wrong.push(`console: ${text.slice(0, 240)}`);
+  });
+  page.on('response', (response) => {
+    const url = response.url();
+    if (url.startsWith(BASE) && response.status() >= 400 && !OUTSIDE.test(url))
+      wrong.push(`${response.status()} ${url}`);
+  });
+  return { context, page, wrong };
+}
+
+/** What is wrong with a page, or null when there is nothing here to open. */
+async function check(browser, path, view) {
+  const { context, page, wrong } = await open(browser, view);
+  try {
+    let answer = await page.goto(
+      BASE + (path.includes(':') ? path.replace(/\/:.*$/, '') || '/' : path) + (QUERY[path] ?? ''),
+    );
+    if (path.includes(':')) {
+      const parent = path.replace(/:.*$/, '');
+      const others = all.filter((other) => !other.includes(':'));
+      const href = await page.evaluate(
+        ([start, not]) =>
+          [...document.querySelectorAll('a[href]')]
+            .map((a) => new URL(a.href).pathname)
+            .find((to) => to.startsWith(start) && !to.slice(start.length).includes('/') && !not.includes(to)),
+        [parent, others],
+      );
+      if (!href) return null;
+      answer = await page.goto(BASE + href);
+    }
+    if (!answer.headers()['server-timing']?.startsWith('rust'))
+      return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
+    if (answer.status() !== 200) wrong.push(`answered ${answer.status()}`);
+    await page.waitForLoadState('load');
+
+    const seen = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const luma = (color) => {
+        const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        canvas.fillStyle = color;
+        canvas.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+        return a === 0 ? null : (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      };
+      const ground = [document.body, document.documentElement].map((el) => luma(getComputedStyle(el).backgroundColor));
+      return {
+        headings: [...document.querySelectorAll('h1')].filter((h1) => h1.getClientRects().length > 0).length,
+        ownFrame: document.documentElement.classList.contains('app-route'),
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ground: ground.find((light) => light !== null) ?? 1,
+        broken: [...document.images]
+          .filter((img) => img.complete && !img.naturalWidth && img.currentSrc)
+          .map((img) => img.currentSrc),
+      };
+    });
+    if (seen.headings !== 1) wrong.push(`${seen.headings} visible h1`);
+    if (seen.over > 0) wrong.push(`${seen.over}px wider than the window`);
+    if (!seen.ownFrame && view.dark !== seen.ground < 0.5)
+      wrong.push(`the ground has a lightness of ${seen.ground.toFixed(2)}`);
+    for (const src of seen.broken) wrong.push(`broken picture ${src}`);
+
+    // A page with nothing to operate loads no script, and its globe is a link to the page of all sections.
+    if (!(await page.locator('script[type="module"][src]').count())) {
+      const link = page.locator('a.globe-nav__fallback');
+      if (view.width < 1000) {
+        const { x, y, width, height } = await link.boundingBox();
+        await page.mouse.click(x + width / 2, y + height / 2);
+        await page.waitForURL('**/sections', { timeout: 5000 }).catch(() => wrong.push('the globe led nowhere'));
+      }
+      return wrong;
+    }
+
+    // The script starts when the page is idle, so the first press can come before it.
+    const wide = view.width > 1000 || seen.ownFrame;
+    const globe = page.locator('[data-globe-button]').first();
+    const palette = page.locator('[role="dialog"] input').first();
+    const press = () => (wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
+    const isOpen = async () => (wide ? palette.isVisible() : (await globe.getAttribute('aria-expanded')) === 'true');
+    const becomes = async (state) => {
+      for (let wait = 0; wait < 20; wait++) {
+        if ((await isOpen()) === state) return true;
+        await page.waitForTimeout(100);
+      }
+      return false;
+    };
+    let on = false;
+    for (let tries = 0; !on && tries < 4; tries++) {
+      await press().catch(() => {});
+      on = await becomes(true);
+    }
+    if (!on) wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
+    else {
+      await page.keyboard.press('Escape');
+      if (!(await becomes(false))) wrong.push('Escape did not close it');
+    }
+    return wrong;
+  } catch (error) {
+    return [...wrong, error.message.split('\n')[0]];
+  } finally {
+    await context.close();
+  }
+}
+
+/** What a reader does across pages. Each returns what is wrong. */
+const STORIES = {
+  async 'an answered cookie notice stays answered'(browser) {
+    const { context, page, wrong } = await open(browser, VIEWS[0], false);
+    try {
+      await page.goto(`${BASE}/news`);
+      const button = page.getByRole('button', { name: 'Essential only' });
+      await button.click();
+      await button.waitFor({ state: 'hidden', timeout: 5000 });
+      await page.goto(`${BASE}/terms`);
+      await page.waitForTimeout(1500);
+      if (await button.isVisible()) wrong.push('it came back on the next page');
+      return wrong;
+    } finally {
+      await context.close();
+    }
+  },
+  async 'the report form says what is missing'(browser) {
+    const { context, page, wrong } = await open(browser, VIEWS[0]);
+    try {
+      await page.goto(`${BASE}/security`, { waitUntil: 'networkidle' });
+      await page.locator('form button[type="submit"]').first().click();
+      await page.getByText('Please add a title').waitFor({ timeout: 5000 });
+      return wrong;
+    } finally {
+      await context.close();
+    }
+  },
+  async 'a link followed, then back'(browser) {
+    const { context, page, wrong } = await open(browser, VIEWS[0]);
+    try {
+      await page.goto(`${BASE}/services`, { waitUntil: 'networkidle' });
+      const title = await page.title();
+      await page.locator('a[href="/news"]').first().click();
+      await page.waitForURL('**/news', { waitUntil: 'commit' });
+      await page.locator('h1').first().waitFor();
+      await page.goBack({ waitUntil: 'commit' });
+      await page.waitForURL('**/services', { waitUntil: 'commit' });
+      await page.locator('h1').first().waitFor();
+      if ((await page.title()) !== title) wrong.push(`the title is now ${await page.title()}`);
+      return wrong;
+    } finally {
+      await context.close();
+    }
+  },
+};
+
+let failed = 0;
+const say = (name, wrong) => {
+  if (wrong?.length) failed++;
+  console.log(`${wrong ? (wrong.length ? '✗' : '✓') : '·'} ${name}${wrong ? '' : ': nothing to open here'}`);
+  for (const line of new Set(wrong ?? [])) console.log(`    ${line}`);
+};
+
+for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
+  const browser = await playwright[name].launch({ executablePath: EXECUTABLE[name] });
+  const jobs = paths.flatMap((path) => VIEWS.map((view) => ({ path, view })));
+  await Promise.all(
+    Array.from({ length: LANES }, async () => {
+      for (let job = jobs.shift(); job; job = jobs.shift())
+        say(`${name} ${job.view.name} ${job.path}`, await check(browser, job.path, job.view));
+    }),
+  );
+  if (!args.page)
+    for (const [title, story] of Object.entries(STORIES))
+      say(`${name} ${title}`, await story(browser).catch((error) => [error.message.split('\n')[0]]));
+  await browser.close();
+}
+console.log(failed ? `\n${failed} check(s) failed` : '\nevery check passed');
+process.exit(failed ? 1 : 0);

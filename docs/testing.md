@@ -386,6 +386,19 @@ Dev mode injects CSS through JS and always flashes, so the audit is meaningless 
 `.output`. Its commit-time half, `lib/__tests__/fouc-contract.test.ts`, is in `GATE_TESTS` and needs no browser. Full
 detail, including why each detector asks its question when it does: [`fouc.md`](./fouc.md).
 
+### 5c. Pages drawn by Rust (hand-run in Chromium and Firefox)
+
+`testing/e2e/rust-pages.mjs` opens every page in the Rust server's `PAGES` in Chromium and Firefox, at 1280 px in Night
+and 390 px in Day: it is drawn by Rust, has no script or request errors, fits the window, has the right ground, and its
+WebAssembly answers a reader. A page added to `PAGES` is covered without a change here. It needs a `node-cluster` build,
+because the Rust server stands in front of the cluster's workers and a single-process build starts without it.
+
+```bash
+NITRO_PRESET=node-cluster pnpm build:frontend && pnpm web-rs:build
+BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs                     # both browsers, about two minutes
+BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs --browser firefox --page /news
+```
+
 ### 5b. MJify browser scripts (hand-run, not in CI)
 
 `testing/e2e/mjify-app.mjs` drives `/mjify` (upload, solve, cancel, GIF, drawing, no-WebGL2) and
