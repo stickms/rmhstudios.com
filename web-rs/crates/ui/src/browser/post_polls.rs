@@ -12,7 +12,8 @@ use crate::dates::Moment;
 const EVERY: Duration = Duration::from_secs(60);
 
 pub fn attach() {
-    if tell() {
+    thread_local!(static TICKING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+    if tell() && !TICKING.replace(true) {
         let _ = set_interval_with_handle(
             || {
                 if visible() {

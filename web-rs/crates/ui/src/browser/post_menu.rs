@@ -11,11 +11,12 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde::Deserialize;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{Element, HtmlElement, HtmlInputElement, HtmlTextAreaElement};
+use web_sys::{CustomEvent, CustomEventInit, Element, HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 
 use super::dom::{self, all, esc, find, set_attr};
 use super::post::{CARD, copy, go};
 use super::{api, field, member, menu};
+use crate::dates::{Moment, ago};
 use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
 use crate::islands::dialog::{self, Dialog, Look};
@@ -49,8 +50,10 @@ fn close() {
         // Gone from the page before `held` hands focus back.
         panel.remove();
         drop(held);
-        for trigger in
-            document().document_element().map(|page| all::<Element>(&page, "[data-act='menu']")).unwrap_or_default()
+        for trigger in document()
+            .document_element()
+            .map(|page| all::<Element>(&page, "[data-act='menu'], [data-act='repost']"))
+            .unwrap_or_default()
         {
             set_attr(&trigger, "aria-expanded", Some("false"));
         }
@@ -81,6 +84,46 @@ fn row(act: &str, icon: Option<Icon>, label: &str, danger: bool) -> String {
     .concat()
 }
 
+/// `RepostMenu`: repost or take it back, quote, and read the quotes there are.
+fn reposts(card: Element, trigger: Element) {
+    let id = card.get_attribute("data-post").unwrap_or_default();
+    let name = find::<Element>(&card, "[data-slot=author-name]").and_then(|n| n.text_content());
+    let post = Post {
+        author: String::new(),
+        name: name.unwrap_or_default(),
+        to: super::post::address_of(&card).unwrap_or_default(),
+        id,
+        card,
+        trigger,
+    };
+    let t = use_t("feed");
+    let again = if post.trigger.has_attribute("data-on") {
+        t.s("action-undo-repost", "Undo repost")
+    } else {
+        t.s("action-repost", "Repost")
+    };
+    let mut rows = row("repost", Some(Icon::Repeat), again, false);
+    rows += &row("quote", Some(Icon::PenSquare), t.s("quote", "Quote"), false);
+    // A withheld count may hide some.
+    if post.trigger.get_attribute("data-n").is_none_or(|n| n != "0") {
+        rows += &row("quotes", Some(Icon::Quote), use_t("f-feed-plus").s("quotes-menu", "View quotes"), false);
+    }
+    panel(&post, t.s("action-repost", "Repost"), "w-48", &rows);
+}
+
+/// Asks the composer to quote the post.
+fn quote(post: &Post) {
+    let words = find::<Element>(&post.card, ".lq-post__body").and_then(|p| p.text_content()).unwrap_or_default();
+    let held = serde_json::json!({ "quote": { "id": post.id, "content": words, "name": post.name } });
+    let init = CustomEventInit::new();
+    if let Ok(detail) = js_sys::JSON::parse(&held.to_string()) {
+        init.set_detail(&detail);
+    }
+    if let Ok(event) = CustomEvent::new_with_event_init_dict("rmh:compose", &init) {
+        let _ = document().dispatch_event(&event);
+    }
+}
+
 /// A panel by the post's trigger, holding `rows`.
 fn panel(post: &Post, label: &str, width: &str, rows: &str) {
     close();
@@ -95,7 +138,9 @@ fn panel(post: &Post, label: &str, width: &str, rows: &str) {
     ]
     .concat();
     let Some(panel) = dom::append(&html).and_then(|p| p.dyn_into::<HtmlElement>().ok()) else { return };
-    let options = menu::Options { side: Side::Bottom, align: Align::End, over: None, focus: true };
+    // The repost menu opens from its button's start, the post's own from its end.
+    let align = if width == "w-48" { Align::Start } else { Align::End };
+    let options = menu::Options { side: Side::Bottom, align, over: None, focus: true };
     let held = menu::open(panel.clone(), post.trigger.clone(), options, Rc::new(close));
     set_attr(&post.trigger, "aria-expanded", Some("true"));
     let chosen = post.clone();
@@ -118,6 +163,9 @@ pub fn toggle(trigger: Element) {
         return;
     }
     let Some(card) = trigger.closest(CARD).ok().flatten() else { return };
+    if trigger.get_attribute("data-act").as_deref() == Some("repost") {
+        return reposts(card, trigger);
+    }
     let Some(holder) = trigger.parent_element() else { return };
     let value = |name| holder.get_attribute(name).unwrap_or_default();
     let post = Post {
@@ -204,6 +252,9 @@ fn choose(post: &Post, act: &str) {
     let post = post.clone();
     match act {
         "copy" => copy(&link),
+        "repost" => super::post::toggle(&post.trigger, post.id.clone(), "/repost", false),
+        "quote" => quote(&post),
+        "quotes" => quotes(&post),
         "share" => share(&post, &link),
         "likes" => engaged(&post, "/like", t.s("liked-by", "Liked by"), t.s("no-likes-yet", "No likes yet")),
         "reposts" => {
@@ -436,6 +487,156 @@ fn engaged(post: &Post, path: &'static str, title: &str, none: &'static str) {
             .concat());
         } else {
             list.set_inner_html(&people.iter().map(person).collect::<String>());
+        }
+    });
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Quoted {
+    id: String,
+    #[serde(default)]
+    content: String,
+    created_at: String,
+    user: Option<Person>,
+}
+
+#[derive(Deserialize)]
+struct Thread {
+    item: Quoted,
+    #[serde(default)]
+    quotes: Vec<Quoted>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Quotes {
+    items: Vec<Thread>,
+    next_cursor: Option<String>,
+}
+
+/// `QuotesDialog`: the posts that quote this one, and theirs.
+fn quotes(post: &Post) {
+    let t = use_t("f-feed-plus");
+    let body = [
+        r#"<div class="shrink-0 border-b border-site-border px-5 py-4"><h2 data-dialog-title class="text-lg font-semibold text-site-text">"#,
+        &esc(t.s("quotes-title", "Quotes")),
+        r#"</h2></div><div class="flex-1 overflow-y-auto"><ul data-list class="divide-y divide-site-border/50"></ul><div data-after></div></div>"#,
+    ]
+    .concat();
+    const LOOK: &str = concat!(
+        "fixed left-[50%] top-[50%] z-modal w-full max-w-lg translate-x-[-50%] translate-y-[-50%] p-0 gap-0 flex ",
+        "flex-col max-h-[80dvh] overflow-hidden surface-overlay"
+    );
+    let look = Look { described: false, ..Look::new(LOOK) };
+    let Some(dialog) = Dialog::open(look, &body, || {}) else { return };
+    more_quotes(dialog.content().clone(), url(post, "/quotes"), String::new());
+}
+
+fn quoted(post: &Quoted) -> String {
+    let user = post.user.as_ref();
+    let filled = |text: &Option<String>| text.clone().filter(|t| !t.is_empty());
+    let handle = user.and_then(|u| filled(&u.handle));
+    let name = user.and_then(|u| filled(&u.name)).or_else(|| handle.clone()).unwrap_or_default();
+    let who = handle.clone().or_else(|| user.map(|u| u.id.clone())).unwrap_or_else(|| "_".into());
+    let now = Moment::from_ms(js_sys::Date::now() as i64);
+    let when = Moment::read(&post.created_at).map(|at| ago(at, now)).unwrap_or_default();
+    let under = handle.map(|h| [r#" <bdi class="text-site-text-muted">@"#, &esc(&h), "</bdi>"].concat());
+    [
+        r#"<a class="flex gap-3 px-5 py-3 transition-colors hover:bg-site-surface-hover" href="/u/"#,
+        &esc(&who),
+        "/post/",
+        &esc(&post.id),
+        r#""><div class="min-w-0 flex-1"><p class="truncate text-sm"><span class="font-semibold text-site-text">"#,
+        &esc(&name),
+        "</span>",
+        &under.unwrap_or_default(),
+        r#"<span class="text-site-text-muted"> · "#,
+        &esc(&when),
+        r#"</span></p><p dir="auto" class="mt-0.5 line-clamp-4 whitespace-pre-wrap break-words text-sm text-site-text">"#,
+        &esc(&post.content),
+        "</p></div></a>",
+    ]
+    .concat()
+}
+
+/// One page of the quotes into the dialog.
+fn more_quotes(dialog: Element, from: String, cursor: String) {
+    let Some(after) = find::<Element>(&dialog, "[data-after]") else { return };
+    let t = use_t("f-feed-plus");
+    after.set_inner_html(
+        &[
+            r#"<p class="py-6 text-center text-sm text-site-text-muted" role="status">"#,
+            &esc(use_t("common").s("loading", "Loading…")),
+            "</p>",
+        ]
+        .concat(),
+    );
+    let path = if cursor.is_empty() {
+        from.clone()
+    } else {
+        [&from, "?cursor=", &String::from(js_sys::encode_uri_component(&cursor))].concat()
+    };
+    spawn_local(async move {
+        let answer = api::get::<Quotes>(&path).await;
+        after.set_inner_html("");
+        let Some(list) = find::<Element>(&dialog, "[data-list]") else { return };
+        let (words, again) = match answer {
+            Ok(page) => {
+                let rows: String = page
+                    .items
+                    .iter()
+                    .map(|thread| {
+                        let inner: String =
+                            thread.quotes.iter().map(|q| ["<li>", &quoted(q), "</li>"].concat()).collect();
+                        let inner = if inner.is_empty() {
+                            inner
+                        } else {
+                            [r#"<ul class="ml-10 border-l-2 border-site-border">"#, &inner, "</ul>"].concat()
+                        };
+                        ["<li>", &quoted(&thread.item), &inner, "</li>"].concat()
+                    })
+                    .collect();
+                let _ = list.insert_adjacent_html("beforeend", &rows);
+                if list.child_element_count() == 0 {
+                    after.set_inner_html(&[
+                        r#"<div class="flex flex-col items-center justify-center py-12 px-5 text-center"><p class="text-site-text font-medium mb-1">"#,
+                        &esc(t.s("quotes-empty", "No quotes yet")),
+                        r#"</p><p class="text-sm text-site-text-muted">"#,
+                        &esc(t.s("quotes-empty-hint", "When someone quotes this post, it shows up here.")),
+                        "</p></div>",
+                    ]
+                    .concat());
+                }
+                match page.next_cursor {
+                    Some(next) => (t.s("quotes-more", "Load more quotes"), next),
+                    None => return,
+                }
+            }
+            Err(_) => {
+                after.set_inner_html(
+                    &[
+                        r#"<p class="px-5 pt-6 text-center text-sm text-site-text-muted">"#,
+                        &esc(t.s("quotes-error", "Could not load quotes.")),
+                        "</p>",
+                    ]
+                    .concat(),
+                );
+                (t.s("quotes-retry", "Try again"), cursor)
+            }
+        };
+        let button = [
+            r#"<div class="flex justify-center px-5 py-4"><button type="button" data-slot="button" class=""#,
+            DEFAULT,
+            "\">",
+            &esc(words),
+            "</button></div>",
+        ]
+        .concat();
+        let _ = after.insert_adjacent_html("beforeend", &button);
+        if let Some(button) = find::<Element>(&after, "button") {
+            // Gone with the button, which the next page replaces.
+            super::listen(&button, "click", false, move |_| more_quotes(dialog.clone(), from.clone(), again.clone()));
         }
     });
 }

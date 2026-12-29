@@ -24,9 +24,7 @@ const QUERY: Record<string, string> = { '/out': '?url=https%3A%2F%2Fexample.com%
 const DRAWN_SOONER = new Set(['/museum']);
 /** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
 const TABS_ARE_LINKS = new Set(['/communities']);
-/** Written in Rust but left to React until they are done (`unfinished()` in their page). */
-const UNFINISHED = new Set(['/']);
-const PATHS = PAGES.filter(({ path }) => !UNFINISHED.has(path)).flatMap(({ path, localized }) => [
+const PATHS = PAGES.flatMap(({ path, localized }) => [
   path + (QUERY[path] ?? ''),
   ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path}`) : []),
 ]);
@@ -46,6 +44,8 @@ const NAMING = new Set(['id', 'for', 'aria-labelledby', 'aria-describedby', 'ari
 /** What draws nothing: icons to copy, what is shown only once script says so, and the sidebar's place for a page's own. */
 const isUnseen = (e: HTMLElement) =>
   /^template$/i.test(e.rawTagName) ||
+  // Home's trending chips: Rust draws them in the page, React adds them once it is idle.
+  e.classList.contains('lq-chips') ||
   e.hasAttribute('hidden') ||
   (e.classList.contains('site-sidebar__local') && e.childNodes.length === 0);
 

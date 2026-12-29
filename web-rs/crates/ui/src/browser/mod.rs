@@ -25,6 +25,7 @@ pub mod globe;
 pub mod globe_home;
 pub mod grow_panel;
 mod history;
+mod home;
 pub mod inbox;
 pub mod lazy;
 mod margin;
@@ -165,6 +166,9 @@ fn parts() {
     }
     if has("[data-composer]") {
         fetch(lazy::composer_row());
+    }
+    if has("[data-slot=home-feed]") {
+        fetch(lazy::home());
     }
     if has(".steam") {
         fetch(lazy::games());

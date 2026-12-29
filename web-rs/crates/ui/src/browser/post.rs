@@ -60,7 +60,19 @@ pub fn attach() {
             }
         });
     }
-    count_views();
+    // Rows added later (the next page, another tab, a live post).
+    listen(&document(), "rmh:rows", false, |event| {
+        let Some(rows) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
+        super::feed_rows::added(&rows);
+        count_views(&rows);
+        post_links::added(&rows);
+        post_kinds::watch();
+        super::post_polls::attach();
+        super::post_gif::added(&rows);
+    });
+    if let Some(page) = document().document_element() {
+        count_views(&page);
+    }
     post_links::attach();
     post_kinds::attach();
     super::post_polls::attach();
@@ -162,7 +174,8 @@ fn press(button: &Element) {
         }
         Some("menu") => menu_part(Some(button.clone())),
         Some("like") => toggle(button, id, "/like", true),
-        // React offers repost and quote in a menu; quoting waits for the composer, so a press reposts.
+        // Repost, quote and the quotes, in a menu; a visitor is asked to sign in.
+        Some("repost") if member().is_some() => menu_part(Some(button.clone())),
         Some("repost") => toggle(button, id, "/repost", false),
         Some("share") => {
             if let Some(to) = address_of(&card) {
@@ -228,7 +241,7 @@ pub(super) fn prompt_sign_in(message: &'static str) {
         .show();
 }
 
-fn toggle(button: &Element, id: String, path: &'static str, pressed: bool) {
+pub fn toggle(button: &Element, id: String, path: &'static str, pressed: bool) {
     if member().is_none() {
         let t = use_t("feed");
         prompt_sign_in(if path == "/like" {
@@ -345,7 +358,7 @@ fn react(button: &Element) {
 }
 
 /// A post is seen when its card comes near the window, once a page.
-fn count_views() {
+fn count_views(root: &Element) {
     thread_local!(static SEEN: RefCell<HashSet<String>> = RefCell::default());
     let seen = Closure::<dyn FnMut(js_sys::Array, IntersectionObserver)>::new(
         |entries: js_sys::Array, observer: IntersectionObserver| {
@@ -371,8 +384,7 @@ fn count_views() {
     let Ok(observer) = IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options) else {
         return;
     };
-    let Some(page) = document().document_element() else { return };
-    for card in all::<Element>(&page, "article[data-feed-post]:not(.lq-post)") {
+    for card in all::<Element>(root, "article[data-feed-post]:not(.lq-post)") {
         observer.observe(&card);
     }
 }

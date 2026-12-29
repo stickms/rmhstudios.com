@@ -12,10 +12,10 @@ use crate::i18n::use_t;
 
 const WAITING: &str = ".feed-media__tile img.opacity-0";
 
-pub fn attach() {
-    let Some(page) = document().document_element() else { return };
+/// What is done to each row under `root`, once.
+pub fn added(root: &Element) {
     // Only a long post says it goes on: measured once the text is laid out.
-    for body in all::<Element>(&page, ".lq-post p.line-clamp-5") {
+    for body in all::<Element>(root, ".lq-post p.line-clamp-5") {
         if body.scroll_height() - body.client_height() > 1
             && let Ok(cue) = document().create_element("span")
         {
@@ -24,6 +24,17 @@ pub fn attach() {
             let _ = body.after_with_node_1(&cue);
         }
     }
+    for img in all::<HtmlImageElement>(root, WAITING) {
+        if img.complete() && img.natural_width() > 0 {
+            show(&img);
+        }
+    }
+}
+
+pub fn attach() {
+    if let Some(page) = document().document_element() {
+        added(&page);
+    }
     listen(&document(), "load", true, |event| {
         if let Some(img) = event.target().and_then(|t| t.dyn_into::<Element>().ok())
             && img.matches(WAITING).unwrap_or(false)
@@ -31,11 +42,6 @@ pub fn attach() {
             show(&img);
         }
     });
-    for img in all::<HtmlImageElement>(&page, WAITING) {
-        if img.complete() && img.natural_width() > 0 {
-            show(&img);
-        }
-    }
     listen(&document(), "keydown", false, |event| {
         if event.dyn_ref::<KeyboardEvent>().is_none_or(|key| key.key() != "Enter") {
             return;

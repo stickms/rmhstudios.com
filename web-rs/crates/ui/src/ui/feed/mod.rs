@@ -82,7 +82,7 @@ fn ripple(rings: u8) -> AnyView {
 }
 
 /// `CaughtUpDivider`, before the previous visit's first post. When that visit was is the browser's to say.
-fn caught_up() -> AnyView {
+pub fn caught_up() -> AnyView {
     let t = use_t("f-feed-plus");
     view! {
         <div

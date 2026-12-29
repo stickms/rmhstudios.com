@@ -8,6 +8,8 @@ mod empty;
 #[cfg(feature = "ssr")]
 pub mod feed;
 pub mod history;
+#[cfg(feature = "ssr")]
+pub mod home_updates;
 pub mod keys;
 pub mod markdown;
 #[cfg(feature = "ssr")]

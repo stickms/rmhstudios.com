@@ -209,6 +209,8 @@ pub fn row(item: &Post, reader: Option<&Reader>, first: bool, now: Moment) -> An
     view! {
         <article
             class="spine-item lq-post"
+            // What the caught-up mark is placed by (`browser/home/caught.rs`).
+            data-at=item.created_at.clone()
             data-feed-post=item.id.clone()
             data-post=actual.to_owned()
             data-to=to

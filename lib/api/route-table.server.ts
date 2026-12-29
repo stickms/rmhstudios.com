@@ -591,6 +591,7 @@ import { route as r_lib_shop_api_history } from '@/lib/shop/api/history.server';
 import { route as r_lib_shop_api_history_id } from '@/lib/shop/api/history.$id.server';
 import { route as r_lib_history_api_history_beat } from '@/lib/history/api/history.beat.server';
 import { route as r_lib_history_api_history_resume } from '@/lib/history/api/history.resume.server';
+import { route as r_lib_api_routes_home_updates } from '@/lib/api/routes/home.updates.server';
 import { route as r_lib_homes_api_homes_ai_image } from '@/lib/homes/api/homes.ai-image.server';
 import { route as r_lib_homes_api_homes_compare } from '@/lib/homes/api/homes.compare.server';
 import { route as r_lib_homes_api_homes_geocode } from '@/lib/homes/api/homes.geocode.server';
@@ -1965,6 +1966,7 @@ const API_ROUTES_H: readonly ApiRoute[] = [
   r_lib_shop_api_history_id, // /api/history/$id
   r_lib_history_api_history_beat, // /api/history/beat
   r_lib_history_api_history_resume, // /api/history/resume
+  r_lib_api_routes_home_updates, // /api/home/updates
   r_lib_homes_api_homes_ai_image, // /api/homes/ai-image
   r_lib_homes_api_homes_compare, // /api/homes/compare
   r_lib_homes_api_homes_geocode, // /api/homes/geocode

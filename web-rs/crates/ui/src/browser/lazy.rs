@@ -53,6 +53,13 @@ pub fn posts() -> Loaded<()> {
     Ok(())
 }
 
+/// Home's feed: the next pages, the other tab, what arrives by itself.
+#[wasm_split(home, fallible)]
+pub fn home() -> Loaded<()> {
+    super::home::attach();
+    Ok(())
+}
+
 /// The right-hand column's numbers and lists.
 #[wasm_split(margin, fallible)]
 pub fn margin() -> Loaded<()> {
