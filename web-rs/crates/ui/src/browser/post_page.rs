@@ -95,7 +95,7 @@ fn related(page: &Element, id: String) {
 }
 
 /// Tells `post.rs` about cards that came later.
-fn rows_added(within: &Element) {
+pub(super) fn rows_added(within: &Element) {
     let init = web_sys::CustomEventInit::new();
     init.set_bubbles(true);
     if let Ok(event) = web_sys::CustomEvent::new_with_event_init_dict("rmh:rows", &init) {
