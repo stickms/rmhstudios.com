@@ -83,7 +83,7 @@ type Listener = Closure<dyn FnMut(MessageEvent)>;
 
 #[derive(Default)]
 struct Stream {
-    source: Option<(EventSource, [Listener; 4])>,
+    source: Option<(EventSource, [Listener; 5])>,
     retry: Option<TimeoutHandle>,
     poll: Option<IntervalHandle>,
     failures: u32,
@@ -113,9 +113,12 @@ struct Count {
     count: usize,
 }
 
-/// Tells a page that lists conversations that one of them changed (`browser/messages.rs`).
-fn moved() {
-    if let Ok(event) = web_sys::Event::new("rmh:messages") {
+/// Tells a page of conversations what the stream said (`browser/messages.rs`, `browser/talk`): the event's own words,
+/// when it has any.
+fn tell(name: &str, data: &str) {
+    let init = web_sys::CustomEventInit::new();
+    init.set_detail(&data.into());
+    if let Ok(event) = web_sys::CustomEvent::new_with_event_init_dict(name, &init) {
         let _ = window().dispatch_event(&event);
     }
 }
@@ -127,7 +130,7 @@ fn connect() {
         if let Some(Count { count }) = count {
             // The first count of a connection says nothing moved; a later one does.
             if HEARD.replace(true) && count != MESSAGES.with(|m| m.get_untracked()) {
-                moved();
+                tell("rmh:messages", "");
             }
             MESSAGES.with(|m| m.set(count));
         }
@@ -135,14 +138,20 @@ fn connect() {
     });
     let opened = Closure::new(|_| STREAM.with_borrow_mut(Stream::stop_polling));
     let failed = Closure::new(|_| retry());
-    let changed = Closure::new(|_| moved());
+    let changed = Closure::new(|event: MessageEvent| {
+        tell("rmh:messages", &event.data().as_string().unwrap_or_default());
+    });
+    let typed = Closure::new(|event: MessageEvent| {
+        tell("rmh:typing", &event.data().as_string().unwrap_or_default());
+    });
     let _ = source.add_event_listener_with_callback("unread", counted.as_ref().unchecked_ref());
-    for name in ["new-message", "message-edited", "message-deleted"] {
+    for name in ["new-message", "message-edited", "message-deleted", "message-reaction", "chat-update"] {
         let _ = source.add_event_listener_with_callback(name, changed.as_ref().unchecked_ref());
     }
+    let _ = source.add_event_listener_with_callback("typing", typed.as_ref().unchecked_ref());
     source.set_onopen(Some(opened.as_ref().unchecked_ref()));
     source.set_onerror(Some(failed.as_ref().unchecked_ref()));
-    STREAM.with_borrow_mut(|s| s.source = Some((source, [counted, opened, failed, changed])));
+    STREAM.with_borrow_mut(|s| s.source = Some((source, [counted, opened, failed, changed, typed])));
 }
 
 /// Opens the stream again, later after each failure. From the third on, the count is asked for meanwhile.

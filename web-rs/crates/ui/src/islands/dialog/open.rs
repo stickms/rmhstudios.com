@@ -64,6 +64,9 @@ impl Dialog {
         let part = |name: &str| {
             if look.bare { String::new() } else { [r#" data-slot="dialog-"#, name, "\""].concat() }
         };
+        // On a page of the site the controls in here are the site's (components/ui/liquid.css), though this stands
+        // outside it.
+        let on_site = !look.bare && document().query_selector(".site-shell").ok().flatten().is_some();
         let motion = |name: &str| {
             if look.bare { [r#" data-motion=""#, name, "\""].concat() } else { String::new() }
         };
@@ -86,6 +89,7 @@ impl Dialog {
                 r#"" data-state="open" tabindex="-1""#,
                 &part("content"),
                 &motion("rise"),
+                if on_site { r#" data-orbit-scope="true""# } else { "" },
                 if look.fullscreen { r#" data-mobile-fullscreen="true""# } else { "" },
                 r#" class=""#,
                 look.class,

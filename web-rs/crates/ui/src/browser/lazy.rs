@@ -53,6 +53,34 @@ pub fn notices() -> Loaded<()> {
 }
 
 /// The sorting cabinet of /messages.
+#[wasm_split(talk, fallible)]
+pub fn talk() -> Loaded<()> {
+    super::talk::attach();
+    Ok(())
+}
+
+/// The conversation's two pickers, each fetched when first opened.
+#[wasm_split(talk_emoji, fallible)]
+pub fn talk_emoji(
+    menu: super::compose::popover::Popover,
+    host: web_sys::Element,
+    pick: std::rc::Rc<dyn Fn(String)>,
+) -> Loaded<()> {
+    let listeners = super::emoji::mount(host, pick);
+    menu.listen(listeners);
+    Ok(())
+}
+
+#[wasm_split(talk_gif, fallible)]
+pub fn talk_gif(
+    menu: super::compose::popover::Popover,
+    anchor: web_sys::Element,
+    chosen: Box<dyn Fn(String, String)>,
+) -> Loaded<()> {
+    super::compose::gif::pick_gif(&menu, &anchor, crate::calc::placement::Side::Top, chosen);
+    Ok(())
+}
+
 #[wasm_split(messages, fallible)]
 pub fn messages() -> Loaded<()> {
     super::messages::attach();
@@ -224,6 +252,13 @@ pub fn overlays() -> Loaded<()> {
 #[wasm_split(palette, fallible)]
 pub fn palette() -> Loaded<()> {
     super::palette::toggle();
+    Ok(())
+}
+
+/// The settings pages: the desk's search and their controls.
+#[wasm_split(settings, fallible)]
+pub fn settings() -> Loaded<()> {
+    super::settings::attach();
     Ok(())
 }
 

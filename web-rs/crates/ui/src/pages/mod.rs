@@ -37,6 +37,8 @@ mod profile;
 mod quotes;
 mod sections;
 mod security;
+mod settings;
+mod settings_appearance;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -44,6 +46,7 @@ mod store_market;
 mod store_member;
 mod store_seller;
 mod tag;
+mod talk;
 mod terms;
 pub mod tools;
 
@@ -283,6 +286,32 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/settings",
+        route: "/_site/settings/",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Settings | RMH Studios",
+        description: "Your RMH Studios settings, from appearance and notifications to privacy and security.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings::owned_asks),
+        draw: settings::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/appearance",
+        route: "/_site/settings/appearance",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Appearance | RMH Studios",
+        description: "Choose the theme, fonts, text size and motion you want on RMH Studios.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings::owned_asks),
+        draw: settings_appearance::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
         path: "/library",
         route: "/_site/library/",
         sheet: Some(include_str!("../../sheets/library.css")),
@@ -436,6 +465,18 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/messages/:conversationId",
+        route: "/_site/messages/$conversationId",
+        title: "Conversation",
+        description: "A private conversation on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["talk"],
+        asks: Some(talk::asks),
+        draw: talk::page,
+        ..PAGE
+    },
+    Page {
         path: "/store",
         route: "/_site/store/",
         title: "Store",
@@ -518,6 +559,7 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
     Page { path: "/api/rs/tag-more/:tag", asks: Some(tag::asks), data: Some("post-badges"), draw: tag::more, ..PAGE },
     Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
+    Page { path: "/api/rs/talk", asks: Some(talk::asks), draw: talk::part, ..PAGE },
     Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },

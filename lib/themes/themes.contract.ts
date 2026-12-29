@@ -18,6 +18,16 @@ export const listMyThemesApi = endpoint<{
   path: '/api/themes',
 });
 
+/** The themes the account owns, for the theme picker of the Rust-drawn settings pages (`fetchOwnedThemes`). */
+export const ownedThemesApi = endpoint<{
+  res: {
+    themes: UserThemeView[];
+  };
+}>()({
+  method: 'GET',
+  path: '/api/themes/owned',
+});
+
 /** One theme (a draft only for its author). 404 when unknown or not visible. */
 export const getThemeApi = endpoint<{
   params: {

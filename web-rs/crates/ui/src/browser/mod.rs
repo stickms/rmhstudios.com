@@ -60,6 +60,7 @@ mod scrolled_to;
 mod security;
 mod select;
 pub mod session;
+mod settings;
 mod shake;
 mod shell_data;
 mod sign_out_row;
@@ -72,6 +73,7 @@ mod surfaces;
 mod sw;
 mod swap_reveal;
 pub mod tab_badge;
+mod talk;
 mod tools;
 
 use std::cell::OnceCell;
@@ -230,11 +232,17 @@ fn parts() {
     if has(".tape-page") {
         fetch(lazy::notices());
     }
+    if has(".talk .talk-pane") {
+        fetch(lazy::talk());
+    }
     if has(".mail-page .mail-desk") {
         fetch(lazy::messages());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());
+    }
+    if has("[data-desk]") {
+        fetch(lazy::settings());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
@@ -303,7 +311,11 @@ pub fn explore_modal() {
 pub fn when_idle(then: impl Fn() + 'static) {
     // Not in every Safari.
     if js_sys::Reflect::has(&window(), &"requestIdleCallback".into()).unwrap_or(false) {
-        request_idle_callback(then);
+        // A slow computer that paints all the time is never idle, and must have its shortcuts too.
+        let soon = web_sys::IdleRequestOptions::new();
+        soon.set_timeout(2000);
+        let run = Closure::once_into_js(then);
+        let _ = window().request_idle_callback_with_options(run.unchecked_ref(), &soon);
     } else {
         set_timeout(then, Duration::from_millis(200));
     }

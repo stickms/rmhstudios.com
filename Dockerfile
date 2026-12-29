@@ -596,15 +596,20 @@ RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/
 FROM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS rust-chef
 RUN apk add --no-cache build-base \
     && cargo install cargo-chef --locked --version =0.1.79
-WORKDIR /src
+# The repository's own layout: a page's stylesheet may be one of the site's (`include_str!` out of web-rs/).
+WORKDIR /src/web-rs
 
 FROM rust-chef AS rust-planner
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 RUN cargo chef prepare --recipe-path recipe.json
+# The site's stylesheets the pages compile in, for both builds below. ci-checks.yml's `web-rs` job checks out the same
+# (scripts/web-rs/__tests__/web-rs.test.ts).
+COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
+COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 
 FROM rust-chef AS rust-deps
-COPY --from=rust-planner /src/recipe.json recipe.json
+COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json
 
 # What the browser runs (web-rs/crates/client), built for WebAssembly by scripts/web-rs/client.mjs. The version of
@@ -615,8 +620,7 @@ RUN apk add --no-cache binaryen nodejs \
     && rustup target add wasm32-unknown-unknown \
     && cargo install wasm-bindgen-cli --locked --version =0.2.131
 RUN cargo install wasm_split_cli_support --locked --version =0.2.5 --features build-binary
-WORKDIR /src/web-rs
-COPY --from=rust-planner /src/recipe.json recipe.json
+COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 # The flags are client.mjs's, so that what is cooked here is used there.
 RUN RUSTFLAGS=-Clink-args=--emit-relocs cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
 
@@ -624,6 +628,7 @@ FROM rust-client-deps AS rust-client
 WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
 COPY web-rs/crates ./web-rs/crates
+COPY --from=rust-planner /src/components ./components
 COPY scripts/web-rs/client.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && chown -R 1001:1001 /layers/web-rs-client/app \
@@ -632,6 +637,7 @@ RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web
 FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
+COPY --from=rust-planner /src/components /src/components
 RUN cargo build --release --locked -p site-server \
     && mkdir -p /layers/web-rs/app/web-rs \
     && cp target/release/rmh-web /layers/web-rs/app/web-rs/rmh-web \
