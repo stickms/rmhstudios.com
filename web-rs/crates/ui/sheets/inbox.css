@@ -218,3 +218,5 @@ html:not([data-jelly-motion=still]) .mail-hole[data-arrived] .mail-letter{animat
   .mail-hole[data-unread]:not([data-unread="0"]){border-width:4px}
   .mail-chip[aria-pressed=true]{border-width:3px}
 }
+/* On a phone the frame holds the margin; the sign above is set to none with the other tab. */
+@media (max-width:479px){.mail-desk{margin-inline:0}}
