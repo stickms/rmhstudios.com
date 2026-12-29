@@ -198,5 +198,9 @@ html[data-jelly-motion='still'] .cr-shot img{transition:none;transform:none!impo
   .an-crowd>:last-child{grid-column:1/-1}
 }
 @media (max-width:639.98px){.cr-head,.cr-body,.cr-page>.page-controls{margin-inline:0}.cr-head{margin-top:.25rem}.cr-run>button{flex:1 1 100%}.cr-model{flex-basis:100%}}
-/* Four tabs side by side on the narrowest phone: none cut off. */
-@media (max-width:429.98px){.cr-page [data-slot=liquid-tabs][data-tab-size]>[data-tab-active]{padding-inline:0}.cr-page [data-slot=liquid-tabs][data-tab-size] a{padding-inline:.5rem;min-width:44px}}
+/* Four tabs on the narrowest phone: side by side where the words are short, a second row where they are not. */
+@media (max-width:429.98px){
+  .cr-page [data-slot=liquid-tabs][data-tab-size]{flex-wrap:wrap;overflow:visible}
+  .cr-page [data-slot=liquid-tabs][data-tab-size]>[data-tab-active]{padding-inline:0}
+  .cr-page [data-slot=liquid-tabs][data-tab-size] a{padding-inline:.5rem;min-width:44px}
+}

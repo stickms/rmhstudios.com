@@ -305,7 +305,7 @@ These are the mistakes that make a page feel "off"; reviewers flag them:
    `window.confirm` instead of `useConfirm`.
 6. Untranslated strings (missing `t()`), or `t()` without `defaultValue`.
 7. Forgetting the bottom padding (`pb-dock`) on a custom column, so content hides behind the planet's chain. `.pb-dock`
-   clears the chain, the home indicator and iOS Safari's floating tab bar on a phone and collapses at desktop widths.
+   clears the globe, the home indicator and iOS Safari's floating tab bar on a phone and collapses at desktop widths.
 8. Adding `react-icons`, or a one-off animation system beside `lib/motion.ts`. A new face that is hot-linked instead of
    self-hosted (SR6).
 9. A box hand-written at each call site (`bg-site-surface border rounded-site` around a group) instead of a divider from

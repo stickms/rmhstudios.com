@@ -5,9 +5,12 @@ use std::fmt;
 use leptos::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde_json::Value;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortSignal, RequestInit, Response};
+
+use crate::i18n::Locale;
 
 /// As long as `api()` waits (`lib/http.ts`).
 const TIMEOUT_MS: u32 = 15_000;
@@ -16,7 +19,7 @@ const TIMEOUT_MS: u32 = 15_000;
 pub struct ApiError {
     /// The answer's status, or 0 when there was none.
     pub status: u16,
-    /// The server's own words, when it gave any.
+    /// What the server said, when it gave any words: in the reader's language where it is one of the site's sentences.
     pub message: Option<String>,
 }
 
@@ -106,7 +109,58 @@ pub async fn raw(
     let answer = JsFuture::from(window().fetch_with_str_and_init(path, &request)).await.map_err(lost)?;
     let answer: Response = answer.unchecked_into();
     let text = JsFuture::from(answer.text().map_err(lost)?).await.map_err(lost)?.as_string().unwrap_or_default();
-    Ok(Raw { status: answer.status(), body: serde_json::from_str(&text).unwrap_or_default() })
+    let mut body: Value = serde_json::from_str(&text).unwrap_or_default();
+    if !answer.ok()
+        && method != "GET"
+        && let Some(words) = in_words(&body).await
+    {
+        body["error"] = words.into();
+    }
+    Ok(Raw { status: answer.status(), body })
+}
+
+/// The sentence of a refusal that carries one of the site's codes, in the language of the page (`useRefusalText`). None
+/// when the server's own words are it: they are in English, and give a day in its own time.
+async fn in_words(said: &Value) -> Option<String> {
+    let code = said["code"].as_str().filter(|code| code.contains(|c: char| c.is_ascii_alphabetic()))?;
+    let lang = Locale::current().code;
+    // A refusal names its numbers beside its code, or under `detail`.
+    let given = |name: &str| [&said[name], &said["detail"][name]].into_iter().find(|value| !value.is_null());
+    let until = given("endsAt").and_then(Value::as_str);
+    if lang == "en" && until.is_none() {
+        return None;
+    }
+    let asked = web_sys::UrlSearchParams::new().ok()?;
+    for (name, value) in [("lang", lang), ("code", code), ("said", said["error"].as_str().unwrap_or_default())] {
+        asked.append(name, value);
+    }
+    for name in ["count", "max", "limit", "remaining", "minutes", "days"] {
+        match given(name) {
+            Some(Value::String(value)) => asked.append(name, value),
+            Some(Value::Number(value)) => asked.append(name, &value.to_string()),
+            _ => {}
+        }
+    }
+    if let Some(day) = until.and_then(|at| moment(at, lang)) {
+        asked.append("endsAt", &day);
+    }
+    let path = [crate::REFUSAL, "?", &String::from(asked.to_string())].concat();
+    // The reader waits for these words: not for long.
+    let words = Box::pin(text("GET", &path, None, 3_000)).await.ok()?;
+    (!words.is_empty()).then_some(words)
+}
+
+/// A moment as the reader writes it, where the reader is (`formatDateTime`).
+fn moment(at: &str, lang: &str) -> Option<String> {
+    let at = js_sys::Date::new(&at.into());
+    if at.get_time().is_nan() {
+        return None;
+    }
+    let options = js_sys::Object::new();
+    for (key, value) in [("dateStyle", "medium"), ("timeStyle", "short")] {
+        let _ = js_sys::Reflect::set(&options, &key.into(), &value.into());
+    }
+    Some(at.to_locale_string(lang, &options).into())
 }
 
 /// A part of a page (`pages::PARTS`) as the server draws it, in the language of this page's address. Asked once more if
@@ -152,9 +206,11 @@ async fn text(method: &str, path: &str, body: Option<String>, timeout: u32) -> R
     let text = JsFuture::from(answer.text().map_err(lost)?).await.map_err(lost)?.as_string().unwrap_or_default();
     let status = answer.status();
     if !answer.ok() {
-        let said = serde_json::from_str::<serde_json::Value>(&text).ok();
-        let message = said.as_ref().and_then(|v| v.get("error")?.as_str()).map(str::to_owned);
-        return Err(ApiError { status, message });
+        let said: Value = serde_json::from_str(&text).unwrap_or_default();
+        let words = if method == "GET" { None } else { in_words(&said).await };
+        // The sign-in library says `message`.
+        let own = || said["error"].as_str().or_else(|| said["message"].as_str()).map(str::to_owned);
+        return Err(ApiError { status, message: words.or_else(own) });
     }
     Ok(text)
 }

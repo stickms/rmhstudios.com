@@ -4,7 +4,7 @@
  *  - On a desktop its limb rises along the window's start edge, and the sidebar's links ride it (the stylesheet lays them
  *    on the same circle with `shape-outside`, so they stand there before this runs and without it). The surface swells
  *    toward the pointer. The place on screen is the ember: press another and it runs along the limb to it.
- *  - On a phone the drops are a short chain above the bottom edge, held together by their own surface.
+ *  - On a phone the moon alone floats above the bottom edge. It rolls with the page.
  *  - Its moon is a button. Pressed, the planet rolls out to the middle of the window with every place in orbit round it
  *    and the name of the one you point at written across it. A press on the planet goes there.
  *
@@ -22,22 +22,38 @@ import { VelocityTracker, classifyDockGesture, pullOpens, swipeStep, type DockGe
 import { globeKeyAction } from './keys';
 import { Painter, type Ink } from './painter';
 import { fitSidebar, markEdges } from './stem';
-import { Beat, STEP, Skin, aim, drop, ease, pack, settle, spring, unpack, type Drop } from './water';
+import {
+  Beat,
+  STEP,
+  Skin,
+  aim,
+  carry,
+  drop,
+  ease,
+  pack,
+  rollSpeed,
+  settle,
+  spring,
+  unpack,
+  within,
+  type Drop,
+} from './water';
 
 interface Place {
   id: string;
   row: HTMLElement | null;
-  tab: HTMLElement | null;
   pin: HTMLElement | null;
   drop: Drop;
-  /** Where its row or tab stands when nothing touches it: the middle of its icon, in the window. */
+  /** Where its row stands when nothing touches it: the middle of its icon, in the window. */
   x: number;
   y: number;
   r: number;
-  /** Whether it stands there at all: a phone's chain has four, a short window yields some. */
+  /** Whether it stands there at all: a phone has no rows, a short window yields some. */
   docked: boolean;
   /** How strongly it is pointed at, 0 to 1. */
   heat: number;
+  /** How wide its name is in orbit, px, once the planet has been out. */
+  wide: number;
 }
 
 const ROW = 14.5;
@@ -60,6 +76,7 @@ interface Kept {
   turn: number;
   time: number;
   turning: number;
+  roll?: number;
   spin: number;
   cost: number | undefined;
 }
@@ -135,6 +152,12 @@ export function mountPlanet(root: HTMLElement): () => void {
   let spinning = 0;
   let turn = 0;
   let turning = 0;
+  /** How far a phone's moon has rolled with the page, how fast it is rolling, and where the page was. */
+  let roll = 0;
+  let rolling = 0;
+  let scrolled: number | undefined;
+  /** Where the moon's box was the last time the water was moved. */
+  let rode: { left: number; top: number } | undefined;
   let time = 0;
   let flow = 0;
   /** How sharp the moving frames are, 1 for as sharp as at rest. */
@@ -167,9 +190,9 @@ export function mountPlanet(root: HTMLElement): () => void {
           r: 0,
           docked: false,
           heat: 0,
+          wide: was?.wide ?? 0,
           drop: was?.drop ?? drop(),
           row: null,
-          tab: null,
           pin: null,
         };
         found.set(id, place);
@@ -179,7 +202,6 @@ export function mountPlanet(root: HTMLElement): () => void {
     for (const li of stem?.querySelectorAll<HTMLElement>('li[data-place]') ?? []) {
       of(li.dataset.place!).row = li.querySelector<HTMLElement>('.site-sidebar__link');
     }
-    for (const a of root.querySelectorAll<HTMLElement>('.globe-nav__tab')) of(a.dataset.place!).tab = a;
     for (const a of pins!.querySelectorAll<HTMLElement>('.globe-nav__pin')) of(a.dataset.place!).pin = a;
     places = [...found.values()];
     locate();
@@ -187,14 +209,14 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   function locate(): void {
     const was = here;
-    here = places.find((p) => [p.row, p.pin, p.tab].some((a) => a?.getAttribute('aria-current') === 'page'));
+    here = places.find((p) => [p.row, p.pin].some((a) => a?.getAttribute('aria-current') === 'page'));
     if (named) named = places.find((p) => p.id === named!.id);
     if (here !== was) headed = null;
   }
 
-  /** The middle of a drop: a row's icon, or a tab whole, its word with it. Without the shift this file gives it. */
+  /** The middle of a drop: a row's icon. Without the shift this file gives it. */
   function middle(link: HTMLElement): { x: number; y: number } {
-    const box = ((wide.matches && link.querySelector('svg')) || link).getBoundingClientRect();
+    const box = (link.querySelector('svg') ?? link).getBoundingClientRect();
     const [dx = 0, dy = 0] = (link.style.translate || '0 0').split(' ').map(Number.parseFloat);
     return { x: box.left + box.width / 2 - dx, y: box.top + box.height / 2 - dy };
   }
@@ -202,16 +224,17 @@ export function mountPlanet(root: HTMLElement): () => void {
   function measure(): void {
     home = undefined;
     const desk = wide.matches;
-    width = document.documentElement.clientWidth;
+    // Where the body scrolls, a scrollbar is the body's: the page is as wide as that leaves.
+    width = Math.min(document.documentElement.clientWidth, document.body.clientWidth);
     height = window.innerHeight;
     side = document.documentElement.dir === 'rtl' ? -1 : 1;
     if (desk && stem) fitSidebar(stem);
     for (const place of places) {
-      const link = desk ? place.row : place.tab;
-      place.docked = link !== null && link.offsetParent !== null && !link.closest('[data-yield]');
+      const link = place.row;
+      place.docked = desk && link !== null && link.offsetParent !== null && !link.closest('[data-yield]');
       if (!link || !place.docked) continue;
       Object.assign(place, middle(link));
-      place.r = desk ? (place === here ? ROW_HERE : ROW) : link.offsetWidth / 2;
+      place.r = place === here ? ROW_HERE : ROW;
     }
     first ||= still;
     wake();
@@ -242,13 +265,16 @@ export function mountPlanet(root: HTMLElement): () => void {
     return { box: body!.getBoundingClientRect(), home, canvas: canvas.getBoundingClientRect() };
   }
 
+  /** The planet's radius while it is out. A phone keeps room at its sides for the places' names. */
+  const ball = () => Math.min(width * (wide.matches ? 0.36 : 0.275), height * 0.27, 250);
+
   function heading(): void {
     const { box, home: dock } = at;
     const hub = { x: dock.left + dock.width / 2, y: dock.top + dock.height / 2, r: dock.width / 2 };
     const desk = wide.matches;
     if (open) {
-      const r = Math.min(width * 0.36, height * 0.27, 250);
-      const across = desk ? Math.min(width * 0.4, r * 1.95) : width * 0.4;
+      const r = ball();
+      const across = desk ? Math.min(width * 0.4, r * 1.95) : width * 0.385;
       const down = desk ? r * 1.32 : height * 0.33;
       const middleY = height * 0.46;
       aim(planet, width / 2, middleY, r);
@@ -261,17 +287,16 @@ export function mountPlanet(root: HTMLElement): () => void {
       });
       for (const place of places) if (!place.pin) aim(place.drop, width / 2, middleY, 0);
     } else {
-      // A phone's chain has no limb behind it: the planet waits inside the moon.
+      // A phone has no limb: the planet waits inside the moon.
       if (desk) aim(planet, box.left + box.width / 2, box.top + box.height / 2, box.width / 2);
       else aim(planet, hub.x, hub.y, 0);
       const lift = press?.kind === 'pull' ? press.pull : 0;
-      const drag = press?.kind === 'swipe' ? (pointer!.x - press.x) * 0.5 : 0;
+      const drag = press?.kind === 'swipe' ? within((pointer!.x - press.x) * 0.5, 64) : 0;
       const heat = moonHeat;
       aim(moon, hub.x + drag - (desk ? 8 * heat * side : 0), hub.y + lift - (desk ? 0 : 4 * heat), hub.r + 4 * heat);
       for (const place of places) {
         if (!place.docked) aim(place.drop, hub.x, hub.y, 0);
-        else if (desk) aim(place.drop, place.x + 12 * place.heat * side, place.y, place.r + 6 * place.heat);
-        else aim(place.drop, place.x, place.y - 7 * place.heat, place.r + 3 * place.heat);
+        else aim(place.drop, place.x + 12 * place.heat * side, place.y, place.r + 6 * place.heat);
       }
     }
   }
@@ -308,11 +333,9 @@ export function mountPlanet(root: HTMLElement): () => void {
       let to = 0;
       if (open) to = place === named ? 1 : 0;
       else if (place.docked) {
-        if (focus && (focus === place.row || focus === place.tab) && focus.matches(':focus-visible')) to = 1;
-        else if (pointer && !press && wide.matches && Math.abs(pointer.x - place.x) < 210) {
+        if (focus && focus === place.row && focus.matches(':focus-visible')) to = 1;
+        else if (pointer && !press && Math.abs(pointer.x - place.x) < 210) {
           to = Math.exp(-(((pointer.y - place.y) / 30) ** 2));
-        } else if (pointer && !wide.matches && Math.abs(pointer.y - place.y) < 44) {
-          to = Math.exp(-(((pointer.x - place.x) / 30) ** 2));
         }
       }
       const was = place.heat;
@@ -334,7 +357,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     }
     turn += turning * dt;
     turning *= Math.exp(-dt * 2.4);
-    busy += Math.abs(turning) * 40;
+    busy += Math.abs(turning) * 40 + rolls(dt) * 20;
     heading();
     const push =
       pointer && swell() && Math.abs(pointer.x - planet.x) < planet.r + 210
@@ -358,12 +381,38 @@ export function mountPlanet(root: HTMLElement): () => void {
     return busy;
   }
 
+  /** The page's own movement rolls the moon of a phone, in the same frame. It runs on a little after the page stops. */
+  function rolls(dt: number): number {
+    const top = window.scrollY;
+    const moved = top - (scrolled ?? top);
+    scrolled = top;
+    if (wide.matches || open) return (rolling = 0);
+    rolling = moved && dt > 0 ? rollSpeed(moved / dt) : rolling * Math.exp(-dt * 6);
+    roll += rolling * dt;
+    return Math.abs(rolling);
+  }
+
+  /**
+   * On a phone the toolbar moves the bottom of the window as the page is scrolled, and the stylesheet moves the moon's box
+   * and the canvas with it. The water goes along by just as much, so it is drawn where the canvas had it: springs here
+   * would show the globe trailing its own button.
+   */
+  function ride(): void {
+    const { left, top } = at.home;
+    if (rode && !wide.matches && !out) {
+      const [dx, dy] = [left - rode.left, top - rode.top];
+      if (dx || dy) for (const d of [planet, moon, ember, tail, ...places.map((p) => p.drop)]) carry(d, dx, dy);
+    }
+    rode = { left, top };
+  }
+
   function tick(now: number): void {
     next = 0;
     const gap = last === null ? null : (now - last) / 1000;
     const dt = beat.next(gap);
     last = now;
     at = look();
+    ride();
     if (headed && now > headed.until) headed = null;
     let busy: number;
     if (first || still) {
@@ -446,33 +495,40 @@ export function mountPlanet(root: HTMLElement): () => void {
     for (const p of places) {
       const d = p.drop;
       const x = wet(d);
-      const dock = wide.matches ? p.row : p.tab;
-      if (!out && dock && p.docked) {
-        dock.style.translate = `${(x - p.x).toFixed(2)}px ${(d.y - p.y).toFixed(2)}px`;
-        if (wide.matches) {
-          dock.style.setProperty('--grow', `${(d.r - p.r).toFixed(2)}px`);
-          dock.style.setProperty('--heat', p.heat.toFixed(3));
-        }
+      if (!out && p.row && p.docked) {
+        p.row.style.translate = `${(x - p.x).toFixed(2)}px ${(d.y - p.y).toFixed(2)}px`;
+        p.row.style.setProperty('--grow', `${(d.r - p.r).toFixed(2)}px`);
+        p.row.style.setProperty('--heat', p.heat.toFixed(3));
       }
       if (out && p.pin) {
-        p.pin.style.translate = `${(x - width / 2).toFixed(2)}px ${(d.y - height / 2).toFixed(2)}px`;
+        p.pin.style.translate = `${x.toFixed(2)}px ${(d.y - height / 2).toFixed(2)}px`;
         p.pin.style.setProperty('--r', `${Math.max(0, d.r).toFixed(2)}px`);
         const lean = (d.x - width / 2) * side;
         const at =
           !wide.matches || Math.abs(lean) < 34 ? (d.y < planet.y ? 'over' : 'under') : lean > 0 ? 'end' : 'start';
         if (p.pin.dataset.at !== at) p.pin.dataset.at = at;
+        // A name near the window's edge moves in from it.
+        const room = p.wide / 2 + 8;
+        const inward = at === 'over' || at === 'under' ? Math.max(room - x, 0) - Math.max(x + room - width, 0) : 0;
+        p.pin.style.setProperty('--in', `${inward.toFixed(1)}px`);
       }
     }
     if (out) {
       root.style.setProperty('--names', Math.max(0, 1 - away() / 200).toFixed(3));
       word!.style.opacity = open ? calm.toFixed(3) : '0';
-      word!.style.translate = `${planet.tx - width / 2}px ${planet.ty - height / 2}px`;
+      word!.style.translate = `${planet.tx}px ${planet.ty - height / 2}px`;
       button!.style.translate = '';
     }
     if (!painter) {
-      const box = body!.offsetWidth / 2;
+      // A phone's still planet has no size at rest: out, it is a circle of the planet's own, placed from the start of the
+      // window's middle line, as the pins are.
+      const flat = !wide.matches;
+      const across = `${flat && out ? 2 * Math.max(0, planet.r) : 0}px`;
+      body!.style.width = body!.style.height = flat ? across : '';
+      const box = flat ? planet.r : body!.offsetWidth / 2;
+      const from = flat ? { x: box, y: box + height / 2 } : planet0;
       body!.style.transform = out
-        ? `translate(${planet.x - planet0.x}px, ${planet.y - planet0.y}px) scale(${planet.r / Math.max(1, box)})`
+        ? `translate(${planet.x - from.x}px, ${planet.y - from.y}px) scale(${planet.r / Math.max(1, box)})`
         : '';
     }
   }
@@ -506,9 +562,10 @@ export function mountPlanet(root: HTMLElement): () => void {
         ],
         skin,
         swell: swell(),
-        join: out ? 30 : wide.matches ? 19 : 26,
+        join: out ? 30 : 19,
         time,
-        turn: turn + window.scrollY * 0.0009,
+        turn: turn + (wide.matches ? window.scrollY * 0.0009 : 0),
+        roll,
         night,
         side,
         ink,
@@ -534,7 +591,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     const text = place?.pin?.querySelector('.globe-nav__pin-name')?.textContent ?? '';
     if (word!.textContent !== text) word!.textContent = text;
     word!.style.setProperty('--letters', String(Math.max(5, [...text].length)));
-    word!.style.setProperty('--ball', `${Math.min(width * 0.36, height * 0.27, 250).toFixed(0)}px`);
+    word!.style.setProperty('--ball', `${ball().toFixed(0)}px`);
   }
 
   const shut = button.getAttribute('aria-label') ?? '';
@@ -552,6 +609,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     if (bar) bar.inert = !value;
     if (value) {
       setOut(true);
+      for (const p of places) p.wide = p.pin?.querySelector<HTMLElement>('.globe-nav__pin-name')?.offsetWidth ?? 0;
       const orbit = places.filter((p) => p.pin);
       const facing = Math.max(
         0,
@@ -599,6 +657,7 @@ export function mountPlanet(root: HTMLElement): () => void {
       turn,
       time,
       turning,
+      roll,
       spin,
       cost,
     };
@@ -614,7 +673,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     const shown = performance.getEntriesByType('paint').length > 0;
     for (const [id, d] of bodies()) if (!shown || id === 'ember' || id === 'tail') unpack(d, kept.bodies[id]);
     skin.unpack(kept.skin);
-    ({ turn, time, turning, spin } = kept);
+    ({ turn, time, turning, spin, roll = 0 } = kept);
     flow = 1;
     if (kept.out && !shown) {
       setOut(true);
@@ -625,10 +684,8 @@ export function mountPlanet(root: HTMLElement): () => void {
   // ── Hands ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
   const placeAt = (event: Event) => {
-    const link = (event.target as Element | null)?.closest?.<HTMLElement>(
-      '.site-sidebar__link, .globe-nav__pin, .globe-nav__tab',
-    );
-    return link ? places.find((p) => p.row === link || p.pin === link || p.tab === link) : undefined;
+    const link = (event.target as Element | null)?.closest?.<HTMLElement>('.site-sidebar__link, .globe-nav__pin');
+    return link ? places.find((p) => p.row === link || p.pin === link) : undefined;
   };
 
   on<PointerEvent>(
@@ -693,7 +750,7 @@ export function mountPlanet(root: HTMLElement): () => void {
         spinning = 0;
         flung = { push, at: event.timeStamp, over: event.timeStamp - flung.at };
       }
-    } else if (press!.kind === 'pull') press!.pull = Math.max(-120, dy * 0.7);
+    } else if (press!.kind === 'pull') press!.pull = Math.min(0, within(dy * 0.7, 88));
     else if (press!.kind === 'swipe') {
       const way = dx < 0 === side > 0 ? 'next' : 'prev';
       if (Math.abs(dx) > 16 && peek(way)) root.dataset.swipe = way;

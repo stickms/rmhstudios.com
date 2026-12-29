@@ -176,11 +176,11 @@ What exists for every page to build on. Using it is how a page gets theming, mir
 the work again.
 
 - **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the planet with the sections on it at the
-  window's edge on desktop, a chain of its drops on a phone, an optional margin; `/sections` is the no-script list. On
-  desktop every page has the same column, centred on the window between the sidebar and an end track of the same width
-  (the margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
-  supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
-  them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
+  window's edge on desktop, its moon alone on a phone, an optional margin; `/sections` is the no-script list. On desktop
+  every page has the same column, centred on the window between the sidebar and an end track of the same width (the
+  margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout` supplies
+  the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under them: the
+  frame already pads it (`lib/__tests__/page-gutter.test.ts`).
 - **Controls** (`components/ui/`, drawn as [the water set](docs/design/kit.md)). Button (`default`, `primary`, `ghost`,
   `danger`), IconButton, Input, Select, Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton,
   `useConfirm`, toasts. A ghost text button has no box at rest, so its words sit flush with the copy around it; it is
@@ -196,7 +196,7 @@ the work again.
 - **The spine** (`components/ui/spine.tsx`). A vertical line with a dot per item and a hollow dot per section heading,
   used by the feed, threads, profiles, articles and settings.
 - **The planet** (`lib/planet/`, `components/shell/globe-nav.css`). The navigation: one body of dark water with every
-  place on it as a drop, the sidebar on a desktop and a chain of drops on a phone.
+  place on it as a drop, the sidebar on a desktop and one globe at the bottom of a phone.
   [How it works and what it owes](docs/design/navigation.md).
 - **Motion tokens** (`lib/motion.ts`). The shared durations and curves. A component names a token; a design that needs
   another adds one there. Content that arrives after the view has painted fades in (`components/ui/arrive.tsx`).

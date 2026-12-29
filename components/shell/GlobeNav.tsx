@@ -7,30 +7,22 @@ import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 import { SIDEBAR_NAV, SIDEBAR_PINNABLE, isNavGroup, isNavLeafActive, type NavLeaf } from '@/lib/sidebar-nav';
 import { GlobeBar } from './GlobeBar';
-import { SECTIONS, currentSection, viewerPathFor, type SectionId } from './sections';
+import { SECTIONS, currentSection, viewerPathFor } from './sections';
 import { usePathname } from './shell-router-state';
 import { useSidebarArrangement } from './use-layout-prefs';
 import { useInboxCount } from './use-inbox-count';
 import { useSectionLabels } from './use-section-labels';
 import './globe-nav.css';
 
-/** The places in a phone's chain, two each side of the moon, by their id in lib/sidebar-nav.ts, and their section. */
-const CHAIN: readonly (readonly [string, SectionId])[] = [
-  ['/', 'front'],
-  ['/search', 'explore'],
-  ['/create', 'create'],
-  ['/games', 'games'],
-];
-
 const LEAVES: readonly NavLeaf[] = SIDEBAR_NAV.flatMap((item) => (isNavGroup(item) ? item.children : [item]));
 
 /**
- * The planet (docs/design/navigation.md), as plain markup: the still body, a phone's chain of places, the moon that opens
- * it all, every place as a link in orbit, and the account's bar. globe-nav.css draws it at rest and lib/planet moves it;
+ * The planet (docs/design/navigation.md), as plain markup: the still body, the moon that opens it (all a phone has at
+ * rest), every place as a link in orbit, and the account's bar. globe-nav.css draws it at rest and lib/planet moves it;
  * this component holds no state of it, and writes none of the attributes that file owns. Rust draws the same markup
  * (web-rs/crates/ui/src/shell/globe.rs).
  *
- * Without the script the moon is a link to `/sections`, and the chain and the sidebar work as they are.
+ * Without the script the moon is a link to `/sections`, and the sidebar works as it is.
  */
 export function GlobeNav() {
   const { t } = useTranslation('feed');
@@ -93,23 +85,6 @@ export function GlobeNav() {
       <div className="globe-nav__sky" aria-hidden>
         <div className="globe-nav__planet" />
       </div>
-      <nav className="globe-nav__tabs" aria-label={t('shell-sections-label', { defaultValue: 'Sections' })}>
-        {CHAIN.map(([id, own]) => {
-          const { icon: Icon, href } = LEAVES.find((leaf) => leaf.id === id)!;
-          return (
-            <Link
-              key={id}
-              to={href}
-              className="globe-nav__tab"
-              data-place={id}
-              aria-current={section === own ? 'page' : undefined}
-            >
-              <Icon aria-hidden />
-              <span>{labels[own]}</span>
-            </Link>
-          );
-        })}
-      </nav>
       <div className="globe-nav__dock">
         <button
           type="button"

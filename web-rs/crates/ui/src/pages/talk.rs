@@ -648,6 +648,9 @@ fn not_found() -> String {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    if answers.0.is_empty() {
+        return super::messages::for_a_visitor(address);
+    }
     let id = id_of(address);
     let (pane, side, words) = if missing(answers) {
         (not_found(), String::new(), String::new())

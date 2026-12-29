@@ -787,6 +787,40 @@ pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
     drawn(view! { <div class="mail-got" inner_html=html></div> })
 }
 
+/// What a visitor finds in place of messages.
+fn signed_out() -> impl IntoView {
+    let t = use_t("feed");
+    view! {
+        <div class="mail-note mail-note--out" data-slot="empty-state">
+            <p class="t-heading">{t.s("sign-in-to-view-messages", "Sign in to view messages")}</p>
+            <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href="/login">
+                {t.s("sign-in", "Sign in")}
+            </a>
+        </div>
+    }
+}
+
+/// A page of a member's own messages (requests, a conversation) for a visitor.
+pub(super) fn for_a_visitor(address: &Address) -> Option<Drawn> {
+    let view = view! {
+        <div data-slot="site-main-column" class="tape-page mail-page w-full min-w-0 pb-dock">
+            {super::inbox::sign("messages")}
+            {signed_out()}
+        </div>
+    };
+    Some(
+        drawn(view)?.with_head(Head {
+            title: format!("{} | RMH Studios", use_t("feed").s("inbox-title", "Inbox")),
+            description: use_t("notifications-inbox")
+                .s("messages-description", "Your direct messages and group chats on RMH Studios.")
+                .to_owned(),
+            path: address.path.to_string(),
+            hidden: true,
+            ..Head::default()
+        }),
+    )
+}
+
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let t = use_t("feed");
     let waiting = early();
@@ -800,15 +834,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         let html = desk(&sorted, &folder_dialog(&folders), &away_dialog(away.as_ref()));
         view! { <div class="mail-desk" inner_html=html></div> }.into_any()
     } else {
-        view! {
-            <div class="mail-note mail-note--out" data-slot="empty-state">
-                <p class="t-heading">{t.s("sign-in-to-view-messages", "Sign in to view messages")}</p>
-                <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href="/login">
-                    {t.s("sign-in", "Sign in")}
-                </a>
-            </div>
-        }
-        .into_any()
+        signed_out().into_any()
     };
     let view = view! {
         <div data-slot="site-main-column" class="tape-page mail-page w-full min-w-0 pb-dock">

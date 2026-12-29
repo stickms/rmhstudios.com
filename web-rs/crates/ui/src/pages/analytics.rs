@@ -7,11 +7,12 @@ use serde::Deserialize;
 
 use super::{Answers, Drawn, drawn};
 use crate::address::Address;
-use crate::calc::chart::{bar, level, line, signed};
+use crate::calc::chart::{bar, level, line};
 use crate::calc::count::count_of;
 use crate::calc::html::{apart, isolated};
+use crate::calc::store::coins;
 use crate::dates::{Day, Moment};
-use crate::i18n::use_t;
+use crate::i18n::{Locale, use_t};
 use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early};
 use crate::link::localized;
@@ -64,6 +65,16 @@ fn signed_in() -> bool {
 
 fn short(n: u64) -> String {
     count_of(n).unwrap_or_else(|| "0".to_owned())
+}
+
+/// A count with its thousands marked as the page's language marks them.
+fn grouped(n: impl TryInto<i64>) -> String {
+    coins(Locale::current().code, n.try_into().unwrap_or(i64::MAX))
+}
+
+/// A change, with its sign either way.
+fn signed(n: i64) -> String {
+    if n > 0 { ["+", &grouped(n)].concat() } else { grouped(n) }
 }
 
 /// `2026-12-28` as the page's language writes a day.
@@ -168,13 +179,17 @@ fn daily(days: &[Posted]) -> impl IntoView + use<> {
         Some(best) => a.with(
             "posted-summary",
             "Posts in all: {{total}}. The most in one day: {{most}}, on {{day}}.",
-            &[("total", &apart(total)), ("most", &apart(best.posts)), ("day", &apart(day(&best.date, Day::Medium)))],
+            &[
+                ("total", &apart(grouped(total))),
+                ("most", &apart(grouped(best.posts))),
+                ("day", &apart(day(&best.date, Day::Medium))),
+            ],
         ),
         None => a.s("posted-none", "No posts in the last 30 days.").into(),
     };
     let values: Vec<i64> = days.iter().map(|d| d.posts as i64).collect();
-    let titles = days.iter().map(|d| [&day(&d.date, Day::Short), ": ", &d.posts.to_string()].concat()).collect();
-    let rows = days.iter().rev().map(|d| (day(&d.date, Day::Medium), d.posts.to_string())).collect();
+    let titles = days.iter().map(|d| [&day(&d.date, Day::Short), ": ", &grouped(d.posts)].concat()).collect();
+    let rows = days.iter().rev().map(|d| (day(&d.date, Day::Medium), grouped(d.posts))).collect();
     let chart = t.s("posts-per-day-chart", "Posts per day, last 30 days");
     view! {
         <section class="an-card" aria-labelledby="an-daily">
@@ -250,7 +265,7 @@ fn signed_out() -> impl IntoView + use<> {
                     class=Variant::Primary.class(Size::Default)
                     href="/login?callbackURL=%2Fanalytics"
                 >
-                    {use_t("c-predictions").s("sign-in", "Sign in")}
+                    {use_t("common").s("sign-in", "Sign in")}
                 </a>
             </div>
         </section>
@@ -401,7 +416,7 @@ fn hours(grid: &[Vec<u64>], first: usize) -> AnyView {
             {slots
                 .into_iter()
                 .map(|(count, dow, hour)| {
-                    let n = count.to_string();
+                    let n = grouped(count);
                     let said = t
                         .count("slot-count", "{{n}} interaction", "{{n}} interactions", count as usize)
                         .replace("{{n}}", &apart(&n));
@@ -429,7 +444,7 @@ fn hours(grid: &[Vec<u64>], first: usize) -> AnyView {
                         view! {
                             <tr>
                                 <th scope="row">{weekday(dow, false)}</th>
-                                {(0..24).map(|h| view! { <td>{at(dow, h).to_string()}</td> }).collect_view()}
+                                {(0..24).map(|h| view! { <td>{grouped(at(dow, h))}</td> }).collect_view()}
                             </tr>
                         }
                     })
@@ -451,15 +466,15 @@ fn followers(days: &[Followed]) -> impl IntoView + use<> {
         "{{label}}: from {{first}} to {{last}}, lowest {{min}}, highest {{max}}.",
         &[
             ("label", &label),
-            ("first", &apart(ends.0)),
-            ("last", &apart(ends.1)),
-            ("min", &apart(low)),
-            ("max", &apart(high)),
+            ("first", &apart(grouped(ends.0))),
+            ("last", &apart(grouped(ends.1))),
+            ("min", &apart(grouped(low))),
+            ("max", &apart(grouped(high))),
         ],
     );
     let points = line(&values, 600, 140);
     let date = |d: Option<&Followed>| d.map(|d| day(&d.date, Day::Short)).unwrap_or_default();
-    let rows = days.iter().rev().map(|d| (day(&d.date, Day::Medium), d.followers.to_string())).collect();
+    let rows = days.iter().rev().map(|d| (day(&d.date, Day::Medium), grouped(d.followers))).collect();
     let title = t.s("chart-followers", "Followers per day");
     view! {
         <h3>{title}</h3>
@@ -501,9 +516,9 @@ pub(super) fn audience(address: &Address, answers: &Answers) -> Option<Drawn> {
         (365, t.s("range-365", "Last 365 days")),
     ];
     let totals = [
-        (t.s("followers", "Followers"), said.follower_count.to_string()),
+        (t.s("followers", "Followers"), grouped(said.follower_count)),
         (t.s("gained", "Gained"), signed(said.totals.gained)),
-        (t.s("lost", "Lost"), said.totals.lost.to_string()),
+        (t.s("lost", "Lost"), grouped(said.totals.lost)),
         (t.s("net", "Net"), signed(said.totals.net)),
     ];
     let note = match (&said.log_start, said.days.first()) {
@@ -530,7 +545,7 @@ pub(super) fn audience(address: &Address, answers: &Answers) -> Option<Drawn> {
             "Net change per week over {{weeks}} weeks, {{total}} in all.",
             weekly.len(),
         )
-        .replace("{{weeks}}", &apart(weekly.len()))
+        .replace("{{weeks}}", &apart(grouped(weekly.len())))
         .replace("{{total}}", &apart(signed(net)));
     let titles = said.weeks.iter().map(|w| [&day(&w.start, Day::Short), ": ", &signed(w.net)].concat()).collect();
     let rows = said.weeks.iter().rev().map(|w| (day(&w.start, Day::Medium), signed(w.net))).collect();
@@ -543,8 +558,8 @@ pub(super) fn audience(address: &Address, answers: &Answers) -> Option<Drawn> {
                 "You follow back {{share}} of your followers ({{mutual}} of {{followers}}).",
                 &[
                     ("share", &apart([&share.to_string(), "%"].concat())),
-                    ("mutual", &apart(said.mutuals.mutual)),
-                    ("followers", &apart(said.mutuals.followers)),
+                    ("mutual", &apart(grouped(said.mutuals.mutual))),
+                    ("followers", &apart(grouped(said.mutuals.followers))),
                 ],
             )
             .into_owned(),

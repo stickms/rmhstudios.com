@@ -37,7 +37,7 @@ import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
  * The studio's name gives them its room there, and stays the link's accessible name. They cost the places no height.
  *
  * It is plain markup with links, so it is complete with scripting off (B1). Below 1024px it is not displayed
- * (site-shell.css) and the phone bar and the planet's chain navigate.
+ * (site-shell.css) and the phone bar and the planet's moon navigate.
  */
 export function Sidebar() {
   const { t } = useTranslation('feed');

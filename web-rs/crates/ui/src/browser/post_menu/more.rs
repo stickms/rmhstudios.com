@@ -74,22 +74,9 @@ pub fn art_row(act: &str, drawing: Art, label: &str) -> String {
     row(act, None, label, false).replacen(r#"<span class="min-w-0"#, &[&drawn, r#"<span class="min-w-0"#].concat(), 1)
 }
 
-/// The sentence `useRefusalText().maybe` gives: the server's words, translated where they are the taxonomy's own.
+/// What the server said (`useRefusalText().maybe`), if anything.
 pub fn refusal(refused: &api::ApiError) -> Option<String> {
-    let said = refused.message.as_deref().filter(|said| !said.is_empty())?;
-    let t = use_t("errors");
-    let words = match said {
-        "Sign in to continue" => t.s("unauthorized", "Sign in to continue"),
-        "You don't have access to this" => t.s("forbidden", "You don't have access to this"),
-        "Check the form and try again" => t.s("invalidInput", "Check the form and try again"),
-        "That doesn't exist (or was removed)" => t.s("notFound", "That doesn't exist (or was removed)"),
-        "Someone else changed this first" => t.s("conflict", "Someone else changed this first"),
-        "Slow down for a moment" => t.s("rateLimited", "Slow down for a moment"),
-        "You don't have enough coins" => t.s("insufficientCoins", "You don't have enough coins"),
-        "Something went wrong on our side" => t.s("internal", "Something went wrong on our side"),
-        _ => said,
-    };
-    Some(words.to_owned())
+    refused.message.clone().filter(|said| !said.is_empty())
 }
 
 /// A toast of the refusal, or of `fallback` when the server gave none.

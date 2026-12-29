@@ -18,6 +18,7 @@ pub mod count;
 pub mod device_data;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
+pub mod earnings;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
 pub mod flaps;
