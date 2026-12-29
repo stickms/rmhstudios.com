@@ -8,7 +8,7 @@ use super::{Answers, Drawn, Head, Image, drawn};
 use crate::address::{Address, href, segment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
-use crate::ui::{ButtonLink, Size, Variant};
+use crate::ui::{ButtonLink, Size, Variant, ad};
 use crate::viewer::use_user;
 
 #[derive(Deserialize)]
@@ -163,6 +163,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
                     </section>
                     {discussion(article.discussion, &slug)}
                 </div>
+                {ad("article-end", "border-b border-site-border")}
                 {(!article.related.is_empty())
                     .then(|| {
                         view! {

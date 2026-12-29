@@ -85,6 +85,7 @@
   "playlist-count_one": "{{count}} playlist",
   "playlist-count_other": "{{count}} playlists",
   "regenerate-cover": "Regenerate cover",
+  "remove-from-collection": "Remove from collection",
   "rename": "Rename",
   "reported": "Reported",
   "search-label": "Search the library",

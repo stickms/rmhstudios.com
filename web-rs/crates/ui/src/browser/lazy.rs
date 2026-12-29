@@ -92,6 +92,8 @@ pub fn reading() -> Loaded<()> {
 #[wasm_split(communities, fallible)]
 pub fn communities() -> Loaded<()> {
     super::communities::attach();
+    // The library's catalogue rides here: a part of its own made the splitter move 7 KB of shared code into the main file.
+    super::library::attach();
     Ok(())
 }
 
@@ -164,6 +166,11 @@ pub fn appearance() -> Loaded<Answer<()>> {
 #[wasm_split(dialogs, fallible)]
 pub fn confirm(question: dialogs::Confirm) -> Loaded<Answer<bool>> {
     Ok(Box::pin(dialogs::confirm(question)))
+}
+
+#[wasm_split(dialogs, fallible)]
+pub fn prompt(question: dialogs::Prompt) -> Loaded<Answer<Option<String>>> {
+    Ok(Box::pin(dialogs::prompt(question)))
 }
 
 /// The report dialog, for a member's words that are not a post.

@@ -190,6 +190,9 @@ fn draw(
     if let Some(planet) = &bridge.planet {
         let _ = write!(html, r#"<script type="module" async src="{planet}"></script>"#);
     }
+    if let Some(ad) = bridge.ad.as_ref().filter(|_| body.contains("data-ad-placement")) {
+        let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{ad}"></script>"#);
+    }
     html.push_str("</body></html>");
 
     let mut headers = HeaderMap::new();

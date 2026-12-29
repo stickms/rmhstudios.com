@@ -1,6 +1,8 @@
 //! The site's own controls (`components/ui/`). A page puts them together on the server; what needs script is in
 //! `islands/` or `browser/`, which draw some of these as text.
 
+#[cfg(feature = "ssr")]
+mod ad;
 pub mod button;
 pub mod composer_row;
 #[cfg(feature = "ssr")]
@@ -19,6 +21,8 @@ mod tabs;
 #[cfg(feature = "ssr")]
 mod time;
 
+#[cfg(feature = "ssr")]
+pub use ad::ad;
 #[cfg(feature = "ssr")]
 pub use button::ButtonLink;
 pub use button::{Size, Variant};

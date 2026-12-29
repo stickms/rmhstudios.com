@@ -27,6 +27,7 @@ mod history;
 mod home;
 pub mod inbox;
 pub mod lazy;
+mod library;
 mod margin;
 pub mod menu;
 pub mod motion;
@@ -174,7 +175,7 @@ fn parts() {
     if has(".mq-page") {
         fetch(lazy::games());
     }
-    if has("[data-communities]") {
+    if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
     if has("[data-toolbox]") {

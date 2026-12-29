@@ -641,6 +641,7 @@ import { route as r_lib_library_api_library_collections } from '@/lib/library/ap
 import { route as r_lib_library_api_library_continue } from '@/lib/library/api/library.continue.server';
 import { route as r_lib_library_api_library_cover_id } from '@/lib/library/api/library.cover.$id.server';
 import { route as r_lib_library_api_library_draft } from '@/lib/library/api/library.draft.server';
+import { route as r_lib_library_api_library_front } from '@/lib/library/api/library.front.server';
 import { route as r_lib_library_api_library_quota } from '@/lib/library/api/library.quota.server';
 import { route as r_lib_library_api_library_upload } from '@/lib/library/api/library.upload.server';
 import { route as r_lib_lights_out_api_lights_out_b } from '@/lib/lights-out/api/lights-out.b.server';
@@ -2030,6 +2031,7 @@ const API_ROUTES_L: readonly ApiRoute[] = [
   r_lib_library_api_library_continue, // /api/library/continue
   r_lib_library_api_library_cover_id, // /api/library/cover/$id
   r_lib_library_api_library_draft, // /api/library/draft
+  r_lib_library_api_library_front, // /api/library/front
   r_lib_library_api_library_quota, // /api/library/quota
   r_lib_library_api_library_upload, // /api/library/upload
   r_lib_lights_out_api_lights_out_b, // /api/lights-out/b

@@ -14,6 +14,7 @@ mod history;
 mod home;
 mod hubs;
 mod legal;
+mod library;
 mod museum;
 mod news;
 mod news_article;
@@ -216,6 +217,19 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/library",
+        route: "/_site/library/",
+        sheet: Some(include_str!("../../sheets/library.css")),
+        title: "Library | RMH Studios",
+        description: "Browse and read the RMH Studios library: a shelf of documents, theses, and plans.",
+        seo: Some("library"),
+        script: true,
+        parts: &["communities"],
+        asks: Some(library::asks),
+        draw: library::draw,
+        ..PAGE
+    },
+    Page {
         path: "/communities",
         route: "/_site/communities",
         title: "Communities | RMH Studios",
@@ -344,6 +358,7 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
         path: "/api/rs/feed",

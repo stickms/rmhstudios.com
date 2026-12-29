@@ -38,6 +38,7 @@ pub enum Icon {
     Cookie,
     CornerDownLeft,
     Crown,
+    Disc3,
     Ellipsis,
     ExternalLink,
     Eye,
@@ -55,6 +56,7 @@ pub enum Icon {
     Hash,
     Heart,
     HelpCircle,
+    Highlighter,
     History,
     Home,
     Hourglass,
@@ -71,6 +73,7 @@ pub enum Icon {
     Library,
     Lightbulb,
     Link2,
+    ListVideo,
     Loader2,
     LoaderCircle,
     Lock,
@@ -293,6 +296,10 @@ impl Icon {
                 r#"lucide lucide-crown"#,
                 r#"<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path>"#,
             ),
+            Icon::Disc3 => (
+                r#"lucide lucide-disc-3"#,
+                r#"<circle cx="12" cy="12" r="10"></circle><path d="M6 12c0-1.7.7-3.2 1.8-4.2"></path><circle cx="12" cy="12" r="2"></circle><path d="M18 12c0 1.7-.7 3.2-1.8 4.2"></path>"#,
+            ),
             Icon::Ellipsis => (
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
                 r#"<circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle>"#,
@@ -361,6 +368,10 @@ impl Icon {
                 r#"lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"></path><path d="M12 17h.01"></path>"#,
             ),
+            Icon::Highlighter => (
+                r#"lucide lucide-highlighter"#,
+                r#"<path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>"#,
+            ),
             Icon::History => (
                 r#"lucide lucide-rotate-ccw-clock lucide-history"#,
                 r#"<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path>"#,
@@ -424,6 +435,10 @@ impl Icon {
             Icon::Link2 => (
                 r#"lucide lucide-link-horizontal lucide-link-2"#,
                 r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line>"#,
+            ),
+            Icon::ListVideo => (
+                r#"lucide lucide-list-video"#,
+                r#"<path d="M21 5H3"></path><path d="M10 12H3"></path><path d="M10 19H3"></path><path d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z"></path>"#,
             ),
             Icon::Loader2 => (
                 r#"lucide lucide-loader-circle lucide-loader-2"#,
