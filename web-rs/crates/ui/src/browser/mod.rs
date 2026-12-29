@@ -33,6 +33,7 @@ mod library;
 mod margin;
 pub mod menu;
 pub mod motion;
+mod notices;
 mod out;
 mod overlays;
 mod palette;
@@ -215,6 +216,9 @@ fn parts() {
     }
     if has(".store-body") {
         fetch(lazy::store());
+    }
+    if has(".tape-page") {
+        fetch(lazy::notices());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());

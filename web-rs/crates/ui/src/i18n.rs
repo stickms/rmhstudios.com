@@ -113,7 +113,8 @@ pub fn use_t(namespace: &str) -> T {
 }
 
 impl T {
-    fn own(self, key: &str) -> Option<&'static str> {
+    /// The catalog's word for `key`, for English that comes from the build and not from the code.
+    pub fn own(self, key: &str) -> Option<&'static str> {
         self.strings?.get(key).map(String::as_str).filter(|s| !s.is_empty())
     }
 

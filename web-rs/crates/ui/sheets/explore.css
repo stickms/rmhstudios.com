@@ -145,6 +145,7 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--site-text);
   color: var(--site-surface);
   font-size: 0.8125rem;
@@ -288,6 +289,7 @@
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--site-bg);
   box-shadow: 0 0 0 0.35rem var(--site-accent);
 }

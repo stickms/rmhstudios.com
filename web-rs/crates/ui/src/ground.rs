@@ -24,6 +24,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("library", _) => ("library", endpaper),
         ("communities" | "c", _) => ("communities", quilt),
         ("store", _) => ("store", coils),
+        ("messages", _) => ("inbox", ribbons),
         ("tools", _) => ("tools", mat),
         ("services", _) => ("services", drum),
         ("ventures", _) => ("ventures", guilloche),
@@ -54,6 +55,24 @@ impl Ground {
         ]
         .concat()
     }
+}
+
+/// The inbox: broad paper tape run off its reel, its sprocket holes along both edges.
+fn ribbons() -> String {
+    let mut out = String::new();
+    for (class, width, path) in [
+        ("l1", 150, "M1700 90C1330 40 1180 330 1420 470S1640 800 1250 860 700 700 420 1100"),
+        ("l2", 96, "M1700 620C1480 520 1330 640 1390 790S1560 1010 1300 1100"),
+        ("l1", 64, "M-80 830C140 720 340 800 380 920S260 1080 120 1100"),
+    ] {
+        let _ = write!(out, r#"<path class="{class}" stroke-width="{width}" d="{path}"/>"#);
+        // The holes: the ground seen through dashes a little narrower than the tape, then the tape's middle again.
+        for (tone, share) in [("hole", 82), (class, 64)] {
+            let dash = if tone == "hole" { r#" stroke-dasharray="14 26""# } else { "" };
+            let _ = write!(out, r#"<path class="{tone}" stroke-width="{}"{dash} d="{path}"/>"#, width * share / 100);
+        }
+    }
+    out
 }
 
 /// A tile repeated over the whole ground.
