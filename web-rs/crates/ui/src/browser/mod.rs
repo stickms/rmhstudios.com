@@ -70,6 +70,7 @@ mod spotlight;
 pub mod stay;
 pub mod storage;
 mod store;
+mod studio;
 mod surfaces;
 mod sw;
 mod swap_reveal;
@@ -215,7 +216,7 @@ fn parts() {
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
     }
-    if has(".cr-page") {
+    if has(".cr-page [data-gallery], .cr-slate, [data-audience], [data-earnings]") {
         fetch(lazy::create());
     }
     if has(".dep-page") {

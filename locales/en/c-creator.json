@@ -5,6 +5,7 @@
   "cost": "Cost",
   "earnings": "Creator earnings",
   "earnings-desc": "Coins you earned from tips, memberships and sales can be redeemed for subscription credit, merch, or a payout.",
+  "earnings-signed-out": "Sign in to see your earnings",
   "fulfilled": "Fulfilled",
   "history": "Requests",
   "lifetime": "Lifetime earned",
@@ -27,5 +28,6 @@
   "request": "Request redemption",
   "sub-credit": "Sub credit",
   "sub-summary": "{{months}}mo {{tier}}",
+  "ticket-start": "Set up a membership tier",
   "tier": "Tier"
 }
