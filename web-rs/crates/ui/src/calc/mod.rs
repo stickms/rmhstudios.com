@@ -51,6 +51,7 @@ pub mod tab_title;
 pub mod theme;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
+pub mod toolbox;
 pub mod tools;
 pub mod twemoji;
 #[cfg(any(feature = "hydrate", test))]
@@ -59,3 +60,8 @@ pub mod upkeep;
 pub mod viewer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod vitals;
+
+/// What JavaScript's `trim` and `\s` take for a space.
+pub fn js_space(c: char) -> bool {
+    (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
+}
