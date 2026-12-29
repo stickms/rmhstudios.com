@@ -13,7 +13,21 @@ import playwright from 'playwright';
 const { values: args } = parseArgs({ options: { browser: { type: 'string' }, shots: { type: 'string' } } });
 const site = new URL(process.env.BASE_URL ?? 'http://127.0.0.1:7411');
 const LATE = 3000;
-const PAGES = ['/', '/news', '/library', '/communities', '/store', '/follows'];
+/** Pages whose lists only a member has: visited with a session. */
+const MEMBERS = ['/messages', '/messages?tab=notifications'];
+const PAGES = [
+  '/',
+  '/news',
+  '/library',
+  '/communities',
+  '/store',
+  '/predictions',
+  '/follows',
+  '/explore',
+  '/explore?q=type',
+  '/tag/rmh',
+  ...MEMBERS,
+];
 const VIEWS = [
   { width: 390, height: 844, style: 'daylight' },
   { width: 1440, height: 900, style: 'graphite' },
@@ -50,6 +64,23 @@ async function serve() {
   await new Promise((done, fail) => (front.stdout.once('data', done), front.once('error', fail)));
 }
 
+/** A member of this site's own database, made on the first run. */
+async function signIn() {
+  const account = { name: 'Rust early', email: 'rust-early@example.test', password: 'rust-pages-local-only' };
+  const api = await playwright.request.newContext();
+  try {
+    for (const way of ['sign-up', 'sign-in']) {
+      const answer = await api.post(new URL(`/api/auth/${way}/email`, site).href, { data: account });
+      const { cookies } = await api.storageState();
+      if (answer.ok() && cookies.length) return cookies;
+    }
+  } finally {
+    await api.dispose();
+  }
+  throw new Error('could not sign in; the site has to allow sign-up with an email address');
+}
+const session = await signIn();
+
 const problems = [];
 const check = (where, ok, what) => ok || problems.push(`${where}: ${what}`);
 const base = `http://127.0.0.1:${PORT}`;
@@ -72,6 +103,7 @@ async function visit(browser, path, view) {
       'rmh-whatsnew-seen-calls-and-packs-v1': '1',
     },
   );
+  if (MEMBERS.includes(path)) await context.addCookies(session);
   const page = await context.newPage();
   const said = [];
   page.on('pageerror', (error) => said.push(error.message));
@@ -95,16 +127,22 @@ const seen = () => {
       .getAnimations()
       .filter(
         (a) =>
+          // A picture's fade as it loads is a transition, and belongs.
+          a.animationName &&
           a.playState === 'running' &&
           a.effect?.target?.closest?.('.page-wait + *') &&
           Number.isFinite(a.effect.getComputedTiming().endTime),
-      ).length,
+      )
+      .map((a) => `${a.animationName} on ${a.effect.target.className}`),
   };
 };
 
 for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
   const executablePath = process.env[`${name.toUpperCase()}_PATH`];
-  const browser = await playwright[name].launch({ executablePath });
+  const browser = await playwright[name].launch(
+    // The whole browser: the shell cut down for tests has no app-icon badge, and dies on a member's.
+    name === 'chromium' && !executablePath ? { channel: 'chromium' } : { executablePath },
+  );
   for (const path of PAGES) {
     for (const view of VIEWS) {
       const where = `${name} ${path} ${view.width}`;
@@ -130,7 +168,7 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
       const late = await page.evaluate(seen);
       check(where, late.title === 1 && !late.blocks && !late.left, `the early page stayed: ${JSON.stringify(late)}`);
       check(where, Math.abs(late.top - early.top) < 2, `the title moved ${late.top - early.top}px`);
-      check(where, !late.arriving, `${late.arriving} arrivals ran again`);
+      check(where, !late.arriving.length, `ran again: ${late.arriving.join(', ')}`);
       check(where, !said.length, said.join('; '));
       await context.close();
     }

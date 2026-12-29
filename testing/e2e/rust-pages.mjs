@@ -67,11 +67,20 @@ const UNFINISHED = new Set(
 const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
   readFileSync(new URL('../../web-rs/crates/ui/src/browser/mod.rs', import.meta.url), 'utf8'),
 )[1];
-const paths = args.page ? [args.page] : all;
+/** A tab that is a page of its own to look at. */
+const TABS = ['/messages?tab=notifications'];
+const paths = args.page ? [args.page] : [...all, ...TABS];
 /** A page that needs a query to be one. */
-const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
+const QUERY = {
+  '/out': '?url=https%3A%2F%2Fexample.com%2F',
+};
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
-const PARENT = { '/u/:userid/post/:postid': '/', '/c/:slug': '/communities', '/store/:userid': '/store?tab=market' };
+const PARENT = {
+  '/tag/:tag': '/',
+  '/u/:userid/post/:postid': '/',
+  '/c/:slug': '/communities',
+  '/store/:userid': '/store?tab=market',
+};
 
 /**
  * Errors that say something about the machine the site runs on here (its hubs, its uploads), not about the page. This
@@ -89,7 +98,11 @@ async function signIn(who) {
     for (const way of ['sign-up', 'sign-in']) {
       const answer = await site.post(`${BASE}/api/auth/${way}/email`, { data: account });
       const { cookies } = await site.storageState();
-      if (answer.ok() && cookies.length) return cookies;
+      if (!answer.ok() || !cookies.length) continue;
+      // Whatever an earlier visit left on the account, this one is in its own edition.
+      const style = who === 'daylight' ? 'default' : who;
+      await site.put(`${BASE}/api/preferences/appearance`, { data: { style }, headers: { origin: BASE } });
+      return cookies;
     }
   } finally {
     await site.dispose();
@@ -309,7 +322,10 @@ const say = (name, wrong) => {
 };
 
 for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
-  const browser = await playwright[name].launch({ executablePath: EXECUTABLE[name] });
+  const browser = await playwright[name].launch(
+    // The whole browser, not the shell cut down for tests: that one has no app-icon badge, and dies on a member's.
+    name === 'chromium' && !EXECUTABLE[name] ? { channel: 'chromium' } : { executablePath: EXECUTABLE[name] },
+  );
   const jobs = paths.flatMap((path) => VIEWS.map((view) => ({ path, view })));
   await Promise.all(
     Array.from({ length: LANES }, async () => {

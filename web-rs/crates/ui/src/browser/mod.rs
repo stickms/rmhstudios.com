@@ -17,6 +17,8 @@ pub mod dom;
 mod drawer;
 mod emoji;
 pub mod emoji_table;
+mod explore;
+pub mod explore_modal;
 mod feed_rows;
 mod feedback;
 mod follows;
@@ -31,7 +33,9 @@ pub mod lazy;
 mod library;
 mod margin;
 pub mod menu;
+mod messages;
 pub mod motion;
+mod notices;
 mod out;
 mod overlays;
 mod palette;
@@ -42,6 +46,7 @@ mod post_links;
 mod post_menu;
 mod post_page;
 mod post_polls;
+mod predictions;
 mod profile;
 mod profile_dialogs;
 mod reading;
@@ -188,6 +193,9 @@ fn parts() {
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
+    if has("[data-explore], [data-tag-page]") {
+        fetch(lazy::explore());
+    }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
     }
@@ -203,6 +211,9 @@ fn parts() {
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
     }
+    if has(".dep-page") {
+        fetch(lazy::predictions());
+    }
     if has("[data-pass]") {
         fetch(lazy::profile());
     }
@@ -211,6 +222,12 @@ fn parts() {
     }
     if has(".store-body") {
         fetch(lazy::store());
+    }
+    if has(".tape-page") {
+        fetch(lazy::notices());
+    }
+    if has(".mail-page .mail-desk") {
+        fetch(lazy::messages());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());
@@ -273,11 +290,20 @@ pub fn visible() -> bool {
     document().visibility_state() == VisibilityState::Visible
 }
 
+/// Fetches `~`'s part and opens Explore over the page.
+pub fn explore_modal() {
+    fetch(lazy::explore_modal());
+}
+
 /// Runs `then` when the browser has nothing better to do, for work that must not hold up the page.
 pub fn when_idle(then: impl Fn() + 'static) {
     // Not in every Safari.
     if js_sys::Reflect::has(&window(), &"requestIdleCallback".into()).unwrap_or(false) {
-        request_idle_callback(then);
+        // A slow computer that paints all the time is never idle, and must have its shortcuts too.
+        let soon = web_sys::IdleRequestOptions::new();
+        soon.set_timeout(2000);
+        let run = Closure::once_into_js(then);
+        let _ = window().request_idle_callback_with_options(run.unchecked_ref(), &soon);
     } else {
         set_timeout(then, Duration::from_millis(200));
     }

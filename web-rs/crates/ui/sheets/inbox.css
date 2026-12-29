@@ -1,0 +1,224 @@
+/* /messages?tab=notifications: a ticker tape. One strip, newest first, under the reel it runs off; what is new is inked
+   in the page's colour, and reading a row tears it flat. References (docs/design-sources.md SR1; ideas only, SR2), each
+   opened on Awwwards:
+   - MODE. (https://mode.calmtechpro.com): one flat colour fills a whole object and its words sit large on it. Taken:
+     a new row is a full band of colour, never a dot alone. Not taken: the 3D and the product.
+   - Michelangelus (https://michelangelus.studiogusto.com): two inks and very large type on a plain sheet. Taken: the
+     day heads as huge words on the tape. Not taken: the typeface and the scroll story.
+   - Groothandel Claessens (https://www.groothandelclaessens.be): a wholesaler's counter, one big figure beside a long
+     list. Taken: the count stands large beside the list and stays as it scrolls. Not taken: the photography.
+   Cost: gradients drawn once; a row moves once as it is torn, and the tape once as it arrives. */
+.tape-page{
+  --tape-ink:oklch(from var(--site-accent) .46 .15 h);
+  --tape-on-ink:#fffaf0;
+  --tape-hole:var(--ground,var(--site-bg));
+  container-type:inline-size;
+  color:var(--site-text);
+}
+.tape-page [hidden]{display:none!important}
+
+.tape-sign{margin:var(--site-page-gutter) var(--site-page-gutter) 0}
+.tape-sign__name{margin:0;padding:.1em 0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(3.25rem,13cqi,7.5rem);line-height:1;letter-spacing:-.045em}
+:is(:lang(ar),:lang(hi),:lang(zh),:lang(ja)) :is(.tape-sign__name,.tape-day__head){letter-spacing:0;line-height:1.3}
+
+.tape-desk{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start;margin:1rem var(--site-page-gutter) 0}
+
+/* The reel and what turns it. */
+.tape-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.75rem 1rem;align-items:center;padding:1rem;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--site-surface)}
+.tape-reel{position:relative;display:grid;place-items:center;width:6.5rem;aspect-ratio:1;margin:0;border-radius:50%;corner-shape:round;background:var(--tape-ink);color:var(--tape-on-ink)}
+.tape-reel__spokes{position:absolute;inset:7%;border-radius:50%;corner-shape:round;background:repeating-conic-gradient(var(--tape-on-ink) 0 24deg,transparent 0 60deg);mask:radial-gradient(closest-side,transparent 70%,#000 71% 96%,transparent 98%);opacity:.5}
+.tape-reel__face{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1}
+.tape-reel__count{font-family:var(--site-font-display);font-weight:700;font-size:2.5rem;letter-spacing:-.04em}
+.tape-reel__word{margin-top:.25rem;font-size:13px;font-weight:600}
+.tape-reel[data-none]{background:color-mix(in oklab,var(--site-surface) 70%,var(--tape-ink));color:var(--site-text)}
+.tape-reel[data-none] .tape-reel__spokes{background:repeating-conic-gradient(var(--site-text) 0 24deg,transparent 0 60deg);opacity:.25}
+.tape-acts{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}
+.tape-acts{min-width:0}
+.tape-acts>*{min-height:44px;max-width:100%;height:auto;white-space:normal;text-align:center}
+.tape-filters{order:1;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.25rem}
+.tape-chip{border:1px solid var(--site-border)}
+.tape-only{margin-inline-start:auto}
+
+/* The tape: a strip with sprocket holes down both edges, its top torn off. */
+.tape-roll{position:relative;min-width:0;margin-top:12px;padding:.25rem 1.5rem 1rem;background:var(--site-surface)}
+.tape-roll::before{content:"";position:absolute;inset-inline:0;bottom:100%;height:12px;background:var(--site-surface);mask:conic-gradient(from -45deg at 50% 100%,#000 90deg,transparent 0) 0 0/24px 100% repeat-x}
+.tape-roll::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,var(--tape-hole) 0 4.5px,transparent 5.5px) left top/1.5rem 28px repeat-y,radial-gradient(circle,var(--tape-hole) 0 4.5px,transparent 5.5px) right top/1.5rem 28px repeat-y}
+.tape-body[aria-busy]{opacity:.55}
+.tape-day__head{margin:0;padding:1.25rem 0 .5rem;border-bottom:2px dashed var(--site-border);font-family:var(--site-font-display);font-weight:640;font-size:clamp(1.75rem,5cqi,3.25rem);line-height:1.1;letter-spacing:-.03em}
+.tape-rows{list-style:none;margin:0;padding:.5rem 0 0;display:flex;flex-direction:column;gap:var(--lq-gap,4px)}
+
+.notice-tear{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem;border-radius:var(--lq-cling,6px)}
+.notice:first-child .notice-tear{border-start-start-radius:var(--lq-bead,16px);border-start-end-radius:var(--lq-bead,16px)}
+.notice:last-child .notice-tear{border-end-start-radius:var(--lq-bead,16px);border-end-end-radius:var(--lq-bead,16px)}
+.notice-tear{background:color-mix(in oklab,var(--site-surface) 93%,var(--site-text));transition:border-radius var(--lq-beading,.2s)}
+.notice-tear:hover{border-radius:var(--lq-bead,16px)}
+.notice[data-new] .notice-tear{--site-text:var(--tape-on-ink);--site-text-muted:var(--tape-on-ink);--site-border:var(--tape-on-ink);--site-accent:var(--tape-on-ink);--site-accent-fg:var(--tape-ink);--site-accent-fill:none;background:var(--tape-ink);color:var(--tape-on-ink)}
+.notice-main{display:flex;flex:1 1 17rem;min-width:0;align-items:flex-start;gap:.875rem;min-height:44px;color:inherit;border-radius:inherit}
+a.notice-main:hover .notice-said{text-decoration:underline;text-underline-offset:.2em}
+.notice-face{position:relative;flex:none;width:3.5rem;height:3.5rem}
+.notice-face__picture{width:100%;height:100%;border-radius:50%;corner-shape:round;object-fit:cover}
+.notice-face>span.notice-face__picture{display:grid;place-items:center;background:var(--site-surface);color:var(--site-text)}
+.notice-face__bell{width:3.5rem;height:3.5rem;padding:.875rem;border-radius:50%;corner-shape:round;background:var(--tape-ink);color:var(--tape-on-ink)}
+.notice[data-new] .notice-face__bell{background:var(--tape-on-ink);color:var(--tape-ink)}
+.notice-glyph{position:absolute;inset-block-end:-.2rem;inset-inline-end:-.3rem;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;corner-shape:round;background:var(--tape-on-ink);color:var(--tape-ink);box-shadow:0 0 0 2px var(--tape-ink)}
+.notice-text{display:flex;flex-direction:column;gap:.2rem;min-width:0;max-width:65ch;overflow-wrap:break-word}
+.notice-said{font-size:1.0625rem;line-height:1.4}
+.notice-who{font-weight:700}
+.notice-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--site-text-muted)}
+.notice-when{display:flex;gap:.5rem;align-items:center;font-size:13px;color:var(--site-text-muted)}
+.notice-new{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.notice[data-new] .notice-new{position:static;width:auto;height:auto;overflow:visible;clip-path:none;padding:0 .5rem;border-radius:99px;corner-shape:round;background:var(--tape-on-ink);color:var(--tape-ink);font-weight:700}
+.notice-acts{display:flex;gap:.25rem;margin-inline-start:auto;margin-block:-.5rem}
+/* On a phone they stand on the line that says when, and the page's own margin is the only one. */
+@container (max-width:479.98px){.tape-sign,.tape-desk{margin-inline:0}.notice-acts{margin-block-start:-2.75rem}.notice-when{display:grid;justify-items:start;gap:.25rem;padding-inline-end:9.5rem}.notice-new{white-space:nowrap}}
+.tape-page .notice-acts>[data-slot=button]{width:44px;height:44px;padding:0;background:none;border-color:transparent;box-shadow:none}
+.tape-page .notice-acts>[data-slot=button]:is(:hover,:focus-visible){border-color:currentColor}
+
+.tape-note{display:flex;flex-direction:column;align-items:center;gap:1rem;padding:3rem 1rem;text-align:center}
+.tape-note p{margin:0;max-width:45ch}
+.tape-again{min-height:44px;padding:0 1rem;border:1px solid var(--site-border);border-radius:var(--site-radius-sm,var(--site-radius))}
+.tape-more{display:flex;justify-content:center;padding-top:1rem}
+.tape-more:empty{display:none}
+.tape-waits{margin-top:1.25rem}
+
+/* The three tabs whole on a phone, in the longest of the languages. */
+.site-shell .tape-sign [data-slot=liquid-tabs][data-tab-appearance] [data-tab-active]{padding-inline:2px}
+.tape-sign [data-tab-active]>a{padding-inline:.5rem}
+@container (min-width:760px){
+  .tape-filters{order:0}
+  .site-shell .tape-sign [data-slot=liquid-tabs][data-tab-appearance] [data-tab-active]{padding-inline:18px}
+  .tape-sign [data-tab-active]>a{padding-inline:1.25rem}
+  .tape-desk:not([data-alone]){grid-template-columns:minmax(14rem,17rem) minmax(0,1fr)}
+  .tape-head{position:sticky;top:1rem;display:flex;flex-direction:column;align-items:stretch;padding:1rem}
+  .tape-reel{width:100%}
+  .tape-reel__count{font-size:clamp(4rem,9cqi,7rem)}
+  .tape-reel__word{font-size:1rem}
+  .tape-acts{align-items:stretch}
+  .tape-only{margin-inline-start:0}
+  .tape-roll{padding-inline:2.25rem}
+  .tape-roll::after{background-size:2.25rem 28px,2.25rem 28px}
+  .notice-tear{padding:1rem 1.25rem}
+}
+@container (min-width:1100px){
+  .notice-said{font-size:1.25rem}
+  .notice-face,.notice-face__bell{width:4rem;height:4rem}
+}
+.tape-desk[data-alone] .tape-note{min-height:18rem;justify-content:center}
+
+@keyframes tape-tear{from{transform:translateX(-1.25rem) rotate(-1.4deg)}}
+@keyframes tape-feed{from{transform:translateY(-1.5rem);opacity:0}}
+html:not([data-jelly-motion=still]) .notice[data-torn] .notice-tear{animation:tape-tear 420ms var(--ease-overshoot,ease-out)}
+html:not([data-jelly-motion=still]) .tape-roll .tape-day:first-child{animation:tape-feed 420ms var(--ease-overshoot,ease-out) backwards}
+@media (forced-colors:active){
+  .tape-roll::before,.tape-roll::after{display:none}
+  .tape-roll,.tape-head,.notice-tear{border:1px solid CanvasText}
+  .notice[data-new] .notice-tear{border-width:4px}
+}
+
+/* /messages: a sorting cabinet in the page's colour, one pigeonhole a conversation; a sealed letter is one not read.
+   References (SR1; ideas only, SR2), each opened on Awwwards:
+   - The Fold (https://thefold.news): a paper that arrives folded, its new matter on the top half. Taken: what is new
+     arrives as a folded letter, its seam at the head of its hole. Not taken: the press and the type.
+   - FORMAT (https://format.obys.agency): a page built of hard rectangles on one flat ground, a mark at size. Taken: the
+     cabinet is nothing but walls and holes. Not taken: the letterforms and the physics.
+   - OREO and BTS love letters (https://us.oreobts.com): a message treated as a thing that is sent. Taken: each
+     conversation is a letter with its own stamp. Not taken: the 3D street.
+   Cost: gradients drawn once; a letter moves once as it arrives. */
+.mail-page{--mail-wall:var(--tape-ink)}
+.mail-desk{display:block;margin:1rem var(--site-page-gutter) 0}
+.mail-counter{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem .75rem;align-items:center;padding:.75rem;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--site-surface)}
+.mail-post{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:4.25rem;aspect-ratio:1;margin:0;border:3px solid var(--mail-wall);border-radius:50%;corner-shape:round;box-shadow:inset 0 0 0 4px var(--site-surface),inset 0 0 0 5px var(--mail-wall);background:var(--mail-wall);color:var(--tape-on-ink);line-height:1;transform:rotate(-8deg)}
+.mail-post__count{font-family:var(--site-font-display);font-weight:700;font-size:1.75rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.mail-post__word{margin-top:.1rem;font-size:13px;font-weight:600}
+.mail-post[data-none]{background:var(--site-surface);color:var(--site-text)}
+.mail-search{grid-column:2/-1;width:100%;min-width:0;border:1px solid var(--site-border)}
+.mail-chips{grid-column:1/-1;display:flex;gap:.25rem;overflow-x:auto;min-width:0;padding:3px;margin:-3px}
+.mail-chip{flex:none;display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:14rem;padding:0 .875rem;border:1px solid var(--site-border);border-radius:99px;corner-shape:round;font-size:.875rem}
+.mail-chip bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-chip[aria-pressed=true]{border-color:var(--mail-wall);background:var(--mail-wall);color:var(--tape-on-ink);font-weight:700}
+.mail-chip[aria-pressed=true]::before{content:"\2713";margin-inline-end:.35rem}
+.mail-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+.mail-acts [data-act=new]{margin-inline-end:auto}
+.mail-acts>*{min-height:44px;min-width:44px}
+.mail-acts .mail-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mail-acts [data-act=new] .mail-word{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+
+.mail-away{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.5rem;padding:.5rem .75rem;border-radius:var(--site-radius);background:var(--site-surface)}
+.mail-away:empty{display:none}
+.mail-away__said{display:flex;flex:1 1 0;align-items:center;gap:.5rem;min-width:8rem}
+.mail-away [data-slot=button]{min-width:44px;min-height:44px}
+.mail-away .mail-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* The cabinet: its own colour is the walls. */
+.mail-rows{list-style:none;margin:0;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,25rem),1fr));gap:8px;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--mail-wall)}
+.mail-body,.mail-found{margin-top:.75rem;min-width:0}
+.mail-body[aria-busy]{opacity:.55}
+.mail-hole{min-width:0;display:flex;border-radius:var(--site-radius-sm,6px);overflow:hidden;background:var(--site-surface);box-shadow:inset 0 6px 0 color-mix(in oklab,var(--site-surface) 78%,var(--site-text))}
+.mail-letter{display:flex;flex:1;align-items:center;gap:.875rem;width:100%;min-width:0;min-height:6rem;padding:1rem .875rem .75rem;color:var(--site-text);text-align:start}
+.mail-letter:hover{background:color-mix(in oklab,var(--site-surface) 92%,var(--site-text))}
+.mail-letter:focus-visible,.mail-person:focus-visible{outline:3px solid var(--site-accent);outline-offset:-5px}
+.mail-face{flex:none;width:3.5rem;height:3.5rem;border-radius:50%;corner-shape:round;object-fit:cover}
+span.mail-face{display:grid;place-items:center;background:color-mix(in oklab,var(--site-surface) 84%,var(--site-text));color:var(--site-text)}
+.mail-text{display:flex;flex:1;flex-direction:column;gap:.15rem;min-width:0}
+.mail-top{display:flex;align-items:baseline;gap:.4rem;min-width:0}
+.mail-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.125rem;font-weight:600}
+.mail-handle{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--site-text-muted)}
+.mail-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--site-text-muted)}
+.mail-tail{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .625rem;font-size:13px;color:var(--site-text-muted)}
+.mail-mark{display:inline-flex}
+.mail-stamp{flex:none;display:grid;place-items:center;min-width:2.75rem;height:3rem;padding:0 .35rem;background:var(--tape-on-ink);color:var(--tape-ink);font-family:var(--site-font-display);font-weight:700;font-size:1.25rem;outline:3px dotted var(--tape-on-ink);outline-offset:1px;transform:rotate(4deg)}
+/* Not read: the letter is still sealed, in the page's ink, its flap's seam across the head. */
+.mail-hole[data-unread]:not([data-unread="0"]){background:var(--mail-wall);box-shadow:inset 0 0 0 2px var(--tape-on-ink)}
+.mail-hole[data-unread]:not([data-unread="0"]) .mail-letter{--site-text:var(--tape-on-ink);--site-text-muted:var(--tape-on-ink);--site-surface:var(--tape-ink);--site-accent:var(--tape-on-ink);background:linear-gradient(to bottom right,transparent calc(50% - 1px),color-mix(in oklab,var(--tape-on-ink) 55%,transparent) 50%,transparent calc(50% + 1px)) left top/50% 14px no-repeat,linear-gradient(to bottom left,transparent calc(50% - 1px),color-mix(in oklab,var(--tape-on-ink) 55%,transparent) 50%,transparent calc(50% + 1px)) right top/50% 14px no-repeat}
+.mail-hole[data-unread]:not([data-unread="0"]) .mail-letter:hover{text-decoration:underline;text-underline-offset:.2em}
+.mail-hole[data-unread]:not([data-unread="0"]) .mail-preview{font-weight:600}
+.mail-note{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:1rem;padding:2.5rem 1rem;border-radius:var(--site-radius-sm,6px);background:var(--site-surface);text-align:center}
+.mail-note p,p.mail-note{margin:0;max-width:45ch}
+.mail-found .mail-note{margin:0}
+.mail-note--out{margin:1rem var(--site-page-gutter);min-height:18rem;justify-content:center}
+.mail-end{display:flex;justify-content:center;padding:1rem 0;font-size:13px;color:var(--site-text-muted)}
+.mail-end p{margin:0;padding:.25rem .75rem;border-radius:99px;corner-shape:round;background:var(--site-surface)}
+.mail-waits{margin:1rem var(--site-page-gutter) 0}
+
+/* The dialogs. */
+.mail-people ul,.mail-folders{list-style:none;margin:0;padding:0;max-height:45vh;overflow-y:auto}
+.mail-people>p{margin:0;padding:2rem 0;text-align:center;color:var(--site-text-muted);font-size:.875rem}
+.mail-person{display:flex;align-items:center;gap:.75rem;width:100%;min-height:56px;text-align:start}
+.mail-person .mail-face{width:2.5rem;height:2.5rem}
+.mail-form{display:flex;flex-direction:column;gap:.75rem}
+.mail-form label{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.mail-form__days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem}
+.mail-form .mail-check{flex-direction:row;align-items:center;gap:.75rem;min-height:44px}
+.mail-check input{width:1.5rem;height:1.5rem;accent-color:var(--site-accent)}
+.mail-form__row{display:flex;gap:.5rem;align-items:center}
+.mail-form__end{justify-content:flex-end}
+.mail-error{margin:0;color:var(--site-danger)}
+.mail-error:empty{display:none}
+.mail-count{margin:0;flex:none;font-size:13px;color:var(--site-text-muted)}
+.mail-folder{display:flex;align-items:center;gap:.5rem;padding:.25rem 0}
+.mail-folder [hidden]{display:none}
+.mail-folder .mail-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@container (min-width:760px){
+  .mail-counter{grid-template-columns:auto minmax(12rem,1fr) auto;padding:1rem 1.5rem;column-gap:1.5rem}
+  .mail-post{width:8.5rem;grid-row:span 2}
+  .mail-post__word{margin-top:.25rem}
+  .mail-search{grid-column:2;align-self:end}
+  .mail-chips{grid-column:2;align-self:start;flex-wrap:wrap}
+  .mail-away .mail-word{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+  .mail-post__count{font-size:4rem}
+  .mail-acts [data-act=new]{margin:0}
+  .mail-acts{grid-column:3;grid-row:1/span 2;flex-direction:column;align-items:stretch}
+  .mail-acts .mail-word{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+  .mail-rows{padding:12px;gap:12px}
+}
+@keyframes mail-slot{from{transform:translateY(-100%)}}
+html:not([data-jelly-motion=still]) .mail-hole[data-arrived] .mail-letter{animation:mail-slot 450ms var(--ease-overshoot,ease-out)}
+@media (forced-colors:active){
+  .mail-rows,.mail-counter,.mail-post{border:1px solid CanvasText}
+  .mail-hole{border:1px solid CanvasText}
+  .mail-hole[data-unread]:not([data-unread="0"]){border-width:4px}
+  .mail-chip[aria-pressed=true]{border-width:3px}
+}
+/* On a phone the frame holds the margin; the sign above is set to none with the other tab. */
+@media (max-width:479px){.mail-desk{margin-inline:0}}

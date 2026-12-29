@@ -24,6 +24,8 @@ pub fn of(path: &str) -> Option<Ground> {
         ("library", _) => ("library", endpaper),
         ("communities" | "c", _) => ("communities", quilt),
         ("store", _) => ("store", coils),
+        ("predictions", _) => ("predictions", routes),
+        ("messages", _) => ("inbox", ribbons),
         ("tools", _) => ("tools", mat),
         ("services", _) => ("services", drum),
         ("ventures", _) => ("ventures", guilloche),
@@ -31,6 +33,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("u", "/u/:userid") | ("follows", _) => ("profile", lanyards),
         ("u", _) => ("post", postmark),
         ("tag", _) => ("tag", labels),
+        ("explore", _) => ("explore", orrery),
         ("privacy" | "terms" | "cookies" | "copyright", _) => ("paper", ledger),
         ("credits", _) => ("credits", leader),
         ("museum", _) => ("museum", strata),
@@ -53,6 +56,24 @@ impl Ground {
         ]
         .concat()
     }
+}
+
+/// The inbox: broad paper tape run off its reel, its sprocket holes along both edges.
+fn ribbons() -> String {
+    let mut out = String::new();
+    for (class, width, path) in [
+        ("l1", 150, "M1700 90C1330 40 1180 330 1420 470S1640 800 1250 860 700 700 420 1100"),
+        ("l2", 96, "M1700 620C1480 520 1330 640 1390 790S1560 1010 1300 1100"),
+        ("l1", 64, "M-80 830C140 720 340 800 380 920S260 1080 120 1100"),
+    ] {
+        let _ = write!(out, r#"<path class="{class}" stroke-width="{width}" d="{path}"/>"#);
+        // The holes: the ground seen through dashes a little narrower than the tape, then the tape's middle again.
+        for (tone, share) in [("hole", 82), (class, 64)] {
+            let dash = if tone == "hole" { r#" stroke-dasharray="14 26""# } else { "" };
+            let _ = write!(out, r#"<path class="{tone}" stroke-width="{}"{dash} d="{path}"/>"#, width * share / 100);
+        }
+    }
+    out
 }
 
 /// A tile repeated over the whole ground.
@@ -162,6 +183,22 @@ fn quilt() -> String {
     tiled(640, 480, 0, &tile)
 }
 
+/// Predictions: the hall's route map, great circles leaving one port over a globe of dots.
+fn routes() -> String {
+    let mut out = String::from("<defs>");
+    out.push_str(PETALS);
+    out.push_str(r#"<pattern id="r-d" width="26" height="26" patternUnits="userSpaceOnUse"><circle class="g2" cx="13" cy="13" r="4"/></pattern></defs><circle fill="url(#r-d)" cx="1340" cy="1180" r="640"/><circle class="l1" fill="none" stroke-width="3" cx="1340" cy="1180" r="690"/>"#);
+    for (x, y, bend) in [(120, 640, 60), (380, 230, 30), (760, 60, 90), (1180, 120, 260), (1580, 300, 520)] {
+        let _ = write!(
+            out,
+            r#"<path class="l1" fill="none" stroke-width="7" stroke-dasharray="2 22" stroke-linecap="round" d="M1240 790Q{} {bend} {x} {y}"/><circle class="g1" cx="{x}" cy="{y}" r="26"/><circle class="g0" cx="{x}" cy="{y}" r="9"/>"#,
+            (x + 1240) / 2
+        );
+    }
+    out.push_str(r##"<use class="g2" href="#g-m" transform="translate(1240 790) scale(1.8)"/>"##);
+    out
+}
+
 /// Store: the machine's coils, one row over the other.
 fn coils() -> String {
     tiled(
@@ -268,6 +305,28 @@ fn postmark() -> String {
         );
     }
     let _ = write!(out, r#"</g><g class="g1" transform="translate(1310 690) rotate(-14) scale(3)">{PETALS}</g>"#);
+    out
+}
+
+/// Explore: an orrery's orbits off one corner, its bodies on them and the ticks of a chart's edge.
+fn orrery() -> String {
+    let mut out = String::new();
+    for (n, r) in [230, 420, 640, 890, 1160].into_iter().enumerate() {
+        let _ = write!(out, r#"<circle class="l1" fill="none" stroke-width="2" cx="1500" cy="80" r="{r}"/>"#);
+        let angle = 1.7 + n as f64 * 0.37;
+        let (x, y) = (1500.0 + f64::from(r) * angle.cos(), 80.0 + f64::from(r) * angle.sin());
+        let _ = write!(out, r#"<circle class="g{}" cx="{x:.0}" cy="{y:.0}" r="{}"/>"#, 1 + n % 2, 14 + n * 9);
+    }
+    out.push_str(r#"<circle class="g1" cx="1500" cy="80" r="110"/>"#);
+    for n in 0..40 {
+        let _ = write!(
+            out,
+            r#"<path class="g2" d="M{} 1000v-{}h3v{}z"/>"#,
+            n * 40 + 8,
+            14 + 16 * u8::from(n % 5 == 0),
+            14 + 16 * u8::from(n % 5 == 0)
+        );
+    }
     out
 }
 

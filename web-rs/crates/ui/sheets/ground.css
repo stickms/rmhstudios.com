@@ -27,9 +27,12 @@
 [data-set='home']{--set-h:48}
 [data-set='games']{--set-h:300}
 [data-set='news']{--set-h:262}
+[data-set='explore']{--set-h:282}
 [data-set='library']{--set-h:166}
 [data-set='communities']{--set-h:345}
 [data-set='store']{--set-h:24}
+[data-set='predictions']{--set-h:228}
+[data-set='inbox']{--set-h:152}
 [data-set='tools']{--set-h:92}
 [data-set='services']{--set-h:212}
 [data-set='ventures']{--set-h:140}
@@ -66,6 +69,7 @@ html[data-set] body{
 .set-ground .g2{fill:var(--ground-2)}
 .set-ground .l1,.set-ground .l2{fill:none;stroke:var(--ground-1)}
 .set-ground .l2{stroke:var(--ground-2)}
+.set-ground .hole{fill:none;stroke:var(--ground)}
 [dir=rtl] .set-ground{transform:scaleX(-1)}
 /* A large window: the drawing stands still behind the page. iOS keeps it on the page (the bar contract). */
 @media (min-width:1024px){html:not(.ios-webkit) .set-ground{position:fixed;inset:0;height:100%;mask-image:none}}

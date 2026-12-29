@@ -23,6 +23,7 @@ thread_local! {
     static MESSAGES: ArcRwSignal<usize> = ArcRwSignal::new(0);
     static NOTIFICATIONS: ArcRwSignal<usize> = ArcRwSignal::new(0);
     static STARTED: Cell<bool> = const { Cell::new(false) };
+    static HEARD: Cell<bool> = const { Cell::new(false) };
     static STREAM: RefCell<Stream> = RefCell::new(Stream::default());
 }
 
@@ -82,7 +83,7 @@ type Listener = Closure<dyn FnMut(MessageEvent)>;
 
 #[derive(Default)]
 struct Stream {
-    source: Option<(EventSource, [Listener; 3])>,
+    source: Option<(EventSource, [Listener; 4])>,
     retry: Option<TimeoutHandle>,
     poll: Option<IntervalHandle>,
     failures: u32,
@@ -112,21 +113,36 @@ struct Count {
     count: usize,
 }
 
+/// Tells a page that lists conversations that one of them changed (`browser/messages.rs`).
+fn moved() {
+    if let Ok(event) = web_sys::Event::new("rmh:messages") {
+        let _ = window().dispatch_event(&event);
+    }
+}
+
 fn connect() {
     let Ok(source) = EventSource::new("/api/messages/stream") else { return };
     let counted = Closure::new(|event: MessageEvent| {
         let count = event.data().as_string().and_then(|text| serde_json::from_str::<Count>(&text).ok());
         if let Some(Count { count }) = count {
+            // The first count of a connection says nothing moved; a later one does.
+            if HEARD.replace(true) && count != MESSAGES.with(|m| m.get_untracked()) {
+                moved();
+            }
             MESSAGES.with(|m| m.set(count));
         }
         STREAM.with_borrow_mut(|s| s.failures = 0);
     });
     let opened = Closure::new(|_| STREAM.with_borrow_mut(Stream::stop_polling));
     let failed = Closure::new(|_| retry());
+    let changed = Closure::new(|_| moved());
     let _ = source.add_event_listener_with_callback("unread", counted.as_ref().unchecked_ref());
+    for name in ["new-message", "message-edited", "message-deleted"] {
+        let _ = source.add_event_listener_with_callback(name, changed.as_ref().unchecked_ref());
+    }
     source.set_onopen(Some(opened.as_ref().unchecked_ref()));
     source.set_onerror(Some(failed.as_ref().unchecked_ref()));
-    STREAM.with_borrow_mut(|s| s.source = Some((source, [counted, opened, failed])));
+    STREAM.with_borrow_mut(|s| s.source = Some((source, [counted, opened, failed, changed])));
 }
 
 /// Opens the stream again, later after each failure. From the third on, the count is asked for meanwhile.

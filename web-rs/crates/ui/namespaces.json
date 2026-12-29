@@ -1,4 +1,12 @@
 [
+  "daily-stats",
+  "fix-notices",
+  "notice-language",
+  "notifications-inbox",
+  "message-requests",
+  "f-messaging",
+  "pinned-conversations",
+  "send-later",
   "achievement-compare",
   "alt-text-editing",
   "away-message",
@@ -63,8 +71,14 @@
   "reading-sync",
   "repost-mutes",
   "seo",
+  "search",
   "site",
   "supporter-marks",
   "timed-mutes",
-  "toolbox"
+  "toolbox",
+  "c-predictions",
+  "c-rmhcoins",
+  "f-forecasting",
+  "prediction-trades",
+  "prediction-comments"
 ]
