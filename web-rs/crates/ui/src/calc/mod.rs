@@ -27,6 +27,7 @@ pub mod link_title;
 #[cfg(any(feature = "hydrate", test))]
 pub mod margin;
 pub mod marquee;
+pub mod notices;
 pub mod patch;
 pub mod placement;
 pub mod qr;

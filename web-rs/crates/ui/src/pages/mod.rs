@@ -14,6 +14,7 @@ mod games_member;
 mod history;
 mod home;
 mod hubs;
+mod inbox;
 mod legal;
 mod library;
 mod museum;
@@ -391,6 +392,20 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/messages",
+        route: "/_site/messages/",
+        title: "Inbox",
+        description: "Your direct messages and group chats on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["notices"],
+        member_asks: Some(inbox::member_asks),
+        data: Some("inbox"),
+        draw: inbox::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
         path: "/store",
         route: "/_site/store/",
         title: "Store",
@@ -424,6 +439,7 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
@@ -624,7 +640,7 @@ impl Page {
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
-    let again = address.path.to_string();
+    let again = address.whole();
     drawn(view! {
         <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
             <EmptyState

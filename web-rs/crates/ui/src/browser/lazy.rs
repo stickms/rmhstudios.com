@@ -45,6 +45,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The notifications tape of /messages.
+#[wasm_split(notices, fallible)]
+pub fn notices() -> Loaded<()> {
+    super::notices::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {

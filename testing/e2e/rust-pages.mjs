@@ -69,7 +69,7 @@ const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
 )[1];
 const paths = args.page ? [args.page] : all;
 /** A page that needs a query to be one. */
-const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
+const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F', '/messages': '?tab=notifications' };
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = { '/u/:userid/post/:postid': '/', '/c/:slug': '/communities', '/store/:userid': '/store?tab=market' };
 
