@@ -6,7 +6,7 @@
 import { apps, games } from '@/lib/catalog';
 import { listExplore, type ExploreResult } from '@/lib/explore.server';
 import { getExploreStats } from '@/lib/explore-stats.server';
-import { getBlogPosts } from '@/lib/sidebar-data';
+import { getBlogPosts, getOfficialBuilds, getUserBuilds } from '@/lib/sidebar-data';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { exploreStats, layoutExploreIndex, type ExploreIndexModel, type IndexLeafInput } from '@/lib/explore-index';
 
@@ -102,3 +102,11 @@ export async function loadExploreIndex(viewerId: string | null): Promise<Explore
   const [discovery, blogPosts, stats] = await Promise.all([listExplore(viewerId), getBlogPosts(), getExploreStats()]);
   return buildExploreIndex(discovery, blogPosts, stats);
 }
+
+/** The column's builds and writing, as `/explore`'s loader gathers them. Each is cached on the server. */
+export async function loadExploreShelves() {
+  const [userBuilds, blogPosts] = await Promise.all([getUserBuilds(), getBlogPosts()]);
+  return { officialBuilds: getOfficialBuilds(), userBuilds, blogPosts };
+}
+
+export type ExploreShelves = Awaited<ReturnType<typeof loadExploreShelves>>;
