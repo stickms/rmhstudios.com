@@ -19,6 +19,7 @@ mod emoji;
 pub mod emoji_table;
 mod feed_rows;
 mod feedback;
+mod follows;
 mod games;
 mod glide;
 mod globe;
@@ -196,6 +197,9 @@ fn parts() {
     }
     if has("[data-pass]") {
         fetch(lazy::profile());
+    }
+    if has("[data-door] .door-list") {
+        fetch(lazy::follows());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());

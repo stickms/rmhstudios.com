@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use web_sys::{Element, HtmlInputElement, HtmlTextAreaElement};
 
 use super::dom::{self, all, find, set_attr};
@@ -25,7 +25,9 @@ fn open(look: &'static str, title: &str, under: Option<&str>, body: &str) -> Opt
 
 fn button(variant: Variant, act: &str, words: &str, more: &str) -> String {
     [
-        r#"<button type="button" data-slot="button" class=""#,
+        r#"<button type="button" data-slot="button" data-variant=""#,
+        variant.name(),
+        r#"" class=""#,
         variant.class(Size::Default),
         r#"" data-act=""#,
         act,
@@ -103,6 +105,13 @@ fn busy(content: &Element, on: bool) {
 
 // Followers and following.
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+#[derive(Default)]
+struct Filed {
+    already_reported: bool,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 #[derive(Default)]
@@ -143,7 +152,7 @@ fn listed(user: &Listed) -> String {
             ("false", t.s("follow", "Follow"))
         };
         [
-            r#"<button type="button" class=""#,
+            r#"<button type="button" data-slot="button" data-variant="default" class=""#,
             Variant::Default.class(Size::Sm),
             r#"" data-toggle=""#,
             &esc(&user.id),
@@ -165,7 +174,7 @@ pub fn social(person: &Person, which: &str) {
     let followers = which == "followers";
     let title = if followers { t.s("followers", "Followers") } else { t.s("following", "Following") };
     let manage = if person.page.has_attribute("data-own") {
-        let words = use_t("follows").s("manage", "Manage followers and following");
+        let words = use_t("feed").s("pass-manage-follows", "Manage followers and following");
         [r#"<a class="pass-manage" href=""#, &esc(&super::localized("/follows")), "\">", &esc(words), "</a>"].concat()
     } else {
         String::new()
@@ -227,7 +236,7 @@ fn load(dialog: Dialog, base: String, cursor: Option<String>, none: String) {
                     && let Some(next) = &page.next_cursor
                 {
                     let more = [
-                        r#"<button type="button" class=""#,
+                        r#"<button type="button" data-slot="button" data-variant="ghost" class=""#,
                         Variant::Ghost.class(Size::Sm),
                         r#"" data-next=""#,
                         &esc(next),
@@ -483,7 +492,7 @@ pub fn card(person: &Person) {
         &src,
         r#"" alt=""#,
         &esc(t.s("card-alt", "Your profile card with a QR code")),
-        r#""><a class=""#,
+        r#""><a data-slot="button" data-variant="default" class=""#,
         Variant::Default.class(Size::Default),
         r#"" href=""#,
         &src,
@@ -549,8 +558,8 @@ pub fn impersonation(person: &Person) {
                 let open = open.clone();
                 spawn_local(async move {
                     let t = use_t("profile-reports");
-                    match api::send::<Value>("POST", "/api/handles/impersonation", &body).await {
-                        Ok(said) if said["alreadyReported"] == true => {
+                    match api::send::<Filed>("POST", "/api/handles/impersonation", &body).await {
+                        Ok(Filed { already_reported: true }) => {
                             toast::info(
                                 use_t("my-reports").s("already-reported", "You already have an open report on this."),
                             );

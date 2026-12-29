@@ -26,6 +26,7 @@
   "no-lists": "Create a list first from the Lists page.",
   "pin": "Pin",
   "pinned": "Pinned",
+  "update-error": "Couldn't update the list",
   "visibility-private": "Private",
   "visibility-unlisted": "Unlisted"
 }

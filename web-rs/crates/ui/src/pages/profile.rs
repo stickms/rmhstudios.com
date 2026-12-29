@@ -15,7 +15,7 @@ use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::localized;
-use crate::ui::{Badges, Post, PostCard, Size, Variant};
+use crate::ui::{Badges, PageTabs, Post, PostCard, Size, Tab as Strip, Variant};
 use crate::viewer::use_user;
 
 #[derive(Deserialize, Default)]
@@ -272,7 +272,7 @@ fn missing() -> impl IntoView {
         <div data-slot="site-main-column" class="pass-gone">
             {petals()}
             <h1 class="pass-gone__title">{t.s("user-not-found", "User not found")}</h1>
-            <a href=localized("/") class=Variant::Default.class(Size::Default)>{t.s("go-home", "Go Home")}</a>
+            <a href=localized("/") data-slot="button" data-variant="default" class=Variant::Default.class(Size::Default)>{t.s("go-home", "Go Home")}</a>
         </div>
     }
 }
@@ -310,7 +310,7 @@ fn first_hex(text: Option<&str>) -> Option<&str> {
     matches!(end, 4 | 7).then(|| &text[..end])
 }
 
-fn hue(id: &str) -> u32 {
+pub(super) fn hue(id: &str) -> u32 {
     id.bytes().fold(7u32, |n, b| n.wrapping_mul(31).wrapping_add(b.into())) % 360
 }
 
@@ -335,7 +335,7 @@ fn view(
     // How large the name can be set and still fit.
     let longest = name.split_whitespace().map(|word| word.chars().count()).max().unwrap_or(1);
     let size = match (longest, name.chars().count()) {
-        (0..=7, 0..=16) => "xl",
+        (0..=7, 0..=9) => "xl",
         (0..=11, 0..=26) => "l",
         _ => "m",
     };
@@ -359,7 +359,7 @@ fn view(
                 </button>
                 <button
                     type="button"
-                    class=Variant::Ghost.class(Size::IconSm)
+                    data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::IconSm)
                     data-pass-menu
                     aria-haspopup="menu"
                     aria-expanded="false"
@@ -375,7 +375,7 @@ fn view(
                 {front(profile, &name, size, reader, &address)}
                 {back(profile, achievements, &address)}
             </div>
-            {menu(profile, &name, reader, &address)}
+            {menu(profile, reader)}
             {tabs(profile, tab, &address)}
             <div class="pass-body">{body(tab, list, achievements, reader, now)}</div>
         </div>
@@ -399,7 +399,7 @@ fn face_of(profile: &Profile, name: &str) -> AnyView {
     };
     let presence = match profile.presence.state.as_str() {
         "online" => Some(("on", use_t("feed").s("presence-online", "Online").to_owned())),
-        "away" => Some(("away", use_t("feed").s("presence-away", "Away").to_owned())),
+        "away" => Some(("away", use_t("feed").s("pass-away", "Away").to_owned())),
         "in_game" => Some(("on", profile.presence.label.clone().unwrap_or_default())),
         _ => None,
     };
@@ -503,7 +503,7 @@ fn front(profile: &Profile, name: &str, size: &'static str, reader: Option<&str>
                         {profile.follows_you.then(|| view! { <span>{t.s("follows-you", "Follows you")}</span> })}
                         {profile
                             .birthday_today
-                            .then(|| view! { <span>{use_t("f-gifting").s("birthday-badge", "It's their birthday today")}</span> })}
+                            .then(|| view! { <span>{use_t("f-gifting").s("birthday-today", "It's their birthday today")}</span> })}
                         {marks(profile)}
                     </p>
                     <p class="t-meta" data-away hidden></p>
@@ -514,7 +514,7 @@ fn front(profile: &Profile, name: &str, size: &'static str, reader: Option<&str>
             {(profile.is_own_profile && profile.bio.as_deref().is_none_or(str::is_empty))
                 .then(|| {
                     view! {
-                        <a class="pass-addbio" href=localized(&[address, "?edit=1"].concat()) data-full>
+                        <a class="pass-addbio" href=localized(&[address, "?edit=1"].concat())>
                             {t.s("add-profile-bio", "Add a bio so people know what you make and love.")}
                         </a>
                     }
@@ -581,7 +581,7 @@ fn extras(profile: &Profile, name: &str) -> Option<AnyView> {
                             </button>
                         }
                     })}
-                {zone.map(|zone| view! { <span data-zone=zone hidden></span> })}
+                {zone.map(|zone| view! { <span data-zone=zone data-name=name.to_owned() hidden></span> })}
             </div>
         }
         .into_any()
@@ -621,10 +621,10 @@ fn acts(profile: &Profile, reader: Option<&str>, address: &str) -> AnyView {
     let t = use_t("feed");
     if profile.is_own_profile {
         return view! {
-            <a class=Variant::Default.class(Size::Default) href=localized(&[address, "?edit=1"].concat()) data-full>
+            <a data-slot="button" data-variant="default" class=Variant::Default.class(Size::Default) href=localized(&[address, "?edit=1"].concat())>
                 {t.s("edit-profile", "Edit profile")}
             </a>
-            <button type="button" class=Variant::Ghost.class(Size::Default) data-status-edit>
+            <button type="button" data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Default) data-status-edit>
                 {use_t("c-status").s("set-status", "Set a status")}
             </button>
         }
@@ -633,7 +633,7 @@ fn acts(profile: &Profile, reader: Option<&str>, address: &str) -> AnyView {
     if reader.is_none() {
         let to = ["/login?callbackURL=", &segment(address)].concat();
         return view! {
-            <a class=Variant::Primary.class(Size::Default) href=localized(&to)>
+            <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href=localized(&to)>
                 {t.s("sign-in-to-follow", "Sign in to follow")}
             </a>
         }
@@ -643,6 +643,7 @@ fn acts(profile: &Profile, reader: Option<&str>, address: &str) -> AnyView {
     view! {
         <button
             type="button"
+            data-slot="button" data-variant=follow.name()
             class=follow.class(Size::Default)
             data-follow
             aria-pressed=profile.is_following.to_string()
@@ -651,7 +652,7 @@ fn acts(profile: &Profile, reader: Option<&str>, address: &str) -> AnyView {
         >
             {if profile.is_following { t.s("following", "Following") } else { t.s("follow", "Follow") }}
         </button>
-        <button type="button" class=Variant::Default.class(Size::Default) data-message>
+        <button type="button" data-slot="button" data-variant="default" class=Variant::Default.class(Size::Default) data-message>
             {icon(Icon::MessageCircle, "")}
             {t.s("message", "Message")}
         </button>
@@ -713,7 +714,7 @@ fn back(profile: &Profile, achievements: &Achievements, address: &str) -> AnyVie
                 <p>{words.replace("{{price}}", &price.to_string())}</p>
                 <button
                     type="button"
-                    class=Variant::Default.class(Size::Sm)
+                    data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm)
                     data-join=price.to_string()
                     disabled=use_user().is_none()
                 >
@@ -752,6 +753,10 @@ fn back(profile: &Profile, achievements: &Achievements, address: &str) -> AnyVie
                 {goal}
                 <div data-shop></div>
             </div>
+            <button type="button" class="pass-turn" data-turn aria-expanded="false" aria-controls="pass-back">
+                {icon(Icon::RotateCw, "")}
+                <span>{t.s("pass-turn", "Turn over")}</span>
+            </button>
         </section>
     }
     .into_any()
@@ -778,7 +783,7 @@ fn to_row(to: String, which: Icon, words: &'static str) -> AnyView {
 }
 
 /// The rows of the "…", in a template the script opens.
-fn menu(profile: &Profile, name: &str, reader: Option<&str>, address: &str) -> AnyView {
+fn menu(profile: &Profile, reader: Option<&str>) -> AnyView {
     let feed = use_t("feed");
     let copy = row("copy", Icon::Link2, feed.s("copy-profile-link-short", "Copy link"));
     let line = || view! { <hr role="separator" /> };
@@ -833,7 +838,6 @@ fn menu(profile: &Profile, name: &str, reader: Option<&str>, address: &str) -> A
         .into_any()
     };
     let label = use_t("profile-reports").s("menu-label", "Profile actions");
-    let _ = (name, address);
     view! { <template data-pass-rows data-label=label>{rows}</template> }.into_any()
 }
 
@@ -842,30 +846,28 @@ fn tabs(profile: &Profile, current: Tab, address: &str) -> AnyView {
     let link = |tab: Tab, words: &'static str| {
         let query = if tab == Tab::Posts { String::new() } else { ["?tab=", tab.id()].concat() };
         let to = [&localized(address), &query, "#profile-tabs"].concat();
-        view! {
-            <a href=to class="pass-tab" data-tab=tab.id() aria-current=(tab == current).then_some("page")>{words}</a>
-        }
+        Strip { label: words.into(), to, current: tab == current }
     };
-    let guestbook = profile.is_own_profile || profile.guestbook_mode.as_deref().is_some_and(|m| m != "off");
+    let mut tabs = vec![link(Tab::Posts, t.s("rmharks-label", "RMHarks"))];
+    if profile.is_own_profile || profile.show_likes {
+        tabs.push(link(Tab::Likes, t.s("likes", "Likes")));
+    }
+    tabs.push(link(Tab::Achievements, t.s("achievements", "Achievements")));
+    if profile.is_own_profile || profile.guestbook_mode.as_deref().is_some_and(|m| m != "off") {
+        // On React's page, which opens it from the hash.
+        let to = [&localized(address), "?tab=guestbook#guestbook"].concat();
+        tabs.push(Strip { label: t.s("guestbook-tab", "Guestbook").into(), to, current: false });
+    }
+    // Another's shelves are offered by the script, once they are known to hold something.
+    let shelves = use_t("f-reading").s("profile-shelves-tab", "Shelves");
+    if profile.is_own_profile || current == Tab::Shelves {
+        tabs.push(link(Tab::Shelves, shelves));
+    }
+    tabs.push(link(Tab::Kudos, use_t("f-gifting").s("kudos-tab", "Kudos")));
     view! {
-        <nav class="pass-tabs" id="profile-tabs" aria-label=t.s("profile-sections", "Profile sections")>
-            {link(Tab::Posts, t.s("rmharks-label", "RMHarks"))}
-            {(profile.is_own_profile || profile.show_likes).then(|| link(Tab::Likes, t.s("likes", "Likes")))}
-            {link(Tab::Achievements, t.s("achievements", "Achievements"))}
-            {guestbook
-                .then(|| {
-                    view! {
-                        <a href=[&localized(address), "?tab=guestbook#guestbook"].concat() class="pass-tab" data-full>
-                            {t.s("guestbook-tab", "Guestbook")}
-                        </a>
-                    }
-                })}
-            // Another's shelves are offered once they are known to hold something.
-            <span class="contents" data-shelves-tab hidden=!(profile.is_own_profile || current == Tab::Shelves)>
-                {link(Tab::Shelves, use_t("f-reading").s("profile-shelves-tab", "Shelves"))}
-            </span>
-            {link(Tab::Kudos, use_t("f-gifting").s("kudos-tab", "Kudos"))}
-        </nav>
+        <div class="pass-tabs" id="profile-tabs" data-shelves=link(Tab::Shelves, shelves).to data-shelves-words=shelves>
+            <PageTabs label=t.s("profile-sections", "Profile sections") tabs=tabs />
+        </div>
     }
     .into_any()
 }
@@ -1077,7 +1079,7 @@ fn activity(said: &Activity, now: Moment) -> Option<AnyView> {
         .replace("{{total}}", &said.total.to_string());
     let streak = t
         .with(
-            "activity-streaks",
+            "activity-streak",
             "Current streak: {{current}} days · Longest: {{longest}} days",
             &[("current", &current), ("longest", &longest)],
         )
@@ -1115,7 +1117,7 @@ fn shop(said: &Storefront, key: &str, own: bool) -> Option<AnyView> {
                 <section class="pass-block">
                     <h2>{t.s("profile-shop-empty-title", "Your shop")}</h2>
                     <p>{t.s("profile-shop-empty-hint", "Sell downloads and extras to people who follow you.")}</p>
-                    <a class=Variant::Default.class(Size::Sm) href=to>{t.s("profile-shop-open", "Open your shop")}</a>
+                    <a data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm) href=to>{t.s("profile-shop-open", "Open your shop")}</a>
                 </section>
             }
             .into_any()
@@ -1124,7 +1126,7 @@ fn shop(said: &Storefront, key: &str, own: bool) -> Option<AnyView> {
     Some(
         view! {
             <section class="pass-block">
-                <h2>{t.s("profile-shop", "Shop")} <a href=to.clone()>{t.s("profile-shop-see-all", "See all")}</a></h2>
+                <h2>{t.s("profile-shop-title", "Shop")} <a href=to.clone()>{t.s("profile-shop-see-all", "See all")}</a></h2>
                 <ul class="pass-shop">
                     {products
                         .iter()
@@ -1246,7 +1248,7 @@ pub fn kudos(address: &Address, answers: &Answers) -> Option<Drawn> {
             <form class="pass-give" data-give>
                 <textarea rows="2" maxlength="140" dir="auto" data-slot="textarea" aria-label=words placeholder=words disabled=!said.can_give></textarea>
                 <p class="t-meta">{t.s("kudos-note", "Free, one per person per day.")}</p>
-                <button type="submit" class=Variant::Default.class(Size::Sm) disabled>{t.s("kudos-give", "Give kudos")}</button>
+                <button type="submit" data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm) disabled>{t.s("kudos-give", "Give kudos")}</button>
             </form>
         }
     });
@@ -1283,7 +1285,7 @@ pub fn kudos(address: &Address, answers: &Answers) -> Option<Drawn> {
         .collect_view();
     let next = said.next_cursor.clone().map(|cursor| {
         view! {
-            <button type="button" class=Variant::Ghost.class(Size::Sm) data-kudos-more=cursor>{t.s("kudos-more", "Show more")}</button>
+            <button type="button" data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Sm) data-kudos-more=cursor>{t.s("kudos-more", "Show more")}</button>
         }
     });
     super::drawn(view! {

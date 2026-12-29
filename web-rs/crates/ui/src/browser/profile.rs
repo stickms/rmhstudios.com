@@ -7,7 +7,7 @@ use std::rc::Rc;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
@@ -61,12 +61,7 @@ pub fn attach() {
     listen(&person.page, "click", false, move |event| {
         let Some(target) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
         let closest = |selector| target.closest(selector).ok().flatten();
-        if let Some(link) = closest("a[data-full]") {
-            // React's page: a whole load, not a swap of this document.
-            event.prevent_default();
-            event.stop_propagation();
-            stay::go(&link.get_attribute("href").unwrap_or_default());
-        } else if closest("[data-back]").is_some() {
+        if closest("[data-back]").is_some() {
             if let Ok(history) = window().history() {
                 let _ = history.back();
             }
@@ -132,6 +127,27 @@ fn turn(person: &Person, button: &Element) {
     }
 }
 
+/// The strip gains the Shelves tab, before the last.
+fn add_shelves(person: &Person) {
+    let Some(tabs) = here(person, "#profile-tabs") else { return };
+    let href = tabs.get_attribute("data-shelves").unwrap_or_default();
+    if find::<Element>(&tabs, &["a[href='", &href, "']"].concat()).is_some() {
+        return;
+    }
+    let Some(last) = all::<Element>(&tabs, "[data-tab-active]").pop() else { return };
+    let Ok(copy) = last.clone_node_with_deep(true) else { return };
+    let copy: Element = copy.unchecked_into();
+    set_attr(&copy, "data-tab-active", Some("false"));
+    if let Some(link) = find::<Element>(&copy, "a") {
+        set_attr(&link, "href", Some(&href));
+        set_attr(&link, "aria-current", None);
+        if let Some(words) = find::<Element>(&link, ".liquid-tabs__label") {
+            words.set_text_content(tabs.get_attribute("data-shelves-words").as_deref());
+        }
+    }
+    let _ = last.before_with_node_1(&copy);
+}
+
 /// The back of the pass, the shop and another's shelves: asked with the person's id, which the page has and the
 /// address may not.
 fn back(person: &Person) {
@@ -151,11 +167,8 @@ fn back(person: &Person) {
                 "shop" => "[data-shop]",
                 _ => "[data-panel='shelves']",
             };
-            if which == "shelves"
-                && template.get_attribute("data-count").is_some_and(|n| n != "0")
-                && let Some(tab) = here(&person, "[data-shelves-tab]")
-            {
-                let _ = tab.remove_attribute("hidden");
+            if which == "shelves" && template.get_attribute("data-count").is_some_and(|n| n != "0") {
+                add_shelves(&person);
             }
             if let Some(place) = here(&person, selector) {
                 place.set_inner_html(&template.inner_html());
@@ -216,7 +229,9 @@ fn local_time(person: &Person) {
     let zone = place.get_attribute("data-zone").unwrap_or_default();
     let now = js_sys::Date::new_0();
     let Some(time) = written(&now, &[("hour", "numeric"), ("minute", "2-digit"), ("timeZone", &zone)]) else { return };
-    let words = use_t("f-profile-plus").with("local-time", "{{time}} local time", &[("time", &time)]).into_owned();
+    let words = use_t("f-profile-plus")
+        .with("local-time", "It's {{time}} for {{name}}", &[("time", &time), ("name", &person.name)])
+        .into_owned();
     place.set_text_content(Some(&words));
     let _ = place.remove_attribute("hidden");
 }
@@ -432,23 +447,29 @@ fn later_rows(person: &Person, panel: &HtmlElement) {
     if let Some(builds) = find::<Element>(panel, "[data-act='builds']") {
         let id = person.id.clone();
         spawn_local(async move {
-            let on = api::get::<Value>("/api/wishlist").await.is_ok_and(|list| wished(&list, &id));
+            let on = wished(&id).await;
             set_attr(&builds, "aria-pressed", Some(if on { "true" } else { "false" }));
         });
     }
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Wish {
+    entity_type: String,
+    entity_id: String,
+}
+
+#[derive(Deserialize)]
+struct Wishes {
+    items: Vec<Wish>,
+}
+
 /// Whether the reader's wishlist names this person's builds.
-fn wished(list: &Value, id: &str) -> bool {
-    match list {
-        Value::Array(rows) => rows.iter().any(|row| wished(row, id)),
-        Value::Object(row) => {
-            (row.get("kind").and_then(Value::as_str) == Some("creator_builds")
-                && row.values().any(|v| v.as_str() == Some(id)))
-                || row.values().any(|v| wished(v, id))
-        }
-        _ => false,
-    }
+async fn wished(id: &str) -> bool {
+    api::get::<Wishes>("/api/wishlist")
+        .await
+        .is_ok_and(|list| list.items.iter().any(|w| w.entity_type == "creator_builds" && w.entity_id == id))
 }
 
 #[derive(serde::Serialize)]
@@ -659,9 +680,9 @@ fn builds(person: &Person) {
     let id = person.id.clone();
     spawn_local(async move {
         let t = use_t("c-wishlist");
-        let on = api::get::<Value>("/api/wishlist").await.is_ok_and(|list| wished(&list, &id));
+        let on = wished(&id).await;
         let method = if on { "DELETE" } else { "POST" };
-        let body = json!({ "kind": "creator_builds", "targetId": id });
+        let body = json!({ "entityType": "creator_builds", "entityId": id });
         match api::send::<serde::de::IgnoredAny>(method, "/api/wishlist", &body).await {
             Ok(_) if !on => {
                 toast::success(t.s("added", "Added to wishlist"));

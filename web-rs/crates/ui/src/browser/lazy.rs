@@ -53,6 +53,13 @@ pub fn posts() -> Loaded<()> {
     Ok(())
 }
 
+/// /follows: its search, rows and bulk bar.
+#[wasm_split(follows, fallible)]
+pub fn follows() -> Loaded<()> {
+    super::follows::attach();
+    Ok(())
+}
+
 /// A profile: its acts, its menu and dialogs, what arrives after it.
 #[wasm_split(profile, fallible)]
 pub fn profile() -> Loaded<()> {
