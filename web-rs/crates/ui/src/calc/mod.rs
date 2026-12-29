@@ -53,4 +53,6 @@ pub mod tools;
 #[cfg(any(feature = "hydrate", test))]
 pub mod upkeep;
 #[cfg(any(feature = "hydrate", test))]
+pub mod viewer;
+#[cfg(any(feature = "hydrate", test))]
 pub mod vitals;
