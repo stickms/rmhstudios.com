@@ -91,5 +91,10 @@
   "audience",
   "community-bans",
   "spending-budget",
-  "c-creator"
+  "c-creator",
+  "user-builds",
+  "c-user-builds",
+  "build-screenshots",
+  "build-insights",
+  "draft-edit"
 ]

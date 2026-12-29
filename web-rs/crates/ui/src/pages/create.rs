@@ -265,10 +265,6 @@ pub(super) fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // Old `?tab=` links are sent on by React's route.
-    if address.query("tab").is_some() {
-        return None;
-    }
     let body = if early() { None } else { Some(shots(answers.found(0)?, address)) };
     let t = use_t("v");
     let b = use_t("builds");

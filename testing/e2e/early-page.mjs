@@ -21,6 +21,9 @@ const MEMBERS = [
   '/settings/appearance',
   '/analytics',
   '/create/earnings',
+  '/create/builds/manage',
+  '/create/builds/submit',
+  '/drafts',
 ];
 const PAGES = [
   '/',
