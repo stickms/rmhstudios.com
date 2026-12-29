@@ -641,6 +641,10 @@ fn not_found() -> String {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    // The full view is React's: it asked for nothing, which is not the same as a visitor.
+    if address.query("full").is_some() {
+        return None;
+    }
     let title = use_t("notifications-inbox").s("talk-title", "Conversation");
     let about = use_t("notifications-inbox").s("talk-description", "A private conversation on RMH Studios.");
     if answers.0.is_empty() {
@@ -732,5 +736,15 @@ mod tests {
         let html = message(&m, &who, false);
         assert!(!html.contains("<img onerror"));
         assert!(html.contains("&lt;img onerror=x&gt;"));
+    }
+
+    #[test]
+    fn the_full_view_is_left_to_react() {
+        let owner = Owner::new();
+        owner.set();
+        provide_context(crate::i18n::Locale::ENGLISH);
+        let address =
+            Address::matched("/messages/:conversationId", "/messages/c1", Some("full=1")).expect("an address");
+        assert!(page(&address, &Answers(Vec::new())).is_none());
     }
 }
