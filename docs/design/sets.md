@@ -44,8 +44,8 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
    copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
    gets its character from its set, its scale and the way its title arrives: ink is written, a flap board flips, a stamp
    lands. The title may be as large as the page can hold. No other display face.
-3. **The planet is on every page.** The same body of dark water, in the same place, with the same places on it. A set
-   may light it (Explore's dusk does); it never replaces it.
+3. **The planet is on every page.** The same ball of glass with the hypersphere in it, in the same place, with the same
+   places on it. A set may light it (Explore's dusk does); it never replaces it.
 4. **The hands.** Text is the reader's own face from the token, 4.5:1 or better. Buttons, fields, menus, dialogs and
    toasts are the shared kit, drawn as [the same water as the planet](kit.md). A set styles what it is made of, not what
    a control is.

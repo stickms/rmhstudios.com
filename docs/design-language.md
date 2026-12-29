@@ -272,9 +272,10 @@ and each has its own document.
   replaced Orbit's plates (a hairline and a soft shadow round every container), its bar under the chosen tab, its
   measuring rule and its dotted, starred ground. Kept from Orbit: the warm page, the one signal orange, titles of 32 to
   42px at 600 tracked -0.035em with a 16px lede, and `--ease-orbit`. Pictures from outside are credited on `/credits`.
-- **The planet (owner, 2026-12-29; [design/navigation.md](design/navigation.md)).** The navigation is one body of dark
-  water with every place on it as a drop. It replaced Orbit's white stem, its bulb and the chrome globe, and with them
-  the globe's crossing to the margin. The chrome material is gone from the site.
+- **The planet (owner, 2026-12-29; [design/navigation.md](design/navigation.md)).** The navigation is one ball of glass,
+  a hypersphere turning in it and every place on it a drop (dark water until later that day). It replaced Orbit's white
+  stem, its bulb and the chrome globe, and with them the globe's crossing to the margin. The chrome material is gone
+  from the site.
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`), its frame still
   current.** Liquid poured into soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08:
   "make sure the content is always centered", "all the main pages have that same width"): three tracks with equal
