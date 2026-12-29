@@ -1,10 +1,9 @@
 /**
  * The pages that have moved to Rust (web-rs/, docs/web-rs.md) say and show what React's do.
  *
- * While both exist, the server answers a signed-out reader with Rust and a signed-in one with React. So each page is
- * fetched twice: plainly, and with a session cookie that names no session, which React then draws signed out. The two
- * heads must hold the same tags and the two bodies the same elements, attributes and text. When a page's React version
- * is deleted, it leaves this list's reach by itself: the server stops handing it to React.
+ * Each page is fetched twice while both exist: from the server, which draws it in Rust, and from the Node app behind it,
+ * which still draws it in React. The two heads must hold the same tags and the two bodies the same elements, attributes
+ * and text.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +11,13 @@ import { type HTMLElement, NodeType, parse } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
 import { URL_LOCALES } from '@/lib/i18n/url-locale';
 import { BASE_URL } from './lib/client';
+
+/** The Node workers, on a port of their own on the loopback (server/web-cluster.mjs). */
+const REACT_URL = (() => {
+  const url = new URL(BASE_URL);
+  url.port = String(Number(url.port || 80) + 10_000);
+  return url.origin;
+})();
 
 const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/ui/src/pages/mod.rs'), 'utf8');
 /** Each `Page { path: …, seo: … }`. One with a part that varies (`/news/:slug`) is not in this list. */
@@ -35,8 +41,8 @@ const PATHS = PAGES.filter(({ path }) => !REDRAWN.has(path)).flatMap(({ path, lo
   ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path === '/' ? '' : path}`) : []),
 ]);
 
-async function load(path: string, cookie?: string) {
-  const res = await fetch(BASE_URL + path, { headers: cookie ? { cookie } : {}, redirect: 'manual' });
+async function load(path: string, { from = BASE_URL, cookie = '' } = {}) {
+  const res = await fetch(from + path, { headers: cookie ? { cookie } : {}, redirect: 'manual' });
   expect(res.status, path).toBe(200);
   const options = { blockTextElements: { script: true, style: true, noscript: false, pre: false } };
   return { headers: res.headers, document: parse(await res.text(), options) };
@@ -181,7 +187,7 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
   });
 
   it.each(PATHS)('%s is what React draws', async (path) => {
-    const [rust, react] = await Promise.all([load(path), load(path, 'better-auth.session_token=none')]);
+    const [rust, react] = await Promise.all([load(path), load(path, { from: REACT_URL })]);
     expect(rust.headers.get('server-timing')).toMatch(/^rust,/);
     expect(react.headers.get('server-timing') ?? '').not.toMatch(/^rust,/);
 
@@ -217,8 +223,9 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
   it('sets a reader who chose fonts here in them, as React does', async () => {
     const fonts = 'rmh-fonts=inter.geist.geist-mono';
     const [rust, react] = await Promise.all([
-      load('/privacy', fonts),
-      load('/privacy', `${fonts}; better-auth.session_token=none`),
+      load('/privacy', { cookie: fonts }),
+      // A session, though it names none: React says who may keep a page only for a reader with one.
+      load('/privacy', { cookie: `${fonts}; better-auth.session_token=none`, from: REACT_URL }),
     ]);
     expect(rust.headers.get('server-timing')).toMatch(/^rust,/);
     const reader = new Reader(react.document);
