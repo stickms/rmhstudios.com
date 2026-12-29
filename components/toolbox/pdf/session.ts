@@ -1,5 +1,6 @@
 /** The files open in the PDF editor: read and drawn by pdf.js, changed and saved by pdf-lib. */
 import type { PDFDocument } from '@cantoo/pdf-lib';
+import { orFallback } from '@/lib/errors/settle';
 import { loadPdfjs, openPdf, type Pdfjs, type PdfDocument, type PdfPage } from '@/lib/library/pdfjs';
 import { PDF_SCALE, readingSize } from '@/lib/toolbox/ocr';
 import type { OcrResult, Pixels } from '@/lib/toolbox/ocr-engine';
@@ -230,7 +231,8 @@ export class Session {
   }
 
   private dropBare(id: string): void {
-    void this.bare.get(id)?.pdf.then((pdf) => pdf.loadingTask.destroy()).catch(() => {});
+    const bare = this.bare.get(id);
+    if (bare) void orFallback(bare.pdf, null, { source: 'pdf-editor' }).then((pdf) => pdf?.loadingTask.destroy());
     this.bare.delete(id);
   }
 

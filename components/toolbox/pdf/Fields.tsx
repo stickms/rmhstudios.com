@@ -17,7 +17,7 @@ export function Fields({ pdf, fields, scale }: { pdf: Pdf; fields: readonly Form
     const box: CSSProperties = { position: 'absolute', left: f.rect.x * scale, top: f.rect.y * scale, width: f.rect.width * scale, height };
     const label = f.name.split('.').at(-1) || t('pdf-field', { defaultValue: 'Form field' });
     const written: CSSProperties = { ...box, minHeight: 0, padding: `0 ${2 * scale}px`, fontSize: Math.max(6, Math.min(12 * scale, height * 0.7)) };
-    const common = { 'aria-label': label, className: 'pdf-field rounded-none', value: text };
+    const common = { className: 'pdf-field rounded-none', value: text };
     switch (f.kind) {
       case 'check':
         return <Checkbox key={f.id} aria-label={label} checked={value === true} onChange={(e) => pdf.setField(f.name, e.target.checked)} className="pdf-field" style={box} />;
@@ -37,9 +37,9 @@ export function Fields({ pdf, fields, scale }: { pdf: Pdf; fields: readonly Form
           </div>
         );
       case 'area':
-        return <Textarea key={f.id} {...common} style={{ ...written, padding: 2 * scale, fontSize: Math.min(11 * scale, 16), lineHeight: 1.2 }} onChange={(e) => pdf.setField(f.name, e.target.value)} />;
+        return <Textarea key={f.id} aria-label={label} {...common} style={{ ...written, padding: 2 * scale, fontSize: Math.min(11 * scale, 16), lineHeight: 1.2 }} onChange={(e) => pdf.setField(f.name, e.target.value)} />;
       default:
-        return <Input key={f.id} {...common} maxLength={f.maxLength} style={written} onChange={(e) => pdf.setField(f.name, e.target.value)} />;
+        return <Input key={f.id} aria-label={label} {...common} maxLength={f.maxLength} style={written} onChange={(e) => pdf.setField(f.name, e.target.value)} />;
     }
   });
 }

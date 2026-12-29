@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useArrival } from '@/components/ui/arrive';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { moved, type EditedPage, type Item } from '@/lib/toolbox/pdf/edits';
@@ -69,6 +70,7 @@ export const PageView = memo(function PageView({ pdf, page, number, size, scale,
   const near = useNear(root);
   const facts = useFacts(pdf, page, near);
   const { failed, host, drawn, key, items } = useDrawnPage(pdf, page, scale, near);
+  const arrival = useArrival(drawn !== null);
   const read = pdf.session?.read.get(readKey(page));
   const lines = useMemo(() => (facts ? linesFor(facts, read ?? []) : []), [facts, read]);
   const taken = new Set(page.items.flatMap((i) => (i.kind === 'text' && i.line && (pdf.fresh.get(i.id) !== i || pdf.selected?.item.id === i.id) ? [i.line] : [])));
@@ -246,7 +248,7 @@ export const PageView = memo(function PageView({ pdf, page, number, size, scale,
       <div ref={root} dir="ltr" data-pdf-page={page.id} className="relative pdf-sheet outline-1 outline-site-border" style={{ width: sideways ? height : width, height: sideways ? width : height }}>
         <div className="absolute start-1/2 top-1/2" style={{ width, height, transform: `translate(-50%, -50%) rotate(${turn}deg)` }}>
           {!drawn && !failed && <Skeleton className="absolute inset-0" />}
-          <div ref={host} className="absolute inset-0" />
+          <div ref={host} className={cn('absolute inset-0', arrival)} />
           {failed && !drawn && <p className="t-body p-4">{t('pdf-page-damaged', { defaultValue: 'This page is damaged and cannot be drawn. It is saved as it was.' })}</p>}
           <svg
             ref={surface}

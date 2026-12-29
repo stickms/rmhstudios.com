@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/select';
 import { Tabs } from '@/components/ui/tabs';
 import { FileDrop } from '@/components/toolbox/convert/ui/FileDrop';
 import { FieldError, ToolFrame, ToolSwitch } from '@/components/toolbox/ToolFrame';
+import { orFallback } from '@/lib/errors/settle';
 import type { EditedPage, Item, TextItem } from '@/lib/toolbox/pdf/edits';
 import { boundsOf, type Point } from '@/lib/toolbox/pdf/geometry';
 import { fromShown, levelOn, type Turn } from '@/lib/toolbox/pdf/place';
@@ -165,7 +166,7 @@ function Editor({ pdf, name, signed }: { pdf: Pdf; name: string; signed: boolean
     // New text looks like what was edited last.
     const last = pages.flatMap((p) => p.items).findLast((i) => i.kind === 'text');
     const face = { family: last?.family ?? 'sans', bold: false, italic: false } as const;
-    await loadFace(face).catch(() => {});
+    await orFallback(loadFace(face), undefined, { source: 'pdf-editor' });
     const item: TextItem = {
       id: crypto.randomUUID(), kind: 'text', text: '', ...at, angle: levelOn(turn), size: last && last.size >= 6 ? Math.round(last.size) : 12, ...face,
       color: last?.color ?? '#000000', own: null, stretch: 1, tracking: 0, wordGap: null, rtl: false,

@@ -4,7 +4,8 @@
 }
 
 /* The page is paper in every theme, so what is drawn on it has colours of its own. */
-.pdf-mark {
+/* The ring is drawn on the line's own shape, which may be tilted, in place of a level one round it. */
+.pdf-mark:focus-visible {
   outline: none;
 }
 .pdf-mark:focus-visible > polygon {

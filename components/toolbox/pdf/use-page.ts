@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { orFallback } from '@/lib/errors/settle';
 import type { EditedPage } from '@/lib/toolbox/pdf/edits';
 import type { PageFacts } from './facts';
 import type { Pdf } from './use-pdf';
@@ -9,7 +10,7 @@ export function useFacts({ session }: Pdf, page: EditedPage, near: boolean): Pag
   useEffect(() => {
     if (!near || !session || facts) return;
     let live = true;
-    session.facts(page.source, page.index).then((f) => live && setFacts(f), () => {});
+    void orFallback(session.facts(page.source, page.index), null, { source: 'pdf-editor' }).then((f) => live && setFacts(f));
     return () => void (live = false);
   }, [near, session, facts, page.source, page.index]);
   return facts;
