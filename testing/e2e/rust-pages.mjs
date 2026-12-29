@@ -60,8 +60,9 @@ const paths = args.page ? [args.page] : all;
 /** A page that needs a query to be one. */
 const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
 
-/** Errors that say something about the machine the site runs on here, not about the page. */
-const OUTSIDE = /\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/;
+/** Errors that say something about the machine the site runs on here (its hubs, its uploads), not about the page. */
+const OUTSIDE =
+  /\/api\/feed\/image\/|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/;
 
 async function open(browser, view, answered = true) {
   const context = await browser.newContext({
@@ -109,7 +110,9 @@ async function check(browser, path, view) {
         [parent, others],
       );
       if (!href) return null;
-      answer = await page.goto(BASE + href);
+      answer = await page.goto(BASE + href, { waitUntil: 'commit' });
+      // The parent has its own check. What it was still fetching is dropped as it is left, which Firefox reports.
+      wrong.length = 0;
     }
     if (!answer.headers()['server-timing']?.startsWith('rust'))
       return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
@@ -140,7 +143,7 @@ async function check(browser, path, view) {
     if (seen.over > 0) wrong.push(`${seen.over}px wider than the window`);
     if (!seen.ownFrame && view.dark !== seen.ground < 0.5)
       wrong.push(`the ground has a lightness of ${seen.ground.toFixed(2)}`);
-    for (const src of seen.broken) wrong.push(`broken picture ${src}`);
+    for (const src of seen.broken) if (!OUTSIDE.test(src)) wrong.push(`broken picture ${src}`);
 
     // A page with nothing to operate loads no script, and its globe is a link to the page of all sections.
     if (!(await page.locator('script[type="module"][src]').count())) {

@@ -18,15 +18,21 @@ const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/ui/sr
 const PAGES = [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
   .map(([, page]) => ({ path: /path: "([^"]+)"/.exec(page!)![1]!, localized: /\bseo: Some/.test(page!) }))
   .filter(({ path }) => !path.includes(':'));
+/** One with a sheet of its own is drawn new (docs/design/sets.md): React's is the page it replaces. */
+const REDRAWN = new Set(
+  [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+    .filter(([, page]) => /^ {8}sheet: Some/m.test(page!))
+    .map(([, page]) => /path: "([^"]+)"/.exec(page!)![1]!),
+);
 /** A page that needs a query to be one. */
 const QUERY: Record<string, string> = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
 /** React draws a skeleton and fetches what the page is about; Rust draws the page. */
 const DRAWN_SOONER = new Set(['/museum']);
 /** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
 const TABS_ARE_LINKS = new Set(['/communities']);
-const PATHS = PAGES.flatMap(({ path, localized }) => [
+const PATHS = PAGES.filter(({ path }) => !REDRAWN.has(path)).flatMap(({ path, localized }) => [
   path + (QUERY[path] ?? ''),
-  ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path}`) : []),
+  ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path === '/' ? '' : path}`) : []),
 ]);
 
 async function load(path: string, cookie?: string) {
@@ -66,6 +72,7 @@ class Reader {
   /** Differences of spelling that mean the same to a browser. */
   private spelled(name: string, value: string): string {
     value = value.replace(/url\(#([^)]+)\)/g, (url, id: string) => (this.ids.has(id) ? url : 'url(#ID)'));
+    if (name === 'class') return value.split(/\s+/).filter(Boolean).toSorted().join(' ');
     if (name === 'style') return value.replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '');
     if (!NAMING.has(name)) return value;
     if (name === 'href') return value.startsWith('#') && !this.ids.has(value.slice(1)) ? '#ID' : value;
