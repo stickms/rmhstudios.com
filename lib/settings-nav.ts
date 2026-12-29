@@ -70,7 +70,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'personalization',
     icon: Palette,
     label: 'Appearance & accessibility',
-    hint: 'Theme, text, colour vision, globe motion, data saver and captions',
+    hint: 'Theme, text, colour vision, motion, data saver and captions',
     keywords:
       'dark mode light night day dyslexia font readable text size spacing colorblind motion still data saver captions subtitles week numbers',
   },

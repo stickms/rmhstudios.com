@@ -71,9 +71,17 @@ const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
 const TABS = ['/messages?tab=notifications'];
 const paths = args.page ? [args.page] : [...all, ...TABS];
 /** A page that needs a query to be one. */
-const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
+const QUERY = {
+  '/out': '?url=https%3A%2F%2Fexample.com%2F',
+  '/explore': '?q=type',
+};
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
-const PARENT = { '/u/:userid/post/:postid': '/', '/c/:slug': '/communities', '/store/:userid': '/store?tab=market' };
+const PARENT = {
+  '/tag/:tag': '/',
+  '/u/:userid/post/:postid': '/',
+  '/c/:slug': '/communities',
+  '/store/:userid': '/store?tab=market',
+};
 
 /**
  * Errors that say something about the machine the site runs on here (its hubs, its uploads), not about the page. This

@@ -75,7 +75,9 @@ async function newPage(context, { noWebgl = false } = {}) {
   });
   await page.addInitScript(() => {
     window.__csp = [];
-    document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+    document.addEventListener('securitypolicyviolation', (e) =>
+      window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`),
+    );
   });
   if (noWebgl) {
     await page.addInitScript(() => {
@@ -294,11 +296,16 @@ try {
   step('upload an image and solve it');
   const before = await presetOptions(page);
   // Without an earlier image the button opens the file chooser (spec FR-6); the chosen file opens the dialog.
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 10_000 * K }), page.getByTestId('mjify-new').click()]);
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 10_000 * K }),
+    page.getByTestId('mjify-new').click(),
+  ]);
   await chooser.setFiles(ALTAIR);
   const start = page.getByTestId('mjify-start');
   await start.waitFor();
-  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 * K });
+  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, {
+    timeout: 15_000 * K,
+  });
   // Record every focus change from inside the page, and click Start from inside it too, so the click time is stamped
   // by the page itself (software GL keeps the main thread busy, which would skew a time measured from outside).
   await page.evaluate(() => {
@@ -327,18 +334,34 @@ try {
   assert.ok(cancelFocus, `focus never reached Cancel (focus log: ${JSON.stringify(focusAfterSolve.log)})`);
   const cancelDelay = cancelFocus.at - focusAfterSolve.startAt;
   console.log(`  focus reached Cancel ${Math.round(cancelDelay)} ms after the click on Start`);
-  assert.ok(cancelDelay >= 0 && cancelDelay <= 3000 * K, `focus reached Cancel ${Math.round(cancelDelay)} ms after Start`);
+  assert.ok(
+    cancelDelay >= 0 && cancelDelay <= 3000 * K,
+    `focus reached Cancel ${Math.round(cancelDelay)} ms after Start`,
+  );
   await page
-    .waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'mjify-new', null, { timeout: 2000 * K })
+    .waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'mjify-new', null, {
+      timeout: 2000 * K,
+    })
     .catch(async (error) => {
-      const active = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName);
-      assert.fail(`when the solve has finished focus is not on "MJify an image"; document.activeElement is ${active} (${error.message})`);
+      const active = await page.evaluate(
+        () => document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName,
+      );
+      assert.fail(
+        `when the solve has finished focus is not on "MJify an image"; document.activeElement is ${active} (${error.message})`,
+      );
     });
   const afterSolve = await presetOptions(page);
   assert.equal(afterSolve.length, before.length + 1, `a preset was added (${afterSolve})`);
   const added = afterSolve.find((n) => !before.includes(n));
   console.log(`  new preset: ${added}`);
-  assert.equal(await page.getByTestId('mjify-preset').innerText().then((s) => s.trim()), added, 'new preset selected');
+  assert.equal(
+    await page
+      .getByTestId('mjify-preset')
+      .innerText()
+      .then((s) => s.trim()),
+    added,
+    'new preset selected',
+  );
   assert.deepEqual(await primaryButtons(page), ['mjify-play'], 'after a solve Play is the one primary button');
 
   step('the preset survives a reload');
@@ -379,7 +402,9 @@ try {
   const optionsBefore = await presetOptions(page);
   // The page was reloaded, so there is no earlier image: setting the file opens the dialog by itself.
   await page.getByTestId('mjify-file').setInputFiles(ALTAIR);
-  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 * K });
+  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, {
+    timeout: 15_000 * K,
+  });
   await setResolution(page, 'max');
   // Click Cancel from inside the page the moment the button exists: on software GL the solve is over within seconds
   // and the main thread is busy, so a polling check from outside can miss the moment.
@@ -408,7 +433,11 @@ try {
     timeout: 30_000 * K,
   });
   assert.ok(await page.evaluate(() => window.__sawProgress), 'the second solve showed its progress bar');
-  assert.notEqual((await page.getByTestId('mjify-preset').innerText()).trim(), previous, 'second solve selected its preset');
+  assert.notEqual(
+    (await page.getByTestId('mjify-preset').innerText()).trim(),
+    previous,
+    'second solve selected its preset',
+  );
   // clean up the visitor presets this run made
   await page.getByTestId('mjify-delete').click();
   await sleep(500);
@@ -418,31 +447,44 @@ try {
   await page.getByTestId('mjify-new').click();
   await page.getByRole('dialog').waitFor();
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'mjify-new', null, { timeout: 1000 * K }).catch(
-    async (error) => {
-      assert.fail(`focus did not return to "MJify an image" after Escape; document.activeElement is ${await activeTestId(page)} (${error.message})`);
-    },
-  );
+  await page
+    .waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'mjify-new', null, {
+      timeout: 1000 * K,
+    })
+    .catch(async (error) => {
+      assert.fail(
+        `focus did not return to "MJify an image" after Escape; document.activeElement is ${await activeTestId(page)} (${error.message})`,
+      );
+    });
 
   step('the dialog keeps a typed name and can return to the default target');
   await waitReady(page);
   await page.getByTestId('mjify-new').click();
   const dialog = page.getByRole('dialog');
-  const sourcePreview = () => page.evaluate(() => document.querySelector('[data-testid="mjify-crop-source"]')?.toDataURL() ?? null);
+  const sourcePreview = () =>
+    page.evaluate(() => document.querySelector('[data-testid="mjify-crop-source"]')?.toDataURL() ?? null);
   const waitPreviewPainted = () =>
-    page.waitForFunction(() => {
-      const canvas = document.querySelector('[data-testid="mjify-crop-source"]');
-      if (!canvas) return false;
-      const blank = document.createElement('canvas');
-      blank.width = canvas.width;
-      blank.height = canvas.height;
-      return canvas.toDataURL() !== blank.toDataURL();
-    }, null, { timeout: 15_000 * K });
+    page.waitForFunction(
+      () => {
+        const canvas = document.querySelector('[data-testid="mjify-crop-source"]');
+        if (!canvas) return false;
+        const blank = document.createElement('canvas');
+        blank.width = canvas.width;
+        blank.height = canvas.height;
+        return canvas.toDataURL() !== blank.toDataURL();
+      },
+      null,
+      { timeout: 15_000 * K },
+    );
   const waitPreviewChange = (from) =>
-    page.waitForFunction((old) => {
-      const now = document.querySelector('[data-testid="mjify-crop-source"]')?.toDataURL();
-      return now !== undefined && now !== old;
-    }, from, { timeout: 15_000 * K });
+    page.waitForFunction(
+      (old) => {
+        const now = document.querySelector('[data-testid="mjify-crop-source"]')?.toDataURL();
+        return now !== undefined && now !== old;
+      },
+      from,
+      { timeout: 15_000 * K },
+    );
   await dialog.getByLabel('Name', { exact: true }).fill('my typed name');
   await waitPreviewPainted();
   const sourceBefore = await sourcePreview();
@@ -452,9 +494,19 @@ try {
   ]);
   await sourceChooser.setFiles(NIGHTRAIL);
   await waitPreviewChange(sourceBefore);
-  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 * K });
-  assert.equal(await dialog.getByLabel('Name', { exact: true }).inputValue(), 'my typed name', 'a typed name survives a new source image');
-  assert.equal(await page.getByTestId('mjify-target-default').count(), 0, 'no default-target button before a custom target');
+  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, {
+    timeout: 15_000 * K,
+  });
+  assert.equal(
+    await dialog.getByLabel('Name', { exact: true }).inputValue(),
+    'my typed name',
+    'a typed name survives a new source image',
+  );
+  assert.equal(
+    await page.getByTestId('mjify-target-default').count(),
+    0,
+    'no default-target button before a custom target',
+  );
   const [targetChooser] = await Promise.all([
     page.waitForEvent('filechooser', { timeout: 10_000 * K }),
     dialog.getByRole('button', { name: 'Change image' }).nth(1).click(),
@@ -462,9 +514,16 @@ try {
   await targetChooser.setFiles(NIGHTRAIL);
   await page.getByTestId('mjify-target-default').waitFor({ timeout: 10_000 * K });
   const firstSliderTops = await page.evaluate(() =>
-    ['source', 'target'].map((which) => document.querySelector(`[data-testid="mjify-pane-${which}"] [role="slider"]`)?.getBoundingClientRect().top ?? null),
+    ['source', 'target'].map(
+      (which) =>
+        document.querySelector(`[data-testid="mjify-pane-${which}"] [role="slider"]`)?.getBoundingClientRect().top ??
+        null,
+    ),
   );
-  assert.ok(firstSliderTops.every((top) => top !== null), `a pane has no slider (${firstSliderTops})`);
+  assert.ok(
+    firstSliderTops.every((top) => top !== null),
+    `a pane has no slider (${firstSliderTops})`,
+  );
   assert.ok(
     Math.abs(firstSliderTops[0] - firstSliderTops[1]) <= 2,
     `the first sliders of the two panes are out of line: source ${firstSliderTops[0]}, target ${firstSliderTops[1]}`,
@@ -487,8 +546,18 @@ try {
   await freshChooser.setFiles(NIGHTRAIL);
   await waitPreviewChange(freshBefore);
   // engine/image.ts defaultPresetName: the file name without its extension, cut to 20 characters.
-  const expectedName = Array.from(NIGHTRAIL.split('/').pop().replace(/\.[^.]*$/, '')).slice(0, 20).join('');
-  assert.equal(await dialog.getByLabel('Name', { exact: true }).inputValue(), expectedName, 'an untouched name takes the new file name');
+  const expectedName = Array.from(
+    NIGHTRAIL.split('/')
+      .pop()
+      .replace(/\.[^.]*$/, ''),
+  )
+    .slice(0, 20)
+    .join('');
+  assert.equal(
+    await dialog.getByLabel('Name', { exact: true }).inputValue(),
+    expectedName,
+    'an untouched name takes the new file name',
+  );
   await page.keyboard.press('Escape');
 
   step('an unreadable file is reported');
@@ -497,7 +566,10 @@ try {
   await waitReady(page);
   await page.getByTestId('mjify-new').click();
   await page.getByTestId('mjify-file').setInputFiles(bad);
-  await page.getByText('That file could not be read as an image.').first().waitFor({ timeout: 10_000 * K });
+  await page
+    .getByText('That file could not be read as an image.')
+    .first()
+    .waitFor({ timeout: 10_000 * K });
   await page.keyboard.press('Escape');
 
   step('Draw changes the canvas, and the next preset is not marked by it');
@@ -506,9 +578,13 @@ try {
   const beforeDraw = await canvasPng(page);
   await page.getByTestId('mjify-draw').click();
   await page.getByTestId('mjify-draw-back').waitFor();
-  await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid')?.startsWith('mjify-swatch-'), null, {
-    timeout: 1000 * K,
-  });
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('data-testid')?.startsWith('mjify-swatch-'),
+    null,
+    {
+      timeout: 1000 * K,
+    },
+  );
   await sleep(1500);
   const blank = await canvasHash(page);
   const box = await page.getByTestId('mjify-stage').boundingBox();
@@ -528,7 +604,10 @@ try {
   await waitFramesStop(page, 50_000 * K);
   const afterDraw = await canvasPng(page);
   const differing = await pixelDifference(page, beforeDraw, afterDraw);
-  assert.ok(differing <= 0.005, `the preset after drawing differs from the one before in ${(differing * 100).toFixed(2)}% of pixels`);
+  assert.ok(
+    differing <= 0.005,
+    `the preset after drawing differs from the one before in ${(differing * 100).toFixed(2)}% of pixels`,
+  );
 
   step('no CSP violation');
   assert.deepEqual(await page.evaluate(() => window.__csp), []);

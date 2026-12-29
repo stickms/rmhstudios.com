@@ -279,7 +279,8 @@
 html[data-jelly-motion='still'] .patch-q {
   animation: none;
 }
-html[data-jelly-motion='still'] :is(.cm-art svg, .cm-face::after) {
+html[data-jelly-motion='still'] .cm-art svg,
+html[data-jelly-motion='still'] .cm-face::after {
   transition: none;
 }
 

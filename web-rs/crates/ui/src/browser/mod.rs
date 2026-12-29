@@ -17,6 +17,7 @@ pub mod dom;
 mod drawer;
 mod emoji;
 pub mod emoji_table;
+mod explore;
 mod feed_rows;
 mod feedback;
 mod follows;
@@ -189,6 +190,9 @@ fn parts() {
     }
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
+    }
+    if has("[data-explore], [data-tag-page]") {
+        fetch(lazy::explore());
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());

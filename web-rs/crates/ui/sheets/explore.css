@@ -1,0 +1,367 @@
+/* Explore's results and a tag's page. A query is plotted on a chart of the sky: the surer a result, the nearer the
+   middle, and its number is the number on its row. A tag is a luggage tag as wide as the page, and what was tied to it
+   hangs below.
+   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
+   - Securing Space (https://securingspace.earth, Honorable Mention): bright points joined by hair lines on one deep field. Taken: a result
+     is a star on a thread to the middle.
+   - MODE. (https://mode.calmtechpro.com, Nominee): one thing drawn far larger than all around it, and the page takes
+     its colour. Taken: the tag's scale, and its hue for the page's ground.
+   - KIKK Festival 2018 (https://www.kikk.be, SOTD): a saturated field holds the page and type sits plainly on it. Taken: the
+     chart and the tag are fields of colour, their words solid.
+   RMH's own drawing: the dial's ember point is the middle of the chart and the eyelet of the tag.
+   Motion: the stars come out from the middle once. The tag hangs still: its page is sent before its posts, and a swing
+   would run twice. Nothing runs at rest.
+   Contrast: --ex-ink on --ex-sky is L .95 on L .25; the tag is L .2 on L .86. Both in every edition. */
+@media (min-width: 1024px) {
+  .site-main > :is(.ex-page, .tg-page) {
+    max-width: none;
+  }
+}
+.ex-page,
+.tg-page {
+  container-type: inline-size;
+}
+:is(.ex-page, .tg-page) [hidden] {
+  display: none !important;
+}
+.ex-head {
+  padding-block: 0.5rem 0.75rem;
+}
+.ex-title {
+  margin: 0 0 0.5rem;
+  font: 620 clamp(2.5rem, 10cqi, 6rem) / 1.05 var(--site-font-display);
+  letter-spacing: -0.04em;
+}
+.ex-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ex-search [data-slot='button'] {
+  width: 3rem;
+  height: 3rem;
+}
+.ex-tabs {
+  overflow-x: auto;
+  margin-top: 0.5rem;
+}
+.ex-tabs > nav {
+  min-width: max-content;
+}
+.ex-body {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+.ex-main {
+  min-width: 0;
+}
+.ex-plot,
+.ex-none {
+  --ex-sky: oklch(0.25 0.08 285);
+  --ex-ink: oklch(0.95 0.02 285);
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+.ex-chart {
+  overflow: hidden;
+  border-radius: var(--lq-bead);
+  background: var(--ex-sky);
+}
+.ex-chart svg {
+  display: block;
+  width: 100%;
+  height: 14rem;
+}
+.ex-grid {
+  fill: none;
+  stroke: color-mix(in oklab, var(--ex-ink) 22%, var(--ex-sky));
+}
+.ex-ember {
+  fill: var(--site-accent);
+}
+.ex-thread {
+  stroke: color-mix(in oklab, var(--ex-ink) 40%, var(--ex-sky));
+}
+.ex-star {
+  fill: var(--ex-ink);
+}
+.ex-chart text {
+  fill: var(--ex-sky);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.ex-chart a:hover .ex-star {
+  fill: var(--site-accent);
+}
+.ex-lists {
+  min-width: 0;
+}
+.ex-lists h2 {
+  margin: 0.75rem 0 0.4rem;
+}
+.ex-lists h2:first-child {
+  margin-top: 0;
+}
+.ex-hits {
+  display: grid;
+  gap: var(--lq-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ex-hits > li > a {
+  display: flex;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--lq-cling);
+  background: var(--site-surface);
+  color: var(--site-text);
+  transition: var(--lq-beading);
+}
+.ex-hits > li > a:hover,
+.ex-hits > li:target > a {
+  border-radius: var(--lq-bead);
+}
+.ex-hits > li:target > a {
+  outline: 2px solid var(--site-text);
+  outline-offset: -2px;
+}
+.ex-hits > li:first-child > a {
+  border-start-start-radius: var(--lq-bead);
+  border-start-end-radius: var(--lq-bead);
+}
+.ex-hits > li:last-child > a {
+  border-end-start-radius: var(--lq-bead);
+  border-end-end-radius: var(--lq-bead);
+}
+.ex-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-text);
+  color: var(--site-surface);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.ex-hit {
+  display: grid;
+  min-width: 0;
+}
+.ex-hit > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ex-name {
+  font-weight: 700;
+}
+.ex-kind {
+  margin-inline-start: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--site-text-muted);
+}
+.ex-sub {
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--site-text-muted);
+}
+.ex-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.875rem;
+}
+.ex-note {
+  margin: 0 0 0.75rem;
+  max-width: 65ch;
+}
+.ex-note a {
+  display: inline-block;
+  padding-block: 0.35rem;
+}
+.ex-ask {
+  margin-bottom: 0.75rem;
+}
+.ex-ask [data-slot='button'] {
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+.ex-answer {
+  padding: 1rem 1.25rem;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+  color: var(--site-text);
+  white-space: pre-wrap;
+  max-width: 65ch;
+}
+.ex-saved {
+  padding: 1rem 1.25rem;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+  color: var(--site-text);
+}
+.ex-saved h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+}
+.ex-saved ul {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.ex-saved li {
+  display: flex;
+  align-items: center;
+}
+.ex-saved li a {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.7rem;
+}
+.ex-saved [aria-pressed='true'] {
+  color: var(--site-accent);
+}
+.ex-saved [data-slot='button'] {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.ex-saved summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+@container (min-width: 52rem) {
+  .ex-body:has(.ex-saved) {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+  .ex-plot,
+  .ex-none {
+    grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
+  }
+  .ex-chart {
+    position: sticky;
+    top: 1rem;
+  }
+  .ex-chart svg {
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* The tag. */
+.tg-head {
+  padding-block: 2.5rem 1.25rem;
+}
+.tg-tag {
+  position: relative;
+  margin: 0;
+  padding: 1.5rem 1.5rem 1.5rem 5.5rem;
+  padding-inline: 5.5rem 1.5rem;
+  background: oklch(0.86 0.1 var(--tg-h));
+  color: oklch(0.2 0.07 var(--tg-h));
+  border-radius: var(--site-radius);
+  font: 620 clamp(1.5rem, (100cqi - 8rem) / var(--tg-n) * 1.65, 9rem) / 1.15 var(--site-font-display);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  clip-path: polygon(3.5rem 0, 100% 0, 100% 100%, 3.5rem 100%, 0 50%);
+}
+.tg-tag:dir(rtl) {
+  clip-path: polygon(0 0, calc(100% - 3.5rem) 0, 100% 50%, calc(100% - 3.5rem) 100%, 0 100%);
+}
+/* The eyelet, and the string tied through it. */
+.tg-tag::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2.4rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-bg);
+  box-shadow: 0 0 0 0.35rem var(--site-accent);
+}
+.tg-head {
+  position: relative;
+}
+.tg-head::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 3rem;
+  top: 0;
+  z-index: 1;
+  width: 2px;
+  height: calc(50% - 0.25rem);
+  background: var(--site-text);
+}
+.tg-hash {
+  opacity: 0.65;
+}
+.tg-posts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 0 1rem;
+  list-style: none;
+}
+.tg-posts > li {
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: 0.75rem;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+}
+.tg-away {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 1rem;
+  color: var(--site-text);
+  text-decoration: underline;
+}
+.tg-more {
+  display: flex;
+  margin: 0 auto 3rem;
+}
+@container (max-width: 34rem) {
+  .tg-tag {
+    padding-inline: 4.75rem 0.75rem;
+    font-size: clamp(1.5rem, (100cqi - 6rem) / var(--tg-n) * 1.65, 4rem);
+  }
+}
+@keyframes ex-out {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+.ex-chart a {
+  transform-origin: 200px 200px;
+  animation: ex-out 0.55s var(--ease-orbit) backwards;
+}
+.ex-chart a:nth-of-type(n + 5) {
+  animation-delay: 0.1s;
+}
+html[data-jelly-motion='still'] .ex-chart a {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .tg-tag,
+  .ex-n {
+    border: 1px solid CanvasText;
+  }
+}

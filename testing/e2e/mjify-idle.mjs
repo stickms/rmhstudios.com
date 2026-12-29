@@ -113,7 +113,11 @@ const DENSE_DIFF = 1.0;
 // (the page takes the font up when it arrives in time, and the check then passes either way). Faces the page loads
 // with `font-display: optional` and draws with, embedded as they are, set /homes/rent-split's title and labels in the
 // next family: 2.5, where the capture's own is 0.02.
-const PHONE_DIFF = { '/adaptive-intelligence/simulations': 1.5, '/deeplink/co-scientist': 0.4, '/homes/rent-split': 0.5 };
+const PHONE_DIFF = {
+  '/adaptive-intelligence/simulations': 1.5,
+  '/deeplink/co-scientist': 0.4,
+  '/homes/rent-split': 0.5,
+};
 const PHONE_SCROLL = { '/deeplink/co-scientist': 5870, '/homes/rent-split': 0 };
 // Pixels around one part of the fixture that differ by more than 48 / 255. Each fault moves an edge by a device
 // pixel or more and measured 144 or over; the capture's own is 0.
@@ -236,7 +240,8 @@ function instrument() {
 
   document.addEventListener('securitypolicyviolation', (e) => {
     // The dev server's own tooling evals on every page (with or without the takeover); that is not this feature.
-    if (e.blockedURI !== 'eval' || /mjify/.test(e.sourceFile ?? '')) s.csp.push(`${e.violatedDirective} ${e.blockedURI}`);
+    if (e.blockedURI !== 'eval' || /mjify/.test(e.sourceFile ?? ''))
+      s.csp.push(`${e.violatedDirective} ${e.blockedURI}`);
   });
   window.addEventListener(
     'pointermove',
@@ -282,7 +287,10 @@ const canvasCount = (page) => page.evaluate(() => document.querySelectorAll('can
 const pendingNow = (page) => page.evaluate(() => window.__idle.mjifyPending.size);
 const sinceAppeared = (page) => page.evaluate(() => performance.now() - window.__idle.appeared);
 
-async function newPage(browser, { pref = true, still = false, viewport = { width: 1280, height: 800 }, ignoredConsole = null, ...options } = {}) {
+async function newPage(
+  browser,
+  { pref = true, still = false, viewport = { width: 1280, height: 800 }, ignoredConsole = null, ...options } = {},
+) {
   const context = await browser.newContext({ viewport, ...options });
   if (pref) await context.addInitScript(prefOn);
   if (still) await context.addInitScript(stillOn);
@@ -307,7 +315,10 @@ async function closeChecked(context, page, label) {
 
 /** Mean absolute difference per channel, 0..255, between two PNG screenshots of the same size. */
 async function meanDiff(a, b) {
-  const [ra, rb] = await Promise.all([sharp(a).removeAlpha().raw().toBuffer(), sharp(b).removeAlpha().raw().toBuffer()]);
+  const [ra, rb] = await Promise.all([
+    sharp(a).removeAlpha().raw().toBuffer(),
+    sharp(b).removeAlpha().raw().toBuffer(),
+  ]);
   assert.equal(ra.length, rb.length, 'screenshots differ in size');
   let sum = 0;
   for (let i = 0; i < ra.length; i++) sum += Math.abs(ra[i] - rb[i]);
@@ -329,7 +340,11 @@ async function pixelsOff(a, b, sq, rect) {
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
       const i = (y * width + x) * 3;
-      const d = Math.max(Math.abs(ra.data[i] - rb.data[i]), Math.abs(ra.data[i + 1] - rb.data[i + 1]), Math.abs(ra.data[i + 2] - rb.data[i + 2]));
+      const d = Math.max(
+        Math.abs(ra.data[i] - rb.data[i]),
+        Math.abs(ra.data[i + 1] - rb.data[i + 1]),
+        Math.abs(ra.data[i + 2] - rb.data[i + 2]),
+      );
       if (d > 48) off++;
     }
   }
@@ -495,7 +510,12 @@ const squareOf = (page) =>
     };
   });
 
-const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const LAUNCH_ARGS = [
+  '--no-sandbox',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+];
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: LAUNCH_ARGS,
@@ -599,7 +619,9 @@ try {
     const firstShot = await page.screenshot({ clip: square });
     save('page-1280-1-first.png', firstShot);
     const dFirst = await meanDiff(pageShot, firstShot);
-    log(`first      mean difference from the page ${dFirst.toFixed(2)} / 255 (screenshot ${shotAt.toFixed(0)} ms after appearing; limit ${FIRST_FRAME_DIFF})`);
+    log(
+      `first      mean difference from the page ${dFirst.toFixed(2)} / 255 (screenshot ${shotAt.toFixed(0)} ms after appearing; limit ${FIRST_FRAME_DIFF})`,
+    );
     assert.ok(dFirst <= FIRST_FRAME_DIFF, `first frame differs from the page by ${dFirst.toFixed(2)}`);
 
     // The canvas is appended at the end of preparation but stays at opacity 0 until show() starts the morph, which
@@ -629,8 +651,14 @@ try {
         }),
       fadeLimit,
     );
-    log(`fade-in    computed opacity ${fade.opacity} reached after ${fade.sinceShow.toFixed(0)} ms from the first morph frame (limit ${fadeLimit} ms; first frame ${fade.showAfterAppend.toFixed(0)} ms after the canvas was appended; needs '1')`);
-    assert.equal(fade.opacity, '1', `the overlay fade-in did not complete within ${fadeLimit} ms of the morph starting (last opacity ${fade.opacity})`);
+    log(
+      `fade-in    computed opacity ${fade.opacity} reached after ${fade.sinceShow.toFixed(0)} ms from the first morph frame (limit ${fadeLimit} ms; first frame ${fade.showAfterAppend.toFixed(0)} ms after the canvas was appended; needs '1')`,
+    );
+    assert.equal(
+      fade.opacity,
+      '1',
+      `the overlay fade-in did not complete within ${fadeLimit} ms of the morph starting (last opacity ${fade.opacity})`,
+    );
     const fadeRuns = await page.evaluate(() => window.__idle.opacityTransitions.length);
     log(`fade-in    opacity transitions started on the overlay: ${fadeRuns} (needs >= 1)`);
     assert.ok(fadeRuns >= 1, 'no opacity transition ran on the overlay');
@@ -642,20 +670,29 @@ try {
         (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex),
       ),
     }));
-    log(`frames     ${framesWhileUp.n} frame callbacks attributed to the feature since the overlay appeared (overlay present: ${framesWhileUp.overlay}; needs > 0)`);
+    log(
+      `frames     ${framesWhileUp.n} frame callbacks attributed to the feature since the overlay appeared (overlay present: ${framesWhileUp.overlay}; needs > 0)`,
+    );
     assert.ok(framesWhileUp.overlay, 'the overlay is gone before it settled');
 
     // Frames stop.
     const stoppedIn = await waitStopped(page, STOP_WITHIN_MS);
     const sinceUp = await sinceAppeared(page);
-    log(`stops      frame callbacks stopped ${(sinceUp / 1000).toFixed(1)} s after the overlay appeared (limit ${(STOP_WITHIN_MS / 1000).toFixed(0)} s; waited ${(stoppedIn / 1000).toFixed(1)} s)`);
+    log(
+      `stops      frame callbacks stopped ${(sinceUp / 1000).toFixed(1)} s after the overlay appeared (limit ${(STOP_WITHIN_MS / 1000).toFixed(0)} s; waited ${(stoppedIn / 1000).toFixed(1)} s)`,
+    );
     assert.ok(sinceUp <= STOP_WITHIN_MS, `frames stopped ${sinceUp} ms after appearing`);
     const settledShot = await page.screenshot({ clip: square });
     save('page-1280-3-settled.png', settledShot);
     const dSettled = await meanDiff(pageShot, settledShot);
     const morphNeeds = Math.max(MORPH_MIN_DIFF, MORPH_FIRST_FACTOR * dFirst);
-    log(`morph      settled square differs from the page by ${dSettled.toFixed(2)} / 255 (needs > ${morphNeeds.toFixed(2)} = max(${MORPH_MIN_DIFF}, ${MORPH_FIRST_FACTOR} x ${dFirst.toFixed(2)}))`);
-    assert.ok(dSettled > morphNeeds, `settled square differs from the page by only ${dSettled.toFixed(2)} (needs > ${morphNeeds.toFixed(2)})`);
+    log(
+      `morph      settled square differs from the page by ${dSettled.toFixed(2)} / 255 (needs > ${morphNeeds.toFixed(2)} = max(${MORPH_MIN_DIFF}, ${MORPH_FIRST_FACTOR} x ${dFirst.toFixed(2)}))`,
+    );
+    assert.ok(
+      dSettled > morphNeeds,
+      `settled square differs from the page by only ${dSettled.toFixed(2)} (needs > ${morphNeeds.toFixed(2)})`,
+    );
 
     // The return no longer depends on the frame rate: allow two of the slowest morph frames beyond the 700 ms spec.
     const slowest = await page.evaluate(() => {
@@ -668,7 +705,9 @@ try {
 
     // Wake by pointer.
     const restored = await wake(page, () => page.mouse.move(5, 5));
-    log(`wake       mouse.move to canvas removed ${restored.toFixed(0)} ms (spec limit 700 ms; asserted ${wakeLimit.toFixed(0)} ms = 700 + 2 x slowest morph frame ${slowest.toFixed(0)} ms, at most ${RESTORE_LIMIT_MS})`);
+    log(
+      `wake       mouse.move to canvas removed ${restored.toFixed(0)} ms (spec limit 700 ms; asserted ${wakeLimit.toFixed(0)} ms = 700 + 2 x slowest morph frame ${slowest.toFixed(0)} ms, at most ${RESTORE_LIMIT_MS})`,
+    );
     assert.ok(restored <= wakeLimit, `restored in ${restored} ms, limit ${wakeLimit}`);
     await sleep(600);
     const after = await page.evaluate(() => ({
@@ -676,7 +715,9 @@ try {
       glLive: window.__idle.glMjify.filter((gl) => !gl.isContextLost()).length,
       sandboxes: document.querySelectorAll('iframe[id^="__SANDBOX__"]').length,
     }));
-    log(`cleanup    feature WebGL contexts ${after.glTotal} (not lost: ${after.glLive}), screenshot-library iframes left ${after.sandboxes}`);
+    log(
+      `cleanup    feature WebGL contexts ${after.glTotal} (not lost: ${after.glLive}), screenshot-library iframes left ${after.sandboxes}`,
+    );
     assert.ok(after.glTotal > 0, 'no WebGL context of the feature was recorded');
     assert.equal(after.glLive, 0, 'a WebGL context of the feature is not lost after the wake');
     assert.equal(after.sandboxes, 0, 'a screenshot-library iframe is left in the document');
@@ -741,10 +782,14 @@ try {
     }));
     await waitAppear(page, APPEAR_BY_MS + 5000);
     const appearedAt = Date.now() - t0;
-    log(`explore    takes over (active element ${focus.tag}, value ${JSON.stringify(focus.value)}, not asserted); overlay ${(appearedAt / 1000).toFixed(1)} s after load (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`);
+    log(
+      `explore    takes over (active element ${focus.tag}, value ${JSON.stringify(focus.value)}, not asserted); overlay ${(appearedAt / 1000).toFixed(1)} s after load (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`,
+    );
     assert.ok(appearedAt <= APPEAR_BY_MS, `/explore overlay appeared at ${appearedAt} ms, limit ${APPEAR_BY_MS}`);
     assert.ok(await overlayInfo(page), '/explore: the overlay is in the document');
-    log(`explore    console errors ignored for this case: ${ignored.length}${ignored.map((t) => `\n             ${t.slice(0, 160)}`).join('')}`);
+    log(
+      `explore    console errors ignored for this case: ${ignored.length}${ignored.map((t) => `\n             ${t.slice(0, 160)}`).join('')}`,
+    );
     await wake(page, () => page.mouse.move(7, 7));
     await closeChecked(context, page, '/explore');
   }
@@ -769,9 +814,14 @@ try {
       value: document.activeElement?.value ?? null,
     }));
     const took = Date.now() - started;
-    log(`typing     empty focused field: overlay ${(took / 1000).toFixed(1)} s after focusing (limit ${(limit / 1000).toFixed(1)} s); active element is the input: ${state.isInput}, value ${JSON.stringify(state.value)}`);
+    log(
+      `typing     empty focused field: overlay ${(took / 1000).toFixed(1)} s after focusing (limit ${(limit / 1000).toFixed(1)} s); active element is the input: ${state.isInput}, value ${JSON.stringify(state.value)}`,
+    );
     assert.ok(took <= limit, `empty focused field: overlay appeared ${took} ms after focusing, limit ${limit}`);
-    assert.ok(state.isInput, 'empty focused field: document.activeElement is not the test input when the overlay appeared');
+    assert.ok(
+      state.isInput,
+      'empty focused field: document.activeElement is not the test input when the overlay appeared',
+    );
     assert.equal(state.value, '', 'empty focused field: the input value is not empty');
     assert.ok(await overlayInfo(page), 'empty focused field: the overlay is in the document');
     await wake(page, () => page.mouse.move(7, 7));
@@ -794,7 +844,9 @@ try {
     await sleep(14_000);
     const appeared = await page.evaluate(() => window.__idle.appeared);
     const focused = await page.evaluate(() => document.activeElement?.id === '__idle_test_input');
-    log(`typing     focused field with text: overlay ${appeared === null ? 'none in 14 s' : 'APPEARED'} (input still focused: ${focused})`);
+    log(
+      `typing     focused field with text: overlay ${appeared === null ? 'none in 14 s' : 'APPEARED'} (input still focused: ${focused})`,
+    );
     assert.ok(focused, 'focused field with text: the input lost focus, so the case proves nothing');
     assert.equal(appeared, null, 'focused field with text: the overlay appeared');
     assert.equal(await overlayInfo(page), null);
@@ -813,7 +865,9 @@ try {
     const pressedAt = Date.now();
     await sleep(4000);
     const appeared = await page.evaluate(() => window.__idle.appeared);
-    log(`key        overlay after a key press at ${(atMs / 1000).toFixed(1)} s (capture already done: ${captureDone}), watched 4 s: ${appeared === null ? 'none' : 'APPEARED'}`);
+    log(
+      `key        overlay after a key press at ${(atMs / 1000).toFixed(1)} s (capture already done: ${captureDone}), watched 4 s: ${appeared === null ? 'none' : 'APPEARED'}`,
+    );
     assert.equal(appeared, null, `${label}: the overlay appeared after input during preparation`);
     assert.equal(await overlayInfo(page), null);
     assert.equal(await pendingNow(page), 0, `${label}: a frame is pending after the aborted preparation`);
@@ -821,7 +875,9 @@ try {
     assert.equal(sandboxes, 0, `${label}: a screenshot-library iframe was left by the interrupted preparation`);
     // No input from here: a takeover must still come.
     await waitAppear(page, Math.max(1000, APPEAR_BY_MS - (Date.now() - pressedAt)));
-    log(`key        a takeover appeared ${((Date.now() - pressedAt) / 1000).toFixed(1)} s after the key press (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`);
+    log(
+      `key        a takeover appeared ${((Date.now() - pressedAt) / 1000).toFixed(1)} s after the key press (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`,
+    );
     assert.ok(await overlayInfo(page), `${label}: no overlay after an interrupted preparation`);
     await closeChecked(context, page, label);
     return captureDone;
@@ -847,9 +903,14 @@ try {
     save('aligned-capture.png', held);
     const off = await bestOffset(before, held, 4, 40);
     const marks = await page.evaluate(() => document.querySelectorAll('[data-mjify-pin], [data-mjify-cap]').length);
-    log(`aligned    scrolled fixture: best offset ${off.dx}, ${off.dy} px (difference ${off.diff.toFixed(2)} / 255; at no offset ${off.atZero.toFixed(2)}, limit ${ALIGNED_DIFF}); marks left on the page: ${marks}`);
+    log(
+      `aligned    scrolled fixture: best offset ${off.dx}, ${off.dy} px (difference ${off.diff.toFixed(2)} / 255; at no offset ${off.atZero.toFixed(2)}, limit ${ALIGNED_DIFF}); marks left on the page: ${marks}`,
+    );
     assert.deepEqual([off.dx, off.dy], [0, 0], `the capture is offset from the page by ${off.dx}, ${off.dy} px`);
-    assert.ok(off.atZero <= ALIGNED_DIFF, `the held first frame differs from the page by ${off.atZero.toFixed(2)} / 255`);
+    assert.ok(
+      off.atZero <= ALIGNED_DIFF,
+      `the held first frame differs from the page by ${off.atZero.toFixed(2)} / 255`,
+    );
     assert.equal(marks, 0, 'the capture left data-mjify attributes on the page');
     await closeChecked(context, page, 'aligned');
   }
@@ -859,7 +920,9 @@ try {
     const { context, page } = await newPage(browser);
     await context.addInitScript(holdFirstFrame);
     const flat = (r, g, b) =>
-      sharp({ create: { width: 64, height: 64, channels: 3, background: { r, g, b } } }).png().toBuffer();
+      sharp({ create: { width: 64, height: 64, channels: 3, background: { r, g, b } } })
+        .png()
+        .toBuffer();
     // Two flat colors, so the picture the page shows and the one the proxy answers with can be told apart.
     const [red, blue] = await Promise.all([flat(220, 30, 30), flat(30, 60, 220)]);
     const proxied = [];
@@ -898,10 +961,17 @@ try {
     await showHeld(page);
     await sleep(200);
     const inCapture = await pixelAt();
-    const asked = proxied.map((u) => `${u.searchParams.get('url')} w=${u.searchParams.get('w')} f=${u.searchParams.get('f')}`);
-    log(`images     cross-origin picture: page shows rgb(${onPage}), the capture rgb(${inCapture}); proxy asked for ${asked.join(' | ') || 'nothing'}`);
+    const asked = proxied.map(
+      (u) => `${u.searchParams.get('url')} w=${u.searchParams.get('w')} f=${u.searchParams.get('f')}`,
+    );
+    log(
+      `images     cross-origin picture: page shows rgb(${onPage}), the capture rgb(${inCapture}); proxy asked for ${asked.join(' | ') || 'nothing'}`,
+    );
     assert.ok(onPage[0] > 180 && onPage[2] < 80, `the page does not show the test picture (rgb ${onPage})`);
-    assert.ok(inCapture[2] > 180 && inCapture[0] < 80, `the capture did not draw the proxied picture (rgb ${inCapture})`);
+    assert.ok(
+      inCapture[2] > 180 && inCapture[0] < 80,
+      `the capture did not draw the proxied picture (rgb ${inCapture})`,
+    );
     assert.deepEqual(asked, ['https://images.example.test/photo.png w=64 f=webp']);
     await closeChecked(context, page, 'images');
   }
@@ -1021,7 +1091,13 @@ try {
       const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
       return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
     };
-    const want = { capital: [220, 40, 40], line: [0, 90, 200], thumb: [0, 150, 60], gradient: [0, 160, 255], rowEnd: [200, 0, 200] };
+    const want = {
+      capital: [220, 40, 40],
+      line: [0, 90, 200],
+      thumb: [0, 150, 60],
+      gradient: [0, 160, 255],
+      rowEnd: [200, 0, 200],
+    };
     const onPage = {};
     for (const key of Object.keys(want)) {
       const point = points[key];
@@ -1125,8 +1201,14 @@ try {
       // line of text, a box placed lower still) and the sky behind the page are painted here. The badge is a fixed
       // layer that draws a ring outside its own box and places a box of its own in its corner.
       const green = 'rgb(30,200,30)';
-      const painted = [['__idle_over', green], ['__idle_over_border', green], ['__idle_over_text', green],
-        ['__idle_over_low', green], ['__idle_sky', 'rgb(0,0,120)'], ['__idle_plate', 'rgb(0,0,0)']];
+      const painted = [
+        ['__idle_over', green],
+        ['__idle_over_border', green],
+        ['__idle_over_text', green],
+        ['__idle_over_low', green],
+        ['__idle_sky', 'rgb(0,0,120)'],
+        ['__idle_plate', 'rgb(0,0,0)'],
+      ];
       for (const [id, colour] of painted) {
         const canvas = document.getElementById(id);
         const paint = canvas.getContext('2d');
@@ -1241,7 +1323,8 @@ try {
     const inCapture = {};
     for (const key of Object.keys(want)) inCapture[key] = await pixelAt(points[key]);
     const marks = await page.evaluate(
-      () => document.querySelectorAll('[data-mjify-auto], [data-mjify-plane], [data-mjify-pin], [data-mjify-cap]').length,
+      () =>
+        document.querySelectorAll('[data-mjify-auto], [data-mjify-plane], [data-mjify-pin], [data-mjify-cap]').length,
     );
     log(
       `carried    ${Object.keys(want)
@@ -1308,7 +1391,11 @@ try {
           probe.remove();
           return height;
         });
-        assert.equal(hairline, 0.5, `dense: a half-pixel border is laid out ${hairline} px thick, so the page is not laid out in device pixels`);
+        assert.equal(
+          hairline,
+          0.5,
+          `dense: a half-pixel border is laid out ${hairline} px thick, so the page is not laid out in device pixels`,
+        );
         await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
         const sq = await squareOf(page);
         const before = await page.screenshot({ clip: sq });
@@ -1319,8 +1406,13 @@ try {
         save(`dense-${tag}-page.png`, before);
         save(`dense-${tag}-capture.png`, held);
         const diff = await meanDiff(before, held);
-        log(`dense      ${route} at two device pixels to the CSS pixel: the held first frame differs from the page by ${diff.toFixed(2)} / 255 (limit ${DENSE_DIFF})`);
-        assert.ok(diff <= DENSE_DIFF, `dense: the held first frame on ${route} differs from the page by ${diff.toFixed(2)} / 255`);
+        log(
+          `dense      ${route} at two device pixels to the CSS pixel: the held first frame differs from the page by ${diff.toFixed(2)} / 255 (limit ${DENSE_DIFF})`,
+        );
+        assert.ok(
+          diff <= DENSE_DIFF,
+          `dense: the held first frame on ${route} differs from the page by ${diff.toFixed(2)} / 255`,
+        );
         await closeChecked(context, page, `dense ${route}`);
       }
 
@@ -1372,7 +1464,10 @@ try {
           ghost: { x: Math.round(bar.left + bar.width / 2), y: Math.round(bar.top + bar.height / 2 - window.scrollY) },
         };
       });
-      for (const [name, at] of [['bar', points.barTop], ['banner', points.bannerTop]]) {
+      for (const [name, at] of [
+        ['bar', points.barTop],
+        ['banner', points.bannerTop],
+      ]) {
         assert.ok(
           at >= sq.y + sq.height && Math.abs(at + 56 - points.windowHeight) < 1,
           `dense: the fixture's ${name} is at ${at} px, not at the window's bottom below the square`,
@@ -1400,7 +1495,10 @@ try {
       const inCapture = {};
       for (const key of Object.keys(want)) inCapture[key] = await pixelAt(points[key]);
       const marks = await page.evaluate(
-        () => document.querySelectorAll('[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part]').length,
+        () =>
+          document.querySelectorAll(
+            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part]',
+          ).length,
       );
       log(
         `dense      ${Object.keys(want)
@@ -1450,9 +1548,14 @@ try {
         save(`phone-${tag}-page.png`, before);
         save(`phone-${tag}-capture.png`, held);
         const diff = await meanDiff(before, held);
-        log(`phone      ${route} scrolled ${scrolled} px at three device pixels to the CSS pixel: the held first frame differs from the page by ${diff.toFixed(2)} / 255 (limit ${limit})`);
+        log(
+          `phone      ${route} scrolled ${scrolled} px at three device pixels to the CSS pixel: the held first frame differs from the page by ${diff.toFixed(2)} / 255 (limit ${limit})`,
+        );
         assert.equal(scrolled, scroll, `phone: ${route} scrolls to ${scrolled} px, not ${scroll}`);
-        assert.ok(diff <= limit, `phone: the held first frame on ${route} differs from the page by ${diff.toFixed(2)} / 255`);
+        assert.ok(
+          diff <= limit,
+          `phone: the held first frame on ${route} differs from the page by ${diff.toFixed(2)} / 255`,
+        );
         await closeChecked(context, page, `phone ${route}`);
       }
 
@@ -1475,15 +1578,25 @@ try {
         save('phone-second-page.png', before);
         save('phone-second-capture.png', held);
         const diff = await meanDiff(before, held);
-        log(`phone      ${PHONE_SECOND.route}: the held first frame of a second takeover, ${scrolled} px down from the first, differs from the page by ${diff.toFixed(2)} / 255 (limit ${PHONE_SECOND.diff})`);
-        assert.equal(scrolled, PHONE_SECOND.scroll, `phone: ${PHONE_SECOND.route} scrolls to ${scrolled} px, not ${PHONE_SECOND.scroll}`);
-        assert.ok(diff <= PHONE_SECOND.diff, `phone: the held first frame of a second takeover on ${PHONE_SECOND.route} differs from the page by ${diff.toFixed(2)} / 255`);
+        log(
+          `phone      ${PHONE_SECOND.route}: the held first frame of a second takeover, ${scrolled} px down from the first, differs from the page by ${diff.toFixed(2)} / 255 (limit ${PHONE_SECOND.diff})`,
+        );
+        assert.equal(
+          scrolled,
+          PHONE_SECOND.scroll,
+          `phone: ${PHONE_SECOND.route} scrolls to ${scrolled} px, not ${PHONE_SECOND.scroll}`,
+        );
+        assert.ok(
+          diff <= PHONE_SECOND.diff,
+          `phone: the held first frame of a second takeover on ${PHONE_SECOND.route} differs from the page by ${diff.toFixed(2)} / 255`,
+        );
         await closeChecked(context, page, `phone ${PHONE_SECOND.route}`);
       }
 
       const { context, page } = await newPage(dense, phone);
       await context.addInitScript(holdFirstFrame);
-      const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="rgb(200,60,0)"/></svg>';
+      const tile =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="rgb(200,60,0)"/></svg>';
       await context.route('**/__idle_tile.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: tile }));
       await page.goto(BASE + ROUTE, { waitUntil: 'load' });
       await hydrated(page);
@@ -1496,7 +1609,8 @@ try {
         const K = 4378;
         const mark = '<b style="display:inline-block;width:60px;height:5px;background:rgb(255,90,0)"></b>\n';
         const border = '<div style="height:2px;border-top:1.5px solid rgb(0,90,200)"></div>';
-        const row = (inner) => `<tr><td style="border:6px solid rgb(90,90,90);padding:0;height:14px">${inner}</td></tr>`;
+        const row = (inner) =>
+          `<tr><td style="border:6px solid rgb(90,90,90);padding:0;height:14px">${inner}</td></tr>`;
         const band = '<div style="margin-top:10.1px;height:8px;background:rgb(0,90,200)"></div>';
         const cell = (colour) =>
           `<tr><td style="padding:0;border-bottom:1px solid rgb(90,90,90);background:${colour}"><div style="height:9px"></div></td></tr>`;
@@ -1565,7 +1679,10 @@ try {
         const root = document.documentElement;
         const size = Math.min(root.clientWidth, root.clientHeight);
         const squareTop = Math.floor((root.clientHeight - size) / 2);
-        window.scrollTo({ top: Math.round(box.getBoundingClientRect().top + window.scrollY + K - 150 - squareTop), behavior: 'instant' });
+        window.scrollTo({
+          top: Math.round(box.getBoundingClientRect().top + window.scrollY + K - 150 - squareTop),
+          behavior: 'instant',
+        });
         // The long box ends on the middle of a device pixel, which the page rounds up, and is as long as six digits
         // report a step short: 192 steps to the CSS pixel and 64 to the device pixel, and a report of two decimals.
         const long = document.getElementById('__idle_phone_long');
@@ -1615,22 +1732,41 @@ try {
             drift: { ...drift, top: drift.top + 440, bottom: drift.top + 452 },
           },
           driftEnd: drift.bottom,
-          long: { reported: getComputedStyle(part('long')).height, height: part('long').getBoundingClientRect().height },
+          long: {
+            reported: getComputedStyle(part('long')).height,
+            height: part('long').getBoundingClientRect().height,
+          },
           border: getComputedStyle(part('borders').firstElementChild).borderTopWidth,
           firstRow: rect(part('table').rows[0]),
           secondRow: rect(part('table').rows[1]),
           pinTop: rect(part('pin')).top,
         };
       });
-      assert.equal(laid.border, '1.33333px', `phone: a 1.5 px border is laid out ${laid.border} thick, so the page is not laid out at three device pixels to the CSS pixel`);
-      assert.ok(laid.rects.hang.top + 40 <= sq.y, `phone: the fixture's fixed box ends at ${laid.rects.hang.top + 40} px, inside the square`);
+      assert.equal(
+        laid.border,
+        '1.33333px',
+        `phone: a 1.5 px border is laid out ${laid.border} thick, so the page is not laid out at three device pixels to the CSS pixel`,
+      );
+      assert.ok(
+        laid.rects.hang.top + 40 <= sq.y,
+        `phone: the fixture's fixed box ends at ${laid.rects.hang.top + 40} px, inside the square`,
+      );
       assert.ok(
         laid.firstRow.bottom <= sq.y && laid.secondRow.bottom > sq.y + 8,
         `phone: the table's first row ends at ${laid.firstRow.bottom} px and its second at ${laid.secondRow.bottom} px; the square starts at ${sq.y} px`,
       );
-      assert.ok(Math.abs(laid.pinTop * 3 - Math.round(laid.pinTop * 3)) > 0.2, `phone: the fixture's pinned box is at ${laid.pinTop} px, on a whole device pixel`);
-      assert.ok(laid.driftEnd <= sq.y, `phone: the box that carries the generated box ends at ${laid.driftEnd} px, inside the square`);
-      assert.ok(Math.abs(laid.rects.lines.bottom - (sq.y + 150)) <= 1, `phone: the fixture's lines end at ${laid.rects.lines.bottom} px, not 150 px into the square at ${sq.y} px`);
+      assert.ok(
+        Math.abs(laid.pinTop * 3 - Math.round(laid.pinTop * 3)) > 0.2,
+        `phone: the fixture's pinned box is at ${laid.pinTop} px, on a whole device pixel`,
+      );
+      assert.ok(
+        laid.driftEnd <= sq.y,
+        `phone: the box that carries the generated box ends at ${laid.driftEnd} px, inside the square`,
+      );
+      assert.ok(
+        Math.abs(laid.rects.lines.bottom - (sq.y + 150)) <= 1,
+        `phone: the fixture's lines end at ${laid.rects.lines.bottom} px, not 150 px into the square at ${sq.y} px`,
+      );
       assert.ok(
         Math.floor(Number.parseFloat(laid.long.reported) * 192 + 1e-9) < Math.round(laid.long.height * 192),
         `phone: the long box is ${laid.long.height} px long and reported as ${laid.long.reported}, which is no shorter`,
@@ -1648,11 +1784,20 @@ try {
       save('phone-fixture-capture.png', held);
       const off = {};
       for (const [name, r] of Object.entries(laid.rects)) {
-        off[name] = await pixelsOff(before, held, sq, { left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 8 });
+        off[name] = await pixelsOff(before, held, sq, {
+          left: r.left - 8,
+          top: r.top - 8,
+          right: r.right + 8,
+          bottom: r.bottom + 8,
+        });
       }
       // What the page shows of each part, so that a part that is not drawn does not pass for one that matches.
       const shown = {};
-      const blank = await sharp({ create: { width: sq.width * 3, height: sq.height * 3, channels: 3, background: '#fff' } }).png().toBuffer();
+      const blank = await sharp({
+        create: { width: sq.width * 3, height: sq.height * 3, channels: 3, background: '#fff' },
+      })
+        .png()
+        .toBuffer();
       for (const [name, r] of Object.entries(laid.rects)) shown[name] = await pixelsOff(before, blank, sq, r);
       const marks = await page.evaluate(
         () =>
@@ -1699,9 +1844,17 @@ try {
         window.dispatchEvent(new Event('focus'));
       }),
     );
-    log(`unfocused  overlay ${(appearedAt / 1000).toFixed(1)} s after load with document.hasFocus() false; still up after blur; a focus event returned the page in ${took.toFixed(0)} ms (animated: at least ${RETURN_AT_LEAST_MS} ms, limit ${RESTORE_LIMIT_MS} ms)`);
-    assert.ok(took >= RETURN_AT_LEAST_MS, `focus removed the overlay in ${took.toFixed(0)} ms: that is a teardown, not the return animation`);
-    assert.ok(took <= RESTORE_LIMIT_MS, `focus took ${took.toFixed(0)} ms to return the page, limit ${RESTORE_LIMIT_MS}`);
+    log(
+      `unfocused  overlay ${(appearedAt / 1000).toFixed(1)} s after load with document.hasFocus() false; still up after blur; a focus event returned the page in ${took.toFixed(0)} ms (animated: at least ${RETURN_AT_LEAST_MS} ms, limit ${RESTORE_LIMIT_MS} ms)`,
+    );
+    assert.ok(
+      took >= RETURN_AT_LEAST_MS,
+      `focus removed the overlay in ${took.toFixed(0)} ms: that is a teardown, not the return animation`,
+    );
+    assert.ok(
+      took <= RESTORE_LIMIT_MS,
+      `focus took ${took.toFixed(0)} ms to return the page, limit ${RESTORE_LIMIT_MS}`,
+    );
     assert.equal(await pendingNow(page), 0, 'unfocused: a frame is pending after the return');
     await closeChecked(context, page, 'unfocused');
   }
@@ -1766,7 +1919,11 @@ try {
         save(`${tag}-0-page.png`, await page.screenshot({ clip: sq }));
         try {
           await waitAppear(page, APPEAR_BY_MS);
-          for (const [label, at] of [['1-0.3s', 300], ['2-3s', 3000], ['3-6s', 6000]]) {
+          for (const [label, at] of [
+            ['1-0.3s', 300],
+            ['2-3s', 3000],
+            ['3-6s', 6000],
+          ]) {
             const gone = await sinceAppeared(page);
             if (gone < at) await sleep(at - gone);
             save(`${tag}-${label}.png`, await page.screenshot({ clip: sq }));
