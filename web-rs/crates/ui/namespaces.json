@@ -75,5 +75,10 @@
   "site",
   "supporter-marks",
   "timed-mutes",
-  "toolbox"
+  "toolbox",
+  "c-predictions",
+  "c-rmhcoins",
+  "f-forecasting",
+  "prediction-trades",
+  "prediction-comments"
 ]

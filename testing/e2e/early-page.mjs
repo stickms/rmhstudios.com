@@ -21,6 +21,7 @@ const PAGES = [
   '/library',
   '/communities',
   '/store',
+  '/predictions',
   '/follows',
   '/explore',
   '/explore?q=type',
