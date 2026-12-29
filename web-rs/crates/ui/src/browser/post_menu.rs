@@ -10,6 +10,7 @@ use serde::Deserialize;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CustomEvent, CustomEventInit, Element, HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 
+use super::compose::popover::{Menu, Popover};
 use super::dom::{self, all, esc, find, set_attr};
 use super::post::{CARD, copy, go};
 use super::{api, field, member, menu};
@@ -36,6 +37,7 @@ const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-p
 const LINE: &str = r#"<div role="separator" aria-orientation="horizontal" class="my-1 h-px bg-site-border"></div>"#;
 
 thread_local!(static OPEN: RefCell<Option<(menu::Open, HtmlElement)>> = const { RefCell::new(None) });
+thread_local!(static REACT: Popover = Popover::default());
 
 /// What a row needs to know of its post, from the card the server drew.
 #[derive(Clone)]
@@ -200,6 +202,10 @@ pub fn toggle(trigger: Element) {
             rows = rows.replacen("text-site-text-muted", "fill-site-accent text-site-accent", 1);
         }
         rows += &more::art_row("remind", more::ALARM_CLOCK, t.s("remind-me", "Remind me"));
+        // A way to the reactions for a keyboard, and one a finger can find. A post on its own page has none.
+        if !post.card.has_attribute("data-focal") {
+            rows += &row("react", Some(Icon::Smile), t.s("react-label", "React"), false);
+        }
         rows += LINE;
     }
     if let Some(label) = super::post_page::translate_label(&post.card) {
@@ -304,6 +310,7 @@ fn choose(post: &Post, act: &str) {
         "copy" => copy(&link),
         "translate" => super::post_page::translate_post(post.card.clone(), post.id.clone()),
         "repost" => super::post::toggle(&post.trigger, post.id.clone(), "/repost", false),
+        "react" => reactions(post.card.clone(), None),
         "quote" => quote(&post),
         "quotes" => quotes(&post),
         "share" => share(&post, &link),
@@ -526,6 +533,161 @@ fn person(person: &Person) -> String {
         "</div></a>",
     ]
     .concat()
+}
+
+/// `CHAT_REACTION_EMOJIS`.
+const REACTIONS: [&str; 6] = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
+
+/// `ReactionMenu`: six to start with and a way to all the rest, at `at` or by the card's menu button.
+pub fn reactions(card: Element, at: Option<(i32, i32)>) {
+    close();
+    let anchor = match at {
+        Some((x, y)) => {
+            // A point has no element: one of a pixel stands for it (one with no box is given no place).
+            let id = "rmh-react-at";
+            if let Some(old) = document().get_element_by_id(id) {
+                old.remove();
+            }
+            let (x, y) = (dom::px(x.into()), dom::px(y.into()));
+            dom::append(
+                &[
+                    r#"<div id=""#,
+                    id,
+                    r#"" style="position:fixed;left:"#,
+                    &x,
+                    ";top:",
+                    &y,
+                    r#";width:1px;height:1px"></div>"#,
+                ]
+                .concat(),
+            )
+        }
+        None => find::<Element>(&card, "[data-act='menu']"),
+    };
+    let Some(anchor) = anchor else { return };
+    let t = use_t("feed");
+    const ONE: &str = r#"<button type="button" role="menuitem" class="grid shrink-0 place-items-center rounded-full text-xl leading-none hover:bg-site-surface-hover" style="width:44px;height:44px;corner-shape:round""#;
+    let mut html = String::from(
+        r#"<div class="flex flex-wrap items-center justify-center gap-0.5 px-1.5" style="max-width:calc(100vw - 16px)">"#,
+    );
+    for glyph in REACTIONS {
+        html += &[ONE, r#" data-react=""#, glyph, r#"">"#, glyph, "</button>"].concat();
+    }
+    html += &[
+        ONE,
+        r#" data-more aria-label=""#,
+        &esc(t.s("reaction-more", "More emoji")),
+        r#"">"#,
+        &markup(Icon::Plus, "size-5"),
+        "</button></div>",
+    ]
+    .concat();
+    let popover = REACT.with(Popover::clone);
+    let spec = Menu {
+        role: "menu",
+        label: t.s("react-label", "React"),
+        class: "",
+        side: Side::Top,
+        align: Align::Start,
+        focus: true,
+    };
+    let Some(panel) = popover.open(&anchor, &spec, &html) else { return };
+    let held = popover.clone();
+    let inside = panel.clone();
+    popover.listen([
+        dom::on(&panel, "click", move |event| {
+            let Some(target) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
+            // Not the card's press under it.
+            event.stop_propagation();
+            if let Some(chosen) = target.closest("[data-react]").ok().flatten() {
+                let glyph = chosen.get_attribute("data-react").unwrap_or_default();
+                held.close();
+                super::post::react_with(&card, &glyph);
+            } else if target.closest("[data-more]").ok().flatten().is_some() {
+                all_emoji(&anchor, &card);
+            }
+        }),
+        // The arrows go along the row.
+        dom::on(&panel, "keydown", move |event| {
+            let event = event.unchecked_into::<web_sys::KeyboardEvent>();
+            let step = match event.key().as_str() {
+                "ArrowRight" => 1,
+                "ArrowLeft" => -1,
+                _ => return,
+            };
+            event.prevent_default();
+            let buttons = all::<HtmlElement>(&inside, "button");
+            let active = document().active_element();
+            let at = buttons.iter().position(|button| active.as_ref().is_some_and(|active| **button == *active));
+            let next = at.map_or(0, |at| (at as isize + step).rem_euclid(buttons.len() as isize) as usize);
+            if let Some(button) = buttons.get(next) {
+                let _ = button.focus();
+            }
+        }),
+    ]);
+}
+
+/// The whole set, where the six stood.
+fn all_emoji(anchor: &Element, card: &Element) {
+    let popover = REACT.with(Popover::clone);
+    let spec = Menu {
+        role: "menu",
+        label: use_t("feed").s("reaction-more", "More emoji"),
+        class: "p-0",
+        side: Side::Top,
+        align: Align::Start,
+        focus: false,
+    };
+    let Some(panel) = popover.open(anchor, &spec, r#"<div data-no-twemoji="true"></div>"#) else { return };
+    super::emoji_table::warm();
+    let Some(host) = panel.first_element_child() else { return };
+    let (held, card) = (popover.clone(), card.clone());
+    spawn_local(async move {
+        let pick: Rc<dyn Fn(String)> = Rc::new(move |glyph| {
+            held.close();
+            super::post::react_with(&card, &glyph);
+        });
+        if let Ok(listeners) = super::lazy::emoji(host, pick).await {
+            popover.listen(listeners);
+        }
+    });
+}
+
+/// `EditHistoryDialog`: the server draws the versions and what changed between them.
+pub fn history(id: String) {
+    // `mobileFullscreen` with `max-w-xl`.
+    const LOOK: &str = concat!(
+        "surface-overlay fixed z-50 grid w-dvw inset-0 left-0 top-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 ",
+        "content-start gap-5 overflow-y-auto rounded-none p-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ",
+        "pt-[max(1rem,env(safe-area-inset-top))] text-site-text rounded-site sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto ",
+        "sm:max-h-[85dvh] sm:w-full sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:content-normal sm:gap-6 ",
+        "sm:rounded-site sm:p-6"
+    );
+    let body = [
+        // Room for the close button, which keeps its corner in a right-to-left page.
+        r#"<h2 data-dialog-title class="t-heading" style="padding-right:2.75rem">"#,
+        &esc(use_t("feed").s("edit-history-title", "Edit history")),
+        r#"</h2><div data-versions><div class="flex justify-center py-8">"#,
+        &owner::spinner(),
+        "</div></div>",
+    ]
+    .concat();
+    let look = Look { described: false, fullscreen: true, ..Look::new(LOOK) };
+    let Some(dialog) = Dialog::open(look, &body, || {}) else { return };
+    spawn_local(async move {
+        let html = api::part(&["/api/rs/post-history?id=", &id].concat()).await;
+        let Some(place) = find::<Element>(dialog.content(), "[data-versions]") else { return };
+        match html {
+            Ok(html) => {
+                place.set_inner_html(&html);
+                super::ago::tell();
+            }
+            Err(_) => {
+                let words = use_t("feed").s("edit-history-unavailable", "History unavailable");
+                place.set_inner_html(&[r#"<p class="t-body py-8">"#, &esc(words), "</p>"].concat());
+            }
+        }
+    });
 }
 
 /// `EngagementListModal`.

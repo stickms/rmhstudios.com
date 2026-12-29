@@ -52,6 +52,8 @@ html[data-style='graphite'] .post-letter {
   --site-text-dim: color-mix(in srgb, white 90%, transparent);
   --site-accent: var(--post-on);
   --site-accent-fg: black;
+  /* The words on a filled button (its `--tide-on`): the pill is the letter's white. */
+  --site-bg: black;
   --site-surface: color-mix(in srgb, black 18%, transparent);
   --site-surface-hover: color-mix(in srgb, black 30%, transparent);
   --site-bg-subtle: color-mix(in srgb, black 18%, transparent);

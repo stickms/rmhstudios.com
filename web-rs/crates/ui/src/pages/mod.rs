@@ -34,6 +34,7 @@ mod news_stories;
 mod out;
 mod page;
 mod post;
+mod post_history;
 mod predictions;
 mod privacy;
 mod profile;
@@ -642,6 +643,8 @@ pub static PARTS: &[Page] = &[
         draw: announcement_related::draw,
         ..PAGE
     },
+    Page { path: "/api/rs/post-history", asks: Some(post_history::asks), draw: post_history::draw, ..PAGE },
+    Page { path: "/api/rs/post-unlocked", asks: Some(post::unlocked_asks), draw: post::unlocked, ..PAGE },
     Page { path: "/api/rs/post-replies", asks: Some(post::replies_asks), draw: post::replies, ..PAGE },
     Page {
         path: "/api/rs/post-related",

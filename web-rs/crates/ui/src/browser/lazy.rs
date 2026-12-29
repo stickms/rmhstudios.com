@@ -335,6 +335,32 @@ pub fn unsent_work(lines: Vec<String>) -> Loaded<Answer<Option<bool>>> {
     Ok(Box::pin(dialogs::unsent_work(lines)))
 }
 
+/// The picture viewer, opened at a pressed tile. With none, it is only fetched.
+#[wasm_split(viewer, fallible)]
+pub fn viewer(tile: Option<web_sys::Element>) -> Loaded<()> {
+    if let Some(tile) = tile {
+        super::viewer::open(tile);
+    }
+    Ok(())
+}
+
+/// What else of a post stands in the menu's part.
+pub enum PostAsk {
+    /// The dialog "edited" opens.
+    History(String),
+    /// The reactions to start a card's with, at a point of the window.
+    React(web_sys::Element, (i32, i32)),
+}
+
+#[wasm_split(post_menu, fallible)]
+pub fn post_ask(ask: PostAsk) -> Loaded<()> {
+    match ask {
+        PostAsk::History(id) => super::post_menu::history(id),
+        PostAsk::React(card, at) => super::post_menu::reactions(card, Some(at)),
+    }
+    Ok(())
+}
+
 /// A post's menu. With no trigger it is only fetched.
 #[wasm_split(post_menu, fallible)]
 pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {

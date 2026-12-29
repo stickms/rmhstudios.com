@@ -51,7 +51,10 @@ pub mod tab_title;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
 pub mod tools;
+pub mod twemoji;
 #[cfg(any(feature = "hydrate", test))]
 pub mod upkeep;
+#[cfg(any(feature = "hydrate", test))]
+pub mod viewer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod vitals;
