@@ -192,9 +192,9 @@ export function mountPlanet(root: HTMLElement): () => void {
     if (here !== was) headed = null;
   }
 
-  /** The middle of a link's icon, without the shift this file gives it. */
+  /** The middle of a drop: a row's icon, or a tab whole, its word with it. Without the shift this file gives it. */
   function middle(link: HTMLElement): { x: number; y: number } {
-    const box = (link.querySelector('svg') ?? link).getBoundingClientRect();
+    const box = ((wide.matches && link.querySelector('svg')) || link).getBoundingClientRect();
     const [dx = 0, dy = 0] = (link.style.translate || '0 0').split(' ').map(Number.parseFloat);
     return { x: box.left + box.width / 2 - dx, y: box.top + box.height / 2 - dy };
   }

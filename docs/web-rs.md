@@ -98,8 +98,8 @@ both run, built as a widget and loaded on every page, one with no other script i
 goes.
 
 Explore's sky is the other: the nebula's painter (`components/explore/nebula/`) stays TypeScript. The server draws the
-stage and its links, and the `explore` part asks for the widget when the browser is idle, never under Still motion and
-never without WebGL, which keep the CSS sky.
+stage and its links, and the `explore` part asks for the widget when the browser is idle, never under Still motion,
+which keeps the CSS sky.
 
 Every page with script loads the same main file, so `pnpm web-rs:client` fails when it is over 240 KB compressed. What
 only some pages need, or only some readers open, is fetched when it is wanted: `crates/ui/src/browser/lazy.rs` names
