@@ -1,0 +1,145 @@
+/* /predictions: a departures board. Each market is a flight: a dark face with its odds on split flaps, and under it the
+   counter where a stake is bought. References (SR1; ideas only, SR2), opened on Awwwards:
+   - Gil Huybrecht (gil-huybrecht): a page read as ruled columns, small labels over large things. Taken: the strip of
+     short facts over each face.
+   - FORMAT, Obys (format): one shape repeated holds the whole composition. Taken: the flap tile, for every number.
+   - Working Stiff Films (working-stiff-films): a dark field as the stage and one loud accent. Taken: the board is dark
+     in both editions and only the odds are lit. */
+.dep-page{
+  --dep-board:oklch(.245 .04 244);
+  --dep-gone:oklch(.31 .012 244);
+  --dep-tile:oklch(.165 .028 244);
+  --dep-ink:oklch(.965 .012 90);
+  --dep-dim:oklch(.83 .028 230);
+  --dep-lamp:oklch(.855 .15 82);
+  container-type:inline-size;
+  color:var(--site-text);
+}
+@media (min-width:1024px){.site-shell__frame:has(.dep-page) .site-main{grid-column:2/4}}
+.dep-page [hidden]{display:none!important}
+
+.dep-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;min-height:7.5rem;margin:var(--site-page-gutter) var(--site-page-gutter) 0}
+.dep-title{margin:0;padding:.1em 0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(2.6rem,11.5cqi,7.25rem);line-height:1;letter-spacing:-.045em}
+:is(:lang(ar),:lang(hi),:lang(zh),:lang(ja),:lang(ur),:lang(fa),:lang(bn),:lang(th)) .dep-title{letter-spacing:0;line-height:1.3}
+
+.dep-purse{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.dep-purse--out{max-width:22rem}
+.dep-purse--out p{margin:0;flex:1 1 14rem}
+.dep-balance{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:.25rem}
+.dep-balance__shown{display:flex;align-items:center;gap:.5rem;font-size:clamp(2.25rem,7cqi,3.75rem)}
+.dep-balance .dep-coin{width:.6em;height:.6em}
+.dep-coin{width:1em;height:1em;flex:none}
+.dep-legend{font-size:13px;color:var(--site-text-muted)}
+
+/* Flaps: a tile to each character, split across its middle. Always read left to right. */
+.dep-flaps{display:inline-flex;gap:.06em;direction:ltr;perspective:6em;font-family:var(--site-font-display);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.dep-flap{position:relative;display:grid;place-items:center;min-width:.82em;padding:.14em .06em;border-radius:.1em;background:var(--dep-tile);color:var(--dep-lamp);transform-origin:50% 50%;animation:dep-turn .3s var(--ease-smooth) both;animation-delay:calc(var(--i,0) * 40ms + var(--c,0) * 50ms)}
+.dep-flap::after{content:"";position:absolute;inset-inline:0;top:50%;height:.028em;background:var(--dep-board);opacity:.85}
+.dep-flap--unit{min-width:.62em;font-size:.62em;align-self:end;padding-block:.22em}
+.dep-balance .dep-flap{color:var(--dep-ink)}
+@keyframes dep-turn{from{transform:rotateX(-92deg)}to{transform:rotateX(0)}}
+html[data-jelly-motion='still'] .dep-flap{animation:none}
+
+.dep-page>.page-controls{margin-inline:var(--site-page-gutter)}
+.dep-board{margin:0 var(--site-page-gutter)}
+.dep-tools{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 .75rem;margin-bottom:.25rem}
+.dep-tools>:first-child{flex:1 1 18rem;min-width:0;max-width:24rem}
+.dep-tools>div>button{margin-bottom:.75rem}
+.dep-tools>button,.dep-tools>div>button{margin-inline-start:auto}
+@media (max-width:639.98px){.dep-head{min-height:5rem;margin-top:.25rem}.dep-balance__shown{font-size:2rem}.dep-head,.dep-board,.dep-page>.page-controls{margin-inline:0}}
+
+.dep-list{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start}
+.dep-list>li{min-width:0}
+@container (min-width:1120px){.dep-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dep-list.waits>.wait{width:100%}
+.dep-empty{grid-column:1/-1;padding:2.5rem 1.25rem;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--dep-board);color:var(--dep-ink);font-family:var(--site-font-display);font-size:clamp(1.25rem,3.5cqi,2rem);font-weight:620;text-wrap:balance}
+.dep-empty p{margin:0}
+
+.dep{container-type:inline-size;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--site-surface);overflow:hidden;border:1px solid var(--site-border)}
+.dep-face{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"strip strip" "what odds" "split split";column-gap:1.25rem;background:var(--dep-board);color:var(--dep-ink);padding:1rem 1.25rem 0}
+.dep-strip{grid-area:strip;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1rem;margin:0 0 .75rem;font-size:13px;color:var(--dep-dim)}
+.dep-strip>span{display:inline-flex;align-items:center;gap:.35rem}
+.dep-status{padding:.15rem .6rem;border-radius:999px;corner-shape:round;border:1px solid currentColor;color:var(--dep-lamp);font-weight:700}
+.dep-tag{padding:.15rem .5rem;border-radius:var(--site-radius-sm,6px);background:var(--dep-tile);color:var(--dep-ink)}
+.dep-what{grid-area:what;min-width:0;padding-bottom:1rem}
+.dep-q{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.25rem,4.4cqi,2rem);line-height:1.18;letter-spacing:-.015em;text-wrap:balance;overflow-wrap:anywhere}
+.dep-desc{margin:.5rem 0 0;max-width:60ch;font-size:14px;color:var(--dep-dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.dep-subject{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;color:var(--dep-ink);text-decoration:underline;text-underline-offset:.2em;font-size:14px}
+.dep-subject:focus-visible{outline:2px solid var(--dep-lamp);outline-offset:2px}
+.dep-odds{grid-area:odds;align-self:start;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem;margin:0;padding-bottom:1rem;font-size:clamp(3.25rem,15cqi,6rem)}
+.dep-odds .dep-legend{color:var(--dep-dim);font-size:13px}
+.dep-split{grid-area:split;height:6px;margin-inline:-1.25rem;background:oklch(.55 .09 25)}
+.dep-split i{display:block;height:100%;background:var(--dep-lamp);transform-origin:left;transition:transform .4s var(--ease-smooth)}
+[dir=rtl] .dep-split i{transform-origin:right}
+html[data-jelly-motion='still'] .dep-split i{transition:none}
+@container (max-width:420px){
+  .dep-face{grid-template-columns:minmax(0,1fr);grid-template-areas:"strip" "what" "odds" "split"}
+  .dep-odds{flex-direction:row;align-items:flex-end;gap:.75rem;padding-bottom:.75rem;font-size:3rem}
+  .dep-what{padding-bottom:.6rem}
+  .dep-strip{margin-bottom:.5rem}
+  .dep-desc{-webkit-line-clamp:2}
+}
+.dep:is([data-state=yes],[data-state=no]) .dep-face{background:var(--dep-gone)}
+.dep:is([data-state=yes],[data-state=no]) .dep-flap{color:var(--dep-ink)}
+.dep:is([data-state=yes],[data-state=no]) .dep-status{color:var(--dep-ink);text-transform:uppercase;border-style:dashed;rotate:-3deg}
+
+.dep-counter{display:flex;flex-direction:column;align-items:stretch;gap:.75rem;padding:1rem 1.25rem 1.1rem}
+.dep-counter p{margin:0}
+.dep-stake{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.dep-stake>button{min-width:3rem;min-height:44px}
+.dep-stake>button[aria-pressed=true]{outline:2px solid var(--site-accent);outline-offset:-2px;font-weight:700;text-decoration:underline;text-underline-offset:.25em}
+.dep-amount{display:flex;align-items:center;gap:.5rem;margin-inline-start:auto}
+.dep-amount .dep-coin{width:1.25rem;height:1.25rem}
+.dep-amount input{width:6.5rem;height:44px;text-align:end}
+.dep-buys{display:grid;gap:.75rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* A phone: the odds beside their words, one row of stakes, both sides in sight. */
+@container (max-width:420px){
+  .dep-face{padding:.75rem 1rem 0}
+  .dep-split{margin-inline:-1rem}
+  .dep-counter{padding:.75rem 1rem 1rem;gap:.6rem}
+  .dep-stake{gap:.35rem;flex-wrap:nowrap}
+  .dep-stake>button{min-width:44px;padding-inline:0}
+  .dep-amount .dep-coin{display:none}
+  .dep-amount{min-width:0}
+  .dep-amount input{width:100%;max-width:5.5rem}
+  .dep-buys{gap:.5rem}
+  .dep-buy>button{padding-inline:.25rem;font-size:1rem}
+}
+@container (max-width:270px){.dep-buys{grid-template-columns:minmax(0,1fr)}.dep-stake{flex-wrap:wrap}}
+.dep-buy{display:flex;flex-direction:column;gap:.45rem;padding-top:.5rem;border-top:4px solid var(--site-success)}
+.dep-buy[data-side=NO]{border-top:4px double var(--site-danger)}
+.dep-buy>button{width:100%;min-height:48px;font-size:1.05rem;font-weight:700}
+.dep-quote{display:flex;flex-direction:column;gap:.15rem;font-size:13px;color:var(--site-text-muted)}
+.dep-quote strong{color:var(--site-text);font-size:14px}
+.dep-result{display:flex;align-items:center;gap:.5rem;font-family:var(--site-font-display);font-size:1.5rem;font-weight:700}
+.dep-note{color:var(--site-text-muted)}
+.dep-held{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.dep-held:empty{display:none}
+.dep-held p{display:flex;flex-wrap:wrap;gap:.25rem .75rem;font-size:14px}
+.dep-held span{color:var(--site-text-muted)}
+.dep-held button,.dep-counter>button,.dep-thread button{min-height:44px}
+.dep-counter>button{align-self:flex-start}
+.dep-talk{display:block;border-top:1px dashed var(--site-border);padding-top:.75rem}
+.dep-thread{display:flex;flex-direction:column;gap:.75rem;align-items:stretch}
+.dep-thread>button{align-self:flex-start}
+.dep-thread textarea{min-height:4.5rem}
+.dep-thread>[data-act=post]{align-self:flex-end}
+.dep-argument{white-space:pre-line;font-size:14px}
+.dep-argument .t-meta{margin-top:.5rem}
+.dep-comments{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.dep-who{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .6rem;font-size:13px;color:var(--site-text-muted)}
+.dep-who bdi{color:var(--site-text);font-weight:650}
+.dep-who button:first-of-type{margin-inline-start:auto}
+.dep-pill{padding:.1rem .55rem;border-radius:999px;corner-shape:round;border:1px solid currentColor;color:var(--site-text);font-weight:650}
+.dep-said{font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+
+.dep-form{display:flex;flex-direction:column;gap:1rem}
+.dep-field{display:flex;flex-direction:column;gap:.4rem}
+.dep-field textarea{min-height:5.5rem;height:auto}
+.dep-row{display:flex;gap:.75rem;align-items:center}
+
+@media (forced-colors:active){
+  .dep-face,.dep-flap,.dep-empty{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+  .dep-split{border:1px solid CanvasText}.dep-split i{background:Highlight}
+  .dep-flap::after{display:none}
+}

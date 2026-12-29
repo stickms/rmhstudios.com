@@ -59,6 +59,13 @@ pub fn messages() -> Loaded<()> {
     Ok(())
 }
 
+/// The departures board of /predictions.
+#[wasm_split(predictions, fallible)]
+pub fn predictions() -> Loaded<()> {
+    super::predictions::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {
