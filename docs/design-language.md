@@ -299,7 +299,7 @@ and each has its own document.
   the same picture in the same place, its far edges run out (the width ahead of the height) and its near edges ease 8px
   past the circle for room. The picture and the rows never move: the rows only fade in. Pools are mixed over
   transparent, so a bought theme's glow runs through them. On a phone a 56px bar carries the mark, search, the inbox and
-  the account, and the planet's chain floats near the bottom edge; the cookie notice rides above it
+  the account, and the planet's moon, one globe, floats near the bottom edge; the cookie notice rides above it
   (`--globe-dish-clear`). The mark is the studio's flower cut heavy enough for 30px, as a mask in the ground's colour on
   an ink disc. The primary button is a flat ink droplet; the others are quiet pills (`--lq-pool-2`); a press scales to
   0.97 and springs back (none under Still or reduced motion). Fields are pool pills, a rule tab strip is a capsule with
