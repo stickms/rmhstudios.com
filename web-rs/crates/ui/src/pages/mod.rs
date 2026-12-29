@@ -35,6 +35,8 @@ mod profile;
 mod quotes;
 mod sections;
 mod security;
+mod settings;
+mod settings_appearance;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -279,6 +281,32 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["tools"],
         draw: tools::tools,
+        ..PAGE
+    },
+    Page {
+        path: "/settings",
+        route: "/_site/settings/",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Settings | RMH Studios",
+        description: "Your RMH Studios settings, from appearance and notifications to privacy and security.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings::owned_asks),
+        draw: settings::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/appearance",
+        route: "/_site/settings/appearance",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Appearance | RMH Studios",
+        description: "Choose the theme, fonts, text size and motion you want on RMH Studios.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings::owned_asks),
+        draw: settings_appearance::draw,
+        early: true,
         ..PAGE
     },
     Page {

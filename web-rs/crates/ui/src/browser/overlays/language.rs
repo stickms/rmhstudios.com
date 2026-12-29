@@ -9,23 +9,10 @@ use web_sys::{Event, HtmlDocument};
 use super::{LANG_KEY, LANG_PICKED, seen};
 use crate::browser::dom::{self, esc};
 use crate::browser::{cookie, page_locale, storage};
-use crate::i18n::{URL_LOCALES, is_localized, use_t, with_locale};
+use crate::i18n::{LOCALES, URL_LOCALES, is_localized, use_t, with_locale};
 use crate::icons::{Icon, markup};
 use crate::islands::dialog::{self, Dialog, Look};
 use crate::ui::button::{DEFAULT_SM, html};
-
-/// `LOCALES` and `LOCALE_LABELS` of `lib/i18n/config.ts`.
-const LOCALES: [(&str, &str); 9] = [
-    ("en", "English"),
-    ("zh", "中文"),
-    ("ar", "العربية"),
-    ("hi", "हिन्दी"),
-    ("es", "Español"),
-    ("fr", "Français"),
-    ("pt", "Português"),
-    ("ru", "Русский"),
-    ("ja", "日本語"),
-];
 
 const OPTION: &str = "flex items-center justify-between gap-1 rounded-site-sm px-3 py-2 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-site-accent/40 ";
 
@@ -120,7 +107,7 @@ fn finish(chosen: Option<&str>) {
 }
 
 /// `components/i18n/switch-locale.ts`. Here a change of language is always a new document.
-fn switch(code: &str) {
+pub(in crate::browser) fn switch(code: &str) {
     let location = window().location();
     let path = location.pathname().unwrap_or_default();
     let (prefixed, page) = URL_LOCALES

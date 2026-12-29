@@ -48,6 +48,7 @@
 [data-set='quotes']{--set-h:112}
 [data-set='sections']{--set-h:188}
 [data-set='out']{--set-h:62}
+[data-set='settings']{--set-h:4;--set-c:.14}
 
 html[data-set] body{
   position:relative;
