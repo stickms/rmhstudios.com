@@ -13,13 +13,14 @@ use super::{api, storage};
 
 const STYLE_KEY: &str = "rmh-style";
 const SYNC_KEY: &str = "rmh-appearance-sync";
-const PREFS: &str = "/api/preferences/appearance";
+pub(super) const PREFS: &str = "/api/preferences/appearance";
+pub(super) const CHANGED_AT: &str = "rmh-appearance-changed-at";
 
-fn root() -> Option<HtmlElement> {
+pub(super) fn root() -> Option<HtmlElement> {
     document().document_element().map(JsCast::unchecked_into)
 }
 
-fn synced() -> bool {
+pub(super) fn synced() -> bool {
     super::member().is_some() && storage::read(SYNC_KEY).as_deref() != Some("0")
 }
 
@@ -34,7 +35,7 @@ fn dark(bg: &str) -> bool {
 }
 
 /// Puts an edition on the page. A bought theme stays on top of it.
-fn apply_style(style: &Style, all: &[Style]) {
+pub(super) fn apply_style(style: &Style, all: &[Style]) {
     let Some(html) = root() else { return };
     if html.has_attribute("data-user-theme") {
         return;
@@ -86,7 +87,7 @@ fn save(style: &str) {
 /// The reader chose an edition here.
 pub fn choose(data: &ShellData, id: &str) {
     let Some(style) = data.styles.iter().find(|s| s.id == id) else { return };
-    storage::write("rmh-appearance-changed-at", &super::dom::number(js_sys::Date::now()));
+    storage::write(CHANGED_AT, &super::dom::number(js_sys::Date::now()));
     storage::write(STYLE_KEY, &style.id);
     apply_style(style, &data.styles);
     if synced() {
@@ -112,7 +113,7 @@ pub fn follow_device() {
     });
 }
 
-fn cookie(value: &str) {
+pub(super) fn cookie(value: &str) {
     let _ = document().unchecked_into::<HtmlDocument>().set_cookie(value);
 }
 
@@ -162,7 +163,7 @@ fn fonts(html: &Element, data: &ShellData, account: &Value) {
     cookie(&written);
 }
 
-fn sheet(href: &str) {
+pub(super) fn sheet(href: &str) {
     let selector = [r#"link[rel="stylesheet"][href=""#, href, r#""]"#].concat();
     if document().query_selector(&selector).ok().flatten().is_some() {
         return;
@@ -178,9 +179,14 @@ pub async fn pull() {
     if !synced() {
         return;
     }
+    let before = storage::read(CHANGED_AT);
     let Ok(account) = api::get::<Value>(PREFS).await else { return };
     let Some(data) = shell_data::load().await else { return };
     let Some(html) = root() else { return };
+    // A choice made while the account was asked is newer than its answer.
+    if storage::read(CHANGED_AT) != before {
+        return;
+    }
     let remote = account["style"].as_str().and_then(|id| data.styles.iter().find(|s| s.id == id));
     let local = storage::read(STYLE_KEY);
     match remote {
@@ -210,9 +216,13 @@ pub async fn pull() {
         toggle_key("rmh-jelly-motion", own);
     }
     fonts(&html, &data, &account);
+    // Settings shows what is on the page.
+    if let Ok(event) = web_sys::Event::new("rmh:appearance") {
+        let _ = window().dispatch_event(&event);
+    }
 }
 
-const USER_THEME: &str = "rmh-user-theme";
+pub(super) const USER_THEME: &str = "rmh-user-theme";
 
 /// A bought theme cached by an older derivation is derived afresh and painted. A theme that is gone, or no answer,
 /// leaves the cache: the old look beats no look.
@@ -234,10 +244,20 @@ pub async fn refresh_theme() {
     if !html.has_attribute("data-user-theme") {
         return;
     }
+    unpaint(&html, &kept);
+    paint_theme(&html, vars, bg);
+}
+
+/// Takes a bought theme's colours off the root.
+pub(super) fn unpaint(html: &HtmlElement, theme: &Value) {
     let css = html.style();
-    for name in kept["vars"].as_object().into_iter().flat_map(|old| old.keys()) {
+    for name in theme["vars"].as_object().into_iter().flat_map(|old| old.keys()) {
         let _ = css.remove_property(name);
     }
+}
+
+pub(super) fn paint_theme(html: &HtmlElement, vars: &serde_json::Map<String, Value>, bg: &str) {
+    let css = html.style();
     for (name, value) in vars {
         let _ = css.set_property(name, value.as_str().unwrap_or_default());
     }

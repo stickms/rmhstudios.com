@@ -95,6 +95,8 @@ const DialogContent = ({ className, children, mobileFullscreen = false, overlayC
   const openerRef = React.useRef<HTMLElement | null>(null);
   const { t } = useTranslation('c-ui');
   const contentRef = React.useRef<HTMLDivElement | null>(null);
+  // On a page of the site the controls in here are the site's (components/ui/liquid.css), though this stands outside it.
+  const onSite = !container && typeof document !== 'undefined' && document.querySelector('.site-shell') !== null;
   const overlayRef = React.useRef<HTMLDivElement | null>(null);
   const closeRef = React.useRef<HTMLButtonElement | null>(null);
 
@@ -138,6 +140,7 @@ const DialogContent = ({ className, children, mobileFullscreen = false, overlayC
       <DialogPrimitive.Content
         ref={mergeRefs(ref, contentRef)}
         data-slot="dialog-content"
+        data-orbit-scope={onSite || undefined}
         data-mobile-fullscreen={mobileFullscreen || undefined}
         className={cn(
           'surface-overlay fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-var(--site-page-gutter)-var(--site-page-gutter))] w-[calc(100dvw-var(--site-page-gutter)-var(--site-page-gutter))] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6',
