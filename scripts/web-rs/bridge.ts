@@ -34,6 +34,7 @@ import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
+import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
@@ -268,6 +269,13 @@ const bridge = {
   ad: process.env.VITE_ADSENSE_CLIENT_ID?.trim() ? widget('lib/ads/widget.entry.ts') : null,
   // Voice calls on a member's page (lib/shared/realtime/client.ts); none on a build without a hub.
   hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
+  // A refused request's sentence, by its code: the browser asks for the one it needs (crates/server/src/refusal.rs).
+  refusals: Object.fromEntries(
+    Object.entries<ErrorCodeDef>(ERROR_CODES).map(([code, { i18n, text, withDate }]) => [
+      code,
+      { i18n, text, withDate },
+    ]),
+  ),
   catalogs: catalogs(),
   days: days(),
   games: await games(),

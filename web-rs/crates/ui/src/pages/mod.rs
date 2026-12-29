@@ -474,7 +474,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/inbox.css")),
         script: true,
         parts: &["requests_desk"],
-        asks: Some(requests::asks),
+        member_asks: Some(requests::asks),
         draw: requests::page,
         ..PAGE
     },
@@ -486,7 +486,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/inbox.css")),
         script: true,
         parts: &["talk"],
-        asks: Some(talk::asks),
+        member_asks: Some(talk::asks),
         draw: talk::page,
         ..PAGE
     },

@@ -61,6 +61,13 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 
 A page drawn by Rust carries `server-timing: rust`.
 
+### What a refused request says
+
+The site's API refuses in English beside a code (`lib/errors/codes.ts`), and React carries all 290 sentences to the
+browser. Here `browser::api` asks `rmh-web` for the one it needs, `/api/rs/refusal`, and the error a caller gets already
+reads in the page's language, a day in the reader's own time zone included. In English the server's words are the
+sentence and nothing is asked. A caller shows `ApiError::message` as it is and never compares it with English words.
+
 ### A page before its lists
 
 The browser needs the frame, the title and the controls first, and none of them wait for a database. A page with

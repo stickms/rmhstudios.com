@@ -226,15 +226,7 @@ fn refusal(error: &api::ApiError, namespace: &str, key: &str, english: &'static 
     if error.status == 0 {
         return t.s("network-error", "Network error").to_owned();
     }
-    let errors = use_t("errors");
     match error.message.as_deref() {
-        // The two sentences the server sends with a code of the taxonomy.
-        Some(m) if m.starts_with("The price moved") => errors
-            .s("predictionPriceMoved", "The price moved while you were trading. Check the new quote and try again")
-            .to_owned(),
-        Some("You do not hold that many shares") => {
-            errors.s("predictionNotEnoughShares", "You do not hold that many shares").to_owned()
-        }
         Some(m) if !m.is_empty() => m.to_owned(),
         _ => t.s(key, english).to_owned(),
     }

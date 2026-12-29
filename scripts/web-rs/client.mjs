@@ -53,8 +53,9 @@ const work = mkdtempSync(join(tmpdir(), 'web-rs-client-'));
 try {
   const built = join(BUILT, TARGET, 'browser/site_client.wasm');
   // Code that several parts share goes in the main file when it is small: a file of its own for each combination of
-  // parts was 27 more files. A request counts as much as 16 KB, and a page is taken to open a given part one time in twenty.
-  const cost = ['--cost-model', 'binary', '--request-cost', '16384', '--load-probability', '0.05'];
+  // parts was 700 files. A request counts as much as 8 KB, and a page is taken to open a given part one time in twenty.
+  // The more parts there are, the more the main file takes in: at 16 KB a request, 45 parts put 13 KB more in it.
+  const cost = ['--cost-model', 'binary', '--request-cost', '8192', '--load-probability', '0.05'];
   run('wasm-split-cli', [...cost, '--out-name', 'site', built, work]);
   const cut = readdirSync(work).filter((file) => file.endsWith('.wasm') && file !== 'site.wasm');
   const main = join(work, 'site.wasm');
