@@ -42,10 +42,12 @@ use leptos::prelude::*;
 pub use page::{Answer, Answers, Drawn, Head, Image, Kept, PAGE, Page, Said, drawn};
 
 use crate::address::Address;
-use crate::i18n::{Locale, URL_LOCALES};
+use crate::i18n::{Locale, URL_LOCALES, use_t};
 pub use crate::i18n::{is_localized, with_locale};
+use crate::layout::Early;
 use crate::link::AddressLocale;
 use crate::shell::SiteShell;
+use crate::ui::{ButtonLink, EmptyState};
 use crate::viewer::{Scripted, Viewer};
 
 /// The year a page says it is, handed in so that a page kept in memory is redrawn when it changes.
@@ -119,6 +121,7 @@ pub static PAGES: &[Page] = &[
         asks: Some(news::front_asks),
         sheet: Some(include_str!("../../sheets/news.css")),
         draw: news::front,
+        early: true,
         ..PAGE
     },
     Page {
@@ -135,6 +138,7 @@ pub static PAGES: &[Page] = &[
         full_pictures: true,
         data: Some("feed"),
         draw: home::page,
+        early: true,
         ..PAGE
     },
     Page {
@@ -234,6 +238,7 @@ pub static PAGES: &[Page] = &[
         parts: &["communities"],
         asks: Some(library::asks),
         draw: library::draw,
+        early: true,
         ..PAGE
     },
     Page {
@@ -247,6 +252,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/communities.css")),
         asks: Some(communities::asks),
         draw: communities::communities,
+        early: true,
         ..PAGE
     },
     Page {
@@ -372,6 +378,7 @@ pub static PAGES: &[Page] = &[
         member_asks: Some(store::member_asks),
         data: Some("store"),
         draw: store::page,
+        early: true,
         ..PAGE
     },
     Page {
@@ -523,15 +530,26 @@ impl Page {
 
     /// The page for `reader`, drawn from `answers`. None hands it to React.
     pub fn body(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
-        self.markup(address, answers, reader, !self.bare)
+        self.markup(address, answers, reader, !self.bare, false)
+    }
+
+    /// The page before its answers are in: its frame, its title and controls, and still blocks for the rest.
+    pub fn early(&self, address: &Address, reader: Reader) -> Option<Body> {
+        self.markup(address, &Answers::default(), reader, true, true)
+    }
+
+    /// In place of a page whose answers did not come after its frame had gone.
+    pub fn failed(&self, address: &Address, reader: Reader) -> Option<Body> {
+        let missing = Page { draw: failed, bare: true, ..PAGE };
+        missing.markup(address, &Answers::default(), reader, false, false)
     }
 
     /// One of [`PARTS`]: what is drawn and nothing around it.
     pub fn part(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
-        self.markup(address, answers, reader, false)
+        self.markup(address, answers, reader, false, false)
     }
 
-    fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool) -> Option<Body> {
+    fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool, early: bool) -> Option<Body> {
         let Reader { locale, address: language, year, viewer } = reader;
         let owner = Owner::new();
         let body = owner.with(|| {
@@ -543,7 +561,24 @@ impl Page {
             if let Some(code) = language {
                 provide_context(AddressLocale(code));
             }
+            if early {
+                provide_context(Early);
+            }
             let Drawn { view, head, status } = (self.draw)(address, answers)?;
+            let view = if early {
+                // Gone from sight as soon as the page is after it (`sheets/ground.css`), and then for good
+                // (`browser::start`).
+                let loading = use_t("common").s("loading", "Loading…");
+                view! {
+                    <div class="page-wait" aria-busy="true">
+                        <p role="status" class="sr-only">{loading}</p>
+                        {view}
+                    </div>
+                }
+                .into_any()
+            } else {
+                view
+            };
             let view = if framed { view! { <SiteShell>{view}</SiteShell> }.into_any() } else { view };
             let html = without_marks(&view.to_html());
             Some(Body { html, head, status })
@@ -551,6 +586,23 @@ impl Page {
         owner.unset_with_forced_cleanup();
         body
     }
+}
+
+fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let again = address.path.to_string();
+    drawn(view! {
+        <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
+            <EmptyState
+                title=t.s("page-error-title", "Something went wrong")
+                description=t
+                    .s("page-error-description", "We could not load this page. Try again, or head back home.")
+                    .to_owned()
+            >
+                <ButtonLink to=again>{t.s("page-error-retry", "Try again")}</ButtonLink>
+            </EmptyState>
+        </div>
+    })
 }
 
 /// `html` without the marks Leptos leaves for the script that takes a page over (`<!>`), which only islands need. In

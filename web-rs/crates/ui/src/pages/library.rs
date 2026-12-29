@@ -11,6 +11,7 @@ use crate::address::Address;
 use crate::dates::{Day, Moment};
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
+use crate::layout::{Waiting, early};
 use crate::ui::ad;
 use crate::ui::button::{Size, Variant};
 use crate::viewer::{User, use_user};
@@ -107,7 +108,7 @@ struct Reading {
     year: i32,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct Front {
     books: Vec<Book>,
     posts: Vec<Entry>,
@@ -147,7 +148,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         return None;
     }
     let view = view_of(address.query("view"), user.is_some())?;
-    let front: Front = answers.found(0)?;
+    let front: Front = if early() { Front::default() } else { answers.found(0)? };
     let drawn = drawn(page(view, &front, user.as_ref()))?;
     let (page, ..) = super::find("/library", None)?;
     Some(drawn.with_head(Head {
@@ -276,12 +277,14 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
     let curated: Vec<&Book> = shelf.iter().copied().filter(|book| book.curated).collect();
     let community: Vec<&Book> = shelf.iter().copied().filter(|book| !book.curated).collect();
     let search = t.s("search-label", "Search the library");
+    let title = t.s("library-heading", "Library");
+    let counted = |count: usize| (!early()).then_some(count);
     let shelves = [
         ("all", t.s("cat-all", "Everything"), None, Icon::LayoutGrid),
-        ("books", t.s("cat-books", "Books"), Some(front.books.len()), Icon::BookOpen),
-        ("albums", t.s("cat-albums", "Albums"), Some(front.albums.len()), Icon::Disc3),
+        ("books", t.s("cat-books", "Books"), counted(front.books.len()), Icon::BookOpen),
+        ("albums", t.s("cat-albums", "Albums"), counted(front.albums.len()), Icon::Disc3),
         ("playlists", t.s("cat-playlists", "Playlists"), front.playlists.as_ref().map(Vec::len), Icon::ListVideo),
-        ("reads", t.s("cat-reads", "Reads"), Some(front.posts.len()), Icon::Newspaper),
+        ("reads", t.s("cat-reads", "Reads"), counted(front.posts.len()), Icon::Newspaper),
         ("reading", t.s("cat-reading", "My reading"), None, Icon::Highlighter),
     ];
     view! {
@@ -289,7 +292,9 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <div class="lbc-case">
                 <header class="lbc-head">
-                    <h1 class="lbc-title">{t.s("library-heading", "Library")}</h1>
+                    <h1 class="lbc-title" style=format!("--n:{}", length(title))>
+                        {title}
+                    </h1>
                     <div class="lbc-finder relative min-w-0" data-slot="search-field">
                         {icon(
                             Icon::Search,
@@ -331,17 +336,24 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
                         })
                         .collect_view()}
                 </nav>
-                {top(front).into_any()}
+                {if early() { view! { <Waiting class="lbc-top" height="20rem" /> }.into_any() } else { top(front).into_any() }}
             </div>
+            {early().then(|| view! { <Waiting count=2 class="mt-2" height="24rem" /> })}
             {front.reading.as_ref().map(|reading| challenge(reading).into_any())}
             {books(t, &curated, &community).into_any()}
             {collections(t, front, user).into_any()}
             {albums(t, &front.albums).into_any()}
-            {playlists(front.playlists.as_deref()).into_any()}
+            {(!early()).then(|| playlists(front.playlists.as_deref()))}
             {reads(t, &front.posts).into_any()}
-            {ad("index-footer", "mt-(--site-section-gap)")}
+            {(!early()).then(|| ad("index-footer", "mt-(--site-section-gap)"))}
         </div>
     }
+}
+
+/// How wide the longest word of a title is, in Latin letters: one of a script with wider signs counts twice.
+fn length(title: &str) -> usize {
+    let wide = |word: &str| word.chars().map(|c| if c >= '\u{900}' { 2 } else { 1 }).sum();
+    title.split_whitespace().map(wide).max().unwrap_or(0).max(6)
 }
 
 /// The card on top of the catalogue: the book a member was last in, with the others behind it. Without one, the first

@@ -153,14 +153,21 @@ const isCode = (e: HTMLElement) =>
 const headTags = (document: HTMLElement, reader: Reader) =>
   document
     .querySelector('head')!
-    .children.filter((e) => !isCode(e) && !e.hasAttribute('data-rmh-css'))
+    .children.filter((e) => !isCode(e) && !e.hasAttribute('data-rmh-css') && !e.hasAttribute('data-ground'))
     .map((e) =>
       e.getAttribute('rel') === 'stylesheet' ? `sheet ${e.getAttribute('href')}` : reader.outline(e).join('\n'),
     )
     .sort();
 
-/** What only Rust's document has: how it moves to the next one. */
-const MOVES = /^(<script type="speculationrules">|<style>\n\s*"(@view-transition|leptos-island))/;
+/** What only Rust's document has: how it moves to the next one, and the face its title is set in, asked for early. */
+const MOVES = /^(<script type="speculationrules">|<style>\n\s*"(@view-transition|leptos-island)|<link as="font" )/;
+
+/** What is asked for early. On a first visit Rust leaves out the sheet, which is in the page. */
+const early = (headers: Headers) =>
+  headers
+    .get('link')!
+    .split(', ')
+    .filter((link) => !link.includes('as=style'));
 
 /** The page's frame and all in it: the site's, or a page's own (the games library). */
 const shell = (document: HTMLElement, reader: Reader) =>
@@ -197,7 +204,6 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
       'content-language',
       'content-type',
       'content-security-policy',
-      'link',
       'referrer-policy',
       'reporting-endpoints',
       'x-content-type-options',
@@ -205,6 +211,7 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     ];
     const pick = (h: Headers) => Object.fromEntries(headers.map((name) => [name, h.get(name)?.toLowerCase()]));
     expect(pick(rust.headers)).toEqual(pick(react.headers));
+    expect(early(rust.headers)).toEqual(early(react.headers));
   });
 
   it('sets a reader who chose fonts here in them, as React does', async () => {
@@ -219,7 +226,8 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     expect(html).toContain('data-font-main=');
     expect(html).toBe(reader.element(react.document.querySelector('html')!));
     expect(headTags(rust.document, reader)).toEqual(headTags(react.document, reader));
-    for (const name of ['link', 'cache-control']) expect(rust.headers.get(name), name).toBe(react.headers.get(name));
+    expect(early(rust.headers)).toEqual(early(react.headers));
+    expect(rust.headers.get('cache-control')).toBe(react.headers.get('cache-control'));
   });
 
   it('allows every inline script it carries, by hash', async () => {

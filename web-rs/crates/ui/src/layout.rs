@@ -23,12 +23,16 @@ pub fn PageLayout(
     /// Actions beside the title.
     #[prop(optional, into)]
     header_right: Option<AnyView>,
+    /// The page takes the window up to its end edge, margin and all: for a wall of things, never for reading.
+    #[prop(optional)]
+    wide: bool,
     children: Children,
 ) -> impl IntoView {
     let t = use_t("feed");
     let described = description.as_ref().is_some_and(|text| !text.is_empty()).then_some("page-description");
     view! {
         <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
+            {wide.then(|| view! { <span hidden="" data-shell-margin="off" data-shell-wide=""></span> })}
             <header data-slot="page-header" class="page-heading" aria-describedby=described>
                 {back_to
                     .map(|to| {
@@ -84,6 +88,26 @@ pub fn Badge(#[prop(default = "")] class: &'static str, children: Children) -> i
             {children()}
         </span>
     }
+}
+
+/// The page is drawn before its answers are in (`Page::early`), and its lists are [`Waiting`].
+#[derive(Clone, Copy)]
+pub struct Early;
+
+pub fn early() -> bool {
+    use_context::<Early>().is_some()
+}
+
+/// Still blocks where a list will be (`.wait` in `sheets/ground.css`): `count` of them, each in the list's own `class`,
+/// as tall as its rows usually are.
+#[component]
+pub fn Waiting(
+    #[prop(default = 1)] count: usize,
+    #[prop(default = "")] class: &'static str,
+    height: &'static str,
+) -> impl IntoView {
+    let block = move |_| view! { <div class="wait" data-slot="skeleton" style=["height:", height].concat()></div> };
+    view! { <div class=["waits ", class].concat() aria-hidden="true">{(0..count).map(block).collect_view()}</div> }
 }
 
 /// A still block that holds the place of content on its way (`components/ui/skeleton.tsx`). `class` names its size.

@@ -79,6 +79,12 @@ use crate::i18n::{Catalog, Locale};
 pub fn start() {
     report::install();
     page_locale();
+    // What stood in for the page while its answers were on their way.
+    if let Ok(Some(waited)) = document().query_selector(".page-wait:has(+ *)") {
+        // Empty at once, so that nothing starts in it; gone once no arrival it held back could still be running.
+        waited.set_inner_html("");
+        set_timeout(move || waited.remove(), Duration::from_secs(2));
+    }
     leptos::mount::hydrate_islands();
 }
 

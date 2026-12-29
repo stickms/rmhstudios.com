@@ -53,7 +53,10 @@ fn apply_style(style: &Style, all: &[Style]) {
     if let Some(body) = document().body() {
         let _ = body.style().set_property("background-color", "");
     }
-    paint_bar(&style.bg, classes.contains("ios-webkit"));
+    // The page's ground, mixed from the edition's (`sheets/ground.css`).
+    let ground =
+        window().get_computed_style(&html).ok().flatten().and_then(|s| s.get_property_value("background-color").ok());
+    paint_bar(ground.as_deref().unwrap_or(&style.bg), classes.contains("ios-webkit"));
 }
 
 /// The browser's own chrome takes the ground's colour, except on iOS, where it would cover the page's.

@@ -9,6 +9,7 @@ use crate::address::{Address, href, segment};
 use crate::dates::Moment;
 use crate::i18n::{T, use_t};
 use crate::islands::SearchField;
+use crate::layout::{Waiting, early};
 use crate::ui::{ButtonLink, EmptyState, RelativeTime};
 
 /// How many headlines sit beside the lead story on the first page.
@@ -94,7 +95,8 @@ pub fn front_asks(address: &Address) -> Vec<String> {
 }
 
 pub fn front(address: &Address, answers: &Answers) -> Option<Drawn> {
-    let front: Front = answers.found(0)?;
+    let front =
+        if early() { Front { items: Vec::new(), total: 0, page: 1, page_size: 1 } } else { answers.found(0)? };
     let search = Search::of(address);
     let picture = front.lead(&search).and_then(|at| front.items[at].image.clone());
     let page = drawn(front_view(front, &search))?;
@@ -195,6 +197,11 @@ fn front_view(front: Front, search: &Search) -> impl IntoView + use<> {
         </form>
     };
     let nothing = empty.then(|| match search.q {
+        _ if early() => view! {
+            <Waiting height="28rem" />
+            <Waiting count=6 class="np-briefs" height="16rem" />
+        }
+        .into_any(),
         Some(q) => view! {
             <EmptyState
                 title=t.s("empty-search-title", "No headlines match")
@@ -204,13 +211,15 @@ fn front_view(front: Front, search: &Search) -> impl IntoView + use<> {
                     &[("q", &q)],
                 )
             />
-        },
+        }
+        .into_any(),
         None => view! {
             <EmptyState
                 title=t.s("empty-title", "No headlines yet")
                 description=t.s("empty-body", "New headlines arrive every 20 minutes. Check back shortly.")
             />
-        },
+        }
+        .into_any(),
     });
     let page = |number: usize| search.at("/news", (number > 1).then(|| number.to_string()).as_deref());
     let turn = (pages > 1).then(|| {

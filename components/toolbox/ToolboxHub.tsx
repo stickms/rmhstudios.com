@@ -44,14 +44,14 @@ export function ToolboxHub() {
       title: categoryLabel(t, category),
       tools: TOOLS.filter((tool) => tool.category === category && visible(tool)),
     }));
-    return [
-      { key: 'pinned', title: t('hub-pinned', { defaultValue: 'Pinned' }), tools: pinned },
-      ...byCategory,
-    ].filter((group) => group.tools.length > 0);
+    return [{ key: 'pinned', title: t('hub-pinned', { defaultValue: 'Pinned' }), tools: pinned }, ...byCategory].filter(
+      (group) => group.tools.length > 0,
+    );
   }, [t, query, pins]);
 
   return (
     <PageLayout
+      wide
       title={t('hub-title', { defaultValue: 'Toolbox' })}
       description={t('hub-description-exceptions', {
         defaultValue:

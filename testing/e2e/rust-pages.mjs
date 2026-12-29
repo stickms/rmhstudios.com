@@ -11,13 +11,14 @@
 //   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
 //
 // The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
-// that varies (`/news/:slug`) is opened through a link to it on its parent, and passed over with a note if there is none.
+// that varies (`/news/:slug`) is opened through a link to it on its parent (`PARENT`), and passed over with a note if there is none.
 //
 // For each page at 1280 px in Night and at 390 px in Day:
 //   drawn     answered 200 by the Rust server, with one visible h1 (React may answer one behind WEB_RS_UNFINISHED)
 //   sound     no script error, console error or failed request of the site's own; no broken picture
 //   fits      nothing wider than the window
-//   themed    the ground is dark in Night and light in Day (not in a full-screen app such as /games, which has its own)
+//   themed    the ground is dark in Night and light in Day, and is the page's own; every ink that stands on it holds
+//             4.5:1 on each of its tones (not in a full-screen app, which has its own)
 //   alive     Ctrl+K opens the palette (at 390 a tap opens the globe) and Escape closes it: the page's
 //             WebAssembly runs. On a page with no WebAssembly the globe is what opens, at both widths
 // Then once per browser: the cookie notice stays answered on the next page, the report form names what is missing, and a
@@ -55,7 +56,9 @@ const UNFINISHED = new Set(
       const file = new URL(`../../web-rs/crates/ui/src/pages/${module}.rs`, import.meta.url);
       const text = module && existsSync(file) ? readFileSync(file, 'utf8') : '';
       return (
-        /if !unfinished\(\)/.test(text) || (args.member && /if use_user\(\)\.is_some\(\) \{\s*return None/.test(text))
+        /if !unfinished\(\)/.test(text) ||
+        (args.member && /A member's page is React's/.test(text)) ||
+        (args.member && /if use_user\(\)\.is_some\(\) \{\s*return None/.test(text))
       );
     })
     .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]),
@@ -67,6 +70,8 @@ const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
 const paths = args.page ? [args.page] : all;
 /** A page that needs a query to be one. */
 const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
+/** Where a page with a part that varies is linked from, when that is not the page above it. */
+const PARENT = { '/u/:userid/post/:postid': '/', '/c/:slug': '/communities', '/store/:userid': '/store?tab=market' };
 
 /**
  * Errors that say something about the machine the site runs on here (its hubs, its uploads), not about the page. This
@@ -130,18 +135,17 @@ async function open(browser, view, answered = true) {
 async function check(browser, path, view) {
   const { context, page, wrong } = await open(browser, view);
   try {
-    let answer = await page.goto(
-      BASE + (path.includes(':') ? path.replace(/\/:.*$/, '') || '/' : path) + (QUERY[path] ?? ''),
-    );
+    const parent = PARENT[path] ?? (path.replace(/\/:.*$/, '') || '/');
+    let answer = await page.goto(BASE + (path.includes(':') ? parent : path) + (QUERY[path] ?? ''));
     if (path.includes(':')) {
-      const parent = path.replace(/:.*$/, '');
+      const shape = `^${path.replace(/:\w+/g, '[^/]+')}$`;
       const others = all.filter((other) => !other.includes(':'));
       const href = await page.evaluate(
-        ([start, not]) =>
+        ([shape, not]) =>
           [...document.querySelectorAll('a[href]')]
             .map((a) => new URL(a.href).pathname)
-            .find((to) => to.startsWith(start) && !to.slice(start.length).includes('/') && !not.includes(to)),
-        [parent, others],
+            .find((to) => new RegExp(shape).test(to) && !not.includes(to)),
+        [shape, others],
       );
       if (!href) return null;
       answer = await page.goto(BASE + href, { waitUntil: 'commit' });
@@ -156,17 +160,42 @@ async function check(browser, path, view) {
 
     const seen = await page.evaluate(async () => {
       await document.fonts.ready;
-      const luma = (color) => {
+      const rgba = (color) => {
         const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
         canvas.fillStyle = color;
         canvas.fillRect(0, 0, 1, 1);
-        const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+        return canvas.getImageData(0, 0, 1, 1).data;
+      };
+      const luma = (color) => {
+        const [r, g, b, a] = rgba(color);
         return a === 0 ? null : (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
       };
+      // Everything that is written straight on the ground, on each of its three tones (sheets/ground.css).
+      const probe = document.body.appendChild(document.createElement('i'));
+      const token = (name) => {
+        probe.style.color = `var(${name})`;
+        const [r, g, b] = [...rgba(getComputedStyle(probe).color)].map((v) =>
+          v <= 10.3 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+        );
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const set = document.documentElement.dataset.set;
+      const faint = !set
+        ? []
+        : ['text', 'text-muted', 'accent', 'danger', 'success', 'warning'].flatMap((ink) =>
+            ['', '-1', '-2']
+              .map((tone) => [ink, tone, contrast(token(`--site-${ink}`), token(`--ground${tone}`))])
+              .filter(([, , ratio]) => ratio < 4.5)
+              .map(([name, tone, ratio]) => `${name} on ground${tone} is ${ratio.toFixed(2)}:1`),
+          );
+      probe.remove();
       const ground = [document.body, document.documentElement].map((el) => luma(getComputedStyle(el).backgroundColor));
       return {
         headings: [...document.querySelectorAll('h1')].filter((h1) => h1.getClientRects().length > 0).length,
         ownFrame: document.documentElement.classList.contains('app-route'),
+        faint,
+        set,
         over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ground: ground.find((light) => light !== null) ?? 1,
         broken: [...document.images]
@@ -178,6 +207,8 @@ async function check(browser, path, view) {
     if (seen.over > 0) wrong.push(`${seen.over}px wider than the window`);
     if (!seen.ownFrame && view.dark !== seen.ground < 0.5)
       wrong.push(`the ground has a lightness of ${seen.ground.toFixed(2)}`);
+    if (!seen.ownFrame && !seen.set) wrong.push('it has no ground of its own');
+    wrong.push(...seen.faint);
     for (const src of seen.broken) if (!OUTSIDE.test(src)) wrong.push(`broken picture ${src}`);
 
     // The planet runs on every page. One with nothing else to operate loads no site script, so it has no palette.

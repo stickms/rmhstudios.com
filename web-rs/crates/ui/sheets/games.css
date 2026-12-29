@@ -33,11 +33,6 @@
 .mq-page [hidden] {
   display: none !important;
 }
-@media (min-width: 1024px) {
-  .site-main > .mq-page {
-    max-width: none;
-  }
-}
 
 /* The page's name and the library's other rooms. */
 .mq-head {

@@ -12,6 +12,7 @@ use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
 use serde_json::json;
 use sha2::{Digest, Sha256};
+use site_ui::ground;
 use site_ui::i18n::{Locale, URL_LOCALES};
 use site_ui::pages::{Answers, Body, Head, Kept, Reader, with_locale};
 use site_ui::viewer::Viewer;
@@ -71,7 +72,39 @@ impl Documents {
     /// panicked (the message is on stderr).
     pub fn draw(&self, asked: &Asked, answers: &Answers, viewer: Option<ViewerPage>) -> Option<Document> {
         let year = OffsetDateTime::now_utc().year();
+        let answers = Some(answers);
         catch_unwind(AssertUnwindSafe(|| draw(self.bridge, self.client.as_ref(), asked, answers, year, viewer))).ok()?
+    }
+
+    /// The page before its answers are in. None for an address that has to wait for them.
+    pub fn early(&self, asked: &Asked, viewer: Option<ViewerPage>) -> Option<Early> {
+        let year = OffsetDateTime::now_utc().year();
+        let client = self.client.as_ref();
+        let drawn = catch_unwind(AssertUnwindSafe(|| draw(self.bridge, client, asked, None, year, viewer))).ok()??;
+        let mut headers = drawn.headers;
+        headers.remove(header::ETAG);
+        let end = find(&drawn.html, b"</main>")?;
+        Some(Early { start: drawn.html.slice(..end), end: drawn.html.slice(end..), headers })
+    }
+
+    /// What goes after [`Early::start`]: the page itself, from where its frame opens for it to the end. When there is no
+    /// page, a word about it and the end of the early one.
+    pub fn rest(&self, asked: &Asked, answers: Option<Answers>, viewer: Option<ViewerPage>, end: Bytes) -> Bytes {
+        let page = answers.and_then(|answers| self.draw(asked, &answers, viewer.clone()));
+        if let Some(html) = page.map(|page| page.html)
+            && let Some(main) = find(&html, b"<main ")
+            && let Some(open) = find(&html[main..], b">")
+        {
+            return html.slice(main + open + 1..);
+        }
+        let reader = Reader {
+            locale: self.bridge.locale(asked.language),
+            address: asked.named,
+            year: OffsetDateTime::now_utc().year(),
+            viewer: viewer.map(|page| page.viewer).unwrap_or_default(),
+        };
+        let said = asked.page.failed(&asked.address, reader).map(|body| body.html).unwrap_or_default();
+        [said.as_bytes(), &end].concat().into()
     }
 
     /// A part of a page (`site_ui::pages::PARTS`), for one reader.
@@ -101,6 +134,18 @@ impl Documents {
     }
 }
 
+/// A page whose answers are still on their way, as far as it can be drawn: the browser gets `start`, and then either the
+/// page itself or `end`.
+pub struct Early {
+    pub start: Bytes,
+    pub end: Bytes,
+    pub headers: HeaderMap,
+}
+
+fn find(html: &[u8], what: &[u8]) -> Option<usize> {
+    html.windows(what.len()).position(|at| at == what)
+}
+
 /// A signed-in reader's page (`AUTHENTICATED_CACHE_CONTROL` in `server/nitro/anon-html-cache.ts`).
 pub const PERSONAL: &str = "private, no-cache, max-age=0, must-revalidate";
 
@@ -124,7 +169,8 @@ fn draw(
     bridge: &'static Bridge,
     client: Option<&Entry>,
     asked: &Asked,
-    answers: &Answers,
+    // None draws it before they are in.
+    answers: Option<&Answers>,
     year: i32,
     viewer: Option<ViewerPage>,
 ) -> Option<Document> {
@@ -135,9 +181,11 @@ fn draw(
     };
     let member = viewer.user.is_some();
     let scripted = page.script || member;
-    let answers = &with_data(bridge, page, answers);
-    let Body { html: body, head: own_head, status } =
-        page.body(&asked.address, answers, Reader { locale, address, year, viewer })?;
+    let reader = Reader { locale, address, year, viewer };
+    let Body { html: body, head: own_head, status } = match answers {
+        Some(answers) => page.body(&asked.address, &with_data(bridge, page, answers), reader),
+        None => page.early(&asked.address, reader),
+    }?;
     // An address that names no language has one head, in English, whatever language its reader gets.
     let said = own_head.unwrap_or_else(|| page.head(&asked.address, address.map_or(Locale::ENGLISH, |_| locale)));
     let client = client.filter(|_| scripted);
@@ -145,6 +193,13 @@ fn draw(
     let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}""#, locale.code, locale.dir());
     for (slot, face) in own.iter().flat_map(|own| &own.fonts.chosen) {
         let _ = write!(html, r#" data-font-{slot}="{}""#, Escaped(face));
+    }
+    let ground = if page.bare { None } else { ground::of(page.path) };
+    if let Some(ground) = &ground {
+        let _ = write!(html, r#" data-set="{}""#, ground.set);
+        if let Some((hue, chroma)) = said.ground {
+            let _ = write!(html, r#" style="--set-h:{hue:.0};--set-c:{:.3}""#, chroma.min(0.14));
+        }
     }
     html.push_str("><head>");
     // A page that loads no script has nothing to say when its sheets are in, and keeps its links.
@@ -161,7 +216,7 @@ fn draw(
         for file in files {
             let _ = write!(
                 html,
-                r#"<link rel="preload" as="fetch" type="application/wasm" href="{BASE}{file}" crossorigin="anonymous">"#
+                r#"<link rel="preload" as="fetch" type="application/wasm" href="{BASE}{file}" crossorigin="anonymous" fetchpriority="low">"#
             );
         }
         html.push_str("<style>leptos-island,leptos-children{display:contents}</style>");
@@ -175,7 +230,15 @@ fn draw(
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
-    let _ = write!(html, "><script>{}</script>{body}", bridge.prepaint.body);
+    let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
+    // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
+    if let Some(planet) = &bridge.planet {
+        let _ = write!(html, r#"<script type="module" async src="{planet}"></script>"#);
+    }
+    if let Some(ground) = ground {
+        html.push_str(&ground.markup());
+    }
+    html.push_str(&body);
     if let Some(Entry { js, .. }) = client {
         if let Some(words) = locale.island_words() {
             let words = words.replace('<', "\\u003c");
@@ -185,10 +248,6 @@ fn draw(
         if let Some(idle) = &bridge.idle {
             let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{idle}"></script>"#);
         }
-    }
-    // On every page, with or without the rest of the site's script.
-    if let Some(planet) = &bridge.planet {
-        let _ = write!(html, r#"<script type="module" async src="{planet}"></script>"#);
     }
     if let Some(ad) = bridge.ad.as_ref().filter(|_| body.contains("data-ad-placement")) {
         let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{ad}"></script>"#);
@@ -207,14 +266,14 @@ fn draw(
         set("etag", &format!("\"{}\"", BASE64_URL_SAFE_NO_PAD.encode(&digest[..12])));
     }
     let font = own.as_ref().and_then(|own| own.fonts.preloads.first()).unwrap_or(&bridge.latin_font);
-    set(
-        "link",
-        &format!(
-            r#"<{}>; rel=preload; as=style, <{}>; rel=preload; as=font; type="font/woff2"; crossorigin"#,
-            if page.bare { &bridge.css[page.route][0] } else { &bridge.site_sheet },
-            font
-        ),
-    );
+    let mut link = String::new();
+    // On a first visit the sheet is in the page, and its file is only for the next one.
+    if !first_visit {
+        let sheet = if page.bare { &bridge.css[page.route][0] } else { &bridge.site_sheet };
+        let _ = write!(link, "<{sheet}>; rel=preload; as=style, ");
+    }
+    let _ = write!(link, r#"<{font}>; rel=preload; as=font; type="font/woff2"; crossorigin"#);
+    set("link", &link);
     if address.is_none() {
         set("vary", "Accept-Language");
     }
@@ -287,6 +346,9 @@ fn head(
             None => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
         };
     }
+    if !page.bare {
+        let _ = write!(out, "<style data-ground>{}</style>", bridge.sheet(ground::SHEET));
+    }
     if let Some(sheet) = page.sheet {
         let _ = write!(out, "<style data-sheet>{}</style>", bridge.sheet(sheet));
     }
@@ -341,6 +403,12 @@ fn head(
     }
     let default = std::slice::from_ref(&bridge.latin_font);
     for font in own.map_or(default, |own| &own.fonts.preloads) {
+        let _ =
+            write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
+    }
+    // A set's title is large and bold: in another face for a moment, it would move what is under it.
+    if own.is_none() && (page.sheet.is_some() || page.path == "/") {
+        let font = &bridge.bold_font;
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
     }
@@ -489,7 +557,7 @@ mod tests {
     #[test]
     fn an_address_in_a_language_describes_itself_in_it() {
         let html = html("/es/privacy", "es");
-        assert!(html.starts_with(r#"<!DOCTYPE html><html lang="es" dir="ltr">"#));
+        assert!(html.starts_with(r#"<!DOCTYPE html><html lang="es" dir="ltr" data-set="paper">"#));
         for part in [
             "<title>Privacidad | RMH Studios</title>",
             r#"<link rel="canonical" href="https://rmhstudios.com/es/privacy">"#,
@@ -529,7 +597,7 @@ mod tests {
         let html = text(&member);
         assert!(html.contains(r#"data-hub="https://hub.test/" data-hub-protocol="p1""#));
         for part in [
-            r#" data-font-main="a&quot;b">"#,
+            r#" data-font-main="a&quot;b""#,
             r#"<link rel="stylesheet" href="/f.css">"#,
             r#"<link rel="stylesheet" href="/assets/Altimeter.css">"#,
             r#"{"seed":1}"#,

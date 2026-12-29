@@ -17,6 +17,7 @@ use crate::avatar;
 use crate::calc::html::esc;
 use crate::calc::store::{coin, coins};
 use crate::i18n::{Locale, T, use_t};
+use crate::layout::{Waiting, early};
 use crate::ui::button::{Size, Variant};
 use crate::ui::{PageTabs, Tab};
 use crate::viewer::{User, Viewer};
@@ -624,6 +625,19 @@ pub(super) fn purse(ctx: &Ctx) -> impl IntoView + use<> {
 
 /// Everything under the sign and the doors, drawn here for the page and again for a change of shelves or a purchase.
 fn machine(address: &Address, answers: &Answers) -> Option<AnyView> {
+    if early() {
+        return Some(
+            view! {
+                <div class="store-body">
+                    <div class="store-floor">
+                        <Waiting height="34rem" />
+                        <Waiting count=9 class="store-shelves" height="11rem" />
+                    </div>
+                </div>
+            }
+            .into_any(),
+        );
+    }
     if seller_of(address).is_some() {
         return super::store_seller::storefront(answers);
     }

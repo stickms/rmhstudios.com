@@ -13,6 +13,7 @@ use site_ui::pages::Answer;
 pub struct Bridge {
     pub site_sheet: String,
     pub latin_font: String,
+    pub bold_font: String,
     pub css_cookie: CssCookie,
     /// The text of each stylesheet a first visit gets in the page.
     #[serde(skip)]
@@ -159,8 +160,12 @@ impl Bridge {
                 bridge.inlined.insert(sheet.clone(), css.replace("</style", "<\\/style"));
             }
         }
-        bridge.sheets =
-            site_ui::pages::PAGES.iter().filter_map(|page| page.sheet).map(|css| (css, shortened(css))).collect();
+        bridge.sheets = site_ui::pages::PAGES
+            .iter()
+            .filter_map(|page| page.sheet)
+            .chain([site_ui::ground::SHEET])
+            .map(|css| (css, shortened(css)))
+            .collect();
         if let Some(games) = bridge.games.take() {
             site_ui::pages::games::provide(games);
         }
@@ -221,6 +226,7 @@ pub fn for_tests() -> &'static Bridge {
     Box::leak(Box::new(Bridge {
         site_sheet: "/assets/site.css".into(),
         latin_font: "/assets/font.woff2".into(),
+        bold_font: "/assets/bold.woff2".into(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
         sheets: HashMap::default(),
         inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),

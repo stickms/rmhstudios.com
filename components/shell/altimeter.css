@@ -124,10 +124,18 @@
     pointer-events: auto;
     cursor: ns-resize;
   }
-  /* A set that takes the end track (`data-shell-wide`, site-shell.css) has its ruler past that track, where the window
-     leaves it room; under 1280px it does not. */
+  /* A set that takes the window (`data-shell-wide`, site-shell.css) has its ruler in the 28px it leaves there, its names
+     towards the page; under 1280px it has none. */
   .site-shell__frame:has([data-shell-wide]) .altimeter[data-tall] {
     grid-column: 2 / 4;
+    margin-inline-end: calc(28px - var(--frame-start));
+  }
+  .site-shell__frame:has([data-shell-wide]) .altimeter__track {
+    inset-inline-start: 4px;
+    inline-size: 20px;
+  }
+  .site-shell__frame:has([data-shell-wide]) .altimeter__label {
+    inset-inline: auto calc(100% + 10px);
   }
   .altimeter__track:hover::before,
   .altimeter[data-scrubbing] .altimeter__track::before {

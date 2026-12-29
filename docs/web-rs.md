@@ -61,6 +61,27 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 
 A page drawn by Rust carries `server-timing: rust`.
 
+### A page before its lists
+
+The browser needs the frame, the title and the controls first, and none of them wait for a database. A page with
+`early: true` in `PAGES` is sent in two parts when its answers take longer than 40 ms (`PATIENCE` in
+`crates/server/src/main.rs`):
+
+1. The document up to the inside of `<main>`, with the page drawn from no answers at all: its real title, tabs and
+   search field, and still blocks (`layout::Waiting`) in the shape of the lists. The navigation comes before `<main>` in
+   the document, so a reader can already leave.
+2. The page itself, drawn when the answers are in. It follows the first drawing in `<main>`, and `.page-wait:has(+ *)`
+   takes that one out of sight in the same frame. If the answers do not come, a message with "Try again" follows
+   instead: React cannot take over a page that has been started.
+
+So `draw` of such a page runs without answers: it asks `early()` before it reads any, and uses `Waiting` where a list
+goes. A page whose title, status or colour comes from its answers cannot be early: a post, a profile, a community. A
+page Cloudflare keeps for everyone is sent whole, since nobody but its first reader in half a minute waits for it.
+`testing/e2e/early-page.mjs` slows every list to 3 s, then breaks them, and checks what is on screen.
+
+What a page loads, in order: the document with its styles (a first visit) or a preloaded sheet, the body font, the
+planet, the pictures in the first screen, and last, at low priority, the WebAssembly. Nothing on the page waits for it.
+
 ## What runs in the browser
 
 Pages are documents: a link loads the next one. What a reader operates on a page is an island (`#[island]`, in
@@ -137,6 +158,7 @@ in production: set it in the environment file and deploy again.
 - `testing/e2e/rust-pages.mjs` opens every page of `PAGES` in Chromium and Firefox, in Night and Day, at desktop and
   phone width: no errors, nothing wider than the window, and the page's script answers ([testing](testing.md)). Run it
   before a pull request that changes `web-rs/`.
+- `testing/e2e/early-page.mjs` checks [a page before its lists](#a-page-before-its-lists) in both browsers.
 - `scripts/web-rs/__tests__/web-rs.test.ts` holds the words, icons, addresses and compiler version to the site's own.
 - `server/__tests__/web-cluster.test.ts` covers starting, replacing and stopping it.
 - The `web-rs` job in `ci-checks.yml` runs format, clippy and the crates' own tests.

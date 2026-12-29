@@ -5,7 +5,7 @@
 // The catalog's app icons (public/images/games/icons/), kept out of variants.gen.ts because that manifest ships in the
 // client entry. Only server code imports this file: the feed timeline resolves each release's icon to a variant URL.
 
-const RUNGS = [160, 320, 480, 640, 960, 1280, 1920, 2560] as const;
+const RUNGS = [160, 352, 480, 640, 960, 1280, 1920, 2560] as const;
 
 const ICON_VARIANTS: Readonly<Record<string, readonly [hash: string, rungs: number]>> = {
   "/images/games/icons/altair.webp": ['3074e76d', 5],

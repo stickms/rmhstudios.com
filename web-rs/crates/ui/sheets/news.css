@@ -9,9 +9,6 @@
    - Dazed MENA 100 (https://dazed100.dazed.me): flat blocks of one colour on a strict grid carry the rank, with no
      card or shadow. Left: the many colours at once and the scattered names.
    Motion: the opening prints in once behind a roller, clip-path and transform. Nothing runs at rest. */
-.site-main .np-page[data-slot] {
-  max-inline-size: 912px;
-}
 .np-page {
   --np-h: 262;
   --np-ink: oklch(0.42 0.17 var(--np-h));

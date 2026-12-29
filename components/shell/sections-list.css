@@ -10,6 +10,11 @@
   padding: 0;
   list-style: none;
 }
+@media (min-width: 1024px) {
+  .sections-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .sections-list > li {
   overflow: clip;
   border-radius: var(--lq-cling);

@@ -10,6 +10,7 @@ use crate::address::Address;
 use crate::calc::patch;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
+use crate::layout::{Waiting, early};
 use crate::link::localized;
 use crate::ui::button::{Button, Size, Variant};
 use crate::ui::{EmptyState, PageTabs, Tab};
@@ -50,7 +51,7 @@ pub fn communities(address: &Address, answers: &Answers) -> Option<Drawn> {
     if matches!(address.query("tab"), Some("events" | "spaces")) {
         return None;
     }
-    let found: Found = answers.found(0)?;
+    let found = if early() { Found { communities: Vec::new() } } else { answers.found(0)? };
     let searched = address.query("q").is_some_and(|q| !q.trim().is_empty());
     drawn(view(found.communities, searched))
 }
@@ -94,7 +95,7 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
     });
     view! {
         <div data-slot="site-main-column" class="cm-page w-full min-w-0 pb-dock">
-            <span hidden="" data-shell-margin="off"></span>
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <header data-slot="page-header" class="cm-head">
                 <h1 class="cm-title">{site.s("communities-title", "Communities")}</h1>
                 <PageTabs
@@ -148,6 +149,9 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
 }
 
 fn results(t: T, communities: Vec<Community>, searched: bool, member: bool) -> AnyView {
+    if early() {
+        return view! { <Waiting count=8 class="cm-wall" height="19rem" /> }.into_any();
+    }
     if communities.is_empty() {
         let (title, hint) = match searched {
             true => (

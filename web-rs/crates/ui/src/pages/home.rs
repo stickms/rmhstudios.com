@@ -11,6 +11,7 @@ use crate::address::{Address, href, segment};
 use crate::calc::count::count_of;
 use crate::dates::Moment;
 use crate::i18n::use_t;
+use crate::layout::{Waiting, early};
 use crate::link::localized;
 use crate::ui::feed::{self, Announcement, Images, Reader};
 use crate::ui::home_updates::{self, Updates};
@@ -21,7 +22,7 @@ use crate::viewer::use_user;
 /// The size of a page after the first, which the feed store asks for.
 const NEXT_PAGE: &str = "/api/rmharks?limit=20";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 struct Timeline {
     items: Vec<Post>,
@@ -158,7 +159,8 @@ pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
-    let timeline: Timeline = answers.found(0)?;
+    let early = early();
+    let timeline = if early { Timeline::default() } else { answers.found(0)? };
     let reader = reader(answers, 4);
     // Each of these is left out when it does not come; the posts are the page.
     let updates: Updates = answers.found(2).unwrap_or_default();
@@ -186,7 +188,7 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
                 </span>
             </h1>
             <div class="home-scroll">
-                {home_updates::card(updates)}
+                {if early { view! { <Waiting height="19rem" /> }.into_any() } else { home_updates::card(updates).into_any() }}
                 {notice}
                 <section id="home-feed" class="home-feed" aria-labelledby="home-feed-h" data-slot="home-feed">
                     <div class="home-feed__head">
@@ -205,7 +207,11 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
                             {chips(tags)}
                             // The posts are everything after this mark.
                             <template data-home-posts="" data-muted=muted></template>
-                            {posts(timeline, reader.as_ref(), 0, false, true)}
+                            {if early {
+                                view! { <Waiting count=5 class="lq-stream" height="8.5rem" /> }.into_any()
+                            } else {
+                                posts(timeline, reader.as_ref(), 0, false, true)
+                            }}
                         </div>
                     </div>
                 </section>

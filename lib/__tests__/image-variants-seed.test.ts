@@ -81,7 +81,11 @@ describe('gen-image-variants seeded runs', () => {
     cold = files();
     expect(cold).toHaveLength(6);
     for (const w of [160, 320, 480])
-      for (const f of ['avif', 'webp']) expect(cold.some((p) => p.endsWith(`-${w}.${f}`)), `${w}.${f}`).toBe(true);
+      for (const f of ['avif', 'webp'])
+        expect(
+          cold.some((p) => p.endsWith(`-${w}.${f}`)),
+          `${w}.${f}`,
+        ).toBe(true);
   });
 
   it('a run seeded with that output encodes nothing', () => {
@@ -108,7 +112,10 @@ describe('gen-image-variants seeded runs', () => {
   });
 
   it('an empty seeded file is encoded again, not trusted', () => {
-    const victim = join(variants(), cold.find((p) => p.endsWith('-320.webp'))!);
+    const victim = join(
+      variants(),
+      cold.find((p) => p.endsWith('-352.webp'))!,
+    );
     writeFileSync(victim, '');
     expect(run('--prune')).toMatch(/1 written, 5 up to date, 0 pruned/);
     expect(statSync(victim).size).toBeGreaterThan(0);

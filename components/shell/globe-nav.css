@@ -292,7 +292,7 @@ html.ios-webkit .globe-nav__veil {
 html.ios-webkit .site-main {
   transition: opacity 0.3s ease;
 }
-html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
+html.ios-webkit .globe-nav[data-open] ~ .site-main {
   opacity: 0.05;
 }
 .globe-nav__pins {

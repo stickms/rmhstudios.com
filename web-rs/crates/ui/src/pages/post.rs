@@ -121,10 +121,17 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     if !post.can_draw(reader, now) || replies.iter().any(pending) {
         return None;
     }
-    let head = head(path, said.head);
+    let ink = ink(&post);
+    let head = Head { ground: ink.as_deref().and_then(crate::calc::hue::of), ..head(path, said.head) };
     let badges: Badges = answers.found(3).unwrap_or_default();
     provide_context(std::sync::Arc::new(badges));
-    Some(Drawn { view: view(&post, &replies, now).into_any(), head: Some(head), status: 200 })
+    Some(Drawn { view: view(&post, &replies, now, ink).into_any(), head: Some(head), status: 200 })
+}
+
+/// The writer's own name's colour, which is the sheet's and the ground's. The site's accent where they wear none.
+fn ink(post: &Post) -> Option<String> {
+    let paint = post.user.as_ref()?.cosmetics.as_ref()?.name_color.as_ref()?;
+    ink_of(paint.color.as_deref(), paint.gradient.as_deref()).map(str::to_owned)
 }
 
 fn head(path: String, said: Option<Meta>) -> Head {
@@ -166,7 +173,7 @@ fn missing() -> impl IntoView {
     }
 }
 
-fn view(post: &Post, replies: &[Reply], now: Moment) -> impl IntoView {
+fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> impl IntoView {
     let t = use_t("feed");
     let author = post.user.as_ref();
     let name = author.and_then(|u| u.name.as_deref()).filter(|n| !n.is_empty());
@@ -190,12 +197,7 @@ fn view(post: &Post, replies: &[Reply], now: Moment) -> impl IntoView {
         "xl" | "l" if post.gif_url.is_some() || !post.image_urls.is_empty() => "m",
         size => size,
     };
-    // Their own name's colour is the sheet's; the site's accent where they wear none.
-    let ink = author
-        .and_then(|u| u.cosmetics.as_ref())
-        .and_then(|c| c.name_color.as_ref())
-        .and_then(|paint| ink_of(paint.color.as_deref(), paint.gradient.as_deref()))
-        .map(|colour| ["--post-ink:", colour].concat());
+    let ink = ink.map(|colour| ["--post-ink:", &colour].concat());
     view! {
         <div
             data-slot="site-main-column"

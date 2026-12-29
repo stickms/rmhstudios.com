@@ -141,6 +141,7 @@ fn view(catalogue: &'static Catalogue) -> impl IntoView {
         .collect_view();
     view! {
         <PageLayout
+            wide=true
             title=t.s("hub-title", "Toolbox")
             description=t
                 .s(

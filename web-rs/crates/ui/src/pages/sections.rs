@@ -97,7 +97,7 @@ pub fn SectionsPage() -> impl IntoView {
         None => view! { {row("/login", t.s("shell-sign-in", "Sign in"))} {settings} }.into_any(),
     };
     view! {
-        <PageLayout title=t.s("shell-sections-title", "Sections")>
+        <PageLayout title=t.s("shell-sections-title", "Sections") wide=true>
             <nav aria-label=t.s("shell-sections-label", "Sections")>
                 <ul class="sections-list sections-list--main">{sections}</ul>
             </nav>

@@ -36,9 +36,10 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 ## What makes it RMH (the same on every set)
 
 1. **The frame.** [The planet](navigation.md) with the places on it, the search and the account menu do not move or
-   change size from page to page. A reader never has to find the site again. A page whose content earns the room may
-   take the margin's track too (912px in place of 640 at 1280); reading text stays at 640. It says so with
-   `<span hidden data-shell-margin="off" data-shell-wide>`; the shell does the rest, the scroll ruler included.
+   change size from page to page. A reader never has to find the site again. A page whose content earns the room may run
+   to the window's far edge (912px in place of 640 at 1280, 1252px at 1920); reading text stays at 640. It says so with
+   `<span hidden data-shell-margin="off" data-shell-wide>`, or `wide` on `PageLayout`; the shell does the rest, the
+   scroll ruler included. The content then has to fill it: more columns, bigger pictures, never one column in a void.
 2. **The title card.** Every set opens with its name, in the site's heading face. On Home the owner turned down a
    copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
    gets its character from its set, its scale and the way its title arrives: ink is written, a flap board flips, a stamp
@@ -49,9 +50,30 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
    toasts are the shared kit, drawn as [the same water as the planet](kit.md). A set styles what it is made of, not what
    a control is.
 5. **The colour.** One colour of its own per set, at full strength in Day and in Night, mixed from `--site-*` tokens so
-   that the reader's own themes and both editions follow. No set has a fixed background picture.
+   that the reader's own themes and both editions follow. No set has a fixed background picture. The colour is
+   [the ground](#the-ground) of the whole window, not of a box in it.
 6. **The mark.** Something of the site's own drawing is in the set's geometry: the six petals of the mark, the globe's
    dots and orbit, the dial with its ember point. It is why the page could be no one else's.
+
+## The ground
+
+No page stands on blank white or black (owner, 2026-12-29: "ensure we're coloring the background and adding interesting
+backgrounds to fit the page"). Every page of the site drawn by Rust has a ground: one colour over the whole window and
+one large drawing in two more tones of it. `web-rs/crates/ui/src/ground.rs` holds the drawings and says which page has
+which, `web-rs/crates/ui/sheets/ground.css` the colours.
+
+- **It is the page's own.** The tide for Home, stage lamps for Games, halftone for News, marbled endpaper for Library, a
+  quilt for Communities, the machine's coils for the Store, a cutting mat for the Toolbox, a guilloche for Ventures, a
+  ledger for the legal pages. A new page gets a new drawing, not a neighbour's.
+- **A page about one thing takes that thing's colour.** A post has its writer's name colour, a community its own, Games
+  the poster on stage. The page gives a hue and a chroma (`Head::ground`); how light it is comes from the edition.
+- **Mixed, never picked.** `--ground` and its two tones come from `--site-bg` and the set's hue, so Day, Night and a
+  bought theme each get their own. The quiet inks and the cards are mixed with it.
+- **It holds 4.5:1.** Everything written straight on the ground, on all three tones, in both editions.
+  `testing/e2e/rust-pages.mjs` measures it on every page.
+- **It is still.** One inline SVG under 12 KB, drawn once. Past 1024px it stays behind the page as it scrolls; on a
+  phone, and always on iOS, it is at the top of the page and fades out, so that Safari's bars take the plain colour. It
+  is gone in forced colours, more contrast and print.
 
 ## What every set must hold
 

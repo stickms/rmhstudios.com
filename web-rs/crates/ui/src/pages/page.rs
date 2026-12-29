@@ -35,6 +35,9 @@ pub struct Page {
     pub visitors_only: bool,
     /// A list the build took from the React app's modules (`scripts/web-rs/data.ts`), answered after [`Page::asks`].
     pub data: Option<&'static str>,
+    /// It can be sent before its answers are in: [`Page::draw`] draws it from none of them, its lists as
+    /// [`crate::layout::Waiting`]. None for an address whose head or frame the answers decide.
+    pub early: bool,
     /// None hands the page to React.
     pub draw: fn(&Address, &Answers) -> Option<Drawn>,
 }
@@ -66,6 +69,7 @@ pub const PAGE: Page = Page {
     full_pictures: false,
     visitors_only: false,
     data: None,
+    early: false,
     draw: |_, _| None,
 };
 
@@ -116,6 +120,9 @@ pub struct Head {
     pub oembed: Option<(String, String)>,
     /// The large picture at its top, from another site: fetched with the page.
     pub picture: Option<String>,
+    /// The hue and chroma its ground is mixed from, when they are what the page shows and not its set's
+    /// (`sheets/ground.css`).
+    pub ground: Option<(f64, f64)>,
     /// Its feed: title and path.
     pub feed: Option<(String, String)>,
     /// schema.org nodes as JSON.

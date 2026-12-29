@@ -398,6 +398,7 @@ NITRO_PRESET=node-cluster pnpm build:frontend && pnpm web-rs:build
 BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs                     # both browsers, about two minutes
 BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs --browser firefox --page /news
 BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs --member            # signed in, with WEB_RS_MEMBERS=1
+BASE_URL=http://localhost:7005 node testing/e2e/early-page.mjs                    # pages while their lists are on their way
 ```
 
 ### 5d. The water, frame by frame (hand-run in Chromium, Firefox and WebKit)

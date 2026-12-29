@@ -239,6 +239,7 @@ const bridge = {
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
   cssCookie,
   latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
+  boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, 'woff2'),
   css: await stylesheets(),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],

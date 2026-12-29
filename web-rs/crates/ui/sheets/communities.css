@@ -13,14 +13,6 @@
 .cm-page {
   container-type: inline-size;
 }
-@media (min-width: 1024px) {
-  .site-shell__frame:has(.cm-page) .site-main {
-    grid-column: 2 / 4;
-  }
-  .site-main > .cm-page {
-    max-width: none;
-  }
-}
 .cm-page [hidden],
 .cp-page [hidden] {
   display: none !important;
@@ -292,14 +284,6 @@ html[data-jelly-motion='still'] :is(.cm-art svg, .cm-face::after) {
 }
 
 /* One community: its own quilt across the page, and its name on a plate in its colour. */
-@media (min-width: 1024px) {
-  .site-shell__frame:has(.cp-page) .site-main {
-    grid-column: 2 / 4;
-  }
-  .site-main > .cp-page {
-    max-width: none;
-  }
-}
 .cp-page {
   container-type: inline-size;
 }

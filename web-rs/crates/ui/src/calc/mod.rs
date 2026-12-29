@@ -20,6 +20,7 @@ pub mod gif;
 pub mod group_call;
 pub mod grow;
 pub mod html;
+pub mod hue;
 pub mod link_risk;
 #[cfg(any(feature = "hydrate", test))]
 pub mod link_title;

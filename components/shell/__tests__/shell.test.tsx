@@ -151,11 +151,13 @@ describe('the sidebar never scrolls: the places give way to the moon (owner, 202
     expect(shell).toMatch(/\.site-sidebar \{\s*grid-column: 1;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-main \{\s*grid-column: 2;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-margin \{\s*grid-column: 3;\s*grid-row: 1;/);
-    // It is a child of the frame (the grid), after the columns, so the tab order is the page's.
+    // It is a child of the frame (the grid), before the page: a page is sent while its lists are on their way
+    // (web-rs `Page::early`), and what follows the lists would not be there yet.
     const out = html();
     expect(out.indexOf('class="site-margin"')).toBeGreaterThan(out.indexOf('site-shell__frame'));
-    expect(out.indexOf('class="globe-nav"')).toBeGreaterThan(out.indexOf('class="site-margin"'));
-    expect(read('components/shell/SiteShell.tsx')).toMatch(/<MarginColumn \/>[\s\S]*?<GlobeNav \/>\s*<\/div>/);
+    expect(out.indexOf('class="globe-nav"')).toBeGreaterThan(out.indexOf('site-shell__frame'));
+    expect(out.indexOf('class="globe-nav"')).toBeLessThan(out.indexOf('id="main-content"'));
+    expect(read('components/shell/SiteShell.tsx')).toMatch(/<GlobeNav \/>\s*<main [\s\S]*?<MarginColumn \/>\s*<\/div>/);
   });
 
   it('floats on a phone, and is a top layer only while the planet is out', () => {

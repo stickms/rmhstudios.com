@@ -12,6 +12,7 @@ mod asks;
 mod bridge;
 mod client;
 mod document;
+mod late;
 mod proxy;
 mod visitor;
 
@@ -38,14 +39,20 @@ use tokio::signal::unix::{SignalKind, signal};
 use asks::Asks;
 use bridge::Bridge;
 use client::Client;
-use document::{Asked, Documents};
+use document::{Asked, Document, Documents};
+use late::Late;
 use proxy::Upstream;
 use visitor::Visitor;
 
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-type Body = Either<Full<Bytes>, Incoming>;
+/// Whole, the app's own, or a page whose second half is still being drawn.
+type Body = Either<Full<Bytes>, Either<Incoming, Late>>;
+
+/// How long a page's answers may take before its frame goes ahead of them. A frame with still blocks for less time than
+/// this is only a flicker.
+const PATIENCE: Duration = Duration::from_millis(40);
 
 /// How long a stop waits for answers under way. Docker kills the container ten seconds after asking.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(7);
@@ -59,7 +66,7 @@ struct Site {
 }
 
 impl Site {
-    async fn answer(&self, request: Request<Incoming>) -> Response<Body> {
+    async fn answer(self: &Arc<Self>, request: Request<Incoming>) -> Response<Body> {
         match self.own(&request).await {
             Some(own) => own,
             None => self.app.send(request).await,
@@ -67,7 +74,7 @@ impl Site {
     }
 
     /// The answer, if it is Rust's to give.
-    async fn own(&self, request: &Request<Incoming>) -> Option<Response<Body>> {
+    async fn own(self: &Arc<Self>, request: &Request<Incoming>) -> Option<Response<Body>> {
         if !matches!(*request.method(), Method::GET | Method::HEAD) {
             return None;
         }
@@ -127,7 +134,12 @@ impl Site {
         response
     }
 
-    async fn page(&self, request: &Request<Incoming>, asked: Asked, visitor: &Visitor<'_>) -> Option<Response<Body>> {
+    async fn page(
+        self: &Arc<Self>,
+        request: &Request<Incoming>,
+        asked: Asked,
+        visitor: &Visitor<'_>,
+    ) -> Option<Response<Body>> {
         let started = Instant::now();
         let personal = visitor.session || visitor.fonts;
         let mut response = Response::new(Either::Left(Full::default()));
@@ -140,11 +152,30 @@ impl Site {
             let shared = !visitor.session && asked.page.kept != Kept::No;
             let viewer =
                 async { if personal { self.app.viewer(request.headers()).await.map(Some) } else { Some(None) } };
-            let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), shared));
-            let document = self.documents.draw(&asked, &answers?, viewer?)?;
-            *response.status_mut() = document.status;
-            *response.headers_mut() = document.headers;
-            *response.body_mut() = Either::Left(Full::new(document.html));
+            // A page Cloudflare keeps is drawn whole: nobody but the first reader in half a minute waits for it.
+            if asked.page.early && !asks.is_empty() && cache.starts_with("private") {
+                let (site, headers) = (self.clone(), request.headers().clone());
+                let mut answers = tokio::spawn(async move { site.asks.answers(&asks, &headers, shared).await });
+                let viewer = viewer.await?;
+                match tokio::time::timeout(PATIENCE, &mut answers).await {
+                    Ok(answers) => whole(&mut response, self.documents.draw(&asked, &answers.ok()??, viewer)?),
+                    Err(_) => match self.documents.early(&asked, viewer.clone()) {
+                        Some(early) => {
+                            *response.headers_mut() = early.headers;
+                            let site = self.clone();
+                            let rest = async move {
+                                let answers = answers.await.ok().flatten();
+                                site.documents.rest(&asked, answers, viewer, early.end)
+                            };
+                            *response.body_mut() = Either::Right(Either::Right(Late::new(early.start, rest)));
+                        }
+                        None => whole(&mut response, self.documents.draw(&asked, &answers.await.ok()??, viewer)?),
+                    },
+                }
+            } else {
+                let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), shared));
+                whole(&mut response, self.documents.draw(&asked, &answers?, viewer?)?);
+            }
         } else {
             let document = self.documents.kept(&asked)?;
             *response.headers_mut() = document.headers.clone();
@@ -166,6 +197,12 @@ impl Site {
         }
         Some(response)
     }
+}
+
+fn whole(response: &mut Response<Body>, document: Document) {
+    *response.status_mut() = document.status;
+    *response.headers_mut() = document.headers;
+    *response.body_mut() = Either::Left(Full::new(document.html));
 }
 
 fn is_https<B>(request: &Request<B>) -> bool {

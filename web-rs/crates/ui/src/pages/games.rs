@@ -141,7 +141,9 @@ pub fn games(address: &Address, answers: &Answers) -> Option<Drawn> {
     };
     let view = view(&Query::of(address), signed.as_ref()).into_any();
     let (page, ..) = super::find("/games", None)?;
+    let ground = on_stage(signed.as_ref()).map(|title| (f64::from(title.hue), 0.13));
     let head = Head {
+        ground,
         title: page.title.to_owned(),
         description: page.description.to_owned(),
         path: "/games".to_owned(),
@@ -151,12 +153,17 @@ pub fn games(address: &Address, answers: &Answers) -> Option<Drawn> {
     Some(Drawn { view, head: Some(head), status: 200 })
 }
 
+/// What a member played last is on the stage, and otherwise the catalog's first title.
+fn on_stage(signed: Option<&Signed>) -> Option<&'static Title> {
+    let titles = &catalogue().items;
+    let played = signed.and_then(|(_, mine)| mine.recent_ids.iter().find_map(|id| titles.iter().find(|t| t.id == *id)));
+    played.or_else(|| titles.iter().min_by_key(|title| title.at))
+}
+
 fn view(query: &Query, signed: Option<&Signed>) -> impl IntoView + use<> {
     let t = use_t("games-hub");
     let titles = &catalogue().items;
-    // What a member played last is on the stage, and otherwise the catalog's first title.
-    let played = signed.and_then(|(_, mine)| mine.recent_ids.iter().find_map(|id| titles.iter().find(|t| t.id == *id)));
-    let featured = played.or_else(|| titles.iter().min_by_key(|title| title.at));
+    let featured = on_stage(signed);
     let hue = featured.map(|title| ["--h:", &title.hue.to_string()].concat());
     view! {
         <div data-slot="site-main-column" class="mq-page w-full min-w-0 pb-dock" style=hue>

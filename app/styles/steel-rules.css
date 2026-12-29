@@ -320,6 +320,37 @@
       flex: 1 1 calc(25% - var(--lq-gap));
     }
   }
+  /* A page that takes the window (`data-shell-wide`): three beside one another, then four. The corners move with them. */
+  @container (min-width: 54rem) {
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(2) {
+      border-start-end-radius: var(--lq-cling);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(odd):nth-last-child(-n + 2) {
+      border-end-start-radius: var(--lq-cling);
+    }
+  }
+  @container (min-width: 54rem) and (max-width: 71.99rem) {
+    .site-shell .rule-cells[data-columns='2'] > li {
+      flex-basis: calc(100% / 3 - var(--lq-gap));
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(3) {
+      border-start-end-radius: var(--lq-bead);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(3n + 1):nth-last-child(-n + 3) {
+      border-end-start-radius: var(--lq-bead);
+    }
+  }
+  @container (min-width: 72rem) {
+    .site-shell .rule-cells[data-columns='2'] > li {
+      flex-basis: calc(25% - var(--lq-gap));
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(4) {
+      border-start-end-radius: var(--lq-bead);
+    }
+    .site-shell .rule-cells[data-columns='2'] > li:nth-child(4n + 1):nth-last-child(-n + 4) {
+      border-end-start-radius: var(--lq-bead);
+    }
+  }
   .site-shell .rule-defs > div {
     padding-inline: var(--rule-inset);
   }

@@ -273,8 +273,15 @@ pub fn community(address: &Address, answers: &Answers) -> Option<Drawn> {
 fn head(c: &Community) -> Head {
     let path = ["/c/", &segment(&c.slug)].concat();
     let title = [c.name.as_str(), " — community | RMH Studios"].concat();
+    let ground = Some(patch::ground(c.color.as_deref(), &c.name));
     if c.is_private {
-        return Head { title: [c.name.as_str(), " | Communities"].concat(), path, hidden: true, ..Head::default() };
+        return Head {
+            title: [c.name.as_str(), " | Communities"].concat(),
+            path,
+            hidden: true,
+            ground,
+            ..Head::default()
+        };
     }
     let counted = |n: usize, word: &str| [n.to_string().as_str(), " ", word, if n == 1 { "" } else { "s" }].concat();
     let description = c.description.clone().filter(|d| !d.is_empty()).unwrap_or_else(|| {
@@ -283,7 +290,7 @@ fn head(c: &Community) -> Head {
         [&c.name, " on RMH Studios — ", &counts, "."].concat()
     });
     let feed = Some(([c.name.as_str(), " — RMH Studios"].concat(), [&path, "/rss.xml"].concat()));
-    Head { title, description, path, feed, ..Head::default() }
+    Head { title, description, path, feed, ground, ..Head::default() }
 }
 
 /// The community's quilt, five blocks wide, its mark on it.
@@ -338,7 +345,7 @@ fn locked(c: Community) -> impl IntoView {
     let band = band(&c);
     view! {
         <div data-slot="site-main-column" class="cp-page w-full min-w-0 pb-dock" data-locked="" style=style>
-            <span hidden="" data-shell-margin="off"></span>
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             {back(t)}
             <header class="cp-head">
                 {band}
@@ -483,7 +490,7 @@ fn view(c: Community, rules: Vec<Rule>, pages: usize, tab: &'static str, panel: 
     });
     view! {
         <div data-slot="site-main-column" class="cp-page w-full min-w-0 pb-dock" style=style>
-            <span hidden="" data-shell-margin="off"></span>
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             {back(t)}
             <header class="cp-head">
                 {band}

@@ -11,12 +11,20 @@ pub fn hue(name: &str) -> u32 {
     seed(name) % 360
 }
 
+/// The patch's hue and chroma, for the ground behind its page.
+pub fn ground(own: Option<&str>, name: &str) -> (f64, f64) {
+    plain(own).and_then(super::hue::of).unwrap_or((f64::from(hue(name)), 0.16))
+}
+
+fn plain(own: Option<&str>) -> Option<&str> {
+    own.filter(|c| {
+        c.strip_prefix('#').is_some_and(|d| matches!(d.len(), 3 | 6) && d.bytes().all(|b| b.is_ascii_hexdigit()))
+    })
+}
+
 /// The style that sets `--patch`, the patch's colour: the community's own when it is a plain hex, else the name's.
 pub fn colour(own: Option<&str>, name: &str) -> String {
-    let hex = own.filter(|c| {
-        c.strip_prefix('#').is_some_and(|d| matches!(d.len(), 3 | 6) && d.bytes().all(|b| b.is_ascii_hexdigit()))
-    });
-    match hex {
+    match plain(own) {
         Some(hex) => ["--patch-own:", hex].concat(),
         None => ["--patch-h:", &hue(name).to_string()].concat(),
     }

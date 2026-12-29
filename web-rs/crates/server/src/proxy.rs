@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use http::uri::{Authority, PathAndQuery, Scheme};
 use http::{HeaderMap, HeaderName, Request, Response, StatusCode, Uri, Version, header};
-use http_body_util::{BodyExt, Full};
+use http_body_util::{BodyExt, Either, Full};
 use hyper::body::Incoming;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
@@ -55,12 +55,12 @@ impl Upstream {
         strip_hop_headers(&mut parts.headers);
         parts.headers.remove(header::EXPECT);
 
-        match self.client.request(Request::from_parts(parts, Body::Right(body))).await {
+        match self.client.request(Request::from_parts(parts, Body::Right(Either::Left(body)))).await {
             Ok(response) => {
                 let (mut parts, body) = response.into_parts();
                 strip_hop_headers(&mut parts.headers);
                 parts.version = Version::HTTP_11;
-                Response::from_parts(parts, Body::Right(body))
+                Response::from_parts(parts, Body::Right(Either::Left(body)))
             }
             Err(error) => {
                 if !error.is_connect() {
@@ -103,7 +103,7 @@ impl Upstream {
 }
 
 /// What a page needs to know about its one reader.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub struct ViewerPage {
     #[serde(flatten)]
     pub viewer: Viewer,
@@ -111,7 +111,7 @@ pub struct ViewerPage {
     pub fonts: Fonts,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub struct Fonts {
     pub chosen: BTreeMap<String, String>,
     pub preloads: Vec<String>,
