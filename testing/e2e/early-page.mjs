@@ -22,6 +22,9 @@ const MEMBERS = [
   '/settings/themes',
   '/analytics',
   '/create/earnings',
+  '/create/builds/manage',
+  '/create/builds/submit',
+  '/drafts',
 ];
 const PAGES = [
   '/',
