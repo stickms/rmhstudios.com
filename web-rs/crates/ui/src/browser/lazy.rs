@@ -45,6 +45,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The notifications tape of /messages.
+#[wasm_split(notices, fallible)]
+pub fn notices() -> Loaded<()> {
+    super::notices::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {
@@ -96,6 +103,13 @@ pub fn post_page() -> Loaded<()> {
 #[wasm_split(home, fallible)]
 pub fn home() -> Loaded<()> {
     super::home::attach();
+    Ok(())
+}
+
+/// Explore's search as it is typed, its saved searches, and a tag's next page.
+#[wasm_split(explore, fallible)]
+pub fn explore() -> Loaded<()> {
+    super::explore::attach();
     Ok(())
 }
 

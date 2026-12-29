@@ -4,6 +4,7 @@ use leptos::prelude::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
     Accessibility,
+    AlarmClock,
     AlertTriangle,
     AppWindow,
     Archive,
@@ -18,6 +19,7 @@ pub enum Icon {
     BellRing,
     BookOpen,
     Bookmark,
+    BookmarkPlus,
     Bot,
     Calendar,
     CalendarClock,
@@ -83,6 +85,8 @@ pub enum Icon {
     Lock,
     LogIn,
     LogOut,
+    Mail,
+    MailOpen,
     Map,
     MapPin,
     Megaphone,
@@ -170,6 +174,10 @@ impl Icon {
                 r#"lucide lucide-person-wheelchair-mobility lucide-accessibility"#,
                 r#"<path d="M13.76 17.5a5 5 0 0 0-6.88-6"></path><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"></path><path d="M4.24 14.5a5 5 0 0 0 6.88 6"></path><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"></path><circle cx="16" cy="4" r="1" fill="currentColor"></circle>"#,
             ),
+            Icon::AlarmClock => (
+                r#"lucide lucide-alarm-clock"#,
+                r#"<circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M5 3 2 6"></path><path d="m22 6-3-3"></path><path d="M6.38 18.7 4 21"></path><path d="M17.64 18.67 20 21"></path>"#,
+            ),
             Icon::AlertTriangle => (
                 r#"lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert"#,
                 r#"<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>"#,
@@ -225,6 +233,10 @@ impl Icon {
             Icon::Bookmark => (
                 r#"lucide lucide-bookmark"#,
                 r#"<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"></path>"#,
+            ),
+            Icon::BookmarkPlus => (
+                r#"lucide lucide-bookmark-plus"#,
+                r#"<path d="M12 7v6"></path><path d="M15 10H9"></path><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"></path>"#,
             ),
             Icon::Bot => (
                 r#"lucide lucide-bot"#,
@@ -485,6 +497,14 @@ impl Icon {
             Icon::LogOut => (
                 r#"lucide lucide-log-out"#,
                 r#"<path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>"#,
+            ),
+            Icon::Mail => (
+                r#"lucide lucide-mail"#,
+                r#"<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><rect x="2" y="4" width="20" height="16" rx="2"></rect>"#,
+            ),
+            Icon::MailOpen => (
+                r#"lucide lucide-mail-open"#,
+                r#"<path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0z"></path><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"></path>"#,
             ),
             Icon::Map => (
                 r#"lucide lucide-map"#,

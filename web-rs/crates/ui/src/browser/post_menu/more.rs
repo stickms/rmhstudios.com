@@ -653,10 +653,15 @@ fn local_input(at: &js_sys::Date) -> String {
     .concat()
 }
 
-fn remind(post: &Post) {
-    let t = use_t("c-saves");
+fn remind_post(post: &Post) {
     let name = if post.name.is_empty() { "someone" } else { &post.name };
     let label = use_t("feed").with("remind-post-label", "Post by {{name}}", &[("name", &name)]).into_owned();
+    remind("post", &post.id, label, &post.to);
+}
+
+/// The reminder dialog, for anything a reminder can be set on.
+pub fn remind(kind: &'static str, id: &str, label: String, url: &str) {
+    let t = use_t("c-saves");
     let mut rows = String::new();
     for (id, icon, words) in [
         ("hour", TIMER, t.s("remind-hour", "In 1 hour")),
@@ -712,7 +717,7 @@ fn remind(post: &Post) {
     ]
     .concat();
     let Some(dialog) = Dialog::open(Look::new(dialog::SM_REMIND), &body, || {}) else { return };
-    let (open, id, to) = (dialog.clone(), post.id.clone(), post.to.clone());
+    let (open, id, to) = (dialog.clone(), id.to_owned(), url.to_owned());
     dialog.on("submit", |_, event| event.prevent_default());
     dialog.on("click", move |content, event| {
         if content.has_attribute("data-saving") {
@@ -736,7 +741,7 @@ fn remind(post: &Post) {
         spawn_local(async move {
             let t = use_t("c-saves");
             let body = json!({
-                "kind": "post", "targetId": id, "label": label, "url": to,
+                "kind": kind, "targetId": id, "label": label, "url": to,
                 "remindAt": String::from(at.to_iso_string()),
             });
             match api::send::<serde::de::IgnoredAny>("POST", "/api/reminders", &body).await {
@@ -991,7 +996,7 @@ pub fn choose(post: &Post, act: &str) -> bool {
     let post = post.clone();
     match act {
         "translate" => translate(post),
-        "remind" => remind(&post),
+        "remind" => remind_post(&post),
         "tip" => tip(&post),
         "extend" => extend(&post),
         "conv" => conversation_choices(&post),

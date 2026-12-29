@@ -17,6 +17,7 @@ pub mod dom;
 mod drawer;
 mod emoji;
 pub mod emoji_table;
+mod explore;
 mod feed_rows;
 mod feedback;
 mod follows;
@@ -32,6 +33,7 @@ mod library;
 mod margin;
 pub mod menu;
 pub mod motion;
+mod notices;
 mod out;
 mod overlays;
 mod palette;
@@ -188,6 +190,9 @@ fn parts() {
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
+    if has("[data-explore], [data-tag-page]") {
+        fetch(lazy::explore());
+    }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
     }
@@ -211,6 +216,9 @@ fn parts() {
     }
     if has(".store-body") {
         fetch(lazy::store());
+    }
+    if has(".tape-page") {
+        fetch(lazy::notices());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());
