@@ -31,6 +31,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("u", "/u/:userid") | ("follows", _) => ("profile", lanyards),
         ("u", _) => ("post", postmark),
         ("tag", _) => ("tag", labels),
+        ("explore", _) => ("explore", orrery),
         ("privacy" | "terms" | "cookies" | "copyright", _) => ("paper", ledger),
         ("credits", _) => ("credits", leader),
         ("museum", _) => ("museum", strata),
@@ -268,6 +269,28 @@ fn postmark() -> String {
         );
     }
     let _ = write!(out, r#"</g><g class="g1" transform="translate(1310 690) rotate(-14) scale(3)">{PETALS}</g>"#);
+    out
+}
+
+/// Explore: an orrery's orbits off one corner, its bodies on them and the ticks of a chart's edge.
+fn orrery() -> String {
+    let mut out = String::new();
+    for (n, r) in [230, 420, 640, 890, 1160].into_iter().enumerate() {
+        let _ = write!(out, r#"<circle class="l1" fill="none" stroke-width="2" cx="1500" cy="80" r="{r}"/>"#);
+        let angle = 1.7 + n as f64 * 0.37;
+        let (x, y) = (1500.0 + f64::from(r) * angle.cos(), 80.0 + f64::from(r) * angle.sin());
+        let _ = write!(out, r#"<circle class="g{}" cx="{x:.0}" cy="{y:.0}" r="{}"/>"#, 1 + n % 2, 14 + n * 9);
+    }
+    out.push_str(r#"<circle class="g1" cx="1500" cy="80" r="110"/>"#);
+    for n in 0..40 {
+        let _ = write!(
+            out,
+            r#"<path class="g2" d="M{} 1000v-{}h3v{}z"/>"#,
+            n * 40 + 8,
+            14 + 16 * u8::from(n % 5 == 0),
+            14 + 16 * u8::from(n % 5 == 0)
+        );
+    }
     out
 }
 

@@ -99,6 +99,13 @@ pub fn home() -> Loaded<()> {
     Ok(())
 }
 
+/// Explore's search as it is typed, its saved searches, and a tag's next page.
+#[wasm_split(explore, fallible)]
+pub fn explore() -> Loaded<()> {
+    super::explore::attach();
+    Ok(())
+}
+
 /// The right-hand column's numbers and lists.
 #[wasm_split(margin, fallible)]
 pub fn margin() -> Loaded<()> {

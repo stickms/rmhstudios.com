@@ -649,7 +649,7 @@ fn tell(name: &str) {
 }
 
 /// One place at random, not the one just shown (`components/discovery/useSurprise.ts`).
-fn surprise() {
+pub(super) fn surprise() {
     const LAST: &str = "rmh:surprise-last";
     leptos::task::spawn_local(async {
         let session = window().session_storage().ok().flatten();
