@@ -276,7 +276,9 @@ for (const [size, width, height] of [
       `${size} open: ${out.laidOut} layouts in ${out.frames.length} frames`,
     );
   const pins = await page.locator('.globe-nav__pin').count();
-  const hung = out.frames.filter((f) => f.Planet[2] > 20);
+  // From the press on: before it a desktop's planet is the limb, which holds nothing.
+  const began = out.frames.findIndex((f) => f.threads);
+  const hung = out.frames.slice(began).filter((f) => began >= 0 && f.Planet[2] > 20);
   const loose = hung.filter((f) => {
     if (f.threads !== pins) return true;
     const drops = Array.from({ length: f.Drop.length / 3 }, (_, i) => point(f, 'Drop', i));
