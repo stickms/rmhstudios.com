@@ -44,7 +44,7 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 | Page                    | The set                                 | Title                                        | What it does                                                                           |
 | ----------------------- | --------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Home                    | A scroll                                | A light humanist face, written in ink        | The title's rule becomes a rod; updates and feed unroll from it                        |
+| Home                    | A scroll                                | A quiet humanist face, written in ink        | The title's rule becomes a rod; updates and feed unroll from it                        |
 | Games & Apps            | A cinema marquee over a wall of posters | Marquee letters on rails, set one by one     | The chosen game's name is set on the marquee; its poster lights                        |
 | News                    | A broadsheet coming off the press       | Condensed wood type, inked unevenly          | The front page prints line by line; sections are folds                                 |
 | Library                 | A card catalogue                        | Engraved label capitals in a brass frame     | Shelves are drawers that pull out; a book is its card, with stamps of when you read it |
