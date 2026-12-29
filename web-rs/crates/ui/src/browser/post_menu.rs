@@ -528,6 +528,43 @@ fn person(person: &Person) -> String {
     .concat()
 }
 
+/// `EditHistoryDialog`: the server draws the versions and what changed between them.
+pub fn history(id: String) {
+    // `mobileFullscreen` with `max-w-xl`.
+    const LOOK: &str = concat!(
+        "surface-overlay fixed z-50 grid w-dvw inset-0 left-0 top-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 ",
+        "content-start gap-5 overflow-y-auto rounded-none p-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ",
+        "pt-[max(1rem,env(safe-area-inset-top))] text-site-text rounded-site sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto ",
+        "sm:max-h-[85dvh] sm:w-full sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:content-normal sm:gap-6 ",
+        "sm:rounded-site sm:p-6"
+    );
+    let body = [
+        // Room for the close button, which keeps its corner in a right-to-left page.
+        r#"<h2 data-dialog-title class="t-heading" style="padding-right:2.75rem">"#,
+        &esc(use_t("feed").s("edit-history-title", "Edit history")),
+        r#"</h2><div data-versions><div class="flex justify-center py-8">"#,
+        &owner::spinner(),
+        "</div></div>",
+    ]
+    .concat();
+    let look = Look { described: false, fullscreen: true, ..Look::new(LOOK) };
+    let Some(dialog) = Dialog::open(look, &body, || {}) else { return };
+    spawn_local(async move {
+        let html = api::part(&["/api/rs/post-history?id=", &id].concat()).await;
+        let Some(place) = find::<Element>(dialog.content(), "[data-versions]") else { return };
+        match html {
+            Ok(html) => {
+                place.set_inner_html(&html);
+                super::ago::tell();
+            }
+            Err(_) => {
+                let words = use_t("feed").s("edit-history-unavailable", "History unavailable");
+                place.set_inner_html(&[r#"<p class="t-body py-8">"#, &esc(words), "</p>"].concat());
+            }
+        }
+    });
+}
+
 /// `EngagementListModal`.
 fn engaged(post: &Post, path: &'static str, title: &str, none: &'static str) {
     let waiting = r#"<div data-slot="user-row-skeleton" aria-hidden="true" class="flex items-center gap-3 px-5 py-3 border-b border-site-border/50"><div data-slot="skeleton" class="bg-site-bg-subtle size-10 shrink-0 rounded-full"></div><div class="min-w-0 flex-1"><div class="flex h-5 items-center"><div data-slot="skeleton" class="bg-site-bg-subtle rounded-site-sm h-3 w-32 max-w-full"></div></div><div class="flex h-4 items-center"><div data-slot="skeleton" class="bg-site-bg-subtle rounded-site-sm h-2.5 w-20 max-w-full"></div></div></div></div>"#;
