@@ -87,10 +87,11 @@ pub fn messages() -> Loaded<()> {
     Ok(())
 }
 
-/// The slate of /create and the audience of /analytics.
+/// The slate of /create, the audience of /analytics, the casting sheet and the box office.
 #[wasm_split(create, fallible)]
 pub fn create() -> Loaded<()> {
     super::create::attach();
+    super::studio::attach();
     Ok(())
 }
 

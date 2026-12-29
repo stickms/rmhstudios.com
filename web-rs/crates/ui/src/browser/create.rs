@@ -26,7 +26,7 @@ pub fn attach() {
     if let Some(form) = find::<Element>(&body, "form.cr-slate") {
         slate(&form);
     }
-    if let Some(sheet) = find::<Element>(&body, ".cr-sheet") {
+    if let Some(sheet) = find::<Element>(&body, "[data-gallery]") {
         gallery(sheet);
     }
     if let Some(section) = find::<Element>(&body, "[data-audience]") {
@@ -101,9 +101,11 @@ fn generate(form: &Element) {
 }
 
 struct Sheet {
+    /// The part that answers with the list.
+    part: String,
     found: Element,
     status: HtmlElement,
-    search: HtmlInputElement,
+    search: Option<HtmlInputElement>,
     sort: HtmlSelectElement,
     /// Which answer is wanted: one that a later press overtook is dropped.
     turn: Cell<u32>,
@@ -113,15 +115,17 @@ struct Sheet {
 }
 
 fn gallery(sheet: Element) {
-    let (Some(found), Some(status), Some(search), Some(sort)) = (
+    let (Some(part), Some(found), Some(status), Some(sort)) = (
+        sheet.get_attribute("data-gallery"),
         find(&sheet, ".cr-found"),
         find(&sheet, ".cr-more"),
-        find::<HtmlInputElement>(&sheet, ".cr-search"),
         find::<HtmlSelectElement>(&sheet, ".cr-sort"),
     ) else {
         return;
     };
+    let search = find::<HtmlInputElement>(&sheet, ".cr-search");
     let sheet = Rc::new(Sheet {
+        part,
         found,
         status,
         search,
@@ -131,8 +135,10 @@ fn gallery(sheet: Element) {
         wait: Cell::new(None),
         seen: RefCell::new(None),
     });
-    let held = sheet.clone();
-    listen(&sheet.search, "input", false, move |_| later(&held));
+    if let Some(search) = &sheet.search {
+        let held = sheet.clone();
+        listen(search, "input", false, move |_| later(&held));
+    }
     let held = sheet.clone();
     listen(&sheet.sort, "change", false, move |_| later(&held));
     // Near the end of the sheet the next rows are fetched.
@@ -185,7 +191,8 @@ async fn load(sheet: Rc<Sheet>, more: bool) {
     }
     let turn = sheet.turn.get();
     let encode = |value: String| String::from(js_sys::encode_uri_component(&value));
-    let mut path = ["/api/rs/vibe-gallery?sort=", &sheet.sort.value(), "&q=", &encode(sheet.search.value())].concat();
+    let words = sheet.search.as_ref().map(HtmlInputElement::value).unwrap_or_default();
+    let mut path = [&sheet.part, "?sort=", &sheet.sort.value(), "&q=", &encode(words)].concat();
     if let Some(next) = next.filter(|_| more) {
         path += &["&cursor=", &encode(next)].concat();
     }
@@ -206,12 +213,12 @@ async fn load(sheet: Rc<Sheet>, more: bool) {
         sheet.status.set_hidden(true);
         return;
     };
-    let list = find::<Element>(&sheet.found, "ol.cr-shots");
+    let list = find::<Element>(&sheet.found, "ol[data-list]");
     let fresh = document().create_element("div").ok();
     match (more, list, fresh) {
         (true, Some(list), Some(fresh)) => {
             fresh.set_inner_html(&html);
-            for row in all::<Element>(&fresh, "li.cr-shot") {
+            for row in all::<Element>(&fresh, "ol[data-list]>li") {
                 let _ = list.append_child(&row);
             }
             let next = find::<Element>(&fresh, "[data-next]").and_then(|l| l.get_attribute("data-next"));

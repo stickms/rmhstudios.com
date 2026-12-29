@@ -166,6 +166,7 @@ pub enum Icon {
     Timer,
     Trash2,
     TrendingUp,
+    TriangleAlert,
     Trophy,
     Type,
     Undo2,
@@ -842,6 +843,10 @@ impl Icon {
             Icon::TrendingUp => (
                 r#"lucide lucide-trending-up"#,
                 r#"<path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path>"#,
+            ),
+            Icon::TriangleAlert => (
+                r#"lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert"#,
+                r#"<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>"#,
             ),
             Icon::Trophy => (
                 r#"lucide lucide-trophy"#,
