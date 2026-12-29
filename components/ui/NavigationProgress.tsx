@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { DURATION } from '@/lib/motion';
+import { LEAVE_EVENT } from '@/lib/stale-build';
 
 /**
  * The route-progress bar. Three phases, changed three times per navigation, not once per tick: `running` (the bar creeps
@@ -13,7 +14,26 @@ import { DURATION } from '@/lib/motion';
 type Phase = 'idle' | 'running' | 'done';
 
 export function NavigationProgress() {
-  const pending = useRouterState({ select: (s) => s.status === 'pending' });
+  const loading = useRouterState({ select: (s) => s.status === 'pending' });
+  // A move into another world (lib/worlds.ts) is a page load, which the router knows nothing of. It ends with the
+  // document, so the bar only has to go again when the reader comes back to this one, or never left.
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    let stayed: ReturnType<typeof setTimeout>;
+    const leave = () => {
+      setLeaving(true);
+      stayed = setTimeout(() => setLeaving(false), 10_000);
+    };
+    const back = () => setLeaving(false);
+    window.addEventListener(LEAVE_EVENT, leave);
+    window.addEventListener('pageshow', back);
+    return () => {
+      clearTimeout(stayed);
+      window.removeEventListener(LEAVE_EVENT, leave);
+      window.removeEventListener('pageshow', back);
+    };
+  }, []);
+  const pending = loading || leaving;
   const [phase, setPhase] = useState<Phase>('idle');
   const shown = useRef(false);
 

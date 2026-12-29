@@ -58,10 +58,16 @@ export class CallPeer {
    */
   async openMicrophone(): Promise<void> {
     if (this.localStream) return;
-    this.localStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: AUDIO_CONSTRAINTS,
       video: false,
     });
+    // Hung up while the browser was asking: nothing else would ever stop these tracks.
+    if (this.closed) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+    this.localStream = stream;
     // Mute state may have been set before the mic opened.
     this.applyMute();
   }

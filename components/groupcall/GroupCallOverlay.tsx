@@ -186,6 +186,12 @@ export function GroupCallOverlay({ onInvite }: GroupCallOverlayProps) {
   const { t } = useTranslation('c-groupcall');
 
   const phase = useGroupCallStore((s) => s.phase);
+  // As in CallOverlay: a move into a game or an app stays in this document while the call is on.
+  const onCall = phase !== 'idle' && phase !== 'ended';
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-on-group-call', onCall);
+    return () => document.documentElement.removeAttribute('data-on-group-call');
+  }, [onCall]);
   const callId = useGroupCallStore((s) => s.callId);
   const origin = useGroupCallStore((s) => s.origin);
   const muted = useGroupCallStore((s) => s.muted);

@@ -22,11 +22,9 @@ import { FeedRow } from './FeedRow';
 import { HomeComposer } from './HomeComposer';
 import { ResumeRail } from './ResumeRail';
 import { SitewideAnnouncementRow } from './SitewideAnnouncementRow';
-import { HomeHero } from '@/components/home/HomeHero';
-import { HomeStations } from '@/components/home/HomeStations';
+import { HomeTitle } from '@/components/home/HomeTitle';
 import { HomeUpdatesCard } from '@/components/home/HomeUpdates';
 import type { HomeUpdates } from '@/lib/home-updates';
-import { useSpotlight } from '@/components/home/use-spotlight';
 
 /** The server-streamed first page (For You / all), resolved via <Await>. */
 export interface InitialFeed {
@@ -353,7 +351,7 @@ function FeedSkeletonRows() {
 }
 
 /**
- * Home's body once the first page is known: the hero deck and the Stations row, then the feed under its own
+ * Home's body once the first page is known: the notice, when no card has it, then the feed under its own
  * heading with the For you / Following tabs (signed in only: signed out there is one feed, and a one-segment control is
  * a pill pretending to be a choice), the composer and the posts.
  */
@@ -376,7 +374,7 @@ function HomeBody({ initial, noticeInCard = false }: { initial: InitialFeed; not
     <>
       {/* The live sitewide announcement is an item of the "What's new" card above when the card is there
           (`noticeInCard`). Without the card (its read missed the loader's grace) it heads the streamed part as before,
-          under the hero and the Stations row (which do not wait for the feed: HomeFeed). Not in a search. One the
+          under the title (which does not wait for the feed: HomeFeed). Not in a search. One the
           first page went without (the loader's grace ran out) is fetched after hydration in the same place. */}
       {search || noticeInCard ? null : preloaded ? (
         <SitewideAnnouncementRow initial={initial.announcementState?.announcement} className={cn('home-notice', streamedArrival)} />
@@ -454,7 +452,7 @@ function FeedSection({
   );
 }
 
-/** While the first page streams: the feed's heading, the composer and rows (the hero and Stations are already drawn). */
+/** While the first page streams: the feed's heading, the composer and rows (the title and the updates are already drawn). */
 function HomeSkeleton() {
   const { t } = useTranslation('feed');
   return (
@@ -467,12 +465,10 @@ function HomeSkeleton() {
 }
 
 /**
- * The home page (Orbit): the studio's own line, "RMH Studios Presents", as a compact hero deck with a 3D laptop (owner,
- * 2026-12-15: no release hero; releases and patch notes have their own announcements card), a row of four Stations,
- * the "What's new" card (patch notes, new games and apps, the live announcement: components/home/HomeUpdates.tsx), then
- * the feed. The hero and the Stations need no data, and the card's items come with the loader, so all three are drawn
- * at once and never wait for, or remount with, the streamed first page of the For You timeline; the laptop is never
- * restarted by the feed's arrival. More pages load as you reach the end.
+ * The home page (owner, 2026-12-29): "RMH Studios Presents" written across the top (HomeTitle), the "What's new" card
+ * (patch notes, new games and apps, the live announcement: components/home/HomeUpdates.tsx), then the feed, unrolling
+ * from under the title (home-orbit.css). The title needs no data and the card's items come with the loader, so both are
+ * drawn at once and never remount with the streamed first page of the For You timeline. More pages load as you reach the end.
  */
 export function HomeFeed({
   initialFeed,
@@ -482,8 +478,6 @@ export function HomeFeed({
   /** The "What's new" card's items, from the loader (null: the read missed its grace, and there is no card). */
   updates?: HomeUpdates | null;
 }) {
-  const rootRef = useRef<HTMLElement | null>(null);
-  useSpotlight(rootRef);
   // Coming back to `/` within a visit, the store already holds the timeline, and FeedBody renders from the store
   // whenever it has items, ignoring the streamed page. Waiting on `<Await>` for that page anyway put the skeleton up for
   // the fetch in front of posts that were already in memory. Read once at mount, so the branch can never flip and
@@ -496,9 +490,9 @@ export function HomeFeed({
   const noticeInCard = !!updates?.items.some((item) => item.live);
 
   return (
-    <section ref={rootRef} data-slot="site-main-column" className="home-orbit">
-      <HomeHero />
-      <HomeStations />
+    <section data-slot="site-main-column" className="home-orbit">
+      <HomeTitle />
+      <div className="home-scroll">
       {updates && updates.items.length > 0 ? <HomeUpdatesCard items={updates.items} /> : null}
       {fromStore ? (
         <HomeBody initial={NO_STREAMED_PAGE} noticeInCard={noticeInCard} />
@@ -509,6 +503,7 @@ export function HomeFeed({
       ) : (
         <HomeSkeleton />
       )}
+      </div>
     </section>
   );
 }

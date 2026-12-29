@@ -5,6 +5,8 @@ pub mod button;
 pub mod composer_row;
 #[cfg(feature = "ssr")]
 mod empty;
+#[cfg(feature = "ssr")]
+pub mod feed;
 pub mod history;
 pub mod keys;
 pub mod markdown;

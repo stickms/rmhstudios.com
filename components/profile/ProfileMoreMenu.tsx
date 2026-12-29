@@ -36,6 +36,7 @@ import { callSupported } from '@/lib/call/peer';
 import { isBusy } from '@/lib/call/state';
 import { startCall, useCallStore } from '@/lib/call/store';
 import { groupCallSupported } from '@/lib/groupcall/support';
+import { holderBusy } from '@/lib/call/held';
 import { isGroupCallBusy } from '@/lib/groupcall/state';
 import { startGroupCall, useGroupCallStore } from '@/lib/groupcall/store';
 import { toast } from '@/lib/toast';
@@ -72,8 +73,8 @@ export function ProfileMoreMenu({
   const navigate = useNavigate();
   const { data: session } = useSession();
   const viewer = session?.user?.id ?? null;
-  const callBusy = isBusy({ phase: useCallStore((s) => s.phase) } as never);
-  const groupBusy = useGroupCallStore((state) => isGroupCallBusy(state));
+  const callBusy = isBusy({ phase: useCallStore((s) => s.phase) } as never) || holderBusy();
+  const groupBusy = useGroupCallStore((state) => isGroupCallBusy(state)) || holderBusy();
   const officeHours = useOfficeHoursAvailable(profile.id);
   const wish = useWishToggle('creator_builds', profile.id);
   const { copy } = useClipboard();

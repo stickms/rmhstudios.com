@@ -93,13 +93,6 @@ const REAL_FONTS: Record<string, { path: string; fallbackFamily: string; mono?: 
     fallbackFamily: 'Geist Mono Fallback',
     mono: true,
   },
-  // Home's serif italic accent word (app/fonts/home.css); measure it against Liberation Serif Italic:
-  //   pnpm exec tsx scripts/gen-font-metrics.ts --font instrument-serif-italic \
-  //     --fallback /usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf
-  'instrument-serif-italic': {
-    path: 'app/fonts/vendor/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
-    fallbackFamily: 'Instrument Serif Fallback',
-  },
   // RMH Deadlock's two Valve faces (app/fonts/deadlock.css); measure each against Liberation Sans Bold:
   //   pnpm exec tsx scripts/gen-font-metrics.ts --font valve-pulp \
   //     --fallback /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf
@@ -569,7 +562,8 @@ async function writeChoice(): Promise<void> {
   if (!sansPath || !serifPath) throw new Error('Install `fonts-liberation` (Liberation Sans and Serif) first.');
   const sans = readMetrics(sansPath);
   const serif = readMetrics(serifPath);
-  const out: Record<string, { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string }> = {};
+  const out: Record<string, { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string }> =
+    {};
   for (const f of FONT_CATALOGUE) {
     if (f.kind === 'mono') continue;
     const pkg = CHOICE_SOURCES[f.id].pkg;

@@ -29,7 +29,9 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use hyper_util::server::graceful::GracefulShutdown;
+use site_ui::i18n::URL_LOCALES;
 use site_ui::pages::Kept;
+use site_ui::{Address, Page};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
@@ -77,6 +79,9 @@ impl Site {
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
         let visitor = Visitor::of(request.headers());
+        if let Some((page, address)) = site_ui::pages::find_part(request.uri().path(), request.uri().query()) {
+            return Some(self.part(request, page, address, &visitor).await);
+        }
         if visitor.session && !self.members {
             return None;
         }
@@ -93,6 +98,33 @@ impl Site {
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
         self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+    }
+
+    /// A part of a page. The browser says what to do about one that does not come.
+    async fn part(
+        &self,
+        request: &Request<Incoming>,
+        page: &'static Page,
+        address: Address,
+        visitor: &Visitor<'_>,
+    ) -> Response<Body> {
+        let named = address.query("lang").and_then(|code| URL_LOCALES.into_iter().find(|known| *known == code));
+        let language = named.unwrap_or_else(|| visitor.language());
+        let asks = |of: Option<fn(&Address) -> Vec<String>>| of.map(|asks| asks(&address)).unwrap_or_default();
+        let asks = [asks(page.asks), asks(page.member_asks.filter(|_| visitor.session))].concat();
+        let viewer =
+            async { if visitor.session { self.app.viewer(request.headers()).await.map(Some) } else { Some(None) } };
+        let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), false));
+        let asked = Asked { page, address, language, named, has_css: true };
+        let drawn = answers.zip(viewer).and_then(|(answers, viewer)| self.documents.part(&asked, &answers, viewer));
+        let Some((status, html)) = drawn else { return text(StatusCode::BAD_GATEWAY, "Not drawn") };
+        let mut response = Response::new(Either::Left(Full::new(html)));
+        *response.status_mut() = status;
+        let headers = response.headers_mut();
+        headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
+        headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+        response
     }
 
     async fn page(&self, request: &Request<Incoming>, asked: Asked, visitor: &Visitor<'_>) -> Option<Response<Body>> {

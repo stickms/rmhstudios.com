@@ -265,8 +265,7 @@ and each has its own document.
   The stem is a white panel; the current place has the subtle fill, the ink at 600, the icon in the signal and a 3px
   signal bar on its inline-start edge, and a row's icon nudges 2px toward its word on hover. Page titles are 32 to 42px
   at 600, tracked -0.035em, with a 16px lede. Motion uses `--ease-orbit` and `--lq-spring`. The globe is a halftone
-  point planet in a degree bezel. Home stages a three.js laptop on a plinth; pictures from outside are credited on
-  `/credits`.
+  point planet in a degree bezel. Pictures from outside are credited on `/credits`.
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`), its frame still
   current.** Liquid poured into soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08:
   "make sure the content is always centered", "all the main pages have that same width"): three tracks with equal

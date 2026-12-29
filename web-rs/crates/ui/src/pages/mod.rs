@@ -9,6 +9,7 @@ mod developer;
 pub mod games;
 mod games_member;
 mod history;
+mod home;
 mod hubs;
 mod legal;
 mod museum;
@@ -20,6 +21,7 @@ mod page;
 mod privacy;
 mod quotes;
 mod sections;
+mod security;
 mod tag;
 mod terms;
 pub mod tools;
@@ -39,7 +41,7 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
-pub static PAGES: [Page; 22] = [
+pub static PAGES: &[Page] = &[
     Page {
         path: "/privacy",
         route: "/_site/privacy",
@@ -105,6 +107,20 @@ pub static PAGES: [Page; 22] = [
         script: true,
         asks: Some(news::front_asks),
         draw: news::front,
+        ..PAGE
+    },
+    Page {
+        path: "/",
+        route: "/_site/",
+        title: "RMH Studios",
+        description: "A social-first home for original games, creative tools, music, learning, and the people making them.",
+        asks: Some(home::asks),
+        member_asks: Some(home::member_asks),
+        script: true,
+        parts: &["posts"],
+        full_pictures: true,
+        data: Some("feed"),
+        draw: home::page,
         ..PAGE
     },
     Page {
@@ -243,6 +259,18 @@ pub static PAGES: [Page; 22] = [
         ..PAGE
     },
     Page {
+        path: "/security",
+        route: "/_site/security",
+        title: "Security | RMH Studios",
+        description: "How RMH Studios protects you: passkeys and passwordless sign-in, encryption in transit and at rest, PCI-compliant payments via Stripe, SSRF and abuse protection, and privacy by default.",
+        kept: Kept::Shortly,
+        script: true,
+        parts: &["security"],
+        data: Some("security"),
+        draw: security::draw,
+        ..PAGE
+    },
+    Page {
         path: "/developer",
         route: "/_site/developer/",
         title: "Developer API | RMH Studios",
@@ -275,6 +303,14 @@ pub static PAGES: [Page; 22] = [
         ..PAGE
     },
 ];
+
+/// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
+/// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
+pub static PARTS: &[Page] = &[];
+
+pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {
+    PARTS.iter().find_map(|part| Address::matched(part.path, path, query).map(|address| (part, address)))
+}
 
 /// The /services tabs that once were and the /ventures ones: each now is a place on its page.
 const SERVICE_TABS: [&str; 6] = ["homes", "rmhladder", "rideshare", "restaurant", "cars", "fashion"];
@@ -365,6 +401,15 @@ impl Page {
 
     /// The page for `reader`, drawn from `answers`. None hands it to React.
     pub fn body(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
+        self.markup(address, answers, reader, !self.bare)
+    }
+
+    /// One of [`PARTS`]: what is drawn and nothing around it.
+    pub fn part(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
+        self.markup(address, answers, reader, false)
+    }
+
+    fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool) -> Option<Body> {
         let Reader { locale, address: language, year, viewer } = reader;
         let owner = Owner::new();
         let body = owner.with(|| {
@@ -377,7 +422,7 @@ impl Page {
                 provide_context(AddressLocale(code));
             }
             let Drawn { view, head, status } = (self.draw)(address, answers)?;
-            let view = if self.bare { view } else { view! { <SiteShell>{view}</SiteShell> }.into_any() };
+            let view = if framed { view! { <SiteShell>{view}</SiteShell> }.into_any() } else { view };
             let html = without_marks(&view.to_html());
             Some(Body { html, head, status })
         });
@@ -424,7 +469,7 @@ mod tests {
         assert_eq!(at("/es/quotes"), None);
         assert_eq!(at("/privacy/"), None);
         assert_eq!(at("/esprivacy"), None);
-        assert_eq!(at("/"), None);
+        assert_eq!(at("/"), Some(("/", None)));
     }
 
     #[test]

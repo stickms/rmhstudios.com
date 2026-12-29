@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { ShieldCheck, Send, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { submitSecurityReport } from '@/lib/security-reports';
+import { api } from '@/lib/contract/client';
+import { sendSecurityReportApi } from '@/lib/security-report.contract';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,8 +9,8 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 
 /**
- * Public bug-bounty submission form on /security. Calls the `submitSecurityReport`
- * server function (rate-limited + validated server-side); this component only
+ * Public bug-bounty submission form on /security. Posts to
+ * /api/security/report (rate-limited + validated server-side); this component only
  * does light client-side validation for fast feedback. Fully labelled and
  * keyboard-operable, with a visually-hidden honeypot to blunt bots.
  */
@@ -51,7 +52,7 @@ export function BugBountyForm() {
 
     setStatus('submitting');
     try {
-      const res = await submitSecurityReport({ data: values });
+      const res = await api(sendSecurityReportApi, { body: values });
       if (res.ok) {
         setStatus('done');
       } else {

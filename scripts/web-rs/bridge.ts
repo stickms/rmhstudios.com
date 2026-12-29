@@ -6,6 +6,7 @@
  * Usage, after `vite build`: pnpm exec tsx scripts/web-rs/bridge.ts [<.output dir>]
  */
 import { createHash } from 'node:crypto';
+import { registerHooks } from 'node:module';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,10 +34,15 @@ import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
-import { pageData } from './data';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
 Object.assign(globalThis, { React });
+
+// The components data.ts draws import their stylesheets, which the Vite build already has.
+registerHooks({
+  load: (url, context, next) =>
+    url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context),
+});
 
 const output = resolve(process.argv[2] ?? '.output');
 const assets = readdirSync(join(output, 'public/assets'));
@@ -231,7 +237,7 @@ const bridge = {
   days: days(),
   games: games(),
   tools: tools(),
-  data: pageData({ ...sheets(false), ...sheets(true) }),
+  data: (await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
 };
 
 const file = join(output, 'server/web-rs.json');

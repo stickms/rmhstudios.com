@@ -15,6 +15,7 @@ pub mod drawer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
 #[cfg(any(feature = "hydrate", test))]
+pub mod group_call;
 pub mod grow;
 pub mod html;
 pub mod link_risk;

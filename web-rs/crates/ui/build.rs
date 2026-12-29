@@ -24,12 +24,14 @@ fn main() {
                 folders.push(path);
             } else if path.extension().is_some_and(|e| e == "rs") {
                 let code = fs::read_to_string(&path).expect("a readable source file");
-                let keys: Vec<_> = [".s(", ".with(", ".count("]
+                // `word(..)` is the composer's short way to a word of `feed`.
+                let keys: Vec<_> = [".s(", ".with(", ".count(", "word("]
                     .iter()
                     .flat_map(|call| literals(&code, call))
                     .map(str::to_owned)
                     .collect();
-                for namespace in literals(&code, "use_t(") {
+                let feed = literals(&code, "word(").next().map(|_| "feed");
+                for namespace in literals(&code, "use_t(").chain(feed) {
                     words.entry(namespace.to_owned()).or_default().extend(keys.iter().cloned());
                 }
             }

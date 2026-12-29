@@ -24,6 +24,7 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { GroupCallInviteDialog, type InvitablePerson } from '@/components/groupcall/GroupCallInviteDialog';
 import { groupCallSupported } from '@/lib/groupcall/support';
+import { holderBusy } from '@/lib/call/held';
 import { isGroupCallBusy } from '@/lib/groupcall/state';
 import { startGroupCall, useGroupCallStore } from '@/lib/groupcall/store';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,7 @@ export function GroupCallButton({
 }: GroupCallButtonProps) {
   const { t } = useTranslation('c-groupcall');
   const { data: session } = useSession();
-  const busy = useGroupCallStore((state) => isGroupCallBusy(state));
+  const busy = useGroupCallStore((state) => isGroupCallBusy(state)) || holderBusy();
   const [open, setOpen] = useState(false);
 
   const viewer = viewerId ?? session?.user?.id ?? null;

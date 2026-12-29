@@ -63,6 +63,8 @@ pub fn attach() {
     count_views();
     post_links::attach();
     post_kinds::attach();
+    super::post_polls::attach();
+    super::post_gif::attach();
 }
 
 pub fn go(to: &str) {
@@ -154,7 +156,7 @@ fn press(button: &Element) {
     let Some(id) = card.get_attribute("data-post") else { return };
     match button.get_attribute("data-act").as_deref() {
         Some("reply") => {
-            if let Some(to) = card.get_attribute("data-open") {
+            if let Some(to) = address_of(&card) {
                 go(&to);
             }
         }
@@ -163,7 +165,7 @@ fn press(button: &Element) {
         // React offers repost and quote in a menu; quoting waits for the composer, so a press reposts.
         Some("repost") => toggle(button, id, "/repost", false),
         Some("share") => {
-            if let Some(to) = card.get_attribute("data-open") {
+            if let Some(to) = address_of(&card) {
                 share(&to);
             }
         }
@@ -171,9 +173,30 @@ fn press(button: &Element) {
     }
 }
 
+/// The post's page: a card opens it at a press anywhere, the home feed's row only through its link.
+pub fn address_of(card: &Element) -> Option<String> {
+    card.get_attribute("data-open").or_else(|| card.get_attribute("data-to"))
+}
+
 /// Draws a like or a repost as on or off and moves its count by one.
 fn draw(button: &Element, on: bool, pressed: bool, count: Option<u64>) {
     set_attr(button, "data-on", on.then_some(""));
+    // A repost says so in words too.
+    if !pressed {
+        // The first hidden words are the control's name.
+        let said = all::<Element>(button, ".sr-only").into_iter().nth(1);
+        match (said, on) {
+            (Some(said), false) => said.remove(),
+            (None, true) => {
+                if let Ok(said) = document().create_element("span") {
+                    let _ = said.set_attribute("class", "sr-only");
+                    said.set_text_content(Some(use_t("feed").s("action-reposted", "Reposted")));
+                    let _ = button.append_child(&said);
+                }
+            }
+            _ => {}
+        }
+    }
     if pressed {
         set_attr(button, "aria-pressed", Some(if on { "true" } else { "false" }));
     }
@@ -349,7 +372,7 @@ fn count_views() {
         return;
     };
     let Some(page) = document().document_element() else { return };
-    for card in all::<Element>(&page, CARD) {
+    for card in all::<Element>(&page, "article[data-feed-post]:not(.lq-post)") {
         observer.observe(&card);
     }
 }

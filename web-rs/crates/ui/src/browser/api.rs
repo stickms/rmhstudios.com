@@ -109,12 +109,34 @@ pub async fn raw(
     Ok(Raw { status: answer.status(), body: serde_json::from_str(&text).unwrap_or_default() })
 }
 
+/// A part of a page (`pages::PARTS`) as the server draws it, in the language of this page's address. Asked once more if
+/// the first try got no answer.
+pub async fn part(path: &str) -> Result<String, ApiError> {
+    let at = window().location().pathname().unwrap_or_default();
+    let code = at.split('/').nth(1).filter(|code| crate::i18n::URL_LOCALES.contains(code));
+    let path = match code {
+        Some(code) => [path, if path.contains('?') { "&lang=" } else { "?lang=" }, code].concat(),
+        None => path.to_owned(),
+    };
+    match text("GET", &path, None, TIMEOUT_MS).await {
+        Err(error) if error.status == 0 || error.status >= 500 => text("GET", &path, None, TIMEOUT_MS).await,
+        answer => answer,
+    }
+}
+
 async fn call<T: DeserializeOwned>(
     method: &str,
     path: &str,
     body: Option<String>,
     timeout: u32,
 ) -> Result<T, ApiError> {
+    let text = text(method, path, body, timeout).await?;
+    // An endpoint with nothing to say answers 204, or an empty body.
+    let text = if text.is_empty() { "null" } else { &text };
+    serde_json::from_str(text).map_err(|e| ApiError { status: 200, message: Some(e.to_string()) })
+}
+
+async fn text(method: &str, path: &str, body: Option<String>, timeout: u32) -> Result<String, ApiError> {
     let lost = |error: JsValue| ApiError { status: 0, message: Some(format!("{error:?}")) };
     let request = RequestInit::new();
     request.set_method(method);
@@ -134,7 +156,5 @@ async fn call<T: DeserializeOwned>(
         let message = said.as_ref().and_then(|v| v.get("error")?.as_str()).map(str::to_owned);
         return Err(ApiError { status, message });
     }
-    // An endpoint with nothing to say answers 204, or an empty body.
-    let text = if text.is_empty() { "null" } else { &text };
-    serde_json::from_str(text).map_err(|e| ApiError { status, message: Some(e.to_string()) })
+    Ok(text)
 }

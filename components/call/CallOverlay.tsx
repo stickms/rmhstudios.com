@@ -108,6 +108,12 @@ export function CallOverlay() {
   const moreRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const phase = useCallStore((s) => s.phase);
+  // While a call is on, a move into a game or an app stays in this document (lib/worlds.ts).
+  const onCall = phase !== 'idle' && phase !== 'ended';
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-on-call', onCall);
+    return () => document.documentElement.removeAttribute('data-on-call');
+  }, [onCall]);
   const callId = useCallStore((s) => s.callId);
   const peer = useCallStore((s) => s.peer);
   const muted = useCallStore((s) => s.muted);

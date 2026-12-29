@@ -17,6 +17,9 @@ pub struct Bridge {
     /// The text of each stylesheet a first visit gets in the page.
     #[serde(skip)]
     pub inlined: HashMap<String, String>,
+    /// The pages' own stylesheets without their comments, by their text.
+    #[serde(skip)]
+    sheets: HashMap<&'static str, String>,
     /// Linked after a route's sheets on a page with script, for what the script draws.
     pub scripted_sheets: Vec<String>,
     /// And on a member's page after those.
@@ -82,13 +85,43 @@ pub struct Csp {
     pub reporting_endpoints: String,
 }
 
+/// `css` without its comments, line breaks and indents. Text in quotes stays as it is.
+fn shortened(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    let mut quote = None;
+    while let Some(c) = rest.chars().next() {
+        if quote.is_none()
+            && let Some(comment) = rest.strip_prefix("/*")
+        {
+            rest = comment.split_once("*/").map_or("", |(_, after)| after);
+            continue;
+        }
+        rest = &rest[c.len_utf8()..];
+        match quote {
+            Some(open) if c == open => quote = None,
+            None if matches!(c, '"' | '\'') => quote = Some(c),
+            None if c.is_whitespace() => {
+                if !out.is_empty() && !out.ends_with([' ', '{', '}', ';', ',']) {
+                    out.push(' ');
+                }
+                continue;
+            }
+            None if matches!(c, '{' | '}') && out.ends_with(' ') => drop(out.pop()),
+            _ => {}
+        }
+        out.push(c);
+    }
+    out
+}
+
 impl Bridge {
     /// Reads the file and checks that it has what every page needs, so a build that lost something fails to start
     /// (and a deploy stops at its health check) instead of serving unstyled pages.
     pub fn load(path: &Path) -> Result<&'static Bridge, String> {
         let text = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut bridge: Bridge = serde_json::from_slice(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        for page in &site_ui::pages::PAGES {
+        for page in site_ui::pages::PAGES {
             if !bridge.css.contains_key(page.route) {
                 return Err(format!("{} names no stylesheets for {}", path.display(), page.route));
             }
@@ -117,6 +150,8 @@ impl Bridge {
                 bridge.inlined.insert(sheet.clone(), css.replace("</style", "<\\/style"));
             }
         }
+        bridge.sheets =
+            site_ui::pages::PAGES.iter().filter_map(|page| page.sheet).map(|css| (css, shortened(css))).collect();
         if let Some(games) = bridge.games.take() {
             site_ui::pages::games::provide(games);
         }
@@ -126,6 +161,10 @@ impl Bridge {
         // One for the life of the process: pages borrow their translations from it.
         site_ui::shell::cookie::ADS.store(bridge.ads, std::sync::atomic::Ordering::Relaxed);
         Ok(Box::leak(Box::new(bridge)))
+    }
+
+    pub fn sheet(&self, css: &'static str) -> &str {
+        self.sheets.get(css).map_or(css, String::as_str)
     }
 
     /// The share picture of a page that names none (`cardImageForPath`): the one made for its path, or one drawn from
@@ -174,6 +213,7 @@ pub fn for_tests() -> &'static Bridge {
         site_sheet: "/assets/site.css".into(),
         latin_font: "/assets/font.woff2".into(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
+        sheets: HashMap::default(),
         inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),
         scripted_sheets: vec!["/assets/Altimeter.css".into()],
         member_sheets: vec!["/assets/AccountMenu.css".into()],
@@ -205,6 +245,12 @@ pub fn for_tests() -> &'static Bridge {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_sheet_loses_what_only_its_author_reads() {
+        let css = "/* a */\n.a,\n.b > :is(h1, h2) {\n  content: \"/* b */  c\";\n  margin: 0 auto; /* d */\n}\n";
+        assert_eq!(super::shortened(css), ".a,.b > :is(h1,h2){content: \"/* b */  c\";margin: 0 auto;}");
+    }
+
     #[test]
     fn a_page_shows_the_picture_made_for_it_or_one_of_its_own() {
         let card = |path| super::for_tests().card(path);

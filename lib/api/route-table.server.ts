@@ -1090,6 +1090,7 @@ import { route as r_lib_scheduled_api_scheduled_capsules } from '@/lib/scheduled
 import { route as r_lib_search_api_search } from '@/lib/search/api/search.server';
 import { route as r_lib_search_api_search_saved } from '@/lib/search/api/search.saved.server';
 import { route as r_lib_search_api_search_saved_id } from '@/lib/search/api/search.saved.$id.server';
+import { route as r_lib_api_routes_security_report } from '@/lib/api/routes/security.report.server';
 import { route as r_lib_posts_plus_api_series } from '@/lib/posts-plus/api/series.server';
 import { route as r_lib_posts_plus_api_series_id } from '@/lib/posts-plus/api/series.$id.server';
 import { route as r_lib_posts_plus_api_series_id_follow } from '@/lib/posts-plus/api/series.$id.follow.server';
@@ -2496,6 +2497,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_search_api_search, // /api/search
   r_lib_search_api_search_saved, // /api/search/saved
   r_lib_search_api_search_saved_id, // /api/search/saved/$id
+  r_lib_api_routes_security_report, // /api/security/report
   r_lib_posts_plus_api_series, // /api/series
   r_lib_posts_plus_api_series_id, // /api/series/$id
   r_lib_posts_plus_api_series_id_follow, // /api/series/$id/follow

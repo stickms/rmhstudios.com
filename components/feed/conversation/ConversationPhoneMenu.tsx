@@ -13,6 +13,7 @@ import { GroupCallInviteDialog, type InvitablePerson } from '@/components/groupc
 import { MuteChoiceItems, useDmMute } from '@/components/messages/MuteConversationControl';
 import { usePinConversation } from '@/components/messages/PinConversationItem';
 import { groupCallSupported } from '@/lib/groupcall/support';
+import { holderBusy } from '@/lib/call/held';
 import { isGroupCallBusy } from '@/lib/groupcall/state';
 import { startGroupCall, useGroupCallStore } from '@/lib/groupcall/store';
 import type { ChatRef } from '@/lib/chat-plus/types';
@@ -39,7 +40,7 @@ export function ConversationPhoneMenu({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const pin = usePinConversation(conversationId);
   const mute = useDmMute(conversationId);
-  const groupBusy = useGroupCallStore((state) => isGroupCallBusy(state));
+  const groupBusy = useGroupCallStore((state) => isGroupCallBusy(state)) || holderBusy();
   const canGroupCall = typeof window !== 'undefined' && groupCallSupported();
   const run = (fn: () => void) => () => {
     setOpen(false);

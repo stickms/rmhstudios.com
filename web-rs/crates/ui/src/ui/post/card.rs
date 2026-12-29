@@ -7,6 +7,7 @@ use leptos::prelude::*;
 
 use super::kinds;
 use super::model::{Badge, Badges, Flair, Paint, Poll, Post, Reaction, User};
+use super::polls;
 use super::text::{EMOJI_BASE, content, emoji, emoji_file, first_url, without_link};
 use crate::avatar::{UserAvatar, initials_of};
 use crate::calc::count::count_of;
@@ -23,7 +24,7 @@ fn path_of(user: &User) -> String {
     ["/u/", name].concat()
 }
 
-fn name_of(user: &User) -> Option<&str> {
+pub(crate) fn name_of(user: &User) -> Option<&str> {
     user.name.as_deref().filter(|name| !name.is_empty())
 }
 
@@ -44,7 +45,7 @@ fn linked(to: &str, class: &'static str, hover: bool, inner: AnyView) -> AnyView
 }
 
 /// A paint's gradient, or else its colour.
-fn fill(paint: Option<&Paint>) -> Option<&str> {
+pub(crate) fn fill(paint: Option<&Paint>) -> Option<&str> {
     paint.and_then(|p| p.gradient.as_deref().or(p.color.as_deref()))
 }
 
@@ -85,10 +86,30 @@ fn face(user: &User) -> AnyView {
 }
 
 /// An icon that says something, with the words for it.
-fn mark(which: Icon, words: &'static str) -> AnyView {
+pub(crate) fn mark(which: Icon, words: &'static str) -> AnyView {
     view! {
         {icon(which, "size-3.5 shrink-0")}
         <span class="sr-only">{words}</span>
+    }
+    .into_any()
+}
+
+/// `AutomatedBadge`.
+pub(crate) fn automated() -> AnyView {
+    let t = use_t("f-devplatform");
+    view! {
+        <span role="presentation" class="inline-flex">
+            <span
+                role="img"
+                tabindex="0"
+                data-slot="automated-badge"
+                aria-label=t.s("automated-hint", "Automated account")
+                title=t.s("automated-label", "Automated")
+                class="relative z-content inline-flex shrink-0 cursor-default rounded-site-sm text-site-text-muted after:absolute after:-inset-1 after:content-[''] pointer-coarse:after:-inset-3.5"
+            >
+                {icon(Icon::Bot, "size-3.5")}
+            </span>
+        </span>
     }
     .into_any()
 }
@@ -105,23 +126,7 @@ fn byline(user: &User, full: bool) -> AnyView {
         (None, Some(color)) => Some(["color:", color].concat()),
         (None, None) => None,
     });
-    let bot = (full && user.is_bot).then(|| {
-        let t = use_t("f-devplatform");
-        view! {
-            <span role="presentation" class="inline-flex">
-                <span
-                    role="img"
-                    tabindex="0"
-                    data-slot="automated-badge"
-                    aria-label=t.s("automated-hint", "Automated account")
-                    title=t.s("automated-label", "Automated")
-                    class="relative z-content inline-flex shrink-0 cursor-default rounded-site-sm text-site-text-muted after:absolute after:-inset-1 after:content-[''] pointer-coarse:after:-inset-3.5"
-                >
-                    {icon(Icon::Bot, "size-3.5")}
-                </span>
-            </span>
-        }
-    });
+    let bot = (full && user.is_bot).then(automated);
     let handle = user.handle.clone().filter(|h| !h.is_empty());
     let worn = full.then(|| user.cosmetics.as_ref().and_then(|c| c.badge.as_ref())).flatten().and_then(badge);
     view! {
@@ -138,7 +143,7 @@ fn byline(user: &User, full: bool) -> AnyView {
 }
 
 /// `BadgeMark`: its drawing when the catalogue has one, its emoji otherwise.
-fn badge(badge: &Badge) -> Option<AnyView> {
+pub(crate) fn badge(badge: &Badge) -> Option<AnyView> {
     let title = use_t("feed").s("equipped-badge", "Equipped badge");
     let badges = use_context::<Arc<Badges>>();
     if let Some(art) = badge.art.as_ref().and_then(|id| badges.as_ref()?.0.get(id)) {
@@ -208,7 +213,13 @@ fn unknown() -> AnyView {
     view! { <span class="truncate font-semibold text-site-text">{words}</span> }.into_any()
 }
 
-/// Where a GIF's picture is (`parseGifUrl`). None for one that has to be asked for (a Tenor page) or is no picture.
+/// A Tenor page: its picture has to be asked for (`browser/post_gif.rs`).
+pub fn tenor(url: &str) -> bool {
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).unwrap_or_default();
+    rest.strip_prefix("www.").unwrap_or(rest).starts_with("tenor.com/view/")
+}
+
+/// Where a GIF's picture is (`parseGifUrl`). None for a Tenor page or what is no picture.
 pub fn gif_source(url: &str) -> Option<String> {
     let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
@@ -233,22 +244,42 @@ pub fn gif_source(url: &str) -> Option<String> {
 }
 
 /// `FeedMedia`: the GIF, then up to four pictures. `hero` names the first for the view transition.
-fn media(post: &Post, pictures: &[String], hero: Option<&str>) -> AnyView {
+/// With `row`, the home row's: nothing links out of the GIF, and a picture holds a still block until it is in. The
+/// value says whether the first one is above the fold.
+pub(crate) fn media(post: &Post, pictures: &[String], hero: Option<&str>, row: Option<bool>) -> AnyView {
     let t = use_t("feed");
-    let gif = post.gif_url.as_deref().and_then(|url| gif_source(url).map(|src| (url.to_owned(), src)));
-    let gif = gif.map(|(url, src)| {
+    const FRAME: &str = "rounded-site overflow-hidden feed-media__frame feed-media__gif";
+    let gif = post.gif_url.as_deref().and_then(|url| {
         let alt = post.gif_alt.as_deref().map(str::trim).filter(|alt| !alt.is_empty());
         let alt = alt.unwrap_or_else(|| use_t("gif-descriptions").s("gif-fallback-alt", "GIF")).to_owned();
-        view! {
+        let failed = t.s("failed-to-load-image", "Failed to load image");
+        let url = url.to_owned();
+        if tenor(&url) {
+            let place = view! {
+                <div class=FRAME data-gif=url data-alt=alt data-failed=failed>
+                    <div class="w-full h-48 bg-site-bg-subtle"></div>
+                </div>
+            };
+            return Some(place.into_any());
+        }
+        let src = gif_source(&url)?;
+        let picture = view! { <img src=src alt=alt loading="lazy" class="w-full max-h-72 object-contain" /> };
+        if row.is_some() {
+            let class = ["block ", FRAME].concat();
+            return Some(view! { <div class=class data-failed=failed>{picture}</div> }.into_any());
+        }
+        let link = view! {
             <a
                 href=url
                 target="_blank"
                 rel="noopener noreferrer"
-                class="block rounded-site overflow-hidden feed-media__frame feed-media__gif"
+                class=["block ", FRAME].concat()
+                data-failed=failed
             >
-                <img src=src alt=alt loading="lazy" class="w-full max-h-72 object-contain" />
+                {picture}
             </a>
-        }
+        };
+        Some(link.into_any())
     });
     let count = pictures.len().min(4);
     let overflow = pictures.len() - count;
@@ -271,18 +302,20 @@ fn media(post: &Post, pictures: &[String], hero: Option<&str>) -> AnyView {
         });
         let more = (i + 1 == count && overflow > 0)
             .then(|| view! { <span class="feed-media__more" aria-hidden="true">"+" {overflow}</span> });
+        let alt = stored.unwrap_or_default().to_owned();
+        let picture = match row {
+            Some(first) => crate::ui::feed::blur_image(url, alt, count == 1, first && i == 0),
+            None => view! {
+                <span class="block overflow-hidden absolute inset-0">
+                    <img src=url.clone() alt=alt loading="lazy" decoding="async" class="object-cover h-full w-full" />
+                </span>
+            }
+            .into_any(),
+        };
         let style = hero.filter(|_| i == 0).map(|id| ["view-transition-name:vt-post-media-", id].concat());
         view! {
             <button type="button" class="feed-media__tile" style=style aria-label=label>
-                <span class="block overflow-hidden absolute inset-0">
-                    <img
-                        src=url.clone()
-                        alt=stored.unwrap_or_default().to_owned()
-                        loading="lazy"
-                        decoding="async"
-                        class="object-cover h-full w-full"
-                    />
-                </span>
+                {picture}
                 {chip}
                 {more}
             </button>
@@ -295,7 +328,7 @@ fn media(post: &Post, pictures: &[String], hero: Option<&str>) -> AnyView {
             </div>
         }
     });
-    view! { <div>{gif} {grid}</div> }.into_any()
+    view! { <div class=row.map(|_| "mt-4")>{gif} {grid}</div> }.into_any()
 }
 
 /// `SensitiveMedia`: covered until pressed.
@@ -355,12 +388,14 @@ fn warned(post: &Post, key: &str, inner: AnyView) -> AnyView {
     .into_any()
 }
 
-fn open_poll(poll: &Poll, now: Moment) -> bool {
-    !poll.ended && poll.closes_at.as_deref().and_then(Moment::read).is_none_or(|at| at.ms() > now.ms())
-}
-
 /// `PollDisplay`, without a vote: the options of an open one are disabled for a reader who is not signed in.
 fn poll(poll: &Poll, now: Moment) -> AnyView {
+    if poll.ranked {
+        return polls::ranked(poll, now);
+    }
+    if poll.quiz {
+        return polls::quiz(poll, now);
+    }
     let t = use_t("feed");
     let life = use_t("poll-lifecycle");
     let closes = poll.closes_at.as_deref().and_then(Moment::read);
@@ -442,7 +477,7 @@ fn poll(poll: &Poll, now: Moment) -> AnyView {
 }
 
 /// What the link preview holds until the browser has asked for it.
-fn preview_place(url: &str) -> AnyView {
+pub(crate) fn preview_place(url: &str) -> AnyView {
     let line = |wrap: &'static str, row: &'static str, size: &'static str| {
         view! {
             <div data-slot="skeleton-text" aria-hidden="true" class=wrap>
@@ -571,14 +606,17 @@ fn action(
             ></svg>
             <span class="sr-only">{label}</span>
             {count.and_then(count_of).map(|count| view! { <span class="feed-action__count">{count}</span> })}
+            {(menu && on).then(|| view! { <span class="sr-only">{use_t("feed").s("action-reposted", "Reposted")}</span> })}
         </button>
     }
     .into_any()
 }
 
-fn actions(post: &Post) -> AnyView {
+/// `RMHarkActions`. `quiet` is the viewer's "hide counts while browsing".
+pub(crate) fn actions(post: &Post, quiet: bool) -> AnyView {
     let t = use_t("feed");
-    let views = post.view_count.unwrap_or(0);
+    let shown = |count: Option<u64>| count.filter(|_| !quiet);
+    let views = shown(post.view_count).unwrap_or(0);
     let seen = match count_of(views) {
         Some(n) => {
             let words = t.count("post-views", "{{n}} view", "{{n}} views", views as usize).replace("{{n}}", &n);
@@ -588,10 +626,10 @@ fn actions(post: &Post) -> AnyView {
     };
     view! {
         <div class="feed-actions">
-            {action("reply", Icon::MessageCircle, t.s("reply", "Reply"), post.comment_count, None, false)}
-            {action("like", Icon::Heart, t.s("like", "Like"), post.like_count, Some(post.liked), post.liked)}
+            {action("reply", Icon::MessageCircle, t.s("reply", "Reply"), shown(post.comment_count), None, false)}
+            {action("like", Icon::Heart, t.s("like", "Like"), shown(post.like_count), Some(post.liked), post.liked)}
             <div class="feed-actions__slot">
-                {action("repost", Icon::Repeat2, t.s("action-repost", "Repost"), post.repost_count, None, post.reposted)}
+                {action("repost", Icon::Repeat2, t.s("action-repost", "Repost"), shown(post.repost_count), None, post.reposted)}
             </div>
             {seen}
             {action("share", Icon::Share, t.s("action-share", "Share"), None, None, false)}
@@ -608,7 +646,7 @@ fn quoted(original: &Post, key: &str) -> AnyView {
     };
     let pictures: &[String] = if original.gif_url.is_some() { &[] } else { &original.image_urls };
     let attached = (original.gif_url.is_some() || !pictures.is_empty()).then(|| {
-        sensitive(original.is_sensitive && reason_of(original).is_none(), "mt-2", media(original, pictures, None))
+        sensitive(original.is_sensitive && reason_of(original).is_none(), "mt-2", media(original, pictures, None, None))
     });
     let body = view! {
         {content(
@@ -662,7 +700,7 @@ fn body(post: &Post, actual: &str, now: Moment) -> AnyView {
     });
     let under_cover = reason_of(post).is_some();
     let attached = (post.gif_url.is_some() || !post.image_urls.is_empty()).then(|| {
-        let inner = media(post, &post.image_urls, Some(actual));
+        let inner = media(post, &post.image_urls, Some(actual), None);
         view! {
             <div data-slot="post-media" class="mt-4">
                 {sensitive(post.is_sensitive && !under_cover, "", inner)}
@@ -739,7 +777,7 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
                 data-by=post.user.as_ref().map(|user| user.id.clone())
                 data-name=post.user.as_ref().and_then(|u| name_of(u).or(u.handle.as_deref())).map(str::to_owned)
                 data-saved=post.bookmarked.then_some("")
-                data-poll-open=post.poll.as_ref().is_some_and(|poll| open_poll(poll, now)).then_some("")
+                data-poll-open=post.poll.as_ref().is_some_and(|poll| poll.open(now)).then_some("")
             >
                 <button
                     type="button"
@@ -781,7 +819,7 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
                     {body(post, actual, now)}
                     {post.original.as_deref().map(|original| quoted(original, &post.id))}
                     {post.deleted_at.is_none().then(|| chips(&post.reactions))}
-                    {post.deleted_at.is_none().then(|| actions(post))}
+                    {post.deleted_at.is_none().then(|| actions(post, false))}
                 </div>
             </div>
         </article>
@@ -804,5 +842,6 @@ mod tests {
         );
         assert_eq!(gif_source("https://tenor.com/view/x-1"), None);
         assert_eq!(gif_source("javascript:alert(1).gif"), None);
+        assert!(tenor("https://www.tenor.com/view/x-1") && !tenor("https://a.com/tenor.com/view/x"));
     }
 }

@@ -29,6 +29,7 @@
 
 import { create } from 'zustand';
 import type { Socket } from 'socket.io-client';
+import { askHolder, framedByCallHolder } from '@/lib/call/held';
 import { readSession } from '@/lib/session/live-session';
 import {
   createRealtimeClient,
@@ -581,7 +582,8 @@ function finish(reason: GroupCallEndReason, notify: 'decline' | 'leave' | 'end' 
  * ad-hoc room has to be able to ring somebody who is reading the blog.
  */
 export function initGroupCalls(): void {
-  if (client || typeof window === 'undefined' || !groupCallSupported()) return;
+  // Framed by a page holding a call: that page rings, and does what this one asks.
+  if (client || typeof window === 'undefined' || framedByCallHolder() || !groupCallSupported()) return;
 
   // Built out here rather than inline in the call below so the `auth` resolver
   // sits at the same indentation every other client's does — `realtime-auth`
@@ -672,6 +674,22 @@ function rejoinAfterReconnect(): void {
   if (s.phase === 'joining' && s.callId && joinSentFor === s.callId) {
     client?.emit(GCALL_C2S.JOIN, { callId: s.callId });
   }
+}
+
+function setActiveRoom(payload: GroupCallActivePayload): void {
+  store().setRoom(
+    openRoomKey(payload.origin, payload.originId),
+    payload.callId
+      ? {
+          callId: payload.callId,
+          origin: payload.origin,
+          originId: payload.originId,
+          participantCount: payload.participantCount,
+          participants: payload.participants,
+          full: isRosterFull(payload.participantCount),
+        }
+      : null,
+  );
 }
 
 function bindSocket(socket: Socket): void {
@@ -810,22 +828,7 @@ function bindSocket(socket: Socket): void {
     s.dispatch({ type: 'end', reason: payload.reason });
   });
 
-  socket.on(GCALL_S2C.ACTIVE, (payload: GroupCallActivePayload) => {
-    const key = openRoomKey(payload.origin, payload.originId);
-    store().setRoom(
-      key,
-      payload.callId
-        ? {
-            callId: payload.callId,
-            origin: payload.origin,
-            originId: payload.originId,
-            participantCount: payload.participantCount,
-            participants: payload.participants,
-            full: isRosterFull(payload.participantCount),
-          }
-        : null,
-    );
-  });
+  socket.on(GCALL_S2C.ACTIVE, setActiveRoom);
 
   socket.on(GCALL_S2C.ERROR, (payload: GroupCallErrorPayload) => {
     store().setLastError(payload);
@@ -898,6 +901,7 @@ export async function startGroupCall(args: {
   inviteeIds?: readonly string[];
   conversationId?: string;
 }): Promise<void> {
+  if (askHolder({ ...args, type: 'rmh:group-start' })) return;
   initGroupCalls();
   const s = store();
   if (isGroupCallBusy(s)) return;
@@ -961,6 +965,7 @@ export async function startGroupCall(args: {
  * phantom participant.
  */
 export async function joinGroupCall(callId: string): Promise<void> {
+  if (askHolder({ type: 'rmh:group-join', callId })) return;
   initGroupCalls();
   const before = store();
   if (
@@ -1103,7 +1108,20 @@ export function dismissGroupCall(): void {
  * is also where the unprompted pushes land when a room opens or closes. Read it
  * with {@link selectOpenRoom} so a pill stays live without polling.
  */
+let hearingHolder = false;
+
 export function lookupOpenRoom(ref: OpenRoomRef): void {
+  if (framedByCallHolder()) {
+    if (!hearingHolder) {
+      hearingHolder = true;
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin || event.data?.type !== 'rmh:room') return;
+        setActiveRoom(event.data.payload as GroupCallActivePayload);
+      });
+    }
+    askHolder({ ...ref, type: 'rmh:room-lookup' });
+    return;
+  }
   initGroupCalls();
   client?.emit(GCALL_C2S.LOOKUP, { origin: ref.origin, originId: ref.originId });
 }

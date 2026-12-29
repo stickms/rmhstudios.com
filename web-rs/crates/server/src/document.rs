@@ -1,5 +1,6 @@
 //! A page as a whole HTML document, and the headers it is sent with.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -73,6 +74,18 @@ impl Documents {
         catch_unwind(AssertUnwindSafe(|| draw(self.bridge, self.client.as_ref(), asked, answers, year, viewer))).ok()?
     }
 
+    /// A part of a page (`site_ui::pages::PARTS`), for one reader.
+    pub fn part(&self, asked: &Asked, answers: &Answers, viewer: Option<ViewerPage>) -> Option<(StatusCode, Bytes)> {
+        let year = OffsetDateTime::now_utc().year();
+        let viewer = viewer.map(|page| page.viewer).unwrap_or_default();
+        let locale = self.bridge.locale(asked.language);
+        let answers = with_data(self.bridge, asked.page, answers);
+        let reader = Reader { locale, address: asked.named, year, viewer };
+        let drawn = catch_unwind(AssertUnwindSafe(|| asked.page.part(&asked.address, &answers, reader)));
+        let Body { html, status, .. } = drawn.ok()??;
+        Some((StatusCode::from_u16(status).unwrap_or(StatusCode::OK), html.into()))
+    }
+
     /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
     pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
         let year = OffsetDateTime::now_utc().year();
@@ -101,6 +114,12 @@ pub fn cache_control(page: &Page, visitor: &Visitor, named: Option<&str>) -> &'s
     }
 }
 
+/// `answers` and, last, the list the build made for the page.
+fn with_data<'a>(bridge: &Bridge, page: &Page, answers: &'a Answers) -> Cow<'a, Answers> {
+    let Some(data) = page.data.and_then(|name| bridge.data_answers.get(name)) else { return Cow::Borrowed(answers) };
+    Cow::Owned(Answers(answers.0.iter().chain([data]).cloned().collect()))
+}
+
 fn draw(
     bridge: &'static Bridge,
     client: Option<&Entry>,
@@ -116,12 +135,7 @@ fn draw(
     };
     let member = viewer.user.is_some();
     let scripted = page.script || member;
-    let with_data = page.data.map(|name| {
-        let mut all = answers.0.clone();
-        all.extend(bridge.data_answers.get(name).cloned());
-        Answers(all)
-    });
-    let answers = with_data.as_ref().unwrap_or(answers);
+    let answers = &with_data(bridge, page, answers);
     let Body { html: body, head: own_head, status } =
         page.body(&asked.address, answers, Reader { locale, address, year, viewer })?;
     // An address that names no language has one head, in English, whatever language its reader gets.
@@ -262,6 +276,9 @@ fn head(
             ),
             None => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
         };
+    }
+    if let Some(sheet) = page.sheet {
+        let _ = write!(out, "<style data-sheet>{}</style>", bridge.sheet(sheet));
     }
     let _ = write!(out, "<title>{}</title>", Escaped(title));
     let large = size.is_none_or(|(width, _)| width >= 600);

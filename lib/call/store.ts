@@ -171,6 +171,7 @@ export function initCalls(): void {
       try {
         const peer = peerConn ?? bindPeer(callId);
         await peer.openMicrophone();
+        if (peerConn !== peer) return;
         await peer.createOffer();
       } catch {
         store().setMicDenied(true);
@@ -257,6 +258,8 @@ export async function acceptCall(): Promise<void> {
     finish('declined');
     return;
   }
+  // Declined or cancelled while the browser was asking for the microphone.
+  if (store().callId !== s.callId || store().phase !== 'incoming') return;
   client?.emit(CALL_C2S.ACCEPT, { callId: s.callId });
 }
 

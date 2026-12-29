@@ -28,6 +28,7 @@ node testing/e2e/fouc.mjs                      # every page, every profile
 node testing/e2e/fouc.mjs --quick              # two profiles (the CI shape)
 node testing/e2e/fouc.mjs --route /library/    # one page
 node testing/e2e/fouc.mjs --json report.json   # machine-readable
+node testing/e2e/fouc-moves.mjs                # moves between the site and its games (--browser firefox)
 
 # And the part that needs no browser, so it runs on every commit:
 pnpm test lib/__tests__/fouc-contract.test.ts
@@ -242,6 +243,17 @@ block the root emits just before it (`lib/prepaint/config.ts`): `nf` (a global 4
 `isAppRoute` in `lib/prepaint/route.ts`, imported by both the theme step and `isAppThemeRoute` in `Providers`: one
 implementation, no hand-kept ES5 twin. To add a pre-paint behaviour: write a step, register it in `PREPAINT_STEPS`, run
 `pnpm prepaint:build`, and add a case that runs the generated code (`lib/__tests__/prepaint-harness.ts`).
+
+## Moves between the site and its games and apps
+
+The site and each game or app are worlds of their own, each with its ground, stylesheets and frame. A move from one into
+another is a page load, not a client navigation ([`lib/worlds.ts`](../lib/worlds.ts)): the browser keeps the old page on
+screen until the new document's first styled paint, where a client navigation put the next page's ground under the old
+page, then showed nothing, then a spinner. Nothing has to opt in: `router.navigate`, which every link, redirect and
+`useNavigate` goes through, compares the two worlds. A call lives in the document, so while one is on the move stays in
+it, and the ground follows the page that is shown rather than the address (`shownPath` in `components/Providers.tsx`).
+
+`testing/e2e/fouc-moves.mjs` proves both, in Chromium and in Firefox, on a built server.
 
 ## The commit-time contract
 

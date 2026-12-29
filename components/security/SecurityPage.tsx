@@ -297,6 +297,15 @@ const SECURITY_FAQ: Faq[] = [
 export function SecurityPage() {
   return (
     <LegalLayout title="Security" stacked>
+      <SecurityBody />
+    </LegalLayout>
+  );
+}
+
+/** The document inside the frame. The Rust page takes its markup from here too (scripts/web-rs/data.ts). */
+export function SecurityBody() {
+  return (
+    <>
       <section aria-label="Overview" className="flex flex-col gap-4">
         <p className="text-lg leading-relaxed text-site-text-muted">
           You trust us with your account, your work, and sometimes your payment details. We treat
@@ -648,7 +657,7 @@ export function SecurityPage() {
         No method of transmission over the internet is ever 100% secure — but we hold ourselves to
         the highest bar we can, and keep raising it.
       </p>
-    </LegalLayout>
+    </>
   );
 }
 

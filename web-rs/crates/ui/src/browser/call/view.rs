@@ -39,6 +39,7 @@ macro_rules! button {
         )
     };
 }
+pub(super) use button as button_class;
 pub const GHOST_ROUND: &str =
     button!("border-transparent ", "text-site-text hover:bg-site-bg-subtle size-9 pointer-coarse:size-11 rounded-full");
 pub const DANGER_ROUND: &str = button!(

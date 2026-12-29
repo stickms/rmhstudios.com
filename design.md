@@ -28,6 +28,10 @@ things other sites do not. Two things hold across all of it:
 2. **Where design work starts** (section 8): [`docs/design-sources.md`](docs/design-sources.md), the shelf of references
    and asset libraries, and its rules SR1 to SR7.
 
+The site's main pages (everything in the shared shell) also follow one direction: each is its own production on the same
+lot, with its own material, lettering and mechanic. [`docs/design/sets.md`](docs/design/sets.md) says what stays the
+same on all of them and which page is what.
+
 Sections 2 to 4 describe the shared kit: the tokens, the type scale, the shell and the controls. The kit is how a theme,
 a language and a screen reader reach every page. It is not a look, and a design may add to it.
 [`docs/design-language.md`](docs/design-language.md) is the working reference: the definition of done, what the pages
@@ -80,32 +84,32 @@ The `--site-*` names are the theme contract: `bg-site-bg`, `text-site-text-muted
 The values live in `app/globals/tokens-themes.css` and are pinned, with the contrast pairs, by
 `lib/__tests__/site-tokens.test.ts`: change the value there and here together.
 
-| Token                  | Day         | Night       | Use                                          |
-| ---------------------- | ----------- | ----------- | -------------------------------------------- |
-| `--site-bg`            | `#efeeea`   | `#0a0c0f`   | The page                                     |
-| `--site-surface`       | `#ffffff`   | `#111419`   | Cards, controls and overlays                 |
-| `--site-bg-subtle`     | `#e6e4df`   | `#171b21`   | Hover fill, picture placeholder              |
-| `--site-surface-hover` | `#e6e4df`   | `#171b21`   | Same value, kept for existing utilities      |
-| `--site-border`        | `#d9d6cf`   | `#242930`   | Rules and card borders                       |
-| `--site-edge`          | `#7d8088`   | `#626b76`   | A control's outline, 3:1 on the page         |
-| `--site-text`          | `#0f1012`   | `#e9ecef`   | Ink                                          |
-| `--site-text-muted`    | `#5b5e64`   | `#949ca7`   | Secondary text, inactive tabs                |
-| `--site-accent`        | `#b33507`   | `#ff6b2c`   | The signal: Orbit orange (owner, 2026-12-14) |
-| `--site-accent-fg`     | `#ffffff`   | `#0a0c0f`   | Text on an accent fill                       |
-| `--site-danger`        | `#c40016`   | `#f2555a`   | Errors, destructive actions                  |
-| `--site-notify`        | `#ff5c7a`   | `#ff5c7a`   | Unread counts and dots, in every theme       |
-| `--site-notify-fg`     | `#0b0d10`   | `#0b0d10`   | Text on a notify fill                        |
-| `--site-success`       | `#136b32`   | `#3fb26b`   | Confirmation                                 |
-| `--site-depth`         | soft        | deep        | A card's resting shadow                      |
-| `--site-depth-lift`    | lifted      | lifted      | Hover, overlays and dialogs                  |
-| `--site-radius`        | `10px`      | `10px`      | Controls, pictures                           |
-| `--site-radius-sm`     | `6px`       | `6px`       | Tags, small chips                            |
-| `--site-radius-field`  | `14px`      | `14px`      | Text fields                                  |
-| `--site-radius-card`   | `20px`      | `20px`      | Cards and panels                             |
-| `--site-radius-pool`   | `28px`      | `28px`      | Pools, the hero, dialogs and sheets          |
-| `--site-radius-pill`   | `999px`     | `999px`     | Buttons, capsules, chips, avatars            |
-| `--chrome-flat`        | `#6b737d`   | `#6b7480`   | A chrome thumb at rest                       |
-| `--chrome-1` to `-6`   | see sheet   | see sheet   | The six stops of the chrome gradient         |
+| Token                  | Day       | Night     | Use                                          |
+| ---------------------- | --------- | --------- | -------------------------------------------- |
+| `--site-bg`            | `#efeeea` | `#0a0c0f` | The page                                     |
+| `--site-surface`       | `#ffffff` | `#111419` | Cards, controls and overlays                 |
+| `--site-bg-subtle`     | `#e6e4df` | `#171b21` | Hover fill, picture placeholder              |
+| `--site-surface-hover` | `#e6e4df` | `#171b21` | Same value, kept for existing utilities      |
+| `--site-border`        | `#d9d6cf` | `#242930` | Rules and card borders                       |
+| `--site-edge`          | `#7d8088` | `#626b76` | A control's outline, 3:1 on the page         |
+| `--site-text`          | `#0f1012` | `#e9ecef` | Ink                                          |
+| `--site-text-muted`    | `#5b5e64` | `#949ca7` | Secondary text, inactive tabs                |
+| `--site-accent`        | `#b33507` | `#ff6b2c` | The signal: Orbit orange (owner, 2026-12-14) |
+| `--site-accent-fg`     | `#ffffff` | `#0a0c0f` | Text on an accent fill                       |
+| `--site-danger`        | `#c40016` | `#f2555a` | Errors, destructive actions                  |
+| `--site-notify`        | `#ff5c7a` | `#ff5c7a` | Unread counts and dots, in every theme       |
+| `--site-notify-fg`     | `#0b0d10` | `#0b0d10` | Text on a notify fill                        |
+| `--site-success`       | `#136b32` | `#3fb26b` | Confirmation                                 |
+| `--site-depth`         | soft      | deep      | A card's resting shadow                      |
+| `--site-depth-lift`    | lifted    | lifted    | Hover, overlays and dialogs                  |
+| `--site-radius`        | `10px`    | `10px`    | Controls, pictures                           |
+| `--site-radius-sm`     | `6px`     | `6px`     | Tags, small chips                            |
+| `--site-radius-field`  | `14px`    | `14px`    | Text fields                                  |
+| `--site-radius-card`   | `20px`    | `20px`    | Cards and panels                             |
+| `--site-radius-pool`   | `28px`    | `28px`    | Pools, the hero, dialogs and sheets          |
+| `--site-radius-pill`   | `999px`   | `999px`   | Buttons, capsules, chips, avatars            |
+| `--chrome-flat`        | `#6b737d` | `#6b7480` | A chrome thumb at rest                       |
+| `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient         |
 
 Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
 defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
@@ -119,8 +123,8 @@ with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-sp
 
 Orbit (owner direction, 2026-12-14: "super interactive, technologically boundary pushing but clean", chosen by three
 design judges over three other schemes) is the current look: a warm pale page, white instruments, one signal orange,
-soft depth, round pills and 20px cards. The accent never carries state alone; it rides with weight, a bar or an icon.
-A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
+soft depth, round pills and 20px cards. The accent never carries state alone; it rides with weight, a bar or an icon. A
+design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
 new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent
 tokens were deleted on 2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of
 one. Every text pair in the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text.
@@ -134,10 +138,10 @@ the owner's 2026-11-19 decision for that catalogue: at most three colours, neigh
 
 ## 3. Type
 
-On the site tier the shared faces are **PP Neue Montreal** (owner, 2026-12-14) and **DM Mono** for timestamps,
-counts and small data (owner, 2026-11-23). A reader may choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`;
-post and article text (`t-post`, `t-prose`) is set in `--site-font-reading`, which follows the main face unless they
-split them. Seven classes carry the shared scale (`app/styles/steel-type.css`):
+On the site tier the shared faces are **PP Neue Montreal** (owner, 2026-12-14) and **DM Mono** for timestamps, counts
+and small data (owner, 2026-11-23). A reader may choose their own main, reading and mono faces from the catalogue in
+`lib/appearance/fonts.ts`; post and article text (`t-post`, `t-prose`) is set in `--site-font-reading`, which follows
+the main face unless they split them. Seven classes carry the shared scale (`app/styles/steel-type.css`):
 
 | Class       | Size / line    | Weight     | Tracking | Use                           |
 | ----------- | -------------- | ---------- | -------- | ----------------------------- |
@@ -276,14 +280,14 @@ metadata to fill in later. There is no list of exceptions.
   `appHubHead`), which owns the whole `og:*` and `twitter:*` block. Never hand-roll those tags.
 - **Private pages too.** A page outside the sitemap that opens without signing in (settings, drafts, the sign-in page)
   passes its description to `noindexHead(title, description)`; the rest is filled in from that.
-- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn as Orbit's Day edition: the dotted field,
-  one white panel with the measuring rule at its foot, a picture or the planet's rings at the panel's end, pills and the
-  address below. A card type does not improvise its own; a redesign of the cards changes the shared frame.
+- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn as Orbit's Day edition: the dotted
+  field, one white panel with the measuring rule at its foot, a picture or the planet's rings at the panel's end, pills
+  and the address below. A card type does not improvise its own; a redesign of the cards changes the shared frame.
 
 Two tests hold this. `testing/integration/page-previews.test.ts` opens every page of the built site in CI and fails on a
 title, description or picture that two pages share, one that is missing, or a card that does not draw.
-`lib/__tests__/og-page-coverage.test.ts` fails sooner, on a route that writes its own tags or borrows another page's card.
-The card system itself is documented in [`docs/open-graph.md`](docs/open-graph.md).
+`lib/__tests__/og-page-coverage.test.ts` fails sooner, on a route that writes its own tags or borrows another page's
+card. The card system itself is documented in [`docs/open-graph.md`](docs/open-graph.md).
 
 ## 8. Sources
 
@@ -327,5 +331,5 @@ the site shell. Not all of this file binds them:
 | 2. Tokens, 4. The shared kit   | No. The app uses its own theme (`components/shared/app-theme.css` or its own variable group)   |
 | 3. Type                        | The rules do (three families, three widths, self-hosted, credited, readable); the faces do not |
 | 6. Words                       | Yes                                                                                            |
-| 7. Link previews               | Yes, for every page                                                                           |
+| 7. Link previews               | Yes, for every page                                                                            |
 | 8. Sources and `REFERENCES.md` | Yes                                                                                            |

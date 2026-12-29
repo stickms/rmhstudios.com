@@ -24,6 +24,12 @@
  * through to the boundary instead, where it is reported and shown.
  */
 
+/**
+ * Fired as a move into another world starts (lib/worlds.ts); the progress bar shows on it too. It is named here because
+ * every game's error screen imports this file, and worlds.ts would bring the site's route lists into each game.
+ */
+export const LEAVE_EVENT = 'rmh:leave';
+
 const RELOAD_KEY = 'rmh:stale-build-reload-at';
 
 /** A second stale-chunk failure this soon after a reload is a real breakage. */
@@ -45,13 +51,40 @@ export function isStaleBuildError(error: unknown): boolean {
   return STALE_CHUNK_MESSAGES.some((m) => message.includes(m));
 }
 
+/** How long a page that began to leave is taken to be on its way out. */
+const LEAVING_MS = 10_000;
+
+let leavingAt = -Infinity;
+
+/**
+ * Notes that another document is on its way. Firefox drops the chunks still loading as a page starts to leave, with the
+ * same error as a chunk that is gone, and a reload then would bring back the page the reader has just left.
+ */
+function watchLeaving(): void {
+  const leave = () => void (leavingAt = Date.now());
+  window.addEventListener(LEAVE_EVENT, leave);
+  // Every other way out: a plain link, a form, `location.assign`. Not `beforeunload`, whose listeners can keep a page out
+  // of the back/forward cache, and which a download fires too.
+  const { navigation } = window as { navigation?: EventTarget };
+  navigation?.addEventListener('navigate', (event) => {
+    const { destination, downloadRequest } = event as Event & {
+      destination: { sameDocument: boolean };
+      downloadRequest: string | null;
+    };
+    if (!destination.sameDocument && downloadRequest === null) leave();
+  });
+  // Back from the back/forward cache.
+  window.addEventListener('pageshow', () => void (leavingAt = -Infinity));
+}
+
 /**
  * Reload the page to pick up the current build, at most once per guard window.
- * Returns whether a reload was started. Without sessionStorage there is no way
+ * Returns whether a new document is coming: the reload, or the one the reader is already leaving for. Without sessionStorage there is no way
  * to bound the reload, so it declines rather than risk a loop.
  */
 export function reloadForStaleBuild(): boolean {
   if (typeof window === 'undefined') return false;
+  if (Date.now() - leavingAt < LEAVING_MS) return true;
   try {
     const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
     const now = Date.now();
@@ -74,6 +107,7 @@ let installed = false;
 export function installStaleBuildRecovery(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
+  watchLeaving();
   window.addEventListener('vite:preloadError', (event) => {
     if (reloadForStaleBuild()) event.preventDefault();
   });

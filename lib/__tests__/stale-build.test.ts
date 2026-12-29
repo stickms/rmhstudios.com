@@ -158,4 +158,36 @@ describe('installStaleBuildRecovery', () => {
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(reload).toHaveBeenCalledTimes(1);
   });
+
+  // Firefox drops the chunks still loading when a page starts to leave, with the error of a chunk that is gone. A reload
+  // then replaced the move the reader had asked for with the page they were on.
+  it('does not reload over a move to another page', async () => {
+    const navigation = { addEventListener: (type: string, fn: (e: Event) => void) => listeners.set(type, fn) };
+    vi.stubGlobal('window', Object.assign(window, { navigation }));
+    const { installStaleBuildRecovery } = await freshModule();
+    installStaleBuildRecovery();
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    const start = (sameDocument: boolean, downloadRequest: string | null) =>
+      listeners.get('navigate')!({ destination: { sameDocument }, downloadRequest } as unknown as Event);
+
+    start(false, null);
+    listeners.get('vite:preloadError')!(event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+
+    // Back on the page, and with only a download or a move inside it under way, a missing chunk is a missing chunk.
+    listeners.get('pageshow')!(event);
+    start(false, 'report.pdf');
+    start(true, null);
+    listeners.get('vite:preloadError')!(event);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('knows a move the router makes by itself, where the browser has no Navigation API', async () => {
+    const { installStaleBuildRecovery, reloadForStaleBuild } = await freshModule();
+    installStaleBuildRecovery();
+    listeners.get('rmh:leave')!({} as Event);
+    expect(reloadForStaleBuild()).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+  });
 });

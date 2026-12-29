@@ -222,4 +222,4 @@
 /* Still: the page is whole and nothing moves. The scene draws one frame at each room and the words switch as they are. */
 html[data-jelly-motion='still'] .dlc .dlc-c, html[data-jelly-motion='still'] .dlc[data-armed] .dlc-c { transform: none; transition: none; }
 html[data-jelly-motion='still'] .dlc .dlc-hint i { animation: none; }
-html[data-jelly-motion='still'] .dlc :is(.dlc-book, .dlc-node span, .dlc-node i::after, .dlc-hint) { transition: none; }
+html[data-jelly-motion='still'] .dlc :is(.dlc-book, .dlc-node span, .dlc-hint), html[data-jelly-motion='still'] .dlc .dlc-node i::after { transition: none; }

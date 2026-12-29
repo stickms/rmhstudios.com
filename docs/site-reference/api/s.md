@@ -57,6 +57,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/search/saved` | `GET` `POST` | `lib/search/api/search.saved.server.ts` |
 | `/api/search/saved/:id` | `DELETE` `PATCH` | `lib/search/api/search.saved.$id.server.ts` |
 
+## `/api/security`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/security/report` | `POST` | `lib/api/routes/security.report.server.ts` |
+
 ## `/api/series`
 
 | Route | Methods | Source |

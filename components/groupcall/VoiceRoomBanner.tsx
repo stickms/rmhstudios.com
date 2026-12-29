@@ -37,6 +37,7 @@ import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { MAX_GROUP_CALL_PARTICIPANTS, type OpenRoomOrigin } from '@/lib/groupcall/events';
 import { groupCallSupported } from '@/lib/groupcall/support';
+import { holderBusy } from '@/lib/call/held';
 import { isGroupCallBusy } from '@/lib/groupcall/state';
 import {
   joinGroupCall,
@@ -68,7 +69,7 @@ export function VoiceRoomBanner({ origin, originId, className }: VoiceRoomBanner
     }),
   );
   const connection = useGroupCallStore((state) => state.connection);
-  const busy = useGroupCallStore((state) => isGroupCallBusy(state));
+  const busy = useGroupCallStore((state) => isGroupCallBusy(state)) || holderBusy();
   const activeCallId = useGroupCallStore((state) => state.callId);
   // The room is known only once the socket answers; the banner fades in then (Steel M9).
   const arrival = useArrival(room !== undefined);

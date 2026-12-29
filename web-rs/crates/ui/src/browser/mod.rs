@@ -18,6 +18,7 @@ pub mod dom;
 mod drawer;
 mod emoji;
 pub mod emoji_table;
+mod feed_rows;
 mod games;
 mod glide;
 pub mod globe;
@@ -33,9 +34,11 @@ mod out;
 mod overlays;
 mod palette;
 mod post;
+mod post_gif;
 mod post_kinds;
 mod post_links;
 mod post_menu;
+mod post_polls;
 mod reading;
 mod referral;
 mod report;
@@ -43,6 +46,8 @@ mod rum;
 mod scrollbars;
 mod scrolled;
 mod scrolled_to;
+mod security;
+mod select;
 pub mod session;
 mod shell_data;
 mod sign_out_row;
@@ -172,6 +177,9 @@ fn parts() {
     }
     if has(".credits[data-slot=credits]") {
         fetch(lazy::credits());
+    }
+    if has("form.sec-form") {
+        fetch(lazy::security());
     }
     if has(".hv-stage") {
         fetch(lazy::drawer());

@@ -1,5 +1,6 @@
 [
   "c-blog",
+  "c-groupcall",
   "c-history",
   "c-lockdown",
   "c-moderation",
@@ -33,6 +34,8 @@
   "pages",
   "poll-lifecycle",
   "profile-pins",
+  "quiz-polls",
+  "ranked-polls",
   "seo",
   "site",
   "timed-mutes",

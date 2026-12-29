@@ -46,6 +46,12 @@ at `/assets/rs/<name>.json`: the command palette's catalogue and the composer's 
 A page that loads the script gets its styles inline on a first visit, as React's do ([critical CSS](critical-css.md)).
 `INLINE_CRITICAL_CSS=0` turns it off here too.
 
+A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `crates/ui/sheets/`, named by
+`Page::sheet`. It is sent inside the document, so it is never late and never older than the page.
+
+What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`,
+at `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
+
 A page drawn by Rust carries `server-timing: rust`.
 
 ## What runs in the browser

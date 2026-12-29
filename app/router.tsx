@@ -9,6 +9,7 @@ import { preloadStudyPending } from '@/components/feed/study-pending-route';
 import { heldBodyPending } from '@/components/ui/held-pending-route';
 import { installNotFoundHeadGuard } from '@/lib/router/not-found-head';
 import { installStyleTierPreload } from '@/lib/style-tier';
+import { installWorlds } from '@/lib/worlds';
 import { installHistoryTrail } from '@/lib/router/history-trail';
 import { installChrome } from '@/lib/chrome/install';
 import { installExplorePopGuard } from '@/lib/explore-pop-guard';
@@ -168,6 +169,9 @@ export function getRouter() {
     styleTierPreloadInstalled = true;
     installStyleTierPreload(router, appTierCss);
   }
+
+  // Between the site and a game or app, a page load (lib/worlds.ts).
+  if (typeof document !== 'undefined') installWorlds(router as unknown as Parameters<typeof installWorlds>[0]);
 
   // Which page each history entry holds, so a labelled back control can tell whether
   // stepping back reaches the page it names (lib/router/history-trail.ts): browser-only, once.

@@ -11,7 +11,7 @@ import './home-updates.css';
 /**
  * "What's new" (Home, owner 2026-12-15: "dont have a 'game-release' hero instead we'll add a new announcements-type
  * card for that (make sure it auto updates with website changes and patch notes, game/app releases, etc"). One card
- * under the Stations row: the live announcement pinned first, then the newest patch notes, new games and new apps.
+ * under the title: the live announcement pinned first, then the newest patch notes, new games and new apps.
  * Nothing here is written by hand: deploy.sh writes a patch note for each merged pull request (with DeepSeek, once per
  * commit) and records the games and apps it added; the items come from lib/home-updates.server.ts with Home's loader,
  * so the card is in the server HTML and never lands later to push the feed down. Design notes and references:
@@ -57,7 +57,7 @@ export function HomeUpdatesCard({ items }: { items: readonly HomeUpdate[] }) {
       </div>
       <ol className="home-updates__list">
         {items.map((item, i) => (
-          <li key={item.id} style={{ '--home-up-i': i } as React.CSSProperties}>
+          <li key={item.id}>
             <UpdateRow item={item} kindLabel={kindLabel[item.kind]} idBase={`${id}-${i}`} />
           </li>
         ))}
@@ -103,8 +103,9 @@ function UpdateRow({ item, kindLabel, idBase }: { item: HomeUpdate; kindLabel: s
           {item.bullets.length > 0 ? (
             <ul className="home-up__bullets">
               {item.bullets.map((b) => (
-                <li key={b} dir="auto">
-                  {b}
+                // The row runs the page's way, so its bullet stands on the page's side; the words run their own.
+                <li key={b}>
+                  <span dir="auto">{b}</span>
                 </li>
               ))}
             </ul>

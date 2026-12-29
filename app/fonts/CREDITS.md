@@ -87,12 +87,6 @@ Fraunces, JetBrains Mono and Formula (the two KaTeX faces) are no longer loaded 
 | ------ | ------ | ------- | ------- | ------- | -------------- | -------- | ---- |
 | PP Neue Montreal | Pangram Pangram Foundry, the free-to-try files, supplied by the owner (zip from cdnfonts) | see `app/fonts/vendor/upstream/neue-montreal/VERSION` (sha256 per file) | Pangram Pangram's own terms: free to try for personal use; "All rights reserved" in the name table. Shelf use `ask` (SR5) | `app/globals.css` imports `app/fonts/choice/neue-montreal.css`: the default main and reading face (`lib/appearance/fonts.ts`), Latin 400 file preloaded by the root | Book 400, Medium 500 (also answers 600), Bold 700, Italic 400, SemiBold Italic 600; each split into Latin and Cyrillic WOFF2, `font-display: swap` over a metric-matched local sans (`PP Neue Montreal Fallback`) | 2026-12-14 | The owner's decision: the site is a personal, non-commercial project, so the personal-use files are used. If that changes, buy a web licence from the foundry or move the default back to DM Sans (still in the catalogue). Arabic and the other scripts it lacks take the OS face. |
 
-## Home (the serif italic accent in the hero headline, `/`, Orbit 2026-12-14)
-
-| Family | Package | Version | Licence | Used by (loaded only there, `app/fonts/home.css`) | Subset shipped | Taken on | Note |
-| ------ | ------- | ------- | ------- | ------------------------------------------------- | -------------- | -------- | ---- |
-| Instrument Serif | `@fontsource/instrument-serif` (The Instrument Serif Project Authors) | 5.3.1, in `VERSION` | OFL-1.1 (`LICENSE` beside the files) | the one serif italic accent ("out now") in Home's display headline, linked from `app/routes/_site/index.tsx`; Arabic and other scripts keep the page's own face | the Latin italic file only (22,128 bytes), `font-display: optional` over a metric-matched local serif italic (`Instrument Serif Fallback`, measured by `scripts/gen-font-metrics.ts` against Liberation Serif Italic); not preloaded | 2026-12-14 | Already vendored for RMH Fashion; the same file. Licence read in the vendored `LICENSE` on the day. |
-
 ## RMH Rebar & Rutabaga, the maximalist redesign (2026-12-17)
 
 Each page links only its own sheet of clashing display faces (`docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md`); reading text stays Alegreya. All Latin subset only, `font-display: optional`.

@@ -14,8 +14,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const ROOT = join(import.meta.dirname, '../..');
 export const ICONS_FILE = join(ROOT, 'web-rs/crates/ui/src/icons.rs');
 
+// The one icon of the site's own (`components/ui/gif-icon.tsx`).
+const Gif = lucide.createLucideIcon('gif', [
+  ['path', { d: 'M8 8H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2v-4H7', key: 'g' }],
+  ['path', { d: 'M12 8v8', key: 'i' }],
+  ['path', { d: 'M20 8h-4v8', key: 'f1' }],
+  ['path', { d: 'M16 12h3', key: 'f2' }],
+]);
+
 function iconData(name) {
-  const component = lucide[name];
+  const component = name === 'Gif' ? Gif : lucide[name];
   if (!component) throw new Error(`lucide-react has no icon "${name}"`);
   const svg = renderToStaticMarkup(createElement(component, { 'aria-hidden': true }));
   const parts = /^<svg [^>]*class="([^"]*)"[^>]*>(.*)<\/svg>$/.exec(svg);

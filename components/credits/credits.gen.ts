@@ -1147,7 +1147,6 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"IM Fell English 400","a":"Igino Marini","l":"OFL 1.1","u":"https://fontsource.org/fonts/im-fell-english","r":2},
   {"k":"fonts","n":"IM Fell French Canon","a":"@fontsource/im-fell-french-canon","l":"OFL 1.1","u":"https://fontsource.org/fonts/im-fell-french-canon","r":0},
   {"k":"fonts","n":"ImFellEnglish-400.ttf, ImFellEnglish-400-italic.ttf","a":"Igino Marini (the IM Fell types, from the Fell types of Oxford)","l":"OFL 1.1","u":"https://iginomarini.com/fell/","r":18},
-  {"k":"fonts","n":"Instrument Serif","a":"@fontsource/instrument-serif","l":"OFL 1.1","u":"https://fontsource.org/fonts/instrument-serif","r":0},
   {"k":"fonts","n":"Instrument Serif (Italic)","a":"Rodrigo Fuenzalida, Jordan Egstad","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/instrumentserif","r":11},
   {"k":"fonts","n":"Instrument Serif 400","a":"Rodrigo Fuenzalida, Jordan Egstad","l":"OFL 1.1","u":"https://fontsource.org/fonts/instrument-serif","r":2},
   {"k":"fonts","n":"Inter-400.ttf, Inter-600.ttf","a":"The Inter Project Authors (Rasmus Andersson)","l":"OFL 1.1","u":"https://github.com/rsms/inter","r":18},
@@ -1217,10 +1216,10 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"sounds","n":"Ukulele (FreePats, version 2026-08-11; a Flight Fireball tenor ukulele)","a":"Mateusz Dąbrowski, offered to the FreePats project","l":"CC0 1.0","u":"https://freepats.zenvoid.org/GuitarFamily/ukulele.html","r":28},
   {"k":"sounds","n":"Versilian Community Sample Library: Pipe Organ (quiet stop, manual III)","a":"Simon Dalzell (Ivy Audio) and Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VCSL","r":28},
   {"k":"sounds","n":"VS Chamber Orchestra: Community Edition (solo violin, cello section, flute, clarinet, oboe)","a":"Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VSCO-2-CE","r":28},
+  {"k":"code","n":"2D simplex noise (GLSL)","a":"webgl-noise by Ian McEwan","l":"MIT","u":"https://github.com/stegu/webgl-noise","r":50},
 ];
 
 const ROWS_4: readonly CreditRow[] = [
-  {"k":"code","n":"2D simplex noise (GLSL)","a":"webgl-noise by Ian McEwan","l":"MIT","u":"https://github.com/stegu/webgl-noise","r":50},
   {"k":"code","n":"A typed signature: Pinyon Script, already in app/fonts/vendor/","a":"Nicole Fally","l":"OFL 1.1","u":"https://fonts.google.com/specimen/Pinyon+Script","r":9},
   {"k":"code","n":"Colour values (--dl-* in ui/deadlock.css)","a":"api.deadlock-api.com/v1/assets/colors, the game's own UI colour table","l":"Valve Corporation","r":12},
   {"k":"code","n":"Deflate inside EPUB, comic and Office files","a":"Arjun Barrett","l":"MIT","u":"https://github.com/101arrowz/fflate","r":7},

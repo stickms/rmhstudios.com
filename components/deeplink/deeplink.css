@@ -92,7 +92,7 @@
 .dl-root:lang(ar) { line-height: 1.75; }
 .dl-root:dir(rtl) { --dlc-dir: -1; }
 /* Geist has no small capitals, no oldstyle figures and no italic: a page sheet that asks for them gets the plain letter. */
-.dl-root :is(*, *::before, *::after) { font-variant-caps: normal !important; font-feature-settings: normal !important; }
+.dl-root *, .dl-root *::before, .dl-root *::after { font-variant-caps: normal !important; font-feature-settings: normal !important; }
 .dl-root *, .dl-root *::before, .dl-root *::after { box-sizing: border-box; }
 .dl-root :where(h1, h2, h3, h4, p, ol, ul, dl, dd, figure) { margin: 0; }
 .dl-root :where(ol, ul) { padding: 0; list-style: none; }

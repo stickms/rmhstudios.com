@@ -1,6 +1,7 @@
 //! 1:1 voice calls (`lib/call/store.ts`, `components/call/CallMount.tsx`): the socket, the peer connection and the
 //! banner, joined up. One per document; an incoming call rings on whatever page it is.
 
+mod group;
 pub mod peer;
 mod view;
 
@@ -107,22 +108,32 @@ pub fn attach() {
     listen(&window(), "message", false, |event| {
         let event = event.unchecked_into::<MessageEvent>();
         if window().location().origin().is_ok_and(|own| own == event.origin()) {
-            asked(&peer::value(&event.data()));
+            asked(&peer::value(&event.data()), event.source());
         }
     });
+    // Leaving the page leaves the room at once, not after the hub's grace for a lost socket.
+    listen(&window(), "pagehide", false, |_| group::unload());
 }
 
-fn asked(data: &Value) {
+fn asked(data: &Value, from: Option<js_sys::Object>) {
     if data["type"] == "rmh:call"
         && let Ok(person) = Person::deserialize(&data["peer"])
     {
         let conversation = data["conversationId"].as_str().map(str::to_owned);
         leptos::task::spawn_local(start(person, conversation));
     }
+    group::asked(data, from);
 }
 
 fn heard(_: &Socket, heard: Heard) {
-    let Heard::Event(name, data) = heard else { return };
+    let (name, data) = match heard {
+        Heard::Event(name, data) => (name, data),
+        Heard::Connected { again: true } => return group::rejoin(),
+        _ => return,
+    };
+    if let Some(name) = name.strip_prefix("gcall:") {
+        return group::heard(name, data);
+    }
     match name.as_str() {
         "call:incoming" => {
             let Ok(from) = Person::deserialize(&data["from"]) else { return };
@@ -217,6 +228,7 @@ fn connection(id: &str) -> Rc<Peer> {
                         emit("call:ice", json!({ "callId": id, "candidate": candidate }));
                     }
                     Signal::Connected => dispatch(Event::MediaConnected(js_sys::Date::now())),
+                    Signal::Dropped => {}
                     Signal::Failed => finish(Reason::Failed),
                 })
             })
