@@ -10,7 +10,9 @@ import { SERVICES, VENTURES } from '@/components/hubs/identities';
 import { Scene } from '@/components/hubs/scenes';
 import { Thing } from '@/components/hubs/things';
 import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
+import { SecurityBody } from '@/components/security/SecurityPage';
 import { BADGE_ART_IDS, BadgeArt } from '@/components/shop/art/BadgeArt';
+import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
 import { games, apps } from '@/lib/catalog';
@@ -102,6 +104,12 @@ export function pageData(sheets: Record<string, string>) {
     emoji: emoji(),
     'post-badges': badges(),
     credits: credits(),
+    security: { body: draw(createElement(SecurityBody)) },
+    // What the lists of the report form offer, fetched by the browser.
+    'security-options': {
+      category: SECURITY_CATEGORIES.map(({ value, label }) => [value, label]),
+      severity: SECURITY_SEVERITIES.map(({ value, label }) => [value, label]),
+    },
     developer: { docs: DEVELOPER_DOCS_URL },
     services: {
       sprite: draw(createElement(WordmarkSprite, { chips: SERVICES.map((s) => s.chip) })),

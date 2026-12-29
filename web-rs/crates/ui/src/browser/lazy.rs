@@ -36,6 +36,13 @@ pub fn emoji(host: Element, pick: Rc<dyn Fn(String)>) -> Loaded<Vec<Listener>> {
     Ok(super::emoji::mount(host, pick))
 }
 
+/// The bug report form of /security.
+#[wasm_split(security, fallible)]
+pub fn security() -> Loaded<()> {
+    super::security::attach();
+    Ok(())
+}
+
 /// What works on the posts of a page.
 #[wasm_split(posts, fallible)]
 pub fn posts() -> Loaded<()> {

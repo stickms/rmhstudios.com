@@ -43,6 +43,8 @@ mod rum;
 mod scrollbars;
 mod scrolled;
 mod scrolled_to;
+mod security;
+mod select;
 pub mod session;
 mod shell_data;
 mod sign_out_row;
@@ -172,6 +174,9 @@ fn parts() {
     }
     if has(".credits[data-slot=credits]") {
         fetch(lazy::credits());
+    }
+    if has("form.sec-form") {
+        fetch(lazy::security());
     }
     if has(".hv-stage") {
         fetch(lazy::drawer());

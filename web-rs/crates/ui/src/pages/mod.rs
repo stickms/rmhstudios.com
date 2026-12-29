@@ -20,6 +20,7 @@ mod page;
 mod privacy;
 mod quotes;
 mod sections;
+mod security;
 mod tag;
 mod terms;
 pub mod tools;
@@ -39,7 +40,7 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
-pub static PAGES: [Page; 22] = [
+pub static PAGES: [Page; 23] = [
     Page {
         path: "/privacy",
         route: "/_site/privacy",
@@ -240,6 +241,18 @@ pub static PAGES: [Page; 22] = [
         script: true,
         asks: Some(museum::asks),
         draw: museum::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/security",
+        route: "/_site/security",
+        title: "Security | RMH Studios",
+        description: "How RMH Studios protects you: passkeys and passwordless sign-in, encryption in transit and at rest, PCI-compliant payments via Stripe, SSRF and abuse protection, and privacy by default.",
+        kept: Kept::Shortly,
+        script: true,
+        parts: &["security"],
+        data: Some("security"),
+        draw: security::draw,
         ..PAGE
     },
     Page {
