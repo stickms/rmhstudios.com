@@ -11,7 +11,7 @@
    RMH's own drawing: the dial's ember point is the middle of the chart and the eyelet of the tag.
    Motion: the stars come out from the middle once. The tag hangs still: its page is sent before its posts, and a swing
    would run twice. Nothing runs at rest.
-   Contrast: --ex-ink on --ex-sky is L .95 on L .25; the tag is L .2 on L .86. Both in every edition. */
+   Contrast: --ex-ink on --ex-sky is L .95 on L .25; the tag is L .98 on L .42. Both in every edition. */
 @media (min-width: 1024px) {
   .site-main > :is(.ex-page, .tg-page) {
     max-width: none;
@@ -246,7 +246,7 @@
   }
   .ex-plot,
   .ex-none {
-    grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(16rem, 42%) minmax(0, 1fr);
   }
   .ex-chart {
     position: sticky;
@@ -267,8 +267,8 @@
   margin: 0;
   padding: 1.5rem 1.5rem 1.5rem 5.5rem;
   padding-inline: 5.5rem 1.5rem;
-  background: oklch(0.86 0.1 var(--tg-h));
-  color: oklch(0.2 0.07 var(--tg-h));
+  background: oklch(0.42 0.14 var(--tg-h));
+  color: oklch(0.98 0.015 var(--tg-h));
   border-radius: var(--site-radius);
   font: 620 clamp(1.5rem, (100cqi - 8rem) / var(--tg-n) * 1.65, 9rem) / 1.15 var(--site-font-display);
   letter-spacing: -0.03em;
@@ -305,7 +305,7 @@
   background: var(--site-text);
 }
 .tg-hash {
-  opacity: 0.65;
+  opacity: 0.85;
 }
 .tg-posts {
   display: grid;
