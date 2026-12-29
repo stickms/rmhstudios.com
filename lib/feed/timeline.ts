@@ -670,7 +670,7 @@ async function getFollowingTimeline(params: GetTimelineParams): Promise<Timeline
         })()
       : null;
 
-  return { items, nextCursor, hasMore: items.length === limit };
+  return { items, nextCursor, hasMore: nextCursor !== null };
 }
 
 /* ------------------------------------------------------------------ */
@@ -846,7 +846,8 @@ async function getForYouTimeline(params: GetTimelineParams): Promise<TimelineRes
   return {
     items: paginatedItems,
     nextCursor,
-    hasMore: paginatedItems.length === limit,
+    // A full page of announcements over no posts has no place to go on from: it is the end.
+    hasMore: nextCursor !== null,
   };
 }
 

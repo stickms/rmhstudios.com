@@ -159,6 +159,17 @@
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
 }
+/* What a member left unfinished: a sheet too. `data-resume-off` is set before the first paint (lib/prepaint/margin-lists.ts). */
+.site-shell .home-feed .home-resume {
+  margin-block-start: 16px;
+  padding: 12px 20px 8px;
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+}
+html[data-resume-off] .home-resume {
+  display: none;
+}
 /* People's posts are sheets of one body of water (components/ui/liquid.css): 3px apart on tight corners, the first and last
    of the stream on the wide one, and the one under the pointer beading up into a drop of its own. The row's stretch link
    covers the sheet, so its focus ring is the sheet's. */

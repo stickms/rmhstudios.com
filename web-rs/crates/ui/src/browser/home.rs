@@ -16,6 +16,7 @@ use web_sys::{
 };
 
 mod caught;
+mod mine;
 
 use super::dom::{all, find, set_attr};
 use super::glide::glide;
@@ -73,6 +74,7 @@ pub fn attach() {
     FEED.with_borrow_mut(|f| *f = Some(held.clone()));
     watch(&held);
     caught::attach(&held);
+    mine::attach(&held);
 
     listen(&root, "click", false, |event| {
         let Some(target) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };

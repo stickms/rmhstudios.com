@@ -19,6 +19,7 @@ pub enum Icon {
     BellRing,
     BookOpen,
     Bookmark,
+    BookmarkPlus,
     Bot,
     Calendar,
     CalendarClock,
@@ -33,6 +34,7 @@ pub enum Icon {
     ChevronUp,
     Circle,
     CircleCheck,
+    CirclePlay,
     CircleStop,
     Clock,
     Code2,
@@ -236,6 +238,10 @@ impl Icon {
                 r#"lucide lucide-bookmark"#,
                 r#"<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"></path>"#,
             ),
+            Icon::BookmarkPlus => (
+                r#"lucide lucide-bookmark-plus"#,
+                r#"<path d="M12 7v6"></path><path d="M15 10H9"></path><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"></path>"#,
+            ),
             Icon::Bot => (
                 r#"lucide lucide-bot"#,
                 r#"<path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path>"#,
@@ -291,6 +297,10 @@ impl Icon {
             Icon::CircleCheck => (
                 r#"lucide lucide-circle-check lucide-check-circle-2"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path>"#,
+            ),
+            Icon::CirclePlay => (
+                r#"lucide lucide-circle-play lucide-play-circle"#,
+                r#"<path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"></path><circle cx="12" cy="12" r="10"></circle>"#,
             ),
             Icon::CircleStop => (
                 r#"lucide lucide-circle-stop lucide-stop-circle"#,

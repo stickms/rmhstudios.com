@@ -142,6 +142,8 @@ What each set became, and why it moved from the plan. The composition and its re
 | Followers and following | `follows.css`                      | The door list of the pass: the two counts are its two sides, each person a sheet with their colour down its edge                                                                                                                             |
 | Notifications           | `inbox.css`                        | As planned: one strip with sprocket holes under its reel, which stands large with the count of new ones. A new row is inked in the page's colour; reading it tears it flat. Drawn at `/messages?tab=notifications`                           |
 | Messages                | `inbox.css`                        | A sorting cabinet in the page's colour, one pigeonhole a conversation: an unread one is a sealed letter with a stamped count, and a new one slides into its hole. A postmark counts what is new. A conversation itself is still React's, so list and conversation do not yet stand side by side |
+| Explore's results       | `explore.css`                      | As planned: each result is a star on the chart, surer hits nearer the middle, under the number of its row                                                                                                                                    |
+| A tag                   | `explore.css`                      | A luggage tag as wide as the page in the tag's own hue, with what was tied to it in a grid under it                                                                                                                                          |
 
 ## Order
 

@@ -25,12 +25,6 @@ const ROOT = process.cwd();
 
 /** keyframe name -> why it exists (owner). */
 export const SANCTIONED: Record<string, string> = {
-  'door-open':
-    '/follows (web-rs/crates/ui/sheets/follows.css): the two counts, the sides of the door, grow once on arrival; off under Still',
-  'pass-hang':
-    'Profile (web-rs/crates/ui/sheets/profile.css): the pass swings once on its strap as the page arrives. Off under Still',
-  'pass-spin': "Profile: the picture of the person's song turns while it plays, and only then. Off under Still",
-  'pass-turn': 'Profile: the pass turns to its back when the reader asks, on a phone. Off under Still',
   // --- components/hubs/ventures.css: the Ventures hub ---------------------------------------------
   'hv-stand':
     "the front folder's papers stand up out of it once on arrival, 640ms; there is no state before the page exists for a transition to start from; off under Still",

@@ -64,7 +64,7 @@ function dirs(): string[] {
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'image-variants-seed-'));
   mkdirSync(join(dir, 'public', 'images', 'games'), { recursive: true });
-  // 500 px wide: the 160, 320 and 480 rungs, in both formats.
+  // 500 px wide: the 160, 352 and 480 rungs, in both formats.
   await sharp({ create: { width: 500, height: 20, channels: 3, background: { r: 200, g: 40, b: 90 } } })
     .png()
     .toFile(join(dir, 'public', 'images', 'games', 'art.png'));
@@ -80,7 +80,7 @@ describe('gen-image-variants seeded runs', () => {
     expect(out).toMatch(/6 written, 0 up to date, 0 pruned/);
     cold = files();
     expect(cold).toHaveLength(6);
-    for (const w of [160, 320, 480])
+    for (const w of [160, 352, 480])
       for (const f of ['avif', 'webp'])
         expect(
           cold.some((p) => p.endsWith(`-${w}.${f}`)),
@@ -96,7 +96,7 @@ describe('gen-image-variants seeded runs', () => {
   it('--prune removes orphans a seed carries (and the directories they leave empty), keeping only the manifest set', () => {
     mkdirSync(join(variants(), 'gone', 'deeper'), { recursive: true });
     writeFileSync(join(variants(), 'gone', 'deeper', 'old-deadbeef-320.webp'), 'x');
-    writeFileSync(join(variants(), 'games', 'art-00000000-320.avif'), 'x'); // the master's previous hash
+    writeFileSync(join(variants(), 'games', 'art-00000000-352.avif'), 'x'); // the master's previous hash
     writeFileSync(join(variants(), 'games', 'art-stray.txt'), 'x');
     expect(run('--prune')).toMatch(/0 written, 6 up to date, 3 pruned/);
     expect(files()).toEqual(cold);
@@ -104,9 +104,9 @@ describe('gen-image-variants seeded runs', () => {
   });
 
   it('without --prune, files the manifest does not name are left alone (a local run keeps other branches)', () => {
-    writeFileSync(join(variants(), 'games', 'art-00000000-320.avif'), 'x');
+    writeFileSync(join(variants(), 'games', 'art-00000000-352.avif'), 'x');
     expect(run()).toMatch(/0 written, 6 up to date ·/);
-    expect(files()).toEqual([...cold, 'games/art-00000000-320.avif'].sort());
+    expect(files()).toEqual([...cold, 'games/art-00000000-352.avif'].sort());
     run('--prune');
     expect(files()).toEqual(cold);
   });
@@ -122,8 +122,8 @@ describe('gen-image-variants seeded runs', () => {
   });
 
   it('--check never prunes', () => {
-    writeFileSync(join(variants(), 'games', 'art-00000000-320.avif'), 'x');
+    writeFileSync(join(variants(), 'games', 'art-00000000-352.avif'), 'x');
     spawnSync(TSX, [SCRIPT, '--check', '--prune'], { cwd: dir, encoding: 'utf8' });
-    expect(existsSync(join(variants(), 'games', 'art-00000000-320.avif'))).toBe(true);
+    expect(existsSync(join(variants(), 'games', 'art-00000000-352.avif'))).toBe(true);
   });
 });

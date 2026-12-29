@@ -6,6 +6,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use serde::Deserialize;
 
+use super::home_mine::{self, Unfinished};
 use super::{Answers, Drawn, drawn};
 use crate::address::{Address, href, segment};
 use crate::calc::count::count_of;
@@ -73,6 +74,13 @@ pub fn asks(_: &Address) -> Vec<String> {
 
 pub fn member_asks(_: &Address) -> Vec<String> {
     ["/api/settings/content-warnings", "/api/settings/quiet-counts"].map(str::to_owned).into()
+}
+
+/// The page's own: what a part of the feed asks for, and what the reader left unfinished.
+pub fn own_asks(address: &Address) -> Vec<String> {
+    let mut asks = member_asks(address);
+    asks.push("/api/history/resume".to_owned());
+    asks
 }
 
 pub fn part_asks(address: &Address) -> Vec<String> {
@@ -175,6 +183,8 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
     let line = [t.s("home-hero-presents-a", "RMH Studios"), " ", t.s("home-hero-presents-b", "Presents")].concat();
     let user = use_user();
     let member = user.is_some();
+    // After the four of everybody's and the two settings.
+    let unfinished: Unfinished = if member { answers.found(6).unwrap_or_default() } else { Unfinished::default() };
     let composer = match user {
         Some(user) => view! { <ComposerRow image=user.image /> }.into_any(),
         None => signed_out(),
@@ -205,6 +215,7 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
                         <div class="spine">
                             {composer}
                             {chips(tags)}
+                            {home_mine::resume(unfinished)}
                             // The posts are everything after this mark.
                             <template data-home-posts="" data-muted=muted></template>
                             {if early {

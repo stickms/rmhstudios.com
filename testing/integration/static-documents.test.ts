@@ -1,9 +1,11 @@
 /**
  * Static documents (lib/static-document.ts): a route that opts in with
  * `staticData: { staticDocument: true }` must reach the browser, on a first
- * load, with no client JavaScript at all — no entry module, no modulepreload —
- * while still carrying its text and the inline pre-paint script that sets the
- * edition. Read off the built server, so it checks what a visitor gets.
+ * load, without the app — no entry module, no modulepreload — while still
+ * carrying its text and the inline pre-paint script that sets the edition. The
+ * one script it has is the planet's (lib/planet/widget.ts): the way around the
+ * site is the same on every page, and is links without it. Read off the built
+ * server, so it checks what a visitor gets.
  *
  * The routes are found by their flag, so a new opt-in is covered without
  * touching this file; an ordinary page is checked too, so the test cannot pass
@@ -37,7 +39,12 @@ async function html(path: string): Promise<string> {
   return res.text();
 }
 
-const moduleScripts = (h: string) => h.match(/<script[^>]*type="module"[^>]*>/g) ?? [];
+/** The scripts of the page itself, not what an inline script or a string says of one. */
+const moduleScripts = (h: string) =>
+  h.replace(/(<script[^>]*>)[\s\S]*?<\/script>/g, '$1').match(/<script[^>]*type="module"[^>]*>/g) ?? [];
+const PLANET = /(?:src|href)="\/islands\/assets\/planet-[^"]+\.js"/;
+/** The globe's button needs its script; until that runs (globe-nav.css) this real link stands in its place. */
+const SECTIONS = /<a (?=[^>]*class="globe-nav__fallback")[^>]*href="\/sections"/;
 const modulePreloads = (h: string) => h.match(/<link[^>]*rel="modulepreload"[^>]*>/g) ?? [];
 
 describe('static documents', () => {
@@ -49,17 +56,16 @@ describe('static documents', () => {
 
   it.each(routes)('%s ships no client JavaScript, and still its text and pre-paint', async (path) => {
     const h = await html(path);
-    expect(moduleScripts(h)).toEqual([]);
-    expect(modulePreloads(h)).toEqual([]);
+    expect(moduleScripts(h).filter((tag) => !PLANET.test(tag))).toEqual([]);
+    expect(modulePreloads(h).filter((tag) => !PLANET.test(tag))).toEqual([]);
     // Links are real document loads, so the page warms the next one (lib/static-document.ts).
     expect(h).toContain('type="speculationrules"');
     expect(h).toContain('@view-transition');
     // And the shell offers nothing that cannot work without the app: no cookie banner (nothing loads that needs consent),
-    // no back-to-top button, and the globe is a real link to the sections page.
+    // no back-to-top button.
     expect(h).not.toContain('data-floating="cookie"');
     expect(h).not.toContain('fab-lane');
-    expect(h).toMatch(/<a (?=[^>]*class="globe-nav__fallback")[^>]*href="\/sections"/);
-    expect(h).not.toMatch(/<noscript><a [^>]*class="globe-nav__fallback"/);
+    expect(h).toMatch(SECTIONS);
     expect(h).toContain('id="rmh-prepaint"');
     expect(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').length).toBeGreaterThan(2000);
   });
@@ -73,12 +79,10 @@ describe('static documents', () => {
     expect(modulePreloads(h).length).toBeGreaterThan(0);
   });
 
-  it('an ordinary page under the site shell keeps its normal shell: the cookie banner, and the globe link in <noscript>', async () => {
+  it('an ordinary page under the site shell keeps its normal shell: the cookie banner, and the link to the sections page', async () => {
     const h = await html('/news');
     expect(h).toContain('data-floating="cookie"');
-    const link = /<noscript><a ([^>]*)>/.exec(h)?.[1];
-    expect(link).toContain('class="globe-nav__fallback"');
-    expect(link).toContain('href="/sections"');
+    expect(h).toMatch(SECTIONS);
     expect(h).toContain('fab-lane');
   });
 });

@@ -8,11 +8,13 @@ mod cookies;
 mod copyright;
 mod credits;
 mod developer;
+mod explore;
 mod follows;
 pub mod games;
 mod games_member;
 mod history;
 mod home;
+mod home_mine;
 mod hubs;
 mod inbox;
 mod legal;
@@ -134,7 +136,7 @@ pub static PAGES: &[Page] = &[
         title: "RMH Studios",
         description: "A social-first home for original games, creative tools, music, learning, and the people making them.",
         asks: Some(home::asks),
-        member_asks: Some(home::member_asks),
+        member_asks: Some(home::own_asks),
         seo: Some("home-about"),
         kept: Kept::Shortly,
         script: true,
@@ -148,11 +150,30 @@ pub static PAGES: &[Page] = &[
     Page {
         path: "/tag/:tag",
         route: "/_site/tag/$tag",
-        asks: Some(tag::asks),
+        title: "RMH Studios",
+        description: "Posts on RMH Studios.",
+        // Its cards and its next page work in the browser.
         script: true,
-        parts: &["posts"],
+        parts: &["posts", "explore"],
+        sheet: Some(include_str!("../../sheets/explore.css")),
+        asks: Some(tag::asks),
         data: Some("post-badges"),
+        early: true,
         draw: tag::page,
+        ..PAGE
+    },
+    Page {
+        path: "/explore",
+        route: "/_site/explore",
+        title: "Explore | RMH Studios",
+        description: "Search people, posts, builds and writing, or see what the RMH Studios community is talking about right now.",
+        script: true,
+        parts: &["explore"],
+        sheet: Some(include_str!("../../sheets/explore.css")),
+        asks: Some(explore::asks),
+        member_asks: Some(explore::member_asks),
+        early: true,
+        draw: explore::page,
         ..PAGE
     },
     Page {
@@ -440,9 +461,12 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
+    Page { path: "/api/rs/tag-more/:tag", asks: Some(tag::asks), data: Some("post-badges"), draw: tag::more, ..PAGE },
     Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
     Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
+    Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
         path: "/api/rs/feed",

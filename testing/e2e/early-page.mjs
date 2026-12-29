@@ -15,7 +15,17 @@ const site = new URL(process.env.BASE_URL ?? 'http://127.0.0.1:7411');
 const LATE = 3000;
 /** Pages whose lists only a member has: visited with a session. */
 const MEMBERS = ['/messages', '/messages?tab=notifications'];
-const PAGES = ['/', '/news', '/library', '/communities', '/store', '/follows', ...MEMBERS];
+const PAGES = [
+  '/',
+  '/news',
+  '/library',
+  '/communities',
+  '/store',
+  '/follows',
+  '/explore?q=type',
+  '/tag/rmh',
+  ...MEMBERS,
+];
 const VIEWS = [
   { width: 390, height: 844, style: 'daylight' },
   { width: 1440, height: 900, style: 'graphite' },
@@ -115,10 +125,13 @@ const seen = () => {
       .getAnimations()
       .filter(
         (a) =>
+          // A picture's fade as it loads is a transition, and belongs.
+          a.animationName &&
           a.playState === 'running' &&
           a.effect?.target?.closest?.('.page-wait + *') &&
           Number.isFinite(a.effect.getComputedTiming().endTime),
-      ).length,
+      )
+      .map((a) => `${a.animationName} on ${a.effect.target.className}`),
   };
 };
 
@@ -150,7 +163,7 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
       const late = await page.evaluate(seen);
       check(where, late.title === 1 && !late.blocks && !late.left, `the early page stayed: ${JSON.stringify(late)}`);
       check(where, Math.abs(late.top - early.top) < 2, `the title moved ${late.top - early.top}px`);
-      check(where, !late.arriving, `${late.arriving} arrivals ran again`);
+      check(where, !late.arriving.length, `ran again: ${late.arriving.join(', ')}`);
       check(where, !said.length, said.join('; '));
       await context.close();
     }
