@@ -14,7 +14,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Element, Event, HtmlElement, HtmlTextAreaElement, KeyboardEvent};
 
 use super::compose::popover::{Menu, Popover};
-use super::dom::{all, find, focus, set_attr};
+use super::dom::{Listener, all, find, focus, set_attr};
 use super::{api, lazy, listen, member, post, post_menu};
 use crate::calc::count::count_of;
 use crate::i18n::use_t;
@@ -50,6 +50,14 @@ pub fn attach() {
     listen(&page, "click", false, |event| click(&event));
     listen(&page, "input", false, |event| typed(&event));
     listen(&page, "keydown", false, key);
+    listen(&page, "focusin", false, |event| {
+        if let Some(field) = event.target().and_then(|t| t.dyn_into::<HtmlTextAreaElement>().ok()) {
+            suggest(&field);
+        }
+    });
+    if let Some(field) = document().active_element().and_then(|at| at.dyn_into::<HtmlTextAreaElement>().ok()) {
+        suggest(&field);
+    }
     listen(&page, "contextmenu", false, |event| react_menu(&event));
     for time in all::<Element>(&page, "time[data-full]") {
         full_date(&time);
@@ -267,7 +275,35 @@ fn typed(event: &Event) {
     }
 }
 
+/// `@name`, `#tag` and `:emoji` as they are typed in a reply field (`useInlineSuggestions`), as in the composer.
+fn suggest(input: &HtmlTextAreaElement) {
+    thread_local!(static WIRED: RefCell<Vec<(HtmlTextAreaElement, Vec<Listener>)>> = RefCell::default());
+    if !input.class_list().contains("post-field") {
+        return;
+    }
+    WIRED.with_borrow_mut(|wired| {
+        // A reply field that was closed lets go of its listeners.
+        wired.retain(|(field, _)| field.is_connected());
+        if wired.iter().any(|(field, _)| field == input) {
+            return;
+        }
+        let field = input.clone();
+        let typed = Box::new(move |value: String| {
+            if field.value() != value {
+                field.set_value(&value);
+            }
+            count(field.as_ref());
+            super::compose::grow_field(field.as_ref());
+        });
+        wired.push((input.clone(), super::compose::field::attach(input, typed, Box::new(|_| {}))));
+    });
+}
+
 fn key(event: Event) {
+    // A key the suggestions took is theirs.
+    if event.default_prevented() {
+        return;
+    }
     let Some(on) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
     if !on.class_list().contains("post-field") {
         return;
