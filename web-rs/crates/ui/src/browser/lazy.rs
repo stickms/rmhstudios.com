@@ -358,6 +358,13 @@ pub fn post_history(id: String) -> Loaded<()> {
     Ok(())
 }
 
+/// The reactions to start a card's with, at a point of the window or by the card's menu button.
+#[wasm_split(post_menu, fallible)]
+pub fn post_react(card: web_sys::Element, at: Option<(i32, i32)>) -> Loaded<()> {
+    super::post_menu::reactions(card, at);
+    Ok(())
+}
+
 /// A post's menu. With no trigger it is only fetched.
 #[wasm_split(post_menu, fallible)]
 pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
