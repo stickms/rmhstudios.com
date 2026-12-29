@@ -91,6 +91,7 @@ features = [
     "IdbRequest",
     "IdbTransaction",
     "IdbTransactionMode",
+    "IdleRequestOptions",
     "ImageData",
     "IntersectionObserver",
     "IntersectionObserverEntry",

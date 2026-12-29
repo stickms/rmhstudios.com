@@ -190,10 +190,11 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
 
 /* ── The phone's chain ──────────────────────────────────────────────────────────────────────────────────────────── */
 
+/* Level with the moon's middle. */
 .globe-nav__tabs {
   position: fixed;
   inset-inline-start: 50%;
-  inset-block-end: calc(var(--globe-bottom) + 6px);
+  inset-block-end: calc(var(--globe-bottom) + 11px);
   z-index: var(--z-floating);
   display: flex;
   gap: 2px;
@@ -210,11 +211,12 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   box-sizing: border-box;
   inline-size: 60px;
   block-size: 60px;
-  padding-block-start: 13px;
+  /* The word stands where the drop is still wide enough to hold the longest of them. */
+  padding-block-start: 9px;
   border-radius: 50%;
   corner-shape: round;
   color: var(--planet-on);

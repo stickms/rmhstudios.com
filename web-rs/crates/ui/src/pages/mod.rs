@@ -29,6 +29,7 @@ mod news_stories;
 mod out;
 mod page;
 mod post;
+mod predictions;
 mod privacy;
 mod profile;
 mod quotes;
@@ -474,11 +475,27 @@ pub static PAGES: &[Page] = &[
         draw: store::page,
         ..PAGE
     },
+    Page {
+        path: "/predictions",
+        route: "/_site/predictions",
+        title: "Predictions | RMH Studios",
+        description: "Prediction markets, plus Plinko, Blackjack, Hold’em, Baccarat and Roulette, played with RMH Coins.",
+        sheet: Some(include_str!("../../sheets/predictions.css")),
+        script: true,
+        parts: &["predictions"],
+        asks: Some(predictions::asks),
+        member_asks: Some(predictions::member_asks),
+        draw: predictions::page,
+        early: true,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/prediction-talk/:id", asks: Some(predictions::talk_asks), draw: predictions::talk, ..PAGE },
+    Page { path: "/api/rs/predictions", asks: Some(predictions::asks), draw: predictions::part, ..PAGE },
     Page { path: "/api/rs/explore-map", asks: Some(explore_map::modal::asks), draw: explore_map::modal::part, ..PAGE },
     Page { path: "/api/rs/explore-why/:tag", asks: Some(explore_map::why::asks), draw: explore_map::why::part, ..PAGE },
     Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
