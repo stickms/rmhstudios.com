@@ -1,7 +1,18 @@
-import { DROPS, FRAGMENT, VERTEX } from './shader';
+import { ARMS, ARM_FRAGMENT, ARM_VERTEX, DROPS, FRAGMENT, REACH, VERTEX } from './shader';
 import type { Drop, Skin } from './water';
 
 export type Ink = readonly [number, number, number];
+
+/** A thread on its way from the planet to its place. */
+export interface Arm {
+  /** Where it leaves the threads in the ball, and where its middle hangs. */
+  root: { x: number; y: number };
+  bend: { x: number; y: number };
+  drop: Drop;
+  /** How far it has the light: 1 for the place that is named. */
+  lit: number;
+  hue: Ink;
+}
 
 export interface Scene {
   /** The canvas's box in the window, CSS px. */
@@ -27,13 +38,57 @@ export interface Scene {
   steps: number;
   /** 1 while words are read off the planet, 0 where there are none. */
   calm: number;
-  night: boolean;
+  /** How dark what is behind the glass is, 0 to 1. */
+  night: number;
+  arms: readonly Arm[];
+  /** How far the open planet's own night has come up, 0 to 1, and its colour. */
+  dusk: number;
+  dark: Ink;
   /** 1 where the start is on the left, -1 where it is on the right. */
   side: 1 | -1;
   ink: Ink;
   signal: Ink;
   /** The page's own colour, which the glass lets through. */
   ground: Ink;
+}
+
+/** How large a cell of the canvas is, px (`cells`). */
+const CELL = 40;
+/** The most cells there can be: a window of 5120 by 2880. */
+const CELLS = 128 * 72;
+/** How many pieces a tendril is cut in. */
+const PIECES = 40;
+
+/**
+ * The cells of the window that any of the balls or its light reaches, as triangles in the canvas's own coordinates. The rest
+ * of the window is not looked at: with the planet out that is half of a large one. Neighbours share their corners, so no
+ * seam shows. Returns how many numbers it wrote, or 0 for more cells than there is room for.
+ */
+export function cells(
+  into: Float32Array,
+  size: { width: number; height: number },
+  balls: readonly { x: number; y: number; r: number }[],
+): number {
+  const across = Math.ceil(size.width / CELL);
+  const down = Math.ceil(size.height / CELL);
+  if (across * down > CELLS) return 0;
+  let n = 0;
+  for (let row = 0; row < down; row++) {
+    for (let col = 0; col < across; col++) {
+      const [l, t] = [col * CELL, row * CELL];
+      const near = balls.some((b) => {
+        const dx = Math.max(l - b.x, 0, b.x - l - CELL);
+        const dy = Math.max(t - b.y, 0, b.y - t - CELL);
+        return b.r > 0.5 && dx * dx + dy * dy < (b.r + REACH) ** 2;
+      });
+      if (!near) continue;
+      const [x0, x1] = [(l / size.width) * 2 - 1, ((l + CELL) / size.width) * 2 - 1];
+      const [y0, y1] = [1 - (t / size.height) * 2, 1 - ((t + CELL) / size.height) * 2];
+      into.set([x0, y0, x1, y0, x0, y1, x0, y1, x1, y0, x1, y1], n);
+      n += 12;
+    }
+  }
+  return n;
 }
 
 /** The planet's one canvas. `null` where there is no WebGL 2: the stylesheet's still planet stays. */
@@ -43,12 +98,58 @@ export class Painter {
   private readonly skin = new Float32Array(96);
   /** Device px a CSS px. */
   private density = 0;
+  private readonly armAt: Record<string, WebGLUniformLocation | null> = {};
+  private readonly from = new Float32Array(ARMS * 4);
+  private readonly to = new Float32Array(ARMS * 4);
+  private readonly hues = new Float32Array(ARMS * 3);
+  private readonly grid = new Float32Array(CELLS * 12);
+  /** What is drawn from: the whole canvas, its cells, a tendril's pieces, and the four corners of the night. */
+  private readonly whole: WebGLVertexArrayObject;
+  private readonly some: WebGLVertexArrayObject;
+  private readonly someBuffer: WebGLBuffer;
+  private readonly ribbon: WebGLVertexArrayObject;
+  private readonly sheet: WebGLVertexArrayObject;
 
   private constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly gl: WebGL2RenderingContext,
     private readonly program: WebGLProgram,
+    private readonly arm: WebGLProgram,
   ) {
+    const shape = (numbers: Float32Array | number, use: number) => {
+      const array = gl.createVertexArray();
+      const buffer = gl.createBuffer();
+      gl.bindVertexArray(array);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      if (typeof numbers === 'number') gl.bufferData(gl.ARRAY_BUFFER, numbers, use);
+      else gl.bufferData(gl.ARRAY_BUFFER, numbers, use);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      return { array, buffer };
+    };
+    this.whole = shape(new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW).array;
+    ({ array: this.some, buffer: this.someBuffer } = shape(this.grid.byteLength, gl.DYNAMIC_DRAW));
+    const strip = Array.from({ length: PIECES + 1 }, (_, i) => [i / PIECES, -1, i / PIECES, 1]).flat();
+    this.ribbon = shape(new Float32Array(strip), gl.STATIC_DRAW).array;
+    this.sheet = shape(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW).array;
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const name of [
+      'View',
+      'Size',
+      'Planet',
+      'From',
+      'To',
+      'Hue',
+      'Time',
+      'Pass',
+      'NightInk',
+      'Signal',
+      'Side',
+      'Dusk',
+      'Calm',
+    ]) {
+      this.armAt[name] = gl.getUniformLocation(arm, `u${name}`);
+    }
     for (const name of [
       'View',
       'Window',
@@ -99,35 +200,33 @@ export class Painter {
       powerPreference: 'low-power',
     });
     if (!gl) return ready(null);
-    const program = gl.createProgram();
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, VERTEX],
-      [gl.FRAGMENT_SHADER, FRAGMENT],
-    ] as const) {
-      const shader = gl.createShader(type);
-      if (!shader) return ready(null);
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
+    const build = (vertex: string, fragment: string) => {
+      const program = gl.createProgram();
+      for (const [type, source] of [
+        [gl.VERTEX_SHADER, vertex],
+        [gl.FRAGMENT_SHADER, fragment],
+      ] as const) {
+        const shader = gl.createShader(type);
+        if (!shader) return null;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+      }
+      gl.bindAttribLocation(program, 0, 'a');
+      gl.linkProgram(program);
+      return program;
+    };
+    const program = build(VERTEX, FRAGMENT);
+    const arm = build(ARM_VERTEX, ARM_FRAGMENT);
+    if (!program || !arm) return ready(null);
+    const both = (what: number) => gl.getProgramParameter(program, what) && gl.getProgramParameter(arm, what);
     const aside = gl.getExtension('KHR_parallel_shader_compile');
     const look = () => {
       if (gl.isContextLost()) ready(null);
-      else if (aside && !gl.getProgramParameter(program, aside.COMPLETION_STATUS_KHR)) setTimeout(look, 16);
-      else ready(gl.getProgramParameter(program, gl.LINK_STATUS) ? Painter.with(canvas, gl, program) : null);
+      else if (aside && !both(aside.COMPLETION_STATUS_KHR)) setTimeout(look, 16);
+      else ready(both(gl.LINK_STATUS) ? new Painter(canvas, gl, program, arm) : null);
     };
     look();
-  }
-
-  private static with(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, program: WebGLProgram): Painter {
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const corner = gl.getAttribLocation(program, 'a');
-    gl.enableVertexAttribArray(corner);
-    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-    return new Painter(canvas, gl, program);
   }
 
   paint(scene: Scene, density: number): void {
@@ -146,6 +245,9 @@ export class Painter {
       return numbers.subarray(0, Math.max(1, drops.length) * 3);
     };
     const drops = scene.drops.slice(0, DROPS);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const arms = this.reach(scene, width / density, height / density, density);
+    gl.useProgram(this.program);
     gl.uniform4f(at.View!, box.left, box.top, height / density, density);
     gl.uniform2f(at.Window!, scene.window.width, scene.window.height);
     gl.uniform3fv(at.Planet!, three([scene.planet]));
@@ -165,15 +267,77 @@ export class Painter {
     gl.uniform1f(at.Steps!, scene.steps);
     gl.uniform1f(at.Calm!, scene.calm);
     gl.uniform3f(at.Ground!, ...scene.ground);
-    gl.uniform1f(at.Night!, scene.night ? 1 : 0);
+    gl.uniform1f(at.Night!, scene.night);
     gl.uniform1f(at.Side!, scene.side);
     gl.uniform3fv(at.Ink!, scene.ink as [number, number, number]);
     gl.uniform3fv(at.Signal!, scene.signal as [number, number, number]);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // While the planet is out the canvas is the window, and most of that is empty.
+    const size = { width: width / density, height: height / density };
+    const found = scene.swell
+      ? 0
+      : cells(
+          this.grid,
+          size,
+          [scene.planet, scene.moon, ...drops, ...scene.ember].map((d) => ({
+            x: d.x - box.left,
+            y: d.y - box.top,
+            r: d.r,
+          })),
+        );
+    gl.enable(gl.BLEND);
+    if (found) {
+      gl.bindVertexArray(this.some);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.someBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.grid, 0, found);
+      gl.drawArrays(gl.TRIANGLES, 0, found / 2);
+    } else {
+      gl.bindVertexArray(this.whole);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    if (arms) {
+      gl.useProgram(this.arm);
+      gl.uniform1i(this.armAt.Pass!, 2);
+      gl.bindVertexArray(this.ribbon);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (PIECES + 1) * 2, arms);
+    }
+  }
+
+  /** The night behind the open planet, and its threads on their way out to the places, under the glass. Says how many. */
+  private reach(scene: Scene, width: number, height: number, density: number): number {
+    const { gl, armAt: at, from, to, hues } = this;
+    const arms = scene.arms.slice(0, ARMS);
+    if (!arms.length && scene.dusk <= 0) return 0;
+    arms.forEach(({ root, bend, drop, lit, hue }, i) => {
+      from.set([root.x, root.y, bend.x, bend.y], i * 4);
+      to.set([drop.x, drop.y, Math.max(0, drop.r), lit], i * 4);
+      hues.set(hue, i * 3);
+    });
+    gl.useProgram(this.arm);
+    gl.enable(gl.BLEND);
+    gl.uniform4f(at.View!, scene.box.left, scene.box.top, height, density);
+    gl.uniform2f(at.Size!, width, height);
+    gl.uniform3f(at.Planet!, scene.planet.x, scene.planet.y, Math.max(0, scene.planet.r));
+    gl.uniform4fv(at.From!, from);
+    gl.uniform4fv(at.To!, to);
+    gl.uniform3fv(at.Hue!, hues);
+    gl.uniform1f(at.Time!, scene.time);
+    gl.uniform1f(at.Side!, scene.side);
+    gl.uniform1f(at.Dusk!, scene.dusk);
+    gl.uniform1f(at.Calm!, scene.calm);
+    gl.uniform3f(at.NightInk!, ...scene.dark);
+    gl.uniform3f(at.Signal!, ...scene.signal);
+    gl.uniform1i(at.Pass!, 0);
+    gl.bindVertexArray(this.sheet);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform1i(at.Pass!, 1);
+    gl.bindVertexArray(this.ribbon);
+    if (arms.length) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (PIECES + 1) * 2, arms.length);
+    return arms.length;
   }
 
   release(): void {
     this.gl.deleteProgram(this.program);
+    this.gl.deleteProgram(this.arm);
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

@@ -223,6 +223,17 @@ describe('i18n: defaults agree with the English catalog', () => {
     expect(drift, 'new wording is a new key — see this test file and CLAUDE.md §i18n').toEqual([]);
   });
 
+  it('every string is in locales/en, where the translate workflow finds it', () => {
+    // A push that changes locales/en starts i18n-translate.yml. A string that is only in the code starts nothing and
+    // stays English in every language. Any catalog will do: this scanner takes a file's `t` for one namespace, and a
+    // call can name another.
+    const known = new Set([...catalogs.values()].flatMap((catalog) => Object.keys(catalog)));
+    const missing = calls
+      .filter((c) => !known.has(c.key) && !known.has(`${c.key}_other`))
+      .map((c) => `${c.where} ${c.ns}:${c.key}`);
+    expect(missing, 'run `pnpm i18n:extract` and commit locales/en').toEqual([]);
+  });
+
   it('every plural call carries the forms its catalog entry has', () => {
     const drift: string[] = [];
     for (const c of calls) {

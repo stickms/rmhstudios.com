@@ -1,11 +1,18 @@
 # Machine-translate the site's string catalogs with DeepSeek.
 #
-# Run it by hand from the Actions tab. English lives on main (locales/en); every
-# other locale lives on the `i18n/catalogs` branch, and this workflow commits
-# its output there directly. There is no pull request: the branch holds data,
-# not code, and scripts/i18n-pull.sh copies it into every build. With `deploy`
-# on (the default), a run that changed something then redeploys main so the new
-# strings ship. See docs/translations.md.
+# Runs by itself when a push to main (a merge or a commit) changes the English
+# strings, or what decides how they are translated. It can also be run by hand
+# from the Actions tab, for some locales only or as a dry run.
+#
+# English lives on main (locales/en); every other locale lives on the
+# `i18n/catalogs` branch, and this workflow commits its output there directly.
+# There is no pull request: the branch holds data, not code, and
+# scripts/i18n-pull.sh copies it into every build. A run that changed something
+# then redeploys main so the new strings ship, once the deploy of the push
+# itself is over. See docs/translations.md.
+#
+# Pull requests do not start it: a string may still change in review, and a run
+# on an unmerged branch would prune the keys main still uses.
 #
 # A string is never paid for twice:
 #   - only keys that are missing, or whose English changed, are sent
@@ -15,6 +22,15 @@
 name: i18n-translate
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'locales/en/**'
+      # The namespaces and the shipped locales; which strings are due, and what is no translation.
+      - lib/i18n/config.ts
+      - lib/i18n/diff.ts
+      - scripts/translate-locales.ts
+      - .github/workflows/i18n-translate.yml
   workflow_dispatch:
     inputs:
       locales:
@@ -33,20 +49,23 @@ on:
         default: true
         type: boolean
 
-# One run at a time, and never cancel one: a cancelled run loses paid work.
+# One run at a time, and never cancel one: a cancelled run loses paid work. Of the runs that wait, GitHub keeps the
+# newest, and that is enough: each run takes main as it is when it starts, with every string that is due.
 concurrency:
   group: i18n-translate
   cancel-in-progress: false
 
 permissions:
   contents: write # push to i18n/catalogs
-  actions: write # dispatch deploy.yml
+  actions: write # see whether a deploy is running, and dispatch deploy.yml
 
 env:
   CATALOGS: i18n/catalogs
 
 jobs:
   translate:
+    # A fork has no key and no site to translate for.
+    if: ${{ github.event_name != 'push' || github.repository == 'stickms/rmhstudios.com' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -117,11 +136,21 @@ jobs:
           echo "Committed $(git rev-parse --short HEAD) to \`$CATALOGS\`: $(git diff --stat HEAD~1 HEAD | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
+      # A push has no inputs, so it is named here: it always ships what it translated.
       - name: Redeploy main
-        if: ${{ !cancelled() && inputs.deploy && steps.commit.outputs.changed == 'true' && steps.check.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.deploy) && steps.commit.outputs.changed == 'true' && steps.check.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          # The push that started this run is being deployed too, and a new deploy of main cancels the one before it
+          # (deploy.yml's concurrency group). Its release goes out first. After 40 minutes the new one is started
+          # anyway: it deploys the same main.
+          for _ in $(seq 120); do
+            busy=$(gh run list --workflow deploy.yml --branch main --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length' || echo unknown)
+            [ "$busy" = 0 ] && break
+            sleep "${DEPLOY_POLL_SECONDS:-20}"
+          done
           gh workflow run deploy.yml --ref main
           echo "Started a deploy of main with the new catalogs." | tee -a "$GITHUB_STEP_SUMMARY"
 

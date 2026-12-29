@@ -210,7 +210,7 @@ that plugin.
   hold the upgrade.
 - Flow when strings change: `pnpm i18n:extract` (scan `t()` calls into `locales/en/<ns>.json` only; the workflow
   translates from those files, so a key never extracted is never translated) → commit (English only; never a non-English
-  catalog) → a maintainer runs the **i18n-translate** workflow from the Actions tab (machine-translates only missing or
+  catalog) → the merge to `main` starts the **i18n-translate** workflow by itself (machine-translates only missing or
   stale keys, commits them to the `i18n/catalogs` branch and redeploys; `docs/translations.md`) → `pnpm i18n:coverage`
   (verify; `--strict` gate available).
 - **Refusals (s10-20).** A route that refuses answers `{ error: '<English>', code, ...params }`: spread

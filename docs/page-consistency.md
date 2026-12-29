@@ -201,8 +201,8 @@ Work through this for every new or edited page.
 
 - [ ] Every user-facing string through `t("key", { defaultValue: "..." })`, namespace `site` for standard pages. A
       change of wording is a new key.
-- [ ] `pnpm i18n:extract` run after adding strings (the i18n-translate workflow translates from `locales/en` later, so
-      commit English only; a hand-added English key goes in `locales/en/<ns>.json`).
+- [ ] `pnpm i18n:extract` run after adding strings (the merge starts the i18n-translate workflow, which translates from
+      `locales/en`, so commit English only; a hand-added English key goes in `locales/en/<ns>.json`).
 
 ### Motion and accessibility
 

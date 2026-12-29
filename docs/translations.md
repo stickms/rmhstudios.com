@@ -34,14 +34,23 @@ namespace map from whatever catalogs are on disk. A checkout without catalogs ty
 non-English key falls back to English.
 
 A pull request that changes English never touches another locale. A key it adds is English in every other language until
-the next translate run, and a key it removes is pruned from the catalogs by that run. `i18n:extract` writes `locales/en`
-only, and that is what the workflow translates from: it does not extract English itself, so a `t()` key that never
-reached `locales/en` stays English in every locale until it is extracted, committed and the workflow is run again.
+the translate run its merge starts, and a key it removes is pruned from the catalogs by that run. `i18n:extract` writes
+`locales/en` only, and that is what the workflow starts on and translates from: it does not extract English itself. A
+`t()` key that is in no English catalog fails `lib/__tests__/i18n-default-drift.test.ts`.
 
 ### Translating
 
-The **i18n-translate** workflow (`.github/workflows/i18n-translate.yml`) is the only thing that machine-translates. Run
-it from the Actions tab (**Run workflow**) with three inputs:
+The **i18n-translate** workflow (`.github/workflows/i18n-translate.yml`) is the only thing that machine-translates.
+
+**It runs by itself** after every push to `main`, a merge or a commit, that changes `locales/en`, the list of namespaces
+and locales, or the rules for what is due. Nobody has to start it. It translates every shipped locale, waits until the
+deploy of that push is over, since a new deploy would cancel it, and then redeploys `main` with the new strings. So a
+merge with new strings is on the site in English first and in the other languages one deploy later. A push that changes
+no string starts nothing, and a run that finds nothing due commits and deploys nothing. A string that failed is tried
+again by the next run. Pull requests do not start it: a string may still change in review, and the catalogs hold what
+`main` uses.
+
+To run it by hand, use the Actions tab (**Run workflow**) with three inputs:
 
 - `locales`: a comma-separated subset (empty means every shipped locale);
 - `dry_run`: report what would be paid for, and stop;
@@ -108,7 +117,7 @@ To add a page: list it in `localized-paths.ts` with the namespaces its server re
 `localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too. Either one changes
 `CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
 [critical-css.md](critical-css.md#by-hand-in-the-dashboard), then in the dashboard; a test compares the script with the
-list. New strings show in English until the translate workflow has run.
+list. New strings show in English until the translate run after the merge has shipped.
 
 ## Docs pages (`docs/locale/`)
 

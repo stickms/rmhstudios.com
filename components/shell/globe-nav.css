@@ -9,6 +9,11 @@
    OUT (`data-planet-out` on the frame, from the press until the planet is home again): the canvas is the window, the pins
    are the drops, and the sidebar's words are away. `data-open` is the menu being open, for hands and for readers.
 
+   THE NIGHT. The open planet brings its own dark (planet.ts, `dusk`): the canvas lays it, 16px off the window's edges on iOS,
+   and every name and mark on it is white by a filter, not by a colour. So they are read on any page, in any theme, and
+   when a browser's dark-mode add-on has rewritten the colours (owner, 2026-12-29: "I don't like how the icons are black on
+   black spheres"). Without the canvas the veil has the page's colour and the words the page's ink, as before.
+
    `data-planet-wet` on the frame: the canvas draws the water, so the drops and the still planet here stand down. */
 
 .site-shell__frame {
@@ -227,6 +232,30 @@ html.ios-webkit .globe-nav__veil {
 html.ios-webkit .site-main {
   transition: opacity 0.3s ease;
 }
+html.ios-webkit:not([data-jelly-motion='still']) .set-ground,
+html.ios-webkit:not([data-jelly-motion='still']) body::before {
+  transition: opacity 0.3s ease;
+}
+/* The dark under the ground changes in one step, while the ground covers it: at once as the ground starts to go, and once
+   it is back. A fade of its own would paint the whole window in every frame. */
+html.ios-webkit:not([data-jelly-motion='still'], [data-planet-night]),
+html.ios-webkit:not([data-jelly-motion='still'], [data-planet-night]) body {
+  transition: background-color 0s linear 0.3s;
+}
+/* The night at the window's edges is the ground of the page itself: never a layer there. Elsewhere that is only what shows
+   beside the page, in the scrollbar's gutter. The theme's script writes the root's colour inline (lib/prepaint/theme.ts). */
+html[data-planet-night] {
+  background-color: var(--planet-night) !important;
+}
+html.ios-webkit[data-planet-night] body {
+  background-color: var(--planet-night);
+}
+html.ios-webkit[data-planet-night] body::before,
+html.ios-webkit[data-planet-night] .site-shell::before,
+html.ios-webkit[data-planet-night] .set-ground {
+  opacity: 0;
+}
+html.ios-webkit .site-shell:has(.globe-nav[data-open]) .lq-bar,
 html.ios-webkit .globe-nav[data-open] ~ .site-main {
   opacity: 0.05;
 }
@@ -288,8 +317,21 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
 .globe-nav__pin-name {
   position: absolute;
   left: 50%;
-  opacity: var(--names, 1);
-  translate: calc(-50% + var(--in, 0px)) 0;
+  translate: -50% 0;
+}
+/* No canvas, so no night: a name brings its own dark, since a page may have a dark part under it in Day (Explore). */
+[data-planet-out]:not([data-planet-wet]) .globe-nav__pin-name {
+  padding-inline: 8px;
+  border-radius: var(--site-radius-pill);
+  background: var(--planet-ink);
+  color: var(--planet-on);
+}
+/* One layer a place, and not one a part: with 14 places the parts' own layers cost more a frame than all the rest. */
+[data-planet-out] .globe-nav__pin {
+  will-change: translate;
+}
+[data-planet-out][data-planet-wet] :is(.globe-nav__pin-name, .globe-nav__pin-dot > svg) {
+  filter: brightness(0) invert(1);
 }
 .globe-nav__pin[data-at='over'] .globe-nav__pin-name {
   bottom: calc(100% + 7px);
@@ -325,6 +367,9 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
 .globe-nav__pin:focus-visible .globe-nav__pin-dot {
   outline: 2px solid var(--site-text);
   outline-offset: 4px;
+}
+[data-planet-wet] .globe-nav__pin:focus-visible .globe-nav__pin-dot {
+  outline-color: var(--planet-on);
 }
 .globe-nav__count {
   position: absolute;
@@ -375,6 +420,8 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
   corner-shape: round;
   background: var(--planet-ink);
   color: var(--planet-on);
+  /* Its edge on the night. */
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--planet-on) 26%, transparent);
   translate: -50% 0;
   opacity: 0;
   visibility: hidden;
@@ -570,6 +617,9 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
   .globe-nav__pin-dot,
   .globe-nav__bar {
     border: 1px solid ButtonText;
+  }
+  [data-planet-out][data-planet-wet] :is(.globe-nav__pin-name, .globe-nav__pin-dot > svg) {
+    filter: none;
   }
 }
 .globe-nav :is(.globe-nav__veil, .globe-nav__bar, .globe-nav__peek > a):where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {

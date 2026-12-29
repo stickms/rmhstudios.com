@@ -9,6 +9,11 @@
 > spherical geometries maybe something 4D? I want hyperspherical geometries and liquidity", with "some realistic glass
 > as well". The dark water became glass, with a sphere of four dimensions in it.
 
+> Owner, the same day, with a picture of the open planet on a phone: "I don't like how the icons are black on black
+> spheres, also can you make those tendrils in the center sphere come out to connect to each orb? Would look amazing
+> ensure the animations are fluid and smooth at all frame rates and that they are 240 fps at least to support high
+> refresh rate screens".
+
 ## The idea
 
 There is no menu beside a globe any more. **The navigation is the globe**, seen from close by: one liquid ball of smoked
@@ -29,6 +34,23 @@ glass, and every place on the site is a drop of it.
 
 It is useful first. Every place has its word beside it at rest, takes one press as before, and is in the same order. The
 liquid is what those links stand on, never something to wait for or to find them behind.
+
+## The open planet: its own night, and a thread to every place
+
+- **Every place hangs on a thread.** The twelve threads in the ball reach out through the glass, one to each place, in
+  the colour they have inside. They flare where they meet a drop, as poured glass does. The middle of each is on a
+  spring, so they pull out of the ball as it opens, sway while the ring turns and are drawn in again as it goes home.
+  The one to the place you point at takes the accent, with a light that runs along it to the drop. A signed-in reader
+  has more than twelve places: past the twelfth, two threads share a colour.
+- **On a phone a thread stays off the names.** They are over and under the drops there, so a thread comes from the
+  planet's side. On a desktop the names are beside the drops and the threads sweep round like the arms of a galaxy.
+- **It is always night out there.** The canvas lays a dark of the page's own hue behind the open planet, and every name
+  and mark on it is white, on every page and in Day too. White is made by a filter (`brightness(0) invert(1)`) and not
+  by a colour, because a browser's dark-mode add-on rewrites colours: that is what turned the marks black (the owner's
+  picture, matched with Dark Reader on Day). The filter reads no neighbouring pixel and costs what an opacity does. The
+  ember is darkened to where white has 3:1 on it.
+- **On iOS** nothing fixed may be painted at the window's edges, so the canvas's night fades out 16px short of them and
+  the page's own ground is dark under it for as long (`data-planet-night` on `html`).
 
 ## The hypersphere in the glass
 
@@ -63,7 +85,7 @@ what is already there.
 | `components/shell/globe-nav.css`               | The planet, its moon, the places in orbit and the veil, all at rest and in every state. The circle's three numbers (`--planet-r`, `--planet-reach`, `--planet-y`) are here and both sheets use them          |
 | `lib/planet/planet.ts`                         | The driver: where every drop is heading, the pointer and the keyboard, opening and closing, and the loop                                                                                                     |
 | `lib/planet/water.ts`                          | The drops' springs and the skin, a string of points that carries a wave along the limb                                                                                                                       |
-| `lib/planet/shader.ts`, `painter.ts`           | The picture: the distance to every drop, blended by a smooth minimum into one outline, and the glass and the hypersphere in it. One triangle, one draw                                                       |
+| `lib/planet/shader.ts`, `painter.ts`           | The picture: the distance to every drop, blended by a smooth minimum into one outline, and the glass and the hypersphere in it. Then the threads, under the glass and over it                                |
 | `lib/planet/stem.ts`, `stem-fit.ts`            | Which rows fit                                                                                                                                                                                               |
 | `lib/planet/gesture.ts`, `keys.ts`             | What a finger or a key means                                                                                                                                                                                 |
 | `lib/planet/widget.ts`                         | The same script for a page drawn by Rust: named by the bridge and loaded on every such page, one with no other script included                                                                               |
@@ -73,10 +95,12 @@ when React goes.
 
 ### Time, and the next page
 
-- **The water is the same at any frame rate.** A frame is stepped in pieces of at most 1/120 s, so a slow screen shows
-  fewer pictures of the same movement and never a slower one. A stall longer than a tenth of a second is not made up
-  for: the water goes on from where it was seen. The time between frames is steadied, because Firefox and Safari round
-  it to a millisecond, which shows as a tremble (`Beat` in `water.ts`).
+- **The water is the same at any frame rate.** A spring's own equation is solved for the length of the frame, not added
+  up in steps, so 60, 120, 144, 240 and 360 frames a second show the same movement to a millionth of a pixel (a test
+  holds it). What pushes on what is looked at 240 times a second. A slow screen shows fewer pictures of the movement and
+  never a slower one. A stall longer than a tenth of a second is not made up for: the water goes on from where it was
+  seen. The time between frames is steadied, because Firefox and Safari round it to a millisecond, which shows as a
+  tremble (`Beat` in `water.ts`).
 - **A page that loads whole takes the water over.** On leaving, the page writes every body of water with its speed to
   session storage (`rmh-planet`, good for five seconds), whatever caused the move: a place, a link in a page, Back. The
   next page's first frame is the one this page would have drawn next. Where the planet was ready within 50 ms on the
@@ -86,6 +110,13 @@ when React goes.
   shown, and the graphics card's program is compiled beside the page and not in its way. The still planet stands there
   meanwhile and the water waits with it. Drawn in software, the glass's first frame would otherwise have doubled the
   time to the first paint (300 ms to 600 ms, measured in Chromium without a graphics card).
+- **It draws at the display's own rate.** `Beat` finds that rate out (up to 360 a second) and hands it to the next page.
+  As long as it costs no more than a third of the sharpness, a machine that misses it draws fewer pixels until it keeps
+  up; past that, 60 a second is the aim. A phone's browser has the last word: Safari on iPhone gives most pages 60.
+- **A frame lays nothing out.** Places move by `translate` and grow by `scale`, a style is written only where it
+  changed, and there is one layer a place. The threads are ribbons (40 pieces each) and not worked out for every pixel.
+  While the planet is out only the 40px cells its balls and their light reach are drawn, about 45% of a 1440 by 900
+  window.
 - **It never trails the page.** Safari's toolbar and Android's address bar move the bottom of the window during a
   scroll. The stylesheet alone moves the moon's box and the canvas with it, and the water inside is carried along by
   exactly as much, never by its springs: a spring there drew the globe behind its own button. A page that is held up
@@ -95,7 +126,7 @@ when React goes.
 
 State is attributes, and the script owns them: `data-live` (it runs) and `data-open` (the menu is open) on `.globe-nav`;
 `data-planet-wet` (the canvas draws the water) and `data-planet-out` (the planet is away from home) on
-`.site-shell__frame`; `data-yield` on a row that gave way.
+`.site-shell__frame`; `data-planet-night` (the page's ground is dark) on `html`; `data-yield` on a row that gave way.
 
 ## What it owes
 
@@ -104,8 +135,9 @@ State is attributes, and the script owns them: `data-live` (it runs) and `data-o
 - **Without script** the links stand on the still limb and the moon is a link to
   [`/sections`](https://rmhstudios.com/sections).
 - **Still** (Settings, Motion): nothing travels. Every press shows its end state in one frame.
-- **Words**: 4.5:1 on the page, on the water and on the veil, in Day, Night, every theme and at Explore's dusk
-  (`data-dusk`). The place on screen has weight and a label as well as the ember's colour.
+- **Words**: 4.5:1 on the page, on the water and on the planet's night, in Day, Night, every theme and at Explore's dusk
+  (`data-dusk`). Without the canvas a name in orbit brings a dark pill of its own. The place on screen has weight and a
+  label as well as the ember's colour.
 - **Hands and readers**: 36px rows for a fine pointer, 44px for a coarse one, 72px for the phone's globe. The moon is a
   button with `aria-expanded`; the arrow keys go round the orbit, Escape closes and gives focus back. While the menu is
   open the page under it is inert.
@@ -115,7 +147,7 @@ State is attributes, and the script owns them: `data-live` (it runs) and `data-o
   only the open planet turns on. A ray takes at most 26 steps in the glass, 16 on a machine that falls behind. In motion
   it is one draw of a strip about 300px wide, or of the window while open (at most 2.4 million pixels), with fewer
   pixels on a machine that falls behind, more again once it keeps up, and one full frame when it comes to rest. A frame
-  reads the page's layout once and before it writes. The script is about 14 KB compressed.
+  reads the page's layout once and before it writes. The script is about 17 KB compressed.
 
 Checked by `components/shell/__tests__/shell.test.tsx`, `lib/planet/__tests__/`, `testing/e2e/site-rest.mjs`,
 `testing/e2e/rust-pages.mjs` and, frame by frame, `testing/e2e/liquid-frames.mjs`.

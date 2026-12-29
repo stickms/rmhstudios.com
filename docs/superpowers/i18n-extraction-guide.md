@@ -71,7 +71,7 @@ If any value looks wrong, fix it in `locales/en/<ns>.json` directly, then adjust
 
 ### Step 5 — Translate
 
-Nothing to do locally. Translation is the **i18n-translate** GitHub Action (`.github/workflows/i18n-translate.yml`), which a maintainer runs from the Actions tab after the English lands on `main`. It translates only keys in `locales/en` that are missing or changed, commits the result to the `i18n/catalogs` branch and redeploys. Until it runs, the new keys show English in every other locale. See [`docs/translations.md`](../translations.md).
+Nothing to do locally. Translation is the **i18n-translate** GitHub Action (`.github/workflows/i18n-translate.yml`), which runs by itself when the English lands on `main`. It translates only keys in `locales/en` that are missing or changed, commits the result to the `i18n/catalogs` branch and redeploys. Until it runs, the new keys show English in every other locale. See [`docs/translations.md`](../translations.md).
 
 ### Step 6 — RTL audit
 
@@ -124,7 +124,7 @@ Open a PR scoped to this single route group. It carries English only: never comm
 | Command | What it does |
 |---|---|
 | `pnpm run i18n:extract` | Parse source files → populate `locales/en/<ns>.json` |
-| i18n-translate workflow (Actions tab) | Translate missing/changed keys from `en` into the other shipped locales via DeepSeek, on `i18n/catalogs` |
+| i18n-translate workflow (runs by itself on `main`) | Translate missing/changed keys from `en` into the other shipped locales via DeepSeek, on `i18n/catalogs` |
 | `./node_modules/.bin/vitest run lib/__tests__/i18n-catalogs.test.ts` | Assert the catalogs agree with `en` (needs `pnpm i18n:pull` for the other locales) |
 
 ## Common Mistakes
