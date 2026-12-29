@@ -136,7 +136,7 @@
 .ss-shot{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;padding:.75rem 0;border-block-end:1px solid var(--site-border)}
 @container (min-width:720px){.ss-shot{grid-template-columns:12rem minmax(0,1fr) auto}}
 .ss-shot img{width:100%;max-width:16rem;height:auto;border-radius:var(--site-radius)}
-.ss-shot label{display:grid;gap:.35rem}
+.ss-shot label{display:grid;gap:.35rem;align-content:start}
 .ss-shot__do{display:flex;gap:.35rem;align-items:start}
 .ss-save{position:sticky;bottom:var(--site-dock-space,0px);z-index:2;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:flex-end;padding:.75rem 1rem}
 .ss-save .of-said{flex:1 1 14rem}
