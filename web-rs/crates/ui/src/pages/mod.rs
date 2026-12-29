@@ -42,6 +42,7 @@ mod store_market;
 mod store_member;
 mod store_seller;
 mod tag;
+mod talk;
 mod terms;
 pub mod tools;
 
@@ -434,6 +435,18 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/messages/:conversationId",
+        route: "/_site/messages/$conversationId",
+        title: "Conversation",
+        description: "A private conversation on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["talk"],
+        asks: Some(talk::asks),
+        draw: talk::page,
+        ..PAGE
+    },
+    Page {
         path: "/store",
         route: "/_site/store/",
         title: "Store",
@@ -488,6 +501,7 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
     Page { path: "/api/rs/tag-more/:tag", asks: Some(tag::asks), data: Some("post-badges"), draw: tag::more, ..PAGE },
     Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
+    Page { path: "/api/rs/talk", asks: Some(talk::asks), draw: talk::part, ..PAGE },
     Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },

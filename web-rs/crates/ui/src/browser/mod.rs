@@ -71,6 +71,7 @@ mod surfaces;
 mod sw;
 mod swap_reveal;
 pub mod tab_badge;
+mod talk;
 mod tools;
 
 use std::cell::OnceCell;
@@ -225,6 +226,9 @@ fn parts() {
     }
     if has(".tape-page") {
         fetch(lazy::notices());
+    }
+    if has(".talk .talk-pane") {
+        fetch(lazy::talk());
     }
     if has(".mail-page .mail-desk") {
         fetch(lazy::messages());
