@@ -195,9 +195,9 @@ the work again.
   toast), `surface-field` for a control's fill, `surface-chrome` for a bar, `surface-press` for a pressable host.
 - **The spine** (`components/ui/spine.tsx`). A vertical line with a dot per item and a hollow dot per section heading,
   used by the feed, threads, profiles, articles and settings.
-- **The planet** (`lib/planet/`, `components/shell/globe-nav.css`). The navigation: one body of dark water with every
-  place on it as a drop, the sidebar on a desktop and one globe at the bottom of a phone.
-  [How it works and what it owes](docs/design/navigation.md).
+- **The planet** (`lib/planet/`, `components/shell/globe-nav.css`). The navigation: one ball of glass, with a
+  hypersphere turning in it and every place on it as a drop, the sidebar on a desktop and one globe at the bottom of a
+  phone. [How it works and what it owes](docs/design/navigation.md).
 - **Motion tokens** (`lib/motion.ts`). The shared durations and curves. A component names a token; a design that needs
   another adds one there. Content that arrives after the view has painted fades in (`components/ui/arrive.tsx`).
 - **Full-screen tiers.** Games and the `--app-*` apps are outside the site shell and keep their own look
