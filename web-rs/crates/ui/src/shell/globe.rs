@@ -1,6 +1,6 @@
 //! The planet the site is navigated by, as plain markup (`components/shell/GlobeNav.tsx`, `GlobeBar.tsx`;
-//! docs/design/navigation.md): the still body, a phone's chain of places, the moon that opens it all, every place as a
-//! link in orbit, and the account's bar. `lib/planet` moves it, on pages that load no other script too, and owns every
+//! docs/design/navigation.md): the still body, the moon that opens it (all a phone has at rest), every place as a link in
+//! orbit, and the account's bar. `lib/planet` moves it, on pages that load no other script too, and owns every
 //! attribute it writes. Where no script runs at all the moon is a link to the page of sections.
 
 use leptos::prelude::*;
@@ -9,11 +9,8 @@ use crate::avatar::UserAvatar;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::{Link, current_path, is_within, link_state, localized};
-use crate::nav::{Access, PLACES, Place, SECTIONS, Section, TOOLBOX, place_by_id};
+use crate::nav::{Access, PLACES, Place, SECTIONS, Section, TOOLBOX};
 use crate::viewer::{User, use_viewer};
-
-/// The places in a phone's chain, two each side of the moon.
-const CHAIN: [&str; 4] = ["/", "/search", "/create", "/games"];
 
 /// The places this reader's planet carries. A self-excluded member gets no coin games (W8); the Toolbox comes after
 /// Developer for one who pinned it.
@@ -76,28 +73,6 @@ pub fn GlobeNav() -> impl IntoView {
             <div class="globe-nav__sky" aria-hidden="true">
                 <div class="globe-nav__planet"></div>
             </div>
-            <nav class="globe-nav__tabs" aria-label=sections>
-                {CHAIN
-                    .iter()
-                    .filter_map(|id| place_by_id(id))
-                    .map(|place| {
-                        let own = Section::of(place.href);
-                        let (class, status) = link_state(place.href, "globe-nav__tab");
-                        view! {
-                            <a
-                                class=class
-                                data-status=status
-                                data-place=place.id
-                                aria-current=(own == section).then_some("page")
-                                href=localized(place.href)
-                            >
-                                {icon(place.icon, "")}
-                                <span>{own.map(|s| s.word(t))}</span>
-                            </a>
-                        }
-                    })
-                    .collect_view()}
-            </nav>
             <div class="globe-nav__dock">
                 <button
                     type="button"

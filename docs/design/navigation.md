@@ -16,9 +16,10 @@ and every place on the site is a drop of it.
 - **The moon** hangs under the places. Press it and the planet rolls out to the middle of the window with every place in
   orbit round it; the name of the place you point at is written across the planet. Press it, the ground or Escape and it
   goes home.
-- **Phone.** A chain of five drops above the bottom edge, held together by their own surface: Feed, Explore, the moon,
-  Create, Games. A pull up on the moon brings the planet out under the finger; a swipe across it steps to the section
-  before or after.
+- **Phone.** One globe above the bottom edge and nothing beside it (owner, 2026-12-29: "The mobile nav should just have
+  the one globe at the bottom and also ensure it follows scrolling properly without lagging"). Press it, or pull it up,
+  and the planet comes out with every place; a swipe across it steps to the section before or after. It rolls with the
+  page as the page is scrolled, one way and the other, and comes to rest with it.
 - **A short window or a long index.** Places give way from the last one up, and each one goes into the moon. A "More"
   row stands where they were and opens the planet, which always has all of them. Feed and the place on screen stay.
 
@@ -30,17 +31,17 @@ liquid is what those links stand on, never something to wait for or to find them
 The links are plain links in the server's HTML, and the stylesheet alone puts them in their places. The script moves
 what is already there.
 
-| Part                                           | What it does                                                                                                                                                                                                           |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components/shell/GlobeNav.tsx`, `Sidebar.tsx` | The markup in React. `web-rs/crates/ui/src/shell/{globe,sidebar}.rs` draws the same, held equal by the parity test                                                                                                     |
-| `components/shell/site-shell.css`, THE LIMB    | The sidebar's rows on the circle: a float with `shape-outside: circle()` that the lines of links flow round. Rows stay ordinary boxes, so nothing between the float and a link may be a flex, a grid or clip           |
-| `components/shell/globe-nav.css`               | The planet, its moon, the phone's chain, the places in orbit and the veil, all at rest and in every state. The circle's three numbers (`--planet-r`, `--planet-reach`, `--planet-y`) are here and both sheets use them |
-| `lib/planet/planet.ts`                         | The driver: where every drop is heading, the pointer and the keyboard, opening and closing, and the loop                                                                                                               |
-| `lib/planet/water.ts`                          | The drops' springs and the skin, a string of points that carries a wave along the limb                                                                                                                                 |
-| `lib/planet/shader.ts`, `painter.ts`           | The picture: the distance to every drop, blended by a smooth minimum into one outline, lit by a small dark studio. One triangle, one draw                                                                              |
-| `lib/planet/stem.ts`, `stem-fit.ts`            | Which rows fit                                                                                                                                                                                                         |
-| `lib/planet/gesture.ts`, `keys.ts`             | What a finger or a key means                                                                                                                                                                                           |
-| `lib/planet/widget.ts`                         | The same script for a page drawn by Rust: named by the bridge and loaded on every such page, one with no other script included                                                                                         |
+| Part                                           | What it does                                                                                                                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `components/shell/GlobeNav.tsx`, `Sidebar.tsx` | The markup in React. `web-rs/crates/ui/src/shell/{globe,sidebar}.rs` draws the same, held equal by the parity test                                                                                           |
+| `components/shell/site-shell.css`, THE LIMB    | The sidebar's rows on the circle: a float with `shape-outside: circle()` that the lines of links flow round. Rows stay ordinary boxes, so nothing between the float and a link may be a flex, a grid or clip |
+| `components/shell/globe-nav.css`               | The planet, its moon, the places in orbit and the veil, all at rest and in every state. The circle's three numbers (`--planet-r`, `--planet-reach`, `--planet-y`) are here and both sheets use them          |
+| `lib/planet/planet.ts`                         | The driver: where every drop is heading, the pointer and the keyboard, opening and closing, and the loop                                                                                                     |
+| `lib/planet/water.ts`                          | The drops' springs and the skin, a string of points that carries a wave along the limb                                                                                                                       |
+| `lib/planet/shader.ts`, `painter.ts`           | The picture: the distance to every drop, blended by a smooth minimum into one outline, lit by a small dark studio. One triangle, one draw                                                                    |
+| `lib/planet/stem.ts`, `stem-fit.ts`            | Which rows fit                                                                                                                                                                                               |
+| `lib/planet/gesture.ts`, `keys.ts`             | What a finger or a key means                                                                                                                                                                                 |
+| `lib/planet/widget.ts`                         | The same script for a page drawn by Rust: named by the bridge and loaded on every such page, one with no other script included                                                                               |
 
 Both editions run the one script, so the navigation cannot differ between a React page and a Rust one. It goes to Rust
 when React goes.
@@ -56,6 +57,10 @@ when React goes.
   next page's first frame is the one this page would have drawn next. Where the planet was ready within 50 ms on the
   last page, the first paint waits for it (`blocking="render"`, `lib/prepaint/planet.ts`). Elsewhere the first paint
   shows the still planet with the ember where it was, and the canvas goes on from there.
+- **It never trails the page.** Safari's toolbar and Android's address bar move the bottom of the window during a
+  scroll. The stylesheet alone moves the moon's box and the canvas with it, and the water inside is carried along by
+  exactly as much, never by its springs: a spring there drew the globe behind its own button. A page that is held up
+  draws an older roll, in the right place.
 - **A hand is followed at once.** The moon under a finger has a spring twelve times as stiff, the ring turns with the
   finger one to one and goes on at the speed it was let go.
 
@@ -72,7 +77,7 @@ State is attributes, and the script owns them: `data-live` (it runs) and `data-o
 - **Still** (Settings, Motion): nothing travels. Every press shows its end state in one frame.
 - **Words**: 4.5:1 on the page, on the water and on the veil, in Day, Night, every theme and at Explore's dusk
   (`data-dusk`). The place on screen has weight and a label as well as the ember's colour.
-- **Hands and readers**: 36px rows for a fine pointer, 44px for a coarse one, 60px on the phone's chain. The moon is a
+- **Hands and readers**: 36px rows for a fine pointer, 44px for a coarse one, 72px for the phone's globe. The moon is a
   button with `aria-expanded`; the arrow keys go round the orbit, Escape closes and gives focus back. While the menu is
   open the page under it is inert.
 - **Safari's bars**: at rest nothing fixed touches the window's top or bottom edge, and the canvas while the planet is
