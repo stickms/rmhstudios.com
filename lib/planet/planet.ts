@@ -1,5 +1,6 @@
 /**
- * THE PLANET: how the site is navigated (docs/design/navigation.md). One body of dark water holds every place as a drop.
+ * THE PLANET: how the site is navigated (docs/design/navigation.md). One liquid ball of glass, with a sphere of four
+ * dimensions turning in it, holds every place as a drop.
  *
  *  - On a desktop its limb rises along the window's start edge, and the sidebar's links ride it (the stylesheet lays them
  *    on the same circle with `shape-outside`, so they stand there before this runs and without it). The surface swells
@@ -12,7 +13,8 @@
  * attributes it writes: `data-open` and `data-live` on `.globe-nav`, `inert` and `aria-expanded` on its parts,
  * `data-planet-out` and `data-planet-wet` on the shell's frame, and `data-yield` on the sidebar's rows.
  *
- * COST: nothing while nothing moves: the loop stops itself once every spring is at rest, and while the page is hidden.
+ * COST: nothing while nothing moves: the loop stops itself once every spring is at rest, and while the page is hidden. Only
+ * the open planet goes on turning, where the machine keeps up.
  * In motion it is one draw of a strip about 300px wide (the whole window while open) and a transform a drop. Under
  * the Still setting it draws single frames, each at rest.
  */
@@ -21,6 +23,8 @@ import { readJson, removeKey, writeJson } from '@/lib/core/persist';
 import { VelocityTracker, classifyDockGesture, pullOpens, swipeStep, type DockGestureKind } from './gesture';
 import { globeKeyAction } from './keys';
 import { Painter, type Ink } from './painter';
+import { STEPS, THREADS } from './shader';
+import { QUICK_MS } from '@/lib/prepaint/planet';
 import { fitSidebar, markEdges } from './stem';
 import {
   Beat,
@@ -77,6 +81,11 @@ interface Kept {
   time: number;
   turning: number;
   roll?: number;
+  /** The sphere in the glass, and the light in it. */
+  hyper?: number;
+  stir?: number;
+  lit?: number;
+  glow?: number;
   spin: number;
   cost: number | undefined;
 }
@@ -117,11 +126,13 @@ export function mountPlanet(root: HTMLElement): () => void {
   canvas.className = 'globe-nav__water';
   canvas.setAttribute('aria-hidden', 'true');
   body.after(canvas);
-  const began = performance.now();
-  const painter = Painter.on(canvas);
+  let began = 0;
+  /** Null until the graphics card has its program, and for good where there is none: the stylesheet's planet stays. */
+  let painter: Painter | null = null;
+  /** Until then the water stands as the last page left it, so nothing is missed. A press does not wait. */
+  let waiting = true;
   /** How long the planet took from nothing to its first frame on the canvas, ms: the next page's cue (`keep`). */
   let cost: number | undefined;
-  frame.toggleAttribute('data-planet-wet', painter !== null);
   root.setAttribute('data-live', '');
 
   const wide = window.matchMedia('(min-width: 1024px)');
@@ -137,6 +148,7 @@ export function mountPlanet(root: HTMLElement): () => void {
   let side: 1 | -1 = 1;
   let ink: Ink = [0.05, 0.05, 0.06];
   let signal: Ink = [1, 0.42, 0.17];
+  let ground: Ink = [0.94, 0.93, 0.92];
   let night = false;
   /** The place on screen, and the one just pressed, until its page is here. */
   let here: Place | undefined;
@@ -156,6 +168,12 @@ export function mountPlanet(root: HTMLElement): () => void {
   let roll = 0;
   let rolling = 0;
   let scrolled: number | undefined;
+  /** How far the sphere in the glass has turned in four dimensions, and what a press or a place reached adds to that. */
+  let hyper = 0;
+  let stir = 0;
+  /** The thread that is lit, and how brightly: it goes out before another takes the light. */
+  let lit = 0;
+  let glow = 0;
   /** Where the moon's box was the last time the water was moved. */
   let rode: { left: number; top: number } | undefined;
   let time = 0;
@@ -244,7 +262,10 @@ export function mountPlanet(root: HTMLElement): () => void {
     const style = getComputedStyle(root);
     signal = canvasInk(style.getPropertyValue('--site-accent'));
     ink = canvasInk(style.getPropertyValue('--planet-ink'));
-    const ground = canvasInk(getComputedStyle(document.body).getPropertyValue('--site-bg'));
+    // The colour the page really has: many have a ground of their own. The glass lets it through.
+    const html = document.documentElement;
+    const page = getComputedStyle(html.dataset.set ? html : document.body);
+    ground = canvasInk(html.dataset.set ? page.backgroundColor : page.getPropertyValue('--site-bg'));
     night = ground[0] + ground[1] + ground[2] < 1.5;
     still = motionStill();
     wake();
@@ -357,7 +378,12 @@ export function mountPlanet(root: HTMLElement): () => void {
     }
     turn += turning * dt;
     turning *= Math.exp(-dt * 2.4);
-    busy += Math.abs(turning) * 40 + rolls(dt) * 20;
+    // Out in the middle of the window it goes on turning by itself, for as long as somebody is choosing
+    // and the machine keeps up.
+    const idle = open && level > 0.5;
+    hyper += ((idle ? 0.34 : 0) + stir + (open ? spinning * 0.4 * side : 0)) * dt;
+    stir *= Math.exp(-dt * 1.7);
+    busy += Math.abs(turning) * 40 + rolls(dt) * 20 + Math.abs(stir) * 30 + (idle ? 4 : 0) + light(dt) * 9;
     heading();
     const push =
       pointer && swell() && Math.abs(pointer.x - planet.x) < planet.r + 210
@@ -381,11 +407,23 @@ export function mountPlanet(root: HTMLElement): () => void {
     return busy;
   }
 
+  /** The place on screen, or the one the open planet names, is a thread of the sphere, and has the light. */
+  function light(dt: number): number {
+    const place = open ? (named ?? here) : (headed?.place ?? here);
+    const want = place ? places.indexOf(place) % THREADS.length : lit;
+    const to = place && want === lit ? 1 : 0;
+    if (still) [lit, glow] = [want, place ? 1 : 0];
+    else if (glow < 0.02 && to === 0) lit = want;
+    else glow += (to - glow) * ease(dt, to ? 5 : 16);
+    return Math.abs((place ? 1 : 0) - glow);
+  }
+
   /** The page's own movement rolls the moon of a phone, in the same frame. It runs on a little after the page stops. */
   function rolls(dt: number): number {
     const top = window.scrollY;
     const moved = top - (scrolled ?? top);
     scrolled = top;
+    hyper += moved * 0.0011;
     if (wide.matches || open) return (rolling = 0);
     rolling = moved && dt > 0 ? rollSpeed(moved / dt) : rolling * Math.exp(-dt * 6);
     roll += rolling * dt;
@@ -418,7 +456,8 @@ export function mountPlanet(root: HTMLElement): () => void {
     if (first || still) {
       if (still) {
         places.forEach((p) => (p.heat = open ? (p === named ? 1 : 0) : 0));
-        spinning = turning = 0;
+        spinning = turning = stir = 0;
+        light(0);
       }
       heading();
       for (const d of [planet, moon, ...places.map((p) => p.drop)]) settle(d);
@@ -458,7 +497,7 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   function wake(): void {
     quiet = 0;
-    if (next || stop.signal.aborted) return;
+    if (next || stop.signal.aborted || (waiting && !open && !press)) return;
     next = requestAnimationFrame(tick);
   }
 
@@ -509,7 +548,18 @@ export function mountPlanet(root: HTMLElement): () => void {
         if (p.pin.dataset.at !== at) p.pin.dataset.at = at;
         // A name near the window's edge moves in from it.
         const room = p.wide / 2 + 8;
-        const inward = at === 'over' || at === 'under' ? Math.max(room - x, 0) - Math.max(x + room - width, 0) : 0;
+        let inward = 0;
+        if (at === 'over' || at === 'under') {
+          // It stands clear of the drop that is named, which is the largest, and then of the window's edges.
+          const big = named && named !== p ? named.drop : undefined;
+          const line = d.y + (at === 'over' ? -1 : 1) * (d.r + 12);
+          if (big && Math.abs(line - big.y) < big.r + 8) {
+            const over = p.wide / 2 + big.r + 6 - Math.abs(x - big.x);
+            if (over > 0) inward = x < big.x ? -over : over;
+          }
+          const at0 = x + inward;
+          inward += Math.max(room - at0, 0) - Math.max(at0 + room - width, 0);
+        }
         p.pin.style.setProperty('--in', `${inward.toFixed(1)}px`);
       }
     }
@@ -566,10 +616,16 @@ export function mountPlanet(root: HTMLElement): () => void {
         time,
         turn: turn + (wide.matches ? window.scrollY * 0.0009 : 0),
         roll,
+        hyper,
+        here: THREADS[lit]!.map((n) => n * (0.96 + 0.04 * glow)) as unknown as Ink,
+        // Fewer steps on a machine that falls behind: a thread far in is a little less sharp.
+        steps: Math.round(STEPS * Math.max(0.6, level)),
+        calm: open && named ? Math.max(0, 1 - away() / 90) : 0,
         night,
         side,
         ink,
         signal,
+        ground,
       },
       density,
     );
@@ -617,12 +673,14 @@ export function mountPlanet(root: HTMLElement): () => void {
       );
       spin = (-facing / orbit.length) * Math.PI * 2 - (still ? 0 : 0.35);
       spinning = still ? 0 : 0.9;
+      stir = still ? 0 : 1.5;
       moon.vy = speed * 1000;
       name(here?.pin ? here : orbit[facing]);
       orbit[facing]?.pin?.focus({ preventScroll: true });
     } else {
       name(undefined);
       if (!still) skin.splash(along(moon), 260);
+      stir = still ? 0 : -1.2;
       if (root.contains(document.activeElement)) button!.focus({ preventScroll: true });
     }
     // The canvas is the window while the planet is out (the stylesheet, by `data-planet-out`).
@@ -658,6 +716,10 @@ export function mountPlanet(root: HTMLElement): () => void {
       time,
       turning,
       roll,
+      hyper,
+      stir,
+      lit,
+      glow,
       spin,
       cost,
     };
@@ -673,7 +735,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     const shown = performance.getEntriesByType('paint').length > 0;
     for (const [id, d] of bodies()) if (!shown || id === 'ember' || id === 'tail') unpack(d, kept.bodies[id]);
     skin.unpack(kept.skin);
-    ({ turn, time, turning, spin, roll = 0 } = kept);
+    ({ turn, time, turning, spin, roll = 0, hyper = 0, stir = 0, lit = 0, glow = 0 } = kept);
     flow = 1;
     if (kept.out && !shown) {
       setOut(true);
@@ -812,6 +874,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     if (!to || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     if (to !== here) headed = { place: to, until: performance.now() + 6000 };
     if (!still && !open) skin.splash(along(to.drop), 420);
+    if (!still) stir = 1.6;
     if (open) setTimeout(() => setOpen(false), still ? 0 : 180);
     wake();
   });
@@ -897,6 +960,24 @@ export function mountPlanet(root: HTMLElement): () => void {
   watch();
   read();
   measure();
+  // The page is shown first and the canvas drawn after it: on a machine that draws without a graphics card the first frame
+  // takes longer than the whole page. Where the last page's planet was quick, this one's is in the first paint.
+  const start = () => {
+    if (stop.signal.aborted) return;
+    began = performance.now();
+    Painter.on(canvas, (ready) => {
+      if (stop.signal.aborted) return ready?.release();
+      painter = ready;
+      waiting = false;
+      frame.toggleAttribute('data-planet-wet', ready !== null);
+      // What the still planet was moved by is the canvas's to draw now.
+      if (ready) body.removeAttribute('style');
+      wake();
+    });
+  };
+  const quick = (readJson<Kept | null>(KEPT, null, { storage: 'session' })?.cost ?? Infinity) <= QUICK_MS;
+  if (quick || performance.getEntriesByType('paint').length > 0) start();
+  else requestAnimationFrame(() => setTimeout(start));
 
   return () => {
     stop.abort();

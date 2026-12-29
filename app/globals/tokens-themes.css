@@ -196,6 +196,8 @@ html {
      (17.6:1). */
   --planet-ink: #0c0c0f;
   --planet-on: #f4f2ee;
+  /* Its four stained glasses, the same in every theme: `dye` in lib/planet/shader.ts. */
+  --planet-dyes: #ffcc6b, #ed3d66, #2e4deb, #149e9e, #ffcc6b;
   /* What burns, warns and confirms on dark water (components/ui/liquid.css). */
   --planet-ember: #ff6b2c;
   --planet-danger: #ff8a85;

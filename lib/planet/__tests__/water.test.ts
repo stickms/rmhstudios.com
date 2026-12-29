@@ -16,7 +16,7 @@ import {
   unpack,
   within,
 } from '../water';
-import { DROPS, FRAGMENT } from '../shader';
+import { DROPS, FRAGMENT, THREADS } from '../shader';
 import { SIDEBAR_NAV, SIDEBAR_PINNABLE } from '@/lib/sidebar-nav';
 
 const FRAME = 1 / 60;
@@ -32,6 +32,31 @@ describe('the globe rolling with the page', () => {
     expect(within(10, 88)).toBeCloseTo(10, 0);
     expect(within(-4000, 88)).toBeGreaterThanOrEqual(-88);
   });
+});
+
+describe('the hypersphere in the glass', () => {
+  const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, n, i) => sum + n * b[i]!, 0);
+  it('has its twelve threads as far apart as twelve can be', () => {
+    for (const thread of THREADS) {
+      expect(dot(thread, thread)).toBeCloseTo(1, 5);
+      const nearest = Math.max(...THREADS.filter((other) => other !== thread).map((other) => dot(thread, other)));
+      expect(nearest).toBeCloseTo(1 / Math.sqrt(5), 5);
+    }
+  });
+  it('finds the nearest thread by folding, as the shader does, where the list has it', () => {
+    const [, a, b] = THREADS[0]!;
+    for (let i = 0; i < 400; i++) {
+      const z = 1 - (2 * (i + 0.5)) / 400;
+      const turn = i * 2.39996;
+      const at = [Math.sqrt(1 - z * z) * Math.cos(turn), Math.sqrt(1 - z * z) * Math.sin(turn), z];
+      const [x, y, w] = at.map(Math.abs) as [number, number, number];
+      expect(Math.max(y * a + w * b, x * b + w * a, x * a + y * b)).toBeCloseTo(
+        Math.max(...THREADS.map((thread) => dot(thread, at))),
+        5,
+      );
+    }
+  });
+  it('goes to visitors without comments', () => expect(FRAGMENT).not.toMatch(/\/\/|\/\*/));
 });
 
 describe('a drop', () => {
