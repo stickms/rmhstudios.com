@@ -16,6 +16,8 @@
 .of-page h2,.of-page h3{font-family:var(--site-font-display);font-weight:620;line-height:1.2;margin:0}
 .of-page h2{font-size:clamp(1.3rem,3cqi,1.8rem)}
 .of-page [data-slot=button]{min-height:44px;cursor:pointer}
+/* On the boards the theme's red is too dark to read: theirs is lighter, in its words and its edge. */
+.of-page [data-variant=danger]{color:var(--site-danger);border-color:var(--site-danger)}
 .of-page a:focus-visible,.of-page :is(button,summary,[tabindex]):focus-visible{outline:3px solid var(--cr-lamp);outline-offset:2px}
 .of-page p{margin:0}
 .of-page ol,.of-page ul{list-style:none;margin:0;padding:0}
@@ -23,7 +25,7 @@
 .of-said:empty{display:none}
 .of-said{font-weight:600}
 .of-door,.of-none,.mb-take,.bi-board,.sc-entry,.sc-can,.ss-save{
-  --site-bg:var(--cr-board);--site-surface:var(--cr-field);--site-text:var(--cr-chalk);--site-text-muted:var(--cr-dim);--site-border:var(--cr-rule);
+  --site-bg:var(--cr-board);--site-surface:var(--cr-field);--site-text:var(--cr-chalk);--site-text-muted:var(--cr-dim);--site-border:var(--cr-rule);--site-danger:oklch(.8 .12 25);
   background:var(--cr-board);color:var(--cr-chalk);border-radius:var(--site-radius-lg,var(--site-radius));
 }
 .of-door,.of-none{display:grid;justify-items:start;gap:1rem;padding:clamp(1.25rem,5cqi,3.5rem)}
