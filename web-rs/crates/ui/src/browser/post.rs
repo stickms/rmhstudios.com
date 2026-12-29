@@ -18,6 +18,7 @@ use web_sys::{
 };
 
 use super::dom::{all, esc, find, set_attr};
+use super::lazy::PostAsk;
 use super::{api, field, listen, member, post_kinds, post_links};
 use crate::calc::count::count_of;
 use crate::calc::twemoji;
@@ -34,9 +35,9 @@ fn viewer_part(tile: Option<Element>) {
     });
 }
 
-fn history_part(id: String) {
+fn ask_part(ask: PostAsk) {
     spawn_local(async move {
-        let _ = super::lazy::post_history(id).await;
+        let _ = super::lazy::post_ask(ask).await;
     });
 }
 
@@ -199,7 +200,7 @@ fn press(button: &Element) {
             }
         }
         Some("unlock") => super::post_unlock::press(button, id),
-        Some("history") => history_part(id),
+        Some("history") => ask_part(PostAsk::History(id)),
         Some("menu") => menu_part(Some(button.clone())),
         Some("like") => toggle(button, id, "/like", true),
         // Repost, quote and the quotes, in a menu; a visitor is asked to sign in.
@@ -410,9 +411,7 @@ fn reaction_triggers() {
             return;
         }
         OPENED.set(now);
-        spawn_local(async move {
-            let _ = super::lazy::post_react(card, Some((x, y))).await;
-        });
+        ask_part(PostAsk::React(card, (x, y)));
     }
     fn drop_press() {
         if let Some((timer, ..)) = PRESS.take() {
