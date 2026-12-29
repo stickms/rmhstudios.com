@@ -737,6 +737,7 @@
   "poll-label": "poll",
   "poll-length-label": "Poll length",
   "poll-multi-select": "Allow multiple selections",
+  "poll-option-placeholder": "Option {{index}}",
   "poll-option-placeholder_one": "Option {{count}}",
   "poll-option-placeholder_other": "Option {{count}}",
   "poll-question-placeholder": "Ask a question…",
