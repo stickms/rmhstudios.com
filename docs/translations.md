@@ -56,6 +56,9 @@ meanwhile is never overwritten (the run fails, and the next one picks the fix up
 A run pays for each string at most once:
 
 - **Already current is skipped.** A key whose recorded English matches today's English is never sent again.
+- **The model's own words are no translation.** Asked for one word, it has answered with an apology or an essay, and
+  that was shipped as the word. `isModelTalking` (`lib/i18n/diff.ts`) recognises such an answer: it is not saved, and
+  one saved earlier is removed and sent again. English shows until it is translated.
 - **Older paid work was reused, once.** The pipeline before this branch left per-run `i18n/auto-translate*` branches
   whose output never merged; the workflow used to gather them (`scripts/i18n-collect-reuse.ts`, removed) and adopt each
   translation whose recorded English was still today's. The `i18n/catalogs` branch holds that work now, so the step is
@@ -84,13 +87,13 @@ committed it to `i18n/catalogs` by hand.
 
 ### A URL for each language
 
-One URL cannot be indexed in nine languages, so the pages whose text is the site's own also have an address per language:
-`/es/games`, `/fr/terms`. English has no prefix, and its URL still follows the reader's `rmh-lang` cookie or browser
-language as every other page does.
+One URL cannot be indexed in nine languages, so the pages whose text is the site's own also have an address per
+language: `/es/games`, `/fr/terms`. English has no prefix, and its URL still follows the reader's `rmh-lang` cookie or
+browser language as every other page does.
 
-- Every shipped language but English has them (`URL_LOCALES` in `lib/i18n/url-locale.ts`). `lib/i18n/localized-paths.ts` holds the
-  pages: home, `/games`, the pages of the site's own games, `/library` and the four legal pages. A page made of what
-  members write keeps one URL. A prefixed address for anything else redirects (307) to the page's own URL.
+- Every shipped language but English has them (`URL_LOCALES` in `lib/i18n/url-locale.ts`). `lib/i18n/localized-paths.ts`
+  holds the pages: home, `/games`, the pages of the site's own games, `/library` and the four legal pages. A page made
+  of what members write keeps one URL. A prefixed address for anything else redirects (307) to the page's own URL.
 - The language of a document is decided once, from the address it was loaded at, and nothing overrides it: not the
   cookie, not the browser's language. `components/i18n/document-locale.ts` gives the router its `rewrite`, so routes,
   links and `navigate()` go on naming plain paths. A plain `<a href>` is not rewritten: use `Link` on these pages.
@@ -102,8 +105,8 @@ language as every other page does.
   prefixed page shareable only when that is the language in its address, and an unprefixed page only when it is English.
 
 To add a page: list it in `localized-paths.ts` with the namespaces its server render uses, and give it its copy in
-`localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too. Either one
-changes `CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
+`localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too. Either one changes
+`CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
 [critical-css.md](critical-css.md#by-hand-in-the-dashboard), then in the dashboard; a test compares the script with the
 list. New strings show in English until the translate workflow has run.
 
