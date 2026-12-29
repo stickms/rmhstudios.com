@@ -255,7 +255,6 @@ fn ask_the_feed() -> Option<AnyView> {
                 data-say-working=t
                     .s("ai-working-feed", "Searching public posts for your question and reading up to 60 of them…")
                 data-say-failed=t.s("ai-error", "Could not generate an answer. Try again.")
-                data-say-based=t.s("ai-read-posts_other", "Written from {{count}} posts")
             >
                 <summary>{words}</summary>
                 <form>
@@ -888,7 +887,14 @@ pub mod modal {
                     {icon(Icon::ArrowUpRight, "size-4")}
                 </a>
                 <kbd class="xm-key t-meta" title=use_t("feed").s("explore-shortcut", "Open or close Explore")>"~"</kbd>
-                <button type="button" class=Variant::Ghost.class(Size::IconSm) data-close="" aria-label=close>
+                <button
+                    type="button"
+                    data-slot="button"
+                    data-variant="ghost"
+                    class=Variant::Ghost.class(Size::IconSm)
+                    data-close=""
+                    aria-label=close
+                >
                     {icon(Icon::X, "h-4 w-4")}
                 </button>
             </header>

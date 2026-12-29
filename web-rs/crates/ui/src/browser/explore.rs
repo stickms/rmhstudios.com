@@ -14,6 +14,7 @@ use web_sys::{Element, Event, HtmlElement, HtmlInputElement};
 
 use super::dom::{build, find, set_attr};
 use super::{api, listen};
+use crate::i18n::use_t;
 use crate::islands::toast;
 
 /// How long a search waits for more typing.
@@ -31,7 +32,13 @@ pub fn attach() {
     let asked = root.clone();
     listen(&root, "submit", false, move |event| ask_feed(&asked, &event));
     let (page, mine) = (root.clone(), latest.clone());
-    listen(&root, "input", false, move |_| typed(&page, &mine));
+    listen(&root, "input", false, move |event| {
+        // The search field alone: "Ask the feed" has a field of its own.
+        let on = event.target().and_then(|t| t.dyn_into::<HtmlInputElement>().ok());
+        if on.is_some_and(|field| field.type_() == "search") {
+            typed(&page, &mine);
+        }
+    });
     let page = root.clone();
     listen(&root, "click", false, move |event| click(&page, &event));
 }
@@ -232,7 +239,9 @@ fn answer(ask: Element) {
             Ok(found) => {
                 let mut text = found.answer;
                 if found.source_count > 0 {
-                    let based = say(&ask, "data-say-based").replace("{{count}}", &found.source_count.to_string());
+                    let t = use_t("feed");
+                    let (one, other) = ("Based on {{count}} result below", "Based on {{count}} results below");
+                    let based = t.count("ai-based-on", one, other, found.source_count);
                     text = [&text, "\n\n", &based].concat();
                 }
                 words.set_text_content(Some(&text));
@@ -483,7 +492,9 @@ fn ask_feed(root: &Element, event: &Event) {
         let found = api::send::<Answer>("POST", "/api/ai/ask-feed", &json!({ "question": question })).await;
         let text = match found {
             Ok(found) if found.source_count > 0 => {
-                let based = say(&panel, "data-say-based").replace("{{count}}", &found.source_count.to_string());
+                let t = use_t("feed");
+                let (one, other) = ("Written from {{count}} post", "Written from {{count}} posts");
+                let based = t.count("ai-read-posts", one, other, found.source_count);
                 [&found.answer, "\n\n", &based].concat()
             }
             Ok(found) => found.answer,

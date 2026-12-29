@@ -268,7 +268,6 @@ fn ask(t: T, q: &str) -> AnyView {
             data-say-working=t.s("ai-thinking", "Reading the results…")
             data-say-failed=t.s("ai-error", "Could not generate an answer. Try again.")
             data-say-retry=t.s("retry", "Try again")
-            data-say-based=t.s("ai-based-on_other", "Based on {{count}} results below")
         >
             <button
                 type="button"
