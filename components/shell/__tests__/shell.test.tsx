@@ -406,7 +406,9 @@ describe('the planet\'s stylesheet', () => {
           .split(',')
           .map((part) => part.trim().split(/\s+/)[0]),
       );
-    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate']));
+    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate', 'background-color']));
+    // The ground's colour changes in one step and never fades: a fade paints the window in every frame.
+    expect(css.match(/background-color [^,;]+/g)).toEqual(['background-color 0s linear 0.3s']);
     // One filter is allowed: it makes a mark white whatever has become of its colour, and reads no neighbouring pixel.
     expect(css.replace('filter: brightness(0) invert(1);', '').replace('filter: none;', '')).not.toMatch(
       /backdrop-filter|[^-]filter:|blur\(/,
