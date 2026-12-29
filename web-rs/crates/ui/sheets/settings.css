@@ -1,4 +1,4 @@
-/* /settings and its pages: a mixing desk. Each destination is a channel strip with its number, name and fader; the
+/* /settings and its pages: a mixing desk. Each destination is a channel strip with its number, name and line; the
    groups are buses; on a setting's own page the bank of channels stands beside it and the channel that is open is
    the lit, raised one. The settings themselves are modules of plain rows: name, what it means, control.
    References (SR1), ideas only (SR2), nothing copied:
@@ -8,7 +8,7 @@
      Taken: colour over an area and the numbered bands. Not its 3D, art or type.
    - awwwards.com/sites/synthetic-theatre: a dark frame holding lit tiles, numbered in the corner. Taken: the dark desk
      with light strips on it and the corner number. Not its pictures or motion.
-   One moving thing: the fader caps run up their slots once. */
+   Nothing on it moves by itself. */
 
 .desk-page {
   --desk: color-mix(in oklab, oklch(0.4 0.13 4) 90%, var(--site-bg));
@@ -43,7 +43,7 @@
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
-.desk-head__no { align-self: flex-end; font-family: var(--site-font-mono, monospace); font-size: clamp(4rem, 16cqw, 9rem); font-weight: 500; line-height: 0.8; font-variant-numeric: tabular-nums; }
+.desk-head__no { align-self: flex-end; font-family: var(--site-font-display); font-size: clamp(4rem, 16cqw, 9rem); font-weight: 620; letter-spacing: -0.07em; line-height: 0.8; font-variant-numeric: tabular-nums; }
 .desk-page--hub .desk-title { font-size: min(8.5rem, calc(170cqw / var(--n))); }
 .desk-back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 600; text-decoration: none; }
 .desk-back svg { width: 1.1rem; height: 1.1rem; }
@@ -86,15 +86,13 @@
   text-decoration: none;
   overflow: hidden;
 }
-.desk-strip__no { grid-area: no; font-family: var(--site-font-mono, monospace); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.desk-strip__no { grid-area: no; font-family: var(--site-font-display); font-weight: 620; letter-spacing: -0.07em; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .desk-strip__icon { grid-area: icon; display: flex; }
 .desk-strip__icon svg { width: 1.2rem; height: 1.2rem; }
 .desk-strip__name { grid-area: name; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; }
 .desk-strip__hint { grid-area: hint; font-size: 0.8125rem; line-height: 1.35; color: var(--site-text-muted); }
-.desk-strip:not(:has(.desk-strip__hint)) .desk-strip__name { grid-row: span 2; }
 .desk-strip:hover { background: color-mix(in oklab, var(--site-surface) 88%, var(--lamp)); }
 .desk-strip:focus-visible { outline: 3px solid var(--desk-on); outline-offset: 1px; }
-.desk-fader { display: none; }
 
 /* A wide desk: the strips stand. */
 @container (min-width: 700px) {
@@ -105,16 +103,12 @@
     align-items: flex-start;
     gap: 0.4rem;
     padding: 0.75rem;
-    min-height: 15rem;
+    min-height: 11rem;
     border-top: 6px solid var(--lamp);
   }
   .desk-page--hub .desk-strip__no { font-size: 2.75rem; line-height: 1; }
   .desk-page--hub .desk-strip__icon { position: absolute; top: 0.9rem; inset-inline-end: 0.75rem; }
   .desk-page--hub .desk-strip__name { grid-row: auto; font-size: 1.0625rem; hyphens: auto; }
-  .desk-page--hub .desk-fader { display: block; position: relative; margin-top: auto; align-self: center; width: 2.25rem; height: 4.5rem; }
-  .desk-fader::before { content: ''; position: absolute; inset-block: 0; left: calc(50% - 2px); width: 4px; border-radius: 2px; background: color-mix(in oklab, var(--site-text) 30%, transparent); }
-  .desk-fader i { position: absolute; inset-inline: 0; bottom: calc(var(--at) * 1%); height: 1rem; border-radius: 4px; background: var(--site-text); animation: desk-fader 420ms var(--ease-orbit) backwards; }
-  .desk-fader i::after { content: ''; position: absolute; inset-inline: 6px; top: 7px; height: 2px; background: var(--lamp); }
 }
 /* The whole desk in one view: every strip the same width, the groups side by side as far as they fit. A search
    takes strips out, so the desk then closes up. */
@@ -127,8 +121,6 @@
   .desk-page--hub .desk-strip__name { font-size: 0.9375rem; }
   .desk-page--hub .desk-strip__hint { font-size: 0.75rem; }
 }
-@keyframes desk-fader { from { transform: translateY(2.5rem); } }
-html[data-jelly-motion='still'] .desk-fader i { animation: none; }
 
 .desk-extras { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.75rem; }
 .desk-extra { display: flex; flex: 1 1 16rem; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.75rem 1rem; border: 0; border-radius: var(--site-radius); background: var(--site-surface); color: var(--site-text); text-align: start; text-decoration: none; cursor: pointer; }
