@@ -7,6 +7,7 @@
 //   BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs
 //   … --browser firefox                             # one browser; both by default
 //   … --page /news                                  # one page
+//   … --member                                     # signed in, on a server with WEB_RS_MEMBERS=1
 //   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
 //
 // The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
@@ -28,7 +29,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import playwright from 'playwright';
 
-const { values: args } = parseArgs({ options: { browser: { type: 'string' }, page: { type: 'string' } } });
+const { values: args } = parseArgs({
+  options: { browser: { type: 'string' }, page: { type: 'string' }, member: { type: 'boolean' } },
+});
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
 const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
 const VIEWS = [
@@ -38,17 +41,22 @@ const VIEWS = [
 /** Pages open at a time in one browser. */
 const LANES = 4;
 
-const source = readFileSync(new URL('../../web-rs/crates/ui/src/pages/mod.rs', import.meta.url), 'utf8');
+const [source] = readFileSync(new URL('../../web-rs/crates/ui/src/pages/mod.rs', import.meta.url), 'utf8').split(
+  'pub static PARTS',
+);
 const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].map(
   ([, page]) => /path: "([^"]+)"/.exec(page)[1],
 );
-/** Pages still behind WEB_RS_UNFINISHED=1: React may answer these. */
+/** Pages still behind WEB_RS_UNFINISHED=1, or for a member not drawn yet: React may answer these. */
 const UNFINISHED = new Set(
   [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
     .filter(([, page]) => {
       const [, module] = /: (\w+)::/.exec(page) ?? [];
       const file = new URL(`../../web-rs/crates/ui/src/pages/${module}.rs`, import.meta.url);
-      return module && existsSync(file) && /if !unfinished\(\)/.test(readFileSync(file, 'utf8'));
+      const text = module && existsSync(file) ? readFileSync(file, 'utf8') : '';
+      return (
+        /if !unfinished\(\)/.test(text) || (args.member && /if use_user\(\)\.is_some\(\) \{\s*return None/.test(text))
+      );
     })
     .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]),
 );
@@ -64,13 +72,36 @@ const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
 const OUTSIDE =
   /\/api\/feed\/image\/|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/;
 
+/** A member of this site's own database, made on the first run: one for each edition, since a theme is the account's. */
+async function signIn(who) {
+  const account = { name: `Rust ${who}`, email: `rust-${who}@example.test`, password: 'rust-pages-local-only' };
+  // Not `fetch`: Node's says what kind of request it is, and the site then asks for a browser's origin.
+  const site = await playwright.request.newContext();
+  try {
+    for (const way of ['sign-up', 'sign-in']) {
+      const answer = await site.post(`${BASE}/api/auth/${way}/email`, { data: account });
+      const { cookies } = await site.storageState();
+      if (answer.ok() && cookies.length) return cookies;
+    }
+  } finally {
+    await site.dispose();
+  }
+  throw new Error('could not sign in; the site has to allow sign-up with an email address');
+}
+
+const sessions = new Map();
+if (args.member) for (const { style } of VIEWS) sessions.set(style, await signIn(style));
+
 async function open(browser, view, answered = true) {
   const context = await browser.newContext({
     viewport: { width: view.width, height: view.height },
     serviceWorkers: 'block',
   });
   const cookies = { 'rmh-style': view.style, 'rmh-lang': 'en' };
-  await context.addCookies(Object.entries(cookies).map(([name, value]) => ({ name, value, url: BASE })));
+  await context.addCookies([
+    ...(sessions.get(view.style) ?? []),
+    ...Object.entries(cookies).map(([name, value]) => ({ name, value, url: BASE })),
+  ]);
   // A returning visitor: the theme set, the language question and the release notes seen, and the cookie notice answered.
   const stored = { 'rmh-style': view.style, 'rmh-lang-picked-v1': '1', [NOTES_SEEN]: '1' };
   if (answered) stored['rmh-cookie-consent'] = 'essential';
@@ -118,6 +149,7 @@ async function check(browser, path, view) {
       return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
     if (answer.status() !== 200) wrong.push(`answered ${answer.status()}`);
     await page.waitForLoadState('load');
+    if (args.member && !(await page.locator('.site-shell[data-member]').count())) wrong.push('drawn for a visitor');
 
     const seen = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -207,9 +239,14 @@ const STORIES = {
   async 'the report form says what is missing'(browser) {
     const { context, page, wrong } = await open(browser, VIEWS[0]);
     try {
-      await page.goto(`${BASE}/security`, { waitUntil: 'networkidle' });
-      await page.locator('form button[type="submit"]').first().click();
-      await page.getByText('Please add a title').waitFor({ timeout: 5000 });
+      await page.goto(`${BASE}/security`);
+      // The form's own script comes when the page is idle.
+      const said = page.getByText('Please add a title');
+      for (let tries = 0; tries < 5 && !(await said.isVisible()); tries++) {
+        await page.locator('form button[type="submit"]').first().click();
+        await said.waitFor({ timeout: 1500 }).catch(() => {});
+      }
+      if (!(await said.isVisible())) wrong.push('it said nothing');
       return wrong;
     } finally {
       await context.close();
@@ -218,7 +255,7 @@ const STORIES = {
   async 'a link followed, then back'(browser) {
     const { context, page, wrong } = await open(browser, VIEWS[0]);
     try {
-      await page.goto(`${BASE}/services`, { waitUntil: 'networkidle' });
+      await page.goto(`${BASE}/services`);
       const title = await page.title();
       await page.locator('a[href="/news"]').first().click();
       await page.waitForURL('**/news', { waitUntil: 'commit' });
