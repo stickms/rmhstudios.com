@@ -78,6 +78,7 @@ mod sw;
 mod swap_reveal;
 pub mod tab_badge;
 mod talk;
+mod talk_sheets;
 mod theme_studio;
 mod tools;
 mod viewer;

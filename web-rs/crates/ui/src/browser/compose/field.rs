@@ -67,6 +67,8 @@ struct State {
 struct Field {
     input: HtmlTextAreaElement,
     state: State,
+    /// Only `:code` suggests: a direct message has nobody to tag.
+    codes_only: bool,
     typed: Box<dyn Fn(String)>,
 }
 
@@ -120,13 +122,27 @@ pub fn grow(input: &HtmlTextAreaElement) {
     }
 }
 
+/// The field of a direct message: `:code` suggestions and closed codes, no `@` or `#`.
+pub fn attach_codes(input: &HtmlTextAreaElement, typed: Box<dyn Fn(String)>) -> Vec<Listener> {
+    wire(input, true, typed, Box::new(|_| {}))
+}
+
 /// Wires the field. `typed` hears every new value, `keys` every key the list did not take.
 pub fn attach(
     input: &HtmlTextAreaElement,
     typed: Box<dyn Fn(String)>,
     keys: Box<dyn Fn(KeyboardEvent)>,
 ) -> Vec<Listener> {
-    let field = Rc::new(Field { input: input.clone(), state: State::default(), typed });
+    wire(input, false, typed, keys)
+}
+
+fn wire(
+    input: &HtmlTextAreaElement,
+    codes_only: bool,
+    typed: Box<dyn Fn(String)>,
+    keys: Box<dyn Fn(KeyboardEvent)>,
+) -> Vec<Listener> {
+    let field = Rc::new(Field { input: input.clone(), state: State::default(), codes_only, typed });
     let this = field.clone();
     let input_heard = on(input, "input", move |_| this.input());
     let this = field.clone();
@@ -204,6 +220,9 @@ impl Field {
         let Some(trigger) = shortcode::trigger(&value, caret(&self.input, &value), false) else {
             return self.close();
         };
+        if self.codes_only && trigger.sign != Sign::Colon {
+            return self.close();
+        }
         if self.state.trigger.borrow().as_ref() == Some(&trigger) {
             return;
         }
