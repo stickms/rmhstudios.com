@@ -1,6 +1,7 @@
 //! The reader's look on this device and on their account (`components/Providers.tsx`, `lib/appearance`). The pre-paint
 //! script has already set the page from this browser's copy; what is here takes the account's word, and saves a change.
 
+use crate::calc::upkeep::THEME_DERIVATION;
 use leptos::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
@@ -206,4 +207,39 @@ pub async fn pull() {
         toggle_key("rmh-jelly-motion", own);
     }
     fonts(&html, &data, &account);
+}
+
+const USER_THEME: &str = "rmh-user-theme";
+
+/// A bought theme cached by an older derivation is derived afresh and painted. A theme that is gone, or no answer,
+/// leaves the cache: the old look beats no look.
+pub async fn refresh_theme() {
+    let Some(kept) = storage::read_json::<Value>(USER_THEME) else { return };
+    if kept["dv"].as_u64() == Some(THEME_DERIVATION) || !kept["vars"].is_object() {
+        return;
+    }
+    let Some(id) = kept["id"].as_str() else { return };
+    let path = ["/api/themes/", &String::from(js_sys::encode_uri_component(id)), "/applied"].concat();
+    let Ok(made) = api::get::<Value>(&path).await else { return };
+    // It may have been switched or taken off meanwhile.
+    if storage::read_json::<Value>(USER_THEME).is_none_or(|now| now["id"] != kept["id"]) {
+        return;
+    }
+    let (Some(vars), Some(bg), Some(html)) = (made["vars"].as_object(), made["bg"].as_str(), root()) else { return };
+    storage::write_json(USER_THEME, &made);
+    // Painted only where the cached one is: an app's own screen keeps its palette.
+    if !html.has_attribute("data-user-theme") {
+        return;
+    }
+    let css = html.style();
+    for name in kept["vars"].as_object().into_iter().flat_map(|old| old.keys()) {
+        let _ = css.remove_property(name);
+    }
+    for (name, value) in vars {
+        let _ = css.set_property(name, value.as_str().unwrap_or_default());
+    }
+    let _ = css.set_property("background-color", bg);
+    let _ = css.set_property("color-scheme", if dark(bg) { "dark" } else { "light" });
+    let _ = html.class_list().toggle_with_force("style-graphite", dark(bg));
+    paint_bar(bg, html.class_list().contains("ios-webkit"));
 }

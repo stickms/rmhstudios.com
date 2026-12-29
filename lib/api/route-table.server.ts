@@ -1275,6 +1275,7 @@ import { route as r_lib_tf2_loadout_api_tf2_loadout_models } from '@/lib/tf2-loa
 import { route as r_lib_tf2_loadout_api_tf2_loadout_models_id } from '@/lib/tf2-loadout/api/tf2-loadout.models.$id.server';
 import { route as r_lib_themes_api_themes } from '@/lib/themes/api/themes.server';
 import { route as r_lib_themes_api_themes_id } from '@/lib/themes/api/themes.$id.server';
+import { route as r_lib_themes_api_themes_id_applied } from '@/lib/themes/api/themes.$id.applied.server';
 import { route as r_lib_themes_api_themes_id_buy } from '@/lib/themes/api/themes.$id.buy.server';
 import { route as r_lib_themes_api_themes_id_publish } from '@/lib/themes/api/themes.$id.publish.server';
 import { route as r_lib_themes_api_themes_shop } from '@/lib/themes/api/themes.shop.server';
@@ -2686,6 +2687,7 @@ const API_ROUTES_T: readonly ApiRoute[] = [
   r_lib_tf2_loadout_api_tf2_loadout_models_id, // /api/tf2-loadout/models/$id
   r_lib_themes_api_themes, // /api/themes
   r_lib_themes_api_themes_id, // /api/themes/$id
+  r_lib_themes_api_themes_id_applied, // /api/themes/$id/applied
   r_lib_themes_api_themes_id_buy, // /api/themes/$id/buy
   r_lib_themes_api_themes_id_publish, // /api/themes/$id/publish
   r_lib_themes_api_themes_shop, // /api/themes/shop

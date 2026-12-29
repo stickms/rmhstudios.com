@@ -59,9 +59,7 @@ pub fn start(member: bool) {
         }
     });
     leptos::task::spawn_local(async {
-        if let Ok(surfaces) = api::get::<Value>("/api/settings/play-limits/surfaces").await {
-            NO_WALLET.set(surfaces["hidden"] == true);
-        }
+        NO_WALLET.set(crate::browser::surfaces::hidden().await);
     });
 }
 

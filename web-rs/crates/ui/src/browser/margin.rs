@@ -153,13 +153,12 @@ fn risk() {
         }
     }
     leptos::task::spawn_local(async {
-        if let Ok(said) = api::get::<Value>("/api/settings/play-limits/surfaces").await {
-            hidden(said.get("hidden").and_then(Value::as_bool) == Some(true));
-        }
+        hidden(super::surfaces::hidden().await);
     });
     let Ok(channel) = BroadcastChannel::new("rmh-play-limits") else { return };
     let heard = Closure::<dyn FnMut(MessageEvent)>::new(|event: MessageEvent| {
         if let Some(is) = field(&event.data(), "hidden").as_bool() {
+            super::surfaces::told(is);
             hidden(is);
         }
     });

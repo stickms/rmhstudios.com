@@ -56,7 +56,7 @@ pub fn ComposerRow(image: Option<String>) -> impl IntoView {
         r#"" aria-label=""#,
         &prompt,
         r#"" autocomplete="off" class="home-composer__field field-bare block w-full border-0 bg-transparent px-0 py-1.5 text-base leading-6 text-site-text placeholder:text-site-text-muted sm:text-sm"></textarea></div></div></div><div class="home-composer__extras min-w-0">"#,
-        &slots(&["thread", "chips", "poll", "gif", "pictures", "notice", "error", "schedule"]),
+        &slots(&["tags", "thread", "chips", "extra", "poll", "gif", "pictures", "notice", "error", "schedule"]),
         r#"</div><div class="home-composer__tools"><div class="flex min-w-0 flex-1 items-center gap-0.5"><input aria-label=""#,
         &esc(t.s("field-attach-images", "Attach images")),
         r#"" accept=""#,

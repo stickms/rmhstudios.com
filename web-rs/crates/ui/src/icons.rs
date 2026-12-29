@@ -30,6 +30,7 @@ pub enum Icon {
     CircleCheck,
     CircleStop,
     Clock,
+    Code2,
     Coffee,
     Coins,
     Compass,
@@ -76,11 +77,13 @@ pub enum Icon {
     Megaphone,
     MessageCircle,
     MessageSquare,
+    MessagesSquare,
     Mic,
     MicOff,
     Minus,
     MoreHorizontal,
     Newspaper,
+    Package,
     Palette,
     PenLine,
     PenSquare,
@@ -253,6 +256,10 @@ impl Icon {
             Icon::Clock => (
                 r#"lucide lucide-clock"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path>"#,
+            ),
+            Icon::Code2 => (
+                r#"lucide lucide-code-xml lucide-code-2"#,
+                r#"<path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path>"#,
             ),
             Icon::Coffee => (
                 r#"lucide lucide-coffee"#,
@@ -438,6 +445,10 @@ impl Icon {
                 r#"lucide lucide-message-square"#,
                 r#"<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path>"#,
             ),
+            Icon::MessagesSquare => (
+                r#"lucide lucide-messages-square"#,
+                r#"<path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"></path>"#,
+            ),
             Icon::Mic => (
                 r#"lucide lucide-mic"#,
                 r#"<path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect>"#,
@@ -457,6 +468,10 @@ impl Icon {
             Icon::Newspaper => (
                 r#"lucide lucide-newspaper"#,
                 r#"<path d="M15 18h-5"></path><path d="M18 14h-8"></path><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"></path><rect width="8" height="4" x="10" y="6" rx="1"></rect>"#,
+            ),
+            Icon::Package => (
+                r#"lucide lucide-package"#,
+                r#"<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path d="M12 22V12"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><path d="m7.5 4.27 9 5.15"></path>"#,
             ),
             Icon::Palette => (
                 r#"lucide lucide-palette"#,

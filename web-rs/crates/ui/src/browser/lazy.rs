@@ -149,6 +149,7 @@ pub fn palette() -> Loaded<()> {
 pub fn appearance() -> Loaded<Answer<()>> {
     Ok(Box::pin(async {
         super::referral::claim().await;
+        super::appearance::refresh_theme().await;
         super::appearance::pull().await;
     }))
 }
@@ -156,6 +157,20 @@ pub fn appearance() -> Loaded<Answer<()>> {
 #[wasm_split(dialogs, fallible)]
 pub fn confirm(question: dialogs::Confirm) -> Loaded<Answer<bool>> {
     Ok(Box::pin(dialogs::confirm(question)))
+}
+
+/// The report dialog, for a member's words that are not a post.
+#[wasm_split(dialogs, fallible)]
+pub fn report(entity: &'static str, id: String) -> Loaded<()> {
+    super::post_menu::report_text(entity, id);
+    Ok(())
+}
+
+/// The report sheet a shaken phone opens.
+#[wasm_split(dialogs, fallible)]
+pub fn feedback() -> Loaded<()> {
+    super::feedback::open();
+    Ok(())
 }
 
 /// Voice calls: the hub's socket, the banner and the frame that keeps a call through page changes.

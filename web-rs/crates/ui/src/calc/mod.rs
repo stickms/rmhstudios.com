@@ -38,6 +38,10 @@ pub mod shortcode;
 pub mod socketio;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
+#[cfg(any(feature = "hydrate", test))]
+pub mod thread;
 pub mod tools;
+#[cfg(any(feature = "hydrate", test))]
+pub mod upkeep;
 #[cfg(any(feature = "hydrate", test))]
 pub mod vitals;

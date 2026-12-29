@@ -65,6 +65,12 @@ pub const SM_CENTER: &str =
 pub const XL_FLUSH: &str =
     content!("overflow-y-auto rounded-site text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-xl gap-0 p-0");
 
+pub const XL: &str =
+    content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-xl");
+
+pub const SM_FLUSH: &str =
+    content!("overflow-y-auto rounded-site text-site-text sm:w-full w-full max-w-sm gap-0 p-0 text-center sm:p-0");
+
 pub const HEADER: &str = "flex flex-col gap-2 pr-11 text-left";
 pub const FOOTER: &str = "flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4";
 

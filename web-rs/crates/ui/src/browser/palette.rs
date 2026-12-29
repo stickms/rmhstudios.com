@@ -153,10 +153,9 @@ fn ask_for_the_rest() {
         }
     });
     leptos::task::spawn_local(async {
-        if let Ok(surfaces) = api::get::<Value>("/api/settings/play-limits/surfaces").await {
-            STATE.with_borrow_mut(|s| s.no_wallet = surfaces["hidden"] == true);
-            draw();
-        }
+        let hidden = crate::browser::surfaces::hidden().await;
+        STATE.with_borrow_mut(|s| s.no_wallet = hidden);
+        draw();
     });
 }
 

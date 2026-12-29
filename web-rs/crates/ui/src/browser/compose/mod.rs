@@ -12,10 +12,12 @@
 //!   changed, or it takes the focus from the reader ([`set_html`]). Its fields are listened to with
 //!   [`Composer::listen`].
 
+mod ai;
 pub mod dialog;
 mod extras;
 mod field;
 mod gif;
+mod more;
 pub(in crate::browser) mod popover;
 mod row;
 pub mod tools;
@@ -39,7 +41,8 @@ use crate::islands::toast;
 pub use row::attach as attach_row;
 
 /// The places under the field, in the order they stand.
-pub const SLOTS: [&str; 9] = ["thread", "chips", "poll", "gif", "pictures", "notice", "error", "schedule", "saved"];
+pub const SLOTS: [&str; 11] =
+    ["tags", "thread", "chips", "extra", "poll", "gif", "pictures", "notice", "error", "schedule", "saved"];
 
 /// An upload may take this long (`UPLOAD_TIMEOUT_MS`).
 const UPLOAD_MS: u32 = 240_000;

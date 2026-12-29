@@ -11,7 +11,7 @@ use web_sys::{Element, KeyboardEvent, Node};
 
 use super::popover::{Menu, Popover, leave, overlay};
 use super::{Composer, Surface, set_html};
-use super::{extras, gif};
+use super::{ai, extras, gif, more};
 use crate::browser::dom::{self, Listener, capture, esc, on};
 use crate::browser::{api, emoji_table, lazy};
 use crate::calc::compose::{self, MAX_ALT, MAX_IMAGES, Picture, Post};
@@ -56,8 +56,14 @@ pub const TOOLS: &[Tool] = &[
     extras::REPLIES,
     extras::WARNING,
     extras::TAKE,
+    more::CODE,
+    more::EXPIRY,
+    more::SERIES,
+    more::CAPSULE,
+    more::THREAD,
     gif::GIF,
     extras::POLL,
+    ai::AI,
     EMOJI,
     extras::DIALOG_POLL,
     extras::PRICE,
@@ -208,7 +214,7 @@ pub fn press(composer: &Composer, id: &str, arg: &str, at: &Element) {
 
 // ── The options menu ──
 
-const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center \
+pub(super) const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center \
     gap-2.5 rounded-none px-3 py-2 text-start text-sm outline-none transition-colors duration-(--m1) ease-[ease] \
     hover:bg-site-bg-subtle focus-visible:bg-site-bg-subtle disabled:pointer-events-none disabled:opacity-50 \
     aria-disabled:pointer-events-none aria-disabled:opacity-50 text-site-text";
@@ -227,6 +233,10 @@ fn rows(composer: &Composer) -> String {
             );
         }
         group = Some(tool.group);
+        if more::OWN_ROWS.contains(&tool.id) {
+            html.push_str(&more::row(composer, tool));
+            continue;
+        }
         let (tag, extra) = match tool.href {
             Some(href) => ("a", [" href=\"", href, "\""].concat()),
             None => {

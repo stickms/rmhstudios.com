@@ -720,8 +720,17 @@ const CHOICE: &str = "flex cursor-pointer items-center gap-3 rounded-site-sm bor
     border-site-border text-site-text-muted hover:bg-site-surface-hover has-checked:border-site-accent \
     has-checked:bg-site-bg-subtle has-checked:text-site-text";
 
-/// `ReportDialog`, with the site's reasons.
+/// The report dialog for what is not a post.
+pub fn report_text(entity: &'static str, id: String) {
+    report_of(entity, id);
+}
+
 fn report(post: &Post) {
+    report_of("rmhark", post.id.clone());
+}
+
+/// `ReportDialog`, with the site's reasons.
+fn report_of(entity: &'static str, id: String) {
     let t = use_t("c-moderation");
     let reasons = [
         ("SPAM", t.s("reason-spam", "Spam or scam")),
@@ -776,7 +785,7 @@ fn report(post: &Post) {
     set_attr(&send, "disabled", Some(""));
     let picked = send.clone();
     dialog.on("change", move |_, _| set_attr(&picked, "disabled", None));
-    let (open, id) = (dialog.clone(), post.id.clone());
+    let open = dialog.clone();
     dialog.on("click", move |content, event| match dom::act(&event).as_deref() {
         Some("cancel") => open.close(),
         Some("send") => {
@@ -787,7 +796,7 @@ fn report(post: &Post) {
             set_attr(&send, "disabled", Some(""));
             let (open, send, id) = (open.clone(), send.clone(), id.clone());
             spawn_local(async move {
-                if send_report(&id, &reason, details.trim()).await {
+                if send_report(entity, &id, &reason, details.trim()).await {
                     open.close();
                 } else {
                     set_attr(&send, "disabled", None);
@@ -798,11 +807,11 @@ fn report(post: &Post) {
     });
 }
 
-async fn send_report(id: &str, reason: &str, details: &str) -> bool {
+async fn send_report(entity: &'static str, id: &str, reason: &str, details: &str) -> bool {
     let t = use_t("c-moderation");
     let tl = use_t("my-reports");
     let details = (!details.is_empty()).then_some(details);
-    let body = Report { entity_type: "rmhark", entity_id: id, reason, details };
+    let body = Report { entity_type: entity, entity_id: id, reason, details };
     match api::send::<Answer>("POST", "/api/moderation/report", &body).await {
         Ok(sent) => {
             let toast = if sent.already_reported {

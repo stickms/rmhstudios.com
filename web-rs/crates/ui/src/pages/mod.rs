@@ -1,6 +1,7 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
+mod announcement_related;
 mod communities;
 mod cookies;
 mod copyright;
@@ -309,14 +310,22 @@ pub static PAGES: &[Page] = &[
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
-pub static PARTS: &[Page] = &[Page {
-    path: "/api/rs/feed",
-    asks: Some(home::part_asks),
-    member_asks: Some(home::member_asks),
-    data: Some("feed"),
-    draw: home::part,
-    ..PAGE
-}];
+pub static PARTS: &[Page] = &[
+    Page {
+        path: "/api/rs/feed",
+        asks: Some(home::part_asks),
+        member_asks: Some(home::member_asks),
+        data: Some("feed"),
+        draw: home::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/announcement-related/:slug",
+        asks: Some(announcement_related::asks),
+        draw: announcement_related::draw,
+        ..PAGE
+    },
+];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {
     PARTS.iter().find_map(|part| Address::matched(part.path, path, query).map(|address| (part, address)))
