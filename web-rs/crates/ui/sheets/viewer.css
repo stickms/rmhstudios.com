@@ -1,0 +1,95 @@
+/* The picture viewer (browser/viewer.rs): the picture fills the window on the ground of the post it came from, and the
+   controls are the water set's (components/ui/liquid.css), in that ground's own two colours. */
+.pv {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  outline: none;
+}
+.pv-scrim {
+  display: none;
+}
+.pv-room {
+  --site-text: var(--pv-on);
+  --site-bg: var(--pv-ground);
+  display: grid;
+  grid-template: 'count count close' auto 'stage stage stage' minmax(0, 1fr) 'before words after' auto / auto 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  block-size: 100%;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  color: var(--pv-on);
+  background: var(--pv-ground, Canvas);
+  touch-action: pinch-zoom;
+}
+.pv-stage {
+  grid-area: stage;
+  position: relative;
+  align-self: stretch;
+}
+.pv-picture {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  transform-origin: center;
+  user-select: none;
+}
+.pv-count {
+  grid-area: count;
+  margin: 0;
+  font-family: var(--site-font-heading, inherit);
+  font-size: clamp(20px, 3vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pv-room .pv-button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  cursor: pointer;
+}
+.pv-button:focus-visible,
+.pv-words:focus-visible {
+  outline: 2px solid var(--pv-on);
+  outline-offset: 3px;
+}
+.pv-close {
+  grid-area: close;
+}
+.pv-before {
+  grid-area: before;
+}
+.pv-after {
+  grid-area: after;
+}
+[dir='rtl'] :is(.pv-before, .pv-after) svg {
+  scale: -1 1;
+}
+.pv-words {
+  grid-area: words;
+  justify-self: center;
+  max-block-size: 22vh;
+  max-inline-size: 70ch;
+  overflow-y: auto;
+  margin: 0;
+  min-block-size: 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.pv-words[hidden] {
+  display: none;
+}
+/* A short description wraps between the two buttons; a phone gives it a line of its own. */
+@media (max-width: 639px) {
+  .pv-room {
+    grid-template: 'count count close' auto 'stage stage stage' minmax(0, 1fr) 'words words words' auto 'before . after' auto / auto 1fr auto;
+  }
+}

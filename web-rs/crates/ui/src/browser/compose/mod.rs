@@ -15,7 +15,7 @@
 mod ai;
 pub mod dialog;
 mod extras;
-mod field;
+pub mod field;
 pub mod gif;
 mod more;
 pub mod popover;

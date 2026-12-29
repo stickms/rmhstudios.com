@@ -47,6 +47,7 @@ mod post_links;
 mod post_menu;
 mod post_page;
 mod post_polls;
+mod post_unlock;
 mod predictions;
 mod profile;
 mod profile_dialogs;
@@ -77,6 +78,7 @@ mod swap_reveal;
 pub mod tab_badge;
 mod talk;
 mod tools;
+mod viewer;
 
 use std::cell::OnceCell;
 use std::time::Duration;

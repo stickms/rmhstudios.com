@@ -674,6 +674,21 @@ fn one(reply: &Reply, to: Option<&str>, author: Option<&str>, pinned: bool, dept
 }
 
 /// The posts like this one, asked for after the page.
+pub fn unlocked_asks(address: &Address) -> Vec<String> {
+    vec![["/api/rmharks/", &segment(address.query("id").unwrap_or_default())].concat()]
+}
+
+/// What a paid-for post holds, to stand where its lock stood. None for what only React can draw.
+pub fn unlocked(address: &Address, answers: &Answers) -> Option<Drawn> {
+    let post: Post = answers.found(0)?;
+    let now = now();
+    if !post.can_draw(use_user().as_ref().map(|user| user.id.as_str()), now) {
+        return None;
+    }
+    let focal = address.query("focal").is_some();
+    super::drawn(crate::ui::post::unlocked(&post, now, focal)?)
+}
+
 pub fn related_asks(address: &Address) -> Vec<String> {
     vec![["/api/rmharks/", &segment(address.query("id").unwrap_or_default()), "/similar"].concat()]
 }
