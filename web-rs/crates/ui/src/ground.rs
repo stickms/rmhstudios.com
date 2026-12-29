@@ -42,6 +42,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("quotes", _) => ("quotes", marks),
         ("sections", _) => ("sections", petals),
         ("out", _) => ("out", petals),
+        ("settings", _) => ("settings", faders),
         _ => return None,
     };
     Some(Ground { set, draw })
@@ -354,6 +355,23 @@ fn ledger() -> String {
     out.push_str(r#"<path class="g2" d="M1180 0h5v1000h-5zM1196 0h3v1000h-3z"/><g transform="translate(1380 780)"><circle class="g2" r="150"/><circle class="g1" r="126"/><g class="g2" transform="scale(2.1)">"#);
     out.push_str(PETALS);
     out.push_str("</g></g>");
+    out
+}
+
+/// Settings: the desk's faders at rest, each slot with its scale and cap, under a row of dials.
+fn faders() -> String {
+    let mut out = String::new();
+    for (at, cap) in [640, 470, 720, 380, 560, 800, 430, 660].into_iter().enumerate() {
+        let x = 120 + at * 196;
+        let _ = write!(
+            out,
+            r#"<path class="l1" stroke-width="10" d="M{x} 300v620"/><path class="g1" d="M{} 320h14v4h-14zm0 100h14v4h-14zm0 100h14v4h-14zm0 100h14v4h-14zm0 100h14v4h-14z"/><rect class="g2" x="{}" y="{cap}" width="84" height="120" rx="22"/><path class="hole" stroke-width="6" d="M{} {}h60"/><circle class="g1" cx="{x}" cy="150" r="54"/><path class="hole" stroke-width="10" d="M{x} 150v-46"/>"#,
+            x - 46,
+            x - 42,
+            x - 30,
+            cap + 60,
+        );
+    }
     out
 }
 

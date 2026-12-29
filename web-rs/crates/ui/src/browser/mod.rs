@@ -59,6 +59,7 @@ mod scrolled_to;
 mod security;
 mod select;
 pub mod session;
+mod settings;
 mod shake;
 mod shell_data;
 mod sign_out_row;
@@ -235,6 +236,9 @@ fn parts() {
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());
+    }
+    if has("[data-desk]") {
+        fetch(lazy::settings());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

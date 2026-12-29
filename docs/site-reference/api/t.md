@@ -72,6 +72,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/themes/:id/applied` | `GET` | `lib/themes/api/themes.$id.applied.server.ts` |
 | `/api/themes/:id/buy` | `POST` | `lib/themes/api/themes.$id.buy.server.ts` |
 | `/api/themes/:id/publish` | `POST` | `lib/themes/api/themes.$id.publish.server.ts` |
+| `/api/themes/owned` | `GET` | `lib/themes/api/themes.owned.server.ts` |
 | `/api/themes/shop` | `GET` | `lib/themes/api/themes.shop.server.ts` |
 
 ## `/api/tips`
