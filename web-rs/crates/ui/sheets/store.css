@@ -24,6 +24,8 @@
 
 /* The balance, read across a room. */
 .store-top{position:absolute;inset-block-start:var(--site-page-gutter);inset-inline-end:var(--site-page-gutter);display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.75rem;max-width:62%;height:6.5rem;align-content:center}
+/* A phone's page has its margin from the frame alone. */
+@media (max-width:639.98px){.store-sign,.store-doors,.store-body{margin-inline:0}.store-top{inset-inline-end:0}}
 .store-window-coins{margin:0;display:flex;flex-direction:column;align-items:flex-end;color:var(--site-text)}
 .store-balance .store-coins{font-size:clamp(2.25rem,9cqi,4.5rem);font-weight:700;line-height:1.05;gap:.18em;font-variant-numeric:normal}
 .store-balance .store-coin{width:.85em;height:.85em}

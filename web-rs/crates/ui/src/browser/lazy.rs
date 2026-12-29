@@ -52,6 +52,20 @@ pub fn notices() -> Loaded<()> {
     Ok(())
 }
 
+/// The sorting cabinet of /messages.
+#[wasm_split(messages, fallible)]
+pub fn messages() -> Loaded<()> {
+    super::messages::attach();
+    Ok(())
+}
+
+/// The departures board of /predictions.
+#[wasm_split(predictions, fallible)]
+pub fn predictions() -> Loaded<()> {
+    super::predictions::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {
@@ -110,6 +124,13 @@ pub fn home() -> Loaded<()> {
 #[wasm_split(explore, fallible)]
 pub fn explore() -> Loaded<()> {
     super::explore::attach();
+    Ok(())
+}
+
+/// `~`: Explore over the page being read.
+#[wasm_split(explore_modal, fallible)]
+pub fn explore_modal() -> Loaded<()> {
+    super::explore_modal::open();
     Ok(())
 }
 
