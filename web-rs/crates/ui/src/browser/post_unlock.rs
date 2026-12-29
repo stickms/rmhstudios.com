@@ -36,11 +36,10 @@ pub fn press(button: &Element, id: String) {
             }
             Err(error) if error.status == 401 => prompt_sign_in(sign_in),
             Err(error) => {
-                _ = toast::error(match error.message.as_deref() {
-                    Some("Not enough coins") => use_t("errors").s("coinsNotEnough", "Not enough coins").into(),
-                    Some(said) if !said.is_empty() => said.to_owned(),
-                    _ => use_t("feed").s("could-not-unlock", "Could not unlock").into(),
-                })
+                let said = error.message.filter(|said| !said.is_empty());
+                _ = toast::error(
+                    said.unwrap_or_else(|| use_t("feed").s("could-not-unlock", "Could not unlock").into()),
+                );
             }
         }
         button.set_inner_html(&label);
