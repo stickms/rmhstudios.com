@@ -69,8 +69,8 @@ a.notice-main:hover .notice-said{text-decoration:underline;text-underline-offset
 .notice-new{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .notice[data-new] .notice-new{position:static;width:auto;height:auto;overflow:visible;clip-path:none;padding:0 .5rem;border-radius:99px;corner-shape:round;background:var(--tape-on-ink);color:var(--tape-ink);font-weight:700}
 .notice-acts{display:flex;gap:.25rem;margin-inline-start:auto;margin-block:-.5rem}
-/* On a phone they stand on the line that says when. */
-@container (max-width:479.98px){.notice-acts{margin-block-start:-2.75rem}.notice-when{min-height:1.75rem;padding-inline-end:9rem}}
+/* On a phone they stand on the line that says when, and the page's own margin is the only one. */
+@container (max-width:479.98px){.tape-sign,.tape-desk{margin-inline:0}.notice-acts{margin-block-start:-2.75rem}.notice-when{display:grid;justify-items:start;gap:.25rem;padding-inline-end:9.5rem}.notice-new{white-space:nowrap}}
 .tape-page .notice-acts>[data-slot=button]{width:44px;height:44px;padding:0;background:none;border-color:transparent;box-shadow:none}
 .tape-page .notice-acts>[data-slot=button]:is(:hover,:focus-visible){border-color:currentColor}
 
@@ -81,11 +81,12 @@ a.notice-main:hover .notice-said{text-decoration:underline;text-underline-offset
 .tape-more:empty{display:none}
 .tape-waits{margin-top:1.25rem}
 
-.tape-sign [data-slot=liquid-tabs] [data-tab-active]{padding-inline:2px}
+/* The three tabs whole on a phone, in the longest of the languages. */
+.site-shell .tape-sign [data-slot=liquid-tabs][data-tab-appearance] [data-tab-active]{padding-inline:2px}
 .tape-sign [data-tab-active]>a{padding-inline:.5rem}
 @container (min-width:760px){
   .tape-filters{order:0}
-  .tape-sign [data-slot=liquid-tabs] [data-tab-active]{padding-inline:18px}
+  .site-shell .tape-sign [data-slot=liquid-tabs][data-tab-appearance] [data-tab-active]{padding-inline:18px}
   .tape-sign [data-tab-active]>a{padding-inline:1.25rem}
   .tape-desk:not([data-alone]){grid-template-columns:minmax(14rem,17rem) minmax(0,1fr)}
   .tape-head{position:sticky;top:1rem;display:flex;flex-direction:column;align-items:stretch;padding:1rem}
