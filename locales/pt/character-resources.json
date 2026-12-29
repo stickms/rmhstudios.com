@@ -1,0 +1,17 @@
+{
+  "res.left": "{{left}} de {{max}} restantes",
+  "res.stepper": "Usos de {{name}} restantes",
+  "res.title": "Recursos de classe",
+  "rest.cancel": "Cancelar",
+  "rest.close": "Fechar",
+  "rest.description": "Gaste Dados de Vida para curar. Cada dado rola com seu modificador de Constituição e concede pelo menos 1. Recursos de descanso curto e espaços de pacto são recuperados.",
+  "rest.healed": "Você recuperou {{hp}} pontos de vida.",
+  "rest.hitDie": "Dado de Vida",
+  "rest.modifier": "Modificador de Constituição: {{mod}}",
+  "rest.pool": "d{{die}}: {{left}} de {{total}} restantes",
+  "rest.rested": "Você fez um descanso curto.",
+  "rest.roll": "Rolar {{n}} e descansar",
+  "rest.spend": "Gastar d{{die}} Dados de Vida",
+  "rest.take": "Descansar sem rolar",
+  "rest.title": "Descanso Curto"
+}

@@ -2,6 +2,9 @@
   "copy-token-label": "Copiar token",
   "created-date": "Creado {{date}}",
   "expired": "Expirado",
+  "expires-date": "Caduca el {{date}}",
+  "expires-soon": "Caduca pronto",
+  "field-token-name": "Nombre del token",
   "generate-token": "Generar Token",
   "last-used-date": "Último uso {{date}}",
   "no-active-tokens": "No hay tokens activos. Genera uno para empezar.",
@@ -10,8 +13,7 @@
   "token-auth-instruction-pre": "Ejecuta",
   "token-generated-notice": "¡Token generado! Cópialo ahora; no se mostrará de nuevo.",
   "token-name-placeholder": "Nombre del token (opcional)",
+  "tokens-loading": "Cargando tus tokens de CLI…",
   "unnamed-token": "Token sin nombre",
-  "your-tokens": "Tus Tokens",
-  "expires-soon": "Caduca pronto",
-  "expires-date": "Caduca el {{date}}"
+  "your-tokens": "Tus Tokens"
 }

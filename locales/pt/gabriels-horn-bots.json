@@ -1,0 +1,20 @@
+{
+  "add-bot": "Adicionar um bot",
+  "bot-name": "Bot {{n}} · {{level}}",
+  "bots-empty": "Nenhum jogador de computador. Adicione um para jogar sem esperar por ninguém.",
+  "bots-heading": "Jogadores de computador",
+  "level-easy": "Fácil",
+  "level-legend": "Nível",
+  "level-sharp": "Sustenido",
+  "level-steady": "Constante",
+  "lobby-bots_many": "{{count}} bots",
+  "lobby-bots_one": "{{count}} bot",
+  "lobby-bots_other": "{{count}} bots",
+  "lobby-people_many": "{{count}} pessoas",
+  "lobby-people_one": "{{count}} pessoa",
+  "lobby-people_other": "{{count}} pessoas",
+  "practice-line": "Mesa de treino: fora do placar",
+  "remove-bot": "Remover",
+  "remove-bot-label": "Remover {{name}}",
+  "table-full": "A mesa está cheia. Remova um bot para acomodar uma pessoa."
+}

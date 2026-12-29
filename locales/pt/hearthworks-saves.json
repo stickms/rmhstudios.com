@@ -1,0 +1,17 @@
+{
+  "save-to-account": "Salve esta cidade na sua conta",
+  "save-to-account-hint": "Continue de qualquer dispositivo",
+  "summary-buildings": "Edifícios",
+  "summary-coins": "Moedas",
+  "summary-residents": "{{residents}} moradores",
+  "where-account": "Salvo na sua conta",
+  "where-checking": "Verificando sua conta…",
+  "where-device": "Salvo neste dispositivo",
+  "where-guest": "Salvo neste dispositivo. Entre para manter esta cidade na sua conta.",
+  "where-offline": "Não foi possível acessar sua conta. A cidade está salva neste dispositivo.",
+  "where-stale": "Sua conta tem uma cópia mais recente desta cidade.",
+  "where-syncing": "Salvando na sua conta…",
+  "where-too-large": "Esta cidade é grande demais para ser salva na sua conta",
+  "where-unreadable": "Não foi possível ler a cópia na sua conta, então ela foi deixada como está.",
+  "where-unsupported": "Este navegador não pode salvar na sua conta, então a cidade permanece neste dispositivo."
+}

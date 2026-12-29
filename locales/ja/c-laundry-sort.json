@@ -83,6 +83,7 @@
   "sorted": "Sorted",
   "sorted-count_other": "{{count}} sorted",
   "sr-status": "{{seconds}} seconds left. Score {{score}}.",
+  "sr-status_other": "残り{{seconds}}秒。スコア{{score}}。",
   "start-race": "Start race",
   "start-solo": "Start solo run",
   "submitting-score": "スコアを保存中…",

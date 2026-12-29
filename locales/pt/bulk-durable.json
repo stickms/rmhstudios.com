@@ -1,0 +1,11 @@
+{
+  "failed-repeated-restarts": "Interrompido após reinicializações repetidas. Inicie novamente para concluir.",
+  "kind-delete-reposts": "Remover reposts",
+  "kind-delete-reposts-blurb": "Permanente. Não há lixeira para reposts, então isso não pode ser desfeito. A contagem de reposts de cada post diminui em um.",
+  "kind-unlike-posts": "Remover curtidas",
+  "kind-unlike-posts-blurb": "Permanente. Não há lixeira para curtidas, então isso não pode ser desfeito. A contagem de curtidas de cada post diminui em um.",
+  "progress-count": "{{processed}} de {{total}}",
+  "resuming-line": "Retomando após uma reinicialização",
+  "unit-likes": "curtidas",
+  "unit-reposts": "reposts"
+}

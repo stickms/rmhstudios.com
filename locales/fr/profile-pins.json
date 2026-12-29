@@ -1,0 +1,20 @@
+{
+  "limit-reached": "Vous pouvez épingler jusqu’à {{max}} publications. Désépinglez-en une d’abord.",
+  "limit-reached_many": "Vous pouvez épingler jusqu’à {{max}} publications. Désépinglez-en une d’abord.",
+  "limit-reached_one": "Vous pouvez épingler jusqu’à {{max}} publication. Désépinglez-en une d’abord.",
+  "limit-reached_other": "Vous pouvez épingler jusqu’à {{max}} publications. Désépinglez-en une d’abord.",
+  "move-down": "Descendre",
+  "move-down-label": "Déplacer vers le bas, épinglée {{position}} sur {{total}}",
+  "move-error": "Impossible de déplacer l'épingle",
+  "move-up": "Monter",
+  "move-up-label": "Déplacer vers le haut, épinglée {{position}} sur {{total}}",
+  "moved-down": "Déplacée vers le bas",
+  "moved-up": "Déplacée vers le haut",
+  "pin": "Épingler au profil",
+  "pin-error": "Impossible de modifier l’épinglage",
+  "pin-slot": "Épingler au profil ({{position}} sur {{max}})",
+  "pinned": "Épinglée sur votre profil",
+  "pinned-label": "Épinglé",
+  "unpin": "Désépingler du profil",
+  "unpinned": "Désépinglée de votre profil"
+}

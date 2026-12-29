@@ -1,0 +1,21 @@
+{
+  "card-full-waiting_other": "満員 · {{count}}人が待機中",
+  "card-waitlisted_other": "ウェイトリスト登録済み、{{count}}番目",
+  "closed": "ウェイトリストは締め切られました",
+  "empty": "待機中の人はいません。",
+  "frozen": "イベントが開始されました。現在ウェイトリストからの繰り上げはありません。",
+  "heading": "ウェイトリスト",
+  "host-hide": "ウェイトリストを非表示",
+  "host-show_other": "ウェイトリストを表示（{{count}}）",
+  "join": "ウェイトリストに参加",
+  "joined": "{{time}}に参加しました",
+  "leave": "ウェイトリストから退出",
+  "left": "ウェイトリストから退出しました",
+  "load-error": "ウェイトリストを読み込めませんでした。",
+  "position_other": "ウェイトリストの{{count}}番目です",
+  "remove": "削除",
+  "remove-aria": "{{name}}をウェイトリストから削除",
+  "remove-error": "ウェイトリストから削除できませんでした。",
+  "removed": "ウェイトリストから削除しました。",
+  "someone": "メンバー"
+}

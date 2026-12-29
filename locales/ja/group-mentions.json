@@ -1,0 +1,17 @@
+{
+  "member-fallback": "メンバー",
+  "mentions-empty": "ここでは誰もあなたにメンションしていません。",
+  "mentions-failed": "メンションを読み込めませんでした。",
+  "message-older": "開いたメッセージは、ここに表示されているメッセージより古いものです。",
+  "notifications": "通知",
+  "notifications-all": "すべて",
+  "notifications-error": "このグループの通知を変更できませんでした。",
+  "notifications-mentions": "メンションのみ",
+  "notifications-mentions-desc": "誰かがあなたの @handle を書くと通知されます。その他のメッセージは通知されません。",
+  "notifications-none": "ミュート済み",
+  "picker-label": "メンションするメンバー",
+  "picker-results_other": "{{count}}人のメンバー",
+  "retry": "再試行",
+  "show-more": "もっと見る",
+  "your-mentions": "あなたへのメンション"
+}

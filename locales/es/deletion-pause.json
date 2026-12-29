@@ -1,0 +1,14 @@
+{
+  "stops-error": "No se pudo cargar la lista. Eliminar igualmente detiene todo esto.",
+  "stops-keys_many": "Tus {{count}} claves de API se detendrán hasta que vuelvas a iniciar sesión.",
+  "stops-keys_one": "Tu {{count}} clave de API se detendrá hasta que vuelvas a iniciar sesión.",
+  "stops-keys_other": "Tus {{count}} claves de API se detendrán hasta que vuelvas a iniciar sesión.",
+  "stops-scheduled_many": "Tus {{count}} publicaciones programadas esperarán.",
+  "stops-scheduled_one": "Tu {{count}} publicación programada esperará.",
+  "stops-scheduled_other": "Tus {{count}} publicaciones programadas esperarán.",
+  "stops-signout": "Se cerrará tu sesión en todas partes.",
+  "stops-title": "Qué se detiene al eliminar",
+  "stops-webhooks_many": "Tus {{count}} webhooks se detendrán hasta que vuelvas a iniciar sesión.",
+  "stops-webhooks_one": "Tu {{count}} webhook se detendrá hasta que vuelvas a iniciar sesión.",
+  "stops-webhooks_other": "Tus {{count}} webhooks se detendrán hasta que vuelvas a iniciar sesión."
+}

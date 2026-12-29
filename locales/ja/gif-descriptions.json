@@ -1,0 +1,8 @@
+{
+  "describe-count": "{{used}} / {{max}}",
+  "describe-label": "このGIFを説明する",
+  "describe-placeholder": "GIFで何が起きているか",
+  "describe-required": "説明は必須です。",
+  "gif-fallback-alt": "GIF",
+  "menu-item-gif": "GIFを説明"
+}

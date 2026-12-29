@@ -1,0 +1,22 @@
+{
+  "beyond-cap": "前 {{top}} 名之外",
+  "decay_other": "扣除 {{count}} 分：{{days}} 天内没有排位赛",
+  "empty": "本赛季没有排位赛记录",
+  "error": "无法加载你的排名。",
+  "heading": "你的赛季",
+  "not-played": "本赛季未参加：{{games}}",
+  "off-ladder": "未上榜",
+  "place": "第 {{place}} 名",
+  "place-of": "第 {{place}} 名，共 {{total}} 名",
+  "placement-left_other": "定级赛：还剩 {{count}} 场",
+  "record": "{{wins}}胜 {{losses}}负 {{draws}}平",
+  "season-ends": "第 {{season}} 赛季将于 {{date}} 结束",
+  "season-progress": "赛季进度",
+  "signed-out": "登录以查看你本赛季的排名。",
+  "tier-bronze": "青铜",
+  "tier-diamond": "钻石",
+  "tier-gold": "黄金",
+  "tier-master": "主人",
+  "tier-platinum": "白金",
+  "tier-silver": "银"
+}

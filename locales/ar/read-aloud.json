@@ -1,0 +1,15 @@
+{
+  "code-skipped": "تم تخطي كتلة الشيفرة",
+  "image-alt": "صورة: {{alt}}",
+  "listen": "استمع",
+  "next-paragraph": "الفقرة التالية",
+  "nothing-to-read": "لا يوجد نص لقراءته هنا.",
+  "pause": "توقف",
+  "previous-paragraph": "الفقرة السابقة",
+  "site-name": "RMH Studios",
+  "speed": "سرعة",
+  "status": "قراءة الفقرة {{current}} من {{total}}",
+  "stop": "توقف",
+  "voice": "الصوت",
+  "voice-default": "افتراضي النظام"
+}

@@ -1,0 +1,17 @@
+{
+  "admin-limit": "Um grupo pode ter 5 administradores.",
+  "could-not-set-admin": "Não foi possível alterar o administrador",
+  "created-by": "Feito por {{name}}",
+  "line-admin-added": "{{name}} tornou {{target}} administrador",
+  "line-admin-removed": "{{name}} removeu {{target}} como administrador",
+  "line-links-revoked_many": "{{count}} links de convite revogados",
+  "line-links-revoked_one": "{{count}} link de convite revogado",
+  "line-links-revoked_other": "{{count}} links de convite revogados",
+  "make-admin-name": "Tornar {{name}} administrador",
+  "marker-admin": "Admin",
+  "remove-admin": "Remover como administrador",
+  "remove-admin-confirm": "Remover {{name}} como administrador?",
+  "remove-admin-description": "Os links de convite criados por essa pessoa param de funcionar.",
+  "remove-admin-name": "Remover {{name}} como administrador",
+  "viewer-admin": "Você é um administrador"
+}

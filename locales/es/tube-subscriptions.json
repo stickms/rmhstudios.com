@@ -1,0 +1,11 @@
+{
+  "error-toggle": "No se pudo actualizar tu suscripción. Inténtalo de nuevo.",
+  "hosts-empty": "Suscríbete a un anfitrión desde la página de una fiesta y te avisaremos cuando programe la siguiente.",
+  "hosts-error": "No se pudieron cargar tus suscripciones.",
+  "hosts-loading": "Cargando anfitriones",
+  "hosts-retry": "Intentar de nuevo",
+  "hosts-title": "Anfitriones que sigues",
+  "subscribe": "Suscribirse",
+  "subscribed": "Suscrito",
+  "unsubscribe": "Cancelar suscripción"
+}

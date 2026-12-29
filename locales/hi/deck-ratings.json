@@ -1,0 +1,19 @@
+{
+  "copies_one": "{{count}} प्रति",
+  "copies_other": "{{count}} प्रतियाँ",
+  "rate-failed": "आपकी रेटिंग सहेजी नहीं जा सकी",
+  "rate-remove": "मेरी रेटिंग हटाएँ",
+  "rate-removed": "रेटिंग हटा दी गई",
+  "rate-saved": "रेटिंग सहेजी गई",
+  "rate-study-more": "इस डेक को रेट करने के लिए इसकी अपनी प्रति का अध्ययन करें: अब तक {{needed}} में से {{reviews}} समीक्षाएँ।",
+  "rate-title": "इस डेक को रेट करें",
+  "rating-average_one": "{{count}} रेटिंग में से {{average}} / 5",
+  "rating-average_other": "{{count}} रेटिंग में से {{average}} / 5",
+  "rating-none": "अभी पर्याप्त रेटिंग नहीं हैं",
+  "sort-cards": "सबसे अधिक कार्ड",
+  "sort-copied": "सबसे अधिक कॉपी किए गए",
+  "sort-label": "डेक को इस क्रम में लगाएँ",
+  "sort-rated": "सर्वोत्तम रेटेड",
+  "stars-n_one": "{{count}} स्टार",
+  "stars-n_other": "{{count}} स्टार"
+}

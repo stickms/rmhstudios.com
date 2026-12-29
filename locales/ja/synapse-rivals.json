@@ -1,0 +1,15 @@
+{
+  "all-rivals": "すべてのライバル",
+  "empty": "ライバルはまだいません。他のプレイヤーとの対戦マッチを完了すると記録が始まります。",
+  "last-match": "前回の試合 {{date}}",
+  "loading": "ライバルを読み込み中",
+  "matches-tab": "試合",
+  "record-losses_other": "{{count}}敗",
+  "record-matches_other": "{{count}}件の一致",
+  "record-ties_other": "{{count}}引き分け",
+  "record-wins_other": "{{count}}勝",
+  "rivals-tab": "ライバル",
+  "signed-out": "サインインしてライバルを表示",
+  "switch": "表示",
+  "with-heading": "{{name}}との試合"
+}

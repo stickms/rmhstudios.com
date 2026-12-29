@@ -5,6 +5,7 @@
   "cost": "Coste",
   "earnings": "Creator earnings",
   "earnings-desc": "Coins you earned from tips, memberships and sales can be redeemed for subscription credit, merch, or a payout.",
+  "earnings-signed-out": "Inicia sesión para ver tus ganancias",
   "fulfilled": "Fulfilled",
   "history": "Solicitudes",
   "lifetime": "Lifetime earned",
@@ -15,6 +16,9 @@
   "over-max": "That exceeds your redeemable earnings.",
   "payout": "Payout",
   "payout-note": "Payouts require a verified creator account and admin review (min {{n}} coins).",
+  "payout-note_many": "Los pagos requieren una cuenta de creador verificada y revisión de un administrador (mín. {{n}} monedas).",
+  "payout-note_one": "Los pagos requieren una cuenta de creador verificada y revisión de un administrador (mín. {{n}} moneda).",
+  "payout-note_other": "Los pagos requieren una cuenta de creador verificada y revisión de un administrador (mín. {{n}} monedas).",
   "payout-ph": "Payout account reference",
   "pending": "Pendiente",
   "redeem": "Redeem coins",
@@ -25,5 +29,6 @@
   "request": "Request redemption",
   "sub-credit": "Sub credit",
   "sub-summary": "{{months}}mo {{tier}}",
+  "ticket-start": "Configura un nivel de membresía",
   "tier": "Nivel"
 }

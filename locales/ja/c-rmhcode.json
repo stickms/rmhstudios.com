@@ -2,6 +2,9 @@
   "copy-token-label": "トークンをコピー",
   "created-date": "作成日: {{date}}",
   "expired": "期限切れ",
+  "expires-date": "有効期限 {{date}}",
+  "expires-soon": "まもなく期限切れ",
+  "field-token-name": "トークン名",
   "generate-token": "トークンを生成",
   "last-used-date": "最終使用日: {{date}}",
   "no-active-tokens": "アクティブなトークンがありません。まずはトークンを生成してください。",
@@ -10,8 +13,7 @@
   "token-auth-instruction-pre": "",
   "token-generated-notice": "トークンが生成されました！今すぐコピーしてください。再表示されることはありません。",
   "token-name-placeholder": "トークン名（任意）",
+  "tokens-loading": "CLIトークンを読み込み中…",
   "unnamed-token": "無名のトークン",
-  "your-tokens": "あなたのトークン",
-  "expires-soon": "まもなく期限切れ",
-  "expires-date": "有効期限 {{date}}"
+  "your-tokens": "あなたのトークン"
 }

@@ -1,0 +1,10 @@
+{
+  "abandon": "Cerrar el caso",
+  "banner": "Asistencias activadas: esta partida no es clasificatoria",
+  "end-not-ranked": "No clasificatoria: las asistencias estaban activadas",
+  "paused-aria": "En pausa. El tablero sigue abierto.",
+  "paused-open": "En pausa. Aún puedes colocar, vender y mejorar.",
+  "quit-to-menu": "Salir al menú",
+  "resume": "Continuar",
+  "settings-link": "Asistencias del juego"
+}

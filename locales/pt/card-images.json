@@ -1,0 +1,17 @@
+{
+  "add-back-picture": "Adicionar uma imagem ao verso",
+  "add-front-picture": "Adicionar uma imagem à frente",
+  "back-picture-file": "Arquivo da imagem do verso",
+  "description": "Descrição da imagem",
+  "description-hint": "Obrigatório. Um leitor de tela lê isso no lugar da imagem, então diga o que ela mostra.",
+  "description-required": "Descreva a imagem antes de salvar o cartão",
+  "front-picture-file": "Arquivo da imagem da frente",
+  "no-description": "Imagem sem descrição",
+  "reason-invalid-picture": "Uma imagem não tem descrição, está em uma frente de cloze ou não é um dos seus envios",
+  "remove-back-picture": "Remover a imagem do verso",
+  "remove-front-picture": "Remover a imagem da frente",
+  "replace-back-picture": "Substituir a imagem do verso",
+  "replace-front-picture": "Substituir a imagem da frente",
+  "upload-failed": "Não foi possível enviar a imagem.",
+  "upload-limit": "JPEG, PNG ou WebP, até 5 MB."
+}

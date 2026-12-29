@@ -7,6 +7,7 @@
   "copy-room-code": "ルームコードをコピー",
   "dismiss": "閉じる",
   "failed-to-load-media": "メディアの読み込みに失敗しました",
+  "field-chat-message": "チャットメッセージ",
   "game-crashed": "ゲームがクラッシュしました",
   "game-crashed-named": "{{gameName}} がクラッシュしました",
   "game-paused": "Game paused",

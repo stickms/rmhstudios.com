@@ -1,0 +1,22 @@
+{
+  "dialog-reviewed-close": "閉じる",
+  "dialog-reviewed-saved": "この日の他のレポートと一緒に保存されました。",
+  "dialog-reviewed-title": "このパズルを確認しました",
+  "outcome-fault": "ご指摘のとおり、パズルに不具合がありました。ありがとうございます。",
+  "outcome-stands": "パズルを確認しましたが、解答は正しいと判断しました。",
+  "review-cancel": "キャンセル",
+  "review-description": "この日に未対応のレポートがある各メンバーに、結果が一度だけ通知されます。パズルとスコアは変更されません。この操作は監査ログに記録されます。",
+  "review-done": "レポートは確認済みとしてマークされました。",
+  "review-failed": "レポートは確認済みとしてマークされませんでした。もう一度お試しください。",
+  "review-none": "確認するものはありません。別の管理者がすでに確認済みです。",
+  "review-note-hint": "このメモは、結果とともに各報告者にプレーンテキストで表示されます。",
+  "review-note-label": "報告者へのメモ（任意）",
+  "review-note-placeholder": "報告者はこのパズルをプレイ済みです。メモを追加（任意）",
+  "review-open": "確認済みにする",
+  "review-open-count": "未対応 {{n}} 件",
+  "review-outcome-legend": "結果",
+  "review-state-fault": "確認済み：パズルに不具合がありました",
+  "review-state-stands": "確認済み：解答は正しい",
+  "review-submit": "確認済みにする",
+  "review-title": "これらのレポートを確認済みにする"
+}

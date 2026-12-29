@@ -1,0 +1,12 @@
+{
+  "friends-empty": "フォロー中の誰も最近プレイしていません。",
+  "friends-error": "フォロー中の人がプレイしている内容を読み込めませんでした。",
+  "friends-event-achievement": "{{name}}を解除しました",
+  "friends-event-badge": "{{game}}のレベル{{level}}バッジを作成しました",
+  "friends-event-played": "{{game}}を{{time}}プレイしました",
+  "friends-event-review": "{{game}}を5段階中{{stars}}と評価しました",
+  "friends-event-thread": "{{game}}でスレッドを開始しました",
+  "friends-playing-game": "{{game}}をプレイ中",
+  "friends-playing-now": "現在プレイ中",
+  "friends-title": "フレンド"
+}

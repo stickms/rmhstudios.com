@@ -1,0 +1,14 @@
+{
+  "description": "Amis qui vous suivent en retour et ont un fantôme au niveau {{level}}, les plus rapides en premier.",
+  "empty": "Aucun ami n'a encore de fantôme à ce niveau",
+  "empty-hint": "Les amis apparaissent ici lorsque vous vous suivez mutuellement et qu'ils ont parcouru ce niveau.",
+  "error": "Impossible de charger les amis",
+  "ghost-label": "Ami",
+  "ghost-mode": "Fantôme : un ami",
+  "loading": "Chargement des amis",
+  "missing": "Aucun fantôme de {{name}} à ce niveau",
+  "missing-anon": "Aucun fantôme de cet ami à ce niveau",
+  "retry": "Réessayer",
+  "signed-out": "Connectez-vous pour courir contre des amis",
+  "title": "Courir contre un ami"
+}

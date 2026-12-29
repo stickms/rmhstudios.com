@@ -20,6 +20,11 @@
   "prompt-aria-label": "صف الصفحة التي تريد إنشاءها",
   "prompt-heading": "صف الصفحة التي تريد إنشاءها",
   "prompt-placeholder": "أين تريد أن تذهب؟",
+  "scene-build": "إرسال بناء",
+  "scene-build-note": "شارك لعبة أو تطبيقًا صنعته",
+  "scene-page-note": "صفحة ويب على رابط خاص بها",
+  "scene-persona-note": "امنح شخصية صوتًا",
+  "scene-widget-note": "أداة صغيرة لبطاقة في التغذية",
   "search-aria-label": "البحث في الصفحات",
   "search-placeholder": "البحث في الصفحات...",
   "widget-label": "أداة"

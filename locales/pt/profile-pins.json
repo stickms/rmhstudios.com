@@ -1,0 +1,20 @@
+{
+  "limit-reached": "Você pode fixar até {{max}} posts. Desafixe um primeiro.",
+  "limit-reached_many": "Você pode fixar até {{max}} posts. Desafixe um primeiro.",
+  "limit-reached_one": "Você pode fixar até {{max}} post. Desafixe um primeiro.",
+  "limit-reached_other": "Você pode fixar até {{max}} posts. Desafixe um primeiro.",
+  "move-down": "Mover para baixo",
+  "move-down-label": "Mover para baixo, fixado {{position}} de {{total}}",
+  "move-error": "Não foi possível mover o pin",
+  "move-up": "Mover para cima",
+  "move-up-label": "Mover para cima, fixado {{position}} de {{total}}",
+  "moved-down": "Movido para baixo",
+  "moved-up": "Movido para cima",
+  "pin": "Fixar no perfil",
+  "pin-error": "Não foi possível alterar a fixação",
+  "pin-slot": "Fixar no perfil ({{position}} de {{max}})",
+  "pinned": "Fixado no seu perfil",
+  "pinned-label": "Fixado",
+  "unpin": "Desafixar do perfil",
+  "unpinned": "Desafixado do seu perfil"
+}

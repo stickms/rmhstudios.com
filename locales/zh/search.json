@@ -8,5 +8,7 @@
   "remove": "移除",
   "save": "保存",
   "saved": "Search saved",
+  "saved-empty-desc": "在“探索”中搜索并选择“保存”，即可将搜索保留在此处。",
+  "saved-empty-title": "没有已保存的搜索",
   "saved-searches": "Saved searches"
 }

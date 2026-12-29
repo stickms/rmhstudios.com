@@ -1,0 +1,20 @@
+{
+  "covered-kicker": "Avertissement de contenu",
+  "hide-post": "Masquer",
+  "label": "Avertissement de contenu : {{reason}}",
+  "load-failed": "Impossible de charger ce paramètre. Rechargez la page pour réessayer.",
+  "option-cover": "Les masquer",
+  "option-show": "Les afficher",
+  "pill-with-reason": "AC : {{reason}}",
+  "reason-label": "C'est pour quoi ?",
+  "reason-placeholder": "À quoi cela correspond-il ? Facultatif",
+  "rss-description": "Avertissement de contenu : {{reason}}",
+  "save-failed": "Impossible d'enregistrer ce paramètre",
+  "setting-hint": "Masquez-les pour voir d'abord la raison et choisir d'afficher chaque publication. Affichez-les pour voir toutes les publications, avec la raison comme étiquette.",
+  "setting-label": "Avertissements de contenu",
+  "setting-title": "Publications avec avertissements de contenu",
+  "show-post": "Afficher la publication",
+  "warning-field-hint": "Une raison masque la publication, le texte et les médias, jusqu'à ce qu'un lecteur choisisse de l'afficher.",
+  "warning-field-label": "Avertissement de contenu",
+  "warning-field-placeholder": "À quoi cela correspond-il ? Facultatif"
+}

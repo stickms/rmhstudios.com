@@ -1,0 +1,17 @@
+{
+  "res.left": "{{left}} de {{max}} restantes",
+  "res.stepper": "Usos de {{name}} restantes",
+  "res.title": "Recursos de clase",
+  "rest.cancel": "Cancelar",
+  "rest.close": "Cerrar",
+  "rest.description": "Gasta dados de golpe para curarte. Cada dado se tira con tu modificador de Constitución y otorga al menos 1. Los recursos de descanso corto y los espacios de pacto se recuperan.",
+  "rest.healed": "Te curaste {{hp}} puntos de golpe.",
+  "rest.hitDie": "Dado de golpe",
+  "rest.modifier": "Modificador de Constitución: {{mod}}",
+  "rest.pool": "d{{die}}: {{left}} de {{total}} restantes",
+  "rest.rested": "Tomaste un descanso corto.",
+  "rest.roll": "Tira {{n}} y descansa",
+  "rest.spend": "Gasta d{{die}} dados de golpe",
+  "rest.take": "Descansa sin tirar",
+  "rest.title": "Descanso corto"
+}

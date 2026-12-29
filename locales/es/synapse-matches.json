@@ -1,0 +1,20 @@
+{
+  "a-player": "Un jugador",
+  "against": "En contra",
+  "back": "Atrás",
+  "combo": "Mejor combo {{combo}}",
+  "deleted-user": "Usuario eliminado",
+  "empty": "Aún no hay partidas terminadas",
+  "honesty": "Las puntuaciones en partidas versus las reporta el juego de cada jugador",
+  "left-early": "Abandonó antes",
+  "load-more": "Mostrar más",
+  "loading": "Cargando tus partidas",
+  "missed": "Fallados {{missed}}",
+  "open": "TUS PARTIDAS",
+  "place-of": "Puesto {{place}} de {{players}}",
+  "retry": "Intentar de nuevo",
+  "score": "Puntuación {{score}}",
+  "signed-out": "Inicia sesión para ver tus partidas",
+  "solved": "Resueltos {{solved}}",
+  "title": "Tus partidos"
+}

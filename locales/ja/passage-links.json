@@ -1,0 +1,9 @@
+{
+  "copy-link": "一節へのリンクをコピー",
+  "link-copied": "リンクをコピーしました。",
+  "link-copy-failed": "リンクをコピーできませんでした。",
+  "linked-passage": "リンクされた一節",
+  "passage-missing": "その一節はこのテキストに存在しません。",
+  "post-passage": "この一節を投稿",
+  "share-quote": "“{{quote}}” — {{title}}"
+}

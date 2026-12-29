@@ -1,0 +1,14 @@
+{
+  "grant-cancel": "キャンセル",
+  "grant-description": "ギフトメンバーシップは今すぐ開始され、選択した月数が経過すると終了します。",
+  "grant-months": "月数",
+  "grant-months-hint": "{{min}}から{{max}}までの整数。",
+  "grant-revoke": "取り消す",
+  "grant-submit": "付与",
+  "grant-tier": "ティア",
+  "grant-tier-pro": "最大",
+  "grant-tier-revoke": "有効な付与を取り消す",
+  "grant-tier-starter": "スターター",
+  "grant-title": "{{name}}のメンバーシップ",
+  "handle-hint-30-days": "メンションとプロフィールURLに使用されます。30日に1回変更でき、以前のものは30日間保持されます。"
+}

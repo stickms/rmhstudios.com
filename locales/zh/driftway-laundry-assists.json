@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "辅助模式，不计排名",
+  "driftway-online-line": "你看到的比赛已开启辅助。无论哪种情况，比赛都不计排名。",
+  "driftway-run-line": "辅助模式，不计排名。",
+  "driftway-run-line-slow": "辅助模式，不计排名。速度下限 {{percent}}%。",
+  "laundry-finish": "完成",
+  "laundry-time-label": "时间",
+  "laundry-untimed": "不计时",
+  "laundry-untimed-status": "不计时回合。完成后请选择“完成”。",
+  "settings-link": "游戏辅助"
+}

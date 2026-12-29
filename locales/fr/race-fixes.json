@@ -1,0 +1,14 @@
+{
+  "grant-cancel": "Annuler",
+  "grant-description": "Un abonnement cadeau commence maintenant et se termine après le nombre de mois que vous choisissez.",
+  "grant-months": "Mois",
+  "grant-months-hint": "Un nombre entier de {{min}} à {{max}}.",
+  "grant-revoke": "Révoquer",
+  "grant-submit": "Accorder",
+  "grant-tier": "Niveau",
+  "grant-tier-pro": "Max",
+  "grant-tier-revoke": "Révoquer les attributions actives",
+  "grant-tier-starter": "Débutant",
+  "grant-title": "Abonnement pour {{name}}",
+  "handle-hint-30-days": "Utilisé pour les mentions et l'URL de votre profil. Vous pouvez le modifier une fois tous les 30 jours, et l'ancien est conservé pendant 30 jours."
+}

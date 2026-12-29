@@ -1,0 +1,12 @@
+{
+  "conversation-direct": "私聊",
+  "conversation-group": "群聊",
+  "earlier-versions": "已编辑 — 早期版本",
+  "has-image": "包含图片",
+  "no-text": "无文本",
+  "no-versions": "不保留早期版本。",
+  "removed": "未发送或已删除",
+  "replaced-at": "替换于 {{time}}",
+  "report-message": "举报消息",
+  "sent-at": "发送于 {{time}}"
+}

@@ -1,0 +1,17 @@
+{
+  "back-language": "裏面の言語",
+  "blank": "空白",
+  "delay-3": "3秒",
+  "delay-5": "5秒",
+  "delay-8": "8秒",
+  "delay-label": "回答を表示するまでの時間",
+  "delay-wait": "待ってください",
+  "front-language": "表面の言語",
+  "lang-hint": "Listenは、カードの各面を、それぞれに選んだ言語で読み上げます。",
+  "lang-same": "サイトと同じ",
+  "listen": "聴く",
+  "picture-card": "このカードには画像があります。見て答えてください",
+  "replay": "もう一度プレイ",
+  "speed-label": "速度",
+  "unsupported": "お使いのブラウザは読み上げに対応していません"
+}

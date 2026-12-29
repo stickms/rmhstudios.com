@@ -1,0 +1,12 @@
+{
+  "conversation-direct": "محادثة مباشرة",
+  "conversation-group": "محادثة جماعية",
+  "earlier-versions": "مُعدَّل — إصدارات سابقة",
+  "has-image": "يحتوي على صورة",
+  "no-text": "لا يوجد نص",
+  "no-versions": "لا يتم الاحتفاظ بأي إصدارات سابقة.",
+  "removed": "غير مُرسَل أو محذوف",
+  "replaced-at": "استُبدل في {{time}}",
+  "report-message": "الإبلاغ عن الرسالة",
+  "sent-at": "أُرسل في {{time}}"
+}

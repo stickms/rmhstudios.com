@@ -12,13 +12,21 @@
   "error-add-to-list-sheet": "सूची अपडेट नहीं हो सकी",
   "feed-empty-desc": "Posts from this list show up here.",
   "feed-empty-title": "No posts yet",
+  "list-posts-loading": "पोस्ट लोड हो रही हैं",
   "load-error": "Couldn't load your lists",
   "load-more": "और लोड करें",
   "loading": "लोड हो रहा है…",
+  "loading-lists": "आपकी सूचियाँ लोड हो रही हैं…",
+  "member-count_one": "{{count}} सदस्य",
+  "member-count_other": "{{count}} सदस्य",
   "members": "members",
+  "members-title": "इस सूची के लोग",
   "name-placeholder": "सूची का नाम",
   "new-list": "नई सूची",
   "no-lists": "Create a list first from the Lists page.",
   "pin": "पिन करें",
-  "pinned": "पिन किया गया"
+  "pinned": "पिन किया गया",
+  "update-error": "सूची अपडेट नहीं हो सकी",
+  "visibility-private": "निजी",
+  "visibility-unlisted": "असूचीबद्ध"
 }

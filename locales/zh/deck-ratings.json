@@ -1,0 +1,16 @@
+{
+  "copies_other": "{{count}} 份副本",
+  "rate-failed": "无法保存您的评分",
+  "rate-remove": "移除我的评分",
+  "rate-removed": "评分已移除",
+  "rate-saved": "评分已保存",
+  "rate-study-more": "学习您的这副牌组副本以进行评分：目前已有 {{reviews}} 条评价，共需 {{needed}} 条。",
+  "rate-title": "为这副牌组评分",
+  "rating-average_other": "{{average}} 分（满分 5 分），共 {{count}} 条评分",
+  "rating-none": "评分数量不足",
+  "sort-cards": "卡片最多",
+  "sort-copied": "复制最多",
+  "sort-label": "牌组排序方式",
+  "sort-rated": "评分最高",
+  "stars-n_other": "{{count}} 星"
+}

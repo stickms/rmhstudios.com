@@ -104,6 +104,8 @@
   "trick-error": "ट्रिक में भाग नहीं ले सके।",
   "trick-kept": "आपने इस सप्ताह पहले ही एक बड़ी ट्रिक में भाग लिया है।",
   "trick-line": "{{name}} · {{points}} अंक · ×{{mult}} · लाइन {{level}}",
+  "trick-line_one": "{{name}} · {{points}} अंक · ×{{mult}} · लाइन {{level}}",
+  "trick-line_other": "{{name}} · {{points}} अंक · ×{{mult}} · लाइन {{level}}",
   "trick-load-error": "प्रविष्टियाँ लोड नहीं हुईं।",
   "trick-loading": "लोड हो रहा है…",
   "trick-no-winner": "अभी तक कोई विजेता नहीं। रन के बाद अपना सर्वश्रेष्ठ कॉम्बो दर्ज करें, फिर वोट करें।",

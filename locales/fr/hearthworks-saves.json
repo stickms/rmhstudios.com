@@ -1,0 +1,17 @@
+{
+  "save-to-account": "Enregistrer cette ville sur votre compte",
+  "save-to-account-hint": "Reprenez depuis n'importe quel appareil",
+  "summary-buildings": "Bâtiments",
+  "summary-coins": "Pièces",
+  "summary-residents": "{{residents}} habitants",
+  "where-account": "Enregistrée sur votre compte",
+  "where-checking": "Vérification de votre compte…",
+  "where-device": "Enregistrée sur cet appareil",
+  "where-guest": "Enregistrée sur cet appareil. Connectez-vous pour conserver cette ville sur votre compte.",
+  "where-offline": "Votre compte est inaccessible. La ville est enregistrée sur cet appareil.",
+  "where-stale": "Votre compte contient une copie plus récente de cette ville.",
+  "where-syncing": "Enregistrement sur votre compte…",
+  "where-too-large": "Cette ville est trop volumineuse pour être enregistrée sur votre compte",
+  "where-unreadable": "La copie sur votre compte n'a pas pu être lue, elle a donc été laissée telle quelle.",
+  "where-unsupported": "Ce navigateur ne peut pas enregistrer sur votre compte, la ville reste donc sur cet appareil."
+}

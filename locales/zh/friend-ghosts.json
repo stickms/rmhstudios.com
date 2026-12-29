@@ -1,0 +1,14 @@
+{
+  "description": "已回关你且在关卡 {{level}} 上有幽灵的好友，最快的排在最前。",
+  "empty": "还没有好友在此关卡上有幽灵",
+  "empty-hint": "当你们互相关注且对方跑过此关卡后，好友会显示在这里。",
+  "error": "无法加载好友",
+  "ghost-label": "好友",
+  "ghost-mode": "幽灵：好友",
+  "loading": "正在加载好友",
+  "missing": "{{name}} 在此关卡上没有幽灵",
+  "missing-anon": "该好友在此关卡上没有幽灵",
+  "retry": "重试",
+  "signed-out": "登录后与好友竞速",
+  "title": "与好友竞速"
+}

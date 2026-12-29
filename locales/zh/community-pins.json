@@ -1,0 +1,21 @@
+{
+  "block-title": "已置顶",
+  "limit-reached": "一个社区最多可以置顶三篇帖子。请先取消置顶一篇。",
+  "marker": "已置顶",
+  "modlog-pins-reordered": "{{actor}} 重新排序了置顶帖子",
+  "modlog-post-pinned": "{{actor}} 置顶了一篇帖子",
+  "modlog-post-unpinned": "{{actor}} 取消置顶了一篇帖子",
+  "move-down": "下移",
+  "move-error": "无法移动置顶",
+  "move-up": "上移",
+  "moved": "置顶帖子已重新排序",
+  "pin": "置顶到社区",
+  "pin-error": "无法置顶该帖子",
+  "pinned": "帖子已置顶",
+  "public-pins-reordered": "置顶帖子已重新排序",
+  "public-post-pinned": "帖子已置顶",
+  "public-post-unpinned": "帖子已取消置顶",
+  "unpin": "从社区取消置顶",
+  "unpin-error": "无法取消置顶该帖子",
+  "unpinned": "帖子已取消置顶"
+}

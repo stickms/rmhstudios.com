@@ -2,10 +2,20 @@
   "create": "Create",
   "delete-list": "Delete list",
   "error-add-to-list-sheet": "Couldn't update the list",
+  "list-posts-loading": "Loading posts",
   "load-more": "Load more",
   "loading": "Loading…",
+  "loading-lists": "Loading your lists…",
+  "member-count_few": "{{count}} members",
+  "member-count_many": "{{count}} members",
+  "member-count_one": "{{count}} member",
+  "member-count_other": "{{count}} members",
+  "members-title": "People on this list",
   "name-placeholder": "List name",
   "new-list": "New list",
   "pin": "Pin",
-  "pinned": "Pinned"
+  "pinned": "Pinned",
+  "update-error": "Couldn't update the list",
+  "visibility-private": "Private",
+  "visibility-unlisted": "Unlisted"
 }

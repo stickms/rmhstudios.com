@@ -1,0 +1,9 @@
+{
+  "break-ratio": "Break to focus",
+  "break-ratio-sentence_other": "1 minute of break for every {{count}} of focus",
+  "break-total": "Break time this week",
+  "longest-streak": "Longest streak",
+  "streak-column": "Streak",
+  "streak-day": "Streak day",
+  "study-today_other": "Study today to keep your {{count}}-day streak"
+}

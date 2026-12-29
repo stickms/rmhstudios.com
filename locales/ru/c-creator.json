@@ -5,6 +5,7 @@
   "cost": "Стоимость",
   "earnings": "Creator earnings",
   "earnings-desc": "Coins you earned from tips, memberships and sales can be redeemed for subscription credit, merch, or a payout.",
+  "earnings-signed-out": "Войдите, чтобы увидеть свой заработок",
   "fulfilled": "Fulfilled",
   "history": "Запросы",
   "lifetime": "Lifetime earned",
@@ -15,6 +16,10 @@
   "over-max": "That exceeds your redeemable earnings.",
   "payout": "Payout",
   "payout-note": "Payouts require a verified creator account and admin review (min {{n}} coins).",
+  "payout-note_few": "Для выплат требуется подтверждённый аккаунт автора и проверка администратором (минимум {{n}} монеты).",
+  "payout-note_many": "Для выплат требуется подтверждённый аккаунт автора и проверка администратором (минимум {{n}} монет).",
+  "payout-note_one": "Для выплат требуется подтверждённый аккаунт автора и проверка администратором (минимум {{n}} монета).",
+  "payout-note_other": "Для выплат требуется подтверждённый аккаунт автора и проверка администратором (минимум {{n}} монеты).",
   "payout-ph": "Payout account reference",
   "pending": "Ожидает",
   "redeem": "Redeem coins",
@@ -25,5 +30,6 @@
   "request": "Request redemption",
   "sub-credit": "Sub credit",
   "sub-summary": "{{months}}mo {{tier}}",
+  "ticket-start": "Настройте уровень членства",
   "tier": "Уровень"
 }

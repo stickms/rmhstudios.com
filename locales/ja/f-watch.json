@@ -42,6 +42,7 @@
   "predict-totals": "はい {{yes}} pts · いいえ {{no}} pts",
   "predict-waiting": "ホストが質問をするのを待っています。",
   "predict-your-pick": "あなたは{{choice}}を選びました（{{points}}ポイント）。",
+  "predict-your-pick_other": "{{choice}}を選び、{{points}}ポイントを獲得しました。",
   "remove": "削除",
   "save-failed": "保存できませんでした",
   "tab-bingo": "ビンゴ",

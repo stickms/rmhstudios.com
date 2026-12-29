@@ -8,5 +8,7 @@
   "remove": "Eliminar",
   "save": "Guardar",
   "saved": "Search saved",
+  "saved-empty-desc": "Busca en Explorar y elige Guardar para conservar una búsqueda aquí.",
+  "saved-empty-title": "No hay búsquedas guardadas",
   "saved-searches": "Saved searches"
 }

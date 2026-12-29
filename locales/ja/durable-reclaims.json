@@ -1,0 +1,9 @@
+{
+  "leased-bulk": "一括クリーンアップ",
+  "leased-failed": "7日以内に失敗",
+  "leased-fanout": "ファンアウト",
+  "leased-heading": "ワーカーを待機中の実行",
+  "leased-running": "実行",
+  "leased-sweep": "スパムスイープ",
+  "leased-waiting": "ワーカーを待機中"
+}

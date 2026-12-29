@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "La partida guardada en tu cuenta se reemplaza por la vacía, en todos los dispositivos.",
+  "save-failed": "No se pudo leer tu partida guardada.",
+  "save-game-name": "La casa siempre gana",
+  "save-retry": "Intentar de nuevo",
+  "save-status-account": "Guardado en tu cuenta",
+  "save-status-device": "Guardado en este dispositivo",
+  "save-status-pending": "Aún no guardado en tu cuenta",
+  "save-summary-abilities": "Habilidades",
+  "save-summary-chips": "Fichas",
+  "save-summary-cycles": "Partidas de New Game+",
+  "save-summary-debt": "Deuda",
+  "save-summary-keys": "Llaves de la bóveda",
+  "save-summary-rooms": "Salas visitadas: {{rooms}}",
+  "save-summary-rooms-ngplus": "New Game+, salas visitadas: {{rooms}}"
+}

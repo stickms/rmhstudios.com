@@ -1,0 +1,22 @@
+{
+  "category-all": "Todas as categorias",
+  "filter-category": "Categoria",
+  "filter-sort": "Ordenar por",
+  "filter-state": "Mostrar",
+  "no-matches": "Nenhuma conquista corresponde a esses filtros.",
+  "sort-catalog": "Ordem do catálogo",
+  "sort-closest": "Mais perto de desbloquear",
+  "sort-rarest": "Mais raras",
+  "sort-recent": "Desbloqueadas recentemente",
+  "state-all": "Todas as conquistas",
+  "state-locked": "Bloqueado",
+  "state-tracked": "Acompanhadas",
+  "state-unlocked": "Desbloqueado",
+  "track": "Trilha",
+  "track-failed": "Não foi possível atualizar suas conquistas acompanhadas.",
+  "track-limit_many": "Você pode acompanhar até {{count}} conquistas. Deixe de acompanhar uma primeiro.",
+  "track-limit_one": "Você pode acompanhar até {{count}} conquista. Deixe de acompanhar uma primeiro.",
+  "track-limit_other": "Você pode acompanhar até {{count}} conquistas. Deixe de acompanhar uma primeiro.",
+  "track-named": "Acompanhar {{name}}",
+  "untrack": "Deixar de acompanhar"
+}

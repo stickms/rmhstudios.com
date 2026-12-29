@@ -1,0 +1,14 @@
+{
+  "stops-error": "A lista não pôde ser carregada. Excluir ainda interrompe tudo isso.",
+  "stops-keys_many": "Suas {{count}} chaves de API vão parar até você entrar novamente.",
+  "stops-keys_one": "Sua {{count}} chave de API vai parar até você entrar novamente.",
+  "stops-keys_other": "Suas {{count}} chaves de API vão parar até você entrar novamente.",
+  "stops-scheduled_many": "Suas {{count}} publicações agendadas vão ficar em espera.",
+  "stops-scheduled_one": "Sua {{count}} publicação agendada vai ficar em espera.",
+  "stops-scheduled_other": "Suas {{count}} publicações agendadas vão ficar em espera.",
+  "stops-signout": "Você será desconectado em todos os lugares.",
+  "stops-title": "O que para quando você exclui",
+  "stops-webhooks_many": "Seus {{count}} webhooks vão parar até você entrar novamente.",
+  "stops-webhooks_one": "Seu {{count}} webhook vai parar até você entrar novamente.",
+  "stops-webhooks_other": "Seus {{count}} webhooks vão parar até você entrar novamente."
+}

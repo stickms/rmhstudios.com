@@ -1,0 +1,10 @@
+{
+  "heat-bucket": "{{from}}から{{to}}：{{percent}}%ミス",
+  "heat-bucket-empty": "{{from}}から{{to}}：データなし",
+  "heat-caption": "プレイヤーがミスする場所（{{runs}}件のサンプルプレイに基づく）",
+  "heat-unavailable": "プレイヤーがミスする場所は現在利用できません",
+  "note-miss-rate": "{{runs}}件のサンプルプレイのうち{{percent}}%でミス",
+  "note-no-data": "このノートのミスデータはまだありません",
+  "played-draft": "{{chart}}でプレイ済み（下書き）— 未提出",
+  "played-on-chart": "{{chart}}でプレイ済み — 曲のボードには未登録"
+}

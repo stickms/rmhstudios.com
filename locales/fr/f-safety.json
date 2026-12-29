@@ -4,6 +4,7 @@
   "admin-tab-view-as": "Voir en tant que membre",
   "admin-title": "Outils de sécurité",
   "back-to-admin": "Retour à l'administration",
+  "field-macro-message": "Message à l'auteur",
   "macro-delete": "Supprimer cette réponse enregistrée",
   "macro-message-placeholder": "Message facultatif à l'auteur. Utilisez {{user}} et {{reason}} dans les réponses enregistrées.",
   "macro-none": "Réponses enregistrées…",

@@ -1,0 +1,12 @@
+{
+  "error": "无法更改此对话的通知设置。",
+  "mute-1h": "1 小时",
+  "mute-7d": "1 周",
+  "mute-8h": "8 小时",
+  "mute-button": "静音通知",
+  "mute-forever": "直到我重新开启",
+  "muted-button": "通知已静音",
+  "muted-forever": "静音直到你重新开启",
+  "muted-until": "静音至 {{time}}",
+  "unmute": "重新开启通知"
+}

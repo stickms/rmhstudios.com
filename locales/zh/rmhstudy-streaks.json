@@ -1,0 +1,9 @@
+{
+  "break-ratio": "休息以专注",
+  "break-ratio-sentence_other": "每专注 {{count}} 分钟休息 1 分钟",
+  "break-total": "本周休息时间",
+  "longest-streak": "最长连续天数",
+  "streak-column": "连续记录",
+  "streak-day": "连续天数",
+  "study-today_other": "今天学习以保持你的 {{count}} 天连续记录"
+}

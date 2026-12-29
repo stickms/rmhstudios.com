@@ -1,0 +1,13 @@
+{
+  "kbd-hint": "j と k を押して投稿間を移動",
+  "kbd-leave": "投稿ナビゲーションを終了",
+  "kbd-like": "いいねまたはいいね解除",
+  "kbd-next": "次の投稿",
+  "kbd-open": "投稿を開く",
+  "kbd-prev": "前の投稿",
+  "kbd-reply": "返信",
+  "kbd-repost": "リポストメニュー",
+  "kbd-reveal": "コンテンツ警告を表示または非表示",
+  "kbd-save": "保存または保存解除",
+  "kbd-section-posts": "投稿"
+}

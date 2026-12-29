@@ -1,0 +1,13 @@
+{
+  "break-ratio": "Descanso para concentrarte",
+  "break-ratio-sentence_many": "1 minuto de descanso por cada {{count}} de concentración",
+  "break-ratio-sentence_one": "1 minuto de descanso por cada minuto de concentración",
+  "break-ratio-sentence_other": "1 minuto de descanso por cada {{count}} de concentración",
+  "break-total": "Tiempo de descanso esta semana",
+  "longest-streak": "Racha más larga",
+  "streak-column": "Racha",
+  "streak-day": "Día de racha",
+  "study-today_many": "Estudia hoy para mantener tu racha de {{count}} días",
+  "study-today_one": "Estudia hoy para mantener tu racha de {{count}} día",
+  "study-today_other": "Estudia hoy para mantener tu racha de {{count}} días"
+}

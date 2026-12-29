@@ -1,0 +1,15 @@
+{
+  "admin-limit": "一个群组最多可以有 5 位管理员。",
+  "could-not-set-admin": "无法更改管理员",
+  "created-by": "由 {{name}} 制作",
+  "line-admin-added": "{{name}} 将 {{target}} 设为管理员",
+  "line-admin-removed": "{{name}} 取消了 {{target}} 的管理员身份",
+  "line-links-revoked_other": "已撤销 {{count}} 个邀请链接",
+  "make-admin-name": "将 {{name}} 设为管理员",
+  "marker-admin": "管理员",
+  "remove-admin": "取消管理员身份",
+  "remove-admin-confirm": "取消 {{name}} 的管理员身份？",
+  "remove-admin-description": "他们创建的邀请链接将失效。",
+  "remove-admin-name": "取消 {{name}} 的管理员身份",
+  "viewer-admin": "你是管理员"
+}

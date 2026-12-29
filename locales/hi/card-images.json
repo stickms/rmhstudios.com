@@ -1,0 +1,17 @@
+{
+  "add-back-picture": "पीछे की ओर एक चित्र जोड़ें",
+  "add-front-picture": "सामने की ओर एक चित्र जोड़ें",
+  "back-picture-file": "पीछे की ओर का चित्र फ़ाइल",
+  "description": "चित्र का विवरण",
+  "description-hint": "आवश्यक। स्क्रीन रीडर चित्र के स्थान पर इसे पढ़ता है, इसलिए बताएँ कि चित्र में क्या दिखता है।",
+  "description-required": "कार्ड सहेजने से पहले चित्र का वर्णन करें",
+  "front-picture-file": "सामने की ओर का चित्र फ़ाइल",
+  "no-description": "विवरण के बिना चित्र",
+  "reason-invalid-picture": "किसी चित्र का विवरण नहीं है, वह क्लोज़ सामने की ओर पर है, या वह आपके अपलोड में से नहीं है",
+  "remove-back-picture": "पीछे की ओर का चित्र हटाएँ",
+  "remove-front-picture": "सामने की ओर का चित्र हटाएँ",
+  "replace-back-picture": "पीछे की ओर का चित्र बदलें",
+  "replace-front-picture": "सामने की ओर का चित्र बदलें",
+  "upload-failed": "चित्र अपलोड नहीं किया जा सका।",
+  "upload-limit": "JPEG, PNG या WebP, 5 MB तक।"
+}

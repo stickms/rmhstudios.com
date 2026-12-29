@@ -1,0 +1,19 @@
+{
+  "clear-confirm": "Borrar estadísticas",
+  "clear-description": "Esto elimina los recuentos de {{layout}}. Tus ejecuciones y mejores puntuaciones se conservan.",
+  "clear-done": "Estadísticas clave borradas.",
+  "clear-failed": "No se pudieron borrar tus estadísticas clave.",
+  "clear-title": "¿Borrar tus estadísticas clave?",
+  "load-failed": "No se pudieron cargar tus estadísticas clave.",
+  "loading": "Cargando tus estadísticas clave",
+  "practice-failed": "No se pudo crear una prueba de práctica.",
+  "practice-note": "Práctica, no cuenta para las tablas.",
+  "practice-result-note": "Práctica, no cuenta para las tablas.",
+  "practise-action": "Practica estas teclas",
+  "recorded-note": "Recuentos por tecla: con qué frecuencia la pulsaste, con qué frecuencia falló y cuánto tardó. El orden de lo que escribiste nunca se almacena.",
+  "retry": "Intentar de nuevo",
+  "section-title": "Teclas",
+  "switch-hint": "Recuentos por tecla: con qué frecuencia la pulsaste, con qué frecuencia falló y cuánto tardó. El orden de lo que escribiste nunca se almacena.",
+  "switch-label": "Registrar estadísticas clave",
+  "worst-reading": "{{ms}} ms por tecla, {{rate}}% falladas"
+}

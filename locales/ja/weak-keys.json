@@ -1,0 +1,19 @@
+{
+  "clear-confirm": "統計を消去",
+  "clear-description": "これにより{{layout}}のカウントが削除されます。実行記録とベストスコアは保持されます。",
+  "clear-done": "キー統計をクリアしました。",
+  "clear-failed": "キー統計をクリアできませんでした。",
+  "clear-title": "キー統計をクリアしますか？",
+  "load-failed": "キー統計を読み込めませんでした。",
+  "loading": "キー統計を読み込み中",
+  "practice-failed": "練習テストを作成できませんでした。",
+  "practice-note": "練習です。ランキングには反映されません。",
+  "practice-result-note": "練習です。ランキングには反映されません。",
+  "practise-action": "これらのキーを練習する",
+  "recorded-note": "キーごとのカウント：押した回数、間違えた回数、所要時間。入力した内容の順序は保存されません。",
+  "retry": "再試行",
+  "section-title": "キー",
+  "switch-hint": "キーごとのカウント：押した回数、間違えた回数、所要時間。入力した内容の順序は保存されません。",
+  "switch-label": "キー統計を記録する",
+  "worst-reading": "1キーあたり{{ms}} ms、{{rate}}% ミス"
+}

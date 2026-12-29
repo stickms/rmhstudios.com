@@ -10,6 +10,11 @@
   "pages-title": "Pages",
   "prompt-aria-label": "Describe the page you want to create",
   "prompt-placeholder": "Where do you want to go?",
+  "scene-build": "Submit a build",
+  "scene-build-note": "Share a game or app you made",
+  "scene-page-note": "A web page at its own link",
+  "scene-persona-note": "Give a character a voice",
+  "scene-widget-note": "A small tool for a feed card",
   "search-aria-label": "Search pages",
   "search-placeholder": "Search pages...",
   "widget-label": "Widget"

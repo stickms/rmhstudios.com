@@ -1,0 +1,16 @@
+{
+  "admin-limit": "एक समूह में 5 एडमिन हो सकते हैं।",
+  "could-not-set-admin": "एडमिन नहीं बदला जा सका",
+  "created-by": "{{name}} द्वारा बनाया गया",
+  "line-admin-added": "{{name}} ने {{target}} को एडमिन बनाया",
+  "line-admin-removed": "{{name}} ने {{target}} को एडमिन से हटाया",
+  "line-links-revoked_one": "{{count}} आमंत्रण लिंक रद्द किया गया",
+  "line-links-revoked_other": "{{count}} आमंत्रण लिंक रद्द किए गए",
+  "make-admin-name": "{{name}} को एडमिन बनाएं",
+  "marker-admin": "एडमिन",
+  "remove-admin": "एडमिन से हटाएं",
+  "remove-admin-confirm": "{{name}} को एडमिन से हटाएं?",
+  "remove-admin-description": "उनके द्वारा बनाए गए आमंत्रण लिंक काम करना बंद कर देंगे।",
+  "remove-admin-name": "{{name}} को एडमिन से हटाएं",
+  "viewer-admin": "आप एक एडमिन हैं"
+}

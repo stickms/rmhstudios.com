@@ -1,0 +1,9 @@
+{
+  "layout-azerty": "AZERTY",
+  "layout-colemak": "Colemak",
+  "layout-dvorak": "Dvorak",
+  "layout-label": "キーボードレイアウト",
+  "layout-qwerty": "QWERTY",
+  "not-in-azerty": "AZERTYコースには含まれていません。AZERTYの数字と記号にはShiftが必要で、記号の完全なコースは今後追加予定です。",
+  "not-in-course": "このコースには含まれていません。"
+}

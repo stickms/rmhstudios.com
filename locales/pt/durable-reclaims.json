@@ -1,0 +1,9 @@
+{
+  "leased-bulk": "Limpezas em massa",
+  "leased-failed": "Falhas em 7 dias",
+  "leased-fanout": "Distribuições",
+  "leased-heading": "Execuções que aguardam um worker",
+  "leased-running": "Executar",
+  "leased-sweep": "Varreduras de spam",
+  "leased-waiting": "Aguardando um worker"
+}

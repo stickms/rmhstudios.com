@@ -1,0 +1,23 @@
+{
+  "all-described": "У всех фото есть описание.",
+  "describe-photo": "Опишите это фото",
+  "describe-photo-example": "например, кухня с газовой плитой и окном над раковиной",
+  "field-photo-files": "Выберите фото",
+  "generated-by-ai": "Сгенерировано AI",
+  "keep-editing": "Продолжить редактирование",
+  "photo-fallback": "Фото {{index}} из {{total}}: {{title}}",
+  "photo-not-site": "Это фото не загружено в это объявление. Замените его перед сохранением.",
+  "photo-position": "Фото {{index}} из {{total}}",
+  "save-anyway": "Всё равно сохранить",
+  "save-reminder": "{{count}} фото без описания. Всё равно сохранить?",
+  "save-reminder-hint": "Вы попросили напоминать вам описывать изображения. Пользователи программы чтения с экрана услышат общую подпись.",
+  "save-reminder_few": "{{count}} фото без описания. Всё равно сохранить?",
+  "save-reminder_many": "{{count}} фото без описания. Всё равно сохранить?",
+  "save-reminder_one": "{{count}} фото без описания. Всё равно сохранить?",
+  "save-reminder_other": "{{count}} фото без описания. Всё равно сохранить?",
+  "undescribed-count": "{{count}} фото без описания.",
+  "undescribed-count_few": "{{count}} фото без описания.",
+  "undescribed-count_many": "{{count}} фото без описания.",
+  "undescribed-count_one": "{{count}} фото без описания.",
+  "undescribed-count_other": "{{count}} фото без описания."
+}

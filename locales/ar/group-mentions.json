@@ -1,0 +1,22 @@
+{
+  "member-fallback": "عضو",
+  "mentions-empty": "لم يذكرك أحد هنا.",
+  "mentions-failed": "تعذّر تحميل الإشارات إليك.",
+  "message-older": "الرسالة التي فتحتها أقدم من الرسائل المعروضة هنا.",
+  "notifications": "إشعارات",
+  "notifications-all": "الكل",
+  "notifications-error": "تعذّر تغيير الإشعارات لهذه المجموعة.",
+  "notifications-mentions": "الإشارات فقط",
+  "notifications-mentions-desc": "عندما يكتب أحدهم @handle الخاص بك، يتم إخبارك. تبقى الرسائل الأخرى صامتة.",
+  "notifications-none": "مكتوم",
+  "picker-label": "الأعضاء المراد ذكرهم",
+  "picker-results_few": "{{count}} أعضاء",
+  "picker-results_many": "{{count}} عضوًا",
+  "picker-results_one": "{{count}} عضو",
+  "picker-results_other": "{{count}} أعضاء",
+  "picker-results_two": "{{count}} عضوان",
+  "picker-results_zero": "{{count}} عضو",
+  "retry": "حاول مرة أخرى",
+  "show-more": "أظهر المزيد",
+  "your-mentions": "الإشارات إليك"
+}

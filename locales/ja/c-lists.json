@@ -12,13 +12,20 @@
   "error-add-to-list-sheet": "リストを更新できませんでした",
   "feed-empty-desc": "Posts from this list show up here.",
   "feed-empty-title": "No posts yet",
+  "list-posts-loading": "投稿を読み込み中",
   "load-error": "Couldn't load your lists",
   "load-more": "もっと読み込む",
   "loading": "読み込み中…",
+  "loading-lists": "リストを読み込み中…",
+  "member-count_other": "{{count}}人のメンバー",
   "members": "members",
+  "members-title": "このリストのメンバー",
   "name-placeholder": "リスト名",
   "new-list": "新しいリスト",
   "no-lists": "Create a list first from the Lists page.",
   "pin": "ピン留め",
-  "pinned": "ピン留め済み"
+  "pinned": "ピン留め済み",
+  "update-error": "リストを更新できませんでした",
+  "visibility-private": "非公開",
+  "visibility-unlisted": "非公開"
 }

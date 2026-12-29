@@ -1,0 +1,17 @@
+{
+  "ambiguous_other": "匹配 {{count}} 个对象",
+  "copied": "已复制",
+  "copy-results": "复制结果",
+  "copy-title": "复制这些结果：",
+  "error-description": "请稍后重试。",
+  "error-title": "查询失败",
+  "field-label": "ID、用户名、电子邮件地址或链接，每行一个",
+  "hint": "每行一个，最多 {{max}} 个。",
+  "item-count_other": "{{count}} 件商品",
+  "item-failed": "无法查询此项目",
+  "loading": "正在查询",
+  "result-count_other": "已查询 {{count}} 个项目",
+  "submit": "查询",
+  "too-many": "最多 {{max}} 个项目",
+  "too-many_other": "最多 {{max}} 个项目"
+}

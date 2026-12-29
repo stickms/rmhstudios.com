@@ -1,0 +1,20 @@
+{
+  "cancelled-refunded": "キャンセル済み — 参加費は返金されました",
+  "pool": "賞金プール: {{n}} コイン",
+  "pool-rake": "賞金プール: {{n}} コイン、レーキ {{pct}}%",
+  "prize-none": "—",
+  "prize-won_other": "{{n}} コイン",
+  "tab-yours": "あなたの出品",
+  "yours-empty": "まだトーナメントに参加または開催していません。",
+  "yours-entered": "エントリー済み",
+  "yours-error": "トーナメントを読み込めませんでした。",
+  "yours-host": "ホスト",
+  "yours-loading": "トーナメントを読み込み中…",
+  "yours-more": "もっと見る",
+  "yours-place-few": "{{total}}中{{n}}位",
+  "yours-place-one": "{{total}}中{{n}}位",
+  "yours-place-other": "{{total}}中{{n}}位",
+  "yours-place-two": "{{total}}中{{n}}位",
+  "yours-retry": "再試行",
+  "yours-won_other": "{{n}} コインを獲得"
+}

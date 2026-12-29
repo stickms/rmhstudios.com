@@ -1,0 +1,21 @@
+{
+  "card-full-waiting_other": "已满 · {{count}} 人等待中",
+  "card-waitlisted_other": "候补中，第 {{count}} 位",
+  "closed": "候补名单已关闭",
+  "empty": "没有人在等待。",
+  "frozen": "活动已开始。现在不会从候补名单中递补任何人。",
+  "heading": "候补名单",
+  "host-hide": "隐藏候补名单",
+  "host-show_other": "显示候补名单（{{count}}）",
+  "join": "加入候补名单",
+  "joined": "已于{{time}}加入",
+  "leave": "退出候补名单",
+  "left": "你已退出候补名单",
+  "load-error": "无法加载候补名单。",
+  "position_other": "你在候补名单中排第 {{count}} 位",
+  "remove": "移除",
+  "remove-aria": "将{{name}}从候补名单中移除",
+  "remove-error": "无法将其从候补名单中移除。",
+  "removed": "已从候补名单中移除。",
+  "someone": "一位成员"
+}

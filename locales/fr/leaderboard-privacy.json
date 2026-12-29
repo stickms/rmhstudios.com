@@ -1,0 +1,7 @@
+{
+  "load-failed": "Impossible de charger ce paramètre. Rechargez la page pour réessayer.",
+  "save-failed": "Impossible d'enregistrer ce paramètre",
+  "show-me": "Affichez-moi sur les classements du jeu",
+  "show-me-hint": "Lorsque cette option est désactivée, vos scores restent les vôtres, mais vous n'apparaissez sur aucun classement public. Vous voyez toujours votre meilleur score et le rang qu'il obtiendrait.",
+  "title": "Classements"
+}

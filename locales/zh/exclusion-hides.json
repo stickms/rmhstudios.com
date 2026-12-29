@@ -1,0 +1,9 @@
+{
+  "excluded-body": "在限制期间，Coin games 会从菜单和搜索中隐藏。网站上的其他内容均未改变。",
+  "excluded-settings": "游戏限制",
+  "excluded-title": "您已将自己排除在质押之外，直至 {{date}}",
+  "hidden-until": "Coin games 会从菜单和搜索中隐藏，直至 {{date}}",
+  "invite-excluded": "您已将自己排除在质押之外",
+  "wager-back": "返回竞赛",
+  "wager-title": "投注对战"
+}

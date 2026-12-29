@@ -1,0 +1,8 @@
+{
+  "alerts-switch": "价格下降时通知我",
+  "filter-reduced": "最近 30 天内降价",
+  "history-error": "无法加载价格历史记录。",
+  "history-none": "自发布以来价格没有变化。",
+  "history-title": "价格历史",
+  "reduced-amount": "降价 {{amount}}"
+}

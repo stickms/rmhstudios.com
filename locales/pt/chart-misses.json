@@ -1,0 +1,10 @@
+{
+  "heat-bucket": "{{from}} a {{to}}: {{percent}}% de erros",
+  "heat-bucket-empty": "{{from}} a {{to}}: sem dados",
+  "heat-caption": "Onde os jogadores erram, com base em {{runs}} execuções amostradas",
+  "heat-unavailable": "Onde os jogadores erram não está disponível no momento",
+  "note-miss-rate": "Errado em {{percent}}% de {{runs}} execuções amostradas",
+  "note-no-data": "Ainda não há dados de erros para esta nota",
+  "played-draft": "Jogado em {{chart}} (um rascunho) — não enviado",
+  "played-on-chart": "Jogado em {{chart}} — fora do ranking da música"
+}

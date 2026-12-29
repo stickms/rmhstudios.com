@@ -15,6 +15,11 @@
   "prompt-aria-label": "描述您想要创建的页面",
   "prompt-heading": "描述要生成的页面",
   "prompt-placeholder": "你想去哪里？",
+  "scene-build": "提交作品",
+  "scene-build-note": "分享你制作的游戏或应用",
+  "scene-page-note": "拥有独立链接的网页",
+  "scene-persona-note": "赋予角色声音",
+  "scene-widget-note": "用于信息流卡片的小工具",
   "search-aria-label": "搜索页面",
   "search-placeholder": "搜索页面...",
   "widget-label": "小组件"

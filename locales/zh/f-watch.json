@@ -42,6 +42,7 @@
   "predict-totals": "是 {{yes}} 分 · 否 {{no}} 分",
   "predict-waiting": "等待主持人提问。",
   "predict-your-pick": "你为 {{points}} 分选择了 {{choice}}。",
+  "predict-your-pick_other": "你为 {{points}} 分选择了 {{choice}}。",
   "remove": "移除",
   "save-failed": "无法保存",
   "tab-bingo": "宾果",

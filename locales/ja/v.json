@@ -15,6 +15,11 @@
   "prompt-aria-label": "作成したいページを説明してください",
   "prompt-heading": "生成したいページを説明してください",
   "prompt-placeholder": "どこへ行きたいですか？",
+  "scene-build": "ビルドを提出",
+  "scene-build-note": "作ったゲームやアプリを共有する",
+  "scene-page-note": "独自のリンクで開けるウェブページ",
+  "scene-persona-note": "キャラクターに声を与える",
+  "scene-widget-note": "フィードカード用の小さなツール",
   "search-aria-label": "ページを検索",
   "search-placeholder": "ページを検索…",
   "widget-label": "ウィジェット"

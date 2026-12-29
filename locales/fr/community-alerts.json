@@ -1,0 +1,9 @@
+{
+  "button-label-all": "Alertes de publications : tous les nouveaux posts",
+  "button-label-off": "Alertes de publications : désactivées",
+  "level-all": "Tous les nouveaux posts",
+  "level-off": "Désactivé",
+  "menu-label": "Alertes de publications",
+  "save-failed": "Impossible de modifier vos alertes de publications.",
+  "too-large": "Cette communauté est trop grande pour alerter de chaque post. Utilisez le fil."
+}

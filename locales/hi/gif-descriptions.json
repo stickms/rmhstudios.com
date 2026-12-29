@@ -1,0 +1,8 @@
+{
+  "describe-count": "{{used}} / {{max}}",
+  "describe-label": "इस GIF का वर्णन करें",
+  "describe-placeholder": "GIF में क्या होता है",
+  "describe-required": "विवरण आवश्यक है।",
+  "gif-fallback-alt": "GIF",
+  "menu-item-gif": "GIF का वर्णन करें"
+}

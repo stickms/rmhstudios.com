@@ -1,0 +1,4 @@
+{
+  "stops-membership": "Votre abonnement {{plan}} prend fin à la fin de sa période actuelle. Vous ne serez plus facturé.",
+  "stops-membership-on": "Votre abonnement {{plan}} prend fin le {{date}}. Vous ne serez plus facturé."
+}

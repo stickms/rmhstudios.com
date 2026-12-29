@@ -1,0 +1,20 @@
+{
+  "allowed-help": "每行一个 IPv4 或 IPv6 地址或范围，例如 203.0.113.7 或 198.51.100.0/24。最多 {{max}} 个。留空则允许任何地址。",
+  "allowed-label": "允许的地址",
+  "error-invalid": "第 {{line}} 行：{{value}} 不是 IPv4 或 IPv6 地址或范围。不接受主机名和通配符。",
+  "error-limit-range": "请输入 1 到 {{max}} 之间的数字。",
+  "error-limit-whole": "请输入整数，或留空。",
+  "error-open-range": "第 {{line}} 行：覆盖所有地址的范围不构成限制。请将列表留空以允许任何地址。",
+  "error-prefix": "第 {{line}} 行：前缀长度必须介于 /{{min}} 和 /{{max}} 之间。",
+  "error-too-many": "第 {{line}} 行：最多允许 {{max}} 个地址。",
+  "hide-restrictions": "隐藏限制",
+  "limit-help": "留空则使用您套餐的每分钟 {{max}} 次限制。较低的数字仅适用于此密钥。",
+  "limit-label": "每分钟请求数",
+  "refused-with-address_other": "被拒绝的请求：过去 7 天内 {{count}} 次，最近一次来自 {{address}}",
+  "refused_other": "被拒绝的请求：过去 7 天内 {{count}} 次",
+  "restricted": "受限",
+  "save": "保存限制",
+  "save-failed": "无法保存限制",
+  "saved": "限制已保存",
+  "show-restrictions": "限制"
+}

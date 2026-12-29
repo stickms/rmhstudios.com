@@ -25,6 +25,8 @@
   "scored": "{{n}} स्कोर किए गए",
   "season": "पूर्वानुमान सीज़न",
   "season-meta": "{{title}}: {{total}} में से {{resolved}} बाज़ार हल हुए। केवल अंक, कोई सिक्के नहीं।",
+  "season-meta_one": "{{title}}: {{total}} में से {{resolved}} बाज़ार हल हुआ। केवल अंक, कोई सिक्के नहीं।",
+  "season-meta_other": "{{title}}: {{total}} में से {{resolved}} बाज़ार हल हुए। केवल अंक, कोई सिक्के नहीं।",
   "season-title": "सीज़न शीर्षक",
   "skill": "50% के विरुद्ध कौशल",
   "starts": "शुरू होता है",

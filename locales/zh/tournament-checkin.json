@@ -1,0 +1,22 @@
+{
+  "check-in": "签到",
+  "check-in-for": "为 {{name}} 签到",
+  "checked-in-toast": "您已签到",
+  "count": "已签到 {{checkedIn}}/{{total}}",
+  "failed": "无法保存签到",
+  "heading": "签到",
+  "is-open": "签到已开放。主持人开始后，未签到的玩家将被移除并退款。",
+  "needs-start": "设置开始时间后才能使用签到。",
+  "opens-at": "签到将于 {{when}}（{{relative}}）开放。",
+  "row-checked-in": "已签到",
+  "row-not-checked-in": "未签到",
+  "settings-saved": "签到设置已保存",
+  "starts-at": "开始时间（可选）",
+  "too-few-checked-in": "所需 {{needed}} 名玩家中仅有 {{checkedIn}} 名已签到",
+  "undo": "撤销",
+  "undo-for": "撤销 {{name}} 的签到",
+  "window-label": "签到时间窗口",
+  "window-minutes_other": "开始前 {{count}} 分钟",
+  "window-off": "关闭",
+  "you-checked-in": "已签到"
+}

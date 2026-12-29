@@ -5,6 +5,7 @@
   "cost": "लागत",
   "earnings": "Creator earnings",
   "earnings-desc": "Coins you earned from tips, memberships and sales can be redeemed for subscription credit, merch, or a payout.",
+  "earnings-signed-out": "अपनी कमाई देखने के लिए साइन इन करें",
   "fulfilled": "Fulfilled",
   "history": "अनुरोध",
   "lifetime": "Lifetime earned",
@@ -15,6 +16,8 @@
   "over-max": "That exceeds your redeemable earnings.",
   "payout": "Payout",
   "payout-note": "Payouts require a verified creator account and admin review (min {{n}} coins).",
+  "payout-note_one": "भुगतान के लिए सत्यापित क्रिएटर खाता और एडमिन समीक्षा आवश्यक है (न्यूनतम {{n}} कॉइन)।",
+  "payout-note_other": "भुगतान के लिए सत्यापित क्रिएटर खाता और एडमिन समीक्षा आवश्यक है (न्यूनतम {{n}} कॉइन)।",
   "payout-ph": "Payout account reference",
   "pending": "लंबित",
   "redeem": "Redeem coins",
@@ -25,5 +28,6 @@
   "request": "Request redemption",
   "sub-credit": "Sub credit",
   "sub-summary": "{{months}}mo {{tier}}",
+  "ticket-start": "मेंबरशिप टियर सेट करें",
   "tier": "स्तर"
 }

@@ -7,6 +7,7 @@
   "copy-room-code": "Copiar código de sala",
   "dismiss": "Dismiss",
   "failed-to-load-media": "No se pudo cargar el contenido multimedia",
+  "field-chat-message": "Mensaje de chat",
   "game-crashed": "El juego se bloqueó",
   "game-crashed-named": "{{gameName}} se bloqueó",
   "game-paused": "Game paused",

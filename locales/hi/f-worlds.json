@@ -6,6 +6,8 @@
   "codex-locked-name": "अज्ञात",
   "codex-open": "कोडेक्स",
   "codex-progress": "{{found}}/{{total}} प्रविष्टियाँ - {{pct}}% पूर्ण",
+  "codex-progress_one": "{{found}}/{{total}} प्रविष्टि - {{pct}}% पूर्ण",
+  "codex-progress_other": "{{found}}/{{total}} प्रविष्टियाँ - {{pct}}% पूर्ण",
   "codex-share": "कार्ड साझा करें",
   "codex-title": "कोडेक्स",
   "eff-failed": "अभी इसे रैंक नहीं कर सके।",

@@ -1,0 +1,10 @@
+{
+  "heat-bucket": "{{from}} à {{to}} : {{percent}}% manqués",
+  "heat-bucket-empty": "{{from}} à {{to}} : aucune donnée",
+  "heat-caption": "Où les joueurs ratent, d'après {{runs}} parties échantillonnées",
+  "heat-unavailable": "Les zones où les joueurs ratent ne sont pas disponibles pour le moment",
+  "note-miss-rate": "Raté dans {{percent}}% des {{runs}} parties échantillonnées",
+  "note-no-data": "Aucune donnée de ratés pour cette note pour l'instant",
+  "played-draft": "Joué sur {{chart}} (une ébauche) — non soumis",
+  "played-on-chart": "Joué sur {{chart}} — pas sur le tableau de la chanson"
+}

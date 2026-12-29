@@ -1,0 +1,15 @@
+{
+  "ahead-of-best": "À frente do seu melhor em {{seconds}} s",
+  "behind-best": "Atrás em {{seconds}} s",
+  "clear-button": "Limpar meus fantasmas",
+  "clear-confirm": "Limpar fantasmas",
+  "clear-description": "Suas execuções e melhores pontuações permanecem. A próxima tentativa em uma passagem não terá um segundo cursor até você definir um novo recorde.",
+  "clear-failed": "Não foi possível limpar seus fantasmas",
+  "clear-title": "Limpar todos os seus fantasmas?",
+  "cleared": "Fantasmas limpos",
+  "racing-note": "Correndo contra seu melhor de {{wpm}} WPM",
+  "section-body": "Sua melhor execução em cada passagem é mantida como uma curva de ritmo para você competir contra ela. Ela guarda apenas posições, não o que você digitou.",
+  "section-title": "Fantasmas",
+  "switch-hint": "Mostrar um segundo cursor que digita no ritmo da sua melhor execução na passagem.",
+  "switch-label": "Correr contra meu melhor"
+}

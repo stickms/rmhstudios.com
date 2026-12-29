@@ -7,6 +7,7 @@
   "copy-room-code": "रूम कोड कॉपी करें",
   "dismiss": "खारिज करें",
   "failed-to-load-media": "मीडिया लोड करने में विफल",
+  "field-chat-message": "चैट संदेश",
   "game-crashed": "गेम क्रैश हो गया",
   "game-crashed-named": "{{gameName}} क्रैश हो गया",
   "game-paused": "Game paused",

@@ -1,7 +1,6 @@
 {
   "add-audio": "+ Аудио",
   "add-midi": "+ MIDI",
-  "add-track-to-start": "Добавьте трек, чтобы начать создавать музыку",
   "add-tracks-to-see-mixer": "Добавьте треки, чтобы увидеть микшер",
   "audio-ready": "Аудио готово",
   "audio-track": "Аудиотрек",
@@ -11,6 +10,9 @@
   "double-click-clip-hint": "Дважды щелкните клип в аранжировке",
   "drag-drop-hint": "Перетащите аудиофайлы или нажмите для загрузки",
   "drop-files-here": "Перетащите файлы сюда",
+  "field-bpm": "Темп в BPM",
+  "field-search-samples": "Поиск сэмплов",
+  "field-upload-samples": "Загрузить сэмплы",
   "footer-hint": "Нажмите на сочетание клавиш для переназначения. Escape для отмены. Фиолетовый = изменено.",
   "keyboard-shortcuts": "Горячие клавиши",
   "keys": "Клавиши",

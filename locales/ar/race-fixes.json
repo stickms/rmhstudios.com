@@ -1,0 +1,14 @@
+{
+  "grant-cancel": "إلغاء",
+  "grant-description": "تبدأ عضوية الهدية الآن وتنتهي بعد الأشهر التي تختارها.",
+  "grant-months": "الأشهر",
+  "grant-months-hint": "عدد صحيح من {{min}} إلى {{max}}.",
+  "grant-revoke": "إلغاء",
+  "grant-submit": "منح",
+  "grant-tier": "مستوى",
+  "grant-tier-pro": "الأقصى",
+  "grant-tier-revoke": "إلغاء المنح النشطة",
+  "grant-tier-starter": "المبتدئ",
+  "grant-title": "عضوية لـ {{name}}",
+  "handle-hint-30-days": "يُستخدم في الإشارات ورابط ملفك الشخصي. يمكنك تغييره مرة واحدة كل 30 يومًا، ويُحتفظ بالاسم القديم لمدة 30 يومًا."
+}

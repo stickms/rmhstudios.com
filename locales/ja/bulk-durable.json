@@ -1,0 +1,11 @@
+{
+  "failed-repeated-restarts": "再起動を繰り返したため停止しました。完了するにはもう一度開始してください。",
+  "kind-delete-reposts": "リポストを削除",
+  "kind-delete-reposts-blurb": "完全に削除されます。リポストにはごみ箱がないため、元に戻せません。各投稿のリポスト数が1つ減ります。",
+  "kind-unlike-posts": "いいねを削除",
+  "kind-unlike-posts-blurb": "完全に削除されます。いいねにはごみ箱がないため、元に戻せません。各投稿のいいね数が1つ減ります。",
+  "progress-count": "{{total}} 件中 {{processed}} 件",
+  "resuming-line": "再起動後に再開しています",
+  "unit-likes": "いいね",
+  "unit-reposts": "リポスト"
+}

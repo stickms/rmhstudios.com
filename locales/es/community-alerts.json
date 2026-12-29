@@ -1,0 +1,9 @@
+{
+  "button-label-all": "Alertas de publicaciones: todas las publicaciones nuevas",
+  "button-label-off": "Alertas de publicaciones: desactivadas",
+  "level-all": "Todas las publicaciones nuevas",
+  "level-off": "Apagado",
+  "menu-label": "Alertas de publicaciones",
+  "save-failed": "No se pudieron cambiar tus alertas de publicaciones.",
+  "too-large": "Esta comunidad es demasiado grande para recibir alertas de cada publicación. Usa el feed."
+}

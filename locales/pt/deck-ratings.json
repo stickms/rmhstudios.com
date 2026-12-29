@@ -1,0 +1,22 @@
+{
+  "copies_many": "{{count}} cópias",
+  "copies_one": "{{count}} cópia",
+  "copies_other": "{{count}} cópias",
+  "rate-failed": "Não foi possível salvar sua avaliação",
+  "rate-remove": "Remover minha avaliação",
+  "rate-removed": "Avaliação removida",
+  "rate-saved": "Avaliação salva",
+  "rate-study-more": "Estude sua cópia deste baralho para avaliá-lo: {{reviews}} de {{needed}} avaliações até agora.",
+  "rate-title": "Avaliar este baralho",
+  "rating-average_many": "{{average}} de 5 com base em {{count}} avaliações",
+  "rating-average_one": "{{average}} de 5 com base em {{count}} avaliação",
+  "rating-average_other": "{{average}} de 5 com base em {{count}} avaliações",
+  "rating-none": "Ainda não há avaliações suficientes",
+  "sort-cards": "Mais cartas",
+  "sort-copied": "Mais copiados",
+  "sort-label": "Ordenar baralhos por",
+  "sort-rated": "Melhor avaliados",
+  "stars-n_many": "{{count}} estrelas",
+  "stars-n_one": "{{count}} estrela",
+  "stars-n_other": "{{count}} estrelas"
+}

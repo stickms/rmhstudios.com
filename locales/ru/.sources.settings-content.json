@@ -1,6 +1,7 @@
 {
   "bulk-any": "Any",
   "bulk-cancel-cta": "Stop",
+  "bulk-preview-first": "You always see an exact count and ten examples first.",
   "error": "Something went wrong",
   "none": "None",
   "remove-tag": "Remove",
@@ -12,6 +13,7 @@
   "trash-filter-comments": "Comments",
   "trash-filter-posts": "Posts",
   "trash-load-more": "Load more",
+  "trash-loading": "Loading the bin",
   "trash-restore": "Restore",
   "trash-retry": "Try again",
   "trash-sign-in": "Sign in"

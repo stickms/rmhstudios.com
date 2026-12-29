@@ -8,5 +8,7 @@
   "remove": "Удалить",
   "save": "Сохранить",
   "saved": "Search saved",
+  "saved-empty-desc": "Ищите в разделе «Обзор» и нажмите «Сохранить», чтобы сохранить поиск здесь.",
+  "saved-empty-title": "Нет сохранённых поисков",
   "saved-searches": "Saved searches"
 }

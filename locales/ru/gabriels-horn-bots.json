@@ -1,0 +1,22 @@
+{
+  "add-bot": "Добавить бота",
+  "bot-name": "Бот {{n}} · {{level}}",
+  "bots-empty": "Нет компьютерных игроков. Добавьте одного, чтобы играть, никого не дожидаясь.",
+  "bots-heading": "Компьютерные игроки",
+  "level-easy": "Легко",
+  "level-legend": "Уровень",
+  "level-sharp": "Диез",
+  "level-steady": "Ровный",
+  "lobby-bots_few": "{{count}} бота",
+  "lobby-bots_many": "{{count}} ботов",
+  "lobby-bots_one": "{{count}} бот",
+  "lobby-bots_other": "{{count}} бота",
+  "lobby-people_few": "{{count}} человека",
+  "lobby-people_many": "{{count}} человек",
+  "lobby-people_one": "{{count}} человек",
+  "lobby-people_other": "{{count}} человек",
+  "practice-line": "Тренировочный стол: не в списке",
+  "remove-bot": "Удалить",
+  "remove-bot-label": "Удалить {{name}}",
+  "table-full": "Стол заполнен. Уберите бота, чтобы посадить человека."
+}

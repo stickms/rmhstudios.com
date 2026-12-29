@@ -1,0 +1,20 @@
+{
+  "admin-limit": "يمكن أن تضم المجموعة 5 مشرفين.",
+  "could-not-set-admin": "تعذّر تغيير المشرف",
+  "created-by": "صنعها {{name}}",
+  "line-admin-added": "جعل {{name}} {{target}} مشرفًا",
+  "line-admin-removed": "أزال {{name}} {{target}} من منصب المشرف",
+  "line-links-revoked_few": "تم إبطال {{count}} روابط دعوة",
+  "line-links-revoked_many": "تم إبطال {{count}} رابط دعوة",
+  "line-links-revoked_one": "تم إبطال {{count}} رابط دعوة",
+  "line-links-revoked_other": "تم إبطال {{count}} رابط دعوة",
+  "line-links-revoked_two": "تم إبطال {{count}} رابطي دعوة",
+  "line-links-revoked_zero": "تم إبطال {{count}} رابط دعوة",
+  "make-admin-name": "اجعل {{name}} مشرفًا",
+  "marker-admin": "مدير",
+  "remove-admin": "إزالة من منصب المشرف",
+  "remove-admin-confirm": "إزالة {{name}} من منصب المشرف؟",
+  "remove-admin-description": "تتوقف روابط الدعوة التي أنشأها عن العمل.",
+  "remove-admin-name": "إزالة {{name}} من منصب المشرف",
+  "viewer-admin": "أنت مشرف"
+}

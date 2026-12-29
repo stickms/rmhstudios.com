@@ -1,0 +1,17 @@
+{
+  "back-language": "Idioma del reverso",
+  "blank": "en blanco",
+  "delay-3": "3 segundos",
+  "delay-5": "5 segundos",
+  "delay-8": "8 segundos",
+  "delay-label": "Mostrar la respuesta después de",
+  "delay-wait": "Espérame",
+  "front-language": "Idioma del anverso",
+  "lang-hint": "Listen lee cada lado de una tarjeta en el idioma que elijas para él.",
+  "lang-same": "Igual que el sitio",
+  "listen": "Escuchar",
+  "picture-card": "Esta tarjeta tiene una imagen; mírala para responder",
+  "replay": "Jugar de nuevo",
+  "speed-label": "Velocidad",
+  "unsupported": "Tu navegador no puede leer en voz alta"
+}

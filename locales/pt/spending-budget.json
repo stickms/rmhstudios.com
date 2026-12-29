@@ -1,0 +1,21 @@
+{
+  "cancel": "Cancelar",
+  "cancelled": "A alteração pendente foi cancelada.",
+  "deferred": "Salvo. Como isso lhe dá mais margem, entra em vigor {{when}}.",
+  "hint": "Compras na loja, desbloqueios, gorjetas, presentes, assinaturas e compras no mercado, por mês calendário (UTC). Deixe em branco para não ter orçamento. Permitido: {{min}} a {{max}} moedas.",
+  "hint_many": "Compras na loja, desbloqueios, gorjetas, presentes, assinaturas e compras no mercado, por mês calendário (UTC). Deixe em branco para não ter orçamento. Permitido: {{min}} a {{max}} moedas.",
+  "hint_one": "Compras na loja, desbloqueios, gorjetas, presentes, assinaturas e compras no mercado, por mês calendário (UTC). Deixe em branco para não ter orçamento. Permitido: {{min}} a {{max}} moeda.",
+  "hint_other": "Compras na loja, desbloqueios, gorjetas, presentes, assinaturas e compras no mercado, por mês calendário (UTC). Deixe em branco para não ter orçamento. Permitido: {{min}} a {{max}} moedas.",
+  "label": "Orçamento mensal de gastos",
+  "left-this-month": "{{left}} de {{cap}} restantes este mês",
+  "meter-label": "Orçamento mensal de gastos",
+  "off": "Desligado",
+  "overBudget": "Isso ultrapassaria seu orçamento mensal ({{remaining}} moedas restantes)",
+  "pending-raise": "Aumenta para {{cap}} em {{when}}.",
+  "pending-remove": "Seu orçamento será removido em {{when}}.",
+  "save": "Salvar orçamento",
+  "save-error": "Não foi possível salvar. Tente novamente.",
+  "saved": "Salvo.",
+  "spent-of-cap": "{{spent}} de {{cap}} moedas gastas em {{month}}",
+  "will-defer": "Isso lhe dá mais margem, então entra em vigor em 24 horas."
+}

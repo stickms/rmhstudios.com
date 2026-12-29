@@ -1,0 +1,23 @@
+{
+  "close": "閉じる",
+  "copy-failed": "そのバージョンを開けませんでした。",
+  "copy-name": "{{name}}（{{when}}のバージョン）",
+  "empty": "以前のバージョンはまだありません。バージョンは保存時に保持され、最大10分に1つです。",
+  "list": "以前のバージョン",
+  "load-failed": "バージョンを読み込めませんでした。",
+  "loading": "読み込み中…",
+  "menu-versions": "バージョン…",
+  "meta_other": "{{size}} · {{count}}トラック",
+  "open-copy": "コピーとして開く",
+  "restore": "復元",
+  "restore-cancel": "キャンセル",
+  "restore-confirm": "復元",
+  "restore-description": "アカウントに新しい保存として保存されます。現在のバージョンは先にこのリストに保持されるので、元に戻せます。",
+  "restore-failed": "そのバージョンを復元できませんでした。",
+  "restore-missing": "そのバージョンはもう利用できません。",
+  "restore-title": "{{when}}のバージョンを復元しますか？",
+  "restored": "バージョンを新しい保存として復元しました。",
+  "retry": "再試行",
+  "signed-out": "アカウントのプロジェクトの以前のバージョンを表示するにはサインインしてください。",
+  "title": "バージョン"
+}

@@ -5,6 +5,7 @@
   "cost": "成本",
   "earnings": "Creator earnings",
   "earnings-desc": "Coins you earned from tips, memberships and sales can be redeemed for subscription credit, merch, or a payout.",
+  "earnings-signed-out": "登录以查看你的收益",
   "fulfilled": "Fulfilled",
   "history": "请求",
   "lifetime": "Lifetime earned",
@@ -15,6 +16,7 @@
   "over-max": "That exceeds your redeemable earnings.",
   "payout": "Payout",
   "payout-note": "Payouts require a verified creator account and admin review (min {{n}} coins).",
+  "payout-note_other": "提现需要已验证的创作者账户和管理员审核（最低 {{n}} 金币）。",
   "payout-ph": "Payout account reference",
   "pending": "待处理",
   "redeem": "Redeem coins",
@@ -25,5 +27,6 @@
   "request": "Request redemption",
   "sub-credit": "Sub credit",
   "sub-summary": "{{months}}mo {{tier}}",
+  "ticket-start": "设置会员等级",
   "tier": "层级"
 }

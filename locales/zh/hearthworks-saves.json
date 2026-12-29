@@ -1,0 +1,17 @@
+{
+  "save-to-account": "将此城镇保存到你的账户",
+  "save-to-account-hint": "可在任何设备上继续",
+  "summary-buildings": "建筑",
+  "summary-coins": "硬币",
+  "summary-residents": "{{residents}} 位居民",
+  "where-account": "已保存到你的账户",
+  "where-checking": "正在检查你的账户…",
+  "where-device": "已保存在此设备上",
+  "where-guest": "已保存在此设备上。登录以将此城镇保留在你的账户中。",
+  "where-offline": "无法访问你的账户。此城镇已保存在此设备上。",
+  "where-stale": "你的账户中存有此城镇的较新副本。",
+  "where-syncing": "正在保存到你的账户…",
+  "where-too-large": "此城镇过大，无法保存到你的账户",
+  "where-unreadable": "无法读取你账户中的副本，因此保持原样。",
+  "where-unsupported": "此浏览器无法保存到你的账户，因此此城镇将保留在此设备上。"
+}

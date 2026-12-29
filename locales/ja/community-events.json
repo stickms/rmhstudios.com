@@ -1,0 +1,21 @@
+{
+  "count-coming": "{{n}}件の予定",
+  "count-none": "予定されているイベントはありません",
+  "empty-member": "モデレーターがイベントを主催すると、ここに表示されます。",
+  "empty-mod": "ゲームナイトやミートアップを主催すると、メンバーがここで参加表明できます。",
+  "empty-title": "イベントはまだありません",
+  "error-title": "イベントを読み込めませんでした",
+  "host-button": "イベントを主催する",
+  "host-line": "主催者",
+  "modlog-event-cancelled": "{{actor}}がイベントをキャンセルしました",
+  "modlog-event-hosted": "{{actor}}がイベントを主催しました",
+  "past-empty": "過去のイベントはありません。",
+  "past-error": "過去のイベントを読み込めませんでした。",
+  "past-heading": "過去のイベント",
+  "past-label": "過去のイベント",
+  "past-show": "過去のイベントを表示",
+  "public-event-cancelled": "モデレーターがイベントをキャンセルしました",
+  "public-event-hosted": "モデレーターがイベントを主催しました",
+  "retry": "再試行",
+  "tab-events": "イベント"
+}

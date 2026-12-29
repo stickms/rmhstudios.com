@@ -1,0 +1,10 @@
+{
+  "comment-actions": "Acciones del comentario",
+  "delete": "Delete",
+  "delete-body": "Se elimina para todos y no se puede recuperar.",
+  "delete-failed": "No se pudo eliminar el comentario",
+  "delete-title": "¿Eliminar este comentario?",
+  "load-more-failed": "No se pudieron cargar los comentarios anteriores",
+  "report": "Reportar",
+  "show-earlier": "Mostrar comentarios anteriores"
+}

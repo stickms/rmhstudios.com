@@ -1,0 +1,12 @@
+{
+  "bracket-reset": "Reinicio del cuadro",
+  "double-elim": "Doble eliminación",
+  "double-elim-help": "Un jugador queda eliminado tras una segunda derrota. Se necesitan al menos 4 jugadores. Pick'em es solo para eliminación simple.",
+  "double-elim-label": "Doble elim.",
+  "final": "Final",
+  "grand-final": "Gran final",
+  "losers": "Perdedores",
+  "losers-round": "Ronda de perdedores {{n}}",
+  "winners": "Ganadores",
+  "winners-final": "Final de ganadores"
+}

@@ -1,0 +1,12 @@
+{
+  "friends-empty": "Nadie a quien sigues ha jugado últimamente.",
+  "friends-error": "No se pudo cargar lo que están jugando las personas a las que sigues.",
+  "friends-event-achievement": "desbloqueó {{name}}",
+  "friends-event-badge": "creó una insignia de nivel {{level}} para {{game}}",
+  "friends-event-played": "jugó a {{game}} durante {{time}}",
+  "friends-event-review": "valoró {{game}} con {{stars}} de 5",
+  "friends-event-thread": "inició un hilo en {{game}}",
+  "friends-playing-game": "está jugando a {{game}}",
+  "friends-playing-now": "Jugando ahora",
+  "friends-title": "Amigos"
+}

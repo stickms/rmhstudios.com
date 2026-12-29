@@ -1,0 +1,22 @@
+{
+  "added": "添加于 {{date}}",
+  "by": "由",
+  "confirm-action": "退出此列表",
+  "confirm-description": "你将退出此列表并保持退出状态：所有者无法再次添加你，也不会收到通知。",
+  "confirm-title": "退出 {{name}}？",
+  "description": "包含你的公开列表和不公开列表。退出后，所有者无法再次添加你。私密列表永远不会显示。",
+  "empty": "其他成员设为公开或通过链接分享、且包含你的列表会显示在这里。",
+  "empty-title": "你不在任何公开列表中",
+  "leave": "退出此列表",
+  "leave-failed": "无法退出此列表",
+  "leave-named": "退出 {{name}}",
+  "left": "你已退出该列表",
+  "load-failed": "无法加载你的列表。",
+  "load-more": "加载更多",
+  "load-more-failed": "无法加载更多。",
+  "page-title": "你所在的列表",
+  "retry": "重试",
+  "settings": "设置",
+  "signed-out": "登录以查看你所在的列表。",
+  "someone": "某位成员"
+}

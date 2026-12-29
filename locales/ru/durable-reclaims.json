@@ -1,0 +1,9 @@
+{
+  "leased-bulk": "Массовые очистки",
+  "leased-failed": "Ошибка через 7 дней",
+  "leased-fanout": "Веерные рассылки",
+  "leased-heading": "Запуски, ожидающие воркер",
+  "leased-running": "Запуск",
+  "leased-sweep": "Зачистки спама",
+  "leased-waiting": "Ожидание воркера"
+}

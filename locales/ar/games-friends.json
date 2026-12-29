@@ -1,0 +1,12 @@
+{
+  "friends-empty": "لم يلعب أحد ممن تتابعهم مؤخرًا.",
+  "friends-error": "تعذّر تحميل ما يلعبه الأشخاص الذين تتابعهم.",
+  "friends-event-achievement": "فتح {{name}}",
+  "friends-event-badge": "صنع شارة المستوى {{level}} للعبة {{game}}",
+  "friends-event-played": "لعب {{game}} لمدة {{time}}",
+  "friends-event-review": "قيّم {{game}} بـ {{stars}} من 5",
+  "friends-event-thread": "بدأ نقاشًا في {{game}}",
+  "friends-playing-game": "يلعب {{game}}",
+  "friends-playing-now": "يلعب الآن",
+  "friends-title": "الأصدقاء"
+}

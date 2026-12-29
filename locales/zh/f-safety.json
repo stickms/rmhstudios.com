@@ -4,6 +4,7 @@
   "admin-tab-view-as": "以成员身份查看",
   "admin-title": "安全工具",
   "back-to-admin": "返回管理员",
+  "field-macro-message": "给作者的消息",
   "macro-delete": "删除此已保存回复",
   "macro-message-placeholder": "给作者的可选消息。在已保存回复中使用 {{user}} 和 {{reason}}。",
   "macro-none": "已保存回复…",

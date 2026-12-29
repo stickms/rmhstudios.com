@@ -1,0 +1,11 @@
+{
+  "error-toggle": "Não foi possível atualizar sua assinatura. Tente novamente.",
+  "hosts-empty": "Assine um anfitrião em uma página de festa e você será avisado quando ele agendar a próxima.",
+  "hosts-error": "Não foi possível carregar suas assinaturas.",
+  "hosts-loading": "Carregando anfitriões",
+  "hosts-retry": "Tentar novamente",
+  "hosts-title": "Anfitriões que você segue",
+  "subscribe": "Inscrever-se",
+  "subscribed": "Inscrito",
+  "unsubscribe": "Cancelar assinatura"
+}

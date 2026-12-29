@@ -1,0 +1,18 @@
+{
+  "a-player": "一名玩家",
+  "board-empty": "还没有合作通关记录。组队出发吧！",
+  "board-error": "无法加载合作榜。",
+  "deleted-user": "已删除用户",
+  "run-cleared": "已通关",
+  "run-meta": "{{difficulty}} · 第 {{stage}} 关 · {{time}}",
+  "run-score": "得分 {{score}}",
+  "run-with": "使用",
+  "runs-close": "关闭",
+  "runs-empty": "还没有合作通关记录",
+  "runs-honesty": "分数由房主的游戏上报",
+  "runs-loading": "正在加载你的记录",
+  "runs-more": "显示更多",
+  "runs-retry": "重试",
+  "runs-signed-out": "登录后查看你的合作通关记录",
+  "your-runs": "你的合作通关记录"
+}

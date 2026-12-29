@@ -1,0 +1,19 @@
+{
+  "clear-confirm": "Effacer les statistiques",
+  "clear-description": "Cela supprime les compteurs pour {{layout}}. Vos sessions et meilleurs scores sont conservés.",
+  "clear-done": "Statistiques clés effacées.",
+  "clear-failed": "Impossible d'effacer vos statistiques clés.",
+  "clear-title": "Effacer vos statistiques clés ?",
+  "load-failed": "Impossible de charger vos statistiques clés.",
+  "loading": "Chargement de vos statistiques clés",
+  "practice-failed": "Impossible de créer un test d'entraînement.",
+  "practice-note": "Entraînement, pas comptabilisé dans les classements.",
+  "practice-result-note": "Entraînement, pas comptabilisé dans les classements.",
+  "practise-action": "S'entraîner sur ces touches",
+  "recorded-note": "Compteurs par touche : combien de fois vous l'avez pressée, combien de fois elle a été erronée et combien de temps cela a pris. L'ordre de ce que vous avez tapé n'est jamais enregistré.",
+  "retry": "Réessayer",
+  "section-title": "Touches",
+  "switch-hint": "Compteurs par touche : combien de fois vous l'avez pressée, combien de fois elle a été erronée et combien de temps cela a pris. L'ordre de ce que vous avez tapé n'est jamais enregistré.",
+  "switch-label": "Enregistrer les statistiques clés",
+  "worst-reading": "{{ms}} ms par touche, {{rate}}% manquées"
+}

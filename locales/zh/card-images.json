@@ -1,0 +1,17 @@
+{
+  "add-back-picture": "添加背面图片",
+  "add-front-picture": "添加正面图片",
+  "back-picture-file": "背面图片文件",
+  "description": "图片描述",
+  "description-hint": "必填。屏幕阅读器会用它代替图片，因此请说明图片展示的内容。",
+  "description-required": "保存卡片前请先描述图片",
+  "front-picture-file": "正面图片文件",
+  "no-description": "没有描述的图片",
+  "reason-invalid-picture": "有图片没有描述、位于填空卡正面，或不是您上传的图片",
+  "remove-back-picture": "移除背面图片",
+  "remove-front-picture": "移除正面图片",
+  "replace-back-picture": "替换背面图片",
+  "replace-front-picture": "替换正面图片",
+  "upload-failed": "无法上传图片。",
+  "upload-limit": "JPEG、PNG 或 WebP，最大 5 MB。"
+}

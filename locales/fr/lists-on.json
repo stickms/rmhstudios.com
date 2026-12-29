@@ -1,0 +1,22 @@
+{
+  "added": "Ajouté le {{date}}",
+  "by": "Par",
+  "confirm-action": "Quitter cette liste",
+  "confirm-description": "Vous quittez la liste et n'y figurez plus : le propriétaire ne peut plus vous y ajouter et n'en est pas informé.",
+  "confirm-title": "Quitter {{name}} ?",
+  "description": "Listes publiques et non répertoriées qui vous incluent. Quittez-en une et le propriétaire ne pourra plus vous y ajouter. Les listes privées ne sont jamais affichées.",
+  "empty": "Les listes que d'autres membres rendent publiques ou partagent par lien, et qui vous incluent, apparaissent ici.",
+  "empty-title": "Vous ne figurez sur aucune liste publique",
+  "leave": "Quitter cette liste",
+  "leave-failed": "Impossible de quitter cette liste",
+  "leave-named": "Quitter {{name}}",
+  "left": "Vous avez quitté la liste",
+  "load-failed": "Impossible de charger vos listes.",
+  "load-more": "Charger plus",
+  "load-more-failed": "Impossible de charger la suite.",
+  "page-title": "Listes où vous figurez",
+  "retry": "Réessayer",
+  "settings": "Paramètres",
+  "signed-out": "Connectez-vous pour voir les listes sur lesquelles vous figurez.",
+  "someone": "un membre"
+}

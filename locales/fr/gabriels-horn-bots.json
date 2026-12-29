@@ -1,0 +1,20 @@
+{
+  "add-bot": "Ajouter un bot",
+  "bot-name": "Bot {{n}} · {{level}}",
+  "bots-empty": "Aucun joueur ordinateur. Ajoutez-en un pour jouer sans attendre personne.",
+  "bots-heading": "Joueurs ordinateur",
+  "level-easy": "Facile",
+  "level-legend": "Niveau",
+  "level-sharp": "Dièse",
+  "level-steady": "Régulier",
+  "lobby-bots_many": "{{count}} bots",
+  "lobby-bots_one": "{{count}} bot",
+  "lobby-bots_other": "{{count}} bots",
+  "lobby-people_many": "{{count}} personnes",
+  "lobby-people_one": "{{count}} personne",
+  "lobby-people_other": "{{count}} personnes",
+  "practice-line": "Table d'entraînement : pas sur le tableau",
+  "remove-bot": "Retirer",
+  "remove-bot-label": "Retirer {{name}}",
+  "table-full": "La table est pleine. Retirez un bot pour installer une personne."
+}

@@ -1,0 +1,9 @@
+{
+  "leased-bulk": "बल्क क्लीन-अप",
+  "leased-failed": "7 दिनों में विफल",
+  "leased-fanout": "फैन-आउट",
+  "leased-heading": "वे रन जो वर्कर की प्रतीक्षा करते हैं",
+  "leased-running": "चलाने पर",
+  "leased-sweep": "स्पैम स्वीप",
+  "leased-waiting": "वर्कर की प्रतीक्षा में"
+}

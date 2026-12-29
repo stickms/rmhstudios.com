@@ -1,0 +1,8 @@
+{
+  "alerts-switch": "Avise-me se o preço cair",
+  "filter-reduced": "Reduzido nos últimos 30 dias",
+  "history-error": "Não foi possível carregar o histórico de preços.",
+  "history-none": "Nenhuma alteração de preço desde o anúncio.",
+  "history-title": "Histórico de preços",
+  "reduced-amount": "Reduzido em {{amount}}"
+}

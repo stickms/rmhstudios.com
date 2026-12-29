@@ -1,0 +1,22 @@
+{
+  "check-in": "チェックイン",
+  "check-in-for": "{{name}}をチェックイン",
+  "checked-in-toast": "チェックインしました",
+  "count": "{{total}}人中{{checkedIn}}人がチェックイン済み",
+  "failed": "チェックインを保存できませんでした",
+  "heading": "チェックイン",
+  "is-open": "チェックイン受付中です。ホストが開始すると、チェックインしていないプレイヤーは削除され返金されます。",
+  "needs-start": "チェックインを使うには開始時刻を設定してください。",
+  "opens-at": "チェックインは{{when}}（{{relative}}）に開始します。",
+  "row-checked-in": "チェックイン済み",
+  "row-not-checked-in": "未チェックイン",
+  "settings-saved": "チェックイン設定を保存しました",
+  "starts-at": "開始時刻（任意）",
+  "too-few-checked-in": "必要な{{needed}}人中{{checkedIn}}人しかチェックインしていません",
+  "undo": "元に戻す",
+  "undo-for": "{{name}}のチェックインを取り消す",
+  "window-label": "チェックイン受付時間",
+  "window-minutes_other": "開始の{{count}}分前",
+  "window-off": "オフ",
+  "you-checked-in": "チェックイン済み"
+}

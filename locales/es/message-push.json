@@ -1,0 +1,12 @@
+{
+  "error": "No se pudieron cambiar las notificaciones de esta conversación.",
+  "mute-1h": "Durante 1 hora",
+  "mute-7d": "Durante 1 semana",
+  "mute-8h": "Durante 8 horas",
+  "mute-button": "Silenciar notificaciones",
+  "mute-forever": "Hasta que las vuelva a activar",
+  "muted-button": "Notificaciones silenciadas",
+  "muted-forever": "Silenciada hasta que lo vuelvas a activar",
+  "muted-until": "Silenciadas hasta {{time}}",
+  "unmute": "Volver a activar las notificaciones"
+}

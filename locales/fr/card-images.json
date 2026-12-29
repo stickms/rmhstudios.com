@@ -1,0 +1,17 @@
+{
+  "add-back-picture": "Ajouter une image au verso",
+  "add-front-picture": "Ajouter une image au recto",
+  "back-picture-file": "Fichier d'image du verso",
+  "description": "Description de l'image",
+  "description-hint": "Obligatoire. Un lecteur d'écran lit ce texte à la place de l'image, indiquez donc ce qu'elle montre.",
+  "description-required": "Décrivez l'image avant d'enregistrer la carte",
+  "front-picture-file": "Fichier d'image du recto",
+  "no-description": "Image sans description",
+  "reason-invalid-picture": "Une image n'a pas de description, se trouve sur un recto à trous ou ne fait pas partie de vos téléversements",
+  "remove-back-picture": "Supprimer l'image du verso",
+  "remove-front-picture": "Supprimer l'image du recto",
+  "replace-back-picture": "Remplacer l'image du verso",
+  "replace-front-picture": "Remplacer l'image du recto",
+  "upload-failed": "L'image n'a pas pu être téléversée.",
+  "upload-limit": "JPEG, PNG ou WebP, jusqu'à 5 Mo."
+}

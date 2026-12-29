@@ -7,6 +7,7 @@
   "copy-room-code": "انسخ رمز الغرفة",
   "dismiss": "رفض",
   "failed-to-load-media": "فشل في تحميل الوسائط",
+  "field-chat-message": "رسالة الدردشة",
   "game-crashed": "تعطلت اللعبة",
   "game-crashed-named": "تعطلت {{gameName}}",
   "game-paused": "Game paused",

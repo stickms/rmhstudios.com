@@ -1,0 +1,16 @@
+{
+  "fewest-empty": "今天还没有谜题的回放",
+  "fewest-error": "无法加载回放。",
+  "fewest-loading": "正在加载回放",
+  "fewest-moves-today": "今日最少步数",
+  "fewest-moves_other": "{{count}} 步",
+  "fewest-row-aria": "观看 {{author}} 的回放",
+  "fewest-someone": "某人",
+  "replay-post-it": "发布",
+  "replay-save": "保存回放",
+  "replay-save-failed": "无法保存回放。",
+  "replay-saved": "回放已保存",
+  "replay-share-text_other": "Lights Out，{{date}}：以 {{count}} 步完成",
+  "replay-sign-in-to-save": "登录以保存回放",
+  "replay-view-replay": "查看回放"
+}

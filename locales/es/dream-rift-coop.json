@@ -1,0 +1,18 @@
+{
+  "a-player": "Un jugador",
+  "board-empty": "Aún no hay partidas cooperativas. ¡Formen equipo!",
+  "board-error": "No se pudo cargar el tablero cooperativo.",
+  "deleted-user": "Usuario eliminado",
+  "run-cleared": "superada",
+  "run-meta": "{{difficulty}} · etapa {{stage}} · {{time}}",
+  "run-score": "Puntuación {{score}}",
+  "run-with": "Con",
+  "runs-close": "Cerrar",
+  "runs-empty": "Aún no hay partidas cooperativas",
+  "runs-honesty": "Las puntuaciones las informa el juego del anfitrión",
+  "runs-loading": "Cargando tus partidas",
+  "runs-more": "Mostrar más",
+  "runs-retry": "Intentar de nuevo",
+  "runs-signed-out": "Inicia sesión para ver tus partidas cooperativas",
+  "your-runs": "Tus partidas cooperativas"
+}

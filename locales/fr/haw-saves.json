@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "La partie enregistrée sur votre compte est remplacée par la partie vide, sur tous les appareils.",
+  "save-failed": "Votre partie enregistrée n'a pas pu être lue.",
+  "save-game-name": "The House Always Wins",
+  "save-retry": "Réessayer",
+  "save-status-account": "Enregistrée sur votre compte",
+  "save-status-device": "Enregistrée sur cet appareil",
+  "save-status-pending": "Pas encore enregistrée sur votre compte",
+  "save-summary-abilities": "Capacités",
+  "save-summary-chips": "Jetons",
+  "save-summary-cycles": "Parties en New Game+",
+  "save-summary-debt": "Dette",
+  "save-summary-keys": "Clés de coffre",
+  "save-summary-rooms": "Pièces visitées : {{rooms}}",
+  "save-summary-rooms-ngplus": "New Game+, pièces visitées : {{rooms}}"
+}

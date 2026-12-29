@@ -1,0 +1,17 @@
+{
+  "add-back-picture": "أضف صورة إلى الخلف",
+  "add-front-picture": "أضف صورة إلى الأمام",
+  "back-picture-file": "ملف صورة الخلف",
+  "description": "وصف الصورة",
+  "description-hint": "مطلوب. يقرأ قارئ الشاشة هذا بدلاً من الصورة، لذا اذكر ما تُظهره.",
+  "description-required": "صف الصورة قبل حفظ البطاقة",
+  "front-picture-file": "ملف صورة الأمام",
+  "no-description": "صورة بدون وصف",
+  "reason-invalid-picture": "صورة بدون وصف، أو على واجهة ملء الفراغ، أو ليست من ملفاتك المرفوعة",
+  "remove-back-picture": "إزالة صورة الخلف",
+  "remove-front-picture": "إزالة صورة الأمام",
+  "replace-back-picture": "استبدال صورة الخلف",
+  "replace-front-picture": "استبدال صورة الأمام",
+  "upload-failed": "تعذّر رفع الصورة.",
+  "upload-limit": "JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت."
+}

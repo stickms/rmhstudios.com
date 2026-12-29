@@ -7,6 +7,7 @@
   "copy-room-code": "Скопировать код комнаты",
   "dismiss": "Отклонить",
   "failed-to-load-media": "Не удалось загрузить медиа",
+  "field-chat-message": "Сообщение в чате",
   "game-crashed": "Игра вылетела",
   "game-crashed-named": "{{gameName}} вылетела",
   "game-paused": "Game paused",

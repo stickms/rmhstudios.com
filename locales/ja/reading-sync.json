@@ -1,0 +1,18 @@
+{
+  "continue-error": "本を読み込めませんでした。",
+  "continue-heading": "続きを読む",
+  "continue-progress": "{{percent}} 読了",
+  "continue-retry": "再試行",
+  "continued-from": "別のデバイスから続きを読む（{{page}} ページ）",
+  "device-only-label": "読書位置とメモをこのデバイスにのみ保存する",
+  "device-only-off-hint": "読書位置、ブックマーク、メモは他のデバイスにも引き継がれます。",
+  "device-only-on-hint": "このデバイスからこの本のデータがアカウントに送信されることはありません。",
+  "remove-cancel": "キャンセル",
+  "remove-confirm": "削除",
+  "remove-done": "アカウントから削除しました。",
+  "remove-failed": "削除できませんでした。もう一度お試しください。",
+  "remove-question": "この本の同期された読書位置とメモをアカウントから削除しますか？デバイス上のコピーは残り、このデバイスでの同期はオフになります。",
+  "remove-synced": "同期された読書位置とメモを削除",
+  "resume-continue": "{{title}} の続きを読む",
+  "sync-heading": "読書位置とメモ"
+}

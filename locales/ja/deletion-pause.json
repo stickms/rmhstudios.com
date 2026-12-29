@@ -1,0 +1,8 @@
+{
+  "stops-error": "リストを読み込めませんでした。削除しても、これらはすべて停止します。",
+  "stops-keys_other": "{{count}}個のAPIキーは、再度サインインするまで停止します。",
+  "stops-scheduled_other": "{{count}}件の予約投稿は待機状態になります。",
+  "stops-signout": "すべての場所からサインアウトされます。",
+  "stops-title": "削除すると停止するもの",
+  "stops-webhooks_other": "{{count}}個のWebhookは、再度サインインするまで停止します。"
+}

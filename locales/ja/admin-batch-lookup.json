@@ -1,0 +1,17 @@
+{
+  "ambiguous_other": "{{count}}件の項目に一致しました",
+  "copied": "コピーしました",
+  "copy-results": "結果をコピー",
+  "copy-title": "これらの結果をコピー:",
+  "error-description": "しばらくしてからもう一度お試しください。",
+  "error-title": "検索に失敗しました",
+  "field-label": "ID、ハンドル、メールアドレス、またはリンクを1行に1つずつ",
+  "hint": "1行に1つ、最大{{max}}件。",
+  "item-count_other": "{{count}}個のアイテム",
+  "item-failed": "この項目を検索できませんでした",
+  "loading": "検索中",
+  "result-count_other": "{{count}}件を検索しました",
+  "submit": "検索",
+  "too-many": "最大{{max}}件まで",
+  "too-many_other": "最大{{max}}件まで"
+}

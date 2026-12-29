@@ -1,0 +1,18 @@
+{
+  "extend": "تمديد",
+  "extend-aria": "تغيير مدة كتم {{name}}",
+  "extend-failed": "تعذّر تغيير الكتم. حاول مرة أخرى.",
+  "extend-menu": "تمديد هذا الكتم",
+  "extended": "تم تحديث كتم {{name}}.",
+  "mute-day": "اكتم لمدة 24 ساعة",
+  "mute-forever": "كتم حتى أقوم بإلغاء الكتم",
+  "mute-menu": "كتم هذا الحساب",
+  "mute-month": "كتم لمدة 30 يومًا",
+  "mute-week": "اكتم لمدة 7 أيام",
+  "toast-muted-day": "تم الكتم لمدة 24 ساعة.",
+  "toast-muted-forever": "تم الكتم حتى تقوم بإلغاء الكتم.",
+  "toast-muted-month": "تم الكتم لمدة 30 يومًا.",
+  "toast-muted-week": "تم الكتم لمدة 7 أيام.",
+  "until": "حتى {{date}}",
+  "until-unmute": "حتى تقوم بإلغاء الكتم"
+}

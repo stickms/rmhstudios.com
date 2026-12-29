@@ -1,7 +1,23 @@
 {
-  "hide": "Hide {{name}}",
   "open": "Open",
+  "pin": "Pin",
   "remove-widget": "Remove {{name}}",
+  "sidebar-add-heading": "Add to the sidebar",
+  "sidebar-arrange-hint": "Drag any row to move it. A place can go into another group or below the line to leave the sidebar, and a group moves with its places. With the keyboard, focus a grip and use the up and down arrow keys.",
+  "sidebar-grip": "Move {{name}}",
+  "sidebar-group-add": "Add a group",
+  "sidebar-group-empty-drag": "No places yet. Drag one here.",
+  "sidebar-group-name": "Name of {{group}}",
+  "sidebar-group-remove": "Remove {{group}} (its places move to the group beside it)",
+  "sidebar-group-untitled": "Group {{n}}",
+  "sidebar-out-empty": "Everything is in the sidebar. Drag a place here to take it out.",
+  "sidebar-out-heading": "Not in the sidebar",
+  "sidebar-places-desc": "The places listed under Feed, Explore, Games and Inbox in the sidebar on wide screens. Put them in your order, or hide the ones you don’t use.",
+  "sidebar-places-hint": "Drag to reorder. Hide a place with the eye; it stays on the globe and in search.",
   "sidebar-reorder-hint": "Drag to reorder. Hide a tab with the eye — hidden tabs stay in search.",
-  "unhide": "Show {{name}}"
+  "sidebar-said-group": "{{group}} is group {{n}}.",
+  "sidebar-said-out": "{{name}} is out of the sidebar.",
+  "sidebar-said-place": "{{name}} is in {{group}}, place {{n}}.",
+  "sidebar-wide-only": "Used on wide screens only.",
+  "unpin": "Unpin {{name}}"
 }

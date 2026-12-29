@@ -1,0 +1,20 @@
+{
+  "covered-kicker": "コンテンツ警告",
+  "hide-post": "非表示",
+  "label": "コンテンツ警告: {{reason}}",
+  "load-failed": "この設定を読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
+  "option-cover": "隠す",
+  "option-show": "表示する",
+  "pill-with-reason": "CW: {{reason}}",
+  "reason-label": "何のための投票ですか？",
+  "reason-placeholder": "何のためですか？任意",
+  "rss-description": "コンテンツ警告: {{reason}}",
+  "save-failed": "その設定を保存できませんでした",
+  "setting-hint": "隠すを選ぶと、まず理由を確認してから各投稿を表示するか選べます。表示するを選ぶと、理由をラベルとしてすべての投稿が表示されます。",
+  "setting-label": "コンテンツ警告",
+  "setting-title": "コンテンツ警告のある投稿",
+  "show-post": "投稿を表示",
+  "warning-field-hint": "理由は、読者が表示を選ぶまで投稿・テキスト・メディアを隠します。",
+  "warning-field-label": "コンテンツ警告",
+  "warning-field-placeholder": "何のためですか？任意"
+}

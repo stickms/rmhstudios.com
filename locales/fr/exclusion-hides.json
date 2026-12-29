@@ -1,0 +1,9 @@
+{
+  "excluded-body": "Les jeux de pièces sont masqués dans les menus et la recherche pendant cette période. Rien d'autre sur le site n'a changé.",
+  "excluded-settings": "Limites de jeu",
+  "excluded-title": "Vous vous êtes exclu des mises jusqu'au {{date}}",
+  "hidden-until": "Les jeux de pièces sont masqués dans les menus et la recherche jusqu'au {{date}}",
+  "invite-excluded": "Vous vous êtes exclu des mises",
+  "wager-back": "Retour à la compétition",
+  "wager-title": "Match de mise"
+}

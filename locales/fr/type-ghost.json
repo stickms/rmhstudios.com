@@ -1,0 +1,15 @@
+{
+  "ahead-of-best": "En avance sur votre record de {{seconds}} s",
+  "behind-best": "En retard de {{seconds}} s",
+  "clear-button": "Effacer mes fantômes",
+  "clear-confirm": "Effacer les fantômes",
+  "clear-description": "Vos courses et meilleurs scores sont conservés. La prochaine tentative sur un passage n'a pas de second curseur tant que vous n'établissez pas un nouveau record.",
+  "clear-failed": "Impossible d'effacer vos fantômes",
+  "clear-title": "Effacer tous vos fantômes ?",
+  "cleared": "Fantômes effacés",
+  "racing-note": "Vous courez contre votre record de {{wpm}} MPM",
+  "section-body": "Votre meilleure course sur chaque passage est conservée sous forme de courbe d'allure pour que vous puissiez la courir. Elle ne contient que des positions, pas ce que vous avez tapé.",
+  "section-title": "Fantômes",
+  "switch-hint": "Afficher un second curseur qui tape à l'allure de votre meilleure course sur le passage.",
+  "switch-label": "Courir contre mon record"
+}

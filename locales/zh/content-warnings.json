@@ -1,0 +1,20 @@
+{
+  "covered-kicker": "内容警告",
+  "hide-post": "隐藏",
+  "label": "内容警告：{{reason}}",
+  "load-failed": "无法加载此设置。请重新加载页面以重试。",
+  "option-cover": "遮盖它们",
+  "option-show": "显示它们",
+  "pill-with-reason": "内容警告：{{reason}}",
+  "reason-label": "用途是什么？",
+  "reason-placeholder": "原因是什么？可选",
+  "rss-description": "内容警告：{{reason}}",
+  "save-failed": "无法保存该设置",
+  "setting-hint": "遮盖它们可先看到原因，再选择是否显示每条帖子。显示它们可看到所有帖子，原因会作为标签显示。",
+  "setting-label": "内容警告",
+  "setting-title": "带有内容警告的帖子",
+  "show-post": "显示帖子",
+  "warning-field-hint": "原因会遮盖帖子、文字和媒体，直到读者选择显示它。",
+  "warning-field-label": "内容警告",
+  "warning-field-placeholder": "原因是什么？可选"
+}

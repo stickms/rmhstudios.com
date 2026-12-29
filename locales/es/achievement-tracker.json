@@ -1,0 +1,22 @@
+{
+  "category-all": "Todas las categorías",
+  "filter-category": "Categoría",
+  "filter-sort": "Ordenar por",
+  "filter-state": "Mostrar",
+  "no-matches": "Ningún logro coincide con estos filtros.",
+  "sort-catalog": "Orden del catálogo",
+  "sort-closest": "Más cerca de desbloquearse",
+  "sort-rarest": "Más raros",
+  "sort-recent": "Desbloqueados recientemente",
+  "state-all": "Todos los logros",
+  "state-locked": "Bloqueado",
+  "state-tracked": "Seguidos",
+  "state-unlocked": "Desbloqueado",
+  "track": "Pista",
+  "track-failed": "No se pudieron actualizar tus logros seguidos.",
+  "track-limit_many": "Puedes seguir hasta {{count}} logros. Deja de seguir uno primero.",
+  "track-limit_one": "Puedes seguir hasta {{count}} logro. Deja de seguir uno primero.",
+  "track-limit_other": "Puedes seguir hasta {{count}} logros. Deja de seguir uno primero.",
+  "track-named": "Seguir {{name}}",
+  "untrack": "Dejar de seguir"
+}

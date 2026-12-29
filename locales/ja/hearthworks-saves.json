@@ -1,0 +1,17 @@
+{
+  "save-to-account": "この街をアカウントに保存",
+  "save-to-account-hint": "どのデバイスからでも続きをプレイ",
+  "summary-buildings": "建物",
+  "summary-coins": "コイン",
+  "summary-residents": "住民 {{residents}} 人",
+  "where-account": "アカウントに保存済み",
+  "where-checking": "アカウントを確認しています…",
+  "where-device": "このデバイスに保存済み",
+  "where-guest": "このデバイスに保存されています。この街をアカウントに保存するにはサインインしてください。",
+  "where-offline": "アカウントに接続できませんでした。街はこのデバイスに保存されています。",
+  "where-stale": "アカウントにはこの街の新しいコピーがあります。",
+  "where-syncing": "アカウントに保存しています…",
+  "where-too-large": "この街は大きすぎるため、アカウントに保存できません",
+  "where-unreadable": "アカウント上のコピーを読み込めなかったため、そのままにしました。",
+  "where-unsupported": "このブラウザはアカウントへの保存に対応していないため、街はこのデバイスに保存されます。"
+}

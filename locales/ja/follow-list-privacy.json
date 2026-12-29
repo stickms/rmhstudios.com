@@ -1,0 +1,9 @@
+{
+  "counts-stay-visible": "カウントは表示されたままです",
+  "everyone": "全員",
+  "keeps-private": "{{name}}はこのリストを非公開にしています",
+  "keeps-private-anon": "このリストは非公開です",
+  "legend": "フォロワーとフォロー中の人を誰が見られるか",
+  "me": "自分のみ",
+  "mutuals": "フォローを返している人"
+}

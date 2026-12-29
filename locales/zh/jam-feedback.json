@@ -1,0 +1,21 @@
+{
+  "announce-helpful-off": "已移除有用标记。",
+  "announce-helpful-on": "已标记为有用。",
+  "anonymous-author": "一位评分者",
+  "description": "只有你的团队可以查看此内容。评分者可以选择不留下姓名。",
+  "empty": "暂无反馈。",
+  "error-generic": "出了点问题。请重试。",
+  "feedback-not-saved": "你的评分已保存，但反馈未能保存。",
+  "field-anonymous": "不显示我的姓名",
+  "field-count_other": "{{count}} / {{max}}",
+  "field-label": "给团队的反馈（可选）",
+  "field-placeholder": "哪些做得好，哪些出了问题",
+  "field-too-short": "至少 {{min}} 个字符，或留空。",
+  "helpful-off": "有帮助",
+  "helpful-on": "已标记为有用",
+  "load-error": "无法加载反馈。",
+  "open_other": "反馈（{{count}}）",
+  "report": "报告",
+  "team-found-helpful": "团队认为这很有帮助",
+  "title": "针对你的条目的反馈"
+}

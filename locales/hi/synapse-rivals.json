@@ -1,0 +1,19 @@
+{
+  "all-rivals": "सभी प्रतिद्वंद्वी",
+  "empty": "अभी तक कोई प्रतिद्वंद्वी नहीं। रिकॉर्ड शुरू करने के लिए किसी अन्य खिलाड़ी के साथ वर्सेस मैच पूरा करें।",
+  "last-match": "पिछला मैच {{date}}",
+  "loading": "आपके प्रतिद्वंद्वी लोड हो रहे हैं",
+  "matches-tab": "मैच",
+  "record-losses_one": "{{count}} हार",
+  "record-losses_other": "{{count}} हार",
+  "record-matches_one": "{{count}} मिलान",
+  "record-matches_other": "{{count}} मिलान",
+  "record-ties_one": "{{count}} टाई",
+  "record-ties_other": "{{count}} टाई",
+  "record-wins_one": "{{count}} जीत",
+  "record-wins_other": "{{count}} जीत",
+  "rivals-tab": "प्रतिद्वंद्वी",
+  "signed-out": "अपने प्रतिद्वंद्वी देखने के लिए साइन इन करें",
+  "switch": "देखें",
+  "with-heading": "{{name}} के साथ मैच"
+}

@@ -1,0 +1,21 @@
+{
+  "announce-helpful-off": "役立つフラグを解除しました。",
+  "announce-helpful-on": "役立つとマークしました。",
+  "anonymous-author": "評価者",
+  "description": "この内容はチームのみが閲覧できます。評価者は名前を伏せることができます。",
+  "empty": "フィードバックはまだありません。",
+  "error-generic": "問題が発生しました。もう一度お試しください。",
+  "feedback-not-saved": "スコアは保存されましたが、フィードバックは保存できませんでした。",
+  "field-anonymous": "名前を伏せる",
+  "field-count_other": "{{max}} 中 {{count}}",
+  "field-label": "チームへのフィードバック（任意）",
+  "field-placeholder": "うまくいったこと、うまくいかなかったこと",
+  "field-too-short": "{{min}}文字以上で入力するか、空欄のままにしてください。",
+  "helpful-off": "役に立った",
+  "helpful-on": "役立つとマーク済み",
+  "load-error": "フィードバックを読み込めませんでした。",
+  "open_other": "フィードバック（{{count}}）",
+  "report": "報告",
+  "team-found-helpful": "チームはこれが役立つと判断しました",
+  "title": "エントリーへのフィードバック"
+}

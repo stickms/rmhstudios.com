@@ -1,10 +1,18 @@
 {
+  "categories-desc": "In-app puts it in your inbox. Push sends it to the devices where you turned on push notifications.",
+  "category-messages": "Messages",
+  "category-tips-awards": "Tips & awards",
   "channel-email": "Email",
   "channel-push": "Push",
+  "channel-switch-label": "{{category}}: {{channel}}",
+  "email-required-notices": "Required notices about your account or the service are always sent.",
   "email-title": "Email",
   "error": "Something went wrong",
   "from": "From",
+  "load-error": "Couldn't load your notification settings. Reload the page to try again.",
+  "loading": "Loading your notification settings…",
   "off": "Off",
+  "quiet-tz": "Times are in {{tz}}.",
   "tab-badge": "Unread count in browser tab",
   "tab-badge-desc": "Shows the number of unread messages and notifications in the tab title and icon on this device.",
   "to": "To"

@@ -8,5 +8,7 @@
   "remove": "हटाएं",
   "save": "सहेजें",
   "saved": "Search saved",
+  "saved-empty-desc": "Explore पर खोजें और यहाँ कोई खोज सहेजने के लिए Save चुनें।",
+  "saved-empty-title": "कोई सहेजी गई खोज नहीं",
   "saved-searches": "Saved searches"
 }

@@ -1,0 +1,17 @@
+{
+  "save-to-account": "Guarda este pueblo en tu cuenta",
+  "save-to-account-hint": "Continúa desde cualquier dispositivo",
+  "summary-buildings": "Edificios",
+  "summary-coins": "Monedas",
+  "summary-residents": "{{residents}} residentes",
+  "where-account": "Guardado en tu cuenta",
+  "where-checking": "Comprobando tu cuenta…",
+  "where-device": "Guardado en este dispositivo",
+  "where-guest": "Guardado en este dispositivo. Inicia sesión para conservar este pueblo en tu cuenta.",
+  "where-offline": "No se pudo acceder a tu cuenta. El pueblo está guardado en este dispositivo.",
+  "where-stale": "Tu cuenta tiene una copia más reciente de este pueblo.",
+  "where-syncing": "Guardando en tu cuenta…",
+  "where-too-large": "Este pueblo es demasiado grande para guardarlo en tu cuenta",
+  "where-unreadable": "No se pudo leer la copia de tu cuenta, así que se dejó tal como está.",
+  "where-unsupported": "Este navegador no puede guardar en tu cuenta, así que el pueblo permanece en este dispositivo."
+}

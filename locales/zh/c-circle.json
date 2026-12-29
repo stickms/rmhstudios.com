@@ -2,9 +2,11 @@
   "error": "Couldn't save your circle",
   "intro": "Pick close friends from the people you follow. No one is told they were added.",
   "limit": "",
+  "loading": "正在加载你关注的人",
   "none-desc": "Follow people to add them here.",
   "none-title": "No one to add yet",
   "save": "保存",
   "saved": "Close friends updated",
-  "search": "Search people you follow"
+  "search": "Search people you follow",
+  "title": "密友"
 }

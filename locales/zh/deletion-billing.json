@@ -1,0 +1,4 @@
+{
+  "stops-membership": "您的 {{plan}} 会员资格将在当前周期结束时终止。您不会再被收费。",
+  "stops-membership-on": "您的 {{plan}} 会员资格将于 {{date}} 终止。您不会再被收费。"
+}

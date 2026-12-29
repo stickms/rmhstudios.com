@@ -4,6 +4,7 @@
   "admin-tab-view-as": "العرض كعضو",
   "admin-title": "أدوات السلامة",
   "back-to-admin": "العودة إلى الإدارة",
+  "field-macro-message": "رسالة إلى المؤلف",
   "macro-delete": "حذف هذا الرد المحفوظ",
   "macro-message-placeholder": "رسالة اختيارية إلى الكاتب. استخدم {{user}} و{{reason}} في الردود المحفوظة.",
   "macro-none": "الردود المحفوظة…",

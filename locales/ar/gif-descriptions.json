@@ -1,0 +1,8 @@
+{
+  "describe-count": "{{used}} / {{max}}",
+  "describe-label": "صف هذا الـ GIF",
+  "describe-placeholder": "ماذا يحدث في الـ GIF",
+  "describe-required": "الوصف مطلوب.",
+  "gif-fallback-alt": "GIF",
+  "menu-item-gif": "صف الـ GIF"
+}

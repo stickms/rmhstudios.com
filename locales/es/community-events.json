@@ -1,0 +1,21 @@
+{
+  "count-coming": "{{n}} próximos",
+  "count-none": "No hay eventos próximos",
+  "empty-member": "Cuando un moderador organice un evento, aparecerá aquí.",
+  "empty-mod": "Organiza una noche de juegos o una quedada y los miembros podrán responder aquí.",
+  "empty-title": "Aún no hay eventos",
+  "error-title": "No se pudieron cargar los eventos",
+  "host-button": "Organizar un evento",
+  "host-line": "Organizando para",
+  "modlog-event-cancelled": "{{actor}} canceló un evento",
+  "modlog-event-hosted": "{{actor}} organizó un evento",
+  "past-empty": "No hay eventos pasados.",
+  "past-error": "No se pudieron cargar los eventos pasados.",
+  "past-heading": "Eventos pasados",
+  "past-label": "Eventos pasados",
+  "past-show": "Mostrar eventos pasados",
+  "public-event-cancelled": "Un moderador canceló un evento",
+  "public-event-hosted": "Un moderador organizó un evento",
+  "retry": "Intentar de nuevo",
+  "tab-events": "Eventos"
+}

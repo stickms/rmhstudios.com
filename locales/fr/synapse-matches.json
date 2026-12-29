@@ -1,0 +1,20 @@
+{
+  "a-player": "Un joueur",
+  "against": "Contre",
+  "back": "Retour",
+  "combo": "Meilleur combo {{combo}}",
+  "deleted-user": "Utilisateur supprimé",
+  "empty": "Aucun match terminé pour l'instant",
+  "honesty": "Les scores des matchs en versus sont déclarés par le jeu de chaque joueur",
+  "left-early": "Parti tôt",
+  "load-more": "Afficher plus",
+  "loading": "Chargement de vos matchs",
+  "missed": "Manqué {{missed}}",
+  "open": "VOS MATCHS",
+  "place-of": "Place {{place}} sur {{players}}",
+  "retry": "Réessayer",
+  "score": "Score {{score}}",
+  "signed-out": "Connectez-vous pour voir vos matchs",
+  "solved": "Résolu {{solved}}",
+  "title": "Vos matchs"
+}

@@ -1,0 +1,20 @@
+{
+  "fewest-empty": "Aún no hay repeticiones del puzle de hoy",
+  "fewest-error": "No se pudieron cargar las repeticiones.",
+  "fewest-loading": "Cargando repeticiones",
+  "fewest-moves-today": "Menos movimientos hoy",
+  "fewest-moves_many": "{{count}} movimientos",
+  "fewest-moves_one": "{{count}} movimiento",
+  "fewest-moves_other": "{{count}} movimientos",
+  "fewest-row-aria": "Ver la repetición de {{author}}",
+  "fewest-someone": "Alguien",
+  "replay-post-it": "Publicarlo",
+  "replay-save": "Guardar repetición",
+  "replay-save-failed": "No se pudo guardar la repetición.",
+  "replay-saved": "Repetición guardada",
+  "replay-share-text_many": "Lights Out, {{date}}: resuelto en {{count}} movimientos",
+  "replay-share-text_one": "Lights Out, {{date}}: resuelto en {{count}} movimiento",
+  "replay-share-text_other": "Lights Out, {{date}}: resuelto en {{count}} movimientos",
+  "replay-sign-in-to-save": "Inicia sesión para guardar una repetición",
+  "replay-view-replay": "Ver repetición"
+}

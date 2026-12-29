@@ -1,0 +1,13 @@
+{
+  "kbd-hint": "Appuyez sur j et k pour naviguer entre les publications",
+  "kbd-leave": "Quitter la navigation entre les publications",
+  "kbd-like": "Aimer ou retirer le like",
+  "kbd-next": "Publication suivante",
+  "kbd-open": "Ouvrir la publication",
+  "kbd-prev": "Publication précédente",
+  "kbd-reply": "Répondre",
+  "kbd-repost": "Menu de republication",
+  "kbd-reveal": "Afficher ou masquer un avertissement de contenu",
+  "kbd-save": "Enregistrer ou retirer des favoris",
+  "kbd-section-posts": "Publications"
+}

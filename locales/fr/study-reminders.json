@@ -1,0 +1,13 @@
+{
+  "load-failed": "Impossible de charger votre rappel",
+  "next": "Prochain rappel : {{when}}",
+  "off": "Activez pour recevoir un rappel lorsque des cartes sont à réviser.",
+  "paused": "En pause car vous n'avez pas révisé depuis deux semaines",
+  "resume": "Reprendre",
+  "retry": "Réessayer",
+  "save-failed": "Impossible d'enregistrer votre rappel",
+  "time-label": "Heure du rappel",
+  "title": "Rappels",
+  "zone-change": "Modifier",
+  "zone-label": "Fuseau horaire"
+}

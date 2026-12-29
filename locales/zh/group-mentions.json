@@ -1,0 +1,17 @@
+{
+  "member-fallback": "成员",
+  "mentions-empty": "这里还没有人提到你。",
+  "mentions-failed": "无法加载你的提及。",
+  "message-older": "你打开的消息比此处显示的消息更早。",
+  "notifications": "通知",
+  "notifications-all": "所有",
+  "notifications-error": "无法更改此群组的通知设置。",
+  "notifications-mentions": "仅提及",
+  "notifications-mentions-desc": "当有人写下你的 @handle 时，你会收到通知。其他消息保持安静。",
+  "notifications-none": "已静音",
+  "picker-label": "要提及的成员",
+  "picker-results_other": "{{count}} 位成员",
+  "retry": "重试",
+  "show-more": "显示更多",
+  "your-mentions": "你的提及"
+}

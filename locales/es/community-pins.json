@@ -1,0 +1,21 @@
+{
+  "block-title": "Fijado",
+  "limit-reached": "Una comunidad puede fijar tres publicaciones. Desfija una primero.",
+  "marker": "Fijado",
+  "modlog-pins-reordered": "{{actor}} reordenó las publicaciones fijadas",
+  "modlog-post-pinned": "{{actor}} fijó una publicación",
+  "modlog-post-unpinned": "{{actor}} desfijó una publicación",
+  "move-down": "Mover hacia abajo",
+  "move-error": "No se pudo mover el fijado",
+  "move-up": "Mover hacia arriba",
+  "moved": "Publicaciones fijadas reordenadas",
+  "pin": "Fijar en la comunidad",
+  "pin-error": "No se pudo fijar la publicación",
+  "pinned": "Publicación fijada",
+  "public-pins-reordered": "Publicaciones fijadas reordenadas",
+  "public-post-pinned": "Publicación fijada",
+  "public-post-unpinned": "Publicación desfijada",
+  "unpin": "Desfijar de la comunidad",
+  "unpin-error": "No se pudo desfijar la publicación",
+  "unpinned": "Publicación desfijada"
+}

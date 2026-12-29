@@ -1,0 +1,22 @@
+{
+  "back-to-news": "Volver a Noticias",
+  "days-label": "Ir a un día",
+  "days-later_many": "{{count}} días después",
+  "days-later_one": "{{count}} día después",
+  "days-later_other": "{{count}} días después",
+  "description": "Historias en curso de RMH News: artículos relacionados agrupados en una cronología con fechas.",
+  "empty": "Aún no hay historias",
+  "error-more": "No se pudieron cargar más historias. Inténtalo de nuevo.",
+  "error-toggle": "No se pudo actualizar tu seguimiento. Inténtalo de nuevo.",
+  "follow": "Seguir",
+  "follow-label": "Seguir esta historia",
+  "following": "Siguiendo",
+  "list-label": "Historias, actividad más reciente primero",
+  "more": "Más historias",
+  "part-of": "Parte de",
+  "rss": "Feed RSS",
+  "story-count_many": "{{count}} artículos",
+  "story-count_one": "{{count}} artículo",
+  "story-count_other": "{{count}} artículos",
+  "title": "Historias"
+}

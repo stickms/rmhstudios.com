@@ -1,0 +1,9 @@
+{
+  "button-label-all": "帖子提醒：所有新帖子",
+  "button-label-off": "帖子提醒：关闭",
+  "level-all": "所有新帖子",
+  "level-off": "关闭",
+  "menu-label": "帖子提醒",
+  "save-failed": "无法更改你的帖子提醒。",
+  "too-large": "此社区太大，无法对每条帖子都发送提醒。请使用动态。"
+}

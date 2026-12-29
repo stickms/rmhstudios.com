@@ -1,0 +1,6 @@
+{
+  "did-not-finish": "未完了",
+  "reason-implausible": "ランク外：この走行は検証できませんでした。",
+  "reason-short": "ランク外：この走行は文章の最後まで到達しませんでした。",
+  "reason-too-fast": "ランク外：入力可能な速度を超えています。"
+}

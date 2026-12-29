@@ -1,0 +1,14 @@
+{
+  "stops-error": "La liste n'a pas pu être chargée. La suppression arrête quand même tout cela.",
+  "stops-keys_many": "Vos {{count}} clés API s'arrêteront jusqu'à ce que vous vous reconnectiez.",
+  "stops-keys_one": "Votre {{count}} clé API s'arrêtera jusqu'à ce que vous vous reconnectiez.",
+  "stops-keys_other": "Vos {{count}} clés API s'arrêteront jusqu'à ce que vous vous reconnectiez.",
+  "stops-scheduled_many": "Vos {{count}} publications programmées attendront.",
+  "stops-scheduled_one": "Votre {{count}} publication programmée attendra.",
+  "stops-scheduled_other": "Vos {{count}} publications programmées attendront.",
+  "stops-signout": "Vous serez déconnecté partout.",
+  "stops-title": "Ce qui s'arrête lorsque vous supprimez",
+  "stops-webhooks_many": "Vos {{count}} webhooks s'arrêteront jusqu'à ce que vous vous reconnectiez.",
+  "stops-webhooks_one": "Votre {{count}} webhook s'arrêtera jusqu'à ce que vous vous reconnectiez.",
+  "stops-webhooks_other": "Vos {{count}} webhooks s'arrêteront jusqu'à ce que vous vous reconnectiez."
+}

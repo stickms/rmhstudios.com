@@ -17,6 +17,11 @@
   "prompt-aria-label": "Descreva a página que você quer criar",
   "prompt-heading": "Descreva uma página para gerar",
   "prompt-placeholder": "Para onde você quer ir?",
+  "scene-build": "Enviar um build",
+  "scene-build-note": "Compartilhe um jogo ou app que você criou",
+  "scene-page-note": "Uma página web com link próprio",
+  "scene-persona-note": "Dê uma voz a um personagem",
+  "scene-widget-note": "Uma pequena ferramenta para um card de feed",
   "search-aria-label": "Buscar páginas",
   "search-placeholder": "Buscar páginas...",
   "widget-label": "Widget"

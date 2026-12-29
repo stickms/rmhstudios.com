@@ -1,0 +1,16 @@
+{
+  "own-place-few": "あなた: {{place}}位",
+  "own-place-one": "あなた: {{place}}位",
+  "own-place-other": "あなた: {{place}}位",
+  "own-place-two": "あなた: {{place}}位",
+  "record-favourite": "最多プレイ: {{class}}",
+  "record-kills_other": "{{count}}キル",
+  "record-label": "あなたの協力プレイ記録",
+  "record-revives-given_other": "蘇生した回数 {{count}}",
+  "record-revives-received_other": "蘇生された回数 {{count}}",
+  "record-runs_other": "{{count}}回",
+  "record-title": "協力プレイ記録",
+  "record-wins_other": "{{count}}勝 ({{rate}}%)",
+  "tab-coop-revives": "復活",
+  "tab-coop-wins": "協力プレイ勝利数"
+}

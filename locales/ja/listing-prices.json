@@ -1,0 +1,8 @@
+{
+  "alerts-switch": "価格が下がったら教えて",
+  "filter-reduced": "過去30日間に値下げ",
+  "history-error": "価格履歴を読み込めませんでした。",
+  "history-none": "出品以来、価格の変動はありません。",
+  "history-title": "価格履歴",
+  "reduced-amount": "{{amount}}値下げ"
+}

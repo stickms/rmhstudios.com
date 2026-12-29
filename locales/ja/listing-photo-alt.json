@@ -1,0 +1,17 @@
+{
+  "all-described": "すべての写真に説明があります。",
+  "describe-photo": "この写真を説明する",
+  "describe-photo-example": "例：ガスコンロとシンクの上の窓があるキッチン",
+  "field-photo-files": "写真を選択",
+  "generated-by-ai": "AI によって生成",
+  "keep-editing": "編集を続ける",
+  "photo-fallback": "写真 {{index}} / {{total}}：{{title}}",
+  "photo-not-site": "この写真はこのリスティングにアップロードされていません。保存する前に置き換えてください。",
+  "photo-position": "写真 {{index}} / {{total}}",
+  "save-anyway": "このまま保存",
+  "save-reminder": "{{count}} 枚の写真に説明がありません。このまま保存しますか？",
+  "save-reminder-hint": "画像の説明を入力するようリマインドする設定になっています。スクリーンリーダーを使用する人には一般的なラベルが読み上げられます。",
+  "save-reminder_other": "{{count}} 枚の写真に説明がありません。このまま保存しますか？",
+  "undescribed-count": "{{count}} 枚の写真に説明がありません。",
+  "undescribed-count_other": "{{count}} 枚の写真に説明がありません。"
+}

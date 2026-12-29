@@ -43,6 +43,8 @@
   "predict-totals": "हाँ {{yes}} अंक · नहीं {{no}} अंक",
   "predict-waiting": "मेज़बान के प्रश्न पूछने की प्रतीक्षा हो रही है।",
   "predict-your-pick": "आपने {{points}} अंकों के लिए {{choice}} चुना।",
+  "predict-your-pick_one": "आपने {{points}} अंक के लिए {{choice}} चुना।",
+  "predict-your-pick_other": "आपने {{points}} अंकों के लिए {{choice}} चुना।",
   "remove": "हटाएँ",
   "save-failed": "सहेजा नहीं जा सका",
   "tab-bingo": "बिंगो",

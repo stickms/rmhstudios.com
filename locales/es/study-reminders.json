@@ -1,0 +1,13 @@
+{
+  "load-failed": "No se pudo cargar tu recordatorio",
+  "next": "Próximo recordatorio: {{when}}",
+  "off": "Actívalo para recibir un recordatorio cuando las tarjetas estén pendientes.",
+  "paused": "En pausa porque no has repasado en dos semanas",
+  "resume": "Continuar",
+  "retry": "Intentar de nuevo",
+  "save-failed": "No se pudo guardar tu recordatorio",
+  "time-label": "Hora del recordatorio",
+  "title": "Recordatorios",
+  "zone-change": "Cambiar",
+  "zone-label": "Zona horaria"
+}

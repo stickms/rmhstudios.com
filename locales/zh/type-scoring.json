@@ -1,0 +1,6 @@
+{
+  "did-not-finish": "未完成",
+  "reason-implausible": "未排名：无法核验该次运行。",
+  "reason-short": "未排名：该次运行未到达段落末尾。",
+  "reason-too-fast": "未排名：速度超出了可打出的范围。"
+}

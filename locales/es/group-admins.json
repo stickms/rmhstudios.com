@@ -1,0 +1,17 @@
+{
+  "admin-limit": "Un grupo puede tener 5 administradores.",
+  "could-not-set-admin": "No se pudo cambiar el administrador",
+  "created-by": "Hecho por {{name}}",
+  "line-admin-added": "{{name}} hizo administrador a {{target}}",
+  "line-admin-removed": "{{name}} quitó a {{target}} como administrador",
+  "line-links-revoked_many": "{{count}} enlaces de invitación revocados",
+  "line-links-revoked_one": "{{count}} enlace de invitación revocado",
+  "line-links-revoked_other": "{{count}} enlaces de invitación revocados",
+  "make-admin-name": "Hacer administrador a {{name}}",
+  "marker-admin": "Admin",
+  "remove-admin": "Quitar como administrador",
+  "remove-admin-confirm": "¿Quitar a {{name}} como administrador?",
+  "remove-admin-description": "Los enlaces de invitación que creó dejan de funcionar.",
+  "remove-admin-name": "Quitar a {{name}} como administrador",
+  "viewer-admin": "Eres administrador"
+}

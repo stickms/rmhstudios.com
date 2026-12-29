@@ -1,0 +1,18 @@
+{
+  "extend": "延長",
+  "extend-aria": "{{name}} のミュート期間を変更",
+  "extend-failed": "ミュートを変更できませんでした。もう一度お試しください。",
+  "extend-menu": "このミュートを延長",
+  "extended": "{{name}} のミュートを更新しました。",
+  "mute-day": "24時間ミュート",
+  "mute-forever": "ミュートを解除するまでミュート",
+  "mute-menu": "このアカウントをミュート",
+  "mute-month": "30日間ミュート",
+  "mute-week": "7日間ミュート",
+  "toast-muted-day": "24時間ミュートしました。",
+  "toast-muted-forever": "ミュートを解除するまでミュートしました。",
+  "toast-muted-month": "30日間ミュートしました。",
+  "toast-muted-week": "7日間ミュートしました。",
+  "until": "{{date}} まで",
+  "until-unmute": "ミュートを解除するまで"
+}

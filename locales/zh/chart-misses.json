@@ -1,0 +1,10 @@
+{
+  "heat-bucket": "{{from}} 到 {{to}}：漏掉 {{percent}}%",
+  "heat-bucket-empty": "{{from}} 到 {{to}}：无数据",
+  "heat-caption": "玩家漏掉的位置，基于 {{runs}} 次抽样游玩",
+  "heat-unavailable": "玩家漏掉的位置目前不可用",
+  "note-miss-rate": "在 {{runs}} 次抽样游玩中漏掉 {{percent}}%",
+  "note-no-data": "此音符暂无漏掉数据",
+  "played-draft": "在 {{chart}}（草稿）上游玩——未提交",
+  "played-on-chart": "在 {{chart}} 上游玩——不在歌曲的排行榜上"
+}

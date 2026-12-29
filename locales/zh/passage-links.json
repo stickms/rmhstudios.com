@@ -1,0 +1,9 @@
+{
+  "copy-link": "复制段落链接",
+  "link-copied": "链接已复制。",
+  "link-copy-failed": "无法复制链接。",
+  "linked-passage": "已链接的段落",
+  "passage-missing": "该段落已不在此文本中。",
+  "post-passage": "发布此段落",
+  "share-quote": "“{{quote}}” — {{title}}"
+}

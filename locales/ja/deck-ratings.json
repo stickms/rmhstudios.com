@@ -1,0 +1,16 @@
+{
+  "copies_other": "{{count}}個のコピー",
+  "rate-failed": "評価を保存できませんでした",
+  "rate-remove": "評価を削除",
+  "rate-removed": "評価を削除しました",
+  "rate-saved": "評価を保存しました",
+  "rate-study-more": "このデッキのコピーを学習して評価しましょう：これまでに{{needed}}件中{{reviews}}件のレビューがあります。",
+  "rate-title": "このデッキを評価",
+  "rating-average_other": "{{count}}件の評価で5点中{{average}}点",
+  "rating-none": "まだ十分な評価がありません",
+  "sort-cards": "カード数順",
+  "sort-copied": "コピー数順",
+  "sort-label": "デッキの並び順",
+  "sort-rated": "評価順",
+  "stars-n_other": "{{count}}つ星"
+}

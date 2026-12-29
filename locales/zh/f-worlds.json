@@ -6,6 +6,7 @@
   "codex-locked-name": "未知",
   "codex-open": "图鉴",
   "codex-progress": "{{found}}/{{total}} 个条目 - 已完成 {{pct}}%",
+  "codex-progress_other": "{{found}}/{{total}} 个条目 - 已完成 {{pct}}%",
   "codex-share": "分享卡片",
   "codex-title": "图鉴",
   "eff-failed": "暂时无法为此排名。",

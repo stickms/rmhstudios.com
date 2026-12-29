@@ -1,0 +1,22 @@
+{
+  "dialog-reviewed-close": "Cerrar",
+  "dialog-reviewed-saved": "Tu informe se guardó junto con los demás de este día.",
+  "dialog-reviewed-title": "Hemos revisado este puzle",
+  "outcome-fault": "Tenías razón: el puzle tenía un fallo. Gracias.",
+  "outcome-stands": "Revisamos el puzle y su respuesta se mantiene.",
+  "review-cancel": "Cancelar",
+  "review-description": "A cada miembro con un informe abierto de este día se le comunica el resultado una vez. El puzle y las puntuaciones no cambian. La acción se registra en el registro de auditoría.",
+  "review-done": "Los informes se marcaron como revisados.",
+  "review-failed": "Los informes no se marcaron como revisados. Inténtalo de nuevo.",
+  "review-none": "Nada que revisar: otro administrador ya lo hizo.",
+  "review-note-hint": "A cada persona que informó se le muestra esta nota, como texto sin formato, junto con el resultado.",
+  "review-note-label": "Nota para quienes informaron (opcional)",
+  "review-note-placeholder": "Quienes informaron han jugado este puzle. Añade una nota (opcional)",
+  "review-open": "Marcar como revisado",
+  "review-open-count": "{{n}} aún abiertos",
+  "review-outcome-legend": "Resultado",
+  "review-state-fault": "Revisado: el puzle tenía un fallo",
+  "review-state-stands": "Revisado: la respuesta se mantiene",
+  "review-submit": "Marcar como revisado",
+  "review-title": "Marcar estos informes como revisados"
+}

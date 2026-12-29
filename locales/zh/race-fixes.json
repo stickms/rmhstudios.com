@@ -1,0 +1,14 @@
+{
+  "grant-cancel": "取消",
+  "grant-description": "赠送会员立即生效，并在您选择的月数后结束。",
+  "grant-months": "月数",
+  "grant-months-hint": "{{min}} 到 {{max}} 之间的整数。",
+  "grant-revoke": "撤销",
+  "grant-submit": "授予",
+  "grant-tier": "层级",
+  "grant-tier-pro": "最大",
+  "grant-tier-revoke": "撤销生效中的授予",
+  "grant-tier-starter": "入门版",
+  "grant-title": "{{name}} 的会员资格",
+  "handle-hint-30-days": "用于提及和您的个人资料 URL。每 30 天可更改一次，旧用户名会保留 30 天。"
+}

@@ -1,0 +1,20 @@
+{
+  "covered-kicker": "Aviso de conteúdo",
+  "hide-post": "Ocultar",
+  "label": "Aviso de conteúdo: {{reason}}",
+  "load-failed": "Não foi possível carregar esta configuração. Recarregue a página para tentar novamente.",
+  "option-cover": "Cobri-los",
+  "option-show": "Mostrá-los",
+  "pill-with-reason": "AC: {{reason}}",
+  "reason-label": "Para que é?",
+  "reason-placeholder": "Para que serve? Opcional",
+  "rss-description": "Aviso de conteúdo: {{reason}}",
+  "save-failed": "Não foi possível salvar essa configuração",
+  "setting-hint": "Cobri-los para ver o motivo primeiro e escolher mostrar cada post. Mostrá-los para ver todos os posts, com o motivo como rótulo.",
+  "setting-label": "Avisos de conteúdo",
+  "setting-title": "Posts com avisos de conteúdo",
+  "show-post": "Mostrar post",
+  "warning-field-hint": "Um motivo cobre o post, o texto e a mídia, até que o leitor escolha mostrá-lo.",
+  "warning-field-label": "Aviso de conteúdo",
+  "warning-field-placeholder": "Para que serve? Opcional"
+}

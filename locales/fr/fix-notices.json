@@ -1,0 +1,22 @@
+{
+  "dialog-reviewed-close": "Fermer",
+  "dialog-reviewed-saved": "Votre signalement a été enregistré avec les autres pour ce jour.",
+  "dialog-reviewed-title": "Nous avons examiné cette énigme",
+  "outcome-fault": "Vous aviez raison : l'énigme comportait une erreur. Merci.",
+  "outcome-stands": "Nous avons vérifié l'énigme et sa réponse est correcte.",
+  "review-cancel": "Annuler",
+  "review-description": "Chaque membre ayant un signalement ouvert pour ce jour est informé du résultat une seule fois. L'énigme et les scores ne changent pas. L'action est consignée dans le journal d'audit.",
+  "review-done": "Les signalements ont été marqués comme examinés.",
+  "review-failed": "Les signalements n'ont pas été marqués comme examinés. Réessayez.",
+  "review-none": "Rien à examiner : un autre administrateur l'a déjà fait.",
+  "review-note-hint": "Cette note est affichée à chaque auteur du signalement, en texte brut, avec le résultat.",
+  "review-note-label": "Note aux auteurs des signalements (facultatif)",
+  "review-note-placeholder": "Les auteurs des signalements ont joué cette énigme. Ajoutez une note (facultatif)",
+  "review-open": "Marquer comme examiné",
+  "review-open-count": "{{n}} encore ouverts",
+  "review-outcome-legend": "Résultat",
+  "review-state-fault": "Examiné : l'énigme comportait une erreur",
+  "review-state-stands": "Examiné : la réponse est correcte",
+  "review-submit": "Marquer comme examiné",
+  "review-title": "Marquer ces signalements comme examinés"
+}

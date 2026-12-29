@@ -1,0 +1,9 @@
+{
+  "excluded-body": "Los juegos de monedas están ocultos en los menús y en la búsqueda mientras dure. Nada más en el sitio ha cambiado.",
+  "excluded-settings": "Límites de juego",
+  "excluded-title": "Te has excluido de las apuestas hasta el {{date}}",
+  "hidden-until": "Los juegos de monedas están ocultos en los menús y en la búsqueda hasta el {{date}}",
+  "invite-excluded": "Te has excluido de las apuestas",
+  "wager-back": "Volver a competir",
+  "wager-title": "Partida de apuestas"
+}

@@ -1,0 +1,23 @@
+{
+  "all-rivals": "Todos os rivais",
+  "empty": "Nenhum rival ainda. Termine uma partida versus com outro jogador para começar um histórico.",
+  "last-match": "Última partida {{date}}",
+  "loading": "Carregando seus rivais",
+  "matches-tab": "Partidas",
+  "record-losses_many": "{{count}} derrotas",
+  "record-losses_one": "{{count}} derrota",
+  "record-losses_other": "{{count}} derrotas",
+  "record-matches_many": "{{count}} ocorrências",
+  "record-matches_one": "{{count}} ocorrência",
+  "record-matches_other": "{{count}} ocorrências",
+  "record-ties_many": "{{count}} empates",
+  "record-ties_one": "{{count}} empate",
+  "record-ties_other": "{{count}} empates",
+  "record-wins_many": "{{count}} vitórias",
+  "record-wins_one": "{{count}} vitória",
+  "record-wins_other": "{{count}} vitórias",
+  "rivals-tab": "Rivais",
+  "signed-out": "Faça login para ver seus rivais",
+  "switch": "Ver",
+  "with-heading": "Partidas com {{name}}"
+}

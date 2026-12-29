@@ -1,0 +1,22 @@
+{
+  "empty-explain": "मित्र वे लोग हैं जिन्हें आप फ़ॉलो करते हैं और जो आपको वापस फ़ॉलो करते हैं।",
+  "empty-link": "देखें आप किसे फ़ॉलो करते हैं",
+  "empty-none": "अभी तक किसी भी मित्र ने यह पहेली पूरी नहीं की है।",
+  "empty-only-you": "आपके किसी भी मित्र ने अभी तक यह पहेली पूरी नहीं की है।",
+  "load-failed": "आपके मित्रों के परिणाम लोड नहीं हो सके। कुछ देर बाद फिर से प्रयास करें।",
+  "loading": "आपके मित्रों के परिणाम लोड हो रहे हैं…",
+  "result-dnf": "DNF",
+  "result-moves_one": "{{count}} चाल",
+  "result-moves_other": "{{count}} चालें",
+  "result-points_one": "{{count}} अंक",
+  "result-points_other": "{{count}} अंक",
+  "summary-best": "सर्वश्रेष्ठ",
+  "summary-finished_one": "{{count}} मित्र ने पूरी की",
+  "summary-finished_other": "{{count}} मित्रों ने पूरी की",
+  "summary-none": "अभी तक किसी मित्र ने पूरी नहीं की",
+  "summary-you": "आप",
+  "tab-everyone": "सभी",
+  "tab-friends": "मित्र",
+  "tabs-label": "किसके परिणाम",
+  "you": "आप"
+}

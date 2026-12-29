@@ -2,6 +2,9 @@
   "copy-token-label": "Copier le jeton",
   "created-date": "Créé le {{date}}",
   "expired": "Expiré",
+  "expires-date": "Expire le {{date}}",
+  "expires-soon": "Expire bientôt",
+  "field-token-name": "Nom du token",
   "generate-token": "Générer un jeton",
   "last-used-date": "Dernière utilisation le {{date}}",
   "no-active-tokens": "Aucun jeton actif. Générez-en un pour commencer.",
@@ -10,8 +13,7 @@
   "token-auth-instruction-pre": "Exécutez",
   "token-generated-notice": "Jeton généré ! Copiez-le maintenant – il ne sera plus affiché.",
   "token-name-placeholder": "Nom du jeton (facultatif)",
+  "tokens-loading": "Chargement de vos tokens CLI…",
   "unnamed-token": "Jeton sans nom",
-  "your-tokens": "Vos jetons",
-  "expires-soon": "Expire bientôt",
-  "expires-date": "Expire le {{date}}"
+  "your-tokens": "Vos jetons"
 }

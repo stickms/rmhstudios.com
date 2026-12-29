@@ -1,0 +1,19 @@
+{
+  "member-fallback": "Membre",
+  "mentions-empty": "Personne ne vous a mentionné ici.",
+  "mentions-failed": "Impossible de charger vos mentions.",
+  "message-older": "Le message que vous avez ouvert est plus ancien que les messages affichés ici.",
+  "notifications": "Notifications",
+  "notifications-all": "Tous",
+  "notifications-error": "Impossible de modifier les notifications pour ce groupe.",
+  "notifications-mentions": "Mentions uniquement",
+  "notifications-mentions-desc": "Quand quelqu'un écrit votre @handle, vous êtes prévenu. Les autres messages restent silencieux.",
+  "notifications-none": "En sourdine",
+  "picker-label": "Membres à mentionner",
+  "picker-results_many": "{{count}} membres",
+  "picker-results_one": "{{count}} membre",
+  "picker-results_other": "{{count}} membres",
+  "retry": "Réessayer",
+  "show-more": "Afficher plus",
+  "your-mentions": "Vos mentions"
+}

@@ -1,0 +1,20 @@
+{
+  "fewest-empty": "Aucune rediffusion du puzzle d'aujourd'hui pour l'instant",
+  "fewest-error": "Impossible de charger les rediffusions.",
+  "fewest-loading": "Chargement des rediffusions",
+  "fewest-moves-today": "Le moins de coups aujourd'hui",
+  "fewest-moves_many": "{{count}} coups",
+  "fewest-moves_one": "{{count}} coup",
+  "fewest-moves_other": "{{count}} coups",
+  "fewest-row-aria": "Regarder la rediffusion de {{author}}",
+  "fewest-someone": "Quelqu'un",
+  "replay-post-it": "Publier",
+  "replay-save": "Enregistrer la rediffusion",
+  "replay-save-failed": "Impossible d'enregistrer la rediffusion.",
+  "replay-saved": "Rediffusion enregistrée",
+  "replay-share-text_many": "Lights Out, {{date}} : résolu en {{count}} coups",
+  "replay-share-text_one": "Lights Out, {{date}} : résolu en {{count}} coup",
+  "replay-share-text_other": "Lights Out, {{date}} : résolu en {{count}} coups",
+  "replay-sign-in-to-save": "Connectez-vous pour enregistrer une rediffusion",
+  "replay-view-replay": "Voir la rediffusion"
+}

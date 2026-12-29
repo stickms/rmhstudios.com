@@ -1,0 +1,14 @@
+{
+  "removed-hud": "Eliminado por un moderador. Este HUD es privado y no se puede publicar, renombrar ni copiar.",
+  "removed-loadout": "Eliminado por un moderador. Este loadout es privado y no se puede publicar, renombrar ni copiar.",
+  "removed-pill": "Eliminada por un moderador",
+  "report-hud": "Denunciar este HUD",
+  "report-loadout": "Denunciar este loadout",
+  "report-story": "Reportar",
+  "takedown-confirm": "Retirar",
+  "takedown-done": "Retirado. Puedes publicar otro.",
+  "takedown-error": "No se pudo retirar esta historia.",
+  "takedown-help": "Desaparece de la galería junto con sus valoraciones. Los jugadores que ya la continuaron conservan su copia.",
+  "takedown-open": "Retirar",
+  "takedown-title": "¿Retirar esta historia?"
+}

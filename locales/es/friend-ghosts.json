@@ -1,0 +1,14 @@
+{
+  "description": "Amigos que te siguen de vuelta y tienen un fantasma en el nivel {{level}}, los más rápidos primero.",
+  "empty": "Ningún amigo tiene un fantasma en este nivel todavía",
+  "empty-hint": "Los amigos aparecen aquí cuando se siguen mutuamente y han conducido este nivel.",
+  "error": "No se pudieron cargar los amigos",
+  "ghost-label": "Amigo",
+  "ghost-mode": "Fantasma: un amigo",
+  "loading": "Cargando amigos",
+  "missing": "No hay fantasma de {{name}} en este nivel",
+  "missing-anon": "No hay fantasma de ese amigo en este nivel",
+  "retry": "Intentar de nuevo",
+  "signed-out": "Inicia sesión para competir con amigos",
+  "title": "Compite con un amigo"
+}

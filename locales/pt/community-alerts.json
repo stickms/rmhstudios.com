@@ -1,0 +1,9 @@
+{
+  "button-label-all": "Alertas de posts: todos os novos posts",
+  "button-label-off": "Alertas de posts: desativados",
+  "level-all": "Todos os novos posts",
+  "level-off": "Desligado",
+  "menu-label": "Alertas de posts",
+  "save-failed": "Não foi possível alterar seus alertas de posts.",
+  "too-large": "Esta comunidade é grande demais para alertar sobre cada post. Use o feed."
+}

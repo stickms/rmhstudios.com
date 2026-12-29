@@ -1,0 +1,18 @@
+{
+  "continue-error": "Não foi possível carregar seus livros.",
+  "continue-heading": "Continuar lendo",
+  "continue-progress": "{{percent}} lido",
+  "continue-retry": "Tentar novamente",
+  "continued-from": "Continuado do seu outro dispositivo (página {{page}})",
+  "device-only-label": "Manter meu ponto e notas apenas neste dispositivo",
+  "device-only-off-hint": "Seu ponto, marcadores e notas acompanham você em seus outros dispositivos.",
+  "device-only-on-hint": "Nada deste livro é enviado para sua conta a partir deste dispositivo.",
+  "remove-cancel": "Cancelar",
+  "remove-confirm": "Remover",
+  "remove-done": "Removido da sua conta.",
+  "remove-failed": "Não foi possível removê-los. Tente novamente.",
+  "remove-question": "Remover o ponto e as notas sincronizados deste livro da sua conta? As cópias nos seus dispositivos permanecem, e a sincronização é desativada neste dispositivo.",
+  "remove-synced": "Remover ponto e notas sincronizados",
+  "resume-continue": "Continuar lendo {{title}}",
+  "sync-heading": "Ponto e notas"
+}

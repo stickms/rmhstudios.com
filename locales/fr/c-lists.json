@@ -12,13 +12,22 @@
   "error-add-to-list-sheet": "Impossible de mettre à jour la liste",
   "feed-empty-desc": "Posts from this list show up here.",
   "feed-empty-title": "No posts yet",
+  "list-posts-loading": "Chargement des publications",
   "load-error": "Couldn't load your lists",
   "load-more": "Charger plus",
   "loading": "Chargement…",
+  "loading-lists": "Chargement de vos listes…",
+  "member-count_many": "{{count}} membres",
+  "member-count_one": "{{count}} membre",
+  "member-count_other": "{{count}} membres",
   "members": "members",
+  "members-title": "Personnes sur cette liste",
   "name-placeholder": "Nom de la liste",
   "new-list": "Nouvelle liste",
   "no-lists": "Create a list first from the Lists page.",
   "pin": "Épingler",
-  "pinned": "Épinglé"
+  "pinned": "Épinglé",
+  "update-error": "Impossible de mettre à jour la liste",
+  "visibility-private": "Privé",
+  "visibility-unlisted": "Non répertorié"
 }

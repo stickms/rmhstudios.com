@@ -46,6 +46,7 @@
   "rules-5": "Le code sous server/ importe lib/ avec des chemins relatifs, jamais \"@/\". Une mauvaise importation ici peut livrer un service qui plante au démarrage.",
   "rules-6": "Ne modifiez jamais à la main les fichiers générés (app/routeTree.gen.ts, lib/i18n/resources.*.ts). Régénérez-les avec leurs outils.",
   "rules-7": "Les modifications de base de données s'accompagnent d'une migration (pnpm db:migrate). La production exécute les migrations au déploiement ; db:push est réservé à votre base de données locale.",
+  "rules-7b": "Les modifications de la base de données s'accompagnent d'une migration. Modifiez lib/db/schema et exécutez pnpm db:migration pour l'écrire. La production applique les migrations au déploiement, et pnpm db:migrate les applique à votre base de données locale.",
   "rules-8": "Validez toutes les entrées avec zod, limitez le débit des écritures et ne récupérez les URL fournies par l'utilisateur que via lib/ssrf-guard.server.",
   "rules-body": "CLAUDE.md contient la liste complète. Voici celles à vérifier à la main dans tout ce qu'un modèle écrit :",
   "rules-title": "Règles du dépôt que les outils d'IA enfreignent le plus",

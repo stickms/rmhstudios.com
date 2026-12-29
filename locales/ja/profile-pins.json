@@ -1,0 +1,18 @@
+{
+  "limit-reached": "最大{{max}}件の投稿をピン留めできます。先に1件のピン留めを解除してください。",
+  "limit-reached_other": "最大{{max}}件の投稿をピン留めできます。先に1件のピン留めを解除してください。",
+  "move-down": "下に移動",
+  "move-down-label": "下へ移動、ピン留め {{position}}/{{total}}",
+  "move-error": "ピン留めを移動できませんでした",
+  "move-up": "上に移動",
+  "move-up-label": "上へ移動、ピン留め {{position}}/{{total}}",
+  "moved-down": "下へ移動しました",
+  "moved-up": "上へ移動しました",
+  "pin": "プロフィールにピン留め",
+  "pin-error": "ピン留めを変更できませんでした",
+  "pin-slot": "プロフィールにピン留め（{{position}}/{{max}}）",
+  "pinned": "プロフィールにピン留めしました",
+  "pinned-label": "ピン留め済み",
+  "unpin": "プロフィールからピン留めを解除",
+  "unpinned": "プロフィールからピン留めを解除しました"
+}

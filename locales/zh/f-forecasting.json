@@ -25,6 +25,7 @@
   "scored": "已评分 {{n}} 个",
   "season": "预测赛季",
   "season-meta": "{{title}}：{{resolved}} / {{total}} 个市场已结算。仅计积分，无金币。",
+  "season-meta_other": "{{title}}：{{total}} 个市场中已结算 {{resolved}} 个。仅积分，无金币。",
   "season-title": "赛季标题",
   "skill": "技能 vs 50%",
   "starts": "开始",

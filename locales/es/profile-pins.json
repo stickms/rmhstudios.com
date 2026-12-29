@@ -1,0 +1,20 @@
+{
+  "limit-reached": "Puedes fijar hasta {{max}} publicaciones. Desfija una primero.",
+  "limit-reached_many": "Puedes fijar hasta {{max}} publicaciones. Desfija una primero.",
+  "limit-reached_one": "Puedes fijar hasta {{max}} publicación. Desfija una primero.",
+  "limit-reached_other": "Puedes fijar hasta {{max}} publicaciones. Desfija una primero.",
+  "move-down": "Mover hacia abajo",
+  "move-down-label": "Mover hacia abajo, fijada {{position}} de {{total}}",
+  "move-error": "No se pudo mover el fijado",
+  "move-up": "Mover hacia arriba",
+  "move-up-label": "Mover hacia arriba, fijada {{position}} de {{total}}",
+  "moved-down": "Movida hacia abajo",
+  "moved-up": "Movida hacia arriba",
+  "pin": "Fijar en el perfil",
+  "pin-error": "No se pudo cambiar la fijación",
+  "pin-slot": "Fijar en el perfil ({{position}} de {{max}})",
+  "pinned": "Fijada en tu perfil",
+  "pinned-label": "Fijado",
+  "unpin": "Desfijar del perfil",
+  "unpinned": "Desfijada de tu perfil"
+}

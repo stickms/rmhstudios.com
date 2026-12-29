@@ -1,0 +1,9 @@
+{
+  "layout-azerty": "AZERTY",
+  "layout-colemak": "Colemak",
+  "layout-dvorak": "Dvorak",
+  "layout-label": "تخطيط لوحة المفاتيح",
+  "layout-qwerty": "QWERTY",
+  "not-in-azerty": "ليس جزءًا من دورة AZERTY. أرقام وعلامات الترقيم في AZERTY تحتاج إلى Shift، ولا تزال دورة الرموز الكاملة قادمة.",
+  "not-in-course": "ليس جزءًا من هذه الدورة."
+}

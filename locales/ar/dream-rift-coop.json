@@ -1,0 +1,18 @@
+{
+  "a-player": "لاعب",
+  "board-empty": "لا توجد جولات تعاونية بعد. اجمعوا الفريق!",
+  "board-error": "تعذّر تحميل لوحة التعاون.",
+  "deleted-user": "مستخدم محذوف",
+  "run-cleared": "مكتملة",
+  "run-meta": "{{difficulty}} · المرحلة {{stage}} · {{time}}",
+  "run-score": "النقاط {{score}}",
+  "run-with": "مع",
+  "runs-close": "قريب",
+  "runs-empty": "لا توجد جولات تعاونية بعد",
+  "runs-honesty": "يُبلّغ عن النقاط من لعبة المضيف",
+  "runs-loading": "جارٍ تحميل جولاتك",
+  "runs-more": "أظهر المزيد",
+  "runs-retry": "حاول مرة أخرى",
+  "runs-signed-out": "سجّل الدخول لرؤية جولاتك التعاونية",
+  "your-runs": "جولاتك التعاونية"
+}

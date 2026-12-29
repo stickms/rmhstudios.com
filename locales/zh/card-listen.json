@@ -1,0 +1,17 @@
+{
+  "back-language": "背面语言",
+  "blank": "空白",
+  "delay-3": "3 秒",
+  "delay-5": "5 秒",
+  "delay-8": "8 秒",
+  "delay-label": "显示答案的时间",
+  "delay-wait": "等等我",
+  "front-language": "正面语言",
+  "lang-hint": "“听”会按你为卡片每一面选择的语言朗读。",
+  "lang-same": "与网站相同",
+  "listen": "收听",
+  "picture-card": "这张卡片有图片；请查看后作答",
+  "replay": "再玩一次",
+  "speed-label": "速度",
+  "unsupported": "你的浏览器无法朗读"
+}

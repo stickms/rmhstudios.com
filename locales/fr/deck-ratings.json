@@ -1,0 +1,22 @@
+{
+  "copies_many": "{{count}} copies",
+  "copies_one": "{{count}} copie",
+  "copies_other": "{{count}} copies",
+  "rate-failed": "Impossible d'enregistrer votre évaluation",
+  "rate-remove": "Supprimer mon évaluation",
+  "rate-removed": "Évaluation supprimée",
+  "rate-saved": "Note enregistrée",
+  "rate-study-more": "Étudiez votre copie de ce paquet pour l'évaluer : {{reviews}} sur {{needed}} évaluations pour l'instant.",
+  "rate-title": "Évaluer ce paquet",
+  "rating-average_many": "{{average}} sur 5 pour {{count}} évaluations",
+  "rating-average_one": "{{average}} sur 5 pour {{count}} évaluation",
+  "rating-average_other": "{{average}} sur 5 pour {{count}} évaluations",
+  "rating-none": "Pas encore assez d'évaluations",
+  "sort-cards": "Le plus de cartes",
+  "sort-copied": "Le plus copié",
+  "sort-label": "Trier les paquets par",
+  "sort-rated": "Les mieux notés",
+  "stars-n_many": "{{count}} étoiles",
+  "stars-n_one": "{{count}} étoile",
+  "stars-n_other": "{{count}} étoiles"
+}

@@ -1,0 +1,20 @@
+{
+  "difficulty-easy": "イージー",
+  "difficulty-expert": "エキスパート",
+  "difficulty-hard": "ハード",
+  "difficulty-normal": "ノーマル",
+  "empty": "まだ公開されていません",
+  "empty-hint": "公開したパズル、デッキ、チャート、ビルドはここに表示されます。",
+  "error": "読み込めませんでした",
+  "figure-cards_other": "{{count}}枚のカード",
+  "figure-plays_other": "{{count}}回プレイ",
+  "figure-releases_other": "{{count}} 件のリリース",
+  "figure-saves_other": "{{count}}件のセーブ",
+  "kind-build": "体型",
+  "kind-chart": "Slice It チャート",
+  "kind-connections": "コネクショングリッド",
+  "kind-deadlock-build": "Deadlockビルド",
+  "kind-deck": "デッキ",
+  "kind-lights-out": "Lights Out ボード",
+  "settings-heading": "Made here に表示"
+}

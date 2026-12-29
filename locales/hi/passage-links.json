@@ -1,0 +1,9 @@
+{
+  "copy-link": "पैसेज का लिंक कॉपी करें",
+  "link-copied": "लिंक कॉपी हो गया।",
+  "link-copy-failed": "लिंक कॉपी नहीं हो सका।",
+  "linked-passage": "लिंक किया गया पैसेज",
+  "passage-missing": "वह पैसेज अब इस टेक्स्ट में नहीं है।",
+  "post-passage": "यह पैसेज पोस्ट करें",
+  "share-quote": "“{{quote}}” — {{title}}"
+}

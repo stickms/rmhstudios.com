@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "你账户上保存的进度将被空进度替换，所有设备上都会如此。",
+  "save-failed": "无法读取你保存的进度。",
+  "save-game-name": "庄家永远赢",
+  "save-retry": "重试",
+  "save-status-account": "已保存到你的账户",
+  "save-status-device": "已保存在此设备上",
+  "save-status-pending": "尚未保存到你的账户",
+  "save-summary-abilities": "能力",
+  "save-summary-chips": "筹码",
+  "save-summary-cycles": "New Game+ 轮次",
+  "save-summary-debt": "债务",
+  "save-summary-keys": "金库钥匙",
+  "save-summary-rooms": "已访问房间：{{rooms}}",
+  "save-summary-rooms-ngplus": "New Game+，已访问房间：{{rooms}}"
+}

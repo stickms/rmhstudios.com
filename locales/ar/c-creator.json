@@ -5,6 +5,7 @@
   "cost": "تكلفة",
   "earnings": "Creator earnings",
   "earnings-desc": "Coins you earned from tips, memberships and sales can be redeemed for subscription credit, merch, or a payout.",
+  "earnings-signed-out": "سجّل الدخول لرؤية أرباحك",
   "fulfilled": "Fulfilled",
   "history": "الطلبات",
   "lifetime": "Lifetime earned",
@@ -15,6 +16,12 @@
   "over-max": "That exceeds your redeemable earnings.",
   "payout": "Payout",
   "payout-note": "Payouts require a verified creator account and admin review (min {{n}} coins).",
+  "payout-note_few": "تتطلب المدفوعات حساب منشئ موثّقًا ومراجعة من المشرف (الحد الأدنى {{n}} عملات).",
+  "payout-note_many": "تتطلب المدفوعات حساب منشئ موثّقًا ومراجعة من المشرف (الحد الأدنى {{n}} عملة).",
+  "payout-note_one": "تتطلب المدفوعات حساب منشئ موثّقًا ومراجعة من المشرف (الحد الأدنى {{n}} عملة).",
+  "payout-note_other": "تتطلب المدفوعات حساب منشئ موثّقًا ومراجعة من المشرف (الحد الأدنى {{n}} عملة).",
+  "payout-note_two": "تتطلب المدفوعات حساب منشئ موثّقًا ومراجعة من المشرف (الحد الأدنى {{n}} عملتين).",
+  "payout-note_zero": "تتطلب المدفوعات حساب منشئ موثّقًا ومراجعة من المشرف (الحد الأدنى {{n}} عملة).",
   "payout-ph": "Payout account reference",
   "pending": "قيد الانتظار",
   "redeem": "Redeem coins",
@@ -25,5 +32,6 @@
   "request": "Request redemption",
   "sub-credit": "Sub credit",
   "sub-summary": "{{months}}mo {{tier}}",
+  "ticket-start": "إعداد مستوى عضوية",
   "tier": "مستوى"
 }

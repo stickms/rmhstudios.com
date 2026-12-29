@@ -1,0 +1,12 @@
+{
+  "error": "Impossible de modifier les notifications pour cette conversation.",
+  "mute-1h": "Pendant 1 heure",
+  "mute-7d": "Pendant 1 semaine",
+  "mute-8h": "Pendant 8 heures",
+  "mute-button": "Couper les notifications",
+  "mute-forever": "Jusqu'à ce que je les réactive",
+  "muted-button": "Notifications coupées",
+  "muted-forever": "En sourdine jusqu'à ce que vous la réactiviez",
+  "muted-until": "Coupées jusqu'à {{time}}",
+  "unmute": "Réactiver les notifications"
+}

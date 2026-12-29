@@ -1,0 +1,15 @@
+{
+  "code-skipped": "Bloque de código omitido",
+  "image-alt": "Imagen: {{alt}}",
+  "listen": "Escuchar",
+  "next-paragraph": "Párrafo siguiente",
+  "nothing-to-read": "No hay texto que leer aquí.",
+  "pause": "Pausa",
+  "previous-paragraph": "Párrafo anterior",
+  "site-name": "RMH Studios",
+  "speed": "Velocidad",
+  "status": "Leyendo el párrafo {{current}} de {{total}}",
+  "stop": "Detener",
+  "voice": "Voz",
+  "voice-default": "Predeterminada del sistema"
+}

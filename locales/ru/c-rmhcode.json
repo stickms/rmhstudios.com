@@ -2,6 +2,9 @@
   "copy-token-label": "Скопировать токен",
   "created-date": "Создан {{date}}",
   "expired": "Истёк",
+  "expires-date": "Истекает {{date}}",
+  "expires-soon": "Скоро истекает",
+  "field-token-name": "Название токена",
   "generate-token": "Сгенерировать токен",
   "last-used-date": "Последнее использование {{date}}",
   "no-active-tokens": "Нет активных токенов. Сгенерируйте один, чтобы начать.",
@@ -10,8 +13,7 @@
   "token-auth-instruction-pre": "Запустите",
   "token-generated-notice": "Токен сгенерирован! Скопируйте его сейчас — он больше не будет показан.",
   "token-name-placeholder": "Имя токена (необязательно)",
+  "tokens-loading": "Загрузка токенов CLI…",
   "unnamed-token": "Токен без имени",
-  "your-tokens": "Ваши токены",
-  "expires-soon": "Скоро истекает",
-  "expires-date": "Истекает {{date}}"
+  "your-tokens": "Ваши токены"
 }

@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "Asistido, no clasificado",
+  "driftway-online-line": "Asistencias activadas para lo que ves. Las carreras no se clasifican de ninguna forma.",
+  "driftway-run-line": "Asistido, no clasificado.",
+  "driftway-run-line-slow": "Asistido, no clasificado. Límite de velocidad {{percent}}%.",
+  "laundry-finish": "Finalizar",
+  "laundry-time-label": "Tiempo",
+  "laundry-untimed": "Sin cronómetro",
+  "laundry-untimed-status": "Ronda sin cronómetro. Elige Finalizar cuando hayas terminado.",
+  "settings-link": "Asistencias del juego"
+}

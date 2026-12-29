@@ -1,0 +1,11 @@
+{
+  "failed-repeated-restarts": "Arrêté après plusieurs redémarrages. Relancez-le pour terminer.",
+  "kind-delete-reposts": "Supprimer les reposts",
+  "kind-delete-reposts-blurb": "Définitif. Il n’y a pas de corbeille pour les reposts, cette action est donc irréversible. Le nombre de reposts de chaque publication diminue de un.",
+  "kind-unlike-posts": "Supprimer les likes",
+  "kind-unlike-posts-blurb": "Définitif. Il n’y a pas de corbeille pour les likes, cette action est donc irréversible. Le nombre de likes de chaque publication diminue de un.",
+  "progress-count": "{{processed}} sur {{total}}",
+  "resuming-line": "Reprise après un redémarrage",
+  "unit-likes": "likes",
+  "unit-reposts": "reposts"
+}

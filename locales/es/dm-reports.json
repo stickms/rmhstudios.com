@@ -1,0 +1,12 @@
+{
+  "conversation-direct": "Conversación directa",
+  "conversation-group": "Conversación grupal",
+  "earlier-versions": "Editado — versiones anteriores",
+  "has-image": "Tiene una imagen",
+  "no-text": "Sin texto",
+  "no-versions": "No se conservan versiones anteriores.",
+  "removed": "No enviado o eliminado",
+  "replaced-at": "Reemplazado {{time}}",
+  "report-message": "Reportar mensaje",
+  "sent-at": "Enviado {{time}}"
+}

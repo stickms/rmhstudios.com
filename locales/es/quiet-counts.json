@@ -1,0 +1,8 @@
+{
+  "hide-in-feed-hint": "Oculta los números junto a los botones de me gusta, republicar, responder y ver en cada publicación, incluidas las tuyas.",
+  "hide-in-feed-title": "Ocultar recuentos mientras navegas",
+  "hide-on-mine-hint": "Otras personas ven tus publicaciones sin los números de me gusta, republicar, responder o ver. Tú sigues viéndolos, junto con tus estadísticas.",
+  "hide-on-mine-title": "Ocultar recuentos en mis publicaciones",
+  "load-failed": "No se pudo cargar esta configuración. Recarga la página para intentarlo de nuevo.",
+  "save-failed": "No se pudo guardar esa configuración"
+}

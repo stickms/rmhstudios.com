@@ -1,0 +1,15 @@
+{
+  "code-skipped": "コードブロックをスキップしました",
+  "image-alt": "画像: {{alt}}",
+  "listen": "聴く",
+  "next-paragraph": "次の段落",
+  "nothing-to-read": "ここには読むテキストがありません。",
+  "pause": "一時停止",
+  "previous-paragraph": "前の段落",
+  "site-name": "RMH Studios",
+  "speed": "速度",
+  "status": "段落 {{current}} / {{total}} を読んでいます",
+  "stop": "停止",
+  "voice": "音声",
+  "voice-default": "システムのデフォルト"
+}

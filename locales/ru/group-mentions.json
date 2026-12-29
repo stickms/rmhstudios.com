@@ -1,0 +1,20 @@
+{
+  "member-fallback": "Участник",
+  "mentions-empty": "Здесь вас никто не упоминал.",
+  "mentions-failed": "Не удалось загрузить ваши упоминания.",
+  "message-older": "Сообщение, которое вы открыли, старше сообщений, показанных здесь.",
+  "notifications": "Уведомления",
+  "notifications-all": "Все",
+  "notifications-error": "Не удалось изменить уведомления для этой группы.",
+  "notifications-mentions": "Только упоминания",
+  "notifications-mentions-desc": "Когда кто-то пишет ваш @handle, вам сообщают. Остальные сообщения остаются без уведомлений.",
+  "notifications-none": "Отключено",
+  "picker-label": "Участники для упоминания",
+  "picker-results_few": "{{count}} участника",
+  "picker-results_many": "{{count}} участников",
+  "picker-results_one": "{{count}} участник",
+  "picker-results_other": "{{count}} участников",
+  "retry": "Попробовать снова",
+  "show-more": "Показать ещё",
+  "your-mentions": "Ваши упоминания"
+}

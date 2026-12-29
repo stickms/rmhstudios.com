@@ -1,0 +1,16 @@
+{
+  "add-bot": "ボットを追加",
+  "bot-name": "ボット {{n}} · {{level}}",
+  "bots-empty": "コンピュータープレイヤーがいません。誰かを待たずにプレイするには追加してください。",
+  "bots-heading": "コンピュータープレイヤー",
+  "level-easy": "イージー",
+  "level-legend": "レベル",
+  "level-sharp": "シャープ",
+  "level-steady": "ステディ",
+  "lobby-bots_other": "{{count}} 体のボット",
+  "lobby-people_other": "{{count}}人",
+  "practice-line": "練習卓：ランキング対象外",
+  "remove-bot": "削除",
+  "remove-bot-label": "{{name}} を削除",
+  "table-full": "テーブルがいっぱいです。人を座らせるにはボットを削除してください。"
+}

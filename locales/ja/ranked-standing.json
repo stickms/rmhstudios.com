@@ -1,0 +1,22 @@
+{
+  "beyond-cap": "トップ{{top}}圏外",
+  "decay_other": "{{count}}ポイント減少: {{days}}日間ランク戦なし",
+  "empty": "今シーズンのランク戦はありません",
+  "error": "順位を読み込めませんでした。",
+  "heading": "今シーズン",
+  "not-played": "今シーズン未プレイ: {{games}}",
+  "off-ladder": "ラダー外",
+  "place": "{{place}}位",
+  "place-of": "{{total}}人中{{place}}位",
+  "placement-left_other": "配置: 残り{{count}}試合",
+  "record": "{{wins}}勝 {{losses}}敗 {{draws}}分",
+  "season-ends": "シーズン{{season}}は{{date}}に終了",
+  "season-progress": "シーズンの進行状況",
+  "signed-out": "今シーズンの順位を見るにはサインインしてください。",
+  "tier-bronze": "ブロンズ",
+  "tier-diamond": "ダイヤモンド",
+  "tier-gold": "ゴールド",
+  "tier-master": "マスター",
+  "tier-platinum": "プラチナ",
+  "tier-silver": "シルバー"
+}

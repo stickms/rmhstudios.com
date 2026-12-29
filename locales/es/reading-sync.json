@@ -1,0 +1,18 @@
+{
+  "continue-error": "No se pudieron cargar tus libros.",
+  "continue-heading": "Seguir leyendo",
+  "continue-progress": "{{percent}} leído",
+  "continue-retry": "Intentar de nuevo",
+  "continued-from": "Continuado desde tu otro dispositivo (página {{page}})",
+  "device-only-label": "Mantener mi posición y notas solo en este dispositivo",
+  "device-only-off-hint": "Tu posición, marcadores y notas te siguen a tus otros dispositivos.",
+  "device-only-on-hint": "Nada de este libro se envía a tu cuenta desde este dispositivo.",
+  "remove-cancel": "Cancelar",
+  "remove-confirm": "Eliminar",
+  "remove-done": "Eliminado de tu cuenta.",
+  "remove-failed": "No se pudieron eliminar. Inténtalo de nuevo.",
+  "remove-question": "¿Eliminar de tu cuenta la posición y las notas sincronizadas de este libro? Las copias en tus dispositivos se conservan y la sincronización se desactiva en este.",
+  "remove-synced": "Eliminar posición y notas sincronizadas",
+  "resume-continue": "Seguir leyendo {{title}}",
+  "sync-heading": "Posición y notas"
+}

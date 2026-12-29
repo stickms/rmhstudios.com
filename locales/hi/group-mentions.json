@@ -1,0 +1,18 @@
+{
+  "member-fallback": "सदस्य",
+  "mentions-empty": "यहाँ किसी ने आपका उल्लेख नहीं किया है।",
+  "mentions-failed": "आपके उल्लेख लोड नहीं हो सके।",
+  "message-older": "आपने जो संदेश खोला है वह यहाँ दिखाए गए संदेशों से पुराना है।",
+  "notifications": "सूचनाएँ",
+  "notifications-all": "सभी",
+  "notifications-error": "इस समूह के लिए सूचनाएँ बदली नहीं जा सकीं।",
+  "notifications-mentions": "केवल मेंशन",
+  "notifications-mentions-desc": "जब कोई आपका @handle लिखता है, तो आपको बताया जाता है। अन्य संदेश शांत रहते हैं।",
+  "notifications-none": "म्यूट किया गया",
+  "picker-label": "उल्लेख करने के लिए सदस्य",
+  "picker-results_one": "{{count}} सदस्य",
+  "picker-results_other": "{{count}} सदस्य",
+  "retry": "फिर से कोशिश करें",
+  "show-more": "और दिखाएँ",
+  "your-mentions": "आपके उल्लेख"
+}

@@ -16,6 +16,11 @@
   "prompt-aria-label": "जो पेज आप बनाना चाहते हैं उसका वर्णन करें",
   "prompt-heading": "बताएँ कि कौन सा पेज जनरेट करना है",
   "prompt-placeholder": "आप कहाँ जाना चाहते हैं?",
+  "scene-build": "बिल्ड सबमिट करें",
+  "scene-build-note": "आपने जो गेम या ऐप बनाया है, उसे साझा करें",
+  "scene-page-note": "अपने लिंक पर एक वेब पेज",
+  "scene-persona-note": "किसी पात्र को आवाज़ दें",
+  "scene-widget-note": "फ़ीड कार्ड के लिए एक छोटा टूल",
   "search-aria-label": "पेज खोजें",
   "search-placeholder": "पेज खोजें...",
   "widget-label": "विजेट"

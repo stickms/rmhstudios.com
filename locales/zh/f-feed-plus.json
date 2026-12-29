@@ -7,6 +7,16 @@
   "alt-setting-title": "要求替代文本",
   "caught-up": "你已全部看完",
   "caught-up-aria": "你已看完。下面是更早的帖子。",
+  "caught-up-earlier": "更早的帖子",
+  "feed-empty-following": "你关注的人发布的帖子会显示在这里。",
+  "feed-empty-line": "关注几个人，他们的帖子就会显示在这里。",
+  "feed-empty-title": "这里还没有内容",
+  "feed-end": "目前就这些了",
+  "feed-end-line": "新帖子会出现在顶部。",
+  "feed-error-line": "请检查你的网络连接，然后重试。",
+  "feed-error-title": "动态加载失败",
+  "feed-find-people": "寻找要关注的人",
+  "feed-retry": "重试",
   "hidden-replies": "隐藏的回复（{{n}}）",
   "quotes-empty": "还没有引用",
   "quotes-empty-hint": "当有人引用这条帖子时，会显示在这里。",
@@ -45,5 +55,7 @@
   "thread-panel-label": "作为串文发布",
   "thread-post-button": "作为串文发布（{{n}} 篇帖子）",
   "thread-posted": "串文已发布",
-  "thread-too-long": "串文最多可包含 {{max}} 篇帖子。请缩短草稿。"
+  "thread-too-long": "串文最多可包含 {{max}} 篇帖子。请缩短草稿。",
+  "thread-too-long_other": "一个帖子串最多只能包含 {{max}} 条帖子。请缩短草稿。",
+  "visit-line_other": "自你于 {{when}} 访问以来 · {{formatted}} 条新帖子"
 }

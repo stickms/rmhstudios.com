@@ -1,0 +1,19 @@
+{
+  "break-ratio": "استراحة للتركيز",
+  "break-ratio-sentence_few": "دقيقة استراحة لكل {{count}} من التركيز",
+  "break-ratio-sentence_many": "دقيقة استراحة لكل {{count}} من التركيز",
+  "break-ratio-sentence_one": "دقيقة استراحة لكل دقيقة من التركيز",
+  "break-ratio-sentence_other": "دقيقة استراحة لكل {{count}} من التركيز",
+  "break-ratio-sentence_two": "دقيقة استراحة لكل {{count}} من التركيز",
+  "break-ratio-sentence_zero": "دقيقة استراحة لكل {{count}} من التركيز",
+  "break-total": "وقت الاستراحة هذا الأسبوع",
+  "longest-streak": "أطول سلسلة",
+  "streak-column": "أيقونة الشريط",
+  "streak-day": "يوم متتالي",
+  "study-today_few": "ادرس اليوم للحفاظ على سلسلة {{count}} أيام",
+  "study-today_many": "ادرس اليوم للحفاظ على سلسلة {{count}} يومًا",
+  "study-today_one": "ادرس اليوم للحفاظ على سلسلة {{count}} يوم",
+  "study-today_other": "ادرس اليوم للحفاظ على سلسلة {{count}} يوم",
+  "study-today_two": "ادرس اليوم للحفاظ على سلسلة {{count}} يومين",
+  "study-today_zero": "ادرس اليوم للحفاظ على سلسلة {{count}} يوم"
+}

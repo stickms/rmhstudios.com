@@ -1,0 +1,9 @@
+{
+  "layout-azerty": "AZERTY",
+  "layout-colemak": "Colemak",
+  "layout-dvorak": "Dvorak",
+  "layout-label": "Distribución del teclado",
+  "layout-qwerty": "QWERTY",
+  "not-in-azerty": "No forma parte del curso AZERTY. Los dígitos y la puntuación de AZERTY requieren Mayús, y aún está por llegar un curso completo de símbolos.",
+  "not-in-course": "No forma parte de este curso."
+}

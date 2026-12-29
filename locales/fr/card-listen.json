@@ -1,0 +1,17 @@
+{
+  "back-language": "Langue du verso",
+  "blank": "vide",
+  "delay-3": "3 secondes",
+  "delay-5": "5 secondes",
+  "delay-8": "8 secondes",
+  "delay-label": "Afficher la réponse après",
+  "delay-wait": "Attendez-moi",
+  "front-language": "Langue du recto",
+  "lang-hint": "Listen lit chaque côté d'une carte dans la langue que vous choisissez pour celui-ci.",
+  "lang-same": "Identique au site",
+  "listen": "Écouter",
+  "picture-card": "Cette carte contient une image ; regardez pour répondre",
+  "replay": "Rejouer",
+  "speed-label": "Vitesse",
+  "unsupported": "Votre navigateur ne peut pas lire à voix haute"
+}

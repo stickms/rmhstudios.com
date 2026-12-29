@@ -1,0 +1,12 @@
+{
+  "bracket-reset": "重置对阵",
+  "double-elim": "双败淘汰",
+  "double-elim-help": "一名玩家第二次落败后即被淘汰。至少需要 4 名玩家。Pick'em 仅适用于单败淘汰。",
+  "double-elim-label": "双败淘汰",
+  "final": "决赛",
+  "grand-final": "总决赛",
+  "losers": "败者组",
+  "losers-round": "败者组第 {{n}} 轮",
+  "winners": "胜者组",
+  "winners-final": "胜者组决赛"
+}

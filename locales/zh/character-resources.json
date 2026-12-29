@@ -1,0 +1,17 @@
+{
+  "res.left": "剩余 {{left}}/{{max}}",
+  "res.stepper": "剩余 {{name}} 使用次数",
+  "res.title": "职业资源",
+  "rest.cancel": "取消",
+  "rest.close": "关闭",
+  "rest.description": "消耗生命骰进行治疗。每颗骰子加上你的体质调整值，且至少恢复 1 点。短休资源和契约法术位会恢复。",
+  "rest.healed": "你恢复了 {{hp}} 点生命值。",
+  "rest.hitDie": "生命骰",
+  "rest.modifier": "体质调整值：{{mod}}",
+  "rest.pool": "d{{die}}：剩余 {{left}}/{{total}}",
+  "rest.rested": "你进行了一次短休。",
+  "rest.roll": "掷 {{n}} 并休息",
+  "rest.spend": "消耗 d{{die}} 生命骰",
+  "rest.take": "不掷骰直接休息",
+  "rest.title": "短休"
+}

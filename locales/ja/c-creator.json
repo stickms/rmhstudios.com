@@ -5,6 +5,7 @@
   "cost": "コスト",
   "earnings": "Creator earnings",
   "earnings-desc": "Coins you earned from tips, memberships and sales can be redeemed for subscription credit, merch, or a payout.",
+  "earnings-signed-out": "収益を確認するにはサインインしてください",
   "fulfilled": "Fulfilled",
   "history": "リクエスト",
   "lifetime": "Lifetime earned",
@@ -15,6 +16,7 @@
   "over-max": "That exceeds your redeemable earnings.",
   "payout": "Payout",
   "payout-note": "Payouts require a verified creator account and admin review (min {{n}} coins).",
+  "payout-note_other": "出金には認証済みのクリエイターアカウントと管理者による審査が必要です（最低 {{n}} コイン）。",
   "payout-ph": "Payout account reference",
   "pending": "保留中",
   "redeem": "Redeem coins",
@@ -25,5 +27,6 @@
   "request": "Request redemption",
   "sub-credit": "Sub credit",
   "sub-summary": "{{months}}mo {{tier}}",
+  "ticket-start": "メンバーシップティアを設定する",
   "tier": "ティア"
 }

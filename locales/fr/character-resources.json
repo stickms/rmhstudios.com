@@ -1,0 +1,17 @@
+{
+  "res.left": "{{left}} sur {{max}} restants",
+  "res.stepper": "Utilisations de {{name}} restantes",
+  "res.title": "Ressources de classe",
+  "rest.cancel": "Annuler",
+  "rest.close": "Fermer",
+  "rest.description": "Dépensez des dés de vie pour vous soigner. Chaque dé est lancé avec votre modificateur de Constitution et donne au moins 1. Les ressources de repos court et les emplacements de pacte sont récupérés.",
+  "rest.healed": "Vous avez récupéré {{hp}} points de vie.",
+  "rest.hitDie": "Dé de vie",
+  "rest.modifier": "Modificateur de Constitution : {{mod}}",
+  "rest.pool": "d{{die}} : {{left}} sur {{total}} restants",
+  "rest.rested": "Vous avez pris un repos court.",
+  "rest.roll": "Lancer {{n}} et se reposer",
+  "rest.spend": "Dépenser d{{die}} dés de vie",
+  "rest.take": "Se reposer sans lancer",
+  "rest.title": "Repos court"
+}

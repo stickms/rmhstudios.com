@@ -1,0 +1,20 @@
+{
+  "a-player": "プレイヤー",
+  "against": "対戦相手",
+  "back": "戻る",
+  "combo": "ベストコンボ {{combo}}",
+  "deleted-user": "削除されたユーザー",
+  "empty": "完了した試合はまだありません",
+  "honesty": "対戦モードのスコアは各プレイヤーのゲームから報告されます",
+  "left-early": "途中退出",
+  "load-more": "もっと見る",
+  "loading": "試合を読み込み中",
+  "missed": "ミス {{missed}}",
+  "open": "あなたの試合",
+  "place-of": "{{players}}人中{{place}}位",
+  "retry": "再試行",
+  "score": "スコア {{score}}",
+  "signed-out": "サインインして試合を表示",
+  "solved": "解決 {{solved}}",
+  "title": "あなたの試合"
+}

@@ -1,0 +1,22 @@
+{
+  "back-to-news": "Retour aux actualités",
+  "days-label": "Aller à un jour",
+  "days-later_many": "{{count}} jours plus tard",
+  "days-later_one": "{{count}} jour plus tard",
+  "days-later_other": "{{count}} jours plus tard",
+  "description": "Histoires en cours de RMH News : articles liés regroupés sur une chronologie datée.",
+  "empty": "Aucune histoire pour l'instant",
+  "error-more": "Impossible de charger plus d'histoires. Réessayez.",
+  "error-toggle": "Impossible de mettre à jour votre suivi. Réessayez.",
+  "follow": "Suivre",
+  "follow-label": "Suivre cette histoire",
+  "following": "Abonnements",
+  "list-label": "Histoires, activité la plus récente en premier",
+  "more": "Plus d'histoires",
+  "part-of": "Fait partie de",
+  "rss": "Flux RSS",
+  "story-count_many": "{{count}} articles",
+  "story-count_one": "{{count}} article",
+  "story-count_other": "{{count}} articles",
+  "title": "Histoires"
+}

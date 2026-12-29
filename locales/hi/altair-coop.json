@@ -1,0 +1,21 @@
+{
+  "own-place-few": "आप: {{place}}वें",
+  "own-place-one": "आप: {{place}}वें",
+  "own-place-other": "आप: {{place}}वें",
+  "own-place-two": "आप: {{place}}वें",
+  "record-favourite": "सबसे ज़्यादा खेला गया: {{class}}",
+  "record-kills_one": "{{count}} किल",
+  "record-kills_other": "{{count}} हत्याएं",
+  "record-label": "आपका सहयोग रिकॉर्ड",
+  "record-revives-given_one": "दिए गए पुनर्जीवन {{count}}",
+  "record-revives-given_other": "दिए गए पुनर्जीवन {{count}}",
+  "record-revives-received_one": "प्राप्त पुनर्जीवन {{count}}",
+  "record-revives-received_other": "प्राप्त पुनर्जीवन {{count}}",
+  "record-runs_one": "{{count}} रन",
+  "record-runs_other": "{{count}} रन",
+  "record-title": "सहयोग रिकॉर्ड",
+  "record-wins_one": "{{count}} जीत ({{rate}}%)",
+  "record-wins_other": "{{count}} जीतें ({{rate}}%)",
+  "tab-coop-revives": "पुनर्जीवन",
+  "tab-coop-wins": "सहयोग जीत"
+}

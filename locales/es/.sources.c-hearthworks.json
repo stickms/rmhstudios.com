@@ -1,5 +1,7 @@
 {
   "menu-continue": "Continue",
-  "menu-continue-hint": "Pick up where you left off",
-  "menu-nav": "Menu"
+  "menu-nav": "Menu",
+  "mp-room-count_many": "{{players}}/{{max}} players",
+  "mp-room-count_one": "{{players}}/{{max}} player",
+  "mp-room-count_other": "{{players}}/{{max}} players"
 }

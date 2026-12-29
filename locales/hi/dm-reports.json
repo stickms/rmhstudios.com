@@ -1,0 +1,12 @@
+{
+  "conversation-direct": "सीधी बातचीत",
+  "conversation-group": "समूह बातचीत",
+  "earlier-versions": "संपादित — पिछले संस्करण",
+  "has-image": "एक छवि है",
+  "no-text": "कोई टेक्स्ट नहीं",
+  "no-versions": "कोई पिछला संस्करण नहीं रखा गया है।",
+  "removed": "भेजा नहीं गया या हटाया गया",
+  "replaced-at": "{{time}} पर बदला गया",
+  "report-message": "संदेश की रिपोर्ट करें",
+  "sent-at": "{{time}} पर भेजा गया"
+}

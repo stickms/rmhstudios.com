@@ -1,0 +1,15 @@
+{
+  "all-rivals": "所有对手",
+  "empty": "还没有对手。与其他玩家完成一场对战比赛即可开始记录。",
+  "last-match": "上一场比赛 {{date}}",
+  "loading": "正在加载你的对手",
+  "matches-tab": "比赛",
+  "record-losses_other": "{{count}} 场失利",
+  "record-matches_other": "{{count}} 个匹配项",
+  "record-ties_other": "{{count}} 场平局",
+  "record-wins_other": "{{count}} 场胜利",
+  "rivals-tab": "对手",
+  "signed-out": "登录以查看你的对手",
+  "switch": "查看",
+  "with-heading": "与 {{name}} 的比赛"
+}

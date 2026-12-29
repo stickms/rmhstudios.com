@@ -1,0 +1,8 @@
+{
+  "alerts-switch": "أخبرني إذا انخفض السعر",
+  "filter-reduced": "خُفّض السعر في آخر 30 يومًا",
+  "history-error": "تعذّر تحميل سجل الأسعار.",
+  "history-none": "لا توجد تغييرات في السعر منذ إدراجه.",
+  "history-title": "سجل الأسعار",
+  "reduced-amount": "انخفض بمقدار {{amount}}"
+}

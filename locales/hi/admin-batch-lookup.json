@@ -1,0 +1,21 @@
+{
+  "ambiguous_one": "{{count}} चीज़ से मेल खाता है",
+  "ambiguous_other": "{{count}} चीज़ों से मेल खाता है",
+  "copied": "कॉपी हो गया",
+  "copy-results": "परिणाम कॉपी करें",
+  "copy-title": "इन परिणामों को कॉपी करें:",
+  "error-description": "थोड़ी देर में फिर से प्रयास करें।",
+  "error-title": "लुकअप विफल रहा",
+  "field-label": "आईडी, हैंडल, ई-मेल पते या लिंक, प्रति पंक्ति एक",
+  "hint": "प्रति पंक्ति एक, अधिकतम {{max}}।",
+  "item-count_one": "{{count}} आइटम",
+  "item-count_other": "{{count}} आइटम",
+  "item-failed": "इस आइटम का लुकअप नहीं हो सका",
+  "loading": "लुकअप हो रहा है",
+  "result-count_one": "{{count}} आइटम का लुकअप हुआ",
+  "result-count_other": "{{count}} आइटम का लुकअप हुआ",
+  "submit": "लुकअप करें",
+  "too-many": "अधिकतम {{max}} आइटम",
+  "too-many_one": "अधिकतम {{max}} आइटम",
+  "too-many_other": "अधिकतम {{max}} आइटम"
+}

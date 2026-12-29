@@ -1,0 +1,7 @@
+{
+  "load-failed": "No se pudo cargar esta configuración. Recarga la página para intentarlo de nuevo.",
+  "save-failed": "No se pudo guardar esa configuración",
+  "show-me": "Muéstrame en las clasificaciones del juego",
+  "show-me-hint": "Cuando está desactivado, tus puntuaciones siguen siendo tuyas, pero quedas fuera de todas las clasificaciones públicas. Aun así ves tu mejor puntuación y el puesto que ocuparía.",
+  "title": "Clasificaciones"
+}

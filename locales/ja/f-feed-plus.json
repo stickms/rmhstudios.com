@@ -7,6 +7,16 @@
   "alt-setting-title": "代替テキストを必須にする",
   "caught-up": "すべて確認済みです",
   "caught-up-aria": "すべて確認済みです。古い投稿が続きます。",
+  "caught-up-earlier": "以前の投稿",
+  "feed-empty-following": "フォローしている人の投稿がここに表示されます。",
+  "feed-empty-line": "数人をフォローすると、その人の投稿がここに表示されます。",
+  "feed-empty-title": "まだ何もありません",
+  "feed-end": "今のところは以上です",
+  "feed-end-line": "新しい投稿は上部に表示されます。",
+  "feed-error-line": "接続を確認して、もう一度お試しください。",
+  "feed-error-title": "フィードを読み込めませんでした",
+  "feed-find-people": "フォローする人を探す",
+  "feed-retry": "再試行",
   "hidden-replies": "非表示の返信（{{n}}）",
   "quotes-empty": "引用はまだありません",
   "quotes-empty-hint": "誰かがこの投稿を引用すると、ここに表示されます。",
@@ -45,5 +55,7 @@
   "thread-panel-label": "スレッドとして投稿",
   "thread-post-button": "スレッドとして投稿（{{n}}件の投稿）",
   "thread-posted": "スレッドを投稿しました",
-  "thread-too-long": "スレッドは最大{{max}}件の投稿までです。下書きを短くしてください。"
+  "thread-too-long": "スレッドは最大{{max}}件の投稿までです。下書きを短くしてください。",
+  "thread-too-long_other": "スレッドには最大{{max}}件の投稿が含まれます。下書きを短くしてください。",
+  "visit-line_other": "{{when}}の訪問以降 · 新着投稿{{formatted}}件"
 }

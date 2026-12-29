@@ -1,0 +1,21 @@
+{
+  "count-coming": "{{n}} 个即将举行",
+  "count-none": "没有即将举行的活动",
+  "empty-member": "当版主举办活动时，活动将列在这里。",
+  "empty-mod": "举办游戏之夜或聚会，成员可以在这里回应。",
+  "empty-title": "暂无活动",
+  "error-title": "无法加载活动",
+  "host-button": "举办活动",
+  "host-line": "主办方",
+  "modlog-event-cancelled": "{{actor}} 取消了一个活动",
+  "modlog-event-hosted": "{{actor}} 举办了一个活动",
+  "past-empty": "没有过往活动。",
+  "past-error": "无法加载过往活动。",
+  "past-heading": "过往活动",
+  "past-label": "过往活动",
+  "past-show": "显示过往活动",
+  "public-event-cancelled": "一位版主取消了一个活动",
+  "public-event-hosted": "一位版主举办了一个活动",
+  "retry": "重试",
+  "tab-events": "事件"
+}

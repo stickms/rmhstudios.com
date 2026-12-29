@@ -1,7 +1,6 @@
 {
   "add-audio": "+ オーディオ",
   "add-midi": "+ MIDI",
-  "add-track-to-start": "トラックを追加して音楽制作を始める",
   "add-tracks-to-see-mixer": "ミキサーを表示するにはトラックを追加",
   "audio-ready": "オーディオ準備完了",
   "audio-track": "オーディオトラック",
@@ -11,6 +10,9 @@
   "double-click-clip-hint": "アレンジメント内のクリップをダブルクリック",
   "drag-drop-hint": "オーディオファイルをドラッグ＆ドロップ、またはクリックしてアップロード",
   "drop-files-here": "ここにファイルをドロップ",
+  "field-bpm": "BPMでのテンポ",
+  "field-search-samples": "サンプルを検索",
+  "field-upload-samples": "サンプルをアップロード",
   "footer-hint": "ショートカットをクリックして再割り当て。Escキーでキャンセル。紫色＝カスタマイズ済み。",
   "keyboard-shortcuts": "キーボードショートカット",
   "keys": "キー",

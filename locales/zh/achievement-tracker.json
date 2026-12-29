@@ -1,0 +1,20 @@
+{
+  "category-all": "所有类别",
+  "filter-category": "类别",
+  "filter-sort": "按排序",
+  "filter-state": "展示",
+  "no-matches": "没有符合这些筛选条件的成就。",
+  "sort-catalog": "目录顺序",
+  "sort-closest": "最接近解锁",
+  "sort-rarest": "最稀有",
+  "sort-recent": "最近解锁",
+  "state-all": "所有成就",
+  "state-locked": "锁定",
+  "state-tracked": "已追踪",
+  "state-unlocked": "已解锁",
+  "track": "音轨",
+  "track-failed": "无法更新你追踪的成就。",
+  "track-limit_other": "你最多可以追踪 {{count}} 个成就。请先取消追踪一个。",
+  "track-named": "追踪 {{name}}",
+  "untrack": "取消追踪"
+}

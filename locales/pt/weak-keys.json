@@ -1,0 +1,19 @@
+{
+  "clear-confirm": "Limpar estatísticas",
+  "clear-description": "Isso remove as contagens de {{layout}}. Suas execuções e melhores pontuações permanecem.",
+  "clear-done": "Estatísticas de teclas limpas.",
+  "clear-failed": "Não foi possível limpar suas estatísticas de teclas.",
+  "clear-title": "Limpar suas estatísticas de teclas?",
+  "load-failed": "Não foi possível carregar suas estatísticas de teclas.",
+  "loading": "Carregando suas estatísticas de teclas",
+  "practice-failed": "Não foi possível criar um teste de prática.",
+  "practice-note": "Prática, não entra nos rankings.",
+  "practice-result-note": "Prática, não entra nos rankings.",
+  "practise-action": "Pratique estas teclas",
+  "recorded-note": "Contagens por tecla: quantas vezes você a pressionou, quantas vezes errou e quanto tempo levou. A ordem do que você digitou nunca é armazenada.",
+  "retry": "Tentar novamente",
+  "section-title": "Teclas",
+  "switch-hint": "Contagens por tecla: quantas vezes você a pressionou, quantas vezes errou e quanto tempo levou. A ordem do que você digitou nunca é armazenada.",
+  "switch-label": "Registrar estatísticas de teclas",
+  "worst-reading": "{{ms}} ms por tecla, {{rate}}% de erros"
+}

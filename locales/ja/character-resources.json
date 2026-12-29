@@ -1,0 +1,17 @@
+{
+  "res.left": "{{max}} 中 {{left}} 残り",
+  "res.stepper": "{{name}} の残り使用回数",
+  "res.title": "クラスリソース",
+  "rest.cancel": "キャンセル",
+  "rest.close": "閉じる",
+  "rest.description": "ヒット・ダイスを消費して回復します。各ダイスは耐久力修正値を加えて振られ、最低 1 回復します。短休憩リソースとパクト・スロットが回復します。",
+  "rest.healed": "{{hp}} ヒット・ポイントを回復しました。",
+  "rest.hitDie": "ヒット・ダイス",
+  "rest.modifier": "耐久力修正値: {{mod}}",
+  "rest.pool": "d{{die}}: {{total}} 中 {{left}} 残り",
+  "rest.rested": "短休憩を取りました。",
+  "rest.roll": "{{n}} を振って休憩",
+  "rest.spend": "d{{die}} ヒット・ダイスを消費",
+  "rest.take": "振らずに休憩",
+  "rest.title": "ショートレスト"
+}

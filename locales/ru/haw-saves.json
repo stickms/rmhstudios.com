@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "Сохранённый в вашем аккаунте забег заменяется пустым на всех устройствах.",
+  "save-failed": "Не удалось прочитать ваше сохранение.",
+  "save-game-name": "The House Always Wins",
+  "save-retry": "Попробовать снова",
+  "save-status-account": "Сохранено в вашем аккаунте",
+  "save-status-device": "Сохранено на этом устройстве",
+  "save-status-pending": "Ещё не сохранено в вашем аккаунте",
+  "save-summary-abilities": "Способности",
+  "save-summary-chips": "Фишки",
+  "save-summary-cycles": "Забеги «Новая игра+»",
+  "save-summary-debt": "Долг",
+  "save-summary-keys": "Ключи от хранилища",
+  "save-summary-rooms": "Посещено комнат: {{rooms}}",
+  "save-summary-rooms-ngplus": "«Новая игра+», посещено комнат: {{rooms}}"
+}

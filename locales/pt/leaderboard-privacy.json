@@ -1,0 +1,7 @@
+{
+  "load-failed": "Não foi possível carregar esta configuração. Recarregue a página para tentar novamente.",
+  "save-failed": "Não foi possível salvar essa configuração",
+  "show-me": "Mostre-me nos rankings do jogo",
+  "show-me-hint": "Quando isso está desativado, suas pontuações continuam sendo suas, mas você fica de fora de todos os rankings públicos. Você ainda vê sua melhor pontuação e em que posição ela ficaria.",
+  "title": "Leaderboards"
+}

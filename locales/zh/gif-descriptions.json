@@ -1,0 +1,8 @@
+{
+  "describe-count": "{{used}} / {{max}}",
+  "describe-label": "描述此 GIF",
+  "describe-placeholder": "GIF 中发生了什么",
+  "describe-required": "需要提供描述。",
+  "gif-fallback-alt": "GIF",
+  "menu-item-gif": "描述 GIF"
+}

@@ -1,0 +1,7 @@
+{
+  "events-games": "游戏",
+  "test-event-achievement": "achievement.unlocked",
+  "test-event-label": "测试事件",
+  "test-event-pb": "personal_best.created",
+  "test-event-ping": "ping"
+}

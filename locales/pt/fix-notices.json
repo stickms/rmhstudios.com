@@ -1,0 +1,22 @@
+{
+  "dialog-reviewed-close": "Fechar",
+  "dialog-reviewed-saved": "Seu relatório foi salvo junto com os outros deste dia.",
+  "dialog-reviewed-title": "Analisamos este quebra-cabeça",
+  "outcome-fault": "Você estava certo: o quebra-cabeça tinha um erro. Obrigado.",
+  "outcome-stands": "Verificamos o quebra-cabeça e a resposta dele se mantém.",
+  "review-cancel": "Cancelar",
+  "review-description": "Cada membro com um relatório em aberto neste dia é informado do resultado uma vez. O quebra-cabeça e as pontuações não mudam. A ação é registrada no log de auditoria.",
+  "review-done": "Os relatórios foram marcados como revisados.",
+  "review-failed": "Os relatórios não foram marcados como revisados. Tente novamente.",
+  "review-none": "Nada para revisar: outro admin já fez isso.",
+  "review-note-hint": "Cada denunciante vê esta nota, como texto simples, junto com o resultado.",
+  "review-note-label": "Nota para os denunciantes (opcional)",
+  "review-note-placeholder": "Os denunciantes jogaram este quebra-cabeça. Adicione uma nota (opcional)",
+  "review-open": "Marcar como revisado",
+  "review-open-count": "{{n}} ainda em aberto",
+  "review-outcome-legend": "Resultado",
+  "review-state-fault": "Revisado: o quebra-cabeça tinha um erro",
+  "review-state-stands": "Revisado: a resposta se mantém",
+  "review-submit": "Marcar como revisado",
+  "review-title": "Marcar estes relatórios como revisados"
+}

@@ -1,0 +1,22 @@
+{
+  "added": "Adicionado em {{date}}",
+  "by": "Por",
+  "confirm-action": "Sair desta lista",
+  "confirm-description": "Você sai da lista e permanece fora dela: o dono não pode adicionar você novamente e não é avisado.",
+  "confirm-title": "Sair de {{name}}?",
+  "description": "Listas públicas e não listadas que incluem você. Saia de uma e o dono não poderá adicionar você novamente. Listas privadas nunca são exibidas.",
+  "empty": "Listas que outros membros tornam públicas ou compartilham por link, e que incluem você, aparecem aqui.",
+  "empty-title": "Você não está em nenhuma lista pública",
+  "leave": "Sair desta lista",
+  "leave-failed": "Não foi possível sair desta lista",
+  "leave-named": "Sair de {{name}}",
+  "left": "Você saiu da lista",
+  "load-failed": "Não foi possível carregar suas listas.",
+  "load-more": "Carregar mais",
+  "load-more-failed": "Não foi possível carregar mais.",
+  "page-title": "Listas em que você está",
+  "retry": "Tentar novamente",
+  "settings": "Configurações",
+  "signed-out": "Faça login para ver as listas em que você está.",
+  "someone": "um membro"
+}

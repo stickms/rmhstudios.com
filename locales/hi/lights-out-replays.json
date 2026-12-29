@@ -1,0 +1,18 @@
+{
+  "fewest-empty": "आज की पहेली की अभी कोई रीप्ले नहीं है",
+  "fewest-error": "रीप्ले लोड नहीं हो सके।",
+  "fewest-loading": "रीप्ले लोड हो रहे हैं",
+  "fewest-moves-today": "आज सबसे कम चालें",
+  "fewest-moves_one": "{{count}} चाल",
+  "fewest-moves_other": "{{count}} चालें",
+  "fewest-row-aria": "{{author}} का रीप्ले देखें",
+  "fewest-someone": "कोई",
+  "replay-post-it": "पोस्ट करें",
+  "replay-save": "रीप्ले सहेजें",
+  "replay-save-failed": "रीप्ले सहेजा नहीं जा सका।",
+  "replay-saved": "रीप्ले सहेजा गया",
+  "replay-share-text_one": "Lights Out, {{date}}: {{count}} चाल में हल किया",
+  "replay-share-text_other": "Lights Out, {{date}}: {{count}} चालों में हल किया",
+  "replay-sign-in-to-save": "रीप्ले सहेजने के लिए साइन इन करें",
+  "replay-view-replay": "रीप्ले देखें"
+}

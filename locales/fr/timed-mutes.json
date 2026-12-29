@@ -1,0 +1,18 @@
+{
+  "extend": "Prolonger",
+  "extend-aria": "Modifier la durée de sourdine de {{name}}",
+  "extend-failed": "Impossible de modifier la sourdine. Réessayez.",
+  "extend-menu": "Prolonger cette sourdine",
+  "extended": "Sourdine de {{name}} mise à jour.",
+  "mute-day": "Mettre en sourdine pendant 24 heures",
+  "mute-forever": "Mettre en sourdine jusqu'à ce que je réactive",
+  "mute-menu": "Mettre ce compte en sourdine",
+  "mute-month": "Mettre en sourdine pendant 30 jours",
+  "mute-week": "Mettre en sourdine pendant 7 jours",
+  "toast-muted-day": "Mis en sourdine pendant 24 heures.",
+  "toast-muted-forever": "Mis en sourdine jusqu'à ce que vous réactiviez.",
+  "toast-muted-month": "Mis en sourdine pendant 30 jours.",
+  "toast-muted-week": "Mis en sourdine pendant 7 jours.",
+  "until": "jusqu'au {{date}}",
+  "until-unmute": "jusqu'à ce que vous réactiviez"
+}

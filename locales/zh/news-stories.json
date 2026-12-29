@@ -1,0 +1,18 @@
+{
+  "back-to-news": "返回新闻",
+  "days-label": "跳转到某一天",
+  "days-later_other": "{{count}} 天后",
+  "description": "来自 RMH News 的连载故事：相关文章汇集在同一条带日期的时间线上。",
+  "empty": "还没有故事",
+  "error-more": "无法加载更多故事。请重试。",
+  "error-toggle": "无法更新你的关注。请重试。",
+  "follow": "关注",
+  "follow-label": "关注此报道",
+  "following": "以下",
+  "list-label": "故事，按最新活动排序",
+  "more": "更多故事",
+  "part-of": "属于",
+  "rss": "RSS 订阅源",
+  "story-count_other": "{{count}} 篇文章",
+  "title": "故事"
+}

@@ -8,5 +8,7 @@
   "remove": "إزالة",
   "save": "حفظ",
   "saved": "Search saved",
+  "saved-empty-desc": "ابحث في الاستكشاف واختر حفظ لإبقاء البحث هنا.",
+  "saved-empty-title": "لا توجد عمليات بحث محفوظة",
   "saved-searches": "Saved searches"
 }

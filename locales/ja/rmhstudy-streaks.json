@@ -1,0 +1,9 @@
+{
+  "break-ratio": "休憩して集中",
+  "break-ratio-sentence_other": "集中{{count}}分ごとに1分の休憩",
+  "break-total": "今週の休憩時間",
+  "longest-streak": "最長連続記録",
+  "streak-column": "連続記録",
+  "streak-day": "連続日数",
+  "study-today_other": "今日勉強して{{count}}日連続記録を維持しよう"
+}

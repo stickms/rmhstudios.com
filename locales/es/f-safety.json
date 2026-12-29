@@ -4,6 +4,7 @@
   "admin-tab-view-as": "Ver como miembro",
   "admin-title": "Herramientas de seguridad",
   "back-to-admin": "Volver al administrador",
+  "field-macro-message": "Mensaje para el autor",
   "macro-delete": "Eliminar esta respuesta guardada",
   "macro-message-placeholder": "Mensaje opcional para el autor. Usa {{user}} y {{reason}} en las respuestas guardadas.",
   "macro-none": "Respuestas guardadas…",

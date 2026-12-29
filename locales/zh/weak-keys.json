@@ -1,0 +1,19 @@
+{
+  "clear-confirm": "清除统计数据",
+  "clear-description": "这会移除 {{layout}} 的计数。你的运行记录和最佳成绩会保留。",
+  "clear-done": "关键统计数据已清除。",
+  "clear-failed": "无法清除你的关键统计数据。",
+  "clear-title": "清除你的关键统计数据？",
+  "load-failed": "无法加载你的关键统计数据。",
+  "loading": "正在加载你的关键统计数据",
+  "practice-failed": "无法生成练习测试。",
+  "practice-note": "仅供练习，不计入排行榜。",
+  "practice-result-note": "仅供练习，不计入排行榜。",
+  "practise-action": "练习这些按键",
+  "recorded-note": "每个按键的计数：你按下它的频率、出错的频率以及耗时。你输入内容的顺序永远不会被存储。",
+  "retry": "重试",
+  "section-title": "钥匙",
+  "switch-hint": "每个按键的计数：你按下它的频率、出错的频率以及耗时。你输入内容的顺序永远不会被存储。",
+  "switch-label": "记录按键统计",
+  "worst-reading": "每个按键 {{ms}} 毫秒，漏按率 {{rate}}%"
+}

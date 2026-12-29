@@ -1,0 +1,9 @@
+{
+  "layout-azerty": "AZERTY",
+  "layout-colemak": "Colemak",
+  "layout-dvorak": "Dvorak",
+  "layout-label": "Disposition du clavier",
+  "layout-qwerty": "QWERTY",
+  "not-in-azerty": "Ne fait pas partie du cours AZERTY. Les chiffres et la ponctuation AZERTY nécessitent Maj, et un cours complet sur les symboles est encore à venir.",
+  "not-in-course": "Ne fait pas partie de ce cours."
+}

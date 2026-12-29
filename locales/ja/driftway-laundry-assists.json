@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "アシストあり、ランキング対象外",
+  "driftway-online-line": "表示されているものにはアシストが有効です。レースはどちらにしてもランキング対象外です。",
+  "driftway-run-line": "アシストあり、ランキング対象外。",
+  "driftway-run-line-slow": "アシストあり、ランキング対象外。速度下限 {{percent}}%。",
+  "laundry-finish": "完了",
+  "laundry-time-label": "時間",
+  "laundry-untimed": "タイム計測なし",
+  "laundry-untimed-status": "タイム計測なしのラウンドです。終わったら「完了」を選択してください。",
+  "settings-link": "ゲームアシスト"
+}

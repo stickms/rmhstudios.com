@@ -8,5 +8,7 @@
   "remove": "削除",
   "save": "保存",
   "saved": "Search saved",
+  "saved-empty-desc": "Exploreで検索して保存を選択すると、検索をここに保存できます。",
+  "saved-empty-title": "保存された検索はありません",
   "saved-searches": "Saved searches"
 }

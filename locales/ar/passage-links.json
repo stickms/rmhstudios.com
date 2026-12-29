@@ -1,0 +1,9 @@
+{
+  "copy-link": "نسخ رابط المقطع",
+  "link-copied": "تم نسخ الرابط.",
+  "link-copy-failed": "تعذّر نسخ الرابط.",
+  "linked-passage": "المقطع المرتبط",
+  "passage-missing": "لم يعد هذا المقطع موجودًا في هذا النص.",
+  "post-passage": "نشر هذا المقطع",
+  "share-quote": "“{{quote}}” — {{title}}"
+}

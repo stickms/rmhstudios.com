@@ -1,0 +1,20 @@
+{
+  "a-player": "一名玩家",
+  "against": "对战",
+  "back": "回来",
+  "combo": "最佳连击 {{combo}}",
+  "deleted-user": "已删除用户",
+  "empty": "还没有已完成的比赛",
+  "honesty": "对战比赛中的分数由每位玩家的游戏上报",
+  "left-early": "提前离开",
+  "load-more": "显示更多",
+  "loading": "正在加载你的比赛",
+  "missed": "错过 {{missed}}",
+  "open": "你的比赛",
+  "place-of": "第 {{place}} 名，共 {{players}} 名",
+  "retry": "重试",
+  "score": "得分 {{score}}",
+  "signed-out": "登录以查看你的比赛",
+  "solved": "已解出 {{solved}}",
+  "title": "你的比赛"
+}

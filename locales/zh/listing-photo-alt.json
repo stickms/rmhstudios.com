@@ -1,0 +1,17 @@
+{
+  "all-described": "每张照片都有描述。",
+  "describe-photo": "描述这张照片",
+  "describe-photo-example": "例如：带燃气灶和水槽上方窗户的厨房",
+  "field-photo-files": "选择照片",
+  "generated-by-ai": "由 AI 生成",
+  "keep-editing": "继续编辑",
+  "photo-fallback": "第 {{index}} 张照片，共 {{total}} 张：{{title}}",
+  "photo-not-site": "此照片未上传到此房源。请在保存前替换它。",
+  "photo-position": "第 {{index}} 张照片，共 {{total}} 张",
+  "save-anyway": "仍然保存",
+  "save-reminder": "{{count}} 张照片没有描述。仍然保存吗？",
+  "save-reminder-hint": "你要求提醒你描述图片。使用屏幕阅读器的人将听到通用标签。",
+  "save-reminder_other": "{{count}} 张照片没有描述。仍然保存吗？",
+  "undescribed-count": "{{count}} 张照片没有描述。",
+  "undescribed-count_other": "{{count}} 张照片没有描述。"
+}

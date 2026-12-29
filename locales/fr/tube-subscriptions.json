@@ -1,0 +1,11 @@
+{
+  "error-toggle": "Impossible de mettre à jour votre abonnement. Réessayez.",
+  "hosts-empty": "Abonnez-vous à un hôte depuis une page de soirée et vous serez averti lorsqu'il planifiera la suivante.",
+  "hosts-error": "Impossible de charger vos abonnements.",
+  "hosts-loading": "Chargement des hôtes",
+  "hosts-retry": "Réessayer",
+  "hosts-title": "Hôtes que vous suivez",
+  "subscribe": "S'abonner",
+  "subscribed": "Abonné",
+  "unsubscribe": "Se désabonner"
+}

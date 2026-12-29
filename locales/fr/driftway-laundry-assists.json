@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "Assisté, non classé",
+  "driftway-online-line": "Assistances activées pour ce que vous voyez. Les courses ne sont pas classées dans un cas comme dans l'autre.",
+  "driftway-run-line": "Assisté, non classé.",
+  "driftway-run-line-slow": "Assisté, non classé. Plancher de vitesse {{percent}} %.",
+  "laundry-finish": "Terminer",
+  "laundry-time-label": "Temps",
+  "laundry-untimed": "Sans chrono",
+  "laundry-untimed-status": "Manche sans chrono. Choisissez Terminer quand vous avez fini.",
+  "settings-link": "Assistances de jeu"
+}

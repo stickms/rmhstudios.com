@@ -1,0 +1,20 @@
+{
+  "fewest-empty": "Ainda não há replays do quebra-cabeça de hoje",
+  "fewest-error": "Não foi possível carregar os replays.",
+  "fewest-loading": "Carregando replays",
+  "fewest-moves-today": "Menos jogadas hoje",
+  "fewest-moves_many": "{{count}} movimentos",
+  "fewest-moves_one": "{{count}} movimento",
+  "fewest-moves_other": "{{count}} movimentos",
+  "fewest-row-aria": "Assistir ao replay de {{author}}",
+  "fewest-someone": "Alguém",
+  "replay-post-it": "Publicar",
+  "replay-save": "Salvar replay",
+  "replay-save-failed": "Não foi possível salvar o replay.",
+  "replay-saved": "Replay salvo",
+  "replay-share-text_many": "Lights Out, {{date}}: resolvido em {{count}} jogadas",
+  "replay-share-text_one": "Lights Out, {{date}}: resolvido em {{count}} jogada",
+  "replay-share-text_other": "Lights Out, {{date}}: resolvido em {{count}} jogadas",
+  "replay-sign-in-to-save": "Entre para salvar um replay",
+  "replay-view-replay": "Ver replay"
+}

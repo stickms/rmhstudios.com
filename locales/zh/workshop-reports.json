@@ -1,0 +1,14 @@
+{
+  "removed-hud": "已被版主移除。此 HUD 为私密状态，无法发布、重命名或复制。",
+  "removed-loadout": "已被版主移除。此配置为私密状态，无法发布、重命名或复制。",
+  "removed-pill": "已被版主移除",
+  "report-hud": "举报此 HUD",
+  "report-loadout": "举报此配置",
+  "report-story": "报告",
+  "takedown-confirm": "下架",
+  "takedown-done": "已下架。你可以发布另一个。",
+  "takedown-error": "无法下架此故事。",
+  "takedown-help": "它会连同其评分一起从图库中移除。已经继续过它的玩家会保留自己的副本。",
+  "takedown-open": "下架",
+  "takedown-title": "下架此故事？"
+}

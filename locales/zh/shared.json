@@ -7,6 +7,7 @@
   "copy-room-code": "复制房间代码",
   "dismiss": "解散",
   "failed-to-load-media": "加载媒体失败",
+  "field-chat-message": "聊天消息",
   "game-crashed": "游戏崩溃了",
   "game-crashed-named": "{{gameName}} 崩溃了",
   "game-paused": "Game paused",

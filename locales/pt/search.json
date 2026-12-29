@@ -8,5 +8,7 @@
   "remove": "Remover",
   "save": "Salvar",
   "saved": "Search saved",
+  "saved-empty-desc": "Pesquise no Explore e escolha Salvar para manter uma pesquisa aqui.",
+  "saved-empty-title": "Nenhuma pesquisa salva",
   "saved-searches": "Saved searches"
 }

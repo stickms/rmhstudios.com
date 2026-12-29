@@ -1,0 +1,22 @@
+{
+  "dialog-reviewed-close": "关闭",
+  "dialog-reviewed-saved": "您的报告已与当天的其他报告一同保存。",
+  "dialog-reviewed-title": "我们已查看此谜题",
+  "outcome-fault": "您说得对：此谜题确实有误。谢谢。",
+  "outcome-stands": "我们检查了此谜题，其答案成立。",
+  "review-cancel": "取消",
+  "review-description": "当天有未处理报告的每位成员都会收到一次结果通知。谜题和分数不会改变。此操作会记录在审计日志中。",
+  "review-done": "这些报告已标记为已审核。",
+  "review-failed": "这些报告未能标记为已审核。请重试。",
+  "review-none": "没有需要审核的内容：另一位管理员已经处理过了。",
+  "review-note-hint": "每位报告者都会以纯文本形式看到此备注及结果。",
+  "review-note-label": "给报告者的备注（可选）",
+  "review-note-placeholder": "报告者已玩过此谜题。添加备注（可选）",
+  "review-open": "标记为已审核",
+  "review-open-count": "{{n}} 个仍未处理",
+  "review-outcome-legend": "结果",
+  "review-state-fault": "已审核：此谜题有误",
+  "review-state-stands": "已审核：答案成立",
+  "review-submit": "标记为已审核",
+  "review-title": "将这些报告标记为已审核"
+}

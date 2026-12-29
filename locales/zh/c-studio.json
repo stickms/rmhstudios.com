@@ -1,7 +1,6 @@
 {
   "add-audio": "+ 音频",
   "add-midi": "+ MIDI",
-  "add-track-to-start": "添加音轨开始制作音乐",
   "add-tracks-to-see-mixer": "添加音轨以查看混音器",
   "audio-ready": "音频就绪",
   "audio-track": "音轨",
@@ -11,6 +10,9 @@
   "double-click-clip-hint": "在编排中双击一个片段",
   "drag-drop-hint": "拖拽音频文件或点击上传",
   "drop-files-here": "将文件拖放到此处",
+  "field-bpm": "BPM 速度",
+  "field-search-samples": "搜索采样",
+  "field-upload-samples": "上传样本",
   "footer-hint": "点击快捷键重新绑定。按Esc取消。紫色=已自定义。",
   "keyboard-shortcuts": "键盘快捷键",
   "keys": "钥匙",

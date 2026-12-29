@@ -1,0 +1,19 @@
+{
+  "empty-explain": "フレンドとは、あなたがフォローしていて、あなたをフォローし返している人のことです。",
+  "empty-link": "フォロー中の人を見る",
+  "empty-none": "このパズルを完了したフレンドはまだいません。",
+  "empty-only-you": "フレンドの中でこのパズルを完了した人はまだいません。",
+  "load-failed": "フレンドの結果を読み込めませんでした。しばらくしてからもう一度お試しください。",
+  "loading": "フレンドの結果を読み込み中…",
+  "result-dnf": "DNF",
+  "result-moves_other": "{{count}} 手",
+  "result-points_other": "{{count}} pts",
+  "summary-best": "ベスト",
+  "summary-finished_other": "{{count}}人のフレンドが完了",
+  "summary-none": "完了したフレンドはまだいません",
+  "summary-you": "あなた",
+  "tab-everyone": "全員",
+  "tab-friends": "フレンド",
+  "tabs-label": "誰の結果",
+  "you": "あなた"
+}

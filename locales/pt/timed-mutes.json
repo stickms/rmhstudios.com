@@ -1,0 +1,18 @@
+{
+  "extend": "Estender",
+  "extend-aria": "Alterar por quanto tempo {{name}} está silenciado",
+  "extend-failed": "Não foi possível alterar o silenciamento. Tente novamente.",
+  "extend-menu": "Estender este silenciamento",
+  "extended": "Silenciamento de {{name}} atualizado.",
+  "mute-day": "Silenciar por 24 horas",
+  "mute-forever": "Silenciar até eu reativar",
+  "mute-menu": "Silenciar esta conta",
+  "mute-month": "Silenciar por 30 dias",
+  "mute-week": "Silenciar por 7 dias",
+  "toast-muted-day": "Silenciado por 24 horas.",
+  "toast-muted-forever": "Silenciado até você reativar.",
+  "toast-muted-month": "Silenciado por 30 dias.",
+  "toast-muted-week": "Silenciado por 7 dias.",
+  "until": "até {{date}}",
+  "until-unmute": "até você reativar"
+}

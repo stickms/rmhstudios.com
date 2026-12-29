@@ -1,0 +1,10 @@
+{
+  "comment-actions": "コメントの操作",
+  "delete": "削除",
+  "delete-body": "全員から削除され、元に戻すことはできません。",
+  "delete-failed": "コメントを削除できませんでした",
+  "delete-title": "このコメントを削除しますか？",
+  "load-more-failed": "以前のコメントを読み込めませんでした",
+  "report": "報告",
+  "show-earlier": "以前のコメントを表示"
+}

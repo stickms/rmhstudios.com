@@ -3,7 +3,12 @@
   "clear-search": "Clear search",
   "clear-selection": "Clear selection",
   "close": "Close",
+  "color-picker-hex": "Hex colour",
+  "color-picker-hue": "Hue",
+  "color-picker-pad": "Saturation and brightness",
+  "color-picker-pad-value": "Saturation {{s}}%, brightness {{v}}%",
   "confirm-unavailable": "Couldn't open the confirmation. Check your connection and try again.",
+  "copy-link-manually": "Copy this link",
   "doc-body-label": "Page content",
   "doc-body-placeholder": "Write in Markdown…",
   "doc-cancel": "Cancel",
@@ -18,9 +23,12 @@
   "move-down": "Move down{{name}}",
   "move-up": "Move up{{name}}",
   "next-page": "Next page",
+  "notification-badge-unread_one": "{{count}} unread",
+  "notification-badge-unread_other": "{{count}} unread",
   "page-error-retry": "Try again",
   "page-error-title": "Something went wrong",
   "prev-page": "Previous page",
+  "prompt-unavailable": "Couldn't open the dialog. Check your connection and try again.",
   "schedule-button": "Schedule",
   "schedule-past-error": "Pick a time in the future.",
   "schedule-publish-at": "Publish at",
@@ -28,5 +36,6 @@
   "select-all": "Select all",
   "selection-actions": "Selection actions",
   "selection-count_one": "{{count}} selected",
-  "selection-count_other": "{{count}} selected"
+  "selection-count_other": "{{count}} selected",
+  "widget-loading": "Loading"
 }

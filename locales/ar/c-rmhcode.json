@@ -2,6 +2,9 @@
   "copy-token-label": "نسخ الرمز",
   "created-date": "تم إنشاؤه في {{date}}",
   "expired": "منتهي الصلاحية",
+  "expires-date": "ينتهي في {{date}}",
+  "expires-soon": "ينتهي قريبًا",
+  "field-token-name": "اسم الرمز المميز",
   "generate-token": "توليد رمز",
   "last-used-date": "آخر استخدام {{date}}",
   "no-active-tokens": "لا توجد رموز نشطة. قم بإنشاء واحد لبدء الاستخدام.",
@@ -10,8 +13,7 @@
   "token-auth-instruction-pre": "يجري",
   "token-generated-notice": "تم إنشاء الرمز! انسخه الآن - لن يظهر مرة أخرى.",
   "token-name-placeholder": "اسم الرمز (اختياري)",
+  "tokens-loading": "جارٍ تحميل رموز CLI المميزة الخاصة بك…",
   "unnamed-token": "رمز غير مسمى",
-  "your-tokens": "رموزك",
-  "expires-soon": "ينتهي قريبًا",
-  "expires-date": "ينتهي في {{date}}"
+  "your-tokens": "رموزك"
 }

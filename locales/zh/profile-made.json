@@ -1,0 +1,20 @@
+{
+  "difficulty-easy": "容易",
+  "difficulty-expert": "专家",
+  "difficulty-hard": "困难",
+  "difficulty-normal": "正常",
+  "empty": "尚未发布任何内容",
+  "empty-hint": "你发布的谜题、牌组、图表和作品会显示在这里。",
+  "error": "无法加载此内容",
+  "figure-cards_other": "{{count}} 张卡片",
+  "figure-plays_other": "{{count}} 次游玩",
+  "figure-releases_other": "{{count}} 个发布",
+  "figure-saves_other": "{{count}} 次保存",
+  "kind-build": "体型",
+  "kind-chart": "Slice It 图表",
+  "kind-connections": "连线网格",
+  "kind-deadlock-build": "Deadlock 构筑",
+  "kind-deck": "牌组",
+  "kind-lights-out": "Lights Out 棋盘",
+  "settings-heading": "在“Made here”中显示"
+}

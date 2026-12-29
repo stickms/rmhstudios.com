@@ -1,0 +1,11 @@
+{
+  "failed-repeated-restarts": "Detenido tras varios reinicios. Inícialo de nuevo para terminar.",
+  "kind-delete-reposts": "Eliminar reposts",
+  "kind-delete-reposts-blurb": "Permanente. No hay papelera para los reposts, así que esto no se puede deshacer. El recuento de reposts de cada publicación baja en uno.",
+  "kind-unlike-posts": "Eliminar me gusta",
+  "kind-unlike-posts-blurb": "Permanente. No hay papelera para los me gusta, así que esto no se puede deshacer. El recuento de me gusta de cada publicación baja en uno.",
+  "progress-count": "{{processed}} de {{total}}",
+  "resuming-line": "Reanudando tras un reinicio",
+  "unit-likes": "me gusta",
+  "unit-reposts": "reposts"
+}

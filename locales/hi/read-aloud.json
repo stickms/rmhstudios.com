@@ -1,0 +1,15 @@
+{
+  "code-skipped": "कोड ब्लॉक छोड़ा गया",
+  "image-alt": "छवि: {{alt}}",
+  "listen": "सुनें",
+  "next-paragraph": "अगला पैराग्राफ",
+  "nothing-to-read": "यहाँ पढ़ने के लिए कोई टेक्स्ट नहीं है।",
+  "pause": "रोकें",
+  "previous-paragraph": "पिछला पैराग्राफ",
+  "site-name": "RMH Studios",
+  "speed": "गति",
+  "status": "पैराग्राफ {{current}} / {{total}} पढ़ा जा रहा है",
+  "stop": "रोकें",
+  "voice": "आवाज़",
+  "voice-default": "सिस्टम डिफ़ॉल्ट"
+}

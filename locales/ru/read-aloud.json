@@ -1,0 +1,15 @@
+{
+  "code-skipped": "Блок кода пропущен",
+  "image-alt": "Изображение: {{alt}}",
+  "listen": "Слушать",
+  "next-paragraph": "Следующий абзац",
+  "nothing-to-read": "Здесь нет текста для чтения.",
+  "pause": "Пауза",
+  "previous-paragraph": "Предыдущий абзац",
+  "site-name": "RMH Studios",
+  "speed": "Скорость",
+  "status": "Чтение абзаца {{current}} из {{total}}",
+  "stop": "Стоп",
+  "voice": "Голос",
+  "voice-default": "Системный по умолчанию"
+}

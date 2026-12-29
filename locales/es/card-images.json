@@ -1,0 +1,17 @@
+{
+  "add-back-picture": "Añadir una imagen al reverso",
+  "add-front-picture": "Añadir una imagen al anverso",
+  "back-picture-file": "Archivo de imagen del reverso",
+  "description": "Descripción de la imagen",
+  "description-hint": "Obligatorio. Un lector de pantalla lee esto en lugar de la imagen, así que indica qué muestra.",
+  "description-required": "Describe la imagen antes de guardar la tarjeta",
+  "front-picture-file": "Archivo de imagen del anverso",
+  "no-description": "Imagen sin descripción",
+  "reason-invalid-picture": "Una imagen no tiene descripción, está en un anverso de cloze o no es una de tus subidas",
+  "remove-back-picture": "Quitar la imagen del reverso",
+  "remove-front-picture": "Quitar la imagen del anverso",
+  "replace-back-picture": "Reemplazar la imagen del reverso",
+  "replace-front-picture": "Reemplazar la imagen del anverso",
+  "upload-failed": "No se pudo subir la imagen.",
+  "upload-limit": "JPEG, PNG o WebP, hasta 5 MB."
+}

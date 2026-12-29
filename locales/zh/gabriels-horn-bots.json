@@ -1,0 +1,16 @@
+{
+  "add-bot": "添加机器人",
+  "bot-name": "机器人 {{n}} · {{level}}",
+  "bots-empty": "没有电脑玩家。添加一个即可无需等待他人开始游戏。",
+  "bots-heading": "电脑玩家",
+  "level-easy": "容易",
+  "level-legend": "级别",
+  "level-sharp": "升号",
+  "level-steady": "稳定",
+  "lobby-bots_other": "{{count}} 个机器人",
+  "lobby-people_other": "{{count}} 人",
+  "practice-line": "练习桌：不计入排行榜",
+  "remove-bot": "移除",
+  "remove-bot-label": "移除 {{name}}",
+  "table-full": "牌桌已满。移除一个机器人以安排真人入座。"
+}

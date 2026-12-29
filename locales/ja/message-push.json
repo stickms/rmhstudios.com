@@ -1,0 +1,12 @@
+{
+  "error": "この会話の通知を変更できませんでした。",
+  "mute-1h": "1時間",
+  "mute-7d": "1週間",
+  "mute-8h": "8時間",
+  "mute-button": "通知をミュート",
+  "mute-forever": "再びオンにするまで",
+  "muted-button": "通知はミュートされています",
+  "muted-forever": "再度オンにするまでミュート",
+  "muted-until": "{{time}}までミュート",
+  "unmute": "通知を再びオンにする"
+}

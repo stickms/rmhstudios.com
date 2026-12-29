@@ -1,0 +1,6 @@
+{
+  "did-not-finish": "Non terminé",
+  "reason-implausible": "Non classé : la course n'a pas pu être vérifiée.",
+  "reason-short": "Non classé : la course n'a pas atteint la fin du passage.",
+  "reason-too-fast": "Non classé : la vitesse dépasse ce qui peut être tapé."
+}

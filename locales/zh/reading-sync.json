@@ -1,0 +1,18 @@
+{
+  "continue-error": "无法加载你的书籍。",
+  "continue-heading": "继续阅读",
+  "continue-progress": "已读 {{percent}}",
+  "continue-retry": "重试",
+  "continued-from": "已从你的其他设备继续（第 {{page}} 页）",
+  "device-only-label": "仅在此设备上保留我的阅读位置和笔记",
+  "device-only-off-hint": "你的阅读位置、书签和笔记会同步到你的其他设备。",
+  "device-only-on-hint": "此设备不会将本书的任何内容发送到你的账户。",
+  "remove-cancel": "取消",
+  "remove-confirm": "移除",
+  "remove-done": "已从你的账户中移除。",
+  "remove-failed": "无法移除。请重试。",
+  "remove-question": "要从你的账户中移除本书的同步阅读位置和笔记吗？你设备上的副本会保留，但此设备上的同步将关闭。",
+  "remove-synced": "移除同步的阅读位置和笔记",
+  "resume-continue": "继续阅读《{{title}}》",
+  "sync-heading": "阅读位置和笔记"
+}

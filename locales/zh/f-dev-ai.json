@@ -46,6 +46,7 @@
   "rules-5": "server/ 下的代码使用相对路径导入 lib/，绝不使用 \"@/\"。那里错误的导入可能导致服务在启动时崩溃。",
   "rules-6": "绝不要手动编辑生成的文件（app/routeTree.gen.ts、lib/i18n/resources.*.ts）。使用它们的工具重新生成。",
   "rules-7": "数据库更改必须附带迁移（pnpm db:migrate）。生产环境在部署时运行迁移；db:push 仅用于你的本地数据库。",
+  "rules-7b": "数据库变更需要附带迁移。编辑 lib/db/schema 并运行 pnpm db:migration 来生成迁移。生产环境会在部署时应用迁移，pnpm db:migrate 则会将迁移应用到你的本地数据库。",
   "rules-8": "使用 zod 验证所有输入，对写入进行速率限制，并且仅通过 lib/ssrf-guard.server 获取用户提供的 URL。",
   "rules-body": "CLAUDE.md 是完整列表。以下是需要在模型编写的任何内容中手动检查的规则：",
   "rules-title": "AI 工具最常违反的仓库规则",

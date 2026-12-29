@@ -1,0 +1,10 @@
+{
+  "heat-bucket": "{{from}} a {{to}}: {{percent}}% fallados",
+  "heat-bucket-empty": "{{from}} a {{to}}: sin datos",
+  "heat-caption": "Dónde fallan los jugadores, según {{runs}} partidas muestreadas",
+  "heat-unavailable": "Dónde fallan los jugadores no está disponible en este momento",
+  "note-miss-rate": "Fallado en el {{percent}}% de {{runs}} partidas muestreadas",
+  "note-no-data": "Aún no hay datos de fallos para esta nota",
+  "played-draft": "Jugado en {{chart}} (un borrador) — no enviado",
+  "played-on-chart": "Jugado en {{chart}} — no está en la tabla de la canción"
+}

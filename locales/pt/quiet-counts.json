@@ -1,0 +1,8 @@
+{
+  "hide-in-feed-hint": "Oculta os números ao lado dos botões de curtir, repostar, responder e visualizar em todas as publicações, incluindo as suas.",
+  "hide-in-feed-title": "Ocultar contagens ao navegar",
+  "hide-on-mine-hint": "Outras pessoas veem suas publicações sem os números de curtidas, reposts, respostas ou visualizações. Você continua vendo esses números e suas estatísticas.",
+  "hide-on-mine-title": "Ocultar contagens nas minhas publicações",
+  "load-failed": "Não foi possível carregar esta configuração. Recarregue a página para tentar novamente.",
+  "save-failed": "Não foi possível salvar essa configuração"
+}

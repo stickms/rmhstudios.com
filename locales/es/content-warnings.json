@@ -1,0 +1,20 @@
+{
+  "covered-kicker": "Advertencia de contenido",
+  "hide-post": "Ocultar",
+  "label": "Advertencia de contenido: {{reason}}",
+  "load-failed": "No se pudo cargar esta configuración. Recarga la página para intentarlo de nuevo.",
+  "option-cover": "Cubrirlas",
+  "option-show": "Mostrarlas",
+  "pill-with-reason": "CW: {{reason}}",
+  "reason-label": "¿Para qué es?",
+  "reason-placeholder": "¿Para qué es? Opcional",
+  "rss-description": "Advertencia de contenido: {{reason}}",
+  "save-failed": "No se pudo guardar esa configuración",
+  "setting-hint": "Cubrirlas para ver primero el motivo y elegir si mostrar cada publicación. Mostrarlas para ver todas las publicaciones, con el motivo como etiqueta.",
+  "setting-label": "Advertencias de contenido",
+  "setting-title": "Publicaciones con advertencias de contenido",
+  "show-post": "Mostrar publicación",
+  "warning-field-hint": "Un motivo cubre la publicación, el texto y los medios, hasta que quien lee elige mostrarla.",
+  "warning-field-label": "Advertencia de contenido",
+  "warning-field-placeholder": "¿Para qué es? Opcional"
+}

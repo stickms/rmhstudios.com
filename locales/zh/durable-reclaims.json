@@ -1,0 +1,9 @@
+{
+  "leased-bulk": "批量清理",
+  "leased-failed": "7 天内失败",
+  "leased-fanout": "扇出",
+  "leased-heading": "等待工作进程的运行",
+  "leased-running": "跑步",
+  "leased-sweep": "垃圾内容清理",
+  "leased-waiting": "等待工作进程"
+}

@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "आपके खाते में सहेजा गया रन हर डिवाइस पर खाली रन से बदल दिया जाता है।",
+  "save-failed": "आपका सहेजा गया रन पढ़ा नहीं जा सका।",
+  "save-game-name": "घर हमेशा जीतता है",
+  "save-retry": "फिर से कोशिश करें",
+  "save-status-account": "आपके खाते में सहेजा गया",
+  "save-status-device": "इस डिवाइस पर सहेजा गया",
+  "save-status-pending": "अभी आपके खाते में सहेजा नहीं गया",
+  "save-summary-abilities": "क्षमताएँ",
+  "save-summary-chips": "चिप्स",
+  "save-summary-cycles": "न्यू गेम+ रन",
+  "save-summary-debt": "कर्ज़",
+  "save-summary-keys": "वॉल्ट की चाबियाँ",
+  "save-summary-rooms": "देखे गए कमरे: {{rooms}}",
+  "save-summary-rooms-ngplus": "न्यू गेम+, देखे गए कमरे: {{rooms}}"
+}

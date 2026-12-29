@@ -1,0 +1,11 @@
+{
+  "break-ratio": "फ़ोकस के लिए ब्रेक",
+  "break-ratio-sentence_one": "फ़ोकस के हर 1 मिनट के लिए 1 मिनट का ब्रेक",
+  "break-ratio-sentence_other": "फ़ोकस के हर {{count}} मिनट के लिए 1 मिनट का ब्रेक",
+  "break-total": "इस सप्ताह का ब्रेक समय",
+  "longest-streak": "सबसे लंबी स्ट्रीक",
+  "streak-column": "स्ट्रीक",
+  "streak-day": "स्ट्रीक दिन",
+  "study-today_one": "अपनी {{count}}-दिन की स्ट्रीक बनाए रखने के लिए आज अध्ययन करें",
+  "study-today_other": "अपनी {{count}}-दिन की स्ट्रीक बनाए रखने के लिए आज अध्ययन करें"
+}

@@ -1,0 +1,18 @@
+{
+  "limit-reached": "你最多可以置顶 {{max}} 条帖子。请先取消置顶一条。",
+  "limit-reached_other": "你最多可以置顶 {{max}} 条帖子。请先取消置顶一条。",
+  "move-down": "下移",
+  "move-down-label": "下移，已置顶第 {{position}} 条，共 {{total}} 条",
+  "move-error": "无法移动置顶",
+  "move-up": "上移",
+  "move-up-label": "上移，已置顶第 {{position}} 条，共 {{total}} 条",
+  "moved-down": "已下移",
+  "moved-up": "已上移",
+  "pin": "置顶到个人资料",
+  "pin-error": "无法更改置顶状态",
+  "pin-slot": "置顶到个人资料（第 {{position}} 个，共 {{max}} 个）",
+  "pinned": "已置顶到你的个人资料",
+  "pinned-label": "已置顶",
+  "unpin": "从个人资料取消置顶",
+  "unpinned": "已从你的个人资料取消置顶"
+}

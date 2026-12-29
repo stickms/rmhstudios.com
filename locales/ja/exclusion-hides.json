@@ -1,0 +1,9 @@
+{
+  "excluded-body": "コインゲームは期間中メニューと検索から非表示になります。サイトのその他の部分は変更されていません。",
+  "excluded-settings": "プレイ制限",
+  "excluded-title": "{{date}}までステーキングを自主的に除外しています",
+  "hidden-until": "コインゲームは{{date}}までメニューと検索から非表示になります",
+  "invite-excluded": "ステーキングを自主的に除外しています",
+  "wager-back": "競技に戻る",
+  "wager-title": "ウェイジャーマッチ"
+}

@@ -1,0 +1,18 @@
+{
+  "extend": "延长",
+  "extend-aria": "更改 {{name}} 的静音时长",
+  "extend-failed": "无法更改静音。请重试。",
+  "extend-menu": "延长此静音",
+  "extended": "已更新 {{name}} 的静音。",
+  "mute-day": "静音 24 小时",
+  "mute-forever": "静音直到我取消静音",
+  "mute-menu": "静音此账号",
+  "mute-month": "静音 30 天",
+  "mute-week": "静音 7 天",
+  "toast-muted-day": "已静音 24 小时。",
+  "toast-muted-forever": "已静音，直到你取消静音。",
+  "toast-muted-month": "已静音 30 天。",
+  "toast-muted-week": "已静音 7 天。",
+  "until": "直到 {{date}}",
+  "until-unmute": "直到你取消静音"
+}

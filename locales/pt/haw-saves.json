@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "A partida salva na sua conta é substituída pela vazia, em todos os dispositivos.",
+  "save-failed": "Não foi possível ler sua partida salva.",
+  "save-game-name": "A Casa Sempre Ganha",
+  "save-retry": "Tentar novamente",
+  "save-status-account": "Salvo na sua conta",
+  "save-status-device": "Salvo neste dispositivo",
+  "save-status-pending": "Ainda não salvo na sua conta",
+  "save-summary-abilities": "Habilidades",
+  "save-summary-chips": "Fichas",
+  "save-summary-cycles": "Partidas de Novo Jogo+",
+  "save-summary-debt": "Dívida",
+  "save-summary-keys": "Chaves do cofre",
+  "save-summary-rooms": "Salas visitadas: {{rooms}}",
+  "save-summary-rooms-ngplus": "Novo Jogo+, salas visitadas: {{rooms}}"
+}

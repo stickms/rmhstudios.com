@@ -1,0 +1,22 @@
+{
+  "copies_many": "{{count}} copias",
+  "copies_one": "{{count}} copia",
+  "copies_other": "{{count}} copias",
+  "rate-failed": "No se pudo guardar tu valoración",
+  "rate-remove": "Eliminar mi valoración",
+  "rate-removed": "Valoración eliminada",
+  "rate-saved": "Valoración guardada",
+  "rate-study-more": "Estudia tu copia de este mazo para valorarlo: {{reviews}} de {{needed}} valoraciones hasta ahora.",
+  "rate-title": "Valora este mazo",
+  "rating-average_many": "{{average}} de 5 con {{count}} valoraciones",
+  "rating-average_one": "{{average}} de 5 con {{count}} valoración",
+  "rating-average_other": "{{average}} de 5 con {{count}} valoraciones",
+  "rating-none": "Aún no hay suficientes valoraciones",
+  "sort-cards": "Más tarjetas",
+  "sort-copied": "Más copiados",
+  "sort-label": "Ordenar mazos por",
+  "sort-rated": "Mejor valorados",
+  "stars-n_many": "{{count}} estrellas",
+  "stars-n_one": "{{count}} estrella",
+  "stars-n_other": "{{count}} estrellas"
+}

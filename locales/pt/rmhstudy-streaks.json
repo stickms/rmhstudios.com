@@ -1,0 +1,13 @@
+{
+  "break-ratio": "Pausa para focar",
+  "break-ratio-sentence_many": "1 minuto de pausa a cada {{count}} de foco",
+  "break-ratio-sentence_one": "1 minuto de pausa a cada minuto de foco",
+  "break-ratio-sentence_other": "1 minuto de pausa a cada {{count}} de foco",
+  "break-total": "Tempo de pausa esta semana",
+  "longest-streak": "Maior sequência",
+  "streak-column": "Sequência",
+  "streak-day": "Dia de sequência",
+  "study-today_many": "Estude hoje para manter sua sequência de {{count}} dias",
+  "study-today_one": "Estude hoje para manter sua sequência de {{count}} dia",
+  "study-today_other": "Estude hoje para manter sua sequência de {{count}} dias"
+}

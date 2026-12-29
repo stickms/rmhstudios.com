@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "С ассистом, без рейтинга",
+  "driftway-online-line": "Ассисты включены для того, что вы видите. Гонки в любом случае не рейтинговые.",
+  "driftway-run-line": "С ассистом, без рейтинга.",
+  "driftway-run-line-slow": "С ассистом, без рейтинга. Минимальная скорость {{percent}}%.",
+  "laundry-finish": "Готово",
+  "laundry-time-label": "Время",
+  "laundry-untimed": "Без таймера",
+  "laundry-untimed-status": "Раунд без таймера. Нажмите «Завершить», когда закончите.",
+  "settings-link": "Игровые ассисты"
+}

@@ -1,0 +1,18 @@
+{
+  "admin-limit": "В группе может быть 5 администраторов.",
+  "could-not-set-admin": "Не удалось изменить администратора",
+  "created-by": "Сделано {{name}}",
+  "line-admin-added": "{{name}} назначил(а) {{target}} администратором",
+  "line-admin-removed": "{{name}} снял(а) {{target}} с должности администратора",
+  "line-links-revoked_few": "Отозвано {{count}} ссылки-приглашения",
+  "line-links-revoked_many": "Отозвано {{count}} ссылок-приглашений",
+  "line-links-revoked_one": "Отозвана {{count}} ссылка-приглашение",
+  "line-links-revoked_other": "Отозвано {{count}} ссылки-приглашения",
+  "make-admin-name": "Назначить {{name}} администратором",
+  "marker-admin": "Админ",
+  "remove-admin": "Снять с должности администратора",
+  "remove-admin-confirm": "Снять {{name}} с должности администратора?",
+  "remove-admin-description": "Созданные ими ссылки-приглашения перестанут работать.",
+  "remove-admin-name": "Снять {{name}} с должности администратора",
+  "viewer-admin": "Вы администратор"
+}

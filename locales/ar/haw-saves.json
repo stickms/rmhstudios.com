@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "يتم استبدال الجولة المحفوظة في حسابك بجولة فارغة، على كل جهاز.",
+  "save-failed": "تعذّرت قراءة جولتك المحفوظة.",
+  "save-game-name": "البيت يفوز دائمًا",
+  "save-retry": "حاول مرة أخرى",
+  "save-status-account": "محفوظة في حسابك",
+  "save-status-device": "محفوظة على هذا الجهاز",
+  "save-status-pending": "لم تُحفظ في حسابك بعد",
+  "save-summary-abilities": "القدرات",
+  "save-summary-chips": "الرقائق",
+  "save-summary-cycles": "جولات New Game+",
+  "save-summary-debt": "الدين",
+  "save-summary-keys": "مفاتيح الخزنة",
+  "save-summary-rooms": "الغرف التي تمت زيارتها: {{rooms}}",
+  "save-summary-rooms-ngplus": "New Game+، الغرف التي تمت زيارتها: {{rooms}}"
+}

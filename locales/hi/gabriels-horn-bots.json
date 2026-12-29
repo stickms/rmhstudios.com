@@ -1,0 +1,18 @@
+{
+  "add-bot": "बॉट जोड़ें",
+  "bot-name": "बॉट {{n}} · {{level}}",
+  "bots-empty": "कोई कंप्यूटर खिलाड़ी नहीं। किसी का इंतज़ार किए बिना खेलने के लिए एक जोड़ें।",
+  "bots-heading": "कंप्यूटर खिलाड़ी",
+  "level-easy": "आसान",
+  "level-legend": "स्तर",
+  "level-sharp": "शार्प",
+  "level-steady": "स्थिर",
+  "lobby-bots_one": "{{count}} बॉट",
+  "lobby-bots_other": "{{count}} बॉट",
+  "lobby-people_one": "{{count}} व्यक्ति",
+  "lobby-people_other": "{{count}} लोग",
+  "practice-line": "अभ्यास टेबल: बोर्ड पर नहीं",
+  "remove-bot": "हटाएं",
+  "remove-bot-label": "{{name}} को हटाएं",
+  "table-full": "टेबल भरी हुई है। किसी व्यक्ति को बिठाने के लिए एक बॉट हटाएँ।"
+}

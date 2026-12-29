@@ -1,0 +1,13 @@
+{
+  "load-failed": "Não foi possível carregar seu lembrete",
+  "next": "Próximo lembrete: {{when}}",
+  "off": "Ative para receber um lembrete quando os cartões estiverem para revisão.",
+  "paused": "Pausado porque você não revisou há duas semanas",
+  "resume": "Continuar",
+  "retry": "Tentar novamente",
+  "save-failed": "Não foi possível salvar seu lembrete",
+  "time-label": "Horário do lembrete",
+  "title": "Lembretes",
+  "zone-change": "Alterar",
+  "zone-label": "Fuso horário"
+}

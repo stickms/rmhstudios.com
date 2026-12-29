@@ -1,0 +1,23 @@
+{
+  "close": "关闭",
+  "copy-failed": "无法打开该版本。",
+  "copy-name": "{{name}}（{{when}} 的版本）",
+  "empty": "还没有更早的版本。保存时会保留版本，最多每十分钟保留一个。",
+  "list": "更早的版本",
+  "load-failed": "无法加载版本。",
+  "loading": "加载中…",
+  "menu-versions": "版本…",
+  "meta_other": "{{size}} · {{count}} 条轨道",
+  "open-copy": "以副本打开",
+  "restore": "恢复",
+  "restore-cancel": "取消",
+  "restore-confirm": "恢复",
+  "restore-description": "它会作为新的存档保存到你的账户。当前版本会先保留在此列表中，以便你可以返回。",
+  "restore-failed": "无法恢复该版本。",
+  "restore-missing": "那个版本已不再可用。",
+  "restore-title": "恢复 {{when}} 的版本？",
+  "restored": "版本已作为新存档恢复。",
+  "retry": "重试",
+  "signed-out": "登录后即可查看你账户项目的更早版本。",
+  "title": "版本"
+}

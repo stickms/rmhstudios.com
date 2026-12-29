@@ -1,0 +1,16 @@
+{
+  "new-run-account-note": "アカウントに保存されたランは、すべてのデバイスで空のランに置き換えられます。",
+  "save-failed": "保存されたランを読み込めませんでした。",
+  "save-game-name": "The House Always Wins",
+  "save-retry": "再試行",
+  "save-status-account": "アカウントに保存済み",
+  "save-status-device": "このデバイスに保存済み",
+  "save-status-pending": "まだアカウントに保存されていません",
+  "save-summary-abilities": "アビリティ",
+  "save-summary-chips": "チップ",
+  "save-summary-cycles": "New Game+ の周回数",
+  "save-summary-debt": "借金",
+  "save-summary-keys": "金庫の鍵",
+  "save-summary-rooms": "訪問した部屋: {{rooms}}",
+  "save-summary-rooms-ngplus": "New Game+、訪問した部屋: {{rooms}}"
+}

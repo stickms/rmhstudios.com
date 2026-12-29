@@ -1,0 +1,21 @@
+{
+  "all-described": "Todas as fotos têm uma descrição.",
+  "describe-photo": "Descreva esta foto",
+  "describe-photo-example": "ex.: Cozinha com fogão a gás e uma janela sobre a pia",
+  "field-photo-files": "Escolher fotos",
+  "generated-by-ai": "Gerado por AI",
+  "keep-editing": "Continuar editando",
+  "photo-fallback": "Foto {{index}} de {{total}}: {{title}}",
+  "photo-not-site": "Esta foto não foi enviada para este anúncio. Substitua-a antes de salvar.",
+  "photo-position": "Foto {{index}} de {{total}}",
+  "save-anyway": "Salvar mesmo assim",
+  "save-reminder": "{{count}} fotos não têm descrição. Salvar mesmo assim?",
+  "save-reminder-hint": "Você pediu para ser lembrado de descrever as imagens. Pessoas que usam um leitor de tela ouvirão um rótulo genérico.",
+  "save-reminder_many": "{{count}} fotos não têm descrição. Salvar mesmo assim?",
+  "save-reminder_one": "{{count}} foto não tem descrição. Salvar mesmo assim?",
+  "save-reminder_other": "{{count}} fotos não têm descrição. Salvar mesmo assim?",
+  "undescribed-count": "{{count}} fotos não têm descrição.",
+  "undescribed-count_many": "{{count}} fotos não têm descrição.",
+  "undescribed-count_one": "{{count}} foto não tem descrição.",
+  "undescribed-count_other": "{{count}} fotos não têm descrição."
+}

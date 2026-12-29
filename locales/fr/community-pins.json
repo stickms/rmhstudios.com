@@ -1,0 +1,21 @@
+{
+  "block-title": "Épinglé",
+  "limit-reached": "Une communauté peut épingler trois publications. Désépinglez-en une d'abord.",
+  "marker": "Épinglé",
+  "modlog-pins-reordered": "{{actor}} a réorganisé les publications épinglées",
+  "modlog-post-pinned": "{{actor}} a épinglé une publication",
+  "modlog-post-unpinned": "{{actor}} a désépinglé une publication",
+  "move-down": "Descendre",
+  "move-error": "Impossible de déplacer l'épingle",
+  "move-up": "Monter",
+  "moved": "Publications épinglées réorganisées",
+  "pin": "Épingler à la communauté",
+  "pin-error": "Impossible d'épingler la publication",
+  "pinned": "Publication épinglée",
+  "public-pins-reordered": "Publications épinglées réorganisées",
+  "public-post-pinned": "Publication épinglée",
+  "public-post-unpinned": "Publication désépinglée",
+  "unpin": "Désépingler de la communauté",
+  "unpin-error": "Impossible de désépingler la publication",
+  "unpinned": "Publication désépinglée"
+}

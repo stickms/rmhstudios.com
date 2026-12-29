@@ -1,0 +1,18 @@
+{
+  "continue-error": "Impossible de charger vos livres.",
+  "continue-heading": "Continuer la lecture",
+  "continue-progress": "{{percent}} lu",
+  "continue-retry": "Réessayer",
+  "continued-from": "Repris depuis votre autre appareil (page {{page}})",
+  "device-only-label": "Conserver ma position et mes notes uniquement sur cet appareil",
+  "device-only-off-hint": "Votre position, vos signets et vos notes vous suivent sur vos autres appareils.",
+  "device-only-on-hint": "Rien de ce livre n'est envoyé à votre compte depuis cet appareil.",
+  "remove-cancel": "Annuler",
+  "remove-confirm": "Retirer",
+  "remove-done": "Supprimé de votre compte.",
+  "remove-failed": "Impossible de les supprimer. Réessayez.",
+  "remove-question": "Supprimer de votre compte la position et les notes synchronisées de ce livre ? Les copies sur vos appareils restent, et la synchronisation est désactivée sur celui-ci.",
+  "remove-synced": "Supprimer la position et les notes synchronisées",
+  "resume-continue": "Continuer la lecture de {{title}}",
+  "sync-heading": "Position et notes"
+}

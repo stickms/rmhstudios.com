@@ -1,0 +1,21 @@
+{
+  "block-title": "Fixado",
+  "limit-reached": "Uma comunidade pode fixar três posts. Desafixe um primeiro.",
+  "marker": "Fixado",
+  "modlog-pins-reordered": "{{actor}} reordenou os posts fixados",
+  "modlog-post-pinned": "{{actor}} fixou um post",
+  "modlog-post-unpinned": "{{actor}} desafixou um post",
+  "move-down": "Mover para baixo",
+  "move-error": "Não foi possível mover o pin",
+  "move-up": "Mover para cima",
+  "moved": "Posts fixados reordenados",
+  "pin": "Fixar na comunidade",
+  "pin-error": "Não foi possível fixar o post",
+  "pinned": "Post fixado",
+  "public-pins-reordered": "Posts fixados reordenados",
+  "public-post-pinned": "Post fixado",
+  "public-post-unpinned": "Post desafixado",
+  "unpin": "Desafixar da comunidade",
+  "unpin-error": "Não foi possível desafixar o post",
+  "unpinned": "Post desafixado"
+}

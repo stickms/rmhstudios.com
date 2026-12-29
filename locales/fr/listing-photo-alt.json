@@ -1,0 +1,21 @@
+{
+  "all-described": "Chaque photo a une description.",
+  "describe-photo": "Décrire cette photo",
+  "describe-photo-example": "p. ex. Cuisine avec une plaque à gaz et une fenêtre au-dessus de l'évier",
+  "field-photo-files": "Choisir des photos",
+  "generated-by-ai": "Généré par AI",
+  "keep-editing": "Continuer la modification",
+  "photo-fallback": "Photo {{index}} sur {{total}} : {{title}}",
+  "photo-not-site": "Cette photo n'est pas téléversée sur cette annonce. Remplacez-la avant d'enregistrer.",
+  "photo-position": "Photo {{index}} sur {{total}}",
+  "save-anyway": "Enregistrer quand même",
+  "save-reminder": "{{count}} photos n'ont pas de description. Enregistrer quand même ?",
+  "save-reminder-hint": "Vous avez demandé à être rappelé de décrire les images. Les personnes qui utilisent un lecteur d'écran entendront une étiquette générique.",
+  "save-reminder_many": "{{count}} photos n'ont pas de description. Enregistrer quand même ?",
+  "save-reminder_one": "{{count}} photo n'a pas de description. Enregistrer quand même ?",
+  "save-reminder_other": "{{count}} photos n'ont pas de description. Enregistrer quand même ?",
+  "undescribed-count": "{{count}} photos n'ont pas de description.",
+  "undescribed-count_many": "{{count}} photos n'ont pas de description.",
+  "undescribed-count_one": "{{count}} photo n'a pas de description.",
+  "undescribed-count_other": "{{count}} photos n'ont pas de description."
+}

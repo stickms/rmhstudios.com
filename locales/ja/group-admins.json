@@ -1,0 +1,15 @@
+{
+  "admin-limit": "グループには5人の管理者を設定できます。",
+  "could-not-set-admin": "管理者を変更できませんでした",
+  "created-by": "作成者: {{name}}",
+  "line-admin-added": "{{name}}が{{target}}を管理者にしました",
+  "line-admin-removed": "{{name}}が{{target}}の管理者権限を解除しました",
+  "line-links-revoked_other": "{{count}}件の招待リンクが無効になりました",
+  "make-admin-name": "{{name}}を管理者にする",
+  "marker-admin": "管理",
+  "remove-admin": "管理者権限を解除",
+  "remove-admin-confirm": "{{name}}の管理者権限を解除しますか？",
+  "remove-admin-description": "このユーザーが作成した招待リンクは無効になります。",
+  "remove-admin-name": "{{name}}の管理者権限を解除",
+  "viewer-admin": "あなたは管理者です"
+}

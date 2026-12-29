@@ -1,0 +1,12 @@
+{
+  "friends-empty": "你关注的人最近都没有玩过。",
+  "friends-error": "无法加载你关注的人正在玩的内容。",
+  "friends-event-achievement": "解锁了 {{name}}",
+  "friends-event-badge": "为 {{game}} 制作了 {{level}} 级徽章",
+  "friends-event-played": "玩了 {{game}}，时长 {{time}}",
+  "friends-event-review": "给 {{game}} 评了 {{stars}} 分（满分 5 分）",
+  "friends-event-thread": "在 {{game}} 中发起了一个话题",
+  "friends-playing-game": "正在玩 {{game}}",
+  "friends-playing-now": "正在玩",
+  "friends-title": "好友"
+}

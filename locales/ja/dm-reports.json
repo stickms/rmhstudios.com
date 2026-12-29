@@ -1,0 +1,12 @@
+{
+  "conversation-direct": "直接の会話",
+  "conversation-group": "グループ会話",
+  "earlier-versions": "編集済み — 以前のバージョン",
+  "has-image": "画像あり",
+  "no-text": "テキストなし",
+  "no-versions": "以前のバージョンは保存されていません。",
+  "removed": "未送信または削除済み",
+  "replaced-at": "{{time}} に置き換え",
+  "report-message": "メッセージを報告",
+  "sent-at": "{{time}} に送信"
+}

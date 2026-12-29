@@ -1,0 +1,10 @@
+{
+  "comment-actions": "评论操作",
+  "delete": "删除",
+  "delete-body": "该评论已对所有人删除，且无法恢复。",
+  "delete-failed": "无法删除该评论",
+  "delete-title": "删除此评论？",
+  "load-more-failed": "无法加载更早的评论",
+  "report": "报告",
+  "show-earlier": "显示更早的评论"
+}

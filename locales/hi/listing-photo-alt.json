@@ -1,0 +1,19 @@
+{
+  "all-described": "हर फ़ोटो का विवरण है।",
+  "describe-photo": "इस फ़ोटो का विवरण दें",
+  "describe-photo-example": "जैसे गैस चूल्हे वाली रसोई और सिंक के ऊपर एक खिड़की",
+  "field-photo-files": "फ़ोटो चुनें",
+  "generated-by-ai": "AI द्वारा जनरेट किया गया",
+  "keep-editing": "संपादन जारी रखें",
+  "photo-fallback": "फ़ोटो {{index}} / {{total}}: {{title}}",
+  "photo-not-site": "यह फ़ोटो इस लिस्टिंग पर अपलोड नहीं की गई है। सहेजने से पहले इसे बदलें।",
+  "photo-position": "फ़ोटो {{index}} / {{total}}",
+  "save-anyway": "फिर भी सहेजें",
+  "save-reminder": "{{count}} फ़ोटो का कोई विवरण नहीं है। फिर भी सहेजें?",
+  "save-reminder-hint": "आपने छवियों का विवरण देने की याद दिलाने के लिए कहा था। स्क्रीन रीडर इस्तेमाल करने वाले लोग एक सामान्य लेबल सुनेंगे।",
+  "save-reminder_one": "{{count}} फ़ोटो का कोई विवरण नहीं है। फिर भी सहेजें?",
+  "save-reminder_other": "{{count}} फ़ोटो का कोई विवरण नहीं है। फिर भी सहेजें?",
+  "undescribed-count": "{{count}} फ़ोटो का कोई विवरण नहीं है।",
+  "undescribed-count_one": "{{count}} फ़ोटो का कोई विवरण नहीं है।",
+  "undescribed-count_other": "{{count}} फ़ोटो का कोई विवरण नहीं है।"
+}

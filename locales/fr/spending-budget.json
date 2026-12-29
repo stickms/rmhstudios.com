@@ -1,0 +1,21 @@
+{
+  "cancel": "Annuler",
+  "cancelled": "La modification en attente est annulée.",
+  "deferred": "Enregistré. Comme cela vous laisse plus de marge, cela prend effet {{when}}.",
+  "hint": "Boutique, déblocages, pourboires, cadeaux, abonnements et achats sur le marché, par mois calendaire (UTC). Laissez vide pour aucun budget. Autorisé : {{min}} à {{max}} pièces.",
+  "hint_many": "Boutique, déblocages, pourboires, cadeaux, abonnements et achats sur le marché, par mois calendaire (UTC). Laissez vide pour aucun budget. Autorisé : {{min}} à {{max}} pièces.",
+  "hint_one": "Boutique, déblocages, pourboires, cadeaux, abonnements et achats sur le marché, par mois calendaire (UTC). Laissez vide pour aucun budget. Autorisé : {{min}} à {{max}} pièce.",
+  "hint_other": "Boutique, déblocages, pourboires, cadeaux, abonnements et achats sur le marché, par mois calendaire (UTC). Laissez vide pour aucun budget. Autorisé : {{min}} à {{max}} pièces.",
+  "label": "Budget mensuel de dépenses",
+  "left-this-month": "{{left}} sur {{cap}} restants ce mois-ci",
+  "meter-label": "Budget mensuel de dépenses",
+  "off": "Désactivé",
+  "overBudget": "Cela dépasserait votre budget mensuel ({{remaining}} pièces restantes)",
+  "pending-raise": "Passe à {{cap}} le {{when}}.",
+  "pending-remove": "Votre budget est supprimé le {{when}}.",
+  "save": "Enregistrer le budget",
+  "save-error": "Impossible d'enregistrer. Réessayez.",
+  "saved": "Enregistré.",
+  "spent-of-cap": "{{spent}} sur {{cap}} pièces dépensées en {{month}}",
+  "will-defer": "Cela vous laisse plus de marge, donc cela prend effet dans 24 heures."
+}

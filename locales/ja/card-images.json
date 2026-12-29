@@ -1,0 +1,17 @@
+{
+  "add-back-picture": "裏面に画像を追加",
+  "add-front-picture": "表面に画像を追加",
+  "back-picture-file": "裏面の画像ファイル",
+  "description": "画像の説明",
+  "description-hint": "必須です。スクリーンリーダーが画像の代わりに読み上げるので、何が写っているかを書いてください。",
+  "description-required": "カードを保存する前に画像を説明してください",
+  "front-picture-file": "表面の画像ファイル",
+  "no-description": "説明のない画像",
+  "reason-invalid-picture": "画像に説明がない、クローズの表面にある、またはあなたのアップロードではない",
+  "remove-back-picture": "裏面の画像を削除",
+  "remove-front-picture": "表面の画像を削除",
+  "replace-back-picture": "裏面の画像を置き換え",
+  "replace-front-picture": "表面の画像を置き換え",
+  "upload-failed": "画像をアップロードできませんでした。",
+  "upload-limit": "JPEG、PNG、WebP、最大5 MB。"
+}

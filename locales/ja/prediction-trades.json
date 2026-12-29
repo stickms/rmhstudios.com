@@ -1,0 +1,22 @@
+{
+  "network-error": "ネットワークエラー",
+  "quote": "{{side}}：{{shares}}株、平均{{price}}；YESは{{percent}}%に変動します",
+  "sell": "売却",
+  "sell-all": "すべて",
+  "sell-cancel": "キャンセル",
+  "sell-confirm": "売却",
+  "sell-description": "今日の価格でコインが戻ります。コインは整数のみ、切り捨てです。",
+  "sell-failed": "売却が完了しませんでした",
+  "sell-quote": "{{coins}}コイン、平均{{price}}；YESは{{percent}}%に変動します",
+  "sell-quote-empty": "保有している株数を入力してください",
+  "sell-shares": "売却する株数",
+  "sell-side": "サイド",
+  "sell-title": "株を売却",
+  "sell-too-small": "1コイン未満です。もっと多くの株を売却してください",
+  "side-no": "NO",
+  "side-yes": "YES",
+  "sold": "{{shares}} {{side}}株を{{coins}}コインで売却しました",
+  "sold-already": "その売却はすでに{{coins}}コインで完了しています",
+  "spent-received": "使用{{spent}}、受取{{received}}",
+  "stake_other": "{{count}}コインかかります。{{side}}が勝つと約{{coins}}コイン支払われます"
+}

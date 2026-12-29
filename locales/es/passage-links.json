@@ -1,0 +1,9 @@
+{
+  "copy-link": "Copiar enlace al pasaje",
+  "link-copied": "Enlace copiado.",
+  "link-copy-failed": "No se pudo copiar el enlace.",
+  "linked-passage": "Pasaje vinculado",
+  "passage-missing": "Ese pasaje ya no está en este texto.",
+  "post-passage": "Publicar este pasaje",
+  "share-quote": "“{{quote}}” — {{title}}"
+}

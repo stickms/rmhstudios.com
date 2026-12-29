@@ -1,0 +1,20 @@
+{
+  "allowed-help": "1行に1つのIPv4またはIPv6アドレスまたは範囲（例: 203.0.113.7 または 198.51.100.0/24）。最大{{max}}件まで。空欄にするとすべてのアドレスを許可します。",
+  "allowed-label": "許可するアドレス",
+  "error-invalid": "{{line}} 行目: {{value}} は IPv4 または IPv6 のアドレスまたは範囲ではありません。ホスト名とワイルドカードは使用できません。",
+  "error-limit-range": "1 から {{max}} までの数値を入力してください。",
+  "error-limit-whole": "整数を入力するか、空欄のままにしてください。",
+  "error-open-range": "{{line}} 行目: すべてのアドレスを対象とする範囲は制限になりません。すべてのアドレスを許可するにはリストを空のままにしてください。",
+  "error-prefix": "{{line}} 行目: プレフィックス長は /{{min}} から /{{max}} の間でなければなりません。",
+  "error-too-many": "{{line}}行目: 許可できるアドレスは最大{{max}}件です。",
+  "hide-restrictions": "制限を非表示",
+  "limit-help": "空欄の場合はプランの上限である1分あたり{{max}}回が適用されます。より小さい数値を指定すると、このキーにのみ適用されます。",
+  "limit-label": "1分あたりのリクエスト数",
+  "refused-with-address_other": "拒否されたリクエスト: 過去7日間で{{count}}件、最後は{{address}}から",
+  "refused_other": "拒否されたリクエスト: 過去7日間で{{count}}件",
+  "restricted": "制限あり",
+  "save": "制限を保存",
+  "save-failed": "制限を保存できませんでした",
+  "saved": "制限を保存しました",
+  "show-restrictions": "制限事項"
+}

@@ -1,0 +1,14 @@
+{
+  "grant-cancel": "Cancelar",
+  "grant-description": "Uma assinatura de presente começa agora e termina após os meses que você escolher.",
+  "grant-months": "Meses",
+  "grant-months-hint": "Um número inteiro de {{min}} a {{max}}.",
+  "grant-revoke": "Revogar",
+  "grant-submit": "Conceder",
+  "grant-tier": "Nível",
+  "grant-tier-pro": "Máx",
+  "grant-tier-revoke": "Revogar concessões ativas",
+  "grant-tier-starter": "Inicial",
+  "grant-title": "Assinatura para {{name}}",
+  "handle-hint-30-days": "Usado para menções e o URL do seu perfil. Você pode alterá-lo uma vez a cada 30 dias, e o antigo fica reservado por 30 dias."
+}

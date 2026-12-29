@@ -1,0 +1,12 @@
+{
+  "friends-empty": "Никто из тех, на кого вы подписаны, не играл в последнее время.",
+  "friends-error": "Не удалось загрузить, во что играют люди, на которых вы подписаны.",
+  "friends-event-achievement": "получил достижение {{name}}",
+  "friends-event-badge": "создал значок уровня {{level}} для {{game}}",
+  "friends-event-played": "играл в {{game}} {{time}}",
+  "friends-event-review": "оценил {{game}} на {{stars}} из 5",
+  "friends-event-thread": "создал обсуждение в {{game}}",
+  "friends-playing-game": "играет в {{game}}",
+  "friends-playing-now": "Играет сейчас",
+  "friends-title": "Друзья"
+}

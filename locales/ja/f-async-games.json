@@ -102,6 +102,7 @@
   "trick-error": "トリックにエントリーできませんでした。",
   "trick-kept": "今週はすでにより大きなトリックにエントリーしています。",
   "trick-line": "{{name}} · {{points}}ポイント · ×{{mult}} · ライン{{level}}",
+  "trick-line_other": "{{name}} · {{points}}ポイント · ×{{mult}} · ライン{{level}}",
   "trick-load-error": "エントリーを読み込めませんでした。",
   "trick-loading": "読み込み中…",
   "trick-no-winner": "まだ勝者はいません。ラン後に最高のコンボをエントリーして、投票しましょう。",

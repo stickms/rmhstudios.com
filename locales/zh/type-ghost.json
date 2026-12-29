@@ -1,0 +1,15 @@
+{
+  "ahead-of-best": "领先最佳成绩 {{seconds}} 秒",
+  "behind-best": "落后 {{seconds}} 秒",
+  "clear-button": "清除我的幽灵",
+  "clear-confirm": "清除幽灵",
+  "clear-description": "你的记录和最佳成绩会保留。在你创造新的最佳成绩之前，下一次尝试该段落时不会显示第二个光标。",
+  "clear-failed": "无法清除你的幽灵",
+  "clear-title": "清除所有幽灵？",
+  "cleared": "幽灵已清除",
+  "racing-note": "正在与你的最佳成绩 {{wpm}} WPM 竞速",
+  "section-body": "你在每个段落的最佳记录会以速度曲线的形式保存，以便你与它竞速。它只保存位置，不保存你输入的内容。",
+  "section-title": "幽灵",
+  "switch-hint": "显示第二个光标，以你在该段落最佳记录的速度输入。",
+  "switch-label": "与我的最佳成绩竞速"
+}

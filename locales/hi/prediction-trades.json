@@ -1,0 +1,23 @@
+{
+  "network-error": "नेटवर्क त्रुटि",
+  "quote": "{{side}}: {{shares}} शेयर, औसतन {{price}} प्रत्येक; YES {{percent}}% पर चला जाएगा",
+  "sell": "बेचें",
+  "sell-all": "सभी",
+  "sell-cancel": "रद्द करें",
+  "sell-confirm": "बेचें",
+  "sell-description": "आपको आज के मूल्य पर सिक्के वापस मिलते हैं। केवल पूरे सिक्के, नीचे की ओर पूर्णांकित।",
+  "sell-failed": "बिक्री पूरी नहीं हुई",
+  "sell-quote": "{{coins}} सिक्के, औसतन {{price}} प्रत्येक; YES {{percent}}% पर चला जाएगा",
+  "sell-quote-empty": "आपके पास मौजूद शेयरों की संख्या दर्ज करें",
+  "sell-shares": "बेचने के लिए शेयर",
+  "sell-side": "किनारा",
+  "sell-title": "शेयर बेचें",
+  "sell-too-small": "यह एक सिक्के से कम है। अधिक शेयर बेचें",
+  "side-no": "NO",
+  "side-yes": "YES",
+  "sold": "{{shares}} {{side}} शेयर {{coins}} सिक्कों में बेचे गए",
+  "sold-already": "वह बिक्री पहले ही {{coins}} सिक्कों में पूरी हो चुकी है",
+  "spent-received": "खर्च किया {{spent}}, प्राप्त किया {{received}}",
+  "stake_one": "लागत {{count}} सिक्का। {{side}} जीतने पर लगभग {{coins}} का भुगतान",
+  "stake_other": "लागत {{count}} सिक्के। {{side}} जीतने पर लगभग {{coins}} का भुगतान"
+}

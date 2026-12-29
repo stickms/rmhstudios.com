@@ -1,0 +1,11 @@
+{
+  "error-toggle": "无法更新你的订阅。请重试。",
+  "hosts-empty": "在派对页面订阅主持人，他们安排下一场派对时你就会收到通知。",
+  "hosts-error": "无法加载你的订阅。",
+  "hosts-loading": "正在加载主持人",
+  "hosts-retry": "重试",
+  "hosts-title": "你关注的主持人",
+  "subscribe": "订阅",
+  "subscribed": "已订阅",
+  "unsubscribe": "取消订阅"
+}

@@ -1,0 +1,14 @@
+{
+  "grant-cancel": "Cancelar",
+  "grant-description": "Una membresía de regalo comienza ahora y termina después de los meses que elijas.",
+  "grant-months": "Meses",
+  "grant-months-hint": "Un número entero de {{min}} a {{max}}.",
+  "grant-revoke": "Revocar",
+  "grant-submit": "Otorgar",
+  "grant-tier": "Nivel",
+  "grant-tier-pro": "Máx",
+  "grant-tier-revoke": "Revocar concesiones activas",
+  "grant-tier-starter": "Inicial",
+  "grant-title": "Membresía para {{name}}",
+  "handle-hint-30-days": "Se usa para menciones y la URL de tu perfil. Puedes cambiarlo una vez cada 30 días, y el anterior se conserva durante 30 días."
+}

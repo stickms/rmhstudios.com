@@ -1,0 +1,9 @@
+{
+  "layout-azerty": "AZERTY",
+  "layout-colemak": "Colemak",
+  "layout-dvorak": "Dvorak",
+  "layout-label": "कीबोर्ड लेआउट",
+  "layout-qwerty": "QWERTY",
+  "not-in-azerty": "AZERTY कोर्स का हिस्सा नहीं। AZERTY अंकों और विराम चिह्नों के लिए Shift चाहिए, और पूरा प्रतीक कोर्स अभी आना बाकी है।",
+  "not-in-course": "इस कोर्स का हिस्सा नहीं।"
+}

@@ -2,6 +2,9 @@
   "copy-token-label": "टोकन कॉपी करें",
   "created-date": "{{date}} को बनाया गया",
   "expired": "समाप्त हो गया",
+  "expires-date": "{{date}} को समाप्त",
+  "expires-soon": "जल्द समाप्त होगा",
+  "field-token-name": "टोकन नाम",
   "generate-token": "टोकन जनरेट करें",
   "last-used-date": "अंतिम बार {{date}} को उपयोग किया गया",
   "no-active-tokens": "कोई सक्रिय टोकन नहीं। शुरू करने के लिए एक जनरेट करें।",
@@ -10,8 +13,7 @@
   "token-auth-instruction-pre": "चलाएँ",
   "token-generated-notice": "टोकन जनरेट हो गया! इसे अभी कॉपी करें - यह दोबारा नहीं दिखाया जाएगा।",
   "token-name-placeholder": "टोकन का नाम (वैकल्पिक)",
+  "tokens-loading": "आपके CLI टोकन लोड हो रहे हैं…",
   "unnamed-token": "बिना नाम का टोकन",
-  "your-tokens": "आपके टोकन",
-  "expires-soon": "जल्द समाप्त होगा",
-  "expires-date": "{{date}} को समाप्त"
+  "your-tokens": "आपके टोकन"
 }

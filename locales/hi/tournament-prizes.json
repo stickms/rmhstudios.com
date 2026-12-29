@@ -1,0 +1,22 @@
+{
+  "cancelled-refunded": "रद्द — प्रवेश शुल्क वापस कर दिया गया",
+  "pool": "पुरस्कार पूल: {{n}} सिक्के",
+  "pool-rake": "पुरस्कार पूल: {{n}} सिक्के, रेक {{pct}}%",
+  "prize-none": "—",
+  "prize-won_one": "{{n}} सिक्का",
+  "prize-won_other": "{{n}} सिक्के",
+  "tab-yours": "आपका",
+  "yours-empty": "आपने अभी तक किसी टूर्नामेंट में भाग नहीं लिया है या उसे होस्ट नहीं किया है।",
+  "yours-entered": "भाग लिया",
+  "yours-error": "आपके टूर्नामेंट लोड नहीं हो सके।",
+  "yours-host": "होस्ट",
+  "yours-loading": "आपके टूर्नामेंट लोड हो रहे हैं…",
+  "yours-more": "और दिखाएँ",
+  "yours-place-few": "{{total}} में {{n}}वाँ",
+  "yours-place-one": "{{total}} में {{n}}वाँ",
+  "yours-place-other": "{{total}} में {{n}}वाँ",
+  "yours-place-two": "{{total}} में {{n}}वाँ",
+  "yours-retry": "फिर से कोशिश करें",
+  "yours-won_one": "{{n}} सिक्का जीता",
+  "yours-won_other": "{{n}} सिक्के जीते"
+}

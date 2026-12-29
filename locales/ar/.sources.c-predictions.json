@@ -1,11 +1,17 @@
 {
   "auto-market": "Auto",
+  "closes": "Closes {{date}}",
   "create": "Create",
   "create-sign-in": "Sign in to open a market.",
+  "denied": "Denied",
+  "departed": "Departed",
   "details-optional": "Details (optional)",
   "filter-open": "Open",
   "filter-resolved": "Resolved",
+  "gate-closed": "Closed",
+  "in-review": "In review",
   "network-error": "Network error",
   "not-enough": "Not enough coins",
+  "title-placeholder-v2": "Will RMH Box hit 1,000 daily players by August?",
   "trade-sign-in": "Sign in to back a prediction."
 }

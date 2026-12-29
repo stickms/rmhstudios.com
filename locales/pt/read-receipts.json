@@ -1,0 +1,12 @@
+{
+  "account-off": "Desativado para todas as conversas em Configurações > Privacidade.",
+  "account-off-link": "Alterar",
+  "load-failed": "Não foi possível carregar estas configurações. Recarregue a página para tentar novamente.",
+  "reciprocal": "Isso funciona nos dois sentidos: quando você desativa uma opção, também deixa de ver isso das outras pessoas.",
+  "save-failed": "Não foi possível salvar essa configuração",
+  "show-read": "Mostrar quando li mensagens diretas",
+  "show-read-hint": "Quando isso está desativado, ninguém vê \"Visto\" em nenhuma das suas conversas.",
+  "show-typing": "Mostrar quando estou digitando",
+  "show-typing-hint": "Quando isso está desativado, ninguém vê um indicador de digitação em nenhuma das suas conversas.",
+  "title": "Mensagens"
+}

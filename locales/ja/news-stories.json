@@ -1,0 +1,18 @@
+{
+  "back-to-news": "ニュースに戻る",
+  "days-label": "日付へ移動",
+  "days-later_other": "{{count}}日後",
+  "description": "RMH Newsの連載ストーリー：関連記事を1つの日付付きタイムラインにまとめています。",
+  "empty": "ストーリーはまだありません",
+  "error-more": "これ以上ストーリーを読み込めませんでした。もう一度お試しください。",
+  "error-toggle": "フォローの更新ができませんでした。もう一度お試しください。",
+  "follow": "フォロー",
+  "follow-label": "このストーリーをフォロー",
+  "following": "フォロー中",
+  "list-label": "ストーリー、最新のアクティビティ順",
+  "more": "その他のストーリー",
+  "part-of": "一部",
+  "rss": "RSSフィード",
+  "story-count_other": "{{count}}件の記事",
+  "title": "ストーリー"
+}

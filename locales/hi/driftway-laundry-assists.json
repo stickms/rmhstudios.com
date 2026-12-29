@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "सहायता के साथ, रैंकिंग में नहीं",
+  "driftway-online-line": "जो आप देखते हैं उसके लिए सहायता चालू है। दौड़ें किसी भी तरह रैंकिंग में नहीं हैं।",
+  "driftway-run-line": "सहायता के साथ, रैंकिंग में नहीं।",
+  "driftway-run-line-slow": "सहायता के साथ, रैंकिंग में नहीं। गति की न्यूनतम सीमा {{percent}}%।",
+  "laundry-finish": "समाप्त करें",
+  "laundry-time-label": "समय",
+  "laundry-untimed": "बिना समय",
+  "laundry-untimed-status": "बिना समय वाला राउंड। जब आपका काम पूरा हो जाए तो Finish चुनें।",
+  "settings-link": "गेम सहायताएँ"
+}

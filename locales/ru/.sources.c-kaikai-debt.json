@@ -2,6 +2,10 @@
   "ask.submit": "Ask",
   "counter.unit.day": "day",
   "credit.pause": "Freeze",
+  "credit.penalty_few": "−{{points}} pts",
+  "credit.penalty_many": "−{{points}} pts",
+  "credit.penalty_one": "−{{points}} pt",
+  "credit.penalty_other": "−{{points}} pts",
   "credit.readoutScore": "Score",
   "credit.resume": "Resume",
   "credit.stat.mean": "Mean",
@@ -34,5 +38,9 @@
   "stats.tab.table": "Table",
   "stats.table.category": "Category",
   "stats.table.total": "Total",
-  "stats.tile.milestoneNever": "never"
+  "stats.tile.milestoneNever": "never",
+  "stats.tile.spanValue_few": "{{years}} years",
+  "stats.tile.spanValue_many": "{{years}} years",
+  "stats.tile.spanValue_one": "{{years}} year",
+  "stats.tile.spanValue_other": "{{years}} years"
 }

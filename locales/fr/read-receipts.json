@@ -1,0 +1,12 @@
+{
+  "account-off": "Désactivé pour toutes les conversations dans Paramètres > Confidentialité.",
+  "account-off-link": "Modifier",
+  "load-failed": "Impossible de charger ces paramètres. Rechargez la page pour réessayer.",
+  "reciprocal": "Ces options fonctionnent dans les deux sens : lorsque vous en désactivez une, vous cessez aussi de la voir chez les autres.",
+  "save-failed": "Impossible d'enregistrer ce paramètre",
+  "show-read": "Afficher lorsque j'ai lu les messages directs",
+  "show-read-hint": "Lorsque cette option est désactivée, personne ne voit « Vu » dans aucune de vos conversations.",
+  "show-typing": "Afficher lorsque je suis en train d'écrire",
+  "show-typing-hint": "Lorsque cette option est désactivée, personne ne voit d'indicateur de saisie dans aucune de vos conversations.",
+  "title": "Messages"
+}

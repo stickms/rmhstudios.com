@@ -46,6 +46,7 @@
   "rules-5": "Code under server/ imports lib/ with relative paths, never \"@/\". A wrong import there can ship a service that crashes on start.",
   "rules-6": "Never hand-edit generated files (app/routeTree.gen.ts, lib/i18n/resources.*.ts). Regenerate them with their tools.",
   "rules-7": "Database changes come with a migration (pnpm db:migrate). Production runs migrations on deploy; db:push is for your local database only.",
+  "rules-7b": "Database changes come with a migration. Edit lib/db/schema and run pnpm db:migration to write it. Production applies migrations on deploy, and pnpm db:migrate applies them to your local database.",
   "rules-8": "Validate all input with zod, rate-limit writes, and fetch user-supplied URLs only through lib/ssrf-guard.server.",
   "rules-body": "CLAUDE.md is the full list. These are the ones to check by hand in anything a model writes:",
   "rules-title": "Repo rules AI tools break most",

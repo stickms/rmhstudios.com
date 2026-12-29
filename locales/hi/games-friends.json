@@ -1,0 +1,12 @@
+{
+  "friends-empty": "आप जिन्हें फ़ॉलो करते हैं उनमें से किसी ने हाल ही में नहीं खेला।",
+  "friends-error": "आप जिन्हें फ़ॉलो करते हैं वे क्या खेल रहे हैं, यह लोड नहीं हो सका।",
+  "friends-event-achievement": "{{name}} अनलॉक किया",
+  "friends-event-badge": "{{game}} के लिए लेवल {{level}} का बैज बनाया",
+  "friends-event-played": "{{time}} तक {{game}} खेला",
+  "friends-event-review": "{{game}} को 5 में से {{stars}} रेटिंग दी",
+  "friends-event-thread": "{{game}} में एक थ्रेड शुरू किया",
+  "friends-playing-game": "{{game}} खेल रहे हैं",
+  "friends-playing-now": "अभी खेल रहे हैं",
+  "friends-title": "मित्र"
+}

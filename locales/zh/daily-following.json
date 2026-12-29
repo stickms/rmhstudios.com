@@ -1,0 +1,19 @@
+{
+  "empty-explain": "好友是你关注且对方也回关的人。",
+  "empty-link": "查看你关注的人",
+  "empty-none": "还没有好友完成这个谜题。",
+  "empty-only-you": "你的好友中还没有人完成这个谜题。",
+  "load-failed": "无法加载好友的结果。请稍后再试。",
+  "loading": "正在加载好友的结果…",
+  "result-dnf": "DNF",
+  "result-moves_other": "{{count}} 步",
+  "result-points_other": "{{count}} 分",
+  "summary-best": "最好",
+  "summary-finished_other": "{{count}} 位好友已完成",
+  "summary-none": "还没有好友完成",
+  "summary-you": "你",
+  "tab-everyone": "所有人",
+  "tab-friends": "好友",
+  "tabs-label": "谁的结果",
+  "you": "你"
+}

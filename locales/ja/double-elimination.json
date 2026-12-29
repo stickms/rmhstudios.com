@@ -1,0 +1,12 @@
+{
+  "bracket-reset": "ブラケットリセット",
+  "double-elim": "ダブルエリミネーション",
+  "double-elim-help": "プレイヤーは2敗で敗退します。4人以上のプレイヤーが必要です。Pick'emはシングルエリミネーション専用です。",
+  "double-elim-label": "ダブルエリミ",
+  "final": "決勝",
+  "grand-final": "グランドファイナル",
+  "losers": "敗者",
+  "losers-round": "敗者ラウンド {{n}}",
+  "winners": "勝者",
+  "winners-final": "勝者決勝"
+}

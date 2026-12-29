@@ -1,0 +1,9 @@
+{
+  "layout-azerty": "AZERTY",
+  "layout-colemak": "Colemak",
+  "layout-dvorak": "Dvorak",
+  "layout-label": "键盘布局",
+  "layout-qwerty": "QWERTY",
+  "not-in-azerty": "不属于 AZERTY 课程。AZERTY 的数字和标点需要按 Shift，完整的符号课程仍在筹备中。",
+  "not-in-course": "不属于本课程。"
+}

@@ -1,7 +1,6 @@
 {
   "add-audio": "+ ऑडियो",
   "add-midi": "+ MIDI",
-  "add-track-to-start": "संगीत बनाना शुरू करने के लिए एक ट्रैक जोड़ें",
   "add-tracks-to-see-mixer": "मिक्सर देखने के लिए ट्रैक जोड़ें",
   "audio-ready": "ऑडियो तैयार",
   "audio-track": "ऑडियो ट्रैक",
@@ -11,6 +10,9 @@
   "double-click-clip-hint": "व्यवस्था में एक क्लिप पर डबल-क्लिक करें",
   "drag-drop-hint": "ऑडियो फ़ाइलें खींचें और छोड़ें या अपलोड करने के लिए क्लिक करें",
   "drop-files-here": "फ़ाइलें यहाँ छोड़ें",
+  "field-bpm": "BPM में टेम्पो",
+  "field-search-samples": "सैंपल खोजें",
+  "field-upload-samples": "नमूने अपलोड करें",
   "footer-hint": "पुनः बाइंड करने के लिए शॉर्टकट पर क्लिक करें। रद्द करने के लिए Escape दबाएं। बैंगनी = अनुकूलित।",
   "keyboard-shortcuts": "कीबोर्ड शॉर्टकट",
   "keys": "कुंजियाँ",

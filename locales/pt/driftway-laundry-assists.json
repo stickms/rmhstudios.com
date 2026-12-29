@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "Com auxílio, sem classificação",
+  "driftway-online-line": "Auxílios ativados para o que você vê. As corridas não são classificadas de qualquer forma.",
+  "driftway-run-line": "Com auxílio, sem classificação.",
+  "driftway-run-line-slow": "Com auxílio, sem classificação. Piso de velocidade {{percent}}%.",
+  "laundry-finish": "Concluir",
+  "laundry-time-label": "Tempo",
+  "laundry-untimed": "Sem tempo",
+  "laundry-untimed-status": "Rodada sem tempo. Escolha Finalizar quando terminar.",
+  "settings-link": "Auxílios do jogo"
+}

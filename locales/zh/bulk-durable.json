@@ -1,0 +1,11 @@
+{
+  "failed-repeated-restarts": "多次重启后已停止。请再次启动以完成。",
+  "kind-delete-reposts": "移除转发",
+  "kind-delete-reposts-blurb": "永久操作。转发没有回收站，因此无法撤销。每条帖子的转发数会减少一。",
+  "kind-unlike-posts": "移除点赞",
+  "kind-unlike-posts-blurb": "永久操作。点赞没有回收站，因此无法撤销。每条帖子的点赞数会减少一。",
+  "progress-count": "{{processed}} / {{total}}",
+  "resuming-line": "重启后继续",
+  "unit-likes": "个赞",
+  "unit-reposts": "次转发"
+}

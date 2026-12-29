@@ -6,6 +6,7 @@
   "codex-locked-name": "不明",
   "codex-open": "図鑑",
   "codex-progress": "{{found}}/{{total}} 項目 - {{pct}}% 完了",
+  "codex-progress_other": "{{found}}/{{total}} 件 - {{pct}}% 完了",
   "codex-share": "カードを共有",
   "codex-title": "図鑑",
   "eff-failed": "まだランク付けできません。",

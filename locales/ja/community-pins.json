@@ -1,0 +1,21 @@
+{
+  "block-title": "ピン留め済み",
+  "limit-reached": "コミュニティには3件の投稿をピン留めできます。先に1件のピン留めを解除してください。",
+  "marker": "ピン留め済み",
+  "modlog-pins-reordered": "{{actor}}がピン留めされた投稿を並べ替えました",
+  "modlog-post-pinned": "{{actor}}が投稿をピン留めしました",
+  "modlog-post-unpinned": "{{actor}}が投稿のピン留めを解除しました",
+  "move-down": "下に移動",
+  "move-error": "ピン留めを移動できませんでした",
+  "move-up": "上に移動",
+  "moved": "ピン留めされた投稿を並べ替えました",
+  "pin": "コミュニティにピン留め",
+  "pin-error": "投稿をピン留めできませんでした",
+  "pinned": "投稿をピン留めしました",
+  "public-pins-reordered": "ピン留めされた投稿を並べ替えました",
+  "public-post-pinned": "投稿をピン留めしました",
+  "public-post-unpinned": "投稿のピン留めを解除しました",
+  "unpin": "コミュニティからピン留めを解除",
+  "unpin-error": "投稿のピン留めを解除できませんでした",
+  "unpinned": "投稿のピン留めを解除しました"
+}

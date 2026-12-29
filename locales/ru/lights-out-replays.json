@@ -1,0 +1,22 @@
+{
+  "fewest-empty": "Пока нет повторов сегодняшней головоломки",
+  "fewest-error": "Не удалось загрузить повторы.",
+  "fewest-loading": "Загрузка повторов",
+  "fewest-moves-today": "Меньше всего ходов сегодня",
+  "fewest-moves_few": "{{count}} хода",
+  "fewest-moves_many": "{{count}} ходов",
+  "fewest-moves_one": "{{count}} ход",
+  "fewest-moves_other": "{{count}} ходов",
+  "fewest-row-aria": "Посмотреть повтор от {{author}}",
+  "fewest-someone": "Кто-то",
+  "replay-post-it": "Опубликовать",
+  "replay-save": "Сохранить повтор",
+  "replay-save-failed": "Не удалось сохранить повтор.",
+  "replay-saved": "Повтор сохранён",
+  "replay-share-text_few": "Lights Out, {{date}}: решено за {{count}} хода",
+  "replay-share-text_many": "Lights Out, {{date}}: решено за {{count}} ходов",
+  "replay-share-text_one": "Lights Out, {{date}}: решено за {{count}} ход",
+  "replay-share-text_other": "Lights Out, {{date}}: решено за {{count}} хода",
+  "replay-sign-in-to-save": "Войдите, чтобы сохранить повтор",
+  "replay-view-replay": "Посмотреть повтор"
+}

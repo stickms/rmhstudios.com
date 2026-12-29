@@ -4,6 +4,7 @@
   "admin-tab-view-as": "सदस्य के रूप में देखें",
   "admin-title": "सुरक्षा उपकरण",
   "back-to-admin": "एडमिन पर वापस जाएं",
+  "field-macro-message": "लेखक को संदेश",
   "macro-delete": "इस सहेजी गई प्रतिक्रिया को हटाएँ",
   "macro-message-placeholder": "लेखक के लिए वैकल्पिक संदेश। सहेजी गई प्रतिक्रियाओं में {{user}} और {{reason}} का उपयोग करें।",
   "macro-none": "सहेजी गई प्रतिक्रियाएँ…",

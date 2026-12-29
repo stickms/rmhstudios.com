@@ -1,5 +1,7 @@
 {
   "operators": "Operators",
   "remove": "Remove",
-  "save": "Save"
+  "save": "Save",
+  "saved-empty-desc": "Search on Explore and choose Save to keep a search here.",
+  "saved-empty-title": "No saved searches"
 }

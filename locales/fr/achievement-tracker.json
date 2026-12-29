@@ -1,0 +1,22 @@
+{
+  "category-all": "Toutes les catégories",
+  "filter-category": "Catégorie",
+  "filter-sort": "Trier par",
+  "filter-state": "Afficher",
+  "no-matches": "Aucun succès ne correspond à ces filtres.",
+  "sort-catalog": "Ordre du catalogue",
+  "sort-closest": "Les plus proches d'être débloqués",
+  "sort-rarest": "Les plus rares",
+  "sort-recent": "Débloqués récemment",
+  "state-all": "Tous les succès",
+  "state-locked": "Verrouillé",
+  "state-tracked": "Suivis",
+  "state-unlocked": "Débloqué",
+  "track": "Piste",
+  "track-failed": "Impossible de mettre à jour vos succès suivis.",
+  "track-limit_many": "Vous pouvez suivre jusqu'à {{count}} succès. Arrêtez d'en suivre un d'abord.",
+  "track-limit_one": "Vous pouvez suivre jusqu'à {{count}} succès. Arrêtez d'en suivre un d'abord.",
+  "track-limit_other": "Vous pouvez suivre jusqu'à {{count}} succès. Arrêtez d'en suivre un d'abord.",
+  "track-named": "Suivre {{name}}",
+  "untrack": "Ne plus suivre"
+}

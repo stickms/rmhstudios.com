@@ -1,0 +1,16 @@
+{
+  "fewest-empty": "今日のパズルのリプレイはまだありません",
+  "fewest-error": "リプレイを読み込めませんでした。",
+  "fewest-loading": "リプレイを読み込み中",
+  "fewest-moves-today": "今日の最少手数",
+  "fewest-moves_other": "{{count}} 手",
+  "fewest-row-aria": "{{author}}のリプレイを見る",
+  "fewest-someone": "誰か",
+  "replay-post-it": "投稿する",
+  "replay-save": "リプレイを保存",
+  "replay-save-failed": "リプレイを保存できませんでした。",
+  "replay-saved": "リプレイを保存しました",
+  "replay-share-text_other": "Lights Out、{{date}}：{{count}}手でクリア",
+  "replay-sign-in-to-save": "リプレイを保存するにはサインインしてください",
+  "replay-view-replay": "リプレイを見る"
+}

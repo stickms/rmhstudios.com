@@ -1,0 +1,11 @@
+{
+  "assisted-not-ranked": "بمساعدة، دون تصنيف",
+  "driftway-online-line": "المساعدات مفعّلة لما تراه. السباقات غير مصنّفة في كلتا الحالتين.",
+  "driftway-run-line": "بمساعدة، دون تصنيف.",
+  "driftway-run-line-slow": "بمساعدة، دون تصنيف. الحد الأدنى للسرعة {{percent}}%.",
+  "laundry-finish": "إنهاء",
+  "laundry-time-label": "الوقت",
+  "laundry-untimed": "بدون توقيت",
+  "laundry-untimed-status": "جولة بدون توقيت. اختر إنهاء عندما تنتهي.",
+  "settings-link": "مساعدات اللعبة"
+}

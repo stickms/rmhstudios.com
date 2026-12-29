@@ -1,0 +1,16 @@
+{
+  "own-place-few": "你：第{{place}}名",
+  "own-place-one": "你：第{{place}}名",
+  "own-place-other": "你：第{{place}}名",
+  "own-place-two": "你：第{{place}}名",
+  "record-favourite": "最常玩：{{class}}",
+  "record-kills_other": "{{count}} 击杀",
+  "record-label": "你的合作战绩",
+  "record-revives-given_other": "给予复活 {{count}} 次",
+  "record-revives-received_other": "获得复活 {{count}} 次",
+  "record-runs_other": "{{count}} 次运行",
+  "record-title": "合作战绩",
+  "record-wins_other": "{{count}} 场胜利（{{rate}}%）",
+  "tab-coop-revives": "复活",
+  "tab-coop-wins": "合作胜利"
+}

@@ -1,0 +1,8 @@
+{
+  "stops-error": "列表无法加载。删除仍会停止所有这些功能。",
+  "stops-keys_other": "你的 {{count}} 个 API 密钥将停止使用，直到你重新登录。",
+  "stops-scheduled_other": "你的 {{count}} 条定时帖子将会等待。",
+  "stops-signout": "你将在所有地方退出登录。",
+  "stops-title": "删除后会停止什么",
+  "stops-webhooks_other": "你的 {{count}} 个 webhook 将停止，直到你重新登录。"
+}

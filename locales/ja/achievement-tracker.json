@@ -1,0 +1,20 @@
+{
+  "category-all": "すべてのカテゴリ",
+  "filter-category": "カテゴリ",
+  "filter-sort": "並び替え",
+  "filter-state": "表示",
+  "no-matches": "このフィルターに一致する実績はありません。",
+  "sort-catalog": "カタログ順",
+  "sort-closest": "解除まであと少し",
+  "sort-rarest": "レア度順",
+  "sort-recent": "最近解除した順",
+  "state-all": "すべての実績",
+  "state-locked": "ロック済み",
+  "state-tracked": "追跡中",
+  "state-unlocked": "解除済み",
+  "track": "トラック",
+  "track-failed": "追跡中の実績を更新できませんでした。",
+  "track-limit_other": "追跡できる実績は最大{{count}}件です。先に1件の追跡を解除してください。",
+  "track-named": "{{name}}を追跡",
+  "untrack": "追跡を解除"
+}

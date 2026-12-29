@@ -8,5 +8,7 @@
   "remove": "Retirer",
   "save": "Enregistrer",
   "saved": "Search saved",
+  "saved-empty-desc": "Recherchez sur Explorer et choisissez Enregistrer pour conserver une recherche ici.",
+  "saved-empty-title": "Aucune recherche enregistrée",
   "saved-searches": "Saved searches"
 }
