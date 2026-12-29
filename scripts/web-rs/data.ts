@@ -2,6 +2,9 @@
  * The lists and drawings the Rust pages take from the React app's own modules, so that each has one source. `bridge.ts`
  * puts them in `web-rs.json`; a page names the one it is drawn from (`Page::data`).
  */
+import { noticeText } from '@/components/feed/notice-previews';
+import { reportKindLabel } from '@/components/feed/report-kind-label';
+import { NOTICE_TEMPLATES, noticeParamNames } from '@/lib/notifications/notice-keys';
 import { MEMBER_FEATURES } from '@/lib/entitlements/features';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -121,6 +124,69 @@ function badges() {
 }
 
 /**
+ * The notifications inbox: each site-written notice as the catalog names it (its namespace, key and English), taken by
+ * asking `noticeText` with a `t` that only listens, so the Rust page cannot say what React would not.
+ */
+function inbox() {
+  const heard: [string, string, string][] = [];
+  const t = ((key: string, options: { ns: string; defaultValue: string }) => {
+    heard.push([options.ns, key, options.defaultValue]);
+    return key;
+  }) as unknown as Parameters<typeof noticeText>[0];
+  const notices = Object.fromEntries(
+    Object.entries(NOTICE_TEMPLATES).map(([key, template]) => {
+      const params = Object.fromEntries(noticeParamNames(template).map((name) => [name, 'x']));
+      noticeText(t, key, params, (at) => at);
+      return [key, heard.at(-1)!];
+    }),
+  );
+  const named = (ids: string[], say: (id: string) => unknown) =>
+    Object.fromEntries(
+      ids.map((id) => {
+        say(id);
+        return [id, heard.at(-1)!];
+      }),
+    );
+  // The words a notice borrows: what was reported, and which daily puzzle.
+  const kinds = named(
+    [
+      'rmhark',
+      'comment',
+      'user',
+      'build',
+      'dm',
+      'song',
+      'stamp',
+      'webring',
+      'ladder-interview',
+      'music-score',
+      'music-song',
+      'music-share',
+      'jam-feedback',
+      'build-comment',
+      'build-issue',
+      'lights-out-board',
+    ],
+    (id) => {
+      // It names every kind it knows on each call; the one asked for is the one it returns.
+      const said = reportKindLabel(t, id);
+      heard.push(heard.findLast(([, key]) => key === said)!);
+    },
+  );
+  // A reviewed puzzle report says its mode and its outcome through keys of their own, asked for before the sentence.
+  const reviewed = (mode: string, outcome: string) => {
+    heard.length = 0;
+    noticeText(t, 'puzzle-report-reviewed', { mode, dateKey: 'x', outcome, note: '' }, (at) => at);
+    return { outcome: heard[0]!, mode: heard[1]! };
+  };
+  const modes = Object.fromEntries(
+    ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'].map((mode) => [mode, reviewed(mode, 'fault').mode]),
+  );
+  const outcomes = Object.fromEntries(['fault', 'stands'].map((o) => [o, reviewed('alibi', o).outcome]));
+  return { notices, kinds, modes, outcomes, games: Object.fromEntries(games.map((g) => [g.id, g.title])) };
+}
+
+/**
  * /store: each item's picture as the React grid draws it (a name colour is drawn by the page, which has its words), a
  * profile theme's accent, and a site theme's large preview with the blob that applies it.
  */
@@ -173,6 +239,7 @@ export function pageData(sheets: Record<string, string>) {
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
     store: store(),
+    inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
     // What the lists of the report form offer, fetched by the browser.
     'security-options': {

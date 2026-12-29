@@ -45,6 +45,12 @@ impl Address {
         self.query.iter().find(|(n, _)| n == name).map(|(_, value)| value.trim()).filter(|value| !value.is_empty())
     }
 
+    /// The path with its query, as a link back here writes it.
+    pub fn whole(&self) -> String {
+        let query: Vec<(&str, Option<&str>)> = self.query.iter().map(|(n, v)| (n.as_str(), Some(v.as_str()))).collect();
+        href(&self.path, &query)
+    }
+
     /// Whether `other` has everything this query asks for.
     pub fn holds_in(&self, other: &Address) -> bool {
         self.query.iter().all(|pair| other.query.contains(pair))

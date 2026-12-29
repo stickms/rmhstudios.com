@@ -25,7 +25,7 @@ use crate::ui::button::{DEFAULT, GHOST, html};
 mod edit;
 mod moderate;
 mod more;
-pub(super) use more::{heading, refusal, refused};
+pub(super) use more::{heading, refusal, refused, remind};
 mod owner;
 mod share;
 

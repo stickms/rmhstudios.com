@@ -15,7 +15,9 @@ pub mod games;
 mod games_member;
 mod history;
 mod home;
+mod home_mine;
 mod hubs;
+mod inbox;
 mod legal;
 mod library;
 mod museum;
@@ -134,7 +136,7 @@ pub static PAGES: &[Page] = &[
         title: "RMH Studios",
         description: "A social-first home for original games, creative tools, music, learning, and the people making them.",
         asks: Some(home::asks),
-        member_asks: Some(home::member_asks),
+        member_asks: Some(home::own_asks),
         seo: Some("home-about"),
         kept: Kept::Shortly,
         script: true,
@@ -416,6 +418,20 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/messages",
+        route: "/_site/messages/",
+        title: "Inbox",
+        description: "Your direct messages and group chats on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["notices"],
+        member_asks: Some(inbox::member_asks),
+        data: Some("inbox"),
+        draw: inbox::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
         path: "/store",
         route: "/_site/store/",
         title: "Store",
@@ -453,7 +469,9 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/explore-why/:tag", asks: Some(explore_map::why::asks), draw: explore_map::why::part, ..PAGE },
     Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
     Page { path: "/api/rs/tag-more/:tag", asks: Some(tag::asks), data: Some("post-badges"), draw: tag::more, ..PAGE },
+    Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
+    Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
         path: "/api/rs/feed",
@@ -653,16 +671,7 @@ impl Page {
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
-    // A search is tried again with what was searched for.
-    let mut kept = url::form_urlencoded::Serializer::new(String::new());
-    for name in ["q", "tab"] {
-        if let Some(value) = address.query(name) {
-            kept.append_pair(name, value);
-        }
-    }
-    let kept = kept.finish();
-    let mark = if kept.is_empty() { "" } else { "?" };
-    let again = [&*address.path, mark, &kept].concat();
+    let again = address.whole();
     drawn(view! {
         <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
             <EmptyState

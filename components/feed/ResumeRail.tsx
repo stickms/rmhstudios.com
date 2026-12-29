@@ -124,7 +124,7 @@ export function ResumeRail({ initial }: ResumeRailProps) {
   const rows = list.slice(0, MAX_ROWS);
 
   return (
-    <SpineItem dot={false}>
+    <SpineItem dot={false} className="home-resume">
       <section
         aria-labelledby="resume-title"
         className={arrival}
