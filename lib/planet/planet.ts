@@ -22,8 +22,8 @@ import { motionStill } from '@/lib/core/motion-still';
 import { readJson, removeKey, writeJson } from '@/lib/core/persist';
 import { VelocityTracker, classifyDockGesture, pullOpens, swipeStep, type DockGestureKind } from './gesture';
 import { globeKeyAction } from './keys';
-import { Painter, type Ink } from './painter';
-import { STEPS, THREADS } from './shader';
+import { Painter, type Arm, type Ink } from './painter';
+import { ARMS, STEPS, THREADS, dye } from './shader';
 import { QUICK_MS } from '@/lib/prepaint/planet';
 import { fitSidebar, markEdges } from './stem';
 import {
@@ -58,8 +58,20 @@ interface Place {
   heat: number;
   /** How wide its name is in orbit, px, once the planet has been out. */
   wide: number;
+  /** The middle of the thread that holds it to the open planet: it hangs on a spring, so the thread bends as it moves. */
+  bend: Drop;
+  /** Its drop and its name in orbit, and how far the name is up, 0 to 1. */
+  dot: HTMLElement | null;
+  word: HTMLElement | null;
+  shown: number;
 }
 
+/** The colour of every thread: the ones the shader has in the ball. */
+const HUES = THREADS.map(dye);
+/** How light the ember may be while white marks stand on it: 3:1 and a little over (WCAG's relative luminance). */
+const EMBER_MOST = 0.27;
+const light = (ink: Ink) => ink.reduce((sum, n, i) => sum + n ** 2.2 * [0.2126, 0.7152, 0.0722][i]!, 0);
+const blend = (a: Ink, b: Ink, t: number) => a.map((n, i) => n + (b[i]! - n) * t) as unknown as Ink;
 const ROW = 14.5;
 const ROW_HERE = 21;
 const KEPT = 'rmh-planet';
@@ -88,6 +100,8 @@ interface Kept {
   glow?: number;
   spin: number;
   cost: number | undefined;
+  /** The display's own rate, s a frame: a page that starts with the open planet cannot find it out. */
+  best?: number;
 }
 
 const canvasInk = (() => {
@@ -149,7 +163,10 @@ export function mountPlanet(root: HTMLElement): () => void {
   let ink: Ink = [0.05, 0.05, 0.06];
   let signal: Ink = [1, 0.42, 0.17];
   let ground: Ink = [0.94, 0.93, 0.92];
-  let night = false;
+  let night = 0;
+  /** The open planet's own night, whatever the page's colours are, or a browser's add-on has made of them. */
+  let dark: Ink = [0.06, 0.05, 0.07];
+  let dusk = 0;
   /** The place on screen, and the one just pressed, until its page is here. */
   let here: Place | undefined;
   let headed: { place: Place; until: number } | null = null;
@@ -210,8 +227,12 @@ export function mountPlanet(root: HTMLElement): () => void {
           heat: 0,
           wide: was?.wide ?? 0,
           drop: was?.drop ?? drop(),
+          bend: was?.bend ?? drop(),
           row: null,
           pin: null,
+          dot: null,
+          word: null,
+          shown: was?.shown ?? 1,
         };
         found.set(id, place);
       }
@@ -220,7 +241,14 @@ export function mountPlanet(root: HTMLElement): () => void {
     for (const li of stem?.querySelectorAll<HTMLElement>('li[data-place]') ?? []) {
       of(li.dataset.place!).row = li.querySelector<HTMLElement>('.site-sidebar__link');
     }
-    for (const a of pins!.querySelectorAll<HTMLElement>('.globe-nav__pin')) of(a.dataset.place!).pin = a;
+    for (const a of pins!.querySelectorAll<HTMLElement>('.globe-nav__pin')) {
+      const place = of(a.dataset.place!);
+      place.pin = a;
+      place.dot = a.querySelector<HTMLElement>('.globe-nav__pin-dot');
+      place.word = a.querySelector<HTMLElement>('.globe-nav__pin-name');
+      // Without its two parts it cannot be drawn in orbit.
+      if (!place.dot || !place.word) place.pin = null;
+    }
     places = [...found.values()];
     locate();
   }
@@ -262,12 +290,16 @@ export function mountPlanet(root: HTMLElement): () => void {
     const style = getComputedStyle(root);
     signal = canvasInk(style.getPropertyValue('--site-accent'));
     ink = canvasInk(style.getPropertyValue('--planet-ink'));
+    // While the planet is out the page has the planet's own night under it, on iOS.
+    still = motionStill();
+    if (out) return wake();
     // The colour the page really has: many have a ground of their own. The glass lets it through.
     const html = document.documentElement;
     const page = getComputedStyle(html.dataset.set ? html : document.body);
     ground = canvasInk(html.dataset.set ? page.backgroundColor : page.getPropertyValue('--site-bg'));
-    night = ground[0] + ground[1] + ground[2] < 1.5;
-    still = motionStill();
+    night = ground[0] + ground[1] + ground[2] < 1.5 ? 1 : 0;
+    const most = Math.max(...ground, 0.02);
+    dark = ground.map((n) => 0.012 + 0.1 * (n / most) ** 2.6) as unknown as Ink;
     wake();
   }
 
@@ -286,6 +318,9 @@ export function mountPlanet(root: HTMLElement): () => void {
     return { box: body!.getBoundingClientRect(), home, canvas: canvas.getBoundingClientRect() };
   }
 
+  /** A place's radius in orbit, before anything points at it. */
+  const orbR = () => (wide.matches ? 27 : 23);
+
   /** The planet's radius while it is out. A phone keeps room at its sides for the places' names. */
   const ball = () => Math.min(width * (wide.matches ? 0.36 : 0.275), height * 0.27, 250);
 
@@ -303,7 +338,7 @@ export function mountPlanet(root: HTMLElement): () => void {
       const orbit = places.filter((p) => p.pin);
       orbit.forEach((place, i) => {
         const angle = spin + (i / orbit.length) * Math.PI * 2 - Math.PI / 2;
-        const size = (desk ? 27 : 23) * (1 + 0.3 * place.heat);
+        const size = orbR() * (1 + 0.3 * place.heat);
         aim(place.drop, width / 2 + Math.cos(angle) * across * side, middleY + Math.sin(angle) * down, size);
       });
       for (const place of places) if (!place.pin) aim(place.drop, width / 2, middleY, 0);
@@ -322,10 +357,23 @@ export function mountPlanet(root: HTMLElement): () => void {
     }
   }
 
-  /** The ember is under the place on screen, the one just pressed, or the one the open planet names. */
+  /** The place that has the ember: the one on screen, the one just pressed, or the one the open planet names. */
+  let bearer: Place | undefined;
   function follow(): void {
-    const place = open ? (named ?? here) : (headed?.place ?? here);
-    if (!place || place.drop.tr <= 0) {
+    // On the way home it stays with the place it was on.
+    const going = out && !open && !headed ? places.find((p) => p.id === bearer?.id) : undefined;
+    const place = open ? (named ?? here) : (going ?? headed?.place ?? here);
+    bearer = place;
+    if (out && place) {
+      // In orbit it is that place's drop, wherever that is by now: they come out, turn and go home as one.
+      const { x, y, r } = place.drop;
+      const far = Math.hypot(x - ember.x, y - ember.y);
+      const thin = Math.max(0.62, 1 - far / 420);
+      if (ember.r < 1) Object.assign(ember, { x, y });
+      if (tail.r < 1) Object.assign(tail, { x, y });
+      aim(ember, x, y, r < 2 ? 0 : (r + 1.5) * thin);
+      tail.tr = r < 2 ? 0 : r * 0.8 * thin;
+    } else if (!place || place.drop.tr <= 0) {
       aim(ember, ember.x, ember.y, 0);
       tail.tr = 0;
     } else {
@@ -338,6 +386,30 @@ export function mountPlanet(root: HTMLElement): () => void {
     }
     tail.tx = ember.x;
     tail.ty = ember.y;
+  }
+
+  /** Which thread is a place's: the same one that lights up in the ball when it is the place on screen. */
+  const thread = (p: Place) => places.indexOf(p) % THREADS.length;
+  /** The places a thread reaches to. */
+  const held = () => (out ? places.filter((p) => p.pin).slice(0, ARMS) : []);
+  /** Where a place's thread leaves the others: it sweeps round the ball a little as the sphere in it turns. */
+  function stand(p: Place, far: number, lean: number): { x: number; y: number } {
+    const to = Math.atan2(p.drop.y - planet.y, p.drop.x - planet.x);
+    // A phone has the names over and under the drops: there the threads keep to the planet's side of them.
+    if (!wide.matches) lean *= 0.4 - 0.8 * Math.sin(2 * to);
+    const angle = to + lean * (0.75 + 0.3 * Math.sin(hyper * 0.8 + thread(p) * 1.9));
+    return { x: planet.x + Math.cos(angle) * planet.r * far, y: planet.y + Math.sin(angle) * planet.r * far };
+  }
+  function hang(h: number): number {
+    let busy = 0;
+    for (const p of held()) {
+      // Its middle hangs between the skin and the drop, however near each other those are.
+      const far = Math.hypot(p.drop.x - planet.x, p.drop.y - planet.y) / Math.max(planet.r, 1);
+      const { x, y } = stand(p, Math.min(1.3, far * 0.72), 0.55);
+      aim(p.bend, x, y, p.drop.r);
+      busy += (open ? spring(p.bend, h, 90, 8.5) : spring(p.bend, h, 420, 34)) * 0.25;
+    }
+    return busy;
   }
 
   // ── The loop ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -362,6 +434,8 @@ export function mountPlanet(root: HTMLElement): () => void {
       const was = place.heat;
       place.heat += (to - was) * ease(dt, 13);
       moved += Math.abs(place.heat - was);
+      if (place.shown < 0.99) moved += (1 - place.shown) * 0.2;
+      place.shown += (1 - place.shown) * ease(dt, 11);
     }
     const near = pointer && !open && Math.hypot(pointer.x - moon.x, pointer.y - moon.y) < moon.r + 10;
     const to = near || (focus === button && button!.matches(':focus-visible')) || press ? 1 : 0;
@@ -383,34 +457,43 @@ export function mountPlanet(root: HTMLElement): () => void {
     const idle = open && level > 0.5;
     hyper += ((idle ? 0.34 : 0) + stir + (open ? spinning * 0.4 * side : 0)) * dt;
     stir *= Math.exp(-dt * 1.7);
-    busy += Math.abs(turning) * 40 + rolls(dt) * 20 + Math.abs(stir) * 30 + (idle ? 4 : 0) + light(dt) * 9;
+    dusk += ((open ? 1 : 0) - dusk) * ease(dt, open ? 9 : 11);
+    if (!open && dusk < 0.012) dusk = 0;
+    busy += dusk % 1 > 0.01 && dusk < 0.99 ? 4 : 0;
+    busy += Math.abs(turning) * 40 + rolls(dt) * 20 + Math.abs(stir) * 30 + (idle ? 4 : 0) + glint(dt) * 9;
     heading();
     const push =
       pointer && swell() && Math.abs(pointer.x - planet.x) < planet.r + 210
         ? (s: number) => 420 * Math.exp(-(((s * height - pointer!.y) / 52) ** 2))
         : undefined;
     const loose = open || out;
-    const steps = Math.max(2, Math.ceil(dt / STEP));
+    const steps = Math.max(1, Math.ceil(dt / STEP - 0.01));
     const h = dt / steps;
     // A hand on the moon has it: it stays under the finger, and is let go at the finger's speed.
-    const held = press !== null && press.kind !== 'pending' && !open;
+    const pulled = press !== null && press.kind !== 'pending' && !open;
     const before = busy;
     for (let i = 0; i < steps; i++) {
       busy = before;
       busy += spring(planet, h, loose ? 60 : 200, loose ? 13.5 : 26);
-      busy += spring(moon, h, held ? 1800 : loose ? 95 : 150, held ? 72 : 14);
+      busy += spring(moon, h, pulled ? 1800 : loose ? 95 : 150, pulled ? 72 : 14);
+      const rides = out && bearer ? { ...bearer.drop } : undefined;
       places.forEach((p, k) => (busy += spring(p.drop, h, loose ? 95 - k * 1.6 : 150, loose ? 13 : 15)));
+      // In orbit the ember goes along with its drop, and springs only over what is between them.
+      if (rides) for (const d of [ember, tail]) carry(d, bearer!.drop.x - rides.x, bearer!.drop.y - rides.y);
       follow();
-      busy += spring(ember, h, 105, 15) + spring(tail, h, 85, 15);
-      busy += skin.step(h, push) * 0.02;
+      // On its way between two places in orbit it is a drop of its own; on one, it is that one.
+      busy += out
+        ? spring(ember, h, 260, 30) + spring(tail, h, 150, 22)
+        : spring(ember, h, 105, 15) + spring(tail, h, 85, 15);
+      busy += skin.step(h, push) * 0.02 + hang(h);
     }
     return busy;
   }
 
   /** The place on screen, or the one the open planet names, is a thread of the sphere, and has the light. */
-  function light(dt: number): number {
+  function glint(dt: number): number {
     const place = open ? (named ?? here) : (headed?.place ?? here);
-    const want = place ? places.indexOf(place) % THREADS.length : lit;
+    const want = place ? thread(place) : lit;
     const to = place && want === lit ? 1 : 0;
     if (still) [lit, glow] = [want, place ? 1 : 0];
     else if (glow < 0.02 && to === 0) lit = want;
@@ -457,7 +540,8 @@ export function mountPlanet(root: HTMLElement): () => void {
       if (still) {
         places.forEach((p) => (p.heat = open ? (p === named ? 1 : 0) : 0));
         spinning = turning = stir = 0;
-        light(0);
+        dusk = open ? 1 : 0;
+        glint(0);
       }
       heading();
       for (const d of [planet, moon, ...places.map((p) => p.drop)]) settle(d);
@@ -467,6 +551,8 @@ export function mountPlanet(root: HTMLElement): () => void {
       follow();
       settle(ember);
       settle(tail);
+      hang(0);
+      for (const p of places) settle(p.bend);
       skin.rest();
       if (first && !still) resume();
       first = false;
@@ -478,7 +564,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     const running = busy > 3;
     flow += ((running ? 1 : 0) - flow) * ease(dt, running ? 6 : 1.8);
     time += dt * flow;
-    if (out && !open && away() < 24) {
+    if (out && !open && away() < 24 && dusk === 0) {
       setOut(false);
       at = look();
       heading();
@@ -501,11 +587,14 @@ export function mountPlanet(root: HTMLElement): () => void {
     next = requestAnimationFrame(tick);
   }
 
-  /** A machine that cannot keep up draws fewer pixels, and more again once it can. */
+  /**
+   * A machine that cannot keep up draws fewer pixels, and more again once it can. It aims at the display's own rate, 120 or
+   * 240 a second, for as long as that costs only a little sharpness, and at 60 whatever it costs.
+   */
   function pace(gap: number): void {
     // A page still loading holds everything up, and a stall is not this canvas's doing.
     if (gap > 0.2 || document.readyState !== 'complete') return;
-    if (beat.late(gap)) {
+    if (beat.late(gap, level > 0.62)) {
       late++;
       onTime = 0;
     } else {
@@ -529,23 +618,39 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   const wet = (d: Drop) => (swell() ? d.x + skin.at(along(d)) * 0.9 * side : d.x);
 
+  /** Writes a style where it changed. The browser looks at every write, the same value or not. */
+  const written = new WeakMap<HTMLElement, Record<string, string>>();
+  function put(el: HTMLElement, name: string, value: string): void {
+    let was = written.get(el);
+    if (!was) written.set(el, (was = {}));
+    if (was[name] === value) return;
+    was[name] = value;
+    el.style.setProperty(name, value);
+  }
+
   function place(): void {
     const calm = Math.max(0, 1 - away() / 90);
     for (const p of places) {
       const d = p.drop;
       const x = wet(d);
       if (!out && p.row && p.docked) {
-        p.row.style.translate = `${(x - p.x).toFixed(2)}px ${(d.y - p.y).toFixed(2)}px`;
-        p.row.style.setProperty('--grow', `${(d.r - p.r).toFixed(2)}px`);
-        p.row.style.setProperty('--heat', p.heat.toFixed(3));
+        put(p.row, 'translate', `${(x - p.x).toFixed(2)}px ${(d.y - p.y).toFixed(2)}px`);
+        put(p.row, '--grow', `${(d.r - p.r).toFixed(2)}px`);
+        put(p.row, '--heat', p.heat.toFixed(3));
       }
       if (out && p.pin) {
-        p.pin.style.translate = `${x.toFixed(2)}px ${(d.y - height / 2).toFixed(2)}px`;
-        p.pin.style.setProperty('--r', `${Math.max(0, d.r).toFixed(2)}px`);
+        // Nothing here moves a box in the page's layout: a place grows by a scale, and its name makes room by a shift.
+        put(p.pin, 'translate', `${x.toFixed(2)}px ${(d.y - height / 2).toFixed(2)}px`);
+        put(p.dot!, 'scale', (Math.max(0, d.r) / orbR()).toFixed(4));
+        const grown = d.r - orbR();
         const lean = (d.x - width / 2) * side;
         const at =
           !wide.matches || Math.abs(lean) < 34 ? (d.y < planet.y ? 'over' : 'under') : lean > 0 ? 'end' : 'start';
-        if (p.pin.dataset.at !== at) p.pin.dataset.at = at;
+        if (p.pin.dataset.at !== at) {
+          // A name that changes sides comes up there afresh.
+          if (p.pin.dataset.at && !still) p.shown = 0;
+          p.pin.dataset.at = at;
+        }
         // A name near the window's edge moves in from it.
         const room = p.wide / 2 + 8;
         let inward = 0;
@@ -560,14 +665,17 @@ export function mountPlanet(root: HTMLElement): () => void {
           const at0 = x + inward;
           inward += Math.max(room - at0, 0) - Math.max(at0 + room - width, 0);
         }
-        p.pin.style.setProperty('--in', `${inward.toFixed(1)}px`);
+        const beside = at === 'start' || at === 'end';
+        if (beside) inward = grown * (at === 'end' ? 1 : -1) * side;
+        const up = beside ? 0 : at === 'over' ? -grown : grown;
+        put(p.word!, 'translate', `calc(${beside ? '0px' : '-50%'} + ${inward.toFixed(2)}px) ${up.toFixed(2)}px`);
+        put(p.word!, 'opacity', (p.shown * dusk * Math.max(0, 1 - away() / 200)).toFixed(3));
       }
     }
     if (out) {
-      root.style.setProperty('--names', Math.max(0, 1 - away() / 200).toFixed(3));
-      word!.style.opacity = open ? calm.toFixed(3) : '0';
-      word!.style.translate = `${planet.tx}px ${planet.ty - height / 2}px`;
-      button!.style.translate = '';
+      put(word!, 'opacity', open ? calm.toFixed(3) : '0');
+      put(word!, 'translate', `${planet.tx}px ${planet.ty - height / 2}px`);
+      put(button!, 'translate', '');
     }
     if (!painter) {
       // A phone's still planet has no size at rest: out, it is a circle of the planet's own, placed from the start of the
@@ -621,11 +729,24 @@ export function mountPlanet(root: HTMLElement): () => void {
         // Fewer steps on a machine that falls behind: a thread far in is a little less sharp.
         steps: Math.round(STEPS * Math.max(0.6, level)),
         calm: open && named ? Math.max(0, 1 - away() / 90) : 0,
-        night,
+        // The open planet stands in its own night, and that is what its glass lets through.
+        night: night + (1 - night) * dusk,
+        ground: blend(ground, dark, dusk),
+        dusk,
+        dark,
+        arms: held().map((p): Arm => ({
+          root: stand(p, 0.5, 0.95),
+          bend: p.bend,
+          drop: p.drop,
+          lit: p.heat,
+          hue: HUES[thread(p)]!,
+        })),
         side,
         ink,
-        signal,
-        ground,
+        // White marks stand on the ember there, so it is no lighter than they can bear.
+        signal: signal.map(
+          (n) => n * (1 + (Math.min(1, EMBER_MOST / light(signal)) ** (1 / 2.2) - 1) * dusk),
+        ) as unknown as Ink,
       },
       density,
     );
@@ -637,17 +758,27 @@ export function mountPlanet(root: HTMLElement): () => void {
     out = value;
     frame!.toggleAttribute('data-planet-out', value);
     if (value) return;
-    root.style.removeProperty('--names');
-    for (const p of places) p.pin?.style.removeProperty('translate');
+    for (const p of places) if (p.pin) put(p.pin, 'translate', '');
   }
 
   function name(place: Place | undefined): void {
     for (const p of places) p.pin?.toggleAttribute('data-named', p === place);
     named = place;
-    const text = place?.pin?.querySelector('.globe-nav__pin-name')?.textContent ?? '';
+    const text = place?.word?.textContent ?? '';
     if (word!.textContent !== text) word!.textContent = text;
     word!.style.setProperty('--letters', String(Math.max(5, [...text].length)));
     word!.style.setProperty('--ball', `${ball().toFixed(0)}px`);
+  }
+
+  /**
+   * Nothing fixed may be painted at a window's edge on iOS, so there the night at the edges is the page's own ground, dark
+   * for as long as the planet is out (the stylesheet, by `data-planet-night`).
+   */
+  function nightfall(up: boolean): void {
+    const html = document.documentElement;
+    html.style.setProperty('--planet-night', `rgb(${dark.map((n) => Math.round(n * 255)).join(' ')})`);
+    if (up) html.dataset.planetNight = '';
+    else delete html.dataset.planetNight;
   }
 
   const shut = button.getAttribute('aria-label') ?? '';
@@ -658,6 +789,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     Object.assign(planet0, { x: home.left + home.width / 2, y: home.top + home.height / 2 });
     open = value;
     root.toggleAttribute('data-open', value);
+    nightfall(value && painter !== null);
     button!.setAttribute('aria-expanded', String(value));
     button!.setAttribute('aria-label', value ? (button!.dataset.close ?? shut) : shut);
     pins!.inert = !value;
@@ -665,7 +797,12 @@ export function mountPlanet(root: HTMLElement): () => void {
     if (bar) bar.inert = !value;
     if (value) {
       setOut(true);
-      for (const p of places) p.wide = p.pin?.querySelector<HTMLElement>('.globe-nav__pin-name')?.offsetWidth ?? 0;
+      for (const p of places) {
+        p.wide = p.word?.offsetWidth ?? 0;
+        p.shown = 1;
+        Object.assign(p.bend, { ...moon, tx: moon.x, ty: moon.y });
+        p.pin?.style.setProperty('--r', `${orbR()}px`);
+      }
       const orbit = places.filter((p) => p.pin);
       const facing = Math.max(
         0,
@@ -722,6 +859,7 @@ export function mountPlanet(root: HTMLElement): () => void {
       glow,
       spin,
       cost,
+      best: beat.best,
     };
     writeJson(KEPT, kept, { storage: 'session' });
   }
@@ -730,6 +868,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     const kept = readJson<Kept | null>(KEPT, null, { storage: 'session' });
     removeKey(KEPT, { storage: 'session' });
     document.documentElement.removeAttribute('data-ember-kept');
+    if (kept?.best && kept.best >= 1 / 360) beat.best = Math.min(beat.best, kept.best);
     if (!kept?.bodies || Date.now() - kept.at > KEPT_MS || kept.size !== size()) return;
     // A page already on show has its planet at home with the ember where it was: only that goes on.
     const shown = performance.getEntriesByType('paint').length > 0;
@@ -738,6 +877,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     ({ turn, time, turning, spin, roll = 0, hyper = 0, stir = 0, lit = 0, glow = 0 } = kept);
     flow = 1;
     if (kept.out && !shown) {
+      dusk = 1;
       setOut(true);
       at = look();
     }
@@ -985,6 +1125,7 @@ export function mountPlanet(root: HTMLElement): () => void {
     for (const observer of [sizes, changes, looks]) observer.disconnect();
     painter?.release();
     canvas.remove();
+    nightfall(false);
     for (const name of ['data-live', 'data-open', 'data-swipe']) root.removeAttribute(name);
     for (const name of ['data-planet-out', 'data-planet-wet']) frame.removeAttribute(name);
   };

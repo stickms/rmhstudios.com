@@ -6,6 +6,12 @@ export const DROPS = 28;
 /** The most steps a ray takes inside the glass. A machine that falls behind takes fewer (planet.ts). */
 export const STEPS = 26;
 
+/** The most places the open planet holds by a thread. Past the twelfth two of them share a colour. */
+export const ARMS = 18;
+
+/** How far from a shape its light still falls on the page, px: past it nothing is drawn (`cells` in painter.ts). */
+export const REACH = 68;
+
 /**
  * The twelve threads' places on the sphere below them: the corners of an icosahedron, in the order the site's places take
  * them. The shader finds the nearest by folding, so it knows them by their signs and not by this list.
@@ -51,6 +57,12 @@ export const THREADS: readonly (readonly [number, number, number])[] = [
  *
  * THE LIMB. At the window's edge the planet is so large that a ray along its skin seldom meets a thread. There (`limb`) the
  * ray crosses the tori the threads lie on, one inside the other, in three layers and with no search.
+ *
+ * THE TENDRILS (`ARM_VERTEX`, `ARM_FRAGMENT`). While the planet is out each thread reaches through the skin to its own place:
+ * a ribbon along a curve of three points, whose middle one is on a spring (planet.ts), shaded as the round thread it is.
+ * They are drawn twice, under the glass and over it: over it only what is inside a ball, fainter at the skin (the glass
+ * is a mirror there) and gone toward the middle, so a thread is seen to come out of the ball and into the drop. The same
+ * program lays the night behind it all (`uPass` 0), darkest where the names are.
  *
  * Uniforms: `uView` is the canvas (left, top, height, px per CSS px); `uJoin` how far apart two drops still hold together;
  * `uTurn` and `uHyper` cosines and sines; `uHere` the lit thread, a little short while its light comes and goes; `uCalm` 1
@@ -224,7 +236,7 @@ void main() {
   float brink = min(p.y - uView.y, uView.y + uView.z - p.y);
   if (uPlanet.z < .5) brink = min(brink, min(x, uWindow.x - 2. * uView.x - x));
   brink = smoothstep(0., 28., brink);
-  halo *= brink;
+  halo *= brink * smoothstep(${REACH}., 40., d);
   caustic *= brink;
   vec3 haloInk = mix(uInk, uSignal, clamp(ember * 1.4, 0., 1.));
   vec4 page = vec4(haloInk * halo * (1. - caustic) + mix(vec3(1., .95, .86), uSignal, .25) * caustic, halo * (1. - caustic) + caustic);
@@ -264,4 +276,107 @@ void main() {
   c += vec3(.4, .42, .5) * uNight * smoothstep(.55, 1., edge) * .4 * (1. - ember);
   c = min(c, vec3(1.));
   o = vec4(c * cover + page.rgb * (1. - cover), cover + page.a * (1. - cover));
+}`;
+
+/** The colour of a thread, as `dye` has it. */
+export function dye([x, y, z]: readonly [number, number, number]): [number, number, number] {
+  const w = [x + y + z, x - y - z, y - x - z, z - x - y].map((n) => Math.exp(1.5 * n)) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  const all = w[0] + w[1] + w[2] + w[3];
+  const mix = (a: number, b: number, c: number, d: number) => (w[0] * a + w[1] * b + w[2] * c + w[3] * d) / all;
+  return [mix(1, 0.93, 0.08, 0.18), mix(0.8, 0.24, 0.62, 0.3), mix(0.42, 0.4, 0.62, 0.92)];
+}
+
+export const ARM_VERTEX = `#version 300 es
+in vec2 a;
+uniform vec4 uView;
+uniform vec2 uSize;
+uniform vec3 uPlanet;
+uniform vec4 uFrom[${ARMS}], uTo[${ARMS}];
+uniform vec3 uHue[${ARMS}];
+uniform float uTime;
+uniform int uPass;
+out vec2 across;
+out vec2 side;
+out vec3 hue;
+out float along;
+flat out vec4 to;
+vec2 curve(float t, vec4 f, vec2 e, float k) {
+  vec2 p = mix(mix(f.xy, f.zw, t), mix(f.zw, e, t), t), d = e - f.xy;
+  float l = max(length(d), 1.);
+  float wave = sin(t * 7. - uTime * 1.9 + k * 2.4) + .45 * sin(t * 12. + uTime * 1.3 + k);
+  return p + vec2(-d.y, d.x) / l * wave * t * (1. - t) * min(l * .11, 15.);
+}
+void main() {
+  vec2 p = uView.xy + a * uSize;
+  if (uPass > 0) {
+    float k = float(gl_InstanceID), t = a.x;
+    vec4 f = uFrom[gl_InstanceID];
+    to = uTo[gl_InstanceID];
+    hue = uHue[gl_InstanceID];
+    p = curve(t, f, to.xy, k);
+    vec2 d = normalize(curve(t + .01, f, to.xy, k) - curve(t - .01, f, to.xy, k) + 1e-5);
+    float drop = distance(p, to.xy) - to.z, ball = distance(p, uPlanet.xy) - uPlanet.z;
+    float w = to.z * (.12 + .05 * to.w + .36 * exp(-max(drop, 0.) / 7.) + .13 * exp(-abs(ball) / 16.));
+    w *= 1. + .14 * sin(t * 16. - uTime * 2.6 + k);
+    side = vec2(-d.y, d.x);
+    across = vec2(a.y * (w + 1.), w);
+    along = t;
+    p += side * across.x;
+  }
+  vec2 c = (p - uView.xy) / uSize;
+  gl_Position = vec4(c.x * 2. - 1., 1. - c.y * 2., 0., 1.);
+}`;
+
+export const ARM_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+in vec2 across;
+in vec2 side;
+in vec3 hue;
+in float along;
+flat in vec4 to;
+out vec4 o;
+uniform vec4 uView;
+uniform vec3 uPlanet;
+uniform vec3 uNightInk, uSignal;
+uniform float uTime, uSide, uDusk, uCalm;
+uniform int uPass;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uView.z * uView.w - gl_FragCoord.y) / uView.w + uView.xy;
+  float ball = distance(p, uPlanet.xy) - uPlanet.z;
+  if (uPass == 0) {
+    float brink = uView.y > 1. ? smoothstep(0., 56., min(p.y - uView.y, uView.y + uView.z - p.y)) : 1.;
+    vec3 c = uNightInk * (1. + 1.6 * exp(-max(ball, 0.) / 90.));
+    c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5) - .5) / 255.;
+    float a = .95 * uDusk * brink;
+    o = vec4(c * a, a);
+    return;
+  }
+  float w = max(across.y, .01), drop = distance(p, to.xy) - to.z;
+  float a = clamp((w - abs(across.x)) * uView.w + .5, 0., 1.) * smoothstep(2., 10., to.z);
+  if (uPass == 2) {
+    float k = -ball / max(uPlanet.z, 1.);
+    vec2 q = (p - uPlanet.xy) / max(uPlanet.z, 1.);
+    float word = uCalm * smoothstep(.46, .32, abs(q.y));
+    float inside = smoothstep(0., .1, k) * smoothstep(.62, .26, k) * (1. - .85 * word);
+    float y = across.x / max(across.y, .01);
+    float plug = step(drop, 1.) * step(0., ball) * smoothstep(-8., 1., drop) * (1. - y * y);
+    a *= max(inside, plug * .9);
+  }
+  if (a < .004) discard;
+  float x = clamp(across.x / w, -1., 1.);
+  vec3 n = vec3(side.x * x, -side.y * x, sqrt(max(1. - x * x, 0.)));
+  vec3 lamp = normalize(vec3(-.46 * uSide, .62, .63));
+  float beat = fract(along * 1.2 - uTime * .55);
+  vec3 tone = mix(hue, uSignal * 1.15, to.w);
+  vec3 c = tone * (.34 + .72 * max(dot(n, lamp), 0.)) * mix(.62, 1.08, n.z);
+  float shine = max(dot(reflect(vec3(0., 0., -1.), n), lamp), 0.);
+  c += vec3(1., .98, .94) * (pow(shine, 46.) * .85 + pow(shine, 7.) * .1) + vec3(.7, .78, 1.) * pow(1. - n.z, 3.) * .22;
+  c += (tone * .5 + .25) * smoothstep(.16, 0., abs(beat - .5)) * to.w;
+  o = vec4(min(c, vec3(1.)) * a, a);
 }`;
