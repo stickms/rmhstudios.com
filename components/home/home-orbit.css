@@ -7,7 +7,7 @@
    - FORMAT by Obys (https://format.obys.agency, Awwwards SOTD): the page itself is an object, and its shape is the motion.
    Here: a title written in ink, whose rule then becomes the rod the page unrolls from.
 
-   Tokens only, but for the title's face (app/fonts/CREDITS.md): seventeen letters of one script, 3.3 KB, inside this
+   Tokens only, but for the title's face (app/fonts/CREDITS.md): one line's letters, 1.9 KB, inside this
    sheet, so the title is never seen in another face. A letter it lacks, another language's, takes the page's own.
 
    Cost: everything below runs once, on arrival. The rod and the unrolling are transform and opacity, on the compositor;
@@ -23,7 +23,7 @@
 @font-face {
   font-family: 'RMH Title';
   font-display: block;
-  src: url('data:font/woff2;base64,d09GMgABAAAAAAzsAA4AAAAAFeQAAAyaAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbYBwqBmAAgQwRCAqiaJ4SATYCJANQCyoABCAFgWAHIBtvEqOihLPaKP4qIY6rY2EDYebe8EokagLeBP07ezYp6wRlURshyewQbauh0mrMeAUrliyhVaw6waqLsuOuvYjoJwD8R50pr9Jq+xBKRLr8woQ0AUurtAYKyMmV8SW/yFMToAq2/wEGAhYV4NRaqy8aj5AsiYeKR4bUSHvvu/cmt/+Ie/ohksSrqSQanaESkjdITCdEerbSOzbXYohaOTcjRnqxfr1sM7KBMfvl6QrAAABEJigIBzAAAzb2dQDAAx8qnMURKQF5Una1EZABEgAAXo1KpfmVRoAFoI4EKHjAxEr654UDe1eYIVAAY7MqtlSSVcL6BfAdayV7w2FWsD6AAgC+F94BAOjS88HuAervhWonIRHgNIpYSgDxeIV0/GcGAOkIB4uAWn4p/BYAwAMeSMdDW03BbAIJ6rGzpQ/x6MnoeMRkFLLlK1auxiuotXswU5l5DkaVH6H5kUP22GGbrVZYZsIC8wXBQALIBWYGLNi2zAAGNCUaDwC2CACLCWgcQNUqAAPwAA3gKQWzZer2CDQeY0PAk/w5WCyRYMTjHCB0HR5vgBBFKAyQK5BJQ3g8DkdiElwJfhhrjH0E0Z4a6O/rj+F727SQuS1O1YebTPEd6RJZyi+xTNBbZ1OGmcdklPJhEpgIfW+mTbDyIvS2Wflhp6sB15tnlCjPzPaZdMCMCBAm37Q1sMzsnxoAUuaVZ4oOA9IlCoXA8mrBHIzTCbOio2ZFGjwC+lnVxc2trw7n35RxQEoPMQcT57e2gpvltMo3iygznpmAde6L5u+BXb0dYWAtYtHW5Ib9Pot0yXM5pmxRBA2tw46+I9R/0UOUTSi4zaQoehDIwkIC0qvY45CO4W0wbwumNsfaADAEAcIMYj/sFBDdtAtHwVuJG0jYLkGqH/NsdqFXOS2OY17qNzzQECK1kknVGmDW2ouF3iflKUzxlzk66YIy4iFMTrf8oV/KDAXrof6qhEMd8Z7nqWmbn5RJN0RM3oTngY5TjSri35T1Jgk8AdAWwvRKNVhmxUjTOD+bJEh6nmJTsyIUoE1bl9PK95jWWIE44z1Ms0KtjRGliw5Ekp8Ksn6LSAk9o0C65R16Ymx9fIzX1DUdUgwukzfQMbNdQlrym0gXH+6L8PDYm/jCaQ/5Ul7Tur5+xNFEWjoz7NgS4D0d1ndbsWm39Eh1A8Q/JMXnHjHItXxxWFpWXpj57xXsuettXg9qn0TfTS+e53QvsFkfDRBP4nyHgVTT/+c9XUNnFDMPYWl9JXHa9GMeUguuO5xDDi3xFXNzfBFPoZCioU8A9bc0iWm/vIKRDeHFC3zE0DPbgw4vbpjZh9SBlNncF8I0miLkDNsB2o2q3Tn1N5A7PGSRXWBeqiFTND/jxeSTHMg69GXWE0o2ezJ9mA87e8wLEMY/zj4vii5jjtx9+mQOiEwknGRutHzSR7KO8XobaYouCLL4QXCXlnHmebZFNvIU2AFpQunkxb4E/LYYE/U87Eoh8Wyf+iUJsZNk+0SXe+6Hs8xWOn1Za8xbcJXOjY2ZYKZrzdRjYOgXT1ID+/p5UPBQFwe2o23XvblsKONNcjfawro+RZIP0h212+Y6SZg0R5TnugA9Y55vDr9Ay0ablF+mVh0it/8QJumsUpQ5QJmGlEnuAGrDSAMhT9SUYI7m6/gQe6M5/uc3bip+Uf1khy7ax7ZpVoVG/zJSuo+RI455EAWdrR+GnV7cyvjY9WDfIsuBZnFiu5Y6A4GAgTfpChnzZl1pXPlbnzNScWRWbIIpJaQ6W+Ka13RTCr+wP6ggaQ60tHOE67kDkPXLqWVCSMlqiVXNz9V3TrQGz7W7eDAnXiFSYK3w1JiSTH1vfPdZCV1fId8YlYu2U06GNgkzxJpbackLmfQ+l6x0tEGRkn/1hJMiksBBG9PDKDPjZ64Y1yenSXWNHUn96vXrcsgZ9YHGkJKTbHyxS1dht8Z1akmUZ22cujRKMVU+lR/RzGGi8AT4pjFKEmnLyMHN4PxqLoXTFLdPwY9XDPWWhz92CdRLwFpf5QzmrMYU6BrvmEGdc0wdcrt15K6acTHeMsA7EZ9QGsOS+6s8qf9xVm6vfZftpJsIKoWS+YkD8bXHt/QLg+fYnl6jpUm5Ulx4fL5B1Rnd+YqdIjWy14Xl2BEj+cntyxhadn+riTZw0V7ly4phxZWadp4yz/ZaEDd7RfqPaV6OTOWdVzptQcmOJGUBmsSMrJWINCH8FkG4Vi6uj6SjkZx0rc4jofphgirNgBK2oMpqencvisvzKq/6+dwrqAFeN5ridR5jtDYGw1izDn56JLtGpxUlw1VYjSgm7fwW8PPJJPLwXS4lRcFtFOFdxTH9i7u/pTqFdVfsl0UsznWsSw+mQD5Nj4flGyHysNTyEJX3SEHprPq6S9JmYNeExlGjqnJE/RDKozhOyraIoyXk/jidWhDWTuNkhBZCGaU1cvlzlTCVafXfzv0PY3gMLHpr7vysxca2+1VFVgJ2q9KwctQ3WTwxZYEDocNusFFIDZWxx4VzBnm2PcIQ7/CZOdWOflCHWkFz5nH1zp51GaqPHyYr5YqpzXobAkF+T2qoWHZxjSUMcWrfCZbztuJiApEmS2EmpdTVCGT59ee4FfxQ1zvebOnYlOJk79WS3RjBQ3wzIN4SZ7mq9CBDcNsRhV15qjUF8mm+Msjn9eE8qzNevWOk7stL0wN6xbEHJ/ildx6hYV9yoY9otDRjDtsmWY+eA00Sz6H1lVfP6JkuoydOQEwbQda8NWWGMJIsNjNPv5yRjXHNGqNWeJzQh/tLx6pz6JqQRu/YFZ5lEH5CEt8sKJEoEvOM2dmWo3rLHE26II6lrxCuis26sXS+28O1hXwx+15neTR7ow5ZebClCzLefUpHGXNsAaB/Wq2JSZ9II06zTfTCPnh0moOHpmoCtme61jXSfU2K+CPL7eiaAxb3i/YN87iNXMyJrID2dojm/CYaX+AG7VNHxigMOBwzuiqVpw/wEaf4yKYAAckxaNOP0jtPbzCghNdjBNr7BzT+Edbv2SSoexBF/PWy2LFf60i6nNRn0zrYImczVu5FhD2IE6nMJm5hqs7EL46ar1QHPmWxy/lOLMKgII8YpoJ8miDbpY2DJQ7TMkNn8JeMdp7NbCv0Vqa7FfA+b6s/IqzPmAiRe+IPXXtxgq2Syoxok9PNWc1twb7Vp1son6auXz+0eDAx1EdU1Fy8XZ9h3bi0SDUajHkZ9/uLG7az5glsOrYVqF35jfZe0DRFqkIbnOddb1FhxybLqtoiaeHuleNeR8RKl+7V87JF5Xkg22+KSMklnqDK/bZVOdqvSIFPWCO/FmQZbLGY8Jl6yix1jAvtZY2aDhzdImfVlPnEPHk38fQC0mYPIJMRYqy6b+NsadFOLj+Ey7gnvguYBYuHVD4EZJvLa4UYHDyE9chOtGbgs+KPNLoFiMrllJpUZWLeUKnUycLRyNBZcMGBX79c4r8uSlna0uCOd9GMLbWk3KtJSHKy4ypTUpibcEiwdUvo7woJ2yWsvOIfEePQ8btq0UU7O1mtn8miWaEIvv1SrU7liUO0d9uhSO3K2Muhr2j2iYVgB4/JhYXfCiILKoxBduv2RnlT+FhPN2uDBeXu16SdUg4vODCyoRw4TBAfEOw5CZxIMpYUrIlQrqPYjUxJ80uM5tF5ESSrsIy40wWGL6/GCt57Y8hBCFn0Jyh011RhVL3JAosj54kO721QgMbuZ5M1duWctYyL+/enEoGptjwcPbaBDr/mYaUjguGTUQTiHpGT+jMcidlxPXKX5+YpPN94fSVaWOJ/MMg5pJBkYwsii24TOlEEdj9DKmdJ+StXIJBE3GbYl1BFdqziJURQWnVxFHv3p0n80L62tWQr7JETO5ibgGamfDFq7iqt2h6F9rrau4zNIbw6JzsTPMT8Nnpr5uX72jvHAAKpPTaupzaB7KAvkds2AGQxH/Fie2AfXTdJOrAFfN8vtClnu1+mReI3LAHxEgAATv+0e6bu+e/KPzPmFdIRAIAFcADGSX4AtGg+IviLqf8LTtiOOI4AgGrXI039T2B+/10Ajnpu/vl5AMAKzddyR+y9+X4rzfu2wvxmcWZe//8Ni3Zy9deR1lLCcs3Xe1KwuaP/RIZRfwImrq0RAIbEMc8fn8mkXINKxQoVqeYRkCvQYGr4oKJ/G9ImyVeSoZFAg6YJlHm2GpNGwSpry1P9RwFN3DBUj8NyzXJlAkNIoE4xAIs+wKnyC1C4Um2BeT7kwJQRDJbIjoGZi4eXGOCwmGFNBIoAG4sJBpGtODqf109Mb+ZtURM=')
+  src: url('data:font/woff2;base64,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')
     format('woff2');
 }
 .home-title {
@@ -34,17 +34,16 @@
   font-weight: 400;
   text-align: center;
 }
-/* The room round the line is for the flourishes, which reach outside a letter's box. */
+/* A Renaissance hand without its serifs (owner, 2026-12-29: "minimalistic and professional", and human): the long leg
+   of the R and the round letters of a pen, in one light weight. Nothing is drawn round it. */
 .home-title__ink {
   position: relative;
   display: inline-block;
-  padding: 0.14em 0.3em 0 0.42em;
+  padding: 0.18em 0.06em 0.26em;
   font-family: 'RMH Title', var(--site-font-display);
-  font-size: min(9.3cqi, 66px);
-  line-height: 1.5;
+  font-size: min(9.2cqi, 60px);
+  line-height: 1.2;
   white-space: nowrap;
-  /* Its hairlines are cut for print; a hair of stroke holds them on a phone and on a dark page. */
-  -webkit-text-stroke: 0.012em currentColor;
   animation: home-ink 1.4s ease backwards;
 }
 [dir='rtl'] .home-title__ink {
@@ -57,7 +56,6 @@
   inset: 0;
   padding: inherit;
   color: transparent;
-  -webkit-text-stroke-color: transparent;
   background: linear-gradient(105deg, transparent 42%, var(--site-accent) 50%, transparent 58%) 100% 0 / 300% 100%
     no-repeat;
   background-clip: text;
@@ -292,8 +290,10 @@
   }
 }
 
-/* The still path: everything is where it ends. */
-html[data-jelly-motion='still'] .home-orbit :is(*, *::before, *::after) {
+/* The still path: everything is where it ends. The class three times over, to outrank the longest rule above. */
+html[data-jelly-motion='still'] .home-orbit.home-orbit.home-orbit *,
+html[data-jelly-motion='still'] .home-orbit.home-orbit.home-orbit *::before,
+html[data-jelly-motion='still'] .home-orbit.home-orbit.home-orbit *::after {
   animation: none;
   transition: none;
 }

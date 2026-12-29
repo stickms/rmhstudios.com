@@ -19,7 +19,7 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 1. **The frame.** The stem, the margin, the 640px column, the globe, the search and the account menu do not move or
    change size from page to page. A reader never has to find the site again.
 2. **The title card.** Every set opens with its name in lettering of its own, cut to the letters it needs and embedded
-   in the page's sheet (`RMH Title` on Home is the pattern: 3.3 KB, never seen in another face). It arrives once, in the
+   in the page's sheet (`RMH Title` on Home is the pattern: 1.9 KB, never seen in another face). It arrives once, in the
    way its material would: ink is written, a flap board flips, a stamp lands.
 3. **The planet plays every part.** The globe in the margin takes the set's material (`data-set` on the shell): a
    gumball, a wax seal, a plotted star. Same place, same size, same function.
@@ -44,7 +44,7 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 | Page                    | The set                                 | Title                                        | What it does                                                                           |
 | ----------------------- | --------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Home                    | A scroll                                | Copperplate script, written in ink           | The title's rule becomes a rod; updates and feed unroll from it                        |
+| Home                    | A scroll                                | A light humanist face, written in ink        | The title's rule becomes a rod; updates and feed unroll from it                        |
 | Games & Apps            | A cinema marquee over a wall of posters | Marquee letters on rails, set one by one     | The chosen game's name is set on the marquee; its poster lights                        |
 | News                    | A broadsheet coming off the press       | Condensed wood type, inked unevenly          | The front page prints line by line; sections are folds                                 |
 | Library                 | A card catalogue                        | Engraved label capitals in a brass frame     | Shelves are drawers that pull out; a book is its card, with stamps of when you read it |

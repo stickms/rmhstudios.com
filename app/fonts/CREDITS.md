@@ -91,7 +91,7 @@ Fraunces, JetBrains Mono and Formula (the two KaTeX faces) are no longer loaded 
 
 | Family | Source | Version | Licence | Used by | Subset shipped | Taken on | Note |
 | ------ | ------ | ------- | ------- | ------- | -------------- | -------- | ---- |
-| Monsieur La Doulaise, shipped as `RMH Title` | `@fontsource/monsieur-la-doulaise` (Alejandro Paul, Sudtipos) | 6.0.0 | OFL-1.1, with the name reserved, so the cut has its own (`app/fonts/vendor/upstream/rmh-title/LICENSE`) | "RMH Studios Presents" on Home, inside `components/home/home-orbit.css` | the 17 letters of the line in the site's Latin languages (3,308 bytes); `VERSION` beside the licence has the command | 2026-12-29 | Embedded in the sheet as a data URI, so the line is never drawn in another face first. |
+| Ysabeau Office Light, shipped as `RMH Title` | `@fontsource/ysabeau-office` (Christian Thalmann, Catharsis Fonts) | 6.0.1 | OFL-1.1 (`app/fonts/vendor/upstream/rmh-title/LICENSE`) | "RMH Studios Presents" on Home, inside `components/home/home-orbit.css` | the 17 letters of the line in the site's Latin languages (1,892 bytes); `VERSION` beside the licence has the command | 2026-12-29 | Embedded in the sheet as a data URI, so the line is never drawn in another face first. It took the place of a copperplate script (owner, 2026-12-29: "more minimalistic and professional"). |
 
 ## RMH Rebar & Rutabaga, the maximalist redesign (2026-12-17)
 

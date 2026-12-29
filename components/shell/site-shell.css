@@ -613,7 +613,9 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   transition: calc(700ms * var(--tempo, 1)) var(--ease-orbit);
   transition-property: border-radius, opacity;
 }
-html[data-jelly-motion='still'] :is(.site-sidebar__surface, .site-sidebar__globe-space, .site-margin__pin::before, .site-margin__pin::after) {
+html[data-jelly-motion='still'] :is(.site-sidebar__surface, .site-sidebar__globe-space),
+html[data-jelly-motion='still'] .site-margin__pin::before,
+html[data-jelly-motion='still'] .site-margin__pin::after {
   transition: none;
 }
 /* "More" (StemMore.tsx): a button drawn as a place. The row is its target, as a place's is, so it takes no 44px slop over

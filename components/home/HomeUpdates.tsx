@@ -103,8 +103,9 @@ function UpdateRow({ item, kindLabel, idBase }: { item: HomeUpdate; kindLabel: s
           {item.bullets.length > 0 ? (
             <ul className="home-up__bullets">
               {item.bullets.map((b) => (
-                <li key={b} dir="auto">
-                  {b}
+                // The row runs the page's way, so its bullet stands on the page's side; the words run their own.
+                <li key={b}>
+                  <span dir="auto">{b}</span>
                 </li>
               ))}
             </ul>

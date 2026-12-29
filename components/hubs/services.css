@@ -931,6 +931,8 @@
 }
 
 /* STILL: the other pose, at once. */
-html[data-jelly-motion='still'] .hs :is(*, *::before, *::after) {
+html[data-jelly-motion='still'] .hs *,
+html[data-jelly-motion='still'] .hs *::before,
+html[data-jelly-motion='still'] .hs *::after {
   transition: none;
 }

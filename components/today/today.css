@@ -707,7 +707,8 @@ a.td-quest__name:hover {
 html[data-jelly-motion='still'] :is(.td-column__sheets, .td-column__count) {
   animation: none;
 }
-html[data-jelly-motion='still'] :is(.td-spokes, .td-puzzle__tile, .td-quest__rule::after) {
+html[data-jelly-motion='still'] :is(.td-spokes, .td-puzzle__tile),
+html[data-jelly-motion='still'] .td-quest__rule::after {
   transition: none;
 }
 
