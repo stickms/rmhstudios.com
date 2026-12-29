@@ -53,6 +53,13 @@ pub fn posts() -> Loaded<()> {
     Ok(())
 }
 
+/// One post's page: its replies, the reply fields, what is fetched after it.
+#[wasm_split(post_page, fallible)]
+pub fn post_page() -> Loaded<()> {
+    super::post_page::attach();
+    Ok(())
+}
+
 /// Home's feed: the next pages, the other tab, what arrives by itself.
 #[wasm_split(home, fallible)]
 pub fn home() -> Loaded<()> {

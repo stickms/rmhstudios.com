@@ -20,7 +20,7 @@ use crate::ui::{RelativeTime, Size, Variant};
 
 const AUTHOR: &str = "hit-slop flex min-w-0 items-center gap-1.5 hover:underline";
 
-fn path_of(user: &User) -> String {
+pub(crate) fn path_of(user: &User) -> String {
     let name = user.handle.as_deref().filter(|h| !h.is_empty()).unwrap_or(&user.id);
     ["/u/", name].concat()
 }
@@ -50,7 +50,7 @@ pub(crate) fn fill(paint: Option<&Paint>) -> Option<&str> {
     paint.and_then(|p| p.gradient.as_deref().or(p.color.as_deref()))
 }
 
-fn face(user: &User) -> AnyView {
+pub(crate) fn face(user: &User) -> AnyView {
     let t = use_t("feed");
     let cosmetics = user.cosmetics.clone().unwrap_or_default();
     let picture = match user.image.as_deref().filter(|src| !src.is_empty()) {
@@ -116,7 +116,7 @@ pub(crate) fn automated() -> AnyView {
 }
 
 /// The author's name, marks and handle.
-fn byline(user: &User, full: bool) -> AnyView {
+pub(crate) fn byline(user: &User, full: bool) -> AnyView {
     let t = use_t("feed");
     let name = emoji(name_of(user).unwrap_or_else(|| t.s("unknown-user", "Unknown")));
     let colour = full.then(|| user.cosmetics.as_ref().and_then(|c| c.name_color.as_ref())).flatten();
@@ -511,7 +511,7 @@ fn locked(price: u64) -> AnyView {
     .into_any()
 }
 
-fn chips(reactions: &[Reaction]) -> Option<impl IntoView + use<>> {
+pub(crate) fn chips(reactions: &[Reaction]) -> Option<impl IntoView + use<>> {
     (!reactions.is_empty()).then(|| {
         let chips = reactions.iter().map(|r| {
             let look = if r.reacted_by_me {
@@ -537,7 +537,7 @@ fn chips(reactions: &[Reaction]) -> Option<impl IntoView + use<>> {
 }
 
 /// `FeedAction`: an icon named by `label`, with its count.
-fn action(
+pub(crate) fn action(
     act: &'static str,
     which: Icon,
     label: &'static str,
@@ -547,6 +547,7 @@ fn action(
 ) -> AnyView {
     let (name, shapes) = which.data();
     let menu = act == "repost";
+    let fills = act.ends_with("like");
     view! {
         <button
             type="button"
@@ -571,7 +572,7 @@ fn action(
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 class=[name, " feed-action__icon"].concat()
-                data-fill=(act == "like").then_some("")
+                data-fill=fills.then_some("")
                 aria-hidden="true"
                 inner_html=shapes
             ></svg>
@@ -642,8 +643,20 @@ fn quoted(original: &Post, key: &str) -> AnyView {
     .into_any()
 }
 
+/// `ContextNotesLazy` where there is no note yet: a button that opens the section, which then loads.
+fn notes_chip() -> AnyView {
+    view! {
+        <button type="button" class=Variant::Default.class(Size::Sm) data-notes-open>
+            {icon(Icon::StickyNote, "")}
+            {use_t("f-canvas").s("notes-open", "Context notes")}
+        </button>
+        <div hidden>{kinds::notes()}</div>
+    }
+    .into_any()
+}
+
 /// Everything between the header and the quoted post.
-fn body(post: &Post, actual: &str, now: Moment) -> AnyView {
+fn body(post: &Post, actual: &str, now: Moment, focal: bool) -> AnyView {
     let t = use_t("feed");
     if post.locked {
         return locked(post.unlock_price.unwrap_or(0));
@@ -653,8 +666,15 @@ fn body(post: &Post, actual: &str, now: Moment) -> AnyView {
         .then(|| first_url(words))
         .flatten();
     let shown = link.map_or(words, |url| without_link(words, url));
-    let text =
-        (!shown.is_empty()).then(|| content(shown, "t-post mt-1 break-words whitespace-pre-wrap text-site-text"));
+    const TEXT: &str = "t-post mt-1 break-words whitespace-pre-wrap text-site-text";
+    // On its own page the post is set large, so a blank line is a paragraph's space, not an empty line.
+    let text = (!shown.is_empty()).then(|| {
+        if focal {
+            shown.split("\n\n").filter(|p| !p.trim().is_empty()).map(|p| content(p, TEXT)).collect_view().into_any()
+        } else {
+            content(shown, TEXT)
+        }
+    });
     let thread = post.thread_reply_count.filter(|n| *n > 0).map(|n| {
         let more = t.with("thread-more", "{{n}} more", &[("n", &n)]).into_owned();
         let inner = view! {
@@ -684,6 +704,7 @@ fn body(post: &Post, actual: &str, now: Moment) -> AnyView {
         {post.poll.as_ref().map(|p| poll(p, now))}
         {post.is_take.then(kinds::take)}
         {post.has_note.then(kinds::notes)}
+        {(focal && !post.has_note).then(notes_chip)}
         {(post.series_id.is_some() || post.expires_at.is_some())
             .then(|| kinds::plus(post.series_id.is_some(), post.expires_at.as_deref()))}
         {attached}
@@ -714,15 +735,21 @@ fn edit_data(post: &Post) -> Option<String> {
 }
 
 #[component]
-pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
+pub fn PostCard<'a>(
+    post: &'a Post,
+    now: Moment,
+    /// The one post of its own page (`PostArticle`): nothing opens it, and its full time is at its foot.
+    #[prop(optional)]
+    focal: bool,
+) -> impl IntoView + use<> {
     let t = use_t("feed");
     let actual = post.actual_id.as_deref().unwrap_or(&post.id);
-    let openable = post.deleted_at.is_none();
+    let openable = post.deleted_at.is_none() && !focal;
     let to = post.user.as_ref().map_or_else(|| "/".to_owned(), |user| [&path_of(user), "/post/", actual].concat());
     let flair = fill(post.user.as_ref().and_then(|u| u.cosmetics.as_ref()).and_then(|c| c.post_flair.as_ref())).map(
         |paint| view! { <span aria-hidden="true" class="post-flair" style=["background:", paint].concat()></span> },
     );
-    let pinned = post.pinned.then(|| {
+    let pinned = (post.pinned && !focal).then(|| {
         view! {
             <p data-pinned-line="" class="t-meta mb-2 inline-flex items-center gap-1">
                 {icon(Icon::Pin, "h-3 w-3")}
@@ -730,7 +757,7 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
             </p>
         }
     });
-    let reposted = post.reposted_by.as_ref().map(|user| {
+    let reposted = post.reposted_by.as_ref().filter(|_| !focal).map(|user| {
         let name = name_of(user)
             .or(user.handle.as_deref().filter(|h| !h.is_empty()))
             .unwrap_or_else(|| t.s("someone", "Someone"));
@@ -745,19 +772,21 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
         None => (().into_any(), unknown()),
     };
     let at = Moment::read(&post.created_at);
-    let edited = post.edited.then(|| {
-        view! {
-            <button
-                type="button"
-                data-act="history"
-                class="shrink-0 rounded-site-sm text-site-text-muted transition-colors hover:text-site-text"
-                aria-label=t.s("edit-history-open", "View edit history")
-            >
-                "· "
-                {t.s("edited", "edited")}
-            </button>
-        }
-    });
+    let edited = || {
+        (post.edited && !(focal && post.deleted_at.is_some())).then(|| {
+            view! {
+                <button
+                    type="button"
+                    data-act="history"
+                    class="shrink-0 rounded-site-sm text-site-text-muted transition-colors hover:text-site-text"
+                    aria-label=t.s("edit-history-open", "View edit history")
+                >
+                    "· "
+                    {t.s("edited", "edited")}
+                </button>
+            }
+        })
+    };
     let menu = post.deleted_at.is_none().then(|| {
         let label = t.s("post-actions", "Post actions");
         view! {
@@ -799,9 +828,28 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
             </div>
         }
     });
+    let when = focal.then(|| {
+        view! {
+            <p class="t-meta post-when">
+                <time data-full=post.created_at.clone() datetime=post.created_at.clone()>
+                    {at.map(|at| at.day(Day::Long))}
+                </time>
+                {edited()}
+            </p>
+        }
+    });
+    let header = (!focal).then(|| {
+        view! {
+            <span class="t-meta shrink-0">{at.map(|at| view! { <RelativeTime at=at /> })}</span>
+            {edited()}
+        }
+    });
     view! {
         <article
-            class="spine-item lq-card cursor-pointer"
+            class="spine-item lq-card"
+            class:cursor-pointer=!focal
+            data-focal=focal.then_some("")
+            data-to=focal.then(|| to.clone())
             data-gesture="hold"
             role=openable.then_some("link")
             data-feed-post=post.id.clone()
@@ -817,13 +865,13 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
                 <div data-slot="post-main" class="min-w-0 flex-1">
                     <div class="t-body flex items-center gap-2">
                         {author}
-                        <span class="t-meta shrink-0">{at.map(|at| view! { <RelativeTime at=at /> })}</span>
-                        {edited}
+                        {header}
                         {menu}
                     </div>
-                    {body(post, actual, now)}
+                    {body(post, actual, now, focal)}
                     {post.original.as_deref().map(|original| quoted(original, &post.id))}
-                    {post.deleted_at.is_none().then(|| chips(&post.reactions))}
+                    {post.deleted_at.is_none().then(|| chips(&post.reactions)).filter(|_| !focal)}
+                    {when}
                     {post.deleted_at.is_none().then(|| actions(post, false))}
                 </div>
             </div>

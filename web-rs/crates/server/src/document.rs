@@ -341,8 +341,21 @@ fn head(
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
     }
-    if !said.no_canonical {
+    if let Some(path) = &said.canonical {
+        let _ = write!(out, r#"<link rel="canonical" href="{SITE}{}">"#, Escaped(path));
+    } else if !said.no_canonical {
         let _ = write!(out, r#"<link rel="canonical" href="{}">"#, Escaped(&url));
+    }
+    if let Some(at) = &said.published {
+        meta(out, "property", "article:published_time", at);
+    }
+    if let Some((href, title)) = &said.oembed {
+        let _ = write!(
+            out,
+            r#"<link rel="alternate" type="application/json+oembed" href="{}" title="{}">"#,
+            Escaped(href),
+            Escaped(title)
+        );
     }
     if let Some((title, path)) = &said.feed {
         let _ = write!(

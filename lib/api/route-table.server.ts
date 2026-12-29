@@ -482,6 +482,7 @@ import { route as r_lib_discovery_api_explore } from '@/lib/discovery/api/explor
 import { route as r_lib_discovery_api_explore_map } from '@/lib/discovery/api/explore.map.server';
 import { route as r_lib_feed_api_feed_hashtag_search } from '@/lib/feed/api/feed.hashtag-search.server';
 import { route as r_lib_feed_api_feed_mention_search } from '@/lib/feed/api/feed.mention-search.server';
+import { route as r_lib_feed_api_feed_post_head_id } from '@/lib/feed/api/feed.post-head.$id.server';
 import { route as r_lib_feed_api_feed_repost_mutes } from '@/lib/feed/api/feed.repost-mutes.server';
 import { route as r_lib_feed_api_feed_signal } from '@/lib/feed/api/feed.signal.server';
 import { route as r_lib_api_routes_feedback } from '@/lib/api/routes/feedback.server';
@@ -1852,6 +1853,7 @@ const API_ROUTES_E: readonly ApiRoute[] = [
 const API_ROUTES_F: readonly ApiRoute[] = [
   r_lib_feed_api_feed_hashtag_search, // /api/feed/hashtag-search
   r_lib_feed_api_feed_mention_search, // /api/feed/mention-search
+  r_lib_feed_api_feed_post_head_id, // /api/feed/post-head/$id
   r_lib_feed_api_feed_repost_mutes, // /api/feed/repost-mutes
   r_lib_feed_api_feed_signal, // /api/feed/signal
   r_lib_api_routes_feedback, // /api/feedback

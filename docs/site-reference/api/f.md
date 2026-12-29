@@ -15,6 +15,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/feed/hashtag-search` | `GET` | `lib/feed/api/feed.hashtag-search.server.ts` |
 | `/api/feed/image/:filename` | `GET` | `app/routes/api/feed/image/$filename.ts` |
 | `/api/feed/mention-search` | `GET` | `lib/feed/api/feed.mention-search.server.ts` |
+| `/api/feed/post-head/:id` | `GET` | `lib/feed/api/feed.post-head.$id.server.ts` |
 | `/api/feed/repost-mutes` | `GET` `POST` | `lib/feed/api/feed.repost-mutes.server.ts` |
 | `/api/feed/signal` | `DELETE` `GET` `POST` | `lib/feed/api/feed.signal.server.ts` |
 | `/api/feed/stream` | `GET` | `app/routes/api/feed/stream.ts` |

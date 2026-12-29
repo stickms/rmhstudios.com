@@ -105,6 +105,12 @@ pub struct Head {
     pub noindex: bool,
     /// It names no canonical address.
     pub no_canonical: bool,
+    /// The canonical address, when it is not `path` (a page with several addresses).
+    pub canonical: Option<String>,
+    /// `article:published_time`.
+    pub published: Option<String>,
+    /// The oEmbed address and its title.
+    pub oembed: Option<(String, String)>,
     /// The large picture at its top, from another site: fetched with the page.
     pub picture: Option<String>,
     /// Its feed: title and path.

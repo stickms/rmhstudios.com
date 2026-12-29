@@ -38,6 +38,7 @@ mod post_gif;
 mod post_kinds;
 mod post_links;
 mod post_menu;
+mod post_page;
 mod post_polls;
 mod reading;
 mod referral;
@@ -190,6 +191,9 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
+    }
+    if has("[data-post-page]") {
+        fetch(lazy::post_page());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

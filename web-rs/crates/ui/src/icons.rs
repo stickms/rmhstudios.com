@@ -58,11 +58,13 @@ pub enum Icon {
     History,
     Home,
     Hourglass,
+    Image,
     ImageOff,
     ImagePlus,
     Inbox,
     KeyRound,
     Keyboard,
+    Languages,
     Layers,
     LayoutGrid,
     Leaf,
@@ -370,6 +372,10 @@ impl Icon {
                 r#"lucide lucide-hourglass"#,
                 r#"<path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>"#,
             ),
+            Icon::Image => (
+                r#"lucide lucide-image"#,
+                r#"<rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>"#,
+            ),
             Icon::ImageOff => (
                 r#"lucide lucide-image-off"#,
                 r#"<line x1="2" x2="22" y1="2" y2="22"></line><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"></path><line x1="13.5" x2="6" y1="13.5" y2="21"></line><line x1="18" x2="21" y1="12" y2="15"></line><path d="M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"></path><path d="M21 15V5a2 2 0 0 0-2-2H9"></path>"#,
@@ -389,6 +395,10 @@ impl Icon {
             Icon::Keyboard => (
                 r#"lucide lucide-keyboard"#,
                 r#"<path d="M10 8h.01"></path><path d="M12 12h.01"></path><path d="M14 8h.01"></path><path d="M16 12h.01"></path><path d="M18 8h.01"></path><path d="M6 8h.01"></path><path d="M7 16h10"></path><path d="M8 12h.01"></path><rect width="20" height="16" x="2" y="4" rx="2"></rect>"#,
+            ),
+            Icon::Languages => (
+                r#"lucide lucide-languages"#,
+                r#"<path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path>"#,
             ),
             Icon::Layers => (
                 r#"lucide lucide-layers lucide-layers-3"#,

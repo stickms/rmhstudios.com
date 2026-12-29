@@ -167,6 +167,7 @@ fn press(button: &Element) {
     let Some(card) = button.closest(CARD).ok().flatten() else { return };
     let Some(id) = card.get_attribute("data-post") else { return };
     match button.get_attribute("data-act").as_deref() {
+        Some("reply") if card.has_attribute("data-focal") => super::post_page::to_field(),
         Some("reply") => {
             if let Some(to) = address_of(&card) {
                 go(&to);

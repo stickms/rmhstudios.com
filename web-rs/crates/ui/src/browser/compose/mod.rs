@@ -16,9 +16,9 @@ mod ai;
 pub mod dialog;
 mod extras;
 mod field;
-mod gif;
+pub mod gif;
 mod more;
-pub(in crate::browser) mod popover;
+pub mod popover;
 mod row;
 pub mod tools;
 
@@ -445,6 +445,13 @@ fn files_of(list: Option<web_sys::FileList>) -> Vec<web_sys::File> {
 
 fn carries_files(event: &web_sys::DragEvent) -> bool {
     event.data_transfer().is_some_and(|data| data.types().includes(&"Files".into(), 0))
+}
+
+/// A reply field grows with what it holds, as the composer's does.
+pub fn grow_field(field: &Element) {
+    if let Some(field) = field.dyn_ref() {
+        field::grow(field);
+    }
 }
 
 /// Sets what `element` holds, only when it is something else than was last set.

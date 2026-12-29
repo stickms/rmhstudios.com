@@ -19,6 +19,7 @@ mod news_article;
 mod news_stories;
 mod out;
 mod page;
+mod post;
 mod privacy;
 mod quotes;
 mod sections;
@@ -134,6 +135,17 @@ pub static PAGES: &[Page] = &[
         parts: &["posts"],
         data: Some("post-badges"),
         draw: tag::page,
+        ..PAGE
+    },
+    Page {
+        path: "/u/:userid/post/:postid",
+        route: "/_site/u/$userid/post/$postid",
+        asks: Some(post::asks),
+        script: true,
+        parts: &["posts"],
+        data: Some("post-badges"),
+        sheet: Some(include_str!("../../sheets/post.css")),
+        draw: post::page,
         ..PAGE
     },
     // Before `/news/:slug`, which would take it for an article.
@@ -325,6 +337,15 @@ pub static PARTS: &[Page] = &[
         draw: announcement_related::draw,
         ..PAGE
     },
+    Page { path: "/api/rs/post-replies", asks: Some(post::replies_asks), draw: post::replies, ..PAGE },
+    Page {
+        path: "/api/rs/post-related",
+        asks: Some(post::related_asks),
+        data: Some("post-badges"),
+        draw: post::related,
+        ..PAGE
+    },
+    Page { path: "/api/rs/post-author", asks: Some(post::author_asks), draw: post::author, ..PAGE },
 ];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {

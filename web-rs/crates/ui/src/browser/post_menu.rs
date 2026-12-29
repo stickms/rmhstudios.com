@@ -65,7 +65,7 @@ fn close() {
 }
 
 /// One row: `act` is what a press does.
-fn row(act: &str, icon: Option<Icon>, label: &str, danger: bool) -> String {
+pub(super) fn row(act: &str, icon: Option<Icon>, label: &str, danger: bool) -> String {
     let (tone, ink) = if danger { ("danger", " text-site-danger") } else { ("default", " text-site-text") };
     let icon = icon.map(|icon| {
         let ink = if danger { "h-4 w-4 shrink-0 text-site-danger" } else { "h-4 w-4 shrink-0 text-site-text-muted" };
@@ -202,6 +202,9 @@ pub fn toggle(trigger: Element) {
         rows += &more::art_row("remind", more::ALARM_CLOCK, t.s("remind-me", "Remind me"));
         rows += LINE;
     }
+    if let Some(label) = super::post_page::translate_label(&post.card) {
+        rows += &row("translate", Some(Icon::Languages), label, false);
+    }
     rows += &row("share", Some(Icon::Share2), t.s("share", "Share"), false);
     rows += &row("copy", Some(Icon::Link2), t.s("copy-link", "Copy link"), false);
     rows += &more::translate_row(&post);
@@ -299,6 +302,7 @@ fn choose(post: &Post, act: &str) {
     }
     match act {
         "copy" => copy(&link),
+        "translate" => super::post_page::translate_post(post.card.clone(), post.id.clone()),
         "repost" => super::post::toggle(&post.trigger, post.id.clone(), "/repost", false),
         "quote" => quote(&post),
         "quotes" => quotes(&post),
@@ -830,5 +834,17 @@ async fn send_report(entity: &'static str, id: &str, reason: &str, details: &str
             });
             false
         }
+    }
+}
+
+/// Who liked or reposted a reply: `at` is `{post}/comment/{reply}`.
+pub fn reply_engaged(at: String, trigger: Element, likes: bool) {
+    let t = use_t("feed");
+    let Some(card) = document().document_element() else { return };
+    let post = Post { id: at, author: String::new(), name: String::new(), to: String::new(), card, trigger };
+    if likes {
+        engaged(&post, "/like", t.s("liked-by", "Liked by"), t.s("no-likes-yet", "No likes yet"));
+    } else {
+        engaged(&post, "/repost", t.s("rermharkd-by", "reRMHark'd by"), t.s("no-rermharks-yet", "No reRMHarks yet"));
     }
 }

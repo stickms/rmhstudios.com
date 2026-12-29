@@ -154,6 +154,9 @@ pub struct Post {
     pub community_slug: Option<String>,
     pub series_id: Option<String>,
     pub expires_at: Option<String>,
+    pub reply_control: Option<String>,
+    pub pinned_reply_id: Option<String>,
+    pub deleted_by_admin: bool,
     pub community_flair: Option<Flair>,
     // What only a release has (`ui/feed`).
     pub href: Option<String>,

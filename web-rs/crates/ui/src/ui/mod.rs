@@ -13,7 +13,7 @@ pub mod home_updates;
 pub mod keys;
 pub mod markdown;
 #[cfg(feature = "ssr")]
-mod post;
+pub(crate) mod post;
 #[cfg(feature = "ssr")]
 mod tabs;
 #[cfg(feature = "ssr")]
