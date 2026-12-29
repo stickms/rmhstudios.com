@@ -202,7 +202,8 @@ export async function loadThreadPage(args: {
   // messages were read — the flag is blanked on the way out, not just hidden in
   // the UI.
   const views = maskReceipts(
-    visible.reverse().map((row) => ({ ...toMessageView(row), poll: polls.get(row.id) ?? null })),
+    // A copy: with nothing hidden `visible` is `page` itself, and the cursor below is read from `page`.
+    [...visible].reverse().map((row) => ({ ...toMessageView(row), poll: polls.get(row.id) ?? null })),
     args.userId,
     (privacy.receiptsHidden && conversation.participantOneId !== conversation.participantTwoId) ||
       requestOut(conversation.request, args.userId),
