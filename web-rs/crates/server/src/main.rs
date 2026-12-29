@@ -14,6 +14,7 @@ mod client;
 mod document;
 mod late;
 mod proxy;
+mod refusal;
 mod visitor;
 
 use std::convert::Infallible;
@@ -86,6 +87,9 @@ impl Site {
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
         let visitor = Visitor::of(request.headers());
+        if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
+            return Some(self.refusal(&address, &visitor));
+        }
         if let Some((page, address)) = site_ui::pages::find_part(request.uri().path(), request.uri().query()) {
             return Some(self.part(request, page, address, &visitor).await);
         }
@@ -105,6 +109,18 @@ impl Site {
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
         self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+    }
+
+    /// What a refused request says, or nothing when it has no sentence of the site's.
+    fn refusal(&self, address: &Address, visitor: &Visitor<'_>) -> Response<Body> {
+        let of = |name: &str| address.query(name).map(str::to_owned);
+        let (code, said) = (of("code").unwrap_or_default(), of("said").unwrap_or_default());
+        let named = address.query("lang").and_then(|code| URL_LOCALES.into_iter().find(|known| *known == code));
+        let words = self.documents.refusal(named.unwrap_or_else(|| visitor.language()), &code, &said, of);
+        let mut response = text(if words.is_some() { StatusCode::OK } else { StatusCode::NO_CONTENT }, "");
+        response.headers_mut().insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+        *response.body_mut() = Either::Left(Full::new(words.unwrap_or_default().into()));
+        response
     }
 
     /// A part of a page. The browser says what to do about one that does not come.
