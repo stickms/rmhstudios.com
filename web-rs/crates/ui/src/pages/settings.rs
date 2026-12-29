@@ -22,7 +22,7 @@ struct Channel {
     bus: u8,
     icon: Icon,
     label: (&'static str, &'static str),
-    hint: Option<(&'static str, &'static str)>,
+    hint: (&'static str, &'static str),
     /// Words people type that are on neither line.
     keywords: &'static str,
     member: bool,
@@ -46,59 +46,71 @@ macro_rules! channel {
 #[rustfmt::skip]
 const CHANNELS: &[Channel] = &[
     channel!("appearance", "/settings/appearance", 0, Icon::Palette, false, ("settings-nav-appearance", "Appearance & accessibility"),
-        Some(("settings-nav-appearance-hint-motion", "Theme, text, colour vision, motion, data saver and captions")),
+        ("settings-nav-appearance-hint-motion", "Theme, text, colour vision, motion, data saver and captions"),
         "dark mode light night day dyslexia font readable text size spacing colorblind motion still data saver captions subtitles week numbers"),
     channel!("themes", "/settings/themes", 0, Icon::Paintbrush, false, ("settings-nav-themes", "Theme studio"),
-        Some(("settings-nav-themes-hint", "Author your own theme, or browse ones people made")),
+        ("settings-nav-themes-hint", "Author your own theme, or browse ones people made"),
         "custom theme create palette accent marketplace publish"),
-    channel!("layout", "/settings/layout", 0, Icon::SlidersHorizontal, false, ("settings-nav-layout", "Sidebar"), None,
+    channel!("layout", "/settings/layout", 0, Icon::SlidersHorizontal, false, ("settings-nav-layout", "Sidebar"),
+        ("settings-nav-layout-hint", "Move places and groups in the sidebar, or take out the ones you do not use"),
         "layout nav navigation rail arrange customize reorder hide tabs order places desktop"),
     channel!("notifications", "/settings/notifications", 0, Icon::Bell, true, ("settings-nav-notifications", "Notifications"),
-        Some(("settings-nav-notifications-hint", "What notifies you and how, quiet hours, bedtime and your calendar feed")),
+        ("settings-nav-notifications-hint", "What notifies you and how, quiet hours, bedtime and your calendar feed"),
         "push email mute silence dnd schedule likes follows mentions bedtime ics google calendar apple outlook subscribe feed office hours availability poll find a time"),
-    channel!("keyboard", "/settings/keyboard", 0, Icon::Keyboard, false, ("settings-nav-keyboard", "Keyboard"), None,
+    channel!("keyboard", "/settings/keyboard", 0, Icon::Keyboard, false, ("settings-nav-keyboard", "Keyboard"),
+        ("settings-nav-keyboard-hint", "The keyboard shortcuts, changing them and turning the single-key ones off"),
         "shortcuts hotkeys keys remap rebind accessibility speech voice switch single character alt option turn off change"),
-    channel!("content", "/settings/content", 1, Icon::LayoutDashboard, true, ("settings-nav-content", "Content preferences"), None,
+    channel!("content", "/settings/content", 1, Icon::LayoutDashboard, true, ("settings-nav-content", "Content preferences"),
+        ("settings-nav-content-hint", "What your feed shows, and when old posts move to your recycle bin"),
         "what the feed shows you and why algorithm ranking sensitive muted tags interests"),
-    channel!("trash", "/trash", 1, Icon::Trash2, true, ("settings-nav-trash", "Trash"), None,
+    channel!("trash", "/trash", 1, Icon::Trash2, true, ("settings-nav-trash", "Trash"),
+        ("settings-nav-trash-hint", "Posts you deleted, to restore or remove for good"),
         "deleted recycle bin restore undelete bulk cleanup purge clear out"),
     channel!("profile", "/settings/profile", 2, Icon::User, true, ("settings-nav-profile", "Edit profile"),
-        Some(("settings-nav-profile-hint", "Name, bio and avatar, cosmetics, profile links and birthday")),
+        ("settings-nav-profile-hint", "Name, bio and avatar, cosmetics, profile links and birthday"),
         "bio avatar banner handle username display cosmetics badge frame rel me verify website link"),
     channel!("security", "/settings/security", 2, Icon::KeyRound, true, ("settings-nav-security", "Security"),
-        Some(("settings-nav-security-hint", "Sign-in methods, passkeys, sessions and account standing")),
+        ("settings-nav-security-hint", "Sign-in methods, passkeys, sessions and account standing"),
         "password login 2fa sign in devices logout revoke forgot reset strike ban suspended appeal moderation warning status"),
-    channel!("cloud-saves", "/settings/cloud-saves", 2, Icon::CloudUpload, true, ("settings-nav-cloud-saves", "Cloud saves"), None,
+    channel!("cloud-saves", "/settings/cloud-saves", 2, Icon::CloudUpload, true, ("settings-nav-cloud-saves", "Cloud saves"),
+        ("settings-nav-cloud-saves-hint", "Game saves kept with your account, to back up or restore"),
         "game save backup restore download snapshot history progress void breaker neon driftway balatro back up earlier versions"),
-    channel!("replays", "/settings/replays", 2, Icon::Clapperboard, true, ("settings-nav-replays", "Replays"), None,
+    channel!("replays", "/settings/replays", 2, Icon::Clapperboard, true, ("settings-nav-replays", "Replays"),
+        ("settings-nav-replays-hint", "Your saved game runs, and who can watch them"),
         "replay run recording ghost speedrun proof lights out slice it visibility public unlisted delete saved make public"),
-    channel!("blocked", "/settings/blocked", 2, Icon::UserX, true, ("settings-nav-blocked", "Blocked and muted"), None,
+    channel!("blocked", "/settings/blocked", 2, Icon::UserX, true, ("settings-nav-blocked", "Blocked and muted"),
+        ("settings-nav-blocked-hint", "The people you blocked or muted, and undoing either"),
         "block unblock mute unmute blocked muted people accounts safety hide everyone date"),
-    channel!("feedback", "/settings/feedback", 2, Icon::MessageSquareText, true, ("settings-nav-feedback", "Your feedback"), None,
+    channel!("feedback", "/settings/feedback", 2, Icon::MessageSquareText, true, ("settings-nav-feedback", "Your feedback"),
+        ("settings-nav-feedback-hint", "What you sent us about the site, and the answers"),
         "feedback report bug problem accessibility send reply sent status answer"),
     channel!("game-assists", "/settings/game-assists", 2, Icon::Accessibility, true, ("settings-nav-game-assists", "Game assists"),
-        Some(("settings-nav-game-assists-hint", "Calmer visuals, a slower clock and no timed input for the games that support them")),
+        ("settings-nav-game-assists-hint", "Calmer visuals, a slower clock and no timed input for the games that support them"),
         "game assists accessibility epilepsy flashing photosensitive slow speed colorblind color blind hold motor timer unranked"),
     channel!("device", "/settings/device", 2, Icon::HardDrive, false, ("settings-nav-device", "This device"),
-        Some(("settings-nav-device-hint", "What this site keeps in this browser, and clearing it")),
+        ("settings-nav-device-hint", "What this site keeps in this browser, and clearing it"),
         "device storage browser cache indexeddb local clear sign out shared computer samples drafts offline"),
-    channel!("lists", "/settings/lists", 2, Icon::ListChecks, true, ("settings-nav-lists", "Lists you are on"), None,
+    channel!("lists", "/settings/lists", 2, Icon::ListChecks, true, ("settings-nav-lists", "Lists you are on"),
+        ("settings-nav-lists-hint", "Public lists that include you, and leaving one"),
         "lists on added member leave remove me curated public unlisted include leaving"),
-    channel!("preview", "/settings/preview", 2, Icon::ShieldUser, true, ("settings-nav-preview", "Preview your profile"), None,
+    channel!("preview", "/settings/preview", 2, Icon::ShieldUser, true, ("settings-nav-preview", "Preview your profile"),
+        ("settings-nav-preview-hint", "Your profile as someone who does not follow you sees it"),
         "preview profile someone not following you sees view as visitor stranger signed out privacy followers audience who can see check"),
     channel!("privacy", "/settings/privacy", 2, Icon::ShieldUser, true, ("settings-nav-privacy", "Privacy & data"),
-        Some(("settings-nav-privacy-hint", "Who sees you, close friends, calls, muted words, and your data")),
+        ("settings-nav-privacy-hint", "Who sees you, close friends, calls, muted words, and your data"),
         "block mute export download delete gdpr visibility private close friends circle audience list presence calls playtime"),
-    channel!("wallet", "/wallet", 2, Icon::Wallet, true, ("settings-nav-wallet", "Wallet"), None,
+    channel!("wallet", "/wallet", 2, Icon::Wallet, true, ("settings-nav-wallet", "Wallet"),
+        ("settings-nav-wallet-hint", "Your coins, transactions and membership"),
         "coins transactions memberships balance payment subscription billing stripe membership"),
-    channel!("progress", "/progress", 2, Icon::Zap, true, ("settings-nav-progress", "Progress"), None,
+    channel!("progress", "/progress", 2, Icon::Zap, true, ("settings-nav-progress", "Progress"),
+        ("settings-nav-progress-hint", "Your level, streaks, quests and achievements"),
         "xp level streaks quests achievements battlepass season"),
 ];
 
-fn title_of(channel: &Channel) -> (&'static str, Option<&'static str>) {
+fn title_of(channel: &Channel) -> (&'static str, &'static str) {
     // One hint is in the profile preview's own words.
     let t = use_t(if channel.id == "preview" { "profile-preview" } else { "feed" });
-    let hint = channel.hint.map(|(key, english)| t.s(key, english));
+    let hint = t.s(channel.hint.0, channel.hint.1);
     (t.s(channel.label.0, channel.label.1), hint)
 }
 
@@ -155,25 +167,14 @@ fn c_bus(bus: usize) -> &'static str {
 fn strip(at: usize, channel: &Channel, current: bool) -> impl IntoView + use<> {
     let (label, hint) = title_of(channel);
     // What the search reads: the lines as they are shown, their English and the words that are on neither.
-    let words = [
-        label,
-        hint.unwrap_or_default(),
-        channel.label.1,
-        channel.hint.map(|h| h.1).unwrap_or_default(),
-        channel.keywords,
-    ]
-    .join(" ")
-    .to_lowercase();
-    // Where the fader's cap rests: a different height for each channel, and nothing else.
-    let rest = ["--at:", &(20 + at * 37 % 61).to_string()].concat();
+    let words = [label, hint, channel.label.1, channel.hint.1, channel.keywords].join(" ").to_lowercase();
     view! {
         <li data-desk-words=words>
-            <a class="desk-strip" href=localized(channel.to) aria-current=current.then_some("page") style=rest>
+            <a class="desk-strip" href=localized(channel.to) aria-current=current.then_some("page")>
                 <span class="desk-strip__no" aria-hidden="true">{number(at)}</span>
                 <span class="desk-strip__icon" aria-hidden="true">{icon(channel.icon, "")}</span>
                 <span class="desk-strip__name">{label}</span>
-                {hint.map(|hint| view! { <span class="desk-strip__hint">{hint}</span> })}
-                <span class="desk-fader" aria-hidden="true"><i></i></span>
+                <span class="desk-strip__hint">{hint}</span>
             </a>
         </li>
     }
