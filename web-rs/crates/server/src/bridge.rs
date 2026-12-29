@@ -102,7 +102,7 @@ fn shortened(css: &str) -> String {
             Some(open) if c == open => quote = None,
             None if matches!(c, '"' | '\'') => quote = Some(c),
             None if c.is_whitespace() => {
-                if !out.ends_with([' ', '{', '}', ';', ',']) {
+                if !out.is_empty() && !out.ends_with([' ', '{', '}', ';', ',']) {
                     out.push(' ');
                 }
                 continue;
@@ -248,7 +248,7 @@ mod tests {
     #[test]
     fn a_sheet_loses_what_only_its_author_reads() {
         let css = "/* a */\n.a,\n.b > :is(h1, h2) {\n  content: \"/* b */  c\";\n  margin: 0 auto; /* d */\n}\n";
-        assert_eq!(shortened(css), ".a,.b > :is(h1,h2){content: \"/* b */  c\";margin: 0 auto;}");
+        assert_eq!(super::shortened(css), ".a,.b > :is(h1,h2){content: \"/* b */  c\";margin: 0 auto;}");
     }
 
     #[test]
