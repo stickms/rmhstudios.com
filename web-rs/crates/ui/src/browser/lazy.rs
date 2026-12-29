@@ -335,34 +335,29 @@ pub fn unsent_work(lines: Vec<String>) -> Loaded<Answer<Option<bool>>> {
     Ok(Box::pin(dialogs::unsent_work(lines)))
 }
 
-/// The picture viewer, opened at a pressed tile. With none, it and the dialog it stands in are only fetched.
+/// The picture viewer, opened at a pressed tile. With none, it is only fetched.
 #[wasm_split(viewer, fallible)]
 pub fn viewer(tile: Option<web_sys::Element>) -> Loaded<()> {
-    match tile {
-        Some(tile) => super::viewer::open(tile),
-        None => leptos::task::spawn_local(async {
-            let _ = dialogs_ready().await;
-        }),
+    if let Some(tile) = tile {
+        super::viewer::open(tile);
     }
     Ok(())
 }
 
-#[wasm_split(dialogs, fallible)]
-pub fn dialogs_ready() -> Loaded<()> {
-    Ok(())
+/// What else of a post stands in the menu's part.
+pub enum PostAsk {
+    /// The dialog "edited" opens.
+    History(String),
+    /// The reactions to start a card's with, at a point of the window.
+    React(web_sys::Element, (i32, i32)),
 }
 
-/// The dialog "edited" opens.
 #[wasm_split(post_menu, fallible)]
-pub fn post_history(id: String) -> Loaded<()> {
-    super::post_menu::history(id);
-    Ok(())
-}
-
-/// The reactions to start a card's with, at a point of the window or by the card's menu button.
-#[wasm_split(post_menu, fallible)]
-pub fn post_react(card: web_sys::Element, at: Option<(i32, i32)>) -> Loaded<()> {
-    super::post_menu::reactions(card, at);
+pub fn post_ask(ask: PostAsk) -> Loaded<()> {
+    match ask {
+        PostAsk::History(id) => super::post_menu::history(id),
+        PostAsk::React(card, at) => super::post_menu::reactions(card, Some(at)),
+    }
     Ok(())
 }
 
