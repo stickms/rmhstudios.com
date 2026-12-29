@@ -70,6 +70,7 @@ mod spotlight;
 pub mod stay;
 pub mod storage;
 mod store;
+mod studio;
 mod surfaces;
 mod sw;
 mod swap_reveal;
@@ -247,6 +248,9 @@ fn parts() {
     }
     if has("[data-desk]") {
         fetch(lazy::settings());
+    }
+    if has("[data-studio]") {
+        fetch(lazy::studio());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
