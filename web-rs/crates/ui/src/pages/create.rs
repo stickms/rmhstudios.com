@@ -165,7 +165,7 @@ fn slate() -> impl IntoView + use<> {
     }
 }
 
-fn hue_of(text: &str) -> u32 {
+pub(super) fn hue_of(text: &str) -> u32 {
     let mixed = text.bytes().fold(0, |h: u32, b| h.wrapping_mul(31).wrapping_add(b.into()));
     (mixed.wrapping_mul(2_654_435_761) >> 16) % 360
 }
@@ -247,7 +247,7 @@ fn shots(found: Gallery, address: &Address) -> AnyView {
     // Only the first page of the default order has a lead: a search or another order is a plain list.
     let lead = !searching && address.query("sort").is_none_or(|s| s == "best") && address.query("cursor").is_none();
     view! {
-        <ol class="cr-shots" data-lead=lead.then_some("") data-next=found.next_cursor>
+        <ol class="cr-shots" data-list data-lead=lead.then_some("") data-next=found.next_cursor>
             {found.items.into_iter().enumerate().map(|(n, card)| shot(card, n, now)).collect_view()}
         </ol>
     }
@@ -287,7 +287,7 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
             {studio_tabs("/create")}
             <div class="cr-body">
                 {slate()}
-                <section class="cr-sheet" aria-labelledby="cr-sheet-title">
+                <section class="cr-sheet" aria-labelledby="cr-sheet-title" data-gallery="/api/rs/vibe-gallery">
                     <div class="cr-sheet__head">
                         <h2 id="cr-sheet-title">{t.s("pages-title", "Pages")}</h2>
                         <input
