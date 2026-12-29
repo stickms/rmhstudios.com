@@ -11,6 +11,11 @@ The site is a studio, and a studio **presents**. Each main page is a set built o
 walk up to, with its own material, its own lettering and one thing it does that no other page does. Home is a scroll
 that unrolls from its title. The store is a vending machine. The library is a card catalogue.
 
+**Quiet first.** (The owner asked for "minimalistic and professional" of Home's title, 2026-12-29; it holds for the
+rest.) A set shows in how the page is laid out and how it behaves, drawn in the site's own surfaces with one small
+accent. No page-wide coloured cabinet, enamel, rivets, glare or heavy borders: if a screenshot looks like a theme park,
+halve it.
+
 A set is not a skin. Its form does the page's work: the slots of the machine ARE the products, the drawers ARE the
 shelves. If the metaphor makes a task slower or a word less clear, the metaphor loses.
 
@@ -20,9 +25,9 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
    change size from page to page. A reader never has to find the site again.
 2. **The title card.** Every set opens with its name, in the site's heading face. On Home the owner turned down a
    copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
-   gets its character from its set, its layout and the way its title arrives: ink is written, a flap board flips, a stamp
-   lands. Lettering of another kind only where the set is made of it (the bulbs of a marquee, the flaps of a board), and
-   then plain and professional; cut it to the letters it needs and embed it in the page's sheet.
+   gets its character from its set, its layout and the way its title arrives: ink is written, a flap board flips, a
+   stamp lands. Lettering of another kind only where the set is made of it (the bulbs of a marquee, the flaps of a
+   board), and then plain and professional; cut it to the letters it needs and embed it in the page's sheet.
 3. **The planet plays every part.** The globe in the margin takes the set's material (`data-set` on the shell): a
    gumball, a wax seal, a plotted star. Same place, same size, same function.
 4. **The hands.** Text is the reader's own face from the token, 4.5:1 or better. Buttons, fields, menus, dialogs and
