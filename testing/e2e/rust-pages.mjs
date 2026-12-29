@@ -99,7 +99,11 @@ async function signIn(who) {
     for (const way of ['sign-up', 'sign-in']) {
       const answer = await site.post(`${BASE}/api/auth/${way}/email`, { data: account });
       const { cookies } = await site.storageState();
-      if (answer.ok() && cookies.length) return cookies;
+      if (!answer.ok() || !cookies.length) continue;
+      // Whatever an earlier visit left on the account, this one is in its own edition.
+      const style = who === 'daylight' ? 'default' : who;
+      await site.put(`${BASE}/api/preferences/appearance`, { data: { style }, headers: { origin: BASE } });
+      return cookies;
     }
   } finally {
     await site.dispose();
@@ -319,7 +323,10 @@ const say = (name, wrong) => {
 };
 
 for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
-  const browser = await playwright[name].launch({ executablePath: EXECUTABLE[name] });
+  const browser = await playwright[name].launch(
+    // The whole browser, not the shell cut down for tests: that one has no app-icon badge, and dies on a member's.
+    name === 'chromium' && !EXECUTABLE[name] ? { channel: 'chromium' } : { executablePath: EXECUTABLE[name] },
+  );
   const jobs = paths.flatMap((path) => VIEWS.map((view) => ({ path, view })));
   await Promise.all(
     Array.from({ length: LANES }, async () => {

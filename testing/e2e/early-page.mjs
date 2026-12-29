@@ -137,7 +137,10 @@ const seen = () => {
 
 for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
   const executablePath = process.env[`${name.toUpperCase()}_PATH`];
-  const browser = await playwright[name].launch({ executablePath });
+  const browser = await playwright[name].launch(
+    // The whole browser: the shell cut down for tests has no app-icon badge, and dies on a member's.
+    name === 'chromium' && !executablePath ? { channel: 'chromium' } : { executablePath },
+  );
   for (const path of PAGES) {
     for (const view of VIEWS) {
       const where = `${name} ${path} ${view.width}`;
