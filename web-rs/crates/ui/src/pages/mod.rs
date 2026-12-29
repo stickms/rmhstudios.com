@@ -3,6 +3,7 @@
 mod ai_practices;
 mod announcement_related;
 mod communities;
+mod community;
 mod cookies;
 mod copyright;
 mod credits;
@@ -222,8 +223,24 @@ pub static PAGES: &[Page] = &[
         // Its search and its dialogs.
         script: true,
         parts: &["communities"],
+        sheet: Some(include_str!("../../sheets/communities.css")),
         asks: Some(communities::asks),
         draw: communities::communities,
+        ..PAGE
+    },
+    Page {
+        path: "/c/:slug",
+        route: "/_site/c/$slug",
+        title: "Community | RMH Studios",
+        description: "A community on RMH Studios.",
+        // Its post cards work in the browser.
+        script: true,
+        parts: &["posts"],
+        sheet: Some(include_str!("../../sheets/communities.css")),
+        asks: Some(community::asks),
+        data: Some("post-badges"),
+        visitors_only: true,
+        draw: community::community,
         ..PAGE
     },
     Page {

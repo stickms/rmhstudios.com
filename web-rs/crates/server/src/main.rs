@@ -91,7 +91,7 @@ impl Site {
             return Some(response);
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
-        if page.full_pictures && visitor.data_saver {
+        if page.full_pictures && visitor.data_saver || page.visitors_only && visitor.session {
             return None;
         }
         // A page that loads no script is the same either way.

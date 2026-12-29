@@ -73,7 +73,7 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 | Games & Apps            | A cinema marquee over a wall of posters | The chosen game's name is set on the marquee, and Play is under it                     |
 | News                    | A broadsheet coming off the press       | The front page prints line by line; sections are folds                                 |
 | Library                 | A card catalogue                        | Shelves are drawers that pull out; a book is its card, with stamps of when you read it |
-| Communities             | A wall of embroidered patches           | Each community is a patch sewn from its own name; joining stitches the edge            |
+| Communities             | A wall of patches                       | Flat geometry from each community's name, not embroidery; joining stitches the edge    |
 | Store                   | A vending machine                       | Every item has a slot code; you can type it, and what you buy drops into the tray      |
 | Predictions             | A departures board                      | Odds are flaps that turn when they change; a settled market has departed               |
 | Explore                 | An observatory (the nebula stays)       | Results are plotted on the chart                                                       |
