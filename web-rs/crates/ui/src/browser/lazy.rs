@@ -351,6 +351,13 @@ pub fn dialogs_ready() -> Loaded<()> {
     Ok(())
 }
 
+/// The dialog "edited" opens.
+#[wasm_split(post_menu, fallible)]
+pub fn post_history(id: String) -> Loaded<()> {
+    super::post_menu::history(id);
+    Ok(())
+}
+
 /// A post's menu. With no trigger it is only fetched.
 #[wasm_split(post_menu, fallible)]
 pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {

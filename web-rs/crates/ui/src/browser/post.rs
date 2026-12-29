@@ -32,6 +32,12 @@ fn viewer_part(tile: Option<Element>) {
     });
 }
 
+fn history_part(id: String) {
+    spawn_local(async move {
+        let _ = super::lazy::post_history(id).await;
+    });
+}
+
 fn menu_part(trigger: Option<Element>) {
     spawn_local(async move {
         let _ = super::lazy::post_menu(trigger).await;
@@ -190,6 +196,7 @@ fn press(button: &Element) {
             }
         }
         Some("unlock") => super::post_unlock::press(button, id),
+        Some("history") => history_part(id),
         Some("menu") => menu_part(Some(button.clone())),
         Some("like") => toggle(button, id, "/like", true),
         // Repost, quote and the quotes, in a menu; a visitor is asked to sign in.
