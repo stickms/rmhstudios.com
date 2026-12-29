@@ -14,14 +14,14 @@ server, and the pages drawn with [Leptos](https://leptos.dev).
 `server/web-cluster.mjs` starts `rmh-web` on the web container's port, and the Node workers on `PORT + 10000`, on the
 loopback only. If `rmh-web` dies it is started again, like a worker.
 
-1. A `GET` or `HEAD` for a page in `PAGES` (`crates/ui/src/pages/mod.rs`), from a visitor with no session cookie, is
-   drawn by Rust.
+1. A `GET` or `HEAD` for a page in `PAGES` (`crates/ui/src/pages/mod.rs`) is drawn by Rust, signed in or not.
 2. `/assets/rs/…`, what those pages load, is answered by Rust from memory.
-3. Anything else goes to Node, unchanged: other pages, signed-in visitors, the API, other assets.
+3. Anything else goes to Node, unchanged: other pages, the API, other assets.
 
-So a page that has moved exists twice until signed-in visitors are served by Rust too. Change both. The parity test
-below fails when they differ. A page with a sheet of its own is the exception: it is drawn new in Rust, and React keeps
-the old one for members until they are switched over.
+A page that has moved still has its React version, for two uses: `WEB_RS_MEMBERS=0` and `WEB_RS=0` fall back to it, and
+it answers what the Rust page leaves to it (`unfinished()`, an address with `?full=1`, a request Node is too slow to
+name the reader of). The parity test below fails when the two differ. A page with a sheet of its own is the exception:
+it is drawn new in Rust, and its React version is only kept working.
 
 A page that is not ready is in `PAGES` with `unfinished()` in its answer: `WEB_RS_UNFINISHED=1` shows it, and everywhere
 else React answers.
@@ -32,9 +32,9 @@ drawn once, kept in memory, and sent with an `ETag`. It is drawn again when the 
 React answers instead.
 
 A page for one reader is drawn on each request and never kept. `rmh-web` first asks Node who they are and what they
-chose (`GET /api/viewer`), and leaves the page to React if the answer takes longer than 800 ms. Today that is a reader
-who chose fonts on this device. Signed-in readers are next: `WEB_RS_MEMBERS=1` turns them on, and it stays off until
-every part of the shell they use has moved.
+chose (`GET /api/viewer`), and leaves the page to React if the answer takes longer than 800 ms. That is every signed-in
+reader, and one who chose fonts on this device. `WEB_RS_MEMBERS=0` gives signed-in readers React's pages again, without
+a new build.
 
 A page that shows data names what it needs (`asks`): `GET`s of the site's own API, sent at once with the reader's
 cookies. It is drawn from the answers. If one does not come in 6 seconds, or is not what the page expects, React draws

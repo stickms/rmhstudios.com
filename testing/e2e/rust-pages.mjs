@@ -7,7 +7,7 @@
 //   BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs
 //   … --browser firefox                             # one browser; both by default
 //   … --page /news                                  # one page
-//   … --member                                     # signed in, on a server with WEB_RS_MEMBERS=1
+//   … --member                                     # signed in
 //   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
 //
 // The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
