@@ -173,6 +173,7 @@ fn press(button: &Element) {
                 go(&to);
             }
         }
+        Some("unlock") => super::post_unlock::press(button, id),
         Some("menu") => menu_part(Some(button.clone())),
         Some("like") => toggle(button, id, "/like", true),
         // Repost, quote and the quotes, in a menu; a visitor is asked to sign in.

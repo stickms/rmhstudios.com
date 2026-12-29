@@ -47,6 +47,7 @@ mod post_links;
 mod post_menu;
 mod post_page;
 mod post_polls;
+mod post_unlock;
 mod predictions;
 mod profile;
 mod profile_dialogs;
