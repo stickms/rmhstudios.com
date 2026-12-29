@@ -304,6 +304,14 @@ pub static PAGES: &[Page] = &[
     },
 ];
 
+/// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
+/// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
+pub static PARTS: &[Page] = &[];
+
+pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {
+    PARTS.iter().find_map(|part| Address::matched(part.path, path, query).map(|address| (part, address)))
+}
+
 /// The /services tabs that once were and the /ventures ones: each now is a place on its page.
 const SERVICE_TABS: [&str; 6] = ["homes", "rmhladder", "rideshare", "restaurant", "cars", "fashion"];
 const VENTURE_TABS: [&str; 7] =
@@ -393,6 +401,15 @@ impl Page {
 
     /// The page for `reader`, drawn from `answers`. None hands it to React.
     pub fn body(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
+        self.markup(address, answers, reader, !self.bare)
+    }
+
+    /// One of [`PARTS`]: what is drawn and nothing around it.
+    pub fn part(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
+        self.markup(address, answers, reader, false)
+    }
+
+    fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool) -> Option<Body> {
         let Reader { locale, address: language, year, viewer } = reader;
         let owner = Owner::new();
         let body = owner.with(|| {
@@ -405,7 +422,7 @@ impl Page {
                 provide_context(AddressLocale(code));
             }
             let Drawn { view, head, status } = (self.draw)(address, answers)?;
-            let view = if self.bare { view } else { view! { <SiteShell>{view}</SiteShell> }.into_any() };
+            let view = if framed { view! { <SiteShell>{view}</SiteShell> }.into_any() } else { view };
             let html = without_marks(&view.to_html());
             Some(Body { html, head, status })
         });

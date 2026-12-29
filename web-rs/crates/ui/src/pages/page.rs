@@ -14,6 +14,8 @@ pub struct Page {
     pub route: &'static str,
     pub title: &'static str,
     pub description: &'static str,
+    /// Its own stylesheet (`web-rs/crates/ui/sheets/`), sent inside the document: it is never late and never old.
+    pub sheet: Option<&'static str>,
     /// The start of its keys in the `seo` namespace, for a page with an address in every language.
     pub seo: Option<&'static str>,
     pub kept: Kept,
@@ -51,6 +53,7 @@ pub const PAGE: Page = Page {
     route: "",
     title: "",
     description: "",
+    sheet: None,
     seo: None,
     kept: Kept::No,
     script: false,
@@ -120,7 +123,7 @@ pub struct Image {
 }
 
 /// What the app answered, in the order the page asked.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Answers(pub Vec<Answer>);
 
 #[derive(Clone)]
