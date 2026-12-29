@@ -22,6 +22,19 @@ pub fn whole(typed: &str, empty: i64) -> i64 {
     typed.trim().parse::<i64>().ok().filter(|n| *n >= 0).unwrap_or(empty)
 }
 
+/// How long until a capsule opens, as `formatCountdown` writes it: `3d 4h`, `2h 5m`, `1m`.
+pub fn countdown(ms: i64) -> String {
+    let ms = ms.max(0);
+    let (days, hours, minutes) = (ms / 86_400_000, ms % 86_400_000 / 3_600_000, ms % 3_600_000 / 60_000);
+    if days > 0 {
+        [days.to_string(), "d ".to_owned(), hours.to_string(), "h".to_owned()].concat()
+    } else if hours > 0 {
+        [hours.to_string(), "h ".to_owned(), minutes.to_string(), "m".to_owned()].concat()
+    } else {
+        [minutes.max(i64::from(ms > 0)).to_string(), "m".to_owned()].concat()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
