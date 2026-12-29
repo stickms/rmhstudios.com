@@ -22,6 +22,7 @@ const PAGES = [
   '/communities',
   '/store',
   '/follows',
+  '/explore',
   '/explore?q=type',
   '/tag/rmh',
   ...MEMBERS,

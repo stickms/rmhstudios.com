@@ -73,7 +73,6 @@ const paths = args.page ? [args.page] : [...all, ...TABS];
 /** A page that needs a query to be one. */
 const QUERY = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',
-  '/explore': '?q=type',
 };
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {

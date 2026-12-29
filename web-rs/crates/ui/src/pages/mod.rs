@@ -9,6 +9,7 @@ mod copyright;
 mod credits;
 mod developer;
 mod explore;
+mod explore_map;
 mod follows;
 pub mod games;
 mod games_member;
@@ -169,9 +170,13 @@ pub static PAGES: &[Page] = &[
         description: "Search people, posts, builds and writing, or see what the RMH Studios community is talking about right now.",
         script: true,
         parts: &["explore"],
-        sheet: Some(include_str!("../../sheets/explore.css")),
+        sheet: Some(concat!(
+            include_str!("../../../../../components/explore/nebula/nebula.css"),
+            include_str!("../../sheets/explore.css")
+        )),
         asks: Some(explore::asks),
         member_asks: Some(explore::member_asks),
+        data: Some("explore-nebula"),
         early: true,
         draw: explore::page,
         ..PAGE
@@ -461,6 +466,8 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/explore-map", asks: Some(explore_map::modal::asks), draw: explore_map::modal::part, ..PAGE },
+    Page { path: "/api/rs/explore-why/:tag", asks: Some(explore_map::why::asks), draw: explore_map::why::part, ..PAGE },
     Page { path: "/api/rs/explore-results", asks: Some(explore::asks), draw: explore::part, ..PAGE },
     Page { path: "/api/rs/tag-more/:tag", asks: Some(tag::asks), data: Some("post-badges"), draw: tag::more, ..PAGE },
     Page { path: "/api/rs/inbox", asks: Some(inbox::part_asks), data: Some("inbox"), draw: inbox::part, ..PAGE },

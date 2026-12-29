@@ -1,5 +1,5 @@
 //! The sidebar shell's keyboard shortcuts and their `?` sheet (`components/site/KeyboardShortcuts.tsx`). The composer
-//! and Explore's modal are not here yet: their keys go to the pages they stand in for.
+//! is not here yet: its key goes to the page it stands in for.
 
 use std::cell::{Cell, RefCell};
 
@@ -244,6 +244,14 @@ fn run(id: &str) {
             sheet.close();
         }
         crate::browser::palette();
+        return;
+    }
+    // `~`: Explore over the page being read, but on Explore itself.
+    if id == "site.explore" && !crate::browser::explore_modal::on_explore() {
+        if let Some(sheet) = SHEET_OPEN.take() {
+            sheet.close();
+        }
+        crate::browser::explore_modal();
         return;
     }
     if id == "site.compose" && !MEMBER.get() {

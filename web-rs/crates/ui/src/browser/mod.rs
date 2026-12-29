@@ -18,6 +18,7 @@ mod drawer;
 mod emoji;
 pub mod emoji_table;
 mod explore;
+pub mod explore_modal;
 mod feed_rows;
 mod feedback;
 mod follows;
@@ -283,6 +284,11 @@ pub fn page_locale() -> Locale {
 
 pub fn visible() -> bool {
     document().visibility_state() == VisibilityState::Visible
+}
+
+/// Fetches `~`'s part and opens Explore over the page.
+pub fn explore_modal() {
+    fetch(lazy::explore_modal());
 }
 
 /// Runs `then` when the browser has nothing better to do, for work that must not hold up the page.
