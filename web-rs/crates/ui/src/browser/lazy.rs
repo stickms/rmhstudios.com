@@ -45,6 +45,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The vending machine of /store.
+#[wasm_split(store, fallible)]
+pub fn store() -> Loaded<()> {
+    super::store::attach();
+    Ok(())
+}
+
 /// What works on the posts of a page.
 #[wasm_split(posts, fallible)]
 pub fn posts() -> Loaded<()> {

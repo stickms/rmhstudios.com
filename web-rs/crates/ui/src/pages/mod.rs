@@ -18,6 +18,7 @@ mod library;
 mod museum;
 mod news;
 mod news_article;
+mod news_picture;
 mod news_stories;
 mod out;
 mod page;
@@ -26,6 +27,12 @@ mod privacy;
 mod quotes;
 mod sections;
 mod security;
+mod store;
+mod store_daily;
+mod store_lists;
+mod store_market;
+mod store_member;
+mod store_seller;
 mod tag;
 mod terms;
 pub mod tools;
@@ -353,6 +360,34 @@ pub static PAGES: &[Page] = &[
         draw: history::draw,
         ..PAGE
     },
+    Page {
+        path: "/store",
+        route: "/_site/store/",
+        title: "Store",
+        description: "Membership tiers, the cosmetics shop, and the player marketplace — all in one place.",
+        sheet: Some(include_str!("../../sheets/store.css")),
+        script: true,
+        parts: &["store"],
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::page,
+        ..PAGE
+    },
+    Page {
+        path: "/store/:userid",
+        route: "/_site/store/$userid",
+        title: "Store",
+        description: "Things one creator sells for coins on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/store.css")),
+        script: true,
+        parts: &["store"],
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::page,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -383,6 +418,14 @@ pub static PARTS: &[Page] = &[
         ..PAGE
     },
     Page { path: "/api/rs/post-author", asks: Some(post::author_asks), draw: post::author, ..PAGE },
+    Page {
+        path: "/api/rs/store",
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::part,
+        ..PAGE
+    },
 ];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {

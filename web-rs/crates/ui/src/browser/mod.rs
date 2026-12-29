@@ -58,6 +58,7 @@ pub mod socket;
 mod spotlight;
 pub mod stay;
 pub mod storage;
+mod store;
 mod surfaces;
 mod sw;
 mod swap_reveal;
@@ -192,6 +193,9 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
+    }
+    if has(".store-body") {
+        fetch(lazy::store());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());

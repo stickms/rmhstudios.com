@@ -1190,6 +1190,9 @@ import { route as r_lib_profile_api_stamps_id } from '@/lib/profile/api/stamps.$
 import { route as r_lib_profile_api_stamps_id_wall } from '@/lib/profile/api/stamps.$id.wall.server';
 import { route as r_lib_profile_api_stamps_image_filename } from '@/lib/profile/api/stamps.image.$filename.server';
 import { route as r_lib_profile_api_stamps_mine } from '@/lib/profile/api/stamps.mine.server';
+import { route as r_lib_listings_api_store_cards } from '@/lib/listings/api/store.cards.server';
+import { route as r_lib_listings_api_store_membership } from '@/lib/listings/api/store.membership.server';
+import { route as r_lib_listings_api_store_products } from '@/lib/listings/api/store.products.server';
 import { route as r_lib_storefront_api_storefront_creator_userid } from '@/lib/storefront/api/storefront.creator.$userid.server';
 import { route as r_lib_storefront_api_storefront_products } from '@/lib/storefront/api/storefront.products.server';
 import { route as r_lib_storefront_api_storefront_products_id } from '@/lib/storefront/api/storefront.products.$id.server';
@@ -2601,6 +2604,9 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_profile_api_stamps_id_wall, // /api/stamps/$id/wall
   r_lib_profile_api_stamps_image_filename, // /api/stamps/image/$filename
   r_lib_profile_api_stamps_mine, // /api/stamps/mine
+  r_lib_listings_api_store_cards, // /api/store/cards
+  r_lib_listings_api_store_membership, // /api/store/membership
+  r_lib_listings_api_store_products, // /api/store/products
   r_lib_storefront_api_storefront_creator_userid, // /api/storefront/creator/$userid
   r_lib_storefront_api_storefront_products, // /api/storefront/products
   r_lib_storefront_api_storefront_products_id, // /api/storefront/products/$id

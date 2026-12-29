@@ -139,9 +139,8 @@ pub fn UserAvatar(
 }
 
 /// [`UserAvatar`] as html, for what the browser builds itself.
-#[cfg(feature = "hydrate")]
 pub fn html(src: Option<&str>, alt: &str, size: u32, class: &str) -> String {
-    use crate::browser::dom::esc;
+    use crate::calc::html::esc;
     let src = src.filter(|src| !src.is_empty()).unwrap_or(DEFAULT_AVATAR);
     let own = src.starts_with('/');
     let side = if own { size } else { size * 2 }.to_string();

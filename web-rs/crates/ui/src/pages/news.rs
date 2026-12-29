@@ -3,6 +3,7 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
+use super::news_picture::picture;
 use super::{Answers, Drawn, Head, drawn};
 use crate::address::{Address, href, segment};
 use crate::dates::Moment;
@@ -256,7 +257,7 @@ fn front_view(front: Front, search: &Search) -> impl IntoView + use<> {
                                     }
                                 })}
                             <ul class=if led { "np-briefs" } else { "np-briefs np-results" }>
-                                {latest.into_iter().map(row).collect_view()}
+                                {rows(latest, if led { 3 } else { 4 })}
                             </ul>
                         </section>
                     }
@@ -285,11 +286,11 @@ fn lead_view(lead: Story, beside: Vec<Story>) -> impl IntoView {
                 <div class="np-under">
                     {(!lead.description.is_empty())
                         .then(|| view! { <p class="np-stand" dir="auto">{lead.description.clone()}</p> })}
-                    {picture(lead.image.clone(), true)}
+                    {framed(lead.image.clone(), "(min-width: 1024px) 38rem, 100vw", true)}
                 </div>
                 <span class="np-roller" aria-hidden="true"></span>
             </a>
-            <ul class="np-ranks">{beside.into_iter().map(row).collect_view()}</ul>
+            <ul class="np-ranks">{rows(beside, 1)}</ul>
         </section>
     }
 }
@@ -306,9 +307,15 @@ fn has_picture(story: &Story) -> bool {
     story.image.as_deref().is_some_and(|image| !image.is_empty())
 }
 
-/// One headline. The sheet ranks them by where they stand.
-pub(super) fn row(story: Story) -> impl IntoView {
-    let shown = has_picture(&story).then(|| picture(story.image.clone(), false));
+/// Headlines. The sheet ranks them by where they stand: its first `wide` lie across a column, picture over words, and
+/// the rest have a small one beside them.
+pub(super) fn rows(stories: Vec<Story>, wide: usize) -> impl IntoView {
+    stories.into_iter().enumerate().map(|(at, story)| row(story, at < wide)).collect_view()
+}
+
+fn row(story: Story, wide: bool) -> impl IntoView {
+    let sizes = if wide { "(min-width: 640px) 26rem, 100vw" } else { "6rem" };
+    let shown = has_picture(&story).then(|| framed(story.image.clone(), sizes, false));
     view! {
         <li class="np-item">
             <a href=story_path(&story.slug)>
@@ -324,25 +331,10 @@ pub(super) fn row(story: Story) -> impl IntoView {
     }
 }
 
-/// The outlet's own picture, linked and not copied. One that does not load leaves its empty frame.
-fn picture(src: Option<String>, eager: bool) -> impl IntoView {
-    view! {
-        <div class="np-pic">
-            {src
-                .filter(|src| !src.is_empty())
-                .map(|src| {
-                    view! {
-                        <img
-                            src=src
-                            alt=""
-                            loading=if eager { "eager" } else { "lazy" }
-                            decoding="async"
-                            referrerpolicy="no-referrer"
-                        />
-                    }
-                })}
-        </div>
-    }
+/// The frame holds the picture's place, and stays, empty, for one that does not load.
+fn framed(src: Option<String>, sizes: &str, eager: bool) -> impl IntoView + use<> {
+    let src = src.filter(|src| !src.is_empty());
+    view! { <div class="np-pic">{src.map(|src| picture(src, String::new(), sizes, eager))}</div> }
 }
 
 /// "Science · BBC News · 2h".

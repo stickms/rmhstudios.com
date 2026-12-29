@@ -3,7 +3,8 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::news::{Story, byline, categories, category_name, feed, fit, hue, row};
+use super::news::{Story, byline, categories, category_name, feed, fit, hue, rows};
+use super::news_picture::picture;
 use super::{Answers, Drawn, Head, Image, drawn};
 use crate::address::{Address, href, segment};
 use crate::i18n::use_t;
@@ -128,15 +129,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
                     .filter(|src| !src.is_empty())
                     .map(|src| {
                         view! {
-                            <div class="np-shot">
-                                <img
-                                    src=src
-                                    alt=title
-                                    loading="eager"
-                                    decoding="async"
-                                    referrerpolicy="no-referrer"
-                                />
-                            </div>
+                            <div class="np-shot">{picture(src, title, "(min-width: 1024px) 60rem, 100vw", true)}</div>
                         }
                     })}
                 <div class="np-col space-y-8">
@@ -181,7 +174,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
                                     </a>
                                 </div>
                                 <ul class="np-briefs">
-                                    {article.related.into_iter().map(row).collect_view()}
+                                    {rows(article.related, 3)}
                                 </ul>
                             </section>
                         }

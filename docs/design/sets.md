@@ -108,13 +108,14 @@ references first, and writes here what changed and why.
 
 What each set became, and why it moved from the plan. The composition and its references are at the top of the sheet.
 
-| Page         | Sheet (`web-rs/crates/ui/sheets/`) | What was built                                                                                                                                                                   |
-| ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Games & Apps | `games.css`                        | As planned: the title that is on fills a stage, its name set across its key art tile by tile, over a wall of posters                                                             |
-| News         | `news.css`                         | A front page off the press. The lead is set as large as its length allows on its section's ink; the section inks are the printer's colour strip that serves as the index         |
-| Post         | `post.css`                         | The post is the page's title on a sheet of its author's colour, not a letter on a desk: the words are what the reader came for. Replies hang from it on one thread, not on clips |
-| Communities  | `communities.css`                  | As planned: a wall of sewn patches drawn from each name, joined from the wall. A community's own page wears its patch at size                                                    |
-| Library      | `library.css`                      | The drawers stand open under one large card, the book you were last in: closed drawers hid every book behind a press. The date you read it is stamped on the card                |
+| Page         | Sheet (`web-rs/crates/ui/sheets/`) | What was built                                                                                                                                                                                                                               |
+| ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Games & Apps | `games.css`                        | As planned: the title that is on fills a stage, its name set across its key art tile by tile, over a wall of posters                                                                                                                         |
+| News         | `news.css`                         | A front page off the press. The lead is set as large as its length allows on its section's ink; the section inks are the printer's colour strip that serves as the index                                                                     |
+| Post         | `post.css`                         | The post is the page's title on a sheet of its author's colour, not a letter on a desk: the words are what the reader came for. Replies hang from it on one thread, not on clips                                                             |
+| Communities  | `communities.css`                  | As planned: a wall of sewn patches drawn from each name, joined from the wall. A community's own page wears its patch at size                                                                                                                |
+| Library      | `library.css`                      | The drawers stand open under one large card, the book you were last in: closed drawers hid every book behind a press. The date you read it is stamped on the card                                                                            |
+| Store        | `store.css`                        | One item stands huge on the store's own colour with its slot code, and the shelves beside it are the goods worn. A code can be typed. Daily counts down to midnight over three bundle bays, and a seller's storefront is in their own colour |
 
 ## Order
 
