@@ -102,6 +102,51 @@ impl Default for Poll {
 }
 
 impl Poll {
+    /// `single`, `multi` or `ranked`, as the type's list says.
+    pub fn method(&self) -> &'static str {
+        match (self.ranked, self.multi_select) {
+            (true, _) => "ranked",
+            (_, true) => "multi",
+            _ => "single",
+        }
+    }
+
+    /// Ranking needs 3 to 6 options and a length; leaving it trims back to a plain poll's limit.
+    pub fn choose(&mut self, method: &str) {
+        self.ranked = method == "ranked";
+        self.multi_select = method == "multi";
+        if self.ranked {
+            self.options.resize(self.options.len().max(3), String::new());
+            if self.hours == 0 {
+                self.hours = 24;
+            }
+        } else {
+            self.options.truncate(4);
+        }
+        if method != "single" {
+            self.quiz = false;
+            self.correct = None;
+        }
+    }
+
+    pub fn set_quiz(&mut self, on: bool) {
+        self.quiz = on;
+        self.options.truncate(4);
+        if !on {
+            self.correct = None;
+            self.explanation.clear();
+        }
+    }
+
+    /// The marked answer follows its row; removing that row clears the mark.
+    pub fn remove(&mut self, at: usize) {
+        if at >= self.options.len() {
+            return;
+        }
+        self.options.remove(at);
+        self.correct = self.correct.filter(|&c| c != at).map(|c| if c > at { c - 1 } else { c });
+    }
+
     fn filled(&self) -> impl Iterator<Item = &str> {
         self.options.iter().map(|o| trim(o)).filter(|o| !o.is_empty())
     }
@@ -430,6 +475,20 @@ mod tests {
         assert!(q.complete());
         q.multi_select = true;
         assert!(!q.complete());
+    }
+
+    #[test]
+    fn poll_types_and_rows() {
+        let mut p = poll("q", &["a", "b"]);
+        p.set_quiz(true);
+        p.correct = Some(1);
+        p.remove(0);
+        assert!(p.correct == Some(0));
+        p.choose("ranked");
+        assert!(p.options.len() == 3 && p.hours == 24 && !p.quiz && p.correct.is_none());
+        p.options.resize(6, "x".into());
+        p.choose("multi");
+        assert!(p.options.len() == 4 && p.method() == "multi");
     }
 
     #[test]

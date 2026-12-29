@@ -13,7 +13,9 @@
 //!   [`Composer::listen`].
 
 pub mod dialog;
+mod extras;
 mod field;
+mod gif;
 mod popover;
 mod row;
 pub mod tools;
@@ -416,6 +418,7 @@ impl Composer {
         }
         self.0.error.borrow_mut().clear();
         *self.0.kept.borrow_mut() = Default::default();
+        let _ = self.0.root.remove_attribute("data-schedule");
         *self.0.post.borrow_mut() = Post::default();
         self.draw();
     }

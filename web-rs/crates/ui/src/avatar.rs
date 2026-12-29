@@ -6,7 +6,7 @@ use leptos::prelude::*;
 pub const DEFAULT_AVATAR: &str = "/images/social/default_avatar.png";
 
 /// The widths the image optimiser is asked for.
-const WIDTHS: [u32; 8] = [160, 320, 480, 640, 800, 1024, 1280, 1600];
+pub(crate) const WIDTHS: [u32; 8] = [160, 320, 480, 640, 800, 1024, 1280, 1600];
 
 /// The first letter of the first two words, upper-cased. A letter and the marks on it count as one.
 pub fn initials_of(name: &str) -> String {
@@ -28,7 +28,7 @@ fn is_mark(c: char) -> bool {
 }
 
 /// `value` as `URLSearchParams` writes it.
-fn form_encode(out: &mut String, value: &str) {
+pub(crate) fn form_encode(out: &mut String, value: &str) {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     for byte in value.bytes() {
         match byte {

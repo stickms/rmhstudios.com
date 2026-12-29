@@ -3,7 +3,11 @@
 mod card;
 mod kinds;
 mod model;
+mod polls;
 mod text;
 
 pub use card::PostCard;
+pub(crate) use card::{actions, automated, badge, fill, mark, media, name_of, preview_place};
+pub(crate) use kinds::{plus, take};
 pub use model::{Badges, Post, User};
+pub(crate) use text::{first_url, without_link};

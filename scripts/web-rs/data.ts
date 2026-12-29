@@ -16,6 +16,7 @@ import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
 import { games, apps } from '@/lib/catalog';
+import { IMAGE_VARIANTS } from '@/lib/images/variants.gen';
 import { LOCALES } from '@/lib/i18n/config';
 import { categorize, EMOJI_CATEGORIES } from '@/lib/emoji/catalog';
 import shortcodes from '@/lib/emoji/shortcodes.json';
@@ -103,6 +104,8 @@ export function pageData(sheets: Record<string, string>) {
     shell: { ...shell(), sheets },
     emoji: emoji(),
     'post-badges': badges(),
+    // The home feed's rows: the badges, and the smaller copies of the releases' art.
+    feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
     security: { body: draw(createElement(SecurityBody)) },
     // What the lists of the report form offer, fetched by the browser.

@@ -2,6 +2,8 @@
 
 use serde::Deserialize;
 
+use crate::dates::Moment;
+
 #[derive(Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct User {
@@ -70,6 +72,26 @@ pub struct Poll {
     pub closes_at: Option<String>,
     pub ended: bool,
     pub extended: bool,
+    pub result: Option<Count>,
+    pub correct_option_id: Option<String>,
+    pub explanation: Option<String>,
+}
+
+/// An ended ranked poll, counted (`RankedResultView`).
+#[derive(Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Count {
+    pub winner_option_id: Option<String>,
+    pub rounds: Vec<Round>,
+    pub exhausted: Option<u64>,
+    pub percent_only: bool,
+}
+
+#[derive(Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Round {
+    pub tally: std::collections::HashMap<String, u64>,
+    pub eliminated_option_id: Option<String>,
 }
 
 #[derive(Deserialize, Clone, Default)]
@@ -131,16 +153,38 @@ pub struct Post {
     pub series_id: Option<String>,
     pub expires_at: Option<String>,
     pub community_flair: Option<Flair>,
+    // What only a release has (`ui/feed`).
+    pub href: Option<String>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub banner_path: Option<String>,
+    pub image_path: Option<String>,
+    pub icon_path: Option<String>,
+    pub tags: Vec<String>,
+    pub category: Option<String>,
 }
 
 impl Post {
-    /// Whether the card here is the whole of React's. A page with a post for which it is not is left to React.
-    pub fn can_draw(&self) -> bool {
+    /// Whether the card here is the whole of React's for this reader. A page with a post for which it is not is left
+    /// to React.
+    pub fn can_draw(&self, reader: Option<&str>, now: Moment) -> bool {
         let widget = self.has_embed || self.has_vibe || self.has_trade;
-        let poll = self.poll.as_ref().is_some_and(|p| p.ranked || p.quiz);
-        let gif = self.gif_url.as_deref().is_some_and(|url| super::card::gif_source(url).is_none());
+        let own = reader.is_some() && self.user.as_ref().map(|user| user.id.as_str()) == reader;
+        // A member's open ranked or quiz poll has a ballot, which only React has.
+        let ballot = reader.is_some()
+            && self.poll.as_ref().is_some_and(|poll| {
+                poll.open(now)
+                    && (poll.ranked
+                        || (poll.quiz && poll.my_votes.is_empty() && !(own && poll.correct_option_id.is_some())))
+            });
         self.kind.as_deref().is_none_or(|kind| kind == "rmhark")
-            && !(widget || poll || gif)
-            && self.original.as_ref().is_none_or(|original| original.can_draw())
+            && !(widget || ballot)
+            && self.original.as_ref().is_none_or(|original| original.can_draw(reader, now))
+    }
+}
+
+impl Poll {
+    pub fn open(&self, now: Moment) -> bool {
+        !self.ended && self.closes_at.as_deref().and_then(Moment::read).is_none_or(|at| at.ms() > now.ms())
     }
 }

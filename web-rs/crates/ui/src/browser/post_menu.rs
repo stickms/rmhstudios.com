@@ -124,7 +124,7 @@ pub fn toggle(trigger: Element) {
         id: card.get_attribute("data-post").unwrap_or_default(),
         author: value("data-by"),
         name: value("data-name"),
-        to: card.get_attribute("data-open").unwrap_or_default(),
+        to: super::post::address_of(&card).unwrap_or_default(),
         card,
         trigger,
     };

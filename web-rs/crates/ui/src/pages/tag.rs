@@ -13,6 +13,7 @@ use crate::address::{Address, segment};
 use crate::dates::Moment;
 use crate::i18n::use_t;
 use crate::ui::{Badges, EmptyState, Post, PostCard};
+use crate::viewer::use_user;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +22,7 @@ struct Feed {
     has_more: bool,
 }
 
-fn unfinished() -> bool {
+pub(super) fn unfinished() -> bool {
     std::env::var_os("WEB_RS_UNFINISHED").is_some()
 }
 
@@ -38,7 +39,11 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         return None;
     }
     let feed: Feed = answers.found(0)?;
-    if feed.has_more || !feed.items.iter().all(Post::can_draw) {
+    let now = Moment::from_ms(
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
+    );
+    let reader = use_user().map(|user| user.id);
+    if feed.has_more || !feed.items.iter().all(|post| post.can_draw(reader.as_deref(), now)) {
         return None;
     }
     let tag = address.param("tag").trim_start_matches('#').to_owned();
@@ -52,13 +57,10 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     };
     let badges: Badges = answers.found(1).unwrap_or_default();
     provide_context(Arc::new(badges));
-    Some(drawn(view(tag, feed.items))?.with_head(head))
+    Some(drawn(view(tag, feed.items, now))?.with_head(head))
 }
 
-fn view(tag: String, items: Vec<Post>) -> impl IntoView {
-    let now = Moment::from_ms(
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
-    );
+fn view(tag: String, items: Vec<Post>, now: Moment) -> impl IntoView {
     let t = use_t("feed");
     let list = if items.is_empty() {
         let words = t.with("no-posts-with-tag", "No posts with #{{tag}} yet.", &[("tag", &tag)]).into_owned();

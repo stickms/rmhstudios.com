@@ -88,7 +88,7 @@ impl Bridge {
     pub fn load(path: &Path) -> Result<&'static Bridge, String> {
         let text = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut bridge: Bridge = serde_json::from_slice(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        for page in &site_ui::pages::PAGES {
+        for page in site_ui::pages::PAGES {
             if !bridge.css.contains_key(page.route) {
                 return Err(format!("{} names no stylesheets for {}", path.display(), page.route));
             }

@@ -47,6 +47,7 @@ pub fn security() -> Loaded<()> {
 #[wasm_split(posts, fallible)]
 pub fn posts() -> Loaded<()> {
     super::post::attach();
+    super::feed_rows::attach();
     Ok(())
 }
 

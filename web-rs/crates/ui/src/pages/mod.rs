@@ -9,6 +9,7 @@ mod developer;
 pub mod games;
 mod games_member;
 mod history;
+mod home;
 mod hubs;
 mod legal;
 mod museum;
@@ -40,7 +41,7 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
-pub static PAGES: [Page; 23] = [
+pub static PAGES: &[Page] = &[
     Page {
         path: "/privacy",
         route: "/_site/privacy",
@@ -106,6 +107,20 @@ pub static PAGES: [Page; 23] = [
         script: true,
         asks: Some(news::front_asks),
         draw: news::front,
+        ..PAGE
+    },
+    Page {
+        path: "/",
+        route: "/_site/",
+        title: "RMH Studios",
+        description: "A social-first home for original games, creative tools, music, learning, and the people making them.",
+        asks: Some(home::asks),
+        member_asks: Some(home::member_asks),
+        script: true,
+        parts: &["posts"],
+        full_pictures: true,
+        data: Some("feed"),
+        draw: home::page,
         ..PAGE
     },
     Page {
@@ -437,7 +452,7 @@ mod tests {
         assert_eq!(at("/es/quotes"), None);
         assert_eq!(at("/privacy/"), None);
         assert_eq!(at("/esprivacy"), None);
-        assert_eq!(at("/"), None);
+        assert_eq!(at("/"), Some(("/", None)));
     }
 
     #[test]

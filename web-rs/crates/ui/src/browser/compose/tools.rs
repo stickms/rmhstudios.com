@@ -11,6 +11,7 @@ use web_sys::{Element, KeyboardEvent, Node};
 
 use super::popover::{Menu, Popover, leave, overlay};
 use super::{Composer, Surface, set_html};
+use super::{extras, gif};
 use crate::browser::dom::{self, Listener, capture, esc, on};
 use crate::browser::{api, emoji_table, lazy};
 use crate::calc::compose::{self, MAX_ALT, MAX_IMAGES, Picture, Post};
@@ -25,6 +26,8 @@ use crate::ui::composer_row::tool_button;
 pub enum Place {
     Button,
     Menu,
+    /// A button that under 380px is a menu row instead.
+    Both,
 }
 
 pub type Draw = fn(&Composer, &Element);
@@ -37,6 +40,9 @@ pub struct Tool {
     pub icon: Icon,
     pub label: fn(&Composer) -> &'static str,
     pub enabled: fn(&Composer) -> bool,
+    /// What a menu row says at its end, and whether it is a checked one.
+    pub hint: Option<fn(&Composer) -> &'static str>,
+    pub checked: Option<fn(&Composer) -> bool>,
     /// A menu row that only goes somewhere.
     pub href: Option<&'static str>,
     pub press: fn(&Composer, &str, &Element),
@@ -44,13 +50,28 @@ pub struct Tool {
     pub draw: Option<(&'static str, Draw)>,
 }
 
-pub const TOOLS: &[Tool] = &[IMAGE, EMOJI, FORMATTING, SAVE, DRAFTS];
+pub const TOOLS: &[Tool] = &[
+    IMAGE,
+    extras::AUDIENCE,
+    extras::REPLIES,
+    extras::WARNING,
+    extras::TAKE,
+    gif::GIF,
+    extras::POLL,
+    EMOJI,
+    extras::DIALOG_POLL,
+    extras::PRICE,
+    FORMATTING,
+    SAVE,
+    extras::SCHEDULE,
+    DRAFTS,
+];
 
-fn word(key: &str, english: &'static str) -> &'static str {
+pub(super) fn word(key: &str, english: &'static str) -> &'static str {
     use_t("feed").s(key, english)
 }
 
-fn row_menu(composer: &Composer) -> Option<Place> {
+pub(super) fn row_menu(composer: &Composer) -> Option<Place> {
     (composer.surface() == Surface::Row).then_some(Place::Menu)
 }
 
@@ -65,6 +86,8 @@ const IMAGE: Tool = Tool {
         (_, false) => word("attach-images", "Attach images"),
     },
     enabled: |c| c.read(|p| p.pictures.len() < MAX_IMAGES),
+    hint: None,
+    checked: None,
     href: None,
     press: |c, arg, _| {
         let index = |arg: &str| arg.split_once('-').and_then(|(_, i)| i.parse::<usize>().ok());
@@ -88,6 +111,8 @@ const EMOJI: Tool = Tool {
     icon: Icon::Smile,
     label: |_| word("emoji-picker-open", "Add emoji"),
     enabled: |_| true,
+    hint: None,
+    checked: None,
     href: None,
     press: |c, _, at| emoji(c, at),
     draw: None,
@@ -100,6 +125,8 @@ const FORMATTING: Tool = Tool {
     icon: Icon::Type,
     label: |_| word("menu-markdown-cheatsheet", "Formatting help"),
     enabled: |_| true,
+    hint: None,
+    checked: None,
     href: None,
     press: |_, _, _| cheat_sheet(),
     draw: None,
@@ -112,8 +139,10 @@ const SAVE: Tool = Tool {
     icon: Icon::FileText,
     label: |_| word("menu-save-draft", "Save as draft"),
     enabled: Composer::can_submit,
+    hint: None,
+    checked: None,
     href: None,
-    press: |c, _, _| save_draft(c),
+    press: |c, _, _| save_draft(c, None),
     draw: None,
 };
 
@@ -124,6 +153,8 @@ const DRAFTS: Tool = Tool {
     icon: Icon::FileText,
     label: |_| word("menu-view-drafts", "View drafts"),
     enabled: |_| true,
+    hint: None,
+    checked: None,
     href: Some("/drafts"),
     press: |_, _, _| {},
     draw: None,
@@ -132,7 +163,7 @@ const DRAFTS: Tool = Tool {
 /// The server draws the image button and the three dots; other buttons stand before the dots.
 pub fn draw(composer: &Composer) {
     for tool in TOOLS {
-        if (tool.place)(composer) == Some(Place::Button) {
+        if matches!((tool.place)(composer), Some(Place::Button | Place::Both)) {
             let selector = ["[data-act=", tool.id, "]"].concat();
             let label = (tool.label)(composer);
             let found: Option<Element> = dom::find(composer.root(), &selector);
@@ -148,6 +179,12 @@ pub fn draw(composer: &Composer) {
                 dom::set_attr(&button, "disabled", (!(tool.enabled)(composer)).then_some(""));
                 dom::set_attr(&button, "aria-label", Some(label));
                 dom::set_attr(&button, "title", Some(label));
+                if tool.id == "gif" {
+                    dom::set_attr(&button, "aria-haspopup", Some("dialog"));
+                }
+                if (tool.place)(composer) == Some(Place::Both) {
+                    let _ = button.class_list().add_1("max-[379.98px]:hidden");
+                }
             }
         }
         if let Some((slot, draw)) = tool.draw
@@ -180,7 +217,8 @@ fn rows(composer: &Composer) -> String {
     let mut html = String::new();
     let mut group = None;
     for tool in TOOLS {
-        if (tool.place)(composer) != Some(Place::Menu) {
+        let place = (tool.place)(composer);
+        if !matches!(place, Some(Place::Menu | Place::Both)) {
             continue;
         }
         if group.is_some_and(|g| g != tool.group) && composer.surface() == Surface::Row {
@@ -196,11 +234,31 @@ fn rows(composer: &Composer) -> String {
                 ("button", [" type=\"button\"", off].concat())
             }
         };
-        html.extend(["<", tag, " data-menu-item=\"\" data-slot=\"menu-item\" data-tone=\"default\" role=\"menuitem\""]);
-        html.extend([" data-act=\"", tool.id, "\" class=\"", ROW, "\"", &extra, ">"]);
+        html.extend(["<", tag, " data-menu-item=\"\" data-slot=\"menu-item\" data-tone=\"default\""]);
+        if tool.checked.is_none() {
+            html.push_str(" role=\"menuitem\"");
+        }
+        let narrow = if place == Some(Place::Both) { " min-[380px]:hidden" } else { "" };
+        if let Some(checked) = tool.checked {
+            let on = if checked(composer) { "true" } else { "false" };
+            let state = if tool.id == "take" { " aria-pressed=\"" } else { " role=\"menuitemradio\" aria-checked=\"" };
+            html.extend([state, on, "\""]);
+        }
+        html.extend([" data-act=\"", tool.id, "\" class=\"", ROW, narrow, "\"", &extra, ">"]);
         html.push_str(&markup(tool.icon, "h-4 w-4 shrink-0 text-site-text-muted"));
         html.push_str(r#"<span class="min-w-0 flex-1 truncate [unicode-bidi:plaintext] rtl:text-right">"#);
-        html.extend([&esc((tool.label)(composer)), "</span></", tag, ">"]);
+        html.extend([&esc((tool.label)(composer)), "</span>"]);
+        if let Some(hint) = tool.hint {
+            html.extend([
+                r#"<span class="shrink-0 text-xs tabular-nums text-site-text-muted">"#,
+                &esc(hint(composer)),
+                "</span>",
+            ]);
+        }
+        if tool.checked.is_some_and(|checked| checked(composer)) {
+            html.push_str(&markup(Icon::Check, "h-4 w-4 shrink-0 text-site-accent"));
+        }
+        html.extend(["</", tag, ">"]);
     }
     html
 }
@@ -220,8 +278,23 @@ fn toggle_menu(composer: &Composer, more: &Element) {
         let Some(panel) = popover.open(more, &spec, &rows(composer)) else { return };
         let _ = more.set_attribute("aria-expanded", "true");
         let (composer, more, held) = (composer.clone(), more.clone(), popover.clone());
+        let Some(body) = dom::body() else { return };
         let click = on(&panel, "click", move |event| {
             let Some(act) = dom::act(&event) else { return };
+            // A switch flips in place, so its check is seen; the menu stays.
+            if TOOLS.iter().any(|t| t.id == act && t.checked.is_some()) {
+                press(&composer, &act, "", &more);
+                if let Some(panel) = dom::find::<Element>(&body, &["[data-act=", &act, "][data-menu-item]"].concat())
+                    .and_then(|row| row.parent_element())
+                {
+                    panel.set_inner_html(&rows(&composer));
+                    if let Some(again) = dom::find::<web_sys::HtmlElement>(&panel, &["[data-act=", &act, "]"].concat())
+                    {
+                        let _ = again.focus();
+                    }
+                }
+                return;
+            }
             held.close();
             dom::set_attr(&more, "aria-expanded", Some("false"));
             press(&composer, &act, "", &more);
@@ -591,13 +664,15 @@ fn cheat_sheet() {
     overlay("max-w-sm", &html, || {});
 }
 
-fn save_draft(composer: &Composer) {
+/// Kept as a draft, or published `at` a time.
+pub(super) fn save_draft(composer: &Composer, at: Option<String>) {
     composer.set_submitting(true);
     let mut body = composer.read(|p| p.body(false));
     if body.get("content").is_none() {
         body["content"] = "".into();
     }
-    body["scheduledAt"] = serde_json::Value::Null;
+    let timed = at.is_some();
+    body["scheduledAt"] = at.map_or(serde_json::Value::Null, Into::into);
     let composer = composer.clone();
     leptos::task::spawn_local(async move {
         let json = [("content-type", "application/json")];
@@ -606,7 +681,11 @@ fn save_draft(composer: &Composer) {
         let said = match &answer {
             Ok(answer) if answer.ok() => {
                 composer.reset(true);
-                word("saved-to-drafts-msg", "Saved to drafts").to_owned()
+                if timed {
+                    word("scheduled-msg", "Scheduled").to_owned()
+                } else {
+                    word("saved-to-drafts-msg", "Saved to drafts").to_owned()
+                }
             }
             _ => answer
                 .ok()
@@ -636,7 +715,7 @@ fn saved_note(composer: &Composer, said: &str) {
         ]
         .concat(),
     );
-    if said == word("saved-to-drafts-msg", "Saved to drafts") {
+    if said == word("saved-to-drafts-msg", "Saved to drafts") || said == word("scheduled-msg", "Scheduled") {
         set_timeout(move || set_html(&slot, ""), Duration::from_secs(3));
     }
 }

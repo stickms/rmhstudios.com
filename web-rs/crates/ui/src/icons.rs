@@ -9,14 +9,17 @@ pub enum Icon {
     ArrowLeft,
     ArrowUp,
     ArrowUpRight,
+    AtSign,
     BadgeCheck,
     Ban,
+    BarChart3,
     Bell,
     BellRing,
     BookOpen,
     Bookmark,
     Bot,
     Calendar,
+    CalendarClock,
     Car,
     Check,
     ChevronLeft,
@@ -40,6 +43,7 @@ pub enum Icon {
     FlaskConical,
     Gamepad2,
     Gem,
+    Gif,
     Gift,
     Globe,
     GraduationCap,
@@ -158,6 +162,10 @@ impl Icon {
                 r#"lucide lucide-arrow-up-right"#,
                 r#"<path d="M7 7h10v10"></path><path d="M7 17 17 7"></path>"#,
             ),
+            Icon::AtSign => (
+                r#"lucide lucide-at-sign"#,
+                r#"<circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"></path>"#,
+            ),
             Icon::BadgeCheck => (
                 r#"lucide lucide-badge-check lucide-verified"#,
                 r#"<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"></path><path d="m16 9-5.5 5.5L8 12"></path>"#,
@@ -165,6 +173,10 @@ impl Icon {
             Icon::Ban => (
                 r#"lucide lucide-ban"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="M4.929 4.929 19.07 19.071"></path>"#,
+            ),
+            Icon::BarChart3 => (
+                r#"lucide lucide-chart-column lucide-bar-chart-3"#,
+                r#"<path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path>"#,
             ),
             Icon::Bell => (
                 r#"lucide lucide-bell"#,
@@ -189,6 +201,10 @@ impl Icon {
             Icon::Calendar => (
                 r#"lucide lucide-calendar"#,
                 r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path>"#,
+            ),
+            Icon::CalendarClock => (
+                r#"lucide lucide-calendar-clock"#,
+                r#"<path d="M16 2v3"></path><path d="M17 15.5v1.7l1 .625"></path><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"></path><path d="M3 9h9.873"></path><path d="M8 2v3"></path><circle cx="17" cy="17" r="5"></circle>"#,
             ),
             Icon::Car => (
                 r#"lucide lucide-car"#,
@@ -281,6 +297,10 @@ impl Icon {
             Icon::Gem => (
                 r#"lucide lucide-gem"#,
                 r#"<path d="M10.5 3 8 9l4 13 4-13-2.5-6"></path><path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z"></path><path d="M2 9h20"></path>"#,
+            ),
+            Icon::Gif => (
+                r#"lucide lucide-gif"#,
+                r#"<path d="M8 8H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2v-4H7"></path><path d="M12 8v8"></path><path d="M20 8h-4v8"></path><path d="M16 12h3"></path>"#,
             ),
             Icon::Gift => (
                 r#"lucide lucide-gift"#,
