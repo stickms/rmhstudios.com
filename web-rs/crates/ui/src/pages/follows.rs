@@ -203,6 +203,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     Some(
         drawn(view! {
             <div data-slot="site-main-column" class="door-page" data-door>
+                <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
                 <h1>{t.s("title", "Followers and following")}</h1>
                 {body}
             </div>

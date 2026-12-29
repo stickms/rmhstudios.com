@@ -128,9 +128,20 @@ button.pass-count span { text-decoration: underline; text-underline-offset: 0.25
 }
 @keyframes pass-turn { from { transform: rotateY(-80deg); } }
 @media (min-width: 1024px) {
-  .site-shell__frame:has(.pass-page) .site-main { grid-column: 2 / 4; }
+  /* The wide page: the pass runs across, and what they did stands beside the posts. */
+  .pass-page { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 16px; align-content: start; position: relative; }
+  .pass-page > * { grid-column: 1; }
+  .pass-page > .pass-top, .pass-page > .pass > .pass-front { grid-column: 1 / -1; }
+  .pass { display: contents; }
+  .pass-top { grid-row: 1; }
+  .pass-front { grid-row: 2; border-radius: var(--lq-bead); animation: pass-hang 0.66s var(--ease-orbit) backwards; transform-origin: 50% -40px; }
+  .pass-strap { top: -30px; }
+  .pass-page[data-slot] { max-width: 80rem; }
+  .pass-page .pass-back { grid-column: 2; grid-row: 3 / -1; align-self: start; position: sticky; top: 16px; margin-top: 8px; border: 0; border-radius: var(--lq-bead); }
+  .pass-back::before, .pass-back::after { display: none; }
+  .pass-tabs { grid-row: 3; }
+  .pass-body { grid-row: 4; }
   .pass-turn { display: none; }
-  .pass-page[data-slot] { max-width: none; }
   /* The face stands beside everything said about the person. */
   .pass-front { display: grid; grid-template-columns: 168px minmax(0, 1fr); column-gap: 32px; align-content: start; padding: 30px 36px 14px; }
   .pass-front > * { grid-column: 2; }
@@ -143,10 +154,10 @@ button.pass-count span { text-decoration: underline; text-underline-offset: 0.25
   .pass-handle, .pass-who > [data-away], .pass-song { grid-column: 2; grid-row: auto; }
   .pass-handle { margin-top: 4px; font-size: 1.0625rem; }
   .pass-song { justify-self: start; margin-block-start: 8px; margin-inline-start: 0; }
-  .pass-name[data-size='xl'] { font-size: 7.5rem; }
+  .pass-name[data-size='xl'] { font-size: clamp(7.5rem, 11cqw, 10rem); }
   .pass-name[data-size='l'] { font-size: 6rem; }
-  .pass-back { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding: 12px 36px; }
-  .pass-dots { max-height: 44px; width: auto; margin: 4px 0; }
+  .pass-back { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); padding: 20px; }
+  .pass-dots { max-width: 100%; margin: 4px 0; }
 }
 
 .pass-tabs { margin-top: 10px; scroll-margin-top: 8px; }
@@ -201,6 +212,6 @@ button.pass-count span { text-decoration: underline; text-underline-offset: 0.25
 .pass-gone .pass-mark { position: static; width: 96px; height: 96px; opacity: 1; color: var(--site-accent); }
 .pass-gone__title { font-family: var(--site-font-display); font-weight: 620; font-size: clamp(2.5rem, 1rem + 8vw, 5rem); line-height: 1; }
 
-html[data-jelly-motion='still'] :is(.pass, .pass-back, .pass-song img) { animation: none !important; }
+html[data-jelly-motion='still'] :is(.pass, .pass-front, .pass-back, .pass-song img) { animation: none !important; }
 @media (forced-colors: active) { .pass-front, .pass-back { border: 2px solid CanvasText; } .pass-slot, .pass-strap { display: none; } .pass-dots { fill: CanvasText; } }
 @media (forced-colors: active) { .pass-face { border: 2px solid CanvasText; } .pass-tabs [data-tab-active='true'] a { text-decoration: underline; } }

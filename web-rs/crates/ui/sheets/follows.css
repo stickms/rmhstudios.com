@@ -42,6 +42,13 @@
 [dir='rtl'] .door-sides { transform-origin: right bottom; }
 @keyframes door-open { from { transform: scaleY(0.6); opacity: 0; } }
 html[data-jelly-motion='still'] .door-sides { animation: none; }
+/* A wide page: as many columns of people as fit, and the list still reads as one body. */
+.site-main .door-page[data-slot] { container-type: inline-size; max-inline-size: 80rem; }
+@container (min-width: 50rem) {
+  .door-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); overflow: hidden; border-radius: var(--lq-bead); }
+  .door-list > .door-row { border-radius: var(--lq-cling); }
+  .door-find > :first-child { flex-grow: 4; }
+}
 @media (min-width: 1024px) { .door-page { --pass-dock: 40px; padding-top: 24px; } .door-bar { bottom: 16px; } }
 @media (forced-colors: active) { .door-row { border: 1px solid CanvasText; } .door-row::before { background: CanvasText; } }
 .door-page > [data-more][hidden] { display: none; }

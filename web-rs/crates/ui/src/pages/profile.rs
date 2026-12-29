@@ -351,7 +351,7 @@ fn view(
             data-own=profile.is_own_profile.then_some("")
             style=colour(profile)
         >
-            <span hidden data-shell-margin="off"></span>
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <div class="pass-top">
                 <button type="button" class="page-heading__back" data-back>
                     {icon(Icon::ArrowLeft, "")}

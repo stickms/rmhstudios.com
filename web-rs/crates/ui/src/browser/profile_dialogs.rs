@@ -1,16 +1,15 @@
 //! The dialogs a profile opens: followers and following, a tip, a gifted membership, the lists, the share card, a
 //! report of impersonation and one's own status.
 
-use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde::Deserialize;
 use serde_json::json;
 use web_sys::{Element, HtmlInputElement, HtmlTextAreaElement};
 
+use super::api;
 use super::dom::{self, all, find, set_attr};
 use super::post_menu::{heading, refused};
 use super::profile::Person;
-use super::{api, stay};
 use crate::avatar::proxied;
 use crate::calc::html::esc;
 use crate::i18n::use_t;
@@ -652,6 +651,7 @@ pub fn status(person: &Person) {
     .concat();
     let Some(dialog) = open(dialog::SM_MD, t.s("title", "Set a status"), None, &body) else { return };
     let open = dialog.clone();
+    let page = person.page.clone();
     dialog.on("click", move |content, event| {
         if pick(&event).is_some() {
             return;
@@ -679,7 +679,8 @@ pub fn status(person: &Person) {
             "expiresIn": Some(lasts).filter(|l| l != "none"),
         });
         busy(content, true);
-        let open = open.clone();
+        let shown = save.then(|| (emoji.value(), text.value().trim().to_owned()));
+        let (open, page) = (open.clone(), page.clone());
         spawn_local(async move {
             let t = use_t("c-status");
             let said = if save {
@@ -695,7 +696,7 @@ pub fn status(person: &Person) {
                         t.s("cleared", "Status cleared")
                     });
                     open.close();
-                    stay::go(&window().location().href().unwrap_or_default());
+                    show_status(&page, shown.as_ref());
                 }
                 Err(error) => {
                     refused(&error, t.s("save-error", "Couldn't update your status"));
@@ -704,4 +705,24 @@ pub fn status(person: &Person) {
             }
         });
     });
+}
+
+/// The status on the pass, changed where it stands: the profile the page is drawn from is cached for a moment, so asking
+/// for the page again could show the old one.
+fn show_status(page: &Element, now: Option<&(String, String)>) {
+    if let Some(old) = find::<Element>(page, ".pass-facts .pass-status") {
+        old.remove();
+    }
+    let Some((emoji, text)) = now.filter(|(e, t)| !e.is_empty() || !t.is_empty()) else { return };
+    if let Some(facts) = find::<Element>(page, ".pass-facts") {
+        let html = [
+            r#"<span class="pass-status" data-slot="status-badge"><span aria-hidden="true">"#,
+            &esc(emoji),
+            "</span><span>",
+            &esc(text),
+            "</span></span>",
+        ]
+        .concat();
+        let _ = facts.insert_adjacent_html("beforeend", &html);
+    }
 }
