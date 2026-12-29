@@ -1,0 +1,647 @@
+/* Games and apps: a marquee over a wall of posters, with search and filters between them. Drawn quietly, in the
+   site's own surfaces, display face and one accent: the posters are the colour on this page.
+   References (docs/design-sources.md SR1; ideas only, SR2):
+   - American Sign Museum (https://www.americansignmuseum.org): loose sign letters hung side by side, none quite level.
+   - Shah Studios (https://shahstudios.xyz, Awwwards): one name set as large as the line allows, on an empty ground.
+   - Posteritati (https://posteritati.com), a poster shop: plain words for the rooms, then one long search field.
+   Motion: letters are set on the board and the lamps chase once, transform and opacity. Nothing runs at rest. */
+.mq-page {
+  --mq-under: 15rem;
+}
+.mq-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mq-page [hidden] {
+  display: none !important;
+}
+
+/* The house's name, and its other rooms. */
+.mq-head {
+  text-align: center;
+  padding-block: 0.25rem 0.5rem;
+}
+.mq-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font: 620 clamp(1.75rem, 6vw, 2.25rem) / 1.2 var(--site-font-display);
+  letter-spacing: -0.035em;
+  justify-content: center;
+}
+.mq-rooms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+.mq-rooms a,
+.mq-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding-inline: 0.6rem;
+  color: var(--site-text-muted);
+}
+.mq-rooms a[aria-current] {
+  color: var(--site-text);
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 0.45em;
+}
+.mq-rooms a:hover,
+.mq-foot a:hover {
+  color: var(--site-text);
+}
+.mq-rooms .mq-me {
+  color: var(--site-text);
+}
+.mq-badge {
+  min-width: 1.15rem;
+  padding-inline: 0.25rem;
+  border-radius: 99px;
+  background: var(--site-notify);
+  color: var(--site-notify-fg);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+.mq-face {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 99px;
+  object-fit: cover;
+}
+.mq-face-none {
+  display: grid;
+  place-items: center;
+  background: var(--site-bg-subtle);
+  font-weight: 700;
+}
+
+/* The marquee. */
+.mq-canopy {
+  position: sticky;
+  top: var(--site-sticky-edge);
+  z-index: 20;
+  padding: 0.5rem 0.75rem 0.75rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-card);
+  box-shadow: var(--site-depth);
+}
+.mq-bulbs {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-bottom: 0.45rem;
+}
+.mq-bulbs i {
+  width: 4px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--site-accent);
+  animation: mq-chase 0.24s var(--ease-smooth) calc(var(--i) * 50ms) both;
+}
+@keyframes mq-chase {
+  0% {
+    opacity: 0.2;
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.6);
+  }
+}
+.mq-board {
+  --tall: 8.5rem;
+  position: relative;
+  height: var(--tall);
+  overflow: hidden;
+  container-type: inline-size;
+  color: var(--site-text);
+  background: var(--site-bg-subtle);
+  border-radius: var(--site-radius);
+}
+.mq-set {
+  --max: 3.25rem;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* As large as the longest rail lets it be, and as the board's height holds its rails. */
+  font: 700 min(var(--max), 92cqi / (var(--n) * 0.9), var(--tall) / (var(--rows) * 1.35)) / 1.15 var(--site-font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* A rail: the groove its tiles stand in, from one side of the board to the other. */
+.mq-rail {
+  display: flex;
+  justify-content: center;
+  gap: 0.26em;
+  margin-block: 0.03em;
+  padding-block: 0.03em;
+  border-bottom: 1px solid var(--site-edge);
+}
+.mq-word {
+  display: flex;
+  gap: 0.03em;
+}
+.mq-tile {
+  display: inline-block;
+  min-width: 0.55em;
+  padding-inline: 0.05em;
+  text-align: center;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: 3px;
+  transform: translateY(calc(var(--y) * 0.1px)) rotate(calc(var(--r) * 0.1deg));
+  animation: mq-set 0.2s var(--ease-overshoot) calc(80ms + var(--i) * 160ms / var(--all)) backwards;
+}
+.mq-off .mq-tile {
+  animation: mq-off 0.14s var(--ease-exit-in) calc(var(--i) * 30ms / var(--all)) forwards;
+}
+@keyframes mq-set {
+  from {
+    opacity: 0;
+    translate: 45% -40%;
+  }
+}
+@keyframes mq-off {
+  to {
+    opacity: 0;
+    translate: 0 -75%;
+  }
+}
+.mq-under {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.25rem 0;
+}
+.mq-says {
+  flex: 1;
+  min-width: 0;
+}
+.mq-facts,
+.mq-about {
+  height: 1.25rem;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.mq-facts {
+  font-weight: 600;
+}
+.mq-about {
+  color: var(--site-text-muted);
+}
+.mq-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  color: var(--site-accent-fg);
+  font-weight: 600;
+  background: var(--site-accent);
+  border-radius: var(--site-control-radius);
+}
+.mq-go:active {
+  background: var(--site-accent-hover);
+}
+.mq-canopy a:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+
+/* The ticket window. */
+.mq-window {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.9rem 0.5rem;
+}
+.mq-search {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.8rem;
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius-field);
+}
+.mq-search:focus-within,
+.mq-menu summary:focus-visible,
+.mq-page .mq-fold:focus-visible,
+.mq-sheet:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+.mq-search svg {
+  width: 1rem;
+  flex: none;
+}
+.mq-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+}
+.mq-stubs {
+  display: flex;
+  gap: 3px;
+}
+.mq-stubs button {
+  position: relative;
+  z-index: 0;
+  min-width: 3.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.8rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-control-radius);
+  cursor: pointer;
+}
+.mq-stubs button[aria-pressed='true'] {
+  color: var(--site-bg);
+  background: var(--site-text);
+  border-color: var(--site-text);
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
+}
+.mq-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-size: 0.8125rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-control-radius);
+  cursor: pointer;
+  list-style: none;
+}
+.mq-menu summary::-webkit-details-marker {
+  display: none;
+}
+.mq-menu summary svg {
+  width: 0.9rem;
+}
+.mq-menu[data-active] summary {
+  border-color: var(--site-text);
+  font-weight: 700;
+}
+.mq-menu-count {
+  min-width: 1.15rem;
+  border-radius: 99px;
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+.mq-panel {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  inset-inline: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  padding: 0.5rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius);
+  box-shadow: var(--site-depth-lift);
+}
+.mq-panel label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.mq-panel input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--site-accent);
+}
+.mq-clear,
+.mq-text-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mq-count {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--site-text-muted);
+}
+.mq-count:empty {
+  position: absolute;
+}
+
+/* The wall. */
+.mq-hall section {
+  margin-top: 1.25rem;
+}
+.mq-hall h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.25rem;
+  min-height: 2.75rem;
+  font: 600 1.0625rem/1.3 var(--site-font-display);
+  letter-spacing: -0.01em;
+}
+.mq-hall h2::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--site-edge);
+}
+.mq-fold {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.mq-fold svg {
+  width: 1rem;
+}
+.mq-fold span {
+  color: var(--site-text-muted);
+}
+.mq-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1.1rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mq-poster {
+  position: relative;
+  min-width: 0;
+  padding-top: 0.7rem;
+}
+/* A small mark over the frame whose title is on the marquee. */
+.mq-poster::before {
+  content: '';
+  position: absolute;
+  top: 0.1rem;
+  left: 35%;
+  width: 30%;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--site-accent);
+  opacity: 0;
+  transition: opacity 0.18s var(--ease-smooth);
+}
+.mq-poster[data-on]::before {
+  opacity: 1;
+}
+.mq-sheet {
+  display: block;
+  scroll-margin-block: var(--mq-under) 6rem;
+  border-radius: var(--site-radius-sm);
+}
+.mq-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+.mq-poster[data-on] .mq-frame {
+  border-color: var(--site-text);
+}
+.mq-frame picture,
+.mq-frame img,
+.mq-type {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mq-type {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  container-type: inline-size;
+  color: oklch(0.96 0.01 var(--h));
+  background: oklch(0.32 0.06 var(--h));
+}
+.mq-type b {
+  font: 700 15cqi/1.15 var(--site-font-display);
+  text-align: center;
+}
+.mq-name {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.mq-poster[data-on] .mq-name {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.3em;
+}
+.mq-fav {
+  position: absolute;
+  top: 0.7rem;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--site-text);
+  scroll-margin-block: var(--mq-under) 6rem;
+  cursor: pointer;
+}
+.mq-fav::before {
+  content: '';
+  position: absolute;
+  inset: 0.55rem;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--site-surface) 90%, transparent);
+}
+.mq-fav svg {
+  position: relative;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.mq-fav[aria-pressed='true'] {
+  color: var(--site-accent);
+}
+.mq-fav[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.mq-fav:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: -4px;
+  border-radius: 99px;
+}
+.mq-empty {
+  margin-block: 2rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 1px dashed var(--site-edge);
+  border-radius: var(--site-radius);
+}
+
+/* A member's: the playtime notice and what friends are playing. */
+.mq-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.9rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius);
+  font-size: 0.875rem;
+}
+.mq-notice > svg {
+  width: 1.1rem;
+  flex: none;
+}
+.mq-notice p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+.mq-note {
+  color: var(--site-text-muted);
+  font-size: 0.8125rem;
+}
+.mq-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mq-person {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  font-size: 0.875rem;
+}
+.mq-person .mq-face {
+  width: 2rem;
+  height: 2rem;
+}
+.mq-person-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mq-person-sub {
+  color: var(--site-text-muted);
+  font-size: 0.8125rem;
+}
+.mq-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 2rem;
+  border-top: 1px solid var(--site-border);
+  font-size: 0.8125rem;
+}
+.mq-foot svg {
+  width: 0.95rem;
+}
+
+@media (max-width: 767px) {
+  .mq-page {
+    --mq-under: 11rem;
+  }
+  .mq-canopy {
+    padding: 0.35rem 0.5rem 0.5rem;
+  }
+  .mq-bulbs {
+    padding-bottom: 0.3rem;
+  }
+  .mq-board {
+    --tall: 5.75rem;
+  }
+  .mq-set {
+    --max: 2.25rem;
+  }
+  .mq-under {
+    padding-top: 0.3rem;
+  }
+  .mq-about {
+    display: none;
+  }
+  .mq-wall {
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    gap: 0.9rem 0.6rem;
+  }
+  .mq-fav {
+    inset-inline-end: -0.25rem;
+  }
+  .mq-fav::before {
+    inset: 0.65rem;
+  }
+}
+@media (max-height: 500px) {
+  .mq-canopy {
+    position: static;
+  }
+}
+@media (forced-colors: active) {
+  .mq-bulbs {
+    visibility: hidden;
+  }
+  .mq-frame,
+  .mq-go,
+  .mq-stubs button {
+    border: 1px solid CanvasText;
+  }
+  .mq-poster[data-on] .mq-frame,
+  .mq-stubs button[aria-pressed='true'] {
+    border: 3px solid Highlight;
+  }
+}
+html[data-jelly-motion='still'] .mq-page *,
+html[data-jelly-motion='still'] .mq-page *::before,
+html[data-jelly-motion='still'] .mq-page *::after {
+  animation: none !important;
+  transition: none !important;
+}

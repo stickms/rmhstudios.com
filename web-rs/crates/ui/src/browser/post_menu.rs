@@ -1,8 +1,5 @@
 //! A post's "..." menu and what it opens (`components/feed/RMHarkOverflowMenu.tsx`). A part of its own, fetched when
 //! a trigger is first pointed at or focused.
-//!
-//! Not here yet: reminders, conversation and repost mutes, tips, moderation, pins, insights, image descriptions, poll
-//! extension, community rules in a report and the share dialog (QR, embed).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -24,6 +21,13 @@ use crate::islands::dialogs::{Confirm, confirm};
 use crate::islands::menu::{Align, Side};
 use crate::islands::toast::{self, Kind, Toast};
 use crate::ui::button::{DEFAULT, GHOST, html};
+
+mod edit;
+mod moderate;
+mod more;
+mod owner;
+mod share;
+use more::refused;
 
 const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center \
     gap-2.5 rounded-none px-3 py-2 text-start text-sm outline-none transition-colors duration-(--m1) ease-[ease] \
@@ -124,6 +128,14 @@ fn quote(post: &Post) {
     }
 }
 
+fn holder(post: &Post) -> Option<Element> {
+    post.trigger.parent_element()
+}
+
+fn open_panel() -> Option<HtmlElement> {
+    OPEN.with(|open| open.borrow().as_ref().map(|(_, panel)| panel.clone()))
+}
+
 /// A panel by the post's trigger, holding `rows`.
 fn panel(post: &Post, label: &str, width: &str, rows: &str) {
     close();
@@ -187,29 +199,64 @@ pub fn toggle(trigger: Element) {
         if saved {
             rows = rows.replacen("text-site-text-muted", "fill-site-accent text-site-accent", 1);
         }
+        rows += &more::art_row("remind", more::ALARM_CLOCK, t.s("remind-me", "Remind me"));
         rows += LINE;
     }
     rows += &row("share", Some(Icon::Share2), t.s("share", "Share"), false);
     rows += &row("copy", Some(Icon::Link2), t.s("copy-link", "Copy link"), false);
+    rows += &more::translate_row(&post);
+    if me.is_some() {
+        let words = use_t("conversation-controls").s("mute", "Mute this conversation");
+        rows += &more::art_row("conv", more::BELL_OFF, words);
+    }
     rows += LINE;
     rows += &row("likes", Some(Icon::Heart), t.s("liked-by", "Liked by"), false);
     rows += &row("reposts", Some(Icon::Repeat), t.s("rermharkd-by", "reRMHark'd by"), false);
+    let who = me.as_deref().unwrap_or_default();
+    let has = |name| holder.has_attribute(name);
     if mine {
+        if holder.get_attribute("data-via").is_some_and(|via| via != who) {
+            rows += LINE;
+            rows += &more::repost_mute_row(&post, who);
+        }
         rows += LINE;
+        rows += &row("insights", Some(Icon::TrendingUp), t.s("view-insights", "View insights"), false);
         rows += &row("edit", Some(Icon::Pencil), t.s("edit", "Edit"), false);
-        if holder.has_attribute("data-poll-open") {
+        let held = edit::stored(&post);
+        if !held.pictures.is_empty() {
+            let words = use_t("alt-text-editing").s("menu-item", "Edit image descriptions");
+            rows += &row("alts", Some(Icon::ImagePlus), words, false);
+        } else if !held.gif.is_empty() {
+            let words = use_t("gif-descriptions").s("menu-item-gif", "Describe GIF");
+            rows += &row("alts", Some(Icon::ImagePlus), words, false);
+        }
+        if has("data-poll-open") {
             let words = use_t("poll-lifecycle").s("end-poll", "End poll now");
             rows += &row("end-poll", Some(Icon::CircleStop), words, false);
+            if has("data-extend") {
+                let words = use_t("poll-lifecycle").s("extend-poll", "Extend poll");
+                rows += &more::art_row("extend", more::CALENDAR_PLUS, words);
+            }
         }
+        rows += &more::pin_row(&post);
         rows += LINE;
         rows += &row("delete", Some(Icon::Trash2), t.s("delete", "Delete"), true);
     } else if me.is_some() {
         rows += LINE;
+        if !post.author.is_empty() {
+            let tip = row("tip", Some(Icon::Coins), t.s("send-tip", "Send tip"), false);
+            rows += &tip.replacen("text-site-text-muted", "text-site-warning", 1);
+            rows += LINE;
+        }
         rows += &row("report", Some(Icon::Flag), t.s("report", "Report"), false);
         rows += &row("mute", Some(Icon::VolumeX), t.s("mute", "Mute"), false);
+        rows += &more::repost_mute_row(&post, who);
         rows += &row("block", Some(Icon::Ban), t.s("block", "Block"), true);
     }
     panel(&post, t.s("post-actions", "Post actions"), "w-52", &rows);
+    if let (Some(me), Some(open)) = (&me, open_panel()) {
+        more::ask(&post, &open, mine, me);
+    }
 }
 
 /// Takes the post from view. On its own page there is nothing left to show.
@@ -220,9 +267,6 @@ fn remove(post: &Post) {
         post.card.remove();
     }
 }
-
-/// The address of the composer for an edit is not there yet.
-fn edit_post(_id: &str) {}
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -250,6 +294,9 @@ fn choose(post: &Post, act: &str) {
     let t = use_t("feed");
     let link = [&window().location().origin().unwrap_or_default(), post.to.as_str()].concat();
     let post = post.clone();
+    if more::choose(&post, act) {
+        return;
+    }
     match act {
         "copy" => copy(&link),
         "repost" => super::post::toggle(&post.trigger, post.id.clone(), "/repost", false),
@@ -261,7 +308,10 @@ fn choose(post: &Post, act: &str) {
             engaged(&post, "/repost", t.s("rermharkd-by", "reRMHark'd by"), t.s("no-rermharks-yet", "No reRMHarks yet"))
         }
         "bookmark" => bookmark(post),
-        "edit" => edit_post(&post.id),
+        "edit" => edit::open(post),
+        "insights" => owner::insights(&post),
+        "moderate" => moderate::open(post),
+        "alts" => owner::describe(&post),
         "delete" => spawn_local(async move {
             let t = use_t("feed");
             let ask = Confirm {
@@ -288,9 +338,7 @@ fn choose(post: &Post, act: &str) {
                 Ok(_) => {
                     toast::success(t.s("user-unblocked", "User unblocked"));
                 }
-                Err(_) => {
-                    toast::error(t.s("block-error", "Could not block user"));
-                }
+                Err(error) => refused(&error, t.s("block-error", "Could not block user")),
             }
         }),
         "day" | "week" | "month" | "forever" => mute(post, act),
@@ -302,8 +350,7 @@ fn share(post: &Post, link: &str) {
     let name = if post.name.is_empty() { "someone" } else { &post.name };
     let navigator: JsValue = window().navigator().into();
     let Ok(share) = field(&navigator, "share").dyn_into::<js_sys::Function>() else {
-        // The share dialog is not ported: the link is what it was opened for.
-        return copy(link);
+        return share::open(post, link);
     };
     let data = js_sys::Object::new();
     let text = ["Check out what ", name, " RMHark'd on RMH Studios!"].concat();
@@ -350,6 +397,33 @@ fn bookmark(post: Post) {
     });
 }
 
+/// The card again, as the server draws it now, in its place: a poll's state is the server's markup. The toast and the
+/// reader's place in the page stay.
+async fn redraw(post: &Post) {
+    let location = window().location();
+    let path = [location.pathname().unwrap_or_default(), location.search().unwrap_or_default()].concat();
+    let card = ["article[data-post='", &post.id, "']"].concat();
+    let fresh = dom::served(&path).await.and_then(|page| page.query_selector(&card).ok().flatten());
+    match fresh {
+        Some(fresh) => {
+            let _ = post.card.replace_with_with_node_1(&fresh);
+        }
+        // React's page now: only a load shows it.
+        None => {
+            let _ = location.reload();
+        }
+    }
+}
+
+/// The card redrawn after the menu's own trigger was used: the trigger is a new one, so the reader is handed back to it.
+async fn refreshed(post: &Post) {
+    redraw(post).await;
+    let selector = ["article[data-post='", &post.id, "'] [data-act='menu']"].concat();
+    if let Some(trigger) = document().document_element().and_then(|page| find::<Element>(&page, &selector)) {
+        dom::focus(&trigger);
+    }
+}
+
 async fn end_poll(post: Post) {
     let t = use_t("poll-lifecycle");
     let ask = Confirm {
@@ -371,13 +445,9 @@ async fn end_poll(post: Post) {
     match api::act::<serde::de::IgnoredAny>("POST", &url(&post, "/poll/end")).await {
         Ok(_) => {
             toast::success(t.s("end-done", "Poll ended"));
-            // The card's poll is the server's markup: the results come with the page.
-            let _ = window().location().reload();
+            redraw(&post).await;
         }
-        Err(refused) => {
-            let said = refused.message.filter(|_| refused.status < 500);
-            toast::error(said.unwrap_or_else(|| t.s("end-error", "Could not end the poll").into()));
-        }
+        Err(error) => refused(&error, t.s("end-error", "Could not end the poll")),
     }
 }
 
@@ -409,9 +479,7 @@ fn mute(post: Post, duration: &str) {
                 });
                 remove(&post);
             }
-            Err(_) => {
-                toast::error(use_t("feed").s("mute-error", "Could not mute user"));
-            }
+            Err(error) => refused(&error, use_t("feed").s("mute-error", "Could not mute user")),
         }
     });
 }
@@ -431,13 +499,11 @@ fn person(person: &Person) -> String {
     let name = name.unwrap_or_else(|| use_t("feed").s("unknown-user", "Unknown").into());
     let handle = filled(&person.handle);
     let face = match filled(&person.image) {
-        Some(src) => {
-            [r#"<img class="h-10 w-10 rounded-full object-cover shrink-0" alt="" src=""#, &esc(&src), "\">"].concat()
-        }
+        Some(src) => crate::avatar::html(Some(&src), &name, 40, ""),
         None => [
-            r#"<span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-site-surface-hover text-sm font-semibold text-site-text">"#,
+            r#"<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-site-surface-hover text-sm font-semibold text-site-text">"#,
             &esc(&name.chars().take(1).collect::<String>().to_uppercase()),
-            "</span>",
+            "</div>",
         ]
         .concat(),
     };
@@ -445,7 +511,7 @@ fn person(person: &Person) -> String {
         [r#"<p class="text-xs text-site-text-muted truncate"><bdi>@"#, &esc(handle), "</bdi></p>"].concat()
     });
     [
-        r#"<a class="flex items-center gap-3 px-5 py-3 hover:bg-site-surface-hover border-b border-site-border/50" href="/u/"#,
+        r#"<a class="arrive flex items-center gap-3 px-5 py-3 hover:bg-site-surface-hover active:scale-[0.99] transition-[background-color,scale] duration-site-fast border-b border-site-border/50" href="/u/"#,
         &esc(handle.as_deref().unwrap_or(&person.id)),
         "\">",
         &face,
@@ -460,19 +526,18 @@ fn person(person: &Person) -> String {
 
 /// `EngagementListModal`.
 fn engaged(post: &Post, path: &'static str, title: &str, none: &'static str) {
+    let waiting = r#"<div data-slot="user-row-skeleton" aria-hidden="true" class="flex items-center gap-3 px-5 py-3 border-b border-site-border/50"><div data-slot="skeleton" class="bg-site-bg-subtle size-10 shrink-0 rounded-full"></div><div class="min-w-0 flex-1"><div class="flex h-5 items-center"><div data-slot="skeleton" class="bg-site-bg-subtle rounded-site-sm h-3 w-32 max-w-full"></div></div><div class="flex h-4 items-center"><div data-slot="skeleton" class="bg-site-bg-subtle rounded-site-sm h-2.5 w-20 max-w-full"></div></div></div></div>"#;
     let body = [
-        r#"<div class="flex items-center justify-between px-5 py-4 border-b border-site-border shrink-0"><h2 data-dialog-title class="font-semibold text-lg text-site-text">"#,
+        r#"<div class="flex items-center justify-between px-5 py-4 border-b border-site-border shrink-0"><h2 data-dialog-title class="t-heading font-semibold text-lg text-site-text">"#,
         &esc(title),
-        r#"</h2></div><div data-list class="overflow-y-auto flex-1"><p class="sr-only" role="status">"#,
+        r#"</h2></div><div data-list class="overflow-y-auto flex-1"><span class="sr-only" role="status">"#,
         &esc(use_t("common").s("loading", "Loading…")),
-        "</p></div>",
+        "</span>",
+        &waiting.repeat(6),
+        "</div>",
     ]
     .concat();
-    const LOOK: &str = concat!(
-        "fixed left-[50%] top-[50%] z-modal w-full max-w-md translate-x-[-50%] translate-y-[-50%] p-0 gap-0 flex ",
-        "flex-col max-h-[80dvh] overflow-hidden surface-overlay"
-    );
-    let look = Look { described: false, ..Look::new(LOOK) };
+    let look = Look { described: false, ..Look::new(dialog::LIST_MD) };
     let Some(dialog) = Dialog::open(look, &body, || {}) else { return };
     let from = url(post, path);
     spawn_local(async move {
@@ -480,7 +545,7 @@ fn engaged(post: &Post, path: &'static str, title: &str, none: &'static str) {
         let Some(list) = find::<Element>(dialog.content(), "[data-list]") else { return };
         if people.is_empty() {
             list.set_inner_html(&[
-                r#"<div class="flex flex-col items-center justify-center py-12 px-5 text-center"><p class="text-site-text font-medium mb-1">"#,
+                r#"<div class="arrive flex flex-col items-center justify-center py-12 px-5 text-center"><p class="text-site-text font-medium mb-1">"#,
                 &esc(none),
                 "</p></div>",
             ]

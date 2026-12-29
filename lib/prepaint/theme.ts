@@ -1,4 +1,4 @@
-import { NATIVE_MATERIAL_BASES } from '../native-material-routes';
+import { isNativeMaterialRoute } from '../native-material-routes';
 import { isAppRoute, pathUnder } from './route';
 import type { PrepaintCtx, PrepaintTheme } from './types';
 
@@ -98,12 +98,7 @@ export function themeStep({ html, doc, win, path, cfg }: PrepaintCtx): void {
   const app = !cfg.nf && isAppRoute(path, t.excluded, t.exceptions);
   if (s !== 'default' && !app) html.classList.add('style-' + s);
   if (app) html.classList.add('app-route');
-  for (let nk = 0; nk < NATIVE_MATERIAL_BASES.length; nk++) {
-    if (pathUnder(path, NATIVE_MATERIAL_BASES[nk])) {
-      html.classList.add('native-material');
-      break;
-    }
-  }
+  if (isNativeMaterialRoute(path)) html.classList.add('native-material');
   ls.removeItem('rmh-glass-level');
   ls.removeItem('rmh-reduce-transparency');
   let bg: string = app ? B : m[s];

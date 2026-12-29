@@ -209,7 +209,8 @@ impl Dialog {
 
     /// Closes it as the reader would.
     pub fn dismiss(&self) {
-        if self.is_open() {
+        // A send that must not be lost sight of holds the dialog open.
+        if self.is_open() && !self.0.content.has_attribute("data-busy") {
             self.close();
             let dismissed = self.0.dismissed.borrow_mut().take();
             if let Some(dismissed) = dismissed {

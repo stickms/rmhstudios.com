@@ -75,6 +75,7 @@ pub struct Poll {
     pub result: Option<Count>,
     pub correct_option_id: Option<String>,
     pub explanation: Option<String>,
+    pub extend_days: Vec<u8>,
 }
 
 /// An ended ranked poll, counted (`RankedResultView`).
@@ -150,6 +151,7 @@ pub struct Post {
     pub has_embed: bool,
     pub has_vibe: bool,
     pub has_trade: bool,
+    pub community_slug: Option<String>,
     pub series_id: Option<String>,
     pub expires_at: Option<String>,
     pub community_flair: Option<Flair>,

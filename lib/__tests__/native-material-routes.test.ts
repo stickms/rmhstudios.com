@@ -31,10 +31,10 @@ function fakeRoot() {
 }
 
 describe('isNativeMaterialRoute', () => {
-  it('covers /tf2 and /games and the paths under them, on segment boundaries', () => {
-    for (const p of ['/tf2', '/tf2/hud-editor', '/games', '/games/hearthworks'])
+  it('covers /tf2 and the paths under it and under /games, on segment boundaries', () => {
+    for (const p of ['/tf2', '/tf2/hud-editor', '/games/hearthworks'])
       expect(isNativeMaterialRoute(p), p).toBe(true);
-    for (const p of ['/', '/tf2x', '/gamesroom', '/blog', undefined, null])
+    for (const p of ['/', '/games', '/tf2x', '/gamesroom', '/blog', undefined, null])
       expect(isNativeMaterialRoute(p), String(p)).toBe(false);
   });
 });
@@ -80,7 +80,8 @@ describe('wiring', () => {
   it('the theme script stamps it before first paint, from the same route list', () => {
     // The GENERATED pre-paint code, run against every native-material base and its neighbours.
     for (const base of NATIVE_MATERIAL_BASES) {
-      expect(runPrepaint({ path: base }).classes.has(NATIVE_MATERIAL_CLASS)).toBe(true);
+      // `/games` itself is a page of the site; what is under it is not.
+      expect(runPrepaint({ path: base }).classes.has(NATIVE_MATERIAL_CLASS)).toBe(base !== '/games');
       expect(runPrepaint({ path: `${base}/x/y` }).classes.has(NATIVE_MATERIAL_CLASS)).toBe(true);
       expect(runPrepaint({ path: `${base}x` }).classes.has(NATIVE_MATERIAL_CLASS)).toBe(false);
     }

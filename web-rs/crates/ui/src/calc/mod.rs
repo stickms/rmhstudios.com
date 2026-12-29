@@ -15,6 +15,7 @@ pub mod device_data;
 pub mod drawer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
+pub mod gif;
 #[cfg(any(feature = "hydrate", test))]
 pub mod group_call;
 pub mod grow;
@@ -24,7 +25,9 @@ pub mod link_risk;
 pub mod link_title;
 #[cfg(any(feature = "hydrate", test))]
 pub mod margin;
+pub mod marquee;
 pub mod placement;
+pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
 pub mod risk;

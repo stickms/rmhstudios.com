@@ -155,8 +155,13 @@ function games() {
         words: [build.title, ...build.tags].join('\n').toLowerCase(),
         play: met(build.id, PLAY_OPTIONS, (option) => [[option], []]),
         access: met(build.id, ACCESS_OPTIONS, (option) => [[], [option]]),
-        icon: art(build, { width: 22, height: 22, icon: true }),
         capsule: art(build, { width: 240, height: 360, sizes: CAPSULE_SIZES }),
+        // What the marquee says under the name, and where its Play leads.
+        href: build.href,
+        about: build.description,
+        status: build.status ?? '',
+        genre: build.tags.slice(0, 2),
+        hue: build.hue,
       })),
     jsonLd: [
       catalogItemListSchema('game'),

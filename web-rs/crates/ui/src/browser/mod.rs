@@ -170,7 +170,7 @@ fn parts() {
     if has("[data-slot=home-feed]") {
         fetch(lazy::home());
     }
-    if has(".steam") {
+    if has(".mq-page") {
         fetch(lazy::games());
     }
     if has("[data-communities]") {

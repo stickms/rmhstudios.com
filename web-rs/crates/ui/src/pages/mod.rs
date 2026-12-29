@@ -171,14 +171,15 @@ pub static PAGES: &[Page] = &[
     },
     Page {
         path: "/games",
-        route: "/games/_library/",
+        // A page of the site, on the site's sheets.
+        route: "/_site/tools/",
+        sheet: Some(include_str!("../../sheets/games.css")),
         title: "Games and apps | RMH Studios",
         description: "Every game and app made at RMH Studios: party games, puzzles, city builders, racers, multiplayer arenas, and tools to watch, listen, study, type and code. Free to play in the browser, no install.",
         seo: Some("games"),
         kept: Kept::Shortly,
         script: true,
         parts: &["games"],
-        bare: true,
         full_pictures: true,
         // Drawn for each request: the address's filters change it.
         asks: Some(|_| Vec::new()),

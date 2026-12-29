@@ -10,7 +10,6 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 use serde_json::json;
 use wasm_bindgen::JsCast;
-use wasm_bindgen_futures::JsFuture;
 use web_sys::{Element, Event, HtmlElement, HtmlInputElement, HtmlTemplateElement};
 
 use super::dom::{find, focus, set_attr};
@@ -70,16 +69,8 @@ const RESULTS: &str = "[data-search-row] + *";
 async fn results(query: &str) -> Option<String> {
     let path = window().location().pathname().ok()?;
     let query = String::from(js_sys::encode_uri_component(query));
-    let answer = JsFuture::from(window().fetch_with_str(&[&path, "?q=", &query].concat())).await.ok()?;
-    let answer: web_sys::Response = answer.unchecked_into();
-    if !answer.ok() {
-        return None;
-    }
-    let text = JsFuture::from(answer.text().ok()?).await.ok()?.as_string()?;
-    // A template's content is parsed and nothing in it runs or loads.
-    let holder: HtmlTemplateElement = document().create_element("template").ok()?.unchecked_into();
-    holder.set_inner_html(&text);
-    Some(holder.content().query_selector(RESULTS).ok()??.outer_html())
+    let page = super::dom::served(&[&path, "?q=", &query].concat()).await?;
+    Some(page.query_selector(RESULTS).ok()??.outer_html())
 }
 
 fn click(root: &Element, latest: &Rc<Cell<u32>>, event: &Event) {

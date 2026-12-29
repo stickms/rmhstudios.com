@@ -16,7 +16,7 @@ pub mod dialog;
 mod extras;
 mod field;
 mod gif;
-mod popover;
+pub(in crate::browser) mod popover;
 mod row;
 pub mod tools;
 

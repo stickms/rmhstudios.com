@@ -191,7 +191,7 @@ pub fn unsent_work(lines: Vec<String>) -> Loaded<Answer<Option<bool>>> {
 }
 
 /// A post's menu. With no trigger it is only fetched.
-#[wasm_split(dialogs, fallible)]
+#[wasm_split(post_menu, fallible)]
 pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     if let Some(trigger) = trigger {
         super::post_menu::toggle(trigger);

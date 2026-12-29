@@ -11,6 +11,7 @@ use super::polls;
 use super::text::{EMOJI_BASE, content, emoji, emoji_file, first_url, without_link};
 use crate::avatar::{UserAvatar, initials_of};
 use crate::calc::count::count_of;
+use crate::calc::gif::{gif_source, tenor};
 use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
@@ -211,36 +212,6 @@ fn flair_chip(flair: &Flair) -> AnyView {
 fn unknown() -> AnyView {
     let words = use_t("feed").s("unknown-user", "Unknown");
     view! { <span class="truncate font-semibold text-site-text">{words}</span> }.into_any()
-}
-
-/// A Tenor page: its picture has to be asked for (`browser/post_gif.rs`).
-pub fn tenor(url: &str) -> bool {
-    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).unwrap_or_default();
-    rest.strip_prefix("www.").unwrap_or(rest).starts_with("tenor.com/view/")
-}
-
-/// Where a GIF's picture is (`parseGifUrl`). None for a Tenor page or what is no picture.
-pub fn gif_source(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
-    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
-    let host = host.strip_prefix("www.").unwrap_or(host);
-    let path = path.split(['?', '#']).next().unwrap_or_default();
-    let numbered = |domain: &str| {
-        host.strip_prefix("media")
-            .and_then(|h| h.strip_suffix(domain))
-            .is_some_and(|digits| digits.bytes().all(|b| b.is_ascii_digit()))
-    };
-    if numbered(".tenor.com") || numbered(".giphy.com") || host == "i.giphy.com" {
-        return Some(url.to_owned());
-    }
-    if host == "giphy.com" && path.starts_with("gifs/") {
-        let id = path.rsplit('/').next().unwrap_or_default().rsplit('-').next().unwrap_or_default();
-        return (!id.is_empty()).then(|| format!("https://media1.giphy.com/media/{id}/giphy.gif"));
-    }
-    let extension = path.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
-    extension
-        .is_some_and(|e| matches!(e.as_str(), "gif" | "png" | "jpg" | "jpeg" | "webp" | "avif"))
-        .then(|| url.to_owned())
 }
 
 /// `FeedMedia`: the GIF, then up to four pictures. `hero` names the first for the view transition.
@@ -723,6 +694,25 @@ fn body(post: &Post, actual: &str, now: Moment) -> AnyView {
     view! { {flair} {warned(post, &post.id, inner)} }.into_any()
 }
 
+/// What "Edit" and the picture descriptions start from and the card's markup does not say plainly.
+fn edit_data(post: &Post) -> Option<String> {
+    let pictures: Vec<(&str, &str)> = post
+        .image_urls
+        .iter()
+        .enumerate()
+        .map(|(at, url)| (url.as_str(), post.image_alts.get(at).map_or("", String::as_str)))
+        .collect();
+    (post.gif_url.is_some() || post.content_warning.is_some() || !pictures.is_empty()).then(|| {
+        serde_json::json!({
+            "gif": post.gif_url.as_deref().unwrap_or_default(),
+            "alt": post.gif_alt.as_deref().unwrap_or_default(),
+            "cw": reason_of(post).unwrap_or_default(),
+            "pictures": pictures,
+        })
+        .to_string()
+    })
+}
+
 #[component]
 pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
     let t = use_t("feed");
@@ -734,7 +724,7 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
     );
     let pinned = post.pinned.then(|| {
         view! {
-            <p class="t-meta mb-2 inline-flex items-center gap-1">
+            <p data-pinned-line="" class="t-meta mb-2 inline-flex items-center gap-1">
                 {icon(Icon::Pin, "h-3 w-3")}
                 {use_t("profile-pins").s("pinned-label", "Pinned")}
             </p>
@@ -778,6 +768,21 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
                 data-name=post.user.as_ref().and_then(|u| name_of(u).or(u.handle.as_deref())).map(str::to_owned)
                 data-saved=post.bookmarked.then_some("")
                 data-poll-open=post.poll.as_ref().is_some_and(|poll| poll.open(now)).then_some("")
+                data-extend=post
+                    .poll
+                    .as_ref()
+                    .filter(|poll| poll.open(now) && poll.closes_at.is_some())
+                    .map(|poll| poll.extend_days.iter().map(u8::to_string).collect::<Vec<_>>().join(","))
+                data-words=post.content.as_deref().is_some_and(|words| words.chars().count() > 8).then_some("")
+                data-pinned=post.pinned.then_some("")
+                data-edit=edit_data(post)
+                data-community=post.community_slug.clone()
+                data-via=post.reposted_by.as_ref().map(|user| user.id.clone())
+                data-via-name=post
+                    .reposted_by
+                    .as_ref()
+                    .and_then(|u| name_of(u).or(u.handle.as_deref()))
+                    .map(str::to_owned)
             >
                 <button
                     type="button"
@@ -823,25 +828,5 @@ pub fn PostCard<'a>(post: &'a Post, now: Moment) -> impl IntoView + use<> {
                 </div>
             </div>
         </article>
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_gif_is_drawn_only_from_a_picture_address() {
-        for url in ["https://media1.giphy.com/media/a/giphy.gif", "https://media.tenor.com/x", "https://a.com/x.GIF?y"]
-        {
-            assert_eq!(gif_source(url).as_deref(), Some(url));
-        }
-        assert_eq!(
-            gif_source("https://giphy.com/gifs/cat-wave-AbC1").as_deref(),
-            Some("https://media1.giphy.com/media/AbC1/giphy.gif"),
-        );
-        assert_eq!(gif_source("https://tenor.com/view/x-1"), None);
-        assert_eq!(gif_source("javascript:alert(1).gif"), None);
-        assert!(tenor("https://www.tenor.com/view/x-1") && !tenor("https://a.com/tenor.com/view/x"));
     }
 }
