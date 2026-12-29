@@ -492,6 +492,8 @@ mod tests {
     #[test]
     fn every_page_in_the_frame_has_a_ground_of_its_own_colour() {
         let sheet = SHEET;
+        // The document's alone: a control with a `data-set` of its own is no page.
+        assert!(sheet.contains(":where(html)[data-set]{"));
         for page in crate::pages::PAGES.iter().filter(|page| !page.bare) {
             let ground = of(page.path).unwrap_or_else(|| panic!("{} has no ground", page.path));
             assert!(sheet.contains(&["[data-set='", ground.set, "']"].concat()), "{} has no colour", ground.set);

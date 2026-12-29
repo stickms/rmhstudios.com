@@ -8,7 +8,8 @@
    Cost: one still layer the size of the window, drawn once. Nothing on it moves.
    Contrast: every tone is mixed from the reader's own ground, close to it, and the quiet ink is mixed darker to match
    (testing/e2e/rust-pages.mjs holds 4.5:1 on all three). */
-[data-set]{
+/* The document alone: a control may have a `data-set` of its own, and would be painted as a page. */
+:where(html)[data-set]{
   --set:oklch(from var(--site-bg) calc(.36 + .46*l) var(--set-c,.13) var(--set-h,48));
   --ground:color-mix(in oklab,var(--site-bg) 58%,var(--set));
   --ground-1:color-mix(in oklab,var(--ground) 82%,var(--set));
