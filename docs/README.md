@@ -150,8 +150,8 @@ itself retired on 2026-12-06) replaced the old material and shell, and its phase
 `components/radial/`, `lib/jelly/`, `lib/liquid/`, `lib/eversion/`, the WebAssembly kernels, the glass, jelly and arc
 stylesheets and the `/jelly` and `/eversion-lab` routes. The documents below describe that code. They are **kept for the
 record and are not current**; nothing they say about the material, the radial shell, the liquid globe, the eversion or
-the WebAssembly kernels is true of the repo. The current design is `../design.md`. `lib/dough.ts`, `lib/fluid.ts` and
-`lib/trackball.ts` survive: the pages with globes of their own run on them. The navigation is `design/navigation.md`.
+the WebAssembly kernels is true of the repo. The current design is `../design.md`. `lib/fluid.ts` survives: the pages
+with globes of their own run on it. The navigation is `design/navigation.md`.
 
 - [`archive/2026/plasmatic-jelly-design-language.md`](./archive/2026/plasmatic-jelly-design-language.md),
   [`archive/2026/plasmatic-jelly-system.md`](./archive/2026/plasmatic-jelly-system.md),

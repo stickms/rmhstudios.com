@@ -159,7 +159,7 @@ fn missing() -> impl IntoView {
         <div data-slot="site-main-column" class="post-gone">
             <p class="post-gone__title">{t.s("post-not-found", "Post not found")}</p>
             <p class="post-gone__detail">{t.s("post-not-found-detail", "This post doesn't exist or was deleted.")}</p>
-            <a href=localized("/") class=crate::ui::Variant::Default.class(crate::ui::Size::Sm)>
+            <a href=localized("/") data-slot="button" data-variant="default" class=crate::ui::Variant::Default.class(crate::ui::Size::Sm)>
                 {t.s("go-home", "Go Home")}
             </a>
         </div>
@@ -205,7 +205,7 @@ fn view(post: &Post, replies: &[Reply], now: Moment) -> impl IntoView {
             data-size=size
             style=ink
         >
-            <span hidden data-shell-margin="off"></span>
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <h1 class="sr-only">{title}</h1>
             <div class="post-desk__back">
                 <button type="button" class="page-heading__back" data-back>
@@ -322,6 +322,8 @@ fn composer(post: &Post) -> AnyView {
                             {generate(t.s("ai-generate-title", "Generate a reply with AI"))}
                             <button
                                 type="button"
+                                data-slot="button"
+                                data-variant="primary"
                                 class=crate::ui::Variant::Primary.class(crate::ui::Size::Default)
                                 data-send
                                 disabled
@@ -393,6 +395,8 @@ fn nested_form() -> Option<AnyView> {
                                 </button>
                                 <button
                                     type="button"
+                                    data-slot="button"
+                                    data-variant="default"
                                     class=crate::ui::Variant::Default.class(crate::ui::Size::Sm)
                                     data-send
                                     disabled
@@ -762,6 +766,8 @@ pub fn author(_: &Address, answers: &Answers) -> Option<Drawn> {
         view! {
             <button
                 type="button"
+                data-slot="button"
+                data-variant="default"
                 class=crate::ui::Variant::Default.class(crate::ui::Size::Sm)
                 data-follow=user.id.clone()
                 aria-pressed=if who.is_following { "true" } else { "false" }

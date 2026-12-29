@@ -646,7 +646,7 @@ fn quoted(original: &Post, key: &str) -> AnyView {
 /// `ContextNotesLazy` where there is no note yet: a button that opens the section, which then loads.
 fn notes_chip() -> AnyView {
     view! {
-        <button type="button" class=Variant::Default.class(Size::Sm) data-notes-open>
+        <button type="button" data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm) data-notes-open>
             {icon(Icon::StickyNote, "")}
             {use_t("f-canvas").s("notes-open", "Context notes")}
         </button>

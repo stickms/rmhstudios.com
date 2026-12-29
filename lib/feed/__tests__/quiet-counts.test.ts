@@ -559,6 +559,8 @@ const EXEMPT: Record<string, string> = {
   'lib/hot-counters.server.ts': 'view-count writes',
   'lib/feed/ranking.ts': 'ranking reads the real numbers on purpose (redaction happens after it)',
   'lib/ranking/best.ts': 'comment ranking',
+  'lib/feed/post-head.server.ts':
+    'read for the post route, which redacts it (countsHiddenFrom); its endpoint answers with no count',
   'lib/feed/compose/compose-state.ts': 'client: an optimistic post with zeros',
   'lib/explore.server.ts': 'ranks and selects on likeCount; its items come from mapRmharkToFeedItem',
   'lib/discovery/surprise.server.ts': 'picks a post; returns title and link only',

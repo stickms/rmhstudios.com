@@ -205,12 +205,7 @@ html {
   --site-font-display: var(--site-font-body);
   --site-font-mono: var(--font-default-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --site-border-width: 1px;
-  --site-card-transform: none;
   --site-transition-speed: 160ms;
-  --site-press-duration: 160ms;
-  --site-heading-transform: none;
-  --site-glow: none;
-  --site-text-shadow: none;
   --site-letter-spacing: 0;
 
   /* ── The display scale (audit SPA-006) ──────────────────────────────────
@@ -258,17 +253,12 @@ html {
   --site-lede-size: clamp(1rem, 1.25vw, 1.125rem);
   --site-lede-leading: 1.65;
 
-  /* Reveal-on-scroll, one curve for the whole site (audit SPA-003). */
-  --site-reveal-distance: 18px;
-
   /* Layout rhythm — generous minimalist negative space & clean breathing room */
   --site-page-gutter: clamp(0.75rem, 1.5vw, 1.25rem);
   --site-section-gap: clamp(1rem, 2vw, 1.5rem);
   /* The gap between two MAJOR sections of an editorial page — an order of
      magnitude more air than --site-section-gap, which stays what it is so
      existing callers don't shift (audit SPA-005). */
-  --site-panel-padding: clamp(1rem, 2vw, 1.5rem);
-  --site-shell-gap: clamp(0.75rem, 1.25vw, 1.25rem);
   --site-sticky-edge: clamp(0.375rem, 0.8vw, 0.625rem);
   --site-sticky-primary-height: 3.5rem;
   --site-sticky-secondary-top: calc(
@@ -296,7 +286,6 @@ html {
      can drift apart. `--safe-bottom` is added by each consumer. */
   --site-fab-row-right: clamp(0.9rem, 4vw, 1.5rem);
   --site-fab-row-bottom: clamp(1rem, 4vw, 1.75rem);
-  --site-fab-row-gap: 0.6rem;
   /* Docked-globe geometry (the old hub orb's tokens, kept by name). Lives here because the mobile
      floating-bottom stack in §5.5x A.1 has to reserve exactly the orb's
      footprint — sharing the tokens is what keeps the reserve and the orb from
@@ -358,12 +347,6 @@ html {
   --z-tooltip: 9999;
   /* MJify's idle takeover canvas: above every surface it captured, below the bedtime dim. */
   --z-idle-takeover: 10000;
-
-  /* Width of the old desktop rails. `--site-rail-width` is a historical name;
-     the shell's tracks are
-     `--shell-nav` in components/shell/site-shell.css. */
-  --site-rail-width: 17rem;
-
 
   /* ── Media overlay contract ───────────────────────────────────────────────
      Ink and scrims that sit ON a photograph or a video, not on a themed surface.
@@ -699,9 +682,6 @@ html {
   /* Orbit's depth: a soft resting shadow and a lifted one (hover, overlays). */
   --site-depth: 0 1px 2px rgb(15 16 18 / 0.06), 0 12px 32px -12px rgb(15 16 18 / 0.18);
   --site-depth-lift: 0 2px 4px rgb(15 16 18 / 0.06), 0 24px 48px -16px rgb(15 16 18 / 0.26);
-  /* The pointer spotlight on a card, and the rim that brightens near the pointer. */
-  --site-spot: rgb(255 255 255 / 1);
-  --site-rim: rgb(15 16 18 / 0.85);
   --site-radius: 10px; /* controls, pictures */
   --site-radius-sm: 6px; /* tags, small chips */
   --site-control-radius: 10px;
@@ -713,15 +693,6 @@ html {
   --site-radius-pill: 999px;
   /* K10: the one focus ring, on every focusable element. */
   --focus-ring: var(--site-text);
-  /* Chrome (§4): the flat thumb at rest and the six stops of the chrome gradient, top to bottom. They are only read by
-     the chrome renderer's CSS (phase 2); defined here so both editions own their values. */
-  --chrome-flat: #6b737d; /* 3.3:1 on its track (the border) on Orbit's warmer page */
-  --chrome-1: #fff;
-  --chrome-2: #dfe5ea;
-  --chrome-3: #8e99a6;
-  --chrome-4: #1a2029;
-  --chrome-5: #59636f;
-  --chrome-6: #bcc5ce;
   /* The ink-fill primary action: `bg-gel-ink` / `text-on-ink` until phase 2 rebuilds Button (K2). */
   --gel-ink: var(--site-accent);
   --on-ink: var(--site-accent-fg);
@@ -762,17 +733,7 @@ html {
   --site-warning: #ff9f0a;
   --site-depth: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
   --site-depth-lift: 0 2px 6px rgb(0 0 0 / 0.5), 0 28px 56px -18px rgb(0 0 0 / 0.85);
-  --site-spot: rgb(255 255 255 / 0.075);
-  --site-rim: rgb(255 255 255 / 0.8);
   --site-warning-fg: #100b00;
-  --chrome-flat: #6b7480;
-  --chrome-1: #aab4bf;
-  --chrome-2: #55606c;
-  --chrome-3: #1c222a;
-  --chrome-4: #030405;
-  --chrome-5: #20262e;
-  --chrome-6: #5b6672;
-  --site-backdrop-field-opacity: 0.35;
   /* Dark theme: invert the bright OSM map tiles so maps read on black. */
   --background: #0a0c0f;
   --foreground: #e9ecef;

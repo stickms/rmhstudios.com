@@ -102,11 +102,11 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   haptics, idle callbacks, wake lock, fullscreen, WebGL detection). `app-toast.ts` is the toast store for the
   full-screen apps.
 - **The planet:** `planet/` is the navigation both editions run ([how it works](../docs/design/navigation.md)).
-  `dough.ts` (a soft-body field a poke dents), `fluid.ts` (springs, rubber band, a ripple) and `trackball.ts` (free
-  rotation) are the older sphere primitives; the pages with globes of their own use them. `lib/low-end.ts` is the
-  separate capability read (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM; it is never a class on
-  `<html>` (`lib/__tests__/no-perf-lite.test.ts`). The Motion setting (`lib/appearance/prefs.ts`: `motionStill()`,
-  `html[data-jelly-motion='still']`) stops everything that moves by itself, the games' ambient canvases included.
+  `fluid.ts` (springs, rubber band, a ripple) is the older sphere's; the pages with globes of their own use it.
+  `lib/low-end.ts` is the separate capability read (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM;
+  it is never a class on `<html>` (`lib/__tests__/no-perf-lite.test.ts`). The Motion setting (`lib/appearance/prefs.ts`:
+  `motionStill()`, `html[data-jelly-motion='still']`) stops everything that moves by itself, the games' ambient canvases
+  included.
 - **Steam:** `steam/ids.ts` (client-safe: every Steam id form, profile and invite links, custom names, conversions) and
   `steam/web-api.server.ts` (`getPlayerSummaries`, `resolveVanityUrl`, `resolveSteamAccount`; `STEAM_API_KEY`, which
   rides in the URL, so never log one). Any feature that reads Steam accounts goes through these; sign-in with Steam is

@@ -879,9 +879,9 @@ export function historyEntries(t: TFunction<'site-history'>): HistoryEntry[] {
       title: t('e.steel.title', {
         defaultValue: 'Steel',
       }),
-      body: t('e.steel.body', {
+      body: t('e.steel.body-past', {
         defaultValue:
-          'The design the site has now. A flat, neutral page in one typeface, divided by hairline rules, with a sidebar of words and one chrome globe for navigation. Content hangs on the spine, the thin line down the side of this page. Phase 6 deleted the jelly, the eversion and the WebAssembly behind them.',
+          'A flat, neutral page in one typeface, divided by hairline rules, with a sidebar of words and one chrome globe for navigation. Content hangs on the spine, the thin line down the side of this page. Phase 6 deleted the jelly, the eversion and the WebAssembly behind them.',
       }),
     },
     {
@@ -961,6 +961,32 @@ export function historyEntries(t: TFunction<'site-history'>): HistoryEntry[] {
       body: t('e.rmh-research.body', {
         defaultValue:
           'The research section came back as an institute of its own: twelve fields, a searchable archive, author pages and the r-index.',
+      }),
+    },
+    {
+      id: 'orbit',
+      date: '2026-12-14',
+      commit: '77c8749a4',
+      kind: 'platform',
+      title: t('e.orbit.title', {
+        defaultValue: 'Orbit',
+      }),
+      body: t('e.orbit.body', {
+        defaultValue:
+          'Warm paper by day and near black by night, one ember of orange, and the chrome globe hung in the end of a floating white sidebar.',
+      }),
+    },
+    {
+      id: 'planet',
+      date: '2026-12-29',
+      commit: '69459ba34',
+      kind: 'platform',
+      title: t('e.planet.title', {
+        defaultValue: 'The planet',
+      }),
+      body: t('e.planet.body', {
+        defaultValue:
+          'The design the site has now. The sidebar became the edge of a dark liquid planet, and every place on the site is a drop that clings to it. Buttons, menus and lists are made of the same water, the main pages each got a look of their own, and Rust began to draw them in place of React.',
       }),
     },
   ];

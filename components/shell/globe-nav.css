@@ -83,6 +83,22 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
 [data-planet-wet] .globe-nav__planet {
   visibility: hidden;
 }
+/* A page just moved to, until its canvas is there: the ember stands where the last page left it (lib/prepaint/planet.ts),
+   and not at the place it is running to. */
+[data-ember-kept] .site-shell__frame:not([data-planet-wet]) .globe-nav__sky::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--ember-y) - var(--ember-r));
+  left: calc(var(--ember-x) - var(--ember-r));
+  inline-size: calc(2 * var(--ember-r));
+  block-size: calc(2 * var(--ember-r));
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-accent);
+}
+[data-ember-kept] .site-shell__frame:not([data-planet-wet]) :is(.site-sidebar__link, .globe-nav__tab)[aria-current='page']::before {
+  background: var(--planet-ink);
+}
 
 /* ── The moon ───────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -297,8 +313,13 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   position: absolute;
   top: 0;
   left: 0;
-  inline-size: 0;
-  block-size: 0;
+  /* The link is as large as its drop, round the point planet.ts moves: voice control and a screen reader's touch go by
+     a link's own box. */
+  inline-size: calc(var(--r, 0px) * 2);
+  block-size: calc(var(--r, 0px) * 2);
+  margin: calc(var(--r, 0px) * -1);
+  border-radius: 50%;
+  corner-shape: round;
   color: var(--site-text);
   font-size: 15px;
   font-weight: 500;
@@ -312,7 +333,7 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 }
 .globe-nav__pin-dot {
   position: absolute;
-  inset: calc(-1 * var(--r, 0px));
+  inset: 0;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -330,26 +351,28 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 }
 .globe-nav__pin-name {
   position: absolute;
+  left: 50%;
   opacity: var(--names, 1);
   translate: -50% 0;
 }
 .globe-nav__pin[data-at='over'] .globe-nav__pin-name {
-  bottom: calc(var(--r, 0px) + 7px);
+  bottom: calc(100% + 7px);
 }
 .globe-nav__pin[data-at='under'] .globe-nav__pin-name {
-  top: calc(var(--r, 0px) + 7px);
+  top: calc(100% + 7px);
 }
 .globe-nav__pin:is([data-at='start'], [data-at='end']) .globe-nav__pin-name {
-  top: -10px;
+  top: calc(50% - 10px);
+  left: auto;
   translate: none;
 }
 :root:not([dir='rtl']) .globe-nav__pin[data-at='end'] .globe-nav__pin-name,
 [dir='rtl'] .globe-nav__pin[data-at='start'] .globe-nav__pin-name {
-  left: calc(var(--r, 0px) + 12px);
+  left: calc(100% + 12px);
 }
 :root:not([dir='rtl']) .globe-nav__pin[data-at='start'] .globe-nav__pin-name,
 [dir='rtl'] .globe-nav__pin[data-at='end'] .globe-nav__pin-name {
-  right: calc(var(--r, 0px) + 12px);
+  right: calc(100% + 12px);
 }
 .globe-nav__pin[data-named] .globe-nav__pin-name {
   font-weight: 650;
@@ -369,8 +392,8 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 }
 .globe-nav__count {
   position: absolute;
-  bottom: calc(var(--r, 0px) * 0.45);
-  left: calc(var(--r, 0px) * 0.45);
+  bottom: calc(var(--r, 0px) * 1.45);
+  left: calc(var(--r, 0px) * 1.45);
   padding: 0 5px;
   border-radius: var(--site-radius-pill);
   background: var(--site-notify);

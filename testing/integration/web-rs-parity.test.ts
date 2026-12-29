@@ -15,7 +15,7 @@ import { BASE_URL } from './lib/client';
 
 const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/ui/src/pages/mod.rs'), 'utf8');
 /** Each `Page { path: …, seo: … }`. One with a part that varies (`/news/:slug`) is not in this list. */
-const PAGES = [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+const PAGES = [...SOURCE.split('pub static PARTS')[0]!.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
   .map(([, page]) => ({ path: /path: "([^"]+)"/.exec(page!)![1]!, localized: /\bseo: Some/.test(page!) }))
   .filter(({ path }) => !path.includes(':'));
 /** One with a sheet of its own is drawn new (docs/design/sets.md): React's is the page it replaces. */
@@ -225,7 +225,9 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
   it('allows every inline script it carries, by hash', async () => {
     const { headers, document } = await load('/privacy');
     const policy = headers.get('content-security-policy-report-only') ?? '';
-    const inline = document.querySelectorAll('script').filter((s) => !/json$/.test(s.getAttribute('type') ?? ''));
+    const inline = document
+      .querySelectorAll('script')
+      .filter((s) => !s.hasAttribute('src') && !/json$/.test(s.getAttribute('type') ?? ''));
     expect(inline.length).toBe(3);
     for (const script of inline) {
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(script.rawText));

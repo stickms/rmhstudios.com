@@ -34,9 +34,6 @@
   display: none !important;
 }
 @media (min-width: 1024px) {
-  .site-shell__frame:has(.mq-page) :is(.site-main, .altimeter[data-tall]) {
-    grid-column: 2 / 4;
-  }
   .site-main > .mq-page {
     max-width: none;
   }
@@ -274,7 +271,7 @@
   font-weight: 700;
   color: var(--ink);
   background: var(--paper);
-  border-radius: var(--site-control-radius);
+  border-radius: var(--site-radius-pill);
   transition: transform 0.12s var(--ease-smooth);
 }
 .mq-go:hover {
@@ -379,15 +376,13 @@
   font-weight: 600;
   background: var(--site-surface);
   border: 1px solid var(--site-border);
-  border-radius: var(--site-control-radius);
+  border-radius: var(--site-radius-pill);
   cursor: pointer;
 }
 .mq-stubs button[aria-pressed='true'] {
   color: var(--site-bg);
   background: var(--site-text);
   border-color: var(--site-text);
-  text-decoration: underline 2px;
-  text-underline-offset: 0.35em;
 }
 .mq-menu summary {
   display: flex;
@@ -400,7 +395,7 @@
   font-size: 0.875rem;
   background: var(--site-surface);
   border: 1px solid var(--site-border);
-  border-radius: var(--site-control-radius);
+  border-radius: var(--site-radius-pill);
   cursor: pointer;
   list-style: none;
 }
@@ -435,7 +430,7 @@
   padding: 0.5rem;
   background: var(--site-surface);
   border: 1px solid var(--site-edge);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-radius-field);
   box-shadow: var(--site-depth-lift);
 }
 .mq-panel label {
@@ -645,7 +640,7 @@
   padding: 2rem 1rem;
   text-align: center;
   border: 1px dashed var(--site-edge);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-radius-field);
 }
 
 /* A member's: the playtime notice and what friends are playing. */
@@ -657,7 +652,7 @@
   margin-top: 0.9rem;
   padding: 0.4rem 0.9rem;
   border: 1px solid var(--site-edge);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-radius-field);
   font-size: 0.875rem;
 }
 .mq-notice > svg {

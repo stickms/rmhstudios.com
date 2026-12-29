@@ -96,7 +96,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
     let ink = hue(&article.category);
     view! {
         <div data-slot="site-main-column" class="np-page np-read w-full min-w-0 pb-dock" style=format!("--np-h:{ink}")>
-            <span hidden data-shell-margin="off"></span>
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <article class="orbit-article pb-12">
                 <header class="np-field np-open">
                     <a class="np-back" href="/news">

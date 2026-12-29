@@ -43,7 +43,6 @@
   --lq-pool-solid: color-mix(in oklab, var(--site-text) 3.5%, var(--site-bg));
   --lq-sheet: var(--site-surface);
   /* A capsule's selected droplet: the sheet, lifted further off its pool track in Night (below). */
-  --lq-thumb: var(--lq-sheet);
   --lq-rule: color-mix(in oklab, var(--site-text) 8%, transparent);
   --lq-media-radius: var(--site-radius-card);
   /* A sheet's edge: no box, only enough of a rim that a theme whose surface is close to its ground still shows where
@@ -111,7 +110,6 @@
   --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, transparent);
   --lq-pool-solid: color-mix(in oklab, var(--site-text) 7%, var(--site-bg));
   --lq-sheet: color-mix(in oklab, var(--site-text) 8%, var(--site-surface));
-  --lq-thumb: color-mix(in oklab, var(--site-text) 17%, var(--site-surface));
   --lq-rule: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-hearth: color-mix(in oklab, var(--site-bg) 93%, var(--site-warning) 7%);
   --lq-rim: linear-gradient(
@@ -459,6 +457,7 @@ html[data-jelly-motion='still'] .site-shell [data-slot='switch'] > span {
   inline-size: 10px;
   block-size: 10px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--site-text);
   scale: 0;
   transition: scale 260ms var(--lq-spring);

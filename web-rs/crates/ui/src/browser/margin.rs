@@ -377,7 +377,10 @@ fn follow(row: &Element, id: String) {
     if member().is_none() {
         // After `callbackURL` it is as the router writes it.
         let link = add(row, "a", BUTTON, use_t("feed").s("follow", "Follow"));
-        set(&link, "href", "/login?callbackURL=%2F");
+        for (name, value) in [("href", "/login?callbackURL=%2F"), ("data-slot", "button"), ("data-variant", "default")]
+        {
+            set(&link, name, value);
+        }
         return;
     }
     let button = add(row, "button", BUTTON, "");

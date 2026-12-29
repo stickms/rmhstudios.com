@@ -232,7 +232,7 @@ fn front_view(front: Front, search: &Search) -> impl IntoView + use<> {
     let ink = search.category.map_or(INK, hue);
     view! {
         <div data-slot="site-main-column" class="np-page w-full min-w-0 pb-dock" style=format!("--np-h:{ink}")>
-            <span hidden data-shell-margin="off"></span>
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <header class="np-mast">
                 <h1 class="np-title">{mark()} {t.s("rmh-news-title", "RMH News")}</h1>
                 {form}

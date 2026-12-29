@@ -109,18 +109,15 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 | `--site-radius-card`   | `28px`    | `28px`    | Cards, panels, a list's outer corners        |
 | `--site-radius-pool`   | `28px`    | `28px`    | Pools, the hero, dialogs and sheets          |
 | `--site-radius-pill`   | `999px`   | `999px`   | Buttons, capsules, chips, avatars            |
-| `--chrome-flat`        | `#6b737d` | `#6b7480` | A chrome thumb at rest                       |
-| `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient         |
 
 The shared controls ([docs/design/kit.md](docs/design/kit.md)) mix their fills from these tokens rather than adding
 colours: `components/ui/liquid.css` defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a
-bought theme's glow shows through), `--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, the selected
-tab's droplet `--lq-thumb` (the sheet in Day, ink at 17% over the surface in Night), `--lq-rule`, the pearl rim
-`--lq-rim` (a 1px hairline of ink at 12%, 14% in Night, never fading to the bare surface, with a soft highlight along
-its top), `--lq-media-radius` (the pool radius less 8px), `--lq-squircle` (an app icon's corner as a share of its side),
-the warm release pool `--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night) and the press spring
-`--lq-spring`. The two radii above are on `:root` only, so Night inherits them; markup reads them as
-`rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
+bought theme's glow shows through), `--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, `--lq-rule`, the
+pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in Night, never fading to the bare surface, with a soft
+highlight along its top), `--lq-media-radius` (the pool radius less 8px), `--lq-squircle` (an app icon's corner as a
+share of its side), the warm release pool `--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night)
+and the press spring `--lq-spring`. The two radii above are on `:root` only, so Night inherits them; markup reads them
+as `rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
 
 The current look is a warm pale page, sheets of still water with no box round them, dark water for what you touch, and
 one signal orange ([the shared controls](docs/design/kit.md), [the navigation](docs/design/navigation.md); owner,
@@ -283,9 +280,9 @@ metadata to fill in later. There is no list of exceptions.
   `appHubHead`), which owns the whole `og:*` and `twitter:*` block. Never hand-roll those tags.
 - **Private pages too.** A page outside the sitemap that opens without signing in (settings, drafts, the sign-in page)
   passes its description to `noindexHead(title, description)`; the rest is filled in from that.
-- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn as Orbit's Day edition: the dotted
-  field, one white panel with the measuring rule at its foot, a picture or the planet's rings at the panel's end, pills
-  and the address below. A card type does not improvise its own; a redesign of the cards changes the shared frame.
+- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn as the site's Day edition: the warm
+  field, one white sheet with a picture or the dark planet and its drops at the end, pills and the address below. A card
+  type does not improvise its own; a redesign of the cards changes the shared frame.
 
 Two tests hold this. `testing/integration/page-previews.test.ts` opens every page of the built site in CI and fails on a
 title, description or picture that two pages share, one that is missing, or a card that does not draw.

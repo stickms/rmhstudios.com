@@ -380,6 +380,10 @@ fn head(
         }
         alternate("x-default", &said.path);
     }
+    // The pre-paint script reads its address: a page moved to can wait for it (lib/prepaint/planet.ts).
+    if let Some(planet) = &bridge.planet {
+        let _ = write!(out, r#"<link rel="modulepreload" href="{planet}" data-planet>"#);
+    }
     let _ = write!(
         out,
         concat!(

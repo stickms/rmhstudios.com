@@ -354,8 +354,7 @@ and each has its own document.
   faded at the inline end. A thread's or profile's card (`lq-card`) and a post page's focal post (`lq-focal`) take the
   same type. On a post page the time and the actions sit in one pool strip under the focal text, the reply composer is a
   pearl sheet whose Reply stays a quiet pill until there is text, and replies are parted by a hairline from 42px. The
-  selected tab's droplet is `--lq-thumb`, the sheet in Day and ink at 17% over the surface in Night, so it reads against
-  the capsule in both; tabs are 44px tall on every pointer.
+  selected tab is a drop of dark water (docs/design/kit.md); tabs are 44px tall on every pointer.
 - **Meniscus pages (owner, 2026-12-08; chunk 3).** A profile's head is one pool (20px in, 32px from 640px): a 112px face
   in a pearl moat (76px on a phone; initials when the person has no picture of their own; an equipped frame paints the
   moat), the name at 26.6px (33.2px from 1024px) and the handle with "Follows you" when it is true, then the bio, the

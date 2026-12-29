@@ -189,6 +189,7 @@
 .site-shell .home-feed .lq-post__hit {
   inset: -20px -20px -8px;
   border-radius: inherit;
+  corner-shape: inherit;
 }
 .site-shell .home-feed .lq-post > .feed-row__menu {
   inset-block-start: 8px;

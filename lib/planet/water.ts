@@ -21,6 +21,43 @@ export function aim(d: Drop, x: number, y: number, r: number): void {
   d.tr = r;
 }
 
+/** What is left of a distance closed at `rate` a second, after `dt`: the same path however long the frames are. */
+export const ease = (dt: number, rate: number): number => 1 - Math.exp(-dt * rate);
+
+/** The longest step the springs take, s. A long frame is several of these, so it lands where short ones would have. */
+export const STEP = 1 / 120;
+/** The most time one frame makes up for, s: after a longer stall the water goes on from where it was seen. */
+export const CATCH_UP = 0.1;
+
+/**
+ * How long a frame lasts. Browsers round the time they give a frame (a whole millisecond in Firefox and Safari), which
+ * shows as a tremble, so a frame about as long as the ones before it counts as exactly that long.
+ */
+export class Beat {
+  private usual = 1 / 60;
+
+  /** `gap` is the time since the last frame, s, or `null` for the first one after a rest. */
+  next(gap: number | null): number {
+    if (gap === null || gap <= 0) return this.usual;
+    if (gap < this.usual * 0.7) this.usual = Math.max(1 / 360, gap);
+    else if (gap < this.usual * 1.45) this.usual += (gap - this.usual) * 0.08;
+    else return Math.min(CATCH_UP, gap);
+    return this.usual;
+  }
+
+  /** Whether a frame came late: this display has shown more in the time. */
+  late(gap: number): boolean {
+    return gap > Math.max(0.022, this.usual * 1.45);
+  }
+}
+
+/** A drop as six numbers, to a hundredth, and back. */
+export const pack = (d: Drop): number[] => [d.x, d.y, d.r, d.vx, d.vy, d.vr].map((n) => Math.round(n * 100) / 100);
+export function unpack(d: Drop, kept: readonly number[] | undefined): void {
+  if (kept?.length !== 6 || !kept.every(Number.isFinite)) return;
+  [d.x, d.y, d.r, d.vx, d.vy, d.vr] = kept as [number, number, number, number, number, number];
+}
+
 /** Puts a drop where it is heading, at rest. */
 export function settle(d: Drop): void {
   d.x = d.tx;
@@ -88,6 +125,16 @@ export class Skin {
     for (let i = Math.max(0, middle - 4); i <= Math.min(POINTS - 1, middle + 4); i++) {
       this.speed[i] = this.speed[i]! + force * Math.exp(-((i - middle) ** 2) / 3);
     }
+  }
+
+  /** The whole skin, height and speed, to a tenth; and back. */
+  pack(): number[] {
+    return [...this.height, ...this.speed].map((n) => Math.round(n * 10) / 10);
+  }
+  unpack(kept: readonly number[] | undefined): void {
+    if (kept?.length !== POINTS * 2 || !kept.every(Number.isFinite)) return;
+    this.height.set(kept.slice(0, POINTS));
+    this.speed.set(kept.slice(POINTS));
   }
 
   rest(): void {

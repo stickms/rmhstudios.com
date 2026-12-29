@@ -12,17 +12,6 @@
 .site-main .np-page[data-slot] {
   max-inline-size: 912px;
 }
-@media (min-width: 1024px) {
-  .site-shell__frame:has(.np-page) .site-main {
-    grid-column: 2 / 4;
-  }
-}
-/* The height ruler stands in the gutter of a 640px column, which here is the middle of the page. */
-@media (min-width: 1024px) {
-  body:has(.np-page) .altimeter {
-    display: none;
-  }
-}
 .np-page {
   --np-h: 262;
   --np-ink: oklch(0.42 0.17 var(--np-h));

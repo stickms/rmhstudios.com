@@ -19,7 +19,7 @@
 //   fits      nothing wider than the window
 //   themed    the ground is dark in Night and light in Day (not in a full-screen app such as /games, which has its own)
 //   alive     Ctrl+K opens the palette (at 390 a tap opens the globe) and Escape closes it: the page's
-//             WebAssembly runs. On a page with no script the globe is a link to /sections
+//             WebAssembly runs. On a page with no WebAssembly the globe is what opens, at both widths
 // Then once per browser: the cookie notice stays answered on the next page, the report form names what is missing, and a
 // link followed and the back button bring both pages back whole.
 //
@@ -68,9 +68,12 @@ const paths = args.page ? [args.page] : all;
 /** A page that needs a query to be one. */
 const QUERY = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
 
-/** Errors that say something about the machine the site runs on here (its hubs, its uploads), not about the page. */
+/**
+ * Errors that say something about the machine the site runs on here (its hubs, its uploads), not about the page. This
+ * suite is one address opening every page at once, which is over the limit of the timings each page reports.
+ */
 const OUTSIDE =
-  /\/api\/feed\/image\/|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/;
+  /\/api\/rum|\/api\/feed\/image\/|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/;
 
 /** A member of this site's own database, made on the first run: one for each edition, since a theme is the account's. */
 async function signIn(who) {
@@ -102,8 +105,8 @@ async function open(browser, view, answered = true) {
     ...(sessions.get(view.style) ?? []),
     ...Object.entries(cookies).map(([name, value]) => ({ name, value, url: BASE })),
   ]);
-  // A returning visitor: the theme set, the language question and the release notes seen, and the cookie notice answered.
-  const stored = { 'rmh-style': view.style, 'rmh-lang-picked-v1': '1', [NOTES_SEEN]: '1' };
+  // A returning visitor: the theme set, the language question, the welcome tour and the release notes seen, and the cookie notice answered.
+  const stored = { 'rmh-style': view.style, 'rmh-lang-picked-v1': '1', 'rmh-welcome-seen-v1': '1', [NOTES_SEEN]: '1' };
   if (answered) stored['rmh-cookie-consent'] = 'essential';
   await context.addInitScript((entries) => {
     for (const [key, value] of entries) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
@@ -177,25 +180,18 @@ async function check(browser, path, view) {
       wrong.push(`the ground has a lightness of ${seen.ground.toFixed(2)}`);
     for (const src of seen.broken) if (!OUTSIDE.test(src)) wrong.push(`broken picture ${src}`);
 
-    // A page with nothing to operate loads no script, and its globe is a link to the page of all sections.
-    if (!(await page.locator('script[type="module"][src]').count())) {
-      const link = page.locator('a.globe-nav__fallback');
-      if (view.width < 1000) {
-        const { x, y, width, height } = await link.boundingBox();
-        await page.mouse.click(x + width / 2, y + height / 2);
-        await page.waitForURL('**/sections', { timeout: 5000 }).catch(() => wrong.push('the globe led nowhere'));
-      }
-      return wrong;
-    }
+    // The planet runs on every page. One with nothing else to operate loads no site script, so it has no palette.
+    const scripted = await page.locator('script[type="module"][src*="/rs/"]').count();
 
     // The script starts when the page is idle, so the first press can come before it.
-    const wide = view.width > 1000 || seen.ownFrame;
+    const wide = scripted && (view.width > 1000 || seen.ownFrame);
     const globe = page.locator('[data-globe-button]').first();
     const palette = page.locator('[role="dialog"] input').first();
     const press = () => (wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
     const isOpen = async () => (wide ? palette.isVisible() : (await globe.getAttribute('aria-expanded')) === 'true');
     const becomes = async (state) => {
-      for (let wait = 0; wait < 20; wait++) {
+      // The key shuts what it opened, so it is not pressed again while the palette's script is still on its way.
+      for (let wait = 0; wait < 60; wait++) {
         if ((await isOpen()) === state) return true;
         await page.waitForTimeout(100);
       }
@@ -256,10 +252,13 @@ const STORIES = {
     const { context, page, wrong } = await open(browser, VIEWS[0]);
     try {
       await page.goto(`${BASE}/services`);
+      // Firefox logs an error for each of the script's parts still on its way when a page is left.
+      await page.waitForLoadState('networkidle');
       const title = await page.title();
       await page.locator('a[href="/news"]').first().click();
       await page.waitForURL('**/news', { waitUntil: 'commit' });
       await page.locator('h1').first().waitFor();
+      await page.waitForLoadState('networkidle');
       await page.goBack({ waitUntil: 'commit' });
       await page.waitForURL('**/services', { waitUntil: 'commit' });
       await page.locator('h1').first().waitFor();

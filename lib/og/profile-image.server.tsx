@@ -120,7 +120,7 @@ async function renderProfileOgImageUncached(data: ProfileOgData): Promise<Buffer
     eyebrow: 'Profile',
     children: pane({
       pad: PANE_PAD,
-      rings: true,
+      globe: true,
       children: [
         <div
           key="identity"

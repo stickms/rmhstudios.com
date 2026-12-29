@@ -400,6 +400,20 @@ BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs --browser firefox
 BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs --member            # signed in, with WEB_RS_MEMBERS=1
 ```
 
+### 5d. The water, frame by frame (hand-run in Chromium, Firefox and WebKit)
+
+`testing/e2e/liquid-frames.mjs` reads every frame the planet draws off its own draw calls: no drop jumps, the frame
+after a press has moved, a page that loads whole goes on from the last page's last frame with nothing else shown first,
+the loop stops at rest and leaves a sharp picture, and no frame lays the page out twice. Run it after any change to
+`lib/planet/`. It prints how long frames took and does not judge them, since that is the machine's doing. Playwright's
+WebKit is Safari's engine and paints on the processor on Linux; Safari itself is checked on macOS.
+
+```bash
+BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs
+BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs --browser webkit
+BASE_URL=http://localhost:7005 xvfb-run -a node testing/e2e/liquid-frames.mjs --browser firefox
+```
+
 ### 5b. MJify browser scripts (hand-run, not in CI)
 
 `testing/e2e/mjify-app.mjs` drives `/mjify` (upload, solve, cancel, GIF, drawing, no-WebGL2) and

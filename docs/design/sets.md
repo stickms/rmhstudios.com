@@ -37,7 +37,8 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 1. **The frame.** [The planet](navigation.md) with the places on it, the search and the account menu do not move or
    change size from page to page. A reader never has to find the site again. A page whose content earns the room may
-   take the margin's track too (912px in place of 640 at 1280); reading text stays at 640.
+   take the margin's track too (912px in place of 640 at 1280); reading text stays at 640. It says so with
+   `<span hidden data-shell-margin="off" data-shell-wide>`; the shell does the rest, the scroll ruler included.
 2. **The title card.** Every set opens with its name, in the site's heading face. On Home the owner turned down a
    copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
    gets its character from its set, its scale and the way its title arrives: ink is written, a flap board flips, a stamp
@@ -102,6 +103,16 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 The table is the plan, not a contract: whoever builds a page looks at it with the page's real content and three
 references first, and writes here what changed and why.
+
+## Built
+
+What each set became, and why it moved from the plan. The composition and its references are at the top of the sheet.
+
+| Page         | Sheet (`web-rs/crates/ui/sheets/`) | What was built                                                                                                                                                                   |
+| ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Games & Apps | `games.css`                        | As planned: the title that is on fills a stage, its name set across its key art tile by tile, over a wall of posters                                                             |
+| News         | `news.css`                         | A front page off the press. The lead is set as large as its length allows on its section's ink; the section inks are the printer's colour strip that serves as the index         |
+| Post         | `post.css`                         | The post is the page's title on a sheet of its author's colour, not a letter on a desk: the words are what the reader came for. Replies hang from it on one thread, not on clips |
 
 ## Order
 
