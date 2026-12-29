@@ -18,9 +18,11 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 1. **The frame.** The stem, the margin, the 640px column, the globe, the search and the account menu do not move or
    change size from page to page. A reader never has to find the site again.
-2. **The title card.** Every set opens with its name in lettering of its own, cut to the letters it needs and embedded
-   in the page's sheet (`RMH Title` on Home is the pattern: 1.9 KB, never seen in another face). It arrives once, in the
-   way its material would: ink is written, a flap board flips, a stamp lands.
+2. **The title card.** Every set opens with its name, in the site's heading face. On Home the owner turned down a
+   copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
+   gets its character from its set, its layout and the way its title arrives: ink is written, a flap board flips, a stamp
+   lands. Lettering of another kind only where the set is made of it (the bulbs of a marquee, the flaps of a board), and
+   then plain and professional; cut it to the letters it needs and embed it in the page's sheet.
 3. **The planet plays every part.** The globe in the margin takes the set's material (`data-set` on the shell): a
    gumball, a wax seal, a plotted star. Same place, same size, same function.
 4. **The hands.** Text is the reader's own face from the token, 4.5:1 or better. Buttons, fields, menus, dialogs and
@@ -44,7 +46,7 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 | Page                    | The set                                 | Title                                        | What it does                                                                           |
 | ----------------------- | --------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Home                    | A scroll                                | A quiet humanist face, written in ink        | The title's rule becomes a rod; updates and feed unroll from it                        |
+| Home                    | A scroll                                | The heading face, written in ink             | The title's rule becomes a rod; updates and feed unroll from it                        |
 | Games & Apps            | A cinema marquee over a wall of posters | Marquee letters on rails, set one by one     | The chosen game's name is set on the marquee; its poster lights                        |
 | News                    | A broadsheet coming off the press       | Condensed wood type, inked unevenly          | The front page prints line by line; sections are folds                                 |
 | Library                 | A card catalogue                        | Engraved label capitals in a brass frame     | Shelves are drawers that pull out; a book is its card, with stamps of when you read it |

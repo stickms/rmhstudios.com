@@ -7,8 +7,7 @@
    - FORMAT by Obys (https://format.obys.agency, Awwwards SOTD): the page itself is an object, and its shape is the motion.
    Here: a title written in ink, whose rule then becomes the rod the page unrolls from.
 
-   Tokens only, but for the title's face (app/fonts/CREDITS.md): one line's letters, 1.9 KB, inside this
-   sheet, so the title is never seen in another face. A letter it lacks, another language's, takes the page's own.
+   Tokens only. The title is set as every other heading is (owner, 2026-12-29), in the reader's own face.
 
    Cost: everything below runs once, on arrival. The rod and the unrolling are transform and opacity, on the compositor;
    the ink is a mask over one line of text, painted for 1.4s. At rest there is no animation, no mask and no layer. Under
@@ -20,28 +19,21 @@
 
 /* ── The title card ─────────────────────────────────────────────────────────────────────────────────────────── */
 
-@font-face {
-  font-family: 'RMH Title';
-  font-display: block;
-  src: url('data:font/woff2;base64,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')
-    format('woff2');
-}
 .home-title {
   position: relative;
   container-type: inline-size;
   margin: 0;
   color: var(--site-text);
-  font-weight: 400;
   text-align: center;
 }
-/* A Renaissance hand without its serifs (owner, 2026-12-29: "minimalistic and professional", and human): the long leg
-   of the R and the round letters of a pen, in one even weight. Nothing is drawn round it. */
 .home-title__ink {
   position: relative;
   display: inline-block;
   padding: 0.18em 0.06em 0.26em;
-  font-family: 'RMH Title', var(--site-font-display);
-  font-size: min(9.2cqi, 60px);
+  font-family: var(--site-font-display);
+  font-size: min(8.6cqi, 56px);
+  font-weight: 620;
+  letter-spacing: -0.035em;
   line-height: 1.2;
   white-space: nowrap;
   animation: home-ink 1.4s ease backwards;
@@ -147,7 +139,7 @@
   line-height: 1.1;
   letter-spacing: -0.028em;
 }
-:is(:lang(ar), :lang(ur), :lang(fa)) .home-h2 {
+:is(:lang(ar), :lang(ur), :lang(fa)) :is(.home-h2, .home-title__ink) {
   font-weight: 700;
   letter-spacing: 0;
 }

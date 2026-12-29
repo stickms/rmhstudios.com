@@ -87,12 +87,6 @@ Fraunces, JetBrains Mono and Formula (the two KaTeX faces) are no longer loaded 
 | ------ | ------ | ------- | ------- | ------- | -------------- | -------- | ---- |
 | PP Neue Montreal | Pangram Pangram Foundry, the free-to-try files, supplied by the owner (zip from cdnfonts) | see `app/fonts/vendor/upstream/neue-montreal/VERSION` (sha256 per file) | Pangram Pangram's own terms: free to try for personal use; "All rights reserved" in the name table. Shelf use `ask` (SR5) | `app/globals.css` imports `app/fonts/choice/neue-montreal.css`: the default main and reading face (`lib/appearance/fonts.ts`), Latin 400 file preloaded by the root | Book 400, Medium 500 (also answers 600), Bold 700, Italic 400, SemiBold Italic 600; each split into Latin and Cyrillic WOFF2, `font-display: swap` over a metric-matched local sans (`PP Neue Montreal Fallback`) | 2026-12-14 | The owner's decision: the site is a personal, non-commercial project, so the personal-use files are used. If that changes, buy a web licence from the foundry or move the default back to DM Sans (still in the catalogue). Arabic and the other scripts it lacks take the OS face. |
 
-## Home (the title card, `/`, 2026-12-29)
-
-| Family | Source | Version | Licence | Used by | Subset shipped | Taken on | Note |
-| ------ | ------ | ------- | ------- | ------- | -------------- | -------- | ---- |
-| Ysabeau Office Medium, shipped as `RMH Title` | `@fontsource/ysabeau-office` (Christian Thalmann, Catharsis Fonts) | 6.0.1 | OFL-1.1 (`app/fonts/vendor/upstream/rmh-title/LICENSE`) | "RMH Studios Presents" on Home, inside `components/home/home-orbit.css` | the 17 letters of the line in the site's Latin languages (1,932 bytes); `VERSION` beside the licence has the command | 2026-12-29 | Embedded in the sheet as a data URI, so the line is never drawn in another face first. It took the place of a copperplate script (owner, 2026-12-29: "more minimalistic and professional"). |
-
 ## RMH Rebar & Rutabaga, the maximalist redesign (2026-12-17)
 
 Each page links only its own sheet of clashing display faces (`docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md`); reading text stays Alegreya. All Latin subset only, `font-display: optional`.

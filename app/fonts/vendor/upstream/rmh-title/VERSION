@@ -1,2 +1,0 @@
-upstream/rmh-title: Ysabeau Office Medium (Christian Thalmann, Catharsis Fonts), @fontsource/ysabeau-office 6.0.1, OFL-1.1, cut to the letters of "RMH Studios Presents" in the site's Latin languages and embedded in components/home/home-orbit.css as `RMH Title`.
-pyftsubset files/ysabeau-office-latin-500-normal.woff2 --text="RMH Studios PresentsApaé" --flavor=woff2 --layout-features='kern,liga,mark,ccmp' --no-hinting --name-IDs=0,13,14
