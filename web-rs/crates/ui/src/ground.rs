@@ -25,6 +25,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("communities" | "c", _) => ("communities", quilt),
         ("store", _) => ("store", coils),
         ("predictions", _) => ("predictions", routes),
+        ("create" | "analytics" | "drafts", _) => ("create", stage),
         ("messages", _) => ("inbox", ribbons),
         ("tools", _) => ("tools", mat),
         ("services", _) => ("services", drum),
@@ -197,6 +198,32 @@ fn routes() -> String {
         );
     }
     out.push_str(r##"<use class="g2" href="#g-m" transform="translate(1240 790) scale(1.8)"/>"##);
+    out
+}
+
+/// Create: the sound stage's floor, its marks taped down where people will stand, and one great clapper stick
+/// leaning in from the corner.
+fn stage() -> String {
+    let mut out = String::from("<defs>");
+    out.push_str(PETALS);
+    out.push_str("</defs>");
+    // The floor's boards, running to a point above the window.
+    for x in [-700, -180, 340, 860, 1380, 1900, 2420] {
+        let _ = write!(out, r#"<path class="l1" fill="none" stroke-width="3" d="M800 -420L{x} 1000"/>"#);
+    }
+    // Tape marks: a T to stand on, a cross to look at.
+    for (x, y, turn) in [(230, 760, -8), (560, 330, 12), (1090, 860, 4), (1420, 420, -14)] {
+        let _ = write!(
+            out,
+            r#"<g class="g2" transform="translate({x} {y}) rotate({turn})"><path d="M-60-12h120v24h-120zM-12 12h24v70h-24z"/></g>"#
+        );
+    }
+    out.push_str(r#"<g transform="translate(1660 1010) rotate(-24)"><path class="g1" d="M-900-70H0v140h-900z"/>"#);
+    for n in 0..6 {
+        let x = -840 + n * 150;
+        let _ = write!(out, r#"<path class="g2" d="M{x}-70h64l-80 140h-64z"/>"#);
+    }
+    out.push_str(r##"</g><use class="g2" href="#g-m" transform="translate(880 170) scale(1.5)"/>"##);
     out
 }
 

@@ -11,6 +11,7 @@ pub mod call;
 mod communities;
 pub mod compose;
 pub mod cookie;
+mod create;
 mod credits;
 pub mod device_data;
 pub mod dom;
@@ -212,6 +213,9 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/history") {
         fetch(lazy::history());
+    }
+    if has(".cr-page") {
+        fetch(lazy::create());
     }
     if has(".dep-page") {
         fetch(lazy::predictions());
