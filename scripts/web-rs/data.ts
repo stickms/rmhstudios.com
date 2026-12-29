@@ -10,8 +10,15 @@ import { SERVICES, VENTURES } from '@/components/hubs/identities';
 import { Scene } from '@/components/hubs/scenes';
 import { Thing } from '@/components/hubs/things';
 import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
+import { BADGE_ART_IDS, BadgeArt } from '@/components/shop/art/BadgeArt';
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
+import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
+import { games, apps } from '@/lib/catalog';
 import { LOCALES } from '@/lib/i18n/config';
+import { categorize, EMOJI_CATEGORIES } from '@/lib/emoji/catalog';
+import shortcodes from '@/lib/emoji/shortcodes.json';
+import { SITE_DESTINATIONS } from '@/lib/search/catalog';
+import { SITE_STYLES } from '@/stores/themeStore';
 
 const draw = renderToStaticMarkup;
 
@@ -37,8 +44,63 @@ const wordmarks = (entries: typeof SERVICES | typeof VENTURES) =>
     wordmark: draw(createElement(Wordmark, { chip, name })),
   }));
 
-export function pageData() {
+/**
+ * What the shell's script asks for when it first needs it (`/assets/rs/shell.json`): the command palette's catalogue
+ * (components/site/CommandPalette.tsx), the editions, and the fonts an account can have chosen.
+ */
+function shell() {
+  const entry = ({ id, title, href, tags, description }: (typeof games)[number]) => ({
+    id,
+    title,
+    href,
+    keywords: `${tags.join(' ')} ${description}`,
+  });
   return {
+    pages: SITE_DESTINATIONS.map(({ id, title, href, iconName, keywords, requiresAuth }) => ({
+      id,
+      title,
+      href,
+      icon: iconName,
+      keywords,
+      member: requiresAuth ?? false,
+    })),
+    games: games.filter((game) => !game.unlisted).map(entry),
+    apps: apps.filter((app) => !app.hidden && !app.unlisted).map(entry),
+    styles: SITE_STYLES,
+    fonts: {
+      defaults: DEFAULT_FONTS,
+      text: TEXT_FONT_IDS,
+      mono: MONO_FONT_IDS,
+    },
+  };
+}
+
+/**
+ * What the composer's `:code:` and emoji picker ask for (`/assets/rs/emoji.json`): every shortcode with its character and
+ * picker category. The first two categories are not of emoji (the most used, installed packs).
+ */
+function emoji() {
+  const unicode = EMOJI_CATEGORIES.slice(2);
+  return Object.entries(shortcodes).map(([name, char]) => [name, char, unicode.indexOf(categorize(char))]);
+}
+
+/** The badges a post's author can wear, drawn once: each `svg`'s inside, without its title. */
+function badges() {
+  return Object.fromEntries(
+    BADGE_ART_IDS.map((id) => {
+      const svg = draw(createElement(BadgeArt, { id, size: 16 }));
+      const viewBox = /viewBox="([^"]*)"/.exec(svg)?.[1] ?? '';
+      return [id, { viewBox, inner: svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>')) }];
+    }),
+  );
+}
+
+/** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
+export function pageData(sheets: Record<string, string>) {
+  return {
+    shell: { ...shell(), sheets },
+    emoji: emoji(),
+    'post-badges': badges(),
     credits: credits(),
     developer: { docs: DEVELOPER_DOCS_URL },
     services: {

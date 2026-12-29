@@ -10,13 +10,12 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 use web_sys::{BroadcastChannel, Element, HtmlElement, HtmlTemplateElement, MessageEvent};
 
-use super::motion::media;
 use super::{api, field, listen, member, page_locale, storage, visible, when_idle};
 use crate::avatar::UserAvatar;
 use crate::calc::margin::{Row, SECTIONS, counts, lists, tasks, title, words};
 use crate::i18n::use_t;
 
-const WIDE: &str = "(min-width: 1280px)";
+pub const WIDE: &str = "(min-width: 1280px)";
 const STALE_MS: f64 = 300_000.0;
 /// What this device last saw, for the pre-paint script of the next page.
 const KEY: &str = "rmh-margin-lists";
@@ -39,25 +38,12 @@ thread_local! {
     static STARTED: Cell<bool> = const { Cell::new(false) };
 }
 
-pub fn attach() {
-    let Ok(Some(wide)) = window().match_media(WIDE) else { return };
-    if wide.matches() {
-        show();
-    } else {
-        let changed = Closure::<dyn FnMut()>::new(|| {
-            if media(WIDE) {
-                show();
-            }
-        });
-        wide.set_onchange(Some(changed.into_js_value().unchecked_ref()));
-    }
-}
-
 fn find(selector: &str) -> Option<Element> {
     document().query_selector(selector).ok().flatten()
 }
 
-fn show() {
+/// Starts the column, once.
+pub fn attach() {
     if STARTED.replace(true) {
         return;
     }

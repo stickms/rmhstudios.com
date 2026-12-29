@@ -11,6 +11,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import * as DialogPrimitive from '@/components/ui/dialog-primitive';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useSurpriseCommand } from '@/components/discovery/useSurprise';
 import { api } from '@/lib/contract/client';
@@ -175,41 +176,15 @@ const PAGES: Array<Omit<Command, 'section'>> = SITE_DESTINATIONS.map((d) => ({
   requiresAuth: d.requiresAuth,
 }));
 
-const SECTION_LABELS: Record<
-  Section,
-  {
-    key: string;
-    fallback: string;
-  }
-> = {
-  actions: {
-    key: 'palette-section-actions',
-    fallback: 'Actions',
-  },
-  pages: {
-    key: 'palette-section-pages',
-    fallback: 'Pages',
-  },
-  people: {
-    key: 'palette-section-people',
-    fallback: 'People',
-  },
-  posts: {
-    key: 'palette-section-posts',
-    fallback: 'Posts',
-  },
-  games: {
-    key: 'palette-section-games',
-    fallback: 'Games',
-  },
-  apps: {
-    key: 'palette-section-apps',
-    fallback: 'Apps',
-  },
-  themes: {
-    key: 'palette-section-themes',
-    fallback: 'Themes',
-  },
+/** Each written out, so that the extraction finds its key. */
+const SECTION_LABELS: Record<Section, (t: TFunction) => string> = {
+  actions: (t) => t('palette-section-actions', { ns: 'feed', defaultValue: 'Actions' }),
+  pages: (t) => t('palette-section-pages', { ns: 'feed', defaultValue: 'Pages' }),
+  people: (t) => t('palette-section-people', { ns: 'feed', defaultValue: 'People' }),
+  posts: (t) => t('palette-section-posts', { ns: 'feed', defaultValue: 'Posts' }),
+  games: (t) => t('palette-section-games', { ns: 'feed', defaultValue: 'Games' }),
+  apps: (t) => t('palette-section-apps', { ns: 'feed', defaultValue: 'Apps' }),
+  themes: (t) => t('palette-section-themes', { ns: 'feed', defaultValue: 'Themes' }),
 };
 
 const SECTION_ORDER: Section[] = ['actions', 'pages', 'people', 'posts', 'games', 'apps', 'themes'];
@@ -686,9 +661,7 @@ export function CommandPalette({
               {grouped.map((group) => (
                 <div key={group.section} className="mb-1">
                   <p className="px-3 pb-1 pt-2 text-xs font-semibold text-site-text-muted">
-                    {t(SECTION_LABELS[group.section].key, {
-                      defaultValue: SECTION_LABELS[group.section].fallback,
-                    })}
+                    {SECTION_LABELS[group.section](t)}
                   </p>
                   {group.items.map((cmd) => {
                     const index = flat.indexOf(cmd);

@@ -4,19 +4,26 @@
 pub mod ago;
 mod altimeter;
 pub mod api;
+mod appearance;
 pub mod avatar;
+pub mod call;
 pub mod calm;
 pub mod chrome;
+mod communities;
+pub mod compose;
 pub mod cookie;
 mod credits;
 pub mod device_data;
 pub mod dom;
 mod drawer;
+mod emoji;
+pub mod emoji_table;
 mod games;
 mod glide;
 pub mod globe;
 pub mod globe_home;
 pub mod grow_panel;
+mod history;
 pub mod inbox;
 pub mod lazy;
 mod margin;
@@ -24,17 +31,25 @@ pub mod menu;
 pub mod motion;
 mod out;
 mod overlays;
+mod palette;
 mod post;
+mod post_kinds;
+mod post_links;
+mod post_menu;
 mod reading;
+mod referral;
 mod report;
 mod rum;
 mod scrollbars;
 mod scrolled;
 mod scrolled_to;
 pub mod session;
+mod shell_data;
 mod sign_out_row;
 pub mod slide;
+pub mod socket;
 mod spotlight;
+pub mod stay;
 pub mod stem;
 pub mod storage;
 mod sw;
@@ -48,7 +63,7 @@ use std::time::Duration;
 use leptos::prelude::*;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{Event, EventTarget, VisibilityState};
+use web_sys::{CustomEvent, Element, Event, EventTarget, MouseEvent, VisibilityState};
 
 use crate::i18n::{Catalog, Locale};
 
@@ -74,21 +89,63 @@ pub fn attach() {
     if let Some(member) = member() {
         session::keep(member);
         tab_badge::attach();
+        when_idle(|| {
+            fetch(async {
+                if let Ok(pulled) = lazy::appearance().await {
+                    pulled.await;
+                }
+            });
+        });
+        // Anything on the page may ask for the composer, and links to it open it here.
+        listen(&document(), "rmh:compose", false, |event| {
+            let detail = event.unchecked_into::<CustomEvent>().detail();
+            fetch(lazy::compose_dialog(detail));
+        });
+        listen(&document(), "click", false, |event| {
+            let link =
+                event.target().and_then(|at| at.dyn_into::<Element>().ok()?.closest("a[href$='/share']").ok()?);
+            let click = event.unchecked_ref::<MouseEvent>();
+            let elsewhere = click.ctrl_key() || click.meta_key() || click.shift_key() || click.alt_key();
+            if link.is_some() && !elsewhere && !event.default_prevented() {
+                event.prevent_default();
+                fetch(lazy::compose_dialog(JsValue::NULL));
+            }
+        });
     }
     altimeter::attach();
-    margin::attach();
+    margin_column();
     scrolled_to::attach();
     sign_out_row::attach();
     scrolled::attach();
     spotlight::attach();
     scrollbars::attach();
     swap_reveal::attach();
-    rum::attach();
+    fetch(lazy::rum());
     sw::attach();
     cookie::attach();
     parts();
+    // A call may ring on any page a member has open.
+    if dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
+        when_idle(|| fetch(lazy::calls()));
+    }
     // For when nothing else is going on; a page is whole without them.
     when_idle(|| fetch(lazy::overlays()));
+}
+
+/// The right-hand column fills itself where the window is wide enough to show it.
+fn margin_column() {
+    let Ok(Some(wide)) = window().match_media(margin::WIDE) else { return };
+    if wide.matches() {
+        fetch(lazy::margin());
+    } else {
+        // More than one call finds the column already started.
+        let changed = Closure::<dyn FnMut()>::new(|| {
+            if motion::media(margin::WIDE) {
+                fetch(lazy::margin());
+            }
+        });
+        wide.set_onchange(Some(changed.into_js_value().unchecked_ref()));
+    }
 }
 
 /// What only some pages need, on a page that has something for it to work on.
@@ -101,8 +158,14 @@ fn parts() {
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
     }
+    if has("[data-composer]") {
+        fetch(lazy::composer_row());
+    }
     if has(".steam") {
         fetch(lazy::games());
+    }
+    if has("[data-communities]") {
+        fetch(lazy::communities());
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
@@ -113,9 +176,37 @@ fn parts() {
     if has(".hv-stage") {
         fetch(lazy::drawer());
     }
+    if window().location().pathname().as_deref() == Ok("/history") {
+        fetch(lazy::history());
+    }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
     }
+}
+
+/// The release notes' "seen" mark (`storageKeyFor(CURRENT_RELEASE)`, `lib/whats-new.ts`).
+const WHATS_NEW_SEEN: &str = "rmh-whatsnew-seen-calls-and-packs-v1";
+
+/// Opens or shuts the command palette.
+pub fn palette() {
+    fetch(lazy::palette());
+}
+
+/// Follows a command to `path`. New post is a dialog over the page for a member.
+fn go(path: &str) {
+    if path == "/share" && member().is_some() {
+        return fetch(lazy::compose_dialog(JsValue::NULL));
+    }
+    stay::go(&localized(path));
+}
+
+/// `path` at this document's own language address, where it has one.
+fn localized(path: &str) -> String {
+    let code = page_locale().code;
+    let here = window().location().pathname().unwrap_or_default();
+    let prefixed =
+        here.strip_prefix('/').and_then(|p| p.strip_prefix(code)).is_some_and(|p| p.is_empty() || p.starts_with('/'));
+    if prefixed && crate::i18n::is_localized(path) { crate::i18n::with_locale(code, path) } else { path.to_owned() }
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.

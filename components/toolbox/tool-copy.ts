@@ -18,6 +18,7 @@ import {
   Crop,
   Database,
   Dices,
+  FilePen,
   Diff,
   Download,
   Eraser,
@@ -118,6 +119,15 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: 'Cut a picture, GIF or video down to the part you want, in any shape. Nothing is uploaded.',
         }),
         icon: Crop,
+      };
+    case 'pdf':
+      return {
+        name: t('tool-pdf-name', { ns: 'toolbox', defaultValue: 'PDF editor' }),
+        description: t('tool-pdf-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Change the text in a PDF, scans included. Erase, sign, fill in forms and move pages. Nothing is uploaded.',
+        }),
+        icon: FilePen,
       };
     case 'ocr':
       return {

@@ -29,6 +29,7 @@ import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
 import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
+import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
@@ -224,11 +225,13 @@ const bridge = {
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
+  // Voice calls on a member's page (lib/shared/realtime/client.ts); none on a build without a hub.
+  hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
   catalogs: catalogs(),
   days: days(),
   games: games(),
   tools: tools(),
-  data: pageData(),
+  data: pageData({ ...sheets(false), ...sheets(true) }),
 };
 
 const file = join(output, 'server/web-rs.json');

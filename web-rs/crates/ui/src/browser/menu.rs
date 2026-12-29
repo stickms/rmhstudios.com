@@ -65,7 +65,7 @@ impl Drop for Open {
 }
 
 /// Places `panel` by `trigger` and wires it until the result is dropped. `close` closes the menu.
-pub fn open(panel: HtmlElement, trigger: Element, options: Options, close: Callback<()>) -> Open {
+pub fn open(panel: HtmlElement, trigger: Element, options: Options, close: Rc<dyn Fn()>) -> Open {
     let in_dialog = trigger.closest("[role='dialog']").ok().flatten().is_some();
     if in_dialog {
         let _ = panel.set_attribute("data-in-dialog", "");
@@ -117,18 +117,19 @@ pub fn open(panel: HtmlElement, trigger: Element, options: Options, close: Callb
     });
 
     // Escape and a press outside close, on the way down so nothing on the way can swallow them.
+    let (escaped, pressed) = (close.clone(), close.clone());
     listeners.push(capture(&document(), "keydown", move |event| {
         let event = event.unchecked_into::<KeyboardEvent>();
         if event.key() == "Escape" {
             event.stop_propagation();
-            close.run(());
+            escaped();
         }
     }));
     let (inside, anchor) = (panel.clone(), trigger.clone());
     listeners.push(capture(&document(), "pointerdown", move |event| {
         let Some(target) = event.target().and_then(|t| t.dyn_into::<Node>().ok()) else { return };
         if !inside.contains(Some(&target)) && !anchor.contains(Some(&target)) {
-            close.run(());
+            pressed();
         }
     }));
     // In a dialog, claim Escape before the dialog sees it.
@@ -142,7 +143,7 @@ pub fn open(panel: HtmlElement, trigger: Element, options: Options, close: Callb
     let held = panel.clone();
     let typed = RefCell::new((String::new(), 0.0));
     listeners.push(on(&panel, "keydown", move |event| {
-        keys(&held, &event.unchecked_into(), &typed, close);
+        keys(&held, &event.unchecked_into(), &typed, &*close);
     }));
 
     let focusing = options.focus.then(|| {
@@ -179,7 +180,7 @@ fn items(panel: &HtmlElement) -> Vec<HtmlElement> {
         .collect()
 }
 
-fn keys(panel: &HtmlElement, event: &KeyboardEvent, typed: &RefCell<(String, f64)>, close: Callback<()>) {
+fn keys(panel: &HtmlElement, event: &KeyboardEvent, typed: &RefCell<(String, f64)>, close: &dyn Fn()) {
     let rows = items(panel);
     if rows.is_empty() {
         return;
@@ -203,7 +204,7 @@ fn keys(panel: &HtmlElement, event: &KeyboardEvent, typed: &RefCell<(String, f64
         "Home" => return go(0),
         "End" => return go(len - 1),
         // Tab dismisses; the browser then moves on from the trigger, which the close focuses.
-        "Tab" => return close.run(()),
+        "Tab" => return close(),
         _ => {}
     }
     let mut chars = key.chars();

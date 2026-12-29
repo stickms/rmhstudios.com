@@ -22,6 +22,8 @@ const PAGES = [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
 const QUERY: Record<string, string> = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
 /** React draws a skeleton and fetches what the page is about; Rust draws the page. */
 const DRAWN_SOONER = new Set(['/museum']);
+/** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
+const TABS_ARE_LINKS = new Set(['/communities']);
 const PATHS = PAGES.flatMap(({ path, localized }) => [
   path + (QUERY[path] ?? ''),
   ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path}`) : []),
@@ -50,7 +52,10 @@ class Reader {
   private readonly ids: Set<string>;
   private readonly data: Set<string>;
 
-  constructor(react: HTMLElement) {
+  constructor(
+    react: HTMLElement,
+    private readonly tabsAreLinks = false,
+  ) {
     const all = react.querySelectorAll('*');
     this.ids = new Set(all.map((e) => e.id).filter((id) => id && !id.includes('_R_')));
     this.data = new Set(all.flatMap((e) => Object.keys(e.attributes)).filter((name) => name.startsWith('data-')));
@@ -72,18 +77,31 @@ class Reader {
   }
 
   element(element: HTMLElement): string {
+    const panel = this.tabsAreLinks && element.getAttribute('role') === 'tabpanel';
     const attributes = Object.entries(element.attributes)
       .map(([name, value]) => [name.toLowerCase(), value] as const)
       .filter(([name, value]) => !IGNORED_ATTRIBUTES.has(name) && !(name === 'class' && !value))
       .filter(([name, value]) => !this.unused(name, value))
+      .filter(([name]) => !(panel && (name === 'role' || name === 'aria-labelledby')))
       .map(([name, value]) => ` ${name}="${this.spelled(name, value)}"`)
       .sort();
     return `<${element.rawTagName.toLowerCase()}${attributes.join('')}>`;
   }
 
+  /** A row of tabs as its name and theirs, the open one marked. */
+  private tabs(row: HTMLElement): string {
+    const names = row.querySelectorAll('button, a').map((tab) => {
+      const open = tab.getAttribute('aria-selected') === 'true' || tab.getAttribute('aria-current') === 'page';
+      return (open ? '*' : '') + tab.text.replaceAll('<!>', '').trim();
+    });
+    return `tabs ${row.getAttribute('aria-label')}: ${names.join(', ')}`;
+  }
+
   /** The tree as lines, one per element and one per run of text. */
   outline(element: HTMLElement, depth = 0): string[] {
     const pad = '  '.repeat(depth);
+    if (this.tabsAreLinks && element.getAttribute('data-slot') === 'liquid-tabs')
+      return [`${pad}${this.tabs(element)}`];
     const lines = [pad + this.element(element)];
     if (element.getAttribute('type')?.endsWith('json')) {
       // The order of an object's keys means nothing.
@@ -151,7 +169,7 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     expect(rust.headers.get('server-timing')).toMatch(/^rust,/);
     expect(react.headers.get('server-timing') ?? '').not.toMatch(/^rust,/);
 
-    const reader = new Reader(react.document);
+    const reader = new Reader(react.document, TABS_ARE_LINKS.has(path));
     const html = (document: HTMLElement) => reader.element(document.querySelector('html')!);
     expect(html(rust.document)).toBe(html(react.document));
     const [ours, theirs] = [headTags(rust.document, reader), headTags(react.document, reader)];

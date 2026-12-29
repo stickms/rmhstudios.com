@@ -345,7 +345,7 @@ fn press(this: Rc<Discussion>, repost: bool) {
         } else {
             match open(&this).await {
                 Ok(State { post_href: Some(to), .. }) => {
-                    let _ = window().location().assign(&to);
+                    super::stay::go(&to);
                 }
                 Ok(_) => {}
                 Err(_) => failed(t.s("discussion-open-failed", "The discussion could not be opened. Try again.")),

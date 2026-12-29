@@ -1,5 +1,5 @@
-//! The toolbox's index (`components/toolbox/ToolboxHub.tsx`), for a signed-out reader: a member's pinned tools are on
-//! their account, and their page stays React's. `browser/tools.rs` filters and pins.
+//! The toolbox's index (`components/toolbox/ToolboxHub.tsx`). A member's pinned tools are on their account and drawn
+//! here; a signed-out reader's are on their device. `browser/tools.rs` filters and pins.
 
 use std::sync::OnceLock;
 
@@ -8,11 +8,12 @@ use serde::Deserialize;
 
 use super::{Answers, Drawn, drawn};
 use crate::address::Address;
+use crate::calc::tools as calc;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
 use crate::layout::PageLayout;
 use crate::link::localized;
-use crate::viewer::use_user;
+use crate::viewer::use_viewer;
 
 /// The tools, as the Vite build hands them over (`tools()` in `scripts/web-rs/bridge.ts`).
 #[derive(Default, Deserialize)]
@@ -47,17 +48,70 @@ pub fn provide(catalogue: Catalogue) {
     let _ = CATALOGUE.set(catalogue);
 }
 
+fn catalogue() -> &'static Catalogue {
+    CATALOGUE.get_or_init(Catalogue::default)
+}
+
 pub fn tools(_: &Address, _: &Answers) -> Option<Drawn> {
-    if use_user().is_some() {
-        return None;
+    drawn(view(catalogue()))
+}
+
+/// A member's pinned tools, in their order. None signed out.
+fn account_pins() -> Option<Vec<String>> {
+    use_viewer().with_value(|viewer| {
+        viewer.user.as_ref()?;
+        let stored = viewer.layout.as_ref().map(|layout| layout.tool_pins.clone()).unwrap_or_default();
+        Some(calc::pins(stored, |slug| catalogue().items.iter().any(|tool| tool.slug == slug)))
+    })
+}
+
+fn pinned(pins: &[String]) -> impl Iterator<Item = &'static Tool> {
+    pins.iter().filter_map(|pin| catalogue().items.iter().find(|tool| tool.slug == *pin))
+}
+
+/// Their pinned tools under Toolbox in the sidebar, while a toolbox page is open (`ToolboxSidebarTabs.tsx`).
+pub fn sidebar_pins() -> impl IntoView {
+    let t = use_t("toolbox");
+    let pins = account_pins().unwrap_or_default();
+    let rows = pinned(&pins)
+        .map(|tool| {
+            // The catalogue's drawing is sized for the hub's rows; the sidebar sizes its own.
+            let drawing = tool.icon.replacen(" size-5", "", 1);
+            let inner = [&drawing, "<span>", &escaped(t.s(&tool.name.0, &tool.name.1)), "</span>"].concat();
+            view! {
+                <li>
+                    <a class="site-sidebar__sub-link" href=localized(&["/tools/", &tool.slug].concat()) inner_html=inner></a>
+                </li>
+            }
+            .into_any()
+        })
+        .collect_view();
+    view! {
+        <div class="site-sidebar__local" data-label=t.s("hub-pinned", "Pinned")>
+            {(!pins.is_empty())
+                .then(|| {
+                    view! {
+                        <ul class="site-sidebar__sub" aria-label=t.s("hub-pinned", "Pinned")>
+                            {rows}
+                        </ul>
+                    }
+                })}
+        </div>
     }
-    drawn(view(CATALOGUE.get_or_init(Catalogue::default)))
 }
 
 const BUTTON: &str = "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-site border border-transparent text-sm font-medium transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 aria-invalid:border-site-danger hover:bg-site-bg-subtle size-9 pointer-coarse:size-11 absolute end-[calc(var(--rule-inset)+0.25rem)] top-5 text-site-text-muted";
 
 fn view(catalogue: &'static Catalogue) -> impl IntoView {
     let t = use_t("toolbox");
+    let account = account_pins();
+    let pins = account.clone().unwrap_or_default();
+    // The pinned group is copies of the rows below.
+    let count = pinned(&pins).count();
+    let copies = pinned(&pins)
+        .enumerate()
+        .map(|(at, tool)| row(t, tool, at >= count.saturating_sub(1) / 2 * 2, true).into_any())
+        .collect_view();
     let filter = t.s("hub-filter-label", "Filter tools");
     let groups = catalogue
         .categories
@@ -65,8 +119,11 @@ fn view(catalogue: &'static Catalogue) -> impl IntoView {
         .map(|category| {
             let tools: Vec<_> = catalogue.items.iter().filter(|tool| tool.category == category.id).collect();
             let last_row = tools.len().saturating_sub(1) / 2 * 2;
-            let rows =
-                tools.into_iter().enumerate().map(|(at, tool)| row(t, tool, at >= last_row).into_any()).collect_view();
+            let rows = tools
+                .into_iter()
+                .enumerate()
+                .map(|(at, tool)| row(t, tool, at >= last_row, pins.contains(&tool.slug)).into_any())
+                .collect_view();
             let id = ["tools-", &category.id].concat();
             let labelled = id.clone();
             view! {
@@ -94,6 +151,7 @@ fn view(catalogue: &'static Catalogue) -> impl IntoView {
             <div
                 class="flex flex-col gap-6 pt-4 pb-12"
                 data-toolbox
+                data-account=account.map(|pins| serde_json::Value::from(pins).to_string())
                 data-say-pin=t.with("hub-pin-tool", "Pin {{name}} to the top", &[("name", &"%s")])
                 data-say-unpin=t.with("hub-unpin-tool", "Unpin {{name}}", &[("name", &"%s")])
             >
@@ -121,11 +179,13 @@ fn view(catalogue: &'static Catalogue) -> impl IntoView {
                 <p class="t-body text-site-text-muted" role="status" hidden>
                     {t.s("hub-empty", "No tool matches that filter.")}
                 </p>
-                <section class="rule-section mt-0" aria-labelledby="tools-pinned" data-pinned hidden>
+                <section class="rule-section mt-0" aria-labelledby="tools-pinned" data-pinned hidden={count == 0}>
                     <h2 id="tools-pinned" class="t-heading text-site-text">
                         {t.s("hub-pinned", "Pinned")}
                     </h2>
-                    <ul class="rule-cells mt-3" data-columns="2"></ul>
+                    <ul class="rule-cells mt-3" data-columns="2">
+                        {copies}
+                    </ul>
                 </section>
                 // The pressed pin, for the browser to swap in.
                 <template>{icon(Icon::PinOff, "")}{icon(Icon::Pin, "")}</template>
@@ -135,7 +195,7 @@ fn view(catalogue: &'static Catalogue) -> impl IntoView {
     }
 }
 
-fn row(t: T, tool: &'static Tool, last: bool) -> impl IntoView + use<> {
+fn row(t: T, tool: &'static Tool, last: bool, pinned: bool) -> impl IntoView + use<> {
     let name = t.s(&tool.name.0, &tool.name.1).to_owned();
     let description = t.s(&tool.description.0, &tool.description.1);
     let inner = [
@@ -166,10 +226,13 @@ fn row(t: T, tool: &'static Tool, last: bool) -> impl IntoView + use<> {
                     data-variant="ghost"
                     data-size="icon-sm"
                     class=BUTTON
-                    aria-label=t.with("hub-pin-tool", "Pin {{name}} to the top", &[("name", &name)])
-                    aria-pressed="false"
+                    aria-label=match pinned {
+                        true => t.with("hub-unpin-tool", "Unpin {{name}}", &[("name", &name)]),
+                        false => t.with("hub-pin-tool", "Pin {{name}} to the top", &[("name", &name)]),
+                    }
+                    aria-pressed=pinned.to_string()
                 >
-                    {icon(Icon::Pin, "")}
+                    {icon(if pinned { Icon::PinOff } else { Icon::Pin }, "")}
                 </button>
             </span>
         </li>

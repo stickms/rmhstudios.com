@@ -42,7 +42,9 @@ describe('storeTitleHead', () => {
     expect(none).toContain('VideoGame');
     expect(none).toContain('/images/screens/altair/1.webp');
     expect(none).not.toContain('aggregateRating');
-    expect(JSON.stringify(storeTitleHead(title('game'), { average: 4.5, count: 2 }).scripts)).toContain('aggregateRating');
+    expect(JSON.stringify(storeTitleHead(title('game'), { average: 4.5, count: 2 }).scripts)).toContain(
+      'aggregateRating',
+    );
   });
 
   it('does not call an app a video game', () => {

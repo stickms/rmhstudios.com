@@ -15,13 +15,16 @@ use crate::Body;
 pub const BASE: &str = "/assets/rs/";
 
 /// What a page with islands loads.
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Clone, Default)]
 pub struct Entry {
     pub js: String,
     pub wasm: String,
     /// More WebAssembly, which the script asks for by itself.
     #[serde(default)]
     pub parts: Vec<String>,
+    /// The files that each part of `ui/src/browser/lazy.rs` is in: its own, and those it shares with others.
+    #[serde(default)]
+    pub needs: HashMap<String, Vec<String>>,
 }
 
 pub struct Client {

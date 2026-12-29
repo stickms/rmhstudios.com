@@ -18,10 +18,8 @@ import { orFallback } from '@/lib/errors/settle';
 import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { getFriendActivity } from '@/lib/games/activity.server';
+import { friendsSoon } from '@/lib/games/library-page.server';
 
-/** How long the document waits for the Friends section before sending the page without it (the client then asks). */
-const FRIENDS_WAIT_MS = 150;
 /** How long a client navigation to `/games` waits for the same answer (it holds the page the visitor is leaving). */
 const CLIENT_FRIENDS_WAIT_MS = 300;
 
@@ -33,9 +31,7 @@ const CLIENT_FRIENDS_WAIT_MS = 300;
  */
 const fetchFriends = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
-  if (!session) return undefined;
-  const wait = new Promise<undefined>((resolve) => setTimeout(resolve, FRIENDS_WAIT_MS));
-  return Promise.race([getFriendActivity(session.user.id).catch(() => undefined), wait]);
+  return session ? friendsSoon(session.user.id) : undefined;
 });
 
 
@@ -62,7 +58,7 @@ export const Route = createFileRoute('/games/_library/')({
       breadcrumbSchema([{ name: 'Games', path: '/games' }]),
     ],
   }),
-  // The server render waits up to FRIENDS_WAIT_MS for the answer. A client navigation asks too, for a moment: the
+  // The server render waits a moment for the answer (`friendsSoon`). A client navigation asks too, for a moment: the
   // answer is usually back within it, and then the section draws once, in its final state, instead of drawing three
   // placeholder rows and (for a member who follows nobody) removing them again. Past the wait the component asks.
   loader: async () => ({

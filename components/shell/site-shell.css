@@ -699,7 +699,7 @@ html[data-jelly-motion='still'] :is(.site-sidebar__surface, .site-sidebar__globe
    2026-12-27: "elements should slightly blur below the search/avatar (smoothly though)"). Soft at the sides too, so on
    the field of dots it is a calm and not a box. It starts 24px above the window and no higher: with 144px of it off
    screen Chromium drew no blur at all.
-   COST: one backdrop sample of about 290 by 116px (246 with the globe) in a frame of scrolling. So it is there only
+   COST: one backdrop sample of about 290 by 116px (292 with the globe) in a frame of scrolling. So it is there only
    once the page is scrolled (`data-under`, MarginColumn.tsx: before that nothing is under the head), and only the paler
    ground is left while the globe crosses (`data-globe-moves`): in Firefox without a GPU the blur took the crossing from
    28 frames to 6. */
@@ -708,12 +708,23 @@ html[data-jelly-motion='still'] :is(.site-sidebar__surface, .site-sidebar__globe
   background: color-mix(in oklab, var(--site-bg) 64%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  mask:
-    linear-gradient(black calc(100% - 40px), transparent),
-    linear-gradient(to right, transparent, black 24px calc(100% - 24px), transparent);
+  --calm-row: linear-gradient(black calc(100% - 52px), rgb(0 0 0 / 0.8) calc(100% - 40px), rgb(0 0 0 / 0.5) calc(100% - 26px), rgb(0 0 0 / 0.2) calc(100% - 12px), transparent);
+  --calm-sides: linear-gradient(to right, transparent, rgb(0 0 0 / 0.2) 8px, rgb(0 0 0 / 0.8) 24px, black 34px calc(100% - 34px), rgb(0 0 0 / 0.8) calc(100% - 24px), rgb(0 0 0 / 0.2) calc(100% - 8px), transparent);
+  mask: var(--calm-row), var(--calm-sides);
   mask-composite: intersect;
   opacity: 0;
   transition: opacity 240ms var(--ease-orbit);
+}
+/* With the globe there the calm is round it (owner, 2026-12-28: "more 'radial' around the globe and not a stark cutoff"):
+   whole behind the ball and its ticks, then less and less to nothing 136px from its middle. The row keeps its own, which
+   ends behind the ball. Both are placed from the box's foot, since its head moves while the globe crosses. */
+.site-shell__frame[data-globe='margin'] .site-margin__pin::before {
+  inset-block-end: -72px;
+  --calm-row: linear-gradient(black calc(100% - 208px), rgb(0 0 0 / 0.8) calc(100% - 190px), rgb(0 0 0 / 0.5) calc(100% - 168px), rgb(0 0 0 / 0.2) calc(100% - 146px), transparent calc(100% - 120px));
+  mask:
+    radial-gradient(circle 136px at 50% calc(100% - 136px), black 44%, rgb(0 0 0 / 0.9) 52%, rgb(0 0 0 / 0.72) 61%, rgb(0 0 0 / 0.48) 71%, rgb(0 0 0 / 0.24) 81%, rgb(0 0 0 / 0.07) 91%, transparent),
+    var(--calm-row), var(--calm-sides);
+  mask-composite: add, intersect;
 }
 .site-margin__pin[data-under]::before {
   opacity: 1;

@@ -59,6 +59,11 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'clip', category: 'files', keywords: ['clipper', 'trim', 'cut', 'video', 'gif', 'audio', 'clip', 'shorten'] },
   { slug: 'crop', category: 'files', keywords: ['cropper', 'crop', 'cut out', 'aspect ratio', 'square', 'picture', 'photo', 'gif', 'video', 'frame'] },
   {
+    slug: 'pdf',
+    category: 'files',
+    keywords: ['pdf editor', 'edit pdf', 'edit text', 'scanned pdf', 'scan', 'sign', 'signature', 'fill form', 'redact', 'black out', 'erase', 'highlight', 'annotate', 'merge pdf', 'split pdf', 'rotate', 'reorder pages', 'delete page', 'acrobat', 'document'],
+  },
+  {
     slug: 'ocr',
     category: 'files',
     keywords: ['ocr', 'text recognition', 'image to text', 'photo', 'picture', 'scan', 'screenshot', 'extract text', 'copy text', 'read', 'scanner', 'document', 'receipt', 'pdf', 'scanned pdf', 'pdf to text'],

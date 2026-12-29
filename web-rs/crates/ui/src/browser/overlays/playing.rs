@@ -83,7 +83,7 @@ fn dropped(answer: &Value) {
         };
         Toast::new(Kind::Plain, text)
             .action(t.s("steam-card-drop-view", "View"), || {
-                let _ = window().location().assign("/games/inventory");
+                crate::browser::stay::go("/games/inventory");
             })
             .show();
     }

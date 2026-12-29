@@ -60,6 +60,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/games/hub/moderate` | `POST` | `lib/games/api/games.hub.moderate.server.ts` |
 | `/api/games/hub/post` | `POST` | `lib/games/api/games.hub.post.server.ts` |
 | `/api/games/hub/thread` | `POST` | `lib/cards/api/games.hub.thread.server.ts` |
+| `/api/games/library` | `GET` | `lib/games/api/games.library.server.ts` |
 | `/api/games/market/buy` | `POST` | `lib/games/api/games.market.buy.server.ts` |
 | `/api/games/market/cancel` | `POST` | `lib/games/api/games.market.cancel.server.ts` |
 | `/api/games/market/list` | `POST` | `lib/cards/api/games.market.list.server.ts` |

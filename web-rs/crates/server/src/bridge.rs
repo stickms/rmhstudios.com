@@ -33,6 +33,9 @@ pub struct Bridge {
     pub csp: Csp,
     #[serde(default)]
     pub ads: bool,
+    /// The realtime hub a member's browser connects to, on a build that has one (`VITE_SOCKET_URL`).
+    #[serde(default)]
+    pub hub: Option<Hub>,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
@@ -44,6 +47,12 @@ pub struct Bridge {
     data: HashMap<String, serde_json::Value>,
     #[serde(skip)]
     pub data_answers: HashMap<String, Answer>,
+}
+
+#[derive(Deserialize)]
+pub struct Hub {
+    pub url: String,
+    pub protocol: String,
 }
 
 #[derive(Deserialize)]
@@ -86,6 +95,9 @@ impl Bridge {
             if let Some(name) = page.data.filter(|name| !bridge.data.contains_key(*name)) {
                 return Err(format!("{} has no data for {name}", path.display()));
             }
+        }
+        if !bridge.data.contains_key("shell") {
+            return Err(format!("{} has no data for the shell", path.display()));
         }
         bridge.data_answers = std::mem::take(&mut bridge.data)
             .into_iter()
@@ -181,6 +193,7 @@ pub fn for_tests() -> &'static Bridge {
             reporting_endpoints: "csp=\"/api/csp-report\"".into(),
         },
         ads: false,
+        hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
         games: None,

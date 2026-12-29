@@ -163,7 +163,7 @@ pub fn AnchoredMenu(
                 over: over.map(|over| over.pad),
                 focus: focus_on_open,
             };
-            let held = menu::open(panel.clone(), state.anchor()?, options, Callback::new(move |()| state.close()));
+            let held = menu::open(panel.clone(), state.anchor()?, options, std::rc::Rc::new(move || state.close()));
             if let Some(over) = over {
                 over.play.run((panel, true));
             }
@@ -209,7 +209,7 @@ impl From<(&'static str, &'static str)> for Glyph {
     }
 }
 
-const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center \
+pub(crate) const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center \
     gap-2.5 rounded-none px-3 py-2 text-start text-sm outline-none transition-colors duration-(--m1) ease-[ease] \
     hover:bg-site-bg-subtle focus-visible:bg-site-bg-subtle disabled:pointer-events-none disabled:opacity-50 \
     aria-disabled:pointer-events-none aria-disabled:opacity-50";

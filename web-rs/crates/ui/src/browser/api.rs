@@ -66,6 +66,49 @@ pub async fn post_within<T: DeserializeOwned>(path: &str, body: &impl Serialize,
     call("POST", path, Some(body), ms).await
 }
 
+/// An answer whatever its status, for a caller that reads it itself.
+pub struct Raw {
+    pub status: u16,
+    /// `null` when there was none or it is not JSON.
+    pub body: serde_json::Value,
+}
+
+impl Raw {
+    pub fn ok(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+}
+
+/// One request with any body and headers, asked once. With no `timeout` it is waited for as long as it takes.
+pub async fn raw(
+    method: &str,
+    path: &str,
+    body: Option<JsValue>,
+    headers: &[(&str, &str)],
+    timeout: Option<u32>,
+) -> Result<Raw, ApiError> {
+    let lost = |error: JsValue| ApiError { status: 0, message: Some(format!("{error:?}")) };
+    let request = RequestInit::new();
+    request.set_method(method);
+    if let Some(ms) = timeout {
+        request.set_signal(Some(&AbortSignal::timeout_with_u32(ms)));
+    }
+    if !headers.is_empty() {
+        let sent = web_sys::Headers::new().map_err(lost)?;
+        for (name, value) in headers {
+            sent.set(name, value).map_err(lost)?;
+        }
+        request.set_headers(&sent);
+    }
+    if let Some(body) = body {
+        request.set_body(&body);
+    }
+    let answer = JsFuture::from(window().fetch_with_str_and_init(path, &request)).await.map_err(lost)?;
+    let answer: Response = answer.unchecked_into();
+    let text = JsFuture::from(answer.text().map_err(lost)?).await.map_err(lost)?.as_string().unwrap_or_default();
+    Ok(Raw { status: answer.status(), body: serde_json::from_str(&text).unwrap_or_default() })
+}
+
 async fn call<T: DeserializeOwned>(
     method: &str,
     path: &str,

@@ -155,14 +155,12 @@ fn clicked(globe: Ref, event: &Event) {
     if item.has_attribute("data-sign-out") {
         sign_out::begin(None);
     } else {
-        // The command palette is not ported: search is the Explore page.
-        let explore = globe.pins.iter().filter_map(|p| p.get_attribute("href")).find(|h| h.ends_with("/explore"));
-        go(explore.as_deref().unwrap_or("/explore"));
+        crate::browser::palette();
     }
 }
 
 fn go(href: &str) {
-    let _ = window().location().assign(href);
+    crate::browser::stay::go(href);
 }
 
 /// The destination that is this page, or the first: the one a menu opens facing.

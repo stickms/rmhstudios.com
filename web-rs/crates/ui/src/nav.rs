@@ -153,10 +153,7 @@ pub fn stem_groups(pref: &SidebarPref, member: bool, admin: bool, risk_hidden: b
     groups
 }
 
-/// A page that stakes coins (`lib/economy/risk-surfaces.ts`).
-pub fn is_risk_surface(href: &str) -> bool {
-    is_within(href, "/predictions") || is_within(href, "/wager")
-}
+pub use crate::calc::risk::is_risk_surface;
 
 impl Place {
     pub fn is_current(&self, path: &str) -> bool {

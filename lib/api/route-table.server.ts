@@ -531,6 +531,7 @@ import { route as r_lib_games_api_games_hub_delete } from '@/lib/games/api/games
 import { route as r_lib_games_api_games_hub_moderate } from '@/lib/games/api/games.hub.moderate.server';
 import { route as r_lib_games_api_games_hub_post } from '@/lib/games/api/games.hub.post.server';
 import { route as r_lib_cards_api_games_hub_thread } from '@/lib/cards/api/games.hub.thread.server';
+import { route as r_lib_games_api_games_library } from '@/lib/games/api/games.library.server';
 import { route as r_lib_games_api_games_market_buy } from '@/lib/games/api/games.market.buy.server';
 import { route as r_lib_games_api_games_market_cancel } from '@/lib/games/api/games.market.cancel.server';
 import { route as r_lib_cards_api_games_market_list } from '@/lib/cards/api/games.market.list.server';
@@ -1900,6 +1901,7 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_lib_games_api_games_hub_moderate, // /api/games/hub/moderate
   r_lib_games_api_games_hub_post, // /api/games/hub/post
   r_lib_cards_api_games_hub_thread, // /api/games/hub/thread
+  r_lib_games_api_games_library, // /api/games/library
   r_lib_games_api_games_market_buy, // /api/games/market/buy
   r_lib_games_api_games_market_cancel, // /api/games/market/cancel
   r_lib_cards_api_games_market_list, // /api/games/market/list

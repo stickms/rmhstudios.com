@@ -407,6 +407,7 @@ fn push(dialog: Dialog) {
                     if let Some(dialog) = top()
                         && dialog.is_open()
                         && !dialog.0.content.contains(target.as_ref())
+                        && !in_menu(target.as_ref())
                     {
                         dom::focus(&dialog.0.content);
                     }
@@ -424,10 +425,16 @@ fn add_touch(page: &web_sys::EventTarget) -> Listener {
         let target = event.target().and_then(|t| t.dyn_into::<web_sys::Node>().ok());
         let inside = PAGE.with_borrow(|p| p.stack.iter().any(|d| d.0.content.contains(target.as_ref())));
         let touches = event.dyn_ref::<web_sys::TouchEvent>().map_or(1, |e| e.touches().length());
-        if !inside && touches < 2 {
+        if !inside && !in_menu(target.as_ref()) && touches < 2 {
             event.prevent_default();
         }
     })
+}
+
+/// A menu put on `<body>` from inside a dialog is part of it (`use-focus-branch.ts`).
+fn in_menu(node: Option<&web_sys::Node>) -> bool {
+    let element = node.and_then(|n| n.dyn_ref::<Element>().cloned().or_else(|| n.parent_element()));
+    element.and_then(|e| e.closest("[data-slot='anchored-menu'][data-in-dialog]").ok().flatten()).is_some()
 }
 
 fn pop(id: u32) {
@@ -446,7 +453,7 @@ fn pressed(event: PointerEvent) {
         return;
     }
     let target = event.target().and_then(|t| t.dyn_into::<web_sys::Node>().ok());
-    if dialog.0.content.contains(target.as_ref()) {
+    if dialog.0.content.contains(target.as_ref()) || in_menu(target.as_ref()) {
         return;
     }
     if event.pointer_type() != "touch" {

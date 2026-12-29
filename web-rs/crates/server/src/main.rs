@@ -70,6 +70,9 @@ impl Site {
             return None;
         }
         if let Some(name) = request.uri().path().strip_prefix(client::BASE) {
+            if let Some(table) = name.strip_suffix(".json").and_then(|name| self.documents.table(name)) {
+                return Some(json(table));
+            }
             let missing = || text(StatusCode::NOT_FOUND, "Not found");
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
@@ -99,7 +102,9 @@ impl Site {
         let cache =
             if personal { document::PERSONAL } else { document::cache_control(asked.page, visitor, asked.named) };
         if personal || asked.page.asks.is_some() {
-            let asks = asked.page.asks.map(|asks| asks(&asked.address)).unwrap_or_default();
+            let member_asks = asked.page.member_asks.filter(|_| visitor.session);
+            let asks: Vec<_> =
+                asked.page.asks.into_iter().chain(member_asks).flat_map(|asks| asks(&asked.address)).collect();
             let shared = !visitor.session && asked.page.kept != Kept::No;
             let viewer =
                 async { if personal { self.app.viewer(request.headers()).await.map(Some) } else { Some(None) } };
@@ -142,6 +147,14 @@ fn text(status: StatusCode, message: &'static str) -> Response<Body> {
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain; charset=utf-8"));
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+fn json(body: Bytes) -> Response<Body> {
+    let mut response = Response::new(Either::Left(Full::new(body)));
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=300"));
     response
 }
 

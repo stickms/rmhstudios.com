@@ -1,5 +1,5 @@
 //! The release notes dialog (`components/feed/WhatsNewModal.tsx`, `lib/whats-new.ts`): once per release and browser.
-//! Only the command palette reopens it, and that is not here yet.
+//! The command palette opens it again.
 
 use std::cell::Cell;
 use std::time::Duration;
@@ -8,13 +8,11 @@ use leptos::prelude::*;
 
 use super::{ANNOUNCING, LANG_KEY, WELCOME_KEY, WHATS_NEW, announcement, localized, seen};
 use crate::browser::dom::esc;
-use crate::browser::{cookie, storage};
+use crate::browser::{WHATS_NEW_SEEN as KEY, cookie, storage};
 use crate::i18n::use_t;
 use crate::islands::dialog::{self, Dialog, Look};
 use crate::ui::button::{PRIMARY, html};
 
-/// `storageKeyFor(CURRENT_RELEASE)`.
-const KEY: &str = "rmh-whatsnew-seen-calls-and-packs-v1";
 const VERSION: &str = "26 / 02";
 
 pub fn start(member: bool) {
@@ -49,6 +47,13 @@ pub fn check(member: bool) {
         open();
     };
     TIMER.set(set_timeout_with_handle(show, Duration::from_millis(700)).ok());
+}
+
+/// Asked for, whether or not it has been seen.
+pub fn reopen() {
+    storage::write(KEY, "1");
+    WHATS_NEW.set(true);
+    open();
 }
 
 fn open() {

@@ -24,6 +24,7 @@ import {
 } from '@/lib/call/events';
 import { IDLE, isBusy, reduce, type CallEvent, type CallState } from '@/lib/call/state';
 import { CallPeer, callSupported } from '@/lib/call/peer';
+import { askHolder, framedByCallHolder } from '@/lib/call/held';
 import type { IceServer } from '@/lib/call/ice';
 import { api } from '@/lib/contract/client';
 import { getCallIceApi } from '@/lib/call/calls.contract';
@@ -106,7 +107,7 @@ function bindPeer(callId: string): CallPeer {
  * global mount calls it on every page.
  */
 export function initCalls(): void {
-  if (client || typeof window === 'undefined' || !callSupported()) return;
+  if (client || typeof window === 'undefined' || !callSupported() || framedByCallHolder()) return;
 
   client = createRealtimeClient({
     name: 'calls',
@@ -159,6 +160,8 @@ export function initCalls(): void {
   socket.on(CALL_S2C.ACCEPTED, async ({ callId }: { callId: string }) => {
     const s = store();
     if (s.callId !== callId) return;
+    // Answered in another of their tabs (this one bound no peer): stop ringing, and leave the offer to that one.
+    if (s.phase === 'incoming' && !peerConn) return dismissCall();
     const wasCaller = s.phase === 'outgoing';
     s.dispatch({ type: 'accepted' });
 
@@ -215,6 +218,7 @@ export function initCalls(): void {
 
 /** Place a call. */
 export async function startCall(callee: CallPeerInfo, conversationId?: string): Promise<void> {
+  if (askHolder({ type: 'rmh:call', peer: callee, conversationId })) return;
   initCalls();
   const s = store();
   if (isBusy(s)) return;

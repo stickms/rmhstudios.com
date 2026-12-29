@@ -1,5 +1,5 @@
-//! The sidebar shell's keyboard shortcuts and their `?` sheet (`components/site/KeyboardShortcuts.tsx`). The command
-//! palette, the composer and Explore's modal are not here yet: their keys go to the pages they stand in for.
+//! The sidebar shell's keyboard shortcuts and their `?` sheet (`components/site/KeyboardShortcuts.tsx`). The composer
+//! and Explore's modal are not here yet: their keys go to the pages they stand in for.
 
 use std::cell::{Cell, RefCell};
 
@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, KeyboardEvent};
 
-use super::localized;
 use crate::browser::dom::esc;
 use crate::browser::{api, storage};
+use crate::calc::feed_nav;
 use crate::i18n::use_t;
 use crate::islands::dialog::{Dialog, Look};
 use crate::ui::keys::{self, Press};
@@ -67,7 +67,7 @@ pub fn start(member: bool) {
 
 fn target_of(id: &str) -> Option<&'static str> {
     Some(match id {
-        "site.palette" | "site.search" | "site.explore" | "site.go.explore" => "/explore",
+        "site.explore" | "site.go.explore" => "/explore",
         "site.compose" => "/share",
         "site.go.home" => "/",
         "site.go.notifications" => "/messages?tab=notifications",
@@ -103,6 +103,75 @@ fn in_layer(target: Option<&Element>) -> bool {
         || document().query_selector("[popover]:popover-open").ok().flatten().is_some()
 }
 
+/// The post keys are off in a dialog or a menu, and while one is open anywhere (`feedKeysOff`).
+fn overlaid(target: Option<&Element>) -> bool {
+    const INSIDE: &str =
+        r#"[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]"#;
+    const OPEN: &str = r#"[role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden]), [role="menu"]:not([hidden]), [aria-modal="true"]"#;
+    target.is_some_and(|t| t.closest(INSIDE).ok().flatten().is_some())
+        || document().query_selector(OPEN).ok().flatten().is_some()
+}
+
+/// Moves between posts, or presses a button of the one that has focus (`components/feed/feed-nav.tsx`). Saving waits
+/// for a card that has the control.
+fn feed(id: &str) -> bool {
+    let Ok(Some(main)) = document().query_selector("main") else { return false };
+    let posts: Vec<HtmlElement> = crate::browser::dom::all(&main, "[data-feed-post]");
+    let current = document()
+        .active_element()
+        .and_then(|a| a.closest("[data-feed-post]").ok().flatten())
+        .and_then(|post| posts.iter().position(|p| p.is_same_node(Some(&post))));
+    let step = match id {
+        "feed.nav.next" => Some(feed_nav::next(current, posts.len())),
+        "feed.nav.prev" => Some(feed_nav::previous(current, posts.len())),
+        _ => None,
+    };
+    if let Some(step) = step {
+        let Some(mut to) = step else { return false };
+        if current.is_none() {
+            let edges = posts.iter().map(|p| {
+                let rect = p.get_bounding_client_rect();
+                (rect.top(), rect.bottom())
+            });
+            let height = window().inner_height().ok().and_then(|h| h.as_f64()).unwrap_or_default();
+            to = feed_nav::first_in_view(edges, height);
+        }
+        focus_post(&posts[to]);
+        return true;
+    }
+    let Some(post) = current.map(|at| &posts[at]) else { return false };
+    if id == "feed.nav.leave" {
+        let _ = post.blur();
+        return true;
+    }
+    if id == "feed.nav.open" {
+        let Some(to) = post.get_attribute("data-open") else { return false };
+        crate::browser::stay::go(&to);
+        return true;
+    }
+    let button = match id {
+        "feed.nav.like" => r#"button[data-act="like"]"#,
+        "feed.nav.reply" => r#"button[data-act="reply"]"#,
+        "feed.nav.repost" => r#"button[data-act="repost"]"#,
+        "feed.nav.reveal" => "[data-slot='cw-wrap'] button[aria-controls]",
+        _ => return false,
+    };
+    let Ok(Some(button)) = post.query_selector(button) else { return false };
+    button.unchecked_into::<HtmlElement>().click();
+    true
+}
+
+/// Nothing animates: the key was the whole of the gesture.
+fn focus_post(post: &HtmlElement) {
+    let quiet = web_sys::FocusOptions::new();
+    quiet.set_prevent_scroll(true);
+    let _ = post.focus_with_options(&quiet);
+    let near = web_sys::ScrollIntoViewOptions::new();
+    near.set_block(web_sys::ScrollLogicalPosition::Nearest);
+    near.set_behavior(web_sys::ScrollBehavior::Instant);
+    post.scroll_into_view_with_scroll_into_view_options(&near);
+}
+
 fn pressed(event: KeyboardEvent) {
     // An IME composition is typing, and a modifier on its own must not break a sequence.
     let key = event.key();
@@ -127,9 +196,8 @@ fn pressed(event: KeyboardEvent) {
     let fits = |list: &[(&'static str, Vec<String>)], step: usize| -> Vec<(&'static str, Vec<String>)> {
         list.iter()
             .filter(|(id, keys)| {
-                // Post keys need posts, which no page here has yet; in a field only the palette's chord answers.
+                // In a field only the palette's chord answers.
                 live(id)
-                    && !id.starts_with("feed.")
                     && (!typing || (*id == "site.palette" && press.ctrl_or_meta))
                     && keys.get(step).is_some_and(|k| keys::matches(k, &press))
             })
@@ -150,6 +218,13 @@ fn pressed(event: KeyboardEvent) {
         if *id == "site.explore" && (event.repeat() || event.alt_key() || in_layer(target.as_ref())) {
             return;
         }
+        // A post key with no post to act on is left alone.
+        if id.starts_with("feed.") {
+            if !typing && !overlaid(target.as_ref()) && feed(id) {
+                event.prevent_default();
+            }
+            return;
+        }
         event.prevent_default();
         run(id);
         return;
@@ -166,6 +241,13 @@ fn run(id: &str) {
         }
         return;
     }
+    if id == "site.palette" || id == "site.search" {
+        if let Some(sheet) = SHEET_OPEN.take() {
+            sheet.close();
+        }
+        crate::browser::palette();
+        return;
+    }
     if id == "site.compose" && !MEMBER.get() {
         return;
     }
@@ -173,7 +255,7 @@ fn run(id: &str) {
     if let Some(sheet) = SHEET_OPEN.take() {
         sheet.close();
     }
-    let _ = window().location().assign(&localized(to));
+    crate::browser::go(to);
 }
 
 fn open() {
