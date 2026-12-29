@@ -30,6 +30,12 @@ optional = true
 features = [
     "AbortSignal",
     "AddEventListenerOptions",
+    "AnalyserNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioNode",
+    "BaseAudioContext",
+    "MediaStreamAudioSourceNode",
     "Animation",
     "AnimationPlayState",
     "Blob",

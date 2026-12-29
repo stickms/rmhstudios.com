@@ -18,6 +18,8 @@ pub enum Signal {
     Description(Value),
     Candidate(Value),
     Connected,
+    /// The audio stopped; it may come back by itself.
+    Dropped,
     /// It will not recover (`disconnected` often does, on mobile networks).
     Failed,
 }
@@ -60,6 +62,8 @@ pub struct Peer {
     /// Candidates that came before the description they belong to, as trickle ICE has it.
     pending: RefCell<Vec<Value>>,
     muted: Cell<bool>,
+    /// The microphone is another's (a group's, shared by its connections), so closing does not stop it.
+    shared: Cell<bool>,
     closed: Cell<bool>,
 }
 
@@ -73,6 +77,7 @@ impl Peer {
             audio: RefCell::default(),
             pending: RefCell::default(),
             muted: Cell::new(false),
+            shared: Cell::new(false),
             closed: Cell::new(false),
         })
     }
@@ -91,6 +96,21 @@ impl Peer {
         *self.stream.borrow_mut() = Some(stream);
         self.set_muted(self.muted.get());
         Ok(())
+    }
+
+    /// Sends this microphone, which stays its owner's.
+    pub fn share(&self, stream: MediaStream) {
+        self.shared.set(true);
+        *self.stream.borrow_mut() = Some(stream);
+    }
+
+    /// What they send, once it has come.
+    pub fn remote(&self) -> Option<MediaStream> {
+        self.audio.borrow().as_ref()?.src_object()
+    }
+
+    pub fn current(&self) -> Option<RtcPeerConnection> {
+        self.pc.borrow().as_ref().map(|(pc, _)| pc.clone())
     }
 
     /// Sends silence, keeping the track: stopping it would renegotiate, and they would hear a drop.
@@ -140,6 +160,7 @@ impl Peer {
             match field(&watched, "connectionState").as_string().as_deref() {
                 Some("connected") => tell(Signal::Connected),
                 Some("failed") => tell(Signal::Failed),
+                Some("disconnected") => tell(Signal::Dropped),
                 _ => {}
             }
         });
@@ -177,6 +198,23 @@ impl Peer {
         self.describe(&pc, pc.create_offer()).await
     }
 
+    /// A new offer that looks for a new path (an ICE restart).
+    pub async fn restart(self: &Rc<Self>, ice: Value) -> Result<(), JsValue> {
+        let pc = self.connection()?;
+        // Relay credentials are short-lived: a long call restarts with new ones.
+        self.set_ice(ice);
+        let restart = field(&pc, "restartIce").unchecked_into::<js_sys::Function>();
+        restart.call0(&pc)?;
+        self.describe(&pc, pc.create_offer()).await
+    }
+
+    /// New relay servers for the connection as it stands.
+    pub fn set_ice(&self, ice: Value) {
+        let Some(pc) = self.current() else { return };
+        let set = field(&pc, "setConfiguration").unchecked_into::<js_sys::Function>();
+        let _ = set.call1(&pc, &js(&json!({ "iceServers": ice, "bundlePolicy": "max-bundle" })));
+    }
+
     /// Their offer or answer; an offer is answered.
     pub async fn accept(self: &Rc<Self>, description: Value) -> Result<(), JsValue> {
         let pc = self.connection()?;
@@ -209,7 +247,9 @@ impl Peer {
         if self.closed.replace(true) {
             return;
         }
-        if let Some(stream) = self.stream.take() {
+        if let Some(stream) = self.stream.take()
+            && !self.shared.get()
+        {
             tracks(&stream).iter().for_each(MediaStreamTrack::stop);
         }
         if let Some(audio) = self.audio.take() {

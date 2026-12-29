@@ -18,6 +18,7 @@
  */
 
 import { Suspense, lazy } from 'react';
+import { framedByCallHolder } from '@/lib/call/held';
 import { useSession } from '@/components/session/session-context';
 
 const GroupCallSurface = lazy(() =>
@@ -30,7 +31,8 @@ export function GroupCallMount() {
   const { data: session } = useSession();
   const userId = session?.user?.id ?? null;
 
-  if (!userId) return null;
+  // In a call holder's frame the page around rings.
+  if (!userId || framedByCallHolder()) return null;
 
   // No fallback: there is nothing to show until a call exists, and a spinner in
   // global chrome would flash on every page load.

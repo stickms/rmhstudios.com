@@ -10,6 +10,8 @@ use wasm_bindgen::JsValue;
 use wasm_split_helpers::{SplitLoaderError, wasm_split};
 use web_sys::Element;
 
+use crate::islands::dialog::{Dialog, Look};
+
 use super::dom::Listener;
 use crate::islands::dialogs;
 
@@ -153,6 +155,26 @@ pub fn confirm(question: dialogs::Confirm) -> Loaded<Answer<bool>> {
 #[wasm_split(calls, fallible)]
 pub fn calls() -> Loaded<()> {
     super::call::attach();
+    Ok(())
+}
+
+/// For another part that draws its own dialog.
+#[wasm_split(dialogs, fallible)]
+pub fn dialog(look: Look, html: String, dismissed: Box<dyn Fn()>) -> Loaded<Option<Dialog>> {
+    Ok(Dialog::open(look, &html, dismissed))
+}
+
+pub type Heard = Box<dyn FnMut(&Element, web_sys::Event)>;
+
+#[wasm_split(dialogs, fallible)]
+pub fn dialog_on(dialog: Dialog, event: &'static str, run: Heard) -> Loaded<()> {
+    dialog.on(event, run);
+    Ok(())
+}
+
+#[wasm_split(dialogs, fallible)]
+pub fn dialog_close(dialog: Dialog) -> Loaded<()> {
+    dialog.close();
     Ok(())
 }
 
