@@ -220,7 +220,7 @@ describe('steel-rules.css', () => {
 
   // Orbit (2026-12-14) puts Cells and Definitions on a plate, so a shadow is allowed, but only the plate's: a 1px inset
   // ring and the --site-depth token. Every other effect is still out.
-  it('draws a shadow only as the Orbit plate', () => {
+  it('draws a shadow only as the edge of a sheet or the rim of a notice', () => {
     const shadows = [...css.matchAll(/box-shadow:\s*([^;]+);/g)].map((m) => m[1].replace(/\s+/g, ' ').trim());
     expect(shadows.length).toBeGreaterThan(0);
     for (const value of shadows) {
@@ -238,16 +238,17 @@ describe('steel-rules.css', () => {
       }
       layers.push(value.slice(start).trim());
       for (const layer of layers) {
-        expect(layer).toMatch(/^(inset 0 0 0 1px .+|var\(--site-depth\))$/);
+        expect(layer).toMatch(/^(inset 0 0 0 1px .+|var\(--lq-plate\))$/);
       }
     }
   });
 
-  it('uses only logical properties and no other effects', () => {
+  it('uses only logical properties and no effect but the bead of a sheet', () => {
     const withoutShadows = css
       .toLowerCase()
       .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/box-shadow:[^;]+;/g, '');
+      .replace(/box-shadow:[^;]+;/g, '')
+      .replace(/transition: var\(--lq-beading\);/g, '');
     expect(withoutShadows).not.toContain('shadow');
     for (const banned of [
       'gradient',

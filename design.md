@@ -101,34 +101,34 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 | `--site-notify`        | `#ff5c7a` | `#ff5c7a` | Unread counts and dots, in every theme       |
 | `--site-notify-fg`     | `#0b0d10` | `#0b0d10` | Text on a notify fill                        |
 | `--site-success`       | `#136b32` | `#3fb26b` | Confirmation                                 |
-| `--site-depth`         | soft      | deep      | A card's resting shadow                      |
-| `--site-depth-lift`    | lifted    | lifted    | Hover, overlays and dialogs                  |
+| `--site-depth`         | soft      | deep      | A shadow under a thing that stands up        |
+| `--site-depth-lift`    | lifted    | lifted    | Overlays and dialogs                         |
 | `--site-radius`        | `10px`    | `10px`    | Controls, pictures                           |
 | `--site-radius-sm`     | `6px`     | `6px`     | Tags, small chips                            |
-| `--site-radius-field`  | `14px`    | `14px`    | Text fields                                  |
-| `--site-radius-card`   | `20px`    | `20px`    | Cards and panels                             |
+| `--site-radius-field`  | `22px`    | `22px`    | Text fields                                  |
+| `--site-radius-card`   | `28px`    | `28px`    | Cards, panels, a list's outer corners        |
 | `--site-radius-pool`   | `28px`    | `28px`    | Pools, the hero, dialogs and sheets          |
 | `--site-radius-pill`   | `999px`   | `999px`   | Buttons, capsules, chips, avatars            |
 | `--chrome-flat`        | `#6b737d` | `#6b7480` | A chrome thumb at rest                       |
 | `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient         |
 
-Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
-defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
-`--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, the selected tab's droplet `--lq-thumb` (the sheet in
-Day, ink at 17% over the surface in Night), `--lq-rule`, the pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in
-Night, never fading to the bare surface, with a soft highlight along its top), `--lq-media-radius` (the pool radius less
-8px), `--lq-squircle` (an app icon's corner as a share of its side), the warm release pool `--lq-hearth` (the ground
-with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-spring`. The two radii above are on
-`:root` only, so Night inherits them; markup reads them as `rounded-[var(--site-radius-pool)]`
-(`local/no-hardcoded-radius` accepts any token).
+The shared controls ([docs/design/kit.md](docs/design/kit.md)) mix their fills from these tokens rather than adding
+colours: `components/ui/liquid.css` defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a
+bought theme's glow shows through), `--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, the selected
+tab's droplet `--lq-thumb` (the sheet in Day, ink at 17% over the surface in Night), `--lq-rule`, the pearl rim
+`--lq-rim` (a 1px hairline of ink at 12%, 14% in Night, never fading to the bare surface, with a soft highlight along
+its top), `--lq-media-radius` (the pool radius less 8px), `--lq-squircle` (an app icon's corner as a share of its side),
+the warm release pool `--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night) and the press spring
+`--lq-spring`. The two radii above are on `:root` only, so Night inherits them; markup reads them as
+`rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
 
-Orbit (owner direction, 2026-12-14: "super interactive, technologically boundary pushing but clean", chosen by three
-design judges over three other schemes) is the current look: a warm pale page, white instruments, one signal orange,
-soft depth, round pills and 20px cards. The accent never carries state alone; it rides with weight, a bar or an icon. A
-design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
-new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent
-tokens were deleted on 2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of
-one. Every text pair in the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text.
+The current look is a warm pale page, sheets of still water with no box round them, dark water for what you touch, and
+one signal orange ([the shared controls](docs/design/kit.md), [the navigation](docs/design/navigation.md); owner,
+2026-12-29). The accent never carries state alone; it rides with weight, a shape or an icon. A design adds tokens when
+it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them new names. The old glass,
+jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent tokens were deleted on
+2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of one. Every text pair in
+the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text.
 
 A user theme may carry its own colours as gradients: a glow wash behind the page ground and a sheen on the primary
 (`--site-theme-wash`, `--site-accent-fill`, derived and safety-checked in `lib/themes/tokens.ts` and
@@ -184,11 +184,12 @@ the work again.
   (the margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
   supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
   them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
-- **Controls** (`components/ui/`). Button (`default`, `primary`, `ghost`, `danger`), IconButton, Input, Select,
-  Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton, `useConfirm`, toasts. A ghost text button
-  has no box at rest, so its words sit flush with the copy around it; it is underlined at rest so it reads as a control,
-  and its hover fill and focus ring overhang on `::before`. A toolbar, header or row action with a clear glyph (Refresh,
-  Edit, Delete, Settings, Copy, Export) is an `IconButton` with a tooltip.
+- **Controls** (`components/ui/`, drawn as [the water set](docs/design/kit.md)). Button (`default`, `primary`, `ghost`,
+  `danger`), IconButton, Input, Select, Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton,
+  `useConfirm`, toasts. A ghost text button has no box at rest, so its words sit flush with the copy around it; it is
+  underlined at rest so it reads as a control, and its hover fill and focus ring overhang on `::before`. A toolbar,
+  header or row action with a clear glyph (Refresh, Edit, Delete, Settings, Copy, Export) is an `IconButton` with a
+  tooltip.
 - **Dividers** (`components/ui/rules.tsx`). `Section`, `Columns`, `Cells`, `Notice`, `Definitions` and `.rule-row` set
   groups off with inset rules. They are one way to structure a page, and the way most shipped pages use. A design may
   use panels, cards or something else; a boxed surface is built once in `components/ui/` or in the feature's own

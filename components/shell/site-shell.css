@@ -607,23 +607,10 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   min-block-size: calc(100dvh - var(--margin-head) - 16px);
   padding-block-start: 4px;
 }
-/* A SECTION (MarginSection.tsx): a hairline across the column, the title, the rows. 52px and its rows. */
+/* A SECTION (MarginSection.tsx): the title, the rows, and air between it and the next. 52px and its rows. */
 .site-margin__group,
 .site-margin__dock {
   position: relative;
-}
-.site-margin__group::before,
-.site-margin__dock::before {
-  content: '';
-  position: absolute;
-  inset: 0 4px auto;
-  border-block-start: 1px solid var(--site-border);
-}
-/* The column's first section needs no line over it: the head is there. */
-.site-margin__page-content:first-child > .site-margin__group:first-child::before,
-.site-margin__page:empty + .site-margin__group::before,
-.site-margin__page:empty + .site-margin__reserve > .site-margin__group:first-child::before {
-  content: none;
 }
 .site-margin__group > :last-child {
   margin-block-end: 12px;
@@ -631,8 +618,8 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 .site-margin__head {
   margin: 0;
   padding: 14px 4px 6px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 650;
   line-height: 20px;
 }
 .site-margin__head-link {
@@ -688,6 +675,12 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
    (margin-inline above), so the fill is the row's own box, which the margin's 16px of room holds whole. */
 .site-shell .site-margin__row::before {
   inset: 0;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool-2);
+  opacity: 0;
+}
+.site-shell .site-margin__row:hover::before {
+  opacity: 1;
 }
 .site-margin__row > svg {
   flex: none;

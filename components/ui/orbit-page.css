@@ -4,10 +4,10 @@
 
    - `.orbit-section`, `__head`, `__title`, `__count`: a section's head, a 20px heading with a mono count or a quiet link
      at its inline end.
-   - `.orbit-panel`: one card (the surface, the `--lq-plate` hairline and resting depth, the 20px card radius) holding a
+   - `.orbit-panel`: one card (the surface on the card radius, no box round it) holding a
      group: a summary, a source, a discussion.
-   - `.orbit-rows`: one card whose rows sit on its hairlines (a list of stories, a page of replies).
-   - `.orbit-cards`: a list whose `.lq-card` posts become the home feed's cards, 12px apart, with its hover depth.
+   - `.orbit-rows`: one sheet whose rows sit on its hairlines (a list of stories, a thread's replies).
+   - `.orbit-cards`: a list whose `.lq-card` posts are the home feed's sheets, with the same behaviour.
    - `.orbit-figure`: a page's lead picture at the card's radius and rim.
    - On a page that draws any of these (`.orbit-article` marks a page with no list of them), the page's back link is a
      plate pill, as the shell's search and Sign in pills are.
@@ -20,27 +20,29 @@
    - The Boring Blog, http://www.theboringblog.ai/: a warm pale ground with one signal colour, a single dark pill as the
      only primary, and generous air between a heading and what follows. Left its serif and illustration.
 
-   Tokens only (`--site-*`, `--lq-*`), logical properties so `ar` mirrors. Motion: a card's hover depth eases over 240ms
-   on `--ease-orbit`, and a list of cards that lands after paint rises in once (the feed's `lq-arrive`, posts.css).
+   Tokens only (`--site-*`, `--lq-*`), logical properties so `ar` mirrors. Motion: a pointed post beads up over 350ms, and a list of cards that lands after paint rises in once (the feed's `lq-arrive`, posts.css).
    Nothing loops and nothing paints at rest. Under Still and reduced motion nothing transitions and the arrival is the
    site's 120ms fade (the block at the end). */
 
 /* ── The back pill ────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-.site-shell [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure) .page-heading__back {
+.site-shell
+  [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure)
+  .page-heading__back {
   min-block-size: 40px;
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
-  transition: box-shadow 240ms var(--ease-orbit);
 }
-.site-shell [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure) .page-heading__back:hover {
-  background: var(--site-surface);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--site-edge) 45%, var(--site-border)),
-    var(--site-depth);
+.site-shell
+  [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure)
+  .page-heading__back:hover {
+  background: var(--site-text);
+  color: var(--site-bg);
 }
 /* 40px and 2px each side: a 44px target. */
-.site-shell [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure) .page-heading__back::after {
+.site-shell
+  [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure)
+  .page-heading__back::after {
   inset: -2px;
 }
 
@@ -101,18 +103,28 @@
 /* ── A list of posts as the home feed's cards ─────────────────────────────────────────────────────────────────────── */
 
 .site-shell .orbit-cards .lq-card {
-  margin-block-end: 12px;
-  padding: 18px 18px 6px;
+  margin-block-end: var(--lq-gap);
+  padding: 20px 20px 8px;
   border-block-end: 0;
-  border-radius: var(--site-radius-card);
+  border-radius: var(--lq-cling);
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
-  transition: box-shadow 240ms var(--ease-orbit);
+  transition: var(--lq-beading);
 }
-.site-shell .orbit-cards .lq-card:hover {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--site-edge) 45%, var(--site-border)),
-    var(--site-depth);
+.site-shell .orbit-cards > :first-child:is(.lq-card),
+.site-shell .orbit-cards > :first-child .lq-card:first-child {
+  border-start-start-radius: var(--lq-bead);
+  border-start-end-radius: var(--lq-bead);
+}
+.site-shell .orbit-cards > :last-child:is(.lq-card),
+.site-shell .orbit-cards > :last-child .lq-card:last-child {
+  border-end-start-radius: var(--lq-bead);
+  border-end-end-radius: var(--lq-bead);
+}
+@media (hover: hover) {
+  .site-shell .orbit-cards .lq-card:hover {
+    border-radius: var(--lq-bead);
+  }
 }
 .site-shell .orbit-cards .lq-card::after {
   display: none;

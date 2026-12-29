@@ -38,35 +38,54 @@
 .settings-group[data-tone='danger'] .settings-group__title {
   color: var(--site-danger);
 }
-/* The plate (Orbit). Its rows run to its inner edge; anything else in it (a form, a list, a note) keeps 16px round it. */
+/* A group is sheets of one body (components/ui/liquid.css): each setting its own sheet, `--lq-gap` apart, the group's outer
+   corners on the wide curve, and a row that is a link or a button beading up under the pointer. A wrapper holding rows
+   and nothing else stands aside, so its rows are sheets like the others. */
 .settings-group__body {
-  padding: 4px 16px;
-  border-radius: var(--site-radius-card);
-  background: var(--site-surface);
-  box-shadow: var(--lq-plate);
+  --set-pad: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lq-gap);
 }
 @media (min-width: 640px) {
   .settings-group__body {
-    padding-inline: 20px;
+    --set-pad: 22px;
   }
 }
-.settings-group__body > :not(.settings-row, .theme-picker, :has(> :is(.settings-row, .theme-picker):first-child)):first-child {
-  margin-block-start: 16px;
+.settings-group__body > :not(.settings-row) {
+  padding: 16px var(--set-pad);
 }
-.settings-group__body > :not(.settings-row, :has(> .settings-row:last-child)):last-child {
-  margin-block-end: 16px;
+.settings-group__body > *,
+.settings-group__body > :has(> .settings-row):not(:has(> :not(.settings-row))) > .settings-row {
+  border-radius: var(--lq-cling);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
 }
-.settings-group__body > * + * {
-  margin-block-start: 16px;
+.settings-group__body > :has(> .settings-row):not(.settings-row, :has(> :not(.settings-row))) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lq-gap);
+  padding: 0;
+  background: none;
+  box-shadow: none;
 }
-.settings-group__body > .settings-row + .settings-row,
-.settings-group__body > .settings-row + :has(> .settings-row:first-child),
-.settings-group__body > :has(> .settings-row:last-child) + .settings-row {
-  margin-block-start: 0;
+/* A row that ends a wrapper of other things (the Language row under the theme picker) stays in that sheet, on a rule. */
+.settings-group__body > :has(> :not(.settings-row)) > .settings-row:last-child {
+  margin-block-end: -10px;
+  padding-inline: 0;
+}
+.settings-group__body > :first-child,
+.settings-group__body > :first-child > .settings-row:first-child {
+  border-start-start-radius: var(--lq-bead);
+  border-start-end-radius: var(--lq-bead);
+}
+.settings-group__body > :last-child,
+.settings-group__body > :last-child > .settings-row:last-child {
+  border-end-start-radius: var(--lq-bead);
+  border-end-end-radius: var(--lq-bead);
 }
 
-/* One setting: name, optional explanation, control at the end, 56px. A destination row lights a droplet of the deeper
-   pour under itself on hover, inset within the pool so it never meets the pool's curve. */
+/* One setting: name, optional explanation, control at the end, 60px. */
 .settings-row {
   position: relative;
   isolation: isolate;
@@ -75,15 +94,8 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px 16px;
-  min-block-size: 56px;
-  padding-block: 10px;
-  border-block-end: 1px solid var(--lq-rule);
-}
-/* Only the pool's last row drops its hairline; a row that ends a wrapper mid-pool (the Language row under the theme
-   picker) keeps it, so the rows below still have their rule above. */
-.settings-group__body > .settings-row:last-child,
-.settings-group__body > :last-child > .settings-row:last-child {
-  border-block-end: 0;
+  min-block-size: 60px;
+  padding: 10px var(--set-pad, 0px);
 }
 /* The words take what the control leaves; the control moves under them, whole, at the end, only when it truly cannot
    sit beside seven rems of words (a two-word name). */
@@ -123,22 +135,20 @@ button.settings-row {
   color: inherit;
   text-decoration: none;
 }
-:is(a, button).settings-row::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 4px -12px;
-  border-radius: var(--lq-media-radius);
-  background: var(--lq-pool-2);
-  opacity: 0;
-  transition: opacity 90ms ease;
+:is(a, button).settings-row {
+  transition: var(--lq-beading);
 }
-:is(a, button).settings-row:hover::before {
-  opacity: 1;
+@media (hover: hover) {
+  .settings-group__body :is(a, button).settings-row:hover {
+    border-radius: var(--lq-bead);
+  }
+}
+/* The site's row fill (steel-surfaces.css) has nothing to do on a sheet: the bead is the hover. */
+.settings-group__body :is(a, button).settings-row::before {
+  display: none;
 }
 :is(a, button).settings-row:focus-visible {
   outline-offset: -2px;
-  border-radius: var(--lq-media-radius);
 }
 
 /* ── The list of settings pages (SettingsNav) ──────────────────────────────────────────────────────────────────── */
@@ -231,22 +241,47 @@ button.settings-row {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+/* Its rows are words with an icon, the open page's a drop of dark water, like the chosen tab. The sidebar's links are
+   another shape (they stand on the planet), so everything a row needs is here. */
 .settings-nav .site-sidebar__link {
-  block-size: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-block-size: 44px;
-  padding-block: 4px;
+  padding: 4px 14px;
+  border-radius: var(--site-radius-pill);
+  color: var(--site-text-muted);
   font-size: 14px;
+  font-weight: 500;
   line-height: 18px;
-  white-space: normal;
+  text-decoration: none;
+}
+.settings-nav .site-sidebar__link::before {
+  display: none;
+}
+.settings-nav .site-sidebar__link > svg {
+  color: inherit;
+}
+.settings-nav .site-sidebar__link:hover {
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+}
+.settings-nav .site-sidebar__link:is([aria-current='page'], [aria-current='page']:hover) {
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-weight: 600;
+}
+.settings-nav .site-sidebar__link:focus-visible {
+  outline-offset: 2px;
+}
+.settings-nav .site-sidebar__link:focus-visible > .site-sidebar__label {
+  outline: none;
 }
 /* A navigation label is never cut: a long one (German, a narrow window) takes a second line instead. */
 .settings-nav .site-sidebar__label {
+  max-inline-size: none;
   overflow: visible;
   overflow-wrap: anywhere;
-}
-.settings-nav .site-sidebar__link[aria-current='page'] {
-  border-radius: var(--site-radius-pill, 999px);
-  corner-shape: round;
 }
 
 /* The chevron at the end of a destination row. */

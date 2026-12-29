@@ -75,6 +75,11 @@ void main() {
   float cover = smoothstep(.6, -.6, d);
   // What it throws on the page: a shade in Day, the ember's own light in both.
   float halo = exp(-max(d, 0.) / 18.) * mix(mix(.1, 0., uNight), .34, ember);
+  // It is gone before the canvas ends: the phone's chain, centred in the window, has an edge on every side.
+  float x = p.x - uView.x;
+  float brink = min(p.y - uView.y, uView.y + uView.z - p.y);
+  if (uPlanet.z < .5) brink = min(brink, min(x, uWindow.x - 2. * uView.x - x));
+  halo *= smoothstep(0., 12., brink);
   vec3 haloInk = mix(uInk, uSignal, clamp(ember * 1.4, 0., 1.));
   vec2 slope = vec2(dFdx(d), -dFdy(d)) * uView.w;
   if (cover <= 0.) { o = vec4(haloInk * halo, halo); return; }
