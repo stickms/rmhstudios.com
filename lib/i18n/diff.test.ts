@@ -6,6 +6,7 @@ import {
   dedupeTodo,
   localeSource,
   parseModelJson,
+  hasStrayScript,
   isModelTalking,
   planCatalogTranslations,
   pluralCategories,
@@ -23,6 +24,7 @@ describe('merge translation spending', () => {
       },
     });
     const plan = planCatalogTranslations({
+      locale: 'fr',
       source: JSON.parse(legacy) as Catalog,
       previousSource: JSON.parse(legacy) as Catalog,
       target: {},
@@ -33,6 +35,7 @@ describe('merge translation spending', () => {
 
   it('translates new strings without paying for the historical backlog', () => {
     const plan = planCatalogTranslations({
+      locale: 'fr',
       source: {
         old: 'Old',
         added: 'New',
@@ -48,6 +51,7 @@ describe('merge translation spending', () => {
 
   it('updates changed English even when the old catalog has no source metadata', () => {
     const plan = planCatalogTranslations({
+      locale: 'fr',
       source: {
         greeting: 'Good evening',
       },
@@ -63,6 +67,7 @@ describe('merge translation spending', () => {
   });
 
   const pending = {
+    locale: 'fr',
     source: {
       added: 'New',
     },
@@ -141,6 +146,7 @@ describe('merge translation spending', () => {
 
   it('copies strings with nothing to translate instead of paying for them', () => {
     const plan = planCatalogTranslations({
+      locale: 'fr',
       source: {
         rank: '10',
         ratio: '{{done}}/{{total}}',
@@ -177,10 +183,10 @@ describe('merge translation spending', () => {
         b: ' ',
       },
     ]) {
-      expect(() => validateTranslationBatch(entries, response)).toThrow();
+      expect(() => validateTranslationBatch('fr', entries, response)).toThrow();
     }
     expect(
-      validateTranslationBatch(entries, {
+      validateTranslationBatch('fr', entries, {
         a: 'Bonjour',
         b: 'Au revoir',
       }),
@@ -207,10 +213,34 @@ describe('merge translation spending', () => {
     ] as const)
       expect(isModelTalking(english, text), text).toBe(false);
 
-    expect(validateTranslationBatch({ a: 'Hello', b: 'Discard' }, { a: 'مرحبا', b: refusal })).toEqual({ a: 'مرحبا' });
+    expect(validateTranslationBatch('ar', { a: 'Hello', b: 'Discard' }, { a: 'مرحبا', b: refusal })).toEqual({
+      a: 'مرحبا',
+    });
     const source = { a: 'Hello', b: 'Discard' };
-    const plan = planCatalogTranslations({ source, target: { a: 'مرحبا', b: refusal }, sources: source });
+    const plan = planCatalogTranslations({ locale: 'ar', source, target: { a: 'مرحبا', b: refusal }, sources: source });
     expect([plan.todo, plan.target]).toEqual([['b'], { a: 'مرحبا' }]);
+  });
+
+  it('asks again for a word that came back in another language’s letters', () => {
+    for (const [locale, english, text] of [
+      ['ar', 'Melee', '近战'],
+      ['ru', 'Share card', 'Карточка для分享'],
+      ['zh', 'Melee', 'ближний бой'],
+    ] as const)
+      expect(hasStrayScript(locale, english, text), text).toBe(true);
+    for (const [locale, english, text] of [
+      ['zh', 'Melee', '近战'],
+      ['ja', 'Share card', 'シェアカード 分享'],
+      ['es', 'Learn 漢字', 'Aprende 漢字'],
+      ['ru', 'RMH Music', 'RMH Music'],
+    ] as const)
+      expect(hasStrayScript(locale, english, text), text).toBe(false);
+
+    const source = { a: 'Melee' };
+    expect(validateTranslationBatch('ar', source, { a: '近战' })).toEqual({});
+    expect(planCatalogTranslations({ locale: 'ar', source, target: { a: '近战' }, sources: source }).todo).toEqual([
+      'a',
+    ]);
   });
 });
 
@@ -230,6 +260,7 @@ describe('paying for a string at most once', () => {
       fresh: 'Quit',
     };
     const adopted = adoptPaidTranslations({
+      locale: 'fr',
       source,
       target,
       sources,
@@ -261,6 +292,7 @@ describe('paying for a string at most once', () => {
     const target: Catalog = {};
     const sources: Catalog = {};
     adoptPaidTranslations({
+      locale: 'fr',
       source: {
         a: 'New wording',
       },
@@ -287,6 +319,7 @@ describe('paying for a string at most once', () => {
     };
     const sources: Catalog = {};
     adoptPaidTranslations({
+      locale: 'fr',
       source,
       target,
       sources,
