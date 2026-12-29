@@ -144,7 +144,8 @@ async function translateWithRetry(
   where: string,
 ): Promise<{ translated: Catalog; failed: string[] }> {
   try {
-    return { translated: await translateBatch(entries, target), failed: [] };
+    const translated = await translateBatch(entries, target);
+    return { translated, failed: Object.keys(entries).filter((key) => !(key in translated)) };
   } catch (err) {
     const keys = Object.keys(entries);
     console.warn(`[i18n]   ${where} batch failed, retrying in halves: ${(err as Error).message}`);
@@ -154,7 +155,9 @@ async function translateWithRetry(
       const half: Catalog = {};
       for (const k of part) half[k] = entries[k];
       try {
-        Object.assign(translated, await translateBatch(half, target));
+        const answered = await translateBatch(half, target);
+        Object.assign(translated, answered);
+        failed.push(...part.filter((key) => !(key in answered)));
       } catch (again) {
         failed.push(...part);
         console.warn(`[i18n]   ${where} ${part.length} key(s) failed again: ${(again as Error).message}`);
