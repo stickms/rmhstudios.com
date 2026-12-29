@@ -299,6 +299,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /web-rs/
+            # A test holds the theme's version to React's (crates/ui/src/calc/upkeep.rs).
+            /lib/themes/tokens.ts
       # The dependencies' build only: the workspace's own crates change with every pull request.
       - name: Restore the Rust build
         id: cargo
