@@ -1,10 +1,11 @@
 //! What works on a post card the server drew (`ui/post/card.rs`): opening it, its covers, spoilers and links, like,
 //! repost, reactions and share, and counting it as seen. Every listener is on the document, so posts added later are worked on too.
 //!
-//! The post's menu, edit history and picture viewer are dialogs and are not here yet.
+//! The post's menu and picture viewer are parts of their own (`post_menu.rs`, `viewer.rs`).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
+use std::time::Duration;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -13,17 +14,32 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{
     Element, Event, HtmlTemplateElement, IntersectionObserver, IntersectionObserverEntry, IntersectionObserverInit,
-    KeyboardEvent,
+    KeyboardEvent, MouseEvent, PointerEvent,
 };
 
-use super::dom::{all, find, set_attr};
+use super::dom::{all, esc, find, set_attr};
+use super::lazy::PostAsk;
 use super::{api, field, listen, member, post_kinds, post_links};
 use crate::calc::count::count_of;
+use crate::calc::twemoji;
 use crate::i18n::use_t;
 use crate::islands::toast::{self, Kind, Toast};
 
 pub const CARD: &str = "article[data-feed-post]";
 const MENU: &str = "article[data-feed-post] [data-act='menu']";
+const PICTURE: &str = "article[data-feed-post] .feed-media__tile";
+
+fn viewer_part(tile: Option<Element>) {
+    spawn_local(async move {
+        let _ = super::lazy::viewer(tile).await;
+    });
+}
+
+fn ask_part(ask: PostAsk) {
+    spawn_local(async move {
+        let _ = super::lazy::post_ask(ask).await;
+    });
+}
 
 fn menu_part(trigger: Option<Element>) {
     spawn_local(async move {
@@ -51,12 +67,15 @@ pub fn attach() {
             let _ = img.replace_with_with_str_1(&glyph);
         }
     });
-    // The menu's code is fetched as soon as a trigger is pointed at or focused.
+    // The menu's code is fetched as soon as a trigger is pointed at or focused, and the viewer's at a picture.
     for event in ["pointerover", "focusin"] {
         listen(&document(), event, false, |event| {
             let on = event.target().and_then(|t| t.dyn_into::<Element>().ok());
-            if on.is_some_and(|on| on.closest(MENU).ok().flatten().is_some()) {
+            let Some(on) = on else { return };
+            if on.closest(MENU).ok().flatten().is_some() {
                 menu_part(None);
+            } else if on.closest(PICTURE).ok().flatten().is_some() {
+                viewer_part(None);
             }
         });
     }
@@ -73,6 +92,7 @@ pub fn attach() {
     if let Some(page) = document().document_element() {
         count_views(&page);
     }
+    reaction_triggers();
     post_links::attach();
     post_kinds::attach();
     super::post_polls::attach();
@@ -100,6 +120,12 @@ fn act(event: &Event, key: bool) {
     } else if let Some(button) = closest(".feed-media__reveal") {
         if !key && let Some(holder) = button.parent_element() {
             unpack(&holder);
+        }
+    } else if let Some(tile) = closest(".feed-media__tile") {
+        if !key {
+            // The row's own link to the post is under it.
+            event.prevent_default();
+            viewer_part(Some(tile));
         }
     } else if let Some(chip) = closest("button[data-emoji]") {
         if !key {
@@ -173,6 +199,8 @@ fn press(button: &Element) {
                 go(&to);
             }
         }
+        Some("unlock") => super::post_unlock::press(button, id),
+        Some("history") => ask_part(PostAsk::History(id)),
         Some("menu") => menu_part(Some(button.clone())),
         Some("like") => toggle(button, id, "/like", true),
         // Repost, quote and the quotes, in a menu; a visitor is asked to sign in.
@@ -356,6 +384,119 @@ fn react(button: &Element) {
         }
         set_attr(&button, "data-busy", None);
     });
+}
+
+/// Right-click, or a finger held, on a card of a list opens the reactions (`useReactionTrigger`).
+fn reaction_triggers() {
+    /// Android says `contextmenu` for a held finger too.
+    const APART: f64 = 300.0;
+    const HELD: Duration = Duration::from_millis(500);
+    thread_local!(static OPENED: Cell<f64> = const { Cell::new(f64::MIN) });
+    // The press being timed: its timer and where it began.
+    thread_local!(static PRESS: Cell<Option<(TimeoutHandle, i32, i32)>> = const { Cell::new(None) });
+    thread_local!(static SWALLOW: Cell<bool> = const { Cell::new(false) });
+    fn card_of(event: &Event) -> Option<Element> {
+        let target = event.target()?.dyn_into::<Element>().ok()?;
+        if target.closest("textarea, input, [contenteditable]").ok().flatten().is_some() {
+            return None;
+        }
+        let card = target.closest(CARD).ok().flatten()?;
+        // A post on its own page has no reactions, nor does one that is gone.
+        let open = !card.has_attribute("data-focal") && find::<Element>(&card, "[data-slot='post-menu']").is_some();
+        open.then_some(card)
+    }
+    fn open(card: Element, x: i32, y: i32) {
+        let now = js_sys::Date::now();
+        if now - OPENED.get() < APART {
+            return;
+        }
+        OPENED.set(now);
+        ask_part(PostAsk::React(card, (x, y)));
+    }
+    fn drop_press() {
+        if let Some((timer, ..)) = PRESS.take() {
+            timer.clear();
+        }
+    }
+    listen(&document(), "contextmenu", false, |event| {
+        let Some(card) = card_of(&event) else { return };
+        event.prevent_default();
+        drop_press();
+        let at: &MouseEvent = event.unchecked_ref();
+        open(card, at.client_x(), at.client_y());
+    });
+    listen(&document(), "pointerdown", false, |event| {
+        drop_press();
+        SWALLOW.set(false);
+        let pointer: &PointerEvent = event.unchecked_ref();
+        if pointer.pointer_type() != "touch" || !pointer.is_primary() {
+            return;
+        }
+        let Some(card) = card_of(&event) else { return };
+        let (x, y) = (pointer.client_x(), pointer.client_y());
+        let timer = set_timeout_with_handle(
+            move || {
+                PRESS.set(None);
+                // Lifting the finger must not open the post.
+                SWALLOW.set(true);
+                open(card, x, y);
+            },
+            HELD,
+        );
+        PRESS.set(timer.ok().map(|timer| (timer, x, y)));
+    });
+    listen(&document(), "pointermove", false, |event| {
+        let Some((timer, x, y)) = PRESS.get() else { return };
+        let pointer: &PointerEvent = event.unchecked_ref();
+        if (pointer.client_x() - x).abs() > 10 || (pointer.client_y() - y).abs() > 10 {
+            timer.clear();
+            PRESS.set(None);
+        }
+    });
+    for end in ["pointerup", "pointercancel", "scroll"] {
+        listen(&document(), end, true, |_| drop_press());
+    }
+    listen(&document(), "click", true, |event| {
+        if SWALLOW.replace(false) {
+            event.prevent_default();
+            event.stop_propagation();
+        }
+    });
+}
+
+/// Adds the reader's `emoji` to a card, or takes it back where it is theirs. Its chip is there at once.
+pub fn react_with(card: &Element, emoji: &str) {
+    let chips = all::<Element>(card, "button[data-emoji]");
+    if let Some(chip) = chips.iter().find(|chip| chip.get_attribute("data-emoji").as_deref() == Some(emoji)) {
+        return react(chip);
+    }
+    let holder = chips.first().and_then(|chip| chip.parent_element()).or_else(|| {
+        let actions = find::<Element>(card, "[data-slot='post-main'] > .feed-actions")?;
+        let holder = document().create_element("div").ok()?;
+        let _ = holder.set_attribute("class", "flex flex-wrap gap-1 mt-2");
+        let _ = actions.before_with_node_1(&holder);
+        Some(holder)
+    });
+    let (Some(holder), Ok(chip)) = (holder, document().create_element("button")) else { return };
+    let _ = chip.set_attribute("type", "button");
+    let _ = chip.set_attribute("data-emoji", emoji);
+    let picture = match twemoji::file(emoji) {
+        Some(file) => [
+            r#"<img class="emoji" draggable="false" alt=""#,
+            &esc(emoji),
+            r#"" src=""#,
+            twemoji::BASE,
+            &file,
+            r#".svg">"#,
+        ]
+        .concat(),
+        None => esc(emoji),
+    };
+    chip.set_inner_html(
+        &[r#"<span class="text-sm leading-none">"#, &picture, r#"</span><span class="font-mono">0</span>"#].concat(),
+    );
+    let _ = holder.append_child(&chip);
+    react(&chip);
 }
 
 /// A post is seen when its card comes near the window, once a page.

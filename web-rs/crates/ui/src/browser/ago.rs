@@ -25,7 +25,7 @@ pub fn attach() {
 }
 
 /// Whether there were any.
-fn tell() -> bool {
+pub(super) fn tell() -> bool {
     let Ok(times) = document().query_selector_all("time[data-ago]") else { return false };
     let now = Moment::from_ms(js_sys::Date::now() as i64);
     for index in 0..times.length() {

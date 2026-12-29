@@ -482,10 +482,17 @@ pub(crate) fn preview_place(url: &str) -> AnyView {
 fn locked(price: u64) -> AnyView {
     let t = use_t("feed");
     view! {
-        <div class="mt-2 flex flex-col items-center gap-2 border-y border-dashed border-site-border px-4 py-6 text-center">
+        <div data-locked="" class="mt-2 flex flex-col items-center gap-2 border-y border-dashed border-site-border px-4 py-6 text-center">
             <div class="rounded-full p-2">{icon(Icon::Lock, "h-5 w-5 text-site-accent")}</div>
             <p class="text-sm font-medium text-site-text">{t.s("post-locked", "This post is locked")}</p>
-            <button data-slot="button" data-variant="default" data-size="sm" class=Variant::Default.class(Size::Sm)>
+            <button
+                type="button"
+                data-act="unlock"
+                data-slot="button"
+                data-variant="default"
+                data-size="sm"
+                class=Variant::Default.class(Size::Sm)
+            >
                 <span class="inline-flex items-center gap-1">
                     {t.s("unlock-for", "Unlock for")} " "
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -715,6 +722,11 @@ fn body(post: &Post, actual: &str, now: Moment, focal: bool) -> AnyView {
     view! { {flair} {warned(post, &post.id, inner)} }.into_any()
 }
 
+/// What takes the lock's place once a post has been paid for. Nothing where it is still locked.
+pub(crate) fn unlocked(post: &Post, now: Moment, focal: bool) -> Option<AnyView> {
+    (!post.locked).then(|| body(post, &post.id, now, focal))
+}
+
 /// What "Edit" and the picture descriptions start from and the card's markup does not say plainly.
 fn edit_data(post: &Post) -> Option<String> {
     let pictures: Vec<(&str, &str)> = post
@@ -876,5 +888,23 @@ pub fn PostCard<'a>(
                 </div>
             </div>
         </article>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lock_is_only_replaced_by_a_post_that_is_paid_for() {
+        let read = |json| serde_json::from_str::<Post>(json).unwrap();
+        let now = Moment::from_ms(0);
+        Owner::new().with(|| {
+            provide_context(crate::i18n::Locale::ENGLISH);
+            let locked = read(r#"{"id":"a","createdAt":"2027-01-01T00:00:00Z","locked":true,"unlockPrice":5}"#);
+            assert!(unlocked(&locked, now, false).is_none());
+            let open = read(r#"{"id":"a","createdAt":"2027-01-01T00:00:00Z","content":"oranges"}"#);
+            assert!(unlocked(&open, now, false).unwrap().to_html().contains("oranges"));
+        });
     }
 }

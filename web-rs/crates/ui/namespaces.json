@@ -23,6 +23,7 @@
   "c-lockdown",
   "c-moderation",
   "c-news",
+  "c-profile-modules",
   "c-saves",
   "c-status",
   "c-ui",
@@ -92,5 +93,6 @@
   "audience",
   "community-bans",
   "spending-budget",
-  "c-creator"
+  "c-creator",
+  "theme-studio"
 ]

@@ -47,6 +47,7 @@ mod post_links;
 mod post_menu;
 mod post_page;
 mod post_polls;
+mod post_unlock;
 mod predictions;
 mod profile;
 mod profile_dialogs;
@@ -77,7 +78,9 @@ mod swap_reveal;
 pub mod tab_badge;
 mod talk;
 mod talk_sheets;
+mod theme_studio;
 mod tools;
+mod viewer;
 
 use std::cell::OnceCell;
 use std::time::Duration;
@@ -249,6 +252,9 @@ fn parts() {
     }
     if has("[data-desk]") {
         fetch(lazy::settings());
+    }
+    if has("[data-studio]") {
+        fetch(lazy::theme_studio());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

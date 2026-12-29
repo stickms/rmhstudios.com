@@ -50,10 +50,14 @@ pub mod socketio;
 pub mod store;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
+pub mod theme;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
 pub mod tools;
+pub mod twemoji;
 #[cfg(any(feature = "hydrate", test))]
 pub mod upkeep;
+#[cfg(any(feature = "hydrate", test))]
+pub mod viewer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod vitals;

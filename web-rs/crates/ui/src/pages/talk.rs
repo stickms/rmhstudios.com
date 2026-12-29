@@ -652,8 +652,10 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     if address.query("full").is_some() {
         return None;
     }
+    let title = use_t("notifications-inbox").s("talk-title", "Conversation");
+    let about = use_t("notifications-inbox").s("talk-description", "A private conversation on RMH Studios.");
     if answers.0.is_empty() {
-        return super::messages::for_a_visitor(address);
+        return super::messages::for_a_visitor(address, title, about);
     }
     let id = id_of(address);
     let (pane, side, words) = if missing(answers) {
@@ -663,7 +665,6 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         (pane(&found, id)?, side(&found, id), words())
     };
     let inbox = use_t("feed").s("inbox-title", "Inbox");
-    let title = use_t("notifications-inbox").s("talk-title", "Conversation");
     let html = [
         "<nav class=\"talk-side\" aria-label=\"",
         &esc(inbox),
@@ -687,8 +688,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     };
     Some(drawn(view)?.with_head(Head {
         title: format!("{title} | RMH Studios"),
-        description:
-            use_t("notifications-inbox").s("talk-description", "A private conversation on RMH Studios.").to_owned(),
+        description: about.to_owned(),
         path: address.path.to_string(),
         hidden: true,
         ..Head::default()
