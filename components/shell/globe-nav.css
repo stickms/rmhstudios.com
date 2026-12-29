@@ -4,8 +4,8 @@
    DESKTOP. The limb of a planet whose middle is off the window's start edge. The sidebar's links stand on that same circle
    (site-shell.css, THE LIMB, shapes their lines to it), each on a drop; the moon under them opens the planet. The box is the
    sidebar's own sticky box laid over it, so a page that rubber-bands carries both (owner, 2026-11-13).
-   PHONE. A chain of five drops above the bottom edge: four places and, in the middle, the moon. It stands 14px off the edge
-   and is as wide as its drops: nothing is painted along the edge itself (iOS edge contract).
+   PHONE. The moon alone, 14px off the bottom edge (owner, 2026-12-29: "just have the one globe at the bottom"): every place is
+   in the planet it opens. Nothing is painted along the edge itself (iOS edge contract).
    OUT (`data-planet-out` on the frame, from the press until the planet is home again): the canvas is the window, the pins
    are the drops, and the sidebar's words are away. `data-open` is the menu being open, for hands and for readers.
 
@@ -13,7 +13,7 @@
 
 .site-shell__frame {
   --planet-moon: 72px;
-  /* How far above the bottom edge a bottom-centre notice must stand to clear the chain (site-shell.css). */
+  /* How far above the bottom edge a bottom-centre notice must stand to clear the moon (site-shell.css). */
   --globe-dish-clear: calc(14px + var(--planet-moon) + 16px);
   /* How far the limb reaches into the sidebar, how big the planet is, and how far down its middle is. A wide window sees
      more of the planet, so there it is smaller and rounder. */
@@ -34,8 +34,9 @@
   position: fixed;
   inset-inline-start: 50%;
   inset-block-end: calc(var(--globe-bottom) - 12px);
-  inline-size: 344px;
-  block-size: 112px;
+  /* Room for the moon and its light, and for a pull or a swipe on it. */
+  inline-size: 216px;
+  block-size: 216px;
   translate: -50% 0;
   z-index: var(--z-floating);
   overflow: clip;
@@ -83,6 +84,13 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
 [data-planet-wet] .globe-nav__planet {
   visibility: hidden;
 }
+@media (max-width: 1023.98px) {
+  [data-planet-out] .globe-nav__planet {
+    position: fixed;
+    top: 50%;
+    left: 0;
+  }
+}
 /* A page just moved to, until its canvas is there: the ember stands where the last page left it (lib/prepaint/planet.ts),
    and not at the place it is running to. */
 [data-ember-kept] .site-shell__frame:not([data-planet-wet]) .globe-nav__sky::after {
@@ -96,7 +104,7 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
   corner-shape: round;
   background: var(--site-accent);
 }
-[data-ember-kept] .site-shell__frame:not([data-planet-wet]) :is(.site-sidebar__link, .globe-nav__tab)[aria-current='page']::before {
+[data-ember-kept] .site-shell__frame:not([data-planet-wet]) .site-sidebar__link[aria-current='page']::before {
   background: var(--planet-ink);
 }
 
@@ -188,81 +196,6 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
   display: none;
 }
 
-/* ── The phone's chain ──────────────────────────────────────────────────────────────────────────────────────────── */
-
-/* Level with the moon's middle. */
-.globe-nav__tabs {
-  position: fixed;
-  inset-inline-start: 50%;
-  inset-block-end: calc(var(--globe-bottom) + 11px);
-  z-index: var(--z-floating);
-  display: flex;
-  gap: 2px;
-  translate: -50% 0;
-}
-[dir='rtl'] .globe-nav__tabs {
-  translate: 50% 0;
-}
-.globe-nav__tab:nth-child(3) {
-  margin-inline-start: 76px;
-}
-.globe-nav .globe-nav__tab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  box-sizing: border-box;
-  inline-size: 60px;
-  block-size: 60px;
-  /* The word stands where the drop is still wide enough to hold the longest of them. */
-  padding-block-start: 12px;
-  border-radius: 50%;
-  corner-shape: round;
-  color: var(--planet-on);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 14px;
-  text-decoration: none;
-  -webkit-touch-callout: none;
-}
-.globe-nav__tab::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--planet-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--planet-on) 14%, transparent);
-}
-[data-planet-wet] .globe-nav__tab::before {
-  visibility: hidden;
-}
-.globe-nav__tab > svg {
-  flex: none;
-  inline-size: 20px;
-  block-size: 20px;
-  stroke-width: 1.75;
-}
-.globe-nav__tab > span {
-  max-inline-size: 54px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.globe-nav .globe-nav__tab[aria-current='page'] {
-  color: var(--site-accent-fg);
-}
-.globe-nav__tab[aria-current='page']::before {
-  background: var(--site-accent);
-}
-[data-planet-out] .globe-nav__tabs {
-  opacity: 0;
-  pointer-events: none;
-}
-
 /* ── Out: the veil, the places in orbit, the name across the planet ─────────────────────────────────────────────── */
 
 .globe-nav__veil {
@@ -299,9 +232,10 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
 }
 .globe-nav__pins {
   position: fixed;
-  /* The middle of the window, in physical terms: planet.ts places the pins from there in either direction. */
+  /* The left end of the window's middle line, in physical terms: planet.ts places the pins from there in either
+     direction. Not its centre: a scrollbar that takes room moves that. */
   top: 50%;
-  left: 50%;
+  left: 0;
   inline-size: 0;
   block-size: 0;
   z-index: calc(var(--z-hub-orb-open) + 2);
@@ -355,7 +289,7 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
   position: absolute;
   left: 50%;
   opacity: var(--names, 1);
-  translate: -50% 0;
+  translate: calc(-50% + var(--in, 0px)) 0;
 }
 .globe-nav__pin[data-at='over'] .globe-nav__pin-name {
   bottom: calc(100% + 7px);
@@ -407,7 +341,7 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
 .globe-nav__word {
   position: fixed;
   top: 50%;
-  left: 50%;
+  left: 0;
   z-index: calc(var(--z-hub-orb-open) + 1);
   color: var(--planet-on);
   font-family: var(--site-font-display);
@@ -604,7 +538,6 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
   .globe-nav:not([data-open]) .globe-nav__veil {
     pointer-events: none;
   }
-  .globe-nav__tabs,
   .globe-nav__peek {
     display: none;
   }
@@ -635,7 +568,6 @@ html.ios-webkit .globe-nav[data-open] ~ .site-main {
   }
   .globe-nav .globe-nav__globe,
   .globe-nav__pin-dot,
-  .globe-nav .globe-nav__tab,
   .globe-nav__bar {
     border: 1px solid ButtonText;
   }

@@ -58,6 +58,20 @@ export function unpack(d: Drop, kept: readonly number[] | undefined): void {
   [d.x, d.y, d.r, d.vx, d.vy, d.vr] = kept as [number, number, number, number, number, number];
 }
 
+/** Carries a drop along with what it stands on, speed and all: it does not trail it. */
+export function carry(d: Drop, dx: number, dy: number): void {
+  d.x += dx;
+  d.y += dy;
+}
+
+/** The most the globe rolls with the page, radians a second: faster, its dots seem to run backwards. */
+const ROLL_MOST = 3.6;
+/** How fast it rolls while the page moves at `speed`, px a second: one to one at reading speed, less and less past it. */
+export const rollSpeed = (speed: number): number => ROLL_MOST * Math.tanh(speed / 60 / ROLL_MOST);
+
+/** `n` held within `most` either way, softly. */
+export const within = (n: number, most: number): number => most * Math.tanh(n / most);
+
 /** Puts a drop where it is heading, at rest. */
 export function settle(d: Drop): void {
   d.x = d.tx;

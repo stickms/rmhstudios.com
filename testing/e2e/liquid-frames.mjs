@@ -60,6 +60,11 @@ function record() {
     if (['uPlanet', 'uMoon', 'uEmber', 'uDrop'].includes(uniform)) seen[uniform.slice(1)] = Array.from(values);
     return uniform3fv.call(this, at, values);
   };
+  const { uniform4f } = gl;
+  gl.uniform4f = function (at, ...values) {
+    if (names.get(at) === 'uView') seen.View = values;
+    return uniform4f.call(this, at, ...values);
+  };
   gl.drawArrays = function (...rest) {
     const { width, height, clientWidth } = this.canvas;
     const at = began + (now ?? performance.now());
@@ -90,6 +95,7 @@ function record() {
     still: document.documentElement.style.getPropertyValue('--ember-y'),
   });
   window.liquid = {
+    last: () => frames.at(-1) ?? last,
     take: () => [...kept(), mine()],
     clear() {
       sessionStorage.removeItem(KEY);
@@ -98,6 +104,36 @@ function record() {
     },
   };
   addEventListener('pagehide', () => sessionStorage.setItem(KEY, JSON.stringify([...kept(), mine()])));
+}
+
+/**
+ * Scrolls a phone's page down and back while the window's bottom edge moves 62px, as Safari's toolbar moves it. The
+ * furthest the globe was drawn from its own button in any frame, px.
+ */
+async function ride() {
+  const root = document.querySelector('.globe-nav');
+  const [dock, water] = ['dock', 'water'].map((name) => root.querySelector(`.globe-nav__${name}`));
+  const began = performance.now();
+  let worst = null;
+  for (let t = 0; t < 1900; t = performance.now() - began) {
+    await new Promise(requestAnimationFrame);
+    if (t < 1500) scrollBy(0, t < 800 ? 22 : -22);
+    root.style.setProperty('--vv-follow', `${Math.sin(Math.min(1, t / 1500) * Math.PI) * 62}px`);
+    // Once everything this frame had to run has run.
+    await new Promise((done) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = done;
+      port2.postMessage(0);
+    });
+    const { Moon, View } = window.liquid.last() ?? {};
+    if (!Moon || !View) continue;
+    const [box, canvas] = [dock.getBoundingClientRect(), water.getBoundingClientRect()];
+    const x = canvas.left + Moon[0] - View[0] - box.left - box.width / 2;
+    const y = canvas.top + Moon[1] - View[1] - box.top - box.height / 2;
+    worst = Math.max(worst ?? 0, Math.hypot(x, y));
+  }
+  root.style.removeProperty('--vv-follow');
+  return worst;
 }
 
 const wrong = [];
@@ -168,8 +204,14 @@ for (const [size, width, height] of [
     continue;
   }
   await page.waitForTimeout(3000);
-  const link = (path) =>
-    page.locator(`${size === 'desktop' ? '.site-sidebar__link' : '.globe-nav__tab'}[href$="${path}"]`).first();
+  const link = (path) => page.locator(`.site-sidebar__link[href$="${path}"]`).first();
+
+  /** What a phone does to move: the globe, then the place. */
+  const openThe = (path) => async () => {
+    await page.locator('[data-globe-button]').click();
+    await page.waitForTimeout(1200);
+    await page.locator(`.globe-nav__pin[href$="${path}"]`).evaluate((pin) => pin.click());
+  };
 
   /** Does something and reads what was drawn. */
   const watch = async (what, act, wait = 2600) => {
@@ -229,7 +271,9 @@ for (const [size, width, height] of [
     const [a, b] = [left.last, entered.frames[0]];
     const gap = between(point(a, 'Ember'), point(b, 'Ember'));
     say(gap < 2, `${size} ${what}: the ember goes on from where it was (${gap.toFixed(1)}px off)`);
-    // The canvas before the first paint, or the still ember in the same place.
+    // The canvas before the first paint, or the still ember in the same place. From the open planet there is no still
+    // picture to show: where the canvas is late, the next page is there first.
+    if (size === 'phone' && what === 'move') return;
     const y = Number.parseFloat(entered.still);
     say(
       entered.frames[0].at <= entered.paint + 1 || Number.isFinite(y),
@@ -240,7 +284,13 @@ for (const [size, width, height] of [
   else {
     await page.goto(`${BASE}/services`);
     await page.waitForTimeout(2500);
-    await go('move', () => link('/games').click(), '/services', '/games');
+    await go('move', openThe('/games'), '/services', '/games');
+    // A phone has the globe alone: the water stays in it while the page and the browser's toolbar move.
+    const worst = await page.evaluate(ride);
+    say(
+      worst !== null && worst < 0.5,
+      `phone scroll: the globe is drawn on its own button (${worst?.toFixed(2)}px off)`,
+    );
   }
   await go('back', () => page.goBack({ waitUntil: 'commit' }), size === 'desktop' ? '/news' : '/games', '/services');
 
