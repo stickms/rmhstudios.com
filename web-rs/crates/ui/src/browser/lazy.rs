@@ -199,6 +199,13 @@ pub fn palette() -> Loaded<()> {
     Ok(())
 }
 
+/// The settings pages: the desk's search and their controls.
+#[wasm_split(settings, fallible)]
+pub fn settings() -> Loaded<()> {
+    super::settings::attach();
+    Ok(())
+}
+
 /// What a member's device and account settle between them.
 #[wasm_split(appearance, fallible)]
 pub fn appearance() -> Loaded<Answer<()>> {

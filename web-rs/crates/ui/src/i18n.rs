@@ -41,6 +41,19 @@ pub fn with_locale(code: &str, path: &str) -> String {
     if path == "/" { format!("/{code}") } else { format!("/{code}{path}") }
 }
 
+/// `LOCALES` and `LOCALE_LABELS` of `lib/i18n/config.ts`.
+pub const LOCALES: [(&str, &str); 9] = [
+    ("en", "English"),
+    ("zh", "中文"),
+    ("ar", "العربية"),
+    ("hi", "हिन्दी"),
+    ("es", "Español"),
+    ("fr", "Français"),
+    ("pt", "Português"),
+    ("ru", "Русский"),
+    ("ja", "日本語"),
+];
+
 pub type Catalog = HashMap<String, HashMap<String, String>>;
 
 /// The language a page is drawn in.

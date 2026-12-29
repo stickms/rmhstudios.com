@@ -1,6 +1,8 @@
 //! The arithmetic behind the behaviours and islands, apart from the DOM so that it can be tested natively.
 
 #[cfg(any(feature = "hydrate", test))]
+pub mod access;
+#[cfg(any(feature = "hydrate", test))]
 pub mod altimeter;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
