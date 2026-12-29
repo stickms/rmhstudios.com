@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { buttonVariants } from '@/components/ui/button';
 import { FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { LOCALE_LABELS, LOCALES } from '@/lib/i18n/config';
+import { DEFAULT_THEME_TOKENS, lintThemeContrast, themeCssVars, type ThemeTokens } from '@/lib/themes/tokens';
 import { cn } from '@/lib/utils';
 
 const UI = join(import.meta.dirname, '../../../web-rs/crates/ui/src');
@@ -73,5 +74,20 @@ describe('web-rs controls', () => {
       FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((f) => [f.id, f.label]);
     expect(faces('TEXT_FACES')).toEqual(theirs(false));
     expect(faces('MONO_FACES')).toEqual(theirs(true));
+  });
+});
+
+describe('web-rs theme colours', () => {
+  it('holds the cases the Rust side checks itself against', () => {
+    const cases = JSON.parse(read('calc/theme_cases.json')) as {
+      tokens: ThemeTokens;
+      vars: unknown;
+      issues: unknown;
+    }[];
+    expect(cases[0].tokens).toEqual(DEFAULT_THEME_TOKENS);
+    for (const { tokens, vars, issues } of cases) {
+      expect(vars).toEqual(themeCssVars(tokens));
+      expect(issues).toEqual(lintThemeContrast(tokens));
+    }
   });
 });

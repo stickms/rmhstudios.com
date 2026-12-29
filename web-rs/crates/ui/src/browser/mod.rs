@@ -77,6 +77,7 @@ mod sw;
 mod swap_reveal;
 pub mod tab_badge;
 mod talk;
+mod theme_studio;
 mod tools;
 mod viewer;
 
@@ -250,6 +251,9 @@ fn parts() {
     }
     if has("[data-desk]") {
         fetch(lazy::settings());
+    }
+    if has("[data-studio]") {
+        fetch(lazy::theme_studio());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

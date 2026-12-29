@@ -262,6 +262,13 @@ pub fn palette() -> Loaded<()> {
     Ok(())
 }
 
+/// The theme studio.
+#[wasm_split(theme_studio, fallible)]
+pub fn theme_studio() -> Loaded<()> {
+    super::theme_studio::attach();
+    Ok(())
+}
+
 /// The settings pages: the desk's search and their controls.
 #[wasm_split(settings, fallible)]
 pub fn settings() -> Loaded<()> {

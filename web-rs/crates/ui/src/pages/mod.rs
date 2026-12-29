@@ -44,6 +44,7 @@ mod sections;
 mod security;
 mod settings;
 mod settings_appearance;
+mod settings_themes;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -314,6 +315,19 @@ pub static PAGES: &[Page] = &[
         parts: &["settings"],
         member_asks: Some(settings::owned_asks),
         draw: settings_appearance::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/themes",
+        route: "/_site/settings/themes",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Theme Studio | RMH Studios",
+        description: "Design a theme of your own for RMH Studios, or buy one that another member made.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings_themes::asks),
+        draw: settings_themes::draw,
         early: true,
         ..PAGE
     },
@@ -607,6 +621,7 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/theme-studio", asks: Some(settings_themes::asks), draw: settings_themes::part, ..PAGE },
     Page { path: "/api/rs/vibe-gallery", asks: Some(create::asks), draw: create::part, ..PAGE },
     Page { path: "/api/rs/builds", asks: Some(create_builds::asks), draw: create_builds::part, ..PAGE },
     Page { path: "/api/rs/personas", asks: Some(create_personas::asks), draw: create_personas::part, ..PAGE },
