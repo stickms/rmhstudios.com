@@ -207,8 +207,9 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let user = use_user();
     let path = ["/u/", &segment(address.param("userid"))].concat();
     let Said::Found(profile) = answers.said::<Profile>(0)? else {
-        let head = Head { title: "User Not Found | RMH".into(), path, no_canonical: true, ..Head::default() };
-        return Some(Drawn { view: missing().into_any(), head: Some(head), status: 200 });
+        let head =
+            Head { title: "User Not Found | RMH".into(), path, hidden: true, no_canonical: true, ..Head::default() };
+        return Some(Drawn { view: missing().into_any(), head: Some(head), status: 404 });
     };
     // A showcase and a pet are drawn by React alone.
     if !profile.modules.is_empty() || profile.cosmetics.as_ref().is_some_and(|c| c.pet.is_some()) {

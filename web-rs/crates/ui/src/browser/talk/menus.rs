@@ -8,12 +8,14 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsValue;
 use web_sys::{Element, HtmlInputElement};
 
-use super::{Held, compose, find, refresh, rich, row_of, set_attr, side, target, text_of};
+use super::{Held, compose, find, refresh, rich, row_of, set_attr, side, slash, target, text_of};
 use crate::address::segment;
 use crate::browser::compose::popover::{Menu, Popover};
 use crate::browser::dom::{self, esc, on};
-use crate::browser::{api, document, lazy, window};
+use crate::browser::lazy::Sheet;
+use crate::browser::{api, lazy, window};
 use crate::calc::placement::{Align, Side};
+use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
 use crate::islands::dialogs::Confirm;
 use crate::islands::toast;
@@ -126,6 +128,18 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
         html += &item("reply", Icon::Reply, &talk.word("reply"));
         html += &item("copy", Icon::Copy, &talk.word("copy"));
     }
+    let forwards = row.get_attribute("data-forward").and_then(|n| n.parse::<u32>().ok());
+    if forwards.is_some() {
+        html += &item("forward", Icon::Forward, use_t("f-messaging").s("forward-message", "Forward"));
+    }
+    // A day after sending, the descriptions of one's own pictures can still be changed.
+    if mine && !gone && age < 86_400_000.0 && row.query_selector(".talk-shots img").ok().flatten().is_some() {
+        let said = use_t("alt-text-editing").s("menu-item", "Edit image descriptions");
+        html += &item("alts", Icon::Image, said);
+    }
+    if said {
+        html += &item("keep", Icon::Save, use_t("saved-replies").s("save-as-reply", "Save as reply"));
+    }
     let pinned = row.has_attribute("data-pinned");
     if !gone {
         let (icon, word) = if pinned { (Icon::PinOff, "unpin-message") } else { (Icon::Pin, "pin-message") };
@@ -138,9 +152,7 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
     if mine && !gone {
         html += &item("unsend", Icon::Undo2, &talk.word("unsend"));
     }
-    let full = ["/messages/", &segment(&talk.id()), "?full=1"].concat();
-    html += &link(&full, Icon::SlidersHorizontal, &talk.word("options"));
-    let (held, anchor_again) = (talk.clone(), anchor.clone());
+    let (held, anchor_again, row) = (talk.clone(), anchor.clone(), row.clone());
     let label = talk.word("react");
     open(talk, anchor, "menu", &label, Side::Top, &html, move |act, button| match act {
         "quick" => react(&held, id.clone(), button.get_attribute("data-emoji").unwrap_or_default()),
@@ -156,6 +168,27 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
         }
         "copy" => {
             let _ = window().navigator().clipboard().write_text(&text);
+        }
+        "alts" => {
+            let pictures = dom::all::<Element>(&row, ".talk-shots img")
+                .iter()
+                .map(|img| {
+                    let get = |name| img.get_attribute(name).unwrap_or_default();
+                    (get("src"), get("data-alt"))
+                })
+                .collect();
+            let (held, id) = (held.clone(), id.clone());
+            set_timeout_soon(move || sheet(&held, Sheet::Alts { message: id, pictures }));
+        }
+        "forward" => {
+            // Passed on too often, and it goes to one chat at a time (`FORWARD_MANY_THRESHOLD`).
+            let many = forwards.is_some_and(|n| n > 5);
+            let (held, id) = (held.clone(), id.clone());
+            set_timeout_soon(move || sheet(&held, Sheet::Forward { message: id, many }));
+        }
+        "keep" => {
+            let (held, text) = (held.clone(), text.clone());
+            set_timeout_soon(move || sheet(&held, Sheet::Replies(Some(text))));
         }
         "report" => {
             let id = id.clone();
@@ -266,7 +299,8 @@ pub fn conversation(talk: &Held, anchor: &Element) {
         html += &item("mute-week", Icon::BellOff, &talk.word("mute-week"));
     }
     html += &item("block", Icon::Ban, &talk.word("block"));
-    html += &link(&full, Icon::SlidersHorizontal, &talk.word("options"));
+    html += &item("options", Icon::SlidersHorizontal, use_t("f-messaging").s("options-title", "Chat options"));
+    html += &link(&full, Icon::ExternalLink, &talk.word("full"));
     let (held, button) = (talk.clone(), anchor.clone());
     let label = anchor.get_attribute("aria-label").unwrap_or_default();
     open(talk, anchor, "menu", &label, Side::Bottom, &html, move |act, _| {
@@ -284,6 +318,10 @@ pub fn conversation(talk: &Held, anchor: &Element) {
                 preference(&held, &button, json!({ "muteUntil": until }), "data-muted", Some(until.clone()));
             }
             "block" => block(&held),
+            "options" => {
+                let held = held.clone();
+                set_timeout_soon(move || sheet(&held, Sheet::Options));
+            }
             _ => {}
         }
     });
@@ -340,7 +378,7 @@ pub fn emoji(talk: &Held, anchor: &Element) {
     picker(talk, anchor, Rc::new(move |emoji: String| compose::insert(&held, &emoji)));
 }
 
-pub fn gif(talk: &Held, anchor: &Element) {
+pub fn gif(talk: &Held, anchor: &Element, query: String) {
     let (menu, anchor, held) = (talk.menu.clone(), anchor.clone(), talk.clone());
     spawn_local(async move {
         let chosen = Box::new(move |url: String, alt: String| {
@@ -350,8 +388,73 @@ pub fn gif(talk: &Held, anchor: &Element) {
                 let _ = field.focus();
             }
         });
-        let _ = lazy::talk_gif(menu, anchor, chosen).await;
+        if lazy::talk_gif(menu, anchor, chosen).await.is_ok() && !query.is_empty() {
+            slash::search(&query);
+        }
     });
+}
+
+/// Opens one of the conversation's dialogs, fetched when first asked for.
+pub fn sheet(talk: &Held, which: Sheet) {
+    talk.menu.close();
+    let held = talk.clone();
+    // A change to an old message is not in the latest rows.
+    let old = match &which {
+        Sheet::Alts { message, .. } => Some((message.clone(), rich::after(talk, message))),
+        _ => None,
+    };
+    let done: Rc<dyn Fn()> = Rc::new(move || {
+        scheduled(&held);
+        if let Some((id, next)) = old.clone() {
+            spawn_local(rich::changed(held.clone(), id, next));
+        }
+        let held = held.clone();
+        spawn_local(async move {
+            refresh(held.clone()).await;
+            side(held).await;
+        });
+    });
+    let chat = talk.id();
+    spawn_local(async move {
+        let _ = lazy::talk_sheets(which, chat, done).await;
+    });
+}
+
+/// What can be made here besides words: a poll, a list, a throw of the dice.
+pub fn add(talk: &Held, anchor: &Element) {
+    let t = use_t("f-messaging");
+    let n = use_t("notifications-inbox");
+    let narrow = window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or_default() < 480.0;
+    let mut html = String::new();
+    // The narrow row has no room for the GIF button.
+    if narrow {
+        html += &item("gif", Icon::Gif, use_t("feed").s("menu-add-gif", "Add GIF"));
+    }
+    html += &item("poll", Icon::BarChart3, n.s("talk-new-poll", "New poll"));
+    html += &item("checklist", Icon::ListChecks, t.s("checklist-new", "New checklist"));
+    html += &item("roll", Icon::Dices, n.s("talk-roll", "Roll a die"));
+    html += &item("flip", Icon::Coins, t.s("cmd-flip", "Flip a coin"));
+    let (held, button) = (talk.clone(), anchor.clone());
+    let label = anchor.get_attribute("aria-label").unwrap_or_default();
+    open(talk, anchor, "menu", &label, Side::Top, &html, move |act, _| match act {
+        "gif" => {
+            let (held, button) = (held.clone(), button.clone());
+            set_timeout_soon(move || gif(&held, &button, String::new()));
+        }
+        "poll" | "checklist" => {
+            let which = if act == "poll" { Sheet::Poll } else { Sheet::Checklist };
+            let held = held.clone();
+            set_timeout_soon(move || sheet(&held, which));
+        }
+        "roll" => slash::post(&held, "/roll".into(), false),
+        "flip" => slash::post(&held, "/flip".into(), false),
+        _ => {}
+    });
+}
+
+pub fn edit_scheduled(talk: &Held, button: &Element) {
+    let get = |name| button.get_attribute(name).unwrap_or_default();
+    sheet(talk, Sheet::Scheduled { id: get("data-id"), content: get("data-content"), at: get("data-at") });
 }
 
 pub fn saved(talk: &Held, anchor: &Element) {
@@ -383,11 +486,14 @@ pub fn saved(talk: &Held, anchor: &Element) {
         if html.is_empty() {
             html = ["<p class=\"talk-item\">", &esc(&talk.word("no-replies")), "</p>"].concat();
         }
-        let full = ["/messages/", &segment(&talk.id()), "?full=1"].concat();
-        html += &link(&full, Icon::SlidersHorizontal, &talk.word("options"));
+        html += &item("manage", Icon::Pencil, use_t("saved-replies").s("manage", "Manage saved replies"));
         let held = talk.clone();
         let label = anchor.get_attribute("aria-label").unwrap_or_default();
         open(&talk, &anchor, "menu", &label, Side::Top, &html, move |act, button| {
+            if act == "manage" {
+                let held = held.clone();
+                set_timeout_soon(move || sheet(&held, Sheet::Replies(None)));
+            }
             if act != "use" {
                 return;
             }
@@ -535,6 +641,20 @@ pub fn scheduled(talk: &Held) {
                     "<br><bdi>",
                     &esc(row["content"].as_str().unwrap_or_default()),
                     "</bdi></span>",
+                    &[
+                        "<button type=\"button\" class=\"talk-icon\" data-act=\"schedule-edit\" data-id=\"",
+                        &esc(id),
+                        "\" data-content=\"",
+                        &esc(row["content"].as_str().unwrap_or_default()),
+                        "\" data-at=\"",
+                        &esc(row["sendAt"].as_str().unwrap_or_default()),
+                        "\" aria-label=\"",
+                        &esc(use_t("send-later").s("edit", "Edit")),
+                        "\">",
+                        &markup(Icon::Pencil, "size-4"),
+                        "</button>",
+                    ]
+                    .concat(),
                     &button("send-now", id, Icon::Send, talk.word("send-now")),
                     &button("unschedule", id, Icon::Trash2, talk.word("cancel")),
                     "</li>",
@@ -572,8 +692,7 @@ pub fn away(talk: &Held) {
     spawn_local(async move {
         let path = ["/api/messages/away/", &segment(&other), "/status"].concat();
         let Ok(said) = api::get::<Value>(&path).await else { return };
-        let words = document().get_element_by_id("rmh-words").is_some();
-        if talk.turn.get() != turn || said["active"] != true || !words {
+        if talk.turn.get() != turn || said["active"] != true {
             return;
         }
         let Some(state) = talk.within(".talk-state") else { return };

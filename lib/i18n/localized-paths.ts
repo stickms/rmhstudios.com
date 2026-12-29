@@ -61,7 +61,7 @@ export function localizedPaths(): string[] {
 const LEGAL = ['c-lockdown', 'f-access'] as const satisfies readonly Namespace[];
 const GAMES = ['games-hub', 'game-access', 'game-updates', 'f-arcade'] as const satisfies readonly Namespace[];
 const PAGE_NAMESPACES: Readonly<Record<LocalizedPage, readonly Namespace[]>> = {
-  home: [],
+  home: ['f-feed-plus'],
   games: GAMES,
   game: GAMES,
   library: [],

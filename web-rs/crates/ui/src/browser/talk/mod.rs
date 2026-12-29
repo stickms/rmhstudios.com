@@ -2,9 +2,12 @@
 //! its history, and written in. The server draws every message; what arrives is asked for again and merged by id, so
 //! only a message still on its way is drawn here.
 
+mod ai;
 mod compose;
 mod menus;
 mod rich;
+mod slash;
+mod swipe;
 mod voice;
 
 use std::cell::{Cell, RefCell};
@@ -18,8 +21,9 @@ use serde_json::json;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CustomEvent, Element, Event, HtmlInputElement, HtmlTextAreaElement, KeyboardEvent};
 
+use super::compose::field;
 use super::compose::popover::Popover;
-use super::dom::{all, esc, find, set_attr};
+use super::dom::{Listener, all, esc, find, set_attr};
 use super::{api, document, listen, visible, window};
 use crate::address::segment;
 
@@ -50,6 +54,15 @@ struct State {
     temp: u32,
     recording: Option<voice::Recording>,
     expiry: Option<TimeoutHandle>,
+    /// The command chosen in the list over the field.
+    command: usize,
+    /// What the field and the finger on a message are heard by.
+    codes: Vec<Listener>,
+    swipe: Vec<Listener>,
+    /// Waiting to ask for replies and for the rest of the line; the message replies were last asked for.
+    replies: Option<TimeoutHandle>,
+    ghost: Option<TimeoutHandle>,
+    answered: String,
 }
 
 pub(super) struct Talk {
@@ -102,6 +115,8 @@ pub fn attach() {
     });
     let held = talk.clone();
     listen(&root, "click", false, move |event| clicked(&held, &event));
+    let held = talk.clone();
+    listen(&root, "pointerdown", false, move |event| swipe::down(&held, &event));
     let held = talk.clone();
     listen(&root, "input", false, move |event| compose::typed(&held, &event));
     let held = talk.clone();
@@ -164,7 +179,20 @@ fn begin(talk: &Held) {
     dress(talk);
     bottom(talk);
     compose::restore(talk);
+    if let Some(field) = talk.field() {
+        let (held, input) = (talk.clone(), field.clone());
+        // The suggestions say what the field should hold, and leave setting it to us.
+        let typed = move |value: String| {
+            if input.value() != value {
+                input.set_value(&value);
+                compose::after(&held);
+            }
+        };
+        let listeners = field::attach_codes(&field, Box::new(typed));
+        talk.state.borrow_mut().codes = listeners;
+    }
     read(talk);
+    ai::replies(talk);
     menus::away(talk);
     menus::scheduled(talk);
     if let Some(call) = talk.within("[data-act=call]") {
@@ -363,6 +391,7 @@ pub(super) async fn refresh(talk: Held) {
         other_typing(&talk, false);
         read(&talk);
     }
+    ai::replies(&talk);
 }
 
 /// Tells the server the conversation was read, while it can be seen.
@@ -569,6 +598,10 @@ fn clicked(talk: &Held, event: &Event) {
     let row = button.closest("li[data-id], li[data-temp]").ok().flatten();
     match act.as_str() {
         "older" => older(talk),
+        "command" => slash::complete(talk, &button.get_attribute("data-name").unwrap_or_default()),
+        "add" => menus::add(talk, &button),
+        "schedule-edit" => menus::edit_scheduled(talk, &button),
+        "suggested" => ai::pick(talk, &button),
         "jump" => rich::jump(talk, button.get_attribute("data-to").unwrap_or_default()),
         "unpin" => rich::pin(talk, button.get_attribute("data-to").unwrap_or_default(), false),
         "vote" | "tick" => {
@@ -608,7 +641,7 @@ fn clicked(talk: &Held, event: &Event) {
         "remove" => compose::remove(talk, &button),
         "stop-editing" => compose::stop_editing(talk),
         "emoji" => menus::emoji(talk, &button),
-        "gif" => menus::gif(talk, &button),
+        "gif" => menus::gif(talk, &button, String::new()),
         "saved" => menus::saved(talk, &button),
         "later" => menus::later(talk, &button),
         "send-now" | "unschedule" => menus::scheduled_act(talk, &act, &button),

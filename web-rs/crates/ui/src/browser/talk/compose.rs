@@ -8,7 +8,7 @@ use web_sys::{
     ClipboardEvent, DragEvent, Element, Event, FileList, FormData, HtmlInputElement, HtmlTextAreaElement, KeyboardEvent,
 };
 
-use super::{Held, bottom, find, refresh, rich, row_of, set_attr, target, text_of, writing};
+use super::{Held, ai, bottom, find, refresh, rich, row_of, set_attr, slash, target, text_of, writing};
 use crate::browser::dom::{all, esc, set_style};
 use crate::browser::{api, document, storage, window};
 use crate::icons::{Icon, markup};
@@ -39,6 +39,14 @@ pub fn restore(talk: &Held) {
     changed(talk);
 }
 
+/// The field's value was set by a suggestion.
+pub fn after(talk: &Held) {
+    let Some(field) = talk.field() else { return };
+    grow(&field);
+    keep(talk);
+    changed(talk);
+}
+
 /// The send button and the counter follow what there is to send.
 pub fn changed(talk: &Held) {
     let Some(field) = talk.field() else { return };
@@ -48,6 +56,9 @@ pub fn changed(talk: &Held) {
         (state.images.len(), state.gif.is_some(), state.uploading)
     };
     let ready = (!value.trim().is_empty() || images > 0 || gif) && uploading == 0;
+    if value.is_empty() {
+        ai::replies(talk);
+    }
     if let Some(send) = talk.within("[data-act=send]") {
         set_attr(&send, "disabled", (!ready).then_some(""));
     }
@@ -63,6 +74,7 @@ pub fn changed(talk: &Held) {
 pub fn fill(talk: &Held, text: &str) {
     let Some(field) = talk.field() else { return };
     field.set_value(text);
+    ai::forget(talk);
     grow(&field);
     let _ = field.focus();
     keep(talk);
@@ -103,6 +115,9 @@ pub fn typed(talk: &Held, event: &Event) {
         grow(&field);
         keep(talk);
         changed(talk);
+        slash::typed(talk);
+        ai::typed(talk);
+        ai::replies(talk);
         if talk.state.borrow().editing.is_none() {
             writing(talk, !field.value().trim().is_empty());
         }
@@ -122,7 +137,12 @@ pub fn typed(talk: &Held, event: &Event) {
 
 pub fn key(talk: &Held, event: KeyboardEvent) {
     let Some(at) = target(&event) else { return };
-    if !at.class_list().contains("talk-field") {
+    // What a suggestion list took is done with.
+    if !at.class_list().contains("talk-field")
+        || event.default_prevented()
+        || slash::key(talk, &event)
+        || ai::key(talk, &event)
+    {
         return;
     }
     // An input method's Enter chooses a word; it does not send.
@@ -333,13 +353,6 @@ pub fn quote(talk: &Held, content: &str) {
     fill(talk, &["> ", &quoted, "\n", &draft].concat());
 }
 
-/// A leading slash and a word is one of the chat commands, which only the full view runs.
-fn command(text: &str) -> bool {
-    text.strip_prefix('/')
-        .and_then(|rest| rest.split_whitespace().next())
-        .is_some_and(|word| word.chars().all(|c| c.is_ascii_alphabetic()))
-}
-
 pub fn send(talk: &Held) {
     let Some(field) = talk.field() else { return };
     let text = field.value().trim().to_owned();
@@ -354,13 +367,9 @@ pub fn send(talk: &Held) {
     if (text.is_empty() && images.is_empty() && gif.is_none()) || uploading > 0 {
         return;
     }
-    if images.is_empty() && gif.is_none() && command(&text) {
-        let href = ["/messages/", &crate::address::segment(&talk.id()), "?full=1"].concat();
-        toast::Toast::new(toast::Kind::Info, talk.word("commands"))
-            .action(talk.word("open-full"), move || {
-                let _ = window().location().assign(&href);
-            })
-            .show();
+    // A request is one line of text to a stranger.
+    let asking = talk.within(".talk-composer .talk-notice").is_some();
+    if !asking && images.is_empty() && gif.is_none() && slash::run(talk, &text) {
         return;
     }
     let mut body = json!({ "content": text });
@@ -382,6 +391,7 @@ pub fn send(talk: &Held) {
         state.temp
     };
     field.set_value("");
+    ai::forget(talk);
     storage::remove(&key_of(talk));
     grow(&field);
     pending(talk);
