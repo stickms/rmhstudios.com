@@ -49,6 +49,9 @@ pub struct Bridge {
     /// The script that fills a place for an advertisement, for a page with one. None in a build that serves no ads.
     #[serde(default)]
     pub ad: Option<String>,
+    /// What the API's codes say (`lib/errors/codes.ts`).
+    #[serde(default)]
+    pub refusals: HashMap<String, crate::refusal::Refusal>,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
@@ -252,6 +255,7 @@ pub fn for_tests() -> &'static Bridge {
         idle: Some("/islands/idle.js".into()),
         planet: Some("/islands/planet.js".into()),
         ad: Some("/islands/ads.js".into()),
+        refusals: HashMap::new(),
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
         games: None,

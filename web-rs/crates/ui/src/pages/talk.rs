@@ -2,14 +2,14 @@
 //! at the start, yours are letters folded at the end, and the pane is the only thing that scrolls.
 //!
 //! Every message row is drawn here, on first load and again for whatever arrives, so there is one renderer and it
-//! escapes everything. A conversation with something this page cannot draw (a theme, a disappearing timer, pins, a
-//! poll, a checklist, dice, an embedded media link) is React's, as is `?full=1`, where its chat options live.
+//! escapes everything. Only `?full=1`, where its chat options live, is React's.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::messages::{List, Marks, Me, Person, button, face, name_of, now, row};
-use super::{Answers, Drawn, Head, drawn};
+use super::talk_rich::{self as rich, Meta, Poll};
+use super::{Answers, Drawn, Head, Said, drawn};
 use crate::address::{Address, segment};
 use crate::calc::html::esc;
 use crate::i18n::use_t;
@@ -23,6 +23,8 @@ const MAX_LENGTH: &str = "2000";
 #[serde(rename_all = "camelCase")]
 struct Thread {
     messages: Vec<Message>,
+    #[serde(default)]
+    other: Option<Person>,
     #[serde(default)]
     has_more: bool,
     #[serde(default)]
@@ -49,6 +51,8 @@ struct Message {
     kind: Option<String>,
     meta: Option<serde_json::Value>,
     forward_count: u32,
+    poll: Option<Poll>,
+    expires_at: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -56,14 +60,6 @@ struct Message {
 struct Reaction {
     emoji: String,
     user_id: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-struct Meta {
-    disappear_after_sec: Option<u64>,
-    theme_key: Option<String>,
-    pins: Vec<serde_json::Value>,
 }
 
 #[derive(Deserialize, Default)]
@@ -81,7 +77,7 @@ fn id_of(address: &Address) -> &str {
 /// Who is asking, the thread, the list beside it (and the other person), the chat's extras and the two switches.
 /// `?older=` asks for an earlier page of the thread and `?side=1` for the list alone.
 pub fn asks(address: &Address) -> Vec<String> {
-    if address.query("full").is_some() || id_of(address) == "requests" {
+    if address.query("full").is_some() {
         return Vec::new();
     }
     let id = segment(id_of(address));
@@ -93,23 +89,6 @@ pub fn asks(address: &Address) -> Vec<String> {
         ["/api/chats/dm/", &id, "/meta"].concat(),
         ["/api/preferences/conversation?scopeKey=dm%3A", &id].concat(),
     ]
-}
-
-/// What this page cannot draw.
-fn foreign(message: &Message) -> bool {
-    if matches!(message.kind.as_deref(), Some("poll" | "checklist" | "dice" | "coin")) {
-        return true;
-    }
-    // Media named by a link is drawn in its place by React (`ChatMediaEmbed`).
-    message.deleted_at.is_none()
-        && message.content.split_whitespace().any(|word| {
-            let word = word.to_ascii_lowercase();
-            let bare = word.split(['?', '#']).next().unwrap_or_default();
-            word.starts_with("http")
-                && (word.contains("giphy.com")
-                    || word.contains("tenor.com")
-                    || [".gif", ".png", ".jpg", ".jpeg", ".webp"].iter().any(|end| bare.ends_with(end)))
-        })
 }
 
 /// FNV-1a, so the page can tell a row that changed from one that did not.
@@ -155,7 +134,7 @@ fn time(at: &str) -> String {
     ["<time datetime=\"", &esc(at), "\">", &esc(at.get(11..16).unwrap_or_default()), "</time>"].concat()
 }
 
-fn body(m: &Message, viewer: &str) -> String {
+fn body(m: &Message, author: &str) -> String {
     let t = use_t("feed");
     if m.deleted_at.is_some() {
         let said = if m.deleted_by.as_deref() == Some("moderator") {
@@ -174,13 +153,20 @@ fn body(m: &Message, viewer: &str) -> String {
             &["<p class=\"talk-tag\">", &esc(use_t("away-message").s("automatic-reply", "Automatic reply")), "</p>"]
                 .concat();
     }
+    let card = m.kind.as_deref().and_then(|k| rich::card(k, m.meta.as_ref(), m.poll.as_ref(), author));
+    if let Some(card) = card {
+        return html + &card;
+    }
     if let Some(src) = m.audio_url.as_deref() {
         html +=
             &["<audio class=\"talk-voice\" controls preload=\"metadata\" src=\"", &esc(src), "\"></audio>"].concat();
     }
-    if !m.content.trim().is_empty() {
-        html += &["<p class=\"talk-words\" dir=\"auto\">", &esc(&m.content), "</p>"].concat();
+    let embeds = rich::embeds(&m.content);
+    let words = rich::words_without(&m.content, &embeds);
+    if !words.trim().is_empty() {
+        html += &["<p class=\"talk-words\" dir=\"auto\">", &esc(&words), "</p>"].concat();
     }
+    html += &rich::drawn_embeds(&embeds);
     if !m.image_urls.is_empty() {
         html += if m.image_urls.len() > 1 {
             "<div class=\"talk-shots talk-shots--many\">"
@@ -214,7 +200,6 @@ fn body(m: &Message, viewer: &str) -> String {
         ]
         .concat();
     }
-    let _ = viewer;
     html
 }
 
@@ -222,6 +207,7 @@ struct Who<'a> {
     viewer: &'a str,
     other: &'a str,
     saved: bool,
+    pinned: Vec<&'a str>,
 }
 
 /// One message. `last` is the viewer's newest, the one that may say Seen.
@@ -229,13 +215,16 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
     let t = use_t("feed");
     let line = matches!(m.kind.as_deref(), Some("system" | "tip"));
     if line {
+        let (icon, said) = rich::line(m.meta.as_ref(), &m.content, who.viewer, who.other);
         return [
             "<li class=\"talk-line\" data-id=\"",
             &esc(&m.id),
             "\" data-at=\"",
             &esc(&m.created_at),
             "\" data-sig=\"0\"><p dir=\"auto\">",
-            &esc(&m.content),
+            &markup(icon, "size-4"),
+            " ",
+            &esc(&said),
             "</p></li>",
         ]
         .concat();
@@ -254,7 +243,7 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
     }
     let rest = [
         "<div class=\"talk-slip\">",
-        &body(m, who.viewer),
+        &body(m, name),
         "</div><button type=\"button\" class=\"talk-more\" data-act=\"more\" aria-haspopup=\"menu\" aria-label=\"",
         &esc(t.s("message-actions", "Message actions")),
         "\">",
@@ -265,6 +254,7 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
         &reactions(&m.reactions, who.viewer),
     ]
     .concat();
+    let pinned = who.pinned.contains(&m.id.as_str());
     [
         "<li class=\"talk-msg",
         if mine { " talk-msg--mine" } else { "" },
@@ -274,7 +264,10 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
         &esc(&m.created_at),
         "\" data-sig=\"",
         &mark(&rest),
+        if pinned { "p" } else { "" },
         "\"",
+        if pinned { " data-pinned" } else { "" },
+        &m.expires_at.as_deref().map_or_else(String::new, |at| [" data-expires=\"", &esc(at), "\""].concat()),
         if gone { " data-gone" } else { "" },
         if m.audio_url.is_some() { " data-voice" } else { "" },
         " data-text=\"",
@@ -302,28 +295,42 @@ struct Open {
     viewer: String,
     thread: Thread,
     list: List,
+    meta: Meta,
     pref: Pref,
 }
 
-/// Whether everything the thread and the chat's extras hold can be drawn here. Unknown when they were not answered:
-/// a failure says nothing about the conversation, and must not send an open page to React.
-fn drawable(answers: &Answers) -> Option<bool> {
-    let thread: Thread = answers.found(1)?;
-    let meta: Meta = answers.found(3)?;
-    let extras = meta.disappear_after_sec.is_some() || meta.theme_key.is_some() || !meta.pins.is_empty();
-    Some(!extras && !thread.messages.iter().any(foreign))
+impl Open {
+    /// The other side, as the thread names them; an app from before 2026-12-29 says it only in the list.
+    fn other(&self, id: &str) -> Option<&Person> {
+        let listed = || self.list.conversations.iter().find(|c| c.id == id).map(|c| &c.other_user);
+        self.thread.other.as_ref().or_else(listed)
+    }
+
+    fn who(&self, id: &str) -> Who<'_> {
+        let other = self.other(id);
+        Who {
+            viewer: &self.viewer,
+            other: other.map_or("", name_of),
+            saved: other.is_some_and(|o| o.id == self.viewer),
+            pinned: self.meta.pins.iter().map(|p| p.message_id.as_str()).collect(),
+        }
+    }
 }
 
-/// None leaves the conversation to React.
+/// None when something was not answered: a page load then falls to React, and an open page keeps what it has.
 fn open(address: &Address, answers: &Answers) -> Option<Open> {
     let Me { user } = answers.found(0)?;
     let thread: Thread = answers.found(1)?;
     let list: List = answers.found(2)?;
+    let meta: Meta = answers.found(3)?;
     let pref: Pref = answers.found(4).unwrap_or_default();
-    if drawable(answers) != Some(true) || id_of(address).is_empty() {
-        return None;
-    }
-    Some(Open { viewer: user?.id, thread, list, pref })
+    (!id_of(address).is_empty()).then_some(())?;
+    Some(Open { viewer: user?.id, thread, list, meta, pref })
+}
+
+/// The thread was answered as not there: a stranger's, a wrong address, or a request still waiting for this reader.
+fn missing(answers: &Answers) -> bool {
+    matches!(answers.said::<Thread>(1), Some(Said::Missing))
 }
 
 fn side(open: &Open, current: &str) -> String {
@@ -543,7 +550,7 @@ fn words() -> String {
         ("block-title", n.s("talk-block-title", "Block this person?")),
         ("block-about", n.s("talk-block-about", "They will not be able to message or call you.")),
         ("blocked", t.s("user-blocked", "User blocked")),
-        ("options", n.s("talk-options", "Chat options, pins, forwarding and themes")),
+        ("options", n.s("talk-chat-options", "Chat options and forwarding")),
         ("commands", n.s("talk-commands", "Commands work in the full view")),
         ("open-full", n.s("talk-open-full", "Open it")),
         ("recording", n.s("talk-recording", "Recording")),
@@ -559,6 +566,11 @@ fn words() -> String {
         ("send-now", n.s("talk-send-now", "Send now")),
         ("no-replies", n.s("talk-no-replies", "No saved replies yet")),
         ("went-wrong", n.s("talk-went-wrong", "That did not work. Try again.")),
+        ("pin-message", use_t("f-messaging").s("pin-message", "Pin message")),
+        ("unpin-message", use_t("f-messaging").s("unpin-message", "Unpin message")),
+        ("pin-failed", use_t("f-messaging").s("pin-failed", "Could not update the pin")),
+        ("vote-failed", use_t("f-messaging").s("poll-vote-failed", "Could not record your vote")),
+        ("tick-failed", use_t("f-messaging").s("checklist-tick-failed", "Could not update the checklist")),
     ];
     let mut html = String::from("<template class=\"talk-t-words\"><p");
     for (name, said) in pairs {
@@ -573,9 +585,8 @@ fn empty_rows() -> String {
 
 /// The conversation itself: what a press on another row of the list swaps.
 fn pane(open: &Open, id: &str) -> Option<String> {
-    let found = open.list.conversations.iter().find(|c| c.id == id)?;
-    let other = &found.other_user;
-    let who = Who { viewer: &open.viewer, other: name_of(other), saved: other.id == open.viewer };
+    let other = open.other(id)?;
+    let who = open.who(id);
     let older = older(&open.thread);
     let rows = rows(&open.thread, &who);
     Some(
@@ -594,7 +605,9 @@ fn pane(open: &Open, id: &str) -> Option<String> {
             &esc(other.image.as_deref().unwrap_or_default()),
             "\"><header class=\"talk-head\">",
             &head(open, id, other),
-            "</header><div class=\"talk-thread\" tabindex=\"0\" aria-label=\"",
+            "</header>",
+            &rich::extras(&open.meta, &open.viewer, name_of(other)),
+            "<div class=\"talk-thread\" tabindex=\"0\" aria-label=\"",
             &esc(use_t("notifications-inbox").s("talk-thread", "Messages in this conversation")),
             "\"><button type=\"button\" class=\"talk-older\" data-act=\"older\" data-cursor=\"",
             &esc(older),
@@ -612,11 +625,32 @@ fn pane(open: &Open, id: &str) -> Option<String> {
     )
 }
 
+/// What stands in the pane when there is no conversation to show.
+fn not_found() -> String {
+    let t = use_t("feed");
+    [
+        "<section class=\"talk-pane talk-pane--none\"><h1>",
+        &esc(t.s("conversation-not-found", "Conversation not found")),
+        "</h1><a class=\"talk-link\" href=\"/messages\">",
+        &esc(use_t("message-requests").s("back-to-messages", "Messages")),
+        "</a><a class=\"talk-link\" href=\"/messages/requests\">",
+        &esc(use_t("message-requests").s("page-title", "Message requests")),
+        "</a></section>",
+    ]
+    .concat()
+}
+
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    let found = open(address, answers)?;
+    if answers.0.is_empty() {
+        return super::messages::for_a_visitor(address);
+    }
     let id = id_of(address);
-    let pane = pane(&found, id)?;
-    let side = side(&found, id);
+    let (pane, side, words) = if missing(answers) {
+        (not_found(), String::new(), String::new())
+    } else {
+        let found = open(address, answers)?;
+        (pane(&found, id)?, side(&found, id), words())
+    };
     let inbox = use_t("feed").s("inbox-title", "Inbox");
     let title = use_t("notifications-inbox").s("talk-title", "Conversation");
     let html = [
@@ -630,7 +664,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         &side,
         "</ul></nav>",
         &pane,
-        &words(),
+        &words,
     ]
     .concat();
     let view = view! {
@@ -654,22 +688,25 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
 /// another conversation's whole pane (`&pane=1`). `data-full` sends the reader to React's.
 pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
     let id = id_of(address);
-    let html = match open(address, answers) {
-        // Nothing is said of a page whose answers failed: it keeps what it has and asks again.
-        None if drawable(answers) != Some(false) => return None,
-        None => "<div data-full></div>".to_owned(),
-        Some(found) if address.query("side").is_some() => ["<ul>", &side(&found, id), "</ul>"].concat(),
-        Some(found) if address.query("pane").is_some() => {
-            pane(&found, id).unwrap_or_else(|| "<div data-full></div>".to_owned())
-        }
-        Some(found) => {
-            let other = found.list.conversations.iter().find(|c| c.id == id).map(|c| &c.other_user);
-            let who = Who {
-                viewer: &found.viewer,
-                other: other.map_or("", name_of),
-                saved: other.is_some_and(|o| o.id == found.viewer),
-            };
-            ["<ol data-older=\"", &esc(older(&found.thread)), "\">", &rows(&found.thread, &who), "</ol>"].concat()
+    let html = if missing(answers) {
+        "<div data-missing></div>".to_owned()
+    } else {
+        let found = open(address, answers)?;
+        if address.query("side").is_some() {
+            ["<ul>", &side(&found, id), "</ul>"].concat()
+        } else if address.query("pane").is_some() {
+            pane(&found, id)?
+        } else {
+            let other = found.other(id)?;
+            [
+                "<ol data-older=\"",
+                &esc(older(&found.thread)),
+                "\">",
+                &rows(&found.thread, &found.who(id)),
+                "</ol>",
+                &rich::extras(&found.meta, &found.viewer, name_of(other)),
+            ]
+            .concat()
         }
     };
     drawn(view! { <div inner_html=html></div> })
@@ -684,7 +721,7 @@ mod tests {
         let owner = Owner::new();
         owner.set();
         provide_context(crate::i18n::Locale::ENGLISH);
-        let who = Who { viewer: "me", other: "Ada", saved: false };
+        let who = Who { viewer: "me", other: "Ada", saved: false, pinned: Vec::new() };
         let m = Message {
             id: "m1".into(),
             sender_id: "them".into(),
@@ -695,15 +732,5 @@ mod tests {
         let html = message(&m, &who, false);
         assert!(!html.contains("<img onerror"));
         assert!(html.contains("&lt;img onerror=x&gt;"));
-    }
-
-    #[test]
-    fn what_cannot_be_drawn_goes_to_react() {
-        let mut m = Message { content: "look https://media.giphy.com/x".into(), ..Message::default() };
-        assert!(foreign(&m));
-        m.content = "see https://example.com/page".into();
-        assert!(!foreign(&m));
-        m.kind = Some("poll".into());
-        assert!(foreign(&m));
     }
 }

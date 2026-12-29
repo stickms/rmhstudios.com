@@ -1,9 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { Beat, CATCH_UP, POINTS, STEP, Skin, aim, drop, ease, pack, settle, spring, unpack } from '../water';
+import {
+  Beat,
+  CATCH_UP,
+  POINTS,
+  STEP,
+  Skin,
+  aim,
+  carry,
+  drop,
+  ease,
+  pack,
+  rollSpeed,
+  settle,
+  spring,
+  unpack,
+  within,
+} from '../water';
 import { DROPS, FRAGMENT } from '../shader';
 import { SIDEBAR_NAV, SIDEBAR_PINNABLE } from '@/lib/sidebar-nav';
 
 const FRAME = 1 / 60;
+
+describe('the globe rolling with the page', () => {
+  it('goes the way the page goes, one to one when slow, and never so fast that its dots seem to turn back', () => {
+    expect(rollSpeed(0)).toBe(0);
+    expect(rollSpeed(30)).toBeCloseTo(0.5, 2);
+    expect(rollSpeed(-30)).toBeCloseTo(-0.5, 2);
+    expect(rollSpeed(8000)).toBeLessThanOrEqual(3.6);
+  });
+  it('holds a pull and a swipe inside its canvas', () => {
+    expect(within(10, 88)).toBeCloseTo(10, 0);
+    expect(within(-4000, 88)).toBeGreaterThanOrEqual(-88);
+  });
+});
 
 describe('a drop', () => {
   it('comes to rest where it was sent, so the loop can stop', () => {
@@ -21,6 +50,18 @@ describe('a drop', () => {
     aim(d, 5, 6, 7);
     settle(d);
     expect(spring(d, FRAME, 150, 15)).toBe(0);
+  });
+
+  it("is carried by what it stands on without trailing it: a phone's globe and Safari's toolbar", () => {
+    const d = drop();
+    aim(d, 195, 700, 36);
+    settle(d);
+    for (const y of [690, 672, 641, 650]) {
+      carry(d, 0, y - d.y);
+      aim(d, 195, y, 36);
+      expect(spring(d, FRAME, 150, 14)).toBe(0);
+      expect(d.y).toBe(y);
+    }
   });
 
   it('stays finite on the longest step the loop takes', () => {

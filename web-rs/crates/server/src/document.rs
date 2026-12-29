@@ -59,6 +59,17 @@ impl Documents {
         self.bridge.data_answers.get(name).map(|answer| Bytes::copy_from_slice(&answer.body))
     }
 
+    /// What a refused request says in a language (`refusal.rs`).
+    pub fn refusal(
+        &self,
+        language: &str,
+        code: &str,
+        said: &str,
+        given: impl Fn(&str) -> Option<String>,
+    ) -> Option<String> {
+        crate::refusal::sentence(&self.bridge.refusals, self.bridge.locale(language), code, said, given)
+    }
+
     pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {
         Self { bridge, client, drawn: RwLock::default() }
     }

@@ -49,6 +49,7 @@ import {
   type SenderRequestState,
 } from '@/lib/messages/requests';
 import { loadDmPolls } from '@/lib/chat-plus/polls.server';
+import { resolveUserDisplay } from '@/lib/user-display';
 
 /** Columns every read path needs. One list so no route forgets `deletedAt`. */
 const messageSelect = {
@@ -225,6 +226,25 @@ export async function loadThreadPage(args: {
     hasMore,
     ...(request ? { request } : {}),
   };
+}
+
+/**
+ * Who the other side of a direct conversation is, as a header names them. Asked for only after `loadThreadPage` has
+ * answered, which is what checks that the viewer may see the conversation at all.
+ */
+export async function threadPeer(conversationId: string, userId: string) {
+  const conversation = await loadParticipantConversation(conversationId, userId);
+  if (!conversation) return null;
+  const user = await db.user.findUnique({
+    where: { id: otherParticipant(conversation, userId) },
+    select: {
+      id: true, name: true, image: true, username: true, isBot: true,
+      profile: { select: { displayName: true, customImage: true } },
+    },
+  });
+  if (!user) return null;
+  const shown = resolveUserDisplay(user);
+  return { id: user.id, name: shown.name, image: shown.image, username: user.username, isBot: user.isBot };
 }
 
 /**

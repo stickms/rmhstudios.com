@@ -7,6 +7,9 @@
 // The pages drawn as one deep view type ask the compiler for more than its usual depth.
 #![recursion_limit = "256"]
 
+/// Where the browser asks what a refused request says (`rmh-web`'s `refusal.rs`).
+pub const REFUSAL: &str = "/api/rs/refusal";
+
 pub mod address;
 pub mod avatar;
 #[cfg(feature = "hydrate")]
