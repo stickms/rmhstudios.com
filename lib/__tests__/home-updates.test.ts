@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Home's "What's new" card (lib/home-updates.ts, lib/home-updates.server.ts): what every visitor sees first under the
- * Stations row, built with no manual step from the patch notes deploy.sh writes, the games and apps those commits
+ * title, built with no manual step from the patch notes deploy.sh writes, the games and apps those commits
  * added, and the live sitewide announcement. These pin what the card may show (only published notes, only catalog
  * entries a member can open, a live announcement only while it is live), its order and its size, and that a write
  * drops its cache.

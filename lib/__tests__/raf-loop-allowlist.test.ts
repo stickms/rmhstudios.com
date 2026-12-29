@@ -140,11 +140,6 @@ const SCAN_DIRS = ['components', 'app', 'hooks', 'lib', 'stores', 'features'];
 
 /** Files permitted to call requestAnimationFrame (see the doc block above). */
 const ALLOW = new Set<string>([
-  // Home's hero laptop (Orbit, 2026-12-14): not a loop. laptop-scene.ts renders ON DEMAND: one frame per change of
-  // pointer, size, theme or screen, none while the object is off screen or the tab is hidden, a single frame under
-  // Still, and `dispose()` cancels the pending one. The one run of frames is the lid's opening on arrival, bounded to
-  // 1.4s: each of its frames asks for the next until the lid is open, then none. Cost stated in its header.
-  'components/home/laptop-scene.ts',
   // RMH Research's landing room (the silo, 2026-12-17): idle-when-unseen. Frames are asked for only while something
   // moves. The loop stops when the tab is hidden, when the canvas is off screen (`setVisible(false)`), on context
   // loss and on dispose, and under the Still setting it draws one frame per change and none at rest. With motion on,

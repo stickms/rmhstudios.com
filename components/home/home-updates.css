@@ -1,5 +1,5 @@
 /* "What's new" on Home (HomeUpdates.tsx, 2026-12-15): the live announcement, patch notes and new games and apps, as one
-   Orbit card under the Stations row. Loaded with Home's route chunk only.
+   card under the title. Loaded with Home's route chunk only.
 
    References (docs/design-sources.md SR1, ideas and measurements only, SR2):
    - Dorot, the Jewish Timeline (https://dorot.tali.org.il, Awwwards): one lane colour per kind of event and a dot on a
@@ -14,9 +14,8 @@
 
    Tokens only: `--site-*`, `--lq-*`, `--pastel-*`, `--ease-orbit`. Logical properties, so `ar` mirrors (the arrow
    flips with `.flip`). The kind is a word beside its icon and tint, never the tint alone. Each item is one 44px-plus
-   link with the kit's focus ring. Motion: the rows rise in once, 40ms apart, on first paint (transform and opacity
-   only, nothing runs after); the mark lifts on hover. Under Still (`html[data-jelly-motion='still']`) neither runs
-   (the block at the end). */
+   link with the kit's focus ring. Motion: the card unrolls with the page (home-orbit.css); the mark lifts on hover, not under
+   Still (the block at the end). */
 
 .home-updates {
   margin-block: 0 calc(var(--home-gap, 20px) + 12px);
@@ -58,10 +57,6 @@
   inline-size: 1px;
   background: var(--lq-rule);
   pointer-events: none;
-}
-.home-updates__list > li {
-  animation: home-fade-up 520ms var(--ease-orbit) both;
-  animation-delay: calc(var(--home-up-i, 0) * 40ms + 80ms);
 }
 
 .home-up {
@@ -224,10 +219,7 @@
   }
 }
 
-/* The still path: no arrival, no lift. */
-html[data-jelly-motion='still'] .home-updates__list > li {
-  animation: none;
-}
+/* The still path: no lift. */
 html[data-jelly-motion='still'] .home-up:hover :is(.home-up__mark, .home-up__go) {
   translate: none;
 }

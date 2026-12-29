@@ -1,0 +1,2 @@
+upstream/rmh-title: Monsieur La Doulaise (Alejandro Paul, Sudtipos), @fontsource/monsieur-la-doulaise 6.0.0, OFL-1.1, cut to the letters of "RMH Studios Presents" in the site's Latin languages and embedded in components/home/home-orbit.css as `RMH Title` (the licence reserves the original name).
+pyftsubset files/monsieur-la-doulaise-latin-400-normal.woff2 --text="RMH Studios PresentsApaé" --flavor=woff2 --layout-features='*' --no-hinting --name-IDs=0,13,14

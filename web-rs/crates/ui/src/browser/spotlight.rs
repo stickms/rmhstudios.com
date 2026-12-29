@@ -34,7 +34,7 @@ pub fn attach() {
             cool(&mut hot);
         }
         let within = |element: &Element, what| element.closest(what).ok().flatten().is_some();
-        let Some(element) = spot.filter(|e| !within(e, "[data-home-spot], .app-route") && within(e, ".site-shell"))
+        let Some(element) = spot.filter(|e| !within(e, ".app-route") && within(e, ".site-shell"))
         else {
             return;
         };

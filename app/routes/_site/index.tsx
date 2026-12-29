@@ -1,7 +1,7 @@
 /**
  * Home / Feed Page Route (/)
  *
- * Home (Orbit, 2026-12-14): the "RMH Studios Presents" hero, Stations, the "What's new" card and the feed
+ * Home (owner, 2026-12-29): the "RMH Studios Presents" title card, the "What's new" card and the feed
  * (components/feed/HomeFeed.tsx). The first timeline page is streamed UNAWAITED from the loader so the page paints
  * immediately, and the feed fills as it resolves. The card's items are awaited, briefly (HOME_UPDATES_GRACE_MS), so the
  * card is in the server HTML and never lands later to push the feed down.
@@ -19,9 +19,6 @@ import { orFallback } from '@/lib/errors/settle';
 import type { HomeUpdates } from '@/lib/home-updates';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
 import { trackPromise } from '@/lib/route/tracked-promise';
-// The hero's one serif italic accent word (Instrument Serif italic, Latin only, `font-display: swap` over a
-// metric-matched local serif italic; app/fonts/CREDITS.md). Not preloaded: the line reads in the stand-in first.
-import homeFontsCss from '@/app/fonts/home.css?url';
 
 /** What `GET /api/sitewide-announcement` would answer this viewer, summary only; `undefined` when it failed. */
 async function loadAnnouncementState(
@@ -60,8 +57,8 @@ const fetchInitialFeed = createServerFn({ method: 'GET' }).handler(async () => {
     limit: 15,
     search: null,
   });
-  // It gets a short grace once the posts are in (a cold cache is one small query): it heads the page, above the hero, and
-  // one that missed the page arrives later under the Stations row instead (HomeFeed), out of the first screen's way.
+  // It gets a short grace once the posts are in (a cold cache is one small query): it heads the feed, and
+  // one that missed the page arrives later in the same place, fetched by the client (HomeFeed).
   const settled = await Promise.race([
     announcementState,
     new Promise<typeof PENDING>((resolve) => setTimeout(() => resolve(PENDING), ANNOUNCEMENT_GRACE_MS)),
@@ -111,7 +108,7 @@ export const Route = createFileRoute('/_site/')({
       description: 'A social-first home for original games, creative tools, music, learning, and the people making them.',
       path: '/',
     }),
-    links: [buildCanonical('/'), { rel: 'stylesheet', href: homeFontsCss }],
+    links: [buildCanonical('/')],
   }),
   component: Home,
 });

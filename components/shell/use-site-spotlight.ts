@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 
 /**
  * Orbit's pointer light on every site page (orbit-signature.css, mark 4): a post, a card, a list row or a store tile
- * under a fine pointer takes a soft accent light at the pointer. Home's own cards (`[data-home-spot]`,
- * components/home/use-spotlight.ts) keep their light and rim and are left alone here.
+ * under a fine pointer takes a soft accent light at the pointer.
  *
  * One delegated `pointermove` listener on the document, mouse only. It writes `--spot-x` and `--spot-y` on the one
  * element under the pointer and sets its `data-spot` to `hot` (and to `cool` when the pointer leaves, so the light
@@ -32,7 +31,7 @@ export function useSiteSpotlight() {
       const target = e.target as Element | null;
       const el = target?.closest<HTMLElement>(SPOT_SELECTOR) ?? null;
       if (el !== hot) cool();
-      if (!el || el.closest('[data-home-spot], .app-route') || !el.closest('.site-shell')) return;
+      if (!el || el.closest('.app-route') || !el.closest('.site-shell')) return;
       hot = el;
       const r = el.getBoundingClientRect();
       el.style.setProperty('--spot-x', `${(e.clientX - r.left).toFixed(0)}px`);

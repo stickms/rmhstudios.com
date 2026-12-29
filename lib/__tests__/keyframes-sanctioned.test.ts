@@ -34,7 +34,8 @@ export const SANCTIONED: Record<string, string> = {
   // --- components/journey/journey.css: the Progress and Year tabs of /progress ----------------------
   'jy-ink':
     'the bark of the level rings is inked round to the XP earned once on arrival, 0.9s; there is no state before the tab opens for a transition to start from; off under Still',
-  'jy-punch': 'the hole in a ticket opens once as its reward is claimed, 220ms, on an element that is new; off under Still',
+  'jy-punch':
+    'the hole in a ticket opens once as its reward is claimed, 220ms, on an element that is new; off under Still',
   'jy-chad':
     'the piece punched out of a ticket falls once, 620ms, on an element that is new and leaves nothing behind; off under Still',
   'jy-stand':
@@ -42,7 +43,7 @@ export const SANCTIONED: Record<string, string> = {
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'route-arrive':
-    "a page arriving takes one fade, 160 ms opacity from 40% so the swap frame is never blank (components/ui/arrive.tsx, markRouteArrival)",
+    'a page arriving takes one fade, 160 ms opacity from 40% so the swap frame is never blank (components/ui/arrive.tsx, markRouteArrival)',
   'lq-arrive':
     'Meniscus feed arrivals: a row landing after paint rises 10px and fades in once, 340ms on the spring, staggered 24ms (components/feed/feed.css, spec decision 14)',
   'motion-presence': 'no-op presence animation so Radix keeps a [data-motion] node until its exit transition ends',
@@ -57,10 +58,17 @@ export const SANCTIONED: Record<string, string> = {
   'ui-dialog-presence': 'no-op presence animation so Radix keeps a Dialog mounted through its exit transition',
 
   // --- feature pages (site tier) ----------------------------------------------------------------
-  'home-rise':
-    "Home's hero arrival (Orbit): each display line rises once through its own mask, 1.1s, 90ms between lines; a transition cannot start a server-rendered element from a hidden state on first paint. Off under Still and reduced motion (components/home/home-orbit.css)",
-  'home-fade-up':
-    "Home's hero arrival (Orbit): the lede and the actions fade up 12px once after the headline, staggered; one-shot, off under Still and reduced motion (components/home/home-orbit.css)",
+  'home-ink':
+    "Home's title card: the line is written once in ink on arrival, a mask sliding over one line of text for 1.4s; a transition cannot start a server-rendered element from a hidden state on first paint. Off under Still (components/home/home-orbit.css)",
+  'home-ink-rtl': 'home-ink from the right, for a right-to-left page (components/home/home-orbit.css)',
+  'home-glint':
+    "Home's title card: a light runs once along the line after it is written. Off under Still (components/home/home-orbit.css)",
+  'home-rod':
+    "Home's arrival: the rod the page unrolls from draws itself under the title and runs down the page once, 1.5s, transform and opacity. Off under Still (components/home/home-orbit.css)",
+  'home-unroll':
+    "Home's arrival: the updates and the first posts swing down from their top edges one after another as the rod passes, 720ms each, once, transform and opacity. Off under Still (components/home/home-orbit.css)",
+  'home-wait':
+    "Home's loading rows stay unseen for 260ms, so a page that has its posts at once never shows them (components/home/home-orbit.css)",
   'xn-shove':
     "Explore's nebula, the supernova's blast reaching the page's head and controls: a shove away from the core that rings back and forth as it dies (8px, 0.8s, once per opening, translate only); a transition cannot overshoot and return. The opening never plays under Still, reduced motion or a low-end device (components/explore/nebula/nebula.css)",
   'orbit-spin':
@@ -68,13 +76,13 @@ export const SANCTIONED: Record<string, string> = {
   'orbit-away':
     "Orbit transition, the column a reader leaves: it swings away round the planet's axis (rotateY, opacity) in a typed view transition between two places; view-transition pseudo-elements are animated only by keyframes. Never under Still or reduced motion, where no transition starts (components/shell/orbit-signature.css, lib/orbit-transition.ts)",
   'orbit-toward':
-    "Orbit transition, the column a reader arrives at: it swings in from the other side, for the same view-transition reason and on the same conditions (components/shell/orbit-signature.css)",
+    'Orbit transition, the column a reader arrives at: it swings in from the other side, for the same view-transition reason and on the same conditions (components/shell/orbit-signature.css)',
   'orbit-sink':
-    "Orbit transition within a place: the page left for a deeper (or shallower) one scales a little and fades, a view-transition pseudo-element, same conditions (components/shell/orbit-signature.css)",
+    'Orbit transition within a place: the page left for a deeper (or shallower) one scales a little and fades, a view-transition pseudo-element, same conditions (components/shell/orbit-signature.css)',
   'orbit-hold':
     "Orbit transition, the wait: the new page's live snapshot is held hidden while the router commits under the turn (lib/orbit-turn.ts), and its never-ending animation keeps the view transition open until it can swing in (in Firefox it is one paused frame, for a page with its own entrance); a view-transition pseudo-element, animated only by keyframes. Same conditions as the turn (components/shell/orbit-signature.css)",
   'orbit-surface':
-    "Orbit transition within a place: the page arrived at rises (or settles) 20px into place, same conditions (components/shell/orbit-signature.css)",
+    'Orbit transition within a place: the page arrived at rises (or settles) 20px into place, same conditions (components/shell/orbit-signature.css)',
   'lib-rise': 'library card rise',
   'lib-spin': 'library spinner',
   'lib-details-in': 'library details enter',

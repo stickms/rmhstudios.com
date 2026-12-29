@@ -1,656 +1,133 @@
-/* Home in Orbit (2026-12-14, second cut): the hero deck with its 3D laptop, the Stations row, and the feed's cards.
-   Loaded with Home's own route chunk (HomeHero, HomeObject and HomeStations import it), so none of it is on any other
-   page.
+/* Home (owner, 2026-12-29): the studio's title card, then the updates and the feed, which unroll under it like a scroll.
+   Loaded with Home's own route chunk only.
 
-   Tokens only: `--site-*` for colour, radius and depth, `--lq-plate` for a card's rim and resting depth, `--ease-orbit`
-   and `--lq-spring` for motion. Logical properties throughout, so `ar` mirrors. Every motion here has a still path:
-   under `html[data-jelly-motion='still']` nothing animates or transitions, the
-   arrival is already landed and the laptop's lid is open, the CSS one too (the block at the end of this file). */
+   References (docs/design-sources.md SR1; ideas only, SR2):
+   - Monument (https://monument.tv, Awwwards SOTD): a production company's name set as a film's opening title.
+   - Danik Bartolini (https://www.danikbartolini.com, Awwwards): one line of type carries the first screen by itself.
+   - FORMAT by Obys (https://format.obys.agency, Awwwards SOTD): the page itself is an object, and its shape is the motion.
+   Here: a title written in ink, whose rule then becomes the rod the page unrolls from.
+
+   Tokens only, but for the title's face (app/fonts/CREDITS.md): seventeen letters of one script, 3.3 KB, inside this
+   sheet, so the title is never seen in another face. A letter it lacks, another language's, takes the page's own.
+
+   Cost: everything below runs once, on arrival. The rod and the unrolling are transform and opacity, on the compositor;
+   the ink is a mask over one line of text, painted for 1.4s. At rest there is no animation, no mask and no layer. Under
+   Still the page is simply there. */
 
 .home-orbit {
   --home-gap: 20px;
 }
 
-/* ── Shared ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── The title card ─────────────────────────────────────────────────────────────────────────────────────────── */
 
-.home-mono {
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--site-text-muted);
-  font-variant-numeric: tabular-nums;
+@font-face {
+  font-family: 'RMH Title';
+  font-display: block;
+  src: url('data:font/woff2;base64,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')
+    format('woff2');
 }
-.home-muted {
-  margin: 0;
-  color: var(--site-text-muted);
-  font-size: 15px;
-  line-height: 1.45;
-}
-.home-h2 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 620;
-  line-height: 1.1;
-  letter-spacing: -0.028em;
-  text-wrap: balance;
-}
-/* The serif italic accent: one word or two in a display line (Instrument Serif, Latin only, app/fonts/home.css). Arabic
-   and every other script keep the page's own face: the accent is a Latin letterform, not a translation of one. */
-.home-serif {
-  font-family: 'Instrument Serif', 'Instrument Serif Fallback', var(--site-font-display), serif;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-}
-:is([dir='rtl'], :lang(ar), :lang(ur), :lang(fa), :lang(he)) .home-serif {
-  font-family: inherit;
-  font-style: normal;
-  font-weight: inherit;
-  letter-spacing: 0;
-}
-:is(:lang(ar), :lang(ur), :lang(fa)) :is(.home-h2, .home-hero__title, .home-st-card__title) {
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-/* Buttons on Home: the kit's Button at Orbit's size, a 44px pill on every pointer (36px for the small one with a 44px
-   target). The primary carries a soft glow of its own accent; every button presses to .97. */
-.home-orbit .home-btn:not([data-variant='ghost']) {
-  min-block-size: 44px;
-  padding-inline: 20px;
-  border-radius: var(--site-radius-pill);
-  font-size: 15px;
-  font-weight: 560;
-  transition:
-    background-color 160ms var(--ease-orbit),
-    box-shadow 240ms var(--ease-orbit),
-    transform 320ms var(--lq-spring);
-}
-.home-orbit .home-btn[data-variant='primary'] {
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--site-accent) 40%, transparent),
-    0 10px 24px -10px color-mix(in oklab, var(--site-accent) 75%, transparent);
-}
-.home-orbit .home-btn[data-variant='default'] {
-  border-color: var(--site-edge);
-  background: var(--site-surface);
-  box-shadow: var(--site-depth);
-}
-.home-orbit .home-btn:not([data-variant='ghost']):active {
-  transform: scale(0.97);
-  transition-duration: 90ms;
-}
-.home-orbit .home-btn--sm:not([data-variant='ghost']) {
+.home-title {
   position: relative;
-  min-block-size: 36px;
-  padding-inline: 16px;
-  font-size: 14px;
-}
-.home-orbit .home-btn--sm::after {
-  content: '';
-  position: absolute;
-  inset: -5px 0;
-}
-.home-orbit .home-btn svg {
-  inline-size: 16px;
-  block-size: 16px;
-}
-[dir='rtl'] .home-orbit .flip {
-  transform: scaleX(-1);
-}
-
-/* The pointer spotlight on a card (use-spotlight.ts): a soft light at the pointer under the content, and a 1.5px rim
-   that brightens near it. Both rest at opacity 0; `[data-hot]` is set only while a fine pointer is over the card. */
-.home-orbit [data-home-spot] {
-  --home-mx: 50%;
-  --home-my: 50%;
-  position: relative;
-  isolation: isolate;
-}
-.home-orbit .home-st::before,
-.home-orbit .home-st::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  corner-shape: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 420ms var(--ease-orbit);
-}
-.home-orbit .home-st::before {
-  z-index: -1;
-  background: radial-gradient(320px circle at var(--home-mx) var(--home-my), var(--site-spot), transparent 60%);
-}
-.home-orbit .home-st::after {
-  z-index: 3;
-  padding: 1.5px;
-  background: radial-gradient(220px circle at var(--home-mx) var(--home-my), var(--site-rim), transparent 70%);
-  mask:
-    linear-gradient(black 0 0) content-box exclude,
-    linear-gradient(black 0 0);
-}
-.home-orbit [data-home-spot][data-hot]::before,
-.home-orbit [data-home-spot][data-hot]::after {
-  opacity: 1;
-}
-
-/* ── The hero deck ──────────────────────────────────────────────────────────────────────────────────────────── */
-
-/* One plate: the words and the object side by side, the actions under the words. On a
-   phone the object is a 132px column beside the headline, so the deck is about 230px tall
-   and the feed's head is on the first screen. */
-.home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(132px, 38%, 250px);
-  grid-template-areas:
-    'words object'
-    'actions object';
-  grid-template-rows: 1fr auto;
-  column-gap: 20px;
-  margin-block: 4px var(--home-gap);
-  padding: 22px 8px 22px 26px;
-  border-radius: var(--site-radius-pool);
-  background: var(--site-surface);
-  box-shadow: var(--lq-plate);
-  overflow: hidden;
-  isolation: isolate;
-}
-[dir='rtl'] .home-hero {
-  padding: 22px 26px 22px 8px;
-}
-/* The deck's own field: the signature dot grid, lit from the object's side. */
-.home-hero::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: 55%;
-  background:
-    radial-gradient(70% 60% at 60% 55%, color-mix(in oklab, var(--site-accent) 10%, transparent), transparent 70%),
-    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 14%, transparent) 0 1px, transparent 1.4px)
-      0 0 / 14px 14px;
-  mask-image: linear-gradient(to left, black 30%, transparent);
-  pointer-events: none;
-}
-[dir='rtl'] .home-hero::before {
-  mask-image: linear-gradient(to right, black 30%, transparent);
-}
-.home-hero {
-  position: relative;
-}
-.home-hero__words {
-  grid-area: words;
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-.home-hero__title {
-  margin: 0;
-  font-size: clamp(30px, 3.2vw + 16px, 48px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
-}
-/* The fallback line is a link to Explore: it reads as the title, and the pointer or focus underlines it. */
-.home-hero__title-link {
-  color: inherit;
-  text-decoration: none;
-  text-underline-offset: 0.12em;
-  text-decoration-thickness: 0.06em;
-}
-.home-hero__title-link:is(:hover, :focus-visible) {
-  text-decoration-line: underline;
-}
-/* "RMH Studios Presents" (owner, 2026-12-14: one face, one line, over the laptop if need be). Its measure is the
-   hero's whole inner width rather than the words column, so it runs out over the object; it wraps only where even
-   that is too narrow. The hero is the size container for that measure. */
-.home-hero:has(.home-hero__title--presents) {
   container-type: inline-size;
-}
-.home-hero__title--presents {
-  position: relative;
-  z-index: 1;
-  inline-size: max-content;
-  max-inline-size: calc(100cqi - 34px);
-  font-size: clamp(28px, 7.2cqi, 56px);
-}
-/* A display line rises through its own mask (1.1s, 90ms between lines). The mask is the line's box, with room under
-   the baseline for descenders and at the end for the italic's overhang. */
-.home-line {
-  display: inline-block;
-  overflow: hidden;
-  padding-block-end: 0.12em;
-  margin-block-end: -0.12em;
-  padding-inline-end: 0.1em;
-  margin-inline-end: -0.1em;
-  vertical-align: top;
-}
-.home-line > span {
-  display: inline-block;
-  animation: home-rise calc(1.1s * var(--tempo, 1)) var(--ease-orbit) both;
-}
-.home-line + .home-line > span {
-  animation-delay: calc(90ms * var(--tempo, 1));
-}
-.home-hero__actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-block-start: 18px;
-  animation: home-fade-up calc(0.9s * var(--tempo, 1)) calc(0.32s * var(--tempo, 1)) var(--ease-orbit) both;
-}
-
-/* ── The object: a laptop on a plinth (HomeObject.tsx) ──────────────────────────────────────────────────────── */
-
-.home-object {
-  grid-area: object;
-  position: relative;
-  align-self: stretch;
-  min-block-size: 180px;
-  margin-block: -22px;
-  margin-inline-end: -8px;
-}
-.home-object__canvas {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  opacity: 0;
-  transition: opacity 620ms var(--ease-orbit);
-}
-.home-object[data-mode='gl'] .home-object__canvas {
-  opacity: 1;
-}
-.home-object[data-mode='gl'] .home-laptop-css {
-  opacity: 0;
-  visibility: hidden;
-}
-/* The CSS laptop: what the server draws, what a weak device keeps, and what stands until the 3D object's first frame.
-   It starts CLOSED, as the 3D laptop's first frame is (owner, 2026-12-15: "start with a closed laptop so the
-   animation doesn't jump"): the lid lies folded over the base, so the hand-over to the canvas is closed to closed and
-   the only opening anyone sees is the 3D one. A device that never gets the 3D laptop (`data-mode='flat'`, set by
-   HomeObject.tsx) opens this lid instead, once; under Still it is simply open (the still path at the end). */
-.home-laptop-css {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-block-start: 8px;
-  perspective: 900px;
-  transition:
-    opacity 620ms var(--ease-orbit),
-    visibility 0s 620ms;
-}
-.home-laptop-css__lid {
-  inline-size: 78%;
-  aspect-ratio: 16 / 10.4;
-  padding: 3%;
-  border-radius: var(--site-radius) var(--site-radius) 0 0;
-  /* Closed it shows its aluminium back, as the 3D lid does; open, the dark bezel round the screen. */
-  background: linear-gradient(var(--chrome-2), var(--chrome-3));
-  box-shadow: var(--site-depth);
-  /* Closed: the lid's back seen from above and in front, lying on the base (a third of its height: the 3D laptop's
-     first frame looks down at about 30 degrees). */
-  transform: rotateY(-14deg) scaleY(0.3);
-  transform-origin: 50% 100%;
-  transition: transform 1400ms var(--ease-orbit);
-}
-[dir='rtl'] .home-laptop-css__lid {
-  transform: rotateY(14deg) scaleY(0.3);
-}
-.home-object[data-mode='flat'] .home-laptop-css__lid {
-  transform: rotateY(-14deg) rotateX(8deg);
-  background: var(--chrome-4);
-}
-[dir='rtl'] .home-object[data-mode='flat'] .home-laptop-css__lid {
-  transform: rotateY(14deg) rotateX(8deg);
-}
-.home-laptop-css__screen {
-  block-size: 100%;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 500ms var(--ease-orbit) 400ms;
-  border-radius: var(--site-radius-sm);
-  background: var(--site-bg-subtle);
-}
-.home-object[data-mode='flat'] .home-laptop-css__screen {
-  opacity: 1;
-}
-.home-laptop-css__screen img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-.home-laptop-css__base {
-  inline-size: 92%;
-  block-size: 8px;
-  border-radius: 0 0 var(--site-radius-pill) var(--site-radius-pill);
-  background: linear-gradient(var(--chrome-2), var(--chrome-3));
-  box-shadow: var(--site-depth);
-}
-.home-laptop-css__plinth {
-  inline-size: 84%;
-  block-size: 16px;
-  margin-block-start: 4px;
-  border-radius: var(--site-radius-sm);
-  background: var(--site-bg-subtle);
-  box-shadow: var(--lq-plate);
-}
-
-@media (max-width: 639.98px) {
-  .home-hero {
-    grid-template-columns: minmax(0, 1fr) 128px;
-    column-gap: 8px;
-    padding: 16px 4px 16px 18px;
-  }
-  [dir='rtl'] .home-hero {
-    padding: 16px 18px 16px 4px;
-  }
-  /* The actions run under the object too: the whole deck's width, so both fit on one line. */
-  .home-hero {
-    grid-template-areas:
-      'words object'
-      'actions actions';
-  }
-  .home-object {
-    min-block-size: 112px;
-    margin-block: -8px -12px;
-    margin-inline-end: 0;
-  }
-  .home-hero__actions {
-    margin-block-start: 14px;
-  }
-  .home-hero__actions .home-btn {
-    flex: 1 1 0;
-    justify-content: center;
-  }
-}
-
-/* ── Stations: one row of four compact cards ────────────────────────────────────────────────────────────────── */
-
-.home-stations {
-  margin-block-end: calc(var(--home-gap) + 12px);
-}
-.home-stations__row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.home-st {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  block-size: 100%;
-  padding: 12px 14px 14px;
-  border-radius: var(--site-radius-card);
-  background: var(--site-surface);
-  box-shadow: var(--lq-plate);
   color: var(--site-text);
-  text-decoration: none;
-  transition:
-    box-shadow 240ms var(--ease-orbit),
-    translate 320ms var(--lq-spring);
+  font-weight: 400;
+  text-align: center;
 }
-.home-st:hover {
-  translate: 0 -2px;
-  box-shadow:
-    inset 0 0 0 1px var(--site-border),
-    var(--site-depth-lift);
-}
-.home-st:active {
-  translate: 0 0;
-  transition-duration: 90ms;
-}
-.home-st__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-block-end: 4px;
-}
-.home-st__go {
-  inline-size: 16px;
-  block-size: 16px;
-  color: var(--site-text-muted);
-  transition:
-    translate 320ms var(--ease-orbit),
-    color 160ms var(--ease-orbit);
-}
-.home-st:hover .home-st__go {
-  color: var(--site-text);
-  translate: 2px -2px;
-}
-[dir='rtl'] .home-st:hover .home-st__go {
-  translate: -2px -2px;
-}
-.home-st__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 620;
-  line-height: 1.2;
-  letter-spacing: -0.012em;
-}
-/* Each station is a small planet (owner, 2026-12-14: "these buttons need cooler designs"): its glyph on a pastel orb
-   lit from the upper left, an orbit ring with one moon, a pastel dawn in the card's far corner and a patch of the
-   globe's halftone. The ideas are the site's own (the chrome globe's dots, the pastel book plinths, the Explore
-   nebula's orbits). Hovering swings the ring half round and lifts the planet; under Still the ring stays put. */
-.home-st[data-station='games'] {
-  --st-tint: var(--pastel-lilac);
-  --st-tint-2: var(--pastel-sky);
-}
-.home-st[data-station='news'] {
-  --st-tint: var(--pastel-rose);
-  --st-tint-2: var(--pastel-peach);
-}
-.home-st[data-station='communities'] {
-  --st-tint: var(--pastel-mint);
-  --st-tint-2: var(--pastel-sky);
-}
-.home-st[data-station='store'] {
-  --st-tint: var(--pastel-peach);
-  --st-tint-2: var(--pastel-rose);
-}
-.home-orbit .home-st {
-  overflow: hidden;
-  background:
-    radial-gradient(90% 80% at 100% 0%, color-mix(in oklab, var(--st-tint) 30%, transparent), transparent 70%),
-    var(--site-surface);
-}
-.style-graphite .home-orbit .home-st {
-  background:
-    radial-gradient(90% 80% at 100% 0%, color-mix(in oklab, var(--st-tint) 13%, transparent), transparent 70%),
-    var(--site-surface);
-}
-.home-st__dots {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  inline-size: 60%;
-  block-size: 70%;
-  background: radial-gradient(
-      circle at 1px 1px,
-      color-mix(in oklab, var(--st-tint) 70%, var(--site-text) 22%) 0 1px,
-      transparent 1.5px
-    )
-    0 0 / 9px 9px;
-  mask-image: radial-gradient(farthest-corner at 100% 0%, black, transparent 75%);
-  opacity: 0.55;
-  pointer-events: none;
-}
-[dir='rtl'] .home-st__dots {
-  mask-image: radial-gradient(farthest-corner at 0% 0%, black, transparent 75%);
-}
-.home-st__planet {
+/* The room round the line is for the flourishes, which reach outside a letter's box. */
+.home-title__ink {
   position: relative;
-  display: grid;
-  margin-block: 4px;
-  margin-inline-start: 8px;
-  transition:
-    translate 420ms var(--lq-spring),
-    scale 420ms var(--lq-spring);
+  display: inline-block;
+  padding: 0.14em 0.3em 0 0.42em;
+  font-family: 'RMH Title', var(--site-font-display);
+  font-size: min(9.3cqi, 66px);
+  line-height: 1.5;
+  white-space: nowrap;
+  /* Its hairlines are cut for print; a hair of stroke holds them on a phone and on a dark page. */
+  -webkit-text-stroke: 0.012em currentColor;
+  animation: home-ink 1.4s ease backwards;
 }
-/* The orb is a pastel dot-matrix sphere (owner, 2026-12-14: "more dot matrices and pastel"), the chrome globe's
-   halftone at a glyph's size: a pastel light (cream, the tint, the second tint) seen only through a dot grid. Fine
-   dots cover the sphere and fade toward the limb; coarser dots, offset half a step, gather where the light falls, so
-   the dot size itself shades it. The dots clear round the glyph so it reads on a still disc. Two masked layers, no
-   filter and no script; nothing repaints until hover. */
-.home-st__orb {
-  /* Day: the pastels a shade deeper, or white swallows them; Night (below) lights them at full pastel. */
-  --orb-light: radial-gradient(
-    circle at 32% 28%,
-    color-mix(in oklab, var(--st-tint) 70%, var(--site-text) 8%) 0 10%,
-    color-mix(in oklab, var(--st-tint) 78%, var(--site-text) 16%) 42%,
-    color-mix(in oklab, var(--st-tint-2) 70%, var(--site-text) 26%) 100%
-  );
-  --orb-clear: radial-gradient(circle, transparent 0 30%, black 47%);
-  position: relative;
-  display: grid;
-  place-items: center;
-  inline-size: 42px;
-  block-size: 42px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--st-tint) 26%, transparent), transparent 75%);
-  color: oklch(28% 0.05 290);
+[dir='rtl'] .home-title__ink {
+  animation-name: home-ink-rtl;
 }
-.style-graphite .home-st__orb {
-  --orb-light: radial-gradient(
-    circle at 32% 28%,
-    var(--pastel-cream) 0 8%,
-    color-mix(in oklab, var(--st-tint) 85%, var(--pastel-cream)) 38%,
-    var(--st-tint-2) 100%
-  );
-  color: var(--pastel-cream);
-}
-.home-st__orb::before,
-.home-st__orb::after {
-  content: '';
+/* A light that runs along the wet ink once it is written. */
+.home-title__ink::after {
+  content: attr(data-ink) / '';
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--orb-light);
-  mask-composite: intersect;
+  padding: inherit;
+  color: transparent;
+  -webkit-text-stroke-color: transparent;
+  background: linear-gradient(105deg, transparent 42%, var(--site-accent) 50%, transparent 58%) 100% 0 / 300% 100%
+    no-repeat;
+  background-clip: text;
   pointer-events: none;
+  animation: home-glint 1.6s 1.15s var(--ease-orbit) backwards;
 }
-/* Fine dots over the whole sphere, dimming toward the limb. */
-.home-st__orb::before {
-  mask-image:
-    radial-gradient(circle, black 0 0.9px, transparent 1.25px),
-    radial-gradient(circle at 34% 30%, black 35%, rgb(0 0 0 / 0.3) 100%),
-    var(--orb-clear);
-  mask-size: 4px 4px, 100% 100%, 100% 100%;
-  mask-position: 0 0, 0 0, 0 0;
-  mask-repeat: repeat, no-repeat, no-repeat;
+
+/* ── The scroll ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.home-scroll {
+  position: relative;
 }
-/* Coarse dots, half a step over, only where the light falls. */
-.home-st__orb::after {
-  mask-image:
-    radial-gradient(circle, black 0 1.35px, transparent 1.7px),
-    radial-gradient(circle at 32% 28%, black 0 26%, transparent 64%),
-    var(--orb-clear);
-  mask-size: 4px 4px, 100% 100%, 100% 100%;
-  mask-position: 2px 2px, 0 0, 0 0;
-  mask-repeat: repeat, no-repeat, no-repeat;
-}
-/* The orbit is a dotted path with one pastel moon. */
-.home-st__ring {
-  position: absolute;
-  inset: -5px -10px;
-  border: 1.5px dotted color-mix(in oklab, var(--st-tint) 70%, var(--site-text) 25%);
-  border-radius: 50%;
-  corner-shape: round;
-  rotate: -18deg;
-  opacity: 0.75;
-  transition: rotate 900ms var(--ease-orbit);
-}
-.home-st__ring::after {
+/* The rod: drawn as the title's rule, then it runs down the page ahead of what it lets out, thinner as it goes. */
+.home-scroll::before {
   content: '';
   position: absolute;
-  inset-block-start: calc(50% - 3px);
-  inset-inline-end: -3px;
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--st-tint-2);
-  box-shadow: 0 0 6px var(--st-tint);
+  z-index: 3;
+  inset: -7px -10px auto;
+  block-size: 14px;
+  border-radius: var(--site-radius-pill);
+  background: linear-gradient(
+    color-mix(in oklab, var(--site-text) 34%, var(--site-surface)),
+    color-mix(in oklab, var(--site-surface) 70%, white) 28%,
+    var(--site-surface) 55%,
+    color-mix(in oklab, var(--site-text) 46%, var(--site-surface))
+  );
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.28);
+  opacity: 0;
+  pointer-events: none;
+  animation: home-rod 1.4s backwards;
 }
-.home-st:is(:hover, :focus-visible) .home-st__planet {
-  translate: 0 -2px;
-  scale: 1.06;
+/* Each sheet hangs from its top edge and swings flat as the rod passes it. */
+.home-scroll > .home-updates,
+.home-scroll > .home-notice,
+.home-feed__head,
+.home-feed .home-composer,
+.home-scroll .home-feed .lq-stream > :nth-child(n) {
+  transform-origin: 50% 0;
+  animation: home-unroll 720ms calc(130ms + var(--sheet, 0) * 105ms) var(--ease-orbit) backwards;
 }
-.home-st:is(:hover, :focus-visible) .home-st__ring {
-  rotate: 162deg;
+.home-feed__head {
+  --sheet: 1;
 }
-.home-st__icon {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  inline-size: 18px;
-  block-size: 18px;
-  stroke-width: 1.7;
+.home-feed .home-composer {
+  --sheet: 1.6;
 }
-.home-st__body {
-  color: var(--site-text-muted);
-  font-size: 12.5px;
-  line-height: 1.4;
-  text-wrap: pretty;
+.home-scroll .home-feed .lq-stream > :nth-child(1) {
+  --sheet: 2.4;
 }
-/* A phone: the row scrolls sideways card by card; the sentence is left to the place itself. */
-@media (max-width: 639.98px) {
-  .home-stations__row {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 46%;
-    /* The scroller clips what it holds, so it has room under the cards for their whole shadow (--site-depth falls
-       about 32px); before, 10px cut the shadow off in a hard line. The negative margin gives the room back. */
-    margin: -8px -16px -26px;
-    padding: 8px 16px 36px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: inline mandatory;
-    scroll-padding-inline: 16px;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
-  }
-  [dir='rtl'] .home-stations__row {
-    mask-image: linear-gradient(to left, black calc(100% - 28px), transparent);
-  }
-  .home-stations__row::-webkit-scrollbar {
-    display: none;
-  }
-  .home-stations__row > li {
-    scroll-snap-align: start;
-  }
-  .home-st__body {
-    display: none;
-  }
-  .home-st {
-    min-block-size: 76px;
-  }
-  .home-st__orb {
-    inline-size: 36px;
-    block-size: 36px;
-  }
-  .home-st__icon {
-    inline-size: 16px;
-    block-size: 16px;
-  }
+.home-scroll .home-feed .lq-stream > :nth-child(2) {
+  --sheet: 3.6;
+}
+.home-scroll .home-feed .lq-stream > :nth-child(3) {
+  --sheet: 4.6;
+}
+.home-scroll .home-feed .lq-stream > :nth-child(4) {
+  --sheet: 5.4;
+}
+.home-scroll .home-feed .lq-stream > :nth-child(n + 5) {
+  --sheet: 6;
+}
+/* Posts that join later fade in as they do everywhere (components/ui/arrive.tsx), and the first page's own fade gives
+   way to the unrolling. */
+.home-scroll .home-feed .lq-stream > .arrive-group:nth-child(n),
+.home-feed .lq-stream.arrive {
+  animation: none;
+}
+/* The loading rows wait a moment, so a page that has its posts at once never shows them. */
+.home-feed [aria-busy='true'] > * {
+  animation: home-wait 240ms 260ms backwards;
 }
 
 /* ── The feed under its own heading, in Orbit's cards ───────────────────────────────────────────────────────── */
@@ -664,6 +141,17 @@
   align-items: baseline;
   gap: 4px 14px;
   margin-block-end: 14px;
+}
+.home-h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 620;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+}
+:is(:lang(ar), :lang(ur), :lang(fa)) .home-h2 {
+  font-weight: 700;
+  letter-spacing: 0;
 }
 .home-feed__live {
   margin: 0;
@@ -718,8 +206,7 @@
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
 }
-/* The notice sits between two blocks (under the stations, or above the hero) and keeps the same breath on both sides
-   as the stations do from the feed; before, it touched the feed's heading. */
+/* The notice, on a page without the updates card, sits where that card does. */
 .site-shell .home-orbit .home-notice {
   margin-block: 0 calc(var(--home-gap) + 12px);
   border-radius: var(--site-radius-card);
@@ -735,45 +222,78 @@
   }
 }
 
-/* ── Arrival ────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── Motion ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-@keyframes home-rise {
+@keyframes home-ink {
+  from,
+  to {
+    mask: linear-gradient(105deg, black 46%, transparent 52%) no-repeat;
+    mask-size: 220% 100%;
+  }
   from {
-    transform: translateY(108%);
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
   }
 }
-@keyframes home-fade-up {
+@keyframes home-ink-rtl {
+  from,
+  to {
+    mask: linear-gradient(-105deg, black 46%, transparent 52%) no-repeat;
+    mask-size: 220% 100%;
+  }
+  from {
+    mask-position: 0 0;
+  }
+  to {
+    mask-position: 100% 0;
+  }
+}
+@keyframes home-glint {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes home-rod {
+  0% {
+    opacity: 0;
+    transform: scale(0, 0.14);
+  }
+  9% {
+    opacity: 1;
+    transform: scale(1, 0.14);
+    animation-timing-function: ease-in;
+  }
+  15% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(96vh) scaleY(0.3);
+  }
+}
+@keyframes home-unroll {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: perspective(900px) rotateX(-88deg);
+  }
+  18% {
+    opacity: 1;
+  }
+}
+@keyframes home-wait {
+  from {
+    opacity: 0;
   }
 }
 
-/* ── The still path: Still, and reduced motion ──────────────────────────────────────────────────────────────── */
-
-html[data-jelly-motion='still'] .home-orbit :is(.home-line > span, .home-hero__actions) {
-  animation: none;
-}
+/* The still path: everything is where it ends. */
 html[data-jelly-motion='still'] .home-orbit :is(*, *::before, *::after) {
+  animation: none;
   transition: none;
-}
-html[data-jelly-motion='still'] .home-orbit .home-st:hover {
-  translate: none;
-}
-html[data-jelly-motion='still'] .home-orbit .home-st .home-st__planet {
-  translate: none;
-  scale: none;
-}
-html[data-jelly-motion='still'] .home-orbit .home-st .home-st__ring {
-  rotate: -18deg;
-}
-html[data-jelly-motion='still'] .home-orbit .home-laptop-css__lid {
-  transform: rotateY(-14deg) rotateX(8deg);
-  background: var(--chrome-4);
-}
-html[data-jelly-motion='still'][dir='rtl'] .home-orbit .home-laptop-css__lid {
-  transform: rotateY(14deg) rotateX(8deg);
-}
-html[data-jelly-motion='still'] .home-orbit .home-laptop-css__screen {
-  opacity: 1;
 }

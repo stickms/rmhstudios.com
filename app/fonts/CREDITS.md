@@ -87,11 +87,11 @@ Fraunces, JetBrains Mono and Formula (the two KaTeX faces) are no longer loaded 
 | ------ | ------ | ------- | ------- | ------- | -------------- | -------- | ---- |
 | PP Neue Montreal | Pangram Pangram Foundry, the free-to-try files, supplied by the owner (zip from cdnfonts) | see `app/fonts/vendor/upstream/neue-montreal/VERSION` (sha256 per file) | Pangram Pangram's own terms: free to try for personal use; "All rights reserved" in the name table. Shelf use `ask` (SR5) | `app/globals.css` imports `app/fonts/choice/neue-montreal.css`: the default main and reading face (`lib/appearance/fonts.ts`), Latin 400 file preloaded by the root | Book 400, Medium 500 (also answers 600), Bold 700, Italic 400, SemiBold Italic 600; each split into Latin and Cyrillic WOFF2, `font-display: swap` over a metric-matched local sans (`PP Neue Montreal Fallback`) | 2026-12-14 | The owner's decision: the site is a personal, non-commercial project, so the personal-use files are used. If that changes, buy a web licence from the foundry or move the default back to DM Sans (still in the catalogue). Arabic and the other scripts it lacks take the OS face. |
 
-## Home (the serif italic accent in the hero headline, `/`, Orbit 2026-12-14)
+## Home (the title card, `/`, 2026-12-29)
 
-| Family | Package | Version | Licence | Used by (loaded only there, `app/fonts/home.css`) | Subset shipped | Taken on | Note |
-| ------ | ------- | ------- | ------- | ------------------------------------------------- | -------------- | -------- | ---- |
-| Instrument Serif | `@fontsource/instrument-serif` (The Instrument Serif Project Authors) | 5.3.1, in `VERSION` | OFL-1.1 (`LICENSE` beside the files) | the one serif italic accent ("out now") in Home's display headline, linked from `app/routes/_site/index.tsx`; Arabic and other scripts keep the page's own face | the Latin italic file only (22,128 bytes), `font-display: optional` over a metric-matched local serif italic (`Instrument Serif Fallback`, measured by `scripts/gen-font-metrics.ts` against Liberation Serif Italic); not preloaded | 2026-12-14 | Already vendored for RMH Fashion; the same file. Licence read in the vendored `LICENSE` on the day. |
+| Family | Source | Version | Licence | Used by | Subset shipped | Taken on | Note |
+| ------ | ------ | ------- | ------- | ------- | -------------- | -------- | ---- |
+| Monsieur La Doulaise, shipped as `RMH Title` | `@fontsource/monsieur-la-doulaise` (Alejandro Paul, Sudtipos) | 6.0.0 | OFL-1.1, with the name reserved, so the cut has its own (`app/fonts/vendor/upstream/rmh-title/LICENSE`) | "RMH Studios Presents" on Home, inside `components/home/home-orbit.css` | the 17 letters of the line in the site's Latin languages (3,308 bytes); `VERSION` beside the licence has the command | 2026-12-29 | Embedded in the sheet as a data URI, so the line is never drawn in another face first. |
 
 ## RMH Rebar & Rutabaga, the maximalist redesign (2026-12-17)
 

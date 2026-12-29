@@ -199,26 +199,6 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/home.css',
-    usedBy:
-      'app/routes/_site/index.tsx (Home: Instrument Serif italic, the one serif accent word in the hero headline; Latin only, not preloaded)',
-    // optional (the FOUC contract's default): one accent word does not earn a late swap, so a slow first load keeps the
-    // metric-matched serif italic below for the visit and the headline never moves.
-    sources: [
-      { pkg: '@fontsource/instrument-serif', css: ['400-italic.css'], family: 'Instrument Serif', latinOnly: true, display: 'optional' },
-    ],
-    fallback: {
-      family: 'Instrument Serif Fallback',
-      style: 'italic',
-      local: ['Times New Roman Italic', 'TimesNewRomanPS-ItalicMT', 'Liberation Serif Italic', 'Tinos Italic'],
-      sizeAdjust: '88.58%',
-      ascent: '111.76%',
-      descent: '34.99%',
-      lineGap: '0.00%',
-      against: 'Liberation Serif Italic',
-    },
-  },
-  {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Mona Sans, weight and width axes: the whole microsite in one family at three widths; its Latin file is preloaded)',
     // swap, not optional: on a slow first load `optional` gave up on the face for the whole visit and the owner saw
