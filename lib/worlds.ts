@@ -11,7 +11,7 @@ import { stripUrlLocale } from '@/lib/i18n/url-locale';
  * On a client navigation the next world's ground went on the document while the last page was still in it: `/news` to
  * Hearthworks showed the news on black, then nothing, then a spinner. A browser keeps the old page on screen until the
  * new document's first styled paint, so a page load shows neither, and measured faster too: Services to RMH Fashion was
- * complete at 516 ms instead of 757 (80 ms round trips, 8 Mbit/s; `testing/e2e/fouc-moves.mjs`).
+ * complete at 516 ms instead of 757 (80 ms round trips, 8 Mbit/s).
  *
  * A call lives in the document, so while one is on (`data-on-call`, `data-on-group-call`) moves stay in it.
  */
