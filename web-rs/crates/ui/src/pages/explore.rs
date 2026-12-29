@@ -5,7 +5,7 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, Head, drawn, explore_map};
+use super::{Answers, Drawn, drawn, explore_map};
 use crate::address::Address;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
@@ -135,8 +135,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         let extra = asked + usize::from(member);
         (view, explore_map::landing(view, answers, extra)?)
     };
-    let head = Head { title: "Explore | RMH Studios".to_owned(), path: "/explore".to_owned(), ..Head::default() };
-    drawn(shell(q.to_owned(), view, body, saved)).map(|page| page.with_head(head))
+    drawn(shell(q.to_owned(), view, body, saved))
 }
 
 /// The results alone, for the browser to put in the page's place as the reader types.

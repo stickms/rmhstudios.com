@@ -216,7 +216,7 @@ html.ios-webkit [data-planet-out] .globe-nav__water {
   inline-size: 60px;
   block-size: 60px;
   /* The word stands where the drop is still wide enough to hold the longest of them. */
-  padding-block-start: 9px;
+  padding-block-start: 12px;
   border-radius: 50%;
   corner-shape: round;
   color: var(--planet-on);

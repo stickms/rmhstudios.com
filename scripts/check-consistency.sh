@@ -43,6 +43,10 @@ set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null || echo .)" || exit 1
 
+# In a linked worktree node_modules is a link to the main checkout's. There pnpm's own check before a script would point
+# every package at this folder, and break the main checkout when the worktree goes.
+[ -L node_modules ] && export pnpm_config_verify_deps_before_run=false
+
 # run_step: runs a tool and tells a rule failure (1) from a killed step (2).
 # shellcheck source=scripts/gate-step.sh
 . scripts/gate-step.sh
