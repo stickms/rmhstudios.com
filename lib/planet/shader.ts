@@ -3,13 +3,58 @@ import { POINTS } from './water';
 /** The most drops drawn at once: every place, the moon, and the ember with its tail. */
 export const DROPS = 28;
 
+/** The most steps a ray takes inside the glass. A machine that falls behind takes fewer (planet.ts). */
+export const STEPS = 26;
+
+/**
+ * The twelve threads' places on the sphere below them: the corners of an icosahedron, in the order the site's places take
+ * them. The shader finds the nearest by folding, so it knows them by their signs and not by this list.
+ */
+const [A, B] = [0.5257311, 0.8506508];
+export const THREADS: readonly (readonly [number, number, number])[] = [
+  [0, A, B],
+  [B, 0, A],
+  [A, B, 0],
+  [0, -A, B],
+  [B, 0, -A],
+  [-A, B, 0],
+  [0, A, -B],
+  [-B, 0, A],
+  [A, -B, 0],
+  [0, -A, -B],
+  [-B, 0, -A],
+  [-A, -B, 0],
+];
+
 /*
- * One picture: the planet, the drops on it and the moon are one body of dark water. Its outline is the distance to each
- * of them blended by a smooth minimum (an idea from Yichen Xie's portfolio and Jamie Wong's metaballs essay; the code is
- * our own), its thickness a quarter circle over the outer 46px, and its light a small studio reflected by that shape.
- * Under the skin are the globe's halftone dots.
+ * ONE PICTURE: a ball of smoked glass with a sphere of four dimensions turning in it, and drops of the same glass.
  *
- * Positions are CSS px from the window's top left, y down. The last two drops are the ember; the one before is the moon.
+ * OUTLINE (`main`). The planet, the moon, every drop and the ember are one liquid: the distance to each of them with its
+ * slope, blended by a smooth minimum (`join`). The slopes are worked out, not read from neighbouring pixels, so a drop of
+ * ten pixels is as round as the planet. `deep` is how thick the glass is there. Positions are CSS px from the window's top
+ * left, y down.
+ *
+ * GLASS (`ball`, `studio`). A canvas cannot read the page in any browser, and only one of them can bend what is behind an
+ * element, so this is not a filter over the page: the glass is worked out, alike everywhere. A ray meets the ball, bends by
+ * glass's index, runs the chord inside and leaves. What it brings back is the page's own colour (`uGround`), dimmed by the
+ * length of glass it came through (Beer and Lambert's law). The edge turns to a mirror as Schlick's formula says and shows a
+ * small studio: a window over the start side, a lamp behind, the page below. The light a ball gathers falls on the page on
+ * the far side of it (`caustic`). A drop too small for a window has a glint at its shoulder.
+ *
+ * THE HYPERSPHERE (`threads`). All of 3-space is one sphere of four dimensions seen from its pole (stereographic
+ * projection). Hopf's map sends each point of that sphere to a point on an ordinary one, and everything sent to the same
+ * point is a circle: so twelve points give twelve circles, every two of them linked. `threads` runs both maps from a point in
+ * the ball. The projection keeps angles and Hopf's map doubles them, so how far the nearest thread is comes out exactly and a
+ * ray gets to it in a few long steps. `h` is where Hopf's map sends the point; its colour comes from there (`dye`: four
+ * stained glasses at the corners of a tetrahedron). Turning the sphere in its fourth dimension (`uHyper`, in two planes at
+ * once) carries threads out through the skin and back in on the other side: a turn no ball of glass can make.
+ *
+ * THE LIMB. At the window's edge the planet is so large that a ray along its skin seldom meets a thread. There (`limb`) the
+ * ray crosses the tori the threads lie on, one inside the other, in three layers and with no search.
+ *
+ * Uniforms: `uView` is the canvas (left, top, height, px per CSS px); `uJoin` how far apart two drops still hold together;
+ * `uTurn` and `uHyper` cosines and sines; `uHere` the lit thread, a little short while its light comes and goes; `uCalm` 1
+ * where words are read off the planet. The comments are here and not in the source, which goes to every visitor as it is.
  */
 export const VERTEX = `#version 300 es
 in vec2 a;
@@ -18,20 +63,25 @@ void main() { gl_Position = vec4(a, 0., 1.); }`;
 export const FRAGMENT = `#version 300 es
 precision highp float;
 out vec4 o;
-uniform vec4 uView;            // the canvas: left, top, height, px per CSS px
+uniform vec4 uView;
 uniform vec2 uWindow;
-uniform vec3 uPlanet;          // centre, radius
+uniform vec3 uPlanet;
 uniform vec3 uDrop[${DROPS}];
 uniform int uCount;
 uniform vec3 uMoon;
 uniform vec3 uEmber[2];
 uniform float uSkin[${POINTS}];
-uniform float uJoin;           // how far apart two drops still hold together
-uniform float uTime, uTurn, uNight, uSide;
-uniform float uRoll;           // how far the moon has rolled with the page, radians
-uniform vec3 uInk, uSignal;
+uniform float uJoin;
+uniform float uTime, uNight, uSide;
+uniform vec4 uTurn;
+uniform vec4 uHyper;
+uniform vec3 uHere;
+uniform float uSteps;
+uniform float uCalm;
+uniform vec3 uInk, uSignal, uGround;
 
-const float BEVEL = 46.;
+const float WIDE = 1.75;
+const vec3 LIGHT = vec3(-.46, .62, .63);
 
 float skin(vec2 p) {
   float s = clamp(p.y / uWindow.y, 0., .9999) * ${POINTS - 1}.;
@@ -42,90 +92,176 @@ float join(float a, float b, float k) {
   float h = max(k - abs(a - b), 0.) / k;
   return min(a, b) - h * h * h * k / 6.;
 }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+vec3 join(vec3 a, vec3 b, float k) {
+  if (b.x < a.x) { vec3 c = a; a = b; b = c; }
+  float h = max(k - b.x + a.x, 0.) / k;
+  return vec3(a.x - h * h * h * k / 6., mix(a.yz, b.yz, h * h * .5));
 }
-float land(vec2 p) { return .6 * noise(p) + .3 * noise(p * 2.1 + 3.) + .15 * noise(p * 4.3 + 9.); }
-// A dark studio: a soft window high on the start side, a long light over the horizon, a warm floor.
-vec3 studio(vec3 r) {
-  vec3 c = mix(vec3(.02, .02, .03), vec3(.16, .17, .2), smoothstep(.2, 1., r.y * .5 + .5));
-  c += vec3(1., .98, .95) * smoothstep(.93, .985, dot(r, normalize(vec3(.55, .62, .55)))) * 1.5;
-  c += vec3(.8, .86, 1.) * smoothstep(.12, 0., abs(r.y - .28 - .1 * r.x)) * smoothstep(-.1, .6, r.x) * .55;
-  c += uSignal * smoothstep(-.25, -1., r.y) * .5;
-  return c;
+vec3 round_(vec2 p, vec3 c) {
+  vec2 q = p - c.xy;
+  float l = length(q);
+  return c.z > .5 ? vec3(l - c.z, q / max(l, .001)) : vec3(1e3, 0., 0.);
+}
+vec3 studio(vec3 r, float window) {
+  vec3 c = mix(vec3(.03, .03, .045), vec3(.2, .22, .27), smoothstep(-.2, 1., r.y));
+  vec3 w = vec3(r.x * uSide + .4, r.y - .72, r.z);
+  float pane = smoothstep(.22, .17, abs(w.x)) * smoothstep(.19, .14, abs(w.y)) * step(0., r.z);
+  c += vec3(1., .985, .95) * pane * (1. - .75 * smoothstep(.028, .012, min(abs(w.x), abs(w.y + .02)))) * 1.9 * window;
+  c += vec3(.75, .85, 1.) * smoothstep(.1, 0., abs(r.x * uSide - .74 - .12 * r.y)) * smoothstep(-.75, .1, r.y) * smoothstep(.95, .3, r.y) * .8;
+  return mix(c, uGround * mix(1.05, 1.5, uNight), smoothstep(.12, -.55, r.z) * .82);
+}
+float limb;
+float threads(vec3 y, out vec3 h) {
+  float s = dot(y, y);
+  vec4 q = vec4(2. * y, s - 1.) / (s + 1.);
+  q = vec4(uHyper.x * q.x - uHyper.y * q.w, uHyper.z * q.y - uHyper.w * q.z, uHyper.w * q.y + uHyper.z * q.z, uHyper.y * q.x + uHyper.x * q.w);
+  h = vec3(2. * (q.x * q.z + q.y * q.w), 2. * (q.y * q.z - q.x * q.w), dot(q.xy, q.xy) - dot(q.zw, q.zw));
+  vec3 a = abs(h);
+  vec3 m = vec3(dot(a.yz, vec2(${A}, ${B})), dot(a.xz, vec2(${B}, ${A})), dot(a.xy, vec2(${A}, ${B})));
+  float near = -join(join(-m.x, -m.y, .14), -m.z, .14);
+  float thick = .17 + .05 * sin(dot(y, vec3(2.6, 1.9, -2.3)) + uTime * .9);
+  thick *= smoothstep(1., mix(.62, .97, limb), s / (WIDE * WIDE));
+  return (sqrt(max(2. - 2. * near, 0.)) - thick) * (1. + s) * .25;
+}
+vec3 dye(vec3 h) {
+  vec4 w = exp(1.5 * vec4(h.x + h.y + h.z, h.x - h.y - h.z, h.y - h.x - h.z, h.z - h.x - h.y));
+  return (w.x * vec3(1., .8, .42) + w.y * vec3(.93, .24, .4) + w.z * vec3(.08, .62, .62) + w.w * vec3(.18, .3, .92)) / dot(w, vec4(1.));
+}
+vec3 ball(vec3 g, vec3 n, float px, float calm) {
+  float bend = mix(1. / 1.45, .97, limb);
+  vec3 r = refract(vec3(0., 0., -1.), n, bend);
+  float chord = -2. * dot(g, r);
+  vec3 out1 = g + r * chord;
+  vec3 leave = refract(r, -out1, 1. / bend);
+  vec3 tint = mix(vec3(.86, .8, .66), vec3(.7, .62, .45), uNight);
+  vec3 lit = uGround * (.8 - .5 * leave.y) + vec3(1., .96, .9) * pow(max(dot(normalize(vec3(-LIGHT.x * uSide, -LIGHT.y, .3)), g), 0.), 5.) * mix(.55, .3, uNight);
+  vec3 c = lit * exp(-tint * chord) + uInk * .4;
+
+  mat3 turn = mat3(uTurn.x, 0., -uTurn.y, 0., 1., 0., uTurn.y, 0., uTurn.x) * mat3(1., 0., 0., 0., uTurn.z, uTurn.w, 0., -uTurn.w, uTurn.z);
+  vec3 from = turn * g * WIDE, way = turn * r, h, hit;
+  float far = chord * WIDE, t = .02, near = 9., at = 0.;
+  if (limb > .0) {
+    float width = clamp(px * 8. / max(g.z, .06), .015, .4), shine = .12 + .5 * pow(max(dot(g, normalize(vec3(LIGHT.x * uSide, LIGHT.yz))), 0.), 3.);
+    for (int i = 2; i >= 0; i--) {
+      threads(from + way * far * float(i) * .42, h);
+      float v = dot(h, vec3(.36, .48, .8)) * 9. + dot(h, vec3(.8, -.6, 0.)) * 2.5;
+      float q = 2. * abs(fract(v) - .5);
+            vec3 hue = dye(h);
+      vec3 rod = hue * (.3 + .7 * q) * (lit * .55 + mix(.4, .5, uNight)) + vec3(1., .98, .94) * pow(q, 16.) * shine;
+      c = mix(c, rod, limb * smoothstep(.34, .34 + width + .05, q) * exp(-float(i) * .55));
+    }
+    if (limb > .99) return c;
+  }
+  for (int i = 0; i < ${STEPS}; i++) {
+    if (float(i) >= uSteps || t > far) break;
+    float d = threads(from + way * t, h);
+    if (d < near) { near = d; at = t; hit = h; }
+    if (d < px * .4) break;
+    t += max(d * .86, .006);
+  }
+  float seen = smoothstep(px * 1.8, 0., near);
+  vec3 which = sign(hit);
+  vec3 b = abs(hit), m = vec3(dot(b.yz, vec2(${A}, ${B})), dot(b.xz, vec2(${B}, ${A})), dot(b.xy, vec2(${A}, ${B})));
+  vec3 own = m.x > max(m.y, m.z) ? vec3(0., ${A}, ${B}) : m.y > m.z ? vec3(${B}, 0., ${A}) : vec3(${A}, ${B}, 0.);
+  float here = smoothstep(.97, .995, dot(own * which, uHere));
+  vec3 tone = dye(hit);
+  tone = mix(tone, uSignal * 1.25, here);
+  float depth = exp(-at / WIDE * mix(.95, .7, uNight));
+  if (seen > 0.) {
+    vec3 y = from + way * at, k;
+    float d = threads(y, k);
+    vec2 e = vec2(.012, 0.);
+    vec3 m1 = normalize(vec3(threads(y + e.xyy, k), threads(y + e.yxy, k), threads(y + e.yyx, k)) - d);
+    m1 = m1 * turn;
+    float face = max(dot(m1, -r), 0.);
+    float light = max(dot(m1, normalize(vec3(LIGHT.x * uSide, LIGHT.yz))), 0.);
+    vec3 behind = lit * .62 + mix(.12, .3, uNight);
+    vec3 thread = behind * pow(max(tone, .02), vec3(.35 + 1.25 * face)) + tone * (.12 + .4 * light + .35 * here);
+    vec3 off = reflect(r, m1);
+    float lamp = max(dot(off, normalize(vec3(LIGHT.x * uSide, LIGHT.yz))), 0.);
+    thread += vec3(1., .98, .94) * (pow(lamp, 60.) * .9 + pow(lamp, 8.) * .12) + mix(uGround, vec3(.7, .78, 1.), .4) * pow(1. - face, 4.) * .4;
+    c = mix(c, thread * depth, seen);
+  }
+  c += tone * depth * exp(-max(near, 0.) * 9.) * mix(.1, .3, here) * (1. - seen);
+  return c * calm;
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uView.z * uView.w - gl_FragCoord.y) / uView.w + uView.xy;
 
-  float dPlanet = uPlanet.z > .5 ? length(p - uPlanet.xy) - uPlanet.z - skin(p) : 1e3;
-  float d = dPlanet;
-  for (int i = 0; i < uCount; i++) {
-    float q = length(p - uDrop[i].xy) - uDrop[i].z;
-    if (uDrop[i].z > .5) d = join(d, q, uJoin);
+  vec3 all = round_(p, uPlanet), lune = round_(p, uMoon);
+  float swell = 0.;
+  if (uPlanet.z > .5) {
+    swell = skin(p);
+    all.x -= swell;
+    all.z -= skin(p + vec2(0., 1.)) - swell;
   }
-  float dMoon = uMoon.z > .5 ? length(p - uMoon.xy) - uMoon.z : 1e3;
-  d = join(d, dMoon, 34.);
-  float hot = 1e3;
-  for (int i = 0; i < 2; i++) if (uEmber[i].z > .5) hot = join(hot, length(p - uEmber[i].xy) - uEmber[i].z, 30.);
-  d = join(d, hot, uJoin);
+  float dPlanet = all.x, dMoon = lune.x, dBall = min(dPlanet, dMoon);
+  vec2 deep = vec2(46., 1.) * exp(-max(dBall, -30.) * .16);
+  for (int i = 0; i < uCount; i++) {
+    vec3 q = round_(p, uDrop[i]);
+    all = join(all, q, uJoin);
+    deep += vec2(uDrop[i].z, 1.) * exp(-max(q.x, -30.) * .16);
+  }
+  all = join(all, lune, 34.);
+  vec3 fire = join(round_(p, uEmber[0]), round_(p, uEmber[1]), 30.);
+  all = join(all, fire, uJoin);
+  deep += vec2(max(uEmber[0].z, uEmber[1].z), 1.) * exp(-max(fire.x, -30.) * .16);
+  float d = all.x, hot = fire.x;
+  limb = dPlanet < dMoon ? smoothstep(260., 460., uPlanet.z) : 0.;
+  float window = max(smoothstep(30., 60., deep.x / max(deep.y, .001)), smoothstep(0., -4., dBall));
 
   float ember = smoothstep(16., -10., hot - max(d, -14.) * .35);
   float cover = smoothstep(.6, -.6, d);
-  // What it throws on the page: a shade in Day, the ember's own light in both.
-  float halo = exp(-max(d, 0.) / 18.) * mix(mix(.1, 0., uNight), .34, ember);
-  // It is gone before the canvas ends: the phone's moon, centred in the window, has an edge on every side.
+  vec2 slope = all.yz;
+
+  bool moon = dMoon < dPlanet;
+  vec3 round = moon ? uMoon : uPlanet;
+  vec2 away = (p - round.xy) / max(round.z, 1.);
+  float under = max(dot(normalize(away + 1e-4), normalize(vec2(-LIGHT.x * uSide, LIGHT.y))), 0.);
+  float halo = exp(-max(d, 0.) / 18.) * mix(mix(.16, 0., uNight), .34, ember);
+  float caustic = pow(under, 6.) * exp(-max(dBall, 0.) / 11.) * (1. - ember) * mix(.5, .2, uNight);
   float x = p.x - uView.x;
   float brink = min(p.y - uView.y, uView.y + uView.z - p.y);
   if (uPlanet.z < .5) brink = min(brink, min(x, uWindow.x - 2. * uView.x - x));
-  halo *= smoothstep(0., 28., brink);
+  brink = smoothstep(0., 28., brink);
+  halo *= brink;
+  caustic *= brink;
   vec3 haloInk = mix(uInk, uSignal, clamp(ember * 1.4, 0., 1.));
-  vec2 slope = vec2(dFdx(d), -dFdy(d)) * uView.w;
-  if (cover <= 0.) { o = vec4(haloInk * halo, halo); return; }
+  vec4 page = vec4(haloInk * halo * (1. - caustic) + mix(vec3(1., .95, .86), uSignal, .25) * caustic, halo * (1. - caustic) + caustic);
+  if (cover <= 0.) { o = page; return; }
 
-  float t = clamp(-d / BEVEL, 0., 1.);
+  float t = clamp(-d * deep.y / max(deep.x, 1.), 0., 1.);
   float rise = (1. - t) / max(sqrt(1. - (1. - t) * (1. - t)), .04);
-  vec3 n = normalize(vec3(slope.x * rise * uSide, -slope.y * rise, 1.));
+  vec3 n = normalize(vec3(slope.x * rise, -slope.y * rise, 1.));
   float edge = 1. - n.z;
+  vec3 smoke = mix(vec3(2.6, 2.5, 2.3), vec3(2.2, 2., 1.7), uNight);
+  vec3 body = uGround * (.85 + .5 * -n.y) * exp(-smoke * (.35 + 2.4 * t)) + uInk;
+  body += mix(vec3(.62, .66, 1.), uGround, .4) * pow(max(dot(n, normalize(vec3(-LIGHT.x * uSide, -LIGHT.y, .5))), 0.), 9.) * .4;
+  body = mix(body, uSignal * mix(.8, 1.1, t), ember);
 
-  // The dots of whichever ball this is.
-  bool moon = dMoon < dPlanet;
-  vec3 ball = moon ? uMoon : uPlanet;
-  bool rolls = !moon && uPlanet.z > 400.;
-  vec2 q = (p - ball.xy) / max(ball.z, 1.);
-  float far = min(length(q), .9999);
-  vec3 s = vec3(q.x, -q.y, sqrt(1. - far * far));
-  // The page rolls the moon under it, as a hand on top of a ball does.
-  float up = moon ? uRoll : 0., cu = cos(up), su = sin(up);
-  s = vec3(s.x, cu * s.y - su * s.z, su * s.y + cu * s.z);
-  float turn = moon ? uTurn * 3. + .6 : uTurn, c0 = cos(turn), s0 = sin(turn);
-  vec3 g = rolls ? vec3(s.x, c0 * s.y - s0 * s.z, s0 * s.y + c0 * s.z) : vec3(c0 * s.x + s0 * s.z, s.y, c0 * s.z - s0 * s.x);
-  float lon = rolls ? atan(g.y, g.z) : atan(g.x, g.z), lat = asin(clamp(rolls ? g.x : g.y, -1., 1.));
-  float rows = ball.z / (moon ? 4.6 : 9.);
-  vec2 uv = vec2(lon * rows * cos(floor(lat * rows) / rows), lat * rows) + n.xy * 1.1 * edge;
-  vec2 id = floor(uv);
-  float ground = land(id / rows * (moon ? 1.9 : 3.2) + vec2(0., uTime * .03));
-  float current = land(id / rows * 7. + ground * 2. + uTime * .08);
-  float size = mix(.05, .4, smoothstep(.42, .78, ground * .75 + current * .4));
-  float soft = rows / max(ball.z, 1.) * .9;
-  float dot = smoothstep(size + soft, size - soft, length(fract(uv) - .5));
-  dot *= smoothstep(6., -14., min(dPlanet, dMoon)) * smoothstep(0., .6, t) * (1. - ember);
-  vec3 dots = mix(vec3(.72, .66, .95), mix(vec3(1.), uSignal, .45), smoothstep(.45, .75, current));
-
-  vec3 body = mix(uInk, dots * .62, dot * .62);
-  if (moon) {
-    float here = length(p - uMoon.xy - vec2(-.34 * uSide, -.36) * uMoon.z) - uMoon.z * .085;
-    body = mix(body, uSignal * 1.15, smoothstep(.6, -.6, here));
+  if (dBall < 0.) {
+    vec2 q = away / (moon ? 1. : 1. + swell / uPlanet.z);
+    float r2 = min(dot(q, q), .9995);
+    vec3 g = vec3(q.x, -q.y, sqrt(1. - r2));
+    vec3 ripple = vec3(sin(g.y * 9. + uTime * 1.3) + sin(g.x * 7. - uTime), cos(g.x * 8. + uTime * 1.1) + cos(g.y * 6. - uTime * .8), 0.) * .007;
+    float neck = smoothstep(9., 1., dBall - d + 0.) * smoothstep(0., 3., dBall - d);
+    vec3 m = normalize(mix(g, n, neck * (1. - g.z) * .6) + ripple);
+    float word = uCalm * (moon ? 0. : 1.) * smoothstep(.46, .32, abs(q.y)) * smoothstep(1.02, .86, abs(q.x));
+    window *= 1. - word;
+    float own = smoothstep(0., -5., dBall) * (1. - ember);
+    body = mix(body, ball(g, m, 1.75 / (round.z * uView.w), 1. - .8 * word), own);
+    n = normalize(mix(n, m, own));
+    edge = 1. - n.z;
   }
-  body = mix(body, uSignal * mix(.82, 1.12, t), ember);
 
-  vec3 c = body + studio(reflect(vec3(0., 0., -1.), n)) * mix(.1, .95, pow(clamp(edge, 0., 1.), 1.6)) * mix(1., .55, ember);
-  // A thin film's colours, only where the skin turns away.
+  float mirror = .04 + .96 * pow(clamp(edge, 0., 1.), 4.);
+  vec3 c = body * (1. - mirror * .8) + studio(reflect(vec3(0., 0., -1.), n), window) * mirror * mix(1., .6, ember);
+  vec3 shine = reflect(vec3(0., 0., -1.), n);
+  c += max(studio(shine, window) - 1., 0.) * .55 * (1. - .4 * ember);
+  c += vec3(1., .98, .94) * pow(max(dot(n, normalize(vec3(-.5 * uSide, .72, .42))), 0.), 40.) * .8 * (1. - window);
   vec3 film = .5 + .5 * cos(6.2831 * (edge * 1.25 + p.y * .0016 + uTime * .03 + vec3(0., .33, .62)));
-  c += film * edge * edge * .34 * (1. - ember * .7);
-  c += vec3(.32, .33, .38) * uNight * edge * edge * edge * (1. - ember);
+  c += film * edge * edge * .3 * (1. - ember * .7) * smoothstep(1., .7, edge);
+  c += vec3(.4, .42, .5) * uNight * smoothstep(.55, 1., edge) * .4 * (1. - ember);
   c = min(c, vec3(1.));
-  o = vec4(c * cover + haloInk * halo * (1. - cover), cover + halo * (1. - cover));
+  o = vec4(c * cover + page.rgb * (1. - cover), cover + page.a * (1. - cover));
 }`;

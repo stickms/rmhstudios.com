@@ -16,14 +16,24 @@ export interface Scene {
   swell: number;
   join: number;
   time: number;
+  /** How far the ball has turned about its own axis, and rolled with the page, radians. */
   turn: number;
-  /** How far the moon has rolled with the page, radians. */
   roll: number;
+  /** How far the sphere in it has turned in four dimensions, radians. */
+  hyper: number;
+  /** The thread that is lit: the place on screen (THREADS in shader.ts). */
+  here: readonly [number, number, number];
+  /** The most steps a ray takes in the glass. */
+  steps: number;
+  /** 1 while words are read off the planet, 0 where there are none. */
+  calm: number;
   night: boolean;
   /** 1 where the start is on the left, -1 where it is on the right. */
   side: 1 | -1;
   ink: Ink;
   signal: Ink;
+  /** The page's own colour, which the glass lets through. */
+  ground: Ink;
 }
 
 /** The planet's one canvas. `null` where there is no WebGL 2: the stylesheet's still planet stays. */
@@ -51,7 +61,11 @@ export class Painter {
       'Join',
       'Time',
       'Turn',
-      'Roll',
+      'Hyper',
+      'Here',
+      'Steps',
+      'Calm',
+      'Ground',
       'Night',
       'Side',
       'Ink',
@@ -130,8 +144,14 @@ export class Painter {
     gl.uniform1fv(at.Skin!, this.skin);
     gl.uniform1f(at.Join!, scene.join);
     gl.uniform1f(at.Time!, scene.time);
-    gl.uniform1f(at.Turn!, scene.turn);
-    gl.uniform1f(at.Roll!, scene.roll);
+    // The sines are worked out here once, and not again for every pixel.
+    const angles = (a: number, b: number) => [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)] as const;
+    gl.uniform4f(at.Turn!, ...angles(scene.turn, scene.roll));
+    gl.uniform4f(at.Hyper!, ...angles(scene.hyper, scene.hyper * 0.618));
+    gl.uniform3f(at.Here!, ...scene.here);
+    gl.uniform1f(at.Steps!, scene.steps);
+    gl.uniform1f(at.Calm!, scene.calm);
+    gl.uniform3f(at.Ground!, ...scene.ground);
     gl.uniform1f(at.Night!, scene.night ? 1 : 0);
     gl.uniform1f(at.Side!, scene.side);
     gl.uniform3fv(at.Ink!, scene.ink as [number, number, number]);
