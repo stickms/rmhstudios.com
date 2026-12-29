@@ -220,6 +220,41 @@ pub fn tools() -> Loaded<()> {
     Ok(())
 }
 
+/// The money and number calculators.
+#[wasm_split(tool_money, fallible)]
+pub fn tool_money() -> Loaded<()> {
+    super::toolbox::money::attach();
+    Ok(())
+}
+
+/// The date and clock tools.
+#[wasm_split(tool_time, fallible)]
+pub fn tool_time() -> Loaded<()> {
+    super::toolbox::time::attach();
+    Ok(())
+}
+
+/// Dice, coins and names drawn.
+#[wasm_split(tool_chance, fallible)]
+pub fn tool_chance() -> Loaded<()> {
+    super::toolbox::chance::attach();
+    Ok(())
+}
+
+/// The text tools.
+#[wasm_split(tool_text, fallible)]
+pub fn tool_text() -> Loaded<()> {
+    super::toolbox::text::attach();
+    Ok(())
+}
+
+/// The developer's converters.
+#[wasm_split(tool_dev, fallible)]
+pub fn tool_dev() -> Loaded<()> {
+    super::toolbox::dev::attach();
+    Ok(())
+}
+
 /// The credits' search and filters.
 #[wasm_split(credits, fallible)]
 pub fn credits() -> Loaded<()> {

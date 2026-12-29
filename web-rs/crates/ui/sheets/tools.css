@@ -1,0 +1,367 @@
+/* Toolbox: a foam-cut tool drawer seen from above. A tray a category, every tool in a cutout of its own; a pinned tool
+   is lifted into the tray at the top, and the cutout it left shows the bright layer under the foam.
+   References (docs/design-sources.md SR1; ideas only, SR2), studied on their live pages:
+   - Junsan Law Firm Legal Archive (https://junsan.observerdesign.com/): a drawer seen from above, every divider readable
+     at once, one tone a sheet. Taken: all the trays in one look, each with its own tone and its name on its edge.
+   - teenage engineering, store (https://teenage.engineering/store): one object in the middle of a flat recessed cell, its
+     name under it, and a strip of categories with their counts. Taken: the cell and the strip.
+   - FORUM Cases (https://forumcases.com/): a foam case open, a dark field with an exact cut shape for each part. Taken:
+     the dark field, and the shape a part leaves.
+   RMH's own drawing: the cut shapes follow the theme's card radius, the foam is the reader's ground darkened and tinted
+   with the toolbox's hue, and the layer under it is the sun's amber.
+   Motion: the tools drop into their cutouts once, transform and opacity. Nothing runs at rest.
+   Contrast: ink L 0.96 and quiet ink L 0.82 on foam of L 0.10 to 0.34, in every theme. */
+.tbx-root {
+  --foam: oklch(from var(--site-bg) calc(.16 + .12 * l) .03 var(--set-h));
+  --well: oklch(from var(--site-bg) calc(.10 + .12 * l) .025 var(--set-h));
+  --chip: oklch(from var(--site-bg) calc(.26 + .12 * l) .045 var(--set-h));
+  --lit: oklch(.82 .16 80);
+  --site-text: oklch(.96 .01 var(--set-h));
+  --site-text-muted: oklch(.82 .02 var(--set-h));
+  --site-surface: var(--well);
+  --site-bg-subtle: oklch(.96 .01 var(--set-h) / .1);
+  --site-border: oklch(.96 .01 var(--set-h) / .5);
+  --site-accent: var(--lit);
+  color: var(--site-text);
+  background: var(--foam);
+  border-radius: var(--site-radius-card);
+  margin: 0.5rem clamp(0.75rem, 1.5vw, 1.5rem) 2rem;
+  padding: clamp(0.75rem, 2.5vw, 2.25rem);
+  min-width: 0;
+}
+@media (max-width: 639.98px) {
+  .tbx-root {
+    margin-inline: 0;
+  }
+}
+.tbx-root [hidden] {
+  display: none !important;
+}
+
+.tbx-head {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+@media (min-width: 64rem) {
+  .tbx-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    column-gap: 3rem;
+  }
+  .tbx-strip {
+    grid-column: 1 / -1;
+  }
+}
+.tbx-lead h1 {
+  margin: 0;
+  font: 620 clamp(3rem, 11vw, 7.5rem) / 1 var(--site-font-display);
+  letter-spacing: -0.035em;
+}
+.tbx-lead p {
+  max-width: 52ch;
+  margin-top: 0.75rem;
+  color: var(--site-text-muted);
+  line-height: 1.5;
+}
+.tbx-search {
+  position: relative;
+  min-width: 0;
+}
+.tbx-search input {
+  width: 100%;
+  height: 3.75rem;
+  padding-inline: 3.25rem 3.5rem;
+  font-size: 1.125rem;
+  color: var(--site-text);
+  background: var(--well);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-card);
+}
+.tbx-search input::placeholder {
+  color: var(--site-text-muted);
+}
+.tbx-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.tbx-glass {
+  position: absolute;
+  inset-inline-start: 1.125rem;
+  top: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  color: var(--lit);
+  pointer-events: none;
+}
+.tbx-search button {
+  position: absolute;
+  inset-inline-end: 0.375rem;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  transform: translateY(-50%);
+  border-radius: var(--site-radius);
+}
+.tbx-search button svg {
+  width: 1rem;
+  height: 1rem;
+}
+.tbx-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tbx-strip a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: var(--chip);
+  border-radius: var(--site-radius);
+}
+.tbx-strip a:hover {
+  background: var(--well);
+}
+.tbx-strip span {
+  color: var(--site-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tbx-root[data-filtering] .tbx-strip {
+  display: none;
+}
+.tbx-empty {
+  padding-block: 2rem;
+  color: var(--site-text-muted);
+}
+
+/* The trays. */
+/* Two stacks of trays where the drawer is wide enough for both. */
+.tbx-trays {
+  columns: 2 28rem;
+  column-gap: 0.875rem;
+}
+.tbx-trays > .tbx-tray {
+  margin-bottom: 0.875rem;
+  break-inside: avoid;
+}
+.tbx-root[data-filtering] .tbx-trays {
+  columns: auto;
+}
+.tbx-tray {
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--well);
+  border-radius: var(--site-radius-card);
+  box-shadow: inset 0 0.25rem 0.75rem oklch(.04 .01 var(--set-h) / .6);
+  scroll-margin-top: 5rem;
+}
+.tbx-tray h2 {
+  margin: 0;
+  padding: 0.25rem 0.375rem 0.625rem;
+  font: 620 1.375rem / 1.2 var(--site-font-display);
+  letter-spacing: -0.01em;
+}
+.tbx-tray ul {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+}
+@media (min-width: 40rem) {
+  .tbx-tray ul {
+    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+  }
+}
+@media (max-width: 639.98px) {
+  .tbx-root {
+    padding: 0.625rem;
+  }
+  .tbx-tray {
+    padding: 0.5rem;
+  }
+  .tbx-name {
+    font-size: 0.8125rem;
+  }
+}
+.tbx-lifted {
+  margin-bottom: 0.875rem;
+  background: var(--chip);
+  box-shadow: 0 0.75rem 1.5rem oklch(.04 .01 var(--set-h) / .5);
+}
+.tbx-lifted h2 {
+  color: var(--lit);
+}
+
+/* A tool in its cutout. */
+.tbx-tray li {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.tbx-tool {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.625rem;
+  background: var(--foam);
+  border-radius: var(--site-radius-card);
+}
+.tbx-tool:hover {
+  background: var(--chip);
+}
+.tbx-lifted .tbx-tool {
+  background: var(--well);
+}
+.tbx-well {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: var(--well);
+  border-radius: var(--site-radius-card);
+  box-shadow: inset 0 0.25rem 0.5rem oklch(.04 .01 var(--set-h) / .8);
+}
+.tbx-lifted .tbx-well {
+  background: var(--foam);
+}
+.tbx-chip {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--chip);
+  border-radius: inherit;
+  animation: tbx-drop .4s cubic-bezier(.2, .8, .2, 1) both;
+}
+.tbx-tray:nth-child(2n) .tbx-chip {
+  animation-delay: .08s;
+}
+.tbx-tray:nth-child(3n) .tbx-chip {
+  animation-delay: .16s;
+}
+.tbx-chip svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  stroke-width: 1.5;
+  transition: transform .15s ease;
+}
+.tbx-tool:hover .tbx-chip svg,
+.tbx-tool:focus-visible .tbx-chip svg {
+  transform: translateY(-0.25rem) scale(1.12);
+}
+@keyframes tbx-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.625rem) scale(1.1);
+  }
+}
+html[data-jelly-motion='still'] .tbx-chip {
+  animation: none;
+}
+html[data-jelly-motion='still'] .tbx-chip svg {
+  transition: none;
+}
+/* Its tool is out, in the tray at the top: the layer under the foam shows where it lay. */
+li[data-taken] .tbx-well {
+  background: var(--lit);
+}
+li[data-taken] .tbx-chip {
+  visibility: hidden;
+}
+.tbx-words {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.tbx-name {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+/* What a tool does: read by assistive technology always, seen on hover, on focus and while filtering. */
+.tbx-about {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (hover: hover) {
+  .tbx-tray li:hover,
+  .tbx-tray li:focus-within {
+    z-index: 5;
+  }
+  .tbx-tray li:hover .tbx-about,
+  .tbx-tool:focus-visible .tbx-about {
+    inset-inline: 0;
+    top: calc(100% + 0.25rem);
+    width: auto;
+    height: auto;
+    min-width: 12rem;
+    padding: 0.625rem 0.75rem;
+    clip-path: none;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    pointer-events: none;
+    background: oklch(.96 .01 var(--set-h));
+    color: oklch(.2 .02 var(--set-h));
+    border-radius: var(--site-radius);
+    box-shadow: 0 0.75rem 1.5rem oklch(.04 .01 var(--set-h) / .5);
+  }
+}
+.tbx-root[data-filtering] .tbx-tray ul {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+.tbx-root[data-filtering] .tbx-about {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  margin-top: 0.25rem;
+  padding: 0;
+  clip-path: none;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--site-text-muted);
+  background: none;
+  box-shadow: none;
+}
+.tbx-pin {
+  position: absolute;
+  inset-inline-end: 0.125rem;
+  top: 0.125rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--site-text-muted);
+  border-radius: var(--site-radius);
+}
+.tbx-pin:hover {
+  color: var(--site-text);
+  background: var(--site-bg-subtle);
+}
+.tbx-pin[aria-pressed='true'] {
+  color: var(--lit);
+}
+.tbx-pin svg {
+  width: 1rem;
+  height: 1rem;
+}
+@media (forced-colors: active) {
+  .tbx-tray,
+  .tbx-tool,
+  .tbx-well {
+    border: 1px solid CanvasText;
+  }
+}

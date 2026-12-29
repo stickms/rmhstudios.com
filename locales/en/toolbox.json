@@ -2418,5 +2418,7 @@
   "url-remove": "Remove parameter",
   "url-result": "Rebuilt URL",
   "url-user": "User",
-  "url-value": "Value"
+  "url-value": "Value",
+  "frame-local": "Runs on your device",
+  "frame-more": "More from this drawer"
 }

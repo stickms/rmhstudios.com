@@ -1,0 +1,437 @@
+/* One tool: it is taken out of the drawer. A slab of the drawer's foam carries its name, with the tool lifted out of
+   the cutout it was lying in; the work is on sheets under it, as wide as the window; its neighbours lie at the foot.
+   References (docs/design-sources.md SR1; ideas only, SR2), studied on their live pages:
+   - FORUM Cases (https://forumcases.com/): a foam case open, a dark field with an exact cut shape for each part. Taken:
+     the dark slab, and a cutout that shows a bright layer under it once its tool is out.
+   - teenage engineering, store (https://teenage.engineering/store): one object in the middle of a flat recessed cell,
+     its name under it. Taken: the tool alone in its well, nothing decorating it.
+   - Junsan Law Firm Legal Archive (https://junsan.observerdesign.com/): a drawer seen from above with every divider
+     readable at once. Taken: the neighbours of a tool stay in sight and in reach.
+   Motion: the tool rises out of the cutout once, transform only. Nothing runs at rest.
+   Contrast: ink on the slab is L 0.96 and quiet ink L 0.82 over foam of L 0.16 to 0.28, in every theme. */
+.tl-root {
+  --foam: oklch(from var(--site-bg) calc(.16 + .12 * l) .03 var(--set-h));
+  --lit: oklch(.82 .16 80);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem clamp(0.75rem, 2.5vw, 2.5rem) 3rem;
+}
+@media (max-width: 639.98px) {
+  .tl-root {
+    padding-inline: 0;
+  }
+}
+.tl-root [hidden] {
+  display: none !important;
+}
+
+/* The slab. Kit controls and the focus ring inside it take its inks. */
+.tl-head,
+.tl-more {
+  --site-text: oklch(.96 .01 var(--set-h));
+  --site-text-muted: oklch(.82 .02 var(--set-h));
+  --site-bg-subtle: oklch(.96 .01 var(--set-h) / .1);
+  --site-accent: oklch(.82 .16 80);
+  color: var(--site-text);
+  background: var(--foam);
+  border-radius: var(--site-radius-card);
+}
+.tl-head {
+  padding: 0.25rem clamp(1rem, 3vw, 2.5rem) clamp(1.25rem, 3vw, 2.25rem);
+}
+.tl-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--site-text-muted);
+  font-size: 0.875rem;
+}
+.tl-back:hover {
+  color: var(--site-text);
+}
+.tl-back svg {
+  width: 1rem;
+  height: 1rem;
+}
+[dir='rtl'] .tl-back svg {
+  transform: scaleX(-1);
+}
+.tl-title-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+}
+.tl-well {
+  flex: none;
+  width: clamp(5rem, 12vw, 9.5rem);
+  aspect-ratio: 1;
+  background: var(--lit);
+  border-radius: calc(var(--site-radius-card) + 0.25rem);
+  box-shadow: inset 0 0.375rem 0.75rem oklch(.2 .06 80 / .55);
+}
+.tl-lifted {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: oklch(.96 .01 var(--set-h));
+  background: oklch(.34 .045 var(--set-h));
+  border-radius: inherit;
+  box-shadow: 0.5rem 0.75rem 1.25rem oklch(.08 .02 var(--set-h) / .6);
+  transform: translate(0.625rem, -0.625rem);
+  animation: tl-lift .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+[dir='rtl'] .tl-lifted {
+  transform: translate(-0.625rem, -0.625rem);
+}
+@keyframes tl-lift {
+  from {
+    transform: none;
+    box-shadow: none;
+  }
+}
+html[data-jelly-motion='still'] .tl-lifted {
+  animation: none;
+}
+.tl-lifted svg {
+  width: 50%;
+  height: 50%;
+  stroke-width: 1.5;
+}
+.tl-names {
+  min-width: 0;
+}
+.tl-title {
+  margin: 0;
+  font: 620 clamp(1.75rem, 5.5vw, 4.25rem) / 1.08 var(--site-font-display);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.tl-desc {
+  max-width: 68ch;
+  margin-top: 0.5rem;
+  color: var(--site-text-muted);
+  line-height: 1.5;
+}
+.tl-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--lit);
+}
+.tl-local svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+
+/* The work. */
+.tl-work {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  container-type: inline-size;
+}
+.tl-io {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+@container (min-width: 52rem) {
+  .tl-io {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.tl-cards {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+.tl-part,
+.tl-in {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 1rem clamp(0.875rem, 2vw, 1.5rem) 1.25rem;
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+.tl-in .tl-part {
+  padding: 0;
+  background: none;
+}
+.tl-out,
+.tl-when,
+.tl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.tl-when:has(> .tl-row) {
+  gap: 0;
+}
+.tl-work > .tl-field,
+.tl-work > .tl-grid,
+.tl-work > .tl-tabs {
+  width: 100%;
+}
+.tl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.tl-grid {
+  display: grid;
+  gap: 0.75rem;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.tl-grid[data-columns='2'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.tl-fields {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+}
+.tl-fields legend {
+  grid-column: 1 / -1;
+}
+.tl-work :is(input:not([type='checkbox']), [data-slot='select'], [data-slot='button']) {
+  min-height: 2.75rem;
+}
+.tl-work [data-slot='button'] {
+  min-width: 2.75rem;
+}
+.tl-work textarea {
+  resize: vertical;
+}
+.tl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--site-border);
+}
+.tl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Answers. */
+.tl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--site-border);
+}
+.tl-row:last-child {
+  border-bottom: 0;
+}
+.tl-row [data-copy]:disabled {
+  visibility: hidden;
+}
+.tl-did,
+[data-copied] .tl-idle {
+  display: none;
+}
+[data-copied] .tl-did {
+  display: block;
+}
+.tl-big {
+  margin: 0;
+  font: 620 clamp(2.5rem, 8cqi, 5.5rem) / 1.1 var(--site-font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+/* A clock or a throw: the answer is the whole part, sized to it. */
+.tl-dial {
+  align-items: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+p.tl-dial {
+  font-size: clamp(3.25rem, 15cqi, 12rem);
+  padding: 1.5rem 0.5rem;
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+section.tl-dial {
+  container-type: inline-size;
+  padding-block: 1.5rem 2rem;
+}
+section.tl-dial .tl-big {
+  font-size: clamp(3rem, 24cqi, 13rem);
+}
+.tl-dial .tl-buttons {
+  justify-content: center;
+}
+.tl-dial ul {
+  width: 100%;
+  text-align: start;
+}
+.tl-throw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--site-border);
+}
+.tl-die {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding-inline: 0.375rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+.tl-many {
+  display: grid;
+  column-gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+.tl-many .tl-row:last-child {
+  border-bottom: 1px solid var(--site-border);
+}
+.tl-table {
+  max-height: 30rem;
+  overflow: auto;
+}
+.tl-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.tl-table th,
+.tl-table td {
+  padding: 0.5rem 0.625rem;
+  text-align: end;
+  border-bottom: 1px solid var(--site-border);
+}
+.tl-table th {
+  position: sticky;
+  top: 0;
+  background: var(--site-surface);
+}
+.tl-table :is(th, td):first-child {
+  text-align: start;
+}
+
+/* Lists a tool's browser code adds to. */
+.tl-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(4.5rem, auto) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+}
+.tl-person .tl-share {
+  text-align: end;
+}
+.tl-shift {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--site-border);
+}
+.tl-shift [data-k='day'] {
+  flex-basis: 100%;
+}
+.tl-shift .tl-time {
+  flex: 1 1 8rem;
+  width: auto;
+}
+.tl-shift .tl-weight {
+  flex: 0 1 5rem;
+  width: 5rem;
+}
+.tl-shift [data-k='hours'] {
+  margin-inline-start: auto;
+}
+.tl-param {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+}
+.tl-style,
+.tl-width {
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--site-border);
+}
+.tl-style {
+  align-items: center;
+  justify-content: space-between;
+}
+.tl-width {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* The rest of this drawer. */
+.tl-more {
+  padding: 1.25rem clamp(1rem, 3vw, 2.5rem) 1.5rem;
+}
+.tl-more ul {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.tl-near {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.375rem;
+  border-radius: var(--site-radius-card);
+}
+.tl-near:hover {
+  background: var(--site-bg-subtle);
+}
+.tl-cut {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  background: oklch(from var(--foam) calc(l - .06) c h);
+  border-radius: var(--site-radius-card);
+  box-shadow: inset 0 0.1875rem 0.375rem oklch(.04 .01 var(--set-h) / .7);
+}
+.tl-cut svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+@media (forced-colors: active) {
+  .tl-well,
+  .tl-lifted,
+  .tl-cut,
+  .tl-part,
+  .tl-in {
+    border: 1px solid CanvasText;
+  }
+}

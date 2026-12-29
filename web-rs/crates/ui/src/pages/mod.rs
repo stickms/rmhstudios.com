@@ -55,6 +55,8 @@ mod tag;
 mod talk;
 mod talk_rich;
 mod terms;
+mod tool;
+mod tool_forms;
 pub mod tools;
 
 use leptos::prelude::*;
@@ -289,7 +291,338 @@ pub static PAGES: &[Page] = &[
         description: "Free, private browser utilities: text, JSON, regex, hashes, IDs, colours, dates, money and more. Almost all of them run entirely on your device.",
         script: true,
         parts: &["tools"],
+        sheet: Some(include_str!("../../sheets/tools.css")),
         draw: tools::tools,
+        ..PAGE
+    },
+    Page {
+        path: "/tools/percent",
+        route: "/_site/tools/",
+        title: "Percentage Calculator | RMH Studios",
+        description: "Percent of a number, what percent one number is of another, percent change, adding or removing a percentage, and working backwards.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_money"],
+        draw: |_, _| tool::frame("percent", "tool_money", tool_forms::money::percent),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/discount",
+        route: "/_site/tools/",
+        title: "Discount and Sale Price Calculator | RMH Studios",
+        description: "Work out a sale price with one or two discounts and sales tax, and see how much you save.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_money"],
+        draw: |_, _| tool::frame("discount", "tool_money", tool_forms::money::discount),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/split-bill",
+        route: "/_site/tools/",
+        title: "Tip Calculator and Bill Splitter | RMH Studios",
+        description: "Add tax and tip, then split a bill evenly or by shares, to the cent, with optional rounding up for cash.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_money"],
+        draw: |_, _| tool::frame("split-bill", "tool_money", tool_forms::money::split_bill),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/savings",
+        route: "/_site/tools/",
+        title: "Compound Interest and Savings Calculator | RMH Studios",
+        description: "See how savings grow with monthly contributions and compound interest, or work out how much to save each month to reach a goal.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_money"],
+        draw: |_, _| tool::frame("savings", "tool_money", tool_forms::money::savings),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/loan",
+        route: "/_site/tools/",
+        title: "Loan and Mortgage Calculator | RMH Studios",
+        description: "Monthly payment, total interest and a full amortization schedule, with the effect of paying extra each month.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_money"],
+        draw: |_, _| tool::frame("loan", "tool_money", tool_forms::money::loan),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/trip",
+        route: "/_site/tools/",
+        title: "Trip Fuel Cost Calculator | RMH Studios",
+        description: "Work out the fuel and cost of a drive from distance, fuel economy and price, in miles or kilometres, split between people.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_money"],
+        draw: |_, _| tool::frame("trip", "tool_money", tool_forms::money::trip),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/age",
+        route: "/_site/tools/",
+        title: "Age and Birthday Calculator | RMH Studios",
+        description: "Work out exact age in years, months and days, the weekday of birth and the days until the next birthday.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_time"],
+        draw: |_, _| tool::frame("age", "tool_time", tool_forms::time::age),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/date-calc",
+        route: "/_site/tools/",
+        title: "Date Calculator: Days Between Dates | RMH Studios",
+        description: "Count the days, weeks, months and weekdays between two dates, or add and subtract time from a date.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_time"],
+        draw: |_, _| tool::frame("date-calc", "tool_time", tool_forms::time::date_calc),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/duration",
+        route: "/_site/tools/",
+        title: "ISO 8601 Duration Converter | RMH Studios",
+        description: "Convert between ISO 8601 durations like PT1H30M and seconds, minutes, hours and days.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_time"],
+        draw: |_, _| tool::frame("duration", "tool_time", tool_forms::time::duration),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/timecard",
+        route: "/_site/tools/",
+        title: "Time Card and Hours Calculator | RMH Studios",
+        description: "Add up hours worked from start and end times and breaks, with overtime and pay.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_time"],
+        draw: |_, _| tool::frame("timecard", "tool_time", tool_forms::time::timecard),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/timestamp",
+        route: "/_site/tools/",
+        title: "Unix Timestamp Converter | RMH Studios",
+        description: "Convert Unix timestamps in seconds, milliseconds, microseconds or nanoseconds to dates, and dates back to timestamps.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_time"],
+        draw: |_, _| tool::frame("timestamp", "tool_time", tool_forms::time::timestamp),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/countdown",
+        route: "/_site/tools/",
+        title: "Countdown, Timer and Stopwatch | RMH Studios",
+        description: "Count down to a date, run a timer that sounds when it ends, or time laps with a stopwatch.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_time"],
+        draw: |_, _| tool::frame("countdown", "tool_time", tool_forms::time::countdown),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/pomodoro",
+        route: "/_site/tools/",
+        title: "Pomodoro Timer | RMH Studios",
+        description: "A Pomodoro focus timer with short and long breaks, adjustable lengths, a bell and the countdown in the tab title.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_time"],
+        draw: |_, _| tool::frame("pomodoro", "tool_time", tool_forms::time::pomodoro),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/dice",
+        route: "/_site/tools/",
+        title: "Dice Roller | RMH Studios",
+        description: "Roll any dice in standard notation: 2d6+3, 4d6kh3, advantage with 2d20kh1, exploding dice and more.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_chance"],
+        draw: |_, _| tool::frame("dice", "tool_chance", tool_forms::chance::dice),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/coin",
+        route: "/_site/tools/",
+        title: "Coin Flip and Random Number | RMH Studios",
+        description: "Flip one or many coins, get a yes or no answer, or draw random numbers with or without repeats.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_chance"],
+        draw: |_, _| tool::frame("coin", "tool_chance", tool_forms::chance::coin),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/picker",
+        route: "/_site/tools/",
+        title: "Random Name Picker and Team Generator | RMH Studios",
+        description: "Draw fair random winners from a list, shuffle it, or split it into balanced teams. Runs in your browser.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_chance"],
+        draw: |_, _| tool::frame("picker", "tool_chance", tool_forms::chance::picker),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/case",
+        route: "/_site/tools/",
+        title: "Case Converter | RMH Studios",
+        description: "Convert text between camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case and more, line by line.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_text"],
+        draw: |_, _| tool::frame("case", "tool_text", tool_forms::text::case),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/slug",
+        route: "/_site/tools/",
+        title: "Slug Generator and Title Case Converter | RMH Studios",
+        description: "Turn text into clean URL slugs, or convert it to headline-style title case or sentence case.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_text"],
+        draw: |_, _| tool::frame("slug", "tool_text", tool_forms::text::slug),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/lorem",
+        route: "/_site/tools/",
+        title: "Lorem Ipsum and Fake Data Generator | RMH Studios",
+        description: "Generate placeholder text, or rows of fake names, emails, addresses and more as JSON or CSV.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_text"],
+        draw: |_, _| tool::frame("lorem", "tool_text", tool_forms::text::lorem),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/text-stats",
+        route: "/_site/tools/",
+        title: "Word and Character Counter | RMH Studios",
+        description: "Count words, characters, sentences and paragraphs, estimate reading time, and see your most used words.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_text"],
+        draw: |_, _| tool::frame("text-stats", "tool_text", tool_forms::text::text_stats),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/readability",
+        route: "/_site/tools/",
+        title: "Readability Score Checker | RMH Studios",
+        description: "Score English text with Flesch reading ease, Flesch-Kincaid, Gunning fog, SMOG and more.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_text"],
+        draw: |_, _| tool::frame("readability", "tool_text", tool_forms::text::readability),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/base",
+        route: "/_site/tools/",
+        title: "Number Base Converter | RMH Studios",
+        description: "Convert integers between binary, octal, decimal, hex and any base to 36, exactly, with two’s-complement views.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("base", "tool_dev", tool_forms::dev::base),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/escape",
+        route: "/_site/tools/",
+        title: "String Escape and Unescape | RMH Studios",
+        description: "Escape and unescape text for JSON, JavaScript, regular expressions, SQL, the shell, CSV and XML.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("escape", "tool_dev", tool_forms::dev::escape),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/url",
+        route: "/_site/tools/",
+        title: "URL Parser and Query String Editor | RMH Studios",
+        description: "Split a URL into its parts, edit query parameters as rows and copy the rebuilt URL.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("url", "tool_dev", tool_forms::dev::url),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/encode",
+        route: "/_site/tools/",
+        title: "Base64, URL and HTML Encoder and Decoder | RMH Studios",
+        description: "Encode and decode Base64, URL-safe Base64, percent-encoding, HTML entities and hex, as UTF-8, in your browser.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("encode", "tool_dev", tool_forms::dev::encode),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/unicode",
+        route: "/_site/tools/",
+        title: "Unicode Inspector | RMH Studios",
+        description: "See the code points, UTF-8 and UTF-16 bytes of any text, find a character by code and normalise it.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("unicode", "tool_dev", tool_forms::dev::unicode),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/units",
+        route: "/_site/tools/",
+        title: "Unit Converter | RMH Studios",
+        description: "Convert length, mass, volume and cooking measures, temperature, speed, area, data size and time. Type in either box and the other follows.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("units", "tool_dev", tool_forms::dev::units),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/ids",
+        route: "/_site/tools/",
+        title: "UUID, ULID and Nano ID Generator | RMH Studios",
+        description: "Generate UUID v4 and v7, ULIDs and nano IDs in bulk, and read the version and creation time inside an ID.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("ids", "tool_dev", tool_forms::dev::ids),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/semver",
+        route: "/_site/tools/",
+        title: "Semver Checker | RMH Studios",
+        description: "Parse and compare semantic versions, test them against npm-style ranges and bump them.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("semver", "tool_dev", tool_forms::dev::semver),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/http-status",
+        route: "/_site/tools/",
+        title: "HTTP Status Code Reference | RMH Studios",
+        description: "Search every HTTP status code by number, name or meaning, grouped by class.",
+        sheet: Some(include_str!("../../sheets/tool.css")),
+        script: true,
+        parts: &["tool_dev"],
+        draw: |_, _| tool::frame("http-status", "tool_dev", tool_forms::dev::http_status),
         ..PAGE
     },
     Page {
@@ -935,6 +1268,13 @@ mod tests {
             let reader = Reader { locale: Locale::ENGLISH, address: None, year: 2027, viewer: Viewer::default() };
             page.body(&address, &Answers::default(), reader).unwrap().html
         };
+        // A tool's page is drawn from its entry in the catalogue the server is given at start.
+        let tools: Vec<_> = PAGES
+            .iter()
+            .filter_map(|page| page.path.strip_prefix("/tools/"))
+            .map(|slug| serde_json::json!({ "slug": slug, "category": "", "name": [slug, slug], "description": [slug, slug], "keywords": "", "icon": "" }))
+            .collect();
+        tools::provide(serde_json::from_value(serde_json::json!({ "categories": [], "items": tools })).unwrap());
         for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none()) {
             let html = html(page);
             assert_eq!(html.matches("<h1").count(), 1, "{}", page.path);

@@ -131,6 +131,7 @@ pub enum Icon {
     QrCode,
     Quote,
     Radio,
+    RefreshCw,
     Repeat,
     Repeat2,
     Reply,
@@ -704,6 +705,10 @@ impl Icon {
             Icon::Radio => (
                 r#"lucide lucide-radio"#,
                 r#"<path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle>"#,
+            ),
+            Icon::RefreshCw => (
+                r#"lucide lucide-refresh-cw"#,
+                r#"<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path>"#,
             ),
             Icon::Repeat => (
                 r#"lucide lucide-repeat"#,
