@@ -154,7 +154,7 @@ export const Route = createFileRoute('/_site/library/')({
   }),
   validateSearch: (
     search: Record<string, unknown>,
-  ): { view?: LibraryView; tab?: ReadingTab } => {
+  ): { view?: LibraryView; tab?: ReadingTab; add?: 1 } => {
     // Retired names: `music` became the playlists; `collections` now lives at the top of Books.
     const view =
       search.view === 'music'
@@ -166,7 +166,8 @@ export const Route = createFileRoute('/_site/library/')({
     if (view === 'reading' && search.tab !== undefined) {
       return { view: 'reading', tab: parseReadingTab(search.tab) };
     }
-    return { view: view as LibraryView };
+    // From the page drawn by Rust, whose reader pressed "Add a book": the file is read here.
+    return { view: view as LibraryView, ...(search.add ? { add: 1 as const } : {}) };
   },
   // perf audit §4.2: the server fns were awaited sequentially — serial HTTP
   // round trips on client nav / serial DB reads on SSR. They're independent, so
@@ -206,7 +207,7 @@ function Library() {
     albums,
     playlists,
   } = Route.useLoaderData();
-  const { view: routeView = 'all', tab: readingTab = 'highlights' } = Route.useSearch();
+  const { view: routeView = 'all', tab: readingTab = 'highlights', add } = Route.useSearch();
   const navigate = useNavigate();
   const [view, setActiveView] = useState<LibraryView>(routeView);
   const [hasFiltered, setHasFiltered] = useState(false);
@@ -345,7 +346,7 @@ function Library() {
   const [books, setBooks] = useState<LibraryBook[]>(initialBooks);
   const [collections, setCollections] = useState<CollectionView[]>(initialCollections);
   const [query, setQuery] = useState('');
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(add === 1);
   const [editing, setEditing] = useState<LibraryBook | null>(null);
 
   // Admins load the full list (including hidden books) so they can manage

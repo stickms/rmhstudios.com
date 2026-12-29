@@ -1,0 +1,263 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// The planet's water, frame by frame (docs/design/navigation.md): every frame it draws is read off its own draw calls.
+//
+//   BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs           # Chromium
+//   … liquid-frames.mjs --browser firefox                                       # or webkit, Safari's engine
+//   … liquid-frames.mjs --out frames.json                                       # and keep every frame
+//
+// What it holds, on a desktop's window and a phone's:
+//   path      no drop is ever further from its last frame than its springs could have carried it: no jump
+//   answer    the frame after a press or the pointer's first move is already different
+//   move      a page that loads whole goes on from the last frame of the page before, at the same speed, and shows
+//             nothing else first
+//   rest      the loop stops, and the picture left on screen is a sharp one
+//   layout    a frame lays the page out once at most (Chromium, which counts them)
+//
+// How long a frame takes says more about the machine than about the page, so times are printed and not judged.
+// Point it at a BUILT server that has the Rust pages. Firefox needs a display for WebGL (xvfb-run), without one it draws
+// the still planet and there is nothing to read.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/* global document, performance, location, sessionStorage, localStorage, WebGL2RenderingContext, PerformanceObserver, addEventListener -- in page.evaluate() and init scripts only. */
+import playwright from 'playwright';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
+const args = process.argv.slice(2);
+const flag = (name) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
+const name = flag('browser') ?? 'chromium';
+const INSTALLED = '/opt/pw-browsers/chromium';
+const browser = await playwright[name].launch({
+  headless: !(name === 'firefox' && process.env.DISPLAY),
+  executablePath: process.env.LIQUID_BROWSER ?? (name === 'chromium' && existsSync(INSTALLED) ? INSTALLED : undefined),
+  ...(name === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.forbid-software': false } } : {}),
+});
+
+/** The release notes a returning reader has already seen. */
+const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
+  readFileSync(new URL('../../web-rs/crates/ui/src/browser/mod.rs', import.meta.url), 'utf8'),
+)[1];
+
+/** Runs in the page before anything else: keeps every frame drawn, over page loads too. */
+function record() {
+  const KEY = 'liquid-frames';
+  const began = performance.timeOrigin;
+  const frames = [];
+  const paints = [];
+  let last;
+  const names = new WeakMap();
+  let now = null;
+  let seen = {};
+  const gl = WebGL2RenderingContext.prototype;
+  const { getUniformLocation, uniform3fv, drawArrays } = gl;
+  gl.getUniformLocation = function (program, uniform) {
+    const at = getUniformLocation.call(this, program, uniform);
+    if (at) names.set(at, uniform);
+    return at;
+  };
+  gl.uniform3fv = function (at, values) {
+    const uniform = names.get(at);
+    if (['uPlanet', 'uMoon', 'uEmber', 'uDrop'].includes(uniform)) seen[uniform.slice(1)] = Array.from(values);
+    return uniform3fv.call(this, at, values);
+  };
+  gl.drawArrays = function (...rest) {
+    const { width, height, clientWidth } = this.canvas;
+    const at = began + (now ?? performance.now());
+    frames.push({ at, page: location.pathname, sharp: width / clientWidth, pixels: width * height, ...seen });
+    seen = {};
+    return drawArrays.apply(this, rest);
+  };
+  const ask = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (run) =>
+    ask((at) => {
+      now = at;
+      try {
+        run(at);
+      } finally {
+        now = null;
+      }
+    });
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) paints.push(began + entry.startTime);
+  }).observe({ type: 'paint', buffered: true });
+  const kept = () => JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
+  const mine = () => ({
+    page: location.pathname,
+    frames,
+    last: frames.at(-1) ?? last,
+    paint: Math.min(...paints),
+    /** What the first paint shows where the ember is, before there is a canvas. */
+    still: document.documentElement.style.getPropertyValue('--ember-y'),
+  });
+  window.liquid = {
+    take: () => [...kept(), mine()],
+    clear() {
+      sessionStorage.removeItem(KEY);
+      last = frames.at(-1) ?? last;
+      frames.length = 0;
+    },
+  };
+  addEventListener('pagehide', () => sessionStorage.setItem(KEY, JSON.stringify([...kept(), mine()])));
+}
+
+const wrong = [];
+const all = {};
+const say = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${what}`);
+  if (!ok) wrong.push(what);
+};
+const middle = (list, part) => [...list].sort((a, b) => a - b)[Math.floor(list.length * part)] ?? 0;
+const point = (frame, body, i = 0) => frame[body]?.slice(i * 3, i * 3 + 3);
+const between = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** The furthest any one drop went past what its speed and springs allow, px. */
+function jumps(frames) {
+  let worst = { over: 0 };
+  for (let i = 2; i < frames.length; i++) {
+    const [a, b, c] = [frames[i - 2], frames[i - 1], frames[i]];
+    const [before, after] = [(b.at - a.at) / 1000, Math.min(0.1, (c.at - b.at) / 1000)];
+    if (before <= 0 || after <= 0) continue;
+    for (const body of ['Planet', 'Moon', 'Ember', 'Drop']) {
+      // A drop that comes or goes moves the ones after it along the list.
+      if (a[body]?.length !== c[body]?.length || b[body]?.length !== c[body]?.length) continue;
+      for (let n = 0; n < c[body].length / 3; n++) {
+        const [p, q, r] = [point(a, body, n), point(b, body, n), point(c, body, n)];
+        // Nothing is there, or only just.
+        if (p[2] < 2 || q[2] < 2 || r[2] < 2) continue;
+        const speed = between(p, q) / Math.min(0.1, before);
+        // A loose spring's push (its stiffness, at most 150) over the longest way there is, 1000px across the window.
+        const over = between(q, r) - speed * after - 0.5 * 150 * 1000 * after * after - 2;
+        if (over > worst.over)
+          worst = { over, body: `${body} ${n}`, frame: i, ms: Math.round((c.at - b.at) * 10) / 10 };
+      }
+    }
+  }
+  return worst;
+}
+
+for (const [size, width, height] of [
+  ['desktop', 1280, 800],
+  ['phone', 390, 844],
+]) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    serviceWorkers: 'block',
+    hasTouch: size === 'phone',
+  });
+  await context.addInitScript((notes) => {
+    localStorage.setItem(notes, '1');
+    localStorage.setItem('rmh-lang-picked-v1', '1');
+    localStorage.setItem('rmh-cookie-consent', 'essential');
+  }, NOTES_SEEN);
+  await context.addInitScript(record);
+  const page = await context.newPage();
+  const cdp = name === 'chromium' ? await context.newCDPSession(page) : null;
+  await cdp?.send('Performance.enable');
+  const layouts = async () => {
+    const { metrics } = (await cdp?.send('Performance.getMetrics')) ?? { metrics: [] };
+    return metrics.find((m) => m.name === 'LayoutCount')?.value ?? 0;
+  };
+  // Twice, so the reader has the site's files and the page can wait for the planet.
+  for (const path of ['/news', '/services']) await page.goto(BASE + path, { waitUntil: 'load' });
+  await page
+    .locator('[data-planet-wet]')
+    .waitFor({ state: 'attached', timeout: 10_000 })
+    .catch(() => {});
+  if (!(await page.locator('[data-planet-wet]').count())) {
+    say(false, `${size}: no WebGL here, so nothing to read`);
+    continue;
+  }
+  await page.waitForTimeout(3000);
+  const link = (path) =>
+    page.locator(`${size === 'desktop' ? '.site-sidebar__link' : '.globe-nav__tab'}[href$="${path}"]`).first();
+
+  /** Does something and reads what was drawn. */
+  const watch = async (what, act, wait = 2600) => {
+    await page.evaluate(() => window.liquid.clear());
+    const before = await layouts();
+    await act();
+    await page.waitForTimeout(wait);
+    let pages;
+    for (let tries = 0; !pages && tries < 5; tries++) {
+      pages = await page.evaluate(() => window.liquid.take()).catch(() => page.waitForTimeout(500));
+    }
+    const laidOut = (await layouts()) - before;
+    const frames = pages.flatMap((p) => p.frames);
+    all[`${size} ${what}`] = pages;
+    const gaps = frames.slice(1).map((f, i) => f.at - frames[i].at);
+    console.log(
+      `     ${size} ${what}: ${frames.length} frames, ${middle(gaps, 0.5).toFixed(1)} ms apart, ${middle(gaps, 0.95).toFixed(1)} at the 95th`,
+    );
+    for (const { page: path, frames: of } of pages) {
+      const { over, body, frame, ms } = jumps(of);
+      say(
+        over === 0,
+        `${size} ${what} on ${path}: no jump${over ? ` (${body}, ${over.toFixed(1)}px too far, frame ${frame}, ${ms} ms)` : ''}`,
+      );
+    }
+    return { pages, frames, laidOut };
+  };
+
+  if (size === 'desktop') {
+    const { frames, laidOut } = await watch('hover', async () => {
+      for (let y = 200; y < 560; y += 12) await page.mouse.move(60, y);
+      await page.mouse.move(900, 400);
+    });
+    say(frames.length > 5, 'desktop hover: the skin answers the pointer');
+    if (cdp) say(laidOut <= frames.length * 1.2 + 4, `desktop hover: ${laidOut} layouts in ${frames.length} frames`);
+  }
+
+  const out = await watch('open', () => page.locator('[data-globe-button]').click());
+  const [first, second] = out.frames;
+  say(
+    first && second && (between(point(first, 'Moon'), point(second, 'Moon')) > 0.05 || point(second, 'Planet')[2] > 1),
+    `${size} open: the second frame has moved`,
+  );
+  if (cdp)
+    say(
+      out.laidOut <= out.frames.length * 1.2 + 6,
+      `${size} open: ${out.laidOut} layouts in ${out.frames.length} frames`,
+    );
+  await watch('close', () => page.keyboard.press('Escape'));
+
+  const go = async (what, act, from, to) => {
+    const { pages } = await watch(what, act, 3200);
+    const [left, entered] = [pages.find((p) => p.page.endsWith(from)), pages.findLast((p) => p.page.endsWith(to))];
+    if (!left?.last || !entered?.frames.length || left === entered) {
+      return say(false, `${size} ${what}: read ${pages.map((p) => `${p.page} ${p.frames.length}`).join(', ')}`);
+    }
+    const [a, b] = [left.last, entered.frames[0]];
+    const gap = between(point(a, 'Ember'), point(b, 'Ember'));
+    say(gap < 2, `${size} ${what}: the ember goes on from where it was (${gap.toFixed(1)}px off)`);
+    // The canvas before the first paint, or the still ember in the same place.
+    const y = Number.parseFloat(entered.still);
+    say(
+      entered.frames[0].at <= entered.paint + 1 || Number.isFinite(y),
+      `${size} ${what}: nothing else is shown first (painted ${(entered.paint - b.at).toFixed(0)} ms after its first frame)`,
+    );
+  };
+  if (size === 'desktop') await go('move', () => link('/news').click(), '/services', '/news');
+  else {
+    await page.goto(`${BASE}/services`);
+    await page.waitForTimeout(2500);
+    await go('move', () => link('/games').click(), '/services', '/games');
+  }
+  await go('back', () => page.goBack({ waitUntil: 'commit' }), size === 'desktop' ? '/news' : '/games', '/services');
+
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => window.liquid.clear());
+  await page.waitForTimeout(700);
+  const rest = await page.evaluate(() => window.liquid.take());
+  say(rest.at(-1).frames.length === 0, `${size}: at rest nothing is drawn (${rest.at(-1).frames.length} frames)`);
+  const sharp = await page.evaluate(() => {
+    const canvas = document.querySelector('.globe-nav__water');
+    return canvas.width / canvas.clientWidth;
+  });
+  say(sharp >= 0.99, `${size}: the picture left on screen is sharp (${sharp.toFixed(2)} px a CSS px)`);
+  await context.close();
+}
+
+await browser.close();
+if (flag('out')) writeFileSync(flag('out'), JSON.stringify(all));
+console.log(wrong.length ? `\n${wrong.length} check(s) failed` : '\nevery check passed');
+process.exit(wrong.length ? 1 : 0);

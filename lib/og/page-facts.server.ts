@@ -22,7 +22,15 @@ const MAX_HTML = 600_000;
 const RENDER_TIMEOUT_MS = 8_000;
 
 /** Headers that would make the page someone's own, or answer with something other than the English page. */
-const PRIVATE_HEADERS = ['cookie', 'authorization', 'accept-encoding', 'accept-language', 'range', 'if-none-match', 'if-modified-since'];
+const PRIVATE_HEADERS = [
+  'cookie',
+  'authorization',
+  'accept-encoding',
+  'accept-language',
+  'range',
+  'if-none-match',
+  'if-modified-since',
+];
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'", '#39': "'" };
 const decode = (s: string) => s.replace(/&(amp|lt|gt|quot|#x27|#39);/g, (_, name: string) => ENTITIES[name]!);
@@ -38,7 +46,10 @@ function metaContent(head: string, name: string): string {
 const NOT_THE_SUBJECT = /favicon|\/logos\/|\/crests\/|\/chrome\/|avatar|icon|-(?:\d{2}|[12]\d{2}|3[01]\d)\.webp$/;
 
 /** A picture file of our own under `public/`; never an upload, whose own page decides who may see it. */
-const isSitePicture = (src: string) => /^\/(?!api\/|uploads\/|\/)[\w./@-]+\.(?:webp|jpe?g|png)$/.test(src) && !src.includes('..') && !NOT_THE_SUBJECT.test(src);
+const isSitePicture = (src: string) =>
+  /^\/(?!api\/|uploads\/|\/)[\w./@-]+\.(?:webp|jpe?g|png)$/.test(src) &&
+  !src.includes('..') &&
+  !NOT_THE_SUBJECT.test(src);
 
 /** The pictures named in a page's HTML: the ones it preloads (its first screen), then the ones it shows. */
 export function picturesIn(html: string): string[] {

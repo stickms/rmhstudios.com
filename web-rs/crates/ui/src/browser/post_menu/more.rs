@@ -777,15 +777,7 @@ const AMOUNT: &str = "rounded-site-sm border px-1 py-2 text-sm font-semibold tra
 const TIP_MIN: u32 = 1;
 const TIP_MAX: u32 = 100_000;
 const TIP_NOTE_MAX: &str = "280";
-/// `components/ui/CoinIcon.tsx`.
-pub fn coin(class: &str) -> String {
-    [
-        r##"<svg class=""##,
-        class,
-        r##"" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="7" fill="#F5A623" stroke="#D4920B" stroke-width="1"></circle><text x="8" y="11.5" text-anchor="middle" fill="#8B6914" font-size="9" font-weight="bold" font-family="sans-serif">R</text></svg>"##,
-    ]
-    .concat()
-}
+pub use crate::calc::store::coin;
 
 fn tip(post: &Post) {
     let t = use_t("c-economy");

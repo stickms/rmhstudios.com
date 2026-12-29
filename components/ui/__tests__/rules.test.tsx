@@ -218,8 +218,8 @@ describe('steel-rules.css', () => {
     }
   });
 
-  // Orbit (2026-12-14) puts Cells and Definitions on a plate, so a shadow is allowed, but only the plate's: a 1px inset
-  // ring and the --site-depth token. Every other effect is still out.
+  // Cells and Definitions are sheets (docs/design/kit.md), so the sheet's own edge is allowed, and a notice's rim. Every
+  // other effect is still out.
   it('draws a shadow only as the edge of a sheet or the rim of a notice', () => {
     const shadows = [...css.matchAll(/box-shadow:\s*([^;]+);/g)].map((m) => m[1].replace(/\s+/g, ' ').trim());
     expect(shadows.length).toBeGreaterThan(0);

@@ -141,7 +141,7 @@ fn index_view(index: Index) -> impl IntoView {
         .collect_view();
     view! {
         <div data-slot="site-main-column" class="np-page np-index w-full min-w-0 pb-dock" style=format!("--np-h:{INK}")>
-            <span hidden data-shell-margin="off"></span>
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <header class="np-mast np-mast--in">
                 <a class="np-back" href="/news">
                     {icon(Icon::ArrowLeft, "size-4")}
@@ -318,7 +318,7 @@ fn story_view(story: Story) -> impl IntoView {
         .collect_view();
     view! {
         <div data-slot="site-main-column" class="np-page np-story w-full min-w-0 pb-dock" style=format!("--np-h:{INK}")>
-            <span hidden data-shell-margin="off"></span>
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <header class="np-field np-open">
                 <a class="np-back" href="/news">
                     {icon(Icon::ArrowLeft, "size-4")}

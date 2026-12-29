@@ -37,7 +37,8 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 1. **The frame.** [The planet](navigation.md) with the places on it, the search and the account menu do not move or
    change size from page to page. A reader never has to find the site again. A page whose content earns the room may
-   take the margin's track too (912px in place of 640 at 1280); reading text stays at 640.
+   take the margin's track too (912px in place of 640 at 1280); reading text stays at 640. It says so with
+   `<span hidden data-shell-margin="off" data-shell-wide>`; the shell does the rest, the scroll ruler included.
 2. **The title card.** Every set opens with its name, in the site's heading face. On Home the owner turned down a
    copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
    gets its character from its set, its scale and the way its title arrives: ink is written, a flap board flips, a stamp
@@ -72,7 +73,7 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 | Games & Apps            | A cinema marquee over a wall of posters | The chosen game's name is set on the marquee, and Play is under it                     |
 | News                    | A broadsheet coming off the press       | The front page prints line by line; sections are folds                                 |
 | Library                 | A card catalogue                        | Shelves are drawers that pull out; a book is its card, with stamps of when you read it |
-| Communities             | A wall of embroidered patches           | Each community is a patch sewn from its own name; joining stitches the edge            |
+| Communities             | A wall of patches                       | Flat geometry from each community's name, not embroidery; joining stitches the edge    |
 | Store                   | A vending machine                       | Every item has a slot code; you can type it, and what you buy drops into the tray      |
 | Predictions             | A departures board                      | Odds are flaps that turn when they change; a settled market has departed               |
 | Explore                 | An observatory (the nebula stays)       | Results are plotted on the chart                                                       |
@@ -102,6 +103,19 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 The table is the plan, not a contract: whoever builds a page looks at it with the page's real content and three
 references first, and writes here what changed and why.
+
+## Built
+
+What each set became, and why it moved from the plan. The composition and its references are at the top of the sheet.
+
+| Page         | Sheet (`web-rs/crates/ui/sheets/`) | What was built                                                                                                                                                                                                                               |
+| ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Games & Apps | `games.css`                        | As planned: the title that is on fills a stage, its name set across its key art tile by tile, over a wall of posters                                                                                                                         |
+| News         | `news.css`                         | A front page off the press. The lead is set as large as its length allows on its section's ink; the section inks are the printer's colour strip that serves as the index                                                                     |
+| Post         | `post.css`                         | The post is the page's title on a sheet of its author's colour, not a letter on a desk: the words are what the reader came for. Replies hang from it on one thread, not on clips                                                             |
+| Communities  | `communities.css`                  | As planned: a wall of sewn patches drawn from each name, joined from the wall. A community's own page wears its patch at size                                                                                                                |
+| Library      | `library.css`                      | The drawers stand open under one large card, the book you were last in: closed drawers hid every book behind a press. The date you read it is stamped on the card                                                                            |
+| Store        | `store.css`                        | One item stands huge on the store's own colour with its slot code, and the shelves beside it are the goods worn. A code can be typed. Daily counts down to midnight over three bundle bays, and a seller's storefront is in their own colour |
 
 ## Order
 

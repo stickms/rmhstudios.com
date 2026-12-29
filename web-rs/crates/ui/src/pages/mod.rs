@@ -3,6 +3,7 @@
 mod ai_practices;
 mod announcement_related;
 mod communities;
+mod community;
 mod cookies;
 mod copyright;
 mod credits;
@@ -14,9 +15,11 @@ mod history;
 mod home;
 mod hubs;
 mod legal;
+mod library;
 mod museum;
 mod news;
 mod news_article;
+mod news_picture;
 mod news_stories;
 mod out;
 mod page;
@@ -26,6 +29,12 @@ mod profile;
 mod quotes;
 mod sections;
 mod security;
+mod store;
+mod store_daily;
+mod store_lists;
+mod store_market;
+mod store_member;
+mod store_seller;
 mod tag;
 mod terms;
 pub mod tools;
@@ -238,6 +247,19 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/library",
+        route: "/_site/library/",
+        sheet: Some(include_str!("../../sheets/library.css")),
+        title: "Library | RMH Studios",
+        description: "Browse and read the RMH Studios library: a shelf of documents, theses, and plans.",
+        seo: Some("library"),
+        script: true,
+        parts: &["communities"],
+        asks: Some(library::asks),
+        draw: library::draw,
+        ..PAGE
+    },
+    Page {
         path: "/communities",
         route: "/_site/communities",
         title: "Communities | RMH Studios",
@@ -245,8 +267,24 @@ pub static PAGES: &[Page] = &[
         // Its search and its dialogs.
         script: true,
         parts: &["communities"],
+        sheet: Some(include_str!("../../sheets/communities.css")),
         asks: Some(communities::asks),
         draw: communities::communities,
+        ..PAGE
+    },
+    Page {
+        path: "/c/:slug",
+        route: "/_site/c/$slug",
+        title: "Community | RMH Studios",
+        description: "A community on RMH Studios.",
+        // Its post cards work in the browser.
+        script: true,
+        parts: &["posts"],
+        sheet: Some(include_str!("../../sheets/communities.css")),
+        asks: Some(community::asks),
+        data: Some("post-badges"),
+        visitors_only: true,
+        draw: community::community,
         ..PAGE
     },
     Page {
@@ -345,11 +383,40 @@ pub static PAGES: &[Page] = &[
         draw: history::draw,
         ..PAGE
     },
+    Page {
+        path: "/store",
+        route: "/_site/store/",
+        title: "Store",
+        description: "Membership tiers, the cosmetics shop, and the player marketplace — all in one place.",
+        sheet: Some(include_str!("../../sheets/store.css")),
+        script: true,
+        parts: &["store"],
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::page,
+        ..PAGE
+    },
+    Page {
+        path: "/store/:userid",
+        route: "/_site/store/$userid",
+        title: "Store",
+        description: "Things one creator sells for coins on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/store.css")),
+        script: true,
+        parts: &["store"],
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::page,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
         path: "/api/rs/feed",
@@ -384,6 +451,14 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
     Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },
     Page { path: "/api/rs/post-author", asks: Some(post::author_asks), draw: post::author, ..PAGE },
+    Page {
+        path: "/api/rs/store",
+        asks: Some(store::asks),
+        member_asks: Some(store::member_asks),
+        data: Some("store"),
+        draw: store::part,
+        ..PAGE
+    },
 ];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {

@@ -458,10 +458,6 @@ html.readable-font body {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  .app-safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
   .app-safe-x {
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
@@ -602,29 +598,6 @@ html.readable-font body {
     .pb-dock {
       padding-bottom: 0;
     }
-  }
-
-  /* ── Media overlay legibility ─────────────────────────────────────────────
-     Text placed on top of a photo / video / decorative SVG can land on ANY
-     luminance, so a theme text token (or a bare browser default) is never a safe
-     colour there — that is what produces white-on-white / black-on-black titles
-     over thumbnails. These utilities guarantee contrast independently of the
-     image and of the active theme:
-       • .text-on-media — force a light ink + shadow halo on the text itself, so
-         it stays legible even where the scrim is thin.
-
-     The `--site-media-*` tokens in `:root` are the CHIP half (the backing behind
-     a control that sits on media); `.text-on-media` reads the same tokens, so
-     change the scrim once and a chip and this halo move together. */
-  .text-on-media {
-    color: var(--site-media-ink);
-    text-shadow:
-      0 1px 2px var(--site-media-scrim-hover),
-      0 2px 10px var(--site-media-scrim);
-  }
-
-  .text-on-media :is(svg, img) {
-    filter: drop-shadow(0 1px 2px var(--site-media-scrim-strong));
   }
 
   /* ── Bottom-anchored fixed UI that follows Safari's toolbar, in CSS only ───────────────────────────────────────

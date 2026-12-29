@@ -33,6 +33,7 @@
 .sections-list__row:focus-visible {
   outline-offset: -2px;
   border-radius: inherit;
+  corner-shape: inherit;
 }
 .sections-list__row {
   display: flex;

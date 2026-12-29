@@ -46,13 +46,6 @@ const TABLE: Record<string, [day: string, night: string]> = {
   '--site-accent-fg': ['#ffffff', '#0a0c0f'],
   '--site-danger': ['#c40016', '#f2555a'],
   '--site-success': ['#136b32', '#3fb26b'],
-  '--chrome-flat': ['#6b737d', '#6b7480'],
-  '--chrome-1': ['#fff', '#aab4bf'],
-  '--chrome-2': ['#dfe5ea', '#55606c'],
-  '--chrome-3': ['#8e99a6', '#1c222a'],
-  '--chrome-4': ['#1a2029', '#030405'],
-  '--chrome-5': ['#59636f', '#20262e'],
-  '--chrome-6': ['#bcc5ce', '#5b6672'],
 };
 
 describe('design.md section 2: the token values are exact', () => {
@@ -116,9 +109,7 @@ describe('every text pair holds 4.5:1 in Day and Night', () => {
       ['text on a success fill', '--site-success-fg', '--site-success', 4.5],
       ['warning text on the page', '--site-warning', '--site-bg', 4.5],
       ['text on a warning fill', '--site-warning-fg', '--site-warning', 4.5],
-      // A control boundary holds 3:1. The thumb against its track is the one boundary the table gives that can:
-      // the 1px `--site-border` hairline is by design far under 3:1 against the page.
-      ['the flat chrome thumb on its track', '--chrome-flat', '--site-border', 3],
+      // A control boundary holds 3:1; the 1px `--site-border` hairline is by design far under that.
       // Orbit's control edge: a field's or a switch's outline against the page (WCAG 1.4.11).
       ['a control edge on the page', '--site-edge', '--site-bg', 3],
       ['accent text on the page', '--site-accent', '--site-bg', 4.5],

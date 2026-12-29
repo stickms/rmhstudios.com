@@ -1,0 +1,479 @@
+/* Communities: a wall of patches. Each community is one block of flat geometry drawn from its own name, butted against
+   the next like a quilt; the biggest sits at the head of the wall, and joining one stitches its edge.
+   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
+   - Mode Festival (https://modefestival.au, Honorable Mention): one flat geometric mark, huge, is the whole identity.
+     Taken: shape and colour at full size identify a thing before its name is read.
+   - KIKK Festival 2018 (https://www.kikk.be, SOTD): one saturated field is the page's ground and the type sits plainly
+     on it. Taken: colour covers area, not edges.
+   - The Drool Creative Community (https://www.drool.community, Honorable Mention): a members' place shown as one warm,
+     crowded set and not a table of rows. Taken: joining reads as taking a place among others.
+   RMH's own drawing: every block holds a petal of the mark, four of them mirrored into its flower.
+   Motion: the quarters of the first patches turn into place once. Nothing runs at rest.
+   Contrast: words sit on the label, the site's surface tinted a tenth with the patch's colour, never on the geometry. */
+.cm-page {
+  container-type: inline-size;
+}
+@media (min-width: 1024px) {
+  .site-shell__frame:has(.cm-page) .site-main {
+    grid-column: 2 / 4;
+  }
+  .site-main > .cm-page {
+    max-width: none;
+  }
+}
+.cm-page [hidden],
+.cp-page [hidden] {
+  display: none !important;
+}
+.cm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.5rem 0.75rem;
+}
+.cm-title {
+  margin: 0;
+  font: 620 clamp(2.5rem, 10cqi, 5.5rem) / 1.05 var(--site-font-display);
+  letter-spacing: -0.04em;
+}
+.cm-head > nav {
+  margin: 0;
+}
+.cm-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+}
+.cm-none {
+  padding-block: 2rem;
+}
+
+.cm-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: 3px;
+  margin: 0;
+  padding: 0 0 3rem;
+  list-style: none;
+}
+.cm-patch,
+.cp-page {
+  --patch: var(--patch-own, oklch(0.55 0.16 var(--patch-h, 40)));
+  --patch-field: color-mix(in oklab, var(--patch) 82%, oklch(0.2 0.03 270));
+  --patch-lite: color-mix(in oklab, var(--patch) 16%, oklch(0.96 0.02 90));
+  --patch-mid: oklch(from var(--patch) 0.76 0.14 calc(h + 55));
+}
+.cm-patch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--lq-cling);
+  background: color-mix(in oklab, var(--patch) 12%, var(--site-surface));
+}
+.cm-face {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--patch-field);
+}
+.cm-art,
+.cm-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.patch-a {
+  fill: var(--patch-lite);
+  stroke: var(--patch-lite);
+  stroke-width: 0.12;
+}
+.patch-b {
+  fill: var(--patch-mid);
+  stroke: var(--patch-mid);
+  stroke-width: 0.12;
+}
+.cm-art svg {
+  transition: scale 0.5s var(--ease-orbit);
+}
+.cm-patch:hover .cm-art svg {
+  scale: 1.08;
+}
+.cm-patch[data-locked] .cm-art {
+  opacity: 0.45;
+}
+.cm-eye {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 36%;
+  aspect-ratio: 1;
+  height: max-content;
+  border-radius: 50%;
+  background: var(--site-surface);
+  color: var(--site-text);
+  font: 620 clamp(1.5rem, 7cqi, 2.5rem) / 1 var(--site-font-display);
+  box-shadow: 0 0 0 4px var(--patch-field);
+}
+/* The stitched edge: the reader's own. The tag under it says the same in words. */
+.cm-face::after {
+  content: '';
+  position: absolute;
+  inset: 0.5rem;
+  border: 3px dashed var(--patch-lite);
+  border-radius: var(--site-radius-sm);
+  outline: 1px solid var(--patch-field);
+  opacity: 0;
+  scale: 1.08;
+  transition:
+    opacity 0.3s var(--ease-smooth),
+    scale 0.45s var(--ease-overshoot);
+}
+.cm-patch[data-joined] .cm-face::after {
+  opacity: 1;
+  scale: 1;
+}
+.cm-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+}
+.cm-name {
+  margin: 0;
+  font: 620 1.05rem / 1.2 var(--site-font-display);
+  overflow-wrap: anywhere;
+}
+.cm-name a {
+  color: var(--site-text);
+}
+.cm-name a:hover {
+  text-decoration: underline;
+}
+.cm-about {
+  display: none;
+  margin: 0;
+  color: var(--site-text);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.cm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  margin: 0;
+  color: color-mix(in oklab, var(--site-text) 80%, transparent);
+  font-size: 0.75rem;
+}
+.cm-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.cm-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+  min-height: 2.75rem;
+}
+.cm-act [data-slot='button'] {
+  min-height: 2.75rem;
+}
+.cm-act [data-join] > div {
+  justify-content: flex-start;
+}
+.cm-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--site-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+/* The head of the wall: the first patch, at a scale the rest are not. */
+.cm-patch:first-child {
+  grid-column: 1 / -1;
+}
+.cm-patch:first-child .cm-face {
+  aspect-ratio: 3 / 2;
+}
+.cm-patch:first-child .cm-eye {
+  width: 6.5rem;
+  font-size: 3.25rem;
+}
+.cm-patch:first-child .cm-name {
+  font-size: clamp(1.75rem, 6cqi, 2.75rem);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.cm-patch:first-child .cm-about {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@container (min-width: 34rem) {
+  .cm-wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cm-patch:first-child {
+    grid-area: span 2 / span 2;
+  }
+  .cm-patch:first-child .cm-face {
+    aspect-ratio: auto;
+    flex: 1;
+    min-height: 15rem;
+  }
+  .cm-patch:first-child .cm-label {
+    flex: none;
+  }
+}
+@container (min-width: 52rem) {
+  .cm-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (forced-colors: active) {
+  .cm-patch {
+    border: 1px solid CanvasText;
+  }
+  .cm-patch[data-joined] {
+    border: 3px dashed CanvasText;
+  }
+}
+
+/* The patches piece themselves together: each quarter turns into its place. */
+@keyframes cm-turn {
+  from {
+    transform: rotate(-90deg) scale(0.4);
+    opacity: 0;
+  }
+}
+.patch-q {
+  transform-box: view-box;
+  transform-origin: 10px 10px;
+}
+.cm-patch:nth-child(-n + 9) .patch-q {
+  animation: cm-turn 0.45s var(--ease-orbit) backwards;
+}
+.cm-patch:nth-child(2) .patch-q,
+.cm-patch:nth-child(3) .patch-q {
+  animation-delay: 0.06s;
+}
+.cm-patch:nth-child(n + 4) .patch-q {
+  animation-delay: 0.12s;
+}
+html[data-jelly-motion='still'] .patch-q {
+  animation: none;
+}
+html[data-jelly-motion='still'] :is(.cm-art svg, .cm-face::after) {
+  transition: none;
+}
+
+/* One community: its own quilt across the page, and its name on a plate in its colour. */
+@media (min-width: 1024px) {
+  .site-shell__frame:has(.cp-page) .site-main {
+    grid-column: 2 / 4;
+  }
+  .site-main > .cp-page {
+    max-width: none;
+  }
+}
+.cp-page {
+  container-type: inline-size;
+}
+.cp-head {
+  overflow: hidden;
+  border-radius: var(--lq-bead);
+  background: color-mix(in oklab, var(--patch) 16%, var(--site-surface));
+}
+.cp-band {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: clamp(7.5rem, 20cqi, 11.5rem);
+  overflow: hidden;
+  background: var(--patch-field);
+}
+.cp-band > span:not(.cp-eye),
+.cp-band svg {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 1;
+}
+.cp-page[data-locked] .cp-band {
+  opacity: 0.45;
+}
+.cp-eye {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+  background: var(--site-surface);
+  color: var(--site-text);
+  font: 620 2.75rem / 1 var(--site-font-display);
+  box-shadow: 0 0 0 5px var(--patch-field);
+}
+.cp-plate {
+  padding: 0.75rem 1rem 1rem;
+}
+.cp-title {
+  margin: 0;
+  font: 620 clamp(2.25rem, 9cqi, 5rem) / 1.08 var(--site-font-display);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.cp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+}
+.cp-meta > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.cp-about {
+  max-width: 40rem;
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+.cp-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.cp-act [data-slot='button'] {
+  min-height: 2.75rem;
+}
+.cp-column {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+.cp-wiki {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.5rem;
+  margin-top: 0.75rem;
+  padding-inline: 1rem;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+  color: var(--site-text);
+}
+.cp-wiki span {
+  display: inline-flex;
+  align-items: center;
+}
+.cp-news,
+.cp-rules {
+  margin-top: 0.75rem;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+  padding: 0.5rem 1.25rem;
+}
+.cp-news h2,
+.cp-pinned h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+}
+.cp-news ul,
+.cp-rules ol {
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+.cp-news ul {
+  list-style: none;
+}
+.cp-news li,
+.cp-rules li {
+  padding-block: 0.4rem;
+}
+.cp-news p,
+.cp-rules p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cp-rules summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.cp-tabs {
+  overflow-x: auto;
+  margin-block: 0.75rem;
+  /* The six tabs are wider than the reading column: the strip takes the page's width. */
+  margin-inline: min(0px, (40rem - 100cqi) / 2);
+}
+.cp-tabs > nav {
+  min-width: max-content;
+}
+.cp-top {
+  display: grid;
+  gap: var(--lq-gap);
+  padding: 0;
+  list-style-position: inside;
+}
+.cp-top li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--lq-cling);
+  background: var(--site-surface);
+}
+.cp-top li:first-child {
+  border-start-start-radius: var(--lq-bead);
+  border-start-end-radius: var(--lq-bead);
+}
+.cp-top li:last-child {
+  border-end-start-radius: var(--lq-bead);
+  border-end-end-radius: var(--lq-bead);
+}
+.cp-band .patch-q {
+  animation: cm-turn 0.45s var(--ease-orbit) backwards;
+}
+html[data-jelly-motion='still'] .cp-band .patch-q {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .cp-head {
+    border: 1px solid CanvasText;
+  }
+}

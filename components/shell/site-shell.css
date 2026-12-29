@@ -290,6 +290,14 @@
   }
 }
 
+/* A SET MAY TAKE THE END TRACK (docs/design/sets.md, "What makes it RMH", 1): a page that says `data-shell-wide` beside
+   `data-shell-margin="off"` runs from the column's start to the frame's end, 912px at 1280. Its reading text keeps 640. */
+@media (min-width: 1024px) {
+  .site-shell__frame:has([data-shell-wide]) .site-main {
+    grid-column: 2 / 4;
+  }
+}
+
 /* ── The sidebar's contents ─────────────────────────────────────────────────────────────────────────────────────── */
 
 .site-sidebar__brand {
@@ -871,8 +879,7 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 
 /* ── Page heads and the content's pools ──────────────────────────────────────────────────────────────────────────── */
 
-/* A page's own head (a profile, a community) is an Orbit plate on the pool curve: the surface, a hairline and the
-   resting depth. A profile's activity sits on the ground below it (one common region per page head). */
+/* A page's own head (a profile, a community) is one sheet on the pool curve. A profile's activity sits on the ground below it (one common region per page head). */
 .site-shell :is(.profile-head, [data-slot='community-header']) {
   position: relative;
   margin-block-end: 24px;
@@ -1024,7 +1031,7 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 @media (max-width: 1023.98px) {
   .site-shell:has([data-floating='hub']) {
     --float-lift-hub: calc(var(--globe-dish-clear) - var(--site-floating-edge));
-    --float-lane-lift: calc(var(--globe-dish-clear) - var(--site-fab-row-bottom));
+    --float-lane-lift: calc(var(--globe-dish-clear) - var(--site-fab-row-bottom) + var(--float-lift-cookie, 0px));
   }
 }
 @media (max-width: 1023.98px) {

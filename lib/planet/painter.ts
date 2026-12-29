@@ -58,6 +58,18 @@ export class Painter {
     }
   }
 
+  private mark: WebGLSync | null = null;
+  /** Whether everything drawn up to the first time this is asked has reached the canvas. Never waits for it. */
+  drawn(): boolean {
+    const { gl } = this;
+    if (!this.mark) {
+      this.mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      return false;
+    }
+    return gl.getSyncParameter(this.mark, gl.SYNC_STATUS) === gl.SIGNALED;
+  }
+
   static on(canvas: HTMLCanvasElement): Painter | null {
     const gl = canvas.getContext('webgl2', {
       alpha: true,

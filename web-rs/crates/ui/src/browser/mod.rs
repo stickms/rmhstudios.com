@@ -28,6 +28,7 @@ mod history;
 mod home;
 pub mod inbox;
 pub mod lazy;
+mod library;
 mod margin;
 pub mod menu;
 pub mod motion;
@@ -60,6 +61,7 @@ pub mod socket;
 mod spotlight;
 pub mod stay;
 pub mod storage;
+mod store;
 mod surfaces;
 mod sw;
 mod swap_reveal;
@@ -177,7 +179,7 @@ fn parts() {
     if has(".mq-page") {
         fetch(lazy::games());
     }
-    if has("[data-communities]") {
+    if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
     if has("[data-toolbox]") {
@@ -200,6 +202,9 @@ fn parts() {
     }
     if has("[data-door] .door-list") {
         fetch(lazy::follows());
+    }
+    if has(".store-body") {
+        fetch(lazy::store());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());

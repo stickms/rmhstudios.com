@@ -229,6 +229,14 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/stamps/image/:filename` | `GET` | `lib/profile/api/stamps.image.$filename.server.ts` |
 | `/api/stamps/mine` | `GET` | `lib/profile/api/stamps.mine.server.ts` |
 
+## `/api/store`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/store/cards` | `GET` | `lib/listings/api/store.cards.server.ts` |
+| `/api/store/membership` | `GET` | `lib/listings/api/store.membership.server.ts` |
+| `/api/store/products` | `GET` | `lib/listings/api/store.products.server.ts` |
+
 ## `/api/storefront`
 
 | Route | Methods | Source |

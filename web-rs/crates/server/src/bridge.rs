@@ -45,6 +45,9 @@ pub struct Bridge {
     /// The script that moves the navigation (docs/design/navigation.md), another.
     #[serde(default)]
     pub planet: Option<String>,
+    /// The script that fills a place for an advertisement, for a page with one. None in a build that serves no ads.
+    #[serde(default)]
+    pub ad: Option<String>,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
@@ -242,6 +245,7 @@ pub fn for_tests() -> &'static Bridge {
         hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
         idle: Some("/islands/idle.js".into()),
         planet: Some("/islands/planet.js".into()),
+        ad: Some("/islands/ads.js".into()),
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
         games: None,

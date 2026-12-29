@@ -36,6 +36,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/library/cover/:id` | `GET` | `lib/library/api/library.cover.$id.server.ts` |
 | `/api/library/draft` | `POST` | `lib/library/api/library.draft.server.ts` |
 | `/api/library/file/:id` | `GET` | `app/routes/api/library/file/$id.ts` |
+| `/api/library/front` | `GET` | `lib/library/api/library.front.server.ts` |
 | `/api/library/quota` | `GET` `POST` | `lib/library/api/library.quota.server.ts` |
 | `/api/library/upload` | `POST` | `lib/library/api/library.upload.server.ts` |
 

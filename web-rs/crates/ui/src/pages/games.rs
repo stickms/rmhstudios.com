@@ -161,7 +161,7 @@ fn view(query: &Query, signed: Option<&Signed>) -> impl IntoView + use<> {
     view! {
         <div data-slot="site-main-column" class="mq-page w-full min-w-0 pb-dock" style=hue>
             // The page takes the margin's track: its search and account sit in the stem.
-            <span hidden="" data-shell-margin="off"></span>
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <header class="mq-head">
                 <h1 class="mq-title">{t.s("steam-home-title", "Games and apps")}</h1>
                 {box_office(t, signed).into_any()}

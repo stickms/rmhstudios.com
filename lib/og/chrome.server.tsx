@@ -1,15 +1,14 @@
 /**
- * The shared look of every link-preview card: **Orbit, on a 1200×630 page.**
+ * The shared look of every link-preview card: **the planet, on a 1200×630 page.**
  *
- * A card is the site's Day edition (design.md §2), built from the marks every page carries
- * (`components/shell/orbit-signature.css`):
+ * A card is the site's Day edition (design.md §2), built from what every page carries (docs/design/kit.md):
  *
- * 1. **The field.** The warm page with its halftone dots and a faint accent light, fading as it falls.
+ * 1. **The field.** The warm, plain page under one low accent light.
  * 2. **The brand row**, on the field: the favicon (`brandMark`), "RMH Studios", and the kind of page in the mono face
- *    after the satellite, an accent dot.
- * 3. **The panel.** One white sheet at the pool radius with the site's soft depth. The words sit in it; a picture runs
- *    to its edges, 8px in, at the radius that keeps the corners concentric; a panel with no picture carries the
- *    planet's rings. The measuring rule runs along its foot from an accent zero mark.
+ *    after an ember.
+ * 3. **The sheet.** One white sheet at the pool radius with the site's soft depth. The words sit in it; a picture runs
+ *    to its edges, 8px in, at the radius that keeps the corners concentric; a sheet with no picture has the planet
+ *    coming in from its end, three drops on its limb, one of them the ember.
  * 4. **The footer**, on the field: stat pills, at most one filled with the accent, and the address.
  *
  * Type is the site's: PP Neue Montreal at 400 and 500, titles tracked at -0.025em, DM Mono for small data, no
@@ -29,7 +28,6 @@ import {
   ACCENT_FG,
   CANVAS,
   DIM,
-  EDGE,
   HAIRLINE,
   HAIRLINE_W,
   INK,
@@ -157,8 +155,8 @@ export function kicker(text: string, color = MUTED, scale = 1): React.ReactEleme
   );
 }
 
-/** The kind of page: the satellite, then the words in the mono face. */
-function satellite(text: string, scale: number): React.ReactElement {
+/** The kind of page: the ember, then the words in the mono face. */
+function ember(text: string, scale: number): React.ReactElement {
   const dot = 7 * SCALE * scale;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 7 * SCALE * scale }}>
@@ -259,12 +257,13 @@ export interface PaneBox {
 
 /**
  * The room in a panel of a frame's size: `pad` round the words, and beside them a picture that takes `mediaShare` of the
- * panel's width, or the planet's `rings`. A card has to know this before it picks a type size, and before it encodes the picture.
+ * panel's width, or the planet (`globe`). A card has to know this before it picks a type size, and before it encodes the picture.
  */
-export function paneBox(frame: FrameMetrics, pad: number, mediaShare = 0, rings = false): PaneBox {
+export function paneBox(frame: FrameMetrics, pad: number, mediaShare = 0, globe = false): PaneBox {
   const media = mediaShare > 0 ? Math.round(frame.width * mediaShare) - MEDIA_INSET : 0;
   return {
-    width: media || !rings ? frame.width - pad * 2 - (media ? media + MEDIA_INSET : 0) : frame.width - pad - RINGS * 0.88,
+    width:
+      media || !globe ? frame.width - pad * 2 - (media ? media + MEDIA_INSET : 0) : frame.width - pad - PLANET * 0.98,
     height: frame.height - pad * 2,
     media: { width: media, height: frame.height - MEDIA_INSET * 2 },
   };
@@ -281,8 +280,8 @@ interface PanelOptions extends PaneOptions {
   pad: number;
   /** The picture, encoded for `paneBox(…).media`. It stands at the panel's end. */
   media?: React.ReactNode;
-  /** The planet's rings at the panel's end, where a picture would stand. Measure with `paneBox(…, rings)`. */
-  rings?: boolean;
+  /** The planet at the panel's end, where a picture would stand. Measure with `paneBox(…, true)`. */
+  globe?: boolean;
   /** As tall as what it holds, instead of filling the body: a story card's panel. */
   hug?: boolean;
 }
@@ -291,7 +290,7 @@ interface PanelOptions extends PaneOptions {
  * The panel: the white sheet a card's words and picture sit on. `style` lays out the words' own column. In a landscape
  * card it fills the body (`cardFrame`).
  */
-export function pane({ style, pad, media, rings, hug, children }: PanelOptions): React.ReactElement {
+export function pane({ style, pad, media, globe, hug, children }: PanelOptions): React.ReactElement {
   return (
     <div
       style={{
@@ -303,8 +302,7 @@ export function pane({ style, pad, media, rings, hug, children }: PanelOptions):
         boxShadow: DEPTH,
       }}
     >
-      {rings ? planetRings() : null}
-      {measuringRule(pad)}
+      {globe ? planet() : null}
       <div
         style={{
           display: 'flex',
@@ -330,78 +328,118 @@ const svgUri = (width: number, height: number, body: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`,
   ).toString('base64')}`;
 
-const TICK = 8 * SCALE;
-const TICKS = 33;
+/** How far the planet reaches in from the sheet's end. */
+const PLANET = 180 * SCALE;
+/** The planet's own colours (`--planet-*`, app/globals/tokens-themes.css, and the shader's rim, lib/planet/shader.ts). */
+const NIGHT = '#0b0c10';
+const EMBER = '#ff6b2c';
 
-/** The page head's measuring rule (`orbit-signature.css` §2): a tick every 8px, a tall one every 64, an accent zero. */
-function measuringRule(left: number): React.ReactElement {
-  const width = TICK * (TICKS - 1) + 2 * HAIRLINE_W;
-  const height = 9 * SCALE;
-  const ticks = Array.from({ length: TICKS }, (_, i) => {
-    const tall = i % 8 === 0;
-    const x = i * TICK + HAIRLINE_W / 2;
-    const y = i === 0 || tall ? 0 : height - 4 * SCALE;
-    const [stroke, w] = i === 0 ? [ACCENT, HAIRLINE_W * 2] : [tall ? EDGE : HAIRLINE, HAIRLINE_W];
-    return `<path d="M${x + (i === 0 ? HAIRLINE_W / 2 : 0)} ${y}V${height}" stroke="${stroke}" stroke-width="${w}" opacity="${i === 0 ? 1 : 1 - (i / TICKS) ** 2}"/>`;
-  });
+interface Circle {
+  x: number;
+  y: number;
+  r: number;
+}
+
+/**
+ * The water between a planet and a drop near it: the area bounded by both circles and the two arcs of radius `f` that
+ * touch each of them, which is the neck a drop keeps while it still clings.
+ */
+function neck(a: Circle, b: Circle, f: number): string {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  const [ra, rb] = [a.r + f, b.r + f];
+  const along = (ra * ra - rb * rb + d * d) / (2 * d);
+  const off = Math.sqrt(Math.max(0, ra * ra - along * along));
+  const [ux, uy] = [(b.x - a.x) / d, (b.y - a.y) / d];
+  const fillet = (side: 1 | -1) => ({ x: a.x + ux * along - uy * off * side, y: a.y + uy * along + ux * off * side });
+  const touch = (c: Circle, p: { x: number; y: number }) => {
+    const l = Math.hypot(p.x - c.x, p.y - c.y);
+    return `${(c.x + ((p.x - c.x) / l) * c.r).toFixed(1)} ${(c.y + ((p.y - c.y) / l) * c.r).toFixed(1)}`;
+  };
+  const [p, q] = [fillet(1), fillet(-1)];
+  return `M${touch(a, p)}A${f} ${f} 0 0 1 ${touch(b, p)}L${touch(b, q)}A${f} ${f} 0 0 1 ${touch(a, q)}Z`;
+}
+
+let planetUri: string | undefined;
+
+/** The planet at the sheet's end: its limb, the lights of its face, and the drops that cling to it. Drawn once. */
+function planetPicture(): string {
+  if (planetUri) return planetUri;
+  const [w, h] = [PLANET, PLANET * 2.6];
+  const r = PLANET * 0.98;
+  const body: Circle = { x: PLANET * 0.2 + r, y: h / 2, r };
+  const on = (degrees: number, size: number, away: number): Circle => {
+    const at = Math.PI + (degrees * Math.PI) / 180;
+    const reach = r + size * away;
+    return { x: body.x + reach * Math.cos(at), y: body.y + reach * Math.sin(at), r: size };
+  };
+  const drops = [on(24, 10 * SCALE, 0.55), on(-2, 15 * SCALE, 0.6), on(-24, 8 * SCALE, 0.5)];
+  const water = drops.map((d) => `<path d="${neck(body, d, 9 * SCALE)}" fill="${NIGHT}"/>`).join('');
+  const beads = drops
+    .map(
+      (d, i) =>
+        `<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${d.r}" fill="${i === 1 ? 'url(#e)' : NIGHT}"/>`,
+    )
+    .join('');
+  // The lights: a lattice on the sphere, seen from the side, so the rows close up towards the limb.
+  const lights: string[] = [];
+  for (let lat = -58; lat <= 58; lat += 4) {
+    const phi = (lat * Math.PI) / 180;
+    for (let lon = -86; lon <= -4; lon += 4 / Math.cos(phi)) {
+      const lambda = (lon * Math.PI) / 180;
+      const x = body.x + r * 0.985 * Math.cos(phi) * Math.sin(lambda);
+      const y = body.y + r * 0.985 * Math.sin(phi);
+      const facing = Math.cos(phi) * Math.cos(lambda);
+      const glow = 0.5 + 0.5 * Math.sin(lat * 0.19 + lon * 0.11) * Math.cos(lon * 0.17 - lat * 0.07);
+      const size = (0.5 + 1.5 * glow * facing) * SCALE;
+      lights.push(
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${size.toFixed(2)}" fill="${glow > 0.9 ? EMBER : '#dfe3ea'}" fill-opacity="${(0.12 + 0.5 * glow * facing).toFixed(2)}"/>`,
+      );
+    }
+  }
+  const picture =
+    `<defs><radialGradient id="e" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ff9a63"/>` +
+    `<stop offset=".55" stop-color="${EMBER}"/><stop offset="1" stop-color="${ACCENT}"/></radialGradient>` +
+    `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${body.x}" cy="${body.y}" r="${r}">` +
+    `<stop offset=".8" stop-color="${NIGHT}"/><stop offset=".955" stop-color="#1b1830"/>` +
+    `<stop offset=".985" stop-color="#5b4a86"/><stop offset="1" stop-color="#8a5a6a"/></radialGradient></defs>` +
+    `${water}<circle cx="${body.x}" cy="${body.y}" r="${r}" fill="url(#g)"/>${water}${lights.join('')}${beads}`;
+  return (planetUri = svgUri(w, h, picture));
+}
+
+function planet(): React.ReactElement {
+  const height = PLANET * 2.6;
   return (
-    <img
-      src={svgUri(width, height, ticks.join(''))}
-      alt=""
-      width={width}
-      height={height}
-      style={{ position: 'absolute', left, bottom: 0 }}
-    />
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        overflow: 'hidden',
+        borderRadius: RADIUS_POOL,
+      }}
+    >
+      <img
+        src={planetPicture()}
+        alt=""
+        width={PLANET}
+        height={height}
+        style={{ flexShrink: 0, marginTop: -height, marginBottom: -height }}
+      />
+    </div>
   );
 }
 
-/** How far the rings reach in from the panel's end. */
-const RINGS = 180 * SCALE;
-
-/** The planet's rings, off the panel's far corner, with the satellite on the outer one. */
-function planetRings(): React.ReactElement {
-  const size = RINGS;
-  const c = size;
-  const ring = (r: number, extra = '') =>
-    `<circle cx="${c}" cy="${c / 2}" r="${r}" fill="none" stroke="${HAIRLINE}" stroke-width="${HAIRLINE_W}" ${extra}/>`;
-  const outer = size * 0.86;
-  const dial = Array.from({ length: 60 }, (_, i) => {
-    const a = (Math.PI * 2 * i) / 60;
-    const [r1, r2] = [size * 0.7, size * (i % 5 === 0 ? 0.655 : 0.68)];
-    const p = (r: number) => `${(c + r * Math.cos(a)).toFixed(1)} ${(c / 2 + r * Math.sin(a)).toFixed(1)}`;
-    return `<path d="M${p(r1)}L${p(r2)}" stroke="${i % 5 === 0 ? EDGE : HAIRLINE}" stroke-width="${HAIRLINE_W}"/>`;
-  }).join('');
-  const at = Math.PI * 0.86;
-  const dot = `<circle cx="${c + outer * Math.cos(at)}" cy="${c / 2 + outer * Math.sin(at)}" r="${6 * SCALE}" fill="${ACCENT}"/>`;
-  return (
-    <img
-      src={svgUri(
-        size,
-        size,
-        `${ring(size * 0.44)}${dial}${ring(outer, `stroke-dasharray="${HAIRLINE_W} ${6 * SCALE}"`)}${dot}`,
-      )}
-      alt=""
-      width={size}
-      height={size}
-      style={{ position: 'absolute', right: 0, bottom: 0 }}
-    />
-  );
-}
-
-/** The field: the page's halftone dots under a faint accent light, fading as it falls (`orbit-signature.css` §1). */
+/** The field: the plain page under one low accent light (`orbit-signature.css` §1). */
 function field(width: number, height: number): React.ReactElement {
-  const step = 22 * SCALE;
-  const fall = Math.min(height, 820 * SCALE);
   const body =
-    `<defs><radialGradient id="l" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="${ACCENT}" stop-opacity=".12"/>` +
-    `<stop offset="1" stop-color="${ACCENT}" stop-opacity="0"/></radialGradient>` +
-    `<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/>` +
-    `<stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>` +
-    `<pattern id="d" width="${step}" height="${step}" patternUnits="userSpaceOnUse">` +
-    `<circle cx="${step / 2}" cy="${step / 2}" r="${SCALE}" fill="${INK}" fill-opacity=".17"/></pattern>` +
-    `<mask id="m"><rect width="${width}" height="${fall}" fill="url(#f)"/></mask></defs>` +
-    `<rect width="${width}" height="${height}" fill="url(#l)"/>` +
-    `<rect width="${width}" height="${fall}" fill="url(#d)" mask="url(#m)"/>`;
+    `<defs><radialGradient id="l" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="${ACCENT}" stop-opacity=".16"/>` +
+    `<stop offset="1" stop-color="${ACCENT}" stop-opacity="0"/></radialGradient></defs>` +
+    `<rect width="${width}" height="${height}" fill="url(#l)"/>`;
   return (
     <img
       src={svgUri(width, height, body)}
@@ -816,7 +854,7 @@ export function cardFrame({
             RMH Studios
           </span>
         </div>
-        {eyebrow && !centred ? satellite(eyebrow, 1) : null}
+        {eyebrow && !centred ? ember(eyebrow, 1) : null}
       </div>
 
       {/* Body */}
@@ -834,7 +872,7 @@ export function cardFrame({
       >
         {centred && eyebrow ? (
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 * SCALE }}>
-            {satellite(eyebrow, 1.6)}
+            {ember(eyebrow, 1.6)}
           </div>
         ) : null}
         {children}

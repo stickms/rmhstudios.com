@@ -3,12 +3,13 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::news::{Story, byline, categories, category_name, feed, fit, hue, row};
+use super::news::{Story, byline, categories, category_name, feed, fit, hue, rows};
+use super::news_picture::picture;
 use super::{Answers, Drawn, Head, Image, drawn};
 use crate::address::{Address, href, segment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
-use crate::ui::{ButtonLink, Size, Variant};
+use crate::ui::{ButtonLink, Size, Variant, ad};
 use crate::viewer::use_user;
 
 #[derive(Deserialize)]
@@ -96,7 +97,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
     let ink = hue(&article.category);
     view! {
         <div data-slot="site-main-column" class="np-page np-read w-full min-w-0 pb-dock" style=format!("--np-h:{ink}")>
-            <span hidden data-shell-margin="off"></span>
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <article class="orbit-article pb-12">
                 <header class="np-field np-open">
                     <a class="np-back" href="/news">
@@ -128,15 +129,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
                     .filter(|src| !src.is_empty())
                     .map(|src| {
                         view! {
-                            <div class="np-shot">
-                                <img
-                                    src=src
-                                    alt=title
-                                    loading="eager"
-                                    decoding="async"
-                                    referrerpolicy="no-referrer"
-                                />
-                            </div>
+                            <div class="np-shot">{picture(src, title, "(min-width: 1024px) 60rem, 100vw", true)}</div>
                         }
                     })}
                 <div class="np-col space-y-8">
@@ -163,6 +156,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
                     </section>
                     {discussion(article.discussion, &slug)}
                 </div>
+                {ad("article-end", "border-b border-site-border")}
                 {(!article.related.is_empty())
                     .then(|| {
                         view! {
@@ -180,7 +174,7 @@ fn view(article: Article, slug: String) -> impl IntoView {
                                     </a>
                                 </div>
                                 <ul class="np-briefs">
-                                    {article.related.into_iter().map(row).collect_view()}
+                                    {rows(article.related, 3)}
                                 </ul>
                             </section>
                         }

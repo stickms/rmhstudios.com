@@ -17,11 +17,12 @@
  * the Still setting it draws single frames, each at rest.
  */
 import { motionStill } from '@/lib/core/motion-still';
+import { readJson, removeKey, writeJson } from '@/lib/core/persist';
 import { VelocityTracker, classifyDockGesture, pullOpens, swipeStep, type DockGestureKind } from './gesture';
 import { globeKeyAction } from './keys';
 import { Painter, type Ink } from './painter';
 import { fitSidebar, markEdges } from './stem';
-import { Skin, aim, drop, settle, spring, type Drop } from './water';
+import { Beat, STEP, Skin, aim, drop, ease, pack, settle, spring, unpack, type Drop } from './water';
 
 interface Place {
   id: string;
@@ -44,6 +45,24 @@ const ROW_HERE = 21;
 const KEPT = 'rmh-planet';
 /** How long after a press the next page may still pick the motion up, ms. */
 const KEPT_MS = 5000;
+/** The most canvas pixels drawn a frame while it moves: the open planet is as large as the window. */
+const PIXELS = 2.4e6;
+interface Kept {
+  at: number;
+  /** The window it was in: another size has other places. */
+  size: string;
+  /** Where the ember was, in the canvas's own box: `x y r`, for the first paint (lib/prepaint/planet.ts). */
+  ember: string;
+  out: boolean;
+  /** Every body of water by name, and the places' drops by id (`pack` in water.ts). */
+  bodies: Record<string, number[]>;
+  skin: number[];
+  turn: number;
+  time: number;
+  turning: number;
+  spin: number;
+  cost: number | undefined;
+}
 
 const canvasInk = (() => {
   let context: CanvasRenderingContext2D | null | undefined;
@@ -81,7 +100,10 @@ export function mountPlanet(root: HTMLElement): () => void {
   canvas.className = 'globe-nav__water';
   canvas.setAttribute('aria-hidden', 'true');
   body.after(canvas);
+  const began = performance.now();
   const painter = Painter.on(canvas);
+  /** How long the planet took from nothing to its first frame on the canvas, ms: the next page's cue (`keep`). */
+  let cost: number | undefined;
   frame.toggleAttribute('data-planet-wet', painter !== null);
   root.setAttribute('data-live', '');
 
@@ -115,10 +137,16 @@ export function mountPlanet(root: HTMLElement): () => void {
   let turning = 0;
   let time = 0;
   let flow = 0;
-  let density = 0;
-  let slow = 0;
+  /** How sharp the moving frames are, 1 for as sharp as at rest. */
+  let level = 1;
+  let late = 0;
+  let onTime = 0;
+  /** How many frames in time it takes to try a sharper picture again. */
+  let patience = 90;
+  let drawnAt = 0;
   let next = 0;
-  let last = 0;
+  let last: number | null = null;
+  const beat = new Beat();
   let quiet = 0;
   let first = true;
   let still = motionStill();
@@ -172,6 +200,7 @@ export function mountPlanet(root: HTMLElement): () => void {
   }
 
   function measure(): void {
+    home = undefined;
     const desk = wide.matches;
     width = document.documentElement.clientWidth;
     height = window.innerHeight;
@@ -200,9 +229,21 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   // ── Where everything is heading ───────────────────────────────────────────────────────────────────────────────
 
+  /** Where the page's own boxes are. Read before a frame writes anything, so no frame lays the page out twice. */
+  let home: DOMRect | undefined;
+  let at = look();
+  function look() {
+    // While the planet is out the moon's button lies over it, but the water goes home to where the moon rises from.
+    if (!home || !out) {
+      frame!.removeAttribute('data-planet-out');
+      home = moonBox!.getBoundingClientRect();
+      frame!.toggleAttribute('data-planet-out', out);
+    }
+    return { box: body!.getBoundingClientRect(), home, canvas: canvas.getBoundingClientRect() };
+  }
+
   function heading(): void {
-    const box = body!.getBoundingClientRect();
-    const dock = moonBox!.getBoundingClientRect();
+    const { box, home: dock } = at;
     const hub = { x: dock.left + dock.width / 2, y: dock.top + dock.height / 2, r: dock.width / 2 };
     const desk = wide.matches;
     if (open) {
@@ -275,12 +316,12 @@ export function mountPlanet(root: HTMLElement): () => void {
         }
       }
       const was = place.heat;
-      place.heat += (to - was) * Math.min(1, dt * 13);
+      place.heat += (to - was) * ease(dt, 13);
       moved += Math.abs(place.heat - was);
     }
     const near = pointer && !open && Math.hypot(pointer.x - moon.x, pointer.y - moon.y) < moon.r + 10;
     const to = near || (focus === button && button!.matches(':focus-visible')) || press ? 1 : 0;
-    moonHeat += (to - moonHeat) * Math.min(1, dt * 13);
+    moonHeat += (to - moonHeat) * ease(dt, 13);
     return moved + Math.abs(to - moonHeat);
   }
 
@@ -300,10 +341,15 @@ export function mountPlanet(root: HTMLElement): () => void {
         ? (s: number) => 420 * Math.exp(-(((s * height - pointer!.y) / 52) ** 2))
         : undefined;
     const loose = open || out;
-    for (let i = 0; i < 2; i++) {
-      const h = dt / 2;
+    const steps = Math.max(2, Math.ceil(dt / STEP));
+    const h = dt / steps;
+    // A hand on the moon has it: it stays under the finger, and is let go at the finger's speed.
+    const held = press !== null && press.kind !== 'pending' && !open;
+    const before = busy;
+    for (let i = 0; i < steps; i++) {
+      busy = before;
       busy += spring(planet, h, loose ? 60 : 200, loose ? 13.5 : 26);
-      busy += spring(moon, h, loose ? 95 : 150, 14);
+      busy += spring(moon, h, held ? 1800 : loose ? 95 : 150, held ? 72 : 14);
       places.forEach((p, k) => (busy += spring(p.drop, h, loose ? 95 - k * 1.6 : 150, loose ? 13 : 15)));
       follow();
       busy += spring(ember, h, 105, 15) + spring(tail, h, 85, 15);
@@ -314,11 +360,12 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   function tick(now: number): void {
     next = 0;
-    const gap = now - last;
-    const dt = Math.min(0.033, Math.max(0.001, gap / 1000));
+    const gap = last === null ? null : (now - last) / 1000;
+    const dt = beat.next(gap);
     last = now;
+    at = look();
     if (headed && now > headed.until) headed = null;
-    let busy = 0;
+    let busy: number;
     if (first || still) {
       if (still) {
         places.forEach((p) => (p.heat = open ? (p === named ? 1 : 0) : 0));
@@ -338,33 +385,52 @@ export function mountPlanet(root: HTMLElement): () => void {
       busy = still ? 0 : 9;
     } else {
       busy = step(dt);
-      pace(gap);
+      if (gap !== null) pace(gap);
     }
     const running = busy > 3;
-    flow += ((running ? 1 : 0) - flow) * Math.min(1, dt * (running ? 6 : 0.9));
+    flow += ((running ? 1 : 0) - flow) * ease(dt, running ? 6 : 1.8);
     time += dt * flow;
-    if (out && !open && away() < 24) setOut(false);
+    if (out && !open && away() < 24) {
+      setOut(false);
+      at = look();
+      heading();
+    }
     place();
     draw();
+    if (cost === undefined && painter?.drawn()) cost = Math.round(performance.now() - began);
     quiet = still || (busy < 1.2 && flow < 0.03) ? quiet + 1 : 0;
     if (quiet < (still ? 1 : 6) && !document.hidden) next = requestAnimationFrame(tick);
-    // The frame that stays on screen is drawn whole, however few pixels the moving ones had.
-    else if (density < sharp()) draw(sharp());
+    else {
+      last = null;
+      // The frame that stays on screen is drawn whole, however few pixels the moving ones had.
+      if (drawnAt < sharp()) draw(sharp());
+    }
   }
 
   function wake(): void {
     quiet = 0;
     if (next || stop.signal.aborted) return;
-    last = performance.now() - 16;
     next = requestAnimationFrame(tick);
   }
 
-  /** A machine that cannot keep up draws fewer pixels. */
+  /** A machine that cannot keep up draws fewer pixels, and more again once it can. */
   function pace(gap: number): void {
-    slow = gap > 28 && gap < 200 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 12 && density > 0.6) {
-      density *= 0.7;
-      slow = 0;
+    // A page still loading holds everything up, and a stall is not this canvas's doing.
+    if (gap > 0.2 || document.readyState !== 'complete') return;
+    if (beat.late(gap)) {
+      late++;
+      onTime = 0;
+    } else {
+      late = Math.max(0, late - 0.5);
+      onTime++;
+    }
+    if (late > 10 && level > 0.45) {
+      level *= 0.8;
+      late = 0;
+      patience = Math.min(1200, patience * 2);
+    } else if (onTime > patience && level < 1) {
+      level = Math.min(1, level / 0.8);
+      onTime = 0;
     }
   }
 
@@ -417,10 +483,15 @@ export function mountPlanet(root: HTMLElement): () => void {
   /** The still planet's own centre, for the browsers that move it. */
   const planet0 = { x: 0, y: 0 };
 
-  function draw(at = (density ||= sharp())): void {
+  /** The same while it moves. */
+  const moving = () =>
+    sharp() * level * Math.min(1, Math.sqrt(PIXELS / (at.canvas.width * at.canvas.height)) / sharp());
+
+  function draw(density = still ? sharp() : moving()): void {
     if (!painter) return;
-    const box = canvas.getBoundingClientRect();
+    const box = at.canvas;
     if (box.width === 0) return;
+    drawnAt = density;
     const shifted = places.filter((p) => p.drop.r > 0.5).map((p) => ({ ...p.drop, x: wet(p.drop) }));
     painter.paint(
       {
@@ -443,7 +514,7 @@ export function mountPlanet(root: HTMLElement): () => void {
         ink,
         signal,
       },
-      at,
+      density,
     );
   }
 
@@ -502,32 +573,52 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   // ── From one page to the next ─────────────────────────────────────────────────────────────────────────────────
 
-  /** A page that loads whole takes the water as the last one left it, so the ember arrives where it was going. */
+  const size = () => `${width}x${height}${side}`;
+  const bodies = () =>
+    new Map<string, Drop>([
+      ['planet', planet],
+      ['moon', moon],
+      ['ember', ember],
+      ['tail', tail],
+      ...places.map((p) => [p.id, p.drop] as const),
+    ]);
+
+  /**
+   * A page that loads whole takes the water as the last one left it, whatever led to it, and goes on from that very
+   * frame. `lib/prepaint/planet.ts` reads this too, for the paint before this file is there.
+   */
   function keep(): void {
-    if (still || !headed) return;
-    const { x, y, r, vx, vy } = ember;
-    try {
-      sessionStorage.setItem(
-        KEPT,
-        JSON.stringify({ at: Date.now(), wide: wide.matches, ember: [x, y, r, vx, vy], turn, time, turning }),
-      );
-    } catch {
-      // Without storage the next page starts at rest.
-    }
+    if (still) return;
+    const kept: Kept = {
+      at: Date.now(),
+      size: size(),
+      ember: out ? '' : [wet(ember) - at.canvas.left, ember.y - at.canvas.top, ember.r].map(Math.round).join(' '),
+      out,
+      bodies: Object.fromEntries([...bodies()].map(([id, d]) => [id, pack(d)])),
+      skin: skin.pack(),
+      turn,
+      time,
+      turning,
+      spin,
+      cost,
+    };
+    writeJson(KEPT, kept, { storage: 'session' });
   }
 
   function resume(): void {
-    try {
-      const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null');
-      sessionStorage.removeItem(KEPT);
-      if (!kept || Date.now() - kept.at > KEPT_MS || kept.wide !== wide.matches) return;
-      const [x, y, r, vx, vy] = kept.ember as number[];
-      Object.assign(ember, { x, y, r, vx, vy });
-      Object.assign(tail, { x, y, r: r! * 0.8 });
-      ({ turn, time, turning } = kept);
-      flow = 1;
-    } catch {
-      // Nothing kept, or nothing readable.
+    const kept = readJson<Kept | null>(KEPT, null, { storage: 'session' });
+    removeKey(KEPT, { storage: 'session' });
+    document.documentElement.removeAttribute('data-ember-kept');
+    if (!kept?.bodies || Date.now() - kept.at > KEPT_MS || kept.size !== size()) return;
+    // A page already on show has its planet at home with the ember where it was: only that goes on.
+    const shown = performance.getEntriesByType('paint').length > 0;
+    for (const [id, d] of bodies()) if (!shown || id === 'ember' || id === 'tail') unpack(d, kept.bodies[id]);
+    skin.unpack(kept.skin);
+    ({ turn, time, turning, spin } = kept);
+    flow = 1;
+    if (kept.out && !shown) {
+      setOut(true);
+      at = look();
     }
   }
 
@@ -581,6 +672,8 @@ export function mountPlanet(root: HTMLElement): () => void {
     wake();
   });
   let dragX = 0;
+  /** The last push a finger gave the ring, and how long it took, ms. */
+  let flung = { push: 0, at: 0, over: 0 };
   function dragged(event: PointerEvent): void {
     const dx = event.clientX - press!.x;
     const dy = event.clientY - press!.y;
@@ -594,8 +687,11 @@ export function mountPlanet(root: HTMLElement): () => void {
       if (press!.kind === 'turn') {
         const step = event.clientX - dragX;
         dragX = event.clientX;
-        // Over the planet's middle a finger pushes the near side; under it, the ring's.
-        spinning = step * (event.clientY < planet.y ? 0.35 : -0.35) * side;
+        // Over the planet's middle a finger pushes the near side; under it, the ring's. The ring stays with the finger.
+        const push = (step * (event.clientY < planet.y ? 1 : -1) * side) / Math.max(60, planet.r * 1.5);
+        spin += push;
+        spinning = 0;
+        flung = { push, at: event.timeStamp, over: event.timeStamp - flung.at };
       }
     } else if (press!.kind === 'pull') press!.pull = Math.max(-120, dy * 0.7);
     else if (press!.kind === 'swipe') {
@@ -616,6 +712,9 @@ export function mountPlanet(root: HTMLElement): () => void {
     dragging = kind !== 'pending';
     if (dragging) setTimeout(() => (dragging = false), 0);
     delete root.dataset.swipe;
+    if (kind === 'turn' && event.timeStamp - flung.at < 60) {
+      spinning = Math.max(-9, Math.min(9, (flung.push / Math.max(4, flung.over)) * 1000));
+    }
     if (event.type === 'pointerup' && !open) {
       const { vx, vy } = track.velocity(event.timeStamp);
       if (kind === 'pull' && pullOpens(event.clientY - y, vy, 240)) setOpen(true, vy);
@@ -725,7 +824,15 @@ export function mountPlanet(root: HTMLElement): () => void {
   });
   on(window, 'resize', measure);
   on(window, 'pagehide', keep);
-  on<PageTransitionEvent>(window, 'pageshow', (event) => event.persisted && (setOpen(false), measure()));
+  on<PageTransitionEvent>(window, 'pageshow', (event) => {
+    if (!event.persisted) return;
+    // Back from the browser's own cache: this page is as it was left, and the water is where the other page left it.
+    headed = null;
+    last = null;
+    setOpen(false);
+    first = true;
+    measure();
+  });
   on(document, 'visibilitychange', () => document.hidden || wake());
   on(canvas, 'webglcontextlost', () => frame.removeAttribute('data-planet-wet'));
 

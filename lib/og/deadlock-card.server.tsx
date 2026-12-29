@@ -636,7 +636,15 @@ export function renderDeadlockPageCard({ title, subtitle }: StackCardFallback): 
       </div>,
       <div
         key="line"
-        style={{ display: 'flex', marginTop: 18, fontSize: 32, fontWeight: 500, lineHeight: 1.2, color: P.muted, maxWidth: room }}
+        style={{
+          display: 'flex',
+          marginTop: 18,
+          fontSize: 32,
+          fontWeight: 500,
+          lineHeight: 1.2,
+          color: P.muted,
+          maxWidth: room,
+        }}
       >
         {subtitle}
       </div>,

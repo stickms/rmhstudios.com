@@ -448,10 +448,10 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
     expect(bar).toMatch(/<span className="sr-only">\{inboxLabel\}<\/span>/);
   });
 
-  it('lifts the bottom-centre notices and the write button over a phone\'s chain', () => {
+  it('lifts the bottom-centre notices and the write button over a phone\'s chain, and the button over the cookie notice', () => {
     expect(read('components/shell/globe-nav.css')).toContain('--globe-dish-clear: calc(14px + var(--planet-moon) + 16px);');
     expect(shell).toMatch(
-      /--float-lift-hub: calc\(var\(--globe-dish-clear\) - var\(--site-floating-edge\)\);\s*--float-lane-lift: calc\(var\(--globe-dish-clear\) - var\(--site-fab-row-bottom\)\);/,
+      /--float-lift-hub: calc\(var\(--globe-dish-clear\) - var\(--site-floating-edge\)\);\s*--float-lane-lift: calc\(var\(--globe-dish-clear\) - var\(--site-fab-row-bottom\) \+ var\(--float-lift-cookie, 0px\)\);/,
     );
   });
 

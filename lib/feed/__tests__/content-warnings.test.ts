@@ -251,7 +251,7 @@ describe('OG cards name the reason and draw nothing else', () => {
     for (const file of [
       'lib/og/api/og.post.$id.server.ts',
       'lib/og/api/og.post.$id.story.server.ts',
-      'app/routes/_site/u/$userid/post/$postid.tsx',
+      'lib/feed/post-head.server.ts',
     ]) {
       const src = read(file);
       expect(src, file).toContain('postCardContentWarning(');

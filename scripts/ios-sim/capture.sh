@@ -9,7 +9,7 @@
 #   ROUTES       comma-separated paths, default "/"
 #   APPEARANCES  "light dark" (Day and Night: with nothing stored, the pre-paint script follows the device)
 #   DEVICE       simulator name to prefer, default "iPhone 17 Pro" (falls back to the newest iPhone)
-#   OPEN_GLOBE   "1" taps the docked globe and shoots again (needs `idb`, best effort)
+#   OPEN_GLOBE   "1" taps the planet's moon and shoots again (needs `idb`, best effort)
 #   SCROLL_BOTTOM "1" (default) also swipes to the bottom of the page and shoots it (needs `idb`); SWIPES caps the swipes (25)
 #   MID_SWIPES   swipes up before an extra mid-scroll shot (`-mid`, needs `idb`); 0 (default) skips it
 #   NAME_PREFIX  prefix for the file names, default "" (the themed run uses "theme-")
@@ -141,9 +141,9 @@ for appearance in $APPEARANCES; do
     fi
     if [ "${OPEN_GLOBE:-0}" = "1" ] && [ -n "$IDB" ]; then
       read -r W H < <(screen_points)
-      # The docked globe: centred, about 150pt above the screen bottom (18px off the visual viewport, which ends above
-      # Safari's tab bar).
-      "$IDB" ui tap --udid "$UDID" $((W / 2)) $((H - 150)) >/dev/null 2>&1 || echo "idb tap failed"
+      # The planet's moon: centred, 50px off the visual viewport's bottom (14px + half of 72px), which ends about 84pt
+      # above the screen's bottom while Safari's bar is out.
+      "$IDB" ui tap --udid "$UDID" $((W / 2)) $((H - 134)) >/dev/null 2>&1 || echo "idb tap failed"
       sleep 2
       shoot "${slug}-${appearance}-globe-open"
     fi

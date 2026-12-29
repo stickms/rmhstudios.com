@@ -264,6 +264,7 @@ const bridge = {
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
   idle: widget('features/mjify/idle/widget.ts'),
   planet: widget('lib/planet/widget.ts'),
+  ad: process.env.VITE_ADSENSE_CLIENT_ID?.trim() ? widget('lib/ads/widget.entry.ts') : null,
   // Voice calls on a member's page (lib/shared/realtime/client.ts); none on a build without a hub.
   hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
   catalogs: catalogs(),

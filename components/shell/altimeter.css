@@ -1,5 +1,5 @@
-/* THE ALTIMETER (Altimeter.tsx says what it is for). The globe bezel's degree ticks turned upright: a graduated ruler,
-   one longer tick per section, and the lit dot of where the page is, which is the page heading's orbit dot again.
+/* THE ALTIMETER (Altimeter.tsx says what it is for). A graduated ruler, one longer tick per section, and the ember of
+   where the page is.
 
    The dot rides on a size container (`cqh`), so following the scroll is one transform on one small element, on the
    compositor. COST: none at rest; one transform per scroll event. */
@@ -124,6 +124,11 @@
     pointer-events: auto;
     cursor: ns-resize;
   }
+  /* A set that takes the end track (`data-shell-wide`, site-shell.css) has its ruler past that track, where the window
+     leaves it room; under 1280px it does not. */
+  .site-shell__frame:has([data-shell-wide]) .altimeter[data-tall] {
+    grid-column: 2 / 4;
+  }
   .altimeter__track:hover::before,
   .altimeter[data-scrubbing] .altimeter__track::before {
     opacity: 0.7;
@@ -139,6 +144,12 @@
   .altimeter[data-scrubbing] .altimeter__label {
     opacity: 1;
     translate: 0 -50%;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .site-shell__frame:has([data-shell-wide]) .altimeter[data-tall] {
+    display: none;
   }
 }
 

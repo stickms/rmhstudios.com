@@ -42,9 +42,22 @@ what is already there.
 | `lib/planet/gesture.ts`, `keys.ts`             | What a finger or a key means                                                                                                                                                                                           |
 | `lib/planet/widget.ts`                         | The same script for a page drawn by Rust: named by the bridge and loaded on every such page, one with no other script included                                                                                         |
 
-Both editions run the one script, so the navigation cannot differ between a React page and a Rust one, and the wave
-picks up across the page load between them (`rmh-planet` in session storage, five seconds). It goes to Rust when React
-goes.
+Both editions run the one script, so the navigation cannot differ between a React page and a Rust one. It goes to Rust
+when React goes.
+
+### Time, and the next page
+
+- **The water is the same at any frame rate.** A frame is stepped in pieces of at most 1/120 s, so a slow screen shows
+  fewer pictures of the same movement and never a slower one. A stall longer than a tenth of a second is not made up
+  for: the water goes on from where it was seen. The time between frames is steadied, because Firefox and Safari round
+  it to a millisecond, which shows as a tremble (`Beat` in `water.ts`).
+- **A page that loads whole takes the water over.** On leaving, the page writes every body of water with its speed to
+  session storage (`rmh-planet`, good for five seconds), whatever caused the move: a place, a link in a page, Back. The
+  next page's first frame is the one this page would have drawn next. Where the planet was ready within 50 ms on the
+  last page, the first paint waits for it (`blocking="render"`, `lib/prepaint/planet.ts`). Elsewhere the first paint
+  shows the still planet with the ember where it was, and the canvas goes on from there.
+- **A hand is followed at once.** The moon under a finger has a spring twelve times as stiff, the ring turns with the
+  finger one to one and goes on at the speed it was let go.
 
 State is attributes, and the script owns them: `data-live` (it runs) and `data-open` (the menu is open) on `.globe-nav`;
 `data-planet-wet` (the canvas draws the water) and `data-planet-out` (the planet is away from home) on
@@ -53,7 +66,7 @@ State is attributes, and the script owns them: `data-live` (it runs) and `data-o
 ## What it owes
 
 - **Without WebGL** the drops and the planet are circles drawn by the stylesheet, with the globe's dots in them, and
-  everything works. Firefox in our own checks runs this way.
+  everything works. Firefox without a display runs this way.
 - **Without script** the links stand on the still limb and the moon is a link to
   [`/sections`](https://rmhstudios.com/sections).
 - **Still** (Settings, Motion): nothing travels. Every press shows its end state in one frame.
@@ -65,12 +78,12 @@ State is attributes, and the script owns them: `data-live` (it runs) and `data-o
 - **Safari's bars**: at rest nothing fixed touches the window's top or bottom edge, and the canvas while the planet is
   out stays 16px off both on iOS (`lib/__tests__/ios-edge-contract.test.ts`).
 - **Cost**: nothing while nothing moves. The loop stops itself once every spring is at rest and while the tab is hidden.
-  In motion it is one draw of a strip about 300px wide, or of the window while open, with fewer pixels on a machine that
-  falls behind and one full frame when it comes to rest. The script is about 9 KB compressed and loads when the page is
-  idle.
+  In motion it is one draw of a strip about 300px wide, or of the window while open (at most 2.4 million pixels), with
+  fewer pixels on a machine that falls behind, more again once it keeps up, and one full frame when it comes to rest. A
+  frame reads the page's layout once and before it writes. The script is about 10 KB compressed.
 
-Checked by `components/shell/__tests__/shell.test.tsx`, `lib/planet/__tests__/`, `testing/e2e/site-rest.mjs` and
-`testing/e2e/rust-pages.mjs`.
+Checked by `components/shell/__tests__/shell.test.tsx`, `lib/planet/__tests__/`, `testing/e2e/site-rest.mjs`,
+`testing/e2e/rust-pages.mjs` and, frame by frame, `testing/e2e/liquid-frames.mjs`.
 
 ## References (SR1)
 

@@ -26,6 +26,7 @@ pub mod link_title;
 #[cfg(any(feature = "hydrate", test))]
 pub mod margin;
 pub mod marquee;
+pub mod patch;
 pub mod placement;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
@@ -36,6 +37,7 @@ pub mod search;
 pub mod shortcode;
 #[cfg(any(feature = "hydrate", test))]
 pub mod socketio;
+pub mod store;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
 #[cfg(any(feature = "hydrate", test))]

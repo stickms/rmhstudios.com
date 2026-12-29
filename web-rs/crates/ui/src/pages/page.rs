@@ -31,6 +31,8 @@ pub struct Page {
     pub bare: bool,
     /// React draws it for a reader saving data, whose pictures it asks for smaller.
     pub full_pictures: bool,
+    /// React draws it for a reader with a session, and nothing is asked for it first.
+    pub visitors_only: bool,
     /// A list the build took from the React app's modules (`scripts/web-rs/data.ts`), answered after [`Page::asks`].
     pub data: Option<&'static str>,
     /// None hands the page to React.
@@ -62,6 +64,7 @@ pub const PAGE: Page = Page {
     member_asks: None,
     bare: false,
     full_pictures: false,
+    visitors_only: false,
     data: None,
     draw: |_, _| None,
 };

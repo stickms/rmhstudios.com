@@ -41,10 +41,7 @@ export async function loadPostHead(postid: string) {
   // still had open: a post marked sensitive was hidden in the card image and
   // quoted verbatim in `og:description` two tags further down.
   const showContent = postCardShowsContent(rmhark);
-  const isPublicFree =
-    rmhark.audience === 'PUBLIC' &&
-    (rmhark.unlockPrice ?? 0) === 0 &&
-    !rmhark.community?.isPrivate;
+  const isPublicFree = rmhark.audience === 'PUBLIC' && (rmhark.unlockPrice ?? 0) === 0 && !rmhark.community?.isPrivate;
   const imageCount = rmhark.imageUrls?.length ?? 0;
 
   // A warned post's link preview names the reason, not the text (sprint 06 #16).
@@ -79,10 +76,10 @@ export async function loadPostHead(postid: string) {
   const imageAlt = firstAlt
     ? `Post by ${userName} on RMH: ${firstAlt.length > 200 ? `${firstAlt.slice(0, 199)}…` : firstAlt}`
     : showContent
-    ? imageCount
-      ? `Post by ${userName} on RMH, with ${imageCount} attached ${imageCount === 1 ? 'image' : 'images'}.`
-      : `Post by ${userName} on RMH.`
-    : `A post by ${userName} on RMH.`;
+      ? imageCount
+        ? `Post by ${userName} on RMH, with ${imageCount} attached ${imageCount === 1 ? 'image' : 'images'}.`
+        : `Post by ${userName} on RMH.`
+      : `A post by ${userName} on RMH.`;
 
   return {
     rmhark,

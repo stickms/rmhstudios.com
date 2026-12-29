@@ -4,12 +4,12 @@ import { motionStill } from '@/lib/appearance/prefs';
 /**
  * THE ORBIT TRANSITION (Orbit, owner 2026-12-14: "I want people to be AMAZED"). Moving between the site's places turns
  * the page round the planet: the page you leave swings away on one side and the next swings in from the other, on the
- * side that matches where the place sits in the navigation (and where a sideways swipe on the docked globe sends you).
+ * side that matches where the place sits in the navigation (and where a sideways swipe on the planet's moon sends you).
  * Going deeper within a place (a list to an item) the page sinks in; coming back up it rises.
  *
  * It rides the View Transitions API through the router (`defaultViewTransition` in app/router.tsx): this file decides
- * the transition's TYPE, and orbit-signature.css draws each type on the shell's <main> only, so the stem, the margin and
- * the globe stay where they are. `false` means no transition at all, and the page changes as it did before:
+ * the transition's TYPE, and orbit-signature.css draws each type on the shell's <main> only, so the planet and the
+ * margin stay where they are. `false` means no transition at all, and the page changes as it did before:
  *
  *  - a browser without view transition types, a pointer or setting that asks for no motion (Still, reduced motion);
  *  - either end is not one of the site's places (a full-screen game or app has its own way in);

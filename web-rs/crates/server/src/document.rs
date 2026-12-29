@@ -190,6 +190,9 @@ fn draw(
     if let Some(planet) = &bridge.planet {
         let _ = write!(html, r#"<script type="module" async src="{planet}"></script>"#);
     }
+    if let Some(ad) = bridge.ad.as_ref().filter(|_| body.contains("data-ad-placement")) {
+        let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{ad}"></script>"#);
+    }
     html.push_str("</body></html>");
 
     let mut headers = HeaderMap::new();
@@ -379,6 +382,10 @@ fn head(
             alternate(code, &with_locale(code, &said.path));
         }
         alternate("x-default", &said.path);
+    }
+    // The pre-paint script reads its address: a page moved to can wait for it (lib/prepaint/planet.ts).
+    if let Some(planet) = &bridge.planet {
+        let _ = write!(out, r#"<link rel="modulepreload" href="{planet}" data-planet>"#);
     }
     let _ = write!(
         out,
