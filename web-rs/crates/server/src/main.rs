@@ -79,6 +79,9 @@ impl Site {
             return None;
         }
         if let Some(name) = request.uri().path().strip_prefix(client::BASE) {
+            if name == "pages.json" {
+                return Some(json(site_ui::pages::moves().into()));
+            }
             if let Some(table) = name.strip_suffix(".json").and_then(|name| self.documents.table(name)) {
                 return Some(json(table));
             }

@@ -326,11 +326,15 @@ if ! flock -n 9; then
 fi
 
 # From here on, a TERM or INT (deploy.sh's stop_queued_prefetch) stops every pull this script started too.
+# The shell's own list of what it started, not `pids`: a stop can land between a pull's start and the line that notes it,
+# and that pull would run on.
 pids=()
 stop_pulls() {
     local pid
-    for pid in ${pids[@]+"${pids[@]}"}; do kill -TERM "$pid" 2>/dev/null || true; done
-    for pid in ${pids[@]+"${pids[@]}"}; do wait "$pid" 2>/dev/null || true; done
+    local -a running
+    mapfile -t running < <(jobs -p)
+    for pid in ${running[@]+"${running[@]}"}; do kill -TERM "$pid" 2>/dev/null || true; done
+    for pid in ${running[@]+"${running[@]}"}; do wait "$pid" 2>/dev/null || true; done
 }
 trap 'stop_pulls; log "stopped; its pulls were stopped with it."; exit 143' TERM INT
 

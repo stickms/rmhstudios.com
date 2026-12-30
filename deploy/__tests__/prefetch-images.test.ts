@@ -249,8 +249,8 @@ esac
   const run = (args: string[], env: Record<string, string> = {}) =>
     spawnSync('/bin/bash', [SCRIPT, ...args], { env: { ...baseEnv, ...env }, encoding: 'utf8', timeout: 20_000 });
   /** Starts the script in the background: its pid, and its exit code and output once it ends and its output drains. */
-  const start = (args: string[], env: Record<string, string> = {}) => {
-    const child = spawn('/bin/bash', [SCRIPT, ...args], { env: { ...baseEnv, ...env } });
+  const start = (args: string[], env: Record<string, string> = {}, script = SCRIPT) => {
+    const child = spawn('/bin/bash', [script, ...args], { env: { ...baseEnv, ...env } });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
     const done = new Promise<{ code: number | null; signal: NodeJS.Signals | null; out: string }>((ok) =>
@@ -473,6 +473,21 @@ describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error
     const r = await prefetch.done;
     expect(r.out).toContain('stopped; its pulls were stopped with it');
     await sleep(200);
+    expect(livePulls()).toEqual([]);
+  }, 20_000);
+
+  it('stops a pull it has started and not yet noted', async () => {
+    const { dir, start, livePulls, events } = store();
+    // The script with the moment between the two made longer, as a loaded machine makes it.
+    const pull = '"$DOCKER_BIN" pull -q "$ref" > /dev/null 9>&- &\n';
+    const text = readFileSync(SCRIPT, 'utf8');
+    expect(text.split(pull)).toHaveLength(2);
+    const slow = join(dir, 'slow.sh');
+    writeFileSync(slow, text.replace(pull, `${pull}/bin/sleep 1\n`));
+    const prefetch = start([ref('app', '1')], { MOCK_PULL_SLEEP: '20' }, slow);
+    await until('the pull starts', () => events().includes('start '));
+    process.kill(prefetch.pid, 'SIGTERM');
+    expect((await prefetch.done).code).toBe(143);
     expect(livePulls()).toEqual([]);
   }, 20_000);
 

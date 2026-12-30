@@ -30,6 +30,15 @@ const WORKSPACE = join(ROOT, 'web-rs');
 const TARGET = 'wasm32-unknown-unknown';
 /** Every page with script loads the main file and the script. React's own core, which this stands in for, is about 300 KB. */
 const MOST_KB = 240;
+/** The browser's classes a page's realm makes for it. */
+const MAKERS = [
+  'WebSocket',
+  'EventSource',
+  'MutationObserver',
+  'IntersectionObserver',
+  'ResizeObserver',
+  'PerformanceObserver',
+];
 /** Where Cargo builds. */
 const BUILT = process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target');
 const out = resolve(process.argv[2] ?? join(WORKSPACE, 'client'));
@@ -37,23 +46,73 @@ const run = (command, args) => execFileSync(command, args, { cwd: WORKSPACE, std
 
 /** Starts each island on the page, outermost first (Leptos' own `island_script.js`, without its router). */
 const START = `
-await __wbg_init({ module_or_path: new URL(WASM, import.meta.url) });
-start();
-const islands = { ISLANDS };
-const above = [];
-const visit = (node) => {
-  if (node.localName === 'leptos-island') {
-    above.at(-1)?.();
-    islands[node.dataset.component]?.(node);
-  }
-  const children = node.localName === 'leptos-children';
-  if (children) above.push(node.$$on_hydrate);
-  for (const child of node.children) visit(child);
-  if (children) above.pop();
+return async () => {
+  await __wbg_init({ module_or_path: await compiled(WASM) });
+  if (realm.state !== 'on') return;
+  start();
+  const islands = { ISLANDS };
+  const above = [];
+  const visit = (node) => {
+    if (node.localName === 'leptos-island') {
+      above.at(-1)?.();
+      islands[node.dataset.component]?.(node);
+    }
+    const children = node.localName === 'leptos-children';
+    if (children) above.push(node.$$on_hydrate);
+    for (const child of node.children) visit(child);
+    if (children) above.pop();
+  };
+  visit(document.body);
+  attach();
 };
-visit(document.body);
-attach();
 `;
+
+/** The compiled files, which every page of this document starts from. One that did not come is asked for again. */
+const COMPILED = `
+const files = new Map();
+const compiled = (name) => {
+  if (!files.has(name)) {
+    const file = WebAssembly.compileStreaming(fetch(new URL(name, import.meta.url)));
+    file.catch(() => files.delete(name));
+    files.set(name, file);
+  }
+  return files.get(name);
+};
+`;
+
+/**
+ * Makes the glue wasm-bindgen wrote the code of one page of many (crates/client/pages.js): a function that can be called
+ * for each, with what it does to the window going through that page's `realm`. Every rule must find what it is for, so
+ * a wasm-bindgen that writes something else fails here.
+ */
+function perPage(glue) {
+  const rules = [
+    [/^export (?=function|class)/gm, ''],
+    [/^export \{.*\};?$/m, ''],
+    [/const src = fetch\(new URL\(("[^"]+"), import\.meta\.url\)\);/g, 'const src = compiled($1);'],
+    [
+      /return async \(imports\) => \(WebAssembly\.instantiateStreaming\(src, imports\)\);/g,
+      'return async (imports) => ({ instance: await WebAssembly.instantiate(await src, imports) });',
+    ],
+    [/\b(arg\d)\.addEventListener\(/g, 'realm.listen($1, '],
+    [/\b(arg\d)\.removeEventListener\(/g, 'realm.unlisten($1, '],
+    [/\b(arg\d)\.setInterval\(/g, 'realm.every($1, '],
+    [/\b(arg\d)\.setTimeout\(/g, 'realm.later($1, '],
+    [/\b(arg\d)\.(on[a-z]+) = (arg\d);/g, "realm.tie($1, '$2', $3);"],
+    [/\b(arg\d)\.clearInterval\((arg\d)\);/g, '$1.clearInterval($2); realm.stopEvery($2);'],
+    [/\b(arg\d)\.pushState\(/g, 'moves.push($1, '],
+    [/\b(arg\d)\.replaceState\(/g, 'moves.replace($1, '],
+    [/\b(arg\d)\.assign\((getStringFromWasm0\([^)]*\))\);/g, 'moves.assign($1, $2);'],
+    // The two kinds of closure: nothing calls into a page that is not on.
+    [/(const real = \(\.\.\.args\) => \{\n)/g, '$1        if (!realm.runs(real, args)) return;\n'],
+  ];
+  for (const [what, by] of rules) {
+    const now = glue.replace(what, by);
+    if (now === glue) throw new Error(`wasm-bindgen's glue has no ${what}`);
+    glue = now;
+  }
+  return glue;
+}
 
 // The splitter moves functions between files, and needs to know every place that names one.
 process.env.RUSTFLAGS = `${process.env.RUSTFLAGS ?? ''} -Clink-args=--emit-relocs`.trim();
@@ -141,7 +200,9 @@ try {
   const islands = [...glue.matchAll(/^export function (\w+_\d+)\(el\)/gm)].map(([, name]) => name);
   if (!islands.length) throw new Error('wasm-bindgen exported no island');
   const start = START.replace('WASM', JSON.stringify(wasmName)).replace('ISLANDS', islands.join(', '));
-  const js = write('js', Buffer.from(glue + start));
+  const pages = readFileSync(join(WORKSPACE, 'crates/client/pages.js'), 'utf8').replace(/^export /gm, '');
+  const page = `const makePage = (realm, moves) => {\nconst { ${MAKERS.join(', ')} } = realm.makers();\n${perPage(glue)}${start}};`;
+  const js = write('js', Buffer.from([COMPILED, pages, page, 'await startPages(makePage);\n'].join('\n')));
   // `const NAME = …makeLoad(() => { … new URL("./FILE" … }, [NAMES]…`: a part's own file, and those it shares.
   const loader = /^const (\w+) = (?:wrapAsyncCb\()?makeLoad\([\s\S]*?new URL\("\.\/([^"]+)"[\s\S]*?^, \[(.*)\]\)/gm;
   const files = new Map();

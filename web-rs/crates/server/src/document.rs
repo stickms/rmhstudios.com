@@ -244,7 +244,7 @@ fn draw(
     let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
     // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
     if let Some(planet) = &bridge.planet {
-        let _ = write!(html, r#"<script type="module" async src="{planet}"></script>"#);
+        let _ = write!(html, r#"<script type="module" async data-rmh-planet src="{planet}"></script>"#);
     }
     if let Some(ground) = ground {
         html.push_str(&ground.markup());
@@ -255,7 +255,7 @@ fn draw(
             let words = words.replace('<', "\\u003c");
             let _ = write!(html, r#"<script type="application/json" id="rmh-words">{words}</script>"#);
         }
-        let _ = write!(html, r#"<script type="module" src="{BASE}{js}"></script>"#);
+        let _ = write!(html, r#"<script type="module" data-rmh-site src="{BASE}{js}"></script>"#);
         if let Some(idle) = &bridge.idle {
             let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{idle}"></script>"#);
         }
@@ -614,7 +614,7 @@ mod tests {
             r#"{"seed":1}"#,
             r#"href="/f.woff2""#,
             r#"<script type="application/json" id="rmh-words">"#,
-            r#"<script type="module" src="/assets/rs/site.js"></script>"#,
+            r#"<script type="module" data-rmh-site src="/assets/rs/site.js"></script>"#,
             r#"src="/islands/idle.js"></script>"#,
         ] {
             assert!(html.contains(part), "{part}");

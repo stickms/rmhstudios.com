@@ -308,34 +308,17 @@ describe('paying for a string at most once', () => {
     expect(target).toEqual({});
   });
 
-  it('replaces an English placeholder with a paid translation, keeps a legacy translation', () => {
-    const source: Catalog = {
-      copy: 'Main menu',
-      legacy: 'Quit',
-    };
-    const target: Catalog = {
-      copy: 'Main menu',
-      legacy: 'Quitter',
-    };
-    const sources: Catalog = {};
+  it('keeps a legacy translation that has no record', () => {
+    const target: Catalog = { legacy: 'Quitter' };
     adoptPaidTranslations({
       locale: 'fr',
-      source,
+      source: { legacy: 'Quit' },
       target,
-      sources,
-      paidTarget: {
-        copy: 'Menu principal',
-        legacy: 'Sortir',
-      },
-      paidSources: {
-        copy: 'Main menu',
-        legacy: 'Quit',
-      },
+      sources: {},
+      paidTarget: { legacy: 'Sortir' },
+      paidSources: { legacy: 'Quit' },
     });
-    expect(target).toEqual({
-      copy: 'Menu principal',
-      legacy: 'Quitter',
-    });
+    expect(target).toEqual({ legacy: 'Quitter' });
   });
 
   it('copies a string already translated elsewhere in the locale instead of sending it', () => {
@@ -388,33 +371,17 @@ describe('paying for a string at most once', () => {
     });
   });
 
-  it('fills an English placeholder from the memory', () => {
-    const done = {
-      source: {
-        m: 'Main menu',
-      },
-      target: {
-        m: 'Menu principal',
-      },
-      sources: {
-        m: 'Main menu',
-      },
-      todo: [] as string[],
-    };
-    const copy = {
-      source: {
-        m: 'Main menu',
-      },
-      target: {
-        m: 'Main menu',
-      } as Catalog,
-      sources: {} as Catalog,
-      todo: [] as string[],
-    };
-    applyTranslationMemory([done, copy], translationMemory([done, copy]));
-    expect(copy.target).toEqual({
-      m: 'Menu principal',
-    });
+  it('asks for a copy of the English with no record, and only once', () => {
+    const source: Catalog = { copy: 'Main menu', name: 'RMH Music', rank: '10', legacy: 'Quit' };
+    const old: Catalog = { copy: 'Main menu', name: 'RMH Music', rank: '10', legacy: 'Quitter' };
+    const plan = planCatalogTranslations({ locale: 'fr', source, target: old, sources: {} });
+    expect(plan.todo).toEqual(['copy', 'name']);
+    expect(plan.target).toEqual({ rank: '10', legacy: 'Quitter' });
+
+    // Answered, a name reads like the English and has its record: it is not asked for again.
+    const target: Catalog = { ...plan.target, copy: 'Menu principal', name: 'RMH Music' };
+    const sources: Catalog = { copy: 'Main menu', name: 'RMH Music' };
+    expect(planCatalogTranslations({ locale: 'fr', source, target, sources }).todo).toEqual([]);
   });
 
   it('sends each distinct English string once per locale', () => {
