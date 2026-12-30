@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
 import { keyArt } from './key-art';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
@@ -293,6 +294,8 @@ const bridge = {
     faces: faces(),
     cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),
     tools: TOOLS.map((tool) => tool.slug),
+    achievements: ACHIEVEMENTS,
+    titles: Object.fromEntries(listCuratedBuilds().map((build) => [build.id, build.title])),
   },
   catalogs: catalogs(),
   days: days(),

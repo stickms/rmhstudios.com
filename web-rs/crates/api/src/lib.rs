@@ -3,6 +3,7 @@
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
 pub mod cache;
+pub mod chats;
 pub mod client_ip;
 pub mod db;
 pub mod endpoint;
@@ -65,6 +66,26 @@ pub struct Build {
     pub tools: Vec<String>,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
+    /// What can be achieved, in the order of the catalog.
+    pub achievements: Vec<Achievement>,
+    /// The title of each game and app of the catalog, by its id.
+    pub titles: HashMap<String, String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Achievement {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub icon: String,
+    pub category: String,
+    pub tier: String,
+    pub coin_reward: f64,
+    pub target: f64,
+    #[serde(default)]
+    pub secret: bool,
+    pub group: Option<String>,
 }
 
 #[derive(Clone, serde::Deserialize)]
