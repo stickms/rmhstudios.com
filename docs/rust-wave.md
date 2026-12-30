@@ -34,9 +34,12 @@ you finish your checks if there are issues."
 - **When your batch is written and pushed, take the next one from the list below. Do not wait for anybody's check of
   it.** Writing needs no build, so take one earlier still: a machine can have up to eight subagents writing at once, and
   a batch or two more than its own.
-- **To take one, make its branch:** `git push origin HEAD:refs/heads/claude/port-q-<name>` from the base the list names.
-  If the branch exists already (`git ls-remote origin 'refs/heads/claude/port-q-*'`), somebody has it: take the next.
-  Work on it there, in a worktree of its own (`MACHINE=1` before `machine.sh` gives it its own ports and database).
+- **To take one, claim it on your own branch**, the one your session was given, and work on it there; no other branch is
+  needed. A claim is an empty commit, pushed at once: `git commit --allow-empty -m 'CLAIM: <name>'`. First look who has
+  what: `git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*' && git log --remotes='origin/claude/*'
+  --since=2026-12-30 --grep='^CLAIM: ' --format='%s %S'`, and `git ls-remote origin 'refs/heads/claude/port-q-*'` for
+  those taken by a branch before this rule. If two claimed one, the earlier commit has it.
+- An item with another base is merged into your branch first (`git merge origin/claude/port-api`).
 - **What comes back goes first.** The coordinating session joins and checks what is pushed. A message from it about work
   of yours comes before the next item: mend it on that work's branch, push, answer in a line, go on.
 - Your own checks in bulk (step 6) run beside the writing of the next batch, one heavy build at a time.
