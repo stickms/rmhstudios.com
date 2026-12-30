@@ -13,6 +13,10 @@ kit = { path = "../kit" }
 maud.workspace = true
 serde.workspace = true
 
+# For the alley's accelerometer (src/lane/sensor.rs), which the kit does not hear.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+
 [build-dependencies]
 kit = { path = "../kit" }
 serde.workspace = true
