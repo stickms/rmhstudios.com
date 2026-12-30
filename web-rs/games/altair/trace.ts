@@ -272,7 +272,8 @@ export function line(seed: number): string {
       // A strong player goes round a boss closely, so that its weapons reach.
       if (seed % 3 === 1 && boss && random() < 0.9) {
         const to = Math.atan2(boss.y - player.y, boss.x - player.x);
-        heading = Math.hypot(boss.x - player.x, boss.y - player.y) > 90 ? to : to + turn * 1.4;
+        heading = Math.hypot(boss.x - player.x, boss.y - player.y) > 60 ? to : to + turn * 1.4;
+        hold = Math.min(hold, 6);
       } else if (x || y) heading = Math.atan2(y, x) + turn * 0.9;
       else if (near && random() < 0.8) heading = Math.atan2(near.y - player.y, near.x - player.x);
       live.keys.clear();
