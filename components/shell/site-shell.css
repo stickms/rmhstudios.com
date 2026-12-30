@@ -218,7 +218,8 @@
     --brand-block: 64px;
     position: sticky;
     inset-block-start: 16px;
-    z-index: 1;
+    /* Over the globe wherever that stands: its glass is a button, and would take the presses meant for the names. */
+    z-index: 2;
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
     pointer-events: none;

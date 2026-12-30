@@ -29,7 +29,7 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   library: ['reading', 'saves', 'lists'],
   communities: ['c', 'rings', 'spaces'],
   store: ['advent', 'emoji-packs', 'exchange', 'rmexchange', 'wallet'],
-  create: ['analytics', 'builds', 'canvas', 'create_', 'drafts', 'personas', 'user-builds'],
+  create: ['analytics', 'builds', 'canvas', 'create_', 'drafts', 'personas', 'share', 'user-builds'],
   inbox: ['calendar', 'groups', 'messages', 'when'],
   tools: ['mjify'],
   stones: ['translate'],
@@ -38,7 +38,6 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   rope: ['safety'],
   quotes: ['psychology', 'qotd'],
   strata: ['site-history'],
-  out: ['share'],
   settings: ['account', 'trash'],
   paper: ['cookies', 'copyright', 'privacy', 'terms'],
 };
