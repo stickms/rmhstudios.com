@@ -95,7 +95,7 @@ fn every_question_lesson_is_played_to_its_save() {
         .split("\"/rmhmusic/lesson/")
         .skip(1)
         .map(|rest| rest.split('"').next().unwrap())
-        .filter(|id| !["tap", "first", "scales", "match", "voice-interval", "chord-play", "chords-play", "find"].iter().any(|k| id.contains(k)))
+        .filter(|id| !["tap", "first", "scales", "match", "voice-interval", "chord-play", "chords-play", "find", "keys-layout", "fretboard", "grand-staff-play"].iter().any(|k| id.contains(k)))
         .collect();
     assert!(ids.len() > 15, "{ids:?}");
     for id in ids {
@@ -201,4 +201,56 @@ fn every_pitch_match_address_draws() {
         let stage = lesson(id, instrument, "test");
         assert!(stage.html.contains("rmm-match") && stage.html.contains("Note 1 of 10"), "{id}: {}", stage.html);
     }
+}
+
+#[test]
+fn the_first_note_saves_three_stars_once() {
+    let mut stage = lesson("play-first-note", "piano", "test");
+    for midi in [60, 64, 67] {
+        stage.send(note(midi, stage.now, rmhmusic::device::Source::Screen, true));
+    }
+    assert_eq!(stage.asked.iter().filter(|a| a.path == COMPLETE).count(), 1);
+    let body = stage.asked[0].sent();
+    assert_eq!((body["score"].as_i64(), body["stars"].as_i64()), (Some(100), Some(3)), "{body}");
+    assert!(stage.html.contains("You played C4."), "{}", stage.html);
+}
+
+#[test]
+fn notes_are_found_on_the_keys_and_the_fretboard() {
+    // Every note played is tried against each target until it is the one.
+    let mut stage = lesson("keys-layout-and-strings", "piano", "learning");
+    for _ in 0..200 {
+        if stage.asked.iter().any(|a| a.path == COMPLETE) {
+            break;
+        }
+        for midi in [60, 62, 64, 65, 67, 69, 71] {
+            stage.send(note(midi, stage.now, rmhmusic::device::Source::Midi, true));
+            if offered(&stage, lessons::Msg::Next) && !stage.html.contains("data-next=\"\" data-do=\"\" inert") {
+                stage.send(Msg::Lessons(lessons::Msg::Next));
+            }
+        }
+    }
+    assert!(stage.asked.iter().any(|a| a.path == COMPLETE), "{}", stage.html);
+
+    let mut stage = lesson("fretboard-first-frets", "guitar", "test");
+    for _ in 0..10 {
+        press(&mut stage, lessons::Msg::Pick(0, 0));
+        press(&mut stage, lessons::Msg::Next);
+    }
+    assert!(stage.asked.iter().any(|a| a.path == COMPLETE), "{}", stage.html);
+}
+
+#[test]
+fn a_scale_is_answered_on_its_eighth_note() {
+    let mut stage = lesson("scales-major-white", "piano", "test");
+    for start in [60, 67, 62, 65] {
+        for step in [0, 2, 4, 5, 7, 9, 11, 12] {
+            stage.send(note(start + step, stage.now, rmhmusic::device::Source::Midi, true));
+        }
+        press(&mut stage, lessons::Msg::Next);
+    }
+    let body = stage.asked.iter().find(|a| a.path == COMPLETE).unwrap().sent();
+    assert_eq!((body["score"].as_i64(), body["stars"].as_i64()), (Some(100), Some(3)), "{body}");
+    let guitar = lesson("scales-major-all", "guitar", "test");
+    assert!(guitar.html.contains("rmm-fret__grid"));
 }

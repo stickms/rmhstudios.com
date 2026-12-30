@@ -1,11 +1,12 @@
 //! `QuestionSession.tsx` and the lessons that are ten questions and buttons: key signatures, intervals, chords on the
 //! staff, note values and 4/4 or 3/4.
 
-use kit::{Html, html};
+use kit::{Html, Key, html};
 
 use super::parts::{self, Sheet};
 use super::{Activity, Ctx, Msg, ViewCtx, ended};
 use crate::device::{Event, NoteEvent};
+use crate::ui::learner::Input;
 use crate::engine::learn::practice_mode::PracticeMode;
 use crate::engine::machines::CompleteOutcome;
 use crate::engine::machines::session::{self, State};
@@ -34,7 +35,12 @@ pub trait Questions: Sized + 'static {
     fn asked(&mut self, _state: &mut State<Self::Card, Self::Answer>, _c: &mut Ctx) {}
     /// A note from what the learner plays on. A lesson that answers with notes gathers them here and answers from
     /// `press`.
-    fn note(&mut self, _note: NoteEvent, _state: &State<Self::Card, Self::Answer>, _c: &mut Ctx) {}
+    fn note(&mut self, _note: NoteEvent, _state: &State<Self::Card, Self::Answer>, _c: &mut Ctx) -> Option<Self::Answer> {
+        None
+    }
+    fn key(&self, _key: &Key) -> Option<Msg> {
+        None
+    }
     fn device(&mut self, _event: &Event, _state: &mut State<Self::Card, Self::Answer>, _c: &mut Ctx) {}
     /// Cards of the finished session, once its save went through.
     fn saved(&mut self, _answered: &[Answered<Self::Card>], _c: &mut Ctx) {}
@@ -197,7 +203,13 @@ impl<Q: Questions> Activity for Quiz<Q> {
     }
 
     fn note(&mut self, note: NoteEvent, c: &mut Ctx) {
-        self.q.note(note, &self.state, c);
+        if let Some(answer) = self.q.note(note, &self.state, c) {
+            self.answer(answer, c);
+        }
+    }
+
+    fn key(&self, key: &Key, _: Input, _: bool) -> Option<Msg> {
+        self.q.key(key)
     }
 
     fn device(&mut self, event: &Event, c: &mut Ctx) {

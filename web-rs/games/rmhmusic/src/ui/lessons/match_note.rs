@@ -415,7 +415,7 @@ impl Activity for Match {
                     @if let Some((kind, stars)) = ended {
                         (parts::result(kind, Some(stars), &self.return_to, "flex-1"))
                     } @else {
-                        div class="rmm-input-region" { (Piano::view_marked(&c.shared.keys, c.shared, "", right_key, wrong_key)) }
+                        div class="rmm-input-region" { (Piano::view_marked(&c.shared.keys, c.shared, "", right_key, wrong_key, false)) }
                         (device_line(c))
                     }
                 }

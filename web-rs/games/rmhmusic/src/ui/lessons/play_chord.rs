@@ -84,13 +84,14 @@ impl Questions for PlayChord {
         self.window.reset();
     }
 
-    fn note(&mut self, note: NoteEvent, s: &State<Question, Answer>, c: &mut Ctx) {
+    fn note(&mut self, note: NoteEvent, s: &State<Question, Answer>, c: &mut Ctx) -> Option<Answer> {
         let collect = !c.paused
             && matches!(s, State::Asking { .. })
             && c.shared.learner.profile().is_none_or(|p| p.input != Input::Mic);
         if self.window.push(&note, collect) == Push::Opened {
             c.cx.later(CHORD_WINDOW_MS, App::Lessons(Msg::Tick(self.window.opened())));
         }
+        None
     }
 
     fn press(&mut self, m: Msg, s: &State<Question, Answer>, _: &mut Ctx) -> Option<Answer> {

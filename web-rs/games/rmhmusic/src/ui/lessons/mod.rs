@@ -4,7 +4,10 @@
 pub(crate) mod card;
 mod chords;
 mod ear;
+mod find;
+mod first;
 mod flash;
+mod fret;
 mod hear;
 mod intervals;
 mod keys;
@@ -13,6 +16,7 @@ pub(crate) mod parts;
 mod play_chord;
 mod quiz;
 mod rhythm;
+mod scale;
 
 use kit::cx::Answer;
 use kit::{Cx, Html, Key, act, html};
@@ -35,7 +39,9 @@ use crate::engine::learn::interval_review::build_interval_session;
 use crate::engine::learn::practice_mode::PracticeMode;
 use crate::engine::learn::schemas::{self, VoiceRange};
 use crate::engine::machines::learn_data::{Body, CompleteOutcome, Row};
+use crate::engine::machines::play_scale as play_scale_machine;
 use crate::engine::machines::rhythm as rhythm_machine;
+use crate::engine::theory::clef::Clef;
 use crate::engine::machines::{find_note as find_machine, match_note as match_machine};
 use crate::engine::machines::{ear as ear_machine, play_chord as play_chord_machine};
 use crate::engine::learn::ear_review::{EarKind, EarName, build_ear_session};
@@ -62,6 +68,8 @@ pub enum Msg {
     Check,
     Hear,
     HearAnswer,
+    /// An arrow key on the fretboard.
+    Arrow(u8),
     /// Starts the chosen microphone or MIDI.
     StartInput,
     /// A wait is over; which one.
@@ -238,6 +246,32 @@ fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Opt
             };
             let sound = sound_of(Some(lesson.mode), profile);
             Some(Box::new(match_note::Match::new(targets, profile.instrument, range, sound, back)))
+        }
+        LessonMode::KeyboardMap | LessonMode::Fretboard | LessonMode::GrandStaffFind => {
+            let mode = match lesson.mode {
+                LessonMode::Fretboard => "fretboard",
+                LessonMode::GrandStaffFind => "grand-staff-find",
+                _ => "keyboard-map",
+            };
+            let guitar = profile.instrument == Instrument::Guitar && mode != "grand-staff-find";
+            let pool = find_machine::pool(mode, guitar);
+            let targets = find_machine::deal(&pool, find_machine::TARGET_COUNT, &mut rand);
+            let sound = sound_of(Some(lesson.mode), profile);
+            let kind = find::Find { mode, guitar, sound, board: fret::Board::default() };
+            Some(Box::new(quiz::Quiz::new(kind, session::State::new(targets), back)))
+        }
+        LessonMode::PlayScale => {
+            let guitar = profile.instrument == Instrument::Guitar;
+            let cards = play_scale_machine::questions(&lesson.id, guitar);
+            let sound = sound_of(Some(lesson.mode), profile);
+            Some(Box::new(quiz::Quiz::new(scale::Scale::new(guitar, sound), session::State::new(cards), back)))
+        }
+        LessonMode::PlayNote => {
+            let singer = profile.instrument == Instrument::Voice;
+            let reading = voice_range_of(profile).filter(|_| singer).map(voice_reading);
+            let clef = reading.as_ref().map_or(Clef::Treble, |r| r.clef);
+            let octave = reading.is_some_and(|r| r.octave_clef);
+            Some(Box::new(first::First::new(clef, octave, back)))
         }
         _ => None,
     }

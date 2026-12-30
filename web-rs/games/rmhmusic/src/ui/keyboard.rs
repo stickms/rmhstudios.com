@@ -103,12 +103,13 @@ impl Keys {
     }
 
     pub fn view(&self, s: &Shared, class: &str) -> Html {
-        self.view_marked(s, class, None, None)
+        self.view_marked(s, class, None, None, false)
     }
 
     /// With a note marked as the right one, and perhaps one as the wrong one. A right note out of view brings its
     /// octave into view.
-    pub fn view_marked(&self, s: &Shared, class: &str, right: Option<i32>, wrong: Option<i32>) -> Html {
+    /// `find`: the tall keys with no letters on them, for a lesson that asks where a key is.
+    pub fn view_marked(&self, s: &Shared, class: &str, right: Option<i32>, wrong: Option<i32>, find: bool) -> Html {
         let t = t();
         let shown_whites = |first: i32| {
             (first..first + 24)
@@ -152,7 +153,7 @@ impl Keys {
                 }
                 p class="sr-only" aria-live="polite" { (t.with("keyboard-from", "Keyboard from {{note}}", &[("note", &from)])) }
                 div dir="ltr" role="group" aria-label=(t.with("keyboard-label-from", "Piano keyboard from {{note}}", &[("note", &from)]))
-                    class="rmm-keys__bed relative flex rounded-app-sm select-none h-40 sm:h-48" {
+                    class=(if find { "rmm-keys__bed relative flex rounded-app-sm select-none rmm-keys__bed--tall" } else { "rmm-keys__bed relative flex rounded-app-sm select-none h-40 sm:h-48" }) {
                     @for (midi, black, white_before) in keys {
                         @let lit = s.devices.sounding(midi);
                         @let name = midi_to_name(f64::from(midi), false);
@@ -184,7 +185,7 @@ impl Keys {
                                         fill=(if right == Some(midi) { "currentColor" } else { "none" }) stroke="currentColor" stroke-width="1.6" {}
                                 }
                             }
-                            @if !black {
+                            @if !black && !find {
                                 span aria-hidden="true" {
                                     @if midi % 12 == 0 { (name) } @else { (name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-')) }
                                 }
