@@ -337,11 +337,18 @@ describe('worlds', () => {
   });
 
   it('has a page for its invite, and goes when its owner deletes it', async () => {
-    const page = await fetch(`${BASE_URL}/im/join/${code}`, { headers: { accept: 'text/html' } });
+    const page = await fetch(`${BASE_URL}/join/${code}`, { headers: { accept: 'text/html' } });
     const html = await page.text();
     expect(page.status).toBe(200);
     expect(html).toContain('Smoke and steel');
     expect(html).not.toContain('192.168.1.5');
+    expect(html).toContain('content="Join Smoke and steel in Industrial Messiah | RMH Studios"');
+    const picture = html.match(/property="og:image" content="[^"]*?(\/api\/og\/world\/[^"]+)"/)?.[1] ?? '';
+    const card = await fetch(BASE_URL + picture.replaceAll('&amp;', '&'));
+    expect([card.status, card.headers.get('content-type')]).toEqual([200, 'image/png']);
+    expect((await fetch(`${BASE_URL}/api/og/world/AAAA-AAAA`)).status).toBe(404);
+    const old = await fetch(`${BASE_URL}/im/join/${code}`, { redirect: 'manual' });
+    expect([old.status, old.headers.get('location')]).toEqual([301, `/join/${code}`]);
     expect((await b.call('DELETE', `/${id}`)).body.code).toBe('not_found');
     expect((await a.call('DELETE', `/${id}`)).status).toBe(200);
     expect((await a.call('GET', `/code/${code}`)).body.code).toBe('not_found');

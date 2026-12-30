@@ -1,11 +1,8 @@
 /** What the worlds endpoints take in (docs/hosted-worlds.md). */
 import { z } from 'zod';
+import { WORLD_GAMES, type WorldGame } from '@/lib/worlds/games';
 
-/** Games with worlds of this kind, by the id they also sign in with (lib/auth/oauth-clients.ts). */
-export const WORLD_GAMES = { 'industrial-messiah': { name: 'Industrial Messiah' } } as const;
-export type WorldGame = keyof typeof WORLD_GAMES;
-
-export const worldGame = z.enum(['industrial-messiah']);
+export const worldGame = z.enum(Object.keys(WORLD_GAMES) as [WorldGame, ...WorldGame[]]);
 export const MAX_WORLDS = 3;
 export const MAX_SAVE_BYTES = 16 * 1024 * 1024;
 

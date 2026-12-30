@@ -785,6 +785,7 @@ import { route as r_lib_og_api_og_section_file } from '@/lib/og/api/og.section.$
 import { route as r_lib_og_api_og_sohumtracker } from '@/lib/og/api/og.sohumtracker.server';
 import { route as r_lib_og_api_og_story_slug } from '@/lib/og/api/og.story.$slug.server';
 import { route as r_lib_og_api_og_wiki } from '@/lib/og/api/og.wiki.server';
+import { route as r_lib_og_api_og_world_code } from '@/lib/og/api/og.world.$code.server';
 import { route as r_lib_api_routes_onboarding } from '@/lib/api/routes/onboarding.server';
 import { route as r_lib_api_routes_onboarding_first_week } from '@/lib/api/routes/onboarding.first-week.server';
 import { route as r_lib_personas_api_personas } from '@/lib/personas/api/personas.server';
@@ -2205,6 +2206,7 @@ const API_ROUTES_O: readonly ApiRoute[] = [
   r_lib_og_api_og_sohumtracker, // /api/og/sohumtracker
   r_lib_og_api_og_story_slug, // /api/og/story/$slug
   r_lib_og_api_og_wiki, // /api/og/wiki
+  r_lib_og_api_og_world_code, // /api/og/world/$code
   r_lib_api_routes_onboarding, // /api/onboarding
   r_lib_api_routes_onboarding_first_week, // /api/onboarding/first-week
 ];

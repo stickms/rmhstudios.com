@@ -42,6 +42,7 @@ All need a bearer token with the scope `worlds`, or the site's own session. Only
 ```ts
 type World = {
   id: string;
+  game: string; // the `client_id` it signs in with
   name: string;
   owner: { id: string; name: string; handle: string | null };
   visibility: 'public' | 'unlisted';
@@ -92,8 +93,9 @@ A 429 from the site's own limits has no `code`. Read the status. Codes: `sign_in
 `too_many`, `bad_input`.
 
 **Who may join.** A public world by `id`, any world by `code`. With a password, that too. Whoever got in is a member and
-needs neither again until the password changes. An invite link is `https://rmhstudios.com/im/join/ABCD-EFGH`: `im` is
-Industrial Messiah, and another game gets a prefix of its own.
+needs neither again until the password changes. An invite link is `https://rmhstudios.com/join/ABCD-EFGH` in every game:
+the code says which world, and the world which game. The page and its preview take that game's name, picture and
+download from `lib/worlds/games.ts`, where a new game gets its row. `/im/join/…` in older invites leads there too.
 
 **Who hosts.** One host holds the lease, numbered by `epoch`. `beat` every 10 s renews it for 30 s. `join` answers
 `host` when no lease is held, with an epoch one higher. Everything a host writes names its epoch, and an old one gets
