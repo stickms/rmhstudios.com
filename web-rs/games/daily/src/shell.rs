@@ -229,7 +229,9 @@ pub fn played_elsewhere(score: f64, seconds: Option<f64>) -> Html {
         Tone::Neutral,
         None,
         t.s("played-elsewhere", "Played on another device"),
-        Some(html! { (t.s("played-elsewhere-detail", "Your score for this puzzle was saved, but not your answers. Only the score and time are shown.")) }),
+        Some(
+            html! { (t.s("played-elsewhere-detail", "Your score for this puzzle was saved, but not your answers. Only the score and time are shown.")) },
+        ),
         stats,
     ))
 }
@@ -512,8 +514,8 @@ impl Page<'_> {
 
     /// `PuzzleShareRow` with the mode's streak, and the report's button for a member.
     pub fn share_row(&self, label: Option<&str>) -> Html {
-        let under = (self.signed_in && report::reportable(self.mode))
-            .then(|| self.report.entry(&|m| act(&Wire::Report(m))));
+        let under =
+            (self.signed_in && report::reportable(self.mode)).then(|| self.report.entry(&|m| act(&Wire::Report(m))));
         share_row(ShareRow {
             copy: &act(&Wire::Copy),
             copied: self.copied,
@@ -728,9 +730,8 @@ impl<P: Puzzle> Daily<P> {
                 if date == self.date {
                     let answer = Answer { status, text };
                     let body = if answer.ok() { Obj::read(&answer.text) } else { None };
-                    let modes: Vec<Summary> = body
-                        .and_then(|b| b.get("modes").and_then(|m| json::read(&m.0)))
-                        .unwrap_or_default();
+                    let modes: Vec<Summary> =
+                        body.and_then(|b| b.get("modes").and_then(|m| json::read(&m.0))).unwrap_or_default();
                     self.summary = modes.into_iter().find(|s| s.game_mode == P::MODE);
                 }
             }
@@ -809,16 +810,19 @@ impl<P: Puzzle> Game for Daily<P> {
             report: &self.report,
             signed_in: self.signed_in,
         };
-        page(false, html! {
-            @if let Some(puzzle) = &self.puzzle {
-                div data-key=(self.date) class="arrive-group" { (puzzle.view(&shown)) }
-            } @else {
-                div data-key="loading" { (loading(P::NAME, P::EMOJI)) }
-            }
-            (self.board.view(&|m| act(&Wire::Board(m)), "mt-6"))
-            (past_section(&past, &act(&Wire::History), &pick))
-            (self.report.dialog(&|m| act(&Wire::Report(m))))
-        })
+        page(
+            false,
+            html! {
+                @if let Some(puzzle) = &self.puzzle {
+                    div data-key=(self.date) class="arrive-group" { (puzzle.view(&shown)) }
+                } @else {
+                    div data-key="loading" { (loading(P::NAME, P::EMOJI)) }
+                }
+                (self.board.view(&|m| act(&Wire::Board(m)), "mt-6"))
+                (past_section(&past, &act(&Wire::History), &pick))
+                (self.report.dialog(&|m| act(&Wire::Report(m))))
+            },
+        )
     }
 
     fn key(&self, key: &Key) -> Option<Self::Msg> {

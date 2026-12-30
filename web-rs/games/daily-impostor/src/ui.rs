@@ -204,8 +204,15 @@ impl Puzzle for Impostor {
 impl Impostor {
     fn result(&self, score: i64, page: &Page) -> Html {
         let t = use_t("c-daily-puzzles");
-        let tone = if score >= 50 { Tone::Success } else if score > 0 { Tone::Warning } else { Tone::Danger };
-        let title = t.count("score-pts", "{{score}} pt", "{{score}} pts", score).replace("{{score}}", &score.to_string());
+        let tone = if score >= 50 {
+            Tone::Success
+        } else if score > 0 {
+            Tone::Warning
+        } else {
+            Tone::Danger
+        };
+        let title =
+            t.count("score-pts", "{{score}} pt", "{{score}} pts", score).replace("{{score}}", &score.to_string());
         let found = self.guesses.found.len();
         let line = match score {
             100 => Some(t.s("result-perfect", "Perfect — both found on the first guess!")),

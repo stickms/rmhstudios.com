@@ -76,7 +76,8 @@ pub fn generate(day: Day) -> Puzzle {
 
 /// `computeOutcastScore`.
 pub fn score(correct: &[bool]) -> i64 {
-    let mut total: i64 = [10, 20, 30, 40, 50].iter().enumerate().filter(|(i, _)| correct.get(*i) == Some(&true)).map(|(_, p)| p).sum();
+    let mut total: i64 =
+        [10, 20, 30, 40, 50].iter().enumerate().filter(|(i, _)| correct.get(*i) == Some(&true)).map(|(_, p)| p).sum();
     if correct.iter().all(|&c| c) {
         total += 25;
     }

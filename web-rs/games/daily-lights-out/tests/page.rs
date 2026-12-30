@@ -5,7 +5,7 @@ use daily_lights_out::ui::{LightsOut, Msg};
 use kit::cx::User;
 use kit::headless::Stage;
 use kit::js::mulberry32;
-use kit::{Game, Start};
+use kit::Start;
 use serde_json::{Value, json};
 
 const DAY: &str = "2027-01-15";
@@ -50,7 +50,11 @@ fn a_member_saves_a_replay_and_sends_the_score() {
     solve(&mut stage);
     assert!(stage.asked.iter().any(|a| a.method == "POST" && a.path == "/api/daily-puzzles/score"));
     let sent = stage.asked.iter().find(|a| a.method == "POST").unwrap().sent();
-    assert!(sent["moves"].is_number() && sent["resultJson"]["optimalMoves"].is_number() && sent.get("timeSeconds").is_none());
+    assert!(
+        sent["moves"].is_number()
+            && sent["resultJson"]["optimalMoves"].is_number()
+            && sent.get("timeSeconds").is_none()
+    );
     stage.press(&Msg::SaveReplay);
     assert!(stage.answer("/api/replays", 200, json!({ "id": "r1", "score": 3, "url": "/replays/r1" })));
     assert!(stage.html.contains("href=\"/replays/r1\""));

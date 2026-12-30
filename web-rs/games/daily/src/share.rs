@@ -38,11 +38,8 @@ pub fn alibi(number: i64, solved: bool, guesses: usize, seconds: i64, score: i64
     let pool: &[&str] = if solved { &ALIBI_SOLVED } else { &ALIBI_FAILED };
     let at = (number.unsigned_abs() as i64 * 7 + score * 13).rem_euclid(pool.len() as i64);
     let time = clock(seconds);
-    let score_line = if solved {
-        format!("⏱️ {time} | 🏆 {score} pts")
-    } else {
-        format!("⏱️ {time} | 💀 0 pts")
-    };
+    let score_line =
+        if solved { format!("⏱️ {time} | 🏆 {score} pts") } else { format!("⏱️ {time} | 💀 0 pts") };
     let mut first = difficulty.chars();
     let level = first.next().map(|c| c.to_uppercase().to_string() + first.as_str()).unwrap_or_default();
     lines(&[
@@ -86,11 +83,8 @@ pub fn spectrum(number: i64, accuracy: i64, item_scores: &[i64], score: i64, lab
 }
 
 pub fn outcast(number: i64, correct: &[bool], score: i64, max: i64) -> String {
-    let rounds: Vec<String> = correct
-        .iter()
-        .enumerate()
-        .map(|(i, &c)| format!("R{} {}", i + 1, if c { "✅" } else { "❌" }))
-        .collect();
+    let rounds: Vec<String> =
+        correct.iter().enumerate().map(|(i, &c)| format!("R{} {}", i + 1, if c { "✅" } else { "❌" })).collect();
     let quip = match correct.iter().position(|c| !c) {
         None => "Perfect instincts!".to_owned(),
         Some(i) => format!("Fell for Round {}'s trap 😤", i + 1),

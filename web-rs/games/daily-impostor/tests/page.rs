@@ -1,13 +1,13 @@
 //! The page as a player has it: presses without a browser, for a visitor and for a member with a save.
 
 use daily::persist::KEY;
+use daily_impostor::Page;
+use daily_impostor::ui::Msg;
 use kit::cx::User;
 use kit::headless::Stage;
 use kit::js::mulberry32;
-use kit::{Game, Start};
+use kit::Start;
 use serde_json::{Value, json};
-use daily_impostor::Page;
-use daily_impostor::ui::Msg;
 
 type Wire = daily::shell::Msg<Msg>;
 
@@ -84,7 +84,7 @@ fn a_score_saved_elsewhere_shows_the_score_alone() {
         200,
         json!({ "result": { "puzzleDate": DAY, "score": 40, "timeSeconds": null, "resultJson": null, "completedAt": "x" } }),
     ));
-    assert!(stage.html.contains("Played on another device") == false);
+    assert!(!stage.html.contains("Played on another device"));
 }
 
 #[test]

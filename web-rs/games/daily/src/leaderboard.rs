@@ -308,9 +308,7 @@ impl Board {
     fn friends_view(&self, mode: &str) -> Html {
         let t = use_t("daily-following");
         match &self.friends {
-            Friends::Unasked | Friends::Pending => {
-                rows_pending(t.s("loading", "Loading your friends' results…"))
-            }
+            Friends::Unasked | Friends::Pending => rows_pending(t.s("loading", "Loading your friends' results…")),
             Friends::Failed => html! {
                 p role="alert" class="py-3 text-center text-sm text-site-text-muted" {
                     (t.s("load-failed", "Could not load your friends' results. Try again in a moment."))

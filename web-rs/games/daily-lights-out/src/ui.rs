@@ -330,7 +330,7 @@ impl LightsOut {
         }
     }
 
-    fn from_server(&mut self, raw: Raw, result: &PuzzleResult, cx: &mut Cx<Msg>) {
+    fn take_server(&mut self, raw: Raw, result: &PuzzleResult, cx: &mut Cx<Msg>) {
         if result.result_json.0.trim() == "null" {
             return;
         }
@@ -383,16 +383,20 @@ impl LightsOut {
         if self.day == self.today {
             let hint_used = self.hints > 0;
             let result = shapes_json(self.moves, hint_used, self.gave_up, self.optimal);
-            self.board.open(cx, board_msg, Run {
-                mode: LIGHTS_OUT.to_owned(),
-                date: date.clone(),
-                score: None,
-                moves: Some(self.moves),
-                hint_used,
-                dnf: self.gave_up,
-                result: Some(result),
-                time: None,
-            });
+            self.board.open(
+                cx,
+                board_msg,
+                Run {
+                    mode: LIGHTS_OUT.to_owned(),
+                    date: date.clone(),
+                    score: None,
+                    moves: Some(self.moves),
+                    hint_used,
+                    dnf: self.gave_up,
+                    result: Some(result),
+                    time: None,
+                },
+            );
             if !self.gave_up && matches!(self.fewest, Fewest::Unasked) {
                 self.fewest = Fewest::Pending;
                 let path = format!("/api/replays/board?game=lights-out&seed={}", self.day.seed());
@@ -478,7 +482,7 @@ impl LightsOut {
                     && !self.save_of(&date).is_some_and(|save| save.solved)
                     && let Some((raw, result)) = persist::server_result(&Answer { status, text })
                 {
-                    self.from_server(raw, &result, cx);
+                    self.take_server(raw, &result, cx);
                 }
             }
             Msg::Copy => cx.copy(&self.share_text(), Msg::Copied),
@@ -531,9 +535,13 @@ impl LightsOut {
 
     fn grid_view(&self) -> Html {
         let t = use_t("c-lights-out");
-        let label = |r: usize, c: usize| t.with("cell-label", "Light row {{row}}, column {{col}}", &[("row", &(r + 1)), ("col", &(c + 1))]);
+        let label = |r: usize, c: usize| {
+            t.with("cell-label", "Light row {{row}}, column {{col}}", &[("row", &(r + 1)), ("col", &(c + 1))])
+        };
         let base = "touch-manipulation rounded-site-sm transition-colors duration-site-fast disabled:cursor-default";
-        let state = |on: bool| if on { "bg-site-warning text-site-warning-fg" } else { "border border-site-border bg-site-bg-subtle" };
+        let state = |on: bool| {
+            if on { "bg-site-warning text-site-warning-fg" } else { "border border-site-border bg-site-bg-subtle" }
+        };
         let ring = "ring-2 ring-site-accent ring-offset-2 ring-offset-site-surface animate-pulse";
         let shape = self.shape;
         let cell = |r: usize, c: usize, on: bool, size: &str, dead: bool, sparkle: bool| {
@@ -663,7 +671,13 @@ impl LightsOut {
             };
         }
         if let Saving::Done(id) = &self.saving {
-            let t2 = t.count("replay-share-text", "Lights Out, {{date}}: solved in {{count}} move", "Lights Out, {{date}}: solved in {{count}} moves", self.moves as i64)
+            let t2 = t
+                .count(
+                    "replay-share-text",
+                    "Lights Out, {{date}}: solved in {{count}} move",
+                    "Lights Out, {{date}}: solved in {{count}} moves",
+                    self.moves as i64,
+                )
                 .replace("{{date}}", &self.date());
             let post = format!(
                 "/share?title=&text={}&url={}&pending=",
@@ -866,78 +880,82 @@ impl Game for LightsOut {
                 })
             })
             .collect();
-        let streak = stats::mode_streak(&stats::local_rows(&self.store, &lights), LIGHTS_OUT, self.today).max(self.server_streak);
+        let streak = stats::mode_streak(&stats::local_rows(&self.store, &lights), LIGHTS_OUT, self.today)
+            .max(self.server_streak);
         let when = if today { t.s("daily-puzzle", "Daily puzzle") } else { t.s("past-puzzle", "Past puzzle") };
         let used = self.hints;
         let subtitle = html! { (when) " · " (date) " · " (self.shape.name()) };
-        shell::page(false, html! {
-            (shell::header(Some(Icon::Sparkles.draw("")), t.s("lights-out-title", "Lights Out"), Some(subtitle), html! {
-                @if !today {
-                    (shell::button(&act(&Msg::Pick(self.today.key())), "sm", "", false, html! {
-                        (Icon::ArrowLeft.draw("size-4 shrink-0"))
-                        (t.s("back-to-todays-puzzle", "Back to today's puzzle"))
-                    }))
-                }
-                (shell::notice(Tone::Accent, Some(t.s("goal-label", "Goal: Turn off every light")), Some(html! {
-                    (t.s("goal-description", "Tap a light to toggle it and its neighbors. Fewer moves = better."))
-                })))
-            }))
-            div data-key="play" class="flex flex-col gap-4" {
-                div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2" {
-                    div class="flex items-center gap-2" {
-                        span class="text-sm text-site-text-muted" { (t.s("moves-label", "Moves")) }
-                        span class="font-mono font-semibold text-site-text" { (leaderboard::whole(self.moves)) }
+        shell::page(
+            false,
+            html! {
+                (shell::header(Some(Icon::Sparkles.draw("")), t.s("lights-out-title", "Lights Out"), Some(subtitle), html! {
+                    @if !today {
+                        (shell::button(&act(&Msg::Pick(self.today.key())), "sm", "", false, html! {
+                            (Icon::ArrowLeft.draw("size-4 shrink-0"))
+                            (t.s("back-to-todays-puzzle", "Back to today's puzzle"))
+                        }))
                     }
-                    @if let Some(best) = self.best {
+                    (shell::notice(Tone::Accent, Some(t.s("goal-label", "Goal: Turn off every light")), Some(html! {
+                        (t.s("goal-description", "Tap a light to toggle it and its neighbors. Fewer moves = better."))
+                    })))
+                }))
+                div data-key="play" class="flex flex-col gap-4" {
+                    div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2" {
                         div class="flex items-center gap-2" {
-                            (Icon::Trophy.draw("size-4 text-site-warning"))
-                            span class="text-sm text-site-text-muted" { (t.s("best-label", "Best")) }
-                            span class="font-mono font-semibold text-site-text" { (leaderboard::whole(best)) }
+                            span class="text-sm text-site-text-muted" { (t.s("moves-label", "Moves")) }
+                            span class="font-mono font-semibold text-site-text" { (leaderboard::whole(self.moves)) }
+                        }
+                        @if let Some(best) = self.best {
+                            div class="flex items-center gap-2" {
+                                (Icon::Trophy.draw("size-4 text-site-warning"))
+                                span class="text-sm text-site-text-muted" { (t.s("best-label", "Best")) }
+                                span class="font-mono font-semibold text-site-text" { (leaderboard::whole(best)) }
+                            }
+                        }
+                        div class="flex items-center gap-2 text-sm text-site-text-muted" {
+                            (Icon::Lightbulb.draw("size-4"))
+                            span { (t.with("hints-used", "{{hintsUsed}}/3 hints", &[("hintsUsed", &used)])) }
                         }
                     }
-                    div class="flex items-center gap-2 text-sm text-site-text-muted" {
-                        (Icon::Lightbulb.draw("size-4"))
-                        span { (t.with("hints-used", "{{hintsUsed}}/3 hints", &[("hintsUsed", &used)])) }
+                    div class="surface-panel mx-auto w-full max-w-xs rounded-site p-5" {
+                        (self.grid_view())
+                        p id="lights-out-hint" class="sr-only" { (t.s("hint-described", "Suggested next move.")) }
                     }
-                }
-                div class="surface-panel mx-auto w-full max-w-xs rounded-site p-5" {
-                    (self.grid_view())
-                    p id="lights-out-hint" class="sr-only" { (t.s("hint-described", "Suggested next move.")) }
-                }
-                div class="flex flex-wrap items-center justify-center gap-2" {
-                    button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::Hint))
-                        disabled[self.solved || used >= 3] title=(t.s("hint-title", "Highlight next move (3 per day)"))
-                        class={ (shell::BUTTON) " " (shell::DEFAULT) " " (shell::MEDIUM) } {
-                        (Icon::Lightbulb.draw("size-4 shrink-0")) (t.s("hint-btn", "Hint"))
-                    }
-                    @if used >= 3 && !self.solved {
-                        button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::GiveUp))
-                            title=(t.s("give-up-title", "End puzzle with DNF"))
-                            class={ (shell::BUTTON) " border-site-danger/50 bg-site-surface text-site-danger hover:bg-site-bg-subtle " (shell::MEDIUM) } {
-                            (Icon::Flag.draw("size-4 shrink-0")) (t.s("give-up-btn", "Give up?"))
+                    div class="flex flex-wrap items-center justify-center gap-2" {
+                        button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::Hint))
+                            disabled[self.solved || used >= 3] title=(t.s("hint-title", "Highlight next move (3 per day)"))
+                            class={ (shell::BUTTON) " " (shell::DEFAULT) " " (shell::MEDIUM) } {
+                            (Icon::Lightbulb.draw("size-4 shrink-0")) (t.s("hint-btn", "Hint"))
+                        }
+                        @if used >= 3 && !self.solved {
+                            button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::GiveUp))
+                                title=(t.s("give-up-title", "End puzzle with DNF"))
+                                class={ (shell::BUTTON) " border-site-danger/50 bg-site-surface text-site-danger hover:bg-site-bg-subtle " (shell::MEDIUM) } {
+                                (Icon::Flag.draw("size-4 shrink-0")) (t.s("give-up-btn", "Give up?"))
+                            }
+                        }
+                        button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::Undo))
+                            disabled[self.solved || self.before.is_empty()] title=(t.s("undo-title", "Take back your last move"))
+                            class={ (shell::BUTTON) " " (shell::DEFAULT) " " (shell::MEDIUM) } {
+                            (Icon::Undo.draw("size-4 shrink-0")) (t.s("undo-btn", "Undo"))
+                        }
+                        button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::Restart))
+                            disabled[self.solved] title=(t.s("restart-title", "Restart this puzzle"))
+                            class={ (shell::BUTTON) " " (shell::DEFAULT) " " (shell::MEDIUM) } {
+                            (Icon::Restart.draw("size-4 shrink-0")) (t.s("restart-btn", "Restart"))
                         }
                     }
-                    button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::Undo))
-                        disabled[self.solved || self.before.is_empty()] title=(t.s("undo-title", "Take back your last move"))
-                        class={ (shell::BUTTON) " " (shell::DEFAULT) " " (shell::MEDIUM) } {
-                        (Icon::Undo.draw("size-4 shrink-0")) (t.s("undo-btn", "Undo"))
-                    }
-                    button type="button" data-slot="button" data-variant="default" data-do=(act(&Msg::Restart))
-                        disabled[self.solved] title=(t.s("restart-title", "Restart this puzzle"))
-                        class={ (shell::BUTTON) " " (shell::DEFAULT) " " (shell::MEDIUM) } {
-                        (Icon::Restart.draw("size-4 shrink-0")) (t.s("restart-btn", "Restart"))
+                    div class="flex flex-wrap items-center justify-center gap-2 border-t border-site-border pt-4" {
+                        (shell::button_link("/lights-out/new", "default", "", html! { (maker.s("make-board", "Make a board")) }))
+                        (shell::button_link("/lights-out/boards", "default", "", html! { (maker.s("members-boards", "Members' boards")) }))
                     }
                 }
-                div class="flex flex-wrap items-center justify-center gap-2 border-t border-site-border pt-4" {
-                    (shell::button_link("/lights-out/new", "default", "", html! { (maker.s("make-board", "Make a board")) }))
-                    (shell::button_link("/lights-out/boards", "default", "", html! { (maker.s("members-boards", "Members' boards")) }))
-                }
-            }
-            @if self.solved { div data-key="result" { (self.result_view(streak)) } }
-            @if today && self.solved && !self.gave_up { (self.fewest_view()) }
-            (self.board.view(&|m| act(&Msg::Board(m)), "mt-6"))
-            (self.past_view())
-        })
+                @if self.solved { div data-key="result" { (self.result_view(streak)) } }
+                @if today && self.solved && !self.gave_up { (self.fewest_view()) }
+                (self.board.view(&|m| act(&Msg::Board(m)), "mt-6"))
+                (self.past_view())
+            },
+        )
     }
 
     fn key(&self, _: &Key) -> Option<Msg> {

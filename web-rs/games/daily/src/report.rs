@@ -121,11 +121,14 @@ impl Report {
                 } else {
                     let own = match text_of(&body, "code").as_deref() {
                         Some("PUZZLE_REPORT_NOT_PLAYED") => Some(
-                            use_t("errors").s("puzzleReportNotPlayed", "Finish this puzzle before reporting it").to_owned(),
+                            use_t("errors")
+                                .s("puzzleReportNotPlayed", "Finish this puzzle before reporting it")
+                                .to_owned(),
                         ),
                         _ => text_of(&body, "error"),
                     };
-                    let failed = own.unwrap_or_else(|| t.s("send-failed", "The report did not send. Try again.").to_owned());
+                    let failed =
+                        own.unwrap_or_else(|| t.s("send-failed", "The report did not send. Try again.").to_owned());
                     self.said = Some((false, failed));
                     cx.later(6000.0, wrap(Msg::Quiet));
                 }

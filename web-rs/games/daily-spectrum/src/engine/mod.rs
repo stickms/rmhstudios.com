@@ -75,7 +75,13 @@ pub fn score(order: &[String], solution: &[Item]) -> shapes::Spectrum {
         .map(|item| {
             let player = order.iter().position(|name| *name == item.name).map_or(0, |at| at + 1) as f64;
             let diff = (player - item.true_rank).abs();
-            let score = if diff == 0.0 { 2.0 } else if diff == 1.0 { 1.0 } else { 0.0 };
+            let score = if diff == 0.0 {
+                2.0
+            } else if diff == 1.0 {
+                1.0
+            } else {
+                0.0
+            };
             shapes::SpectrumItem { name: item.name.clone(), player_rank: player, true_rank: item.true_rank, score }
         })
         .collect();

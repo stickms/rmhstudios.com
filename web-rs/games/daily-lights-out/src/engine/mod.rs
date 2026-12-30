@@ -86,7 +86,13 @@ impl Shape {
             }
             return out;
         }
-        let around = [(Some(r), Some(c)), (r.checked_sub(1), Some(c)), (Some(r + 1), Some(c)), (Some(r), c.checked_sub(1)), (Some(r), Some(c + 1))];
+        let around = [
+            (Some(r), Some(c)),
+            (r.checked_sub(1), Some(c)),
+            (Some(r + 1), Some(c)),
+            (Some(r), c.checked_sub(1)),
+            (Some(r), Some(c + 1)),
+        ];
         around.into_iter().filter_map(|(r, c)| Some((r?, c?))).filter(|&(r, c)| self.active(r, c)).collect()
     }
 
@@ -112,7 +118,9 @@ impl Shape {
 
     /// `isSolved`.
     pub fn dark(&self, grid: &Grid) -> bool {
-        grid.iter().enumerate().all(|(r, row)| row.iter().enumerate().all(|(c, &on)| !on || self.custom() && !self.active(r, c)))
+        grid.iter()
+            .enumerate()
+            .all(|(r, row)| row.iter().enumerate().all(|(c, &on)| !on || self.custom() && !self.active(r, c)))
     }
 
     /// `solveMinimum`: the fewest presses that turn every light off, by Gauss-Jordan over GF(2) and a walk of the
@@ -151,7 +159,8 @@ impl Shape {
         if rows[pivots.len()..].iter().any(|row| row & rhs != 0) {
             return None;
         }
-        let particular = pivots.iter().filter(|&&(_, row)| rows[row] & rhs != 0).fold(0_u64, |v, &(col, _)| v | 1 << col);
+        let particular =
+            pivots.iter().filter(|&&(_, row)| rows[row] & rhs != 0).fold(0_u64, |v, &(col, _)| v | 1 << col);
         let basis: Vec<u64> = (0..n)
             .filter(|free| pivots.iter().all(|(col, _)| col != free))
             .map(|free| {
