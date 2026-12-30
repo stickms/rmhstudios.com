@@ -87,6 +87,7 @@ const PARENT = {
   '/u/:userid/post/:postid': '/',
   '/c/:slug': '/communities',
   '/store/:userid': '/store?tab=market',
+  '/builds/:slug': '/create/builds',
 };
 
 /**

@@ -42,12 +42,14 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
+| `/api/builds/:id/issue-head` | `GET` | `lib/builds/api/builds.$id.issue-head.server.ts` |
 | `/api/builds/:id/issues` | `GET` `POST` | `lib/builds/api/builds.$id.issues.server.ts` |
 | `/api/builds/:id/issues/:issueId` | `PATCH` | `lib/builds/api/builds.$id.issues.$issueId.server.ts` |
 | `/api/builds/:id/issues/:issueId/close` | `POST` | `lib/builds/api/builds.$id.issues.$issueId.close.server.ts` |
 | `/api/builds/:id/issues/:issueId/hide` | `POST` | `lib/builds/api/builds.$id.issues.$issueId.hide.server.ts` |
 | `/api/builds/:id/issues/:issueId/status` | `POST` | `lib/builds/api/builds.$id.issues.$issueId.status.server.ts` |
 | `/api/builds/:id/issues/:issueId/vote` | `PUT` | `lib/builds/api/builds.$id.issues.$issueId.vote.server.ts` |
+| `/api/builds/:id/page` | `GET` | `lib/builds/api/builds.$id.page.server.ts` |
 | `/api/builds/consent` | `DELETE` `GET` `POST` | `lib/builds/api/builds.consent.server.ts` |
 | `/api/builds/cover/:file` | `GET` | `app/routes/api/builds/cover/$file.ts` |
 | `/api/builds/review` | `POST` | `lib/builds/api/builds.review.server.ts` |

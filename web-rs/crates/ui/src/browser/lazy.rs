@@ -38,6 +38,13 @@ pub fn emoji(host: Element, pick: Rc<dyn Fn(String)>) -> Loaded<Vec<Listener>> {
     Ok(super::emoji::mount(host, pick))
 }
 
+/// A community's wiki, read-along and invite.
+#[wasm_split(handbook, fallible)]
+pub fn handbook() -> Loaded<()> {
+    super::handbook::attach();
+    Ok(())
+}
+
 /// The bug report form of /security.
 #[wasm_split(security, fallible)]
 pub fn security() -> Loaded<()> {
@@ -348,6 +355,34 @@ pub fn tool_colour() -> Loaded<()> {
     Ok(())
 }
 
+/// /settings/device: what this browser keeps, and clearing it.
+#[wasm_split(device, fallible)]
+pub fn device() -> Loaded<()> {
+    super::settings_device::attach();
+    Ok(())
+}
+
+/// /share: what was shared, into the composer.
+#[wasm_split(share, fallible)]
+pub fn share() -> Loaded<()> {
+    super::share::attach();
+    Ok(())
+}
+
+/// A persona's chat.
+#[wasm_split(persona, fallible)]
+pub fn persona() -> Loaded<()> {
+    super::persona::attach();
+    Ok(())
+}
+
+/// /settings/profile: what is worn, the links, the tabs about a member and their birthday.
+#[wasm_split(profile_settings, fallible)]
+pub fn profile_settings() -> Loaded<()> {
+    super::profile_settings::attach();
+    Ok(())
+}
+
 /// The credits' search and filters.
 #[wasm_split(credits, fallible)]
 pub fn credits() -> Loaded<()> {
@@ -406,6 +441,7 @@ pub fn arrange() -> Loaded<()> {
 #[wasm_split(desk, fallible)]
 pub fn desk() -> Loaded<()> {
     super::desk::attach();
+    super::privacy::attach();
     Ok(())
 }
 
@@ -413,6 +449,13 @@ pub fn desk() -> Loaded<()> {
 #[wasm_split(theme_studio, fallible)]
 pub fn theme_studio() -> Loaded<()> {
     super::theme_studio::attach();
+    Ok(())
+}
+
+/// A build's page and its issues.
+#[wasm_split(builds, fallible)]
+pub fn builds() -> Loaded<()> {
+    super::builds::attach();
     Ok(())
 }
 
@@ -521,5 +564,12 @@ pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     if let Some(trigger) = trigger {
         super::post_menu::toggle(trigger);
     }
+    Ok(())
+}
+
+/// The controls of /settings/security.
+#[wasm_split(security_desk, fallible)]
+pub fn security_desk() -> Loaded<()> {
+    super::security_desk::attach();
     Ok(())
 }

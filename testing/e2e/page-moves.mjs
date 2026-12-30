@@ -43,11 +43,15 @@ const VISITOR = [
   ['/explore', '/games'],
   ['/es/games', '/es/library'],
   ['/ar/library', '/ar/games'],
+  // A build's page is drawn from what the server says of it.
+  ['/builds/csgo', '/library'],
 ];
 const MEMBER = [
   ['/', '/messages'],
   ['/messages', '/settings'],
   ['/settings', '/store'],
+  ['/settings', '/settings/profile'],
+  ['/settings', '/settings/security'],
   ['/store', '/library'],
   ['/library', '/create'],
   ['/create', '/history'],

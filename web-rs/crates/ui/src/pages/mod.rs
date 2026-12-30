@@ -1,6 +1,8 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
+mod build_issues;
+mod builds;
 mod analytics;
 mod announcement_related;
 mod communities;
@@ -23,6 +25,7 @@ mod follows;
 pub mod games;
 mod games_member;
 mod groups;
+mod handbook;
 mod history;
 mod home;
 mod home_mine;
@@ -48,13 +51,23 @@ mod quotes;
 mod requests;
 mod sections;
 mod security;
+mod persona;
 mod settings;
+mod share;
 mod settings_acts;
 mod settings_appearance;
 mod settings_content;
+mod settings_device;
 mod settings_keys;
+mod settings_lists;
 mod settings_people;
+mod settings_profile;
+mod settings_privacy;
 mod settings_saves;
+mod settings_security;
+mod settings_security_brands;
+mod settings_security_kinds;
+mod settings_security_log;
 mod settings_sidebar;
 mod settings_tell;
 mod settings_themes;
@@ -69,6 +82,8 @@ mod tag;
 mod talk;
 mod talk_rich;
 mod terms;
+mod moment;
+mod thread;
 mod tool;
 mod tool_forms;
 pub mod tools;
@@ -91,6 +106,30 @@ use crate::viewer::{Scripted, Viewer};
 pub struct Year(pub i32);
 
 pub static PAGES: &[Page] = &[
+    Page {
+        path: "/builds/:slug",
+        route: "/_site/builds/$slug",
+        title: "Builds | RMH Studios",
+        description: "A build on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/builds.css")),
+        script: true,
+        parts: &["builds"],
+        asks: Some(builds::asks),
+        draw: builds::page,
+        ..PAGE
+    },
+    Page {
+        path: "/builds/:slug/issues",
+        route: "/_site/builds/$slug_/issues",
+        title: "Build issues | RMH Studios",
+        description: "Bugs reported on a build, and whether the creator has fixed them.",
+        sheet: Some(include_str!("../../sheets/builds.css")),
+        script: true,
+        parts: &["builds"],
+        asks: Some(build_issues::asks),
+        draw: build_issues::page,
+        ..PAGE
+    },
     Page {
         path: "/privacy",
         route: "/_site/privacy",
@@ -829,6 +868,19 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/settings/privacy",
+        route: "/_site/settings/privacy",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Privacy & data | RMH Studios",
+        description: "Choose who sees your posts and profile, and pick your close friends.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_privacy::asks),
+        draw: settings_privacy::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
         path: "/settings/appearance",
         route: "/_site/settings/appearance",
         sheet: Some(include_str!("../../sheets/settings.css")),
@@ -916,6 +968,19 @@ pub static PAGES: &[Page] = &[
         parts: &["settings", "desk"],
         member_asks: Some(settings_saves::asks),
         draw: settings_saves::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/security",
+        route: "/_site/settings/security",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Account security | RMH Studios",
+        description: "Your password, passkeys and the accounts that sign in to RMH Studios for you.",
+        script: true,
+        parts: &["settings", "security_desk"],
+        member_asks: Some(settings_security::member_asks),
+        draw: settings_security::draw,
         early: true,
         ..PAGE
     },
@@ -1008,6 +1073,54 @@ pub static PAGES: &[Page] = &[
         asks: Some(communities::asks),
         draw: communities::communities,
         early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/c/:slug/wiki",
+        route: "/_site/c/$slug_/wiki/",
+        title: "Wiki | RMH Studios",
+        description: "The pages a community keeps up together.",
+        sheet: Some(include_str!("../../sheets/handbook.css")),
+        script: true,
+        parts: &["handbook"],
+        asks: Some(handbook::wiki_asks),
+        draw: handbook::wiki,
+        ..PAGE
+    },
+    Page {
+        path: "/c/:slug/wiki/:page",
+        route: "/_site/c/$slug_/wiki/$page",
+        title: "Wiki | RMH Studios",
+        description: "A page a community keeps up together.",
+        sheet: Some(include_str!("../../sheets/handbook.css")),
+        script: true,
+        parts: &["handbook"],
+        asks: Some(handbook::wiki_page_asks),
+        draw: handbook::wiki_page,
+        ..PAGE
+    },
+    Page {
+        path: "/c/:slug/read/:id",
+        route: "/_site/c/$slug_/read/$id",
+        title: "Read-along | RMH Studios",
+        description: "A book a community reads together, a part at a time.",
+        sheet: Some(include_str!("../../sheets/handbook.css")),
+        script: true,
+        parts: &["handbook"],
+        asks: Some(handbook::read_asks),
+        draw: handbook::read_along,
+        ..PAGE
+    },
+    Page {
+        path: "/c/:slug/invite/:code",
+        route: "/_site/c/$slug_/invite/$code",
+        title: "Community invite | RMH Studios",
+        description: "An invite to a private community.",
+        sheet: Some(include_str!("../../sheets/handbook.css")),
+        script: true,
+        parts: &["handbook"],
+        asks: Some(handbook::invite_asks),
+        draw: handbook::invite,
         ..PAGE
     },
     Page {
@@ -1357,11 +1470,112 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/thread/:rootId",
+        route: "/_site/thread/$rootId",
+        title: "Thread | RMH Studios",
+        description: "A thread on RMH Studios.",
+        script: true,
+        parts: &["posts"],
+        sheet: Some(include_str!("../../sheets/thread.css")),
+        asks: Some(thread::asks),
+        data: Some("post-badges"),
+        draw: thread::page,
+        ..PAGE
+    },
+    Page {
+        path: "/moments/:id",
+        route: "/_site/moments/$id",
+        title: "Moment | RMH Studios",
+        description: "A shared moment on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/thread.css")),
+        asks: Some(moment::asks),
+        draw: moment::page,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/device",
+        route: "/_site/settings/device",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "This device | RMH Studios",
+        description: "What RMH Studios keeps on this device, from cached files to Studio projects and samples.",
+        script: true,
+        parts: &["settings", "device"],
+        data: Some("device-data"),
+        draw: settings_device::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/lists",
+        route: "/_site/settings/lists",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Lists you are on | RMH Studios",
+        description: "Public and unlisted lists that include you, and how to leave one for good.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_lists::lists_asks),
+        draw: settings_lists::lists,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/preview",
+        route: "/_site/settings/preview",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Profile preview | RMH Studios",
+        description: "See your profile as a stranger, a follower or someone signed out sees it.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings_lists::preview_asks),
+        draw: settings_lists::preview,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/share",
+        route: "/_site/share",
+        title: "Share to RMH Studios",
+        description: "Post what another app shared with you to RMH Studios.",
+        script: true,
+        parts: &["share"],
+        draw: share::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/personas/:id",
+        route: "/_site/personas/$id",
+        title: "Persona | RMH Studios",
+        description: "Chat with an AI persona on RMH Studios.",
+        script: true,
+        parts: &["persona"],
+        sheet: Some(include_str!("../../sheets/persona.css")),
+        asks: Some(persona::asks),
+        draw: persona::page,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/profile",
+        route: "/_site/settings/profile",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Profile customization | RMH Studios",
+        description: "Customize your RMH Studios profile, from your name, bio and avatar to how the page looks.",
+        script: true,
+        parts: &["settings", "profile_settings"],
+        member_asks: Some(settings_profile::asks),
+        data: Some("profile-settings"),
+        draw: settings_profile::draw,
+        early: true,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/build-comments", asks: Some(builds::comments_asks), draw: builds::comments_part, ..PAGE },
+    Page { path: "/api/rs/build-releases", asks: Some(builds::releases_asks), draw: builds::releases_part, ..PAGE },
+    Page { path: "/api/rs/build-issues", asks: Some(build_issues::part_asks), draw: build_issues::part, ..PAGE },
+    Page { path: "/api/rs/wiki-history", asks: Some(handbook::history_asks), draw: handbook::history, ..PAGE },
     Page {
         path: "/api/rs/desk-blocked",
         asks: Some(settings_people::blocked_asks),
@@ -1374,6 +1588,14 @@ pub static PARTS: &[Page] = &[
         draw: settings_people::replays_part,
         ..PAGE
     },
+    Page { path: "/api/rs/desk-privacy", asks: Some(settings_privacy::asks), draw: settings_privacy::part, ..PAGE },
+    Page { path: "/api/rs/desk-security", asks: Some(settings_security::asks), draw: settings_security::part, ..PAGE },
+    Page { path: "/api/rs/desk-lists", asks: Some(settings_lists::lists_asks), draw: settings_lists::lists_part, ..PAGE },
+    Page { path: "/api/rs/profile-owned", asks: Some(settings_profile::owned_asks), data: Some("profile-settings"), draw: settings_profile::owned_part, ..PAGE },
+    Page { path: "/api/rs/profile-links", asks: Some(settings_profile::links_asks), draw: settings_profile::links_part, ..PAGE },
+    Page { path: "/api/rs/profile-top-four", asks: Some(settings_profile::top_asks), data: Some("profile-settings"), draw: settings_profile::top_part, ..PAGE },
+    Page { path: "/api/rs/profile-stamps", asks: Some(settings_profile::stamps_asks), draw: settings_profile::stamps, ..PAGE },
+    Page { path: "/api/rs/profile-stamps-more", asks: Some(settings_profile::gallery_asks), draw: settings_profile::stamps_more, ..PAGE },
     Page { path: "/api/rs/desk-saves", asks: Some(settings_saves::asks), draw: settings_saves::part, ..PAGE },
     Page { path: "/api/rs/desk-trash", asks: Some(settings_trash::asks), draw: settings_trash::part, ..PAGE },
     Page { path: "/api/rs/desk-notifications", asks: Some(settings_tell::asks), draw: settings_tell::part, ..PAGE },
@@ -1468,6 +1690,14 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         "/out" if !query.unwrap_or_default().split('&').any(|part| part == "url" || part.starts_with("url=")) => {
             let had = query.filter(|query| !query.is_empty()).map(|query| [query, "&"].concat()).unwrap_or_default();
             Some((307, ["/out?", &had, "url="].concat()))
+        }
+        // A member build has one page (`app/routes/_site/user-builds/`); what a link carries goes with it.
+        "/user-builds/submit" => {
+            let had = query.filter(|query| !query.is_empty()).map(|query| ["?", query].concat()).unwrap_or_default();
+            Some((307, ["/create/builds/submit", &had].concat()))
+        }
+        path if path.strip_prefix("/user-builds/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/')) => {
+            Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
         "/services/fashion" => to(301, "/rmh-fashion"),

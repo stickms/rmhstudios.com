@@ -1,4 +1,8 @@
 [
+  "build-comments",
+  "build-releases",
+  "build-issues",
+  "c-awards",
   "daily-stats",
   "fix-notices",
   "notice-language",
@@ -13,6 +17,12 @@
   "achievement-compare",
   "alt-text-editing",
   "read-receipts",
+  "exclusion-hides",
+  "deletion-billing",
+  "deletion-pause",
+  "c-circle",
+  "board-privacy",
+  "leaderboard-privacy",
   "away-message",
   "c-blog",
   "c-economy",
@@ -40,6 +50,7 @@
   "community-events",
   "community-rules",
   "community-wiki",
+  "read-alongs",
   "f-communities-plus",
   "f-creative",
   "f-delight",
@@ -114,5 +125,8 @@
   "group-chat-admin",
   "group-admins",
   "group-mentions",
-  "group-invites"
+  "group-invites",
+  "member-reports",
+  "security-activity",
+  "removal-appeals"
 ]

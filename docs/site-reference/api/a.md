@@ -19,6 +19,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/account/export` | `GET` | `lib/account/api/account.export.server.ts` |
 | `/api/account/reports` | `GET` | `lib/moderation/api/account.reports.server.ts` |
 | `/api/account/reports/:id/withdraw` | `POST` | `lib/moderation/api/account.reports.$id.withdraw.server.ts` |
+| `/api/account/sign-in-providers` | `GET` | `lib/auth/api/account.sign-in-providers.server.ts` |
 | `/api/account/standing` | `GET` | `lib/account/api/account.standing.server.ts` |
 | `/api/account/strikes/:id/appeal` | `POST` | `lib/account/api/account.strikes.$id.appeal.server.ts` |
 
