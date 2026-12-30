@@ -34,6 +34,11 @@ import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { ASSIST_CAPABLE } from '@/lib/game/assist';
+import { BUSINESS_IDS } from '@/lib/businesses';
+import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { catalogIconPath } from '@/lib/catalog/icons';
+import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
+import { variantUrl } from '@/lib/images/variants.gen';
 import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
@@ -254,6 +259,44 @@ function sellsArticleEnd(): boolean {
   return Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()) && isSold;
 }
 
+/** What the endpoints say of the site's games and apps. An id that both have is the game's. */
+function catalogue() {
+  const listed = <T extends (typeof catalogGames)[number]>(entries: readonly T[]) =>
+    entries.filter((entry) => !entry.unlisted && !entry.hidden && !entry.service);
+  const leaf = ({ id, title, href, imagePath }: (typeof catalogGames)[number]) => ({
+    key: id,
+    title,
+    href,
+    image: imagePath ? (variantUrl(imagePath, 160) ?? imagePath) : null,
+  });
+  const byId = <T extends { id: string }>(entries: readonly T[]) => [...entries].reverse().map((entry) => [entry.id, entry] as const);
+  const all = new Map([...byId(catalogApps), ...byId(catalogGames)]);
+  const gameIds = new Set(catalogGames.map((game) => game.id));
+  return {
+    games: Object.fromEntries(
+      byId(catalogGames).map(([id, { title, href, imagePath }]) => [id, { title, href, image: imagePath ?? null }]),
+    ),
+    // What is new on the site (`releasesFromNotes` in lib/home-updates.server.ts).
+    releases: Object.fromEntries(
+      [...all].flatMap(([id, entry]) => {
+        if (entry.hidden || entry.unlisted || !entry.href.startsWith('/')) return [];
+        const icon = catalogIconPath(entry);
+        const { title, description, href } = entry;
+        return [
+          [id, { isGame: gameIds.has(id), title, line: description, href, icon: icon ? iconVariantUrl(icon, 160) : null }],
+        ];
+      }),
+    ),
+    // Explore's map and its column (lib/explore-index.server.ts, `getOfficialBuilds` in lib/sidebar-data.ts).
+    mapGames: listed(catalogGames).map(leaf),
+    mapApps: listed(catalogApps).map(leaf),
+    officialBuilds: [
+      ...catalogGames.filter((game) => !game.unlisted).slice(0, 2),
+      ...catalogApps.filter((app) => !app.hidden && !app.unlisted).slice(0, 2),
+    ].map(({ id, title, imagePath, href, status }) => ({ id, title, thumbnailUrl: imagePath || null, href, status })),
+  };
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 const bridge = {
@@ -306,6 +349,8 @@ const bridge = {
     assistedGames: [...ASSIST_CAPABLE].sort(),
     storyCard: cardVersionFor('story'),
     articleAds: sellsArticleEnd(),
+    businesses: BUSINESS_IDS,
+    ...catalogue(),
   },
   catalogs: catalogs(),
   days: days(),

@@ -364,6 +364,15 @@ impl Cut {
         }
     }
 
+    /// `text.length > most ? text.slice(0, most - 1) + '…' : text`.
+    pub fn dotted(text: &str, most: usize) -> Result<Cut, serde_json::Error> {
+        if len(text) <= most {
+            return Cut::whole(text);
+        }
+        let kept = head(text, most - 1);
+        Cut::write(kept, half_after(text, kept, most - 1), "…")
+    }
+
     fn write(kept: &str, half: Option<u16>, end: &str) -> Result<Cut, serde_json::Error> {
         let mut json = serde_json::to_string(kept)?;
         json.pop();
@@ -541,6 +550,7 @@ mod tests {
         let short = |s: &str, most| text(Cut::shortened(s, most).unwrap());
         assert_eq!((short("abc", 3), short("ab cd", 4)), (r#""abc""#.to_owned(), r#""ab…""#.to_owned()));
         assert_eq!(short("a👍👍", 3), r#""a\ud83d…""#);
+        assert_eq!(text(Cut::dotted("ab cd", 4).unwrap()), r#""ab …""#);
         let kept = r#""a\ud83d…""#;
         assert_eq!(text(serde_json::from_str::<Cut>(kept).unwrap()), kept);
         assert_eq!(

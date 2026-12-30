@@ -8,6 +8,7 @@ pub mod db;
 pub mod endpoint;
 pub mod endpoints;
 pub mod entitle;
+pub mod explore_map;
 pub mod fail;
 pub mod id;
 pub mod idempotency;
@@ -72,6 +73,17 @@ pub struct Build {
     pub story_card: String,
     /// The build sells the space below an article.
     pub article_ads: bool,
+    /// The businesses a Log can be from, the site's own first.
+    pub businesses: Vec<String>,
+    /// Every game, by its id.
+    pub games: HashMap<String, Game>,
+    /// What the site may say of a game or an app that is new, by its id.
+    pub releases: HashMap<String, Release>,
+    /// The games and the apps on Explore's map.
+    pub map_games: Vec<Place>,
+    pub map_apps: Vec<Place>,
+    /// The first games and apps, as Explore's column lists them.
+    pub official_builds: js::Json,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
 }
@@ -80,6 +92,31 @@ pub struct Build {
 pub struct Face {
     pub sheet: String,
     pub latin: String,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Game {
+    pub title: String,
+    pub href: String,
+    pub image: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Release {
+    pub is_game: bool,
+    pub title: String,
+    pub line: String,
+    pub href: String,
+    pub icon: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Place {
+    pub key: String,
+    pub title: String,
+    pub href: String,
+    pub image: Option<String>,
 }
 
 /// The headers every answer carries (`server/nitro/security-headers.ts`).
