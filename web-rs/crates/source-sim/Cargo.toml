@@ -8,6 +8,9 @@ publish.workspace = true
 
 [dependencies]
 source-formats = { path = "../source-formats" }
+# The data tables are generated JSON.
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

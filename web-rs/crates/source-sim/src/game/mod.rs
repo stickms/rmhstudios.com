@@ -8,6 +8,7 @@
 pub mod conditions;
 pub mod damage_info;
 pub mod damage_push;
+pub mod data;
 pub mod movement;
 pub mod rules;
 pub mod testworld;
