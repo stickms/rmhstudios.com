@@ -108,21 +108,19 @@ fn hoop(ring: &Summary) -> impl IntoView + use<> {
     }
 }
 
-fn start() -> AnyView {
+/// The way to begin: the form, or the way in for a visitor.
+fn start_fields() -> AnyView {
     let t = use_t("f-profile-plus");
     let max = 3usize;
     if use_user().is_none() {
         return view! {
-            <section class="ring-start" aria-labelledby="rings-start">
-                <h2 id="rings-start">{t.s("rings-start", "Start a ring")}</h2>
-                <p>
-                    <a class="ring-in" href=localized("/login?callbackURL=%2Frings")>
-                        {t.s("rings-sign-in", "Sign in")}
-                    </a>
-                    " "
-                    {t.s("rings-sign-in-rest", "to join or start a ring.")}
-                </p>
-            </section>
+            <p>
+                <a class="ring-in" href=localized("/login?callbackURL=%2Frings")>
+                    {t.s("rings-sign-in", "Sign in")}
+                </a>
+                " "
+                {t.s("rings-sign-in-rest", "to join or start a ring.")}
+            </p>
         }
         .into_any();
     }
@@ -130,35 +128,58 @@ fn start() -> AnyView {
         .count("ring-limit", "You can run up to {{max}} ring.", "You can run up to {{max}} rings.", max)
         .replace("{{max}}", &max.to_string());
     view! {
-        <section class="ring-start" aria-labelledby="rings-start">
-            <h2 id="rings-start">{t.s("rings-start", "Start a ring")}</h2>
-            <form data-ring-new>
-                <label for="ring-name">{t.s("ring-name", "Name")}</label>
-                <input
-                    id="ring-name"
-                    name="name"
-                    data-slot="input"
-                    maxlength="60"
-                    autocomplete="off"
-                    placeholder=t.s("ring-name-placeholder", "Pixel artists")
-                />
-                <label for="ring-description">{t.s("ring-description", "What is it about? (optional)")}</label>
-                <textarea id="ring-description" name="description" data-slot="textarea" rows="3" maxlength="280"></textarea>
-                <button
-                    type="submit"
-                    data-slot="button"
-                    data-variant="primary"
-                    class=Variant::Primary.class(Size::Default)
-                    disabled
-                >
-                    {icon(Icon::Plus, "")}
-                    {t.s("ring-create", "Start ring")}
-                </button>
-                <p class="t-meta">{limit}</p>
-            </form>
-        </section>
+        <form data-ring-new>
+            <label for="ring-name">{t.s("ring-name", "Name")}</label>
+            <input
+                id="ring-name"
+                name="name"
+                data-slot="input"
+                maxlength="60"
+                autocomplete="off"
+                placeholder=t.s("ring-name-placeholder", "Pixel artists")
+            />
+            <label for="ring-description">{t.s("ring-description", "What is it about? (optional)")}</label>
+            <textarea id="ring-description" name="description" data-slot="textarea" rows="2" maxlength="280"></textarea>
+            <button
+                type="submit"
+                data-slot="button"
+                data-variant="primary"
+                class=Variant::Primary.class(Size::Default)
+                disabled
+            >
+                {icon(Icon::Plus, "")}
+                {t.s("ring-create", "Start ring")}
+            </button>
+            <p class="t-meta">{limit}</p>
+        </form>
     }
     .into_any()
+}
+
+fn start() -> impl IntoView {
+    let t = use_t("f-profile-plus");
+    view! {
+        <section class="ring-start" aria-labelledby="rings-start">
+            <h2 id="rings-start">{t.s("rings-start", "Start a ring")}</h2>
+            {start_fields()}
+        </section>
+    }
+}
+
+/// A ring nobody has started, drawn as a ring is: its first bead open, the way to begin in its middle.
+fn open_ring() -> impl IntoView {
+    let t = use_t("f-profile-plus");
+    view! {
+        <section class="ring-open" aria-labelledby="rings-start">
+            <span class="ring-open-beads" aria-hidden="true">
+                {(0..12).map(|i| view! { <i class:first={i == 0} style=place(i, 12)></i> }).collect_view()}
+            </span>
+            <div class="ring-open-in">
+                <h2 id="rings-start">{t.s("rings-start", "Start a ring")}</h2>
+                {start_fields()}
+            </div>
+        </section>
+    }
 }
 
 pub fn directory(_: &Address, answers: &Answers) -> Option<Drawn> {
@@ -169,32 +190,29 @@ pub fn directory(_: &Address, answers: &Answers) -> Option<Drawn> {
     let body = if early() {
         view! { <Waiting count=6 class="hoops" height="16rem" /> }.into_any()
     } else {
+        // With next to nothing to show, the rings there are stand large and the open one beside them.
+        let few = found.popular.len() < 2 && found.mine.len() < 2;
         let mine = (!found.mine.is_empty()).then(|| {
             view! {
                 <section aria-labelledby="rings-mine">
                     <h2 id="rings-mine">{t.s("rings-mine", "Your rings")}</h2>
-                    <ul class="hoops">{found.mine.iter().map(hoop).collect_view()}</ul>
+                    <ul class="hoops" class:few=few>{found.mine.iter().map(hoop).collect_view()}</ul>
                 </section>
             }
         });
-        let popular = if found.popular.is_empty() {
+        let popular = (!found.popular.is_empty()).then(|| {
             view! {
-                <EmptyState
-                    title=t.s("rings-none", "No rings yet")
-                    description=t.s("rings-none-desc", "Start the first one below.").to_owned()
-                />
+                <section aria-labelledby="rings-popular">
+                    <h2 id="rings-popular">{t.s("rings-popular", "Popular rings")}</h2>
+                    <ul class="hoops hoops-all" class:few=few>{found.popular.iter().map(hoop).collect_view()}</ul>
+                </section>
             }
-            .into_any()
-        } else {
-            view! { <ul class="hoops hoops-all">{found.popular.iter().map(hoop).collect_view()}</ul> }.into_any()
-        };
+        });
+        let begin = if few { open_ring().into_any() } else { start().into_any() };
         view! {
             {mine}
-            <section aria-labelledby="rings-popular">
-                <h2 id="rings-popular">{t.s("rings-popular", "Popular rings")}</h2>
-                {popular}
-            </section>
-            {start()}
+            {popular}
+            {begin}
         }
         .into_any()
     };
@@ -329,6 +347,9 @@ pub fn ring(address: &Address, answers: &Answers) -> Option<Drawn> {
             {described.map(|words| view! { <p class="rings-intro" dir="auto">{words}</p> })}
             <div class="seats">
                 <ul aria-hidden="true">
+                    {(seats..8.max(seats))
+                        .map(|i| view! { <li class="seat-free" style=place(i, 8.max(seats))></li> })
+                        .collect_view()}
                     {found
                         .members
                         .iter()
@@ -336,7 +357,7 @@ pub fn ring(address: &Address, answers: &Answers) -> Option<Drawn> {
                         .enumerate()
                         .map(|(i, m)| {
                             view! {
-                                <li style=place(i, seats)>
+                                <li style=place(i, 8.max(seats))>
                                     <a href=href(m) tabindex="-1" title=named(m)>{face(m, &named(m))}</a>
                                 </li>
                             }

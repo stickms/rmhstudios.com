@@ -294,8 +294,8 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         view! { <Waiting count=5 class="files box" height="5rem" /> }.into_any()
     } else if signed_out {
         view! {
-            <div class="box-out">
-                <p>{t.s("saves-sign-in", "Sign in to see what you saved")}</p>
+            <div class="box box-out">
+                <p class="box-ask">{t.s("saves-sign-in", "Sign in to see what you saved")}</p>
                 <a
                     data-slot="button"
                     data-variant="primary"
