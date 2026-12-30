@@ -24,4 +24,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
+| `/oauth/ask` | — | public | `app/routes/oauth.ask.ts` |
+| `/oauth/consent` | — | public | `app/routes/oauth.consent.tsx` |
+| `/oauth/sign-in` | — | public | `app/routes/oauth.sign-in.ts` |
 | `/offline` | Offline | public | `app/routes/offline.tsx` |

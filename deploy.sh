@@ -411,6 +411,43 @@ exchange_enabled() {
     [ -n "$(env_file_value RMX_INTERNAL_SECRET)" ]
 }
 
+# HMAC-SHA256 of the label $2 under the secret $1, hex: a key for one service that says nothing about the secret.
+# openssl takes the key on its argv for the instant it runs, as in deploy/oncall-send.sh.
+derive_key() {
+    printf '%s' "$2" | openssl dgst -sha256 -hmac "$1" -r 2>/dev/null | cut -d' ' -f1
+}
+
+# The crossing (hosted worlds, docs/hosted-worlds.md) runs when the env file names the host that players reach it under.
+crossing_enabled() {
+    [ -n "$(env_file_value CROSSING_HOST)" ]
+}
+
+# Its key is derived from BETTER_AUTH_SECRET as lib/worlds/tickets.server.ts derives it for web, unless the env file has
+# one. The crossing gets the key alone: that secret signs every site session, and this service faces the internet.
+crossing_export_key() {
+    local key secret
+    key=$(env_file_value CROSSING_SECRET)
+    if [ -z "$key" ]; then
+        secret=$(env_file_value BETTER_AUTH_SECRET)
+        [ -n "$secret" ] && command -v openssl > /dev/null 2>&1 || return 1
+        key=$(derive_key "$secret" 'rmhstudios crossing v1')
+        [[ "$key" =~ ^[0-9a-f]{64}$ ]] || return 1
+    fi
+    export CROSSING_SECRET="$key"
+}
+
+# Whether the running crossing is the one this release would start: the same binary under the same settings.
+crossing_is_current() {
+    local container="${PROJECT_NAME}-crossing" binary=/app/web-rs/rmh-crossing want have
+    [ "$("$DOCKER_BIN" inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = true ] || return 1
+    want=$(dc --profile crossing config --hash crossing 2>/dev/null | awk '{print $2}')
+    have=$("$DOCKER_BIN" inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$container" 2>/dev/null)
+    [ -n "$want" ] && [ "$want" = "$have" ] || return 1
+    want=$("$DOCKER_BIN" run --rm --network none --entrypoint sha256sum "${IMAGE_NAME}:latest" "$binary" 2>/dev/null)
+    have=$("$DOCKER_BIN" exec "$container" sha256sum "$binary" 2>/dev/null)
+    [ -n "$want" ] && [ "$want" = "$have" ]
+}
+
 # ── Helper: size the DB pools in the live web container ─────────────────────
 # Step 3b runs scripts/db-connection-budget.mjs, which reads the server's max_connections. It used to start a throwaway
 # container from the new web image for it: 2-4 s on an idle host, 33-36 s during a deploy while dockerd extracts the
@@ -1773,6 +1810,48 @@ if exchange_enabled; then
     step_done
 fi
 
+# The crossing is in the web image, which every release moves, and a new container cuts off everybody who plays through
+# it for half a minute. So it is started anew only when it changed. BEST-EFFORT, like the exchange: the site does not
+# need it, only joining somebody's world does. Without CROSSING_HOST in the env file one that still runs is removed.
+if ! crossing_enabled; then
+    if [ -n "$("$DOCKER_BIN" ps -aq --filter "name=^/${PROJECT_NAME}-crossing\$" 2>/dev/null)" ]; then
+        log "The crossing is off (no CROSSING_HOST in ${ENV_FILE}); removing its container."
+        "$DOCKER_BIN" rm -f "${PROJECT_NAME}-crossing" > /dev/null 2>&1 || true
+    fi
+elif ! crossing_export_key; then
+    log "WARNING: the crossing's key could not be derived (no BETTER_AUTH_SECRET in ${ENV_FILE}, or no openssl); it is left as it was."
+else
+    step_start "Starting the crossing (best-effort)..." crossing-start
+    if crossing_is_current; then
+        log "The crossing has not changed and keeps running."
+    else
+        _cr_log=$(mktemp /tmp/deploy-crossing.XXXXXX)
+        if timeout 120 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile crossing up -d --no-build --force-recreate crossing > "$_cr_log" 2>&1; then
+            _cr_health=1
+            for _ in $(seq 1 10); do
+                "$DOCKER_BIN" exec "${PROJECT_NAME}-crossing" /app/web-rs/rmh-crossing health > /dev/null 2>&1 && { _cr_health=0; break; }
+                sleep 1
+            done
+            if [ "$_cr_health" = 0 ]; then
+                log "The crossing is up."
+            else
+                log "WARNING: the crossing does not answer; the site deploy is unaffected. Its log:"
+                "$DOCKER_BIN" logs --tail=30 "${PROJECT_NAME}-crossing" 2>&1 | sed 's/^/    /' || true
+            fi
+        else
+            log "WARNING: the crossing did not start; the site deploy is unaffected. Last lines:"
+            tail -n 30 "$_cr_log" | sed 's/^/    /' || true
+        fi
+        rm -f "$_cr_log"
+    fi
+    # What no deploy can do for it, said each time until it is done.
+    if ! getent ahostsv4 "$(env_file_value CROSSING_HOST)" > /dev/null 2>&1; then
+        log "WARNING: $(env_file_value CROSSING_HOST) has no address yet, so no player finds the crossing (deploy/README.md)."
+    fi
+    step_done
+fi
+
 # HTTP /health on each hub + status (a listening port alone said nothing about a
 # hub that accepted connections but could not serve them).
 # HTTP_HEALTH_TRIES x 5 s is the budget a freshly started hub gets to answer: 60 tries = 5 minutes, because the
@@ -1970,13 +2049,9 @@ wiki_rebuild_reason() {
 
 # The wiki container gets the two keys derived from BETTER_AUTH_SECRET (WIKI_SECRET_KEY, WIKI_LOGIN_KEY;
 # docker-compose.yml), never the secret itself: it signs every site session, and a MediaWiki bug that reads the
-# environment must not hand it over. Each key is HMAC-SHA256 of its label under the secret, hex: the same bytes as
-# deploy/mediawiki/env.php's hash_hmac() and lib/wiki/sso.server.ts, so nobody is signed out. openssl takes the key on
-# its argv for the instant it runs, as in deploy/oncall-send.sh. Returns 1, exporting nothing, when there is no secret
-# or no openssl, so deploy_wiki leaves the running wiki alone instead of starting one with no keys.
-wiki_derive_key() {
-    printf '%s' "$2" | openssl dgst -sha256 -hmac "$1" -r 2>/dev/null | cut -d' ' -f1
-}
+# environment must not hand it over. Each key (derive_key) is the same bytes as deploy/mediawiki/env.php's hash_hmac()
+# and lib/wiki/sso.server.ts, so nobody is signed out. Returns 1, exporting nothing, when there is no secret or no
+# openssl, so deploy_wiki leaves the running wiki alone instead of starting one with no keys.
 wiki_export_keys() {
     local secret secret_key login_key
     secret_key=${WIKI_SECRET_KEY:-$(env_file_value WIKI_SECRET_KEY)}
@@ -1986,8 +2061,8 @@ wiki_export_keys() {
         secret=$(env_file_value BETTER_AUTH_SECRET)
         [ -n "$secret" ] || secret=${BETTER_AUTH_SECRET:-}
         [ -n "$secret" ] && command -v openssl > /dev/null 2>&1 || return 1
-        secret_key=$(wiki_derive_key "$secret" 'rmhstudios wiki secret key v1')
-        login_key=$(wiki_derive_key "$secret" 'rmhstudios wiki sign-in v1')
+        secret_key=$(derive_key "$secret" 'rmhstudios wiki secret key v1')
+        login_key=$(derive_key "$secret" 'rmhstudios wiki sign-in v1')
         [[ "$secret_key" =~ ^[0-9a-f]{64}$ && "$login_key" =~ ^[0-9a-f]{64}$ ]] || return 1
     fi
     export WIKI_SECRET_KEY="$secret_key" WIKI_LOGIN_KEY="$login_key"

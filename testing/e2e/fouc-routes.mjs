@@ -408,6 +408,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of the legacy profile route.',
   },
+  '/im/join/$code': {
+    path: '/im/join/AAAA-AAAA',
+    fidelity: 'shell',
+    why: 'No world has this code: the page says so, in the same frame as an invite.',
+  },
   '/ref/$code': {
     path: null,
     fidelity: 'shell',

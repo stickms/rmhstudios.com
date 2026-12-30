@@ -1030,6 +1030,16 @@ export interface Uniques {
   homeWatch: {
     id: ['id'];
   };
+  hostedWorld: {
+    id: ['id'];
+    code: ['code'];
+  };
+  hostedWorldMember: {
+    worldId_userId: ['worldId', 'userId'];
+  };
+  hostedWorldSave: {
+    id: ['id'];
+  };
   hunt: {
     id: ['id'];
   };
@@ -1043,6 +1053,9 @@ export interface Uniques {
   };
   imageGenBudget: {
     day: ['day'];
+  };
+  jwks: {
+    id: ['id'];
   };
   kaikaiDebtEntry: {
     id: ['id'];
@@ -1471,6 +1484,32 @@ export interface Uniques {
   };
   notificationPreference: {
     userId: ['userId'];
+  };
+  oauthAccessToken: {
+    id: ['id'];
+    token: ['token'];
+  };
+  oauthClient: {
+    id: ['id'];
+    clientId: ['clientId'];
+  };
+  oauthClientAssertion: {
+    id: ['id'];
+  };
+  oauthClientResource: {
+    id: ['id'];
+    clientId_resourceId: ['clientId', 'resourceId'];
+  };
+  oauthConsent: {
+    id: ['id'];
+  };
+  oauthRefreshToken: {
+    id: ['id'];
+    token: ['token'];
+  };
+  oauthResource: {
+    id: ['id'];
+    identifier: ['identifier'];
   };
   officeHoursConfig: {
     id: ['id'];
@@ -2536,6 +2575,10 @@ export interface ChildKeys {
     favorites: 'listingId';
     priceChanges: 'listingId';
   };
+  hostedWorld: {
+    members: 'worldId';
+    saves: 'worldId';
+  };
   hunt: {
     clues: 'huntId';
     progress: 'huntId';
@@ -2649,6 +2692,9 @@ export interface ChildKeys {
   };
   nightrailTrick: {
     voteRows: 'trickId';
+  };
+  oauthClient: {
+    consents: 'clientId';
   };
   officeHoursConfig: {
     windows: 'configId';
@@ -3043,6 +3089,13 @@ export interface ChildKeys {
     media: 'userId';
     passkeys: 'userId';
     twoFactor: 'userId';
+    oauthClients: 'userId';
+    oauthRefreshTokens: 'userId';
+    oauthAccessTokens: 'userId';
+    oauthConsents: 'userId';
+    hostedWorlds: 'ownerId';
+    hostedWorldMembers: 'userId';
+    hostedWorldSaves: 'byId';
     pushSubscriptions: 'userId';
     discordWatchAlerts: 'userId';
     referralsMade: 'referrerId';

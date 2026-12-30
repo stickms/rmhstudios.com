@@ -121,7 +121,7 @@ COPY features ./features/
 COPY data/medschools/schools.json data/medschools/cycles.json data/medschools/admit-aliases.json ./data/medschools/
 COPY data/medschools/sdn-aliases.json data/medschools/sdn-forums.json data/medschools/school-pages.json data/medschools/msar-reports.json data/medschools/mdphd-programs.json data/medschools/mstp-t32.json data/medschools/class-profiles.json ./data/medschools/
 
-# The six Node services still served by compose and the audio worker `jobs` spawns; the list is in the script, which
+# The seven Node services still served by compose and the audio worker `jobs` spawns; the list is in the script, which
 # `pnpm build` runs too.
 # status is the Go status binary (built in the go-builder stage); recap, doctrine, the
 # streak-saver, the bot-worker, the vibe thumbnail worker and the Discord bot live in the jobs
@@ -641,9 +641,9 @@ COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
-RUN cargo build --release --locked -p site-server \
+RUN cargo build --release --locked -p site-server -p site-crossing \
     && mkdir -p /layers/web-rs/app/web-rs \
-    && cp target/release/rmh-web /layers/web-rs/app/web-rs/rmh-web \
+    && cp target/release/rmh-web target/release/rmh-crossing /layers/web-rs/app/web-rs/ \
     && chown -R 1001:1001 /layers/web-rs/app \
     && find /layers/web-rs -exec touch -h -d @0 {} +
 
@@ -822,7 +822,7 @@ COPY --link --from=vibe-builder /layers/vibe/ /
 # ─── Custom server bundles (from env-agnostic stage) ────────────────────
 COPY --link --from=server-builder /layers/dist/ /
 
-# ─── The Rust web server ────────────────────────────────────────────────
+# ─── The Rust web server, and rmh-crossing (the `crossing` service in docker-compose.yml) ───
 COPY --link --from=rust-builder /layers/web-rs/ /
 COPY --link --from=rust-client /layers/web-rs-client/ /
 

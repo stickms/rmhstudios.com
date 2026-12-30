@@ -27,6 +27,9 @@ export type StyleTier = 'site' | 'app';
 export const SITE_SHEET_ROUTES: ReadonlySet<string> = new Set([
   '/login',
   '/reset-password',
+  '/oauth/consent',
+  '/im/join',
+  '/im/join_/$code',
   '/offline',
   '/library/$slug',
   '/library/albums/$albumId',

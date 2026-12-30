@@ -141,8 +141,8 @@ describe('deploy.sh', () => {
     const fn = step.slice(step.indexOf('deploy_wiki() {'));
     expect(fn.indexOf('wiki_export_keys')).toBeGreaterThan(0);
     expect(fn.indexOf('wiki_export_keys')).toBeLessThan(fn.indexOf('--profile wiki'));
-    expect(step).toContain("wiki_derive_key \"$secret\" 'rmhstudios wiki secret key v1'");
-    expect(step).toContain("wiki_derive_key \"$secret\" 'rmhstudios wiki sign-in v1'");
+    expect(step).toContain("derive_key \"$secret\" 'rmhstudios wiki secret key v1'");
+    expect(step).toContain("derive_key \"$secret\" 'rmhstudios wiki sign-in v1'");
     expect(env).toContain("const RMH_WIKI_SECRET_LABEL = 'rmhstudios wiki secret key v1';");
     expect(env).toContain("const RMH_WIKI_LOGIN_LABEL = 'rmhstudios wiki sign-in v1';");
   });

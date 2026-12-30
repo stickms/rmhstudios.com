@@ -22,6 +22,7 @@ const CAPABILITY_PATHS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(\/rmhmusic\/r\/)[^/]+/i, '$1:token'],
   [/^(\/c\/[^/]+\/invite\/)[^/]+/i, '$1:code'],
   [/^(\/groups\/join\/)[^/]+/i, '$1:code'],
+  [/^(\/im\/join\/)[^/]+/i, '$1:code'],
   [/^(\/controller\/)[^/]+/i, '$1:code'],
   [/^(\/marathon\/)[^/]+/i, '$1:shareId'],
   [/^(\/api\/auth\/reset-password\/)[^/]+/i, '$1:token'],
