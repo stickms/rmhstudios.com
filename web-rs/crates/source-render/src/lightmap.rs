@@ -4,6 +4,8 @@
 //! The look follows Source's LDR path: a luxel's linear value L (0..4) is stored as round(255 · L^(1/2.2) / 2)
 //! (`lineartolightmap`, overbright 2), and the shader recovers L as (texel · 2)^2.2.
 
+#![allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN goes the way the TypeScript takes it
+
 use crate::manifest::Game;
 use source_formats::bsp::{BspFace, BspFile};
 use std::sync::LazyLock;

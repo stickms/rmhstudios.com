@@ -5,7 +5,8 @@
 //! preserved"). The `libm` crate's are a later variant whose kernels round differently about one time in a hundred.
 //! Compared with Node by tests/trig.rs.
 
-#![allow(clippy::excessive_precision)] // the published decimal constants
+// The published decimal constants, and the published loops.
+#![allow(clippy::excessive_precision, clippy::approx_constant, clippy::needless_range_loop)]
 
 fn high(x: f64) -> u32 {
     (x.to_bits() >> 32) as u32

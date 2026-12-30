@@ -100,7 +100,10 @@ impl Mul for Mat4 {
         let b = &b.0;
         Mat4(std::array::from_fn(|i| {
             let (col, row) = (i / 4, i % 4);
-            a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3]
+            a[row] * b[col * 4]
+                + a[4 + row] * b[col * 4 + 1]
+                + a[8 + row] * b[col * 4 + 2]
+                + a[12 + row] * b[col * 4 + 3]
         }))
     }
 }

@@ -1,5 +1,10 @@
-//! What movement, weapons and bots trace through (core/types.ts, world/). The traits are the contract; the map's
-//! implementation (world/map-collision.ts, bvh, convex, prop-collision) is to be written beside this file.
+//! What movement, weapons and bots trace through (core/types.ts, world/). The traits are the contract; [`map`] is the
+//! map's implementation.
+
+pub mod bvh;
+pub mod convex;
+pub mod map;
+pub mod prop;
 
 use crate::types::TraceResult;
 use source_formats::math::{QAngle, Vec3};

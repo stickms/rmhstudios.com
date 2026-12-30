@@ -154,11 +154,11 @@ impl Vmt {
     pub fn vector(&self, name: &str) -> Option<Vec<f64>> {
         let t = js_trim(self.param(name)?);
         let brace = t.starts_with('{');
-        let nums = t
-            .split(|c| matches!(c, '[' | ']' | '{' | '}') || is_js_space(c))
-            .filter(|s| !s.is_empty())
-            .map(js_number)
-            .filter(|n| n.is_finite());
+        let blank = |c| matches!(c, '[' | ']' | '{' | '}') || is_js_space(c);
+        // Nothing but brackets is one empty word, which `Number` reads as 0.
+        let t = t.trim_matches(blank);
+        let words = t.split(blank).filter(|s| !s.is_empty() || t.is_empty());
+        let nums = words.map(js_number).filter(|n| n.is_finite());
         Some(if brace { nums.map(|n| n / 255.0).collect() } else { nums.collect() })
     }
 }

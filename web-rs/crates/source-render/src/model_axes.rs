@@ -4,6 +4,8 @@
 //! meshes against the MDL's hull over the 24 axis rotations. [`model_frame`] gives the matrix taking GLB space into GL
 //! model space (the (y, z, x) mapping of Source model space).
 
+#![allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN goes the way the TypeScript takes it
+
 use crate::matrix::Mat4;
 
 /// Source inches → metres (the converter's scale).
@@ -53,7 +55,11 @@ impl Bounds3 {
     }
 
     fn size(&self) -> f64 {
-        source_formats::math::js::hypot(&[self.max[0] - self.min[0], self.max[1] - self.min[1], self.max[2] - self.min[2]])
+        source_formats::math::js::hypot(&[
+            self.max[0] - self.min[0],
+            self.max[1] - self.min[1],
+            self.max[2] - self.min[2],
+        ])
     }
 }
 
@@ -200,7 +206,12 @@ pub fn animated_frame(bind_frame: Mat4, root_bind: [f64; 4], root_posed: [f64; 4
     };
     // GL = Cbind · bind = Cbind · R2ᵀ · posed
     let r = rotation_f64(r2);
-    let r2t = Mat4::from_rows([[r[0], r[3], r[6], 0.0], [r[1], r[4], r[7], 0.0], [r[2], r[5], r[8], 0.0], [0.0, 0.0, 0.0, 1.0]]);
+    let r2t = Mat4::from_rows([
+        [r[0], r[3], r[6], 0.0],
+        [r[1], r[4], r[7], 0.0],
+        [r[2], r[5], r[8], 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ]);
     bind_frame * r2t
 }
 
@@ -220,7 +231,13 @@ pub fn hull_miss(frame: &Mat4, points: &[[f64; 3]], hull_min: [f64; 3], hull_max
 
 /// [`animated_frame`]'s guess checked against the posed skeleton: the frame that puts the idle's bones inside the hull
 /// wins; the guess keeps near-ties.
-pub fn check_posed_frame(bind_frame: Mat4, guess: Mat4, posed_bones: &[[f64; 3]], hull_min: [f64; 3], hull_max: [f64; 3]) -> Mat4 {
+pub fn check_posed_frame(
+    bind_frame: Mat4,
+    guess: Mat4,
+    posed_bones: &[[f64; 3]],
+    hull_min: [f64; 3],
+    hull_max: [f64; 3],
+) -> Mat4 {
     if guess == bind_frame {
         return guess;
     }

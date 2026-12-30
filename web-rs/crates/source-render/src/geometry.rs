@@ -271,10 +271,6 @@ fn tex_data_of<'a>(bsp: &'a BspFile, ti: &BspTexInfo) -> Option<&'a BspTexData> 
     usize::try_from(ti.tex_data).ok().and_then(|t| bsp.tex_data.get(t))
 }
 
-fn face_indices(bsp: &BspFile, face: &BspFace, out: &mut Vec<u32>) {
-    face_vertex_indices(bsp, face, out);
-}
-
 /// Builds every chunk of the world and the brush models.
 pub fn build_world_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<ChunkData> {
     let face_leaves = face_leaf_lists(bsp);
@@ -289,7 +285,6 @@ pub fn build_world_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<Chu
     }
     let disp_by_face: HashMap<usize, &DisplacementSurface> =
         opts.displacements.iter().flatten().map(|d| (d.face_index, d)).collect();
-    let mut idx = Vec::new();
 
     for (fi, face) in bsp.faces.iter().enumerate() {
         let Some(model) = face_model[fi] else { continue };
@@ -305,9 +300,9 @@ pub fn build_world_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<Chu
         let leaves: Vec<usize>;
         if face.disp_info >= 0 {
             let Some(&d) = disp_by_face.get(&fi) else { continue };
-            let mins = d.mins.map(|v| f64::from(v) - 1.0);
-            let maxs = d.maxs.map(|v| f64::from(v) + 1.0);
-            let centre = [0, 1, 2].map(|a| (f64::from(d.mins[a]) + f64::from(d.maxs[a])) / 2.0);
+            let mins = d.mins.map(|v| v - 1.0);
+            let maxs = d.maxs.map(|v| v + 1.0);
+            let centre = [0, 1, 2].map(|a| (d.mins[a] + d.maxs[a]) / 2.0);
             leaves = if model == 0 { leaves_in_box(bsp, mins, maxs, 0) } else { Vec::new() };
             surf = (Some(d), d.size * d.size, d.indices.len() / 3, centre);
         } else {
@@ -315,10 +310,9 @@ pub fn build_world_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<Chu
                 continue;
             }
             let nv = face.num_edges as usize;
-            face_indices(bsp, face, &mut idx);
             let mut centre = [0.0; 3];
-            for &v in &idx {
-                let p = vertex(bsp, v as usize);
+            for v in face_vertex_indices(bsp, face) {
+                let p = vertex(bsp, v);
                 for a in 0..3 {
                     centre[a] += p[a];
                 }
@@ -451,7 +445,6 @@ fn emit_chunk(
     let mut clusters = BTreeSet::new();
     let mut always = false;
     let white = [atlas.white[0] / atlas.width as f64, atlas.white[1] / atlas.height as f64];
-    let mut idx = Vec::new();
     for s in surfs {
         always |= s.clusters.is_empty();
         clusters.extend(s.clusters.iter().copied());
@@ -475,20 +468,21 @@ fn emit_chunk(
                     let p = [0, 1, 2].map(|a| at(&d.positions, k * 3 + a));
                     let n = [0, 1, 2].map(|a| at(&d.normals, k * 3 + a));
                     let uv = [at(&d.tex_coords, k * 2) / w, at(&d.tex_coords, k * 2 + 1) / h];
-                    let lm = if ax >= 0 { atlas_uv(atlas, ax, ay, disp_luxel_coord(i, j, d.size, u, v)) } else { white };
+                    let lm =
+                        if ax >= 0 { atlas_uv(atlas, ax, ay, disp_luxel_coord(i, j, d.size, u, v)) } else { white };
                     let alpha = js::round(at(&d.alphas, k)).clamp(0.0, 255.0) as u8;
                     b.vertex(p, n, uv, lm, alpha);
                 }
             }
             // Displacements wind clockwise (D3D): swap two indices.
-            for t in d.indices.chunks_exact(3) {
+            for t in d.indices.as_chunks::<3>().0.iter() {
                 b.chunk.indices.extend([t[0], t[2], t[1]].map(|i| base + u32::from(i)));
             }
         } else {
-            face_indices(bsp, face, &mut idx);
+            let idx = face_vertex_indices(bsp, face);
             let n = plane_normal(bsp, face.plane_num);
             for &vi in &idx {
-                let p = vertex(bsp, vi as usize);
+                let p = vertex(bsp, vi);
                 let lm = if ax >= 0 { atlas_uv(atlas, ax, ay, face_luxel_coord(ti, lface, p)) } else { white };
                 // Alpha 0: WorldVertexTransition on a brush face shows $basetexture.
                 b.vertex(p, n, face_tex_coord(ti, td, p), lm, 0);
@@ -573,7 +567,6 @@ pub fn build_overlay_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<C
     let atlas = opts.atlas;
     let face_leaves = face_leaf_lists(bsp);
     let mut by_material: Vec<(String, Vec<Poly>)> = Vec::new();
-    let mut idx = Vec::new();
     for ov in &bsp.overlays {
         let Some(ti) = usize::try_from(ov.tex_info).ok().and_then(|t| bsp.tex_info.get(t)) else { continue };
         let material = normalize_material_name(tex_data_of(bsp, ti).map_or("", |t| &t.name));
@@ -599,7 +592,6 @@ pub fn build_overlay_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<C
                 continue;
             }
             let Some(fti) = tex_info_of(bsp, face).map(|t| &bsp.tex_info[t]) else { continue };
-            face_indices(bsp, face, &mut idx);
             let fnormal = plane_normal(bsp, face.plane_num);
             let fd = usize::try_from(face.plane_num)
                 .ok()
@@ -609,10 +601,10 @@ pub fn build_overlay_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<C
             if denom.abs() < 0.1 {
                 continue;
             }
-            let face2d: Vec<[f64; 2]> = idx
-                .iter()
-                .map(|&vi| {
-                    let d = sub(vertex(bsp, vi as usize), origin);
+            let face2d: Vec<[f64; 2]> = face_vertex_indices(bsp, face)
+                .into_iter()
+                .map(|vi| {
+                    let d = sub(vertex(bsp, vi), origin);
                     [dot(d, u), dot(d, v)]
                 })
                 .collect();
@@ -675,7 +667,7 @@ pub fn build_overlay_chunks(bsp: &BspFile, opts: &WorldGeometryOptions) -> Vec<C
 pub fn bounding_sphere(positions: &[f32]) -> ([f64; 3], f64) {
     let mut mn = [f64::INFINITY; 3];
     let mut mx = [f64::NEG_INFINITY; 3];
-    for p in positions.chunks_exact(3) {
+    for p in positions.as_chunks::<3>().0.iter() {
         for k in 0..3 {
             mn[k] = mn[k].min(f64::from(p[k]));
             mx[k] = mx[k].max(f64::from(p[k]));
@@ -686,7 +678,7 @@ pub fn bounding_sphere(positions: &[f32]) -> ([f64; 3], f64) {
     }
     let center = [0, 1, 2].map(|k| (mn[k] + mx[k]) / 2.0);
     let mut r2 = 0f64;
-    for p in positions.chunks_exact(3) {
+    for p in positions.as_chunks::<3>().0.iter() {
         let d = [0, 1, 2].map(|k| f64::from(p[k]) - center[k]);
         r2 = r2.max(dot(d, d));
     }

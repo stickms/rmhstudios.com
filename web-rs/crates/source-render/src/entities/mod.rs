@@ -10,3 +10,4 @@ pub mod model_asset;
 pub mod model_instance;
 pub mod model_material;
 pub mod player_anim_state;
+pub mod ragdoll;

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use source_formats::keyvalues::KvNode;
+use source_formats::keyvalues::{KvNode, KvParseOptions, parse_key_values};
 use source_sim::math::js;
 
 use super::crc32::crc32;
@@ -177,7 +177,7 @@ pub fn reduce_caption(raw: &str) -> Caption {
 }
 
 /// A caption file's text: UTF-16 with a BOM (as shipped), else UTF-8.
-pub fn decode_caption_text(bytes: &[u8]) -> String {
+fn decode_caption_text(bytes: &[u8]) -> String {
     let utf16 = |rest: &[u8], big: bool| {
         let units = rest
             .as_chunks::<2>()
@@ -193,8 +193,12 @@ pub fn decode_caption_text(bytes: &[u8]) -> String {
     }
 }
 
-/// The parsed file's top-level blocks to lowercase token → raw caption text (first definition wins).
-pub fn caption_tokens(top_level: &[KvNode]) -> HashMap<String, String> {
+/// `closecaption_<lang>.txt` to lowercase token → raw caption text (first definition wins).
+pub fn parse_captions_txt(bytes: &[u8]) -> HashMap<String, String> {
+    caption_tokens(&parse_key_values(&decode_caption_text(bytes), &KvParseOptions::default()).root.children)
+}
+
+fn caption_tokens(top_level: &[KvNode]) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for top in top_level {
         let Some(tokens) = top.children.iter().find(|c| c.key.eq_ignore_ascii_case("tokens")) else { continue };

@@ -6,6 +6,8 @@
 //!   +X −X +Y −Y +Z −Z in Source axes.
 //! - Sun: the emit_skylight world light, else light_environment read as vrad reads it.
 
+#![allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN goes the way the TypeScript takes it
+
 use crate::lightmap::decode_rgbe;
 use source_formats::bsp::{BspFile, find_leaf};
 use source_formats::keyvalues::BspEntity;
@@ -22,7 +24,7 @@ pub struct AmbientOptions {
     pub hdr: bool,
     pub scale: f64,
     /// The leaf, when the caller knows it.
-    pub leaf: Option<i32>,
+    pub leaf: Option<usize>,
 }
 
 impl Default for AmbientOptions {
@@ -38,7 +40,7 @@ pub fn sample_ambient_cube(bsp: &BspFile, pos: Vec3, opts: AmbientOptions) -> Op
     let amb = if opts.hdr { b.or(a) } else { a.or(b) };
     let l = &bsp.leafs;
     let leaf = opts.leaf.unwrap_or_else(|| find_leaf(bsp, pos, 0));
-    let mut leaf = usize::try_from(leaf).ok().filter(|&n| n < l.count)?;
+    let mut leaf = Some(leaf).filter(|&n| n < l.count)?;
     let mut rgb = [0.0f32; 3];
     let Some(amb) = amb else {
         // v0 leafs carry one cube inline.
@@ -54,7 +56,8 @@ pub fn sample_ambient_cube(bsp: &BspFile, pos: Vec3, opts: AmbientOptions) -> Op
         }
         return Some(out);
     };
-    let index = |leaf: usize| Some((usize::from(*amb.index.get(leaf * 2)?), usize::from(*amb.index.get(leaf * 2 + 1)?)));
+    let index =
+        |leaf: usize| Some((usize::from(*amb.index.get(leaf * 2)?), usize::from(*amb.index.get(leaf * 2 + 1)?)));
     let (mut count, mut first) = index(leaf)?;
     if count == 0 && first != 0 && first < l.count {
         // A solid leaf borrows light from a neighbour (firstAmbientSample = that leaf).
