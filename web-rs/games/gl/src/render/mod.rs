@@ -840,7 +840,7 @@ impl Card {
             match (indexed, many) {
                 (true, None) => gl.draw_elements_with_i32(mode, count, Gl::UNSIGNED_INT, 0),
                 (true, Some(n)) => {
-                    let _ = gl.draw_elements_instanced_with_i32(mode, count, Gl::UNSIGNED_INT, 0, n);
+                    gl.draw_elements_instanced_with_i32(mode, count, Gl::UNSIGNED_INT, 0, n);
                 }
                 (false, None) => gl.draw_arrays(mode, 0, count),
                 (false, Some(n)) => gl.draw_arrays_instanced(mode, 0, count, n),

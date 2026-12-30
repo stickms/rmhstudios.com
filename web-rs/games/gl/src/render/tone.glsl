@@ -1,3 +1,6 @@
+#ifndef TONE
+#define TONE 0
+#endif
 vec3 encode(vec3 c) {
 #ifdef DIRECT
   return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));

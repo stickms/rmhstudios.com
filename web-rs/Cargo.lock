@@ -605,6 +605,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gl-proof"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "kit",
+ "maud",
+ "serde",
+]
+
+[[package]]
 name = "glam"
 version = "0.30.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
