@@ -51,6 +51,7 @@ mod post;
 mod post_history;
 mod post_widgets;
 mod predictions;
+mod predictions_casino;
 mod predictions_more;
 mod privacy;
 mod profile;
@@ -1278,7 +1279,7 @@ pub static PAGES: &[Page] = &[
         route: "/_site/predictions",
         title: "Predictions | RMH Studios",
         description: "Prediction markets, plus Plinko, Blackjack, Hold’em, Baccarat and Roulette, played with RMH Coins.",
-        sheet: Some(include_str!("../../sheets/predictions.css")),
+        sheet: Some(concat!(include_str!("../../sheets/predictions.css"), include_str!("../../sheets/casino.css"))),
         script: true,
         parts: &["predictions"],
         asks: Some(predictions::page_asks),

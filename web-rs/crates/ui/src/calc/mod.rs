@@ -8,6 +8,7 @@ pub mod arrange;
 pub mod ballot;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
+pub mod casino;
 pub mod caught;
 pub mod chart;
 #[cfg(any(feature = "hydrate", test))]

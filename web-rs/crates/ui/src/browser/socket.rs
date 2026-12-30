@@ -108,6 +108,11 @@ impl Socket {
         }
     }
 
+    /// Closes the connection as the page goes. A page that comes back dials again.
+    pub fn drop_line(&self) {
+        self.close();
+    }
+
     fn wake(&self) {
         {
             let mut state = self.0.state.borrow_mut();
@@ -205,7 +210,10 @@ impl Socket {
                 let socket = self.clone();
                 leptos::task::spawn_local(async move {
                     let mut auth = (socket.0.auth)().await;
-                    auth.insert("protocol".into(), socket.0.protocol.clone().into());
+                    // None on a build without a hub of its own: the hub takes a client that names none.
+                    if !socket.0.protocol.is_empty() {
+                        auth.insert("protocol".into(), socket.0.protocol.clone().into());
+                    }
                     socket.send(&protocol::connect(&Value::Object(auth).to_string()));
                 });
             }
@@ -257,8 +265,12 @@ impl Socket {
     }
 
     fn stop(&self) {
+        let joined = self.0.state.borrow().joined;
         self.0.state.borrow_mut().over = true;
         self.close();
         self.0.wake.borrow_mut().clear();
+        if joined {
+            (self.0.heard)(self, Heard::Lost);
+        }
     }
 }

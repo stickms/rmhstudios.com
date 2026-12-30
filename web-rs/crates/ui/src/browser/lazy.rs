@@ -173,6 +173,20 @@ pub fn predictions() -> Loaded<()> {
     Ok(())
 }
 
+/// Plinko, on /predictions.
+#[wasm_split(casino_plinko, fallible)]
+pub fn casino_plinko() -> Loaded<()> {
+    super::casino::plinko::attach();
+    Ok(())
+}
+
+/// A visitor's open tables, on /predictions.
+#[wasm_split(casino_watch, fallible)]
+pub fn casino_watch() -> Loaded<()> {
+    super::casino::watch::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {

@@ -88,21 +88,29 @@ impl Board {
         find::<Element>(&self.root, ".dep-balance")?.get_attribute("data-coins")?.parse().ok()
     }
 
-    /// The balance as it now is: said, turned on its flaps, with the offer of more when it is low.
     fn balance(&self, coins: i64) {
-        let Some(shown) = find::<Element>(&self.root, ".dep-balance") else { return };
-        set_attr(&shown, "data-coins", Some(&coins.to_string()));
-        let c = use_t("c-rmhcoins");
-        let digits = coins.to_string();
-        if let Some(words) = find::<Element>(&shown, ".sr-only") {
-            words.set_text_content(Some(&[&digits, " ", c.s("rmh-coins", "RMH Coins")].concat()));
-        }
-        if let Some(tiles) = find::<Element>(&shown, ".dep-flaps") {
-            tiles.set_outer_html(&flaps(&digits));
-        }
-        if let Some(claim) = find::<Element>(&self.root, "[data-act=claim]") {
-            set_attr(&claim, "hidden", (coins >= 10).then_some(""));
-        }
+        balance(coins);
+    }
+}
+
+/// The balance as it now is: said, turned on its flaps, with the offer of more when it is low. The coin games hear it.
+pub(super) fn balance(coins: i64) {
+    let Some(root) = document().query_selector(".dep-page").ok().flatten() else { return };
+    let Some(shown) = find::<Element>(&root, ".dep-balance") else { return };
+    set_attr(&shown, "data-coins", Some(&coins.to_string()));
+    let c = use_t("c-rmhcoins");
+    let digits = coins.to_string();
+    if let Some(words) = find::<Element>(&shown, ".sr-only") {
+        words.set_text_content(Some(&[&digits, " ", c.s("rmh-coins", "RMH Coins")].concat()));
+    }
+    if let Some(tiles) = find::<Element>(&shown, ".dep-flaps") {
+        tiles.set_outer_html(&flaps(&digits));
+    }
+    if let Some(claim) = find::<Element>(&root, "[data-act=claim]") {
+        set_attr(&claim, "hidden", (coins >= 10).then_some(""));
+    }
+    if let Ok(event) = web_sys::Event::new("rmh:coins") {
+        let _ = document().dispatch_event(&event);
     }
 }
 
