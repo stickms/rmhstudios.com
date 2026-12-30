@@ -1,4 +1,4 @@
-import type { Domain, World } from "./cases";
+import type { Case, Domain, World } from "./cases";
 import { ago, people, put } from "./rows";
 
 const id = ({ ids }: World, name: string | number) => `${ids.member}-n-${name}`;
@@ -11,6 +11,88 @@ const KINDS = [
   "REPOST",
   "SYSTEM",
 ];
+
+/** Rows of the member and of another that a write may change: put back before each request. */
+async function restore(world: World) {
+  const { db, ids } = world;
+  const at = (name: string | number) => `${ids.member}-w-${name}`;
+  await db.query(`delete from notification where id like $1`, [`${ids.member}-w-%`]);
+  // "All" marks whatever else there is, which the second server must find as the first did.
+  await db.query(`update notification set read = true where not read and "userId" = any($1)`, [
+    [ids.member, ids.other, ids.banned, ids.admin],
+  ]);
+  await put(
+    db,
+    "notification",
+    [0, 1, 2, 3, 4, 5, 6].map((n) => ({
+      id: at(n),
+      userId: n === 6 ? ids.other : ids.member,
+      actorId: ids.admin,
+      type: KINDS[n % 7],
+      read: n % 2 === 1,
+      createdAt: new Date(Date.UTC(2026, 0, 1, n)),
+    })),
+  );
+}
+
+const WRITTEN = (world: World) => [
+  {
+    text: `select id, "userId", read, type::text from notification where id like $1 order by id`,
+    values: [`${world.ids.member}-w-%`],
+  },
+];
+
+function writes(): Case[] {
+  const at = ({ ids }: World, name: number) => `${ids.member}-w-${name}`;
+  const change = (endpoint: string, paths: Case["paths"], bodies?: Case["bodies"]): Case => ({
+    endpoint,
+    paths,
+    bodies,
+    before: restore,
+    rows: WRITTEN,
+  });
+  const each = (world: World) =>
+    [0, 1, 6, 99].map((n) => `/api/notifications/${at(world, n)}`);
+  return [
+    change("PATCH /api/notifications/$id", each, [
+      { read: true },
+      { read: false },
+      { read: "yes" },
+      {},
+      "nonsense",
+    ]),
+    change("DELETE /api/notifications/$id", each),
+    change("POST /api/notifications/dismiss", ["/api/notifications/dismiss"], (world) => [
+      { ids: [at(world, 0), at(world, 1), at(world, 6)] },
+      { ids: [at(world, 0), at(world, 0)] },
+      { ids: [at(world, 6)] },
+      { ids: ["none"] },
+      { ids: [] },
+      { ids: [""] },
+      { ids: ["x".repeat(65)] },
+      { ids: Array.from({ length: 101 }, () => "a") },
+      { ids: "a" },
+      {},
+    ]),
+    change("POST /api/notifications/read", ["/api/notifications/read"], (world) => [
+      { all: true },
+      { all: true, filter: "likes" },
+      { all: true, filter: "mentions", ids: [at(world, 0)] },
+      { all: false, ids: [at(world, 0), at(world, 2), at(world, 6)] },
+      { ids: [at(world, 1), at(world, 0)], read: false },
+      { ids: [at(world, 0), at(world, 0)] },
+      { ids: [] },
+      { ids: Array.from({ length: 201 }, () => "a") },
+      { filter: "nothing" },
+      { read: "no" },
+      {},
+      "",
+      "nonsense",
+      "null",
+      "[]",
+    ]),
+  ];
+}
 
 export const notifications: Domain = {
   name: "notifications",
@@ -98,5 +180,6 @@ export const notifications: Domain = {
         ];
       },
     },
+    ...writes(),
   ],
 };

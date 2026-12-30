@@ -91,13 +91,73 @@ impl Sql {
         format!("${}", self.args.len())
     }
 
+    fn args(&self) -> Vec<&dyn Arg> {
+        self.args.iter().map(|arg| &**arg as &dyn Arg).collect()
+    }
+
     pub async fn all(&self, db: &Db, name: &'static str) -> Result<Vec<Row>, Fail> {
-        let args: Vec<&dyn Arg> = self.args.iter().map(|arg| &**arg as &dyn Arg).collect();
-        db.all(name, &self.text, &args).await
+        db.all(name, &self.text, &self.args()).await
     }
 
     pub async fn one(&self, db: &Db, name: &'static str) -> Result<Option<Row>, Fail> {
         only(name, self.all(db, name).await?)
+    }
+}
+
+/// `db.thing.upsert`, of the columns that were said alone: what is not said stays as it is, or is the column's own
+/// default. Columns' names are the code's, never a request's.
+pub struct Upsert {
+    sql: Sql,
+    columns: Vec<String>,
+    places: Vec<String>,
+    changed: Vec<String>,
+}
+
+impl Default for Upsert {
+    fn default() -> Upsert {
+        Upsert::new()
+    }
+}
+
+impl Upsert {
+    pub fn new() -> Upsert {
+        Upsert { sql: Sql::default(), columns: Vec::new(), places: Vec::new(), changed: Vec::new() }
+    }
+
+    /// Written when the row is made, and when it is there.
+    pub fn set(&mut self, column: &'static str, value: impl Arg + Send + 'static) -> &mut Upsert {
+        self.new_only(column, value);
+        self.changed.push(format!("\"{column}\" = excluded.\"{column}\""));
+        self
+    }
+
+    /// Written when the row is made, alone.
+    pub fn new_only(&mut self, column: &'static str, value: impl Arg + Send + 'static) -> &mut Upsert {
+        self.columns.push(format!("\"{column}\""));
+        let place = self.sql.arg(value);
+        self.places.push(place);
+        self
+    }
+
+    /// `key` is the unique column or columns, quoted as SQL has them.
+    pub async fn run(
+        mut self,
+        db: &Db,
+        name: &'static str,
+        table: &str,
+        key: &str,
+        returning: &str,
+    ) -> Result<Row, Fail> {
+        // A row must come back even when nothing changes.
+        if self.changed.is_empty() {
+            let first = key.split(',').next().unwrap_or(key);
+            self.changed.push(format!("{first} = excluded.{first}"));
+        }
+        let (columns, places, changed) = (self.columns.join(", "), self.places.join(", "), self.changed.join(", "));
+        self.sql.text = format!(
+            "insert into {table} ({columns}) values ({places}) on conflict ({key}) do update set {changed} returning {returning}"
+        );
+        self.sql.one(db, name).await?.ok_or_else(|| Fail::broke("nothing was written"))
     }
 }
 
@@ -311,6 +371,11 @@ impl Tx {
 
     pub async fn one(&self, name: &'static str, sql: &str, args: Args<'_>) -> Result<Option<Row>, Fail> {
         only(name, self.all(name, sql, args).await?)
+    }
+
+    /// A statement whose shape depends on what was asked.
+    pub async fn run(&self, name: &'static str, sql: &Sql) -> Result<Vec<Row>, Fail> {
+        self.all(name, &sql.text, &sql.args()).await
     }
 
     pub async fn commit(mut self) -> Result<(), Fail> {
