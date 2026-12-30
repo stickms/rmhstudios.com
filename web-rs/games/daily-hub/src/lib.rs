@@ -306,6 +306,36 @@ impl Game for Hub {
     }
 }
 
+/// The segmented strip of a full-screen app (`components/ui/tabs.tsx`).
+fn strip(label: &str, tabs: Html) -> Html {
+    html! {
+        div data-slot="liquid-tabs-sheet" class="surface-field w-full min-w-0 max-w-full rounded-[var(--site-control-radius)]" {
+            div role="tablist" aria-label=(label) data-slot="liquid-tabs" data-tab-fit="equal" data-tab-appearance="thumb"
+                class="relative w-full min-w-0 p-1" {
+                (tabs)
+            }
+        }
+    }
+}
+
+fn tab_class(on: bool) -> &'static str {
+    if on {
+        "relative flex min-w-max shrink-0 items-center justify-center gap-1.5 rounded-[var(--tab-radius,var(--site-control-radius))] font-medium whitespace-nowrap pointer-coarse:min-h-11 text-[color:var(--app-text,var(--site-text))]"
+    } else {
+        "relative flex min-w-max shrink-0 items-center justify-center gap-1.5 rounded-[var(--tab-radius,var(--site-control-radius))] font-medium whitespace-nowrap pointer-coarse:min-h-11 text-[color:var(--app-text-muted,var(--site-text-muted))] hover:text-[color:var(--app-text,var(--site-text))]"
+    }
+}
+
+fn thumb(on: bool) -> Html {
+    html! {
+        @if on {
+            span aria-hidden="true" data-tab-capsule="" class="absolute inset-0" {
+                span data-tab-thumb="" class="absolute inset-0 rounded-[var(--tab-radius,var(--site-control-radius))]" {}
+            }
+        }
+    }
+}
+
 /// Soft colour behind the hub. It stands still.
 fn aurora() -> Html {
     const BLOBS: [(usize, &str); 3] = [
@@ -381,17 +411,18 @@ impl Hub {
             ("/daily?tab=mutator", t.s("daily-tab-mutator", "Mutator"), self.mutator_tab),
             ("/daily?tab=connections", t.s("daily-tab-connections", "Connections"), false),
         ];
-        html! {
-            nav aria-label=(t.s("daily-sections-label", "Daily sections")) class="flex overflow-x-auto border-b border-site-border" {
+        strip(
+            t.s("daily-sections-label", "Daily sections"),
+            html! {
                 @for (href, label, on) in tabs {
-                    a href=(href) aria-current=[on.then_some("page")]
-                        class={ "relative -mb-px flex min-h-9 shrink-0 items-center whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium pointer-coarse:min-h-11 "
-                            (if on { "border-site-text text-site-text" } else { "border-transparent text-site-text-muted hover:text-site-text" }) } {
-                        (label)
+                    a href=(href) role="tab" aria-selected=(if on { "true" } else { "false" }) aria-current=[on.then_some("page")]
+                        data-tab-active=(if on { "true" } else { "false" }) class={ (tab_class(on)) " min-h-10 px-4.5 py-2.5 text-sm" } {
+                        (thumb(on))
+                        span class="liquid-tabs__label relative z-1" { (label) }
                     }
                 }
-            }
-        }
+            },
+        )
     }
 
     fn puzzles(&self) -> Html {
@@ -446,18 +477,18 @@ impl Hub {
                         style={ "transform:scaleX(" (kit::js::short(solved as f64 / MODES.len() as f64)) ")" } {}
                 }
                 div class="flex flex-wrap items-center justify-between gap-3" {
-                    div role="tablist" aria-label=(t.s("filter-label", "Filter puzzles")) class="flex border-b border-site-border" {
+                    (strip(t.s("filter-label", "Filter puzzles"), html! {
                         @for (filter, label, count) in filters {
                             @let on = filter == self.filter;
                             button type="button" role="tab" aria-selected=(if on { "true" } else { "false" })
-                                data-do=(act(&Msg::Filter(filter)))
-                                class={ "relative -mb-px flex min-h-9 items-center gap-1.5 border-b-2 px-4 py-2 text-xs font-medium pointer-coarse:min-h-11 "
-                                    (if on { "border-site-text text-site-text" } else { "border-transparent text-site-text-muted hover:text-site-text" }) } {
-                                span { (label) }
-                                span class="tabular-nums" { (count) }
+                                data-do=(act(&Msg::Filter(filter))) data-tab-active=(if on { "true" } else { "false" })
+                                class={ (tab_class(on)) " min-h-9 px-3.5 py-2 text-xs" } {
+                                (thumb(on))
+                                span class="liquid-tabs__label relative z-1" { (label) }
+                                span class="relative z-1 text-xs tabular-nums opacity-70" { (count) }
                             }
                         }
-                    }
+                    }))
                     div class="flex flex-wrap items-center gap-2" {
                         (shell::button(&act(&Msg::Share), "sm", "", solved == 0, html! {
                             (Icon::Share.draw("size-4 shrink-0"))

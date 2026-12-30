@@ -1,6 +1,6 @@
 {
-  "ground": "#f4f4f2",
-  "ink": "#17171a",
+  "ground": "var(--site-bg)",
+  "ink": "var(--site-text)",
   "path": "/daily",
   "feature": "daily-puzzles",
   "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "f-arcade"],

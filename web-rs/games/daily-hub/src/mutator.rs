@@ -101,7 +101,7 @@ pub fn view(state: &State, signed_in: bool, clock: f64) -> Html {
 }
 
 fn empty(text: &str) -> Html {
-    html! { div class="flex flex-col items-center gap-2 py-8 text-center" { p class="text-sm text-site-text-muted" { (text) } } }
+    html! { div data-slot="empty-state" class="flex flex-col items-start gap-2 py-8" { p class="t-body max-w-prose text-site-text-muted" { (text) } } }
 }
 
 fn ready(data: &Data, name: &str, path: &str, signed_in: bool, clock: f64) -> Html {
@@ -113,7 +113,7 @@ fn ready(data: &Data, name: &str, path: &str, signed_in: bool, clock: f64) -> Ht
             div class="flex flex-col gap-3 sm:flex-row sm:items-center" {
                 div class="min-w-0 flex-1" {
                     p class="flex items-center gap-2 text-xs font-semibold text-site-text-muted" {
-                        span aria-hidden="true" class="text-site-accent" { "🔥" }
+                        (crate::drawing(crate::FLAME, "size-4 shrink-0 text-site-accent"))
                         (data.mutator.day)
                     }
                     h2 class="mt-1 text-xl font-semibold text-site-text" { (name) }
