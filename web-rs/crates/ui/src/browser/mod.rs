@@ -39,6 +39,7 @@ mod history;
 mod home;
 mod hunt;
 pub mod inbox;
+mod jams;
 mod keys_editor;
 pub mod lazy;
 mod ledger;

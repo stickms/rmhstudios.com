@@ -199,6 +199,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/speedrun/categories` | `GET` `POST` | `lib/speedrun/api/speedrun.categories.server.ts` |
 | `/api/speedrun/leaderboard` | `GET` | `lib/speedrun/api/speedrun.leaderboard.server.ts` |
+| `/api/speedrun/page` | `GET` | `lib/speedrun/api/speedrun.page.server.ts` |
 | `/api/speedrun/queue` | `GET` `POST` | `lib/speedrun/api/speedrun.queue.server.ts` |
 | `/api/speedrun/replays` | `GET` | `lib/speedrun/api/speedrun.replays.server.ts` |
 | `/api/speedrun/runs` | `GET` `POST` | `lib/speedrun/api/speedrun.runs.server.ts` |

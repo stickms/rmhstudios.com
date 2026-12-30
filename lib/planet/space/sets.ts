@@ -10,9 +10,7 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   home: [''],
   progress: ['progress', 'progress_'],
   wallet: ['wallet'],
-  games: [
-    'series',
-  ],
+  games: ['series'],
   news: ['blog', 'photo-of-the-day'],
   explore: ['connections', 'feeds', 'search'],
   library: ['reading', 'saves', 'lists', 'study'],

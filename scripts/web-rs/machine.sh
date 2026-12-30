@@ -53,6 +53,8 @@ export NODE_OPTIONS= TZ=UTC pnpm_config_verify_deps_before_run=false
 export DATABASE_URL=postgres://rmh:rmh@127.0.0.1:5432/rmh REDIS_URL=redis://127.0.0.1:6390
 export BETTER_AUTH_SECRET=0123456789abcdef0123456789abcdef BETTER_AUTH_URL=http://127.0.0.1:$PORT
 export BASE_URL=http://127.0.0.1:$PORT LIBGL_ALWAYS_SOFTWARE=1
+# The machine's own Chromium, which the checks' Playwright may not be looking for.
+[ ! -e /opt/pw-browsers/chromium ] || export CHROMIUM_PATH=/opt/pw-browsers/chromium
 export FIREFOX_PATH="\$(ls -d $HOME_DIR/browsers/firefox-*/firefox/firefox 2> /dev/null | tail -1)"
 ENV
   mkdir -p "$HOME_DIR/bin"
@@ -65,7 +67,9 @@ packages() {
   local own
   own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
   [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
-  [ -d "$HOME_DIR/browsers" ] || PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node "$own/cli.js" install firefox
+  # The Firefox the checks' own Playwright drives: the repository may hold a later one than the machine, and a build of
+  # Firefox for one does not answer the other. It is skipped when it is there already.
+  PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
 }
 
 services() {
