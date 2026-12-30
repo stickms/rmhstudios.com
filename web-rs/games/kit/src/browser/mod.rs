@@ -121,6 +121,8 @@ impl<G: Game> Stage<G> {
     fn cx(&self) -> Cx<G::Msg> {
         let mut cx = cx(self.hands.borrow().clone());
         cx.music = self.tape.music(&self.audio);
+        let tape = self.tape.clone();
+        cx.samples = Some(Box::new(move || tape.samples()));
         cx
     }
 

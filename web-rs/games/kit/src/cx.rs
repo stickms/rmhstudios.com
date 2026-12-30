@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::json;
 use crate::sound::Sound;
-use crate::tape::{Command, Music};
+use crate::tape::{Command, Music, Samples};
 
 /// The hub the site's games play each other on (`VITE_SOCKET_URL`), and the version of the events it expects.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -183,6 +183,7 @@ pub struct Cx<M> {
     pub hands: Hands,
     /// Where the recorded sound is, as this message or frame begins.
     pub music: Music,
+    pub(crate) samples: Option<Box<dyn Fn() -> Option<Samples>>>,
     /// When the press or release that sent this message happened, on `now`'s clock (`event.timeStamp`). None for any
     /// other message. It is earlier than `now` by however long the page took to hear of it.
     pub pressed: Option<f64>,
@@ -191,7 +192,7 @@ pub struct Cx<M> {
 impl<M> Cx<M> {
     pub fn new(now: f64, clock: f64, dice: i32) -> Self {
         let (hands, music) = (Hands::default(), Music::default());
-        Self { now, clock, effects: Vec::new(), dice, hands, music, pressed: None }
+        Self { now, clock, effects: Vec::new(), dice, hands, music, samples: None, pressed: None }
     }
 
     /// `Math.random()`, for what no save has to repeat.
@@ -242,6 +243,11 @@ impl<M> Cx<M> {
 
     pub fn play(&mut self, sounds: Vec<Sound>) {
         self.effects.push(Effect::Sound(sounds));
+    }
+
+    /// The decoded track, copied out: large, so asked for once. None until it is ready.
+    pub fn samples(&self) -> Option<Samples> {
+        self.samples.as_ref().and_then(|read| read())
     }
 
     pub fn tape(&mut self, command: Command) {

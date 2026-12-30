@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
-use crate::tape::{Command, Music};
+use crate::tape::{Command, Music, Samples};
 use crate::{Game, act};
 
 pub struct Asked<M> {
@@ -42,6 +42,8 @@ pub struct Stage<G: Game> {
     pub hands: Hands,
     /// Where the recorded sound is, for every message and frame from now on.
     pub music: Music,
+    /// The loaded track's samples, for [`Cx::samples`].
+    pub samples: Option<Samples>,
     /// What was asked of the recorded sound, oldest first.
     pub tape: Vec<Command>,
     hear: Option<Hear<G::Msg>>,
@@ -65,6 +67,7 @@ impl<G: Game> Stage<G> {
             emitted: Vec::new(),
             hands: Hands::default(),
             music: Music::default(),
+            samples: None,
             tape: Vec::new(),
             hear: None,
             waits: Vec::new(),
@@ -103,6 +106,8 @@ impl<G: Game> Stage<G> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
         cx.hands = self.hands.clone();
         cx.music = self.music.clone();
+        let samples = self.samples.clone();
+        cx.samples = Some(Box::new(move || samples.clone()));
         cx
     }
 
