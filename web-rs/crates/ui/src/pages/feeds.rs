@@ -15,6 +15,7 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
+use crate::ui::astray::{Kind, astray};
 use crate::ui::{Badges, EmptyState, PageTabs, Post, PostCard, RelativeTime, Size, Tab, Variant};
 use crate::viewer::use_user;
 
@@ -635,16 +636,14 @@ fn gone(title: &str, said: &str, path: String, back: &'static str) -> Option<Dra
         noindex: true,
         ..Head::default()
     };
-    let view = view! {
-        <div data-slot="site-main-column" class="feeds-page">
-            <h1 class="feeds-title" style=poster(title)>{title.to_owned()}</h1>
-            <EmptyState title=said.to_owned()>
-                <a data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm) href=localized(back)>
-                    {use_t("feed").s("back", "Back")}
-                </a>
-            </EmptyState>
-        </div>
-    };
+    // A list's way back is the lists, not the feeds beside them.
+    let action = back.contains('?').then(|| {
+        let lists = use_t("f-discovery").s("feeds-tab-lists", "Lists");
+        let words = use_t("c-ui").with("astray-go", "Go to {{place}}", &[("place", &lists)]);
+        (localized(back), words.into_owned())
+    });
+    let missing = use_t("c-ui").s("astray-missing-body", "It may have moved or been removed.");
+    let view = astray(Kind::Missing, said, missing, action);
     Some(drawn(view)?.with_head(head).with_status(404))
 }
 

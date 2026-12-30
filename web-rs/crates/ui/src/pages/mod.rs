@@ -150,7 +150,6 @@ pub use crate::i18n::{is_localized, with_locale};
 use crate::layout::Early;
 use crate::link::AddressLocale;
 use crate::shell::SiteShell;
-use crate::ui::{ButtonLink, EmptyState};
 use crate::viewer::{Scripted, Viewer};
 
 /// The year a page says it is, handed in so that a page kept in memory is redrawn when it changes.
@@ -3131,19 +3130,14 @@ impl Page {
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
-    let again = address.whole();
-    drawn(view! {
-        <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
-            <EmptyState
-                title=t.s("page-error-title", "Something went wrong")
-                description=t
-                    .s("page-error-description", "We could not load this page. Try again, or head back home.")
-                    .to_owned()
-            >
-                <ButtonLink to=again>{t.s("page-error-retry", "Try again")}</ButtonLink>
-            </EmptyState>
-        </div>
-    })
+    let said = t.s("page-error-description", "We could not load this page. Try again, or head back home.");
+    let again = (address.whole(), t.s("page-error-retry", "Try again").to_owned());
+    drawn(crate::ui::astray::astray(
+        crate::ui::astray::Kind::Broke,
+        t.s("page-error-title", "Something went wrong"),
+        said,
+        Some(again),
+    ))
 }
 
 /// `html` without the marks Leptos leaves for the script that takes a page over (`<!>`), which only islands need. In

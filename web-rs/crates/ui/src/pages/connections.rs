@@ -13,6 +13,7 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
+use crate::ui::astray::{Kind, astray};
 use crate::ui::{EmptyState, Size, Variant};
 use crate::viewer::use_user;
 
@@ -535,14 +536,8 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                 noindex: true,
                 ..Head::default()
             };
-            let title = t.s("conn-title", "Connections grids");
-            let view = shell(
-                "gone",
-                view! {
-                    <h1 class="cn-h" style=poster(title)>{title}</h1>
-                    <EmptyState description=t.s("grid-missing", "That grid does not exist.").to_owned() />
-                },
-            )?;
+            let said = use_t("c-ui").s("astray-missing-body", "It may have moved or been removed.");
+            let view = drawn(astray(Kind::Missing, t.s("grid-missing", "That grid does not exist."), said, None))?;
             return Some(view.with_head(head).with_status(404));
         }
     };
