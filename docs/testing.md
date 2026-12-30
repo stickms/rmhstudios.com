@@ -415,6 +415,20 @@ BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs --browser webk
 BASE_URL=http://localhost:7005 xvfb-run -a node testing/e2e/liquid-frames.mjs --browser firefox
 ```
 
+### 5e. Page moves (hand-run in Chromium, Firefox and WebKit)
+
+`testing/e2e/page-moves.mjs` follows links between pages drawn by Rust and compares each page with the same page loaded:
+`<html>`, `<body>`, head, sheets, colours, structure. The document and the planet's canvas must stay, Back must give the
+page as it was left, and eighteen moves must leave no node or listener behind. Run it after a change to
+`web-rs/crates/client/` or `scripts/web-rs/client.mjs`. In Firefox each part needs a screen of its own, because a window
+behind another is not drawn.
+
+```bash
+BASE=http://localhost:7005; node testing/e2e/page-moves.mjs --url $BASE
+node testing/e2e/page-moves.mjs --url $BASE --member
+for i in 1 2 3; do HEADED=1 xvfb-run -a node testing/e2e/page-moves.mjs --url $BASE --browser firefox --part $i/3 & done; wait
+```
+
 ### 5b. MJify browser scripts (hand-run, not in CI)
 
 `testing/e2e/mjify-app.mjs` drives `/mjify` (upload, solve, cancel, GIF, drawing, no-WebGL2) and

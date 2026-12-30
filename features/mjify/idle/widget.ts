@@ -6,4 +6,11 @@ import { stripUrlLocale } from '@/lib/i18n/url-locale';
 import { idleRouteAllowed } from './routes';
 import { watchIdle } from './watch';
 
-if (idleRouteAllowed(stripUrlLocale(window.location.pathname), true)) watchIdle();
+const watch = () => (idleRouteAllowed(stripUrlLocale(window.location.pathname), true) ? watchIdle() : undefined);
+let watching = watch();
+// A page that takes this one's place in the same document (web-rs/crates/client/pages.js).
+document.addEventListener('rmh:leave', () => watching?.interrupt());
+document.addEventListener('rmh:page', () => {
+  watching?.stop();
+  watching = watch();
+});

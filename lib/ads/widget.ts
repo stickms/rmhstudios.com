@@ -72,10 +72,13 @@ function fill(place: HTMLElement): () => void {
   };
 }
 
+const mounted = new WeakSet<HTMLElement>();
 /** Fills the page's places when this reader may be shown one, again when they answer the cookie notice, and empties
     them when they take the answer back. */
 export function mountAds(root: ParentNode): void {
   for (const place of root.querySelectorAll<HTMLElement>('[data-ad-placement]')) {
+    if (mounted.has(place)) continue;
+    mounted.add(place);
     if (!slotIdFor(place.dataset.adPlacement as AdPlacement)) continue;
     let empty: (() => void) | null = null;
     const sync = () => {

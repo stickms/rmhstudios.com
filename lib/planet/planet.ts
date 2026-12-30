@@ -110,8 +110,9 @@ interface Kept {
   lit?: number;
   glow?: number;
   spin: number;
-  /** How far its night is up, and how long it has been going home, s: the next page goes on with both. */
+  /** How far its night and its names are up, and how long it has been going home, s: the next page goes on with them. */
   dusk?: number;
+  said?: number;
   closing?: number;
   way?: 1 | -1;
   cost: number | undefined;
@@ -135,8 +136,20 @@ const canvasInk = (() => {
   };
 })();
 
-/** Starts the planet over the shell's markup. Returns what stops it. */
-export function mountPlanet(root: HTMLElement): () => void {
+/** What goes from one page to the next that takes its place in the same document: the canvas and all that draws on it. */
+export interface Hand {
+  canvas: HTMLCanvasElement;
+  painter: Painter;
+  beat: Beat;
+  level: number;
+  cost: number | undefined;
+}
+
+/**
+ * Starts the planet over the shell's markup. Returns what stops it; asked to hand over, that gives what the next page's
+ * planet starts with, whose first frame is then the one this page would have drawn next.
+ */
+export function mountPlanet(root: HTMLElement, hand?: Hand): (over?: boolean) => Hand | undefined {
   const stop = new AbortController();
   const on = <T extends Event>(target: EventTarget, type: string, run: (event: T) => void, options = {}) =>
     target.addEventListener(type, run as EventListener, { signal: stop.signal, ...options });
@@ -149,20 +162,24 @@ export function mountPlanet(root: HTMLElement): () => void {
   const body = part('planet');
   const pins = part('pins');
   const word = part('word');
-  if (!frame || !moonBox || !button || !body || !pins || !word) return () => {};
+  if (!frame || !moonBox || !button || !body || !pins || !word) return () => undefined;
 
-  const canvas = document.createElement('canvas');
+  const canvas = hand?.canvas ?? document.createElement('canvas');
   canvas.className = 'globe-nav__water';
   canvas.setAttribute('aria-hidden', 'true');
   body.after(canvas);
   let began = 0;
   /** Null until the graphics card has its program, and for good where there is none: the stylesheet's planet stays. */
-  let painter: Painter | null = null;
+  let painter: Painter | null = hand?.painter ?? null;
   /** Until then the water stands as the last page left it, so nothing is missed. A press does not wait. */
-  let waiting = true;
+  let waiting = !hand;
   /** How long the planet took from nothing to its first frame on the canvas, ms: the next page's cue (`keep`). */
-  let cost: number | undefined;
+  let cost = hand?.cost;
   root.setAttribute('data-live', '');
+  if (painter) {
+    frame.setAttribute('data-planet-wet', '');
+    body.removeAttribute('style');
+  }
 
   const wide = window.matchMedia('(min-width: 1024px)');
   const planet = drop();
@@ -226,7 +243,7 @@ export function mountPlanet(root: HTMLElement): () => void {
   /** Whether the canvas is the window: from the press until everything is at rest again. */
   let widened = false;
   /** How sharp the moving frames are, 1 for as sharp as at rest. */
-  let level = 1;
+  let level = hand?.level ?? 1;
   let late = 0;
   let onTime = 0;
   /** How many frames in time it takes to try a sharper picture again. */
@@ -234,7 +251,7 @@ export function mountPlanet(root: HTMLElement): () => void {
   let drawnAt = 0;
   let next = 0;
   let last: number | null = null;
-  const beat = new Beat();
+  const beat = hand?.beat ?? new Beat();
   let quiet = 0;
   let first = true;
   let still = motionStill();
@@ -701,7 +718,7 @@ export function mountPlanet(root: HTMLElement): () => void {
   const wet = (d: Drop) => (swell() ? d.x + skin.at(along(d)) * 0.9 * side : d.x);
 
   /** Writes a style where it changed. The browser looks at every write, the same value or not. */
-  const written = new WeakMap<Element, Record<string, string>>();
+  const written = new Map<HTMLElement | SVGElement, Record<string, string>>();
   function put(el: HTMLElement | SVGElement, name: string, value: string): void {
     let was = written.get(el);
     if (!was) written.set(el, (was = {}));
@@ -992,6 +1009,7 @@ export function mountPlanet(root: HTMLElement): () => void {
       glow,
       spin,
       dusk,
+      said,
       closing: open ? 0 : closing,
       way,
       cost,
@@ -1007,13 +1025,13 @@ export function mountPlanet(root: HTMLElement): () => void {
     if (kept?.best && kept.best >= 1 / 360) beat.best = Math.min(beat.best, kept.best);
     if (!kept?.bodies || Date.now() - kept.at > KEPT_MS || kept.size !== size()) return;
     // A page already on show has its planet at home with the ember where it was: only that goes on.
-    const shown = performance.getEntriesByType('paint').length > 0;
+    const shown = !hand && performance.getEntriesByType('paint').length > 0;
     for (const [id, d] of bodies()) if (!shown || id === 'ember' || id === 'tail') unpack(d, kept.bodies[id]);
     skin.unpack(kept.skin);
     ({ turn, time, turning, spin, roll = 0, hyper = 0, stir = 0, lit = 0, glow = 0 } = kept);
     flow = 1;
     if (kept.out && !shown) {
-      ({ dusk = 1, closing = 0, way = 1 } = kept);
+      ({ dusk = 1, said = 0, closing = 0, way = 1 } = kept);
       ring = winding(closing);
       setOut(true);
       at = look();
@@ -1253,18 +1271,31 @@ export function mountPlanet(root: HTMLElement): () => void {
     });
   };
   const quick = (readJson<Kept | null>(KEPT, null, { storage: 'session' })?.cost ?? Infinity) <= QUICK_MS;
-  if (quick || performance.getEntriesByType('paint').length > 0) start();
+  if (hand) wake();
+  else if (quick || performance.getEntriesByType('paint').length > 0) start();
   else requestAnimationFrame(() => setTimeout(start));
 
-  return () => {
+  return (over = false) => {
+    if (over) keep();
     stop.abort();
     if (next) cancelAnimationFrame(next);
     for (const observer of [sizes, changes, looks]) observer.disconnect();
-    painter?.release();
+    if (!over) painter?.release();
     canvas.remove();
     nightfall(0);
     sheet?.remove();
+    // This page may be shown again: it is left as the server drew it.
+    for (const [el, styles] of written) for (const name in styles) el.style.removeProperty(name);
+    if (open) {
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', shut);
+      pins.inert = true;
+      const bar = part('bar');
+      if (bar) bar.inert = true;
+      name(undefined);
+    }
     for (const name of ['data-live', 'data-open', 'data-swipe']) root.removeAttribute(name);
     for (const name of ['data-planet-out', 'data-planet-wide', 'data-planet-wet']) frame.removeAttribute(name);
+    return over && painter ? { canvas, painter, beat, level, cost } : undefined;
   };
 }
