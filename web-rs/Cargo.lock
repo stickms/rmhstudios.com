@@ -1799,6 +1799,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "source-client"
+version = "0.1.0"
+dependencies = [
+ "source-formats",
+ "source-render",
+ "source-sim",
+]
+
+[[package]]
+name = "source-formats"
+version = "0.1.0"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "source-render"
+version = "0.1.0"
+dependencies = [
+ "source-formats",
+ "source-sim",
+]
+
+[[package]]
+name = "source-sim"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "source-formats",
+]
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1873,15 +1905,6 @@ dependencies = [
  "throw_error",
  "wasm-bindgen",
  "web-sys",
-]
-
-[[package]]
-name = "tf2-game"
-version = "0.1.0"
-dependencies = [
- "libm",
- "serde",
- "serde_json",
 ]
 
 [[package]]
