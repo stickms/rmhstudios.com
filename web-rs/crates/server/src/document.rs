@@ -81,8 +81,8 @@ impl Documents {
     }
 
     /// The page of a game, for one reader.
-    pub fn game(&self, game: &Game, language: &'static str, viewer: Option<&Viewer>) -> Document {
-        self.games.draw(self.bridge, game, language, viewer.and_then(|viewer| viewer.user.as_ref()))
+    pub fn game(&self, page: (&Game, &str), language: &'static str, viewer: Option<&Viewer>) -> Document {
+        self.games.draw(self.bridge, page, language, viewer.and_then(|viewer| viewer.user.as_ref()))
     }
 
     /// The cookie of a browser that holds the current stylesheets.

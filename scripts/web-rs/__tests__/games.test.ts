@@ -45,16 +45,24 @@ function calls(folder: string) {
   ] as [string, string][];
 }
 
+/** The feature's manifest, or for one with none what its page.json says in its place (`play.ts`). */
+async function manifest(id: string): Promise<{ basePath: string; namespaces: readonly string[] }> {
+  const own = features[`/features/${id}/feature.ts`];
+  if (own) return own();
+  const page = JSON.parse(read(GAMES, id, 'page.json')) as { path: string; namespaces: string[] };
+  return { basePath: page.path, namespaces: page.namespaces };
+}
+
 describe.each(games)('%s in Rust', (id) => {
   it('has a page of a game the site knows', async () => {
-    const feature = await features[`/features/${id}/feature.ts`]!();
+    const feature = await manifest(id);
     expect(feature.basePath).toMatch(/^\/[\w-]+$/);
     const page = JSON.parse(read(GAMES, id, 'page.json')) as { ground: string; ink: string };
     expect([page.ground, page.ink].filter((color) => !/^#[\da-f]{6}$/.test(color))).toEqual([]);
   });
 
   it('says what the English catalog says, under the same key', async () => {
-    const { namespaces } = await features[`/features/${id}/feature.ts`]!();
+    const { namespaces } = await manifest(id);
     const english = Object.assign(
       {},
       ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),

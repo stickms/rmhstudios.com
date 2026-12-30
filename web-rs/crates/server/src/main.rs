@@ -106,6 +106,10 @@ impl Site {
             return Some(response);
         }
         if let Some(game) = self.documents.games.find(request.uri().path()) {
+            // Signing in is Node's: it redirects.
+            if game.0.member && !visitor.session {
+                return None;
+            }
             return self.game(request, game, &visitor).await;
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
@@ -122,13 +126,16 @@ impl Site {
     async fn game(
         &self,
         request: &Request<Incoming>,
-        game: &play::Game,
+        page: (&play::Game, &str),
         visitor: &Visitor<'_>,
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        if page.0.member && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
+            return None;
+        }
+        whole(&mut response, self.documents.game(page, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }

@@ -30,10 +30,41 @@ pub struct Game {
     ground: String,
     ink: String,
     preload: Vec<String>,
+    /// Only a member is drawn it: a visitor, and anyone whose session is gone, is Node's to send to sign in.
+    #[serde(default)]
+    pub member: bool,
+    /// The game's other addresses, each with a head of its own.
+    #[serde(default)]
+    pages: Vec<Page>,
+    /// A head for every address one segment under `path` that is none of the above (a room's).
+    #[serde(default)]
+    under: Option<String>,
     css: String,
     cover: String,
     #[serde(skip)]
     script: Script,
+}
+
+#[derive(Deserialize)]
+struct Page {
+    path: String,
+    head: String,
+}
+
+impl Game {
+    /// The head of the page at `path`, if it is one of this game's.
+    fn head_at(&self, path: &str) -> Option<&str> {
+        if path == self.path {
+            return Some(&self.head);
+        }
+        self.pages.iter().find(|page| page.path == path).map(|page| page.head.as_str())
+    }
+
+    /// The head of an address one segment under the game's, where it has such pages.
+    fn head_under(&self, path: &str) -> Option<&str> {
+        let rest = path.strip_prefix(&self.path)?.strip_prefix('/')?;
+        self.under.as_deref().filter(|_| !rest.is_empty() && !rest.contains('/'))
+    }
 }
 
 /// Its files under `/assets/rs/`.
@@ -69,8 +100,10 @@ impl Games {
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
-    pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+    pub fn find(&self, path: &str) -> Option<(&Game, &str)> {
+        // An address that is named goes before one that is only under another game's.
+        let named = self.games.iter().find_map(|game| Some((game, game.head_at(path)?)));
+        named.or_else(|| self.games.iter().find_map(|game| Some((game, game.head_under(path)?))))
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -100,7 +133,13 @@ impl Games {
     }
 
     /// The page for one reader, in their language. It is never kept.
-    pub fn draw(&self, bridge: &'static Bridge, game: &Game, language: &'static str, user: Option<&User>) -> Document {
+    pub fn draw(
+        &self,
+        bridge: &'static Bridge,
+        (game, head): (&Game, &str),
+        language: &'static str,
+        user: Option<&User>,
+    ) -> Document {
         let words: serde_json::Map<String, Value> = game
             .namespaces
             .iter()
@@ -115,7 +154,7 @@ impl Games {
         let block = |value: &Value| value.to_string().replace('<', "\\u003c");
         let locale = bridge.locale(language);
         let Script { js, wasm } = &game.script;
-        let Game { head, css, cover, ground, ink, .. } = game;
+        let Game { css, cover, ground, ink, .. } = game;
         let mut html = String::with_capacity(head.len() + css.len() + cover.len() + 16 * 1024);
         let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>{head}"#, locale.code, locale.dir());
         for font in &game.preload {
@@ -192,7 +231,8 @@ mod tests {
         let game = json!([
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
-              "css": ".a{}", "cover": "<i></i>" },
+              "css": ".a{}", "cover": "<i></i>", "under": "<title>Room</title>",
+              "pages": [{ "path": "/a-game/more", "head": "<title>More</title>" }] },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
               "preload": [], "css": "", "cover": "" }
         ]);
@@ -214,6 +254,12 @@ mod tests {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
+        for (path, head) in
+            [("/a-game/more", Some("<title>More</title>")), ("/a-game/ABC123", Some("<title>Room</title>"))]
+        {
+            assert_eq!(games.find(path).map(|(_, head)| head), head, "{path}");
+        }
+        assert!(games.find("/a-game/").is_none() && games.find("/a-game/a/b").is_none());
         let page = html(games.draw(for_tests(), game, "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
