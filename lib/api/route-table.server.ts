@@ -802,6 +802,7 @@ import { route as r_lib_personas_api_personas_id_chat } from '@/lib/personas/api
 import { route as r_lib_api_routes_photo_of_the_day } from '@/lib/api/routes/photo-of-the-day.server';
 import { route as r_lib_delight_api_photo_of_the_day_id } from '@/lib/delight/api/photo-of-the-day.$id.server';
 import { route as r_lib_delight_api_photo_of_the_day_vote } from '@/lib/delight/api/photo-of-the-day.vote.server';
+import { route as r_lib_planet_api_planet_tree } from '@/lib/planet/api/planet.tree.server';
 import { route as r_lib_playlists_api_playlists } from '@/lib/playlists/api/playlists.server';
 import { route as r_lib_playlists_api_playlists_id } from '@/lib/playlists/api/playlists.$id.server';
 import { route as r_lib_playlists_api_playlists_id_collaborators } from '@/lib/playlists/api/playlists.$id.collaborators.server';
@@ -2234,6 +2235,7 @@ const API_ROUTES_P: readonly ApiRoute[] = [
   r_lib_api_routes_photo_of_the_day, // /api/photo-of-the-day
   r_lib_delight_api_photo_of_the_day_id, // /api/photo-of-the-day/$id
   r_lib_delight_api_photo_of_the_day_vote, // /api/photo-of-the-day/vote
+  r_lib_planet_api_planet_tree, // /api/planet/tree
   r_lib_playlists_api_playlists, // /api/playlists
   r_lib_playlists_api_playlists_id, // /api/playlists/$id
   r_lib_playlists_api_playlists_id_collaborators, // /api/playlists/$id/collaborators
