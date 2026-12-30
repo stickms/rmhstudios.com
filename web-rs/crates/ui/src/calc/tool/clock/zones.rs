@@ -136,6 +136,21 @@ pub fn find<'a>(typed: &str, zones: &'a [String]) -> Option<&'a String> {
     zones.iter().find(|zone| zone.to_lowercase() == wanted)
 }
 
+/// `asia/ho_chi_minh` as zone names are written; a name with a capital in it is left as typed.
+pub fn capitalised(name: &str) -> String {
+    if name.chars().any(char::is_uppercase) {
+        return name.to_owned();
+    }
+    let mut start = true;
+    name.chars()
+        .map(|c| {
+            let out = if start { c.to_ascii_uppercase() } else { c };
+            start = matches!(c, '/' | '_' | '-');
+            out
+        })
+        .collect()
+}
+
 /// One zone of the board.
 pub struct Row {
     pub zone: String,
@@ -256,5 +271,7 @@ mod tests {
         let zones = vec!["America/New_York".to_owned()];
         assert_eq!(find(" america/new york ", &zones), zones.first());
         assert_eq!(find("Atlantis", &zones), None);
+        assert_eq!(capitalised("asia/ho_chi_minh"), "Asia/Ho_Chi_Minh");
+        assert_eq!(capitalised("America/Port-au-Prince"), "America/Port-au-Prince");
     }
 }

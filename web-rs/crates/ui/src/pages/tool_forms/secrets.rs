@@ -279,11 +279,31 @@ pub fn datauri(f: &mut Form) -> String {
         ]
         .concat(),
     );
+    // Before a file: what one looks like here, said to be an example. It goes when a picture is chosen.
+    let example = f.s("du-example", "Example");
+    let drawing = format!("data:image/svg+xml;charset=utf-8,{}", calc::uri_component(SAMPLE_SVG));
+    let size = SAMPLE_SVG.len();
+    let as_uri = "data:image/svg+xml;base64,".len() + size.div_ceil(3) * 4;
+    let weights = [
+        weight(
+            "sample-original",
+            &f.s("du-original", "File"),
+            &calc::format_bytes(size),
+            size as f64 / as_uri as f64,
+        ),
+        weight("sample-encoded", &f.s("du-encoded", "As a data URI"), &calc::format_bytes(as_uri), 1.0),
+    ]
+    .concat();
+    let sample = when_shown(
+        "sample",
+        &section(&example, "", &format!(r#"{}<div>{weights}</div>"#, stage(&format!(r#"<img src="{drawing}" alt="">"#)))),
+    );
     let encode = panel(
         "mode",
         "encode",
         true,
-        &[drop, error("not-picture", &f.s("cb-error", "That file could not be read as a picture.")), encoded].concat(),
+        &[drop, error("not-picture", &f.s("cb-error", "That file could not be read as a picture.")), encoded, sample]
+            .concat(),
     );
 
     let paste = [
@@ -306,7 +326,11 @@ pub fn datauri(f: &mut Form) -> String {
         &f.s("du-preview", "Picture"),
         "",
         &[
-            stage(&format!(r#"<img data-picture="decoded" alt="{}" hidden>"#, f.s("du-preview-alt", "The decoded picture"))),
+            format!(r#"<p class="t-meta" data-if="example">{example}</p>"#),
+            stage(&format!(
+                r#"<img data-picture="decoded" data-sample="{drawing}" src="{drawing}" alt="{}">"#,
+                f.s("du-preview-alt", "The decoded picture")
+            )),
             format!(
                 r#"<div class="tl-buttons du-get"><a data-download data-slot="button" data-variant="primary" class="{}" hidden>{}<span>{}</span></a></div>"#,
                 crate::ui::button::PRIMARY,

@@ -79,7 +79,23 @@ fn fill_bar(bar: &Element, fraction: f64) {
 /// The compressor's two lengths: what went in and what came out, the longer one the whole width.
 pub(super) fn weigh(tool: &Tool, stage: &str, before: Option<f64>, after: Option<f64>) {
     let Some(weights) = tool.get::<Element>(&["[data-stage=", stage, "] [data-p=weights]"].concat()) else { return };
-    hide(&weights, before.is_none());
+    set_attr(&weights, "data-empty", before.is_none().then_some(""));
+    if before.is_none() {
+        // Nothing in yet: a whole file, and what would come out of it.
+        for name in ["before", "after"] {
+            if let Some(row) = find::<Element>(&weights, &["[data-w=", name, "]"].concat()) {
+                set_style(&row, "visibility", None);
+                if let Some(words) = find::<Element>(&row, "span") {
+                    let size = if name == "after" && stage == "compress" { tool.say("after-limit") } else { "—".to_owned() };
+                    text(&words, &tool.fill(&format!("weigh-{name}"), &[("size", &size)]));
+                }
+                if let Some(bar) = find::<Element>(&row, "i") {
+                    set_style(&bar, "transform", None);
+                }
+            }
+        }
+        return;
+    }
     let whole = before.unwrap_or(0.0).max(after.unwrap_or(0.0)).max(1.0);
     for (name, size) in [("before", before), ("after", after)] {
         let Some(row) = find::<Element>(&weights, &["[data-w=", name, "]"].concat()) else { continue };
@@ -447,6 +463,10 @@ impl App {
         let Some(stage) = t.get::<Element>(&["[data-stage=", kind, "]"].concat()) else { return };
         let items = &state.items;
         set_attr(&stage, "data-filled", (!items.is_empty()).then_some(""));
+        show_act(&stage, "example", items.is_empty());
+        if let Some(empty) = part(&stage, "empty") {
+            hide(&empty, !items.is_empty());
+        }
         self.paint_drop(&stage, !items.is_empty());
         // The file in hand: the one running, else the first.
         let current = items.iter().find(|i| i.status == Status::Running).or_else(|| items.first());
@@ -481,6 +501,8 @@ impl App {
                     },
                 );
                 t.out("figure", &figure);
+                let limit = state.limit.map_or_else(|| "—".to_owned(), |_| figure.clone());
+                set_attr(&t.root, "data-say-after-limit", Some(&limit));
                 let before: f64 = items.iter().map(Item::size).sum();
                 let finished: Vec<f64> =
                     items.iter().filter_map(|i| i.result.as_ref().map(|d| d.blob.size())).collect();

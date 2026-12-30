@@ -3,6 +3,9 @@
 use super::json::{self, Members, Value};
 use crate::calc::html::esc;
 
+/// The same for this tool.
+pub const EXAMPLE: &str = "name,role,joined\nAda,Engineer,1843\nGrace,Admiral,1944\nAlan,Logician,1936";
+
 pub type Rows = Vec<Vec<String>>;
 
 pub struct Parsed {

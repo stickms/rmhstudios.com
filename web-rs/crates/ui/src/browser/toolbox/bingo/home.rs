@@ -13,7 +13,6 @@ use web_sys::Element;
 use super::acts::{self, Pick};
 use super::{Paint, busy, share, store};
 use crate::address::segment;
-use crate::browser::compose::popover::Popover;
 use crate::browser::dom::{all, find, set_attr};
 use crate::browser::toolbox::kit::{self, Did, Tool};
 use crate::browser::{api, listen, stay};
@@ -45,7 +44,6 @@ struct Home {
     tool: Tool,
     c: Rc<Ctx>,
     state: Rc<RefCell<State>>,
-    menu: Popover,
 }
 
 fn rows_of(answer: &Value) -> Vec<Row> {
@@ -179,7 +177,7 @@ impl Home {
             None => picks.extend([Pick::Copy, Pick::Delete]),
         }
         let this = self.clone();
-        acts::menu(&self.c, &self.menu, anchor, &picks, move |pick| {
+        acts::menu(&self.c, anchor, &picks, move |pick| {
             let (this, id, title, row) = (this.clone(), id.clone(), title.clone(), row.clone());
             match pick {
                 Pick::Share => {
@@ -344,7 +342,6 @@ pub fn attach(tool: Tool) {
             keeping: false,
             paint: Paint::default(),
         })),
-        menu: Popover::default(),
     };
     store::import_old_drafts();
     this.read_device();
@@ -352,6 +349,7 @@ pub fn attach(tool: Tool) {
         let reading = this.clone();
         spawn_local(async move { reading.read_account().await });
     }
+    listen(&window(), "pagehide", false, |_| acts::close_menu());
     let hearing = this.clone();
     tool.hear(move |_, did| hearing.heard(did));
     follow_old_link(tool.clone(), c.clone());

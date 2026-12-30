@@ -14,6 +14,15 @@
 .tf-gauge {
   min-width: 0;
 }
+/* What an instrument shows before anything is typed, said in a word beside it. */
+.tf-example {
+  align-self: flex-start;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px dashed var(--site-text-muted);
+  border-radius: var(--site-radius-card);
+}
 .tf-bar {
   display: flex;
   flex-wrap: wrap;
@@ -43,9 +52,8 @@
 }
 .tf-huge {
   margin: 0;
-  min-width: 4ch;
+  min-width: 2.5ch;
   font: 700 clamp(3rem, 9cqi, 7rem) / 1 var(--site-font-display);
-  font-variant-numeric: tabular-nums;
 }
 .tf-says {
   flex: 1 1 16rem;
@@ -102,7 +110,6 @@
 .tf-stats dd {
   margin: 0;
   font: 620 1.75rem / 1.2 var(--site-font-display);
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -114,10 +121,15 @@
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
 }
+.tf-sheet-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
 .tf-shape {
   margin: 0;
   font: 700 clamp(2.5rem, 7cqi, 5rem) / 1 var(--site-font-display);
-  font-variant-numeric: tabular-nums;
 }
 .tf-table {
   height: 26rem;
@@ -248,9 +260,12 @@ html[data-jelly-motion='still'] .tf-fill {
   list-style: decimal;
   padding-inline-start: 1.5rem;
 }
-.tf-proof .contains-task-list {
+.tf-proof li:has(> input[type='checkbox']) {
   list-style: none;
-  padding-inline-start: 0.25rem;
+  margin-inline-start: -1.25rem;
+}
+.tf-proof li > input[type='checkbox'] {
+  margin-inline-end: 0.5rem;
 }
 .tf-proof blockquote {
   border-inline-start: 4px solid var(--site-border);
@@ -294,7 +309,7 @@ html[data-jelly-motion='still'] .tf-fill {
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 0.5rem;
-  height: 9.5rem;
+  height: 10rem;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -303,9 +318,16 @@ html[data-jelly-motion='still'] .tf-fill {
 .tf-rail li {
   display: flex;
   align-items: center;
-  height: 4rem;
-  padding-inline: 1rem;
-  font: 700 clamp(1.125rem, 3cqi, 2.25rem) / 1 var(--site-font-display);
+  height: 2.75rem;
+  padding-inline: 0.625rem;
+  font: 700 1rem / 1 var(--site-font-display);
+}
+@container (min-width: 40rem) {
+  .tf-rail li {
+    height: 4rem;
+    padding-inline: 1rem;
+    font-size: clamp(1.25rem, 3cqi, 2.25rem);
+  }
 }
 .tf-clause {
   background: var(--site-bg-subtle);
@@ -326,7 +348,6 @@ html[data-jelly-motion='still'] .tf-fill {
 .tf-change {
   margin: 0;
   font: 700 clamp(3rem, 9cqi, 7rem) / 1 var(--site-font-display);
-  font-variant-numeric: tabular-nums;
 }
 .tf-scale {
   display: grid;
@@ -354,6 +375,5 @@ html[data-jelly-motion='still'] .tf-fill {
 }
 .tf-bytes {
   font: 620 1.25rem / 1.2 var(--site-font-display);
-  font-variant-numeric: tabular-nums;
   text-align: end;
 }

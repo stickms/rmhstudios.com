@@ -64,9 +64,8 @@ const STILL_OLD: Record<string, string> = {
   study: '/$ /$/edit /$/practice /browse . /review /stats',
   thread: '/$',
   tools: [
-    '/bingo /bingo/$ /clip /codeformat /compress /convert /crop',
-    '/csv /data /datauri /downloader /hash /json /markdown /metadata /ocr /password /pdf /qr',
-    '/sql',
+    '/bingo /bingo/$ /clip /compress /convert /crop',
+    '/downloader /metadata /ocr /pdf',
   ].join(' '),
   tournaments: '/$',
   translate: '.',

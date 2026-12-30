@@ -15,7 +15,6 @@ use web_sys::{Element, Event, HtmlElement, HtmlTextAreaElement};
 
 use super::acts::{self, Pick};
 use super::{Paint, paper, share, store};
-use crate::browser::compose::popover::Popover;
 use crate::browser::dom::{all, find, set_attr, set_style};
 use crate::browser::toolbox::kit::{self, Did, Tool};
 use crate::browser::{api, listen, stay};
@@ -78,7 +77,6 @@ struct Page {
     id: Rc<str>,
     device: bool,
     state: Rc<RefCell<State>>,
-    menu: Popover,
 }
 
 async fn sleep(ms: i32) {
@@ -724,7 +722,7 @@ impl Page {
             picks.push(Pick::Delete);
         }
         let this = self.clone();
-        acts::menu(&self.c, &self.menu, anchor, &picks, move |pick| {
+        acts::menu(&self.c, anchor, &picks, move |pick| {
             let (this, title, setup) = (this.clone(), title.clone(), setup.clone());
             match pick {
                 Pick::Share => {}
@@ -847,8 +845,9 @@ impl Page {
             }
             "menu" => self.open_menu(&did.on),
             "to-edit" => {
+                // After this press has been heard: the tabs' own listener cannot be entered from inside itself.
                 if let Some(tab) = self.tool.get::<HtmlElement>("[data-tab='edit']") {
-                    tab.click();
+                    set_timeout(move || tab.click(), Duration::ZERO);
                 }
             }
             "copy-link" => share::copy(&value("data-path")),
@@ -980,7 +979,6 @@ pub fn attach(tool: Tool) {
             poll: None,
             printed: None,
         })),
-        menu: Popover::default(),
     };
 
     // The server drew the set as it was read: take note of that, then bring in what this device keeps.
@@ -1064,6 +1062,7 @@ pub fn attach(tool: Tool) {
     });
     let gone = page.clone();
     listen(&window(), "pagehide", false, move |_| {
+        acts::close_menu();
         gone.flush();
         if let Some((sheets, _)) = gone.state.borrow_mut().printed.take() {
             sheets.remove();

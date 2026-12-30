@@ -85,24 +85,32 @@ const BARS: usize = 160;
 
 fn json_draw(tool: &Tool) {
     let text = tool.text("text");
-    let mut read = json::parse(&text);
+    let empty = text.trim().is_empty();
+    let shown = if empty { json::EXAMPLE } else { &text };
+    let mut read = json::parse(shown);
     if let Ok(value) = &mut read
         && tool.on("sort")
     {
         json::sort_keys(value);
     }
-    let bad = read.as_ref().err().filter(|_| !text.trim().is_empty()).copied();
+    let bad = read.as_ref().err().copied();
     let written = read.as_ref().ok().map(|value| json::stringify(value, json::indent(&tool.text("indent"))));
     tool.invalid("text", bad.is_some());
     tool.error("error", bad.map(|e| json_error(tool, e)).as_deref());
-    tool.put("output", written.as_deref().unwrap_or_default());
-    copyable(tool, "output", written.is_some());
+    let real = written.as_deref().filter(|_| !empty);
+    tool.put("output", real.unwrap_or_default());
+    copyable(tool, "output", real.is_some());
+    // An empty box shows the example laid out as the choices say, behind the words that ask for one's own.
+    let hint = written.as_deref().filter(|_| empty);
+    attr(tool, "[data-f='output']", "placeholder", Some(hint.unwrap_or_default()));
+    copyable(tool, "text", !text.is_empty());
+    tool.show("example", empty);
     tool.show("stats", written.is_some());
 
-    let (state, mark, status) = match (&written, bad) {
-        (Some(_), _) => ("valid", "✓".to_owned(), tool.say("valid")),
-        (None, Some(e)) => ("error", format!("{}:{}", e.line, e.column), String::new()),
-        (None, None) => ("empty", "{ }".to_owned(), tool.say("empty")),
+    let (state, mark, status) = match bad {
+        Some(e) => ("error", format!("{}:{}", e.line, e.column), String::new()),
+        None if empty => ("example", "{ }".to_owned(), tool.say("empty")),
+        None => ("valid", "✓".to_owned(), tool.say("valid")),
     };
     attr(tool, "[data-o='gauge']", "data-state", Some(state));
     tool.out("mark", &mark);
@@ -179,7 +187,7 @@ fn csv_draw(tool: &Tool, from_json: bool) {
     };
     name_detected(tool, &found);
     tool.show("from-csv", !from_json);
-    let header = from_json || tool.on("header");
+    let header = !typed || from_json || tool.on("header");
 
     let (mut warning, mut error, mut other, mut rows) = (None, None, String::new(), csv::Rows::new());
     if typed && from_json {
@@ -199,6 +207,10 @@ fn csv_draw(tool: &Tool, from_json: bool) {
         rows = parsed.rows;
     }
     tool.put(if from_json { "csv" } else { "json" }, &other);
+    tool.show("example", !typed);
+    if !typed {
+        rows = csv::parse(csv::EXAMPLE, ',').rows;
+    }
     tool.error("error-csv", warning.as_deref());
     tool.error("error-json", error.as_deref());
     tool.invalid("csv", false);

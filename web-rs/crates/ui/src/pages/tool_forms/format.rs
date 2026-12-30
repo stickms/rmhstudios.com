@@ -1,7 +1,7 @@
 //! `components/toolbox/{json,csv,data,markdown,sql,codeformat}`.
 
 use crate::calc::html::esc;
-use crate::calc::tool::format::{csv, data, markdown, sql};
+use crate::calc::tool::format::{csv, data, json as doc, markdown, sql};
 use crate::i18n::use_t;
 use crate::pages::tool::*;
 
@@ -12,6 +12,11 @@ fn named_copy(html: &str, label: &str) -> String {
         &format!(r#"aria-label="{plain}" title="{plain}""#),
         &format!(r#"aria-label="{label}" title="{label}""#),
     )
+}
+
+/// Says that what an instrument shows is not the reader's own.
+fn example(f: &Form, name: &str) -> String {
+    format!(r#"<span class="tf-example" data-if="{name}">{}</span>"#, f.s("format-example", "Example"))
 }
 
 fn lib_failed(f: &mut Form) {
@@ -43,10 +48,16 @@ pub fn json(f: &mut Form) -> String {
     f.say("deep", &deep);
     f.say_count("bytes", "json-bytes", "{{count}} byte", "{{count}} bytes");
 
+    let shown = doc::parse(doc::EXAMPLE).unwrap_or(doc::Value::Null);
+    let written = doc::stringify(&shown, "  ");
+    let depths = doc::silhouette(&shown, 160);
+    let tag = example(f, "example");
     let gauge = format!(
-        r#"<section class="tl-part tf-gauge tf-json" data-o="gauge" data-state="empty"><div class="tf-verdict"><p class="tf-huge" dir="ltr" aria-hidden="true" data-o="mark">{{ }}</p><div class="tf-says"><p class="tf-say" aria-live="polite" data-o="status">{empty}</p>{error}</div></div><div class="tf-plate" dir="ltr"><svg class="tf-skyline" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true"><path data-o="skyline" d=""></path></svg><pre class="tf-spot" hidden><code><span data-o="before"></span><mark data-o="here"></mark><span data-o="after"></span></code></pre></div></section>"#,
+        r#"<section class="tl-part tf-gauge tf-json" data-o="gauge" data-state="example">{tag}<div class="tf-verdict"><p class="tf-huge" dir="ltr" aria-hidden="true" data-o="mark">{{ }}</p><div class="tf-says"><p class="tf-say" aria-live="polite" data-o="status">{empty}</p>{error}</div></div><div class="tf-plate" dir="ltr"><svg class="tf-skyline" viewBox="0 0 {bars} 100" preserveAspectRatio="none" aria-hidden="true"><path data-o="skyline" d="{outline}"></path></svg><pre class="tf-spot" hidden><code><span data-o="before"></span><mark data-o="here"></mark><span data-o="after"></span></code></pre></div></section>"#,
         empty = f.s("json-error-empty", "There is nothing to read yet."),
         error = error("error", ""),
+        bars = depths.len(),
+        outline = doc::skyline(&depths),
     );
     let controls = format!(
         r#"<div class="tf-bar">{}{}</div>"#,
@@ -63,10 +74,12 @@ pub fn json(f: &mut Form) -> String {
         ),
         switch("sort", &f.s("json-sort-keys", "Sort keys"), false, "")
     );
-    let placeholder = format!(r#"placeholder="{}""#, f.s("json-placeholder", "Paste JSON here"));
+    let placeholder =
+        format!(r#"placeholder="{}&#10;&#10;{}""#, f.s("json-placeholder", "Paste JSON here"), esc(&written));
+    let hint = format!(r#"readonly placeholder="{}""#, esc(&written));
     let input = section("", "", &area(f, "text", &f.s("json-input", "JSON"), "", 16, &placeholder, ""));
     let output = named_copy(
-        &area(f, "output", &f.s("json-output", "Formatted"), "", 16, "readonly", ""),
+        &area(f, "output", &f.s("json-output", "Formatted"), "", 16, &hint, ""),
         &f.s("json-copy", "Copy formatted JSON"),
     );
     let stats: String = [
@@ -82,11 +95,35 @@ pub fn json(f: &mut Form) -> String {
     ]
     .iter()
     .map(|&(name, key, english)| {
-        format!(r#"<div><dt class="t-meta">{}</dt><dd><bdi data-o="{name}">—</bdi></dd></div>"#, f.s(key, english))
+        let counted = doc::stats(&shown);
+        let n = match name {
+            "depth" => counted.depth,
+            "objects" => counted.objects,
+            "arrays" => counted.arrays,
+            "keys" => counted.keys,
+            "strings" => counted.strings,
+            "numbers" => counted.numbers,
+            "booleans" => counted.booleans,
+            "nulls" => counted.nulls,
+            _ => written.len(),
+        };
+        // The browser writes the size with its unit.
+        let n = if name == "size" { format!("{n} B") } else { n.to_string() };
+        format!(r#"<div><dt class="t-meta">{}</dt><dd><bdi data-o="{name}">{n}</bdi></dd></div>"#, f.s(key, english))
     })
     .collect();
-    let stats = section(&f.s("json-stats", "Structure"), "", &format!(r#"<dl class="tf-stats">{stats}</dl>"#));
-    [gauge, controls, grid(2, &[input, section("", "", &output)].concat()), when("stats", &stats)].concat()
+    let stats = section(
+        &f.s("json-stats", "Structure"),
+        &example(f, "example"),
+        &format!(r#"<dl class="tf-stats">{stats}</dl>"#),
+    );
+    [
+        gauge,
+        controls,
+        grid(2, &[input, section("", "", &output)].concat()),
+        format!(r#"<div class="tl-when" data-if="stats">{stats}</div>"#),
+    ]
+    .concat()
 }
 
 pub fn csv(f: &mut Form) -> String {
@@ -122,15 +159,21 @@ pub fn csv(f: &mut Form) -> String {
         switch("header", &f.s("csv-header", "First row is a header"), true, ""),
         switch("infer", &f.s("csv-infer", "Read numbers and true/false"), true, "")
     );
-    let pane = |f: &Form, side: &str, label: &str| {
-        section("", "", &[area(f, side, label, "", 12, "", ""), error(&format!("error-{side}"), "")].concat())
+    let rows = csv::parse(csv::EXAMPLE, ',').rows;
+    let other = doc::stringify(&csv::to_json(&rows, true, true), "  ");
+    let word = f.s("format-example", "Example");
+    let pane = |f: &Form, side: &str, label: &str, hint: &str| {
+        // The box is empty, so what stands in it says what it is.
+        let hint = format!(r#"placeholder="{word}&#10;&#10;{}""#, esc(hint));
+        section("", "", &[area(f, side, label, "", 12, &hint, ""), error(&format!("error-{side}"), "")].concat())
     };
-    let left = pane(f, "csv", &f.s("csv-input-csv", "CSV"));
-    let right = pane(f, "json", &f.s("csv-input-json", "JSON array"));
+    let left = pane(f, "csv", &f.s("csv-input-csv", "CSV"), csv::EXAMPLE);
+    let right = pane(f, "json", &f.s("csv-input-json", "JSON array"), &other);
     let sheet = format!(
-        r#"<section class="tl-part tf-gauge tf-sheet"><div class="tf-sheet-head"><h2 class="t-label" data-o="title">{title}</h2><p class="tf-shape" dir="ltr" aria-hidden="true" data-o="shape">0 × 0</p></div><div class="tf-table" data-o="table" role="region" aria-label="{title}" tabindex="0" dir="auto">{table}</div></section>"#,
+        r#"<section class="tl-part tf-gauge tf-sheet"><div class="tf-sheet-head"><div class="tf-sheet-title"><h2 class="t-label" data-o="title">{title}</h2>{tag}</div><p class="tf-shape" dir="ltr" aria-hidden="true" data-o="shape">3 × 3</p></div><div class="tf-table" data-o="table" role="region" aria-label="{title}" tabindex="0" dir="auto">{table}</div></section>"#,
         title = f.s("csv-preview-empty", "Preview"),
-        table = csv::table(&Vec::new(), true),
+        table = csv::table(&rows, true),
+        tag = example(f, "example"),
     );
     [controls, grid(2, &[left, right].concat()), sheet].concat()
 }

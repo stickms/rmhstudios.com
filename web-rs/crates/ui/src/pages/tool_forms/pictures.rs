@@ -6,7 +6,7 @@
 
 use crate::calc::tool::pictures::args::COMBINE_TARGETS;
 use crate::calc::tool::pictures::crop::ASPECTS;
-use crate::calc::tool::pictures::formats::target;
+use crate::calc::tool::pictures::formats::{Kind, target, targets_for};
 use crate::calc::tool::pictures::settings as st;
 use crate::calc::tool::pictures::sizes::PRESETS_MB;
 use crate::icons::{Icon, markup};
@@ -628,8 +628,36 @@ fn queue_parts(f: &mut Form) -> String {
     [row_template(f), preview_template(f)].concat()
 }
 
+/// The way in, and a made-up file to try the tool with.
+fn way_in(f: &mut Form, drop: String) -> String {
+    let example = button("example", &f.s("fc-try-example", "Try an example"), None, Look::Ghost, "");
+    format!(r#"<div class="tlp-way">{drop}<div class="tlp-example">{example}</div></div>"#)
+}
+
+/// What each kind of file can become, as the empty converter shows it.
+fn outputs(f: &Form) -> String {
+    let rows: String = [
+        (Kind::Video, f.s("fc-kind-video", "Video")),
+        (Kind::Audio, f.s("fc-kind-audio", "Audio")),
+        (Kind::Animation, f.s("fc-kind-animation", "GIF")),
+        (Kind::Image, f.s("fc-kind-image", "Picture")),
+        (Kind::Data, f.s("fc-kind-data", "Data")),
+    ]
+    .into_iter()
+    .map(|(kind, label)| {
+        let mut labels: Vec<&str> = targets_for(kind).into_iter().map(|id| target(id).label).collect();
+        // Frames and a single frame are the same pictures.
+        let mut seen = std::collections::HashSet::new();
+        labels.retain(|label| seen.insert(*label));
+        format!(r#"<div><dt>{label}</dt><dd dir="ltr">{}</dd></div>"#, labels.join(" · "))
+    })
+    .collect();
+    format!(r#"<dl class="tlp-outputs" data-p="empty">{rows}</dl>"#)
+}
+
 /// A stage: its reading, the way in, and the editor of the one file.
-fn stage(kind: &str, figure: &str, sub: &str, drop: String, refused: String) -> String {
+fn stage(f: &mut Form, kind: &str, figure: &str, sub: &str, drop: String, refused: String) -> String {
+    let drop = way_in(f, drop);
     format!(
         r#"<section class="tlp-stage" data-stage="{kind}">{}{}{drop}{refused}<div data-p="stage-editor"></div><p class="t-body tlp-locked" data-if="locked" hidden></p></section>"#,
         reading(figure, sub),
@@ -659,7 +687,7 @@ pub fn crop(f: &mut Form) -> String {
     );
     let refused = refused(&f.s("fx-refused", "The cropper takes pictures, GIFs and video."));
     [
-        stage("crop", "0 × 0", "", drop, refused),
+        stage(f, "crop", "0 × 0", "", drop, refused),
         files(f, &f.s("fx-output", "Save"), &f.s("fx-start", "Crop"), &f.s("fx-start-again", "Crop it again")),
         settings(f),
         comforts(f, false),
@@ -691,7 +719,7 @@ pub fn clip(f: &mut Form) -> String {
     );
     let refused = refused(&f.s("fk-refused", "The clipper takes video, sound and GIFs."));
     [
-        stage("clip", "0:00", "", drop, refused),
+        stage(f, "clip", "0:00", "", drop, refused),
         files(f, &f.s("fk-output", "Save"), &f.s("fk-start", "Make the clip"), &f.s("fk-start-again", "Make it again")),
         settings(f),
         comforts(f, false),
@@ -707,7 +735,7 @@ fn weights(f: &mut Form) -> String {
     f.say("weigh-before", before);
     let after = f.t.s("fc-preview-after", "After · {{size}}");
     f.say("weigh-after", after);
-    r#"<div class="tlp-weights" data-p="weights" hidden><div class="tlp-weight" data-w="before"><span class="t-meta"></span><i></i></div><div class="tlp-weight" data-w="after"><span class="t-meta"></span><i></i></div></div>"#.to_owned()
+    r#"<div class="tlp-weights" data-p="weights"><div class="tlp-weight" data-w="before"><span class="t-meta"></span><i></i></div><div class="tlp-weight" data-w="after"><span class="t-meta"></span><i></i></div></div>"#.to_owned()
 }
 
 fn shrink(f: &mut Form) -> String {
@@ -748,6 +776,7 @@ fn shrink(f: &mut Form) -> String {
     f.say("mb", mb);
     let stage = format!(
         r#"<section class="tlp-stage" data-stage="compress"><div class="tlp-limit"><div class="tlp-read"><p class="tlp-figure" dir="ltr"><bdi data-o="figure">{first}</bdi></p><p class="tlp-sub">{under}</p></div><div class="tlp-limit-pick">{pick}{custom}</div></div>{weights}{rail}<p class="t-meta">{hint}</p>{drop}{refused}</section>"#,
+        drop = way_in(f, drop),
         first = mb.replace("{{mb}}", "8"),
         under = f.s("fz-size-limit", "Each file under"),
         pick = choose("limit", &f.s("fz-size", "Size"), "8", &sizes),
@@ -882,8 +911,10 @@ pub fn convert(f: &mut Form) -> String {
             ),
         ),
     );
+    let drop = way_in(f, drop);
+    let outputs = outputs(f);
     let crossing = format!(
-        r#"<section class="tlp-stage" data-stage="convert"><div class="tlp-read"><p class="tlp-figure tlp-cross" dir="ltr"><bdi data-o="from">—</bdi><span aria-hidden="true">→</span><span class="sr-only">&gt;</span><bdi data-o="to">—</bdi></p><p class="tlp-sub" data-o="sub" aria-live="polite" dir="auto"></p></div>{}{drop}{refused}{large}</section>"#,
+        r#"<section class="tlp-stage" data-stage="convert"><div class="tlp-read"><p class="tlp-figure tlp-cross" dir="ltr"><bdi data-o="from">—</bdi><span aria-hidden="true">→</span><span class="sr-only">&gt;</span><bdi data-o="to">—</bdi></p><p class="tlp-sub" data-o="sub" aria-live="polite" dir="auto"></p></div>{}{drop}{outputs}{refused}{large}</section>"#,
         rail(),
     );
     let privacy = format!(

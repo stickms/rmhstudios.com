@@ -342,6 +342,17 @@ struct Board {
     all: Vec<String>,
 }
 
+/// The zone that what was typed names: one the browser lists, or one it reads under another name (some list
+/// `Asia/Calcutta` and read `Asia/Kolkata` too).
+fn named(typed: &str, board: &Board) -> Option<String> {
+    zones::find(typed, &board.all).cloned().or_else(|| {
+        let name = typed.trim().replace(' ', "_");
+        let read = board.readers.of(&name).filter(|_| name.contains('/'))?;
+        let resolved = call(&read, "resolvedOptions", &[]).map(|o| string(&o, "timeZone")).unwrap_or_default();
+        Some(if resolved.eq_ignore_ascii_case(&name) { resolved } else { zones::capitalised(&name) })
+    })
+}
+
 fn keep_zones(board: &Board) {
     if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(&*board.listed.borrow())) {
         let _ = storage.set_item(zones::STORAGE_KEY, &json);
@@ -453,10 +464,10 @@ fn timezones(tool: Tool) {
             }
             return;
         } else if did.act("submit") {
-            if let Some(zone) = zones::find(&tool.text("adding"), &board.all) {
+            if let Some(zone) = named(&tool.text("adding"), &board) {
                 let mut listed = board.listed.borrow_mut();
-                if !listed.contains(zone) && listed.len() < zones::MAX_ZONES {
-                    listed.push(zone.clone());
+                if !listed.iter().any(|z| z.eq_ignore_ascii_case(&zone)) && listed.len() < zones::MAX_ZONES {
+                    listed.push(zone);
                     drop(listed);
                     keep_zones(&board);
                 }

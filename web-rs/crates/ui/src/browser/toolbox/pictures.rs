@@ -6,6 +6,7 @@
 mod archive;
 mod canvas;
 mod editors;
+mod example;
 mod extras;
 mod paint;
 mod preview;
@@ -801,6 +802,7 @@ impl App {
                 self.paint();
             }
             "combine" => self.combine(),
+            "example" => example::try_one(self),
             "hear" => extras::chime(false),
             "advanced" => {
                 let open = on.get_attribute("aria-expanded").as_deref() != Some("true");

@@ -7,6 +7,9 @@ use std::fmt::Write as _;
 /// Deeper than this is refused rather than risking the call stack.
 pub const MAX_DEPTH: usize = 1000;
 
+/// What the empty tool shows its instrument with, and as its box's placeholder. It is never the box's text.
+pub const EXAMPLE: &str = r#"{"name":"toolbox","tools":[{"id":"json","open":true},{"id":"csv","rows":120,"tags":["a","b"]}],"owner":null,"version":2}"#;
+
 /// A document. A number is kept as the text it is written with; a date (TOML's) is written as a string here.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {

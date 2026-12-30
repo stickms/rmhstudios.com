@@ -22,6 +22,11 @@ pub const AI_PROMPT: usize = 600;
 
 pub const FLAGS: [char; 6] = ['g', 'i', 'm', 's', 'u', 'y'];
 
+/// What an untouched tester shows: the pattern its placeholder names, a text for it and where it matches.
+pub const EXAMPLE_PATTERN: &str = r"(?<year>\d{4})-(\d{2})";
+pub const EXAMPLE_TEXT: &str = "Released 2026-11-20, patched 2026-12-01.";
+pub const EXAMPLE_SPANS: [(usize, usize); 2] = [(9, 16), (29, 36)];
+
 /// A pattern pasted as a literal (`/ab+c/gi`): its source and its flags.
 pub fn literal(pattern: &str) -> Option<(&str, &str)> {
     let rest = pattern.strip_prefix('/')?;
@@ -912,6 +917,13 @@ mod tests {
         let want = [("a", None), ("1", Some(0)), ("b", None), ("22", Some(1)), ("c", None)];
         assert_eq!(found, want.map(|(text, at)| Segment { text: text.to_owned(), at }));
         assert!(lit("<a>", &[(0, 1), (2, 2)]).starts_with(r#"<mark data-turn="a">&lt;</mark>a&gt;"#));
+    }
+
+    #[test]
+    fn marks_the_example_where_it_matches() {
+        for (start, end) in EXAMPLE_SPANS {
+            assert!(EXAMPLE_TEXT[start..end].starts_with("2026-1"), "{start}..{end}");
+        }
     }
 
     #[test]

@@ -34,7 +34,7 @@
   color: var(--site-text-muted);
   line-height: 1;
 }
-.rx-line input[data-f='pattern'] {
+.tl-work .rx-line input[data-f='pattern'] {
   flex: 1 1 0;
   min-width: 0;
   height: clamp(4rem, 11cqi, 7.5rem);
@@ -42,20 +42,32 @@
   font: inherit;
   background: none;
   border: 0;
+  border-radius: 0;
+  box-shadow: none;
   outline: none;
+  text-overflow: ellipsis;
 }
 .rx-line input::placeholder {
   font-size: clamp(0.875rem, 2.5cqi, 1.5rem);
 }
 /* A long pattern is set smaller in the same room. */
-.rx-line[data-long='m'] input {
-  font-size: 0.6em;
+.tl-work .rx-line[data-long='m'] input[data-f] {
+  font-size: 0.65em;
 }
-.rx-line[data-long='l'] input {
-  font-size: 0.375em;
+.tl-work .rx-line[data-long='l'] input[data-f] {
+  font-size: max(0.5em, 0.875rem);
+}
+.rx-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 3.75rem;
+}
+.rx-count:empty {
+  display: none;
 }
 .rx-count {
-  min-height: 1.25em;
   margin: 0;
   font: 620 clamp(1.5rem, 4cqi, 3rem) / 1.25 var(--site-font-display);
   font-variant-numeric: tabular-nums;
@@ -120,6 +132,9 @@
   tab-size: 4;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  /* Both the same way whatever the page reads: an Arabic page would set only the copy from the right. */
+  direction: ltr;
+  text-align: left;
   border: 0;
 }
 .rx-lit {
@@ -149,6 +164,11 @@
     inset 0 -0.1875rem 0 var(--site-bg),
     inset 0 -0.25rem 0 var(--site-text);
 }
+/* The example, in the quiet ink, until something is typed. */
+.rx-sheet[data-example] .rx-lit,
+.rx-sheet[data-example] .rx-lit mark {
+  color: var(--site-text-muted);
+}
 .rx-list {
   max-height: 24rem;
   overflow: auto;
@@ -175,6 +195,13 @@
   flex: 1 1 14rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.rx-code {
+  flex-wrap: wrap;
+  column-gap: 1rem;
+}
+.rx-code > span:last-child {
+  margin-inline-start: auto;
 }
 .rx-code code {
   text-align: end;
@@ -217,11 +244,6 @@ html[data-jelly-motion='still'] .rx-ask .rx-busy svg {
 }
 .cb-choose [role='tab'] {
   min-height: 2.75rem;
-}
-.cb-choose [role='tab'][aria-selected='true'] {
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.5rem;
 }
 .cb-halves {
   display: flex;

@@ -217,7 +217,14 @@ fn draw(tool: &Tool) {
     };
     tool.out("count", &count);
     write(tool, "[data-o='list']", &list);
-    write(tool, ".rx-lit", &calc::lit(&text, spans));
+    // Nothing typed yet: the field shows an example behind it, which is in no field.
+    let example = pattern.is_empty() && text.is_empty();
+    tool.show("example", example);
+    if let Some(sheet) = tool.get::<Element>(".rx-sheet") {
+        set_attr(&sheet, "data-example", example.then_some(""));
+    }
+    let behind = if example { calc::lit(calc::EXAMPLE_TEXT, &calc::EXAMPLE_SPANS) } else { calc::lit(&text, spans) };
+    write(tool, ".rx-lit", &behind);
 
     outline(tool, calc::literal(&pattern).map_or(pattern.as_str(), |(source, _)| source));
 
@@ -333,7 +340,9 @@ fn regex(tool: &Tool) {
     can_ask(tool, false);
     let busy = Rc::new(Cell::new(false));
     tool.hear(move |tool, did| {
-        if did.act("insert") {
+        if did.act("example") {
+            fill_in(tool, calc::EXAMPLE_PATTERN, "g", Some(calc::EXAMPLE_TEXT));
+        } else if did.act("insert") {
             insert(tool, &did.on);
         } else if did.act("examples-go") {
             let letter = js_sys::RegExp::new(r"^\p{L}$", "u");

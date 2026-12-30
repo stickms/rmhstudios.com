@@ -42,7 +42,15 @@ fn gauge(f: &Form) -> String {
         &format!(r#"spellcheck="false" autocapitalize="off" dir="ltr" placeholder="{placeholder}""#),
     );
     format!(
-        r#"<section class="tl-part rx-gauge" data-field="pattern"><div class="flex min-h-9 items-center justify-between gap-3"><label class="{LABEL}" data-slot="label" for="tl-pattern">{label}</label>{copy}</div><div class="rx-line" dir="ltr"><span class="rx-slash" aria-hidden="true">/</span>{input}<span class="rx-slash" aria-hidden="true">/<span data-o="flags">g</span></span></div>{fault}<p class="rx-count" aria-live="polite" data-o="count"></p></section>"#,
+        r#"<section class="tl-part rx-gauge" data-field="pattern"><div class="flex min-h-9 items-center justify-between gap-3"><label class="{LABEL}" data-slot="label" for="tl-pattern">{label}</label>{copy}</div><div class="rx-line" dir="ltr"><span class="rx-slash" aria-hidden="true">/</span>{input}<span class="rx-slash" aria-hidden="true">/<span data-o="flags">g</span></span></div>{fault}<div class="rx-foot"><p class="rx-count" aria-live="polite" dir="auto" data-o="count"></p><p class="t-body text-site-text-muted" data-if="example">{note}</p>{use_it}</div></section>"#,
+        note = f.s("regex-example-note", "An example. Type your own, or use this one."),
+        use_it = button(
+            "example",
+            &f.s("regex-example-use", "Use this example"),
+            None,
+            Look::Default,
+            r#"data-if="example""#
+        ),
         fault = error("error", ""),
     )
 }
@@ -51,7 +59,8 @@ fn gauge(f: &Form) -> String {
 fn specimen(f: &Form) -> String {
     let label = f.s("regex-text", "Test text");
     format!(
-        r#"<section class="tl-part rx-specimen"><label class="{LABEL}" data-slot="label" for="tl-text">{label}</label><div class="rx-surface" dir="ltr"><div class="rx-sheet"><div class="rx-lit" aria-hidden="true">&#8203;</div><textarea id="tl-text" class="rx-type" data-f="text" spellcheck="false" autocapitalize="off" dir="ltr"></textarea></div></div><ol class="rx-list" data-o="list"></ol></section>"#
+        r#"<section class="tl-part rx-specimen"><label class="{LABEL}" data-slot="label" for="tl-text">{label}</label><div class="rx-surface" dir="ltr"><div class="rx-sheet" data-example=""><div class="rx-lit" aria-hidden="true">{ghost}</div><textarea id="tl-text" class="rx-type" data-f="text" spellcheck="false" autocapitalize="off" dir="ltr"></textarea></div></div><ol class="rx-list" data-o="list"></ol></section>"#,
+        ghost = calc::lit(calc::EXAMPLE_TEXT, &calc::EXAMPLE_SPANS),
     )
 }
 

@@ -170,7 +170,7 @@ pub fn cron_builder(f: &mut Form) -> String {
     );
     let after = format!(
         r#"<section class="tl-part"><div data-o="runs">{}</div><p class="t-body text-site-text-muted"><a class="ck-link" href="{}">{}</a></p></section>"#,
-        format!(r#"<div class="tl-row"><span class="t-body text-site-text-muted">—</span></div>"#).repeat(5),
+        r#"<div class="tl-row"><span class="t-body text-site-text-muted">—</span></div>"#.repeat(5),
         localized("/tools/cron"),
         f.s("cronb-check-link", "Check an existing expression")
     );

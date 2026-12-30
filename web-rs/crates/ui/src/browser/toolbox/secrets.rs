@@ -395,6 +395,7 @@ fn encode(tool: &Tool, file: File) {
         let uri = format!("data:{kind};base64,{}", base64(&bytes, false));
         filled(&tool, "picture");
         tool.show("encoded", true);
+        tool.show("sample", false);
         picture(&tool, "shown", calc::picture_ending(&uri).map(|_| uri.as_str()));
         tool.out("name", &file.name());
         tool.out("original", &calc::format_bytes(bytes.len()));
@@ -419,7 +420,10 @@ fn decode(tool: &Tool) {
     let wrong = !trimmed.is_empty() && ending.is_none();
     tool.invalid("pasted", wrong);
     tool.show("decode-error", wrong);
-    picture(tool, "decoded", ending.map(|_| trimmed));
+    // With nothing pasted the table holds the example.
+    tool.show("example", trimmed.is_empty());
+    let sample = tool.get::<Element>("[data-sample]").and_then(|image| image.get_attribute("data-sample"));
+    picture(tool, "decoded", ending.map(|_| trimmed).or(sample.as_deref().filter(|_| trimmed.is_empty())));
     if let Some(link) = tool.get::<Element>("[data-download]") {
         set_attr(&link, "href", ending.map(|_| trimmed));
         set_attr(&link, "download", ending.map(|ending| format!("image.{ending}")).as_deref());

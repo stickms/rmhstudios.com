@@ -26,7 +26,7 @@
     linear-gradient(90deg, var(--site-border) 1px, transparent 1px);
   background-size: 3rem 3rem;
 }
-.tlp-stage[data-stage='crop'] :is(.tlp-read, .tlp-crop [data-p='fields'], .tl-drop) {
+.tlp-stage[data-stage='crop'] :is(.tlp-crop [data-p='fields'], .tl-drop) {
   background-color: var(--site-surface);
 }
 .tlp-read {
@@ -92,7 +92,79 @@ html[data-jelly-motion='still'] :is(.tlp-rail, .tlp-bar, .tlp-weight) i {
   transition: none;
 }
 
-/* The way in, inside its stage. */
+/* The way in, inside its stage: the large thing before a file is in. */
+.tlp-way {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.tlp-example {
+  display: flex;
+  justify-content: center;
+}
+.tlp-example:has([hidden]) {
+  display: none;
+}
+.tlp-stage:not([data-filled]) .tl-drop {
+  min-height: clamp(18rem, 42vh, 26rem);
+}
+/* The cropper's way in is a crop box, its four corners held. */
+.tlp-stage[data-stage='crop']:not([data-filled]) .tl-drop {
+  border: 1px solid var(--site-text);
+  border-radius: 0;
+  background:
+    linear-gradient(var(--site-text) 0 0) left top / 2rem 0.5rem no-repeat,
+    linear-gradient(var(--site-text) 0 0) left top / 0.5rem 2rem no-repeat,
+    linear-gradient(var(--site-text) 0 0) right top / 2rem 0.5rem no-repeat,
+    linear-gradient(var(--site-text) 0 0) right top / 0.5rem 2rem no-repeat,
+    linear-gradient(var(--site-text) 0 0) left bottom / 2rem 0.5rem no-repeat,
+    linear-gradient(var(--site-text) 0 0) left bottom / 0.5rem 2rem no-repeat,
+    linear-gradient(var(--site-text) 0 0) right bottom / 2rem 0.5rem no-repeat,
+    linear-gradient(var(--site-text) 0 0) right bottom / 0.5rem 2rem no-repeat;
+  background-color: var(--site-surface);
+}
+/* The clipper's is the tape: ticked along both edges, an end at each side. */
+.tlp-stage[data-stage='clip']:not([data-filled]) .tl-drop {
+  border-style: solid;
+  border-width: 1px 0.5rem;
+  border-color: var(--site-text);
+  background: repeating-linear-gradient(90deg, var(--site-edge) 0 1px, transparent 1px 2.5%) top / 100% 1.5rem no-repeat,
+    repeating-linear-gradient(90deg, var(--site-edge) 0 1px, transparent 1px 2.5%) bottom / 100% 1.5rem no-repeat;
+}
+/* What can come out of what, under the converter's way in. */
+.tlp-outputs {
+  display: grid;
+  margin: 0;
+}
+.tlp-outputs > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--site-border);
+}
+.tlp-outputs dt {
+  font-weight: 600;
+}
+.tlp-outputs dd {
+  margin: 0;
+  color: var(--site-text-muted);
+  font: 0.875rem / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+[dir='rtl'] .tlp-outputs dd {
+  text-align: right;
+}
+/* Before any file, the second length is only drawn around. */
+.tlp-weights[data-empty] .tlp-weight i {
+  background: transparent;
+  border: 1px dashed var(--site-edge);
+  transform: none;
+}
+.tlp-weights[data-empty] .tlp-weight[data-w='after'] i {
+  width: 33%;
+  border: 2px solid var(--site-accent);
+}
 .tlp-stage .tl-drop {
   background: transparent;
   min-height: 16rem;

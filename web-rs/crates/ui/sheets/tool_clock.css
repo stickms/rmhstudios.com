@@ -98,6 +98,9 @@
     --n: 31;
   }
 }
+.tl-work [data-tabs='zone'] button {
+  min-height: 2.75rem;
+}
 .ck-runs li {
   padding-block: 0.5rem;
 }

@@ -2,18 +2,19 @@
 //! (`BingoSetMenu`). Each says so when it could not be done.
 //! Its words are those of `use_t("toolbox")`, through `Ctx`: the build reads this line to carry them.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde_json::{Value, json};
-use web_sys::Element;
+use wasm_bindgen::JsCast;
+use web_sys::{Element, HtmlElement};
 
 use super::store;
 use crate::address::segment;
-use crate::browser::compose::popover::{Menu, Popover};
 use crate::browser::dom::{self, set_attr};
-use crate::browser::{api, lazy, stay};
+use crate::browser::{api, lazy, listen, menu, stay};
 use crate::calc::placement::{Align, Side};
 use crate::calc::tool::bingo::view::Ctx;
 use crate::calc::tool::bingo::{self as cards, Setup};
@@ -183,11 +184,23 @@ pub enum Pick {
     Delete,
 }
 
+type Open = (menu::Open, HtmlElement, Element);
+thread_local!(static OPEN: RefCell<Option<Open>> = const { RefCell::new(None) });
+
+pub fn close_menu() {
+    if let Some((held, panel, trigger)) = OPEN.with(|open| open.borrow_mut().take()) {
+        // Gone from the page before `held` hands focus back.
+        panel.remove();
+        drop(held);
+        set_attr(&trigger, "aria-expanded", Some("false"));
+    }
+}
+
 /// The set's menu by `anchor`, with what this visitor may do.
-pub fn menu(c: &Ctx, popover: &Popover, anchor: &Element, picks: &[Pick], run: impl Fn(Pick) + 'static) {
-    if anchor.get_attribute("aria-expanded").as_deref() == Some("true") {
-        popover.close();
-        set_attr(anchor, "aria-expanded", Some("false"));
+pub fn menu(c: &Ctx, anchor: &Element, picks: &[Pick], run: impl Fn(Pick) + 'static) {
+    let again = OPEN.with(|open| open.borrow().as_ref().is_some_and(|(_, _, held)| held == anchor));
+    close_menu();
+    if again {
         return;
     }
     let rows: String = picks
@@ -208,35 +221,29 @@ pub fn menu(c: &Ctx, popover: &Popover, anchor: &Element, picks: &[Pick], run: i
             )
         })
         .collect();
-    let spec = Menu {
-        role: "menu",
-        label: c.t.s("bingo-menu-panel", "Set actions"),
-        class: "w-52 py-1.5",
-        side: Side::Bottom,
-        align: Align::End,
-        focus: true,
-    };
-    let Some(panel) = popover.open(anchor, &spec, &rows) else { return };
+    let html = format!(
+        r#"<div role="menu" aria-label="{}" tabindex="-1" data-slot="anchored-menu" data-side="bottom" data-align="end" data-motion="pop" data-state="open" class="anchored-menu surface-overlay py-1.5 w-52" style="top:0;left:0;visibility:hidden">{rows}</div>"#,
+        dom::esc(c.t.s("bingo-menu-panel", "Set actions"))
+    );
+    let Some(panel) = dom::append(&html).and_then(|p| p.dyn_into::<HtmlElement>().ok()) else { return };
+    let options = menu::Options { side: Side::Bottom, align: Align::End, over: None, focus: true };
+    let held = menu::open(panel.clone(), anchor.clone(), options, Rc::new(close_menu));
     set_attr(anchor, "aria-expanded", Some("true"));
-    let (menu, trigger, run) = (popover.clone(), anchor.clone(), Rc::new(run));
-    let pressed = dom::on(&panel, "click", move |event| {
-        let Some(act) = dom::act(&event) else { return };
-        let pick = match act.as_str() {
-            "share" => Pick::Share,
-            "copy" => Pick::Copy,
-            "report" => Pick::Report,
-            "leave" => Pick::Leave,
-            "delete" => Pick::Delete,
+    // The listener lives as long as the panel, which is removed on close.
+    listen(&panel, "click", false, move |event| {
+        let pick = match dom::act(&event).as_deref() {
+            Some("share") => Pick::Share,
+            Some("copy") => Pick::Copy,
+            Some("report") => Pick::Report,
+            Some("leave") => Pick::Leave,
+            Some("delete") => Pick::Delete,
             _ => return,
         };
-        set_attr(&trigger, "aria-expanded", Some("false"));
-        let (menu, run) = (menu.clone(), run.clone());
-        spawn_local(async move {
-            menu.close();
-            run(pick);
-        });
+        event.stop_propagation();
+        close_menu();
+        run(pick);
     });
-    popover.listen([pressed]);
+    OPEN.with(|open| *open.borrow_mut() = Some((held, panel, anchor.clone())));
 }
 
 pub fn report(id: &str) {
