@@ -67,16 +67,20 @@
 }
 [data-planet-out] .globe-nav__sky {
   z-index: var(--z-hub-orb-open);
+}
+/* The canvas is the window from the press until everything is at rest again: a canvas that changes size stops the browser
+   for a frame or two, so that waits until nothing moves. */
+[data-planet-wide] .globe-nav__sky {
   overflow: visible;
   translate: none;
 }
-[data-planet-out] .globe-nav__water {
+[data-planet-wide] .globe-nav__water {
   position: fixed;
   inline-size: 100vw;
   block-size: 100dvh;
 }
 /* Off both edges, where Safari takes its strips' colour from a fixed layer (iOS edge contract). */
-html.ios-webkit [data-planet-out] .globe-nav__water {
+html.ios-webkit [data-planet-wide] .globe-nav__water {
   inset-block-start: 16px;
   block-size: calc(100dvh - 32px);
 }
@@ -279,11 +283,17 @@ html.ios-webkit[data-planet-night] body {
   inline-size: 0;
   block-size: 0;
   z-index: calc(var(--z-hub-orb-open) + 2);
-  visibility: hidden;
+  /* Not `visibility`, which every part inherits: a hundred elements restyled in the frame the planet opens and in the one
+     it lands. They are `inert` while they are away. */
+  opacity: 0;
+  pointer-events: none;
   direction: ltr;
 }
 [data-planet-out] .globe-nav__pins {
-  visibility: visible;
+  opacity: 1;
+}
+.globe-nav[data-open] .globe-nav__pin {
+  pointer-events: auto;
 }
 .globe-nav .globe-nav__pin {
   position: absolute;
@@ -589,8 +599,7 @@ html.ios-webkit[data-planet-night] body {
     pointer-events: auto;
   }
   .site-shell__frame[data-planet-out] .globe-nav__dock,
-  .globe-nav__veil,
-  .globe-nav[data-open] .globe-nav__pin {
+  .globe-nav__veil {
     pointer-events: auto;
   }
   .globe-nav:not([data-open]) .globe-nav__veil {
@@ -603,7 +612,7 @@ html.ios-webkit[data-planet-night] body {
   html.ios-webkit .globe-nav__sky {
     mask-image: linear-gradient(transparent 16px, black 96px calc(100% - 96px), transparent calc(100% - 16px));
   }
-  html.ios-webkit [data-planet-out] .globe-nav__sky {
+  html.ios-webkit [data-planet-wide] .globe-nav__sky {
     mask-image: none;
   }
 }

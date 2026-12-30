@@ -98,8 +98,6 @@ export class Painter {
   private readonly at: Record<string, WebGLUniformLocation | null> = {};
   private readonly numbers = new Float32Array(DROPS * 3);
   private readonly skin = new Float32Array(96);
-  /** Device px a CSS px. */
-  private density = 0;
   private readonly armAt: Record<string, WebGLUniformLocation | null> = {};
   private readonly from = new Float32Array(ARMS * 4);
   private readonly to = new Float32Array(ARMS * 4);
@@ -224,25 +222,38 @@ export class Painter {
     if (!program || !arm) return ready(null);
     const both = (what: number) => gl.getProgramParameter(program, what) && gl.getProgramParameter(arm, what);
     const aside = gl.getExtension('KHR_parallel_shader_compile');
+    // Firefox has no such extension, and there the page would stand still until the driver answers. A fence behind the
+    // compiler's work says when it is done, and asking it never waits.
+    const fence = aside ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (fence) gl.flush();
+    const done = () =>
+      aside ? both(aside.COMPLETION_STATUS_KHR) : !fence || gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED;
     const look = () => {
       if (gl.isContextLost()) ready(null);
-      else if (aside && !both(aside.COMPLETION_STATUS_KHR)) setTimeout(look, 16);
+      else if (!done()) setTimeout(look, 16);
       else ready(both(gl.LINK_STATUS) ? new Painter(canvas, gl, program, arm) : null);
     };
     look();
   }
 
-  paint(scene: Scene, density: number): void {
+  /**
+   * The canvas has `most` pixels a CSS px, and changes size only with the box. With a `share` under 1 the picture is drawn
+   * that much smaller beside it, and laid over the canvas by the graphics card.
+   */
+  paint(scene: Scene, most: number, share = 1): void {
     const { gl, canvas, at, numbers } = this;
     const { box } = scene;
-    const width = Math.max(1, Math.round(box.width * density));
-    const height = Math.max(1, Math.round(box.height * density));
-    if (canvas.width !== width || canvas.height !== height || this.density !== density) {
-      canvas.width = width;
-      canvas.height = height;
-      this.density = density;
-      gl.viewport(0, 0, width, height);
+    const across = Math.max(1, Math.round(box.width * most));
+    const down = Math.max(1, Math.round(box.height * most));
+    if (canvas.width !== across || canvas.height !== down) {
+      canvas.width = across;
+      canvas.height = down;
     }
+    const density = most * share;
+    const width = share < 1 ? Math.max(1, Math.round(box.width * density)) : across;
+    const height = share < 1 ? Math.max(1, Math.round(box.height * density)) : down;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, share < 1 ? this.smaller(across, down) : null);
+    gl.viewport(0, 0, width, height);
     const three = (drops: readonly Drop[]) => {
       drops.forEach((d, i) => numbers.set([d.x, d.y, Math.max(0, d.r)], i * 3));
       return numbers.subarray(0, Math.max(1, drops.length) * 3);
@@ -277,17 +288,19 @@ export class Painter {
     gl.uniform3fv(at.Dye!, scene.dyes.flat());
     // While the planet is out the canvas is the window, and most of that is empty.
     const size = { width: width / density, height: height / density };
-    const found = scene.swell
-      ? 0
-      : cells(
-          this.grid,
-          size,
-          [scene.planet, scene.moon, ...drops, ...scene.ember].map((d) => ({
-            x: d.x - box.left,
-            y: d.y - box.top,
-            r: d.r,
-          })),
-        );
+    // The same goes for the limb until the canvas is the sidebar's again.
+    const found =
+      scene.swell && box.width < scene.window.width * 0.9
+        ? 0
+        : cells(
+            this.grid,
+            size,
+            [scene.planet, scene.moon, ...drops, ...scene.ember].map((d) => ({
+              x: d.x - box.left,
+              y: d.y - box.top,
+              r: d.r + (scene.swell ? 24 : 0),
+            })),
+          );
     gl.enable(gl.BLEND);
     if (found) {
       gl.bindVertexArray(this.some);
@@ -304,6 +317,27 @@ export class Painter {
       gl.bindVertexArray(this.ribbon);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (PIECES + 1) * 2, arms);
     }
+    if (share < 1) {
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, across, down, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    }
+  }
+
+  private aside: { buffer: WebGLFramebuffer; colour: WebGLTexture; width: number; height: number } | null = null;
+  /** Room for a picture smaller than the canvas. It is made once a size of canvas, and none of it before it is asked for. */
+  private smaller(width: number, height: number): WebGLFramebuffer {
+    const { gl } = this;
+    this.aside ??= { buffer: gl.createFramebuffer(), colour: gl.createTexture(), width: 0, height: 0 };
+    const { aside } = this;
+    if (aside.width < width || aside.height < height) {
+      [aside.width, aside.height] = [Math.max(aside.width, width), Math.max(aside.height, height)];
+      gl.bindTexture(gl.TEXTURE_2D, aside.colour);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, aside.width, aside.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, aside.buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, aside.colour, 0);
+    }
+    return aside.buffer;
   }
 
   /** The night behind the open planet, and its threads on their way out to the places, under the glass. Says how many. */

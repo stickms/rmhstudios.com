@@ -55,12 +55,19 @@ liquid is what those links stand on, never something to wait for or to find them
   ground before the dark was there, and the strip beside it changed in one step.
 - **On iOS** nothing fixed may be painted at the window's edges, so the canvas's night fades out 16px short of them and
   the veil is a sheet on the page itself, as long as it is, that scrolls with it. Past the page is the root's own
-  colour, which goes in twelve steps because each one paints the window.
-- **It goes home spinning down** (owner, the same day: "a closing navigation animation (maybe a spin down?)"). The names
-  go first. The ring turns on the way it was turning, with its drops and its threads, winds in to the ball and runs down
-  while the page is already back; the ball turns on in its place for a moment longer. It is worked out from the time
-  that has passed (`whirl`, `winding`), so it is the same at 60 and at 240 frames a second, and takes a little over half
-  a second. The page under it answers from the first frame.
+  colour, which goes in twelve steps because each one paints the window; on a computer whose scrollbar takes room it
+  goes in six, and where nothing is past the page not at all.
+- **It goes home spinning down** (owner, the same day: "a closing navigation animation (maybe a spin down?)"). The ring
+  turns on the way it was turning, with its drops and its threads, winds in to the ball and runs down while the page is
+  already back; the ball turns on in its place for a moment longer. It is worked out from the time that has passed
+  (`whirl`, `winding`), so it is the same at 60 and at 240 frames a second, and takes a little over half a second. The
+  page under it answers from the first frame.
+
+- **A name goes with its orb** (owner, 2026-12-30: "labels on the left pop in after the animation instead of actually
+  following the orbs"). On a desktop the sidebar's own names ride out on their drops until the ones in orbit are up, and
+  on the way home they are on their drops from the second frame, white while it is night and in the page's ink after it.
+  Nothing takes their place at the end. What stands on no drop (the brand, a group's name, a page's index) is there
+  again as the ring winds in.
 
 ## The hypersphere in the glass
 
@@ -129,6 +136,17 @@ when React goes.
   changed, and there is one layer a place. The threads are ribbons (40 pieces each) and not worked out for every pixel.
   While the planet is out only the 40px cells its balls and their light reach are drawn, about 45% of a 1440 by 900
   window.
+- **Nothing stops the page** (owner, 2026-12-30: "theres still a lot of lag especially when navigating or using the
+  liquid elements on firefox"). Firefox was profiled, and these are what held it up:
+  - _Another size of canvas._ Every browser stops to make the new surface, up to 24 ms in Firefox. The canvas grows
+    once, on the press, and shrinks once everything is at rest (`data-planet-wide`). A machine that falls behind draws
+    fewer pixels beside the canvas and has the graphics card stretch them (`share` in painter.ts).
+  - _Asking where home is._ The frame was restyled twice to ask it, 20 ms at the press and again at the landing. It is
+    where it was last seen.
+  - _The compiler._ Firefox cannot say whether a program is compiled (`KHR_parallel_shader_compile`) and waits for it
+    when asked. A fence behind the work says so without a wait.
+  - _Inherited properties._ `--heat` and `--grow` restyled every line of every icon in the sidebar in every frame. The
+    script writes `scale` and `translate` on the two parts that use them, to a tenth of a pixel.
 - **It never trails the page.** Safari's toolbar and Android's address bar move the bottom of the window during a
   scroll. The stylesheet alone moves the moon's box and the canvas with it, and the water inside is carried along by
   exactly as much, never by its springs: a spring there drew the globe behind its own button. A page that is held up
@@ -137,8 +155,9 @@ when React goes.
   finger one to one and goes on at the speed it was let go.
 
 State is attributes, and the script owns them: `data-live` (it runs) and `data-open` (the menu is open) on `.globe-nav`;
-`data-planet-wet` (the canvas draws the water) and `data-planet-out` (the planet is away from home) on
-`.site-shell__frame`; `data-planet-night` (the page's ground is dark) on `html`; `data-yield` on a row that gave way.
+`data-planet-wet` (the canvas draws the water), `data-planet-out` (the planet is away from home) and `data-planet-wide`
+(the canvas is the window, until everything is at rest) on `.site-shell__frame`; `data-planet-night` (the page's ground
+is dark) on `html`; `data-yield` on a row that gave way.
 
 ## What it owes
 

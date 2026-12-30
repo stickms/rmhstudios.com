@@ -19,14 +19,62 @@ export interface LedgerRow {
 export const GENESIS = '0'.repeat(64);
 
 export const LEDGER_ROWS: readonly LedgerRow[] = [
-  { no: 1, run: 'hh-dt-0.025', model: 'hh@1d6c…b30', params: 'rk4 dt=0.025ms I=10uA/cm2 T=40ms', outputs: 'spikes ee14…7a2' },
-  { no: 2, run: 'ce302-ens-014', model: 'graph@2be5…91a', params: 'rk4 dt=0.5ms w~U(0,2) tau~U(5,50)ms seed 14', outputs: 'state 9ac2…f60' },
-  { no: 3, run: 'pd14-full', model: 'pd14@77a9…e12', params: 'exact dt=0.1ms 64 ranks seed 55', outputs: 'spikes c93f…a01' },
-  { no: 4, run: 'b2000-g5-eta2', model: 'lif@4e1a…0c7', params: 'expEuler dt=0.1ms g=5 eta=2 seed 2000', outputs: 'spikes 51d0…b9e' },
-  { no: 5, run: 'b2000-g5-eta2-half', model: 'lif@4e1a…0c7', params: 'expEuler dt=0.05ms g=5 eta=2 seed 2000', outputs: 'spikes 0b7e…d42' },
-  { no: 6, run: 'b2000-g5-eta2-s2001', model: 'lif@4e1a…0c7', params: 'expEuler dt=0.1ms g=5 eta=2 seed 2001', outputs: 'spikes a4c9…1fe' },
-  { no: 7, run: 'nm-port-8bit', model: 'lif@4e1a…0c7', params: 'chip dt=1ms weights 8 bit round-to-nearest', outputs: 'spikes 3e88…c05' },
-  { no: 8, run: 'nm-port-4bit', model: 'lif@4e1a…0c7', params: 'chip dt=1ms weights 4 bit round-to-nearest', outputs: 'spikes d150…8aa' },
+  {
+    no: 1,
+    run: 'hh-dt-0.025',
+    model: 'hh@1d6c…b30',
+    params: 'rk4 dt=0.025ms I=10uA/cm2 T=40ms',
+    outputs: 'spikes ee14…7a2',
+  },
+  {
+    no: 2,
+    run: 'ce302-ens-014',
+    model: 'graph@2be5…91a',
+    params: 'rk4 dt=0.5ms w~U(0,2) tau~U(5,50)ms seed 14',
+    outputs: 'state 9ac2…f60',
+  },
+  {
+    no: 3,
+    run: 'pd14-full',
+    model: 'pd14@77a9…e12',
+    params: 'exact dt=0.1ms 64 ranks seed 55',
+    outputs: 'spikes c93f…a01',
+  },
+  {
+    no: 4,
+    run: 'b2000-g5-eta2',
+    model: 'lif@4e1a…0c7',
+    params: 'expEuler dt=0.1ms g=5 eta=2 seed 2000',
+    outputs: 'spikes 51d0…b9e',
+  },
+  {
+    no: 5,
+    run: 'b2000-g5-eta2-half',
+    model: 'lif@4e1a…0c7',
+    params: 'expEuler dt=0.05ms g=5 eta=2 seed 2000',
+    outputs: 'spikes 0b7e…d42',
+  },
+  {
+    no: 6,
+    run: 'b2000-g5-eta2-s2001',
+    model: 'lif@4e1a…0c7',
+    params: 'expEuler dt=0.1ms g=5 eta=2 seed 2001',
+    outputs: 'spikes a4c9…1fe',
+  },
+  {
+    no: 7,
+    run: 'nm-port-8bit',
+    model: 'lif@4e1a…0c7',
+    params: 'chip dt=1ms weights 8 bit round-to-nearest',
+    outputs: 'spikes 3e88…c05',
+  },
+  {
+    no: 8,
+    run: 'nm-port-4bit',
+    model: 'lif@4e1a…0c7',
+    params: 'chip dt=1ms weights 4 bit round-to-nearest',
+    outputs: 'spikes d150…8aa',
+  },
 ];
 
 /** The text a line's hash covers: the hash above it, then its own cells, joined by a bar. */

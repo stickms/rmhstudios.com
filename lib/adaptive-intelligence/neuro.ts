@@ -106,7 +106,12 @@ export function hhDeriv(s: Hh, I: number): Hh {
   return [(I - iNa - iK - iL) / HH.cm, am * (1 - m) - bm * m, ah * (1 - h) - bh * h, an * (1 - n) - bn * n];
 }
 
-export const add = (a: Hh, b: Hh, k: number): Hh => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2], a[3] + k * b[3]];
+export const add = (a: Hh, b: Hh, k: number): Hh => [
+  a[0] + k * b[0],
+  a[1] + k * b[1],
+  a[2] + k * b[2],
+  a[3] + k * b[3],
+];
 
 /** The resting state: V = -65 mV with the gates at their steady values. */
 export function hhRest(): Hh {
