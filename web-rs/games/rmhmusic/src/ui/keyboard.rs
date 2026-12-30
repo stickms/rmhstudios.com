@@ -7,7 +7,7 @@
 use kit::{Cx, Html, act, html};
 use serde::{Deserialize, Serialize};
 
-use super::shell::{Icon, SECONDARY, icon, t};
+use super::shell::{BARE, Icon, icon, t};
 use super::{Msg as App, Shared, env};
 use crate::device::Command;
 use crate::engine::notes::midi_to_name;
@@ -103,8 +103,26 @@ impl Keys {
     }
 
     pub fn view(&self, s: &Shared, class: &str) -> Html {
+        self.view_marked(s, class, None, None)
+    }
+
+    /// With a note marked as the right one, and perhaps one as the wrong one. A right note out of view brings its
+    /// octave into view.
+    pub fn view_marked(&self, s: &Shared, class: &str, right: Option<i32>, wrong: Option<i32>) -> Html {
         let t = t();
-        let first = 12 * (self.octave + 1);
+        let shown_whites = |first: i32| {
+            (first..first + 24)
+                .filter(|m| !matches!(m.rem_euclid(12), 1 | 3 | 6 | 8 | 10))
+                .nth(self.whites.max(1) as usize - 1)
+                .unwrap_or(first + 23)
+        };
+        let mut octave = self.octave;
+        if let Some(right) = right
+            && !(12 * (octave + 1)..=shown_whites(12 * (octave + 1))).contains(&right)
+        {
+            octave = (right.div_euclid(12) - 1).clamp(MIN_OCTAVE, MAX_OCTAVE);
+        }
+        let first = 12 * (octave + 1);
         let from = midi_to_name(f64::from(first), false);
         let mut before = 0;
         let keys: Vec<(i32, bool, i32)> = (first..first + 24)
@@ -121,14 +139,14 @@ impl Keys {
             div class=(outer) data-jelly-zone="playfield" data-key="keys" data-up=[self.down.then(|| act(&App::Keys(Msg::Up)))] {
                 div dir="ltr" class="mb-2 flex items-center gap-2" {
                     button type="button" data-do=(act(&App::Keys(Msg::Octave(-1)))) aria-disabled=[(self.octave <= MIN_OCTAVE).then_some("true")]
-                        aria-label=(t.s("keyboard-octave-down", "Lower octave")) class={ (SECONDARY) " " (octave) } {
+                        aria-label=(t.s("keyboard-octave-down", "Lower octave")) class={ (BARE) " " (octave) } {
                         (icon(Icon::Minus, "h-4 w-4"))
                     }
                     div aria-hidden="true" class="rmm-keys__strip flex h-11 min-w-0 flex-1 items-center justify-center select-none" {
                         span class="rmm-display rounded-app-sm bg-app-bg px-2 text-base text-app-text-muted" { (from) }
                     }
                     button type="button" data-do=(act(&App::Keys(Msg::Octave(1)))) aria-disabled=[(self.octave >= MAX_OCTAVE).then_some("true")]
-                        aria-label=(t.s("keyboard-octave-up", "Higher octave")) class={ (SECONDARY) " " (octave) } {
+                        aria-label=(t.s("keyboard-octave-up", "Higher octave")) class={ (BARE) " " (octave) } {
                         (icon(Icon::Plus, "h-4 w-4"))
                     }
                 }
@@ -156,6 +174,16 @@ impl Keys {
                             aria-hidden=[(!shown).then_some("true")] tabindex=[(!shown).then_some("-1")] class=(class) style=(style)
                             data-do=(act(&App::Keys(Msg::Tap(midi)))) data-down=(act(&App::Keys(Msg::Down(midi))))
                             data-over=(act(&App::Keys(Msg::Over(midi)))) {
+                            @if right == Some(midi) || wrong == Some(midi) {
+                                // Wider than a black key, so it must not take the neighbouring keys' presses.
+                                svg viewBox="0 0 28 20" aria-hidden="true"
+                                    class={ "pointer-events-none absolute left-1/2 h-4 w-5 -translate-x-1/2 "
+                                        (if black { "bottom-3 " } else { "bottom-8 " })
+                                        (if right == Some(midi) { "text-app-accent" } else if black { "text-(--rmm-key-white)" } else { "text-app-danger" }) } {
+                                    ellipse cx="14" cy="10" rx="9.5" ry="6.5" transform="rotate(-20 14 10)"
+                                        fill=(if right == Some(midi) { "currentColor" } else { "none" }) stroke="currentColor" stroke-width="1.6" {}
+                                }
+                            }
                             @if !black {
                                 span aria-hidden="true" {
                                     @if midi % 12 == 0 { (name) } @else { (name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-')) }

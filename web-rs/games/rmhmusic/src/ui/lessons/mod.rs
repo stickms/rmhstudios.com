@@ -8,6 +8,7 @@ mod flash;
 mod hear;
 mod intervals;
 mod keys;
+mod match_note;
 pub(crate) mod parts;
 mod play_chord;
 mod quiz;
@@ -21,7 +22,7 @@ use self::parts::{bar, msg, skeleton_line, skeleton_sheet};
 use super::learner::{self, Change, Input, Instrument, Load, Profile};
 use super::shell::{Icon, PRIMARY, Page, SECONDARY, icon, page, t};
 use super::{Msg as App, Screen, Shared, input};
-use crate::device::{Command, Event, InstrumentId, NoteEvent, Source};
+use crate::device::{Command, Event, InstrumentId, NoteEvent, Phase, Source};
 use crate::engine::content::decks::{Card, build_session, deck, voice_deck};
 use crate::engine::content::path::{VOICE_RANGE_DECK, get_lesson, needs_voice_range};
 use crate::engine::content::practice::{
@@ -35,6 +36,7 @@ use crate::engine::learn::practice_mode::PracticeMode;
 use crate::engine::learn::schemas::{self, VoiceRange};
 use crate::engine::machines::learn_data::{Body, CompleteOutcome, Row};
 use crate::engine::machines::rhythm as rhythm_machine;
+use crate::engine::machines::{find_note as find_machine, match_note as match_machine};
 use crate::engine::machines::{ear as ear_machine, play_chord as play_chord_machine};
 use crate::engine::learn::ear_review::{EarKind, EarName, build_ear_session};
 use crate::engine::machines::{key_signature, session, staff_chords, staff_intervals};
@@ -59,6 +61,9 @@ pub enum Msg {
     Pick(u8, u8),
     Check,
     Hear,
+    HearAnswer,
+    /// Starts the chosen microphone or MIDI.
+    StartInput,
     /// A wait is over; which one.
     Tick(u32),
     Next,
@@ -218,7 +223,52 @@ fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Opt
             let cards = play_chord_machine::questions(&lesson.id, &mut rand);
             Some(Box::new(quiz::Quiz::new(play_chord::PlayChord::default(), session::State::new(cards), back)))
         }
+        LessonMode::MatchNote | LessonMode::SingInterval => {
+            let range = voice_range_of(profile).unwrap_or(VoiceRange::Alto);
+            let singer = profile.instrument == Instrument::Voice;
+            let targets = if lesson.mode == LessonMode::SingInterval {
+                let pool: Vec<&str> = lesson.pool.map_or_else(Vec::new, |p| p.iter().map(|n| n.0).collect());
+                match_machine::sing_targets(&pool, range, match_machine::TARGET_COUNT, &mut rand)
+            } else {
+                let pool = match_machine::pool(&lesson.id, singer.then_some(range));
+                find_machine::deal(&pool, match_machine::TARGET_COUNT, &mut rand)
+                    .into_iter()
+                    .map(|t| match_machine::Target { midi: t.midi, from: None, interval: None })
+                    .collect()
+            };
+            let sound = sound_of(Some(lesson.mode), profile);
+            Some(Box::new(match_note::Match::new(targets, profile.instrument, range, sound, back)))
+        }
         _ => None,
+    }
+}
+
+/// The line under the keys: the computer keys' notes, or how the chosen microphone or MIDI stands
+/// (`FindNoteLesson`'s `DeviceLine`).
+pub fn device_line(c: &ViewCtx) -> Html {
+    let t = t();
+    let link = "inline-flex min-h-11 items-center gap-2 rounded-app-sm text-sm font-medium text-app-accent underline decoration-1 underline-offset-4 transition-colors hover:text-app-accent-hover";
+    let body = match c.input {
+        Input::Screen => html! {},
+        Input::Keys => html! { (t.s("find-keys-line", "Keys A to K on your computer play C4 to C5.")) },
+        Input::Mic | Input::Midi => match c.shared.devices.phase(c.input.source()) {
+            Phase::Active if c.input == Input::Mic => html! { (t.s("first-note-listening-mic", "Listening to your microphone.")) },
+            Phase::Active => html! { (t.s("first-note-listening-midi", "Listening to your MIDI controller.")) },
+            Phase::Starting => html! { (t.s("input-starting", "Starting…")) },
+            Phase::Failed(_) => html! { (t.s("find-start-failed", "Couldn't start it. Change input shows why.")) },
+            Phase::Idle => html! {
+                button type="button" data-do=(msg(Msg::StartInput)) class=(link) {
+                    @if c.input == Input::Mic { (t.s("find-start-mic", "Turn on the microphone")) }
+                    @else { (t.s("find-start-midi", "Connect your MIDI controller")) }
+                }
+            },
+        },
+    };
+    let button = matches!(c.input, Input::Mic | Input::Midi) && c.shared.devices.phase(c.input.source()) == Phase::Idle;
+    html! {
+        div class="rmm-find__device flex items-center justify-center text-center" {
+            @if button { (body) } @else if c.input != Input::Screen { p class="text-sm leading-5 text-app-text-muted" { (body) } }
+        }
     }
 }
 
@@ -646,6 +696,10 @@ impl Screen for Lessons {
             Msg::Saved(attempt, answer) => {
                 let outcome = self.outcome(answer, shared);
                 self.with(shared, cx, |a, c| a.answered(attempt, outcome, c));
+            }
+            Msg::StartInput => {
+                Command::Wake.send(cx);
+                Command::Use(self.input.source()).send(cx);
             }
             msg => self.with(shared, cx, |a, c| a.update(msg, c)),
         }

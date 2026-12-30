@@ -95,7 +95,7 @@ fn every_question_lesson_is_played_to_its_save() {
         .split("\"/rmhmusic/lesson/")
         .skip(1)
         .map(|rest| rest.split('"').next().unwrap())
-        .filter(|id| !["tap", "first", "scales", "match", "chord-play", "chords-play", "find"].iter().any(|k| id.contains(k)))
+        .filter(|id| !["tap", "first", "scales", "match", "voice-interval", "chord-play", "chords-play", "find"].iter().any(|k| id.contains(k)))
         .collect();
     assert!(ids.len() > 15, "{ids:?}");
     for id in ids {
@@ -172,4 +172,33 @@ fn a_chord_played_on_the_keys_answers_once_its_notes_are_gathered() {
     }
     let body = stage.asked.iter().find(|a| a.path == COMPLETE).unwrap().sent();
     assert_eq!((body["score"].as_i64(), body["stars"].as_i64()), (Some(100), Some(3)), "{body}");
+}
+
+fn note(midi: i32, time: f64, source: rmhmusic::device::Source, on: bool) -> Msg {
+    let note = rmhmusic::device::NoteEvent { on, midi, velocity: 0.8, time, source, cents: None };
+    Msg::Device(Event::Note(note).live())
+}
+
+#[test]
+fn a_pitch_match_takes_three_tries_and_scores_the_best_of_each() {
+    let mut stage = lesson("match-c", "piano", "test");
+    for target in 0..10 {
+        // Three wrong notes end a target with nothing.
+        for i in 0..3 {
+            stage.wait(400.0);
+            stage.send(note(30, stage.now, rmhmusic::device::Source::Midi, true));
+            assert_eq!(stage.html.contains("Out of tries"), i == 2, "{target} {i}: {}", stage.html);
+        }
+        press(&mut stage, lessons::Msg::Next);
+    }
+    let body = stage.asked.iter().find(|a| a.path == COMPLETE).unwrap().sent();
+    assert_eq!((body["score"].as_i64(), body["stars"].as_i64()), (Some(0), Some(0)), "{body}");
+}
+
+#[test]
+fn every_pitch_match_address_draws() {
+    for (id, instrument) in [("match-white-keys", "guitar"), ("voice-match-five", "voice"), ("voice-interval-steps", "voice")] {
+        let stage = lesson(id, instrument, "test");
+        assert!(stage.html.contains("rmm-match") && stage.html.contains("Note 1 of 10"), "{id}: {}", stage.html);
+    }
 }

@@ -3,6 +3,12 @@
   "members": true,
   "assets": "music",
   "pages": [
+    { "path": "/rmhmusic/lesson/match-c", "noindex": "RMHMusic Lesson" },
+    { "path": "/rmhmusic/lesson/match-white-keys", "noindex": "RMHMusic Lesson" },
+    { "path": "/rmhmusic/lesson/voice-match-five", "noindex": "RMHMusic Lesson" },
+    { "path": "/rmhmusic/lesson/voice-match-range", "noindex": "RMHMusic Lesson" },
+    { "path": "/rmhmusic/lesson/voice-interval-steps", "noindex": "RMHMusic Lesson" },
+    { "path": "/rmhmusic/lesson/voice-interval-leaps", "noindex": "RMHMusic Lesson" },
     { "path": "/rmhmusic/lesson/ear-second-third", "noindex": "RMHMusic Lesson" },
     { "path": "/rmhmusic/lesson/ear-fifth-octave", "noindex": "RMHMusic Lesson" },
     { "path": "/rmhmusic/lesson/ear-major-minor", "noindex": "RMHMusic Lesson" },
