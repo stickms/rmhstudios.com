@@ -8,7 +8,8 @@
 .bd-head{display:grid;gap:.5rem;padding:.5rem 0 1.25rem}
 .bd-back{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:var(--site-text);font-weight:600;justify-self:start}
 .bd-back svg{width:1rem;height:1rem}
-.bd-title{margin:0;font:620 clamp(2.2rem,calc(180cqi / var(--w,10)),6.5rem)/1.05 var(--site-font-display);overflow-wrap:anywhere}
+/* Over the phone rule for a set title (ground.css): a long name wraps here and stays large. */
+.site-main .bd-page h1.bd-title[style]{margin:0;font:620 clamp(2.2rem,calc(180cqi / var(--w,10)),6.5rem)/1.05 var(--site-font-display);overflow-wrap:anywhere}
 .bd-said{margin:0;max-width:68ch;font-size:clamp(1rem,1.6cqi,1.25rem);line-height:1.5;color:var(--site-text-muted)}
 .bd-page [data-slot=button]{min-height:44px;cursor:pointer}
 .bd-page [data-slot=button]:disabled{cursor:not-allowed;opacity:.55}
@@ -155,4 +156,4 @@
 .bi-body{display:grid;gap:.75rem;padding:0 .5rem 1.25rem 2.5rem;padding-inline:2.5rem .5rem}
 .bi-acts,.bi-status{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end}
 .bi-status label{display:grid;gap:.25rem;font-weight:600;min-width:10rem}
-@media (max-width:600px){.bi-body{padding-inline:.5rem}.bi-open{grid-row:auto;grid-column:2}}
+@media (max-width:600px){.bi-body{padding-inline:.5rem}.bi-head>:is(.bd-back,.bd-title){grid-column:1/-1}.bi-open{grid-row:3;grid-column:2}}

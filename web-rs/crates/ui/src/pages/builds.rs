@@ -254,10 +254,9 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn missing() -> impl IntoView {
-    let t = use_t("c-ui");
     view! {
         <div data-slot="site-main-column" class="bd-page w-full min-w-0 pb-dock">
-            <EmptyState title=t.s("not-found-title", "Page not found")>
+            <EmptyState title=use_t("common").s("notFound.title", "Page not found")>
                 <a data-slot="button" class=Variant::Default.class(Size::Default) href=localized("/create/builds")>
                     {use_t("pages").s("back-to-builds", "Back to builds")}
                 </a>
@@ -272,7 +271,7 @@ fn frame(back: &'static str, back_to: &'static str, title: String, said: String,
     view! {
         <div data-slot="site-main-column" class="bd-page w-full min-w-0 pb-dock">
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
-            <header data-slot="page-header" class="bd-head">
+            <header class="bd-head">
                 <a class="bd-back" href=localized(back_to)>
                     {icon(Icon::ArrowLeft, "rtl:-scale-x-100")}
                     <span>{back}</span>

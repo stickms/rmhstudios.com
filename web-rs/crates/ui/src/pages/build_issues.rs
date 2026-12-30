@@ -114,7 +114,6 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let build = match answers.said::<Of>(0)? {
         Said::Found(build) => build,
         Said::Missing => {
-            let t = use_t("c-ui");
             let head = Head {
                 title: "Build issues | RMH Studios".into(),
                 path,
@@ -124,7 +123,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
             };
             let view = view! {
                 <div data-slot="site-main-column" class="bd-page w-full min-w-0 pb-dock">
-                    <EmptyState title=t.s("not-found-title", "Page not found") />
+                    <EmptyState title=use_t("common").s("notFound.title", "Page not found") />
                 </div>
             };
             return Some(Drawn { view: view.into_any(), head: Some(head), status: 404 });
@@ -171,7 +170,7 @@ fn view(build: Of, list: List) -> impl IntoView {
     view! {
         <div data-slot="site-main-column" class="bd-page bi-page w-full min-w-0 pb-dock" data-issues=build.id.clone()>
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
-            <header data-slot="page-header" class="bd-head bi-head">
+            <header class="bd-head bi-head">
                 <a class="bd-back" href=localized(&back_to)>
                     {icon(Icon::ArrowLeft, "rtl:-scale-x-100")}
                     <span>{t.s("back-to-build", "Back to the build")}</span>

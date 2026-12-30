@@ -355,14 +355,8 @@ fn shot(button: &Element) {
     let start: usize = attr(button, "data-at").parse().unwrap_or(0);
     let many = shots.len() > 1;
     let step = |act: &str, words: String| {
-        [
-            r#"<button type="button" class="bd-step" data-act=""#,
-            act,
-            "\">",
-            &super::dom::esc(&words),
-            "</button>",
-        ]
-        .concat()
+        [r#"<button type="button" class="bd-step" data-act=""#, act, "\">", &super::dom::esc(&words), "</button>"]
+            .concat()
     };
     let foot = if many {
         [
