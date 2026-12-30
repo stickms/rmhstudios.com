@@ -180,6 +180,13 @@ pub fn casino_plinko() -> Loaded<()> {
     Ok(())
 }
 
+/// Blackjack, on /predictions.
+#[wasm_split(casino_blackjack, fallible)]
+pub fn casino_blackjack() -> Loaded<()> {
+    super::casino::blackjack::attach();
+    Ok(())
+}
+
 /// A visitor's open tables, on /predictions.
 #[wasm_split(casino_watch, fallible)]
 pub fn casino_watch() -> Loaded<()> {

@@ -301,6 +301,7 @@ fn parts() {
         .as_deref()
     {
         Some("plinko") => fetch(lazy::casino_plinko()),
+        Some("blackjack") => fetch(lazy::casino_blackjack()),
         Some("watch") => fetch(lazy::casino_watch()),
         _ => {}
     }
