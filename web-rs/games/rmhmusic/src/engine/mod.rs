@@ -1,6 +1,7 @@
 //! The rules, function for function from `lib/rmhmusic/`.
 
 pub mod content;
+pub mod history;
 pub mod input;
 pub mod notes;
 pub mod score;
