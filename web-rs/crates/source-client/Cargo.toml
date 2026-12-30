@@ -1,0 +1,16 @@
+# The player's side: sound, input, HUD, the loop (docs/rust-source.md)
+[package]
+name = "source-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+source-formats = { path = "../source-formats" }
+source-render = { path = "../source-render" }
+source-sim = { path = "../source-sim" }
+
+
+[lints]
+workspace = true
