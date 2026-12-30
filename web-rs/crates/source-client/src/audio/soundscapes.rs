@@ -1,7 +1,7 @@
 //! Soundscapes (audio/soundscapes.ts; SDK c_soundscape.cpp and soundscape.cpp): parsing the script, the server's
 //! choice of the player's env_soundscape, and the client's playback with its 3-second crossfade.
 
-use source_formats::keyvalues::KvNode;
+use source_formats::keyvalues::{KvNode, KvParseOptions, parse_key_values};
 use source_sim::Vec3;
 use source_sim::math::js;
 
@@ -227,10 +227,10 @@ fn parse_rule(node: &KvNode) -> Option<SoundscapeRule> {
     }
 }
 
-/// The top-level blocks of a soundscapes_*.txt file to its soundscapes (the first of a name wins).
-pub fn soundscapes_from(top_level: &[KvNode]) -> Soundscapes {
+/// A soundscapes_*.txt file to its soundscapes, in file order (the first of a name wins).
+pub fn parse_soundscapes(text: &str) -> Soundscapes {
     let mut out: Soundscapes = Vec::new();
-    for node in top_level {
+    for node in &parse_key_values(text, &KvParseOptions::default()).root.children {
         if node.value.is_some() || out.iter().any(|(n, _)| n.to_lowercase() == node.key.to_lowercase()) {
             continue;
         }

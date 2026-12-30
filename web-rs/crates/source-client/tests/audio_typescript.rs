@@ -6,16 +6,16 @@ use audio_support::Fake;
 use serde_json::Value;
 use source_client::audio::SoundGroup;
 use source_client::audio::attenuation::*;
-use source_client::audio::captions::reduce_caption;
+use source_client::audio::captions::{parse_captions_txt, reduce_caption};
 use source_client::audio::crc32::crc32;
 use source_client::audio::engine::{AudioEmit, AudioEngine, AudioOptions, Foot, SceneActor};
 use source_client::audio::index::{parse_captions_json, parse_index, parse_scenes_json, parse_soundscapes_json};
 use source_client::audio::scene_image::scene_crc;
-use source_client::audio::soundscapes::{SoundscapeEntity, normalize_sound_path, soundscape_wave};
+use source_client::audio::soundscapes::{SoundscapeEntity, normalize_sound_path, parse_soundscapes, soundscape_wave};
 use source_sim::Vec3;
 
 fn fixtures() -> Value {
-    serde_json::from_str(include_str!("audio_fixtures.json")).expect("fixtures")
+    serde_json::from_str(include_str!("data/audio_fixtures.json")).expect("fixtures")
 }
 
 fn num(v: &Value) -> f64 {
@@ -83,6 +83,26 @@ fn names_keys_and_captions() {
         assert_eq!(got.len, want["len"].as_f64(), "{}", c[0]);
         assert_eq!(got.delay, want["delay"].as_f64(), "{}", c[0]);
         assert_eq!(got.norepeat, want["norepeat"].as_f64(), "{}", c[0]);
+    }
+}
+
+#[test]
+fn the_text_files() {
+    let f = fixtures();
+    let mut got = parse_soundscapes(text(&f["scapesText"]));
+    let names: Vec<&str> = got.iter().map(|(n, _)| n.as_str()).collect();
+    let wanted: Vec<&str> = list(&f["soundscapes"]).iter().map(|s| text(&s[0])).collect();
+    assert_eq!(names, wanted);
+    got.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(got, parse_soundscapes_json(&f["soundscapesJson"].to_string()).expect("json"));
+    for file in list(&f["captionsTxt"]) {
+        let bytes: Vec<u8> = list(&file["bytes"]).iter().map(|b| num(b) as u8).collect();
+        let got = parse_captions_txt(&bytes);
+        let wanted = list(&file["tokens"]);
+        assert_eq!(got.len(), wanted.len(), "{got:?}");
+        for t in wanted {
+            assert_eq!(got.get(text(&t[0])).map(String::as_str), Some(text(&t[1])));
+        }
     }
 }
 
