@@ -64,7 +64,15 @@ const SHAPE_COLORS = ['#ff5252', '#00e5ff', '#76ff03', '#ffab00', '#b388ff', '#f
 // ---- MATH PUZZLES ----
 function generateMathPuzzle(difficulty: number): PuzzleDefinition {
   const types: (
-    'arithmetic' | 'algebra' | 'geometry' | 'compare' | 'nearest' | 'operator' | 'percent' | 'sequence' | 'digit_sum'
+    | 'arithmetic'
+    | 'algebra'
+    | 'geometry'
+    | 'compare'
+    | 'nearest'
+    | 'operator'
+    | 'percent'
+    | 'sequence'
+    | 'digit_sum'
   )[] = ['arithmetic', 'compare', 'nearest', 'operator', 'percent', 'sequence', 'digit_sum'];
   if (difficulty > 2) types.push('algebra');
   if (difficulty > 3) types.push('geometry');

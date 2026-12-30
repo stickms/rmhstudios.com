@@ -1,13 +1,13 @@
 //! The bullet patterns (`engine/sim/patterns.ts`): each is called once a frame while its emitter is active, and decides
 //! what to fire from the frames since it began and the shared generator.
 
+use super::PLAYFIELD_W;
 use super::data::{self, Color, Shape};
-use super::math::{atan2, round, sin, PI, TAU};
+use super::math::{PI, TAU, atan2, round, sin};
 use super::pool::Pool;
 use super::rng::Rng;
 use super::tables::DifficultyMul;
 use super::world::Bullet;
-use super::PLAYFIELD_W;
 
 pub struct Ctx<'a> {
     pub t: i64,

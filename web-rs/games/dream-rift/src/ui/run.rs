@@ -333,8 +333,7 @@ impl Rift {
         if at != self.generation {
             return;
         }
-        let answer: Assists =
-            (200..300).contains(&status).then(|| json::read(text)).flatten().unwrap_or_default();
+        let answer: Assists = (200..300).contains(&status).then(|| json::read(text)).flatten().unwrap_or_default();
         let Some(playing) = &mut self.playing else { return };
         match &mut playing.run {
             Some(run) => {
@@ -374,7 +373,6 @@ impl Rift {
     pub fn step(&mut self, cx: &mut Cx<Msg>) {
         let pad = self.fx.pad_held();
         let touch = self.fx.touch();
-        let held = self.fx.held(&cx.hands);
         let Some(playing) = &mut self.playing else { return };
         let Some(run) = &mut playing.run else { return };
         let gone = if playing.last > 0.0 { (cx.now - playing.last).min(250.0) } else { 0.0 };
@@ -390,6 +388,8 @@ impl Rift {
             virtual_.my = f64::from(i8::from(holds("down")) - i8::from(holds("up")));
         }
         let mut frames = 0;
+        // Keys are taken only for a frame that runs, so that a short tap waits for one.
+        let held = if playing.owed >= STEP_MS { self.fx.held(&cx.hands) } else { Vec::new() };
         while playing.owed >= STEP_MS && frames < MOST_CATCH_UP && !run.over {
             playing.owed -= STEP_MS;
             frames += 1;
@@ -519,10 +519,10 @@ impl Rift {
             results.submit = Submit::Done;
             results.ranked = answer.ranked;
         } else {
-            let t = kit::use_t("c-dream-rift");
+            // The React page says these two in English only.
             results.submit = Submit::Error(match status {
-                0 => t.s("save-network", "Network error saving score.").to_owned(),
-                _ => answer.error.unwrap_or_else(|| t.s("save-failed", "Could not save score.").to_owned()),
+                0 => "Network error saving score.".to_owned(),
+                _ => answer.error.unwrap_or_else(|| "Could not save score.".to_owned()),
             });
         }
     }
@@ -644,4 +644,3 @@ impl Rift {
         self.waits
     }
 }
-

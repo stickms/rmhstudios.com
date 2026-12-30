@@ -47,7 +47,6 @@ pub enum Msg {
     Settings,
     PracticeMenu,
     Back,
-    Quit,
     Help(bool),
     Char(CharId),
     Level(Difficulty),
@@ -219,10 +218,9 @@ impl Game for Rift {
         if let Some(pending) = &rift.pending {
             let t = kit::use_t("f-arcade");
             let notice = match pending {
-                arcade::Pending::Daily => t.s(
-                    "notice-daily",
-                    "Today's mutator is loaded. Start a solo run to take your one counted attempt.",
-                ),
+                arcade::Pending::Daily => {
+                    t.s("notice-daily", "Today's mutator is loaded. Start a solo run to take your one counted attempt.")
+                }
                 arcade::Pending::Seed { .. } => t.s("notice-seed", "Shared seed loaded. Start a solo run to play it."),
             };
             rift.say(notice.to_owned(), cx, Msg::Told);
@@ -267,11 +265,6 @@ impl Game for Rift {
                 Screen::Leaderboard if self.net.multi => self.browse(cx),
                 _ => self.open(Screen::Title),
             },
-            Msg::Quit => {
-                self.fx.sfx("menuMove");
-                self.disconnect(cx);
-                cx.go("/games");
-            }
             Msg::Help(open) => {
                 self.fx.sfx("menuMove");
                 self.help = open;

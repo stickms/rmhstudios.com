@@ -409,7 +409,13 @@ impl State {
             after(source, vec![osc.clone().into(), filter.into(), g.into()]);
         }
         if let Some(Some(degree)) = def.arp.get(step) {
-            self.pluck(&context, &bus, mtof(degree_to_midi(def.root + 12, scale, chord + degree)), time, step_secs * 1.6);
+            self.pluck(
+                &context,
+                &bus,
+                mtof(degree_to_midi(def.root + 12, scale, chord + degree)),
+                time,
+                step_secs * 1.6,
+            );
         }
         // The chord is voiced anew at the top of each bar.
         if def.pad && step == 0 {
@@ -493,8 +499,8 @@ impl State {
 
 fn kit_after(ms: f64, then: impl FnOnce() + 'static) {
     let then = Closure::once_into_js(then);
-    let _ = kit::browser::window()
-        .set_timeout_with_callback_and_timeout_and_arguments_0(then.unchecked_ref(), ms as i32);
+    let _ =
+        kit::browser::window().set_timeout_with_callback_and_timeout_and_arguments_0(then.unchecked_ref(), ms as i32);
 }
 
 fn settle(shared: &Rc<RefCell<State>>) {

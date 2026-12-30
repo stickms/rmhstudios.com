@@ -162,7 +162,15 @@ function scrambleWordSeeded(word: string, rng: SeededRNG): string {
 
 function genMathDeterministic(rng: SeededRNG, difficulty: number): PuzzleDefinition {
   const types: (
-    'arithmetic' | 'algebra' | 'geometry' | 'compare' | 'nearest' | 'operator' | 'percent' | 'sequence' | 'digit_sum'
+    | 'arithmetic'
+    | 'algebra'
+    | 'geometry'
+    | 'compare'
+    | 'nearest'
+    | 'operator'
+    | 'percent'
+    | 'sequence'
+    | 'digit_sum'
   )[] = ['arithmetic', 'compare', 'nearest', 'operator', 'percent', 'sequence', 'digit_sum'];
   if (difficulty > 2) types.push('algebra');
   if (difficulty > 3) types.push('geometry');

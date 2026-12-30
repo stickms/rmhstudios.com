@@ -258,6 +258,12 @@
   outline: 2px solid var(--dr-gold);
   outline-offset: 2px;
 }
+a.drm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 .drm-chip,
 .drm-btn {
   min-height: 44px;

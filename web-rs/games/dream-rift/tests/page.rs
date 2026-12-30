@@ -4,9 +4,9 @@ use std::path::Path;
 
 use dream_rift::engine::data::{CharId, Difficulty};
 use dream_rift::ui::{Msg, Rift, Screen, Submit, Tab, utc_day};
+use kit::Start;
 use kit::cx::{Live, User};
 use kit::headless::{Stage, cover};
-use kit::{Start, act};
 use serde_json::{Value, json};
 
 fn member() -> Option<User> {
@@ -58,7 +58,10 @@ fn a_visitor_reads_the_rules_plays_and_pauses() {
     // A visitor claims nothing: the run begins at once.
     assert!(stage.asked.iter().all(|a| !a.path.contains("assist")));
     play(&mut stage, 3);
-    assert!(stage.html.contains("data-canvas") && stage.html.contains("Stage Start") || stage.game.screen == Screen::Playing);
+    assert!(
+        stage.html.contains("data-canvas") && stage.html.contains("Stage Start")
+            || stage.game.screen == Screen::Playing
+    );
     assert!(stage.html.contains("Twilight Shrine"), "the stage says its name");
     stage.hands.keys = vec!["Escape".into()];
     play(&mut stage, 1);
@@ -359,12 +362,12 @@ fn anything_pressed_in_any_order_is_a_page() {
     let mut seen = std::collections::BTreeSet::new();
     let mut dice = 5;
     for member_too in [false, true] {
-        let mut stage = Stage::<Rift>::new(if member_too { Start::with(member(), &[]).on_hub() } else { Start::default() });
+        let mut stage =
+            Stage::<Rift>::new(if member_too { Start::with(member(), &[]).on_hub() } else { Start::default() });
         for step in 0..1500 {
             let presses = stage.presses();
             let pick = (kit::js::mulberry32(&mut dice) * presses.len() as f64) as usize;
             if let Some(msg) = presses.get(pick)
-                && *msg != act(&Msg::Quit)
                 && !msg.contains("$value")
             {
                 stage.press_text(msg);

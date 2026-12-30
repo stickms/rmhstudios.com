@@ -7,8 +7,8 @@ use kit::browser::wasm_bindgen::{JsCast, JsValue};
 use kit::js::mulberry32;
 use web_sys::{CanvasRenderingContext2d as Ctx, HtmlCanvasElement};
 
-use crate::engine::math::{cos, sin};
 use crate::engine::data::{self, ART, CharConfig, Color, HairStyle, Headpiece, Hsl, Shape, StageTheme, Variant, Wings};
+use crate::engine::math::{cos, sin};
 
 const TAU: f64 = PI * 2.0;
 /// Bullets are drawn large and stamped small.
@@ -107,19 +107,29 @@ fn shade(c: Hsl, dl: f64, ds: f64) -> Hsl {
 
 fn soft_glow(ctx: &Ctx, r: f64, body: Hsl) {
     let stops = [(0.0, hsl(shade(body, 12.0, 0.0), 0.55)), (0.5, hsl(body, 0.28)), (1.0, hsl(body, 0.0))];
-    radial(ctx, (0.0, 0.0, 0.0), (0.0, 0.0, r), &[(stops[0].0, &stops[0].1), (stops[1].0, &stops[1].1), (stops[2].0, &stops[2].1)]);
+    radial(
+        ctx,
+        (0.0, 0.0, 0.0),
+        (0.0, 0.0, r),
+        &[(stops[0].0, &stops[0].1), (stops[1].0, &stops[1].1), (stops[2].0, &stops[2].1)],
+    );
     circle(ctx, 0.0, 0.0, r);
     ctx.fill();
 }
 
 fn ball(ctx: &Ctx, r: f64, body: Hsl) {
     let (hx, hy) = (-r * 0.28, -r * 0.3);
-    radial(ctx, (hx, hy, r * 0.05), (0.0, 0.0, r), &[
-        (0.0, "hsl(0 0% 100%)"),
-        (0.32, &hsl(shade(body, 30.0, -10.0), 1.0)),
-        (0.62, &hsl(body, 1.0)),
-        (1.0, &hsl(shade(body, -26.0, 0.0), 1.0)),
-    ]);
+    radial(
+        ctx,
+        (hx, hy, r * 0.05),
+        (0.0, 0.0, r),
+        &[
+            (0.0, "hsl(0 0% 100%)"),
+            (0.32, &hsl(shade(body, 30.0, -10.0), 1.0)),
+            (0.62, &hsl(body, 1.0)),
+            (1.0, &hsl(shade(body, -26.0, 0.0), 1.0)),
+        ],
+    );
     circle(ctx, 0.0, 0.0, r);
     ctx.fill();
     let rim = (r * 0.12).max(1.0);
@@ -154,7 +164,11 @@ fn draw_shape(ctx: &Ctx, shape: Shape, r: f64, body: Hsl) {
             soft_glow(ctx, r * if kunai { 2.0 } else { 1.7 }, body);
             let l = r * if kunai { 2.5 } else { 3.2 };
             let w = r * if kunai { 1.05 } else { 0.7 };
-            let tail = if kunai { [(-l * 0.55, -w), (-l * 0.85, 0.0), (-l * 0.55, w)] } else { [(-l, -w), (-l * 0.86, 0.0), (-l, w)] };
+            let tail = if kunai {
+                [(-l * 0.55, -w), (-l * 0.85, 0.0), (-l * 0.55, w)]
+            } else {
+                [(-l, -w), (-l * 0.86, 0.0), (-l, w)]
+            };
             polygon(ctx, &[(l, 0.0), tail[0], tail[1], tail[2]]);
             let (a, b, at) = if kunai {
                 (shade(body, -22.0, 0.0), body, 0.55)
@@ -183,12 +197,17 @@ fn draw_shape(ctx: &Ctx, shape: Shape, r: f64, body: Hsl) {
         }
         Shape::Bubble => {
             soft_glow(ctx, r * 1.7, body);
-            radial(ctx, (0.0, 0.0, r * 0.55), (0.0, 0.0, r), &[
-                (0.0, &hsl(body, 0.05)),
-                (0.72, &hsl(body, 0.12)),
-                (0.86, &hsl(shade(body, 12.0, 0.0), 1.0)),
-                (1.0, &hsl(shade(body, -10.0, 0.0), 0.7)),
-            ]);
+            radial(
+                ctx,
+                (0.0, 0.0, r * 0.55),
+                (0.0, 0.0, r),
+                &[
+                    (0.0, &hsl(body, 0.05)),
+                    (0.72, &hsl(body, 0.12)),
+                    (0.86, &hsl(shade(body, 12.0, 0.0), 1.0)),
+                    (1.0, &hsl(shade(body, -10.0, 0.0), 0.7)),
+                ],
+            );
             circle(ctx, 0.0, 0.0, r);
             ctx.fill();
             let rim = (r * 0.13).max(1.5);
@@ -213,10 +232,12 @@ fn draw_shape(ctx: &Ctx, shape: Shape, r: f64, body: Hsl) {
             let _ = ctx.arc_to(x, y + h, x, y, c);
             let _ = ctx.arc_to(x, y, x + w, y, c);
             ctx.close_path();
-            linear(ctx, (0.0, -h / 2.0), (0.0, h / 2.0), &[
-                (0.0, &hsl(shade(body, 20.0, 0.0), 1.0)),
-                (1.0, &hsl(shade(body, -16.0, 0.0), 1.0)),
-            ]);
+            linear(
+                ctx,
+                (0.0, -h / 2.0),
+                (0.0, h / 2.0),
+                &[(0.0, &hsl(shade(body, 20.0, 0.0), 1.0)), (1.0, &hsl(shade(body, -16.0, 0.0), 1.0))],
+            );
             ctx.fill();
             stroke(ctx, "hsl(0 0% 100% / 0.85)");
             ctx.set_line_width((r * 0.16).max(1.0));
@@ -299,21 +320,23 @@ impl Background {
         linear(ctx, (0.0, 0.0), (0.0, h), &sky);
         ctx.fill_rect(0.0, 0.0, w, h);
         let (mx, my) = self.moon;
-        radial(ctx, (mx, my, 2.0), (mx, my, 34.0), &[
-            (0.0, "rgba(255,255,255,0.95)"),
-            (0.5, "rgba(255,247,230,0.8)"),
-            (1.0, "rgba(255,247,230,0)"),
-        ]);
+        radial(
+            ctx,
+            (mx, my, 2.0),
+            (mx, my, 34.0),
+            &[(0.0, "rgba(255,255,255,0.95)"), (0.5, "rgba(255,247,230,0.8)"), (1.0, "rgba(255,247,230,0)")],
+        );
         circle(ctx, mx, my, 34.0);
         ctx.fill();
         let _ = ctx.set_global_composite_operation("lighter");
         for &(x, y, r, speed) in &self.clouds {
             let y = (y - scroll * speed).rem_euclid(h * 2.0) - h * 0.5;
-            radial(ctx, (x, y, 0.0), (x, y, r), &[
-                (0.0, &hex_a(&t.glow, 0.16)),
-                (0.5, &hex_a(&t.glow, 0.06)),
-                (1.0, &hex_a(&t.glow, 0.0)),
-            ]);
+            radial(
+                ctx,
+                (x, y, 0.0),
+                (x, y, r),
+                &[(0.0, &hex_a(&t.glow, 0.16)), (0.5, &hex_a(&t.glow, 0.06)), (1.0, &hex_a(&t.glow, 0.0))],
+            );
             circle(ctx, x, y, r);
             ctx.fill();
         }
@@ -510,7 +533,16 @@ fn draw_boss(ctx: &Ctx, t: &data::BossTheme, bob: f64, phase: f64) {
     ctx.fill_rect(cx - 15.0, cy - 5.0, 4.0, 22.0);
     ctx.fill_rect(cx + 11.0, cy - 5.0, 4.0, 22.0);
     fill(ctx, &t.accent);
-    polygon(ctx, &[(cx - 10.0, cy - 12.0), (cx - 5.0, cy - 20.0), (cx, cy - 12.0), (cx + 5.0, cy - 20.0), (cx + 10.0, cy - 12.0)]);
+    polygon(
+        ctx,
+        &[
+            (cx - 10.0, cy - 12.0),
+            (cx - 5.0, cy - 20.0),
+            (cx, cy - 12.0),
+            (cx + 5.0, cy - 20.0),
+            (cx + 10.0, cy - 12.0),
+        ],
+    );
     ctx.fill();
     fill(ctx, "#fff");
     circle(ctx, cx, cy - 14.0, 1.5);
@@ -546,7 +578,12 @@ fn chibi(ctx: &Ctx, c: &CharConfig, o: &Pose) {
     let cx = CHIBI_W / 2.0;
     let (lean, sway) = (o.lean, o.sway);
     let body = 18.0 + o.bob;
-    radial(ctx, (cx, CHIBI_H - 4.0, 0.0), (cx, CHIBI_H - 4.0, 9.0), &[(0.0, &hex_a(&c.accent, 0.7)), (1.0, &hex_a(&c.accent, 0.0))]);
+    radial(
+        ctx,
+        (cx, CHIBI_H - 4.0, 0.0),
+        (cx, CHIBI_H - 4.0, 9.0),
+        &[(0.0, &hex_a(&c.accent, 0.7)), (1.0, &hex_a(&c.accent, 0.0))],
+    );
     circle(ctx, cx, CHIBI_H - 4.0, 9.0);
     ctx.fill();
 

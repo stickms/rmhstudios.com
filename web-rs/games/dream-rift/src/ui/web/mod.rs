@@ -90,7 +90,14 @@ impl Fx {
     pub fn boss_sheet(&mut self, key: &'static str) {
         self.renderer.boss_sheet(key);
     }
-    pub fn draw(&mut self, on: &kit::browser::Canvas, run: &crate::engine::director::Run, alpha: f64, ms: f64, hitbox: bool) {
+    pub fn draw(
+        &mut self,
+        on: &kit::browser::Canvas,
+        run: &crate::engine::director::Run,
+        alpha: f64,
+        ms: f64,
+        hitbox: bool,
+    ) {
         self.renderer.draw(on, run, alpha, ms, hitbox);
     }
 }

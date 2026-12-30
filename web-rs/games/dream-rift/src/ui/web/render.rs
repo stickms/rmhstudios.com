@@ -144,11 +144,12 @@ fn arrow(ctx: &Ctx, len: f64, w: f64, color: &str) {
 }
 
 fn rule(ctx: &Ctx, x: f64, y: f64, w: f64) {
-    linear(ctx, (x, 0.0), (x + w, 0.0), &[
-        (0.0, "rgba(231,205,140,0)"),
-        (0.5, "rgba(231,205,140,0.55)"),
-        (1.0, "rgba(231,205,140,0)"),
-    ]);
+    linear(
+        ctx,
+        (x, 0.0),
+        (x + w, 0.0),
+        &[(0.0, "rgba(231,205,140,0)"), (0.5, "rgba(231,205,140,0.55)"), (1.0, "rgba(231,205,140,0)")],
+    );
     ctx.fill_rect(x, y, w, 1.0);
 }
 
@@ -264,12 +265,21 @@ impl Renderer {
         ctx.rect(0.0, 0.0, PLAYFIELD_W, PLAYFIELD_H);
         ctx.clip();
         let stage = self.stage;
-        self.background.get_or_insert_with(|| Background::new(theme, stage as u32 + 1)).draw(ctx, self.scroll, self.time);
+        self.background.get_or_insert_with(|| Background::new(theme, stage as u32 + 1)).draw(
+            ctx,
+            self.scroll,
+            self.time,
+        );
 
         let fighting = world.boss.as_ref().filter(|b| b.intro_frames <= 0);
         if let Some(b) = fighting {
             let (x, y) = (lerp(b.prev_x, b.x), lerp(b.prev_y, b.y));
-            radial(ctx, (x, y, 8.0), (x, y, 240.0), &[(0.0, &hex_a(&theme.glow, 0.18)), (1.0, &hex_a(&theme.glow, 0.0))]);
+            radial(
+                ctx,
+                (x, y, 8.0),
+                (x, y, 240.0),
+                &[(0.0, &hex_a(&theme.glow, 0.18)), (1.0, &hex_a(&theme.glow, 0.0))],
+            );
             ctx.fill_rect(0.0, 0.0, PLAYFIELD_W, PLAYFIELD_H);
         }
 
@@ -313,7 +323,8 @@ impl Renderer {
                     self.boss_frames = art::boss(self.boss_theme);
                 }
                 ctx.set_image_smoothing_enabled(false);
-                if let Some(frame) = self.boss_frames.get((self.time / 130.0) as usize % self.boss_frames.len().max(1)) {
+                if let Some(frame) = self.boss_frames.get((self.time / 130.0) as usize % self.boss_frames.len().max(1))
+                {
                     let (w, h) = (art::BOSS_W * 1.7, art::BOSS_H * 1.7);
                     stamp(ctx, frame, x - w / 2.0, y - h / 2.0, w, h);
                 }
@@ -428,7 +439,12 @@ impl Renderer {
         self.stream(ctx, frames);
 
         let (mx, my) = (PLAYFIELD_W / 2.0, PLAYFIELD_H / 2.0);
-        radial(ctx, (mx, my, PLAYFIELD_H * 0.3), (mx, my, PLAYFIELD_H * 0.78), &[(0.0, "rgba(0,0,0,0)"), (1.0, "rgba(0,0,0,0.42)")]);
+        radial(
+            ctx,
+            (mx, my, PLAYFIELD_H * 0.3),
+            (mx, my, PLAYFIELD_H * 0.78),
+            &[(0.0, "rgba(0,0,0,0)"), (1.0, "rgba(0,0,0,0.42)")],
+        );
         ctx.fill_rect(0.0, 0.0, PLAYFIELD_W, PLAYFIELD_H);
 
         if fighting.is_some() {
@@ -462,16 +478,34 @@ impl Renderer {
             ctx.fill();
         }
         ctx.save();
-        ctx.set_global_alpha(if blink { 0.4 } else if p.is_local { 1.0 } else { 0.92 });
+        ctx.set_global_alpha(if blink {
+            0.4
+        } else if p.is_local {
+            1.0
+        } else {
+            0.92
+        });
         if let Some(picture) = self.players.get(p.char_id.word()).filter(|pic| pic.there()) {
             let s = &picture.sheet;
-            let frames = if p.move_dir < 0.0 { &s.left } else if p.move_dir > 0.0 { &s.right } else { &s.idle };
+            let frames = if p.move_dir < 0.0 {
+                &s.left
+            } else if p.move_dir > 0.0 {
+                &s.right
+            } else {
+                &s.idle
+            };
             if !frames.is_empty() {
                 picture.draw(ctx, frames[(p.anim_time / 9) as usize % frames.len()], x, y - 2.0, 58.0);
             }
         } else {
             let sets = self.chibis.entry(id_word(p.char_id)).or_insert_with(|| art::dreamer(c));
-            let set = &sets[if p.move_dir < 0.0 { 1 } else if p.move_dir > 0.0 { 2 } else { 0 }];
+            let set = &sets[if p.move_dir < 0.0 {
+                1
+            } else if p.move_dir > 0.0 {
+                2
+            } else {
+                0
+            }];
             if let Some(frame) = set.get((p.anim_time / 7) as usize % set.len().max(1)) {
                 let (w, h) = (art::CHIBI_W * 1.2, art::CHIBI_H * 1.2);
                 ctx.set_image_smoothing_enabled(false);
@@ -482,7 +516,14 @@ impl Renderer {
         ctx.restore();
         if !p.is_local {
             ctx.set_text_align("center");
-            text(ctx, "8px sans-serif", &hex_a(&c.accent, 0.95), &p.name.chars().take(10).collect::<String>(), x, y - 26.0);
+            text(
+                ctx,
+                "8px sans-serif",
+                &hex_a(&c.accent, 0.95),
+                &p.name.chars().take(10).collect::<String>(),
+                x,
+                y - 26.0,
+            );
             ctx.set_text_align("left");
             return;
         }
@@ -496,7 +537,7 @@ impl Renderer {
             stroke(ctx, "#ff5577");
             ctx.set_line_width(1.4);
             let points: Vec<(f64, f64)> =
-                (0..8).map(|i| (PI / 4.0) * f64::from(i)).map(|a| (cos(a) * 8.0, a.sin() * 8.0)).collect();
+                (0..8).map(|i| (PI / 4.0) * f64::from(i)).map(|a| (cos(a) * 8.0, sin(a) * 8.0)).collect();
             art::polygon(ctx, &points);
             ctx.stroke();
             ctx.restore();
@@ -525,7 +566,10 @@ impl Renderer {
             let fade = (c.age / 8.0).min(1.0);
             let slide = (1.0 - fade) * 8.0;
             ctx.set_global_alpha(fade);
-            ctx.set_font(&["bold ", &c.size.to_string(), "px \"Hiragino Kaku Gothic ProN\",\"Noto Sans JP\",sans-serif"].concat());
+            ctx.set_font(
+                &["bold ", &c.size.to_string(), "px \"Hiragino Kaku Gothic ProN\",\"Noto Sans JP\",sans-serif"]
+                    .concat(),
+            );
             let w = ctx.measure_text(&c.text).map_or(0.0, |m| m.width());
             ctx.set_line_width(3.0);
             stroke(ctx, "rgba(0,0,0,0.7)");
@@ -590,10 +634,24 @@ impl Renderer {
         let small = ["600 9px ", SERIF].concat();
         text(ctx, &title, CREAM, "DREAM", x, 34.0);
         text(ctx, &title, GOLD, "RIFT", x, 56.0);
-        text(ctx, "10px \"Hiragino Kaku Gothic ProN\",\"Noto Sans JP\",sans-serif", CRIMSON, "夢の裂け目", x + 64.0, 56.0);
+        text(
+            ctx,
+            "10px \"Hiragino Kaku Gothic ProN\",\"Noto Sans JP\",sans-serif",
+            CRIMSON,
+            "夢の裂け目",
+            x + 64.0,
+            56.0,
+        );
         rule(ctx, x, 66.0, SIDEBAR_W - 32.0);
         let name = data::stage(run.stage_index).name.to_uppercase();
-        text(ctx, "9px sans-serif", CREAM_DIM, &["STAGE ", &(run.stage_index + 1).to_string(), " · ", &name].concat(), x, 80.0);
+        text(
+            ctx,
+            "9px sans-serif",
+            CREAM_DIM,
+            &["STAGE ", &(run.stage_index + 1).to_string(), " · ", &name].concat(),
+            x,
+            80.0,
+        );
 
         let Some(p) = local(run) else { return };
         let mut y = 106.0;
@@ -646,7 +704,11 @@ fn id_word(id: CharId) -> &'static str {
 
 fn local(run: &Run) -> Option<&Player> {
     let world = &run.world;
-    world.players.get(run.local_slot).or_else(|| world.players.iter().find(|p| p.is_local)).or_else(|| world.players.first())
+    world
+        .players
+        .get(run.local_slot)
+        .or_else(|| world.players.iter().find(|p| p.is_local))
+        .or_else(|| world.players.first())
 }
 
 /// The boss's health, its cards as stars, the spell's name and the time it has left.

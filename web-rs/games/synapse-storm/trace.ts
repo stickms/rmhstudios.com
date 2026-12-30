@@ -82,7 +82,12 @@ function mount(mp: Mp | null, assist: SynapseAssistFlags) {
     engine = gameEngine(
       mp ? 'multiplayer' : 'singleplayer',
       mp
-        ? { matchSeed: mp.seed, matchStartAt: mp.startAt, onScoreUpdate: report('Score'), onGameOver: report('Finished') }
+        ? {
+            matchSeed: mp.seed,
+            matchStartAt: mp.startAt,
+            onScoreUpdate: report('Score'),
+            onGameOver: report('Finished'),
+          }
         : undefined,
     );
   } finally {
@@ -190,7 +195,12 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
 
   let custom: PuzzleCategory[] | null = null;
   const view = (dealt: unknown = null, wait: number | null = null) => ({
-    run: { state: game.state(), mp, custom, assist: mp ? NO_ASSIST_FLAGS : assist },
+    run: {
+      state: game.state(),
+      mp,
+      custom,
+      assist: mp ? NO_ASSIST_FLAGS : assist,
+    },
     said,
     wait,
     dice: diceState,
@@ -249,7 +259,9 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
       const which = upTo(5);
       if (which === 0) {
         act = { Solve: { id, correct: pick() < 0.5, now } };
-        game.at(now, hour, dice, () => game.engine.solvePuzzle(id, (act as { Solve: { correct: boolean } }).Solve.correct));
+        game.at(now, hour, dice, () =>
+          game.engine.solvePuzzle(id, (act as { Solve: { correct: boolean } }).Solve.correct),
+        );
       } else if (which === 1) {
         const any = live[upTo(live.length)]?.id ?? id;
         act = { Skip: { id: any } };

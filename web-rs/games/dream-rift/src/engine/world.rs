@@ -2,7 +2,7 @@
 //! (`engine/sim/world.ts`, function for function).
 
 use super::data::{self, CharId, Color, Shape, SpellCard, Variant};
-use super::math::{atan2, clamp, cos, hypot, sin, PI, TAU};
+use super::math::{PI, TAU, atan2, clamp, cos, hypot, sin};
 use super::patterns::{self, Ctx};
 use super::pool::{Keep, Pool};
 use super::rng::Rng;
@@ -617,11 +617,8 @@ impl World {
             b.y += b.vy;
             b.spin += 0.15;
             let m = 24.0;
-            let gone = b.x < -m
-                || b.x > PLAYFIELD_W + m
-                || b.y < -m
-                || b.y > PLAYFIELD_H + m
-                || (b.ttl > 0 && b.age > b.ttl);
+            let gone =
+                b.x < -m || b.x > PLAYFIELD_W + m || b.y < -m || b.y > PLAYFIELD_H + m || (b.ttl > 0 && b.age > b.ttl);
             if gone { Keep::Release } else { Keep::Yes }
         });
     }

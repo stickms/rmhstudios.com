@@ -15,6 +15,8 @@ const RADIUS: f64 = 56.0;
 #[derive(Default)]
 struct State {
     keys: Vec<String>,
+    /// Pressed since the last frame that read them: a tap shorter than a frame still counts.
+    tapped: Vec<String>,
     capturing: bool,
     /// Fingers on the controls, by their pointer.
     fingers: Vec<(i32, String)>,
@@ -28,8 +30,7 @@ pub struct Input(Rc<RefCell<State>>);
 fn listen(state: &Rc<RefCell<State>>, kind: &str, heard: impl Fn(&mut State, Event) + 'static) {
     let state = state.clone();
     let heard = Closure::<dyn FnMut(Event)>::new(move |event| heard(&mut state.borrow_mut(), event));
-    let _ = kit::browser::window()
-        .add_event_listener_with_callback(kind, heard.into_js_value().unchecked_ref());
+    let _ = kit::browser::window().add_event_listener_with_callback(kind, heard.into_js_value().unchecked_ref());
 }
 
 fn control(event: &Event) -> Option<(Element, String)> {
@@ -68,8 +69,12 @@ impl Input {
             if state.capturing || key.ctrl_key() || key.meta_key() {
                 return;
             }
+            let repeat = key.repeat();
             let key = normalize(&key.key());
             if !state.keys.contains(&key) {
+                if !repeat {
+                    state.tapped.push(key.clone());
+                }
                 state.keys.push(key);
             }
         });
@@ -120,16 +125,22 @@ impl Input {
         let mut state = self.0.borrow_mut();
         state.capturing = on;
         state.keys.clear();
+        state.tapped.clear();
     }
 
     pub fn release(&self) {
         let mut state = self.0.borrow_mut();
         state.fingers.clear();
         state.knob = (0.0, 0.0);
+        state.tapped.clear();
     }
 
+    /// Asked only when a frame is about to be stepped.
     pub fn held(&self) -> Vec<String> {
-        self.0.borrow().keys.clone()
+        let mut state = self.0.borrow_mut();
+        let mut held = std::mem::take(&mut state.tapped);
+        held.extend(state.keys.iter().cloned());
+        held
     }
 
     pub fn knob(&self) -> (f64, f64) {

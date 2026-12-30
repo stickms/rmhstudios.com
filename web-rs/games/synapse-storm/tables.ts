@@ -77,7 +77,11 @@ export default {
     meta: META_INSTRUCTIONS,
     categoryColors: CATEGORY_COLORS,
     categoryLabels: CATEGORY_LABELS,
-    shapeColors: colors.map((hex) => ({ hex, name: SHAPE_COLOR_NAMES[hex]!, glyph: colorGlyph(hex) })),
+    shapeColors: colors.map((hex) => ({
+      hex,
+      name: SHAPE_COLOR_NAMES[hex]!,
+      glyph: colorGlyph(hex),
+    })),
   },
   art: {
     // Each without a size: the page sets the one it wants.

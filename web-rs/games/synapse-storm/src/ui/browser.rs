@@ -56,7 +56,8 @@ mod on_a_page {
     fn start(audio: &JsValue) {
         if let Some(started) = call(audio, "play", &[]).and_then(|p| p.dyn_into::<js_sys::Promise>().ok()) {
             // A refusal that nobody takes would be reported as the game's own failure.
-            call(&started, "catch", &[&Function::new_no_args("").into()]);
+            let quiet = Closure::once_into_js(|_: JsValue| {});
+            call(&started, "catch", &[&quiet]);
         }
     }
 

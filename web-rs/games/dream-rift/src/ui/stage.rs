@@ -4,7 +4,6 @@
 use kit::{Html, act, html, use_t};
 
 use super::menus::portrait;
-use super::screens::toggle;
 use super::{Msg, Rift};
 use crate::engine::data;
 
@@ -23,9 +22,13 @@ fn qr(text: &str) -> Option<Html> {
     let size = size.to_string();
     Some(Html::from_already_escaped(
         [
-            "<svg viewBox=\"0 0 ", &size, " ", &size,
+            "<svg viewBox=\"0 0 ",
+            &size,
+            " ",
+            &size,
             "\" width=\"140\" height=\"140\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"QR\"><path d=\"",
-            &path, "\" fill=\"#000\"></path></svg>",
+            &path,
+            "\" fill=\"#000\"></path></svg>",
         ]
         .concat(),
     ))
@@ -98,17 +101,26 @@ impl Rift {
                     data-input=(act(&msg)) class="h-6 w-full accent-[color:var(--dr-crimson)]";
             }
         };
+        let tick = |label: &str, on: bool, msg: Msg| {
+            html! {
+                label class="flex min-h-11 items-center justify-between text-[color:var(--dr-cream)]" {
+                    (label)
+                    input type="checkbox" checked[on] data-change=(act(&msg))
+                        class="h-5 w-5 accent-[color:var(--dr-crimson)]";
+                }
+            }
+        };
         html! {
             div class="app-safe-pad absolute inset-0 z-40 flex items-center-safe justify-center-safe overflow-y-auto bg-black/70 backdrop-blur-sm" {
                 div class="dr-frame w-72 rounded-sm p-6" role="dialog" aria-modal="true" aria-label=(t.s("paused", "PAUSED")) {
                     h2 class="dr-serif mb-1 text-center text-xl font-semibold tracking-[0.22em] text-[color:var(--dr-gold)]" { (t.s("paused", "PAUSED")) }
                     div class="dr-rule mb-4 mt-2" {}
                     div class="space-y-3 text-sm" {
-                        (toggle("Music", p.music_on, Msg::MusicOn))
+                        (tick("Music", p.music_on, Msg::MusicOn("$value".into())))
                         (slider(t.s("field-music-volume", "Music volume"), p.music_vol, Msg::MusicVolume("$value".into())))
-                        (toggle("SFX", p.sfx_on, Msg::SfxOn))
+                        (tick("SFX", p.sfx_on, Msg::SfxOn("$value".into())))
                         (slider(t.s("field-sfx-volume", "Sound effects volume"), p.sfx_vol, Msg::SfxVolume("$value".into())))
-                        (toggle("Always show hitbox", p.show_hitbox, Msg::Hitbox))
+                        (tick("Always show hitbox", p.show_hitbox, Msg::Hitbox("$value".into())))
                     }
                     div class="mt-5 flex flex-col gap-2" {
                         button type="button" data-do=(act(&Msg::Resume)) class="dr-plaque dr-plaque-primary rounded-sm py-3 text-sm font-semibold" { (t.s("resume", "Resume")) }
@@ -123,7 +135,9 @@ impl Rift {
     fn touch_controls(&self, solo: bool) -> Html {
         let t = use_t("c-dream-rift");
         let (x, y) = self.fx.knob();
-        let knob = ["transform: translate(calc(-50% + ", &kit::js::short(x), "px), calc(-50% + ", &kit::js::short(y), "px))"].concat();
+        let knob =
+            ["transform: translate(calc(-50% + ", &kit::js::short(x), "px), calc(-50% + ", &kit::js::short(y), "px))"]
+                .concat();
         let pad = |key: &str, label: &str, class: &str| {
             html! {
                 button type="button" data-touch=(key)
@@ -188,11 +202,12 @@ impl Rift {
                     }
                 } @else {
                     button type="button" data-do=(act(&Msg::Pad(true))) aria-label=(t.s("host-open", "Phone controller"))
-                        class="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(231,205,140,0.45)] bg-[rgba(11,7,18,0.55)] text-[color:var(--dr-cream)]" {
+                        class="flex min-h-11 items-center gap-2 rounded-sm border border-[rgba(231,205,140,0.45)] bg-[rgba(11,7,18,0.55)] px-3 text-xs text-[color:var(--dr-cream)]" {
                         svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" {
                             rect width="14" height="20" x="5" y="2" rx="2" ry="2" {}
                             path d="M12 18h.01" {}
                         }
+                        (t.s("host-open", "Phone controller"))
                     }
                 }
             }

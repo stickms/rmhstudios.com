@@ -7,9 +7,9 @@ use super::data::{self, BossDef, CharId, Difficulty, EnemySpawn, Speaker, StageD
 use super::keys::Poll;
 use super::lobby::{Heard, Payload, Relay, Ship, Snapshot};
 use super::math::{self, cos, round, sin};
-use kit::js::mulberry32;
 use super::world::{Boss, EffectKind, Enemy, EventKind, Player, World};
 use super::{FPS, PLAYFIELD_H, PLAYFIELD_W};
+use kit::js::mulberry32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -65,7 +65,8 @@ pub struct Target {
 
 impl Target {
     pub fn id(self) -> String {
-        [&self.stage.to_string() as &str, ".", if self.boss { "boss" } else { "mid" }, ".", &self.card.to_string()].concat()
+        [&self.stage.to_string() as &str, ".", if self.boss { "boss" } else { "mid" }, ".", &self.card.to_string()]
+            .concat()
     }
 }
 
@@ -125,10 +126,16 @@ pub enum Out {
     Sfx(&'static str),
     Music(&'static str),
     Send(Relay),
-    Comment { text: String, color: String },
+    Comment {
+        text: String,
+        color: String,
+    },
     Flash(&'static str, f64),
     /// The background and the boss's drawing are those of this stage and theme.
-    Stage { index: usize, theme: usize },
+    Stage {
+        index: usize,
+        theme: usize,
+    },
     BossSheet(&'static str),
     Reached(Target),
     Banner(Option<(&'static str, &'static str)>),
@@ -411,8 +418,7 @@ impl Run {
                 self.local_comment("grazeStreak");
             }
             if score >= self.next_score {
-                self.next_score =
-                    if self.next_score < 1_000_000.0 { 1_000_000.0 } else { self.next_score * 2.0 };
+                self.next_score = if self.next_score < 1_000_000.0 { 1_000_000.0 } else { self.next_score * 2.0 };
                 self.local_comment("milestone");
             }
         }

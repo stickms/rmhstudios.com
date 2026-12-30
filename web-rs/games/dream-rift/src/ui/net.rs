@@ -301,8 +301,7 @@ impl Rift {
             "dr:browseResult" => self.net.browse = json::read::<Browse>(data).unwrap_or_default().lobbies,
             "dr:joined" => {
                 let Some(joined) = json::read::<Joined>(data) else { return };
-                self.net.seat =
-                    (!joined.resume_token.is_empty()).then_some((joined.code, joined.resume_token));
+                self.net.seat = (!joined.resume_token.is_empty()).then_some((joined.code, joined.resume_token));
                 self.net.self_id = joined.self_id;
                 self.net.error = None;
                 if self.screen != Screen::Playing {

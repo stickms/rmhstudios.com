@@ -30,9 +30,8 @@ fn word<T: serde::de::DeserializeOwned>(stored: Option<String>) -> Option<T> {
 impl Prefs {
     pub fn read(start: &Start) -> Self {
         let flag = |key: &str, otherwise: bool| start.read(key).map_or(otherwise, |v| v == "1");
-        let volume = |key: &str, otherwise: f64| {
-            start.read(key).and_then(|v| json::read::<f64>(v.trim())).unwrap_or(otherwise)
-        };
+        let volume =
+            |key: &str, otherwise: f64| start.read(key).and_then(|v| json::read::<f64>(v.trim())).unwrap_or(otherwise);
         Self {
             difficulty: word(start.read("dr.difficulty")).unwrap_or(Difficulty::Normal),
             character: word(start.read("dr.char")).unwrap_or(CharId::Bllm),

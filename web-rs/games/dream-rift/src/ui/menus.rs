@@ -28,9 +28,11 @@ pub fn backdrop(dim: bool) -> Html {
     // From the table, which has no player's words in it.
     let markup = ART.backdrop.0;
     match dim {
-        true => Html::from_already_escaped(
-            markup.replacen("class=\"drm-backdrop \"", "class=\"drm-backdrop drm-backdrop--dim\"", 1),
-        ),
+        true => Html::from_already_escaped(markup.replacen(
+            "class=\"drm-backdrop \"",
+            "class=\"drm-backdrop drm-backdrop--dim\"",
+            1,
+        )),
         false => Html::from_already_escaped_const(markup),
     }
 }
@@ -75,8 +77,15 @@ fn diff_picker(value: Difficulty, msg: fn(Difficulty) -> Msg) -> Html {
 }
 
 fn delay(i: u8) -> &'static str {
-    ["", "animation-delay: 0.17s", "animation-delay: 0.24s", "animation-delay: 0.31s", "animation-delay: 0.38s", "animation-delay: 0.45s", "animation-delay: 0.52s"]
-        [usize::from(i)]
+    [
+        "",
+        "animation-delay: 0.17s",
+        "animation-delay: 0.24s",
+        "animation-delay: 0.31s",
+        "animation-delay: 0.38s",
+        "animation-delay: 0.45s",
+        "animation-delay: 0.52s",
+    ][usize::from(i)]
 }
 
 fn assist_line(class: &str) -> Html {
@@ -142,7 +151,10 @@ impl Rift {
                         (button(&Msg::Help(true), "flex-1", true, false, t.s("menu-how-to-play", "How to Play")))
                     }
                     div class="drm-rise" style=(delay(6)) {
-                        (button(&Msg::Quit, "w-full", true, false, t.s("menu-quit", "Quit")))
+                        // A link, so that leaving works as every link does.
+                        a class="drm-btn drm-btn--ghost w-full" href="/games" {
+                            span class="drm-btn__label" { (t.s("menu-quit", "Quit")) }
+                        }
                     }
                 }
                 p class="drm-rise drm-hint" style=(delay(6)) {
@@ -165,14 +177,18 @@ impl Rift {
         ];
         let title = t.s("menu-help-title", "How to Play");
         let close = Msg::Help(false);
-        dialog(&close, title, html! {
-            h2 class="drm-h" { (title) }
-            p class="sr-only" { (t.s("menu-help-desc", "Controls and rules for Dream Rift.")) }
-            ul class="drm-help" {
-                @for (term, rule) in rules { li { strong { (term) } (rule) } }
-            }
-            (button(&close, "w-full", false, false, t.s("menu-help-ok", "Got it")))
-        })
+        dialog(
+            &close,
+            title,
+            html! {
+                h2 class="drm-h" { (title) }
+                p class="sr-only" { (t.s("menu-help-desc", "Controls and rules for Dream Rift.")) }
+                ul class="drm-help" {
+                    @for (term, rule) in rules { li { strong { (term) } (rule) } }
+                }
+                (button(&close, "w-full", false, false, t.s("menu-help-ok", "Got it")))
+            },
+        )
     }
 
     pub fn char_select(&self) -> Html {
@@ -297,30 +313,34 @@ impl Rift {
         let title = t.s("your-runs", "Your co-op runs");
         let close = Msg::Mine(false);
         let refusal = self.mine.refusal.as_deref().unwrap_or("Something went wrong.");
-        dialog(&close, title, html! {
-            h2 class="drm-h" { (title) }
-            p class="drm-muted" { (t.s("runs-honesty", "Scores are reported by the host's game")) }
-            @match self.mine.load {
-                Load::Loading => div class="drm-empty" role="status" { (t.s("runs-loading", "Loading your runs")) },
-                Load::SignedOut => div class="drm-empty" { (t.s("runs-signed-out", "Sign in to see your co-op runs")) },
-                Load::Error => div class="drm-empty" {
-                    p class="drm-error" role="alert" { (refusal) }
-                    (button(&Msg::MineRetry, "", true, false, t.s("runs-retry", "Try again")))
-                },
-                Load::Ready => div {
-                    @if self.mine.runs.is_empty() {
-                        div class="drm-empty" { (t.s("runs-empty", "No co-op runs yet")) }
-                    } @else {
-                        ul class="drm-list" { @for run in &self.mine.runs { (squad_row(run)) } }
-                    }
-                    @if self.mine.more_failed { p class="drm-error" role="alert" { (refusal) } }
-                    @if self.mine.cursor.is_some() {
-                        (button(&Msg::MineMore, "w-full", true, self.mine.more_busy, t.s("runs-more", "Show more")))
-                    }
-                },
-            }
-            (button(&close, "w-full", false, false, t.s("runs-close", "Close")))
-        })
+        dialog(
+            &close,
+            title,
+            html! {
+                h2 class="drm-h" { (title) }
+                p class="drm-muted" { (t.s("runs-honesty", "Scores are reported by the host's game")) }
+                @match self.mine.load {
+                    Load::Loading => div class="drm-empty" role="status" { (t.s("runs-loading", "Loading your runs")) },
+                    Load::SignedOut => div class="drm-empty" { (t.s("runs-signed-out", "Sign in to see your co-op runs")) },
+                    Load::Error => div class="drm-empty" {
+                        p class="drm-error" role="alert" { (refusal) }
+                        (button(&Msg::MineRetry, "", true, false, t.s("runs-retry", "Try again")))
+                    },
+                    Load::Ready => div {
+                        @if self.mine.runs.is_empty() {
+                            div class="drm-empty" { (t.s("runs-empty", "No co-op runs yet")) }
+                        } @else {
+                            ul class="drm-list" { @for run in &self.mine.runs { (squad_row(run)) } }
+                        }
+                        @if self.mine.more_failed { p class="drm-error" role="alert" { (refusal) } }
+                        @if self.mine.cursor.is_some() {
+                            (button(&Msg::MineMore, "w-full", true, self.mine.more_busy, t.s("runs-more", "Show more")))
+                        }
+                    },
+                }
+                (button(&close, "w-full", false, false, t.s("runs-close", "Close")))
+            },
+        )
     }
 
     pub fn room(&self) -> Html {

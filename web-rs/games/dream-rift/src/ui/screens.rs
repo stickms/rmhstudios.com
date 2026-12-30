@@ -13,7 +13,8 @@ use crate::engine::director::{Reason, Target};
 use crate::engine::keys;
 
 const SCREEN: &str = "flex min-h-full flex-col bg-gradient-to-b from-[#0a0612] to-[#120a20] px-6 pb-6 pt-[calc(3.5rem+var(--safe-top))] sm:pt-6";
-const SECTION: &str = "dr-serif mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--dr-gold-soft)]";
+const SECTION: &str =
+    "dr-serif mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--dr-gold-soft)]";
 
 const BINDS: [(&str, &str); 8] = [
     ("bind-up", "Move Up"),
@@ -27,7 +28,7 @@ const BINDS: [(&str, &str); 8] = [
 ];
 
 /// A switch: a checkbox that says it is one.
-pub fn toggle(label: &str, on: bool, msg: fn(String) -> Msg) -> Html {
+fn toggle(label: &str, on: bool, msg: fn(String) -> Msg) -> Html {
     html! {
         label class="flex min-h-11 cursor-pointer items-center justify-between py-1 text-sm text-[color:var(--dr-cream)]" {
             (label)
@@ -129,7 +130,8 @@ impl Rift {
 
     pub fn practice_menu(&self) -> Html {
         let t = use_t("f-action");
-        let plaque = "dr-plaque rounded-sm px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40";
+        let plaque =
+            "dr-plaque rounded-sm px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40";
         html! {
             div class="relative flex min-h-full flex-col gap-4 bg-gradient-to-b from-[#0a0612] to-[#120a20] px-6 pb-6 pt-[calc(3.5rem+var(--safe-top))] sm:pt-6" {
                 h2 class="dr-serif text-2xl font-semibold tracking-[0.1em] text-[color:var(--dr-gold)]" {
@@ -200,7 +202,8 @@ impl Rift {
         let t = use_t("dream-rift-coop");
         let c = use_t("c-dream-rift");
         let b = &self.boards;
-        let chip = "dr-serif min-h-11 flex-1 rounded-sm border px-2 py-2 text-xs font-semibold uppercase tracking-[0.18em]";
+        let chip =
+            "dr-serif min-h-11 flex-1 rounded-sm border px-2 py-2 text-xs font-semibold uppercase tracking-[0.18em]";
         let pressed = |on: bool| if on { "true" } else { "false" };
         html! {
             div class=(SCREEN) {

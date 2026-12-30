@@ -16,6 +16,20 @@ a.ssm-btn {
   text-decoration: underline;
 }
 
+/* The site's floor for a field's type on a touch screen, under which iOS zooms in (`--site-field-font-floor`); the
+   sheet reads it. A typed answer's field gives way to its button in a narrow card. */
+:root {
+  --site-field-font-floor: 0px;
+}
+@media (hover: none) and (pointer: coarse) {
+  :root {
+    --site-field-font-floor: 16px;
+  }
+}
+.puzzle-text-input {
+  min-width: 0;
+}
+
 /* A card is thrown and held down: the site's `[data-gesture]` rule, which this document does not have. */
 [data-gesture] {
   -webkit-user-select: none;
