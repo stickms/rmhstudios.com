@@ -143,7 +143,8 @@ impl Sync {
     /// Someone's latest: theirs, with whatever changed here since the last one on top.
     pub fn take(&mut self, view: View) {
         let first = self.status != Status::Open;
-        self.setup = if first || view.viewer() { view.setup.clone() } else { merge(&self.base, &self.setup, &view.setup) };
+        self.setup =
+            if first || view.viewer() { view.setup.clone() } else { merge(&self.base, &self.setup, &view.setup) };
         self.base = view.setup.clone();
         self.version.clone_from(&view.version);
         self.view = Some(view);
@@ -172,7 +173,7 @@ impl Sync {
     }
 
     /// What to send now, if anything. After [`Sync::accepted`] ask again: more may have been typed meanwhile.
-    pub fn next(&mut self) -> Option<(Setup, String)> {
+    pub fn to_send(&mut self) -> Option<(Setup, String)> {
         if self.status != Status::Open || self.saving == Saving::Closed {
             return None;
         }

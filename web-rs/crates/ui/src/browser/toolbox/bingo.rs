@@ -58,7 +58,9 @@ fn fill(place: &Element, html: &str) {
     let page = leptos::prelude::document();
     let held = page.active_element().filter(|at| place.contains(Some(at)));
     let selector = held.map(|at| {
-        let marks = MARKS.iter().filter_map(|mark| Some(format!("[{mark}=\"{}\"]", at.get_attribute(mark)?.replace('\\', "\\\\").replace('"', "\\\""))));
+        let marks = MARKS.iter().filter_map(|mark| {
+            Some(format!("[{mark}=\"{}\"]", at.get_attribute(mark)?.replace('\\', "\\\\").replace('"', "\\\"")))
+        });
         marks.collect::<String>()
     });
     place.set_inner_html(html);

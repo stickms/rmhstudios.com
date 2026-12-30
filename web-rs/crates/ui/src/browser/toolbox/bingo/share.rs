@@ -91,11 +91,9 @@ impl Share {
     }
 
     fn person(user: &Owner) -> String {
-        let handle = user
-            .handle
-            .as_deref()
-            .filter(|h| !h.is_empty())
-            .map_or(String::new(), |h| format!(r#"<span class="text-sm text-site-text-muted truncate" dir="ltr">@{}</span>"#, esc(h)));
+        let handle = user.handle.as_deref().filter(|h| !h.is_empty()).map_or(String::new(), |h| {
+            format!(r#"<span class="text-sm text-site-text-muted truncate" dir="ltr">@{}</span>"#, esc(h))
+        });
         format!(
             r#"{}<span class="flex min-w-0 flex-1 flex-col text-start"><bdi class="t-body truncate">{}</bdi>{handle}</span>"#,
             crate::avatar::html(user.image.as_deref(), "", 32, ""),
@@ -130,7 +128,11 @@ impl Share {
                     };
                     format!(r#"<span class="text-sm text-site-text-muted">{words}</span>"#)
                 };
-                format!(r#"<li class="bg-person" data-person="{}">{}{after}</li>"#, esc(&person.user.id), Self::person(&person.user))
+                format!(
+                    r#"<li class="bg-person" data-person="{}">{}{after}</li>"#,
+                    esc(&person.user.id),
+                    Self::person(&person.user)
+                )
             })
             .collect();
         if let Some(list) = self.part("people") {
@@ -179,7 +181,13 @@ impl Share {
     }
 
     /// One change at a time, and what went wrong with it.
-    fn run(&self, method: &'static str, rest: &str, body: Value, then: impl FnOnce(&Share, Result<Value, u16>) + 'static) {
+    fn run(
+        &self,
+        method: &'static str,
+        rest: &str,
+        body: Value,
+        then: impl FnOnce(&Share, Result<Value, u16>) + 'static,
+    ) {
         {
             let mut state = self.state.borrow_mut();
             if state.busy {
@@ -252,7 +260,9 @@ impl Share {
                         this.state.borrow_mut().found = serde_json::from_value(answer["users"].clone()).ok();
                         this.draw_people();
                     }
-                    Err(_) => this.fail(Some(this.c.t.s("bingo-people-search-failed", "The search did not answer. Try again shortly."))),
+                    Err(_) => this.fail(Some(
+                        this.c.t.s("bingo-people-search-failed", "The search did not answer. Try again shortly."),
+                    )),
                 }
             })
         };
@@ -321,12 +331,24 @@ pub fn open(c: Rc<Ctx>, of: Of, changed: Rc<dyn Fn()>) {
             );
         }
         body += r#"</section><div class="bg-row border-t border-site-border pt-4">"#;
-        body += &view::button(view::Look::Primary, "copy-link", Some(Icon::Link2), &c.s("bingo-copy-link", "Copy link"), "");
+        body += &view::button(
+            view::Look::Primary,
+            "copy-link",
+            Some(Icon::Link2),
+            &c.s("bingo-copy-link", "Copy link"),
+            "",
+        );
         if of.cards > 0 {
             let words = c.t.with("bingo-copy-card-link", "Copy link to card {{n}}", &[("n", &(of.index + 1))]);
             body += &view::button(view::Look::Default, "copy-card", Some(Icon::Link2), &esc(&words), "");
         }
-        body += &view::button(view::Look::Ghost, "done", None, &c.s("bingo-done", "Done"), r#"style="margin-inline-start:auto""#);
+        body += &view::button(
+            view::Look::Ghost,
+            "done",
+            None,
+            &c.s("bingo-done", "Done"),
+            r#"style="margin-inline-start:auto""#,
+        );
         body += "</div></div>";
 
         let Ok(Some(open)) = lazy::dialog(Look::new(dialog::MD), body, Box::new(|| {})).await else { return };
@@ -359,11 +381,13 @@ pub fn open(c: Rc<Ctx>, of: Of, changed: Rc<dyn Fn()>) {
                             .is_none_or(|r| r.value() == "edit");
                         heard.invite(user, editor);
                     }
-                    "remove" => heard.run("DELETE", "/people", json!({ "userId": user.clone() }), move |this, answer| {
-                        if answer.is_ok() {
-                            this.state.borrow_mut().people.retain(|p| p.user.id != user);
-                        }
-                    }),
+                    "remove" => {
+                        heard.run("DELETE", "/people", json!({ "userId": user.clone() }), move |this, answer| {
+                            if answer.is_ok() {
+                                this.state.borrow_mut().people.retain(|p| p.user.id != user);
+                            }
+                        })
+                    }
                     "copy-link" => copy(&cards::path(&id, None)),
                     "copy-card" => copy(&cards::path(&id, Some(index))),
                     "done" => {

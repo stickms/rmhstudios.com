@@ -129,12 +129,12 @@ pub fn parse_setup(value: &Value) -> Setup {
         value[name].as_str().map_or_else(|| fallback.to_owned(), |s| cut(s, max))
     };
     let cards = value["cards"].as_f64().filter(|n| n.is_finite()).map_or(f64::from(base.cards), f64::floor);
-    let accent = value["accent"].as_str().filter(|a| {
-        a.len() == 7 && a.starts_with('#') && a[1..].bytes().all(|b| b.is_ascii_hexdigit())
-    });
-    let seed = value["seed"].as_str().filter(|s| {
-        (1..=16).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-    });
+    let accent = value["accent"]
+        .as_str()
+        .filter(|a| a.len() == 7 && a.starts_with('#') && a[1..].bytes().all(|b| b.is_ascii_hexdigit()));
+    let seed = value["seed"]
+        .as_str()
+        .filter(|s| (1..=16).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()));
     Setup {
         kind: serde_json::from_value(value["kind"].clone()).unwrap_or(base.kind),
         title: text("title", TITLE_MAX, ""),
@@ -281,9 +281,8 @@ fn word_card(pool: &[String], size: usize, free: bool, words: &mut impl FnMut() 
 }
 
 fn card75(free: bool, words: &mut impl FnMut() -> u32) -> Card {
-    let columns: Vec<Vec<usize>> = (0..5)
-        .map(|c| shuffled(&(0..15).map(|i| c * 15 + i + 1).collect::<Vec<_>>(), words)[..5].to_vec())
-        .collect();
+    let columns: Vec<Vec<usize>> =
+        (0..5).map(|c| shuffled(&(0..15).map(|i| c * 15 + i + 1).collect::<Vec<_>>(), words)[..5].to_vec()).collect();
     let cells =
         (0..25).map(|i| if free && i == 12 { Cell::Free } else { item(columns[i % 5][i / 5]) }).collect::<Vec<_>>();
     Card { rows: 5, cols: 5, cells }
@@ -650,10 +649,8 @@ fn merge_text(base: &str, mine: &str, theirs: &str) -> String {
     let had: HashSet<String> = lines_of(base).iter().map(|l| trim(l).to_owned()).collect();
     let lines = lines_of(mine);
     let kept: HashSet<&str> = lines.iter().map(|l| trim(l)).collect();
-    let mut out: Vec<String> = lines_of(theirs)
-        .into_iter()
-        .filter(|line| !had.contains(trim(line)) || kept.contains(trim(line)))
-        .collect();
+    let mut out: Vec<String> =
+        lines_of(theirs).into_iter().filter(|line| !had.contains(trim(line)) || kept.contains(trim(line))).collect();
     let mut at = 0;
     for line in &lines {
         let found = (!trim(line).is_empty()).then(|| out.iter().position(|other| trim(other) == trim(line))).flatten();
@@ -734,7 +731,12 @@ pub fn parse_play(value: &Value) -> Play {
     }
     Play {
         key: value["key"].as_str().unwrap_or_default().to_owned(),
-        called: value["called"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_owned)).collect(),
+        called: value["called"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
         marks,
     }
 }

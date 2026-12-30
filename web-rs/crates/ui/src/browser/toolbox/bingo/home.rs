@@ -159,10 +159,13 @@ impl Home {
             };
             (rows.and_then(|rows| rows.iter().find(|r| r.id == id)).cloned(), state.tab.clone())
         };
-        let (mut picks, title) = (Vec::new(), match &row {
-            Some(row) => row.title.clone(),
-            None => store::set(&id).map(|set| set.setup.title).unwrap_or_default(),
-        });
+        let (mut picks, title) = (
+            Vec::new(),
+            match &row {
+                Some(row) => row.title.clone(),
+                None => store::set(&id).map(|set| set.setup.title).unwrap_or_default(),
+            },
+        );
         match &row {
             Some(row) if row.role == "owner" => picks.extend([Pick::Share, Pick::Copy, Pick::Delete]),
             Some(_) => {
@@ -183,14 +186,11 @@ impl Home {
                 Pick::Share => {
                     let Some(row) = row else { return };
                     let changed = this.clone();
-                    share::open(this.c.clone(), share::Of {
-                        id,
-                        title: row.title,
-                        visibility: row.visibility,
-                        owner: true,
-                        cards: 0,
-                        index: 0,
-                    }, Rc::new(move || changed.refresh()));
+                    share::open(
+                        this.c.clone(),
+                        share::Of { id, title: row.title, visibility: row.visibility, owner: true, cards: 0, index: 0 },
+                        Rc::new(move || changed.refresh()),
+                    );
                 }
                 Pick::Report => acts::report(&id),
                 Pick::Copy => spawn_local(async move { acts::copy(&this.c, &id).await }),
@@ -308,11 +308,8 @@ fn follow_old_link(tool: Tool, c: Rc<Ctx>) {
     let hash = window().location().hash().unwrap_or_default();
     let Some(link) = cards::read_hash(&hash) else { return };
     spawn_local(async move {
-        let id = if link.packed {
-            unpack(&link.id).await.and_then(|setup| store::import(&setup))
-        } else {
-            Some(link.id)
-        };
+        let id =
+            if link.packed { unpack(&link.id).await.and_then(|setup| store::import(&setup)) } else { Some(link.id) };
         let Some(id) = id else { return tool.show("bad-link", true) };
         let card = link.card.map_or(String::new(), |card| format!("?card={}", card + 1));
         // In place of the old address, so that Back does not come here again.

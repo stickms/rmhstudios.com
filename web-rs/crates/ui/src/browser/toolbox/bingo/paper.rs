@@ -117,7 +117,8 @@ pub async fn picture(c: &Ctx, setup: &Setup, card: &Card, index: usize) -> Optio
     };
     let title = cards::trim(&setup.title);
     let title_px = cards::title_size(title) * cq;
-    let title_lines = if title.is_empty() { Vec::new() } else { cards::wrap_text(title, inner / title_px, &measure(600)).0 };
+    let title_lines =
+        if title.is_empty() { Vec::new() } else { cards::wrap_text(title, inner / title_px, &measure(600)).0 };
     let title_height = if title.is_empty() { 0.0 } else { title_lines.len() as f64 * title_px * 1.15 + 3.0 * cq };
     let head_height = if letters.is_some() {
         13.5 * cq

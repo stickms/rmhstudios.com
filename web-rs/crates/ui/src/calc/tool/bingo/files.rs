@@ -2,7 +2,8 @@
 
 /// A file name that is safe on every system (`safeFileName`); `fallback` when nothing is left.
 pub fn safe_name(name: &str, fallback: &str) -> String {
-    let printable: String = name.chars().filter(|c| *c > '\u{1f}' && *c != '\u{7f}' && !"\\/:*?\"<>|".contains(*c)).collect();
+    let printable: String =
+        name.chars().filter(|c| *c > '\u{1f}' && *c != '\u{7f}' && !"\\/:*?\"<>|".contains(*c)).collect();
     let spaced = printable.split_whitespace().collect::<Vec<_>>().join(" ");
     let trimmed = spaced.trim_start_matches('.').trim_end_matches(['.', ' ']);
     let out = super::cut(trimmed, 80);

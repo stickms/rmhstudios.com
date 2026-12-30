@@ -28,7 +28,8 @@ struct Opened {
 }
 
 fn head(id: &str, back: (&str, &str), title: &str, under: &str, actions: &str) -> String {
-    let icon = catalogue().items.iter().find(|tool| tool.slug == "bingo").map(|tool| tool.icon.replacen(" size-5", "", 1));
+    let icon =
+        catalogue().items.iter().find(|tool| tool.slug == "bingo").map(|tool| tool.icon.replacen(" size-5", "", 1));
     format!(
         r#"<header class="tl-head bg-head"><a class="tl-back" href="{}">{}<span>{}</span></a><div class="tl-title-row"><span class="tl-well" aria-hidden="true"><span class="tl-lifted">{}</span></span><div class="tl-names"><h1 class="tl-title"{id} dir="auto">{title}</h1>{under}</div>{actions}</div></header>"#,
         esc(back.0),
@@ -48,18 +49,11 @@ pub fn home(_: &Address, answers: &Answers) -> Option<Drawn> {
     let c = Ctx::new(localized("/tools/bingo"), session);
     let t = use_t("toolbox");
     let tool = catalogue().items.iter().find(|tool| tool.slug == "bingo")?;
-    let asked: Option<Vec<serde_json::Value>> =
-        if session { Some(answers.found::<Sets>(0)?.sets) } else { None };
-    let rows: Option<Vec<Row>> = asked
-        .as_ref()
-        .map(|sets| sets.iter().filter_map(|set| serde_json::from_value(set.clone()).ok()).collect());
-    let lib = Library {
-        tab: "mine",
-        search: "",
-        device: None,
-        account: rows.as_deref().map(Ok),
-        public: Public::Waiting,
-    };
+    let asked: Option<Vec<serde_json::Value>> = if session { Some(answers.found::<Sets>(0)?.sets) } else { None };
+    let rows: Option<Vec<Row>> =
+        asked.as_ref().map(|sets| sets.iter().filter_map(|set| serde_json::from_value(set.clone()).ok()).collect());
+    let lib =
+        Library { tab: "mine", search: "", device: None, account: rows.as_deref().map(Ok), public: Public::Waiting };
     // A member's sets are in the first paint; what is only on their device joins them in the browser.
     let owned = view::total(&lib);
     let panel = if owned > 0 { view::draw_owned(&c, &lib) } else { view::home_skeleton() };

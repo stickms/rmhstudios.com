@@ -171,7 +171,7 @@ impl Page {
 
     async fn push(&self) {
         loop {
-            let next = self.state.borrow_mut().sync.next();
+            let next = self.state.borrow_mut().sync.to_send();
             self.draw();
             let Some((setup, base)) = next else { break };
             match self.save(&setup, &base).await {
@@ -219,7 +219,11 @@ impl Page {
         let mut state = self.state.borrow_mut();
         let every = match &state.sync.view {
             Some(view) if view.shared && state.sync.status == Status::Open => {
-                if view.viewer() { VIEWER_MS } else { EDITOR_MS }
+                if view.viewer() {
+                    VIEWER_MS
+                } else {
+                    EDITOR_MS
+                }
             }
             _ => 0,
         };
@@ -446,7 +450,12 @@ impl Page {
         };
         match at {
             "edit" => {
-                for (name, value) in [("title", &setup.title), ("header", &setup.header), ("accent", &setup.accent), ("freeText", &setup.free_text)] {
+                for (name, value) in [
+                    ("title", &setup.title),
+                    ("header", &setup.header),
+                    ("accent", &setup.accent),
+                    ("freeText", &setup.free_text),
+                ] {
                     self.tool.put(name, value);
                 }
                 let focused = document().active_element();
@@ -481,7 +490,15 @@ impl Page {
                     let words = if state.ai.added == 0 {
                         String::new()
                     } else {
-                        self.c.t.count("bingo-ai-added", "Added {{count}} square. Edit the list as you like.", "Added {{count}} squares. Edit the list as you like.", state.ai.added).into_owned()
+                        self.c
+                            .t
+                            .count(
+                                "bingo-ai-added",
+                                "Added {{count}} square. Edit the list as you like.",
+                                "Added {{count}} squares. Edit the list as you like.",
+                                state.ai.added,
+                            )
+                            .into_owned()
                     };
                     if added.text_content().as_deref() != Some(&words) {
                         added.set_text_content(Some(&words));
@@ -492,7 +509,8 @@ impl Page {
                 }
             }
             "play" => {
-                let marked = state.game.key == dealt.key && state.game.marks.get(&(index as u32)).is_some_and(|m| !m.is_empty());
+                let marked =
+                    state.game.key == dealt.key && state.game.marks.get(&(index as u32)).is_some_and(|m| !m.is_empty());
                 self.tool.disable("clear-marks", !marked);
                 switch("follow", state.follow);
             }
@@ -534,7 +552,8 @@ impl Page {
         // The part of the page that is open is in its address.
         let location = window().location();
         if let (Ok(path), Ok(search), Ok(history)) = (location.pathname(), location.search(), window().history()) {
-            let mut pairs: Vec<&str> = search.trim_start_matches('?').split('&').filter(|p| !p.is_empty() && !p.starts_with("tab=")).collect();
+            let mut pairs: Vec<&str> =
+                search.trim_start_matches('?').split('&').filter(|p| !p.is_empty() && !p.starts_with("tab=")).collect();
             let named = format!("tab={tab}");
             pairs.push(&named);
             let url = format!("{path}?{}", pairs.join("&"));
@@ -556,7 +575,13 @@ impl Page {
                 let c = &this.c;
                 let question = Confirm {
                     title: c.t.s("bingo-reshuffle-title", "Shuffle every card?").to_owned(),
-                    description: Some(c.t.s("bingo-reshuffle-body", "The game in progress ends, and cards you already handed out will not match this set.").to_owned()),
+                    description: Some(
+                        c.t.s(
+                            "bingo-reshuffle-body",
+                            "The game in progress ends, and cards you already handed out will not match this set.",
+                        )
+                        .to_owned(),
+                    ),
                     confirm_label: Some(c.t.s("bingo-shuffle", "Shuffle cards").to_owned()),
                     ..Confirm::default()
                 };
@@ -577,7 +602,10 @@ impl Page {
             let c = &this.c;
             let question = Confirm {
                 title: c.t.s("bingo-restart-title", "Start a new game?").to_owned(),
-                description: Some(c.t.s("bingo-restart-body", "Every call and every mark is cleared. The cards stay the same.").to_owned()),
+                description: Some(
+                    c.t.s("bingo-restart-body", "Every call and every mark is cleared. The cards stay the same.")
+                        .to_owned(),
+                ),
                 confirm_label: Some(c.t.s("bingo-restart", "New game").to_owned()),
                 ..Confirm::default()
             };
@@ -618,7 +646,8 @@ impl Page {
                 body["existing"] = json!(existing);
             }
             let answer = api::post_within::<Value>("/api/toolbox/bingo-ai", &body, AI_TIMEOUT_MS).await;
-            let items: Option<Vec<String>> = answer.as_ref().ok().and_then(|a| serde_json::from_value(a["items"].clone()).ok());
+            let items: Option<Vec<String>> =
+                answer.as_ref().ok().and_then(|a| serde_json::from_value(a["items"].clone()).ok());
             this.state.borrow_mut().ai.busy = None;
             match (answer, items) {
                 (Ok(answer), Some(items)) => {
@@ -757,10 +786,14 @@ impl Page {
             }
         };
         let this = self.clone();
-        share::open(self.c.clone(), of, Rc::new(move || {
-            let this = this.clone();
-            spawn_local(async move { this.check().await });
-        }));
+        share::open(
+            self.c.clone(),
+            of,
+            Rc::new(move || {
+                let this = this.clone();
+                spawn_local(async move { this.check().await });
+            }),
+        );
     }
 
     /// Off this device and onto the account, where it can be shared.
@@ -1029,7 +1062,8 @@ pub fn attach(tool: Tool) {
                 Ok(None) => Err(0),
                 Err(status) => Err(status),
             };
-            if !opening.device && answer.is_err() && opening.root().query_selector(".bg-empty").ok().flatten().is_some() {
+            if !opening.device && answer.is_err() && opening.root().query_selector(".bg-empty").ok().flatten().is_some()
+            {
                 return;
             }
             opening.state.borrow_mut().sync.opened(answer);

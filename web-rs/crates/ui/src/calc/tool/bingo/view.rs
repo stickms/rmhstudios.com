@@ -93,12 +93,17 @@ fn link(href: &str, class: &str, body: &str) -> String {
 }
 
 pub fn alert(words: &str) -> String {
-    format!(r#"<p role="alert" class="t-body text-site-danger bg-alert">{}<span>{words}</span></p>"#, markup(Icon::AlertTriangle, ""))
+    format!(
+        r#"<p role="alert" class="t-body text-site-danger bg-alert">{}<span>{words}</span></p>"#,
+        markup(Icon::AlertTriangle, "")
+    )
 }
 
 fn empty(title: &str, about: &str, action: &str) -> String {
     let action = if action.is_empty() { String::new() } else { format!(r#"<div>{action}</div>"#) };
-    format!(r#"<div class="bg-empty"><p class="t-heading">{title}</p><p class="t-body text-site-text-muted">{about}</p>{action}</div>"#)
+    format!(
+        r#"<div class="bg-empty"><p class="t-heading">{title}</p><p class="t-body text-site-text-muted">{about}</p>{action}</div>"#
+    )
 }
 
 fn label(of: &str, words: &str) -> String {
@@ -109,7 +114,10 @@ fn field(name: &str, words: &str, kind: &str, value: &str, attrs: &str, hint: &s
     let (described, hint) = if hint.is_empty() {
         (String::new(), String::new())
     } else {
-        (format!(r#"aria-describedby="bg-{name}-hint""#), format!(r#"<p id="bg-{name}-hint" class="t-meta">{hint}</p>"#))
+        (
+            format!(r#"aria-describedby="bg-{name}-hint""#),
+            format!(r#"<p id="bg-{name}-hint" class="t-meta">{hint}</p>"#),
+        )
     };
     format!(
         r#"<div class="bg-field" data-field="{name}">{}<input id="bg-{name}" class="{INPUT}" type="{kind}" data-f="{name}" value="{}" autocomplete="off" {attrs} {described}>{hint}</div>"#,
@@ -231,17 +239,29 @@ pub fn card(c: &Ctx, card: &Card, index: usize, heads: &Heads, marks: Option<&Ma
     );
     if !title.is_empty() {
         let size = super::title_size(title);
-        let _ = write!(out, r#"<div class="bingo-card__title" dir="auto" style="font-size:{size}cqw">{}</div>"#, esc(title));
+        let _ = write!(
+            out,
+            r#"<div class="bingo-card__title" dir="auto" style="font-size:{size}cqw">{}</div>"#,
+            esc(title)
+        );
     }
     if !header.is_empty() && letters.is_none() {
         let size = (80.0 / super::estimate_width(header).max(1.0)).min(5.6);
-        let _ = write!(out, r#"<div class="bingo-card__banner" dir="auto" style="font-size:{size}cqw">{}</div>"#, esc(header));
+        let _ = write!(
+            out,
+            r#"<div class="bingo-card__banner" dir="auto" style="font-size:{size}cqw">{}</div>"#,
+            esc(header)
+        );
     }
     let _ = write!(out, r#"<div role="table" dir="ltr" aria-label="{}">"#, esc(&card_name(c, index)));
     if let Some(letters) = letters {
         out.push_str(r#"<div role="row" class="bingo-card__row">"#);
         for letter in letters {
-            let _ = write!(out, r#"<span role="columnheader" class="bingo-card__letter">{}</span>"#, esc(&letter.to_string()));
+            let _ = write!(
+                out,
+                r#"<span role="columnheader" class="bingo-card__letter">{}</span>"#,
+                esc(&letter.to_string())
+            );
         }
         out.push_str("</div>");
     }
@@ -468,7 +488,10 @@ pub fn row_tile(c: &Ctx, order: usize, row: &Row) -> String {
         Some(owner) => format!(r#"<bdi class="truncate">{}</bdi>"#, esc(owner.shown())),
         None => {
             let (icon, label, _) = visibility(c, &row.visibility);
-            format!(r#"<span class="inline-flex shrink-0 items-center gap-1">{}{label}</span>"#, markup(icon, "size-3.5"))
+            format!(
+                r#"<span class="inline-flex shrink-0 items-center gap-1">{}{label}</span>"#,
+                markup(icon, "size-3.5")
+            )
         }
     };
     if let Some(at) = Moment::read(&row.updated_at) {
@@ -549,7 +572,10 @@ pub fn home_panel(c: &Ctx, lib: &Library) -> String {
                 let tiles: String = rows.iter().enumerate().map(|(i, row)| row_tile(c, i, row)).collect();
                 let more = if *more {
                     let attrs = if *loading { "disabled aria-busy=\"true\"" } else { "" };
-                    format!("<div>{}</div>", button(Look::Default, "more", None, &c.s("bingo-more", "Show more"), attrs))
+                    format!(
+                        "<div>{}</div>",
+                        button(Look::Default, "more", None, &c.s("bingo-more", "Show more"), attrs)
+                    )
                 } else {
                     String::new()
                 };
@@ -575,7 +601,8 @@ pub fn draw_owned(c: &Ctx, lib: &Library) -> String {
     let searching = count >= SEARCH_FROM;
     let wanted = super::trim(lib.search).to_lowercase();
     let matches = |title: &str| !searching || c.name(title).to_lowercase().contains(&wanted);
-    let none = format!(r#"<p class="t-body text-site-text-muted">{}</p>"#, c.s("bingo-search-none", "No set has that name."));
+    let none =
+        format!(r#"<p class="t-body text-site-text-muted">{}</p>"#, c.s("bingo-search-none", "No set has that name."));
     let shared = lib.tab == "shared";
     let all = rows.iter().filter(|r| (r.role != "owner") == shared);
     if count == 0 {
@@ -648,11 +675,8 @@ pub fn device_note(c: &Ctx, count: usize, busy: bool) -> String {
 /// Where the set stands: who can open it, and whether what is on the page is kept.
 pub fn standing(c: &Ctx, view: &View, saving: Saving, device: bool) -> String {
     let (icon, label, _) = visibility(c, &view.visibility);
-    let (icon, label) = if device {
-        (Icon::MonitorSmartphone, c.s("bingo-on-device", "On this device"))
-    } else {
-        (icon, label)
-    };
+    let (icon, label) =
+        if device { (Icon::MonitorSmartphone, c.s("bingo-on-device", "On this device")) } else { (icon, label) };
     let mut out = format!(r#"<span class="inline-flex items-center gap-1.5">{}{label}</span>"#, markup(icon, "size-4"));
     if let Some(owner) = view.owner.as_ref().filter(|_| view.role != "owner") {
         let _ = write!(out, r#"<span>{} <bdi>{}</bdi></span>"#, c.s("bingo-by", "By"), esc(owner.shown()));
@@ -667,7 +691,11 @@ pub fn standing(c: &Ctx, view: &View, saving: Saving, device: bool) -> String {
             Saving::Trying => (Icon::CloudOff, c.s("bingo-trying", "Not saved yet, trying again")),
             _ => (Icon::Check, c.s("bingo-saved", "Saved")),
         };
-        let _ = write!(out, r#"<span role="status" class="inline-flex items-center gap-1.5">{}{words}</span>"#, markup(icon, "size-4"));
+        let _ = write!(
+            out,
+            r#"<span role="status" class="inline-flex items-center gap-1.5">{}{words}</span>"#,
+            markup(icon, "size-4")
+        );
     }
     out
 }
@@ -705,7 +733,10 @@ pub fn missing(c: &Ctx, id: &str, device: bool) -> String {
     } else if c.session {
         c.s("bingo-missing-body", "It is private, or it no longer exists. Ask its owner to invite you.")
     } else {
-        c.s("bingo-missing-signed-out", "It is private, or it no longer exists. If you were invited, sign in to open it.")
+        c.s(
+            "bingo-missing-signed-out",
+            "It is private, or it no longer exists. If you were invited, sign in to open it.",
+        )
     };
     let action = if !c.session && !device {
         link(&c.login(&super::path(id, None)), "bg-action bg-action--primary", &c.s("bingo-ai-sign-in", "Sign in"))
@@ -722,13 +753,18 @@ pub fn unopened(c: &Ctx) -> String {
 pub fn notices(c: &Ctx, id: &str, view: &View, saving: Saving, device: bool) -> String {
     let mut out = String::new();
     if view.hidden {
-        out += &alert(&c.s("bingo-hidden", "Moderators removed this set after a report. You can still open it, and nobody else can."));
+        out += &alert(&c.s(
+            "bingo-hidden",
+            "Moderators removed this set after a report. You can still open it, and nobody else can.",
+        ));
     }
     if saving == Saving::Closed {
         let _ = write!(
             out,
             r#"<div class="flex flex-col items-start gap-3">{}{}</div>"#,
-            alert(&c.s("bingo-closed", "You can no longer change this set. What you changed since is only on this page.")),
+            alert(
+                &c.s("bingo-closed", "You can no longer change this set. What you changed since is only on this page.")
+            ),
             button(Look::Default, "copy-set", Some(Icon::Copy), &c.s("bingo-make-copy", "Make a copy"), "")
         );
     }
@@ -780,7 +816,13 @@ pub fn no_cards(c: &Ctx, can_edit: bool) -> String {
 pub fn copy_link(c: &Ctx, id: &str) -> String {
     format!(
         "<div>{}</div>",
-        button(Look::Default, "copy-link", Some(Icon::Copy), &c.s("bingo-copy-link", "Copy link"), &format!(r#"data-path="{}""#, esc(&super::path(id, None))))
+        button(
+            Look::Default,
+            "copy-link",
+            Some(Icon::Copy),
+            &c.s("bingo-copy-link", "Copy link"),
+            &format!(r#"data-path="{}""#, esc(&super::path(id, None)))
+        )
     )
 }
 
@@ -813,7 +855,13 @@ pub fn ai_buttons(c: &Ctx, has_items: bool, ready: bool, busy: Option<&str>) -> 
     };
     if has_items {
         button(Look::Default, "ai", Some(Icon::Sparkles), &c.s("bingo-ai-add", "Add squares"), &attrs("add"))
-            + &button(Look::Default, "ai", Some(Icon::Sparkles), &c.s("bingo-ai-replace", "Replace the list"), &attrs("replace"))
+            + &button(
+                Look::Default,
+                "ai",
+                Some(Icon::Sparkles),
+                &c.s("bingo-ai-replace", "Replace the list"),
+                &attrs("replace"),
+            )
     } else {
         button(Look::Default, "ai", Some(Icon::Sparkles), &c.s("bingo-ai-write", "Write squares"), &attrs("replace"))
     }
@@ -846,7 +894,9 @@ fn ai(c: &Ctx, has_items: bool) -> String {
 }
 
 fn section(title: &str, aside: &str, body: &str) -> String {
-    format!(r#"<section class="bg-sheet"><div class="bg-sheet__head"><h2 class="t-label">{title}</h2>{aside}</div>{body}</section>"#)
+    format!(
+        r#"<section class="bg-sheet"><div class="bg-sheet__head"><h2 class="t-label">{title}</h2>{aside}</div>{body}</section>"#
+    )
 }
 
 /// The card the set makes, large, and its pager. `shuffle` adds the button that deals again.
@@ -873,7 +923,11 @@ pub fn edit_panel(c: &Ctx, setup: &Setup, cards: &[Card], pool: usize, index: us
         &c.s("bingo-title", "Title"),
         "text",
         &setup.title,
-        &format!(r#"dir="auto" maxlength="{}" placeholder="{}""#, super::TITLE_MAX, c.s("bingo-untitled", "Untitled set")),
+        &format!(
+            r#"dir="auto" maxlength="{}" placeholder="{}""#,
+            super::TITLE_MAX,
+            c.s("bingo-untitled", "Untitled set")
+        ),
         &c.s("bingo-title-hint", "Names the set, and heads every card"),
     );
     if words {
@@ -926,7 +980,11 @@ pub fn edit_panel(c: &Ctx, setup: &Setup, cards: &[Card], pool: usize, index: us
             &c.s("bingo-free-text", "Free square says"),
             "text",
             &setup.free_text,
-            &format!(r#"dir="auto" maxlength="{}" placeholder="{}""#, super::FREE_MAX, c.s("bingo-free-default", "Free")),
+            &format!(
+                r#"dir="auto" maxlength="{}" placeholder="{}""#,
+                super::FREE_MAX,
+                c.s("bingo-free-default", "Free")
+            ),
             ""
         ),
     );
@@ -961,8 +1019,10 @@ const fn layout(per_page: u32, across: u32, width: &'static str, landscape: bool
 
 /// Widths leave a card with a two-line title inside both A4 and Letter at a 1 cm margin.
 pub fn layouts(kind: Kind) -> &'static [Layout] {
-    const TICKETS: [Layout; 3] = [layout(1, 1, "26cm", true), layout(3, 1, "11.7cm", false), layout(8, 2, "8.4cm", false)];
-    const CARDS: [Layout; 3] = [layout(1, 1, "17.5cm", false), layout(2, 2, "12.2cm", true), layout(4, 2, "8.8cm", false)];
+    const TICKETS: [Layout; 3] =
+        [layout(1, 1, "26cm", true), layout(3, 1, "11.7cm", false), layout(8, 2, "8.4cm", false)];
+    const CARDS: [Layout; 3] =
+        [layout(1, 1, "17.5cm", false), layout(2, 2, "12.2cm", true), layout(4, 2, "8.8cm", false)];
     if kind == Kind::Balls90 { &TICKETS } else { &CARDS }
 }
 
@@ -1022,7 +1082,11 @@ pub fn sheets(c: &Ctx, setup: &Setup, cards: &[Card], at: usize, call_list: &[St
             .iter()
             .map(|v| format!(r#"<li dir="auto">{} {}</li>"#, super::call_letter(setup.kind, v), esc(v)))
             .collect();
-        let _ = write!(out, r#"<div><h1 class="t-heading pb-4">{}</h1><ul class="bingo-print__list"{dense}>{items}</ul></div>"#, esc(&title));
+        let _ = write!(
+            out,
+            r#"<div><h1 class="t-heading pb-4">{}</h1><ul class="bingo-print__list"{dense}>{items}</ul></div>"#,
+            esc(&title)
+        );
     }
     out
 }
@@ -1060,8 +1124,15 @@ pub fn stage(c: &Ctx, kind: Kind, called: &[String]) -> String {
         None => format!(r#"<div class="bingo-ball bingo-call" data-empty><span class="sr-only">{none}</span></div>"#),
         Some(value) => {
             let letter = super::call_letter(kind, value);
-            let letter = if letter.is_empty() { String::new() } else { format!(r#"<span class="bingo-ball__letter">{letter}</span>"#) };
-            format!(r#"<div class="bingo-ball bingo-call">{letter}<span class="bingo-ball__number">{}</span></div>"#, esc(value))
+            let letter = if letter.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<span class="bingo-ball__letter">{letter}</span>"#)
+            };
+            format!(
+                r#"<div class="bingo-ball bingo-call">{letter}<span class="bingo-ball__number">{}</span></div>"#,
+                esc(value)
+            )
         }
     }
 }
@@ -1088,7 +1159,13 @@ pub fn calls(c: &Ctx, left: usize, called: usize, marked: bool) -> String {
     let next = if left > 0 { c.s("bingo-call", "Call next") } else { c.s("bingo-all-called", "All called") };
     button(Look::Primary, "call", Some(Icon::Megaphone), &next, off(left == 0))
         + &button(Look::Default, "undo", Some(Icon::Undo2), &c.s("bingo-undo", "Undo"), off(called == 0))
-        + &button(Look::Default, "restart", Some(Icon::RotateCcw), &c.s("bingo-restart", "New game"), off(called == 0 && !marked))
+        + &button(
+            Look::Default,
+            "restart",
+            Some(Icon::RotateCcw),
+            &c.s("bingo-restart", "New game"),
+            off(called == 0 && !marked),
+        )
 }
 
 /// Which cards have bingo and how many are one short, by the calls alone.
@@ -1109,7 +1186,13 @@ pub fn winners(c: &Ctx, standing: &[usize], index: usize) -> String {
         out.push_str(r#"<div class="bg-row">"#);
         for &i in won.iter().take(NAMED_WINNERS) {
             let current = if i == index { r#"aria-current="true""# } else { "" };
-            out += &button(Look::Default, "winner", Some(Icon::Check), &esc(&card_name(c, i)), &format!(r#"data-card="{i}" {current}"#));
+            out += &button(
+                Look::Default,
+                "winner",
+                Some(Icon::Check),
+                &esc(&card_name(c, i)),
+                &format!(r#"data-card="{i}" {current}"#),
+            );
         }
         if won.len() > NAMED_WINNERS {
             let more = c.t.with("bingo-more-winners", "and {{n}} more", &[("n", &(won.len() - NAMED_WINNERS))]);

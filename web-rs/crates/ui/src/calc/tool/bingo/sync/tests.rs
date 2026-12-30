@@ -77,7 +77,7 @@ impl Account {
 
     /// The browser's push loop.
     fn flush(&mut self, sync: &mut Sync) {
-        while let Some((setup, base)) = sync.next() {
+        while let Some((setup, base)) = sync.to_send() {
             match self.save(&setup, &base) {
                 Ok(version) => sync.accepted(version),
                 Err(status) => {
@@ -142,7 +142,7 @@ fn a_change_is_kept_through_a_failed_save_and_sent_again() {
     let mut server = Account::new();
     let mut sync = server.open("editor");
     sync.change(|s| s.title = "Later".into());
-    assert!(sync.next().is_some());
+    assert!(sync.to_send().is_some());
     assert_eq!(sync.refused(0), Then::Retry(3000));
     assert_eq!(sync.saving, Saving::Trying);
     server.flush(&mut sync);
@@ -154,7 +154,7 @@ fn a_set_taken_away_keeps_what_is_on_the_page() {
     let server = Account::new();
     let mut sync = server.open("editor");
     sync.change(|s| s.title = "Mine".into());
-    assert!(sync.next().is_some());
+    assert!(sync.to_send().is_some());
     assert_eq!(sync.refused(404), Then::Stop);
     assert_eq!((sync.saving, sync.setup.title.as_str()), (Saving::Closed, "Mine"));
     assert_eq!(sync.change(|s| s.title = "Still".into()), None);

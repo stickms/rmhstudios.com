@@ -109,7 +109,9 @@ fn number_cards() {
         }
         for c in 0..9 {
             let column: Vec<usize> = (0..3)
-                .filter_map(|r| if let Cell::Item { value } = &card.cells[r * 9 + c] { value.parse().ok() } else { None })
+                .filter_map(
+                    |r| if let Cell::Item { value } = &card.cells[r * 9 + c] { value.parse().ok() } else { None },
+                )
                 .collect();
             assert!(!column.is_empty() && column.is_sorted());
             assert!(column.iter().all(|n| (n / 10).min(8) == c));

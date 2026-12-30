@@ -36,7 +36,11 @@ pub fn sets() -> Vec<Device> {
     let mut out: Vec<Device> = stored(SETS_KEY)
         .iter()
         .filter(|(id, _)| cards::is_device(id))
-        .map(|(id, entry)| Device { id: id.clone(), setup: cards::parse_setup(&entry["setup"]), at: time(&entry["at"]) })
+        .map(|(id, entry)| Device {
+            id: id.clone(),
+            setup: cards::parse_setup(&entry["setup"]),
+            at: time(&entry["at"]),
+        })
         .collect();
     out.sort_by(|a, b| b.at.total_cmp(&a.at));
     out

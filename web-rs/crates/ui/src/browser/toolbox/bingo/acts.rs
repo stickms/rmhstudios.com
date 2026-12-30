@@ -6,7 +6,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use leptos::prelude::*;
-use leptos::task::spawn_local;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
@@ -132,7 +131,10 @@ pub async fn remove(c: &Ctx, id: &str, title: &str) -> bool {
     let about = if device {
         c.t.s("bingo-delete-device", "It is only on this device, so it cannot be brought back.")
     } else {
-        c.t.s("bingo-delete-shared", "It goes for everyone it is shared with, its links stop working, and it cannot be brought back.")
+        c.t.s(
+            "bingo-delete-shared",
+            "It goes for everyone it is shared with, its links stop working, and it cannot be brought back.",
+        )
     };
     let question = Confirm {
         title: c.t.with("bingo-delete-ask", "Delete \"{{name}}\"?", &[("name", &name)]).into_owned(),
@@ -168,7 +170,9 @@ pub async fn leave(c: &Ctx, id: &str, title: &str) -> bool {
     if !sure(question).await {
         return false;
     }
-    let off = api::send::<Value>("DELETE", &[set_path(id).as_str(), "/people"].concat(), &json!({ "userId": me })).await.is_ok();
+    let off = api::send::<Value>("DELETE", &[set_path(id).as_str(), "/people"].concat(), &json!({ "userId": me }))
+        .await
+        .is_ok();
     if !off {
         toast::error(c.t.s("bingo-leave-failed", "You are still on the set. Try again shortly."));
     }
