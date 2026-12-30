@@ -2,6 +2,7 @@
   "app": { "path": "/rmhmusic", "namespaces": ["c-rmhmusic", "c-ui", "music-history", "c-moderation", "my-reports", "bass-clef", "music-scales", "music-chords"] },
   "members": true,
   "assets": "music",
+  "most": 450,
   "pages": [
     { "path": "/rmhmusic" },
     { "path": "/rmhmusic/lesson/$lessonId", "noindex": "RMHMusic Lesson" },

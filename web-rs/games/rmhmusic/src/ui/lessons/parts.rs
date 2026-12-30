@@ -99,7 +99,6 @@ pub struct Sheet<'a> {
 
 pub fn sheet(s: Sheet) -> Html {
     let t = t();
-    let next = if s.feedback { PRIMARY.to_owned() } else { format!("{PRIMARY} hidden") };
     html! {
         section class="rmm-sheet space-y-2 p-5 text-center sm:p-6" data-key="sheet" {
             h2 class="rmm-display min-h-8 text-2xl leading-8 text-app-text" {
@@ -116,7 +115,7 @@ pub fn sheet(s: Sheet) -> Html {
                         }
                     }
                 }
-                button type="button" data-next="" data-do=(msg(Msg::Next)) inert[!s.feedback] class=(next) {
+                button type="button" data-next="" data-do=(msg(Msg::Next)) inert[!s.feedback] hidden[!s.feedback] class=(PRIMARY) {
                     @if s.retry { (t.s("flash-try-again", "Try again")) } @else { (t.s("flash-next", "Next")) }
                 }
                 p class="sr-only" aria-live="polite" {

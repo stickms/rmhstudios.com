@@ -8,6 +8,17 @@
 @import '../../../components/rmhmusic/rmhmusic.css';
 @source './src';
 
+/* The names the shared controls (the switch, the chart) use for the site's colours. */
+@theme inline {
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-subtle: var(--site-bg-subtle);
+  --color-site-border: var(--site-border);
+  --color-site-text: var(--site-text);
+  --color-site-text-muted: var(--site-text-muted);
+  --color-site-accent: var(--site-accent);
+  --radius-site-sm: var(--site-radius-sm);
+}
+
 /* What the site's sheet gives the app, and this page has no other way to have. */
 :root {
   --site-font-body: 'PP Neue Montreal', system-ui, sans-serif;
@@ -18,6 +29,7 @@
   --site-border: #d8d8de;
   --site-bg: #fff;
   --site-radius: 8px;
+  --site-radius-sm: 6px;
   --site-control-radius: 8px;
   --site-page-gutter: 7px;
   --play-ground: #f6f0e1;
