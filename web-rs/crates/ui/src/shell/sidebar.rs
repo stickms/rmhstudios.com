@@ -101,7 +101,7 @@ fn PlaceRow(place: &'static Place, member: bool) -> impl IntoView {
                 <span class="site-sidebar__label">{place.sidebar_word(t)}</span>
                 {(member && place.id == "/messages").then(|| view! { <InboxBadge class="site-sidebar__count".to_owned() /> })}
             </a>
-            {toolbox.then(crate::pages::tools::sidebar_pins)}
+            {toolbox.then(|| crate::pages::tools::sidebar_pins(path))}
         </li>
     }
 }

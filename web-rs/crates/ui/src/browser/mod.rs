@@ -80,6 +80,7 @@ pub mod tab_badge;
 mod talk;
 mod talk_sheets;
 mod theme_studio;
+mod toolbox;
 mod tools;
 mod viewer;
 
@@ -208,6 +209,20 @@ fn parts() {
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
+    }
+    match page
+        .query_selector("[data-tool-part]")
+        .ok()
+        .flatten()
+        .and_then(|t| t.get_attribute("data-tool-part"))
+        .as_deref()
+    {
+        Some("tool_money") => fetch(lazy::tool_money()),
+        Some("tool_time") => fetch(lazy::tool_time()),
+        Some("tool_chance") => fetch(lazy::tool_chance()),
+        Some("tool_text") => fetch(lazy::tool_text()),
+        Some("tool_dev") => fetch(lazy::tool_dev()),
+        _ => {}
     }
     if has(".credits[data-slot=credits]") {
         fetch(lazy::credits());
