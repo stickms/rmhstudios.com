@@ -8,6 +8,7 @@ server, and the pages drawn with [Leptos](https://leptos.dev). How to move a pag
 | `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                           |
 | `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                  |
 | `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                            |
+| `web-rs/sites/*`         | The brand sites' pages and their scripts ([below](#the-brand-sites)).                                  |
 | `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)). |
 
 ## How a request is answered
@@ -61,7 +62,8 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 
 ### What React still draws
 
-`PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
+`PAGES`, the brand sites' own lists ([below](#the-brand-sites)) and the games of `web-rs/games/`
+([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
 path is in neither, React answers. That is every other full-screen game and app, `/admin`, `/study`, `/search`, the
 blog, and the rest of `app/routes/_site/`. They have not moved yet.
 
@@ -113,6 +115,20 @@ page Cloudflare keeps for everyone is sent whole, since nobody but its first rea
 
 What a page loads, in order: the document with its styles (a first visit) or a preloaded sheet, the body font, the
 globe, the pictures in the first screen, and last, at low priority, the WebAssembly. Nothing on the page waits for it.
+
+### The brand sites
+
+Rebar & Rutabaga, RMH Fashion and RMH Cars are sites of their own, each with its own look. Each has a crate in
+`web-rs/sites/`, which `rmh-web` draws from (`crates/server/src/brands.rs`): pages that are `bare`, so they have none of
+the site's frame, globe or script. They use the markup and class names of their React pages and the very stylesheets the
+Vite build made for those, listed with the faces each page preloads in `scripts/web-rs/brands.ts`.
+
+What moves or is chosen on them is a script of the site's own: the `browser` feature of its crate, web-sys alone, built
+by `pnpm web-rs:sites` into `web-rs/client/sites/` and loaded by that site's pages and no other. `sites/brand` is what
+those scripts share.
+
+A change to such a page is made in Rust and in its React component. `/rmh-cars/ride`, `/rmh-cars/drive` and
+`/rmh-fashion/studio` are applications and are still React's.
 
 ## What runs in the browser
 

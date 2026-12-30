@@ -4,7 +4,9 @@
 mod collage;
 #[cfg(feature = "ssr")]
 mod data;
-#[cfg(feature = "ssr")]
+// The script redraws the outlines that move, so it has the noise too.
+#[cfg(any(feature = "ssr", all(feature = "browser", target_arch = "wasm32")))]
+#[cfg_attr(not(feature = "ssr"), allow(dead_code))]
 mod organic;
 #[cfg(feature = "ssr")]
 mod pages;

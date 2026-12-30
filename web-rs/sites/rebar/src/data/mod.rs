@@ -10,6 +10,7 @@ pub mod course_ids;
 pub mod dining;
 pub mod home_almanac;
 pub mod hours;
+pub mod intl;
 pub mod kitchen_palette;
 pub mod kitchen_pass;
 pub mod kitchen_shapes;
