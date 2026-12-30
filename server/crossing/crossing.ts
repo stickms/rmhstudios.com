@@ -128,8 +128,7 @@ export class Crossing {
       known.seen = this.now();
     } else {
       this.hosts.set(pass.world, { epoch: pass.epoch, user: pass.user, control: at, game: null, seen: this.now() });
-      for (const line of [...this.lines.values()])
-        if (line.world === pass.world && line.epoch < pass.epoch) this.drop(line);
+      // The lines to the host before stay until they fall silent: over them he tells his guests that there is a new one.
     }
     this.send(this.main, packet('h'), at);
   }

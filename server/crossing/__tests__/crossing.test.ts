@@ -165,6 +165,19 @@ describe('the crossing', () => {
     expect(read(await guest.next('g')).address).toBe(next.game.address);
   });
 
+  it('leaves the old host his lines, so that he can say who comes after him', async () => {
+    const { game } = await host(1);
+    const guest = await player();
+    guest.say(packet('G', guestPass()), main);
+    const line = read(await guest.next('g'));
+    game.say(packet('B', pass()), line.port);
+    guest.say(packet('B', guestPass()), line.port);
+    await new Promise((r) => setTimeout(r, 30));
+    await host(2, 'next-user');
+    game.say(Buffer.from('go to the next one'), line.port);
+    expect((await guest.next(null)).rest.toString()).toBe('go to the next one');
+  });
+
   it('passes nothing for a stranger on a line', async () => {
     const { game } = await host();
     const [guest, stranger] = [await player(), await player()];
