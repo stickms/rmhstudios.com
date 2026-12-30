@@ -222,6 +222,10 @@ pub fn attach() {
 /// What is done to each card under `root`, once.
 pub fn added(root: &Element) {
     check(all::<Element>(root, WRITTEN));
+    let places = all::<Element>(root, "[data-slot='link-preview-skeleton'][data-preview]");
+    if places.is_empty() {
+        return;
+    }
     let near = Closure::<dyn FnMut(js_sys::Array, IntersectionObserver)>::new(
         |entries: js_sys::Array, observer: IntersectionObserver| {
             for entry in entries.iter() {
@@ -234,11 +238,11 @@ pub fn added(root: &Element) {
         },
     );
     let options = IntersectionObserverInit::new();
-    options.set_root_margin("400px 0px");
+    options.set_root_margin(super::ahead::ROW);
     let Ok(observer) = IntersectionObserver::new_with_options(near.into_js_value().unchecked_ref(), &options) else {
         return;
     };
-    for place in all::<Element>(root, "[data-slot='link-preview-skeleton'][data-preview]") {
+    for place in places {
         observer.observe(&place);
     }
 }

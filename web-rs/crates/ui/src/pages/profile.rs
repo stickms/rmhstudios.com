@@ -615,7 +615,7 @@ fn song(profile: &Profile) -> Option<AnyView> {
                 aria-label=words.clone()
                 title=words
             >
-                <img src=proxied(&art, 128) alt="" width="64" height="64" />
+                <img src=proxied(&art, 128) alt="" width="64" height="64" decoding="async" />
                 {icon(Icon::Play, "")}
             </button>
         }
@@ -1276,7 +1276,7 @@ pub fn kudos(address: &Address, answers: &Answers) -> Option<Drawn> {
             let picture = k.from.image.as_deref().filter(|i| !i.is_empty()).map(|i| proxied(i, 96));
             view! {
                 <li data-kudo=k.id.clone()>
-                    {picture.map(|src| view! { <img src=src alt="" width="40" height="40" /> })}
+                    {picture.map(|src| view! { <img src=src alt="" width="40" height="40" loading="lazy" decoding="async" /> })}
                     <div>
                         <a href=to><bdi>{name}</bdi></a>
                         <p dir="auto">{k.reason.clone()}</p>

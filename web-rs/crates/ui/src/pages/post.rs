@@ -670,7 +670,7 @@ fn one(reply: &Reply, to: Option<&str>, author: Option<&str>, pinned: bool, dept
             <div class="post-reply__text">{crate::ui::post::content(&words, "t-body break-words whitespace-pre-wrap")}</div>
             {embeds
                 .iter()
-                .map(|(_, src)| view! { <img class="post-reply__media" src=src.clone() alt="" loading="lazy" /> })
+                .map(|(_, src)| view! { <img class="post-reply__media" src=src.clone() alt="" loading="lazy" decoding="async" /> })
                 .collect_view()}
             <p class="post-reply__translated" data-translated hidden></p>
             {actions}

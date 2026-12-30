@@ -341,6 +341,9 @@ fn head(
 
     out.push_str(r#"<meta charset="utf-8">"#);
     meta(out, "name", "viewport", "width=device-width, initial-scale=1, viewport-fit=cover");
+    // The site has a dark theme of its own: nothing is to darken it (`lib/root-head.ts`).
+    meta(out, "name", "color-scheme", "light dark");
+    meta(out, "name", "darkreader-lock", "");
     // The faces' sheets come right after the site's own, as the root route links them.
     let (site, rest) = bridge.css[page.route].split_at(1);
     let faces = own.map(|own| own.fonts.sheets.as_slice()).unwrap_or_default();
@@ -620,6 +623,9 @@ mod tests {
 
         for html in [text(&personal("null")), text(&documents.kept(&asked).unwrap())] {
             assert!(html.contains(r#"src="/islands/planet.js"></script>"#));
+            // Before anything that is drawn, or a browser that darkens light pages has begun to.
+            assert!(html.find(r#"<meta name="color-scheme" content="light dark">"#) < html.find("<link"));
+            assert!(html.contains(r#"<meta name="color-scheme""#) && html.contains(r#"<meta name="darkreader-lock""#));
             assert!(!html.contains("/assets/rs/") && !html.contains("rmh-words") && !html.contains("Altimeter"));
         }
     }

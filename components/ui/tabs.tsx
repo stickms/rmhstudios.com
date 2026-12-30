@@ -91,6 +91,7 @@ function markLed(strip: HTMLElement, item: HTMLElement | null) {
     if (el !== item) el.removeAttribute('data-tab-led');
   }
   item?.setAttribute('data-tab-led', '');
+  strip.toggleAttribute('data-tab-leads', item !== null);
 }
 
 /** Run `fn` once the next frame has painted: after the frame's rAF callbacks and its paint, not before them. */

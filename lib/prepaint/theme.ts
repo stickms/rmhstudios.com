@@ -1,4 +1,5 @@
 import { isNativeMaterialRoute } from '../native-material-routes';
+import { NIGHT_KEY } from '../appearance/night-key';
 import { isAppRoute, pathUnder } from './route';
 import type { PrepaintCtx, PrepaintTheme } from './types';
 
@@ -96,6 +97,9 @@ export function themeStep({ html, doc, win, path, cfg }: PrepaintCtx): void {
   }
   // The route predicate is the runtime's own (lib/prepaint/route.ts).
   const app = !cfg.nf && isAppRoute(path, t.excluded, t.exceptions);
+  // Something on this device darkens light pages (lib/appearance/overpaint.ts): Night, whatever is saved.
+  const over = !app && has(m, 'graphite') && +(ls.getItem(NIGHT_KEY) || 0) > Date.now();
+  if (over) s = 'graphite';
   if (s !== 'default' && !app) html.classList.add('style-' + s);
   if (app) html.classList.add('app-route');
   if (isNativeMaterialRoute(path)) html.classList.add('native-material');
@@ -127,7 +131,7 @@ export function themeStep({ html, doc, win, path, cfg }: PrepaintCtx): void {
   }
   const UT = ls.getItem('rmh-user-theme');
   let utOn = false;
-  if (UT && !app) {
+  if (UT && !app && !over) {
     try {
       const utj = JSON.parse(UT);
       if (utj && utj.vars) {
@@ -164,7 +168,10 @@ export function themeStep({ html, doc, win, path, cfg }: PrepaintCtx): void {
       0.2126 * cv(parseInt(hx.substr(0, 2), 16)) +
       0.7152 * cv(parseInt(hx.substr(2, 2), 16)) +
       0.0722 * cv(parseInt(hx.substr(4, 2), 16));
+    // `only`: a page in Day on a dark device is meant to be light. Without it a browser that darkens light pages does so,
+    // and leaves what is drawn as it is. One that does not know the word keeps the line above it.
     html.style.colorScheme = lm < 0.5 ? 'dark' : 'light';
+    if (lm >= 0.5) html.style.colorScheme = 'light only';
     // A bought theme picks its edition from its own ground (`editionForBackground` in stores/themeStore.ts, the
     // same 0.5 threshold), so the class the globe and the islands read matches what is painted.
     if (utOn) {

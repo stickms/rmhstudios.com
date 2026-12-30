@@ -155,7 +155,8 @@ const state = () => {
       : `${el.localName}${el.id ? `#${el.id}` : ''}(${[...el.children].map((child) => outline(child, depth + 1)).join('')})`;
   const { fontFamily, backgroundColor, color } = getComputedStyle(document.body);
   return {
-    html: attributes(document.documentElement, ['style']),
+    // `data-moved` says that a page took another's place (lib/planet/space/space.ts), which is the point here.
+    html: attributes(document.documentElement, ['style', 'data-moved']),
     ground: ['--own-h', '--own-c'].map((name) => document.documentElement.style.getPropertyValue(name)).join(),
     body: attributes(document.body, ['style']),
     look: { fontFamily, backgroundColor, color, root: getComputedStyle(document.documentElement).backgroundColor },
@@ -287,17 +288,15 @@ async function memory() {
   const before = await count();
   await round(6);
   const flat = (now) => now.nodes < before.nodes * 1.25 && now.listeners < before.listeners * 1.25;
-  // On a busy machine the last page left can still be on its way out: a leak stays.
+  // Chromium's list of links to fetch ahead holds pages that were left until it is made anew, which more moves have it do;
+  // and on a busy machine the last page can still be on its way out. A leak only grows with every round.
   let after = await count();
-  for (let i = 0; i < 10 && !flat(after); i++) {
+  for (let i = 0; i < 5 && !flat(after); i++) {
+    await round(1);
     await page.waitForTimeout(500);
     after = await count();
   }
-  check(
-    'eighteen moves leave nothing behind',
-    flat(after),
-    JSON.stringify({ before, after }),
-  );
+  check('eighteen moves leave nothing behind', flat(after), JSON.stringify({ before, after }));
   await page.context().close();
 }
 

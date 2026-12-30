@@ -81,11 +81,13 @@
     flex: 1 0 100%;
     min-inline-size: 0;
   }
-  .rule-cols > * + * {
+  /* Not `* + *`: a rule for any element after any other has Chromium style a whole subtree again wherever a node is put in,
+     which was every post on the page each time the feed grew. */
+  .rule-cols > :not(:first-child) {
     padding-block-start: 1.5rem;
     margin-block-start: 1.5rem;
   }
-  .rule-cols > * + *::before {
+  .rule-cols > :not(:first-child)::before {
     content: '';
     position: absolute;
     inset-block-start: 0;
@@ -107,11 +109,11 @@
     /* The gutter is the container's column-gap, not padding or a border on the item: a flex item's padding is a floor on
        its base size, which skews a flex-grow split. The rule is drawn in the middle of that gap. Only a sibling after the
        first gets it, so a single child never draws one. */
-    .rule-cols > * + * {
+    .rule-cols > :not(:first-child) {
       margin-block-start: 0;
       padding-block-start: 0;
     }
-    .rule-cols > * + *::before {
+    .rule-cols > :not(:first-child)::before {
       inset-block: var(--rule-gap);
       inset-inline: auto;
       inset-inline-start: -0.75rem;

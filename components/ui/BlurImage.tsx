@@ -93,7 +93,7 @@ const PLACEHOLDER_WIDTH = 32;
 const PLACEHOLDER_QUALITY = 30;
 
 /**
- * Progressive "blur-up" image: a tiny blurred placeholder paints immediately,
+ * Progressive "blur-up" image: a tiny placeholder paints immediately, stretched into a blur,
  * then the full responsive image fades in once it has decoded. On slow
  * connections this gives instant visual feedback and — combined with the
  * responsive srcSet — avoids shipping full-resolution images into small slots.
@@ -119,6 +119,14 @@ export function BlurImage({
 }: BlurImageProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
+  // The picture has faded in: until then what held its place stays under it, or it would come up out of a blank.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!loaded) return;
+    // By time and not `transitionend`: under the Still setting, or from the cache, nothing fades and it never comes.
+    const done = setTimeout(() => setSettled(true), 400);
+    return () => clearTimeout(done);
+  }, [loaded]);
 
   const reportSize = (img: HTMLImageElement | null) => {
     if (img && img.naturalWidth > 0) onNaturalSize?.(img.naturalWidth, img.naturalHeight);
@@ -177,8 +185,8 @@ export function BlurImage({
     >
       {/* Skeleton behind everything so there's always a placeholder holding the
  space — even for non-optimizable images with no blur preview. */}
-      {!loaded && <span aria-hidden="true" className="absolute inset-0 bg-site-bg-subtle" />}
-      {placeholderSrc && !loaded && (
+      {!settled && <span aria-hidden="true" className="absolute inset-0 bg-site-bg-subtle" />}
+      {placeholderSrc && !settled && (
         <img
           src={placeholderSrc}
           alt=""
@@ -189,7 +197,8 @@ export function BlurImage({
           // eager while the full image was already lazy).
           loading={loading}
           decoding="async"
-          className={cn('pointer-events-none absolute inset-0 h-full w-full scale-110 blur-xl', fitClass)}
+          // 32px wide, so stretched it is a blur already: a `filter` on top is drawn again for each frame a phone scrolls it.
+          className={cn('pointer-events-none absolute inset-0 h-full w-full', fitClass)}
         />
       )}
       <img
@@ -208,6 +217,8 @@ export function BlurImage({
         }}
         className={cn(
           fitClass,
+          // Over its placeholder, which is positioned.
+          !reserve && 'relative',
           'transition-opacity duration-site-slow',
           visible ? 'opacity-100' : 'opacity-0',
           reserve && 'absolute inset-0 h-full w-full',

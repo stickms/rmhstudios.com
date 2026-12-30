@@ -142,7 +142,7 @@ describe('Tabs (Steel K5)', () => {
     const block = css.slice(start, css.indexOf('/* The edge fade', start));
     for (const tier of ['rule', 'thumb']) {
       expect(block).toContain(`[data-tab-appearance='${tier}'][data-tab-gliding] > [data-tab-led]`);
-      expect(block).toContain(`[data-tab-appearance='${tier}'][data-tab-gliding]:has(> [data-tab-led])`);
+      expect(block).toContain(`[data-tab-appearance='${tier}'][data-tab-gliding][data-tab-leads]`);
     }
     // A colour transition is main-thread work the commit would hold at its first frame.
     expect(block.match(/transition: none;/g)).toHaveLength(4);

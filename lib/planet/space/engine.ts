@@ -32,14 +32,34 @@ export function listen(run: (said: string) => void, gone: () => void): void {
   broken.add(gone);
 }
 
+/**
+ * What the probe is asked: the page's own inks, or the theme's where a page has no ground of its own
+ * (web-rs/crates/ui/sheets/ground.css). Written on the element, above every sheet: an extension that recolours the page
+ * would recolour the drawing with it, and only in part.
+ */
+const INKS = Object.entries({
+  display: 'none',
+  color: 'var(--ground,var(--site-bg))',
+  'border-top-color': 'var(--set,color-mix(in oklab,var(--site-accent) 38%,var(--site-bg)))',
+  'border-bottom-color': 'var(--ground-lit,color-mix(in oklab,var(--site-surface) 80%,var(--site-accent)))',
+  'border-left-color': 'oklch(from var(--set-hue,var(--site-accent)) calc(var(--site-ground-l,.8)*.42) calc(c*.7) h)',
+  'border-right-color': 'var(--site-accent)',
+  'outline-color': 'var(--planet-dye-1)',
+  'caret-color': 'var(--planet-dye-2)',
+  'text-decoration-color': 'var(--planet-dye-3)',
+  'column-rule-color': 'var(--planet-dye-4)',
+})
+  .map(([name, ink]) => `${name}:${ink}!important`)
+  .join(';');
 let probe: HTMLElement | undefined;
 let dot: CanvasRenderingContext2D | null = null;
 
-/** The inks of this page, or of the pages of a set, as the browser works them out for this theme (globe-nav.css). */
+/** The inks of this page, or of the pages of a set, as the browser works them out for this theme (INKS). */
 export function inksOf(set?: string): Inks {
   if (!probe) {
     probe = document.createElement('i');
     probe.className = 'space-ink';
+    probe.style.cssText = INKS;
     // Beside the body, whose tones are the page's own.
     root.append(probe);
     dot = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {

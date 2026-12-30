@@ -417,7 +417,9 @@ export function startPages(makePage) {
     moved = new Set((next.boxes ?? []).map(([el]) => el));
     // First the old page, then the sheets: taking away what has the keyboard brings the page's styles up to date, and that
     // would be the old page in the new one's. From its end: what follows a node that goes is styled again.
-    for (const node of [...body.childNodes].reverse()) if (!stays(node)) node.remove();
+    // (Its space may stay for a moment, over the next one's: lib/planet/space/space.ts takes it away.)
+    for (const node of [...body.childNodes].reverse())
+      if (!stays(node) && node.dataset?.rmhLingers === undefined) node.remove();
     putSheets(next.sheets);
     putSaid(next.said);
     body.prepend(...next.nodes);
@@ -522,7 +524,9 @@ export function startPages(makePage) {
     const mine = (going = new AbortController());
     const late = () => mine.signal.aborted;
     const name = plain(url);
-    document.dispatchEvent(new CustomEvent('rmh:go', { detail: { url: url.href, back: Boolean(back) } }));
+    document.dispatchEvent(
+      new CustomEvent('rmh:go', { detail: { url: url.href, back: Boolean(back), top: back?.top ?? 0 } }),
+    );
     const early = ahead.get(name);
     ahead.clear();
     const asked = early && Date.now() - early.at < FRESH ? early : read(name, mine.signal);
@@ -613,7 +617,9 @@ export function startPages(makePage) {
       return move(url, 'replace', { id, top: old?.top ?? 0, left: old?.left ?? 0 });
     }
     const mine = (going = new AbortController());
-    document.dispatchEvent(new CustomEvent('rmh:go', { detail: { url: url.href, back: true } }));
+    document.dispatchEvent(
+      new CustomEvent('rmh:go', { detail: { url: url.href, back: true, top: kept[place()].top } }),
+    );
     await gone();
     if (mine.signal.aborted) return;
     going = null;

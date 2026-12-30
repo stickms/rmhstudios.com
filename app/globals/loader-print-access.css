@@ -108,10 +108,11 @@
    label land together rather than in two steps. The mark is cleared when the selection commits; from then on the tab's
    own active ink holds. Link mode puts the label on the link one level down. The ink changes in the glide's first frame,
    with no colour transition: a colour transition runs on the main thread, which the commit is about to hold, so it
-   stalled at its first frame and the label still trailed the marker (filmed at 4x CPU). */
-[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding]:has(> [data-tab-led])
+   stalled at its first frame and the label still trailed the marker (filmed at 4x CPU). The strip says it has a led tab
+   (`data-tab-leads`): read with `:has()`, every link and button of the page was matched again at each change to it. */
+[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding][data-tab-leads]
   > [data-tab-active='true']:not([data-tab-led]),
-[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding]:has(> [data-tab-led])
+[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding][data-tab-leads]
   > [data-tab-active='true']:not([data-tab-led])
   > :where(a, button) {
   color: var(--site-text-muted);
@@ -122,9 +123,9 @@
   color: var(--site-text);
   transition: none;
 }
-[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding]:has(> [data-tab-led])
+[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding][data-tab-leads]
   > [data-tab-active='true']:not([data-tab-led]),
-[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding]:has(> [data-tab-led])
+[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding][data-tab-leads]
   > [data-tab-active='true']:not([data-tab-led])
   > :where(a, button) {
   color: var(--app-text-muted, var(--site-text-muted));
@@ -234,17 +235,17 @@
   visibility: hidden;
 }
 
-/* Ink on the thumb. Keyed on the thumb's PRESENCE, not on `aria-selected`: the
-   thumb is a separate element, and on high contrast a label in accent-fg with no
-   thumb behind it once measured 1.0:1 — a tab strip with no visible tabs. Keying
-   the flip on the thumb means the failure mode is "no highlight", never "no
-   text". While the thumb glides the label keeps the strip's own active ink, and
+/* Ink on the thumb. On high contrast a label in accent-fg with no thumb behind it
+   once measured 1.0:1 — a tab strip with no visible tabs. In this tier the active
+   tab draws the thumb itself (`capsule` in tabs.tsx), so `data-tab-active` and the
+   thumb are never apart; `:has()` for it cost a style pass over the page at every
+   change to the page. While the thumb glides the label keeps the strip's own active ink, and
    takes the thumb's when the thumb lands under it. */
-[data-slot='liquid-tabs']:not([data-tab-gliding]) [data-tab-active='true']:has([data-tab-capsule]),
+[data-slot='liquid-tabs'][data-tab-appearance='thumb']:not([data-tab-gliding]) [data-tab-active='true'],
 /* Link mode puts the thumb beside the control rather than inside it, so the
    ink has to reach one level down. */
-[data-slot='liquid-tabs']:not([data-tab-gliding])
-  [data-tab-active='true']:has([data-tab-capsule])
+[data-slot='liquid-tabs'][data-tab-appearance='thumb']:not([data-tab-gliding])
+  [data-tab-active='true']
   > :where(a, button) {
   color: var(--tab-thumb-ink);
 }

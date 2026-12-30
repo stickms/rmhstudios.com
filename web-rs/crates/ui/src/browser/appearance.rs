@@ -15,6 +15,18 @@ const STYLE_KEY: &str = "rmh-style";
 const SYNC_KEY: &str = "rmh-appearance-sync";
 pub(super) const PREFS: &str = "/api/preferences/appearance";
 pub(super) const CHANGED_AT: &str = "rmh-appearance-changed-at";
+/// `lib/appearance/night-key.ts`.
+const NIGHT: &str = "rmh-appearance-night";
+
+/// The page is in Night because something else darkens light pages here, whatever is saved (`lib/appearance/overpaint.ts`).
+pub(super) fn night_for_now() -> bool {
+    storage::read(NIGHT).and_then(|until| until.parse::<f64>().ok()).is_some_and(|until| until > js_sys::Date::now())
+}
+
+/// The reader picked an edition or a theme: for a day it is shown, whatever else is at work on the page.
+pub(super) fn by_hand() {
+    storage::write(NIGHT, &super::dom::number(-js_sys::Date::now() - 864e5));
+}
 
 pub(super) fn root() -> Option<HtmlElement> {
     document().document_element().map(JsCast::unchecked_into)
@@ -34,10 +46,19 @@ fn dark(bg: &str) -> bool {
     0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5) < 0.5
 }
 
-/// Puts an edition on the page. A bought theme stays on top of it.
+/// Light is meant to be light: without `only` a browser that darkens light pages does so (`lib/prepaint/theme.ts`). One
+/// that does not know the word keeps the plain value.
+fn scheme(css: &web_sys::CssStyleDeclaration, dark: bool) {
+    let _ = css.set_property("color-scheme", if dark { "dark" } else { "light" });
+    if !dark {
+        let _ = css.set_property("color-scheme", "light only");
+    }
+}
+
+/// Puts an edition on the page. A bought theme stays on top of it, and so does [`night_for_now`].
 pub(super) fn apply_style(style: &Style, all: &[Style]) {
     let Some(html) = root() else { return };
-    if html.has_attribute("data-user-theme") {
+    if html.has_attribute("data-user-theme") || night_for_now() {
         return;
     }
     let classes = html.class_list();
@@ -49,7 +70,7 @@ pub(super) fn apply_style(style: &Style, all: &[Style]) {
     }
     let css = html.style();
     let _ = css.set_property("background-color", &style.bg);
-    let _ = css.set_property("color-scheme", if dark(&style.bg) { "dark" } else { "light" });
+    scheme(&css, dark(&style.bg));
     let _ = html.remove_attribute("data-app-dark");
     if let Some(body) = document().body() {
         let _ = body.style().set_property("background-color", "");
@@ -89,6 +110,7 @@ pub fn choose(data: &ShellData, id: &str) {
     let Some(style) = data.styles.iter().find(|s| s.id == id) else { return };
     storage::write(CHANGED_AT, &super::dom::number(js_sys::Date::now()));
     storage::write(STYLE_KEY, &style.id);
+    by_hand();
     apply_style(style, &data.styles);
     if synced() {
         save(&style.id);
@@ -262,7 +284,7 @@ pub(super) fn paint_theme(html: &HtmlElement, vars: &serde_json::Map<String, Val
         let _ = css.set_property(name, value.as_str().unwrap_or_default());
     }
     let _ = css.set_property("background-color", bg);
-    let _ = css.set_property("color-scheme", if dark(bg) { "dark" } else { "light" });
+    scheme(&css, dark(bg));
     let _ = html.class_list().toggle_with_force("style-graphite", dark(bg));
     paint_bar(bg, html.class_list().contains("ios-webkit"));
 }

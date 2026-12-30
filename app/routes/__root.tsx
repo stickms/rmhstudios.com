@@ -371,6 +371,9 @@ export const Route = createRootRouteWithContext<{
         meta: [
           { charSet: 'utf-8' },
           { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+          // lib/root-head.ts says why.
+          { name: 'color-scheme', content: 'light dark' },
+          { name: 'darkreader-lock', content: '' },
           { title: 'RMH Box' },
         ],
         links: [{ rel: 'stylesheet', href: appCss }, ...fontLinks.sheets],

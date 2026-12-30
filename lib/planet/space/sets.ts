@@ -52,6 +52,9 @@ export function setOf(path: string): Set | undefined {
 
 export const viewOf = (set: Set): number[] => views[set];
 
+/** Where the middle of a set's space stands on the page of 1600 by 1000, for the stylesheet. */
+export const middleOf = (set: Set) => ({ '--x': String(views[set][8]), '--y': String(views[set][9]) });
+
 /** The set of a page of the site that React draws, whatever its address: one with no set has Out's, the page that is not there. */
 export function groundOf(path: string): Set {
   const first = firstOf(path);

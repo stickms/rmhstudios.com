@@ -185,7 +185,7 @@ export function useProfilePosts(
     const sentinel = sentinelRef.current;
     if (!sentinel || tab !== 'rmharks') return;
     const observer = new IntersectionObserver(observerCallback, {
-      rootMargin: '200px',
+      rootMargin: '500% 0px',
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -205,7 +205,7 @@ export function useProfilePosts(
     const sentinel = likedSentinelRef.current;
     if (!sentinel || tab !== 'likes') return;
     const observer = new IntersectionObserver(likedObserverCallback, {
-      rootMargin: '200px',
+      rootMargin: '500% 0px',
     });
     observer.observe(sentinel);
     return () => observer.disconnect();

@@ -308,7 +308,7 @@ export function MessagesColumn({
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
-    const observer = new IntersectionObserver(observerCallback, { rootMargin: '200px' });
+    const observer = new IntersectionObserver(observerCallback, { rootMargin: '300% 0px' });
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [observerCallback]);

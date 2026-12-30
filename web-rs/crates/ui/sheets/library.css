@@ -274,8 +274,7 @@
 .lbc-page[data-searching] .lbc-top { display: none; }
 
 @keyframes lbc-pull {
-  from { opacity: 0; transform: translateY(-18px); }
-  to { opacity: 1; transform: none; }
+  from { transform: translateY(-18px); }
 }
 html[data-jelly-motion='still'] .lbc-page * { animation: none; transition: none; }
 @media (forced-colors: active) {

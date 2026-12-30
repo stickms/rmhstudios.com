@@ -156,7 +156,7 @@ describe('steel-rules.css', () => {
   it('floats every rule: horizontals stop short of the sides, verticals short of the rules above and below', () => {
     for (const selector of [
       '.rule-section::before',
-      '.rule-cols > * + *::before',
+      '.rule-cols > :not(:first-child)::before',
       '.rule-cells > li::after',
       '.rule-notice::after',
       '.rule-defs > div::after',
@@ -165,7 +165,7 @@ describe('steel-rules.css', () => {
       expect(bodiesOf(selector).join(' '), selector).toMatch(/inset-inline:\s*var\(--rule-inset\)/);
     }
     for (const selector of [
-      '.rule-cols > * + *::before',
+      '.rule-cols > :not(:first-child)::before',
       '.rule-defs > div::before',
       ".rule-cells[data-columns='2'] > li:nth-child(2n)::before, .rule-cells[data-columns='3'] > li:not(:nth-child(3n + 1))::before, .rule-cells[data-columns='4'] > li:not(:nth-child(4n + 1))::before",
     ]) {
@@ -194,17 +194,17 @@ describe('steel-rules.css', () => {
   });
 
   it('draws the Columns rules only after a sibling, never on a single child', () => {
-    // Every Columns rule is a pseudo-element on `* + *`, so a lone child has no preceding sibling to draw it.
+    // Every Columns rule is a pseudo-element on a child that is not the first, so a lone one never draws it.
     for (const [selector, body] of ruleBlocks()) {
       if (selector.includes('rule-cols') && /::before/.test(selector)) {
-        expect(selector).toContain('* + *');
+        expect(selector).toContain(':not(:first-child)');
       }
-      if (selector.includes('rule-cols') && !selector.includes('* + *')) {
+      if (selector.includes('rule-cols') && !selector.includes(':not(:first-child)')) {
         expect(body, selector).not.toMatch(/inline-size:\s*1px/);
       }
     }
-    expect(bodiesOf('.rule-cols > * + *::before').join(' ')).toMatch(/inline-size:\s*1px/);
-    expect(bodiesOf('.rule-cols > * + *::before').join(' ')).toMatch(/inset-inline-start:\s*-0\.75rem/);
+    expect(bodiesOf('.rule-cols > :not(:first-child)::before').join(' ')).toMatch(/inline-size:\s*1px/);
+    expect(bodiesOf('.rule-cols > :not(:first-child)::before').join(' ')).toMatch(/inset-inline-start:\s*-0\.75rem/);
   });
 
   it('keeps the 3:2 split exact: the gutter is the column gap, not padding on a flex item', () => {

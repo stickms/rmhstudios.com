@@ -446,7 +446,7 @@ fn undescribed(found: Option<Described>, after: bool) -> impl IntoView {
                         .into_owned();
                     view! {
                         <label class="desk-alt">
-                            <img src=url.clone() alt="" width="72" height="72" loading="lazy" />
+                            <img src=url.clone() alt="" width="72" height="72" loading="lazy" decoding="async" />
                             <span>{label}</span>
                             <textarea
                                 class="desk-input desk-input--plain"

@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -18,7 +19,7 @@ use web_sys::{
 use super::dom::{self, all, find, set_attr};
 use super::menu::{self, Options};
 use super::post_menu::refused;
-use super::{api, lazy, listen, profile_dialogs as dialogs, stay};
+use super::{ahead, api, lazy, listen, profile_dialogs as dialogs, stay};
 use crate::calc::html::esc;
 use crate::calc::placement::{Align, Side};
 use crate::i18n::use_t;
@@ -725,25 +726,19 @@ fn rows(person: &Person) {
             let (busy, observer) = (busy.clone(), observer.clone());
             spawn_local(async move {
                 let Ok(html) = api::part(&path).await else {
-                    // Asked again when the end next comes into view.
-                    busy.set(false);
+                    // Asked again in a while: the end is far off, and may stay as near as it is.
+                    let again = move || {
+                        busy.set(false);
+                        observer.unobserve(&more);
+                        observer.observe(&more);
+                    };
+                    set_timeout(again, Duration::from_secs(4));
                     return;
                 };
                 let Some(holder) = document().create_element("div").ok() else { return };
                 holder.set_inner_html(&html);
                 if let Some(rows) = find::<Element>(&holder, "[data-rows]") {
-                    let before = list.child_element_count();
-                    let _ = list.insert_adjacent_html("beforeend", &rows.inner_html());
-                    let children = list.children();
-                    for at in before..children.length() {
-                        let said = web_sys::CustomEventInit::new();
-                        said.set_bubbles(true);
-                        if let Some(row) = children.item(at)
-                            && let Ok(event) = web_sys::CustomEvent::new_with_event_init_dict("rmh:rows", &said)
-                        {
-                            let _ = row.dispatch_event(&event);
-                        }
-                    }
+                    ahead::pour(&list, &ahead::children(&rows), || true).await;
                 }
                 match find::<Element>(&holder, "[data-next]").and_then(|n| n.get_attribute("data-next")) {
                     Some(next) => {
@@ -763,9 +758,9 @@ fn rows(person: &Person) {
         },
     );
     let options = IntersectionObserverInit::new();
-    options.set_root_margin("200px");
+    options.set_root_margin(ahead::PAGE);
     let Ok(observer) = IntersectionObserver::new_with_options(seen.as_ref().unchecked_ref(), &options) else { return };
-    observer.observe(&more);
+    ahead::opened(move || observer.observe(&more));
     seen.forget();
 }
 

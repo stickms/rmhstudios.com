@@ -13,7 +13,7 @@
    Tokens only. The title is set as every other heading is (owner, 2026-12-29), in the reader's own face.
 
    Cost: everything below runs once, on arrival, in transform and opacity, on the compositor. At rest there is no
-   animation and no layer. Under Still the page is simply there. */
+   animation and no layer but the space's own (docs/design/epoch.md). Under Still the page is simply there. */
 
 .home-orbit {
   --home-gap: 20px;
@@ -75,12 +75,15 @@
 
 /* ── The page under it ─────────────────────────────────────────────────────────────────────────────────────── */
 
-/* Each sheet hangs from its top edge and swings flat as the rod passes it. */
+/* Each sheet hangs from its top edge and swings flat as the rod passes it. It is there and readable from the first paint;
+   and only what a window can hold swings, so a flick never meets a post that has yet to come. No longer a selector than
+   these: the still path at the end has to outrank them. */
 .home-scroll > .home-updates,
 .home-scroll > .home-notice,
 .home-feed__head,
 .home-feed .home-composer,
-.home-scroll .home-feed .lq-stream > :nth-child(n) {
+.home-feed .lq-chips,
+.home-feed .lq-stream.arrive > :nth-child(-n + 3) {
   transform-origin: 50% 0;
   animation: home-unroll 720ms calc(260ms + var(--sheet, 0) * 90ms) var(--ease-orbit) backwards;
 }
@@ -89,6 +92,9 @@
 }
 .home-feed .home-composer {
   --sheet: 1.6;
+}
+.home-feed .lq-chips {
+  --sheet: 2;
 }
 .home-scroll .home-feed .lq-stream > :nth-child(1) {
   --sheet: 2.4;
@@ -99,16 +105,10 @@
 .home-scroll .home-feed .lq-stream > :nth-child(3) {
   --sheet: 4.6;
 }
-.home-scroll .home-feed .lq-stream > :nth-child(4) {
-  --sheet: 5.4;
-}
-.home-scroll .home-feed .lq-stream > :nth-child(n + 5) {
-  --sheet: 6;
-}
 /* Posts that join later fade in as they do everywhere (components/ui/arrive.tsx), and the first page's own fade gives
    way to the unrolling. */
-.home-scroll .home-feed .lq-stream > .arrive-group:nth-child(n),
-.home-feed .lq-stream.arrive {
+.home-feed .lq-stream.arrive,
+.home-feed .lq-stream.arrive > :nth-child(n + 4) {
   animation: none;
 }
 /* The loading rows wait a moment, so a page that has its posts at once never shows them. */
@@ -254,11 +254,7 @@ html[data-resume-off] .home-resume {
 }
 @keyframes home-unroll {
   from {
-    opacity: 0;
-    transform: perspective(900px) rotateX(-88deg);
-  }
-  18% {
-    opacity: 1;
+    transform: perspective(900px) rotateX(-22deg);
   }
 }
 @keyframes home-wait {
