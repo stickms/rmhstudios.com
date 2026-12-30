@@ -251,6 +251,12 @@ in production: set it in the environment file and deploy again. `crates/server/s
 
 ## What was measured
 
+**The build that ships.** The image compiles the server with Leptos's `erase_components` (one type for every element,
+not a new one for each), sixteen units and nothing optimised across crates (`profile.release` in `web-rs/Cargo.toml`,
+`ENV RUSTFLAGS` in the `Dockerfile`). Before, the same code took 39 minutes of the image build and grew with every page.
+Now it takes a few, the binary is 19 MB in place of 94, and eight pages raced fifty times each are the same to the byte
+and drawn as fast (`/news` 2.61 ms against 2.68, `/library` 6.19 against 6.31, `/` 3.17 against 3.33).
+
 2026-12-28, one machine with four cores, the production build, two Node workers. The load came from the same machine.
 
 |                                  | React on Node  | Rust                               |
