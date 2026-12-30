@@ -19,7 +19,7 @@
   --site-bg: #fff;
   --site-radius: 8px;
   --site-control-radius: 8px;
-  --site-page-gutter: 1rem;
+  --site-page-gutter: 7px;
   --play-ground: #f6f0e1;
   --play-ink: #1a2747;
 }
@@ -42,6 +42,7 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  padding: 4px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -49,20 +50,35 @@
 [data-slot='liquid-tabs'] > * {
   flex: 1 0 0%;
 }
+[data-slot='liquid-tabs-sheet'] {
+  border-radius: 10px;
+}
+[data-slot='liquid-tabs'] > *,
 [data-tab-thumb] {
-  background: var(--app-surface);
+  border-radius: 6px;
+}
+[data-tab-thumb] {
+  background: var(--app-surface-hover);
   border: 1px solid var(--app-border);
 }
 
 /* The setup dialog (components/ui/dialog.tsx): the one raised surface, over a scrim. */
 .glass-scrim {
-  background: color-mix(in srgb, var(--app-bg, #f6f0e1) 80%, transparent);
+  background: rgb(26 39 71 / 0.45);
+}
+:root[data-app-dark='1'] .glass-scrim {
+  background: rgb(5 9 18 / 0.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-app-dark='0']) .glass-scrim {
+    background: rgb(5 9 18 / 0.6);
+  }
 }
 .rmm-dialog {
   max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2rem);
   background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: var(--site-radius);
+  border: 1px solid var(--app-border-bright);
+  border-radius: var(--app-radius);
 }
 
 /* A tap on a key or a button is not held back for a second one, and a held one selects nothing. */
@@ -74,4 +90,20 @@
 }
 a {
   text-decoration: none;
+}
+
+/* A full-screen app's corners are squircles; controls stay round (app/globals/base-interaction.css). */
+@supports (corner-shape: squircle) {
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+  ::before,
+  ::after {
+    corner-shape: inherit;
+  }
+  :is([role='tab'], [role='tablist'], [role='switch'], input, select) {
+    corner-shape: round;
+  }
 }

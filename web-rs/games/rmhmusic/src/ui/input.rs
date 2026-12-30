@@ -79,9 +79,7 @@ pub fn choose(s: &mut Shared, next: Input, cx: &mut Cx<App>) {
     s.setup.failed = None;
     Command::Wake.send(cx);
     Command::Use(next.source()).send(cx);
-    if next == Input::Screen {
-        save(s, next, cx);
-    } else if s.devices.active(next.source()) {
+    if next == Input::Screen || s.devices.active(next.source()) {
         save(s, next, cx);
     } else {
         s.setup.busy = Some(next);

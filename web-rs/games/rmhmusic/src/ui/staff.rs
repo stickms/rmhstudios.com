@@ -133,11 +133,14 @@ fn ribbon(pts: &[[f64; 3]], x: f64, y: f64, s: f64) -> String {
     format!("M{}Z", points.join("L"))
 }
 
+/// A clef's pen stroke, where it stands and its dots (x, y, radius).
+type Pen = (&'static [[f64; 3]], f64, &'static [(f64, f64, f64)]);
+
 /// A clef's outline and its dots, built once.
 fn clef(clef: Clef) -> &'static str {
     use std::sync::OnceLock;
     static BOTH: [OnceLock<String>; 2] = [OnceLock::new(), OnceLock::new()];
-    let (stroke, x, dots): (&[[f64; 3]], f64, &[(f64, f64, f64)]) = match clef {
+    let (stroke, x, dots): Pen = match clef {
         Clef::Treble => (&TREBLE, 24.0, &[(-0.5, 5.18, 0.36)]),
         Clef::Bass => (&BASS, 14.0, &[(0.18, 1.0, 0.36), (2.6, 0.5, 0.17), (2.6, 1.5, 0.17)]),
     };
@@ -256,7 +259,7 @@ pub fn live(midi: Option<i32>, class: &str) -> Html {
         TOP + 35,
         TOP + 35
     );
-    let class = format!("mx-auto w-full max-w-64 {class}");
+    let class = format!("mx-auto w-full {class}");
     html! {
         figure class=(class) {
             svg viewBox={ "0 0 " (VIEW_W) " 132" } role="img" aria-labelledby="rmm-live-title" class="block h-auto w-full text-app-text" {

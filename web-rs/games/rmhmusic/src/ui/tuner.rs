@@ -4,7 +4,7 @@ use kit::{Cx, Html, act, html};
 use serde::{Deserialize, Serialize};
 
 use super::learner::{Input, Instrument, Load, Profile};
-use super::shell::{Icon, PRIMARY, Page, SECONDARY, icon, page, t, tabs};
+use super::shell::{BARE, Icon, PRIMARY, Page, SECONDARY, icon, page, t, tabs};
 use super::{Msg as App, Screen, Shared, input, staff};
 use crate::device::{Command, Event, InstrumentId, NoteEvent, Sequence, Source};
 use crate::engine::tuner::machine::{Advice, Event as Heard, Frame, Preset, Reading, STRINGS, State};
@@ -285,7 +285,7 @@ impl Tuner {
                             @let note = read::name(f64::from(midi));
                             button type="button" data-key={ "s" (midi) } disabled[input.is_none()] data-do=(act(&App::Tuner(Msg::Play(midi))))
                                 aria-label=(t.with("tuner-play-reference", "Play {{name}}", &[("name", &note)]))
-                                class={ (SECONDARY) " min-w-11 px-0" (if preset == Preset::Guitar { "" } else { " col-span-2" }) } { (note) }
+                                class={ (BARE) " border-app-border min-w-11 px-0" (if preset == Preset::Guitar { "" } else { " col-span-2" }) } { (note) }
                         }
                     }
                 }

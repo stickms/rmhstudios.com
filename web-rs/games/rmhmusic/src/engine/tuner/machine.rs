@@ -199,9 +199,8 @@ impl State {
             self.frame(f);
             return true;
         }
-        let voiced = f.freq.filter(|&freq| {
-            freq.is_finite() && freq > 0.0 && f.clarity >= MIN_CLARITY && f.rms >= MIN_RMS
-        });
+        let voiced =
+            f.freq.filter(|&freq| freq.is_finite() && freq > 0.0 && f.clarity >= MIN_CLARITY && f.rms >= MIN_RMS);
         let Some(freq) = voiced else {
             let last = match &self.reading {
                 Reading::Listening { last_voiced, .. } => *last_voiced,

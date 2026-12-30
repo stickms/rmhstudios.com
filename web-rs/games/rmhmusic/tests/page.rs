@@ -204,7 +204,7 @@ fn any_press_in_any_order_leaves_a_sound_page() {
             }
             stage.wait(40.0);
             if kit::js::mulberry32(&mut seed) < 0.1 {
-                stage.answer(PROFILE, if i % 2 == 0 { 200 } else { 500 }, json!({}));
+                stage.answer(PROFILE, if i.is_multiple_of(2) { 200 } else { 500 }, json!({}));
             }
         }
         assert!(stage.html.contains("Tuner"));
