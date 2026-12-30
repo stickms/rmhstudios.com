@@ -33,6 +33,9 @@ pub struct Page {
     pub full_pictures: bool,
     /// React draws it for a reader with a session, and nothing is asked for it first.
     pub visitors_only: bool,
+    /// It is drawn for a site admin and for nobody else, whatever `draw` says: React answers the rest, and sends them
+    /// away (`pages/admin/desk.rs`).
+    pub admin: bool,
     /// A list the build took from the React app's modules (`scripts/web-rs/data.ts`), answered after [`Page::asks`].
     pub data: Option<&'static str>,
     /// It can be sent before its answers are in: [`Page::draw`] draws it from none of them, its lists as
@@ -68,6 +71,7 @@ pub const PAGE: Page = Page {
     bare: false,
     full_pictures: false,
     visitors_only: false,
+    admin: false,
     data: None,
     early: false,
     draw: |_, _| None,

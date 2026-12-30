@@ -60,6 +60,12 @@ frame gives every page the globe, its space, the glass and the kit. What a page 
   item, very many, very long words; Arabic. No press more than before. What is not carried over falls back to React by a
   condition the code states, and is named in [the table of what React still draws](web-rs.md#what-react-still-draws).
 
+**The empty page is the page most people see first.** It is designed like the full one, and says with the page's own
+idea what will be here: the empty ring with its first place open, the first volume on the shelf, a feed's recipe with
+nothing in it yet, each at the size the full page would have, with the way to begin inside it. Not the shared empty
+state in the middle of nothing, and not a form at the foot of the page. The same goes for one item, for a visitor who
+has to sign in, and for a wide window: look at 1280 with nothing in the database before anything else.
+
 Pages that do the same work share a layout. The tools are one bench with different things on it, and the admin pages one
 desk. Those are designed once, well, and then filled.
 

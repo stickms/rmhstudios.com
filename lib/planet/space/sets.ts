@@ -34,7 +34,7 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   quotes: ['psychology', 'qotd'],
   museum: ['roadmap', 'site-history'],
   out: ['share'],
-  settings: ['account', 'admin', 'trash'],
+  settings: ['account', 'trash'],
   paper: ['cookies', 'copyright', 'privacy', 'terms'],
 };
 const NAMED = Object.fromEntries(
