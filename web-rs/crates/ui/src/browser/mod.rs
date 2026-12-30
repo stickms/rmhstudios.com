@@ -6,6 +6,7 @@ mod ahead;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arcade;
 mod arrange;
 pub mod avatar;
 mod bedtime;
@@ -211,6 +212,9 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-arcade]") {
+        fetch(lazy::arcade());
     }
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());

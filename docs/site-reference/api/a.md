@@ -262,6 +262,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/arcade/claim` | `POST` | `lib/arcade/api/arcade.claim.server.ts` |
 | `/api/arcade/daily` | `GET` | `lib/arcade/api/arcade.daily.server.ts` |
 | `/api/arcade/daily/start` | `POST` | `lib/arcade/api/arcade.daily.start.server.ts` |
+| `/api/arcade/page` | `GET` | `lib/arcade/api/arcade.page.server.ts` |
 | `/api/arcade/patch-notes` | `GET` `POST` | `lib/arcade/api/arcade.patch-notes.server.ts` |
 | `/api/arcade/patch-notes/:id` | `DELETE` `PATCH` | `lib/arcade/api/arcade.patch-notes.$id.server.ts` |
 | `/api/arcade/patch-notes/admin/:gameId` | `GET` | `lib/arcade/api/arcade.patch-notes.admin.$gameId.server.ts` |

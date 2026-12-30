@@ -84,6 +84,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     // `/games` route links in `head()`.
     if (id === '/games/_library/')
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The Arcade tab wears the same frame, outside `/games`.
+    if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);

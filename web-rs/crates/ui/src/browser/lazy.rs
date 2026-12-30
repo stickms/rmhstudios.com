@@ -45,6 +45,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The drawer, clock, rewards and party of /arcade.
+#[wasm_split(arcade, fallible)]
+pub fn arcade() -> Loaded<()> {
+    super::arcade::attach();
+    Ok(())
+}
+
 /// The notifications tape of /messages.
 #[wasm_split(notices, fallible)]
 pub fn notices() -> Loaded<()> {

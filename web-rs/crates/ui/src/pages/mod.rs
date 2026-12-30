@@ -3,6 +3,7 @@
 mod ai_practices;
 mod analytics;
 mod announcement_related;
+mod arcade;
 mod communities;
 mod community;
 mod cookies;
@@ -91,6 +92,20 @@ use crate::viewer::{Scripted, Viewer};
 pub struct Year(pub i32);
 
 pub static PAGES: &[Page] = &[
+    Page {
+        path: "/arcade",
+        route: "/arcade",
+        title: "Arcade | RMH Studios",
+        description: "Daily challenges, your streak and the ranked summary across every RMH Studios game.",
+        asks: Some(arcade::asks),
+        data: Some("arcade"),
+        // Its menu and its clock work for every reader.
+        script: true,
+        parts: &["arcade"],
+        bare: true,
+        draw: arcade::draw,
+        ..PAGE
+    },
     Page {
         path: "/privacy",
         route: "/_site/privacy",

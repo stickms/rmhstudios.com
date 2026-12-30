@@ -23,6 +23,9 @@ import { RARITY_COLORS, RARITY_ORDER, SHOP_ITEMS } from '@/lib/shop/catalog';
 import { OFFICIAL_ID_PREFIX, OFFICIAL_SITE_THEMES } from '@/lib/themes/official';
 import { getPremiumTheme } from '@/lib/shop/themes';
 import { deriveAppliedTheme } from '@/lib/themes/tokens';
+import { WideArt } from '@/components/steam/WideCapsule';
+import { getCuratedBuild } from '@/lib/builds/curated';
+import { arcadeDayKey, challengesForDay } from '@/lib/quests/arcade';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
@@ -229,6 +232,29 @@ function store() {
   };
 }
 
+/**
+ * /arcade: each challenge game's title, address and wide art, as React draws it on a card and in the banner. The pool of
+ * games is read from the rotation itself: a year of days names every one.
+ */
+function arcade() {
+  const pool = new Set<string>();
+  for (let day = 0; day < 400; day++) {
+    for (const challenge of challengesForDay(arcadeDayKey(new Date(day * 86_400_000)))) pool.add(challenge.game);
+  }
+  const art = (build: Parameters<typeof WideArt>[0]['build'], sizes: string) =>
+    draw(createElement(WideArt, { build, sizes }));
+  return Object.fromEntries(
+    [...pool].flatMap((id) => {
+      const build = getCuratedBuild(id);
+      if (!build) return [];
+      const { title, href, kind } = build;
+      const card = art({ ...build, logoUrl: build.logoUrl ?? null }, '(max-width: 767px) 170vw, 500px');
+      const back = art({ ...build, logoUrl: null }, '(max-width: 767px) 200vw, 1000px');
+      return [[id, { title, href, app: kind === 'app', card, back }]];
+    }),
+  );
+}
+
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
 export function pageData(sheets: Record<string, string>) {
   return {
@@ -238,6 +264,7 @@ export function pageData(sheets: Record<string, string>) {
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
+    arcade: arcade(),
     store: store(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
