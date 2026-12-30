@@ -174,8 +174,11 @@ pub fn attach() {
     if dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. React opens none of them on /arcade, which is
+    // no page of the site shell.
+    if !dom::body().is_some_and(|b| b.query_selector("[data-arcade]").is_ok_and(|found| found.is_some())) {
+        when_idle(|| fetch(lazy::overlays()));
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.
