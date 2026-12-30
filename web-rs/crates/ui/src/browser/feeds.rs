@@ -409,10 +409,10 @@ fn remove(page: &Element, row: Element, base: &'static str, failed: Option<&'sta
     let (list, after) = (row.parent_element(), row.next_element_sibling());
     row.remove();
     if let Some(list) = &list {
-        if let Some(next) = after.as_ref().or(list.last_element_child().as_ref()) {
-            if let Some(focus) = find::<HtmlElement>(next, "a, button") {
-                let _ = focus.focus();
-            }
+        if let Some(next) = after.as_ref().or(list.last_element_child().as_ref())
+            && let Some(focus) = find::<HtmlElement>(next, "a, button")
+        {
+            let _ = focus.focus();
         }
         if let Some(none) = find::<Element>(page, "[data-none]") {
             set_attr(&none, "hidden", (list.child_element_count() > 0).then_some(""));

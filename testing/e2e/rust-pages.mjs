@@ -389,12 +389,13 @@ const STORIES = {
       await page.goto(`${BASE}/predictions`);
       await page.waitForFunction(() => document.documentElement.classList.contains('style-graphite')).catch(() => {});
       await story('after it came', true);
+      // A page's script is let in before the page is left: Firefox reports one that is cut off as an error.
+      await page.waitForLoadState('networkidle').catch(() => {});
       // From the first paint on the next page, so there is nothing left to darken.
       await page.goto(`${BASE}/library`, { waitUntil: 'commit' });
       await page.waitForSelector('h1');
       await story('on the next page', true);
-      // Its script is let in before it is left: Firefox reports one that is cut off as an error.
-      await page.waitForTimeout(1500);
+      await page.waitForLoadState('networkidle').catch(() => {});
       // Day by hand is Day, and as we drew it.
       await page.evaluate(() => localStorage.setItem('rmh-appearance-night', String(-Date.now() - 6e4)));
       await page.goto(`${BASE}/library`);
