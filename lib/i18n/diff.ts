@@ -180,8 +180,8 @@ function isCurrent(key: string, source: Catalog, target: Catalog, sources: Catal
 /**
  * An entry with no recorded source whose value IS the English: a placeholder
  * an old extract or a manual copy left behind, not a translation. The planner
- * does not pay to replace these (that would be new spend nobody asked for),
- * but a translation that was already paid for may take their place.
+ * asks for it. An answer that reads like the English is recorded with it, so a
+ * name stays a name and is not sent twice.
  */
 function isEnglishPlaceholder(key: string, source: Catalog, target: Catalog, sources: Catalog): boolean {
   return (
@@ -222,9 +222,7 @@ export function adoptPaidTranslations(args: {
     ) {
       continue;
     }
-    if (isCurrent(key, source, target, sources) && !isEnglishPlaceholder(key, source, target, sources)) {
-      continue;
-    }
+    if (isCurrent(key, source, target, sources)) continue;
     if (target[key] === text && sources[key] === english) continue;
     target[key] = text;
     sources[key] = english;
@@ -254,11 +252,12 @@ export function planCatalogTranslations(args: {
   const sources = {
     ...args.sources,
   };
-  // What the model once said instead of translating, or wrote in another language's letters, is no translation: ask
-  // again, and show English until then.
+  // What the model once said instead of translating, or wrote in another language's letters, is no translation, and
+  // neither is a copy of the English: ask for it, and show English until then.
   for (const [key, text] of Object.entries(target)) {
     const english = source[key];
-    if (typeof english !== 'string' || typeof text !== 'string' || !isNoTranslation(locale, english, text)) continue;
+    if (typeof english !== 'string' || typeof text !== 'string') continue;
+    if (!isNoTranslation(locale, english, text) && !isEnglishPlaceholder(key, source, target, sources)) continue;
     delete target[key];
     delete sources[key];
   }
@@ -332,9 +331,8 @@ export function translationMemory(plans: readonly CatalogPlan[]): Map<string, st
 
 /**
  * Fill every todo key whose exact English already has a current translation in
- * this locale ("Cancel" in forty namespaces is paid for once), and replace any
- * English placeholder the same way. Mutates the plans and returns how many keys
- * were filled for free.
+ * this locale ("Cancel" in forty namespaces is paid for once). Mutates the plans
+ * and returns how many keys were filled for free.
  */
 export function applyTranslationMemory(plans: readonly CatalogPlan[], memory: ReadonlyMap<string, string>): number {
   let filled = 0;
@@ -349,9 +347,6 @@ export function applyTranslationMemory(plans: readonly CatalogPlan[], memory: Re
       return true;
     };
     plan.todo = plan.todo.filter((key) => !fill(key));
-    for (const key of Object.keys(plan.source)) {
-      if (isEnglishPlaceholder(key, plan.source, plan.target, plan.sources)) fill(key);
-    }
   }
   return filled;
 }

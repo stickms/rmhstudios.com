@@ -70,6 +70,9 @@ A run pays for each string at most once:
   one saved earlier is removed and sent again. English shows until it is translated.
 - **Neither are another language's letters.** Chinese has come back for an Arabic or a Russian word. `hasStrayScript`,
   in the same file, treats an answer in a script that neither the language nor the English uses in the same way.
+- **Neither is a copy of the English.** Some 6,100 strings a language were saved as their own English by an old extract,
+  with no `.sources` record, and were passed over as current. They are asked for like a missing key (owner, 2026-12-30).
+  An answer that reads like the English, a name for instance, is recorded and not sent again.
 - **Older paid work was reused, once.** The pipeline before this branch left per-run `i18n/auto-translate*` branches
   whose output never merged; the workflow used to gather them (`scripts/i18n-collect-reuse.ts`, removed) and adopt each
   translation whose recorded English was still today's. The `i18n/catalogs` branch holds that work now, so the step is
