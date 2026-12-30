@@ -6,6 +6,7 @@ use kit::{Answer, Cx};
 use serde::{Deserialize, Serialize};
 
 use super::{Artefacts, Msg, PAD_LANE, PAD_PAUSE, SKIP_TARGET_LEAD_SEC, SKIPPABLE_LEAD_IN_SEC, State};
+use crate::engine::beatmap::{GenerateOptions, GeneratedBeatmap, generate_beatmap};
 use crate::engine::constants::COUNTDOWN_SECONDS;
 use crate::engine::game::{self, Effect, Env, GameEngine};
 use crate::engine::net::events::ScoreReport;
@@ -14,7 +15,7 @@ use crate::engine::replay::Replay;
 use crate::engine::run::{ChartAnswer, PickedChart, Submitter, map_for_run, picked_chart, run_summary};
 use crate::engine::settings::{GameStatus, NowPlaying, RunState};
 use crate::engine::timing_advice::offset_advice;
-use crate::engine::types::{Modifiers, SliceSong};
+use crate::engine::types::{BeatMap, Modifiers, SliceSong};
 use crate::ui::shared::RunModifiers;
 use crate::ui::{Intent, Msg as Root, Shared};
 
@@ -300,18 +301,59 @@ pub fn chart(state: &mut State, shared: &mut Shared, turn: u32, answer: Answer, 
     }
 }
 
-/// The track is decoded and the chart is known: to the engine, and the countdown.
+/// The track is decoded and the chart is known: to the engine, or to the analyser first where the song has no current
+/// chart.
 fn ready(state: &mut State, shared: &mut Shared, picked: Option<PickedChart>, cx: &mut Cx<Root>) {
-    let Some(song) = state.load.take().and_then(|load| load.song) else { return fail(state, shared, cx) };
+    let Some(song) = state.load.as_ref().and_then(|load| load.song.as_ref()) else { return fail(state, shared, cx) };
+    let map = map_for_run(song, picked.as_ref());
     state.run.playing_chart = picked.as_ref().map(PickedChart::playing);
-    // An old chart is played as it is: the analyser that would make it anew is not in this build.
-    let map = map_for_run(&song, picked.as_ref()).or_else(|| {
-        let mut map = song.analysis_data.clone()?;
-        map.id.clone_from(&song.id);
-        map.audio_url.clone_from(&song.audio_url);
-        Some(map)
-    });
-    let Some(map) = map else { return fail(state, shared, cx) };
+    match map {
+        Some(map) => {
+            state.load = None;
+            play(state, shared, map, cx);
+        }
+        None => {
+            say(state, 55.0, "ANALYZING SPECTRAL FLUX\u{2026}");
+            // The analysis holds the page: the words are painted first.
+            cx.later(50.0, Root::Play(Msg::Analyse(state.turn)));
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Backfill<'a> {
+    analysis_data: &'a GeneratedBeatmap,
+}
+
+/// A song with no chart, or one from the old detector: makes it from the track and posts it back, so that this happens
+/// once.
+pub fn analyse(state: &mut State, shared: &mut Shared, turn: u32, cx: &mut Cx<Root>) {
+    if turn != state.turn {
+        return;
+    }
+    let Some(song) = state.load.take().and_then(|load| load.song) else { return };
+    let Some(samples) = cx.samples() else { return fail(state, shared, cx) };
+    let options = GenerateOptions {
+        id: song.id.clone(),
+        name: song.title.clone(),
+        artist: song.artist.clone(),
+        bpm_hint: (song.bpm > 0.0).then_some(song.bpm),
+    };
+    let generated = generate_beatmap(&samples.channels, samples.rate, options);
+    drop(samples);
+    let path = ["/api/slice-it/songs/", &song.id, "/patch-analysis"].concat();
+    cx.tell("POST", &path, Some(&Backfill { analysis_data: &generated }));
+    state.artefacts = Artefacts {
+        sections: generated.artefacts.sections.iter().map(|section| section.start).collect(),
+        envelope: decode_peak_envelope(&generated.artefacts.envelope.data),
+        rate: generated.artefacts.envelope.rate,
+    };
+    let map = BeatMap { audio_url: song.audio_url.clone(), ..generated.beat_map() };
+    play(state, shared, map, cx);
+}
+
+fn play(state: &mut State, shared: &mut Shared, map: BeatMap, cx: &mut Cx<Root>) {
     drive(state, shared, cx, |engine, env| engine.load_map(map, env, true));
     say(state, 100.0, "CALIBRATING GAME ENGINE\u{2026}");
     if state.multiplayer {

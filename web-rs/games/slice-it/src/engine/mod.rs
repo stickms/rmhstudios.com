@@ -1,6 +1,7 @@
 //! The rules, with nothing of the page in them: `features/slice-it/engine/` function for function.
 
 pub mod artist;
+pub mod beatmap;
 pub mod chart;
 pub mod constants;
 pub mod course;

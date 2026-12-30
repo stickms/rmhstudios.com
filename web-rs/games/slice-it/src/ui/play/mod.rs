@@ -82,6 +82,7 @@ pub enum Msg {
     Chart(u32, Answer),
     #[serde(skip)]
     Slow(u32),
+    Analyse(u32),
     #[serde(skip)]
     Scored(u32, Answer),
     #[serde(skip)]
@@ -291,6 +292,7 @@ pub fn update(state: &mut State, shared: &mut Shared, msg: Msg, cx: &mut Cx<Root
         Msg::Song(turn, answer) => flow::song(state, shared, turn, answer, cx),
         Msg::Chart(turn, answer) => flow::chart(state, shared, turn, answer, cx),
         Msg::Slow(turn) => flow::slow(state, shared, turn, cx),
+        Msg::Analyse(turn) => flow::analyse(state, shared, turn, cx),
         Msg::Scored(turn, answer) => flow::scored(state, turn, &answer, cx),
         Msg::Replayed(turn, answer) => flow::replayed(state, turn, answer),
         Msg::Away => flow::away(state, shared, cx),

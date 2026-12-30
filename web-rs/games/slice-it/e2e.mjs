@@ -46,7 +46,7 @@ export default {
     await started(page);
     await page.getByRole('button', { name: 'Settings' }).filter({ visible: true }).first().click();
     await page.getByRole('button', { name: 'Calibrate Synchronization' }).click();
-    await page.getByRole('button', { name: 'START' }).click();
+    await page.getByRole('button', { name: 'START', exact: true }).click();
     for (let i = 0; i < 4; i++) {
       await page.waitForTimeout(500);
       await page.keyboard.press('Space');

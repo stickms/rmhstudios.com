@@ -211,3 +211,12 @@ html[data-jelly-motion='still'] :is(.slice-menu__mode, .si-record) {
   touch-action: manipulation;
   user-select: none;
 }
+
+/* The raised thumb of a tab strip (`app/globals/loader-print-access.css`): the game's own sheet colours it. */
+[data-tab-thumb] {
+  background: var(--tab-thumb-bg);
+  border: 1px solid var(--tab-thumb-border);
+}
+[data-slot='liquid-tabs'] [data-tab-active='true'] {
+  color: var(--tab-thumb-ink);
+}

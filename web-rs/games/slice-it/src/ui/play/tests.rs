@@ -3,7 +3,7 @@
 use kit::Start;
 use kit::cx::User;
 use kit::headless::Stage;
-use kit::tape::{Command, Track};
+use kit::tape::{Command, Samples, Track};
 use serde_json::json;
 
 use super::Msg;
@@ -72,4 +72,33 @@ fn a_paused_run_offers_its_controls_and_quits() {
     stage.press(&play(Msg::Gear));
     stage.press(&play(Msg::Quit));
     assert!(!stage.html.contains("slice-canvas-root"));
+}
+
+#[test]
+fn a_song_with_no_chart_is_analysed_posted_back_and_played() {
+    let user = User { id: "u1".into(), ..User::default() };
+    let mut stage = Stage::<SliceIt>::new(Start::with(Some(user), &[]));
+    stage.game.shared.ask(Intent::StartRun { song_id: "s1".into(), chart_id: None, multiplayer: false });
+    stage.send(play(Msg::Nothing));
+    let song = json!({ "id": "s1", "title": "One", "artist": "A", "audioUrl": "/a.ogg", "bpm": 0 });
+    assert!(stage.answer("/api/slice-it/songs/s1?difficulty=normal", 200, song));
+    stage.music.track = Track::Ready;
+    stage.music.duration = 8.0;
+    // A click every half second.
+    let clicks = (0..8 * 22050).map(|i| if i % 11025 < 100 { 0.8 } else { 0.0 }).collect();
+    stage.samples = Some(Samples { rate: 22050.0, channels: vec![clicks] });
+    stage.loaded();
+    stage.wait(50.0);
+    let sent = stage.asked.iter().find(|asked| asked.path == "/api/slice-it/songs/s1/patch-analysis");
+    let sent = sent.map(|asked| asked.sent()).unwrap_or_default();
+    let map = &sent["analysisData"];
+    assert_eq!(
+        (&map["id"], &map["audioUrl"], &map["analysisVersion"].as_f64()),
+        (&json!("s1"), &json!(""), &Some(4.0))
+    );
+    assert!(map["slices"]["normal"].as_array().is_some_and(|notes| !notes.is_empty()));
+    for _ in 0..3 {
+        stage.wait(1000.0);
+    }
+    assert!(stage.tape.iter().any(|command| matches!(command, Command::Play(_))));
 }
