@@ -3,6 +3,7 @@
 pub mod content;
 pub mod history;
 pub mod input;
+pub mod learn;
 pub mod notes;
 pub mod score;
 pub mod scoring;

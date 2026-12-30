@@ -1,1 +1,6 @@
-//! Ported from the folder of the same name under `lib/rmhmusic/`.
+//! `lib/rmhmusic/learn/scoring/`.
+
+pub mod onsets;
+pub mod pitch;
+pub mod stars;
+pub mod timing;
