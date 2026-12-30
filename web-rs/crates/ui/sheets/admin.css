@@ -84,6 +84,7 @@
 .dk-table td{max-width:32rem;overflow-wrap:break-word}
 .dk .dk-table code{overflow-wrap:normal;white-space:nowrap}
 .dk-table .dk-who{white-space:nowrap}
+.dk-table .dk-who span{width:max-content;max-width:14rem}
 .dk-table tbody tr:hover{background:var(--site-bg-subtle)}
 .dk-table tbody tr:last-child td{border-bottom:0}
 .dk-rows{display:grid;border-radius:var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text)}
