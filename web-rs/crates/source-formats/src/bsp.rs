@@ -189,7 +189,7 @@ pub struct BspFace {
     pub orig_face: i32,
     pub num_prims: i32,
     pub first_prim_id: i32,
-    pub smoothing_groups: i32,
+    pub smoothing_groups: u32,
     /// False when the top bit of m_NumPrims disables dynamic shadows.
     pub dynamic_shadows_enabled: bool,
 }
@@ -339,7 +339,7 @@ pub struct StaticProp {
     /// SOLID_NONE 0, SOLID_BBOX 2, SOLID_VPHYSICS 6.
     pub solid: i32,
     /// STATIC_PROP_* flags.
-    pub flags: i32,
+    pub flags: u32,
     pub skin: i32,
     pub fade_min_dist: f64,
     pub fade_max_dist: f64,
@@ -426,7 +426,7 @@ pub struct BspFile {
     /// u16 per face: string table id of the macro texture, 0xffff = none. Empty if absent.
     pub face_macro_texture_info: Vec<u16>,
     /// LVLFLAGS_* from LUMP_MAP_FLAGS, or 0.
-    pub map_flags: i32,
+    pub map_flags: u32,
 }
 
 // --- reading ----------------------------------------------------------------
@@ -592,7 +592,7 @@ fn read_faces(b: &[u8]) -> Result<Vec<BspFace>> {
         let orig_face = r.i32()?;
         let num_prims = r.u16()?;
         let first_prim_id = r.u16()? as i32;
-        let smoothing_groups = r.u32()? as i32;
+        let smoothing_groups = r.u32()?;
         Ok(BspFace {
             plane_num,
             side,
@@ -1004,7 +1004,7 @@ pub fn parse_static_props(data: &[u8], version: i32) -> Result<Option<StaticProp
                 p.uniform_scale = r.f32()? as f64;
             }
         }
-        p.flags = flags as i32;
+        p.flags = flags;
         r.offset = base + record_size;
         lump.props.push(p);
     }
@@ -1086,7 +1086,7 @@ fn parse(bytes: &[u8], lighting: bool) -> Result<BspFile> {
         cubemaps: read_cubemaps(&l(lump::CUBEMAPS)?)?,
         overlays: read_overlays(&l(lump::OVERLAYS)?)?,
         face_macro_texture_info: u16_array(&l(lump::FACE_MACRO_TEXTURE_INFO)?),
-        map_flags: u32_at(&l(lump::MAP_FLAGS)?, 0).map_or(0, |f| f as i32),
+        map_flags: u32_at(&l(lump::MAP_FLAGS)?, 0).unwrap_or(0),
         lumps,
     })
 }

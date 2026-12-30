@@ -162,8 +162,8 @@ pub struct EntityOutput {
     pub input: String,
     pub parameter: String,
     pub delay: f64,
-    /// -1 is for ever (also what text that is no number gives).
-    pub times_to_fire: i32,
+    /// -1 is for ever. NaN for text that is no number, as the TypeScript has it.
+    pub times_to_fire: f64,
 }
 
 /// Outputs use ESC (0x1b) or ',' as separators.
@@ -173,13 +173,13 @@ pub fn parse_entity_output(value: &str) -> EntityOutput {
     let mut next = || p.next().unwrap_or("").to_string();
     let (target, input, parameter) = (next(), next(), next());
     let delay = js_parse_float(&next());
-    let times = js_parse_int(&next());
+    let times = next();
     EntityOutput {
         target,
         input,
         parameter,
         delay: if delay.is_nan() { 0.0 } else { delay },
-        times_to_fire: if times.is_nan() { -1 } else { times as i32 },
+        times_to_fire: if times.is_empty() { -1.0 } else { js_parse_int(&times) },
     }
 }
 
