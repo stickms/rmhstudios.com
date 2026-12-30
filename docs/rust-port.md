@@ -1,5 +1,7 @@
 # Moving a page to Rust
 
+For a full-screen game or app read [rust-games.md](./rust-games.md).
+
 How a page of the site goes from React to `web-rs/`, by several people at once, each on a machine of their own.
 [The Rust web server](web-rs.md) explains how the pieces work; this is the way of working.
 

@@ -1,12 +1,15 @@
 //! The page a game runs on: it starts, hears the reader and shows what the game draws.
 
 mod audio;
+mod canvas;
 mod dom;
+pub(crate) mod hub;
 mod net;
 mod report;
 mod site;
 mod wake;
 
+pub use canvas::Canvas;
 pub use dom::{document, kept, now, window};
 pub use wasm_bindgen;
 pub use web_sys;
@@ -21,7 +24,7 @@ use web_sys::{
     Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
 };
 
-use crate::cx::{Cx, Effect, Key, Start, User};
+use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, User};
 use crate::{Game, diff, words};
 use dom::{Real, after, on};
 
@@ -32,6 +35,7 @@ struct Seed {
     user: Option<User>,
     /// The catalog's title this page is, for the recents.
     title: Option<site::Title>,
+    hub: Option<Hub>,
 }
 
 struct Stage<G: Game> {
@@ -47,6 +51,10 @@ struct Stage<G: Game> {
     /// The dialogs open, and what had the keyboard before the first.
     dialog: RefCell<Option<Option<HtmlElement>>>,
     frame: RefCell<Option<Closure<dyn FnMut()>>>,
+    canvas: canvas::Place,
+    hands: RefCell<Hands>,
+    hub: Option<Hub>,
+    line: RefCell<Option<Box<dyn Line>>>,
 }
 
 fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
@@ -64,10 +72,10 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query };
-    let mut cx = cx();
+    let start = Start { user: seed.user, query, hub: seed.hub };
+    let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
-    drop(start);
+    let hub = start.hub;
     let stage = Rc::new(Stage {
         game: RefCell::new(game),
         // The server put the cover there.
@@ -79,6 +87,10 @@ pub fn run<G: Game>() {
         held: Cell::new(None),
         dialog: RefCell::default(),
         frame: RefCell::default(),
+        canvas: canvas::Place::default(),
+        hands: RefCell::default(),
+        hub,
+        line: RefCell::default(),
     });
     stage.carry(cx);
     stage.show();
@@ -92,13 +104,15 @@ pub fn run<G: Game>() {
     std::mem::forget(stage);
 }
 
-fn cx<M>() -> Cx<M> {
-    Cx::new(now(), js_sys::Date::now(), (js_sys::Math::random() * 4_294_967_296.0) as u32 as i32)
+fn cx<M>(hands: Hands) -> Cx<M> {
+    let mut cx = Cx::new(now(), js_sys::Date::now(), (js_sys::Math::random() * 4_294_967_296.0) as u32 as i32);
+    cx.hands = hands;
+    cx
 }
 
 impl<G: Game> Stage<G> {
     fn send(self: &Rc<Self>, msg: G::Msg) {
-        let mut cx = cx();
+        let mut cx = cx(self.hands.borrow().clone());
         self.game.borrow_mut().update(msg, &mut cx);
         self.carry(cx);
         self.show();
@@ -129,8 +143,35 @@ impl<G: Game> Stage<G> {
                         let _ = found.unchecked_into::<HtmlElement>().focus();
                     }
                 }),
+                Effect::Join(path, hear, open) => {
+                    self.leave();
+                    let Some(hub) = &self.hub else { continue };
+                    let stage = self.clone();
+                    let line = open(hub, &path, Box::new(move |what| stage.send(hear(what))));
+                    self.line.replace(Some(line));
+                }
+                Effect::Emit(name, data) => {
+                    if let Some(line) = &*self.line.borrow() {
+                        line.emit(&name, &data);
+                    }
+                }
+                Effect::Leave => self.leave(),
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
+        }
+    }
+
+    fn leave(&self) {
+        if let Some(line) = self.line.take() {
+            line.leave();
+        }
+    }
+
+    fn draw(&self) {
+        if G::CANVAS
+            && let Some(canvas) = self.canvas.find(&self.root)
+        {
+            self.game.borrow_mut().draw(&canvas);
         }
     }
 
@@ -144,6 +185,7 @@ impl<G: Game> Stage<G> {
         self.html.replace(html);
         self.mind(dialog);
         self.wake.set(playing);
+        self.draw();
         if moving && !self.running.replace(true) {
             self.next_frame();
         }
@@ -183,7 +225,7 @@ impl<G: Game> Stage<G> {
                     stage.running.set(false);
                     return;
                 }
-                let mut cx = cx();
+                let mut cx = cx(stage.hands.borrow().clone());
                 stage.game.borrow_mut().frame(&mut cx);
                 stage.carry(cx);
                 stage.show();
@@ -215,7 +257,59 @@ impl<G: Game> Stage<G> {
         crate::json::read(&self.root.query_selector("[data-up]").ok()??.get_attribute("data-up")?)
     }
 
+    /// Keeps what the hands hold, for a game with a canvas.
+    fn mind_hands(self: &Rc<Self>) {
+        let stage = self.clone();
+        on(&window(), "keydown", move |event| {
+            let key: &KeyboardEvent = event.unchecked_ref();
+            let field = event.target().is_some_and(|target| typed(&target).is_some());
+            if field || key.meta_key() || key.ctrl_key() || key.alt_key() || stage.dialog.borrow().is_some() {
+                return;
+            }
+            let code = key.code();
+            // The page would scroll.
+            if stage.game.borrow().playing() && (code.starts_with("Arrow") || code == "Space" && !on_control(&event)) {
+                event.prevent_default();
+            }
+            let mut hands = stage.hands.borrow_mut();
+            if !hands.holds(&code) {
+                hands.keys.push(code);
+            }
+        });
+        let stage = self.clone();
+        on(&window(), "keyup", move |event| {
+            let code = event.unchecked_ref::<KeyboardEvent>().code();
+            stage.hands.borrow_mut().keys.retain(|held| *held != code);
+        });
+        // A key let go in another window is never heard of.
+        let stage = self.clone();
+        on(&window(), "blur", move |_| *stage.hands.borrow_mut() = Hands::default());
+        for kind in ["pointerdown", "pointermove", "pointerup", "pointercancel"] {
+            let stage = self.clone();
+            on(&window(), kind, move |event| {
+                let finger: &PointerEvent = event.unchecked_ref();
+                if !finger.is_primary() {
+                    return;
+                }
+                let Some((left, top)) = stage.canvas.corner(&stage.root) else { return };
+                let mut hands = stage.hands.borrow_mut();
+                hands.at = Some((f64::from(finger.client_x()) - left, f64::from(finger.client_y()) - top));
+                match kind {
+                    "pointerdown" => hands.down = true,
+                    "pointermove" => {}
+                    _ => hands.down = false,
+                }
+            });
+        }
+        let stage = self.clone();
+        on(&window(), "resize", move |_| stage.draw());
+    }
+
     fn listen(self: &Rc<Self>) {
+        // First, so that a message knows the press it comes from.
+        if G::CANVAS {
+            self.mind_hands();
+        }
         for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
@@ -305,6 +399,12 @@ impl<G: Game> Stage<G> {
             self.send(msg);
         }
     }
+}
+
+/// Whether a press of the space bar here is a control's own.
+fn on_control(event: &Event) -> bool {
+    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    target.is_some_and(|el| el.closest("button,a[href],input").ok().flatten().is_some())
 }
 
 /// What a field holds. None for what is no field.

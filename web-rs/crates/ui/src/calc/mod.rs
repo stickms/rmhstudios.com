@@ -47,8 +47,6 @@ pub mod risk;
 pub mod search;
 #[cfg(any(feature = "hydrate", test))]
 pub mod shortcode;
-#[cfg(any(feature = "hydrate", test))]
-pub mod socketio;
 pub mod store;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;

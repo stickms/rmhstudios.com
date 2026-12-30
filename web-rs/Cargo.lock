@@ -945,12 +945,22 @@ name = "kit"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "live",
  "maud",
  "serde",
  "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "kit-proof"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
 ]
 
 [[package]]
@@ -1117,6 +1127,16 @@ name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
+
+[[package]]
+name = "live"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
 
 [[package]]
 name = "log"
@@ -1730,6 +1750,7 @@ dependencies = [
  "icu_plurals",
  "js-sys",
  "leptos",
+ "live",
  "regex",
  "serde",
  "serde_json",

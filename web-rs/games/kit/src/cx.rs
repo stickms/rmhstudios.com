@@ -9,6 +9,50 @@ use serde::{Deserialize, Serialize};
 use crate::json;
 use crate::sound::Sound;
 
+/// The hub the site's games play each other on (`VITE_SOCKET_URL`), and the version of the events it expects.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Hub {
+    pub url: String,
+    pub protocol: String,
+}
+
+/// What comes from the hub.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Live {
+    /// Joined, the first time or `again`: the hub has forgotten which room this player was in.
+    Connected { again: bool },
+    /// Gone. It is dialled again by itself.
+    Lost,
+    /// Its name, and what came with it as JSON.
+    Event(String, String),
+}
+
+/// What a `Live` becomes in the game.
+pub type Hear<M> = Box<dyn Fn(Live) -> M>;
+/// A connection that events go out on.
+pub trait Line {
+    fn emit(&self, name: &str, data: &str);
+    fn leave(&self);
+}
+/// Connects to the hub. A function's address, so that only a game that joins has the client in it.
+pub(crate) type Open = fn(&Hub, &str, Box<dyn Fn(Live)>) -> Box<dyn Line>;
+
+/// The reader's hands: keys held down, and the finger or mouse over the canvas.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Hands {
+    /// By `KeyboardEvent.code`: the place on the keyboard.
+    pub keys: Vec<String>,
+    /// From the canvas's corner, in CSS pixels. None until there was one.
+    pub at: Option<(f64, f64)>,
+    pub down: bool,
+}
+
+impl Hands {
+    pub fn holds(&self, code: &str) -> bool {
+        self.keys.iter().any(|key| key == code)
+    }
+}
+
 /// The reader, as the page was drawn for them (`#play-seed`).
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
@@ -28,6 +72,7 @@ pub struct Start {
     pub(crate) kept: BTreeMap<String, String>,
     /// What follows the address's `?`.
     pub(crate) query: String,
+    pub(crate) hub: Option<Hub>,
 }
 
 impl Start {
@@ -48,10 +93,15 @@ impl Start {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
     }
 
+    /// Whether there is a hub to join. Without one a game offers nothing that needs others.
+    pub fn has_hub(&self) -> bool {
+        self.hub.is_some()
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with(user: Option<User>, kept: &[(&str, &str)]) -> Self {
         let kept = kept.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
-        Self { user, kept, query: String::new() }
+        Self { user, kept, ..Self::default() }
     }
 }
 
@@ -94,6 +144,9 @@ pub enum Effect<M> {
     /// Puts the keyboard on the first element a selector finds.
     Focus(&'static str),
     Vibrate(u32),
+    Join(String, Hear<M>, Open),
+    Emit(String, String),
+    Leave,
 }
 
 pub struct Cx<M> {
@@ -103,11 +156,12 @@ pub struct Cx<M> {
     pub clock: f64,
     pub(crate) effects: Vec<Effect<M>>,
     dice: i32,
+    pub hands: Hands,
 }
 
 impl<M> Cx<M> {
     pub fn new(now: f64, clock: f64, dice: i32) -> Self {
-        Self { now, clock, effects: Vec::new(), dice }
+        Self { now, clock, effects: Vec::new(), dice, hands: Hands::default() }
     }
 
     /// `Math.random()`, for what no save has to repeat.
@@ -166,6 +220,28 @@ impl<M> Cx<M> {
 
     pub fn focus(&mut self, selector: &'static str) {
         self.effects.push(Effect::Focus(selector));
+    }
+
+    /// Connects to the site's hub under `path` (`/socket/`), as the member who is signed in or as a guest, and stays
+    /// connected. A second one takes the place of the first.
+    pub fn join(&mut self, path: &str, hear: impl Fn(Live) -> M + 'static) {
+        #[cfg(target_arch = "wasm32")]
+        let open = crate::browser::hub::open;
+        #[cfg(not(target_arch = "wasm32"))]
+        let open = crate::headless::open;
+        self.effects.push(Effect::Join(path.into(), Box::new(hear), open));
+    }
+
+    /// Sends an event to the hub. One sent while the connection is gone is lost: `Live::Connected` says when to say it
+    /// again.
+    pub fn emit(&mut self, name: &str, data: &impl Serialize) {
+        if let Some(data) = json::write(data) {
+            self.effects.push(Effect::Emit(name.into(), data));
+        }
+    }
+
+    pub fn leave(&mut self) {
+        self.effects.push(Effect::Leave);
     }
 
     pub fn vibrate(&mut self, ms: u32) {

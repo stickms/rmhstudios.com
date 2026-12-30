@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Key, Start, Then};
+use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::{Game, act};
@@ -31,6 +31,13 @@ pub struct Stage<G: Game> {
     pub sounds: Vec<Sound>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
+    /// The hub's path, while the game is on it.
+    pub joined: Option<String>,
+    /// Events that went out, with their data as JSON.
+    pub emitted: Vec<(String, String)>,
+    /// What the player holds, for every message and frame from now on.
+    pub hands: Hands,
+    hear: Option<Hear<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
 
@@ -46,6 +53,10 @@ impl<G: Game> Stage<G> {
             sounds: Vec::new(),
             stored: start.kept,
             gone: None,
+            joined: None,
+            emitted: Vec::new(),
+            hands: Hands::default(),
+            hear: None,
             waits: Vec::new(),
         };
         stage.after(cx);
@@ -61,6 +72,9 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, None) => drop(self.stored.remove(&key)),
                 Effect::Sound(sounds) => self.sounds.extend(sounds),
                 Effect::Go(url) => self.gone = Some(url),
+                Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
+                Effect::Emit(name, data) => self.emitted.push((name, data)),
+                Effect::Leave => (self.joined, self.hear) = (None, None),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
             }
         }
@@ -70,8 +84,20 @@ impl<G: Game> Stage<G> {
         }
     }
 
-    pub fn send(&mut self, msg: G::Msg) {
+    fn cx(&self) -> Cx<G::Msg> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
+        cx.hands = self.hands.clone();
+        cx
+    }
+
+    /// Something comes from the hub.
+    pub fn hear(&mut self, what: Live) {
+        let Some(hear) = &self.hear else { panic!("the game is on no hub") };
+        self.send(hear(what));
+    }
+
+    pub fn send(&mut self, msg: G::Msg) {
+        let mut cx = self.cx();
         self.game.update(msg, &mut cx);
         self.after(cx);
     }
@@ -93,7 +119,7 @@ impl<G: Game> Stage<G> {
     /// A frame of a game that moves by itself.
     pub fn frame(&mut self) {
         if self.game.moving() {
-            let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
+            let mut cx = self.cx();
             self.game.frame(&mut cx);
             self.after(cx);
         }
@@ -139,6 +165,16 @@ impl<G: Game> Stage<G> {
             self.send(msg);
         }
     }
+}
+
+/// No hub is dialled in a test: [`Stage::hear`] is what it says.
+pub(crate) fn open(_: &Hub, _: &str, _: Box<dyn Fn(Live)>) -> Box<dyn Line> {
+    struct Nobody;
+    impl Line for Nobody {
+        fn emit(&self, _: &str, _: &str) {}
+        fn leave(&self) {}
+    }
+    Box::new(Nobody)
 }
 
 /// Holds `file` (the game's `cover.html`) to what the game draws, and writes it when `UPDATE` is set.

@@ -173,7 +173,7 @@ impl Games {
                 r#"<script type="application/json" id="play-seed">{seed}</script>"#,
                 r#"<script type="module" src="{base}{js}"></script></body></html>"#,
             ),
-            seed = block(&json!({ "user": user, "title": game.title })),
+            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub })),
             base = BASE,
             js = js,
         );

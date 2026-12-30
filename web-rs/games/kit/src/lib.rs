@@ -19,7 +19,7 @@ pub mod sound;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Key, Start};
+pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Start};
 pub use maud::{Html, html};
 pub use words::{T, number, use_t};
 
@@ -53,6 +53,12 @@ pub trait Game: Sized + 'static {
         false
     }
     fn frame(&mut self, _cx: &mut Cx<Self::Msg>) {}
+    /// Whether the view has a `canvas data-canvas`, which [`Game::draw`] draws on.
+    const CANVAS: bool = false;
+    /// Draws on the canvas: after each frame while something moves, and after each message. It is as large as its CSS
+    /// says; what is drawn there is no part of the view, and a canvas needs words beside it for who cannot see it.
+    #[cfg(target_arch = "wasm32")]
+    fn draw(&mut self, _on: &browser::Canvas) {}
     /// The reader looks away: another tab, another app, a locked phone.
     fn away(&self) -> Option<Self::Msg> {
         None

@@ -61,8 +61,9 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 
 ### What React still draws
 
-`PAGES` is the whole list of what Rust draws: if a path is not in it, React answers. That is every full-screen game and
-app, `/admin`, `/study`, `/search`, the blog, and the rest of `app/routes/_site/`. They have not moved yet.
+`PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
+path is in neither, React answers. That is every other full-screen game and app, `/admin`, `/study`, `/search`, the
+blog, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
@@ -245,6 +246,8 @@ in production: set it in the environment file and deploy again. `crates/server/s
 - `testing/e2e/early-page.mjs` checks [a page before its lists](#a-page-before-its-lists) in both browsers.
 - `scripts/web-rs/__tests__/web-rs.test.ts` holds the words, icons, addresses and compiler version to the site's own.
 - `server/__tests__/web-cluster.test.ts` covers starting, replacing and stopping it.
+- `testing/e2e/rust-games.mjs` and `games-kit.mjs` do the same for the games and what they share
+  ([games](./rust-games.md#move-a-game)).
 - The `web-rs` job in `ci-checks.yml` runs format, clippy and the crates' own tests.
 
 ## What was measured
