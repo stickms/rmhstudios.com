@@ -291,6 +291,11 @@ impl Socket {
         }
     }
 
+    /// The hub has given its last answer (a refused token, an outdated page), or this was stopped: it dials no more.
+    pub fn over(&self) -> bool {
+        self.0.state.borrow().over
+    }
+
     /// Leaves for good.
     pub fn stop(&self) {
         self.0.state.borrow_mut().over = true;

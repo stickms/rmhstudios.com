@@ -19,6 +19,7 @@ import { LOCALES } from '@/lib/i18n/config';
 import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
+import { definePage } from '@/lib/route/define-page';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 
@@ -34,6 +35,8 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
+  /** An app's other addresses, which its one page script answers too, each with its React route's head. */
+  pages?: { path: string; title: string; description: string; noIndex?: boolean }[];
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -120,6 +123,10 @@ async function page(id: string, files: Map<string, Buffer>) {
     id,
     path: feature.basePath,
     head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    pages: (own.pages ?? []).map((sub) => ({
+      path: sub.path,
+      head: renderHead([root, definePage(sub)({ params: {} })]),
+    })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],

@@ -1,0 +1,21 @@
+/* /predictions?tab=games. The tables wear React's classes; this is the choice of game, the felt's room and what moves. */
+.cas{margin:0 var(--site-page-gutter)}
+@media (max-width:639.98px){.cas{margin-inline:0}}
+.cas-games{display:flex;overflow-x:auto;border-bottom:1px solid var(--site-border)}
+.cas-games>div{flex:1 0 auto}
+.cas [hidden]{display:none!important}
+.cas [data-table]{min-height:24rem}
+/* A split, street or corner is laid on a dot that shows under the pointer; from the keyboard it shows when reached. */
+.cas [data-dot]:focus-visible{opacity:1}
+/* A card turns once, when it is dealt, and its total follows it. */
+.cas-flip{animation:cas-flip var(--t,500ms) ease-out var(--d,0ms) backwards}
+@keyframes cas-flip{from{transform:rotateY(0deg)}}
+.cas [data-settle]{animation:cas-settle 1ms linear var(--d,0ms) backwards}
+@keyframes cas-settle{from{visibility:hidden}}
+html[data-jelly-motion='still'] .cas :is(.cas-flip,[data-settle]){animation:none}
+html[data-jelly-motion='still'] .cas :is(.animate-pulse,.animate-bounce){animation:none}
+@media (prefers-reduced-motion:reduce){.cas-flip,.cas [data-settle]{animation:none}}
+/* Paper over a Plinko win: 80 slips for under two seconds, moved by the compositor. Not made under Still motion. */
+.cas-burst{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:100}
+.cas-burst i{position:absolute;bottom:20vh;width:8px;height:12px;animation:cas-burst 1.7s cubic-bezier(.15,.7,.5,1) both}
+@keyframes cas-burst{60%{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}to{opacity:0;transform:translate(var(--x),calc(var(--y) + 30vh)) rotate(var(--r))}}

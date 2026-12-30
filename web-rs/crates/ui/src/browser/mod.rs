@@ -10,6 +10,7 @@ mod arrange;
 pub mod avatar;
 mod bedtime;
 pub mod call;
+mod casino;
 mod communities;
 pub mod compose;
 pub mod cookie;
@@ -259,6 +260,9 @@ fn parts() {
     }
     if has(".dep-page") {
         fetch(lazy::predictions());
+    }
+    if has("[data-casino]") {
+        fetch(lazy::casino());
     }
     if has("[data-pass]") {
         fetch(lazy::profile());

@@ -7,6 +7,7 @@ pub(crate) mod hub;
 mod net;
 mod report;
 mod site;
+pub(crate) mod socket;
 mod wake;
 
 pub use canvas::Canvas;
@@ -24,7 +25,7 @@ use web_sys::{
     Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
 };
 
-use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, User};
+use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Point, Pointer, Start, User, Wire};
 use crate::{Game, diff, words};
 use dom::{Real, after, on};
 
@@ -55,6 +56,7 @@ struct Stage<G: Game> {
     hands: RefCell<Hands>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
+    wire: RefCell<Option<Box<dyn Wire>>>,
 }
 
 fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
@@ -72,7 +74,8 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query, hub: seed.hub };
+    let path = window().location().pathname().unwrap_or_default();
+    let start = Start { user: seed.user, query, hub: seed.hub, path, width: width() };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -91,6 +94,7 @@ pub fn run<G: Game>() {
         hands: RefCell::default(),
         hub,
         line: RefCell::default(),
+        wire: RefCell::default(),
     });
     stage.carry(cx);
     stage.show();
@@ -156,6 +160,33 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Socket(url, hear, dial) => {
+                    self.wire.take();
+                    let stage = self.clone();
+                    let wire = dial(&url, Box::new(move |what| stage.send(hear(what))));
+                    self.wire.replace(Some(wire));
+                }
+                Effect::Write(text) => {
+                    if let Some(wire) = &*self.wire.borrow() {
+                        wire.write(&text);
+                    }
+                }
+                Effect::Shut => drop(self.wire.take()),
+                Effect::Push(url, title) => {
+                    if let Ok(history) = window().history() {
+                        let _ = history.push_state_with_url(&JsValue::NULL, "", Some(&url));
+                    }
+                    document().set_title(&title);
+                    window().scroll_to_with_x_and_y(0.0, 0.0);
+                }
+                Effect::Copy(text) => drop(window().navigator().clipboard().write_text(&text)),
+                Effect::Once { method, path, body, headers, then } => {
+                    let stage = self.clone();
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let answer = net::once_only(method, &path, body, &headers).await;
+                        stage.send(then(answer));
+                    });
+                }
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
@@ -313,6 +344,9 @@ impl<G: Game> Stage<G> {
         for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
+                if attribute == "data-do" && !stays(&event) {
+                    return;
+                }
                 let Some(msg) = stage.message(&event, attribute, None) else { return };
                 // The press that begins a hold, and not a second finger's while it lasts.
                 if attribute == "data-down" && stage.waits_for_up().is_none() {
@@ -340,6 +374,31 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        // A form is sent as a message and nowhere else.
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            event.prevent_default();
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                stage.send(msg);
+            }
+        });
+        if G::CANVAS {
+            self.mind_canvas();
+        }
+        let stage = self.clone();
+        on(&window(), "popstate", move |_| {
+            let msg = stage.game.borrow().moved(&window().location().pathname().unwrap_or_default());
+            if let Some(msg) = msg {
+                stage.send(msg);
+            }
+        });
+        let stage = self.clone();
+        on(&window(), "resize", move |_| {
+            let msg = stage.game.borrow().resized(width());
+            if let Some(msg) = msg {
+                stage.send(msg);
+            }
+        });
         let stage = self.clone();
         on(&window(), "keydown", move |event| stage.pressed(event.unchecked_ref()));
         let stage = self.clone();
@@ -357,6 +416,61 @@ impl<G: Game> Stage<G> {
         });
         // Leaving on iOS does not always say so by itself.
         on(&window(), "pagehide", move |_| gone());
+    }
+
+    /// What is done to the canvas, for [`Game::pointer`].
+    fn mind_canvas(self: &Rc<Self>) {
+        let kinds = [
+            ("pointerdown", Point::Down),
+            ("pointermove", Point::Move),
+            ("pointerup", Point::Up),
+            ("pointercancel", Point::Cancel),
+            ("pointerout", Point::Leave),
+            ("wheel", Point::Wheel),
+        ];
+        for (name, kind) in kinds {
+            let stage = self.clone();
+            on(&self.root, name, move |event| {
+                let Some(canvas) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
+                if !canvas.matches("canvas[data-canvas]").unwrap_or(false) {
+                    return;
+                }
+                let at = canvas.get_bounding_client_rect();
+                let mouse: &web_sys::MouseEvent = event.unchecked_ref();
+                let mut pointer = Pointer {
+                    kind,
+                    x: f64::from(mouse.client_x()) - at.left(),
+                    y: f64::from(mouse.client_y()) - at.top(),
+                    button: mouse.button(),
+                    ..Pointer::default()
+                };
+                if let Some(finger) = event.dyn_ref::<PointerEvent>() {
+                    pointer.id = finger.pointer_id();
+                    pointer.touch = finger.pointer_type() == "touch";
+                    pointer.mouse = finger.pointer_type() == "mouse";
+                    // What is dragged is heard of past the canvas's edge.
+                    if kind == Point::Down {
+                        let _ = canvas.set_pointer_capture(pointer.id);
+                    }
+                }
+                if let Some(wheel) = event.dyn_ref::<web_sys::WheelEvent>() {
+                    // Lines and pages, as pixels.
+                    let unit = match wheel.delta_mode() {
+                        1 => 16.0,
+                        2 => at.height(),
+                        _ => 1.0,
+                    };
+                    (pointer.dx, pointer.dy) = (wheel.delta_x() * unit, wheel.delta_y() * unit);
+                }
+                let msg = stage.game.borrow().pointer(&pointer);
+                if let Some(msg) = msg {
+                    if kind == Point::Wheel {
+                        event.prevent_default();
+                    }
+                    stage.send(msg);
+                }
+            });
+        }
     }
 
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
@@ -399,6 +513,25 @@ impl<G: Game> Stage<G> {
             self.send(msg);
         }
     }
+}
+
+fn width() -> f64 {
+    window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or(0.0)
+}
+
+/// False for a press that the browser should follow by itself: a link marked `data-stay`, opened in another tab. A plain
+/// press of such a link is kept on the page.
+fn stays(event: &Event) -> bool {
+    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    if target.and_then(|el| el.closest("a[data-stay]").ok().flatten()).is_none() {
+        return true;
+    }
+    let mouse: &web_sys::MouseEvent = event.unchecked_ref();
+    if mouse.meta_key() || mouse.ctrl_key() || mouse.shift_key() || mouse.alt_key() || mouse.button() != 0 {
+        return false;
+    }
+    event.prevent_default();
+    true
 }
 
 /// Whether a press of the space bar here is a control's own.

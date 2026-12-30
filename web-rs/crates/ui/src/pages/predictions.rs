@@ -28,9 +28,9 @@ struct List {
 }
 
 #[derive(Deserialize)]
-struct Balance {
+pub(super) struct Balance {
     #[serde(default)]
-    coins: i64,
+    pub(super) coins: i64,
 }
 
 #[derive(Deserialize)]
@@ -70,6 +70,10 @@ fn filter(address: &Address) -> &'static str {
 }
 
 pub(super) fn asks(address: &Address) -> Vec<String> {
+    // The Games tab draws no markets.
+    if address.query("tab") == Some("games") {
+        return Vec::new();
+    }
     vec![["/api/predictions?filter=", filter(address)].concat()]
 }
 
@@ -77,7 +81,7 @@ pub(super) fn member_asks(_: &Address) -> Vec<String> {
     vec!["/api/coins".to_owned()]
 }
 
-fn viewer() -> Viewer {
+pub(super) fn viewer() -> Viewer {
     use_context::<StoredValue<Viewer>>().map(|v| v.get_value()).unwrap_or_default()
 }
 
@@ -318,7 +322,7 @@ pub(super) fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
     drawn(view! { <ol class="dep-list" inner_html=rows></ol> })
 }
 
-fn balance(signed_in: bool, coins: Option<i64>) -> AnyView {
+pub(super) fn balance(signed_in: bool, coins: Option<i64>) -> AnyView {
     let t = use_t("c-rmhcoins");
     if !signed_in {
         return view! {
@@ -455,8 +459,11 @@ fn templates() -> String {
 }
 
 pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    if address.query("tab") == Some("games") {
+        return super::casino::page(address, answers);
+    }
     let viewer = viewer();
-    if viewer.risk_hidden || matches!(address.query("tab"), Some("games" | "forecasting")) {
+    if viewer.risk_hidden || address.query("tab") == Some("forecasting") {
         return None;
     }
     let signed_in = viewer.user.is_some();

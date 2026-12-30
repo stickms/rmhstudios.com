@@ -98,7 +98,7 @@ import voidBreaker from '@features/void-breaker/catalog';
 // ── Games not yet in a feature folder ─────────────────────────────────────
 import dailyPuzzles from './games/daily-puzzles';
 import halfLife2 from './games/half-life-2';
-import houseAlwaysWins from './games/house-always-wins';
+import houseAlwaysWins from '@features/house-always-wins/catalog';
 import kowloonKnockout from './games/kowloon-knockout';
 import neonDriftway from './games/neon-driftway';
 import portal from './games/portal';

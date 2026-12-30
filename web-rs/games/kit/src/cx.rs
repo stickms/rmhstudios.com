@@ -37,6 +37,51 @@ pub trait Line {
 /// Connects to the hub. A function's address, so that only a game that joins has the client in it.
 pub(crate) type Open = fn(&Hub, &str, Box<dyn Fn(Live)>) -> Box<dyn Line>;
 
+/// What comes over a plain WebSocket ([`Cx::socket`]).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Sock {
+    Open,
+    /// The frames that came since the last painted frame, in order: a fast stream is drawn once a frame.
+    Frames(Vec<String>),
+    /// Closed, or it never opened. It is not dialled again by itself.
+    Closed,
+}
+
+/// What a `Sock` becomes in the game.
+pub type HearSock<M> = Box<dyn Fn(Sock) -> M>;
+/// A socket that text goes out on. Dropping it closes it without a word.
+pub trait Wire {
+    fn write(&self, text: &str);
+}
+pub(crate) type Dial = fn(&str, Box<dyn Fn(Sock)>) -> Box<dyn Wire>;
+
+/// A finger, a pen or the mouse on the canvas, and the wheel over it ([`crate::Game::pointer`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Pointer {
+    pub kind: Point,
+    pub id: i32,
+    /// From the canvas's corner, in CSS pixels.
+    pub x: f64,
+    pub y: f64,
+    /// How far the wheel turned.
+    pub dx: f64,
+    pub dy: f64,
+    pub touch: bool,
+    pub mouse: bool,
+    pub button: i16,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Point {
+    Down,
+    #[default]
+    Move,
+    Up,
+    Cancel,
+    Leave,
+    Wheel,
+}
+
 /// The reader's hands: keys held down, and the finger or mouse over the canvas.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Hands {
@@ -72,6 +117,9 @@ pub struct Start {
     pub(crate) kept: BTreeMap<String, String>,
     /// What follows the address's `?`.
     pub(crate) query: String,
+    /// The address's path, and the window's width in CSS pixels (0 in a test that does not say).
+    pub path: String,
+    pub width: f64,
     pub(crate) hub: Option<Hub>,
 }
 
@@ -147,6 +195,20 @@ pub enum Effect<M> {
     Join(String, Hear<M>, Open),
     Emit(String, String),
     Leave,
+    Socket(String, HearSock<M>, Dial),
+    Write(String),
+    Shut,
+    /// A new address for the same page, with its title.
+    Push(String, String),
+    Copy(String),
+    /// A write that is sent once, waits as long as it takes and may carry headers.
+    Once {
+        method: &'static str,
+        path: String,
+        body: Option<String>,
+        headers: Vec<(&'static str, String)>,
+        then: Then<M>,
+    },
 }
 
 pub struct Cx<M> {
@@ -242,6 +304,47 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// Connects a plain WebSocket to `url`, or to a path of this site. A second one takes the place of the first.
+    pub fn socket(&mut self, url: &str, hear: impl Fn(Sock) -> M + 'static) {
+        #[cfg(target_arch = "wasm32")]
+        let dial = crate::browser::socket::dial;
+        #[cfg(not(target_arch = "wasm32"))]
+        let dial = crate::headless::dial;
+        self.effects.push(Effect::Socket(url.into(), Box::new(hear), dial));
+    }
+
+    /// Text on the socket. Lost when it is not open.
+    pub fn write(&mut self, text: String) {
+        self.effects.push(Effect::Write(text));
+    }
+
+    pub fn shut(&mut self) {
+        self.effects.push(Effect::Shut);
+    }
+
+    /// For what must not be sent twice or given up on: an order, a post. No time limit and no second try, so the
+    /// answer says what the server did, or that nobody answered.
+    pub fn send_once(
+        &mut self,
+        method: &'static str,
+        path: &str,
+        body: Option<String>,
+        headers: Vec<(&'static str, String)>,
+        then: impl FnOnce(Answer) -> M + 'static,
+    ) {
+        self.effects.push(Effect::Once { method, path: path.into(), body, headers, then: Box::new(then) });
+    }
+
+    /// Changes the address without leaving the page; [`crate::Game::moved`] hears of the way back.
+    pub fn push(&mut self, url: &str, title: &str) {
+        self.effects.push(Effect::Push(url.into(), title.into()));
+    }
+
+    /// Onto the clipboard.
+    pub fn copy(&mut self, text: &str) {
+        self.effects.push(Effect::Copy(text.into()));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

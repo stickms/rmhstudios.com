@@ -42,6 +42,7 @@ mod page;
 mod post;
 mod post_history;
 mod predictions;
+mod casino;
 mod privacy;
 mod profile;
 mod quotes;

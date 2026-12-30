@@ -166,6 +166,13 @@ pub fn office() -> Loaded<()> {
     Ok(())
 }
 
+/// The casino and Plinko, on /predictions' Games tab.
+#[wasm_split(casino, fallible)]
+pub fn casino() -> Loaded<()> {
+    super::casino::attach();
+    Ok(())
+}
+
 /// The departures board of /predictions.
 #[wasm_split(predictions, fallible)]
 pub fn predictions() -> Loaded<()> {

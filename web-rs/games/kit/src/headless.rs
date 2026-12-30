@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
+use crate::cx::{Answer, Cx, Effect, Hands, Hear, HearSock, Hub, Key, Line, Live, Sock, Start, Then, Wire};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::{Game, act};
@@ -37,7 +37,14 @@ pub struct Stage<G: Game> {
     pub emitted: Vec<(String, String)>,
     /// What the player holds, for every message and frame from now on.
     pub hands: Hands,
+    /// The plain socket's address, while one is open or dialled, and what went out on it.
+    pub socket: Option<String>,
+    pub written: Vec<String>,
+    /// Addresses the page took, and what was copied.
+    pub pushed: Vec<String>,
+    pub copied: Vec<String>,
     hear: Option<Hear<G::Msg>>,
+    hear_sock: Option<HearSock<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
 
@@ -56,7 +63,12 @@ impl<G: Game> Stage<G> {
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
+            socket: None,
+            written: Vec::new(),
+            pushed: Vec::new(),
+            copied: Vec::new(),
             hear: None,
+            hear_sock: None,
             waits: Vec::new(),
         };
         stage.after(cx);
@@ -75,6 +87,14 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
+                Effect::Socket(url, hear, _) => (self.socket, self.hear_sock) = (Some(url), Some(hear)),
+                Effect::Write(text) => self.written.push(text),
+                Effect::Shut => (self.socket, self.hear_sock) = (None, None),
+                Effect::Push(url, _) => self.pushed.push(url),
+                Effect::Copy(text) => self.copied.push(text),
+                Effect::Once { method, path, body, headers: _, then } => {
+                    self.asked.push(Asked { method, path, body, then: Some(then) });
+                }
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
             }
         }
@@ -88,6 +108,12 @@ impl<G: Game> Stage<G> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
         cx.hands = self.hands.clone();
         cx
+    }
+
+    /// Something comes over the plain socket.
+    pub fn sock(&mut self, what: Sock) {
+        let Some(hear) = &self.hear_sock else { panic!("the game has no socket") };
+        self.send(hear(what));
     }
 
     /// Something comes from the hub.
@@ -165,6 +191,15 @@ impl<G: Game> Stage<G> {
             self.send(msg);
         }
     }
+}
+
+/// Nothing is dialled in a test: [`Stage::sock`] is what it says.
+pub(crate) fn dial(_: &str, _: Box<dyn Fn(Sock)>) -> Box<dyn Wire> {
+    struct Nobody;
+    impl Wire for Nobody {
+        fn write(&self, _: &str) {}
+    }
+    Box::new(Nobody)
 }
 
 /// No hub is dialled in a test: [`Stage::hear`] is what it says.

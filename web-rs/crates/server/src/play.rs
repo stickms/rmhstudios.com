@@ -24,6 +24,9 @@ pub struct Game {
     path: String,
     /// The head's tags, the same as on its React page.
     head: String,
+    /// An app's other addresses, each with its own head.
+    #[serde(default)]
+    pages: Vec<Sub>,
     /// What the recents keep of it.
     title: Value,
     namespaces: Vec<String>,
@@ -34,6 +37,13 @@ pub struct Game {
     cover: String,
     #[serde(skip)]
     script: Script,
+}
+
+/// Another address of the same page.
+#[derive(Deserialize)]
+struct Sub {
+    path: String,
+    head: String,
 }
 
 /// Its files under `/assets/rs/`.
@@ -70,7 +80,7 @@ impl Games {
     }
 
     pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+        self.games.iter().find(|game| game.path == path || game.pages.iter().any(|sub| sub.path == path))
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -100,7 +110,16 @@ impl Games {
     }
 
     /// The page for one reader, in their language. It is never kept.
-    pub fn draw(&self, bridge: &'static Bridge, game: &Game, language: &'static str, user: Option<&User>) -> Document {
+    pub fn draw(
+        &self,
+        bridge: &'static Bridge,
+        game: &Game,
+        path: &str,
+        language: &'static str,
+        user: Option<&User>,
+    ) -> Document {
+        let sub = game.pages.iter().find(|sub| sub.path == path);
+        let (path, head) = sub.map_or((&game.path, &game.head), |sub| (&sub.path, &sub.head));
         let words: serde_json::Map<String, Value> = game
             .namespaces
             .iter()
@@ -115,7 +134,7 @@ impl Games {
         let block = |value: &Value| value.to_string().replace('<', "\\u003c");
         let locale = bridge.locale(language);
         let Script { js, wasm } = &game.script;
-        let Game { head, css, cover, ground, ink, .. } = game;
+        let Game { css, cover, ground, ink, .. } = game;
         let mut html = String::with_capacity(head.len() + css.len() + cover.len() + 16 * 1024);
         let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>{head}"#, locale.code, locale.dir());
         for font in &game.preload {
@@ -146,7 +165,7 @@ impl Games {
         );
         let ways = format!(
             r#"<p class="play-ways"><a href="{}">{}</a><a href="/games">{}</a></p>"#,
-            game.path,
+            path,
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
@@ -192,7 +211,7 @@ mod tests {
         let game = json!([
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
-              "css": ".a{}", "cover": "<i></i>" },
+              "css": ".a{}", "cover": "<i></i>", "pages": [{ "path": "/a-game/more", "head": "<title>More</title>" }] },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
               "preload": [], "css": "", "cover": "" }
         ]);
@@ -214,7 +233,7 @@ mod tests {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
-        let page = html(games.draw(for_tests(), game, "en", None));
+        let page = html(games.draw(for_tests(), game, "/a-game", "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
             r#"<div id="play"><i></i></div>"#,
@@ -226,6 +245,8 @@ mod tests {
         ] {
             assert!(page.contains(part), "{part}");
         }
+        let more = html(games.draw(for_tests(), games.find("/a-game/more").unwrap(), "/a-game/more", "en", None));
+        assert!(more.contains("<head><title>More</title>") && more.contains(r#"href="/a-game/more""#));
         // Nothing of the site's sheets or script.
         assert!(!page.contains("/assets/site.css") && !page.contains("data-rmh-site") && !page.contains("play-words"));
     }
@@ -234,7 +255,7 @@ mod tests {
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "es", Some(&user)));
+        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "/a-game", "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
     }

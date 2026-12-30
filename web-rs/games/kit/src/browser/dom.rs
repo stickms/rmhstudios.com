@@ -2,7 +2,9 @@
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
-use web_sys::{AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, Node, Window};
+use web_sys::{
+    AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, HtmlSelectElement, Node, Window,
+};
 
 use crate::diff::Page;
 
@@ -71,6 +73,12 @@ impl Page for Real {
     fn set(&self, on: &Node, name: &str, value: &str) {
         let on: &Element = on.unchecked_ref();
         let _ = on.set_attribute(name, value);
+        // A `select value=…` shows that option. Its options carry `selected` for when they are made.
+        if let Some(select) = on.dyn_ref::<HtmlSelectElement>()
+            && name == "value"
+        {
+            select.set_value(value);
+        }
         // A field shows what it holds, which its attribute only began.
         if let Some(field) = on.dyn_ref::<HtmlInputElement>() {
             match name {

@@ -7,6 +7,8 @@ pub mod altimeter;
 pub mod arrange;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
+#[cfg(any(feature = "hydrate", test))]
+pub mod casino;
 pub mod caught;
 pub mod chart;
 #[cfg(any(feature = "hydrate", test))]

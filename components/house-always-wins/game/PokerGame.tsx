@@ -6,6 +6,7 @@ import {
   aiHold,
   drawReplacements,
   showdown,
+  settleStake,
   cardLabel,
   rankLabel,
   SUITS,
@@ -118,29 +119,9 @@ export function PokerGame({ onClose }: { onClose: () => void }) {
   const settle = useCallback((outcome: Showdown["outcome"], s: number) => {
     const st = useHouseAlwaysWinsStore.getState();
     SfxManager.play(outcome === "win" ? "win" : outcome === "lose" ? "lose" : "ui");
-    if (outcome === "win") {
-      const toDebt = Math.min(s, st.debt);
-      if (toDebt > 0) st.addDebt(-toDebt);
-      const leftover = s - toDebt;
-      if (leftover > 0) st.addChips(leftover);
-      setSettleMsg(
-        toDebt > 0
-          ? `You take the pot. Tab cut by ${toDebt}${leftover ? `, +${leftover} chips` : ""}.`
-          : `You take the pot. +${s} chips.`
-      );
-    } else if (outcome === "lose") {
-      const fromChips = Math.min(s, st.chips);
-      if (fromChips > 0) st.spendChips(fromChips);
-      const rem = s - fromChips;
-      if (rem > 0) st.addDebt(rem);
-      setSettleMsg(
-        rem > 0
-          ? `The house rakes it in. ${fromChips ? `−${fromChips} chips, ` : ""}tab up by ${rem}.`
-          : `The house rakes it in. −${s} chips.`
-      );
-    } else {
-      setSettleMsg("Split pot. Your stake comes back.");
-    }
+    const next = settleStake(outcome, s, st.debt, st.chips);
+    useHouseAlwaysWinsStore.setState({ debt: next.debt, chips: next.chips });
+    setSettleMsg(next.message);
   }, []);
 
   const draw = useCallback(() => {

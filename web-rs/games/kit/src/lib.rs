@@ -19,7 +19,7 @@ pub mod sound;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Start};
+pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Point, Pointer, Sock, Start};
 pub use maud::{Html, html};
 pub use words::{T, number, use_t};
 
@@ -46,6 +46,18 @@ pub trait Game: Sized + 'static {
 
     /// A key pressed outside a text field.
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
+        None
+    }
+    /// The window has another width. [`Start::width`] has the first.
+    fn resized(&self, _width: f64) -> Option<Self::Msg> {
+        None
+    }
+    /// The reader went back or forward between addresses [`Cx::push`] made.
+    fn moved(&self, _path: &str) -> Option<Self::Msg> {
+        None
+    }
+    /// Something touches the canvas, or the wheel turns over it (which then does not scroll, if a message comes of it).
+    fn pointer(&self, _pointer: &Pointer) -> Option<Self::Msg> {
         None
     }
     /// Whether something moves by itself: [`Game::frame`] is then called before each frame.
