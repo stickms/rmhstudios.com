@@ -15,7 +15,7 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
-use crate::ui::{Badges, EmptyState, Post, PostCard, PageTabs, RelativeTime, Size, Tab, Variant};
+use crate::ui::{Badges, EmptyState, PageTabs, Post, PostCard, RelativeTime, Size, Tab, Variant};
 use crate::viewer::use_user;
 
 const TABS: [&str; 4] = ["feeds", "lists", "searches", "alerts"];
@@ -184,9 +184,7 @@ fn hue(text: &str) -> u32 {
 }
 
 fn people_words(count: usize) -> String {
-    use_t("f-discovery")
-        .count("feeds-people-count", "{{count}} person", "{{count}} people", count)
-        .into_owned()
+    use_t("f-discovery").count("feeds-people-count", "{{count}} person", "{{count}} people", count).into_owned()
 }
 
 /// What a feed gathers, each as a word of its own.
@@ -211,9 +209,9 @@ fn recipe(feed: &Feed) -> impl IntoView + use<> {
 fn card(feed: &Feed) -> impl IntoView + use<> {
     let t = use_t("f-discovery");
     let count = feed.subscriber_count;
-    let readers = feed.is_public.then(|| {
-        t.count("feeds-subscribers", "{{count}} subscriber", "{{count}} subscribers", count).into_owned()
-    });
+    let readers = feed
+        .is_public
+        .then(|| t.count("feeds-subscribers", "{{count}} subscriber", "{{count}} subscribers", count).into_owned());
     view! {
         <li class="mix" style=format!("--own:{}", hue(&feed.id))>
             <a href=localized(&["/feeds/", &segment(&feed.id)].concat())>
@@ -246,7 +244,8 @@ fn form(initial: Option<&Feed>, submit: &str) -> impl IntoView + use<> {
             </label>
         }
     };
-    let text = |key: &'static str, english: &'static str, max: u32| t.s(key, english).replace("{{max}}", &max.to_string());
+    let text =
+        |key: &'static str, english: &'static str, max: u32| t.s(key, english).replace("{{max}}", &max.to_string());
     let joined = |all: Option<&Vec<String>>| all.map(|a| a.join(", ")).unwrap_or_default();
     view! {
         <form class="feed-form" data-feed-form=initial.map(|f| f.id.clone()).unwrap_or_default() hidden>
@@ -692,9 +691,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let described = feed.description.clone().filter(|d| !d.is_empty());
     let head = Head {
         title: format!("{} | Feed | RMH Studios", feed.name),
-        description: described
-            .clone()
-            .unwrap_or_else(|| format!("{}: a feed of posts on RMH Studios.", feed.name)),
+        description: described.clone().unwrap_or_else(|| format!("{}: a feed of posts on RMH Studios.", feed.name)),
         path: path.clone(),
         hidden: true,
         ..Head::default()

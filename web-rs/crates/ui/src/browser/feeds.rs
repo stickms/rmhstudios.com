@@ -138,8 +138,7 @@ fn body(form: &Element) -> Option<Value> {
     }
     let description = typed(form, "description").trim().to_owned();
     let public = find::<HtmlInputElement>(form, "input[name=public]").is_some_and(|i| i.checked());
-    let mut body =
-        json!({ "name": name, "tags": tags, "people": people, "keywords": keywords, "isPublic": public });
+    let mut body = json!({ "name": name, "tags": tags, "people": people, "keywords": keywords, "isPublic": public });
     if !description.is_empty() {
         body["description"] = description.into();
     }
@@ -223,7 +222,10 @@ fn alert_form(page: &Element, form: Element) {
     let (Some(input), Some(submit)) = (input, submit) else { return };
     let (held, send, whole) = (input.clone(), submit.clone(), form.clone());
     let off = move || {
-        busy(&send, held.value().trim().chars().count() < 2 || whole.get_attribute("data-full").as_deref() == Some("true"))
+        busy(
+            &send,
+            held.value().trim().chars().count() < 2 || whole.get_attribute("data-full").as_deref() == Some("true"),
+        )
     };
     let typing = off.clone();
     listen(&form, "input", false, move |_| typing());

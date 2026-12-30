@@ -88,10 +88,7 @@ mod tests {
     fn grid() -> Vec<Group> {
         ["ab", "cd", "ef", "gh"]
             .iter()
-            .map(|g| Group {
-                label: (*g).to_owned(),
-                items: (1..=4).map(|i| format!("{g}{i}")).collect(),
-            })
+            .map(|g| Group { label: (*g).to_owned(), items: (1..=4).map(|i| format!("{g}{i}")).collect() })
             .collect()
     }
 

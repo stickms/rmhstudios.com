@@ -252,11 +252,8 @@ fn delete(page: &Page, button: Element) {
     let page = page.clone();
     spawn_local(async move {
         let t = use_t("f-party");
-        let question = Confirm {
-            title: t.s("delete-grid", "Delete this grid?").to_owned(),
-            danger: true,
-            ..Confirm::default()
-        };
+        let question =
+            Confirm { title: t.s("delete-grid", "Delete this grid?").to_owned(), danger: true, ..Confirm::default() };
         let Ok(asked) = lazy::confirm(question).await else { return };
         if !asked.await {
             return;
@@ -548,8 +545,7 @@ fn practice_draw(stage: &Element, state: &Practice) {
         ]
         .concat()
     };
-    let mut bands: String =
-        state.play.found.iter().map(|&at| band(at, &state.groups[at], false)).collect();
+    let mut bands: String = state.play.found.iter().map(|&at| band(at, &state.groups[at], false)).collect();
     if done {
         let had = state.play.found.len();
         let rest = (0..state.groups.len()).filter(|at| !state.play.found.contains(at));

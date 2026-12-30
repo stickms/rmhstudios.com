@@ -8,6 +8,7 @@
 //   … --browser firefox                             # one browser; both by default
 //   … --page /news                                  # one page
 //   … --member                                     # signed in
+//   … --part 1/3                                   # a third of the pages, to run three at once
 //   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
 //
 // The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
@@ -32,7 +33,12 @@ import playwright from 'playwright';
 import { darken } from './darken.mjs';
 
 const { values: args } = parseArgs({
-  options: { browser: { type: 'string' }, page: { type: 'string' }, member: { type: 'boolean' } },
+  options: {
+    browser: { type: 'string' },
+    page: { type: 'string' },
+    part: { type: 'string' },
+    member: { type: 'boolean' },
+  },
 });
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
 const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
@@ -76,7 +82,9 @@ const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
 )[1];
 /** A tab that is a page of its own to look at. */
 const TABS = ['/messages?tab=notifications'];
-const paths = args.page ? [args.page] : [...all, ...TABS];
+/** `--part 2/3`: every third page, from the second. Several can run at once. */
+const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
+const paths = args.page ? [args.page] : [...all, ...TABS].filter((_, i) => i % parts === part - 1);
 /** A page that needs a query to be one. */
 const QUERY = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',

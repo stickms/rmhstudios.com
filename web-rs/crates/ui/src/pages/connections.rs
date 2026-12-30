@@ -240,10 +240,7 @@ fn board(grid: &Grid, admin: bool, member: bool) -> impl IntoView + use<> {
         .replace("{{n}}", &grid.rating_count.to_string())
         .replace("{{plays}}", &grid.plays.to_string())
     });
-    let daily = grid
-        .daily_date
-        .as_ref()
-        .map(|d| t.s("daily-on", "Daily grid for {{d}}").replace("{{d}}", d));
+    let daily = grid.daily_date.as_ref().map(|d| t.s("daily-on", "Daily grid for {{d}}").replace("{{d}}", d));
     let own = (grid.is_author && !grid.draft).then(|| {
         t.s("your-grid", "Your grid: {{plays}} plays, {{solve}} solved.")
             .replace("{{plays}}", &grid.plays.to_string())
@@ -281,7 +278,12 @@ fn board(grid: &Grid, admin: bool, member: bool) -> impl IntoView + use<> {
 }
 
 /// The form of a grid: a title, four labelled bands of four, and the ways out.
-pub fn editor(initial: Option<(&str, &[(String, Vec<String>)])>, id: &str, draft: bool, cancel: bool) -> impl IntoView + use<> {
+pub fn editor(
+    initial: Option<(&str, &[(String, Vec<String>)])>,
+    id: &str,
+    draft: bool,
+    cancel: bool,
+) -> impl IntoView + use<> {
     let t = use_t("connections-maker");
     let title = initial.map(|(title, _)| title.to_owned()).unwrap_or_default();
     let name = t.s("grid-title", "Grid title");
@@ -419,8 +421,7 @@ fn own_card(grid: &Own) -> impl IntoView + use<> {
     let figures = if grid.draft {
         vec![t.s("row-draft", "Draft").to_owned()]
     } else {
-        let mut figures =
-            vec![t.count("row-plays", "{{count}} play", "{{count}} plays", grid.play_count).into_owned()];
+        let mut figures = vec![t.count("row-plays", "{{count}} play", "{{count}} plays", grid.play_count).into_owned()];
         figures.push(match grid.play_count {
             0 => t.s("row-not-played", "Not played yet").to_owned(),
             plays => {
@@ -569,13 +570,11 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
             </div>
         }
     });
-    let edit = (grid.is_author && grid.editable)
-        .then(|| editor(Some((&grid.title, &groups)), &grid.id, grid.draft, true));
-    let delete = (grid.is_author || admin)
-        .then(|| button("delete", Variant::Ghost, t.s("delete", "Delete"), false));
-    let report = (member && !grid.is_author && !grid.draft).then(|| {
-        button("report", Variant::Ghost, use_t("member-reports").s("report-grid", "Report this grid"), false)
-    });
+    let edit =
+        (grid.is_author && grid.editable).then(|| editor(Some((&grid.title, &groups)), &grid.id, grid.draft, true));
+    let delete = (grid.is_author || admin).then(|| button("delete", Variant::Ghost, t.s("delete", "Delete"), false));
+    let report = (member && !grid.is_author && !grid.draft)
+        .then(|| button("report", Variant::Ghost, use_t("member-reports").s("report-grid", "Report this grid"), false));
     let view = shell(
         "play",
         view! {
