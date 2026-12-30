@@ -34,7 +34,6 @@ pub enum Msg {
     Restart,
     Menu,
     EndRun,
-    Quit,
     ToggleSettings,
     ToggleCustom,
     Pick(Category),
@@ -495,7 +494,6 @@ impl Storm {
                 self.show_menu(cx);
             }
             Msg::EndRun => self.engine(cx, Run::end),
-            Msg::Quit => cx.go("/games"),
             Msg::ToggleSettings => self.settings_open = !self.settings_open,
             Msg::ToggleCustom => self.custom_open = !self.custom_open,
             Msg::Pick(c) => {

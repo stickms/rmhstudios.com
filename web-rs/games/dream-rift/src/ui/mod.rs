@@ -2,6 +2,7 @@
 
 mod arcade;
 mod boards;
+mod manifest;
 mod menus;
 mod net;
 mod run;
@@ -14,10 +15,10 @@ use kit::cx::{Cx, Key, Live, Start, User};
 use kit::{Game, Html, html};
 use serde::{Deserialize, Serialize};
 
-pub use arcade::Plan;
-pub use boards::{Boards, Metric, Mine, Tab};
+pub use arcade::{Kind, Plan};
+pub use boards::{Boards, Level, Metric, Mine, Tab};
 pub use net::{Net, Online};
-pub use run::{Note, Playing, Results, Submit};
+pub use run::{Note, Playing, Results, Submit, utc_day};
 
 use crate::engine::data::{CharId, Difficulty};
 use crate::engine::director::Target;
@@ -85,6 +86,7 @@ pub enum Msg {
     MusicVolume(String),
     SfxVolume(String),
     Hitbox(String),
+    SfxTest,
     Capture(usize),
     ResetKeys,
     // Lobbies.
@@ -108,6 +110,7 @@ pub enum Msg {
     // The phone as a pad, and a passing line.
     Pad(bool),
     Told(u32),
+    Manifest(u16, String),
 }
 
 pub struct Rift {
@@ -132,9 +135,26 @@ pub struct Rift {
     /// Told apart from what an older screen or run asked for.
     pub generation: u32,
     pub fx: web::Fx,
+    /// Personal bests, by their storage key.
+    bests: std::collections::BTreeMap<String, f64>,
+    /// What the last run was started with, for another try.
+    last_info: Option<run::Info>,
+    host_slot: Option<usize>,
+    waits: u32,
 }
 
 impl Rift {
+    /// The key pressed for the action that waits for one.
+    fn pressed(&mut self, key: &str, cx: &mut Cx<Msg>) {
+        let Some(action) = self.capturing.take() else { return };
+        self.fx.capture(false);
+        if key != "Escape" {
+            self.prefs.bindings.rebind(action, &keys::normalize(key));
+            cx.store_json(keys::BIND_KEY, &self.prefs.bindings);
+            self.fx.sfx("menuSelect");
+        }
+    }
+
     fn next(&mut self) -> u32 {
         self.generation += 1;
         self.generation
@@ -189,9 +209,13 @@ impl Game for Rift {
             generation: 0,
             fx,
             prefs,
+            bests: Self::read_bests(start),
+            last_info: None,
+            host_slot: None,
+            waits: 0,
         };
         rift.fx.music("menu");
-        rift.fx.load(cx);
+        cx.get("/dream-rift/manifest.json", |a| Msg::Manifest(a.status, a.text));
         if let Some(pending) = &rift.pending {
             let t = kit::use_t("f-arcade");
             let notice = match pending {
@@ -310,7 +334,7 @@ impl Game for Rift {
                 self.load_board(cx);
             }
             Msg::BoardLevel(level) => {
-                self.boards.level = level;
+                self.boards.level = boards::Level(level);
                 self.load_board(cx);
             }
             Msg::Metric(metric) => {
@@ -345,9 +369,9 @@ impl Game for Rift {
                     self.prefs.sfx_vol = v.clamp(0.0, 1.0);
                     store::store_volume(cx, "dr.sfxVol", self.prefs.sfx_vol);
                     self.fx.levels(&self.prefs);
-                    self.fx.sfx("menuMove");
                 }
             }
+            Msg::SfxTest => self.fx.sfx("menuMove"),
             Msg::Hitbox(v) => {
                 self.prefs.show_hitbox = v == "true";
                 store::store_flag(cx, "dr.showHitbox", self.prefs.show_hitbox);
@@ -390,6 +414,11 @@ impl Game for Rift {
             Msg::Copied(at) => {
                 if self.net.copied == Some(at) {
                     self.net.copied = None;
+                }
+            }
+            Msg::Manifest(status, text) => {
+                if status == 200 {
+                    self.fx.manifest(&text);
                 }
             }
             Msg::Pad(open) => self.pad(open, cx),

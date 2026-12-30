@@ -26,6 +26,9 @@ web-rs/games/kit/           what all of them share
   feature's `feature.ts` and the catalog into `.output/server/play/`.
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
+- **An app with several addresses** (`/strategies`) has `heads.ts`: the head of each, a `*` standing for one word of a
+  path. `rmh-web` answers each with the same WebAssembly, the app reads `Start::path`, and its links are ordinary links:
+  each page is a document.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
 

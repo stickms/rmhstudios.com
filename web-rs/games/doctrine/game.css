@@ -160,3 +160,15 @@ html[data-jelly-motion='still'] :is([class*='dc-'], .animate-pulse) {
     animation: none;
   }
 }
+
+/* A full-screen app's corners (`base-interaction.css`, `html.app-route`). */
+@supports (corner-shape: squircle) {
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+  .rounded-full {
+    corner-shape: round;
+  }
+}

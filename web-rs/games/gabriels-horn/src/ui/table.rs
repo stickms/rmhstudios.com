@@ -192,7 +192,7 @@ fn chat(game: &Horn) -> Html {
             }
             form method="dialog" class="flex gap-2" {
                 label class="sr-only" for="gh-chat" { (t.s("chat-label", "Message the table")) }
-                input id="gh-chat" type="text" value=(game.say) maxlength=(RULES.chat_max_length) data-input=(act(&Msg::Typed("$value".into())))
+                input id="gh-chat" value=(game.say) maxlength=(RULES.chat_max_length) data-input=(act(&Msg::Typed("$value".into())))
                     placeholder=(t.s("chat-placeholder", "Talk to the table…")) autocomplete="off"
                     class="min-w-0 grow rounded-app-sm border border-app-border bg-app-bg-subtle px-3 py-1.5 text-sm text-app-text placeholder:text-app-text-dim focus-visible:border-app-accent";
                 (button("secondary", act(&Msg::Say)).small().submit().off(game.say.trim().is_empty())
@@ -337,10 +337,8 @@ pub fn view(game: &Horn) -> Html {
                             @if outcome.drew_socket_id.is_none() {
                                 (t.s("outcome-warded", "Warded — nobody draws."))
                             } @else {
-                                (t.with("outcome", "{{name}} draws {{count}}.", &[
-                                    ("name", &called(name_of(view, outcome.drew_socket_id.as_deref()))),
-                                    ("count", &outcome.drawn),
-                                ]))
+                                (t.count("outcome", "{{name}} draws {{count}}.", "{{name}} draws {{count}}.", i64::from(outcome.drawn))
+                                    .replace("{{name}}", &called(name_of(view, outcome.drew_socket_id.as_deref()))))
                             }
                         }
                     }

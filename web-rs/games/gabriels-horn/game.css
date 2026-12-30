@@ -1,18 +1,23 @@
 /* The React page's own sheets, the app tier's Tailwind names, and Tailwind's classes as this game's Rust names them. */
-@import 'tailwindcss' source(none);
-@import '../../../app/app-theme-tokens.css';
-@import '../../../app/fonts/choice/neue-montreal.css';
-@import '../../../app/fonts/choice/dm-mono.css';
-@import '../../../features/gabriels-horn/ui/gabriels-horn.css';
-@import '../../../features/gabriels-horn/ui/gh-menu.css';
+@import "tailwindcss" source(none);
+@import "../../../app/app-theme-tokens.css";
+@import "../../../app/fonts/choice/neue-montreal.css";
+@import "../../../app/fonts/choice/dm-mono.css";
+@import "../../../features/gabriels-horn/ui/gabriels-horn.css";
+@import "../../../features/gabriels-horn/ui/gh-menu.css";
 @source './src';
+/* As `app/globals/comfort-suite.css` names the faces. */
+@theme inline {
+  --font-sans: var(--site-font-body);
+  --font-mono: var(--site-font-mono), ui-monospace, monospace;
+}
 
 /* What the app tier's sheets take from the site's (`app/globals/`), for a page that has none of those. */
 :root {
   color-scheme: dark;
-  --site-font-body: 'PP Neue Montreal', 'DM Sans';
-  --site-font-display: 'PP Neue Montreal';
-  --site-font-mono: 'DM Mono';
+  --site-font-body: "PP Neue Montreal", "DM Sans";
+  --site-font-display: "PP Neue Montreal";
+  --site-font-mono: "DM Mono";
   --site-transition-speed: 200ms;
   --site-mobile-content-end: 1.5rem;
   --ease-smooth: cubic-bezier(0.3, 0, 0.15, 1);
@@ -23,6 +28,24 @@ html {
 }
 body {
   overflow-x: clip;
+}
+/* The full-screen routes' continuous corners (`app/globals/base-interaction.css`): circles and fields stay round. */
+@supports (corner-shape: squircle) {
+  @layer base {
+    *,
+    ::before,
+    ::after {
+      corner-shape: squircle;
+    }
+    ::before,
+    ::after {
+      corner-shape: inherit;
+    }
+    input,
+    select {
+      corner-shape: round;
+    }
+  }
 }
 @utility rounded-full {
   corner-shape: round;
@@ -54,8 +77,8 @@ body {
     align-items: safe center;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom))
-      calc(1rem + var(--safe-left));
+    padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right))
+      calc(1rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
   }
   .app-scroll-y {
     overflow-y: auto;
@@ -131,6 +154,6 @@ body {
   animation: app-toast-in var(--app-duration, 200ms) var(--app-ease) both;
 }
 
-html[data-jelly-motion='still'] :is(.arrive, .gh-toast, .app-spin) {
+html[data-jelly-motion="still"] :is(.arrive, .gh-toast, .app-spin) {
   animation: none;
 }

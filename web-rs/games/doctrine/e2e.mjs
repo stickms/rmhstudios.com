@@ -43,7 +43,9 @@ export default {
         const first = await rows.first().locator('span').first().textContent();
         const from = await rows.first().boundingBox();
         const to = await rows.last().boundingBox();
-        await page.mouse.move(from.x + 40, from.y + from.height / 2);
+        // Off the row and on again: Firefox loses a first move to where the last page had the mouse.
+        await page.mouse.move(1, 1);
+        await rows.first().hover({ position: { x: 40, y: from.height / 2 } });
         await page.mouse.down();
         await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 12 });
         await page.mouse.up();
@@ -56,6 +58,8 @@ export default {
       await submit.click();
       await page.waitForFunction(() => !document.body.textContent.includes('Submitting...'));
     }
+    // Run again, the day's puzzles are done already: that refusal is an answer too.
+    wrong.splice(0, wrong.length, ...wrong.filter((line) => !/\b409\b/.test(line)));
   },
 
   async 'the language is chosen in the settings'({ page, wrong, context, started, base }) {

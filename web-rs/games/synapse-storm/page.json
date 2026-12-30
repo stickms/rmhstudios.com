@@ -1,5 +1,5 @@
 {
   "ground": "#070312",
   "ink": "#efffff",
-  "fonts": []
+  "fonts": ["Exo2-Italic-Variable", "Jost-Variable"]
 }

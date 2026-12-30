@@ -85,8 +85,15 @@ export default {
     ranks: RANKS,
     tiers: Object.fromEntries(Object.values(TIERS).map(({ id, name, color }) => [id, { name, color }])),
     phase: CURRENT_PHASE.name,
-    sahur: { xpMultiplier: SAHUR_WINDOW.xpMultiplier, greeting: SAHUR_WINDOW.greeting },
-    divisive: { boost: DI_BOOST_THRESHOLD, suppress: DI_SUPPRESS_THRESHOLD, minReactions: DI_MIN_REACTIONS },
+    sahur: {
+      xpMultiplier: SAHUR_WINDOW.xpMultiplier,
+      greeting: SAHUR_WINDOW.greeting,
+    },
+    divisive: {
+      boost: DI_BOOST_THRESHOLD,
+      suppress: DI_SUPPRESS_THRESHOLD,
+      minReactions: DI_MIN_REACTIONS,
+    },
     labels: Object.entries(ACTION_LABEL_KEYS),
     locales: LOCALES.map((code) => [code, LOCALE_LABELS[code]]),
   },

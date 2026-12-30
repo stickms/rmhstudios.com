@@ -41,7 +41,10 @@ export default {
       'Top solvers across RMH Strategies puzzles.',
     ),
     '/strategies/puzzles/*': noindexHead('Strategies Puzzle'),
-    '/strategies/profile': noindexHead('Strategies Profile', 'Your profile in RMH Strategies, with your XP, rank and reputation.'),
+    '/strategies/profile': noindexHead(
+      'Strategies Profile',
+      'Your profile in RMH Strategies, with your XP, rank and reputation.',
+    ),
     '/strategies/profile/reputation': noindexHead(
       'Strategies Reputation',
       "Your reputation in RMH Strategies, and the leaderboard of everyone's.",
@@ -54,7 +57,10 @@ export default {
       'Strategies XP Breakdown',
       'Where your RMH Strategies XP came from, source by source.',
     ),
-    '/strategies/safehouse': noindexHead('Safehouse', 'Work in progress from RMH Strategies, shown to members by clearance level.'),
+    '/strategies/safehouse': noindexHead(
+      'Safehouse',
+      'Work in progress from RMH Strategies, shown to members by clearance level.',
+    ),
     '/strategies/safehouse/drops': noindexHead(
       'Safehouse Drops',
       'Features shown to RMH Strategies members before they are announced to anyone else.',

@@ -217,7 +217,7 @@ fn house_rules(game: &Horn, lobby: &Lobby) -> Html {
             }
             form method="dialog" class="flex gap-2" {
                 label class="sr-only" for="gh-wish" { (t.s("house-rules-label", "What should change?")) }
-                input id="gh-wish" type="text" value=(game.wish) maxlength="400" data-input=(act(&Msg::Wish("$value".into())))
+                input id="gh-wish" value=(game.wish) maxlength="400" data-input=(act(&Msg::Wish("$value".into())))
                     placeholder=(t.s("house-rules-placeholder", "What should change?"))
                     class="gh-inset min-w-0 grow px-3 py-2 text-sm text-app-text placeholder:text-app-text-dim focus-visible:border-app-accent";
                 (button("primary", act(&Msg::Ask)).submit().off(game.asking || game.wish.trim().is_empty()).holding(html! {

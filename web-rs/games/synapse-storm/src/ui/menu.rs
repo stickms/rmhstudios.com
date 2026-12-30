@@ -105,13 +105,14 @@ impl Storm {
 
     pub fn main_menu(&self) -> Html {
         let t = use_t(NS);
+        // By `of`: React has these by a computed key, so no catalog has them yet.
         let chips = [
-            ("zap", t.s("feature-reaction", "Reaction")),
-            ("brain", t.s("feature-memory", "Memory")),
-            ("layers", t.s("feature-patterns", "Patterns")),
-            ("target", t.s("feature-spatial", "Spatial")),
-            ("activity", t.s("feature-math", "Math")),
-            ("timer", t.s("feature-fast-paced", "Fast-paced")),
+            ("zap", "feature-reaction", "Reaction"),
+            ("brain", "feature-memory", "Memory"),
+            ("layers", "feature-patterns", "Patterns"),
+            ("target", "feature-spatial", "Spatial"),
+            ("activity", "feature-math", "Math"),
+            ("timer", "feature-fast-paced", "Fast-paced"),
         ];
         let rules = [
             t.s("instruction-solve-cards", "Solve cards before they expire to maintain system stability."),
@@ -125,8 +126,8 @@ impl Storm {
                     h1 class="ssm-title" { (logo("ssm-logo")) }
                     p class="ssm-tagline" { (t.s("tagline", "Juggle a storm of micro-challenges. Stay sharp. See how long your mind can keep up before the load becomes too great.")) }
                     ul class="ssm-chips" {
-                        @for (icon, word) in chips {
-                            li class="ssm-chip" { span class="ssm-chip__icon" aria-hidden="true" { (art::icon(icon, 16, "")) } (word) }
+                        @for (icon, key, english) in chips {
+                            li class="ssm-chip" { span class="ssm-chip__icon" aria-hidden="true" { (art::icon(icon, 16, "")) } (t.of(key, english)) }
                         }
                     }
                     div class="ssm-actions" {
@@ -139,7 +140,7 @@ impl Storm {
                             }
                         }
                         (self.custom_picker())
-                        button type="button" class="ssm-btn ssm-btn--ghost" data-do=(act(&Msg::Quit)) {
+                        a class="ssm-btn ssm-btn--ghost" href="/games" {
                             (art::icon("logOut", 20, "ssm-btn__icon")) (t.s("quit", "Quit"))
                         }
                     }

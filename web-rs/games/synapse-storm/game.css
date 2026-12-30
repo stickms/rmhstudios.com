@@ -1,0 +1,160 @@
+/* The React page's own sheets: one source while both are drawn. */
+@import '../../../features/synapse-storm/ui/SynapseStorm.css';
+@import '../../../features/synapse-storm/ui/SynapseStormMenu.css';
+
+/* A tap is not held back for a second one, and a press that is held selects nothing. */
+.synapse-storm-root button,
+.synapse-storm-root a {
+  touch-action: manipulation;
+  user-select: none;
+}
+a.go-button,
+a.ssm-btn {
+  text-decoration: none;
+}
+.assist-note a {
+  text-decoration: underline;
+}
+
+/* A card is thrown and held down: the site's `[data-gesture]` rule, which this document does not have. */
+[data-gesture] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-gesture] svg {
+  -webkit-user-drag: none;
+}
+
+/* A drawn shape that is pressed is a button, so that the keyboard reaches it: nothing of a button shows. */
+.ssm-shape {
+  display: inline-flex;
+  cursor: pointer;
+  border-radius: 6px;
+  transition:
+    transform var(--transition-fast),
+    filter var(--transition-fast);
+}
+.ssm-shape:hover {
+  transform: scale(1.15);
+  filter: brightness(1.3);
+}
+.synapse-storm-root button:focus-visible,
+.synapse-storm-root a:focus-visible,
+.synapse-storm-root input:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Throwing a card by keyboard: out of sight until one of the arrows has it. */
+.ssm-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.ssm-keys:focus-within {
+  width: auto;
+  height: auto;
+  overflow: visible;
+  opacity: 1;
+}
+.ssm-keys button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+}
+
+/* The personal best's card and its share sheet, which in React are the site's. */
+.ssm-moment {
+  position: fixed;
+  z-index: 50;
+  top: calc(var(--safe-top) + 1rem);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(92vw, 22rem);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-lg);
+}
+.ssm-moment__cup {
+  flex: none;
+  color: var(--accent-gold);
+}
+.ssm-moment__words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ssm-moment__headline,
+.ssm-moment__detail {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.ssm-moment__score {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ssm-moment__share,
+.ssm-moment__close {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ssm-moment__share {
+  padding: 0 0.75rem;
+  color: var(--bg-primary);
+  background: var(--accent-cyan);
+}
+.ssm-share {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+}
+.ssm-share__panel {
+  width: min(100%, 24rem);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+.ssm-share__panel img {
+  width: 100%;
+  height: auto;
+}
+.ssm-share__panel button,
+.ssm-share__panel a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+}

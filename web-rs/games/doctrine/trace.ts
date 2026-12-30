@@ -16,7 +16,11 @@ function bar(xp: number) {
   const rank = getRank(xp);
   const next = RANKS[RANKS.findIndex((r) => r.name === rank.name) + 1];
   const progress = next ? ((xp - rank.minXp) / (next.minXp - rank.minXp)) * 100 : 100;
-  return { rank: rank.name, next: next?.name ?? '', width: Math.min(100, progress) / 100 };
+  return {
+    rank: rank.name,
+    next: next?.name ?? '',
+    width: Math.min(100, progress) / 100,
+  };
 }
 
 /** `useDoctrineCountdown.ts` and `countdown-timer.tsx`. */
@@ -77,7 +81,10 @@ export function* trace(seed: number) {
       for (let k = upTo(12); k > 0; k--) {
         data[new Date(today - upTo(weeks * 7) * 86_400_000).toISOString().slice(0, 10)] = upTo(9);
       }
-      yield [{ heatmap: { data, today: Math.floor(today / 86_400_000), weeks } }, { cells: heatmap(data, today, weeks) }];
+      yield [
+        { heatmap: { data, today: Math.floor(today / 86_400_000), weeks } },
+        { cells: heatmap(data, today, weeks) },
+      ];
     } else if (kind === 6) {
       const iso = new Date(upTo(2_000_000_000) * 1000 + upTo(1000)).toISOString();
       yield [{ instant: { iso } }, { ms: Date.parse(iso), day: iso.slice(0, 10) }];

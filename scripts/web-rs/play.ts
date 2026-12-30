@@ -115,11 +115,21 @@ async function page(id: string, files: Map<string, Buffer>) {
     scripts: [...prepaintHeadScripts({}), jsonLdScript([organizationSchema(), websiteSchema()])],
   };
   const css = await sheet(id, files);
+  // An app with several addresses says each one's head (`heads.ts`): the layout's, and on a page of its own that too.
+  const heads = existsSync(join(GAMES, id, 'heads.ts'))
+    ? (
+        (await import(pathToFileURL(join(GAMES, id, 'heads.ts')).href)) as {
+          default: { layout: HeadInput; pages: Record<string, HeadInput> };
+        }
+      ).default
+    : null;
+  const layout = heads?.layout ?? (feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id));
   const cover = join(GAMES, id, 'cover.html');
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    head: renderHead([root, layout]),
+    pages: Object.entries(heads?.pages ?? {}).map(([path, own]) => ({ path, head: renderHead([root, layout, own]) })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],

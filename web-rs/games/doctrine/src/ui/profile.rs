@@ -73,7 +73,12 @@ pub struct Settings {
 
 impl Settings {
     pub(crate) fn read() -> Self {
-        Self { zone: host::zone(), zones: host::zones() }
+        let (zone, mut zones) = (host::zone(), host::zones());
+        // `UTC` is a device's zone and not in the browser's list: without it the field would name another.
+        if !zones.contains(&zone) {
+            zones.insert(0, zone.clone());
+        }
+        Self { zone, zones }
     }
 }
 

@@ -89,7 +89,7 @@ fn ways_in(game: &Horn) -> Html {
             // A form that goes nowhere: Enter in the field presses its button.
             form method="dialog" class="flex gap-2" {
                 label class="sr-only" for="gh-code" { (t.s("join-code-label", "Table code")) }
-                input id="gh-code" type="text" value=(game.code) data-input=(act(&Msg::Code("$value".into()))) maxlength="8"
+                input id="gh-code" value=(game.code) data-input=(act(&Msg::Code("$value".into()))) maxlength="8"
                     placeholder=(t.s("join-code-placeholder", "TABLE CODE")) autocomplete="off" autocapitalize="characters" spellcheck="false"
                     class="min-w-0 grow rounded-app-sm border border-app-border bg-app-bg-subtle px-3 py-2 font-mono text-sm tracking-[0.2em] text-app-text uppercase placeholder:text-app-text-dim focus-visible:border-app-accent";
                 (button("secondary", act(&Msg::JoinCode)).submit().off(busy || game.code.trim().is_empty())
