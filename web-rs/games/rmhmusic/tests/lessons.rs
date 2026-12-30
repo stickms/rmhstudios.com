@@ -254,3 +254,22 @@ fn a_scale_is_answered_on_its_eighth_note() {
     let guitar = lesson("scales-major-all", "guitar", "test");
     assert!(guitar.html.contains("rmm-fret__grid"));
 }
+
+#[test]
+fn a_sound_picked_on_the_home_is_saved_and_heard() {
+    let mut stage = open("/rmhmusic", "piano", "test");
+    stage.press(&Msg::Sound(rmhmusic::ui::sound::Msg::Open));
+    assert!(stage.html.contains("aria-modal") && stage.html.contains("Nylon-string guitar"), "{}", stage.html);
+    // Keyboards (piano, organ), then plucked strings: the third is the steel-string guitar.
+    stage.press(&Msg::Sound(rmhmusic::ui::sound::Msg::Pick(2)));
+    let put = stage.asked.iter().find(|a| a.method == "PUT" && a.path == PROFILE).unwrap().sent();
+    assert_eq!(put["sound"], "guitar", "{put}");
+    assert!(stage.commands.iter().filter_map(Command::of).any(|c| matches!(c, Command::Play(s) if s.notes == [55])));
+    // The learner's own instrument is stored as "follow the instrument".
+    assert!(stage.answer(PROFILE, 200, json!({ "profile": profile("piano", "test") })));
+    stage.press(&Msg::Sound(rmhmusic::ui::sound::Msg::Pick(0)));
+    let put = stage.asked.iter().find(|a| a.method == "PUT").unwrap().sent();
+    assert!(put["sound"].is_null(), "{put}");
+    stage.key("Escape");
+    assert!(!stage.html.contains("rmm-sound-title"));
+}

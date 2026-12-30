@@ -3,6 +3,7 @@
   "members": true,
   "assets": "music",
   "pages": [
+    { "path": "/rmhmusic" },
     { "path": "/rmhmusic/lesson/keys-layout-and-strings", "noindex": "RMHMusic Lesson" },
     { "path": "/rmhmusic/lesson/fretboard-first-frets", "noindex": "RMHMusic Lesson" },
     { "path": "/rmhmusic/lesson/grand-staff-play", "noindex": "RMHMusic Lesson" },

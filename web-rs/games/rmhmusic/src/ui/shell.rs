@@ -165,6 +165,7 @@ pub fn page(s: &Shared, page: Page, body: Html) -> Html {
                 }
             }
             (super::input::setup(s))
+            (super::sound::dialog(s))
         }
     }
 }

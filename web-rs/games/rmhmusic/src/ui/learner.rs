@@ -120,6 +120,7 @@ pub enum Field {
     Retention,
     NewPerDay,
     PracticeMode,
+    Sound,
 }
 
 /// A change the learner asked for.
@@ -136,6 +137,8 @@ pub enum Change {
     Retention(f64),
     NewPerDay(i64),
     PracticeMode(String),
+    /// None follows the instrument.
+    Sound(Option<String>),
 }
 
 impl Change {
@@ -149,6 +152,7 @@ impl Change {
             Change::MicGate(_) => Field::MicGate,
             Change::MicHum(_) => Field::MicHum,
             Change::Instrument(_) => Field::Instrument,
+            Change::Sound(_) => Field::Sound,
             Change::Retention(_) => Field::Retention,
             Change::NewPerDay(_) => Field::NewPerDay,
             Change::PracticeMode(_) => Field::PracticeMode,
@@ -165,6 +169,7 @@ impl Change {
             Change::MicGate(v) => p.mic_gate = Some(clamp_mic_gate(*v)),
             Change::MicHum(v) => p.mic_hum = Some(*v),
             Change::Instrument(v) => p.instrument = *v,
+            Change::Sound(v) => p.sound = Some(v.clone()),
             Change::Retention(v) => p.retention = Some(clamp_retention(*v)),
             Change::NewPerDay(v) => p.new_per_day = Some(clamp_new_per_day(*v as f64) as i64),
             Change::PracticeMode(v) => p.practice_mode = Some(v.clone()),

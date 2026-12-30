@@ -331,6 +331,7 @@ impl Landing {
                         button type="button" data-setup-button data-do=(setup) class=(button) {
                             span { (t.s("setup-input", "Set up input")) }
                         }
+                        (crate::ui::sound::button(shared, &button))
                         @if ready && needs_range {
                             button type="button" data-do=(setup) class=(button) {
                                 span { (t.s("voice-choose-link", "Choose your voice")) }
@@ -443,6 +444,7 @@ impl Screen for Landing {
                     }
                 }
                 (input::setup(shared))
+                (crate::ui::sound::dialog(shared))
             }
         }
     }
