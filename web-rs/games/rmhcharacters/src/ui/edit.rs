@@ -179,7 +179,12 @@ pub fn apply(app: &mut App, edit: Edit, cx: &mut Cx<Msg>) {
             }
             sent = Some("item");
             let id = with_env!(cx, env => env.new_id());
-            next.base_mut().inventory.push(InventoryItem { id, name: cut(&name, 200), quantity: 1.0, ..Default::default() });
+            next.base_mut().inventory.push(InventoryItem {
+                id,
+                name: cut(&name, 200),
+                quantity: 1.0,
+                ..Default::default()
+            });
         }
         Edit::AddCustom => {
             let id = with_env!(cx, env => env.new_id());
@@ -312,7 +317,14 @@ fn catalog_item(c: &mut CharacterBase, new_id: String, id: &str, name: &str, wei
 }
 
 /// Worn armor follows the "equipped" box. `is_armor` says whether an item's reference is body armor.
-fn equip(c: &mut CharacterBase, armor_id: &mut Option<String>, id: &str, armor: &str, equipped: bool, is_armor: impl Fn(&str) -> bool) {
+fn equip(
+    c: &mut CharacterBase,
+    armor_id: &mut Option<String>,
+    id: &str,
+    armor: &str,
+    equipped: bool,
+    is_armor: impl Fn(&str) -> bool,
+) {
     if equipped {
         *armor_id = Some(armor.to_owned());
         for i in &mut c.inventory {
@@ -357,7 +369,8 @@ fn five(c: &mut Dnd5eCharacter, edit: Edit, new_id: String) {
         }
         Edit::FullHp => c.base.hp.current = f64::from(d5::max_hp(c)),
         Edit::Species(id) => {
-            c.size = Some(d5::species_of(&id).and_then(|s| s.sizes.first()).map_or("Medium".to_owned(), |s| s.to_string()));
+            c.size =
+                Some(d5::species_of(&id).and_then(|s| s.sizes.first()).map_or("Medium".to_owned(), |s| s.to_string()));
             c.species_id = id;
             c.species_option = Some(String::new());
         }
@@ -562,7 +575,12 @@ pub fn focus_of(all: &[Ability]) -> (Option<Ability>, Option<Ability>) {
 fn take_asi(c: &mut Dnd5eCharacter, slot: &str) -> Dnd5eAsiChoice {
     match c.asi.iter().position(|a| a.slot == slot) {
         Some(at) => c.asi.remove(at),
-        None => Dnd5eAsiChoice { slot: slot.to_owned(), kind: "asi".into(), abilities: Some(Vec::new()), ..Default::default() },
+        None => Dnd5eAsiChoice {
+            slot: slot.to_owned(),
+            kind: "asi".into(),
+            abilities: Some(Vec::new()),
+            ..Default::default()
+        },
     }
 }
 
@@ -616,7 +634,8 @@ fn pf(c: &mut Pf2eCharacter, edit: Edit, new_id: String) {
             let a = d.ancestries.iter().find(|a| *a.id == *id);
             c.ancestry_id = id;
             c.heritage_id = String::new();
-            c.boosts.ancestry = a.map_or(Vec::new(), |a| a.boosts.iter().filter_map(|b| Ability::from_word(b)).collect());
+            c.boosts.ancestry =
+                a.map_or(Vec::new(), |a| a.boosts.iter().filter_map(|b| Ability::from_word(b)).collect());
             c.boosts.ancestry_flaws = a.map_or(Vec::new(), |a| a.flaws.to_vec());
             c.boosts.ancestry_alt_free = false;
             c.feats.retain(|f| !f.slot.starts_with("ancestry-"));
@@ -654,7 +673,11 @@ fn pf(c: &mut Pf2eCharacter, edit: Edit, new_id: String) {
                 c.lores.retain(|l| !old.is_some_and(|b| *b.lore == **l));
                 c.lores.push(n.lore.to_string());
                 unique(&mut c.lores);
-                c.feats.push(Pf2eFeatChoice { slot: "bonus-1".into(), feat_id: Some(n.feat_id.to_string()), ..Default::default() });
+                c.feats.push(Pf2eFeatChoice {
+                    slot: "bonus-1".into(),
+                    feat_id: Some(n.feat_id.to_string()),
+                    ..Default::default()
+                });
             }
             c.background_id = id;
         }
@@ -682,7 +705,8 @@ fn pf(c: &mut Pf2eCharacter, edit: Edit, new_id: String) {
                 None => None,
             });
             if let Some(k) = next {
-                c.trained_skills.extend(k.trained_skills.iter().filter(|s| PF2E_SKILLS.contains(&&***s)).map(|s| s.to_string()));
+                c.trained_skills
+                    .extend(k.trained_skills.iter().filter(|s| PF2E_SKILLS.contains(&&***s)).map(|s| s.to_string()));
                 unique(&mut c.trained_skills);
             }
             c.feats.retain(|f| !f.slot.starts_with("class-"));

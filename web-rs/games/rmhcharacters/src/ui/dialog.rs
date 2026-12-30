@@ -1,7 +1,7 @@
 //! The dialogs: the shared `Dialog`'s shell, the confirmations and the one prompt.
 
 use kit::{Cx, act, use_t};
-use maud::{Markup, html};
+use maud::{Html, html};
 use serde::{Deserialize, Serialize};
 
 use super::widgets::{self, S, V, tc};
@@ -27,7 +27,7 @@ pub enum Msg {
 }
 
 /// `DialogContent`: the scrim, the box and its way out.
-pub fn shell(max: &str, labelledby: &str, body: Markup) -> Markup {
+pub fn shell(max: &str, labelledby: &str, body: Html) -> Html {
     html! {
         div data-slot="dialog-overlay" class="glass-scrim fixed inset-0 z-50" data-do=(act(&Top::Dialog(Msg::Close))) data-key="scrim" {}
         div role="dialog" aria-modal="true" aria-labelledby=(labelledby) data-slot="dialog-content" data-key="dialog" tabindex="-1"
@@ -42,7 +42,7 @@ pub fn shell(max: &str, labelledby: &str, body: Markup) -> Markup {
     }
 }
 
-pub fn header(title: &str, description: Option<&str>) -> Markup {
+pub fn header(title: &str, description: Option<&str>) -> Html {
     html! {
         div class="flex flex-col gap-2 pr-11 text-left" {
             h2 id="rmhc-dialog-title" class="t-heading" { (title) }
@@ -51,28 +51,32 @@ pub fn header(title: &str, description: Option<&str>) -> Markup {
     }
 }
 
-pub fn footer(body: Markup) -> Markup {
+pub fn footer(body: Html) -> Html {
     html! { div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4" { (body) } }
 }
 
-fn confirm(title: &str, description: &str, label: &str, danger: bool) -> Markup {
+fn confirm(title: &str, description: &str, label: &str, danger: bool) -> Html {
     let cancel = use_t("c-ui").s("cancel", "Cancel");
-    shell("max-w-sm", "rmhc-dialog-title", html! {
-        div class="flex flex-col gap-2 pr-11 text-left" {
-            h2 id="rmhc-dialog-title" class="t-heading flex items-center gap-2" {
-                @if danger { (icons::alert_triangle("h-5 w-5 shrink-0 text-site-danger")) }
-                (title)
+    shell(
+        "max-w-sm",
+        "rmhc-dialog-title",
+        html! {
+            div class="flex flex-col gap-2 pr-11 text-left" {
+                h2 id="rmhc-dialog-title" class="t-heading flex items-center gap-2" {
+                    @if danger { (icons::alert_triangle("h-5 w-5 shrink-0 text-site-danger")) }
+                    (title)
+                }
+                p class="text-sm text-site-text-muted" { (description) }
             }
-            p class="text-sm text-site-text-muted" { (description) }
-        }
-        (footer(html! {
-            (widgets::button(V::Default, S::Default, &Top::Dialog(Msg::Close), html! { (cancel) }))
-            (widgets::button(if danger { V::Danger } else { V::Default }, S::Default, &Top::Dialog(Msg::Ok), html! { (label) }))
-        }))
-    })
+            (footer(html! {
+                (widgets::button(V::Default, S::Default, &Top::Dialog(Msg::Close), html! { (cancel) }))
+                (widgets::button(if danger { V::Danger } else { V::Default }, S::Default, &Top::Dialog(Msg::Ok), html! { (label) }))
+            }))
+        },
+    )
 }
 
-pub fn view(app: &App) -> Markup {
+pub fn view(app: &App) -> Html {
     let p = use_t("character-party");
     let t = tc();
     html! {
@@ -109,24 +113,28 @@ pub fn view(app: &App) -> Markup {
     }
 }
 
-fn rename(value: &str, error: Option<&str>) -> Markup {
+fn rename(value: &str, error: Option<&str>) -> Html {
     let t = use_t("character-party");
     let ui = use_t("c-ui");
     let title = t.s("manage.renameTitle", "Rename the party");
-    shell("max-w-sm", "rmhc-dialog-title", html! {
-        form class="grid gap-5 sm:gap-6" {
-            (header(title, None))
-            div class="grid gap-2" {
-                input data-slot="input" class=(widgets::INPUT) value=(value) autocomplete="off" aria-label=(title)
-                    aria-invalid=[error.map(|_| "true")] data-input=(act(&Top::Dialog(Msg::Name("$value".into()))));
-                @if let Some(e) = error { p role="alert" class="t-meta text-site-danger" { (e) } }
+    shell(
+        "max-w-sm",
+        "rmhc-dialog-title",
+        html! {
+            form class="grid gap-5 sm:gap-6" {
+                (header(title, None))
+                div class="grid gap-2" {
+                    input data-slot="input" class=(widgets::INPUT) value=(value) autocomplete="off" aria-label=(title)
+                        aria-invalid=[error.map(|_| "true")] data-input=(act(&Top::Dialog(Msg::Name("$value".into()))));
+                    @if let Some(e) = error { p role="alert" class="t-meta text-site-danger" { (e) } }
+                }
+                (footer(html! {
+                    (widgets::button(V::Default, S::Default, &Top::Dialog(Msg::Close), html! { (ui.s("cancel", "Cancel")) }))
+                    (widgets::submit(V::Primary, &Top::Dialog(Msg::RenameSend), false, html! { (ui.s("confirm", "Confirm")) }))
+                }))
             }
-            (footer(html! {
-                (widgets::button(V::Default, S::Default, &Top::Dialog(Msg::Close), html! { (ui.s("cancel", "Cancel")) }))
-                (widgets::submit(V::Primary, &Top::Dialog(Msg::RenameSend), false, html! { (ui.s("confirm", "Confirm")) }))
-            }))
-        }
-    })
+        },
+    )
 }
 
 pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Top>) {
@@ -151,7 +159,11 @@ pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Top>) {
             let name = value.trim().to_owned();
             let max = crate::engine::party::PARTY_NAME_MAX;
             if name.encode_utf16().count() > max {
-                *error = Some(use_t("character-party").with("manage.nameTooLong", "Use at most {{max}} characters.", &[("max", &max)]).into_owned());
+                *error = Some(
+                    use_t("character-party")
+                        .with("manage.nameTooLong", "Use at most {{max}} characters.", &[("max", &max)])
+                        .into_owned(),
+                );
                 return;
             }
             app.dialog = None;

@@ -1,7 +1,7 @@
 //! D&D 5e (2024) build: species, background, classes, abilities, improvements, skills, mastery; and the level up.
 
 use kit::act;
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use super::edit::focus_of;
 use super::widgets::{self, Choose, S, V, field, muted, option, select, tc, warn_if};
@@ -17,17 +17,17 @@ fn skill_name(id: &str) -> &str {
     d5::DND5E_SKILLS.iter().find(|s| s.0 == id).map_or(id, |s| s.1)
 }
 
-fn choose() -> Markup {
+fn choose() -> Html {
     html! { option value="" { (tc().s("common.choose", "Choose…")) } }
 }
 
-fn app_select(value: &str, label: &str, missing: Option<bool>, msg: Edit, options: Markup) -> Markup {
+fn app_select(value: &str, label: &str, missing: Option<bool>, msg: Edit, options: Html) -> Html {
     let warn = missing.is_some_and(|m| m);
     let class = [widgets::select_class(true), warn_if(warn)].concat();
     select(Choose { class: &class, value, label, invalid: warn, msg: Msg::Edit(msg), options })
 }
 
-pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
+pub fn view(app: &App, c: &Dnd5eCharacter) -> Html {
     let t = tc();
     let d = crate::engine::data::dnd5e();
     let species = d5::species_of(&c.species_id);
@@ -53,14 +53,18 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
         .classes
         .iter()
         .map(|k| {
-            d5::class_of(&k.class_id).and_then(|x| x.weapon_mastery.get((k.level - 1).max(0) as usize).copied()).unwrap_or(0)
+            d5::class_of(&k.class_id)
+                .and_then(|x| x.weapon_mastery.get((k.level - 1).max(0) as usize).copied())
+                .unwrap_or(0)
         })
         .sum();
     let mastery = mastery.max(0) as usize;
 
     let extra_origin = c.origin_feats.iter().find(|f| bg.is_none_or(|b| ***f != *b.feat_id));
     let need_species = usize::from(c.species_id.is_empty())
-        + usize::from(species.is_some_and(|s| s.options.is_some()) && c.species_option.as_deref().unwrap_or("").is_empty())
+        + usize::from(
+            species.is_some_and(|s| s.options.is_some()) && c.species_option.as_deref().unwrap_or("").is_empty(),
+        )
         + usize::from(species.is_some_and(|s| s.extra_origin_feat == Some(true)) && extra_origin.is_none());
     let subclass_missing = |k: &Dnd5eClassLevel| {
         k.subclass_id.as_deref().unwrap_or("").is_empty() && k.custom_subclass.as_deref().unwrap_or("").is_empty()
@@ -100,7 +104,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
         div class="flex flex-col gap-3" {
             (app_select(&c.species_id, species_label, Some(c.species_id.is_empty()), Edit::Species("$value".into()), html! {
                 (choose())
-                @for s in d.species.iter() { (option(&s.id, &c.species_id, &s.name)) }
+                @for s in d.species.iter() { (option(&s.id, &c.species_id, s.name)) }
             }))
             @if let Some(species) = species {
                 div class="flex flex-wrap gap-3" {
@@ -116,7 +120,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
                         @let value = c.species_option.as_deref().unwrap_or("");
                         (field(&options.label, app_select(value, "", Some(value.is_empty()), Edit::SpeciesOption("$value".into()), html! {
                             (choose())
-                            @for o in options.choices.iter() { (option(&o.id, value, &o.name)) }
+                            @for o in options.choices.iter() { (option(&o.id, value, o.name)) }
                         })))
                     }
                 }
@@ -132,7 +136,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
                     @let value = extra_origin.map_or("", String::as_str);
                     (field(t.s("b5.extraOrigin", "Extra Origin feat (Versatile)"), app_select(value, "", Some(value.is_empty()), Edit::ExtraOrigin("$value".into()), html! {
                         (choose())
-                        @for f in d.feats.iter().filter(|f| &*f.category == "origin") { (option(&f.id, value, &f.name)) }
+                        @for f in d.feats.iter().filter(|f| &*f.category == "origin") { (option(&f.id, value, f.name)) }
                     })))
                 }
             }
@@ -145,7 +149,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
         div class="flex flex-col gap-3" {
             (app_select(&c.background_id, bg_label, Some(c.background_id.is_empty()), Edit::Background5("$value".into()), html! {
                 (choose())
-                @for b in d.backgrounds.iter() { (option(&b.id, &c.background_id, &b.name)) }
+                @for b in d.backgrounds.iter() { (option(&b.id, &c.background_id, b.name)) }
             }))
             @if let Some(bg) = bg {
                 @let skills = bg.skills.iter().map(|s| skill_name(s)).collect::<Vec<_>>().join(", ");
@@ -193,7 +197,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
                                 (field(t.s("b5.subclass", "Subclass"), app_select(value, "", Some(subclass_missing(k)),
                                     Edit::Subclass5(k.class_id.clone(), "$value".into()), html! {
                                         (choose())
-                                        @for s in klass.subclasses.iter() { (option(&s.id, value, &s.name)) }
+                                        @for s in klass.subclasses.iter() { (option(&s.id, value, s.name)) }
                                         (option("__custom", value, t.s("b5.customSubclass", "Another book (write in)")))
                                     })))
                                 @if let (Some(custom), None) = (custom, sub) {
@@ -397,7 +401,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Markup {
                                 (field(d5::class_of(&k.class_id).map_or(k.class_id.as_str(), |x| &x.name),
                                     app_select(value, "", Some(value.is_empty()), Edit::Choice(key.clone(), "$value".into()), html! {
                                         (choose())
-                                        @for f in d.feats.iter().filter(|f| &*f.category == "fighting-style") { (option(&f.id, value, &f.name)) }
+                                        @for f in d.feats.iter().filter(|f| &*f.category == "fighting-style") { (option(&f.id, value, f.name)) }
                                     })))
                             }
                         }))
@@ -433,63 +437,73 @@ pub fn levelled(c: &Dnd5eCharacter, class_id: &str, roll: &str) -> Option<Dnd5eC
             k.level += 1;
             k.hp_rolls.push(hp);
         }
-        None => next.classes.push(Dnd5eClassLevel { class_id: class_id.into(), level: 1, hp_rolls: vec![hp], ..Default::default() }),
+        None => next.classes.push(Dnd5eClassLevel {
+            class_id: class_id.into(),
+            level: 1,
+            hp_rolls: vec![hp],
+            ..Default::default()
+        }),
     }
     let gained = d5::max_hp(&next) - d5::max_hp(c);
     next.base.hp.current += f64::from(gained);
     Some(next)
 }
 
-pub fn level_up(app: &App, c: &Dnd5eCharacter) -> Markup {
+pub fn level_up(app: &App, c: &Dnd5eCharacter) -> Html {
     let t = tc();
     let d = crate::engine::data::dnd5e();
     let (class_id, roll) = app.editor.level_up.as_ref().map_or(("", ""), |l| (&l.0, &l.1));
     let preview = if class_id.is_empty() { None } else { d5::preview_level_up(c, class_id) };
-    let options = d.classes.iter().filter(|k| c.classes.iter().any(|x| *x.class_id == *k.id) || d5::meets_multiclass(c, k));
-    dialog::shell("max-w-lg", "rmhc-dialog-title", html! {
-        (dialog::header(&t.with("lu.title", "Level up to {{n}}", &[("n", &(d5::total_level(c) + 1))]), Some(t.s("lu.body5e",
-            "Choose the class you gain a level in. Multiclass options need 13 in the primary abilities of every class you have."))))
-        (field(t.s("lu.class", "Class"), html! {
-            select class=(widgets::select_class(true)) data-value=(class_id) data-change=(act(&Msg::Editor(editor::Msg::LevelClass("$value".into())))) {
-                @for k in options {
-                    option value=(k.id) selected[*k.id == *class_id] { (k.name) " " (d5::class_level(c, &k.id) + 1) }
-                }
-            }
-        }))
-        @if let Some(p) = &preview {
-            div class="flex flex-col gap-2 text-sm" {
-                ul class="flex flex-col" {
-                    @for f in &p.features {
-                        li class="border-b border-app-border py-1.5 last:border-b-0" {
-                            span class="font-medium text-app-text" { (f.name) "." } " "
-                            span class="text-app-text-muted" { (f.text) }
-                        }
+    let options =
+        d.classes.iter().filter(|k| c.classes.iter().any(|x| *x.class_id == *k.id) || d5::meets_multiclass(c, k));
+    dialog::shell(
+        "max-w-lg",
+        "rmhc-dialog-title",
+        html! {
+            (dialog::header(&t.with("lu.title", "Level up to {{n}}", &[("n", &(d5::total_level(c) + 1))]), Some(t.s("lu.body5e",
+                "Choose the class you gain a level in. Multiclass options need 13 in the primary abilities of every class you have."))))
+            (field(t.s("lu.class", "Class"), html! {
+                select class=(widgets::select_class(true)) data-value=(class_id) data-change=(act(&Msg::Editor(editor::Msg::LevelClass("$value".into())))) {
+                    @for k in options {
+                        option value=(k.id) selected[*k.id == *class_id] { (k.name) " " (d5::class_level(c, &k.id) + 1) }
                     }
                 }
-                @if p.subclass_choice { (muted("", t.s("lu.subclass", "Choose a subclass on the Build tab."))) }
-                @if p.asi { (muted("", t.s("lu.asi", "You gain an Ability Score Improvement or a feat — choose it on the Build tab."))) }
-                @if p.epic_boon { (muted("", t.s("lu.boon", "You gain an Epic Boon feat — choose it on the Build tab."))) }
-                @if p.proficiency_bonus_up { (muted("", t.s("lu.pb", "Your Proficiency Bonus increases."))) }
-                @if p.cantrips_gained != 0 || p.prepared_gained != 0 {
-                    (muted("", t.with("lu.spells", "+{{c}} cantrip(s), +{{p}} prepared spell(s).", &[("c", &p.cantrips_gained), ("p", &p.prepared_gained)])))
+            }))
+            @if let Some(p) = &preview {
+                div class="flex flex-col gap-2 text-sm" {
+                    ul class="flex flex-col" {
+                        @for f in &p.features {
+                            li class="border-b border-app-border py-1.5 last:border-b-0" {
+                                span class="font-medium text-app-text" { (f.name) "." } " "
+                                span class="text-app-text-muted" { (f.text) }
+                            }
+                        }
+                    }
+                    @if p.subclass_choice { (muted("", t.s("lu.subclass", "Choose a subclass on the Build tab."))) }
+                    @if p.asi { (muted("", t.s("lu.asi", "You gain an Ability Score Improvement or a feat — choose it on the Build tab."))) }
+                    @if p.epic_boon { (muted("", t.s("lu.boon", "You gain an Epic Boon feat — choose it on the Build tab."))) }
+                    @if p.proficiency_bonus_up { (muted("", t.s("lu.pb", "Your Proficiency Bonus increases."))) }
+                    @if p.cantrips_gained != 0 || p.prepared_gained != 0 {
+                        (muted("", t.with("lu.spells", "+{{c}} cantrip(s), +{{p}} prepared spell(s).", &[("c", &p.cantrips_gained), ("p", &p.prepared_gained)])))
+                    }
+                    @if p.new_slots.iter().any(|&n| n != 0) {
+                        @let list = p.new_slots.iter().enumerate().filter(|(_, n)| **n != 0).map(|(i, n)| format!("L{} +{n}", i + 1)).collect::<Vec<_>>().join(", ");
+                        (muted("", t.with("lu.slots", "New spell slots: {{list}}", &[("list", &list)])))
+                    }
+                    @if p.mastery_gained != 0 { (muted("", t.with("lu.mastery", "+{{n}} Weapon Mastery.", &[("n", &p.mastery_gained)]))) }
+                    (field(&t.with("lu.hp", "Hit points: average {{avg}}, or enter your d{{die}} roll", &[("avg", &p.hp_average), ("die", &p.hit_die)]), html! {
+                        input data-slot="input" type="number" min="1" max=(p.hit_die) class=(widgets::cn(widgets::INPUT, "w-32")) value=(roll)
+                            placeholder=(t.s("lu.average", "Average"))
+                            data-input=(act(&Msg::Editor(editor::Msg::LevelRoll("$value".into()))));
+                    }))
                 }
-                @if p.new_slots.iter().any(|&n| n != 0) {
-                    @let list = p.new_slots.iter().enumerate().filter(|(_, n)| **n != 0).map(|(i, n)| format!("L{} +{n}", i + 1)).collect::<Vec<_>>().join(", ");
-                    (muted("", t.with("lu.slots", "New spell slots: {{list}}", &[("list", &list)])))
-                }
-                @if p.mastery_gained != 0 { (muted("", t.with("lu.mastery", "+{{n}} Weapon Mastery.", &[("n", &p.mastery_gained)]))) }
-                (field(&t.with("lu.hp", "Hit points: average {{avg}}, or enter your d{{die}} roll", &[("avg", &p.hp_average), ("die", &p.hit_die)]), html! {
-                    input data-slot="input" type="number" min="1" max=(p.hit_die) class=(widgets::cn(widgets::INPUT, "w-32")) value=(roll)
-                        placeholder=(t.s("lu.average", "Average"))
-                        data-input=(act(&Msg::Editor(editor::Msg::LevelRoll("$value".into()))));
-                }))
+            } @else {
+                (muted("", t.s("lu.max", "This character is level 20.")))
             }
-        } @else {
-            (muted("", t.s("lu.max", "This character is level 20.")))
-        }
-        (dialog::footer(html! {
-            (widgets::button(V::Ghost, S::Default, &Msg::Advice(AdviceMsg::LevelUp), html! { (t.s("lu.ask", "Ask the advisor")) }))
-            (widgets::button_off(V::Primary, S::Default, &Msg::Editor(editor::Msg::LevelApply), preview.is_none(), html! { (t.s("lu.apply", "Level up")) }))
-        }))
-    })
+            (dialog::footer(html! {
+                (widgets::button(V::Ghost, S::Default, &Msg::Advice(AdviceMsg::LevelUp), html! { (t.s("lu.ask", "Ask the advisor")) }))
+                (widgets::button_off(V::Primary, S::Default, &Msg::Editor(editor::Msg::LevelApply), preview.is_none(), html! { (t.s("lu.apply", "Level up")) }))
+            }))
+        },
+    )
 }

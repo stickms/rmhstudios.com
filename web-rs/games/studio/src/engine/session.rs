@@ -175,7 +175,11 @@ pub enum Tag {
 #[derive(Serialize, Debug, Clone)]
 #[serde(untagged)]
 pub enum Body {
-    Create { id: String, name: String, data: Box<Project> },
+    Create {
+        id: String,
+        name: String,
+        data: Box<Project>,
+    },
     Update {
         name: String,
         data: Box<Project>,
@@ -205,6 +209,12 @@ fn links_key(user: &str) -> String {
 
 const PROJECTS: &str = "/api/studio/projects";
 const SHARES: &str = "/api/studio/shares";
+
+impl Session {
+    pub(crate) fn created_at(&self) -> Option<f64> {
+        self.created_at
+    }
+}
 
 impl App {
     // ─── What the screen reads ──────────────────────────────────────────────

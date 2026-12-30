@@ -10,6 +10,7 @@ pub use super::party_summary::PartySummary;
 use super::pf2e as p2;
 pub use super::rolls::{Degree, RollMode};
 use super::types::*;
+use super::value::Value;
 
 // ── Limits ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -188,7 +189,7 @@ pub fn is_invite_code(code: &str) -> bool {
 // ── Table rolls ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /// What the caller asked to roll. Never a modifier or a result: the server computes both.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum SheetRequest {
     Skill {
@@ -219,6 +220,31 @@ pub enum SheetRequest {
         #[serde(rename = "as", default, skip_serializing_if = "Option::is_none")]
         hit_die: Option<String>,
     },
+}
+
+// Read by hand: a derived reader of a tagged enum asks for any value, which `kit::json` does not give.
+impl<'de> Deserialize<'de> for SheetRequest {
+    fn deserialize<D: serde::Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let v = Value::deserialize(from)?;
+        let text = |name: &str| v.get(name).str().map(str::to_owned);
+        let count = |name: &str| v.get(name).num().map(|n| n as usize);
+        let ability = || v.get("ability").str().and_then(Ability::from_word);
+        let read = || {
+            Some(match v.get("kind").str()? {
+                "skill" => Self::Skill { key: text("key")? },
+                "check" => Self::Check { ability: ability()? },
+                "save" => Self::Save { ability: text("ability")? },
+                "attack" => Self::Attack { index: count("index")? },
+                "damage" => Self::Damage { index: count("index")?, critical: v.get("critical").bool()? },
+                "initiative" => Self::Initiative,
+                "perception" => Self::Perception,
+                "strike" => Self::Strike { index: count("index")?, map: count("map")? },
+                "free" => Self::Free { notation: text("notation")?, hit_die: text("as") },
+                _ => return None,
+            })
+        };
+        read().ok_or_else(|| serde::de::Error::custom("no roll"))
+    }
 }
 
 impl SheetRequest {
@@ -316,8 +342,9 @@ pub fn modifier_for(c: &Character, req: &SheetRequest) -> Option<i32> {
         },
         Character::Pf2e(c) => match req {
             R::Check { ability } => Some(p2::attribute_mods(c)[*ability]),
-            R::Save { ability } => matches!(ability.as_str(), "fortitude" | "reflex" | "will")
-                .then(|| p2::save(c, ability).bonus),
+            R::Save { ability } => {
+                matches!(ability.as_str(), "fortitude" | "reflex" | "will").then(|| p2::save(c, ability).bonus)
+            }
             R::Skill { key } => p2::skill_lines(c).iter().find(|s| s.id == *key).map(|s| s.bonus),
             R::Initiative | R::Perception => Some(p2::perception(c).bonus),
             R::Strike { index, map } => p2::strikes(c).get(*index).and_then(|s| s.attack.get(*map).copied()),

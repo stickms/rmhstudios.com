@@ -36,6 +36,6 @@ pub fn format_beat_position(beat: f64, beats_per_bar: f64) -> String {
     let bar = (beat / beats_per_bar).floor() + 1.0;
     let in_bar = (beat % beats_per_bar).floor() + 1.0;
     let tick = ((beat % 1.0) * 100.0).floor();
-    let pad = if tick >= 0.0 && tick < 10.0 { "0" } else { "" };
+    let pad = if (0.0..10.0).contains(&tick) { "0" } else { "" };
     format!("{}.{}.{pad}{}", bar as i64, in_bar as i64, tick as i64)
 }

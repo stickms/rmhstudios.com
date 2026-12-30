@@ -1,8 +1,8 @@
 //! Pathbuilder 2e JSON (`formats/pathbuilder.ts`).
 
+use super::super::data;
 use super::super::factory::{new_pf2e, normalize_character};
 use super::super::pf2e as p2;
-use super::super::data;
 use super::super::types::*;
 use super::super::value::{Value, obj};
 use super::util::{as_num, as_str, match_by_name, match_value};
@@ -31,7 +31,7 @@ pub fn export_pathbuilder(c: &Pf2eCharacter) -> Value {
     let klass = p2::class_of(c);
     let bg = p2::background_of(c);
     let sc = p2::spellcasting(c);
-    let fixed = |a: &Ability| ancestry.is_some_and(|x| x.boosts.0.iter().any(|b| &*b.0 == a.word()));
+    let fixed = |a: &Ability| ancestry.is_some_and(|x| x.boosts.0.iter().any(|b| b.0 == a.word()));
     let free: Vec<Ability> = c.boosts.ancestry.iter().copied().filter(|a| !fixed(a)).collect();
     let set: Vec<Ability> = c.boosts.ancestry.iter().copied().filter(|a| fixed(a)).collect();
     let flaws: &[Ability] = if c.boosts.ancestry_alt_free { &[] } else { &c.boosts.ancestry_flaws };
@@ -51,8 +51,19 @@ pub fn export_pathbuilder(c: &Pf2eCharacter) -> Value {
         None => proficiencies.push((k, v.into())),
     };
     for stat in [
-        "classDC", "perception", "fortitude", "reflex", "will", "heavy", "medium", "light", "unarmored", "advanced",
-        "martial", "simple", "unarmed",
+        "classDC",
+        "perception",
+        "fortitude",
+        "reflex",
+        "will",
+        "heavy",
+        "medium",
+        "light",
+        "unarmored",
+        "advanced",
+        "martial",
+        "simple",
+        "unarmed",
     ] {
         put(stat.to_owned(), rank_num(p2::stat_rank(c, stat)));
     }
@@ -277,7 +288,8 @@ pub fn import_pathbuilder(json: &Value, env: &mut dyn Env) -> Pf2eCharacter {
         boosts.extend(abil_list(br.get("ancestryFree")));
         c.boosts.ancestry = boosts;
         c.boosts.ancestry_flaws = abil_list(br.get("ancestryFlaws"));
-        c.boosts.ancestry_alt_free = ancestry.is_some_and(|a| !a.flaws.is_empty()) && c.boosts.ancestry_flaws.is_empty();
+        c.boosts.ancestry_alt_free =
+            ancestry.is_some_and(|a| !a.flaws.is_empty()) && c.boosts.ancestry_flaws.is_empty();
         c.boosts.background = abil_list(br.get("backgroundBoosts"));
         c.boosts.class =
             Nullable(abil_list(br.get("classBoosts")).first().copied().or_else(|| abil(b.get("keyability"))));

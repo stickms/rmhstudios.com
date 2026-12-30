@@ -28,12 +28,20 @@ impl Studio {
         let range = self.app.export_range(export.mode);
         let refusal = match &range {
             Ok(_) => None,
-            Err((RangeRefusal::Empty, _)) => Some(t.s("refuse-empty", "There is nothing to export: no clips on tracks that are playing.").to_owned()),
-            Err((RangeRefusal::NoLoop, _)) => Some(t.s("refuse-no-loop", "Set a loop region first, or export the whole song.").to_owned()),
+            Err((RangeRefusal::Empty, _)) => {
+                Some(t.s("refuse-empty", "There is nothing to export: no clips on tracks that are playing.").to_owned())
+            }
+            Err((RangeRefusal::NoLoop, _)) => {
+                Some(t.s("refuse-no-loop", "Set a loop region first, or export the whole song.").to_owned())
+            }
             Err((RangeRefusal::TooLong, seconds)) => {
                 let minutes = (MAX_EXPORT_SECONDS / 60.0) as i64;
-                let text = t.count("refuse-too-long", "This is {{length}} long. An export can be at most {{max}} minute; shorten the range.",
-                    "This is {{length}} long. An export can be at most {{max}} minutes; shorten the range.", minutes);
+                let text = t.count(
+                    "refuse-too-long",
+                    "This is {{length}} long. An export can be at most {{max}} minute; shorten the range.",
+                    "This is {{length}} long. An export can be at most {{max}} minutes; shorten the range.",
+                    minutes,
+                );
                 Some(fill(&text, &[("length", &format_clock(*seconds)), ("max", &minutes.to_string())]))
             }
         };
@@ -44,13 +52,19 @@ impl Studio {
             match rate {
                 Some(rate) => {
                     let mb = wav_bytes(range.duration_seconds, rate, export.depth.into(), 2) / (1024.0 * 1024.0);
-                    fill(t.s("summary", "Length {{length}}, about {{size}} MB."), &[("length", &length), ("size", &fmt::number(mb, 1))])
+                    fill(
+                        t.s("summary", "Length {{length}}, about {{size}} MB."),
+                        &[("length", &length), ("size", &fmt::number(mb, 1))],
+                    )
                 }
                 None => fill(t.s("summary-length", "Length {{length}}."), &[("length", &length)]),
             }
         });
         let (status, bad) = match self.app.mix {
-            MixState::Error(None) => (t.s("error-failed", "The export did not finish. Try again, or export a shorter range.").to_owned(), true),
+            MixState::Error(None) => (
+                t.s("error-failed", "The export did not finish. Try again, or export a shorter range.").to_owned(),
+                true,
+            ),
             MixState::Cancelled => (t.s("cancelled", "Export cancelled.").to_owned(), false),
             MixState::Done => (fill(t.s("done-message", "Exported {{name}}."), &[("name", &export.saved)]), false),
             _ => (String::new(), false),
@@ -84,7 +98,7 @@ impl Studio {
                     span class="text-xs text-app-text-muted" { (t.s("name-label", "File name")) }
                     // A file name reads left to right in every language, so ".wav" stays after it.
                     span dir="ltr" class="flex items-center gap-2" {
-                        input class=(FIELD) value=(export.name) maxlength="80" disabled[rendering] data-input=(act(&Msg::FileName("$value".into()))) {}
+                        input class=(FIELD) value=(export.name) maxlength="80" disabled[rendering] data-input=(act(&Msg::FileName("$value".into())));
                         span class="text-sm text-app-text-muted" { ".wav" }
                     }
                 }
@@ -117,19 +131,23 @@ impl Studio {
         let import = &self.app.import;
         let error = match import.error {
             None => "",
-            Some(ImportError::Read(SmfError::TooLarge)) => t.s("import-too-large", "This file is over 1 MB, which is more than the Studio will read."),
+            Some(ImportError::Read(SmfError::TooLarge)) => {
+                t.s("import-too-large", "This file is over 1 MB, which is more than the Studio will read.")
+            }
             Some(ImportError::Empty) => t.s("import-empty", "This file has no notes to import."),
             Some(ImportError::Read(SmfError::UnsupportedFormat | SmfError::UnsupportedTiming)) => {
                 t.s("import-unsupported", "The Studio reads type 0 and type 1 MIDI files with tempo-based timing only.")
             }
-            Some(ImportError::Read(_)) => t.s("import-bad", "This is not a MIDI file the Studio can read. Nothing was changed."),
+            Some(ImportError::Read(_)) => {
+                t.s("import-bad", "This is not a MIDI file the Studio can read. Nothing was changed.")
+            }
         };
         let tracks = import.summary.as_ref().map_or(0, |s| s.tracks.len());
         let body = html! {
             div class="space-y-4 px-4 pb-4 pt-3" {
                 label class="block space-y-1" {
                     span class="text-xs text-app-text-muted" { (t.s("import-file", "MIDI file")) }
-                    input id="studio-midi" type="file" accept=".mid,.midi,audio/midi" class="block w-full text-sm" data-change=(act(&Msg::MidiChosen)) {}
+                    input id="studio-midi" type="file" accept=".mid,.midi,audio/midi" class="block w-full text-sm" data-change=(act(&Msg::MidiChosen));
                 }
                 p role="status" aria-live="polite" class={ "min-h-5 text-sm " (if import.error.is_some() { "text-app-danger" } else { "text-app-text-muted" }) } { (error) }
                 @if let Some(summary) = &import.summary {
@@ -140,7 +158,7 @@ impl Studio {
                         }
                         @if let Some(bpm) = summary.bpm {
                             label class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" {
-                                input type="checkbox" class="size-4 shrink-0 cursor-pointer pointer-coarse:size-5" checked[import.use_tempo] data-change=(act(&Msg::UseTempo)) {}
+                                input type="checkbox" class="size-4 shrink-0 cursor-pointer pointer-coarse:size-5" checked[import.use_tempo] data-change=(act(&Msg::UseTempo));
                                 span { (fill(t.s("import-tempo", "Set the project tempo to {{bpm}} BPM"), &[("bpm", &fmt::number(bpm, 2))])) }
                             }
                         } @else {

@@ -1,7 +1,7 @@
 //! Pathfinder 2e (Remaster) build: ancestry, heritage, background, class, boosts, skills, feats; and the level up.
 
 use kit::act;
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use super::edit::ancestry_boosts;
 use super::widgets::{self, Choose, S, V, chip, field, muted, option, section, select, stepper, tc, warn_if};
@@ -19,17 +19,17 @@ fn cap(s: &str) -> String {
     chars.next().map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
-fn choose() -> Markup {
+fn choose() -> Html {
     html! { option value="" { (tc().s("common.choose", "Choose…")) } }
 }
 
-fn app_select(value: &str, label: &str, missing: Option<bool>, msg: Edit, options: Markup) -> Markup {
+fn app_select(value: &str, label: &str, missing: Option<bool>, msg: Edit, options: Html) -> Html {
     let warn = missing.is_some_and(|m| m);
     let class = [widgets::select_class(true), warn_if(warn)].concat();
     select(Choose { class: &class, value, label, invalid: warn, msg: Msg::Edit(msg), options })
 }
 
-pub fn view(app: &App, c: &Pf2eCharacter) -> Markup {
+pub fn view(app: &App, c: &Pf2eCharacter) -> Html {
     let t = tc();
     let d = crate::engine::data::pf2e();
     let ancestry = p2::ancestry_of(c);
@@ -59,7 +59,10 @@ pub fn view(app: &App, c: &Pf2eCharacter) -> Markup {
     let boosts_at = |level: i32| c.boosts.levels.get(&level.to_string()).cloned().unwrap_or_default();
     let need_boosts = p2::BOOST_LEVELS.iter().filter(|&&l| l <= c.level && boosts_at(l).len() < 4).count();
     let allowance = klass.map_or(0, |k| {
-        k.trained_skills.len() as i32 + k.additional_skills + mods[Ability::Int].max(0) + bg.map_or(0, |b| b.skills.len() as i32)
+        k.trained_skills.len() as i32
+            + k.additional_skills
+            + mods[Ability::Int].max(0)
+            + bg.map_or(0, |b| b.skills.len() as i32)
     });
     let slots = p2::feat_slots(c, c.level);
     let increases = p2::skill_increase_levels(c, c.level);
@@ -70,16 +73,16 @@ pub fn view(app: &App, c: &Pf2eCharacter) -> Markup {
         div class="flex flex-col gap-3" {
             (app_select(&c.ancestry_id, t.s("bp.ancestryLabel", "Ancestry"), Some(c.ancestry_id.is_empty()), Edit::Ancestry("$value".into()), html! {
                 (choose())
-                @for a in d.ancestries.iter() { (option(&a.id, &c.ancestry_id, &a.name)) }
+                @for a in d.ancestries.iter() { (option(&a.id, &c.ancestry_id, a.name)) }
             }))
             @if let Some(a) = ancestry {
                 (muted("", t.with("bp.ancestryStats", "{{hp}} HP · {{size}} · {{speed}} ft · {{senses}}",
                     &[("hp", &a.hp), ("size", &&*a.size), ("speed", &a.speed), ("senses", &a.senses.as_deref().unwrap_or(""))])))
                 (field(t.s("bp.heritage", "Heritage"), app_select(&c.heritage_id, "", Some(c.heritage_id.is_empty()), Edit::Heritage("$value".into()), html! {
                     (choose())
-                    optgroup label=(a.name) { @for h in a.heritages.iter() { (option(&h.id, &c.heritage_id, &h.name)) } }
+                    optgroup label=(a.name) { @for h in a.heritages.iter() { (option(&h.id, &c.heritage_id, h.name)) } }
                     optgroup label=(t.s("bp.versatile", "Versatile heritages")) {
-                        @for h in d.versatile_heritages.iter() { (option(&h.id, &c.heritage_id, &h.name)) }
+                        @for h in d.versatile_heritages.iter() { (option(&h.id, &c.heritage_id, h.name)) }
                     }
                 })))
                 @if let Some(h) = p2::heritage_of(c) { (muted("", &*h.text)) }
@@ -113,7 +116,7 @@ pub fn view(app: &App, c: &Pf2eCharacter) -> Markup {
         div class="flex flex-col gap-3" {
             (app_select(&c.background_id, background_label, Some(c.background_id.is_empty()), Edit::BackgroundPf("$value".into()), html! {
                 (choose())
-                @for b in d.backgrounds.iter() { (option(&b.id, &c.background_id, &b.name)) }
+                @for b in d.backgrounds.iter() { (option(&b.id, &c.background_id, b.name)) }
             }))
             @if let Some(b) = bg {
                 (muted("", &*b.text))
@@ -142,7 +145,7 @@ pub fn view(app: &App, c: &Pf2eCharacter) -> Markup {
         div class="flex flex-col gap-3" {
             (app_select(&c.class_id, class_label, Some(c.class_id.is_empty()), Edit::Class("$value".into()), html! {
                 (choose())
-                @for k in d.classes.iter() { (option(&k.id, &c.class_id, &k.name)) }
+                @for k in d.classes.iter() { (option(&k.id, &c.class_id, k.name)) }
             }))
             @if let Some(k) = klass {
                 (muted("", t.with("bp.classStats", "{{hp}} + Con HP per level · key attribute {{key}}",
@@ -158,7 +161,7 @@ pub fn view(app: &App, c: &Pf2eCharacter) -> Markup {
                     (field(k.subclass_label.as_deref().unwrap_or_else(|| t.s("bp.option", "Class option")),
                         app_select(subclass, "", Some(subclass.is_empty()), Edit::SubclassPf("$value".into()), html! {
                             (choose())
-                            @for s in k.subclasses.iter() { (option(&s.id, subclass, &s.name)) }
+                            @for s in k.subclasses.iter() { (option(&s.id, subclass, s.name)) }
                         })))
                 }
                 @if let Some(s) = k.subclasses.iter().find(|s| *s.id == *subclass) { (muted("", &*s.text)) }
@@ -252,7 +255,8 @@ pub fn view(app: &App, c: &Pf2eCharacter) -> Markup {
     // ── Feats ──
     let chosen = |slot: &str| {
         c.feats.iter().find(|f| f.slot == slot).filter(|f| {
-            f.feat_id.as_deref().is_some_and(|x| !x.is_empty()) || f.custom_name.as_deref().is_some_and(|x| !x.is_empty())
+            f.feat_id.as_deref().is_some_and(|x| !x.is_empty())
+                || f.custom_name.as_deref().is_some_and(|x| !x.is_empty())
         })
     };
     let feats_body = html! {
@@ -325,39 +329,43 @@ pub fn levelled(c: &Pf2eCharacter) -> Option<Pf2eCharacter> {
     Some(next)
 }
 
-pub fn level_up(c: &Pf2eCharacter) -> Markup {
+pub fn level_up(c: &Pf2eCharacter) -> Html {
     let t = tc();
     let p = p2::preview_level_up(c);
-    dialog::shell("max-w-lg", "rmhc-dialog-title", html! {
-        (dialog::header(&t.with("lu.title", "Level up to {{n}}", &[("n", &(c.level + 1))]),
-            Some(t.s("lu.bodyPf", "Here is what the next level grants. Make the choices on the Build tab afterwards."))))
-        @if let Some(p) = &p {
-            div class="flex flex-col gap-2 text-sm" {
-                (muted("", t.with("lu.hpGain", "+{{n}} Hit Points.", &[("n", &p.hp_gain)])))
-                @for f in &p.features {
-                    p class="border-b border-app-border pb-1.5" {
-                        span class="font-medium text-app-text" { (f.name) "." } " "
-                        span class="text-app-text-muted" { (f.text) }
+    dialog::shell(
+        "max-w-lg",
+        "rmhc-dialog-title",
+        html! {
+            (dialog::header(&t.with("lu.title", "Level up to {{n}}", &[("n", &(c.level + 1))]),
+                Some(t.s("lu.bodyPf", "Here is what the next level grants. Make the choices on the Build tab afterwards."))))
+            @if let Some(p) = &p {
+                div class="flex flex-col gap-2 text-sm" {
+                    (muted("", t.with("lu.hpGain", "+{{n}} Hit Points.", &[("n", &p.hp_gain)])))
+                    @for f in &p.features {
+                        p class="border-b border-app-border pb-1.5" {
+                            span class="font-medium text-app-text" { (f.name) "." } " "
+                            span class="text-app-text-muted" { (f.text) }
+                        }
                     }
+                    @if !p.improvements.is_empty() {
+                        @let list = p.improvements.iter().map(|i| format!("{} → {}", i.stat, p2::RANK_NAMES[i.rank.clamp(0, 4) as usize])).collect::<Vec<_>>().join(", ");
+                        (muted("", t.with("lu.improve", "Proficiency increases: {{list}}", &[("list", &list)])))
+                    }
+                    @if !p.slots.is_empty() {
+                        @let list = p.slots.iter().map(|s| s.label).collect::<Vec<_>>().join(", ");
+                        (muted("", t.with("lu.feats", "New feats: {{list}}", &[("list", &list)])))
+                    }
+                    @if p.skill_increase { (muted("", t.s("lu.skill", "A skill increase."))) }
+                    @if p.attribute_boosts { (muted("", t.s("lu.boosts", "Four attribute boosts."))) }
+                    @if p.new_spell_rank { (muted("", t.s("lu.rank", "A new spell rank and its slots."))) }
                 }
-                @if !p.improvements.is_empty() {
-                    @let list = p.improvements.iter().map(|i| format!("{} → {}", i.stat, p2::RANK_NAMES[i.rank.clamp(0, 4) as usize])).collect::<Vec<_>>().join(", ");
-                    (muted("", t.with("lu.improve", "Proficiency increases: {{list}}", &[("list", &list)])))
-                }
-                @if !p.slots.is_empty() {
-                    @let list = p.slots.iter().map(|s| s.label).collect::<Vec<_>>().join(", ");
-                    (muted("", t.with("lu.feats", "New feats: {{list}}", &[("list", &list)])))
-                }
-                @if p.skill_increase { (muted("", t.s("lu.skill", "A skill increase."))) }
-                @if p.attribute_boosts { (muted("", t.s("lu.boosts", "Four attribute boosts."))) }
-                @if p.new_spell_rank { (muted("", t.s("lu.rank", "A new spell rank and its slots."))) }
+            } @else {
+                (muted("", t.s("lu.max", "This character is level 20.")))
             }
-        } @else {
-            (muted("", t.s("lu.max", "This character is level 20.")))
-        }
-        (dialog::footer(html! {
-            (widgets::button(V::Ghost, S::Default, &Msg::Advice(AdviceMsg::LevelUp), html! { (t.s("lu.ask", "Ask the advisor")) }))
-            (widgets::button_off(V::Primary, S::Default, &Msg::Editor(editor::Msg::LevelApply), p.is_none(), html! { (t.s("lu.apply", "Level up")) }))
-        }))
-    })
+            (dialog::footer(html! {
+                (widgets::button(V::Ghost, S::Default, &Msg::Advice(AdviceMsg::LevelUp), html! { (t.s("lu.ask", "Ask the advisor")) }))
+                (widgets::button_off(V::Primary, S::Default, &Msg::Editor(editor::Msg::LevelApply), p.is_none(), html! { (t.s("lu.apply", "Level up")) }))
+            }))
+        },
+    )
 }

@@ -7,8 +7,8 @@ use std::ops::{Deref, DerefMut};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-pub use super::tables::*;
 use super::tables::words;
+pub use super::tables::*;
 use super::value::{Obj, Value};
 
 macro_rules! serde_word {
@@ -256,7 +256,8 @@ fn unknown(value: &Value, known: &[&[&str]]) -> Obj {
 words!(GameSystem { Dnd5e = "dnd5e", Pf2e = "pf2e" });
 serde_word!(GameSystem);
 
-pub const ABILITIES: [Ability; 6] = [Ability::Str, Ability::Dex, Ability::Con, Ability::Int, Ability::Wis, Ability::Cha];
+pub const ABILITIES: [Ability; 6] =
+    [Ability::Str, Ability::Dex, Ability::Con, Ability::Int, Ability::Wis, Ability::Cha];
 
 impl Ability {
     /// `ABILITY_NAMES`.

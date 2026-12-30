@@ -1,7 +1,7 @@
 //! The advisor's answers: the Markdown a model writes (headings, lists, emphasis, code, links). All of it is escaped;
 //! raw HTML is shown as text, as `react-markdown` does.
 
-use maud::{Markup, PreEscaped, html};
+use maud::Html;
 
 fn escape(text: &str, out: &mut String) {
     for c in text.chars() {
@@ -79,7 +79,7 @@ fn item(line: &str) -> Option<(&'static str, &str)> {
     (digits > 0).then_some(("ol", rest))
 }
 
-pub fn markdown(text: &str) -> Markup {
+pub fn markdown(text: &str) -> Html {
     let mut out = String::new();
     let mut list: Option<&str> = None;
     let mut para = String::new();
@@ -155,5 +155,5 @@ pub fn markdown(text: &str) -> Markup {
     }
     flush(&mut out, &mut para);
     close(&mut out, &mut list);
-    html! { (PreEscaped(out)) }
+    Html::from_already_escaped(out)
 }

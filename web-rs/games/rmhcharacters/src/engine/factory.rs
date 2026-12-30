@@ -324,9 +324,7 @@ fn normalize_dnd5e(raw: &Value, env: &mut dyn Env) -> Dnd5eCharacter {
         spells: Dnd5eSpells {
             known: str_arr(spells.get("known"), 600),
             prepared: str_arr(spells.get("prepared"), 600),
-            slots_used: (0..9)
-                .map(|i| spells.get("slotsUsed").arr().get(i).map_or(0, |v| int(v, 0, 0, 20)))
-                .collect(),
+            slots_used: (0..9).map(|i| spells.get("slotsUsed").arr().get(i).map_or(0, |v| int(v, 0, 0, 20))).collect(),
             pact_slots_used: int(spells.get("pactSlotsUsed"), 0, 0, 10),
             extra: Vec::new(),
         },

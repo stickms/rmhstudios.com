@@ -44,13 +44,13 @@ fn whole(n: f64) -> f64 {
 
 pub fn party_summary(c: &Character) -> PartySummary {
     let listed = conditions_of(c.system());
-    let conditions = c.conditions.iter().filter(|x| listed.contains(&x.as_str())).cloned().collect();
+    let conditions =
+        listed.iter().filter(|x| c.conditions.iter().any(|had| had == *x)).map(|x| (*x).to_owned()).collect();
     let name = cut(&c.name, 120);
     let hp = |max| PartyHp { current: whole(c.hp.current), max, temp: whole(c.hp.temp) };
     match c {
         Character::Dnd5e(c) => {
-            let perception =
-                d5::skill_lines(c).iter().find(|s| s.id == "perception").map_or(0, |s| s.bonus);
+            let perception = d5::skill_lines(c).iter().find(|s| s.id == "perception").map_or(0, |s| s.bonus);
             PartySummary {
                 system: GameSystem::Dnd5e,
                 name,

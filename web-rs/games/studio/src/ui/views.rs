@@ -1,8 +1,8 @@
 //! The arrangement, the piano roll, the pattern view and the mixer. Where React draws on a canvas, these are elements:
 //! a clip and a note can be seen, and a clip stood on, without a picture of them.
 
-use kit::{T, act, html, use_t};
 use kit::Html;
+use kit::{T, act, html, use_t};
 
 use super::icons::{self, icon};
 use super::parts::{self, colour, fill};
@@ -96,7 +96,15 @@ impl Studio {
     fn ruler(&self, head: f64, ppb: f64, total: f64) -> Html {
         let s = &self.app.store;
         let per_bar = f64::from(s.time_signature[0]).max(1.0);
-        let step = if ppb > 120.0 { 0.25 } else if ppb > 60.0 { 0.5 } else if ppb > 20.0 { 1.0 } else { per_bar };
+        let step = if ppb > 120.0 {
+            0.25
+        } else if ppb > 60.0 {
+            0.5
+        } else if ppb > 20.0 {
+            1.0
+        } else {
+            per_bar
+        };
         // Numbers for the bars near what is in view.
         let bar_width = per_bar * ppb;
         let first = (s.scroll_x / bar_width).floor().max(0.0);
@@ -186,8 +194,10 @@ impl Studio {
     fn clip(&self, clip: &Clip, ppb: f64, height: f64) -> Html {
         let selected = self.app.store.selected_clip_ids.contains(&clip.id);
         let tint = colour(&clip.color);
-        let unnamed = clip.kind == ClipType::Audio && clip.name.is_empty() && clip.buffer_id.as_deref().unwrap_or("").is_empty();
-        let name = if unnamed { use_t("studio-share").s("sample-not-included", "Sample not included") } else { &clip.name };
+        let unnamed =
+            clip.kind == ClipType::Audio && clip.name.is_empty() && clip.buffer_id.as_deref().unwrap_or("").is_empty();
+        let name =
+            if unnamed { use_t("studio-share").s("sample-not-included", "Sample not included") } else { &clip.name };
         let width = (clip.duration_beats * ppb).max(2.0);
         let area = height - 4.0 - 16.0;
         html! {
@@ -236,7 +246,13 @@ impl Studio {
             let black = NOTE_NAMES[((MAX_MIDI_NOTE - row) % 12) as usize].contains('#');
             let shade = if black { "rgba(0,0,0,0.3)" } else { "rgba(255,255,255,0.02)" };
             let (from, to) = (f64::from(row) * NOTE_HEIGHT, f64::from(row + 1) * NOTE_HEIGHT);
-            rows.push_str(&format!(",{shade} {} {},rgba(255,255,255,0.04) {} {}", px(from), px(to - 1.0), px(to - 1.0), px(to)));
+            rows.push_str(&format!(
+                ",{shade} {} {},rgba(255,255,255,0.04) {} {}",
+                px(from),
+                px(to - 1.0),
+                px(to - 1.0),
+                px(to)
+            ));
         }
         rows.push(')');
         let background = [lines(per_bar * ppb, "0.15"), lines(ppb, "0.06"), lines(ppb / 4.0, "0.025"), rows].join(",");

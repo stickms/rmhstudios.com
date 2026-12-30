@@ -84,11 +84,7 @@ impl ClipPatch {
             || self.fade_out_beats.is_some()
             || self.breakpoints.is_some()
             || self.pattern_id.is_some();
-        if !other && (self.start_beat.is_some() || self.track_id.is_some()) {
-            Label::MoveClip
-        } else {
-            Label::EditClip
-        }
+        if !other && (self.start_beat.is_some() || self.track_id.is_some()) { Label::MoveClip } else { Label::EditClip }
     }
 }
 
@@ -354,9 +350,7 @@ impl Store {
 
     pub fn update_track(&mut self, track_id: &str, updates: TrackPatch) {
         self.patch_track(Label::EditTrack, true, track_id, |t| {
-            patch!(
-                t, updates, name, color, volume, pan, muted, soloed, armed, clip_ids, plugin_chain, sends, height
-            );
+            patch!(t, updates, name, color, volume, pan, muted, soloed, armed, clip_ids, plugin_chain, sends, height);
         });
     }
 

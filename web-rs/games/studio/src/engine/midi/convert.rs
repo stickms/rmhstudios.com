@@ -38,6 +38,8 @@ fn drum_pitch(instrument_id: &str, pitch: Option<i32>) -> i32 {
     pad.copied().unwrap_or(PAD_NOTES[0])
 }
 
+// A comparison with NaN is false, as in the TypeScript.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 /// The notes a pattern plays over `clip_beats`, looping when the clip is longer.
 pub fn flatten_pattern(pattern: &Pattern, clip_beats: f64) -> Vec<FlatNote> {
     let mut out = Vec::new();
@@ -184,6 +186,9 @@ pub struct SmfImport {
     pub time_signature: Option<[u32; 2]>,
 }
 
+/// The times and velocities of one pitch's notes that are down, by channel and pitch.
+type Down = ((u8, u8), Vec<(u64, u8)>);
+
 pub fn smf_to_import(file: &SmfFile) -> SmfImport {
     let mut bpm = None;
     let mut time_signature = None;
@@ -194,7 +199,7 @@ pub fn smf_to_import(file: &SmfFile) -> SmfImport {
     for track in &file.tracks {
         let mut name = String::new();
         // Notes down, by channel and pitch, in the order first seen.
-        let mut open: Vec<((u8, u8), Vec<(u64, u8)>)> = Vec::new();
+        let mut open: Vec<Down> = Vec::new();
         let mut by_channel: Vec<Vec<ImportedNote>> = vec![Vec::new(); 16];
         let mut emit = |channel: u8, note: u8, start: u64, end: u64, velocity: u8| {
             by_channel[usize::from(channel & 15)].push(ImportedNote {

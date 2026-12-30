@@ -1,6 +1,6 @@
 //! `creative/ChallengePanel.tsx`, `ExportForChallenge.tsx` and `creative/JamPanel.tsx`.
 
-use kit::{Html, Answer, Cx, act, html, use_t};
+use kit::{Answer, Cx, Html, act, html, use_t};
 use serde::{Deserialize, Serialize};
 
 use super::export::progress;
@@ -8,7 +8,9 @@ use super::icons::{self, icon};
 use super::parts::{self, fill};
 use super::{Msg, Studio, fmt};
 use crate::engine::app::Purpose;
-use crate::engine::export::{CHALLENGE_AUDIO_MAX_BYTES, ExportMode, MixState, RangeRefusal, challenge_fit, safe_file_name};
+use crate::engine::export::{
+    CHALLENGE_AUDIO_MAX_BYTES, ExportMode, MixState, RangeRefusal, challenge_fit, safe_file_name,
+};
 use crate::engine::jam::JamStatus;
 use crate::engine::session::Loaded;
 use crate::engine::types::TrackType;
@@ -163,18 +165,17 @@ impl Studio {
     pub(super) fn send_entry(&mut self, cx: &mut Cx<Msg>, key: Option<&str>) {
         let Some(path) = self.ui.challenge.open.as_deref().and_then(path_of) else { return };
         let link = self.ui.challenge.link.trim();
-        let body = EntryBody {
-            title: &self.ui.challenge.title,
-            link_url: (!link.is_empty()).then_some(link),
-            audio_key: key,
-        };
+        let body =
+            EntryBody { title: &self.ui.challenge.title, link_url: (!link.is_empty()).then_some(link), audio_key: key };
         cx.send("POST", &[&path, "/entry"].concat(), Some(&body), |a| Msg::Entered(a.status, a.text));
     }
 
     pub(super) fn vote(&mut self, cx: &mut Cx<Msg>, entry: &str) {
         let Some(path) = self.ui.challenge.open.as_deref().and_then(path_of) else { return };
         self.ui.challenge.busy = true;
-        cx.send("POST", &[&path, "/vote"].concat(), Some(&VoteBody { entry_id: entry }), |a| Msg::Voted(a.status, a.text));
+        cx.send("POST", &[&path, "/vote"].concat(), Some(&VoteBody { entry_id: entry }), |a| {
+            Msg::Voted(a.status, a.text)
+        });
     }
 
     /// An entry or a vote was answered.
@@ -199,8 +200,14 @@ impl Studio {
             if !fits {
                 self.ui.challenge.too_large = true;
                 self.ui.challenge.message = fill(
-                    use_t("studio-export").s("challenge-too-large", "This mix would be {{size}} MB, over the {{max}} MB limit for an entry. Download it instead."),
-                    &[("size", &fmt::number(bytes / (1024.0 * 1024.0), 1)), ("max", &fmt::number(CHALLENGE_AUDIO_MAX_BYTES / (1024.0 * 1024.0), 0))],
+                    use_t("studio-export").s(
+                        "challenge-too-large",
+                        "This mix would be {{size}} MB, over the {{max}} MB limit for an entry. Download it instead.",
+                    ),
+                    &[
+                        ("size", &fmt::number(bytes / (1024.0 * 1024.0), 1)),
+                        ("max", &fmt::number(CHALLENGE_AUDIO_MAX_BYTES / (1024.0 * 1024.0), 0)),
+                    ],
                 );
                 return;
             }
@@ -221,7 +228,9 @@ impl Studio {
         let t = use_t("studio-export");
         if self.app.challenge_mix.is_some_and(|bytes| bytes > CHALLENGE_AUDIO_MAX_BYTES) {
             self.ui.challenge.too_large = true;
-            self.ui.challenge.message = t.s("challenge-too-large-after", "The mix is over the 8 MB limit for an entry. Download it instead.").to_owned();
+            self.ui.challenge.message = t
+                .s("challenge-too-large-after", "The mix is over the 8 MB limit for an entry. Download it instead.")
+                .to_owned();
         } else {
             self.ui.challenge.audio = Some(Audio::Mix);
             self.ui.challenge.message = t.s("challenge-attached", "Mix attached to your entry.").to_owned();
@@ -277,8 +286,11 @@ impl Studio {
     fn challenge_detail(&self) -> Html {
         let f = use_t("f-creative");
         let ui = &self.ui.challenge;
-        let Some(c) = &ui.detail else { return html! { div class="surface-card h-24 rounded-app" aria-hidden="true" {} } };
-        let field = "h-10 w-full rounded-app-sm border border-app-border bg-app-bg px-3 text-base sm:text-sm text-app-text";
+        let Some(c) = &ui.detail else {
+            return html! { div class="surface-card h-24 rounded-app" aria-hidden="true" {} };
+        };
+        let field =
+            "h-10 w-full rounded-app-sm border border-app-border bg-app-bg px-3 text-base sm:text-sm text-app-text";
         html! {
             div class="space-y-3" {
                 (parts::button(parts::GHOST, parts::XS, &Msg::ChallengeBack, false, html! { (icon(icons::ARROW_LEFT, "size-3")) (f.s("challenge-back", "All challenges")) }))
@@ -298,14 +310,14 @@ impl Studio {
                             @if c.my_entry_id.is_some() { (f.s("entry-replace", "Replace your entry")) } @else { (f.s("entry-new", "Submit your flip")) }
                         }
                         input aria-label=(f.s("field-entry-title", "Entry title")) class=(field) placeholder=(f.s("entry-title", "Title")) maxlength="120"
-                            value=(ui.title) data-input=(act(&Msg::EntryTitle("$value".into()))) {}
+                            value=(ui.title) data-input=(act(&Msg::EntryTitle("$value".into())));
                         input aria-label=(f.s("field-entry-link", "Link to your project export")) class=(field)
                             placeholder=(f.s("entry-link", "Link to your project export (https)")) maxlength="500" value=(ui.link)
-                            data-input=(act(&Msg::EntryLink("$value".into()))) {}
+                            data-input=(act(&Msg::EntryLink("$value".into())));
                         label class="flex items-center gap-2 text-xs text-app-text-muted" {
                             (icon(icons::UPLOAD, "h-3.5 w-3.5"))
                             input id="studio-entry-file" type="file" accept="audio/*" aria-label=(f.s("entry-file", "Audio bounce (WAV or MP3, up to 8 MB)"))
-                                data-change=(act(&Msg::EntryFile)) {}
+                                data-change=(act(&Msg::EntryFile));
                         }
                         (self.challenge_export())
                         (parts::button(parts::DEFAULT, parts::SM, &Msg::Submit,
@@ -358,8 +370,12 @@ impl Studio {
         let ui = &self.ui.challenge;
         let small = "flex min-h-9 items-center gap-1.5 rounded-app-sm border border-app-border px-3 text-xs hover:bg-app-surface-hover pointer-coarse:min-h-11";
         let failed = match self.app.mix {
-            MixState::Error(Some(RangeRefusal::Empty)) => t.s("challenge-empty", "There is nothing to export: no clips on tracks that are playing."),
-            MixState::Error(Some(RangeRefusal::TooLong)) => t.s("challenge-long", "This project is longer than an export can be."),
+            MixState::Error(Some(RangeRefusal::Empty)) => {
+                t.s("challenge-empty", "There is nothing to export: no clips on tracks that are playing.")
+            }
+            MixState::Error(Some(RangeRefusal::TooLong)) => {
+                t.s("challenge-long", "This project is longer than an export can be.")
+            }
             MixState::Error(_) => t.s("challenge-failed", "The export did not finish. Try again."),
             MixState::Cancelled => t.s("cancelled", "Export cancelled."),
             _ => "",
@@ -413,7 +429,7 @@ impl Studio {
                             div class="flex gap-2" {
                                 input aria-label=(f.s("field-jam-code", "Room code")) data-enter="#studio-join"
                                     class="h-10 w-full rounded-app-sm border border-app-border bg-app-bg px-3 font-mono uppercase text-app-text"
-                                    maxlength="10" placeholder=(f.s("jam-code", "Room code")) value=(code) data-input=(act(&Msg::JamCode("$value".into()))) {}
+                                    maxlength="10" placeholder=(f.s("jam-code", "Room code")) value=(code) data-input=(act(&Msg::JamCode("$value".into())));
                                 button type="button" id="studio-join" class={ (parts::BUTTON) " " (parts::DEFAULT) " " (parts::SM) }
                                     disabled[busy || code.trim().len() < 4] data-do=(act(&Msg::JoinJam)) { (f.s("jam-join", "Join")) }
                             }

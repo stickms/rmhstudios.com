@@ -59,7 +59,7 @@ impl Studio {
             input aria-label=(words().s("field-bpm", "Tempo in BPM")) type="number" inputmode="numeric"
                 value=(kit::js::short(self.app.store.bpm)) data-input=(act(&Msg::Bpm("$value".into())))
                 min=(MIN_BPM as u32) max=(MAX_BPM as u32)
-                class={ "rounded-app-sm bg-app-bg-subtle text-center text-sm text-app-text outline-none focus:ring-1 focus:ring-app-accent " (more) } {}
+                class={ "rounded-app-sm bg-app-bg-subtle text-center text-sm text-app-text outline-none focus:ring-1 focus:ring-app-accent " (more) };
         }
     }
 
@@ -334,7 +334,7 @@ impl Studio {
                     label for="rec-latency" { (r.s("latency", "Input latency (ms)")) }
                     input id="rec-latency" type="number" inputmode="numeric" min="0" max=(MAX_INPUT_LATENCY_MS as u32) step="5"
                         value=(fmt::number(settings.input_latency_ms, 0)) data-input=(act(&Msg::Latency("$value".into())))
-                        class="min-h-9 w-16 rounded-app-sm bg-app-bg-subtle px-1.5 py-0.5 text-center text-sm text-app-text outline-none pointer-coarse:min-h-11" {}
+                        class="min-h-9 w-16 rounded-app-sm bg-app-bg-subtle px-1.5 py-0.5 text-center text-sm text-app-text outline-none pointer-coarse:min-h-11";
                 }
                 div class="border-t border-app-border px-3 py-2" {
                     @if midi.status == MidiStatus::Ready {

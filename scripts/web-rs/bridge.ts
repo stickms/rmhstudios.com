@@ -223,6 +223,22 @@ const mjify = () => ({
   ].map(([id, name]) => [id, name, asset(id!, 'png'), asset(id!, 'bin')]),
 });
 
+/** /mjify: the React build's own solver worker, core and pictures, which the Rust page works with too. */
+const mjify = () => ({
+  worker: asset('mjify\\.worker', 'js'),
+  core: asset('mjify_core', 'wasm'),
+  marlon: asset('marlonjack-128', 'png'),
+  // Small enough that Vite inlines it, so there is no file to name.
+  weights: `data:image/png;base64,${readFileSync('features/mjify/assets/weights-128.png').toString('base64')}`,
+  presets: [
+    ['altair', 'Altair'],
+    ['hearthworks', 'Hearthworks'],
+    ['nightrail', 'Nightrail'],
+    ['dream-rift', 'Dream Rift'],
+    ['cursed-logic', 'Cursed Logic'],
+  ].map(([id, name]) => [id, name, asset(id!, 'png'), asset(id!, 'bin')]),
+});
+
 const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
 const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
@@ -301,6 +317,7 @@ const bridge = {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+    mjify: mjify(),
     mjify: mjify(),
   },
 };

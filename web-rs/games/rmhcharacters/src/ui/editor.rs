@@ -2,11 +2,13 @@
 //! and the advisor.
 
 use kit::{Cx, act, use_t};
-use maud::{Markup, html};
+use maud::{Html, html};
 use serde::{Deserialize, Serialize};
 
 use super::widgets::{self, PickerItem, S, V, tc};
-use super::{AdviceMsg, App, Edit, Msg as Top, Route, Tab, build5e, buildpf, dialog, icons, markdown, rolls, sheet5e, sheetpf};
+use super::{
+    AdviceMsg, App, Edit, Msg as Top, Route, Tab, build5e, buildpf, dialog, icons, markdown, rolls, sheet5e, sheetpf,
+};
 use crate::engine::advisor::AdvisorFailure;
 use crate::engine::dnd5e as d5;
 use crate::engine::formats::{EXPORTS, ExportFormat, export_character};
@@ -54,7 +56,7 @@ pub fn close_dialogs(app: &mut App) {
     app.editor.rest = None;
 }
 
-pub fn dialogs(app: &App) -> Markup {
+pub fn dialogs(app: &App) -> Html {
     let Some(c) = app.character() else { return html! {} };
     let t = tc();
     html! {
@@ -182,25 +184,35 @@ fn subtitle(c: &Character) -> String {
                 .collect();
             if level > 0 && !classes.is_empty() {
                 let species = d5::species_of(&c.species_id).map_or("", |s| &s.name);
-                t.with("e5.subtitle", "Level {{level}} {{species}} {{classes}}",
-                    &[("level", &level), ("species", &species), ("classes", &classes.join(" / "))]).into_owned()
+                t.with(
+                    "e5.subtitle",
+                    "Level {{level}} {{species}} {{classes}}",
+                    &[("level", &level), ("species", &species), ("classes", &classes.join(" / "))],
+                )
+                .into_owned()
             } else {
                 t.s("e5.new", "New character — start on the Build tab").into()
             }
         }
         Character::Pf2e(c) => match p2::class_of(c) {
-            Some(klass) => t.with("ep.subtitle", "Level {{level}} {{heritage}} {{ancestry}} {{klass}}", &[
-                ("level", &c.level),
-                ("heritage", &p2::heritage_of(c).map_or("", |h| &h.name)),
-                ("ancestry", &p2::ancestry_of(c).map_or("", |a| &a.name)),
-                ("klass", &&*klass.name),
-            ]).into_owned(),
+            Some(klass) => t
+                .with(
+                    "ep.subtitle",
+                    "Level {{level}} {{heritage}} {{ancestry}} {{klass}}",
+                    &[
+                        ("level", &c.level),
+                        ("heritage", &p2::heritage_of(c).map_or("", |h| &h.name)),
+                        ("ancestry", &p2::ancestry_of(c).map_or("", |a| &a.name)),
+                        ("klass", &&*klass.name),
+                    ],
+                )
+                .into_owned(),
             None => t.s("e5.new", "New character — start on the Build tab").into(),
         },
     }
 }
 
-fn save_state(app: &App, id: &str) -> Markup {
+fn save_state(app: &App, id: &str) -> Html {
     let t = tc();
     let state = app.roster.sync_of(id);
     if state == SyncState::Error {
@@ -221,7 +233,7 @@ fn save_state(app: &App, id: &str) -> Markup {
     }
 }
 
-pub fn view(app: &App, c: &Character) -> Markup {
+pub fn view(app: &App, c: &Character) -> Html {
     let t = tc();
     let todo = pending(c);
     let tab = app.editor.tab;
@@ -289,7 +301,7 @@ pub fn view(app: &App, c: &Character) -> Markup {
     }
 }
 
-fn tabs(current: Tab, build: i32, spells: i32) -> Markup {
+fn tabs(current: Tab, build: i32, spells: i32) -> Html {
     let t = tc();
     html! {
         div data-slot="liquid-tabs-sheet" class="surface-field w-full min-w-0 max-w-full rounded-[var(--site-control-radius)]" {
@@ -328,11 +340,12 @@ fn tabs(current: Tab, build: i32, spells: i32) -> Markup {
 }
 
 /// The strip's arrows: the next tab from the one shown.
+#[cfg(target_arch = "wasm32")]
 pub fn step(tab: Tab, by: i32) -> Tab {
     Tab::ALL[(tab as i32 + by).rem_euclid(Tab::ALL.len() as i32) as usize]
 }
 
-fn panel(app: &App, c: &Character) -> Markup {
+fn panel(app: &App, c: &Character) -> Html {
     match (app.editor.tab, c) {
         (Tab::Build, Character::Dnd5e(c)) => build5e::view(app, c),
         (Tab::Build, Character::Pf2e(c)) => buildpf::view(app, c),
@@ -366,15 +379,20 @@ fn bulk_label(b: f64) -> String {
 
 /// The equipment list of a system, as the picker shows it.
 fn catalog(c: &Character) -> Vec<PickerItem> {
-    let item = |id: &str, name: &str, meta: String, text: String| PickerItem { id: id.into(), name: name.into(), meta, text };
+    let item =
+        |id: &str, name: &str, meta: String, text: String| PickerItem { id: id.into(), name: name.into(), meta, text };
     let join = |list: &[kit::data::Text]| list.iter().map(|t| &**t).collect::<Vec<_>>().join(", ");
     match c {
         Character::Dnd5e(_) => {
             let d = crate::engine::data::dnd5e();
             let weapons = d.weapons.iter().map(|w| {
                 let range = w.range.as_ref().map(|r| format!(" · {r}")).unwrap_or_default();
-                item(&w.id, &w.name, format!("{} {} · {} {} · {}", w.category, w.kind, w.damage, w.damage_type, w.mastery),
-                    format!("{}{range} · {}", join(&w.properties), w.cost))
+                item(
+                    &w.id,
+                    &w.name,
+                    format!("{} {} · {} {} · {}", w.category, w.kind, w.damage, w.damage_type, w.mastery),
+                    format!("{}{range} · {}", join(&w.properties), w.cost),
+                )
             });
             let armor = d.armor.iter().map(|a| {
                 let cap = match a.dex_cap {
@@ -384,7 +402,12 @@ fn catalog(c: &Character) -> Vec<PickerItem> {
                 };
                 let strength = a.strength.filter(|&s| s != 0).map(|s| format!("Str {s} · ")).unwrap_or_default();
                 let stealth = if a.stealth_disadvantage { "Stealth disadvantage · " } else { "" };
-                item(&a.id, &a.name, format!("{} armor · AC {}{cap}", a.category, a.ac), format!("{strength}{stealth}{}", a.cost))
+                item(
+                    &a.id,
+                    &a.name,
+                    format!("{} armor · AC {}{cap}", a.category, a.ac),
+                    format!("{strength}{stealth}{}", a.cost),
+                )
             });
             let gear = d.gear.iter().map(|g| {
                 item(&g.id, &g.name, g.cost.to_string(), g.text.as_ref().map(ToString::to_string).unwrap_or_default())
@@ -395,53 +418,85 @@ fn catalog(c: &Character) -> Vec<PickerItem> {
             let d = crate::engine::data::pf2e();
             let weapons = d.weapons.iter().map(|w| {
                 let range = w.range.filter(|&r| r != 0).map(|r| format!(" · range {r} ft")).unwrap_or_default();
-                item(&w.id, &w.name, format!("{} {} · {} {} · {}", w.category, w.kind, w.damage, w.damage_type, w.group),
-                    format!("{} · hands {}{range} · bulk {} · {}", join(&w.traits), w.hands, bulk_label(w.bulk), w.price))
+                item(
+                    &w.id,
+                    &w.name,
+                    format!("{} {} · {} {} · {}", w.category, w.kind, w.damage, w.damage_type, w.group),
+                    format!(
+                        "{} · hands {}{range} · bulk {} · {}",
+                        join(&w.traits),
+                        w.hands,
+                        bulk_label(w.bulk),
+                        w.price
+                    ),
+                )
             });
             let armor = d.armor.iter().map(|a| {
                 let cap = a.dex_cap.map(|n| format!(" · Dex cap {n}")).unwrap_or_default();
                 let strength = a.strength.map(|s| format!("Str +{s} · ")).unwrap_or_default();
-                item(&a.id, &a.name, format!("{} · +{} AC{cap}", a.category, a.ac_bonus),
-                    format!("{strength}check {} · speed {} · {} · bulk {} · {}", a.check_penalty, a.speed_penalty, join(&a.traits), bulk_label(a.bulk), a.price))
+                item(
+                    &a.id,
+                    &a.name,
+                    format!("{} · +{} AC{cap}", a.category, a.ac_bonus),
+                    format!(
+                        "{strength}check {} · speed {} · {} · bulk {} · {}",
+                        a.check_penalty,
+                        a.speed_penalty,
+                        join(&a.traits),
+                        bulk_label(a.bulk),
+                        a.price
+                    ),
+                )
             });
             let gear = d.gear.iter().map(|g| {
-                item(&g.id, &g.name, format!("{} · bulk {}", g.price, bulk_label(g.bulk)), g.text.as_ref().map(ToString::to_string).unwrap_or_default())
+                item(
+                    &g.id,
+                    &g.name,
+                    format!("{} · bulk {}", g.price, bulk_label(g.bulk)),
+                    g.text.as_ref().map(ToString::to_string).unwrap_or_default(),
+                )
             });
             weapons.chain(armor).chain(gear).collect()
         }
     }
 }
 
-fn form(body: Markup) -> Markup {
+fn form(body: Html) -> Html {
     html! { form class="mt-3 flex gap-2" { (body) } }
 }
 
 /// A field that is not the character's until its form is sent.
-pub fn draft_input(app: &App, key: &str, placeholder: &str) -> Markup {
+pub fn draft_input(app: &App, key: &str, placeholder: &str) -> Html {
     html! {
         input data-slot="input" class=(widgets::INPUT) value=(app.draft(key)) placeholder=(placeholder) aria-label=(placeholder)
             data-input=(act(&Top::Draft(key.into(), "$value".into())));
     }
 }
 
-fn number_input(class: &str, value: String, label: Option<&str>, msg: Edit) -> Markup {
+fn number_input(class: &str, value: String, label: Option<&str>, msg: Edit) -> Html {
     html! {
         input data-slot="input" type="number" min="0" class=(widgets::cn(widgets::INPUT, class)) value=(value) aria-label=[label]
             data-input=(act(&Top::Edit(msg)));
     }
 }
 
-fn inventory(app: &App, c: &Character) -> Markup {
+fn inventory(app: &App, c: &Character) -> Html {
     let t = tc();
     let load = match c {
         Character::Dnd5e(sheet) => {
             let carried: f64 = c.inventory.iter().map(|i| i.weight.unwrap_or(0.0) * i.quantity).sum();
             let max = d5::ability_scores(sheet)[Ability::Str] * 15;
-            t.with("e5.carry", "{{w}} / {{max}} lb", &[("w", &kit::js::short(kit::js::round(carried * 10.0) / 10.0)), ("max", &max)]).into_owned()
+            t.with(
+                "e5.carry",
+                "{{w}} / {{max}} lb",
+                &[("w", &kit::js::short(f64::from(kit::js::round(carried * 10.0)) / 10.0)), ("max", &max)],
+            )
+            .into_owned()
         }
         Character::Pf2e(sheet) => {
             let bulk = p2::bulk(sheet);
-            t.with("ep.bulk", "Bulk {{b}} / {{e}}", &[("b", &kit::js::short(bulk.carried)), ("e", &bulk.encumbered)]).into_owned()
+            t.with("ep.bulk", "Bulk {{b}} / {{e}}", &[("b", &kit::js::short(bulk.carried)), ("e", &bulk.encumbered)])
+                .into_owned()
         }
     };
     let coins: &[(&str, f64)] = &[
@@ -502,14 +557,17 @@ fn inventory(app: &App, c: &Character) -> Markup {
 
 // ── Story ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-fn text_area(label: &str, field: &str, value: &str, rows: u8) -> Markup {
-    widgets::field(label, html! {
-        textarea data-slot="textarea" dir="auto" class=(widgets::TEXTAREA) rows=(rows) data-value=(value)
-            data-input=(act(&Top::Edit(Edit::Text(field.into(), "$value".into())))) { (value) }
-    })
+fn text_area(label: &str, field: &str, value: &str, rows: u8) -> Html {
+    widgets::field(
+        label,
+        html! {
+            textarea data-slot="textarea" dir="auto" class=(widgets::TEXTAREA) rows=(rows) data-value=(value)
+                data-input=(act(&Top::Edit(Edit::Text(field.into(), "$value".into())))) {}
+        },
+    )
 }
 
-fn story(app: &App, c: &Character) -> Markup {
+fn story(app: &App, c: &Character) -> Html {
     let t = tc();
     let add_language = t.s("story.addLanguage", "Add a language");
     let portrait = c.portrait.as_ref().filter(|p| !p.is_empty());
@@ -591,7 +649,7 @@ fn story(app: &App, c: &Character) -> Markup {
                                     }
                                     textarea data-slot="textarea" dir="auto" class=(widgets::TEXTAREA) rows="3" data-value=(e.text)
                                         aria-label=(t.s("story.entryText", "Rules text"))
-                                        data-input=(act(&Top::Edit(Edit::CustomText(e.id.clone(), "$value".into())))) { (e.text) }
+                                        data-input=(act(&Top::Edit(Edit::CustomText(e.id.clone(), "$value".into())))) {}
                                 }
                             }
                         }
@@ -603,7 +661,7 @@ fn story(app: &App, c: &Character) -> Markup {
 
 // ── Advisor ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-fn advisor(app: &App, c: &Character) -> Markup {
+fn advisor(app: &App, c: &Character) -> Html {
     let t = tc();
     let thread = app.advisor.thread(&c.id);
     let draft = app.draft("advisor");
@@ -614,18 +672,26 @@ fn advisor(app: &App, c: &Character) -> Markup {
     );
     let check = t.s("advisor.q.check", "Check my sheet for rules mistakes.");
     let prompts = match c.system() {
-        GameSystem::Dnd5e => vec![level_up, picks, items,
+        GameSystem::Dnd5e => vec![
+            level_up,
+            picks,
+            items,
             t.s("advisor.q.feat", "Which feat or Ability Score Improvement fits my build best?"),
             t.s("advisor.q.multiclass", "Is a multiclass worth it for this character?"),
             t.s("advisor.q.spells", "Which spells should I prepare for a typical adventuring day?"),
             t.s("advisor.q.turn", "What does a strong turn in combat look like for me?"),
-            check],
-        GameSystem::Pf2e => vec![level_up, picks, items,
+            check,
+        ],
+        GameSystem::Pf2e => vec![
+            level_up,
+            picks,
+            items,
             t.s("advisor.q.pfFeats", "Which class and skill feats should I plan for the next few levels?"),
             t.s("advisor.q.archetype", "Which archetype dedication would suit this character?"),
             t.s("advisor.q.actions", "How should I spend my three actions each turn?"),
             t.s("advisor.q.pfSpells", "Which spells should I prepare or learn next?"),
-            check],
+            check,
+        ],
     };
     let placeholder = t.s("advisor.placeholder", "Ask about your build, a rule, or your next level");
     html! {
@@ -670,7 +736,7 @@ fn advisor(app: &App, c: &Character) -> Markup {
             form class="flex flex-col gap-2" {
                 textarea data-slot="textarea" dir="auto" class=(widgets::TEXTAREA) rows="3" maxlength=(crate::engine::summary::limits::QUESTION)
                     data-value=(draft) data-enter="" data-input=(act(&Top::Draft("advisor".into(), "$value".into())))
-                    placeholder=(placeholder) aria-label=(placeholder) { (draft) }
+                    placeholder=(placeholder) aria-label=(placeholder) {}
                 div class="flex justify-end gap-2" {
                     @if !thread.turns.is_empty() {
                         (widgets::button_off(V::Ghost, S::Default, &Top::Advice(AdviceMsg::Clear), thread.busy,
@@ -686,7 +752,7 @@ fn advisor(app: &App, c: &Character) -> Markup {
 
 const PREVIEW_CHARS: usize = 280;
 
-fn recommendations(app: &App, c: &Character, turn: usize, recs: &[recommend::Recommendation]) -> Markup {
+fn recommendations(app: &App, c: &Character, turn: usize, recs: &[recommend::Recommendation]) -> Html {
     let t = tc();
     html! {
         div class="mt-3" {

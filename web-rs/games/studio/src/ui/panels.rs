@@ -39,21 +39,21 @@ impl Studio {
                     span class="text-xs font-semibold uppercase text-app-text-muted" { (t.s("samples-heading", "Samples")) }
                     (parts::icon_button(icons::UPLOAD, upload, &Msg::Upload, false, ""))
                     input id="studio-samples" aria-label=(t.s("field-upload-samples", "Upload samples")) type="file" accept="audio/*" multiple
-                        class="hidden" data-change=(act(&Msg::Uploaded)) {}
+                        class="hidden" data-change=(act(&Msg::Uploaded));
                 }
                 div class="border-b border-app-border px-2 py-1.5" {
                     div class="flex items-center gap-1.5 rounded-app-sm bg-app-bg-subtle px-2 py-1" {
                         (icon(icons::SEARCH, "h-3 w-3 text-app-text-muted"))
                         input aria-label=(t.s("field-search-samples", "Search samples")) type="text" placeholder=(t.s("search-placeholder", "Search..."))
                             value=(self.ui.search) data-input=(act(&Msg::Search("$value".into())))
-                            class="flex-1 bg-transparent text-xs text-app-text outline-none placeholder:text-app-text-muted" {}
+                            class="flex-1 bg-transparent text-xs text-app-text outline-none placeholder:text-app-text-muted";
                     }
                 }
                 (parts::tabs(t.s("sample-source", "Sample source"), &[
                     ("user", t.s("my-samples-tab", "My Samples"), Msg::Samples(SampleTab::User)),
                     ("packs", t.s("packs-tab", "Packs"), Msg::Samples(SampleTab::Packs)),
                 ], tab, "m-2"))
-                div data-drop="#studio-samples" class={ "flex-1 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-(--app-border) "
+                div data-sample-drop class={ "flex-1 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-(--app-border) "
                         (if self.ui.drag_over { "bg-app-accent-dim" } else { "" }) } {
                     @if self.ui.sample_tab == SampleTab::User {
                         @if shown.is_empty() {
@@ -108,7 +108,11 @@ impl Studio {
         let t = use_t("c-studio");
         let settings = &self.app.store.settings;
         let map = keybinds::resolve(&settings.keybind_overrides);
-        let conflict = self.ui.conflict.as_ref().map(|name| fill(t.s("conflicts-with", "Conflicts with: {{name}}"), &[("name", name)]));
+        let conflict = self
+            .ui
+            .conflict
+            .as_ref()
+            .map(|name| fill(t.s("conflicts-with", "Conflicts with: {{name}}"), &[("name", name)]));
         html! {
             div class="flex h-full flex-col overflow-hidden" data-key="keybinds" {
                 div class="flex items-center justify-between border-b border-app-border px-4 py-2" {

@@ -187,29 +187,44 @@ impl Studio {
         let t = use_t("studio-projects");
         let cancel = t.s("cancel", "Cancel");
         let confirm = |heading: String, description: &str, label: &str, keep: &str| {
-            parts::question(&heading, description, &Msg::Answer(false), html! {
-                (parts::button(parts::DEFAULT, parts::SM, &Msg::Answer(false), false, html! { (keep) }))
-                (parts::button(parts::DANGER, parts::SM, &Msg::Answer(true), false, html! { (label) }))
-            })
+            parts::question(
+                &heading,
+                description,
+                &Msg::Answer(false),
+                html! {
+                    (parts::button(parts::DEFAULT, parts::SM, &Msg::Answer(false), false, html! { (keep) }))
+                    (parts::button(parts::DANGER, parts::SM, &Msg::Answer(true), false, html! { (label) }))
+                },
+            )
         };
         let prompt = |heading: &str, label: &str| {
             let invalid = fill(
-                &t.count("name-invalid", "Enter a name of 1 to {{max}} character.", "Enter a name of 1 to {{max}} characters.", MAX_PROJECT_NAME as i64),
+                &t.count(
+                    "name-invalid",
+                    "Enter a name of 1 to {{max}} character.",
+                    "Enter a name of 1 to {{max}} characters.",
+                    MAX_PROJECT_NAME as i64,
+                ),
                 &[("max", &MAX_PROJECT_NAME.to_string()), ("count", &MAX_PROJECT_NAME.to_string())],
             );
-            parts::question(heading, "", &Msg::Name(false), html! {
-                div class="grid w-full gap-2" {
-                    label for="studio-name" class="text-sm font-medium" { (t.s("name-label", "Project name")) }
-                    input id="studio-name" data-enter="#studio-name-ok" autocomplete="off" value=(self.ui.prompt)
-                        aria-invalid=[self.ui.prompt_error.then_some("true")] data-input=(act(&Msg::Prompt("$value".into())))
-                        class="h-10 w-full rounded-app-sm border border-app-border bg-app-bg px-3 text-base sm:text-sm text-app-text" {}
-                    @if self.ui.prompt_error { p role="alert" class="text-xs text-app-danger" { (invalid) } }
-                    div class="flex justify-end gap-2" {
-                        (parts::button(parts::DEFAULT, parts::SM, &Msg::Name(false), false, html! { (cancel) }))
-                        button type="button" id="studio-name-ok" class=(parts::ACCENT) data-do=(act(&Msg::Name(true))) { (label) }
+            parts::question(
+                heading,
+                "",
+                &Msg::Name(false),
+                html! {
+                    div class="grid w-full gap-2" {
+                        label for="studio-name" class="text-sm font-medium" { (t.s("name-label", "Project name")) }
+                        input id="studio-name" data-enter="#studio-name-ok" autocomplete="off" value=(self.ui.prompt)
+                            aria-invalid=[self.ui.prompt_error.then_some("true")] data-input=(act(&Msg::Prompt("$value".into())))
+                            class="h-10 w-full rounded-app-sm border border-app-border bg-app-bg px-3 text-base sm:text-sm text-app-text";
+                        @if self.ui.prompt_error { p role="alert" class="text-xs text-app-danger" { (invalid) } }
+                        div class="flex justify-end gap-2" {
+                            (parts::button(parts::DEFAULT, parts::SM, &Msg::Name(false), false, html! { (cancel) }))
+                            button type="button" id="studio-name-ok" class=(parts::ACCENT) data-do=(act(&Msg::Name(true))) { (label) }
+                        }
                     }
-                }
-            })
+                },
+            )
         };
         match ask {
             Ask::Confirm(Act::DeleteLocal(_, name)) => confirm(
@@ -220,7 +235,10 @@ impl Studio {
             ),
             Ask::Confirm(Act::DeleteCloud(_, name)) => confirm(
                 fill(t.s("delete-account-title", "Delete {{name}} from your account?"), &[("name", name)]),
-                t.s("delete-account-description", "It is removed from every device. A copy kept on this device is not deleted."),
+                t.s(
+                    "delete-account-description",
+                    "It is removed from every device. A copy kept on this device is not deleted.",
+                ),
                 t.s("delete-confirm", "Delete"),
                 cancel,
             ),
@@ -253,7 +271,10 @@ impl Studio {
                 let t = use_t("studio-share");
                 parts::question(
                     &fill(t.s("stop-title", "Stop sharing {{name}}?"), &[("name", name)]),
-                    t.s("stop-description", "The link stops working at once. Copies people already opened stay with them."),
+                    t.s(
+                        "stop-description",
+                        "The link stops working at once. Copies people already opened stay with them.",
+                    ),
                     &Msg::Sure(false),
                     html! {
                         (parts::button(parts::DEFAULT, parts::SM, &Msg::Sure(false), false, html! { (t.s("cancel", "Cancel")) }))
@@ -327,7 +348,7 @@ impl Studio {
                         p { (t.s("share-created", "Your link is ready. Anyone who has it can open a copy.")) }
                         input readonly dir="ltr" data-select aria-label=(t.s("share-link-label", "Link to the copy"))
                             value={ (self.ui.origin) "/studio?share=" (share.token) }
-                            class="min-h-9 w-full rounded-app-sm border border-app-border bg-app-bg px-3 text-sm text-app-text" {}
+                            class="min-h-9 w-full rounded-app-sm border border-app-border bg-app-bg px-3 text-sm text-app-text";
                         div class="flex gap-2" {
                             (parts::button(parts::PRIMARY, parts::SM, &Msg::CopyLink(share.token.clone()), false, html! {
                                 (icon(if self.ui.copied { icons::CHECK } else { icons::COPY }, "size-4"))
@@ -453,7 +474,7 @@ impl Studio {
                     @for (value, key, english) in REASONS {
                         label class={ "flex min-h-11 cursor-pointer items-center gap-3 rounded-app-sm border px-3 py-2 text-sm "
                             (if report.reason == value { "border-app-accent bg-app-bg-subtle text-app-text" } else { "border-app-border text-app-text-muted hover:bg-app-surface-hover" }) } {
-                            input type="radio" name="report-reason" value=(value) checked[report.reason == value] data-change=(act(&Msg::Reason(value.to_owned()))) {}
+                            input type="radio" name="report-reason" value=(value) checked[report.reason == value] data-change=(act(&Msg::Reason(value.to_owned())));
                             (t.of(key, english))
                         }
                     }

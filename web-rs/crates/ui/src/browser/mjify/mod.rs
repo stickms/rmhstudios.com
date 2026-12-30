@@ -215,6 +215,10 @@ impl App {
 
     fn set_state(&self, next: State) {
         let from = self.state.replace(next);
+        // Asked before the progress row is hidden: a focused Cancel in it loses the focus with it.
+        let unfocused = document()
+            .active_element()
+            .is_none_or(|e| e.tag_name() == "BODY" || e.closest("[data-mj-progress]").ok().flatten().is_some());
         let ready = next == State::Ready;
         for act in ["play", "reverse", "gif", "new", "draw", "delete"] {
             if let Some(button) = self.act_el(act) {
@@ -241,7 +245,7 @@ impl App {
             }
         } else if from == State::Solving
             && ready
-            && document().active_element().is_none_or(|e| e.tag_name() == "BODY")
+            && unfocused
             && let Some(button) = self.act_el("new")
         {
             dom::focus(&button);

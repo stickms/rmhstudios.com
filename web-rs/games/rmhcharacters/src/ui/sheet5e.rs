@@ -2,7 +2,7 @@
 //! `read_only` is the game master's view of a shared sheet: no tracker, no toggles, no rules check, no roll buttons.
 
 use kit::{act, use_t};
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use super::widgets::{self, PickerItem, S, V, chip, muted, section, stat_row, stepper, tc};
 use super::{App, Edit, Msg, dialog, rolls};
@@ -26,15 +26,11 @@ pub struct Rest {
     pub rolled: Vec<(i32, i32)>,
 }
 
-fn edit(e: Edit) -> String {
-    act(&Msg::Edit(e))
-}
-
 fn number(n: f64) -> String {
     kit::js::short(n)
 }
 
-pub fn view(app: &App, c: &Dnd5eCharacter, read_only: bool) -> Markup {
+pub fn view(app: &App, c: &Dnd5eCharacter, read_only: bool) -> Html {
     let t = tc();
     let scores = d5::ability_scores(c);
     let level = d5::total_level(c);
@@ -52,7 +48,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter, read_only: bool) -> Markup {
     let combat = html! {
         (stat_row(t.s("s5.ac", "Armor Class"), html! { (ac.value) }, &ac.formula))
         (stat_row(t.s("s5.hp", "Hit Points"), html! {
-            (number(c.hp.current)) " / " (max_hp) @if c.hp.temp != 0.0 { " (+" (number(c.hp.temp)) ")" }
+            (number(c.base.hp.current)) " / " (max_hp) @if c.base.hp.temp != 0.0 { " (+" (number(c.base.hp.temp)) ")" }
         }, ""))
         @let initiative = d5::initiative(c);
         (stat_row(t.s("s5.init", "Initiative"), roll(rolls::Spec::initiative(initiative), d5::signed(initiative)), ""))
@@ -77,45 +73,51 @@ pub fn view(app: &App, c: &Dnd5eCharacter, read_only: bool) -> Markup {
                 }
             }
         };
-        section(t.s("s5.tracker", "Hit point tracker"), 0, "rmhc-noprint", html! {}, html! {
-            div class="flex flex-wrap items-end gap-2" {
-                input data-slot="input" type="number" min="0" class=(widgets::cn(widgets::INPUT, "w-24")) value=(app.draft("amount"))
-                    aria-label=(t.s("s5.amount", "Amount")) data-input=(act(&Msg::Draft("amount".into(), "$value".into())));
-                (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(-1)), html! { (t.s("s5.damage", "Damage")) }))
-                (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(1)), html! { (t.s("s5.heal", "Heal")) }))
-                (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::FullHp), html! { (t.s("s5.full", "Full")) }))
-            }
-            div class="mt-3 flex flex-wrap gap-4" {
-                (counter(temp, c.hp.temp as i32, 999, Edit::TempHp))
-                (counter(spent, c.hit_dice_used, total_dice, Edit::HitDiceUsed))
-            }
-            @if c.hp.current == 0.0 {
-                div class="mt-3 flex flex-wrap gap-4" {
-                    (counter(successes, c.death_saves.successes, 3, Edit::DeathSuccesses))
-                    (counter(failures, c.death_saves.failures, 3, Edit::DeathFailures))
+        section(
+            t.s("s5.tracker", "Hit point tracker"),
+            0,
+            "rmhc-noprint",
+            html! {},
+            html! {
+                div class="flex flex-wrap items-end gap-2" {
+                    input data-slot="input" type="number" min="0" class=(widgets::cn(widgets::INPUT, "w-24")) value=(app.draft("amount"))
+                        aria-label=(t.s("s5.amount", "Amount")) data-input=(act(&Msg::Draft("amount".into(), "$value".into())));
+                    (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(-1)), html! { (t.s("s5.damage", "Damage")) }))
+                    (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(1)), html! { (t.s("s5.heal", "Heal")) }))
+                    (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::FullHp), html! { (t.s("s5.full", "Full")) }))
                 }
-            }
-            div class="mt-3 flex flex-wrap items-center gap-4" {
-                (chip(c.heroic_inspiration, false, None, &Msg::Edit(Edit::Inspiration), html! { (t.s("s5.inspiration", "Heroic Inspiration")) }))
-                (counter(exhaustion, c.exhaustion, 6, Edit::Exhaustion))
-                (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::LongRest), html! { (t.s("s5.longRest", "Long Rest")) }))
-                (widgets::button(V::Ghost, S::Default, &Msg::Editor(super::editor::Msg::Rest), html! { (t.s("s5.shortRest", "Short Rest")) }))
-            }
-            @if c.exhaustion != 0 {
-                (muted("mt-2", t.with("s5.exhaustionRule", "Exhaustion: −{{n}} to every d20 test and −{{speed}} ft speed.",
-                    &[("n", &(c.exhaustion * 2)), ("speed", &(c.exhaustion * 5))])))
-            }
-        })
+                div class="mt-3 flex flex-wrap gap-4" {
+                    (counter(temp, c.base.hp.temp as i32, 999, Edit::TempHp))
+                    (counter(spent, c.hit_dice_used, total_dice, Edit::HitDiceUsed))
+                }
+                @if c.base.hp.current == 0.0 {
+                    div class="mt-3 flex flex-wrap gap-4" {
+                        (counter(successes, c.death_saves.successes, 3, Edit::DeathSuccesses))
+                        (counter(failures, c.death_saves.failures, 3, Edit::DeathFailures))
+                    }
+                }
+                div class="mt-3 flex flex-wrap items-center gap-4" {
+                    (chip(c.heroic_inspiration, false, None, &Msg::Edit(Edit::Inspiration), html! { (t.s("s5.inspiration", "Heroic Inspiration")) }))
+                    (counter(exhaustion, c.exhaustion, 6, Edit::Exhaustion))
+                    (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::LongRest), html! { (t.s("s5.longRest", "Long Rest")) }))
+                    (widgets::button(V::Ghost, S::Default, &Msg::Editor(super::editor::Msg::Rest), html! { (t.s("s5.shortRest", "Short Rest")) }))
+                }
+                @if c.exhaustion != 0 {
+                    (muted("mt-2", t.with("s5.exhaustionRule", "Exhaustion: −{{n}} to every d20 test and −{{speed}} ft speed.",
+                        &[("n", &(c.exhaustion * 2)), ("speed", &(c.exhaustion * 5))])))
+                }
+            },
+        )
     };
 
     let conditions = html! {
         @if read_only {
-            @let on: Vec<&str> = c.conditions.iter().map(String::as_str).filter(|x| DND5E_CONDITIONS.contains(x)).collect();
+            @let on: Vec<&str> = c.base.conditions.iter().map(String::as_str).filter(|x| DND5E_CONDITIONS.contains(x)).collect();
             (muted("", if on.is_empty() { "—".to_owned() } else { on.join(", ") }))
         } @else {
             div class="flex flex-wrap gap-2" {
                 @for cond in DND5E_CONDITIONS {
-                    (chip(c.conditions.iter().any(|x| x == cond), false, None, &Msg::Edit(Edit::Condition(cond.into())), html! { (cond) }))
+                    (chip(c.base.conditions.iter().any(|x| x == cond), false, None, &Msg::Edit(Edit::Condition(cond.into())), html! { (cond) }))
                 }
             }
         }
@@ -180,7 +182,7 @@ pub fn view(app: &App, c: &Dnd5eCharacter, read_only: bool) -> Markup {
                                     p class="text-app-text-muted" { (f.text) }
                                 }
                             }
-                            @for e in &c.custom {
+                            @for e in &c.base.custom {
                                 li class="border-b border-app-border py-2 text-sm last:border-b-0" {
                                     span class="font-medium text-app-text" { (e.name) } " "
                                     span class="font-mono text-xs text-app-text-muted" { (e.kind.as_deref().unwrap_or("")) }
@@ -196,86 +198,97 @@ pub fn view(app: &App, c: &Dnd5eCharacter, read_only: bool) -> Markup {
 }
 
 /// A counted resource shows what is left (with a stepper on the player's own sheet), the rest as figures.
-fn resources(c: &Dnd5eCharacter, read_only: bool) -> Markup {
+fn resources(c: &Dnd5eCharacter, read_only: bool) -> Html {
     let t = use_t("character-resources");
     let tracked = rest::trackable_resources(c);
     // A counted resource two classes share (Channel Divinity) is one pool, so one row.
     let all = d5::resources(c);
-    let rows: Vec<_> = all.iter().enumerate().filter(|(i, r)| all.iter().position(|x| x.name == r.name) == Some(*i)).collect();
-    section(t.s("res.title", "Class resources"), 0, "", html! {}, html! {
-        @for (_, r) in rows {
-            @if let Some(counted) = tracked.iter().find(|x| x.name == r.name) {
-                @let left = rest::uses_left(c, counted);
-                div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-app-border py-1.5 last:border-b-0" {
-                    span class="min-w-0 flex-1 text-sm text-app-text-muted" {
-                        (r.name)
-                        span class="block text-xs" { (counted.recharge) }
-                    }
-                    span class="inline-flex items-center gap-2" {
-                        span aria-live="polite" class="font-mono text-sm tabular-nums text-app-text" {
-                            (t.with("res.left", "{{left}} of {{max}} left", &[("left", &left), ("max", &counted.max)]))
+    let rows: Vec<_> =
+        all.iter().enumerate().filter(|(i, r)| all.iter().position(|x| x.name == r.name) == Some(*i)).collect();
+    section(
+        t.s("res.title", "Class resources"),
+        0,
+        "",
+        html! {},
+        html! {
+            @for (_, r) in rows {
+                @if let Some(counted) = tracked.iter().find(|x| x.name == r.name) {
+                    @let left = rest::uses_left(c, counted);
+                    div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-app-border py-1.5 last:border-b-0" {
+                        span class="min-w-0 flex-1 text-sm text-app-text-muted" {
+                            (r.name)
+                            span class="block text-xs" { (counted.recharge) }
                         }
-                        @if !read_only {
-                            (stepper(&t.with("res.stepper", "Uses of {{name}} left", &[("name", &r.name)]), left, 0, counted.max,
-                                |n| Msg::Edit(Edit::Resource(r.name.to_owned(), n))))
+                        span class="inline-flex items-center gap-2" {
+                            span aria-live="polite" class="font-mono text-sm tabular-nums text-app-text" {
+                                (t.with("res.left", "{{left}} of {{max}} left", &[("left", &left), ("max", &counted.max)]))
+                            }
+                            @if !read_only {
+                                (stepper(&t.with("res.stepper", "Uses of {{name}} left", &[("name", &r.name)]), left, 0, counted.max,
+                                    |n| Msg::Edit(Edit::Resource(r.name.to_owned(), n))))
+                            }
                         }
                     }
+                } @else {
+                    (stat_row(r.name, html! { (r.value) }, r.recharge.unwrap_or("")))
                 }
-            } @else {
-                (stat_row(r.name, html! { (r.value) }, r.recharge.unwrap_or("")))
             }
-        }
-    })
+        },
+    )
 }
 
-pub fn rest_dialog(c: &Dnd5eCharacter, state: &Rest) -> Markup {
+pub fn rest_dialog(c: &Dnd5eCharacter, state: &Rest) -> Html {
     let t = use_t("character-resources");
     let pools = rest::hit_dice_left(c);
     let con = d5::ability_mod(d5::ability_scores(c)[Ability::Con]);
     let n: i32 = rest::spendable(c, &state.counts).iter().map(|s| s.1).sum();
-    dialog::shell("max-w-md", "rmhc-dialog-title", html! {
-        (dialog::header(t.s("rest.title", "Short Rest"), Some(t.s("rest.description",
-            "Spend Hit Dice to heal. Each die rolls with your Constitution modifier and gives at least 1. Short-rest resources and pact slots come back."))))
-        @if let Some(done) = &state.done {
-            div role="status" aria-live="polite" class="flex flex-col gap-1 text-sm text-app-text" {
-                @if !done.is_empty() {
-                    p { (t.with("rest.healed", "You healed {{hp}} hit points.", &[("hp", &done.iter().sum::<i32>())])) }
-                    p class="font-mono text-xs text-app-text-muted" { (done.iter().map(ToString::to_string).collect::<Vec<_>>().join(" + ")) }
-                } @else {
-                    p { (t.s("rest.rested", "You took a short rest.")) }
-                }
-            }
-        } @else {
-            div class="flex flex-col" {
-                @for p in &pools {
-                    div class="flex flex-wrap items-center justify-between gap-2 border-b border-app-border py-2 last:border-b-0" {
-                        span class="min-w-0 text-sm text-app-text" {
-                            (t.with("rest.pool", "d{{die}}: {{left}} of {{total}} left", &[("die", &p.die), ("left", &p.left), ("total", &p.count)]))
-                        }
-                        (stepper(&t.with("rest.spend", "Spend d{{die}} Hit Dice", &[("die", &p.die)]),
-                            state.counts.iter().find(|x| x.0 == p.die).map_or(0, |x| x.1).min(p.left), 0, p.left,
-                            |v| Msg::Roll(rolls::Msg::RestCount(p.die, v))))
+    dialog::shell(
+        "max-w-md",
+        "rmhc-dialog-title",
+        html! {
+            (dialog::header(t.s("rest.title", "Short Rest"), Some(t.s("rest.description",
+                "Spend Hit Dice to heal. Each die rolls with your Constitution modifier and gives at least 1. Short-rest resources and pact slots come back."))))
+            @if let Some(done) = &state.done {
+                div role="status" aria-live="polite" class="flex flex-col gap-1 text-sm text-app-text" {
+                    @if !done.is_empty() {
+                        p { (t.with("rest.healed", "You healed {{hp}} hit points.", &[("hp", &done.iter().sum::<i32>())])) }
+                        p class="font-mono text-xs text-app-text-muted" { (done.iter().map(ToString::to_string).collect::<Vec<_>>().join(" + ")) }
+                    } @else {
+                        p { (t.s("rest.rested", "You took a short rest.")) }
                     }
                 }
-                (muted("mt-2", t.with("rest.modifier", "Constitution modifier: {{mod}}", &[("mod", &d5::signed(con))])))
-            }
-        }
-        (dialog::footer(html! {
-            @if state.done.is_some() {
-                (widgets::button(V::Primary, S::Default, &Msg::Dialog(dialog::Msg::Close), html! { (t.s("rest.close", "Close")) }))
             } @else {
-                (widgets::button_off(V::Ghost, S::Default, &Msg::Dialog(dialog::Msg::Close), state.busy, html! { (t.s("rest.cancel", "Cancel")) }))
-                (widgets::button_off(V::Primary, S::Default, &Msg::Roll(rolls::Msg::RestRun), state.busy, html! {
-                    @if state.busy { (super::icons::loader2("animate-spin")) }
-                    @if n > 0 { (t.with("rest.roll", "Roll {{n}} and rest", &[("n", &n)])) }
-                    @else { (t.s("rest.take", "Rest without rolling")) }
-                }))
+                div class="flex flex-col" {
+                    @for p in &pools {
+                        div class="flex flex-wrap items-center justify-between gap-2 border-b border-app-border py-2 last:border-b-0" {
+                            span class="min-w-0 text-sm text-app-text" {
+                                (t.with("rest.pool", "d{{die}}: {{left}} of {{total}} left", &[("die", &p.die), ("left", &p.left), ("total", &p.count)]))
+                            }
+                            (stepper(&t.with("rest.spend", "Spend d{{die}} Hit Dice", &[("die", &p.die)]),
+                                state.counts.iter().find(|x| x.0 == p.die).map_or(0, |x| x.1).min(p.left), 0, p.left,
+                                |v| Msg::Roll(rolls::Msg::RestCount(p.die, v))))
+                        }
+                    }
+                    (muted("mt-2", t.with("rest.modifier", "Constitution modifier: {{mod}}", &[("mod", &d5::signed(con))])))
+                }
             }
-        }))
-    })
+            (dialog::footer(html! {
+                @if state.done.is_some() {
+                    (widgets::button(V::Primary, S::Default, &Msg::Dialog(dialog::Msg::Close), html! { (t.s("rest.close", "Close")) }))
+                } @else {
+                    (widgets::button_off(V::Ghost, S::Default, &Msg::Dialog(dialog::Msg::Close), state.busy, html! { (t.s("rest.cancel", "Cancel")) }))
+                    (widgets::button_off(V::Primary, S::Default, &Msg::Roll(rolls::Msg::RestRun), state.busy, html! {
+                        @if state.busy { (super::icons::loader2("animate-spin")) }
+                        @if n > 0 { (t.with("rest.roll", "Roll {{n}} and rest", &[("n", &n)])) }
+                        @else { (t.s("rest.take", "Rest without rolling")) }
+                    }))
+                }
+            }))
+        },
+    )
 }
 
-fn slot_boxes(total: i32, used: i32, label: &str, msg: impl Fn(i32) -> Edit) -> Markup {
+fn slot_boxes(total: i32, used: i32, label: &str, msg: impl Fn(i32) -> Edit) -> Html {
     html! {
         div class="flex items-center gap-1.5" role="group" aria-label=(label) {
             @for i in 0..total {
@@ -285,7 +298,7 @@ fn slot_boxes(total: i32, used: i32, label: &str, msg: impl Fn(i32) -> Edit) -> 
     }
 }
 
-pub fn spells(app: &App, c: &Dnd5eCharacter) -> Markup {
+pub fn spells(app: &App, c: &Dnd5eCharacter) -> Html {
     let t = tc();
     let d = crate::engine::data::dnd5e();
     let casters = d5::casters(c);

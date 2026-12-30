@@ -117,7 +117,10 @@ fn resolve_5e(rec: &Recommendation, sheet: &Character, c: &Dnd5eCharacter) -> Fo
             );
             let higher = s.higher.filter(|h| !h.is_empty()).map(|h| format!("\n\n{h}")).unwrap_or_default();
             let has = c.spells.prepared.iter().any(|x| x == &*s.id);
-            return (details(&s.name, meta, format!("{}{higher}", s.text)), act("add-spell", has, Act::Spell5e(s.id.0)));
+            return (
+                details(&s.name, meta, format!("{}{higher}", s.text)),
+                act("add-spell", has, Act::Spell5e(s.id.0)),
+            );
         }
         if kind == "spell" {
             return (None, note(rec, "Spell", sheet));
@@ -142,8 +145,7 @@ fn resolve_5e(rec: &Recommendation, sheet: &Character, c: &Dnd5eCharacter) -> Fo
         let g = if w.is_none() && a.is_none() { match_by_name(&d.gear, name) } else { None };
         let found = if let Some(w) = w {
             let range = w.range.filter(|r| !r.is_empty()).map(|r| format!("Range {r}")).unwrap_or_default();
-            let versatile =
-                w.versatile.filter(|r| !r.is_empty()).map(|r| format!("Versatile {r}")).unwrap_or_default();
+            let versatile = w.versatile.filter(|r| !r.is_empty()).map(|r| format!("Versatile {r}")).unwrap_or_default();
             let meta = format!(
                 "{} {} weapon · {} {} · mastery {} · {}",
                 w.category, w.kind, w.damage, w.damage_type, w.mastery, w.cost
@@ -157,8 +159,7 @@ fn resolve_5e(rec: &Recommendation, sheet: &Character, c: &Dnd5eCharacter) -> Fo
                 Some(cap) => format!(" + Dex (max {cap})"),
             };
             let meta = format!("{} · AC {}{dex} · {}", a.category, a.ac, a.cost);
-            let strength =
-                a.strength.filter(|s| *s != 0).map(|s| format!("Strength {s}. ")).unwrap_or_default();
+            let strength = a.strength.filter(|s| *s != 0).map(|s| format!("Strength {s}. ")).unwrap_or_default();
             let stealth = if a.stealth_disadvantage { "Disadvantage on Stealth. " } else { "" };
             let text = format!("{strength}{stealth}{} lb.", weight(a.weight));
             Some((details(&a.name, meta, text), a.id.0, a.name.0, a.weight))
@@ -249,8 +250,7 @@ fn resolve_pf(rec: &Recommendation, sheet: &Character, c: &Pf2eCharacter) -> Fou
     if is(&["feat", "archetype"]) {
         if let Some(f) = match_by_name(&d.feats, name) {
             let actions = f.actions.filter(|a| !a.is_empty()).map(|a| format!(" · [{a}]")).unwrap_or_default();
-            let traits =
-                if f.traits.is_empty() { String::new() } else { format!(" · {}", texts(&f.traits, ", ")) };
+            let traits = if f.traits.is_empty() { String::new() } else { format!(" · {}", texts(&f.traits, ", ")) };
             let needs = f
                 .prerequisites
                 .filter(|p| !p.is_empty())
@@ -280,7 +280,8 @@ fn resolve_pf(rec: &Recommendation, sheet: &Character, c: &Pf2eCharacter) -> Fou
             }
         };
         let found = if let Some(w) = w {
-            let meta = format!("{} {} · {} {} · {} · {}", w.category, w.kind, w.damage, w.damage_type, w.group, w.price);
+            let meta =
+                format!("{} {} · {} {} · {} · {}", w.category, w.kind, w.damage, w.damage_type, w.group, w.price);
             let range = w.range.filter(|r| *r != 0).map(|r| format!(" · range {r} ft")).unwrap_or_default();
             let text = format!("{} · hands {}{range} · bulk {}", texts(&w.traits, ", "), w.hands, bulk(w.bulk));
             Some((details(&w.name, meta, text), w.id.0, w.name.0, w.bulk))

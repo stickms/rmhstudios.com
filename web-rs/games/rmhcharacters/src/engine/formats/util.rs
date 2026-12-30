@@ -143,15 +143,12 @@ pub fn match_by_name<'a, T: Entry>(list: &'a [T], name: &str) -> Option<&'a T> {
         return None;
     }
     let s = slug(&unbracketed(name));
-    list.iter()
-        .find(|x| x.id() == s)
-        .or_else(|| list.iter().find(|x| slug(x.name()) == s))
-        .or_else(|| {
-            list.iter().find(|x| {
-                let had = slug(x.name());
-                s.starts_with(&had) || had.starts_with(&s)
-            })
+    list.iter().find(|x| x.id() == s).or_else(|| list.iter().find(|x| slug(x.name()) == s)).or_else(|| {
+        list.iter().find(|x| {
+            let had = slug(x.name());
+            s.starts_with(&had) || had.starts_with(&s)
         })
+    })
 }
 
 /// `matchByName` of a value that may be no string.
@@ -199,8 +196,7 @@ pub fn strip_html(html: &str) -> String {
             r.is_empty() || r == "/"
         });
         let block = inner.strip_prefix('/').is_some_and(|r| {
-            matches!(r, "p" | "div" | "li")
-                || (r.len() == 2 && r.starts_with('h') && r.as_bytes()[1].is_ascii_digit())
+            matches!(r, "p" | "div" | "li") || (r.len() == 2 && r.starts_with('h') && r.as_bytes()[1].is_ascii_digit())
         });
         if br || block {
             out.push('\n');
@@ -234,11 +230,7 @@ pub fn to_html(s: &str) -> String {
         rest = rest[at..].trim_start_matches('\n');
     }
     parts.push(rest);
-    parts
-        .iter()
-        .filter(|p| !p.is_empty())
-        .map(|p| format!("<p>{}</p>", escape_html(p).replace('\n', "<br>")))
-        .collect()
+    parts.iter().filter(|p| !p.is_empty()).map(|p| format!("<p>{}</p>", escape_html(p).replace('\n', "<br>"))).collect()
 }
 
 /// Random 16-char id in Foundry's alphabet.

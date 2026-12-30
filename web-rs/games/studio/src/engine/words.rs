@@ -99,7 +99,9 @@ impl Notice {
         match self {
             Self::NoArmedTrack => r.s("record-needs-arm", "Arm a MIDI track to record").into(),
             Self::LoopOn => r.s("record-needs-loop-off", "Turn off the loop to record").into(),
-            Self::EngineFailed => r.s("engine-failed", "The audio engine could not start. Nothing was recorded.").into(),
+            Self::EngineFailed => {
+                r.s("engine-failed", "The audio engine could not start. Nothing was recorded.").into()
+            }
             Self::EmptyTake => r.s("empty-take", "No notes were played, so no clip was made.").into(),
             Self::TakeSaved => r.s("take-saved", "Take recorded. Undo removes it.").into(),
             Self::SaveFailed => p.s("save-failed", "Could not save this project on this device.").into(),
@@ -115,9 +117,9 @@ impl Notice {
             Self::TooLarge => p
                 .s("too-large", "This project is too large for your account. Remove audio or clips and try again.")
                 .into(),
-            Self::IdTaken => p
-                .s("id-taken", "This project cannot be saved to your account. Use Save as to make a copy.")
-                .into(),
+            Self::IdTaken => {
+                p.s("id-taken", "This project cannot be saved to your account. Use Save as to make a copy.").into()
+            }
             Self::SaveAccountFailed => p.s("save-account-failed", "Could not save to your account.").into(),
             Self::MissingSamples(n) => p
                 .count(
@@ -137,7 +139,9 @@ impl Notice {
             Self::Restored => h.s("restored", "Version restored as a new save.").into(),
             Self::CopyFailed => h.s("copy-failed", "Could not open that version.").into(),
             Self::DeleteFailed => p.s("delete-failed", "Could not delete that project.").into(),
-            Self::SharedOpened => use_t("studio-share").s("opened", "Opened a copy. Your changes stay on your copy.").into(),
+            Self::SharedOpened => {
+                use_t("studio-share").s("opened", "Opened a copy. Your changes stay on your copy.").into()
+            }
             Self::JamEnded => "The jam ended because the host left. Your copy stays open.".into(),
             Self::JamLost => "Jam connection lost. Rejoin with the room code.".into(),
             Self::JamRefused(reason) => reason.clone(),

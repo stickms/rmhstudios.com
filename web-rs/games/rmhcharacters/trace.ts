@@ -615,7 +615,7 @@ async function after(state: State, act: Act): Promise<State | null> {
       return keep({ error: (e as Error).message });
     }
   }
-  if ('bundle' in act) return keep(rosterBundle([c, c]).body);
+  if ('bundle' in act) return keep(JSON.parse(rosterBundle([c, c]).body));
   if ('sheet' in act) return keep(await advisorSheet(c));
   if ('ask' in act) {
     const req = act.ask as Parameters<typeof modifierFor>[1];
@@ -701,7 +701,7 @@ async function play(seed: number) {
   for (let i = 0; i < 8; i++) d();
   let state: State = { c: null, out: null };
   const played: [unknown, unknown][] = [[state, undefined]];
-  for (let i = 0; i < Number(process.env.ACTS ?? 60); i++) {
+  for (let i = 0; i < 60; i++) {
     const act = sorted({ ...acts(d, state.c as Character | null), seed: seed * 1000 + i + 1 }) as Act;
     const next = await after(state, act);
     if (next) state = next;

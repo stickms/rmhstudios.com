@@ -108,8 +108,5 @@ pub fn place_notes(
 ) -> Vec<MidiNote> {
     let origin = notes.iter().map(|n| n.start_beat).fold(f64::INFINITY, f64::min);
     let delta = (playhead_beat - clip_start_beat).max(0.0) - origin;
-    notes
-        .iter()
-        .map(|n| MidiNote { id: new_id(), start_beat: (n.start_beat + delta).max(0.0), ..n.clone() })
-        .collect()
+    notes.iter().map(|n| MidiNote { id: new_id(), start_beat: (n.start_beat + delta).max(0.0), ..n.clone() }).collect()
 }

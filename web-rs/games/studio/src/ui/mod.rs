@@ -112,8 +112,16 @@ pub struct Pad {
 fn takes(pad: &str, key: &str, alt: bool, cursor: bool) -> bool {
     let arrows = matches!(key, "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight");
     match pad.split(':').next().unwrap_or("") {
-        "grid" => (arrows && (!alt || matches!(key, "ArrowLeft" | "ArrowRight"))) || (key == " " && cursor) || (key == "Enter" && !alt),
-        "fader" | "knob" => !alt && (arrows || matches!(key, "Home" | "End" | "PageUp" | "PageDown") || (key == "Enter" && pad.starts_with("knob"))),
+        "grid" => {
+            (arrows && (!alt || matches!(key, "ArrowLeft" | "ArrowRight")))
+                || (key == " " && cursor)
+                || (key == "Enter" && !alt)
+        }
+        "fader" | "knob" => {
+            !alt && (arrows
+                || matches!(key, "Home" | "End" | "PageUp" | "PageDown")
+                || (key == "Enter" && pad.starts_with("knob")))
+        }
         "ruler" => !alt && matches!(key, "ArrowLeft" | "ArrowRight" | "Home"),
         "split" => !alt && arrows,
         "lane" => !alt && key == "Enter",
@@ -196,7 +204,12 @@ pub enum Msg {
     #[serde(skip)]
     Pad(Pad),
     #[serde(skip)]
-    PadKey { pad: String, key: String, alt: bool, shift: bool },
+    PadKey {
+        pad: String,
+        key: String,
+        alt: bool,
+        shift: bool,
+    },
     #[serde(skip)]
     Wheel(f64),
     #[serde(skip)]
@@ -366,13 +379,15 @@ impl Studio {
             if self.app.linked() && !self.app.session.failed && self.app.session.conflict.is_none() {
                 self.app.create_share();
             } else if self.app.session.conflict.is_none() {
-                let text = use_t("studio-share").s("create-failed", "Could not make a link. Save the project to your account and try again.");
+                let text = use_t("studio-share")
+                    .s("create-failed", "Could not make a link. Save the project to your account and try again.");
                 self.toast(cx, "error", text.to_owned());
             }
         }
         if matches!(self.app.session.new_share, Loaded::Failed(_)) {
             self.app.session.new_share = Loaded::Not;
-            let text = use_t("studio-share").s("create-failed", "Could not make a link. Save the project to your account and try again.");
+            let text = use_t("studio-share")
+                .s("create-failed", "Could not make a link. Save the project to your account and try again.");
             self.toast(cx, "error", text.to_owned());
         }
         if let Some(ok) = self.app.copied.take() {
@@ -381,7 +396,11 @@ impl Studio {
             if ok {
                 self.toast(cx, "success", t.s("link-copied", "Link copied.").to_owned());
             } else {
-                self.toast(cx, "error", t.s("copy-failed", "Could not copy the link. Select it and copy it by hand.").to_owned());
+                self.toast(
+                    cx,
+                    "error",
+                    t.s("copy-failed", "Could not copy the link. Select it and copy it by hand.").to_owned(),
+                );
             }
         }
         if let Some(error) = self.app.store.jam.error.take() {
@@ -391,10 +410,17 @@ impl Studio {
         if let Some(result) = self.app.challenge_audio.take()
             && self.ui.challenge.busy
         {
+            // The chosen file was read and the field emptied.
+            self.ui.challenge.audio = None;
             match result {
                 Ok(key) => self.send_entry(cx, Some(&key)),
                 Err(error) => {
                     self.ui.challenge.busy = false;
+                    let error = if error.is_empty() {
+                        use_t("f-creative").s("challenge-error", "Something went wrong").to_owned()
+                    } else {
+                        error
+                    };
                     self.toast(cx, "error", error);
                 }
             }
@@ -407,7 +433,9 @@ impl Studio {
         self.ui.export_was_open = self.app.export_open;
         // A name prompt begins with the name there is.
         let initial = match &self.app.session.ask {
-            Some(crate::engine::session::Ask::SaveAs { initial } | crate::engine::session::Ask::Rename { initial }) => Some(initial),
+            Some(crate::engine::session::Ask::SaveAs { initial } | crate::engine::session::Ask::Rename { initial }) => {
+                Some(initial)
+            }
             _ => None,
         };
         match initial {
@@ -497,7 +525,10 @@ impl Studio {
                                 .iter()
                                 .filter(|n| {
                                     let (left, top) = (n.start_beat * ppb, f64::from(127 - n.pitch) * 16.0);
-                                    left <= x1 && left + (n.duration_beats * ppb).max(2.0) >= x0 && top <= y1 && top + 16.0 >= y0
+                                    left <= x1
+                                        && left + (n.duration_beats * ppb).max(2.0) >= x0
+                                        && top <= y1
+                                        && top + 16.0 >= y0
                                 })
                                 .map(|n| n.id.clone())
                                 .collect()
@@ -693,7 +724,10 @@ impl Studio {
                     self.lane_press(id, beat, pad.shift);
                 } else if pad.phase == Phase::Double {
                     let found = s.track(id).and_then(|t| {
-                        t.clip_ids.iter().filter_map(|c| s.clips.get(c)).find(|c| beat >= c.start_beat && beat <= c.start_beat + c.duration_beats)
+                        t.clip_ids
+                            .iter()
+                            .filter_map(|c| s.clips.get(c))
+                            .find(|c| beat >= c.start_beat && beat <= c.start_beat + c.duration_beats)
                     });
                     if let Some(found) = found.map(|c| c.id.clone()) {
                         self.open_in_roll(&found);
@@ -999,17 +1033,16 @@ impl Studio {
                     && let Some(on) = tracks.get_mut(row).and_then(|t| t.steps.get_mut(step))
                 {
                     on.active = !on.active;
-                    self.app.store.update_pattern(&id, PatternPatch { tracks: Some(tracks), ..PatternPatch::default() });
+                    self.app
+                        .store
+                        .update_pattern(&id, PatternPatch { tracks: Some(tracks), ..PatternPatch::default() });
                 }
             }
             Msg::Upload => cx.run(|_| {
                 #[cfg(target_arch = "wasm32")]
                 dom::click("#studio-samples");
             }),
-            Msg::Uploaded => {
-                self.ui.drag_over = false;
-                self.app.import_samples("#studio-samples");
-            }
+            Msg::Uploaded => self.app.import_samples("#studio-samples"),
             Msg::Search(text) => self.ui.search = text,
             Msg::Samples(tab) => self.ui.sample_tab = tab,
             Msg::DeleteSample(id) => self.app.delete_sample(&id),
@@ -1058,7 +1091,10 @@ impl Studio {
                     let name = [safe_file_name(&self.app.store.project_name).as_str(), ".mid"].concat();
                     self.toast(cx, "success", parts::fill(t.s("midi-done", "Exported {{name}}."), &[("name", &name)]));
                 } else {
-                    let text = t.s("midi-none", "There are no MIDI or pattern notes to export. Audio tracks cannot be exported as MIDI.");
+                    let text = t.s(
+                        "midi-none",
+                        "There are no MIDI or pattern notes to export. Audio tracks cannot be exported as MIDI.",
+                    );
                     self.toast(cx, "error", text.to_owned());
                 }
             }

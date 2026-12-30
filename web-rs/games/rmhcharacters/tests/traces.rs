@@ -123,10 +123,7 @@ fn derived(c: &Character) -> Value {
                 ("tracked", of(&rest::trackable_resources(c))),
                 ("used", of(&Json::write(&rest::clamp_resources_used(c)).unwrap_or_default())),
                 ("left", of(&rest::hit_dice_left(c))),
-                (
-                    "previews",
-                    Value::Arr(data.classes.iter().map(|k| of(&d5::preview_level_up(c, &k.id))).collect()),
-                ),
+                ("previews", Value::Arr(data.classes.iter().map(|k| of(&d5::preview_level_up(c, &k.id))).collect())),
                 (
                     "multi",
                     data.classes
@@ -242,11 +239,8 @@ fn after(state: &Doc, act: &Doc) -> Option<Doc> {
     if has("export") {
         return match export(&c, act.get("export"), env) {
             Ok(f) => {
-                let body = if f.mime == "application/json" {
-                    Value::parse(&f.body).expect("JSON")
-                } else {
-                    f.body.into()
-                };
+                let body =
+                    if f.mime == "application/json" { Value::parse(&f.body).expect("JSON") } else { f.body.into() };
                 keep(obj! { "filename": f.filename, "mime": f.mime, "body": body })
             }
             Err(message) => keep(error(message)),
@@ -271,7 +265,7 @@ fn after(state: &Doc, act: &Doc) -> Option<Doc> {
         };
     }
     if has("bundle") {
-        return keep(formats::roster_bundle(&[c.clone(), c]).body.into());
+        return keep(Value::parse(&formats::roster_bundle(&[c.clone(), c]).body).expect("JSON"));
     }
     if has("sheet") {
         return keep(summary::advisor_sheet(&c).into());
@@ -306,9 +300,8 @@ fn after(state: &Doc, act: &Doc) -> Option<Doc> {
             .map(|p| Some((p.arr().first()?.num()? as i32, p.arr().get(1)?.num()? as i32)))
             .collect::<Option<_>>()?;
         let healing = input.get("healing").num()? as i32;
-        let chosen = Value::Obj(
-            rest::spendable(&c, &spent).iter().map(|(die, n)| (die.to_string(), (*n).into())).collect(),
-        );
+        let chosen =
+            Value::Obj(rest::spendable(&c, &spent).iter().map(|(die, n)| (die.to_string(), (*n).into())).collect());
         let next = rest::apply_short_rest(&c, &rest::ShortRestInput { spent, healing });
         return done(chosen, Character::from(next).to_value());
     }
@@ -326,4 +319,17 @@ fn after(state: &Doc, act: &Doc) -> Option<Doc> {
 fn every_state_is_the_typescript_engines() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/traces.jsonl");
     kit::trace::repeat(&file, after);
+}
+
+/// What the server stored is written as it was read, names this program does not know included.
+#[test]
+fn a_character_keeps_what_it_does_not_know() {
+    let text = r#"{"system":"pf2e","id":"a","newThing":{"b":[1,null,"x"]},"boosts":{"class":null,"later":2},"inventory":[{"id":"i","quantity":1.5,"charm":true}]}"#;
+    let c: Character = kit::json::read(text).expect("a character");
+    let again = Value::parse(&kit::json::write(&c).expect("JSON")).expect("JSON");
+    assert_eq!(again.get("newThing").text(), r#"{"b":[1,null,"x"]}"#);
+    assert_eq!(again.get("boosts").get("later").num(), Some(2.0));
+    assert!(again.get("boosts").has("class"));
+    assert_eq!(again.get("inventory").arr()[0].get("charm").bool(), Some(true));
+    assert!(!again.has("portrait"));
 }

@@ -2,7 +2,7 @@
 //! so the same Tailwind rules draw them.
 
 use kit::{T, act, use_t};
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use super::{Msg, icons};
 
@@ -71,16 +71,25 @@ pub fn btn(variant: V, size: S) -> String {
 }
 
 /// A button that sends `msg`.
-pub fn button(variant: V, size: S, msg: &Msg, body: Markup) -> Markup {
+pub fn button(variant: V, size: S, msg: &Msg, body: Html) -> Html {
     html! { button type="button" data-slot="button" class=(btn(variant, size)) data-do=(act(msg)) { (body) } }
 }
 
-pub fn button_off(variant: V, size: S, msg: &Msg, off: bool, body: Markup) -> Markup {
+pub fn button_off(variant: V, size: S, msg: &Msg, off: bool, body: Html) -> Html {
     html! { button type="button" data-slot="button" class=(btn(variant, size)) disabled[off] data-do=(act(msg)) { (body) } }
 }
 
+/// The way out, a link so that it works before and without the script.
+pub fn exit() -> Html {
+    html! {
+        a data-slot="button" class=(btn(V::Ghost, S::Default)) href="/games" {
+            (icons::log_out("")) " " (tc().s("roster.exit", "Exit"))
+        }
+    }
+}
+
 /// The button a `form` sends itself with.
-pub fn submit(variant: V, msg: &Msg, off: bool, body: Markup) -> Markup {
+pub fn submit(variant: V, msg: &Msg, off: bool, body: Html) -> Html {
     html! { button type="submit" data-slot="button" class=(btn(variant, S::Default)) disabled[off] data-do=(act(msg)) { (body) } }
 }
 
@@ -98,8 +107,7 @@ pub fn select_class(app: bool) -> &'static str {
 }
 
 /// `nativeSelectClass`.
-pub const NATIVE_SELECT: &str =
-    "h-9 w-full min-w-0 rounded-app-sm border border-app-border bg-app-surface px-2 text-sm text-app-text pointer-coarse:h-11";
+pub const NATIVE_SELECT: &str = "h-9 w-full min-w-0 rounded-app-sm border border-app-border bg-app-surface px-2 text-sm text-app-text pointer-coarse:h-11";
 
 /// Classes for a field that still needs a choice.
 pub fn warn_if(on: bool) -> &'static str {
@@ -107,7 +115,7 @@ pub fn warn_if(on: bool) -> &'static str {
 }
 
 /// An `option`, selected when `value` is the one shown.
-pub fn option(value: &str, current: &str, label: impl maud::Render) -> Markup {
+pub fn option(value: &str, current: &str, label: impl maud::ToHtml) -> Html {
     html! { option value=(value) selected[value == current] { (label) } }
 }
 
@@ -118,10 +126,10 @@ pub struct Choose<'a> {
     pub invalid: bool,
     /// The message, with `"$value"` where the choice goes.
     pub msg: Msg,
-    pub options: Markup,
+    pub options: Html,
 }
 
-pub fn select(of: Choose) -> Markup {
+pub fn select(of: Choose) -> Html {
     let Choose { class, value, label, invalid, msg, options } = of;
     html! {
         select class=(class) data-value=(value) aria-label=[(!label.is_empty()).then_some(label)]
@@ -129,7 +137,7 @@ pub fn select(of: Choose) -> Markup {
     }
 }
 
-pub fn checkbox(on: bool, label: Option<&str>, msg: &Msg) -> Markup {
+pub fn checkbox(on: bool, label: Option<&str>, msg: &Msg) -> Html {
     html! {
         input type="checkbox" data-slot="checkbox"
             class="size-4 shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-5 rounded-site-sm"
@@ -137,7 +145,7 @@ pub fn checkbox(on: bool, label: Option<&str>, msg: &Msg) -> Markup {
     }
 }
 
-pub fn switch(on: bool, label: &str, describedby: Option<&str>, msg: &Msg) -> Markup {
+pub fn switch(on: bool, label: &str, describedby: Option<&str>, msg: &Msg) -> Html {
     let track = if on { "bg-site-accent" } else { "bg-site-border" };
     let knob = if on { "translate-x-6 rtl:-translate-x-6" } else { "translate-x-0" };
     html! {
@@ -152,12 +160,13 @@ pub fn switch(on: bool, label: &str, describedby: Option<&str>, msg: &Msg) -> Ma
 }
 
 /// `Skeleton`.
-pub fn skeleton(class: &str) -> Markup {
-    let radius = if class.split(' ').any(|c| c == "rounded" || c.starts_with("rounded-")) { "" } else { "rounded-site-sm " };
+pub fn skeleton(class: &str) -> Html {
+    let radius =
+        if class.split(' ').any(|c| c == "rounded" || c.starts_with("rounded-")) { "" } else { "rounded-site-sm " };
     html! { div data-slot="skeleton" aria-hidden="true" class={ (radius) "bg-site-bg-subtle " (class) } {} }
 }
 
-pub fn section(title: &str, needs: usize, class: &str, action: Markup, body: Markup) -> Markup {
+pub fn section(title: &str, needs: usize, class: &str, action: Html, body: Html) -> Html {
     let needs_class = if needs > 0 { " rmhc-needs-section" } else { "" };
     html! {
         section class={ "border-b border-app-border py-4" (needs_class) " " (class) } {
@@ -173,7 +182,7 @@ pub fn section(title: &str, needs: usize, class: &str, action: Markup, body: Mar
     }
 }
 
-pub fn field(label: &str, body: Markup) -> Markup {
+pub fn field(label: &str, body: Html) -> Html {
     html! {
         label class="flex min-w-0 flex-col gap-1 text-sm" {
             span class="font-medium text-app-text-muted" { (label) }
@@ -182,12 +191,12 @@ pub fn field(label: &str, body: Markup) -> Markup {
     }
 }
 
-pub fn muted(class: &str, body: impl maud::Render) -> Markup {
+pub fn muted(class: &str, body: impl maud::ToHtml) -> Html {
     html! { p class={ "text-sm text-app-text-muted " (class) } { (body) } }
 }
 
 /// A toggle drawn as a bordered chip.
-pub fn chip(on: bool, off: bool, title: Option<&str>, msg: &Msg, body: Markup) -> Markup {
+pub fn chip(on: bool, off: bool, title: Option<&str>, msg: &Msg, body: Html) -> Html {
     let state = if on {
         "border-app-accent bg-app-surface-active font-medium text-app-text"
     } else {
@@ -203,7 +212,7 @@ pub fn chip(on: bool, off: bool, title: Option<&str>, msg: &Msg, body: Markup) -
 }
 
 /// `msg(n)` sets the value to `n`.
-pub fn stepper(label: &str, value: i32, min: i32, max: i32, msg: impl Fn(i32) -> Msg) -> Markup {
+pub fn stepper(label: &str, value: i32, min: i32, max: i32, msg: impl Fn(i32) -> Msg) -> Html {
     let t = tc();
     let class = "inline-flex size-8 items-center justify-center rounded-app-sm border border-app-border bg-app-surface text-app-text hover:bg-app-surface-hover disabled:opacity-45 pointer-coarse:size-11";
     html! {
@@ -221,7 +230,7 @@ pub fn stepper(label: &str, value: i32, min: i32, max: i32, msg: impl Fn(i32) ->
     }
 }
 
-pub fn stat_row(label: &str, value: Markup, note: &str) -> Markup {
+pub fn stat_row(label: &str, value: Html, note: &str) -> Html {
     html! {
         div class="flex items-baseline justify-between gap-3 border-b border-app-border py-1.5 last:border-b-0" {
             span class="text-sm text-app-text-muted" { (label) }
@@ -233,7 +242,7 @@ pub fn stat_row(label: &str, value: Markup, note: &str) -> Markup {
     }
 }
 
-pub fn issues(all: &[String]) -> Markup {
+pub fn issues(all: &[String]) -> Html {
     if all.is_empty() {
         return muted("", tc().s("issues.none", "No rules problems found."));
     }
@@ -245,7 +254,7 @@ pub fn issues(all: &[String]) -> Markup {
 }
 
 /// "3 to choose", beside a section's title.
-pub fn needs_count(n: usize) -> Markup {
+pub fn needs_count(n: usize) -> Html {
     if n == 0 {
         return html! {};
     }
@@ -258,7 +267,7 @@ pub fn needs_count(n: usize) -> Markup {
 }
 
 /// A "Choose" marker beside one unfilled field.
-pub fn needs(show: bool) -> Markup {
+pub fn needs(show: bool) -> Html {
     if !show {
         return html! {};
     }
@@ -287,19 +296,15 @@ pub fn picker(
     placeholder: &str,
     empty: &str,
     toggle: impl Fn(&str) -> Msg,
-) -> Markup {
+) -> Html {
     let t = tc();
     let (query, open) = state;
     let q = query.trim().to_lowercase();
-    let found = |i: &&PickerItem| q.is_empty() || i.name.to_lowercase().contains(&q) || i.meta.to_lowercase().contains(&q);
+    let found =
+        |i: &&PickerItem| q.is_empty() || i.name.to_lowercase().contains(&q) || i.meta.to_lowercase().contains(&q);
     let on = |i: &&PickerItem| selected.contains(&i.id);
-    let shown: Vec<&PickerItem> = items
-        .iter()
-        .filter(found)
-        .filter(on)
-        .chain(items.iter().filter(found).filter(|i| !on(i)))
-        .take(250)
-        .collect();
+    let shown: Vec<&PickerItem> =
+        items.iter().filter(found).filter(on).chain(items.iter().filter(found).filter(|i| !on(i))).take(250).collect();
     html! {
         div class="flex flex-col gap-2" data-key=(key) {
             input data-slot="input" class=(INPUT) value=(query) placeholder=(placeholder) aria-label=(placeholder)

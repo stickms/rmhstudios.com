@@ -2,9 +2,7 @@
 //!
 //! Tone's synths are reproduced note for note: the melodic `PolySynth` of 32 triangle voices, the drum machine's
 //! monophonic pads (the MIDI pitch is taken as a frequency in Hz, as Tone does with a number) and sample players.
-//! One thing differs: the TypeScript calls the hi-hats' `triggerAttackRelease` with the arguments of a noise synth,
-//! so Tone plays them at `velocity` seconds with a pitch of `duration` Hz. Here they sound where the pattern puts
-//! them, at 400 Hz (the pad's declared frequency).
+//! The hi-hats sound where the pattern puts them, at 400 Hz (the pad's declared frequency), as in `RMHDrums.ts`.
 
 use crate::engine::export::{ExportRange, beats_to_seconds};
 use crate::engine::midi::flatten_pattern;
@@ -56,7 +54,8 @@ impl Envelope {
 
     /// How long a note held `held` seconds sounds.
     pub fn length(&self, held: f64) -> f64 {
-        if self.sustain == 0.0 { (self.attack + self.decay).min(held + self.release) } else { held + self.release }
+        let struck = self.attack + self.decay;
+        if self.sustain == 0.0 && held >= struck { struck } else { held + self.release }
     }
 }
 
@@ -65,8 +64,13 @@ pub enum Voice {
     /// A triangle of the melodic synth.
     Lead,
     /// A sine falling from `octaves` times its pitch in `pitch_decay` seconds (kick and toms).
-    Membrane { pitch_decay: f64, octaves: f64 },
-    Noise { pink: bool },
+    Membrane {
+        pitch_decay: f64,
+        octaves: f64,
+    },
+    Noise {
+        pink: bool,
+    },
     Metal,
     /// The other pads: a short triangle.
     Perc,

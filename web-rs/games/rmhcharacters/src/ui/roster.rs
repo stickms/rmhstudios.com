@@ -1,7 +1,7 @@
 //! The roster (the app's main menu): every character on the account, new, import, export all and exit.
 
 use kit::{Cx, act, use_t};
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use super::widgets::{self, S, V, tc};
 use super::{App, Import, ImportMsg, Msg, Route, dialog, icons, summary, with_env};
@@ -10,7 +10,7 @@ use crate::engine::pending::pending;
 use crate::engine::summary::system_label;
 use crate::engine::types::*;
 
-fn row_skeleton(i: usize) -> Markup {
+fn row_skeleton(i: usize) -> Html {
     let width = format!("inline-size:{}rem", 9 + (i * 5) % 6);
     html! {
         li aria-hidden="true" class="flex items-center gap-3 border-b border-app-border py-3" {
@@ -30,7 +30,7 @@ fn row_skeleton(i: usize) -> Markup {
     }
 }
 
-pub fn view(app: &App, loading: bool) -> Markup {
+pub fn view(app: &App, loading: bool) -> Html {
     let t = tc();
     let characters = &app.roster.characters;
     let migrated = app.roster.migrated;
@@ -39,7 +39,7 @@ pub fn view(app: &App, loading: bool) -> Markup {
             header class="flex flex-col gap-2 border-b border-app-border pb-4" {
                 div class="flex items-start justify-between gap-3" {
                     h1 class="text-2xl font-semibold text-app-text" { (t.s("title-v2", "RMH Dungeons & Finders")) }
-                    (widgets::button(V::Ghost, S::Default, &Msg::Quit, html! { (icons::log_out("")) " " (t.s("roster.exit", "Exit")) }))
+                    (widgets::exit())
                 }
                 p class="max-w-2xl text-sm text-app-text-muted" {
                     (t.s("intro", "Build and run characters for D&D 5e (2024 rules) and Pathfinder 2e (Remaster). Every number is computed from the rules, the advisor answers questions about your build, and characters move in and out as Foundry VTT, Pathbuilder, D&D Beyond or Markdown."))
@@ -84,7 +84,7 @@ pub fn view(app: &App, loading: bool) -> Markup {
     }
 }
 
-fn row(c: &Character) -> Markup {
+fn row(c: &Character) -> Html {
     let t = tc();
     let p = pending(c);
     let to_finish = p.build + p.spells;
@@ -123,31 +123,35 @@ fn row(c: &Character) -> Markup {
     }
 }
 
-pub fn import_dialog(app: &App) -> Markup {
+pub fn import_dialog(app: &App) -> Html {
     let t = tc();
     let Some(import) = &app.import else { return html! {} };
     let paste = app.draft("paste");
     let paste_label = t.s("import.paste", "Or paste JSON here");
-    dialog::shell("max-w-lg", "rmhc-dialog-title", html! {
-        (dialog::header(t.s("import.title", "Import characters"), Some(t.s("import.formats-v2",
-            "Reads RMH Dungeons & Finders, Foundry VTT (dnd5e and pf2e), Pathbuilder 2e and D&D Beyond JSON."))))
-        div class="rmhc-drop flex flex-col items-center gap-2 rounded-app border border-dashed border-app-border p-6 text-center"
-            data-over=(if import.over { "true" } else { "false" }) data-drop="" role="region"
-            aria-label=(t.s("import.dropZone", "File drop area")) {
-            (icons::upload("size-6 text-app-text-muted"))
-            p class="text-sm text-app-text-muted" { (t.s("import.drop", "Drop a file here, or")) }
-            (widgets::button(V::Default, S::Default, &Msg::Import(ImportMsg::Choose), html! { (t.s("import.choose", "Choose file")) }))
-            input type="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-hidden="true" data-file="import";
-        }
-        textarea data-slot="textarea" dir="auto" class=(widgets::TEXTAREA) rows="4" placeholder=(paste_label) aria-label=(paste_label)
-            data-value=(paste) data-input=(act(&Msg::Draft("paste".into(), "$value".into()))) { (paste) }
-        @if !import.error.is_empty() { p role="alert" class="text-sm text-app-danger" { (import.error) } }
-        (dialog::footer(html! {
-            (widgets::button(V::Ghost, S::Default, &Msg::Import(ImportMsg::Close), html! { (t.s("common.cancel", "Cancel")) }))
-            (widgets::button_off(V::Primary, S::Default, &Msg::Import(ImportMsg::Pasted), paste.trim().is_empty(),
-                html! { (t.s("import.pasteAction", "Import pasted JSON")) }))
-        }))
-    })
+    dialog::shell(
+        "max-w-lg",
+        "rmhc-dialog-title",
+        html! {
+            (dialog::header(t.s("import.title", "Import characters"), Some(t.s("import.formats-v2",
+                "Reads RMH Dungeons & Finders, Foundry VTT (dnd5e and pf2e), Pathbuilder 2e and D&D Beyond JSON."))))
+            div class="rmhc-drop flex flex-col items-center gap-2 rounded-app border border-dashed border-app-border p-6 text-center"
+                data-over=(if import.over { "true" } else { "false" }) data-drop="" role="region"
+                aria-label=(t.s("import.dropZone", "File drop area")) {
+                (icons::upload("size-6 text-app-text-muted"))
+                p class="text-sm text-app-text-muted" { (t.s("import.drop", "Drop a file here, or")) }
+                (widgets::button(V::Default, S::Default, &Msg::Import(ImportMsg::Choose), html! { (t.s("import.choose", "Choose file")) }))
+                input type="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-hidden="true" data-file="import";
+            }
+            textarea data-slot="textarea" dir="auto" class=(widgets::TEXTAREA) rows="4" placeholder=(paste_label) aria-label=(paste_label)
+                data-value=(paste) data-input=(act(&Msg::Draft("paste".into(), "$value".into()))) {}
+            @if !import.error.is_empty() { p role="alert" class="text-sm text-app-danger" { (import.error) } }
+            (dialog::footer(html! {
+                (widgets::button(V::Ghost, S::Default, &Msg::Import(ImportMsg::Close), html! { (t.s("common.cancel", "Cancel")) }))
+                (widgets::button_off(V::Primary, S::Default, &Msg::Import(ImportMsg::Pasted), paste.trim().is_empty(),
+                    html! { (t.s("import.pasteAction", "Import pasted JSON")) }))
+            }))
+        },
+    )
 }
 
 pub fn import(app: &mut App, msg: ImportMsg, cx: &mut Cx<Msg>) {
@@ -196,8 +200,11 @@ fn read(app: &mut App, text: &str, cx: &mut Cx<Msg>) {
     for turn in app.roster.add(list) {
         app.schedule(turn, cx);
     }
-    let said = tc().with("import.done", "Imported {{count}} character(s) from {{source}}.",
-        &[("count", &count), ("source", &result.source)]);
+    let said = tc().with(
+        "import.done",
+        "Imported {{count}} character(s) from {{source}}.",
+        &[("count", &count), ("source", &result.source)],
+    );
     app.toast(false, said, cx);
     app.drafts.remove("paste");
     app.import = None;

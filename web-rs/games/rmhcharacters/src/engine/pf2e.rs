@@ -152,7 +152,13 @@ pub fn skill_rank(c: &Pf2eCharacter, skill: &str) -> i32 {
         if lvl > c.level || chosen != skill {
             continue;
         }
-        let cap = if lvl >= 15 { 4 } else if lvl >= 7 { 3 } else { 2 };
+        let cap = if lvl >= 15 {
+            4
+        } else if lvl >= 7 {
+            3
+        } else {
+            2
+        };
         if rank < cap {
             rank += 1;
         }
@@ -498,12 +504,10 @@ pub fn eligible_feats(c: &Pf2eCharacter, slot: &Slot) -> Vec<&'static Pf2eFeat> 
             let owner = f.owner.map(|o| o.0);
             match slot.kind {
                 "ancestry" => {
-                    &*f.kind == "ancestry"
-                        && (owner == Some(&c.ancestry_id) || owner == Some(&c.heritage_id))
+                    &*f.kind == "ancestry" && (owner == Some(&c.ancestry_id) || owner == Some(&c.heritage_id))
                 }
                 "class" => {
-                    (&*f.kind == "class" && owner == Some(&c.class_id))
-                        || (&*f.kind == "archetype" && slot.level >= 2)
+                    (&*f.kind == "class" && owner == Some(&c.class_id)) || (&*f.kind == "archetype" && slot.level >= 2)
                 }
                 "skill" | "bonus" => &*f.kind == "skill",
                 "general" => &*f.kind == "general" || &*f.kind == "skill",

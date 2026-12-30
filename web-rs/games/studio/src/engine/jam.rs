@@ -129,6 +129,9 @@ pub enum Waiting {
     Nothing,
 }
 
+/// The shared parts as last looked at.
+type Seen = (Rc<Vec<Track>>, Rc<Clips>, Rc<Vec<Pattern>>, String);
+
 /// The sync's own state (the module's variables).
 #[derive(Default)]
 pub struct Sync {
@@ -138,7 +141,7 @@ pub struct Sync {
     inflight: BTreeSet<String>,
     releases: BTreeMap<String, u32>,
     flushing: bool,
-    seen: Option<(Rc<Vec<Track>>, Rc<Clips>, Rc<Vec<Pattern>>, String)>,
+    seen: Option<Seen>,
     waiting: BTreeMap<u32, Waiting>,
     next: u32,
     /// The code to join, or None to host.
@@ -153,7 +156,13 @@ fn text(value: &impl Serialize) -> String {
 fn shared_track(track: &Track, clips: &Clips) -> JamTrack {
     JamTrack {
         track: track.clone(),
-        clips: track.clip_ids.iter().filter_map(|id| clips.get(id)).filter(|c| c.kind != ClipType::Audio).cloned().collect(),
+        clips: track
+            .clip_ids
+            .iter()
+            .filter_map(|id| clips.get(id))
+            .filter(|c| c.kind != ClipType::Audio)
+            .cloned()
+            .collect(),
     }
 }
 

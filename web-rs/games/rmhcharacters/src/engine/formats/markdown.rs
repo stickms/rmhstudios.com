@@ -47,11 +47,8 @@ pub fn dnd5e_markdown(c: &Dnd5eCharacter) -> String {
     let saves = d5::save_proficiencies(c);
     let ac = d5::armor_class(c);
     let skills = d5::skill_lines(c);
-    let player = if c.base.player_name.is_empty() {
-        String::new()
-    } else {
-        format!(" · Player: {}", c.base.player_name)
-    };
+    let player =
+        if c.base.player_name.is_empty() { String::new() } else { format!(" · Player: {}", c.base.player_name) };
     let name = if c.base.name.is_empty() { "Unnamed" } else { &c.base.name };
     let [head, rule] = table_head();
     let mut lines: Vec<String> = vec![
@@ -75,10 +72,7 @@ pub fn dnd5e_markdown(c: &Dnd5eCharacter) -> String {
         String::new(),
         head,
         rule,
-        format!(
-            "| {} |",
-            ABILITIES.map(|a| format!("{} ({})", scores[a], s(d5::ability_mod(scores[a])))).join(" | ")
-        ),
+        format!("| {} |", ABILITIES.map(|a| format!("{} ({})", scores[a], s(d5::ability_mod(scores[a])))).join(" | ")),
         String::new(),
         format!(
             "**Saving throws:** {}",
@@ -151,7 +145,8 @@ pub fn dnd5e_markdown(c: &Dnd5eCharacter) -> String {
                 ids.push(id);
             }
         }
-        let mut spells: Vec<&Dnd5eSpell> = ids.iter().filter_map(|id| d.spells.0.iter().find(|x| *x.id == **id)).collect();
+        let mut spells: Vec<&Dnd5eSpell> =
+            ids.iter().filter_map(|id| d.spells.0.iter().find(|x| *x.id == **id)).collect();
         // The names of the data are plain English: `localeCompare` without the case.
         spells.sort_by_cached_key(|x| (x.level, x.name.to_lowercase()));
         for lvl in 0..=9 {
@@ -188,11 +183,8 @@ pub fn pf2e_markdown(c: &Pf2eCharacter) -> String {
     let ac = p2::armor_class(c);
     let per = p2::perception(c);
     let sv = |k: &str| s(p2::save(c, k).bonus);
-    let player = if c.base.player_name.is_empty() {
-        String::new()
-    } else {
-        format!(" · Player: {}", c.base.player_name)
-    };
+    let player =
+        if c.base.player_name.is_empty() { String::new() } else { format!(" · Player: {}", c.base.player_name) };
     let name = if c.base.name.is_empty() { "Unnamed" } else { &c.base.name };
     let [head, rule] = table_head();
     let mut lines: Vec<String> = vec![
@@ -249,13 +241,8 @@ pub fn pf2e_markdown(c: &Pf2eCharacter) -> String {
         format!("- **{}** {}, {}{traits}", x.name, x.attack.map(s).join(" / "), x.damage)
     }));
     if let Some(sc) = p2::spellcasting(c) {
-        let slots: Vec<String> = sc
-            .slots
-            .iter()
-            .enumerate()
-            .filter(|(_, n)| **n != 0)
-            .map(|(i, n)| format!("{}:{n}", i + 1))
-            .collect();
+        let slots: Vec<String> =
+            sc.slots.iter().enumerate().filter(|(_, n)| **n != 0).map(|(i, n)| format!("{}:{n}", i + 1)).collect();
         lines.extend([
             String::new(),
             "## Spellcasting".to_owned(),

@@ -43,7 +43,6 @@ const STILL_OLD: Record<string, string> = {
   'lights-out': '/b/$ /boards /new',
   lists: '/$',
   marathon: '/$ .',
-  mjify: '.',
   moments: '/$',
   'office-hours': '/$ .',
   personas: '/$',

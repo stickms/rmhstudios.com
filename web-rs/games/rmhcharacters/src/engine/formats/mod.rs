@@ -57,19 +57,14 @@ pub fn export_character(c: &Character, format: ExportFormat, env: &mut dyn Env) 
     };
     let md = |body: String| ExportFile { filename: format!("{base}.md"), mime: "text/markdown", body };
     Ok(match (format, c) {
-        (ExportFormat::Native, _) => json(
-            obj! { "format": NATIVE_FORMAT, "version": NATIVE_VERSION, "character": c.to_value() },
-            ".rmhc",
-        ),
-        (ExportFormat::Foundry, Character::Dnd5e(c)) => {
-            json(foundry::export_foundry_dnd5e(c, env), ".foundry-dnd5e")
+        (ExportFormat::Native, _) => {
+            json(obj! { "format": NATIVE_FORMAT, "version": NATIVE_VERSION, "character": c.to_value() }, ".rmhc")
         }
+        (ExportFormat::Foundry, Character::Dnd5e(c)) => json(foundry::export_foundry_dnd5e(c, env), ".foundry-dnd5e"),
         (ExportFormat::Foundry, Character::Pf2e(c)) => json(foundry::export_foundry_pf2e(c, env), ".foundry-pf2e"),
         (ExportFormat::Markdown, Character::Dnd5e(c)) => md(markdown::dnd5e_markdown(c)),
         (ExportFormat::Markdown, Character::Pf2e(c)) => md(markdown::pf2e_markdown(c)),
-        (ExportFormat::Pathbuilder, Character::Pf2e(c)) => {
-            json(pathbuilder::export_pathbuilder(c), ".pathbuilder")
-        }
+        (ExportFormat::Pathbuilder, Character::Pf2e(c)) => json(pathbuilder::export_pathbuilder(c), ".pathbuilder"),
         (ExportFormat::Pathbuilder, Character::Dnd5e(_)) => {
             return Err("Pathbuilder only reads Pathfinder characters.");
         }
@@ -148,8 +143,6 @@ pub fn import_text(text: &str, env: &mut dyn Env) -> Result<ImportResult, &'stat
 pub fn dedupe_ids(incoming: Vec<Character>, existing: &[Character], env: &mut dyn Env) -> Vec<Character> {
     incoming
         .into_iter()
-        .map(|c| {
-            if existing.iter().any(|e| e.id == c.id) { clone_character(&c, None, env) } else { c }
-        })
+        .map(|c| if existing.iter().any(|e| e.id == c.id) { clone_character(&c, None, env) } else { c })
         .collect()
 }

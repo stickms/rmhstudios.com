@@ -6,24 +6,24 @@
 mod browser;
 mod build5e;
 mod buildpf;
-mod dialog;
-mod editor;
+pub mod dialog;
 mod edit;
+pub mod editor;
 mod icons;
 mod markdown;
-mod parties;
-mod party;
-mod rolls;
+pub mod parties;
+pub mod party;
+pub mod rolls;
 mod roster;
 mod sheet5e;
 mod sheetpf;
 mod widgets;
 
 use kit::{Cx, Game, Key, Start, act, use_t};
-use maud::{Markup, html};
+use maud::{Html, html};
 use serde::{Deserialize, Serialize};
 
-use crate::engine::advisor::{AdvisorReply, Advisor, ADVISOR_PATH};
+use crate::engine::advisor::{ADVISOR_PATH, Advisor, AdvisorReply};
 use crate::engine::store::{self, CharacterList, Roster, Status, Turn};
 use crate::engine::types::*;
 use crate::engine::value::Value;
@@ -116,7 +116,6 @@ pub enum Msg {
     Go(Route),
     /// The address changed under us (back, forward).
     Address(Route),
-    Quit,
     Retry,
     Dark(bool),
     Visible(bool),
@@ -361,7 +360,7 @@ impl App {
         cx.send("POST", ADVISOR_PATH, Some(&ask), move |a| Msg::Advice(AdviceMsg::Answered(id, a.status, a.text)));
     }
 
-    fn toaster(&self) -> Markup {
+    fn toaster(&self) -> Html {
         let t = use_t("shared");
         html! {
             div class="pointer-events-none fixed inset-x-0 top-0 z-100 flex flex-col items-center gap-2 px-3 pt-[calc(var(--app-safe-top)+1rem)] rmhc-noprint"
@@ -380,7 +379,7 @@ impl App {
         }
     }
 
-    fn signed_out(&self) -> Markup {
+    fn signed_out(&self) -> Html {
         let t = widgets::tc();
         let back = match &self.query_code {
             Some(code) => format!("%2Frmhcharacters%3Fparty%3D{code}"),
@@ -389,8 +388,7 @@ impl App {
         html! {
             div class="rmhc-page" {
                 div class="flex justify-end" {
-                    (widgets::button(widgets::V::Ghost, widgets::S::Default, &Msg::Quit,
-                        html! { (icons::log_out("")) " " (t.s("roster.exit", "Exit")) }))
+                    (widgets::exit())
                 }
                 div data-slot="empty-state" class="flex flex-col items-start gap-2 py-8" {
                     p class="t-heading text-site-text" { (t.s("signin.title", "Sign in to build your characters")) }
@@ -407,13 +405,15 @@ impl App {
         }
     }
 
-    fn page(&self) -> Markup {
+    fn page(&self) -> Html {
         let t = widgets::tc();
         let loading = matches!(self.roster.status, Status::Idle | Status::Loading);
         if loading {
             return match self.route {
                 Route::Roster => roster::view(self, true),
-                _ => html! { p role="status" class="py-8 text-sm text-app-text-muted" { (t.s("app.loading", "Loading your characters…")) } },
+                _ => {
+                    html! { p role="status" class="py-8 text-sm text-app-text-muted" { (t.s("app.loading", "Loading your characters…")) } }
+                }
             };
         }
         if self.roster.status == Status::Error {
@@ -495,12 +495,10 @@ impl Game for App {
             Msg::Address(route) => {
                 if route != self.route {
                     self.route = route;
-                    self.arrive(cx);
+                    if self.signed_in {
+                        self.arrive(cx);
+                    }
                 }
-            }
-            Msg::Quit => {
-                self.flush(cx);
-                cx.go("/games");
             }
             Msg::Retry => {
                 self.roster.status = Status::Idle;
@@ -514,21 +512,19 @@ impl Game for App {
                 }
             }
             Msg::Flush => self.flush(cx),
-            Msg::Loaded(status, text) => {
-                match (status, kit::json::read::<CharacterList>(&text)) {
-                    (200..=299, Some(list)) => {
-                        let stored = self.legacy.take();
-                        let local = with_env!(cx, env => store::legacy_roster(stored.as_deref(), &mut env));
-                        for id in self.roster.loaded(list.characters, local) {
-                            if let Some(body) = self.roster.body(&id) {
-                                self.put(&id, &body, cx);
-                            }
+            Msg::Loaded(status, text) => match (status, kit::json::read::<CharacterList>(&text)) {
+                (200..=299, Some(list)) => {
+                    let stored = self.legacy.take();
+                    let local = with_env!(cx, env => store::legacy_roster(stored.as_deref(), &mut env));
+                    for id in self.roster.loaded(list.characters, local) {
+                        if let Some(body) = self.roster.body(&id) {
+                            self.put(&id, &body, cx);
                         }
-                        self.arrive(cx);
                     }
-                    _ => self.roster.load_failed(),
+                    self.arrive(cx);
                 }
-            }
+                _ => self.roster.load_failed(),
+            },
             Msg::SaveDue(id, turn) => {
                 if let Some(body) = self.roster.due(&id, turn) {
                     self.put(&id, &body, cx);
@@ -559,7 +555,8 @@ impl Game for App {
             Msg::Deleted(_, before, ok) => {
                 if !ok {
                     self.roster.restore(before);
-                    let text = widgets::tc().s("roster.deleteFailed", "That character could not be deleted. Try again.");
+                    let text =
+                        widgets::tc().s("roster.deleteFailed", "That character could not be deleted. Try again.");
                     self.toast(true, text, cx);
                 }
             }
@@ -599,7 +596,8 @@ impl Game for App {
                     if ok {
                         self.toast(false, t.s("invite.copied", "Link copied."), cx);
                     } else {
-                        let text = t.s("invite.copyFailed", "The link could not be copied. Select it and copy it by hand.");
+                        let text =
+                            t.s("invite.copyFailed", "The link could not be copied. Select it and copy it by hand.");
                         self.toast(true, text, cx);
                     }
                 } else if ok {
@@ -624,7 +622,7 @@ impl Game for App {
         }
     }
 
-    fn view(&self) -> Markup {
+    fn view(&self) -> Html {
         let theme = if self.dark { "app-theme rmhc-app" } else { "app-theme rmhc-app app-light" };
         html! {
             div class=(theme) data-app-theme=(if self.dark { "dark" } else { "light" }) data-tier="app" {

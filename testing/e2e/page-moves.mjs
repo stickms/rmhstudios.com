@@ -41,6 +41,8 @@ const VISITOR = [
   ['/developer', '/credits'],
   ['/credits', '/explore'],
   ['/explore', '/games'],
+  ['/tools', '/mjify'],
+  ['/mjify', '/library'],
   ['/es/games', '/es/library'],
   ['/ar/library', '/ar/games'],
 ];

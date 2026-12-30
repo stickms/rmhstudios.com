@@ -28,8 +28,9 @@ const games = readdirSync(GAMES)
   .filter((id) => existsSync(new URL(`${id}/page.json`, GAMES)) && (!args.game || args.game === id))
   .map((id) => {
     const manifest = readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
-    const { ground } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
-    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground };
+    const { ground, signedInUnless } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
+    // An app for members: Node sends a visitor to sign in, and it has no way back to the games, as React's has none.
+    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground, members: Boolean(signedInUnless) };
   });
 const SIZES = [
   { width: 1280, height: 800 },
@@ -106,6 +107,7 @@ const started = (page) => page.waitForSelector('#play[data-started]', { state: '
 const rgb = (hex) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
 async function page(browser, game, size, who, cookies) {
+  if (game.members && who === 'a visitor') return asked(browser, game, size);
   const { context, page, wrong } = await open(browser, { size, cookies });
   try {
     const answer = await page.goto(BASE + game.path);
@@ -113,7 +115,7 @@ async function page(browser, game, size, who, cookies) {
     await started(page);
     await page.waitForLoadState('networkidle');
     wrong.push(
-      ...(await page.evaluate((ground) => {
+      ...(await page.evaluate(([ground, members]) => {
         const out = [];
         if (document.getElementById('play-wait')) out.push('the loading frame is still there');
         if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
@@ -126,10 +128,10 @@ async function page(browser, game, size, who, cookies) {
           const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
           if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
         }
-        if (!document.querySelector('#play a[href="/games"]')) out.push('no way back to /games');
+        if (!members && !document.querySelector('#play a[href="/games"]')) out.push('no way back to /games');
         for (const img of document.images) if (img.complete && !img.naturalWidth) out.push(`broken: ${img.src}`);
         return out;
-      }, rgb(game.ground))),
+      }, [rgb(game.ground), game.members])),
     );
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
@@ -139,8 +141,18 @@ async function page(browser, game, size, who, cookies) {
   say(`${game.id}, ${who}, ${size.width}`, wrong);
 }
 
-async function arabic(browser, game) {
-  const { context, page, wrong } = await open(browser, { language: 'ar', size: SIZES[1] });
+/** A members' app sends a visitor to sign in. */
+async function asked(browser, game, size) {
+  const { context, page, wrong } = await open(browser, { size });
+  // The page it leads to is the site's, with its own concerns.
+  await page.goto(BASE + game.path).catch((error) => wrong.push(String(error).split('\n')[0]));
+  const to = page.url().includes('/login') ? [] : [`a visitor was not asked to sign in: ${page.url()}`];
+  await context.close();
+  say(`${game.id}, a visitor, ${size.width}`, to);
+}
+
+async function arabic(browser, game, member) {
+  const { context, page, wrong } = await open(browser, { language: 'ar', size: SIZES[1], cookies: game.members ? member : [] });
   await page.goto(BASE + game.path);
   await started(page).catch(() => wrong.push('it does not start'));
   const [dir, over] = await page.evaluate(() => [
@@ -154,8 +166,8 @@ async function arabic(browser, game) {
 }
 
 /** From the library to the game, back by the browser, and there again by the game's own link. */
-async function moves(browser, game) {
-  const { context, page, wrong } = await open(browser);
+async function moves(browser, game, member) {
+  const { context, page, wrong } = await open(browser, { cookies: game.members ? member : [] });
   const asked = [];
   page.on('request', (request) => asked.push(request.url()));
   try {
@@ -178,7 +190,8 @@ async function moves(browser, game) {
     if (await page.$('#play')) wrong.push('back shows the game');
     await page.goForward();
     await started(page);
-    await page.click('#play a[href="/games"]');
+    if (game.members) await page.goto(`${BASE}/games`);
+    else await page.click('#play a[href="/games"]');
     await page.waitForURL('**/games');
     await page.waitForSelector('main h1');
     await page.waitForTimeout(400);
@@ -191,8 +204,8 @@ async function moves(browser, game) {
   say(`${game.id}, to it and back`, wrong);
 }
 
-async function failures(browser, game) {
-  const { context, page, wrong } = await open(browser);
+async function failures(browser, game, member) {
+  const { context, page, wrong } = await open(browser, { cookies: game.members ? member : [] });
   // The script never comes: the page says so by itself, with the ways on.
   await page.route('**/assets/rs/games/*.js', () => {});
   await page.goto(BASE + game.path, { waitUntil: 'commit' });
@@ -224,9 +237,9 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
         page(browser, game, size, 'a visitor', []),
         page(browser, game, size, 'a member', member),
       ]),
-      arabic(browser, game),
+      arabic(browser, game, member),
     ]);
-    await Promise.all([moves(browser, game), failures(browser, game)]);
+    await Promise.all([moves(browser, game, member), failures(browser, game, member)]);
     const own = new URL(`${game.id}/e2e.mjs`, GAMES);
     if (existsSync(own)) {
       const { default: checks } = await import(own);

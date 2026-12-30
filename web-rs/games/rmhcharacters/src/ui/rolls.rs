@@ -2,7 +2,7 @@
 //! a party, and the short rest's Hit Dice. A table roll is only asked for: the server reads the character and rolls.
 
 use kit::{Cx, act, use_t};
-use maud::{Markup, html};
+use maud::{Html, html};
 use serde::{Deserialize, Serialize};
 
 use super::widgets::{self, S, V};
@@ -67,7 +67,9 @@ impl Spec {
             "initiative" => t.s("what.initiative", "Initiative").into(),
             "perception" => t.s("what.perception", "Perception").into(),
             "attack" => t.with("what.attack", "{{name}} to hit", &[("name", &name)]).into_owned(),
-            "strike" => t.with("what.strike", "{{name}}, attack {{n}}", &[("name", &name), ("n", &self.step)]).into_owned(),
+            "strike" => {
+                t.with("what.strike", "{{name}}, attack {{n}}", &[("name", &name), ("n", &self.step)]).into_owned()
+            }
             "damage" => t.with("what.damage", "{{name}} damage", &[("name", &name)]).into_owned(),
             _ => self.name.clone(),
         }
@@ -92,7 +94,7 @@ impl Spec {
 }
 
 /// A roll button on a sheet line's value; outside the player's own sheet, the value only.
-pub fn button(spec: Spec, label: String, read_only: bool) -> Markup {
+pub fn button(spec: Spec, label: String, read_only: bool) -> Html {
     if read_only {
         return html! { span class="font-mono text-sm tabular-nums text-app-text" { (label) } };
     }
@@ -174,7 +176,14 @@ fn words(cx: &mut Cx<Top>) -> impl FnMut() -> u32 + '_ {
     move || (cx.random() * 4_294_967_296.0) as u32
 }
 
-fn record(app: &mut App, label: String, outcome: RollOutcome, attack: Option<(String, String)>, kind: Option<String>, cx: &mut Cx<Top>) {
+fn record(
+    app: &mut App,
+    label: String,
+    outcome: RollOutcome,
+    attack: Option<(String, String)>,
+    kind: Option<String>,
+    cx: &mut Cx<Top>,
+) {
     let exhaustion = use_t("character-rolls").s("result.exhaustion", "exhaustion");
     let text = rolls::format_outcome(&outcome, exhaustion);
     let r = &mut app.rolls;
@@ -244,7 +253,8 @@ pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Top>) {
             let Some(c) = app.character() else { return };
             let five = c.system() == GameSystem::Dnd5e;
             let exhaustion = c.as_dnd5e().map_or(0, |c| c.exhaustion);
-            let attack = matches!(spec.kind.as_str(), "attack" | "strike").then(|| (spec.name.clone(), spec.damage.clone()));
+            let attack =
+                matches!(spec.kind.as_str(), "attack" | "strike").then(|| (spec.name.clone(), spec.damage.clone()));
             let options = D20Options {
                 bonus: spec.bonus,
                 mode: if five { app.rolls.mode } else { RollMode::Normal },
@@ -285,7 +295,8 @@ pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Top>) {
         }
         Msg::Critical => {
             let Some((name, text)) = app.rolls.last.as_ref().and_then(|l| l.attack.clone()) else { return };
-            let label = use_t("character-rolls").with("what.criticalDamage", "{{name}} critical damage", &[("name", &name)]);
+            let label =
+                use_t("character-rolls").with("what.criticalDamage", "{{name}} critical damage", &[("name", &name)]);
             damage(app, label.into_owned(), &text, true, cx);
         }
         Msg::Clear => {
@@ -318,7 +329,9 @@ pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Top>) {
             // Largest dice first, one roll each, so every die is its own line in the log.
             let queue: Vec<i32> = rest::hit_dice_left(c)
                 .iter()
-                .flat_map(|p| std::iter::repeat_n(p.die, chosen.iter().find(|x| x.0 == p.die).map_or(0, |x| x.1).max(0) as usize))
+                .flat_map(|p| {
+                    std::iter::repeat_n(p.die, chosen.iter().find(|x| x.0 == p.die).map_or(0, |x| x.1).max(0) as usize)
+                })
                 .collect();
             let Some(state) = &mut app.editor.rest else { return };
             if state.busy {
@@ -431,7 +444,7 @@ fn error_text(error: &str) -> &'static str {
 }
 
 /// `CopyButton`: it says "Copied" for a moment.
-fn copy_button(app: &App, key: &str, value: &str, label: &str) -> Markup {
+fn copy_button(app: &App, key: &str, value: &str, label: &str) -> Html {
     let done = use_t("c-ui").s("copied", "Copied");
     let copied = app.copied.as_ref().is_some_and(|c| c.0 == key);
     html! {
@@ -444,7 +457,7 @@ fn copy_button(app: &App, key: &str, value: &str, label: &str) -> Markup {
 }
 
 /// The dice bar above a sheet.
-pub fn bar(app: &App, c: &Character) -> Markup {
+pub fn bar(app: &App, c: &Character) -> Html {
     let t = use_t("character-rolls");
     let r = &app.rolls;
     let five = c.system() == GameSystem::Dnd5e;
@@ -550,7 +563,7 @@ pub fn bar(app: &App, c: &Character) -> Markup {
 }
 
 /// "Roll for the table": the switch, who sees it, the server's result and the critical follow-up.
-fn table_controls(app: &App, five: bool) -> Markup {
+fn table_controls(app: &App, five: bool) -> Html {
     let t = use_t("party-rolls");
     let r = &app.rolls;
     let last = r.table_last.as_ref();

@@ -244,5 +244,11 @@ pub fn format_dice(terms: &[Term]) -> String {
 }
 
 fn sign_of(sign: i32, i: usize) -> &'static str {
-    if sign == -1 { "-" } else if i == 0 { "" } else { "+" }
+    if sign == -1 {
+        "-"
+    } else if i == 0 {
+        ""
+    } else {
+        "+"
+    }
 }

@@ -13,10 +13,8 @@ pub struct Pending {
 }
 
 fn builds(issues: Vec<String>) -> i32 {
-    issues
-        .iter()
-        .filter(|i| *i != "The character has no name." && !i.contains("spells prepared, the limit is"))
-        .count() as i32
+    issues.iter().filter(|i| *i != "The character has no name." && !i.contains("spells prepared, the limit is")).count()
+        as i32
 }
 
 pub fn pending(c: &Character) -> Pending {

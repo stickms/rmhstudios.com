@@ -213,19 +213,14 @@ pub fn export_foundry_dnd5e(c: &Dnd5eCharacter, env: &mut dyn Env) -> Value {
     let max = d5::max_hp(c);
     let abilities: Obj = ABILITIES
         .iter()
-        .map(|&a| {
-            (a.word().to_owned(), obj! { "value": scores[a], "proficient": i32::from(saves.contains(&a)) })
-        })
+        .map(|&a| (a.word().to_owned(), obj! { "value": scores[a], "proficient": i32::from(saves.contains(&a)) }))
         .collect();
     let skills: Obj = DND5E_SKILLS
         .iter()
         .map(|&(id, _, ability)| {
             let key = DND_SKILL_KEY.iter().find(|k| k.0 == id).map_or("", |k| k.1);
-            let value = if c.expertise.iter().any(|s| s == id) {
-                2
-            } else {
-                i32::from(c.skills.iter().any(|s| s == id))
-            };
+            let value =
+                if c.expertise.iter().any(|s| s == id) { 2 } else { i32::from(c.skills.iter().any(|s| s == id)) };
             (key.to_owned(), obj! { "value": value, "ability": ability.word() })
         })
         .collect();
@@ -281,10 +276,8 @@ pub fn export_foundry_pf2e(c: &Pf2eCharacter, env: &mut dyn Env) -> Value {
     let ancestry = p2::ancestry_of(c);
     if let Some(a) = ancestry {
         let size: String = a.size.to_lowercase().chars().take(3).collect();
-        let system = with(
-            obj! { "slug": a.id.0, "hp": a.hp, "speed": a.speed, "size": size },
-            desc(&traits_text(&a.features)),
-        );
+        let system =
+            with(obj! { "slug": a.id.0, "hp": a.hp, "speed": a.speed, "size": size }, desc(&traits_text(&a.features)));
         items.push(item(env, "ancestry", &a.name, system));
     }
     if let Some(h) = p2::heritage_of(c) {
@@ -470,10 +463,7 @@ pub fn export_foundry_pf2e(c: &Pf2eCharacter, env: &mut dyn Env) -> Value {
         .map(|(k, v)| (k.to_owned(), v.iter().map(|a| a.word()).collect::<Vec<_>>().into()))
         .collect();
     let flaws: Vec<&str> = c.boosts.ancestry_flaws.iter().map(|a| a.word()).collect();
-    let skills: Obj = PF2E_SKILLS
-        .iter()
-        .map(|s| ((*s).to_owned(), obj! { "rank": p2::skill_rank(c, s) }))
-        .collect();
+    let skills: Obj = PF2E_SKILLS.iter().map(|s| ((*s).to_owned(), obj! { "rank": p2::skill_rank(c, s) })).collect();
     let languages: Vec<String> = c.base.languages.iter().map(|l| l.to_lowercase()).collect();
     let current = c.base.hp.current;
     let system = obj! {
@@ -626,7 +616,8 @@ pub fn import_foundry_dnd5e(json: &Value, env: &mut dyn Env) -> Dnd5eCharacter {
     }
     let subclasses: Vec<&Value> = items_of(json, "subclass").collect();
     for ci in items_of(json, "class") {
-        let klass = match_value(&d.classes, ci.get("name")).or_else(|| match_value(&d.classes, sys(ci).get("identifier")));
+        let klass =
+            match_value(&d.classes, ci.get("name")).or_else(|| match_value(&d.classes, sys(ci).get("identifier")));
         let Some(klass) = klass else {
             let levels = super::util::number(as_num(sys(ci).get("levels"), 1.0));
             let name = format!("{} {levels}", as_str(ci.get("name")));
@@ -660,10 +651,8 @@ pub fn import_foundry_dnd5e(json: &Value, env: &mut dyn Env) -> Dnd5eCharacter {
             None => {
                 let name = as_str(fi.get("name"));
                 let named = |list: &[LevelFeature]| list.iter().any(|f| *f.name == *name);
-                let class_feature = d
-                    .classes
-                    .iter()
-                    .any(|k| named(&k.features) || k.subclasses.iter().any(|sc| named(&sc.features)));
+                let class_feature =
+                    d.classes.iter().any(|k| named(&k.features) || k.subclasses.iter().any(|sc| named(&sc.features)));
                 let trait_of = d.species.iter().any(|sp| sp.traits.iter().any(|t| *t.name == *name));
                 if !class_feature && !trait_of {
                     custom(&mut c.base, env, name, desc_of(fi), "Feature");
@@ -781,9 +770,10 @@ pub fn import_foundry_pf2e(json: &Value, env: &mut dyn Env) -> Pf2eCharacter {
             c.boosts.levels.insert(lvl, list);
         }
     }
-    c.boosts.class = Nullable(pf_attr(details.get("keyability").get("value")).or_else(|| {
-        klass.filter(|k| k.key_ability.len() == 1).map(|k| k.key_ability[0])
-    }));
+    c.boosts.class = Nullable(
+        pf_attr(details.get("keyability").get("value"))
+            .or_else(|| klass.filter(|k| k.key_ability.len() == 1).map(|k| k.key_ability[0])),
+    );
     let pick = |it: Option<&Value>| -> Vec<Ability> {
         let Some(it) = it else { return Vec::new() };
         let b = sys(it).get("boosts");

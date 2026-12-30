@@ -160,8 +160,7 @@ pub fn import_dnd_beyond(json: &Value, env: &mut dyn Env) -> Option<Dnd5eCharact
         for s in group.get("spells").arr() {
             let def = s.get("definition");
             if def.is_obj() {
-                let prepared =
-                    s.get("prepared").bool() == Some(true) || s.get("alwaysPrepared").bool() == Some(true);
+                let prepared = s.get("prepared").bool() == Some(true) || s.get("alwaysPrepared").bool() == Some(true);
                 spells.push((def.get("name"), prepared));
             }
         }
@@ -224,8 +223,7 @@ pub fn import_dnd_beyond(json: &Value, env: &mut dyn Env) -> Option<Dnd5eCharact
     let notes = x.get("notes");
     let traits = x.get("traits");
     c.base.backstory = strip_html(&as_str(notes.get("backstory")));
-    c.base.notes =
-        joined(["allies", "organizations", "otherNotes", "otherHoldings"].map(|k| notes.get(k)), "\n\n");
+    c.base.notes = joined(["allies", "organizations", "otherNotes", "otherHoldings"].map(|k| notes.get(k)), "\n\n");
     c.base.personality = joined(["personalityTraits", "ideals", "bonds", "flaws"].map(|k| traits.get(k)), "\n\n");
     c.base.appearance = as_str(traits.get("appearance"));
     if c.base.appearance.is_empty() {

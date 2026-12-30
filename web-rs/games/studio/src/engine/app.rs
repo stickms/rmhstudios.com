@@ -13,7 +13,7 @@ use kit::{Cx, Start};
 use super::constants::{DEFAULT_TRACK_HEIGHT, MAX_BPM, MIN_BPM, PAD_LABELS, SETTINGS_KEY, TRACK_COLORS};
 use super::edit::{self, Clipboard};
 use super::export::*;
-use super::history::Label;
+use super::history::{Doc, Label};
 use super::jam;
 use super::midi::*;
 use super::project::{Autosave, extract_share_param};
@@ -66,8 +66,17 @@ pub struct Sync {
     /// The chosen MIDI input.
     pub midi_input: Option<String>,
     pub recording: bool,
-    /// Unsaved changes: the browser warns before leaving.
-    pub dirty: bool,
+    /// Unsaved changes: the browser warns before leaving, and writes this on the way out.
+    pub unsaved: Option<Box<Unsaved>>,
+}
+
+/// The open project, shared with the store, for the browser to write as the page is left.
+#[derive(Clone, Debug)]
+pub struct Unsaved {
+    pub id: Option<String>,
+    pub name: String,
+    pub doc: Doc,
+    pub created_at: Option<f64>,
 }
 
 /// Browser work, in the order asked.
@@ -75,9 +84,18 @@ pub struct Sync {
 pub enum Cmd {
     Sync(Box<Sync>),
     Keep(String, String),
-    Http { method: &'static str, path: String, body: Option<Body>, tag: Tag },
+    Http {
+        method: &'static str,
+        path: String,
+        body: Option<Body>,
+        tag: Tag,
+    },
     Later(f64, Event),
-    SaveLocal { project: Box<Project>, covered: u32, after: After },
+    SaveLocal {
+        project: Box<Project>,
+        covered: u32,
+        after: After,
+    },
     LoadLocal(String),
     ListLocal,
     DeleteLocal(String),
@@ -87,13 +105,27 @@ pub enum Cmd {
     ImportSamples(String),
     DeleteSample(String),
     ReadMidiFile(String),
-    Download { name: String, mime: &'static str, bytes: Vec<u8> },
+    Download {
+        name: String,
+        mime: &'static str,
+        bytes: Vec<u8>,
+    },
     Render(Box<RenderJob>),
     CancelRender,
-    CountIn { run: u32, clicks: u32, beat_ms: f64 },
-    Roll { run: u32, beat: f64, bpm: f64 },
+    CountIn {
+        run: u32,
+        clicks: u32,
+        beat_ms: f64,
+    },
+    Roll {
+        run: u32,
+        beat: f64,
+        bpm: f64,
+    },
     /// Drops a count-in and the monitor synth, and answers `Event::TakeEnded` if a take was rolling.
-    EndTake { rolled: bool },
+    EndTake {
+        rolled: bool,
+    },
     MidiEnable,
     MidiDisable,
     ClipboardWrite(String),
@@ -104,7 +136,11 @@ pub enum Cmd {
     UploadChallengeAudio(Option<String>),
     JamOpen,
     JamClose,
-    JamEmit { event: &'static str, data: String, tag: u32 },
+    JamEmit {
+        event: &'static str,
+        data: String,
+        tag: u32,
+    },
 }
 
 /// What the browser says.
@@ -112,34 +148,57 @@ pub enum Cmd {
 pub enum Event {
     Answer(Tag, u16, String),
     Autosave,
-    LocalSaved { ok: bool, covered: u32, after: After },
+    LocalSaved {
+        ok: bool,
+        covered: u32,
+        after: After,
+    },
     LocalLoaded(Result<Option<Box<Project>>, ()>),
     LocalList(Result<Vec<ProjectMeta>, ()>),
     LocalDeleted(String, bool),
     SamplesChecked(Vec<String>),
     Samples(Vec<SampleMeta>),
-    MidiFile { name: String, bytes: Vec<u8>, size: f64 },
+    MidiFile {
+        name: String,
+        bytes: Vec<u8>,
+        size: f64,
+    },
     /// The audio context is up, at this rate.
     AudioReady(f64),
     /// The transport's position, every 16th while it runs.
     Beat(f64),
     CountInDone(u32),
     /// The transport rolls for take `run`, at these seconds.
-    Rolled { run: u32, seconds: f64 },
+    Rolled {
+        run: u32,
+        seconds: f64,
+    },
     EngineFailed(u32),
     /// A note from the typing keyboard or the MIDI keyboard, at these transport seconds.
-    Note { on: bool, pitch: i32, velocity: f64, seconds: f64 },
+    Note {
+        on: bool,
+        pitch: i32,
+        velocity: f64,
+        seconds: f64,
+    },
     TakeEnded(f64),
-    MixProgress { turn: u32, fraction: f64, elapsed_ms: f64, total_ms: f64 },
-    MixDone { turn: u32, ok: bool, bytes: f64 },
+    MixProgress {
+        turn: u32,
+        fraction: f64,
+        elapsed_ms: f64,
+        total_ms: f64,
+    },
+    MixDone {
+        turn: u32,
+        ok: bool,
+        bytes: f64,
+    },
     /// A keybind was pressed: its action id.
     Action(String),
     MidiStatus(MidiStatus),
     MidiInputs(Vec<MidiInput>),
     Clipboard(Option<String>),
     Copied(bool),
-    /// The page is being left with changes unsaved.
-    PageHide,
     /// The stored key, or why not.
     ChallengeAudio(Result<String, String>),
     JamOpened,
@@ -251,11 +310,11 @@ impl App {
         }
         app.rec.watch = Watch::of(&app.store);
         app.watch_content();
-        if let Some(raw) = start.query("share") {
-            if let Some(token) = extract_share_param(&format!("share={raw}")) {
-                app.read_shared(token);
-                app.queue.push(Cmd::DropShareParam);
-            }
+        if let Some(raw) = start.query("share")
+            && let Some(token) = extract_share_param(&format!("share={raw}"))
+        {
+            app.read_shared(token);
+            app.queue.push(Cmd::DropShareParam);
         }
         app
     }
@@ -275,6 +334,8 @@ impl App {
                         body => cx.send(method, &path, body.as_ref(), then),
                     }
                 }
+                // The store's state first: what follows (a take's roll) acts on top of it.
+                sync @ Cmd::Sync(_) => browser.insert(0, sync),
                 other => browser.push(other),
             }
         }
@@ -309,7 +370,14 @@ impl App {
             keybinds: super::keybinds::resolve(&s.settings.keybind_overrides),
             midi_input: s.settings.midi_input_name.clone(),
             recording: self.rec.take.is_some(),
-            dirty: self.session.clock.is_dirty(),
+            unsaved: self.session.clock.is_dirty().then(|| {
+                Box::new(Unsaved {
+                    id: s.project_id.clone(),
+                    name: s.project_name.clone(),
+                    doc: s.doc(),
+                    created_at: self.session.created_at(),
+                })
+            }),
         };
         self.queue.push(Cmd::Sync(Box::new(sync)));
     }
@@ -382,13 +450,6 @@ impl App {
                 edit::paste(&mut self.store, &self.clipboard, text.as_deref());
             }
             Event::Copied(ok) => self.copied = Some(ok),
-            Event::PageHide => {
-                if self.session.clock.is_dirty() {
-                    let project = Box::new(self.built_project());
-                    let covered = self.session.clock.change_count;
-                    self.queue.push(Cmd::SaveLocal { project, covered, after: After::Nothing });
-                }
-            }
             Event::ChallengeAudio(result) => self.challenge_audio = Some(result),
             Event::JamOpened => self.jam_opened(),
             Event::JamLost => self.jam_lost(),
@@ -610,11 +671,8 @@ impl App {
         }
         take.end_seconds = seconds;
         let s = &mut self.store;
-        let targets: Vec<(String, String)> = take
-            .track_ids
-            .iter()
-            .filter_map(|id| s.track(id).map(|t| (t.id.clone(), t.color.clone())))
-            .collect();
+        let targets: Vec<(String, String)> =
+            take.track_ids.iter().filter_map(|id| s.track(id).map(|t| (t.id.clone(), t.color.clone()))).collect();
         let options = TakeOptions {
             bpm: take.bpm,
             beats_per_bar: take.beats_per_bar,

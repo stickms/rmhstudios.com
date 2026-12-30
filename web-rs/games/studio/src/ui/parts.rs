@@ -1,8 +1,8 @@
 //! The site's shared controls written out (`components/ui`: button, icon button, tabs, select, switch, menu, dialog),
 //! with the classes they have there, and small things the screens share.
 
-use kit::{act, html, use_t};
 use kit::Html;
+use kit::{act, html, use_t};
 
 use super::Msg;
 use super::icons::{self, icon};
@@ -93,7 +93,8 @@ const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-p
 
 /// `<MenuItem>`.
 pub fn menu_item(data: &'static str, text: &str, hint: &str, msg: &Msg, danger: bool, disabled: bool) -> Html {
-    let (tone, ink) = if danger { ("text-site-danger", "text-site-danger") } else { ("text-site-text", "text-site-text-muted") };
+    let (tone, ink) =
+        if danger { ("text-site-danger", "text-site-danger") } else { ("text-site-text", "text-site-text-muted") };
     html! {
         button type="button" role="menuitem" class=(class(&[ROW, tone])) data-do=(act(msg)) disabled[disabled] {
             (icon(data, &class(&["h-4 w-4 shrink-0", ink])))

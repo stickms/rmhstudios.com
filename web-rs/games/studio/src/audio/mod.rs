@@ -6,4 +6,12 @@ pub mod plan;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod live;
 #[cfg(target_arch = "wasm32")]
+pub(crate) mod render;
+#[cfg(target_arch = "wasm32")]
 pub(crate) mod voices;
+
+/// `crypto.randomUUID()`; None outside a secure context.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn random_uuid() -> Option<String> {
+    web_sys::window()?.crypto().ok().map(|crypto| crypto.random_uuid())
+}

@@ -33,7 +33,8 @@ fn hear(target: &EventTarget, kind: &str, capture: bool, heard: impl FnMut(Event
     let options = AddEventListenerOptions::new();
     options.set_passive(false);
     options.set_capture(capture);
-    let _ = target.add_event_listener_with_callback_and_add_event_listener_options(kind, heard.unchecked_ref(), &options);
+    let _ =
+        target.add_event_listener_with_callback_and_add_event_listener_options(kind, heard.unchecked_ref(), &options);
 }
 
 fn target(event: &Event) -> Option<Element> {
@@ -159,7 +160,8 @@ fn roves(event: &KeyboardEvent) -> bool {
         return false;
     }
     let active = document().and_then(|d| d.active_element());
-    let here = (0..count).find(|i| all.item(*i).is_some_and(|n| active.as_ref().is_some_and(|a| a.is_same_node(Some(&n)))));
+    let here =
+        (0..count).find(|i| all.item(*i).is_some_and(|n| active.as_ref().is_some_and(|a| a.is_same_node(Some(&n)))));
     let to = match (key.as_str(), here) {
         ("Home", _) => 0,
         ("End", _) => count - 1,
@@ -188,9 +190,15 @@ fn keys(window: &web_sys::Window, send: Rc<dyn Fn(Msg)>) {
         if found("[data-rebinding]").is_some() {
             ours(&event);
             if !matches!(name.as_str(), "Control" | "Meta" | "Alt" | "Shift") {
-                let bound = event_to_key_string(&name, key.ctrl_key() || key.meta_key(), key.alt_key(), key.shift_key());
+                let bound =
+                    event_to_key_string(&name, key.ctrl_key() || key.meta_key(), key.alt_key(), key.shift_key());
                 send(Msg::Rebound(bound));
             }
+            return;
+        }
+        // A list of choices keeps its keys (the space bar would be Play/Pause).
+        if target(&event).is_some_and(|t| t.tag_name() == "SELECT") {
+            event.stop_immediate_propagation();
             return;
         }
         if key.ctrl_key() || key.meta_key() {
@@ -255,36 +263,26 @@ fn others(document: &Document, send: Rc<dyn Fn(Msg)>) {
             data.set_effect_allowed("copy");
         }
     });
+    // Which samples are dropped is the host's business; here only the zone lights up.
     let over = Rc::new(Cell::new(false));
     let (to, is) = (send.clone(), over.clone());
     hear(document, "dragover", false, move |event| {
-        if closest(&event, "[data-drop]").is_some() {
-            event.prevent_default();
-            if !is.replace(true) {
-                to(Msg::DragOver(true));
-            }
+        if closest(&event, "[data-sample-drop]").is_some() && !is.replace(true) {
+            to(Msg::DragOver(true));
         }
     });
     let (to, is) = (send.clone(), over.clone());
     hear(document, "dragleave", false, move |event| {
         let related = js_sys::Reflect::get(&event, &JsValue::from_str("relatedTarget")).ok();
-        let inside = related.and_then(|r| r.dyn_into::<Element>().ok()).and_then(|r| r.closest("[data-drop]").ok()?);
+        let inside =
+            related.and_then(|r| r.dyn_into::<Element>().ok()).and_then(|r| r.closest("[data-sample-drop]").ok()?);
         if inside.is_none() && is.replace(false) {
             to(Msg::DragOver(false));
         }
     });
-    hear(document, "drop", false, move |event| {
-        let Some(zone) = closest(&event, "[data-drop]") else { return };
-        event.prevent_default();
-        over.set(false);
-        let files = event.unchecked_ref::<DragEvent>().data_transfer().and_then(|d| d.files());
-        let input = zone.get_attribute("data-drop").and_then(|selector| found(&selector));
-        match (files.filter(|f| f.length() > 0), input) {
-            (Some(files), Some(input)) => {
-                input.unchecked_into::<HtmlInputElement>().set_files(Some(&files));
-                send(Msg::Uploaded);
-            }
-            _ => send(Msg::DragOver(false)),
+    hear(document, "drop", false, move |_| {
+        if over.replace(false) {
+            send(Msg::DragOver(false));
         }
     });
 }

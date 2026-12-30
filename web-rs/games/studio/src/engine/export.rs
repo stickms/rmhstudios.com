@@ -48,6 +48,8 @@ pub fn audible_tracks(tracks: &[Track]) -> Vec<&Track> {
     tracks.iter().filter(|t| if solo { t.soloed } else { !t.muted }).collect()
 }
 
+// A comparison with NaN is false, as in the TypeScript.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn song_bounds(tracks: &[Track], clips: &Clips) -> Option<(f64, f64)> {
     let mut start = f64::INFINITY;
     let mut end = f64::NEG_INFINITY;
@@ -63,6 +65,8 @@ pub fn song_bounds(tracks: &[Track], clips: &Clips) -> Option<(f64, f64)> {
     (start.is_finite() && end > start).then_some((start.max(0.0), end))
 }
 
+// A comparison with NaN is false, as in the TypeScript.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 /// The range, or why not, with the length it would have had.
 pub fn export_range(
     mode: ExportMode,

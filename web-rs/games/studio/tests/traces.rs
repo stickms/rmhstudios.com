@@ -271,8 +271,7 @@ fn does(play: &mut Play, act: &Kind) -> Out {
             let (file, count) = project_to_smf(s.bpm, *s.time_signature, &s.tracks, &s.clips, &s.patterns);
             let data = write_smf(&file);
             let found = smf_to_import(&read_smf(&data).unwrap());
-            let (tracks, clips) =
-                import_to_studio(&found.tracks, time::new_id, 3, &constants::TRACK_COLORS, 80.0, 4.0);
+            let (tracks, clips) = import_to_studio(&found.tracks, time::new_id, 3, &constants::TRACK_COLORS, 80.0, 4.0);
             return Out {
                 text: Some(hex(&data)),
                 numbers: Some(vec![count as f64, found.note_count as f64, found.bpm.unwrap_or(-1.0)]),
@@ -341,7 +340,8 @@ fn does(play: &mut Play, act: &Kind) -> Out {
         }
         Kind::Wav(sample, depth) => return numbers(vec![export::quantize_sample(*sample, *depth).into()]),
         Kind::Files => {
-            let clock = ChangeClock { change_count: 2, saved_change_count: 1, last_change_at: Some(play.clock - 100.0) };
+            let clock =
+                ChangeClock { change_count: 2, saved_change_count: 1, last_change_at: Some(play.clock - 100.0) };
             let wait = matches!(autosave_decision(&clock, play.clock), Autosave::Wait(_));
             let mut all = vec![count_missing_samples(&s.clips, &["a".to_owned()]) as f64, f64::from(u8::from(wait))];
             for p in s.patterns.iter() {

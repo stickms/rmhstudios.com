@@ -288,11 +288,8 @@ pub fn armor_class(c: &Dnd5eCharacter) -> ArmorClassBreakdown {
     let s = ability_scores(c);
     let dex = ability_mod(s.dex);
     let armor = armor_by_id(c.armor_id.as_deref());
-    let shield = if c.shield {
-        data::dnd5e().armor.0.iter().find(|a| &*a.category == "shield").map_or(2, |a| a.ac)
-    } else {
-        0
-    };
+    let shield =
+        if c.shield { data::dnd5e().armor.0.iter().find(|a| &*a.category == "shield").map_or(2, |a| a.ac) } else { 0 };
     let mut candidates = Vec::new();
     if let Some(armor) = armor.filter(|a| &*a.category != "shield") {
         let d = armor.dex_cap.map_or(dex, |cap| dex.min(cap));
@@ -337,7 +334,8 @@ pub fn armor_class(c: &Dnd5eCharacter) -> ArmorClassBreakdown {
         }
     }
     if shield != 0 {
-        best = ArmorClassBreakdown { value: best.value + shield, formula: format!("{} +{shield} Shield", best.formula) };
+        best =
+            ArmorClassBreakdown { value: best.value + shield, formula: format!("{} +{shield} Shield", best.formula) };
     }
     best
 }
@@ -568,7 +566,13 @@ pub fn attacks(c: &Dnd5eCharacter) -> Vec<AttackLine> {
         let Some(w) = weapon_by_id(item.ref_id.as_deref()) else { continue };
         let finesse = w.properties.0.iter().any(|p| p.to_lowercase().starts_with("finesse"));
         let ranged = &*w.kind == "ranged";
-        let mut modifier = if ranged { dex } else if finesse { str.max(dex) } else { str };
+        let mut modifier = if ranged {
+            dex
+        } else if finesse {
+            str.max(dex)
+        } else {
+            str
+        };
         if monk != 0 && &*w.category == "simple" && !ranged {
             modifier = modifier.max(dex);
         }
@@ -704,11 +708,7 @@ pub fn meets_multiclass(c: &Dnd5eCharacter, klass: &Dnd5eClass) -> bool {
     let s = ability_scores(c);
     let ok = |k: &Dnd5eClass| {
         let mut abilities = k.multiclass.abilities.0.iter();
-        if k.multiclass.any == Some(true) {
-            abilities.any(|&a| s[a] >= 13)
-        } else {
-            abilities.all(|&a| s[a] >= 13)
-        }
+        if k.multiclass.any == Some(true) { abilities.any(|&a| s[a] >= 13) } else { abilities.all(|&a| s[a] >= 13) }
     };
     ok(klass) && c.classes.iter().filter_map(|k| class_of(&k.class_id)).all(ok)
 }
@@ -903,20 +903,14 @@ pub fn validate(c: &Dnd5eCharacter) -> Vec<String> {
     }
     for k in &c.classes {
         let Some(klass) = class_of(&k.class_id) else { continue };
-        let style = klass
-            .features
-            .0
-            .iter()
-            .any(|f| f.name.to_lowercase().starts_with("fighting style") && f.level <= k.level);
+        let style =
+            klass.features.0.iter().any(|f| f.name.to_lowercase().starts_with("fighting style") && f.level <= k.level);
         if style && c.choices.get(&format!("{}:fighting-style", k.class_id)).is_none_or(String::is_empty) {
             say(format!("{}: choose a Fighting Style.", klass.name));
         }
     }
-    let masteries: i32 = c
-        .classes
-        .iter()
-        .filter_map(|k| Some(at(&class_of(&k.class_id)?.weapon_mastery, k.level - 1)))
-        .sum();
+    let masteries: i32 =
+        c.classes.iter().filter_map(|k| Some(at(&class_of(&k.class_id)?.weapon_mastery, k.level - 1))).sum();
     let have = c.weapon_masteries.len() as i32;
     if have < masteries {
         say(format!("Choose {} more Weapon Mastery weapon(s).", masteries - have));
@@ -947,7 +941,7 @@ pub fn validate(c: &Dnd5eCharacter) -> Vec<String> {
         }
     }
     if let Some(first) = c.classes.first().and_then(|k| class_of(&k.class_id)) {
-        let picked = c.skills.iter().filter(|s| !bg.is_some_and(|b| b.skills.0.iter().any(|t| &*t.0 == *s))).count();
+        let picked = c.skills.iter().filter(|s| !bg.is_some_and(|b| b.skills.0.iter().any(|t| t.0 == *s))).count();
         let picked = picked as i32;
         if picked < first.skill_choices.count {
             say(format!("Choose {} more {} skill(s).", first.skill_choices.count - picked, first.name));

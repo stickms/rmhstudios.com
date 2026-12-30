@@ -64,6 +64,10 @@ named on the body (`data-idle-capture`) and loaded when a takeover is first prep
 `features/mjify/core`, compiled in by `crates/mjify-sim`. Unlike React's, the solve and the datamosh run on the page's
 thread, not in workers, and a lost WebGL context is not rebuilt.
 
+`/mjify` is drawn and worked by Rust (`browser/mjify/`), but solves and records its GIF in the worker the React build
+makes of `features/mjify/engine/mjify.worker.ts`, with the same core and pictures: `scripts/web-rs/bridge.ts` names
+them, so those files stay with the Rust page when React's page goes.
+
 ### What React still draws
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a

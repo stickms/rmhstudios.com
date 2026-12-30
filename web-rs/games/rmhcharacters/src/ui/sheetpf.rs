@@ -1,7 +1,7 @@
 //! The computed Pathfinder 2e sheet (hit points, hero points, dying and conditions) and its spells.
 
 use kit::act;
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use super::widgets::{self, PickerItem, S, V, chip, muted, section, stat_row, stepper, tc};
 use super::{App, Edit, Msg, rolls};
@@ -19,7 +19,7 @@ fn letter(rank: i32) -> &'static str {
     p2::RANK_LETTER[rank.clamp(0, 4) as usize]
 }
 
-pub fn view(app: &App, c: &Pf2eCharacter, read_only: bool) -> Markup {
+pub fn view(app: &App, c: &Pf2eCharacter, read_only: bool) -> Html {
     let t = tc();
     let mods = p2::attribute_mods(c);
     let partial = p2::partial_boosts(c);
@@ -32,13 +32,17 @@ pub fn view(app: &App, c: &Pf2eCharacter, read_only: bool) -> Markup {
 
     let save_row = |key: &'static str, label: &str| {
         let s = p2::save(c, key);
-        stat_row(&format!("{label} ({})", letter(s.rank)), roll(rolls::Spec::save(label, key, s.bonus), d5::signed(s.bonus)), "")
+        stat_row(
+            &format!("{label} ({})", letter(s.rank)),
+            roll(rolls::Spec::save(label, key, s.bonus), d5::signed(s.bonus)),
+            "",
+        )
     };
 
     let defenses = html! {
         (stat_row(&format!("{} ({})", t.s("s5.ac", "Armor Class"), letter(ac.rank)), html! { (ac.value) }, &ac.formula))
         (stat_row(t.s("s5.hp", "Hit Points"), html! {
-            (number(c.hp.current)) " / " (max_hp) @if c.hp.temp != 0.0 { " (+" (number(c.hp.temp)) ")" }
+            (number(c.base.hp.current)) " / " (max_hp) @if c.base.hp.temp != 0.0 { " (+" (number(c.base.hp.temp)) ")" }
         }, ""))
         (save_row("fortitude", t.s("sp.fort", "Fortitude")))
         (save_row("reflex", t.s("sp.ref", "Reflex")))
@@ -55,44 +59,53 @@ pub fn view(app: &App, c: &Pf2eCharacter, read_only: bool) -> Markup {
     let tracker = || {
         type Counter = (&'static str, i32, i32, fn(i32) -> Edit);
         let counters: [(Counter, &str); 5] = [
-            (("temp", c.hp.temp as i32, 999, Edit::TempHp), t.s("s5.temp", "Temporary HP")),
+            (("temp", c.base.hp.temp as i32, 999, Edit::TempHp), t.s("s5.temp", "Temporary HP")),
             (("heroPoints", c.hero_points, 3, Edit::HeroPoints), t.s("sp.hero", "Hero Points")),
-            (("focusPoints", c.focus_points, p2::focus_points_max(c).max(0), Edit::FocusPoints), t.s("sp.focus", "Focus Points")),
+            (
+                ("focusPoints", c.focus_points, p2::focus_points_max(c).max(0), Edit::FocusPoints),
+                t.s("sp.focus", "Focus Points"),
+            ),
             (("dying", c.dying, 4, Edit::Dying), t.s("sp.dying", "Dying")),
             (("wounded", c.wounded, 4, Edit::Wounded), t.s("sp.wounded", "Wounded")),
         ];
-        section(t.s("s5.tracker", "Hit point tracker"), 0, "rmhc-noprint", html! {}, html! {
-            div class="flex flex-wrap items-end gap-2" {
-                input data-slot="input" type="number" min="0" class=(widgets::cn(widgets::INPUT, "w-24")) value=(app.draft("amount"))
-                    aria-label=(t.s("s5.amount", "Amount")) data-input=(act(&Msg::Draft("amount".into(), "$value".into())));
-                (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(-1)), html! { (t.s("s5.damage", "Damage")) }))
-                (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(1)), html! { (t.s("s5.heal", "Heal")) }))
-                (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::FullHp), html! { (t.s("s5.full", "Full")) }))
-            }
-            div class="mt-3 grid gap-3 sm:grid-cols-2" {
-                @for ((key, value, max, msg), label) in counters {
-                    div class="flex items-center justify-between gap-2 text-sm text-app-text-muted" data-key=(key) {
-                        (label)
-                        (stepper(label, value, 0, max, |n| Msg::Edit(msg(n))))
+        section(
+            t.s("s5.tracker", "Hit point tracker"),
+            0,
+            "rmhc-noprint",
+            html! {},
+            html! {
+                div class="flex flex-wrap items-end gap-2" {
+                    input data-slot="input" type="number" min="0" class=(widgets::cn(widgets::INPUT, "w-24")) value=(app.draft("amount"))
+                        aria-label=(t.s("s5.amount", "Amount")) data-input=(act(&Msg::Draft("amount".into(), "$value".into())));
+                    (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(-1)), html! { (t.s("s5.damage", "Damage")) }))
+                    (widgets::button(V::Default, S::Default, &Msg::Edit(Edit::Hp(1)), html! { (t.s("s5.heal", "Heal")) }))
+                    (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::FullHp), html! { (t.s("s5.full", "Full")) }))
+                }
+                div class="mt-3 grid gap-3 sm:grid-cols-2" {
+                    @for ((key, value, max, msg), label) in counters {
+                        div class="flex items-center justify-between gap-2 text-sm text-app-text-muted" data-key=(key) {
+                            (label)
+                            (stepper(label, value, 0, max, |n| Msg::Edit(msg(n))))
+                        }
                     }
                 }
-            }
-            div class="mt-3 flex flex-wrap gap-2" {
-                (chip(c.shield_raised, false, None, &Msg::Edit(Edit::Shield), html! { (t.s("sp.raise", "Shield raised")) }))
-                (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::Rest), html! { (t.s("sp.rest", "Rest 8 hours")) }))
-                (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::Refocus), html! { (t.s("sp.refocus", "Refocus")) }))
-            }
-        })
+                div class="mt-3 flex flex-wrap gap-2" {
+                    (chip(c.shield_raised, false, None, &Msg::Edit(Edit::Shield), html! { (t.s("sp.raise", "Shield raised")) }))
+                    (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::Rest), html! { (t.s("sp.rest", "Rest 8 hours")) }))
+                    (widgets::button(V::Ghost, S::Default, &Msg::Edit(Edit::Refocus), html! { (t.s("sp.refocus", "Refocus")) }))
+                }
+            },
+        )
     };
 
     let conditions = html! {
         @if read_only {
-            @let on: Vec<&str> = c.conditions.iter().map(String::as_str).filter(|x| PF2E_CONDITIONS.contains(x)).collect();
+            @let on: Vec<&str> = c.base.conditions.iter().map(String::as_str).filter(|x| PF2E_CONDITIONS.contains(x)).collect();
             (muted("", if on.is_empty() { "—".to_owned() } else { on.join(", ") }))
         } @else {
             div class="flex flex-wrap gap-2" {
                 @for cond in PF2E_CONDITIONS {
-                    (chip(c.conditions.iter().any(|x| x == cond), false, None, &Msg::Edit(Edit::Condition(cond.into())), html! { (cond) }))
+                    (chip(c.base.conditions.iter().any(|x| x == cond), false, None, &Msg::Edit(Edit::Condition(cond.into())), html! { (cond) }))
                 }
             }
         }
@@ -116,7 +129,11 @@ pub fn view(app: &App, c: &Pf2eCharacter, read_only: bool) -> Markup {
         .unwrap_or_default()
         .into_iter()
         .chain(p2::heritage_of(c).map(|h| (&*h.name, &*h.text, 1)))
-        .chain(klass.into_iter().flat_map(|k| k.features.iter().filter(|f| f.level <= c.level).map(|f| (&*f.name, &*f.text, f.level))))
+        .chain(
+            klass
+                .into_iter()
+                .flat_map(|k| k.features.iter().filter(|f| f.level <= c.level).map(|f| (&*f.name, &*f.text, f.level))),
+        )
         .collect();
 
     html! {
@@ -173,7 +190,7 @@ pub fn view(app: &App, c: &Pf2eCharacter, read_only: bool) -> Markup {
                                     p class="text-app-text-muted" { (text) }
                                 }
                             }
-                            @for e in &c.custom {
+                            @for e in &c.base.custom {
                                 li class="border-b border-app-border py-2 text-sm last:border-b-0" {
                                     span class="font-medium text-app-text" { (e.name) } " "
                                     span class="font-mono text-xs text-app-text-muted" { (e.kind.as_deref().unwrap_or("")) }
@@ -189,7 +206,7 @@ pub fn view(app: &App, c: &Pf2eCharacter, read_only: bool) -> Markup {
     }
 }
 
-pub fn spells(app: &App, c: &Pf2eCharacter) -> Markup {
+pub fn spells(app: &App, c: &Pf2eCharacter) -> Html {
     let t = tc();
     let d = crate::engine::data::pf2e();
     let casting = p2::spellcasting(c);

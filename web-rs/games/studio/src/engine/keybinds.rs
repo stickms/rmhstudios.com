@@ -64,7 +64,40 @@ pub static ACTIONS: [Action; 39] = [
 ];
 
 /// Keys of the typing keyboard, as semitones from the base octave.
-pub const TYPING_KEYBOARD_MAP: [(&str, i32); 32] = [("z", 0), ("s", 1), ("x", 2), ("d", 3), ("c", 4), ("v", 5), ("g", 6), ("b", 7), ("h", 8), ("n", 9), ("j", 10), ("m", 11), (",", 12), ("l", 13), (".", 14), ("q", 12), ("2", 13), ("w", 14), ("3", 15), ("e", 16), ("r", 17), ("5", 18), ("t", 19), ("6", 20), ("y", 21), ("7", 22), ("u", 23), ("i", 24), ("9", 25), ("o", 26), ("0", 27), ("p", 28)];
+pub const TYPING_KEYBOARD_MAP: [(&str, i32); 32] = [
+    ("z", 0),
+    ("s", 1),
+    ("x", 2),
+    ("d", 3),
+    ("c", 4),
+    ("v", 5),
+    ("g", 6),
+    ("b", 7),
+    ("h", 8),
+    ("n", 9),
+    ("j", 10),
+    ("m", 11),
+    (",", 12),
+    ("l", 13),
+    (".", 14),
+    ("q", 12),
+    ("2", 13),
+    ("w", 14),
+    ("3", 15),
+    ("e", 16),
+    ("r", 17),
+    ("5", 18),
+    ("t", 19),
+    ("6", 20),
+    ("y", 21),
+    ("7", 22),
+    ("u", 23),
+    ("i", 24),
+    ("9", 25),
+    ("o", 26),
+    ("0", 27),
+    ("p", 28),
+];
 
 pub fn typing_offset(key: &str) -> Option<i32> {
     TYPING_KEYBOARD_MAP.iter().find(|(k, _)| *k == key).map(|(_, offset)| *offset)
@@ -112,15 +145,31 @@ pub fn event_to_key_string(key: &str, ctrl_or_meta: bool, alt: bool, shift: bool
     parts.join("+")
 }
 
+/// A binding with its letter in lower case, as [`event_to_key_string`] writes a press (`pressed` in
+/// `lib/studio/keybinds.ts`): `Ctrl+Z` is pressed as `Ctrl+z`.
+fn same(binding: &str, pressed: &str) -> bool {
+    match (binding.char_indices().next_back(), pressed.char_indices().next_back()) {
+        (Some((i, a)), Some((j, b))) => {
+            let single = |text: &str, at: usize| at == 0 || text[..at].ends_with('+');
+            binding[..i] == pressed[..j] && (a == b || single(binding, i) && a.to_lowercase().eq(b.to_lowercase()))
+        }
+        _ => binding == pressed,
+    }
+}
+
 pub fn find_action(key_string: &str, map: &[(String, Vec<String>)], typing_keyboard: bool) -> Option<String> {
+    let allowed = |id: &str| ACTIONS.iter().find(|a| a.id == id).is_none_or(|a| a.allow_in_typing_keyboard);
     map.iter()
-        .filter(|(_, keys)| keys.iter().any(|k| k == key_string))
-        .find(|(id, _)| !typing_keyboard || ACTIONS.iter().find(|a| a.id == id).is_none_or(|a| a.allow_in_typing_keyboard))
+        .filter(|(_, keys)| keys.iter().any(|k| same(k, key_string)))
+        .find(|(id, _)| !typing_keyboard || allowed(id))
         .map(|(id, _)| id.clone())
 }
 
 pub fn find_conflicts(action_id: &str, key: &str, map: &[(String, Vec<String>)]) -> Vec<String> {
-    map.iter().filter(|(id, keys)| id != action_id && keys.iter().any(|k| k == key)).map(|(id, _)| id.clone()).collect()
+    map.iter()
+        .filter(|(id, keys)| id != action_id && keys.iter().any(|k| same(k, key)))
+        .map(|(id, _)| id.clone())
+        .collect()
 }
 
 /// The actions grouped by category, categories in the order they first appear.
@@ -133,4 +182,21 @@ pub fn by_category() -> Vec<(&'static str, Vec<&'static Action>)> {
         }
     }
     groups
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_letter_shortcut_is_heard() {
+        let map = resolve(&KeybindMap::new());
+        let found = |key, ctrl, shift| find_action(&event_to_key_string(key, ctrl, false, shift), &map, false);
+        assert_eq!(found("z", true, false).as_deref(), Some("edit.undo"));
+        assert_eq!(found("Z", true, true).as_deref(), Some("edit.redo"));
+        assert_eq!(found("v", false, false).as_deref(), Some("tool.select"));
+        assert_eq!(found(" ", false, false).as_deref(), Some("transport.playPause"));
+        assert_eq!(found("Delete", false, false).as_deref(), Some("edit.delete"));
+        assert_eq!(found("v", false, true), None);
+    }
 }

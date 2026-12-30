@@ -233,9 +233,10 @@ mod tests {
 
     #[test]
     fn a_members_page_is_left_to_node_without_a_share_link() {
-        let mut game: Game = serde_json::from_value(json!({ "id": "studio", "path": "/studio", "head": "", "title": null,
+        let mut game: Game =
+            serde_json::from_value(json!({ "id": "studio", "path": "/studio", "head": "", "title": null,
             "namespaces": [], "ground": "", "ink": "", "preload": [], "css": "", "cover": "" }))
-        .unwrap();
+            .unwrap();
         assert!(game.open_to(None, false), "a page with no rule is anybody's");
         game.signed_in_unless = Some("share".into());
         let token = "abcDEF123_-abcDEF12345";

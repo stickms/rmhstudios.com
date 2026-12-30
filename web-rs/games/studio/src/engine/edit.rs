@@ -142,13 +142,8 @@ pub fn paste(s: &mut Store, board: &Clipboard, text: Option<&str>) -> bool {
             true
         }
         Some(Payload::Clips(clips)) => {
-            let placed = clipboard::place_clips(
-                &clips,
-                s.current_beat,
-                s.selected_track_id.as_deref(),
-                &s.tracks,
-                new_id,
-            );
+            let placed =
+                clipboard::place_clips(&clips, s.current_beat, s.selected_track_id.as_deref(), &s.tracks, new_id);
             if placed.is_empty() {
                 return false;
             }

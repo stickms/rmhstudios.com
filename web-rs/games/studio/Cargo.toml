@@ -65,6 +65,7 @@ features = [
     "IdbDatabase",
     "IdbFactory",
     "IdbObjectStore",
+    "IdbObjectStoreParameters",
     "IdbOpenDbRequest",
     "IdbRequest",
     "IdbTransaction",
