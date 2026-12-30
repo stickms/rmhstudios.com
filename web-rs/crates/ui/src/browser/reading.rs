@@ -127,7 +127,7 @@ fn share(page: &Element, slug: &str) {
     });
 }
 
-fn copied(button: &Element, done: Option<&str>) {
+pub(super) fn copied(button: &Element, done: Option<&str>) {
     let idle = button.get_attribute("title").unwrap_or_default();
     set_attr(button, "data-copied", done.map(|_| "true"));
     set_attr(button, "aria-label", Some(done.unwrap_or(&idle)));
@@ -139,7 +139,7 @@ fn copied(button: &Element, done: Option<&str>) {
     status.set_text_content(done);
 }
 
-async fn copy(text: &str) -> bool {
+pub(super) async fn copy(text: &str) -> bool {
     let clipboard = window().navigator().clipboard();
     if !clipboard.is_undefined() && JsFuture::from(clipboard.write_text(text)).await.is_ok() {
         return true;

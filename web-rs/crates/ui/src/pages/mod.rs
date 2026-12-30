@@ -3,6 +3,7 @@
 mod ai_practices;
 mod analytics;
 mod announcement_related;
+mod blog;
 mod communities;
 mod community;
 mod cookies;
@@ -23,6 +24,7 @@ mod follows;
 pub mod games;
 mod games_member;
 mod groups;
+mod help;
 mod history;
 mod home;
 mod home_mine;
@@ -39,6 +41,7 @@ mod news_stories;
 mod office;
 mod out;
 mod page;
+mod pile_on;
 mod post;
 mod post_history;
 mod predictions;
@@ -46,6 +49,7 @@ mod privacy;
 mod profile;
 mod quotes;
 mod requests;
+mod roadmap;
 mod sections;
 mod security;
 mod settings;
@@ -59,6 +63,7 @@ mod settings_sidebar;
 mod settings_tell;
 mod settings_themes;
 mod settings_trash;
+mod site_history;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -72,6 +77,7 @@ mod terms;
 mod tool;
 mod tool_forms;
 pub mod tools;
+mod translate;
 
 use leptos::prelude::*;
 
@@ -145,6 +151,21 @@ pub static PAGES: &[Page] = &[
         title: "Coding with AI | RMH Studios Developer",
         description: "How we use AI coding tools on rmhstudios.com: the loop, the rules, the commit gate, review.",
         draw: |_, _| drawn(view! { <ai_practices::AiPracticesPage /> }),
+        ..PAGE
+    },
+    Page {
+        path: "/blog/:slug",
+        route: "/_site/blog/$slug",
+        kept: Kept::Shortly,
+        script: true,
+        parts: &["blog"],
+        asks: Some(blog::asks),
+        data: Some("feed"),
+        sheet: Some(include_str!("../../sheets/blog.css")),
+        // A member's page has highlights, notes, follows and the composer.
+        visitors_only: true,
+        full_pictures: true,
+        draw: blog::page,
         ..PAGE
     },
     Page {
@@ -1357,11 +1378,74 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/roadmap",
+        route: "/_site/roadmap",
+        title: "Roadmap & requests | RMH Studios",
+        description: "What is coming, plus a public request board: vote on what is next and read the replies.",
+        sheet: Some(include_str!("../../sheets/roadmap.css")),
+        script: true,
+        parts: &["roadmap"],
+        asks: Some(roadmap::asks),
+        data: Some("roadmap"),
+        early: true,
+        draw: roadmap::page,
+        ..PAGE
+    },
+    Page {
+        path: "/help",
+        route: "/_site/help",
+        title: "Help & Concierge | RMH Studios",
+        description: "Ask the concierge about games, apps, coins, settings, and where things are.",
+        sheet: Some(include_str!("../../sheets/help.css")),
+        script: true,
+        parts: &["help"],
+        draw: help::page,
+        ..PAGE
+    },
+    Page {
+        path: "/safety/pile-on",
+        route: "/_site/safety/pile-on",
+        sheet: Some(include_str!("../../sheets/pile_on.css")),
+        script: true,
+        parts: &["pile_on"],
+        member_asks: Some(pile_on::member_asks),
+        draw: pile_on::page,
+        ..PAGE
+    },
+    Page {
+        path: "/translate",
+        route: "/_site/translate",
+        sheet: Some(include_str!("../../sheets/translate.css")),
+        script: true,
+        parts: &["translate"],
+        member_asks: Some(translate::member_asks),
+        draw: translate::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/site-history",
+        route: "/_site/site-history",
+        title: "Site history | RMH Studios",
+        description: "The latest release notes, then every redesign of the RMH Studios homepage and feed and each game and app as it arrived, from the first commit to today.",
+        kept: Kept::Shortly,
+        script: true,
+        parts: &["site_history"],
+        asks: Some(site_history::asks),
+        data: Some("history"),
+        sheet: Some(include_str!("../../sheets/site-history.css")),
+        draw: site_history::page,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/roadmap-board", asks: Some(roadmap::part_asks), draw: roadmap::part, ..PAGE },
+    Page { path: "/api/rs/pile-on", member_asks: Some(pile_on::member_asks), draw: pile_on::part, ..PAGE },
+    Page { path: "/api/rs/translate", member_asks: Some(translate::member_asks), draw: translate::part, ..PAGE },
     Page {
         path: "/api/rs/desk-blocked",
         asks: Some(settings_people::blocked_asks),

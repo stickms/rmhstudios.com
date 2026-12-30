@@ -1,0 +1,91 @@
+/* The roadmap, a line map: each era is a thick line in one of the theme's colours with its milestones as stations,
+   solid where committed and dashed beyond, its year set as large as a station's name over a platform. The request board
+   is the desk beside it. References (SR1; ideas only, SR2), opened on Awwwards:
+   - PRO ART FILMS (pro-art-films): a timeline whose stops are named in words beside the mark. Taken: every station has
+     its name and line in plain text next to its dot, never only on hover.
+   - Zoo Productions (zoo-productions): one huge stated line, then the work under it. Taken: the title at size, the map
+     straight after.
+   - Cedar (cedar-creative): large flat colour fields with little between them. Taken: the platforms: flat colour, no
+     shadow, ruled apart by space.
+   Cost: flat boxes, no motion. An era off screen is not laid out (content-visibility). */
+.rm-page{container-type:inline-size;color:var(--site-text);
+  --rm-1:var(--site-glow-1);--rm-2:var(--site-glow-2);--rm-3:var(--site-glow-3);--rm-4:var(--site-glow-4)}
+@media (min-width:1024px){.site-shell__frame:has(.rm-page) .site-main{grid-column:2/4}}
+.rm-page [hidden]{display:none!important}
+.rm-head{margin:var(--site-page-gutter) var(--site-page-gutter) 1.5rem}
+.rm-head h1{margin:0;padding:.05em 0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(3rem,13cqi,8.5rem);line-height:.95;letter-spacing:-.045em}
+:is(:lang(ar),:lang(hi),:lang(zh),:lang(ja),:lang(ur),:lang(fa),:lang(bn),:lang(th)) .rm-head h1{letter-spacing:0;line-height:1.3}
+.rm-head p{max-width:60ch;margin:.75rem 0 0;line-height:1.55}
+.rm-jump{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.rm-jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border:2px solid var(--site-text);border-radius:var(--site-radius-pill);color:var(--site-text);font-weight:600;text-decoration:none}
+.rm-page a:focus-visible,.rm-page :is(button,input,select,textarea):focus-visible{outline:2px solid var(--site-text);outline-offset:2px}
+
+.rm-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:2rem;margin-inline:var(--site-page-gutter);align-items:start}
+@container (min-width:860px){.rm-cols{grid-template-columns:minmax(0,1fr) minmax(20rem,25rem)}}
+
+/* ── The map ── */
+.rm-line{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem;min-width:0;scroll-margin-top:1rem}
+.rm-line>.waits{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem}
+.rm-era{content-visibility:auto;contain-intrinsic-block-size:auto 640px}
+.rm-era header{padding:1rem 1.25rem;border-radius:var(--site-radius-card);background:color-mix(in oklab,var(--rm-ink) 34%,var(--on-surface,var(--site-surface)))}
+.rm-era h2{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(2.5rem,9cqi,4.75rem);line-height:1;letter-spacing:-.03em;overflow-wrap:anywhere}
+.rm-era header p{margin:.35rem 0 0;font-weight:600}
+.rm-era ol{list-style:none;margin:0;padding:0}
+.rm-era li{position:relative;padding:1rem 0 .25rem;padding-inline-start:3.25rem}
+/* The line, one piece a station, ending on the last one. */
+.rm-era li::before{content:"";position:absolute;inset-inline-start:1.25rem;inset-block:0;inline-size:.625rem;background:var(--rm-ink)}
+.rm-era li:last-child::before{inset-block-end:auto;block-size:1.75rem}
+.rm-era li::after{content:"";position:absolute;inset-inline-start:.875rem;inset-block-start:1.15rem;box-sizing:border-box;inline-size:1.375rem;block-size:1.375rem;border-radius:50%;border:5px solid var(--site-text);background:var(--site-text)}
+.rm-era[data-kind=aspirational] li::before{background:repeating-linear-gradient(var(--rm-ink) 0 .7rem,transparent .7rem 1.1rem)}
+.rm-era[data-kind=aspirational] li::after{border-width:3px;background:var(--site-bg)}
+.rm-era h3{margin:0;font-size:1.0625rem;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.rm-era li p{margin:.2rem 0 0;max-width:62ch;line-height:1.55;color:var(--site-text-muted)}
+.rm-note{margin:0;font-size:14px;color:var(--site-text-muted)}
+
+/* ── The desk ── */
+.rm-desk{min-width:0;scroll-margin-top:1rem;display:grid;gap:.75rem;padding:1.25rem;border-radius:var(--site-radius-card);background:var(--on-surface,var(--site-surface));border-block-start:.625rem solid var(--rm-1)}
+.rm-desk__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
+.rm-desk h2{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:1.6rem;line-height:1.2}
+.rm-desk [data-slot=button]{min-height:44px;cursor:pointer}
+.rm-desk [data-slot=button]:disabled{cursor:not-allowed}
+.rm-find{display:flex;flex-wrap:wrap;gap:.5rem}
+.rm-desk :is(input,select,textarea){box-sizing:border-box;min-height:44px;min-width:0;padding:0 .75rem;border:1px solid var(--site-edge);border-radius:var(--site-radius);background:var(--site-surface);color:var(--site-text);font:inherit;font-size:16px}
+.rm-find input{flex:1 1 12rem}
+.rm-desk textarea{padding-block:.6rem;line-height:1.45;resize:vertical;width:100%}
+.rm-results{display:grid;gap:.75rem;min-width:0}
+.rm-results[aria-busy=true]{opacity:.6}
+.rm-filters{display:flex;flex-wrap:wrap;gap:.35rem}
+.rm-filters button{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 .8rem;border:1px solid var(--site-edge);border-radius:var(--site-radius-pill);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.rm-filters button[aria-pressed=true]{background:var(--site-text);border-color:var(--site-text);color:var(--site-bg);font-weight:700}
+.rm-count{font-variant-numeric:tabular-nums}
+.rm-reqs{list-style:none;margin:0;padding:0}
+.rm-req{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.75rem;padding:.9rem 0;border-block-start:1px solid var(--site-border)}
+.rm-desk .rm-vote{flex-direction:column;justify-content:center;gap:.1rem;height:auto;min-width:3.25rem;padding:.6rem .5rem;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+.rm-desk .rm-vote[aria-pressed=true]{background:var(--site-text);border-color:var(--site-text);color:var(--site-bg)}
+.rm-req__what{min-width:0}
+.rm-req__head{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}
+.rm-req h3{margin:0;font-size:1rem;font-weight:650;overflow-wrap:anywhere;min-width:0}
+.rm-badge{display:inline-flex;align-items:center;gap:.25rem;padding:1px .45rem;border:1px solid currentColor;border-radius:var(--site-radius-sm);font-size:12px;font-weight:600;white-space:nowrap}
+.rm-req__body{margin:.35rem 0 0;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:break-word;color:var(--site-text-muted)}
+.rm-req__merged{display:flex;gap:.4rem;margin:.5rem 0 0;font-size:13px;color:var(--site-text-muted)}
+.rm-req__merged svg{flex:none}
+.rm-reply{margin-top:.75rem;padding:.75rem .9rem;border-radius:var(--site-radius);border:1px solid var(--site-border);border-inline-start:.375rem solid var(--rm-1)}
+.rm-reply p{margin:0;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:break-word}
+.rm-reply .rm-reply__by{display:flex;align-items:center;gap:.4rem;margin-bottom:.25rem;font-size:13px;font-weight:700}
+.rm-req__by{margin:.6rem 0 0;font-size:13px;color:var(--site-text-muted);overflow-wrap:anywhere}
+.rm-manage{margin-top:.4rem;text-decoration:underline}
+.rm-admin{display:grid;gap:.5rem;margin-top:.75rem;padding:.9rem;border-radius:var(--site-radius);background:var(--site-bg-subtle)}
+.rm-admin label{font-size:13px;font-weight:600}
+.rm-admin__problem{margin:0;font-size:13px;font-weight:600}
+.rm-admin__problem:empty{display:none}
+.rm-admin__run{display:flex;justify-content:flex-end;gap:.5rem}
+.rm-empty{display:grid;justify-items:start;gap:.4rem;padding:1.5rem 0}
+.rm-empty p{margin:0}
+.rm-hint{margin:0;text-align:center;font-size:13px;color:var(--site-text-muted)}
+
+/* ── The new request ── */
+.rm-new{display:grid;gap:.75rem}
+.rm-new h2{margin:0;padding-inline-end:2.75rem;font-size:1.25rem;font-weight:650}
+.rm-new p{margin:0;font-size:14px;line-height:1.5;color:var(--site-text-muted)}
+.rm-new :is(input,textarea){box-sizing:border-box;width:100%;min-height:44px;padding:0 .75rem;border:1px solid var(--site-edge);border-radius:var(--site-radius);background:var(--site-surface);color:var(--site-text);font:inherit;font-size:16px}
+.rm-new textarea{padding-block:.6rem;line-height:1.45}
