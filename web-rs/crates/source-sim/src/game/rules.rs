@@ -3,6 +3,7 @@
 //! [`GameMode`], which call [`GameRules::set_winning_team`].
 
 use crate::constants::*;
+use crate::net::snapshot::NetValue;
 use crate::game::v::{js, remap_clamped};
 use std::sync::Arc;
 
@@ -106,10 +107,11 @@ pub trait RulesWorld {
     fn player(&self, id: i32) -> Option<RulesPlayer>;
     fn set_life_state(&mut self, id: i32, life_state: i32);
     /// CTFPlayer::Spawn; false when it could not.
-    fn spawn_player(&mut self, id: i32) -> bool;
-    fn clean_up_map(&mut self);
-    /// An input to every entity ("RoundSpawn", "RoundActivate").
-    fn input_all(&mut self, name: &str);
+    fn spawn_player(&mut self, rules: &mut GameRules, id: i32) -> bool;
+    fn clean_up_map(&mut self, rules: &mut GameRules);
+    /// An input to every entity ("RoundSpawn", "RoundActivate"). These three run game code, which
+    /// may read and change the rules: the world is handed them.
+    fn input_all(&mut self, rules: &mut GameRules, name: &str);
     fn round_event(&mut self, event: RoundEvent);
 }
 
@@ -314,15 +316,15 @@ impl GameRules {
     fn round_respawn(&mut self, world: &mut dyn RulesWorld) {
         self.round_start_time = world.curtime();
         if self.force_map_reset {
-            world.clean_up_map();
+            world.clean_up_map(self);
         }
         self.next_respawn_wave = [0.0; 4];
         self.in_setup = false;
         self.in_overtime = false;
         self.winning_team = TEAM_UNASSIGNED;
         self.win_reason = WINREASON_NONE;
-        world.input_all("RoundSpawn");
-        world.input_all("RoundActivate");
+        world.input_all(self, "RoundSpawn");
+        world.input_all(self, "RoundActivate");
         if let Some(mode) = self.mode.clone() {
             mode.on_round_start(self, world);
         }
@@ -494,7 +496,7 @@ impl GameRules {
             if self.mode.as_ref().is_some_and(|m| !m.allows_respawn(self, &p)) {
                 continue;
             }
-            Self::respawn_now(world, id, false);
+            self.respawn_now(world, id, false);
         }
     }
 
@@ -513,7 +515,7 @@ impl GameRules {
     }
 
     /// ForceRespawn. A living player is only respawned with `force`.
-    pub fn respawn_now(world: &mut dyn RulesWorld, id: i32, force: bool) -> bool {
+    pub fn respawn_now(&mut self, world: &mut dyn RulesWorld, id: i32, force: bool) -> bool {
         let Some(p) = world.player(id) else { return false };
         let was_alive = p.life_state == LIFE_ALIVE;
         if was_alive && !force {
@@ -522,7 +524,7 @@ impl GameRules {
         if was_alive {
             world.set_life_state(id, LIFE_DEAD);
         }
-        let ok = world.spawn_player(id);
+        let ok = world.spawn_player(self, id);
         if !ok && was_alive {
             world.set_life_state(id, LIFE_ALIVE);
         }
@@ -543,6 +545,33 @@ impl GameRules {
     pub fn add_team_score(&mut self, team: i32, amount: f64) {
         if let Some(i) = team_index(team) {
             self.team_scores[i] += amount;
+        }
+    }
+
+    /// The rules' networked record, one field of the `rules` schema (writeNet).
+    pub fn net_field(&self, name: &str) -> NetValue {
+        let n = NetValue::Num;
+        let int = |v: i32| NetValue::Num(f64::from(v));
+        let team = |a: &[f64; 4], t: i32| NetValue::Num(a[t as usize]);
+        match name {
+            "state" => int(self.state),
+            "stateEnteredAt" => n(self.state_entered_at),
+            "stateEndsAt" => n(self.state_transition_time),
+            "winningTeam" => int(self.winning_team),
+            "winReason" => int(self.win_reason),
+            "redScore" | "redRoundsWon" => team(&self.team_scores, TF_TEAM_RED),
+            "blueScore" | "blueRoundsWon" => team(&self.team_scores, TF_TEAM_BLUE),
+            "nextRespawnRed" => team(&self.next_respawn_wave, TF_TEAM_RED),
+            "nextRespawnBlue" => team(&self.next_respawn_wave, TF_TEAM_BLUE),
+            "roundStartedAt" => n(self.round_start_time),
+            "inSetup" => NetValue::Bool(self.in_setup),
+            "inOvertime" => NetValue::Bool(self.in_overtime),
+            "mode" => NetValue::Str(self.mode.as_ref().map_or("", |m| m.name()).into()),
+            "winLimit" => n(self.options.win_limit),
+            "roundComplete" => NetValue::Bool(self.force_map_reset || self.game_over),
+            "roundsRemaining" => n(self.rounds_remaining),
+            "scoreAdded" => NetValue::Bool(self.score_added),
+            _ => n(0.0),
         }
     }
 

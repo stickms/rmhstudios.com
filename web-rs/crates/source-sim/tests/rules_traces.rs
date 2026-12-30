@@ -37,7 +37,7 @@ impl RulesWorld for World {
             p.0.life_state = state;
         }
     }
-    fn spawn_player(&mut self, id: i32) -> bool {
+    fn spawn_player(&mut self, _: &mut GameRules, id: i32) -> bool {
         self.log.extend([4.0, f64::from(id)]);
         let Some((p, ok)) = &mut self.players[id as usize] else { return false };
         if !*ok {
@@ -49,10 +49,10 @@ impl RulesWorld for World {
         }
         true
     }
-    fn clean_up_map(&mut self) {
+    fn clean_up_map(&mut self, _: &mut GameRules) {
         self.log.push(2.0);
     }
-    fn input_all(&mut self, name: &str) {
+    fn input_all(&mut self, _: &mut GameRules, name: &str) {
         // A name that starts with U+0001 is a number the mode logged.
         match name.strip_prefix('\u{1}') {
             Some(v) => self.log.push(v.parse().unwrap()),
@@ -78,10 +78,10 @@ impl RulesWorld for World {
 /// The mode of the recording. Its log goes through the world, which the hooks are given.
 struct Mode;
 
-fn note(world: &mut dyn RulesWorld, log: &mut Vec<f64>) {
+fn note(rules: &mut GameRules, world: &mut dyn RulesWorld, log: &mut Vec<f64>) {
     // The hooks only get the trait, so they log through an input the test's world records as a number.
     for v in log.drain(..) {
-        world.input_all(&format!("\u{1}{v}"));
+        world.input_all(rules, &format!("\u{1}{v}"));
     }
 }
 
@@ -89,11 +89,12 @@ impl GameMode for Mode {
     fn name(&self) -> &str {
         "test"
     }
-    fn on_round_start(&self, _: &mut GameRules, world: &mut dyn RulesWorld) {
-        note(world, &mut vec![10.0]);
+    fn on_round_start(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
+        note(rules, world, &mut vec![10.0]);
     }
     fn on_round_active(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        note(world, &mut vec![11.0, f64::from(rules.state)]);
+        let state = f64::from(rules.state);
+        note(rules, world, &mut vec![11.0, state]);
     }
     fn think(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
         let k = (world.curtime() * 1000.0).floor() as i64 % 977;
@@ -104,7 +105,8 @@ impl GameMode for Mode {
         }
     }
     fn on_round_win(&self, rules: &mut GameRules, world: &mut dyn RulesWorld, team: i32, reason: i32) {
-        note(world, &mut vec![12.0, f64::from(team), f64::from(reason), f64::from(rules.state)]);
+        let state = f64::from(rules.state);
+        note(rules, world, &mut vec![12.0, f64::from(team), f64::from(reason), state]);
     }
     fn allows_respawn(&self, _: &GameRules, p: &RulesPlayer) -> bool {
         p.id != 3
