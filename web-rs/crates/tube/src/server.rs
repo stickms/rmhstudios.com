@@ -244,8 +244,9 @@ fn open(app: &Arc<App>, websocket: bool) -> Arc<Conn> {
         loop {
             tokio::time::sleep(interval).await;
             if beating.is_closing() {
-                // A polling client that never comes for its last packets.
+                // A polling client that never comes for its last packets, or one given up for not reading.
                 tokio::time::sleep(timeout).await;
+                lose(&heart, &beating, "transport close");
                 break;
             }
             beating.send("2".to_owned());
@@ -347,7 +348,8 @@ async fn poll(app: Arc<App>, conn: Arc<Conn>) -> Answer {
             body.push(RECORD_SEPARATOR);
         }
         body.push('1');
-        forget(&app, &conn);
+        // Nothing to say of a socket the hub has taken out already; one given up for not reading is taken out here.
+        lose(&app, &conn, "transport close");
     }
     text(body)
 }

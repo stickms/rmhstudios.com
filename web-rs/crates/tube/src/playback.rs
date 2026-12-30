@@ -282,6 +282,9 @@ impl Hub {
 
     /// The heartbeat: end waits, move on from what has run out, and say where each room is.
     pub fn heartbeat(&mut self, app: &std::sync::Arc<App>) {
+        if self.shutting_down {
+            return;
+        }
         let now = js::now();
         let ids: Vec<String> = self.rooms.values().filter(|r| r.current.is_some()).map(|r| r.id.clone()).collect();
         for id in ids {

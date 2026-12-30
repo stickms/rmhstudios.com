@@ -1205,6 +1205,9 @@ impl Hub {
 
     /// The garbage collector's round.
     pub fn collect(&mut self, app: &Arc<App>) {
+        if self.shutting_down {
+            return;
+        }
         let now = js::now();
         let gone: Vec<(String, &str)> = self
             .rooms

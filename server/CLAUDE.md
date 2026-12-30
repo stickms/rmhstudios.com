@@ -163,7 +163,8 @@ Consequences:
     `rmhbox/__tests__/durable-lobbies.test.ts`.
 - **`rmhtube/`** — watch-together hub, port 7003, path `/rmhtube-ws/`. Hard auth. Leader-authoritative sync (2s
   heartbeat), media queue, chat. **Restores rooms from DB on boot** (rmhbox restores lobbies only with durable lobbies
-  on; see above).
+  on; see above). It has a second in Rust, off unless `RMHTUBE_COMMAND` is set: a change here goes there too
+  ([`docs/rmhtube-rust.md`](../docs/rmhtube-rust.md)).
 - **`ladder-worker/`** — RMHLadder job-discovery pipeline consumer. No port. The schedule is a **pg-boss cron** (queue
   `ladder.pipeline`, `exclusive`, UTC, `LADDER_CRON_SCHEDULE`, default every 12h): the worker registers the queue +
   schedule through `lib/jobs/scheduled-consumer.server.ts` and consumes it, the `jobs` worker's timekeeper fires it (D4:

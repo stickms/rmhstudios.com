@@ -232,6 +232,30 @@ pub async fn fetch(url: &Url, method: http::Method, range: Option<&str>) -> Resu
 mod tests {
     use super::*;
 
+    /// The request and the reading of the answer, on a connection the guard would never make.
+    #[tokio::test]
+    async fn an_answer_is_read_as_far_as_is_asked() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut asked = [0; 1024];
+            let read = stream.read(&mut asked).await.unwrap();
+            assert!(asked[..read].starts_with(b"GET /film HTTP/1.1\r\n"));
+            let answer = b"HTTP/1.1 206 Partial Content\r\ncontent-type: application/octet-stream\r\ncontent-length: 8\r\n\r\n#EXTM3U\n";
+            stream.write_all(answer).await.unwrap();
+        });
+        let stream = TcpStream::connect(address).await.unwrap();
+        let request = http::Request::get("/film").header("host", "h").body(Empty::new()).unwrap();
+        let (parts, body) = send(stream, request).await.unwrap().into_parts();
+        let until = Instant::now() + TIMEOUT;
+        let mut answer = Answer { status: parts.status.as_u16(), headers: parts.headers, body, until };
+        assert!(answer.ok());
+        assert_eq!(answer.header("content-type").as_deref(), Some("application/octet-stream"));
+        assert_eq!(&answer.first().await.unwrap()[..], b"#EXTM3U\n");
+    }
+
     #[tokio::test]
     async fn inward_links_are_refused() {
         for url in [
