@@ -22,7 +22,7 @@ pub mod words;
 
 pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Start, Touch};
 pub use maud::{Html, html};
-pub use words::{T, number, use_t};
+pub use words::{T, date, number, use_t};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;

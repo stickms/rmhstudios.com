@@ -165,6 +165,12 @@ pub enum Effect<M> {
     },
     Emit(String, String),
     Leave,
+    /// Plays (at this volume, 0 to 1) or pauses the `audio` or `video` a selector finds.
+    Media(&'static str, Option<f64>),
+    /// The address's query (no `?`), in place of the one there: no new entry in the history.
+    Address(String),
+    /// Writes the page's own address with this query (no `?`) to the clipboard.
+    Copy(String),
 }
 
 pub struct Cx<M> {
@@ -253,6 +259,16 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Submit { method, path: path.into(), form, then: Box::new(then) });
     }
 
+    /// Writes `query` (no `?`) into the address, as `history.replaceState` does.
+    pub fn address(&mut self, query: &str) {
+        self.effects.push(Effect::Address(query.into()));
+    }
+
+    /// Puts a link to this page with `query` (no `?`) on the clipboard: for an invite.
+    pub fn copy_link(&mut self, query: &str) {
+        self.effects.push(Effect::Copy(query.into()));
+    }
+
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
     }
@@ -281,6 +297,12 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// Once the page shows it: plays the `audio` or `video` that `selector` finds at `volume`, or pauses it where that
+    /// is None. For what is heard from its own element, not from [`Cx::tape`]: a preview the browser fetches in parts.
+    pub fn media(&mut self, selector: &'static str, volume: Option<f64>) {
+        self.effects.push(Effect::Media(selector, volume));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

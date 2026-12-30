@@ -195,6 +195,37 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Address(query) => {
+                    let path = window().location().pathname().unwrap_or_default();
+                    let mark = if query.is_empty() { "" } else { "?" };
+                    if let Ok(history) = window().history() {
+                        let url = [&path, mark, &query].concat();
+                        // The state another script put there is left as it is.
+                        let state = history.state().unwrap_or(JsValue::NULL);
+                        let _ = history.replace_state_with_url(&state, "", Some(&url));
+                    }
+                }
+                Effect::Media(selector, volume) => after(0.0, move || {
+                    let found = document().query_selector(selector).ok().flatten();
+                    let Some(media) = found.and_then(|el| el.dyn_into::<web_sys::HtmlMediaElement>().ok()) else {
+                        return;
+                    };
+                    match volume {
+                        Some(volume) => {
+                            media.set_volume(volume.clamp(0.0, 1.0));
+                            // A browser that wants a gesture first refuses; nothing is heard.
+                            drop(media.play());
+                        }
+                        None => drop(media.pause()),
+                    }
+                }),
+                Effect::Copy(query) => {
+                    let place = window().location();
+                    let origin = place.origin().unwrap_or_default();
+                    let path = place.pathname().unwrap_or_default();
+                    // Refused where the page may not write to it; there is nothing else to do then.
+                    drop(window().navigator().clipboard().write_text(&[&origin, &path, "?", &query].concat()));
+                }
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
@@ -337,10 +368,16 @@ impl<G: Game> Stage<G> {
                 return;
             }
             let code = key.code();
-            // The page would scroll.
-            if stage.game.borrow().playing() && (code.starts_with("Arrow") || code == "Space" && !on_control(&event)) {
-                event.prevent_default();
+            // The page would scroll. A key the game answers is left alone: `pressed` passes over one whose default is
+            // already prevented, and keeps the page still itself.
+            let game = stage.game.borrow();
+            if game.playing() && (code.starts_with("Arrow") || code == "Space" && !on_control(&event)) {
+                let asked = Key { key: key.key(), code: code.clone(), repeat: key.repeat(), dialog: false };
+                if game.key(&asked).is_none() {
+                    event.prevent_default();
+                }
             }
+            drop(game);
             let mut hands = stage.hands.borrow_mut();
             if !hands.holds(&code) {
                 hands.keys.push(code);
@@ -525,6 +562,11 @@ fn typed(target: &JsValue) -> Option<String> {
     if let Some(field) = target.dyn_ref::<HtmlInputElement>() {
         return Some(match field.type_().as_str() {
             "checkbox" | "radio" => field.checked().to_string(),
+            // One line for each file chosen: its size in bytes, a space, its name.
+            "file" => field.files().map_or_else(String::new, |files| {
+                let line = |i| files.get(i).map(|file| format!("{} {}", file.size() as u64, file.name()));
+                (0..files.length()).filter_map(line).collect::<Vec<_>>().join("\n")
+            }),
             _ => field.value(),
         });
     }

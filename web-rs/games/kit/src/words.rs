@@ -95,6 +95,18 @@ fn plural(count: i64) -> String {
     if count == 1 { "one" } else { "other" }.to_owned()
 }
 
+/// The day of an ISO time as the page's language writes it (`formatDate`); in a test, the day as it was written.
+#[cfg(target_arch = "wasm32")]
+pub fn date(written: &str) -> String {
+    let when = js_sys::Date::new(&written.into());
+    when.to_locale_date_string(language(), &js_sys::Object::new()).into()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn date(written: &str) -> String {
+    written.get(..10).unwrap_or(written).to_owned()
+}
+
 /// A whole number as the page's language writes it (`formatNumber`).
 #[cfg(target_arch = "wasm32")]
 pub fn number(value: f64) -> String {

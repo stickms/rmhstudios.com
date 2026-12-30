@@ -32,6 +32,8 @@ pub struct Stage<G: Game> {
     pub sounds: Vec<Sound>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
+    /// The query of the last link that was copied.
+    pub copied: Option<String>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
     /// Events that went out, with their data as JSON.
@@ -58,6 +60,7 @@ impl<G: Game> Stage<G> {
             sounds: Vec::new(),
             stored: start.kept,
             gone: None,
+            copied: None,
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
@@ -82,7 +85,8 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
-                Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Focus(_) | Effect::Vibrate(_) | Effect::Media(..) | Effect::Address(_) => {}
+                Effect::Copy(query) => self.copied = Some(query),
                 Effect::Tape(command) => self.tape.push(command),
                 Effect::Submit { method, path, form: _, then } => {
                     self.asked.push(Asked { method, path, body: None, then: Some(then) });
