@@ -3,13 +3,10 @@
  * functions and the endpoints the Rust pages use (`lib/rmhladder/api/`) both call these; each caller does its own
  * session and admin check first.
  */
-import { db } from "@/lib/db.server";
-import { invalidateLadderCalendarFeed } from "@/lib/rmhladder/calendar-entries.server";
-import {
-  detectLadderHealthAlerts,
-  resolveAlertThresholds,
-} from "@/lib/rmhladder/health-alerts";
-import { resumeSubsystemReadiness } from "@/lib/rmhladder/resume/readiness.server";
+import { db } from '@/lib/db.server';
+import { invalidateLadderCalendarFeed } from '@/lib/rmhladder/calendar-entries.server';
+import { detectLadderHealthAlerts, resolveAlertThresholds } from '@/lib/rmhladder/health-alerts';
+import { resumeSubsystemReadiness } from '@/lib/rmhladder/resume/readiness.server';
 import {
   deleteKeyword,
   setCompanyEnabled,
@@ -19,7 +16,7 @@ import {
   upsertKeyword,
   type ActionsDb,
   type PrefsPatch,
-} from "@/lib/rmhladder/server/actions";
+} from '@/lib/rmhladder/server/actions';
 import {
   getOverview,
   getSettings,
@@ -29,7 +26,7 @@ import {
   listStaleSources,
   listWatchlistCompanies,
   type QueriesDb,
-} from "@/lib/rmhladder/server/queries";
+} from '@/lib/rmhladder/server/queries';
 
 const queriesDb = db as unknown as QueriesDb;
 const actionsDb = db as unknown as ActionsDb;
@@ -49,7 +46,7 @@ export async function loadSettings(userId: string) {
         alertsOn: true,
         updatedAt: true,
       },
-      orderBy: { updatedAt: "desc" },
+      orderBy: { updatedAt: 'desc' },
       take: 50,
     }),
   ]);
@@ -72,22 +69,15 @@ export async function savePrefs(userId: string, patch: PrefsPatch) {
 }
 
 export type KeywordChange =
-  | { kind: "upsert"; keyword: string; type: "boost" | "block"; weight: number }
-  | { kind: "delete"; keyword: string; type: "boost" | "block" }
-  | { kind: "watchlist"; companyId: string; on: boolean };
+  | { kind: 'upsert'; keyword: string; type: 'boost' | 'block'; weight: number }
+  | { kind: 'delete'; keyword: string; type: 'boost' | 'block' }
+  | { kind: 'watchlist'; companyId: string; on: boolean };
 
 export async function changeKeyword(userId: string, data: KeywordChange) {
-  if (data.kind === "upsert") {
-    return upsertKeyword(
-      actionsDb,
-      userId,
-      data.keyword,
-      data.type,
-      data.weight,
-    );
+  if (data.kind === 'upsert') {
+    return upsertKeyword(actionsDb, userId, data.keyword, data.type, data.weight);
   }
-  if (data.kind === "delete")
-    return deleteKeyword(actionsDb, userId, data.keyword, data.type);
+  if (data.kind === 'delete') return deleteKeyword(actionsDb, userId, data.keyword, data.type);
   return toggleWatchlist(actionsDb, userId, data.companyId, data.on);
 }
 
@@ -100,15 +90,14 @@ export async function loadCompanies(userId: string, q?: string) {
 }
 
 export type CompanyChange =
-  | { kind: "enabled"; companyId: string; enabled: boolean }
-  | { kind: "priority"; companyId: string; priorityLevel: number }
-  | { kind: "watchlist"; companyId: string; on: boolean };
+  | { kind: 'enabled'; companyId: string; enabled: boolean }
+  | { kind: 'priority'; companyId: string; priorityLevel: number }
+  | { kind: 'watchlist'; companyId: string; on: boolean };
 
 /** Admin only: the caller has checked. */
 export async function changeCompany(userId: string, data: CompanyChange) {
-  if (data.kind === "enabled")
-    return setCompanyEnabled(actionsDb, data.companyId, data.enabled);
-  if (data.kind === "priority")
+  if (data.kind === 'enabled') return setCompanyEnabled(actionsDb, data.companyId, data.enabled);
+  if (data.kind === 'priority')
     return setCompanyPriority(actionsDb, data.companyId, data.priorityLevel);
   return toggleWatchlist(actionsDb, userId, data.companyId, data.on);
 }
@@ -121,16 +110,13 @@ export async function loadHealth(userId: string) {
     listRuns(queriesDb, 20),
     getOverview(queriesDb, userId, { includeAdminStats: true }),
     db.ladderReviewTask.count({
-      where: { reason: "mass_expiry_suspected", status: "open" },
+      where: { reason: 'mass_expiry_suspected', status: 'open' },
     }),
   ]);
 
   // Derive last-completed-run signals from the already-fetched runs (sorted by startedAt desc).
-  const lastCompletedRun =
-    (runs as AnyRow[]).find((r) => r.finishedAt != null) ?? null;
-  const lastCompletedRunAt = lastCompletedRun
-    ? (lastCompletedRun.finishedAt as Date)
-    : null;
+  const lastCompletedRun = (runs as AnyRow[]).find((r) => r.finishedAt != null) ?? null;
+  const lastCompletedRunAt = lastCompletedRun ? (lastCompletedRun.finishedAt as Date) : null;
   const latestRun = lastCompletedRun
     ? {
         errorCount: lastCompletedRun.errorCount as number,
@@ -157,7 +143,7 @@ export async function loadHealth(userId: string) {
 }
 
 /** Admin only: the caller has checked. */
-export async function loadReviewTasks(tab: "open" | "resolved") {
+export async function loadReviewTasks(tab: 'open' | 'resolved') {
   const tasks = await listReviewTasks(queriesDb, { status: tab });
-  return { tasks: tab === "resolved" ? tasks.slice(0, 50) : tasks };
+  return { tasks: tab === 'resolved' ? tasks.slice(0, 50) : tasks };
 }
