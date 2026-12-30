@@ -13,7 +13,7 @@
   "auto-create-repo-desc-prefix": "Use",
   "auto-create-repo-desc-suffix": "para criar um repositório GitHub, enviar seu código e publicar — tudo em uma única etapa:",
   "auto-create-repo-heading": "Criar repositório GitHub automaticamente",
-  "auto-generate-desc-prefix": "Executar",
+  "auto-generate-desc-prefix": "Em execução",
   "auto-generate-desc-suffix": "em qualquer diretório de projeto escaneia sua base de código e gera um",
   "auto-generate-desc-with": "arquivo com:",
   "auto-generate-heading": "Gerar automaticamente CLAUDE.md",

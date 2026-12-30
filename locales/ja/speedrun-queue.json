@@ -7,7 +7,7 @@
   "card-title": "スピードラン審査",
   "decided-by": "{{name}} による",
   "decided-by-unknown": "管理者による",
-  "decided-rejected": "不採用",
+  "decided-rejected": "却下",
   "decided-verified": "認証済み",
   "empty-decided-description": "あなたや他の管理者が下した判定はここに表示されます。",
   "empty-decided-title": "判定はまだありません",

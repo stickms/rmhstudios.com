@@ -71,7 +71,7 @@
   "settings-send-feedback": "フィードバックを送信",
   "settings-send-feedback-hint": "ページを添付して、バグやアクセシビリティの障壁を報告する",
   "sign-in": "フィードバックを送信するにはサインインしてください。",
-  "status-closed": "閉鎖",
+  "status-closed": "終了",
   "status-in-progress": "進行中",
   "status-new": "新規",
   "tabs-label": "フィードバックのステータス",

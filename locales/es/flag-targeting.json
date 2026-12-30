@@ -13,7 +13,7 @@
   "allow-empty": "No se nombra a nadie. Decide el despliegue.",
   "allow-title": "Siempre activo para",
   "apply-note": "Un cambio se aplica en este servidor de inmediato y en los demás en un plazo de 15 segundos.",
-  "check": "Pasar",
+  "check": "Comprobar",
   "check-failed": "No se pudo comprobar la marca.",
   "check-field": "Identificador del miembro que se va a comprobar",
   "check-not-found": "Ningún miembro tiene ese identificador.",

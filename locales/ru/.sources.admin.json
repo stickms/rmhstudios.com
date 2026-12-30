@@ -310,6 +310,7 @@
   "economy-window": "Time window",
   "economy-window-days_few": "{{count}} days",
   "economy-window-days_many": "{{count}} days",
+  "economy-window-days_one": "{{count}} day",
   "economy-window-days_other": "{{count}} days",
   "edit-build-as-admin": "Edit Build as Admin",
   "edit-post": "Edit Post",

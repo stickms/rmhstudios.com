@@ -22,7 +22,7 @@
   "compare.declineBody": "La oferta de {{company}} se marca como rechazada y sale de la comparación.",
   "compare.declineTitle": "¿Rechazar esta oferta?",
   "compare.declined": "Rechazada",
-  "compare.delete": "Delete",
+  "compare.delete": "Eliminar",
   "compare.deleteBody": "La oferta de {{company}} y sus revisiones se eliminan. La solicitud se mantiene.",
   "compare.deleteTitle": "¿Eliminar esta oferta?",
   "compare.edit": "Editar",

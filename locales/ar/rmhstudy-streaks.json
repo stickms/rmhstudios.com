@@ -8,7 +8,7 @@
   "break-ratio-sentence_zero": "دقيقة استراحة لكل {{count}} من التركيز",
   "break-total": "وقت الاستراحة هذا الأسبوع",
   "longest-streak": "أطول سلسلة",
-  "streak-column": "أيقونة الشريط",
+  "streak-column": "السلسلة",
   "streak-day": "يوم متتالي",
   "study-today_few": "ادرس اليوم للحفاظ على سلسلة {{count}} أيام",
   "study-today_many": "ادرس اليوم للحفاظ على سلسلة {{count}} يومًا",

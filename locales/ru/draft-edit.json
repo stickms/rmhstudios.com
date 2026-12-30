@@ -8,7 +8,7 @@
   "characters-left_one": "Остался {{count}} символ",
   "characters-left_other": "Осталось {{count}} символа",
   "discard-cancel": "Продолжить редактирование",
-  "discard-confirm": "Отклонить",
+  "discard-confirm": "Не сохранять",
   "discard-title": "Отменить изменения?",
   "draft-note": "Время не задано: публикация останется черновиком.",
   "edit": "Редактировать",

@@ -26,7 +26,7 @@
   "history-score": "{{total}}問中{{correct}}問 · {{percent}}",
   "history-title": "最近の練習テスト",
   "kind-matching": "マッチング",
-  "kind-multiple-choice": "複数選択",
+  "kind-multiple-choice": "選択問題",
   "kind-true-false": "正誤問題",
   "kind-written": "記述式",
   "kinds-legend": "問題の種類",

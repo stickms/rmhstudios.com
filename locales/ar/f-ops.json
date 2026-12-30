@@ -37,7 +37,7 @@
   "errors-regressed": "تراجعت",
   "errors-reopen": "إعادة الفتح",
   "errors-resolve": "وضع علامة كمحلول",
-  "errors-resolved": "محلول",
+  "errors-resolved": "تم الحل",
   "errors-seen": "أول ظهور {{first}} في {{firstRelease}} - آخر ظهور {{last}} في {{lastRelease}}",
   "errors-update-failed": "تعذّر التحديث.",
   "exp-arm": "تحوّل {{converted}} من {{exposed}} ({{rate}})",

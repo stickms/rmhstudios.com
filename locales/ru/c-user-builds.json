@@ -92,7 +92,7 @@
   "views-count_other": "{{count}} просмотров",
   "visibility-private": "Приватный",
   "visibility-public": "Публичный",
-  "visibility-unlisted": "Скрытая",
+  "visibility-unlisted": "По ссылке",
   "write-comment": "Написать комментарий...",
   "write-reply": "Напишите ответ..."
 }

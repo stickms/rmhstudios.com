@@ -57,7 +57,7 @@
   "range.1y": "1 वर्ष",
   "range.90d": "90 दिन",
   "range.all": "सभी समय",
-  "range.label": "समय सीमा",
+  "range.label": "समय अवधि",
   "response.bucket": "सप्ताह {{n}}",
   "response.bucketLast": "सप्ताह {{n}} या उसके बाद",
   "response.chartCount": "आवेदन",

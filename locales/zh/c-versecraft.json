@@ -1,7 +1,7 @@
 {
   "act-label": "Act {{act}}",
   "arrange-the-lines": "Here are the lines arranged for you:",
-  "back": "回来",
+  "back": "返回",
   "back-to-builds": "回到构建",
   "chapter-complete": "章节完成",
   "chapter-number": "第{{number}}章",
@@ -9,7 +9,7 @@
   "chapters-heading": "章节",
   "character-reaction": "{{name}} {{reaction}} 这首诗",
   "character-routes-heading": "角色路线",
-  "clear": "清楚",
+  "clear": "清除",
   "click-to-continue": "▸ 点击继续",
   "close": "关闭",
   "closer": "靠近",

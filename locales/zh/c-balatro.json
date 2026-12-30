@@ -45,6 +45,6 @@
   "quit": "退出",
   "quit_hint": "退出游戏。你的进度已保存。",
   "rotate_hint": "将手机横过来以获得更大的桌面。",
-  "rotate_hint_dismiss": "解散",
+  "rotate_hint_dismiss": "关闭",
   "toolbar": "游戏控制"
 }

@@ -353,6 +353,8 @@
   "steam-recent-games": "Recent Games",
   "steam-results-count": "Titles found: {{n}}",
   "steam-retry": "Try again",
+  "steam-rev-very-negative": "Very Negative",
+  "steam-rev-very-positive": "Very Positive",
   "steam-review-signin": "Sign in to write a review",
   "steam-reviews-none": "No reviews yet",
   "steam-reviews-score": "{{average}} of 5 ({{n}})",

@@ -59,7 +59,7 @@
   "slow-set-label": "स्लो मोड कूलडाउन",
   "slow-wait": "स्लो मोड: फिर से भेजने के लिए {{seconds}}से प्रतीक्षा करें",
   "viewas-banned": "{{date}} तक निलंबित",
-  "viewas-blocked-by": "द्वारा ब्लॉक किया गया",
+  "viewas-blocked-by": "इन्होंने ब्लॉक किया है",
   "viewas-blocks": "ब्लॉक किए गए खाते",
   "viewas-failed": "लुकअप विफल रहा",
   "viewas-feed": "उनके For You फ़ीड का शीर्ष",

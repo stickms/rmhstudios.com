@@ -29,7 +29,7 @@
   "losses-unknown": "छोड़ने वाले लोगों का रिकॉर्ड अभी नहीं है। फ़िलहाल केवल जुड़ने वालों की जानकारी है।",
   "members-over-time": "समय के साथ सदस्य",
   "mod-tab": "अंतर्दृष्टि",
-  "range-label": "समय सीमा",
+  "range-label": "समय अवधि",
   "range-option": "पिछले {{days}} दिन",
   "range-option_one": "पिछले {{days}} दिन",
   "range-option_other": "पिछले {{days}} दिन",

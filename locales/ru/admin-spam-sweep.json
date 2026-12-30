@@ -67,7 +67,7 @@
   "row-restored": "Восстановлено {{restored}} из {{total}}",
   "row-window": "С {{from}} по {{to}}",
   "sample-empty": "(без текста)",
-  "sample-post": "Отправить",
+  "sample-post": "Пост",
   "sample-reply": "Ответить",
   "sample-title": "Новые элементы",
   "start-action": "Удалить {{number}} элементов",

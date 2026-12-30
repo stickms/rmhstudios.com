@@ -4,7 +4,7 @@
   "error": "无法保存搜索",
   "operator-copied": "已复制 {{operator}}",
   "operator-copy": "复制 {{operator}}",
-  "operators": "操作员",
+  "operators": "搜索运算符",
   "remove": "移除",
   "save": "保存",
   "saved": "搜索已保存",

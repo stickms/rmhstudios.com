@@ -3,7 +3,7 @@
   "accept-label": "接受来自 {{name}} 的消息请求",
   "accepted": "已接受。你现在可以给 {{name}} 发消息了。",
   "back-to-messages": "消息",
-  "block": "块",
+  "block": "屏蔽",
   "block-confirm-description": "对方将无法给你发消息或查看你的帖子，且此请求将被拒绝。",
   "block-confirm-title": "屏蔽 {{name}}？",
   "block-label": "屏蔽 {{name}}",

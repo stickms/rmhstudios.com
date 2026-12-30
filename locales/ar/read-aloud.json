@@ -4,12 +4,12 @@
   "listen": "استمع",
   "next-paragraph": "الفقرة التالية",
   "nothing-to-read": "لا يوجد نص لقراءته هنا.",
-  "pause": "توقف",
+  "pause": "إيقاف مؤقت",
   "previous-paragraph": "الفقرة السابقة",
   "site-name": "RMH Studios",
   "speed": "سرعة",
   "status": "قراءة الفقرة {{current}} من {{total}}",
-  "stop": "توقف",
+  "stop": "إيقاف",
   "voice": "الصوت",
   "voice-default": "افتراضي النظام"
 }

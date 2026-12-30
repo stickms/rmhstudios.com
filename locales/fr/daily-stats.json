@@ -13,7 +13,7 @@
   "calendar-week": "Semaine",
   "calendar-week-of": "Semaine du {{date}}",
   "distribution-column-count": "Exécute",
-  "distribution-column-range": "Portée",
+  "distribution-column-range": "Plage",
   "distribution-label": "Résultats pour {{mode}}",
   "distribution-summary": "Répartition de vos résultats {{mode}} par tranches.",
   "empty-action": "Jouer aujourd'hui",

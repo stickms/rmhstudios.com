@@ -3,7 +3,7 @@
   "leased-failed": "فشل خلال 7 أيام",
   "leased-fanout": "التوزيعات المتفرعة",
   "leased-heading": "عمليات التشغيل التي تنتظر عاملًا",
-  "leased-running": "جري",
+  "leased-running": "قيد التنفيذ",
   "leased-sweep": "كنس المحتوى المزعج",
   "leased-waiting": "في انتظار عامل"
 }

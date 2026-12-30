@@ -100,7 +100,7 @@
   "standby-line": "لا توجد رحلة جارية. اقبل طلبًا مفتوحًا وسيظهر مساره هنا.",
   "start-your-application": "ابدأ طلبك",
   "status-offline": "غير متصل",
-  "status-online": "Online",
+  "status-online": "متصل",
   "step-number": "الخطوة {{number}}",
   "stood-down": "خارج المناوبة",
   "stood-down-line": "انتقل إلى وضع الاتصال وستظهر الطلبات القريبة منك في السجل.",

@@ -19,7 +19,7 @@
   "hours-title": "Quando sua audiência interage",
   "log-not-started": "As perdas são contadas a partir da sua próxima mudança de seguidores. Dias anteriores mostram apenas ganhos.",
   "log-started": "As perdas são contadas a partir de {{date}}. Dias anteriores mostram apenas ganhos.",
-  "lost": "Perdeu",
+  "lost": "Perdidos",
   "mutuals-empty": "Você ainda não tem seguidores.",
   "mutuals-share": "Você segue de volta {{share}} dos seus seguidores ({{mutual}} de {{followers}}).",
   "mutuals-title": "Mútuos",

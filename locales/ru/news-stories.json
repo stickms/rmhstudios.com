@@ -11,14 +11,14 @@
   "error-toggle": "Не удалось обновить вашу подписку. Попробуйте ещё раз.",
   "follow": "Подписаться",
   "follow-label": "Следить за этой историей",
-  "following": "Подписки",
+  "following": "Вы подписаны",
   "list-label": "Истории, сначала самые свежие",
-  "more": "Больше историй",
+  "more": "Другие сюжеты",
   "part-of": "Часть",
   "rss": "RSS-лента",
   "story-count_few": "{{count}} статьи",
   "story-count_many": "{{count}} статей",
   "story-count_one": "{{count}} статья",
   "story-count_other": "{{count}} статей",
-  "title": "Истории"
+  "title": "Сюжеты"
 }

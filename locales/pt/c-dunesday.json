@@ -977,7 +977,7 @@
   "tm-phys-mem": "Memória Física (K)",
   "tm-processes": "Processos",
   "tm-procs-count": "Processos",
-  "tm-running": "Executar",
+  "tm-running": "Em execução",
   "tm-sections": "Exibição do Gerenciador de Tarefas",
   "tm-status-cpu": "Uso de CPU: {{n}}%",
   "tm-status-mem": "Memória Física: {{n}}%",

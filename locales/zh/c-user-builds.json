@@ -61,7 +61,7 @@
   "sign-in": "登录",
   "sign-in-to-like": "登录以点赞",
   "sign-in-to-unlock": "登录以解锁",
-  "sort-by": "按排序",
+  "sort-by": "排序方式",
   "submit": "提交",
   "submit-a-build": "提交构建",
   "tag-min": "每个至少 3 个字符。",
@@ -79,8 +79,8 @@
   "view-source-build-card": "查看源码",
   "views-count_other": "{{count}} 次观看",
   "visibility-private": "私密",
-  "visibility-public": "公共",
-  "visibility-unlisted": "未上市",
+  "visibility-public": "公开",
+  "visibility-unlisted": "不公开列出",
   "write-comment": "写一条评论……",
   "write-reply": "写回复..."
 }

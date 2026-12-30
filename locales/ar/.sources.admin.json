@@ -320,6 +320,7 @@
   "economy-window": "Time window",
   "economy-window-days_few": "{{count}} days",
   "economy-window-days_many": "{{count}} days",
+  "economy-window-days_one": "{{count}} day",
   "economy-window-days_other": "{{count}} days",
   "economy-window-days_two": "{{count}} days",
   "economy-window-days_zero": "{{count}} days",

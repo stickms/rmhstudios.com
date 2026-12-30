@@ -1,9 +1,9 @@
 {
   "bar-description": "{{meter}} 条：{{items}}。",
-  "bar-item-dotted": "点状 {{value}}",
+  "bar-item-dotted": "附点 {{value}}",
   "bar-item-dotted-rest": "点状 {{value}} 剩余",
   "bar-item-eighths_other": "{{count}} 个八分之一",
-  "bar-item-rest": "{{value}} 剩余",
+  "bar-item-rest": "{{value}}休止符",
   "bar-item-tied": "{{item}} 与下一项相连",
   "button-again": "重试",
   "button-finish": "完成",

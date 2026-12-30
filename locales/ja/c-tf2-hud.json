@@ -758,7 +758,7 @@
   "undo": "元に戻す",
   "unknown-item": "アイテムはゲーム内に存在しません",
   "unknown-item-slot": "{{slot}}: アイテム {{id}}（ゲーム内に存在しません）",
-  "unlisted": "非公開",
+  "unlisted": "限定公開",
   "unset": "（未設定）",
   "unusual-effect": "アンユージュアルエフェクト",
   "updated": "更新済み",

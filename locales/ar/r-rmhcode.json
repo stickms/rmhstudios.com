@@ -13,7 +13,7 @@
   "auto-create-repo-desc-prefix": "استخدام",
   "auto-create-repo-desc-suffix": "لإنشاء مستودع على GitHub، ودفع الكود الخاص بك، ونشره — كل ذلك في خطوة واحدة:",
   "auto-create-repo-heading": "إنشاء مستودع GitHub تلقائيًا",
-  "auto-generate-desc-prefix": "جري",
+  "auto-generate-desc-prefix": "قيد التنفيذ",
   "auto-generate-desc-suffix": "في أي دليل مشروع، يقوم بمسح قاعدة الكود الخاصة بك ويقوم بإنشاء",
   "auto-generate-desc-with": "ملف مع:",
   "auto-generate-heading": "Auto-generate CLAUDE.md",
@@ -127,6 +127,6 @@
   "usage-banner-note-2": "لقمع الشعار دائمًا. جميع وسائط وأعلام Claude Code القياسية تعمل بشكل طبيعي.",
   "usage-heading": "استخدام",
   "user": "مرحبًا! كيف يمكنني مساعدتك اليوم؟",
-  "user-builds-link": "يبني",
+  "user-builds-link": "إصدارات المستخدمين",
   "view-on-github": "عرض على GitHub"
 }

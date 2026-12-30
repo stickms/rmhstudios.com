@@ -10,7 +10,7 @@
   "sell-quote": "{{coins}} सिक्के, औसतन {{price}} प्रत्येक; YES {{percent}}% पर चला जाएगा",
   "sell-quote-empty": "आपके पास मौजूद शेयरों की संख्या दर्ज करें",
   "sell-shares": "बेचने के लिए शेयर",
-  "sell-side": "किनारा",
+  "sell-side": "पक्ष",
   "sell-title": "शेयर बेचें",
   "sell-too-small": "यह एक सिक्के से कम है। अधिक शेयर बेचें",
   "side-no": "NO",

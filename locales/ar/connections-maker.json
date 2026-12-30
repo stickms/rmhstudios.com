@@ -40,7 +40,7 @@
   "row-not-played": "لم تُلعب بعد",
   "row-plays_few": "{{count}} تشغيلات",
   "row-plays_many": "{{count}} تشغيلًا",
-  "row-plays_one": "{{count}} لعبة",
+  "row-plays_one": "{{count}} تشغيل",
   "row-plays_other": "{{count}} تشغيل",
   "row-plays_two": "{{count}} تشغيلان",
   "row-plays_zero": "{{count}} تشغيل",

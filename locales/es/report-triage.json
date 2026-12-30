@@ -14,7 +14,7 @@
   "decided_one": "{{count}} reporte decidido",
   "decided_other": "{{count}} reportes decididos",
   "delete-comment": "Eliminar comentario",
-  "dismiss": "Dismiss",
+  "dismiss": "Descartar",
   "empty": "No hay nada aquí. La cola está vacía.",
   "filter-min": "Al menos esta cantidad de reportes",
   "filter-reasons": "Motivo",

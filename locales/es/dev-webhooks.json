@@ -19,7 +19,7 @@
   "deliveries-none-body": "Envía un evento de prueba para ver cómo responde tu endpoint.",
   "deliveries-none-filtered": "Ninguna entrega coincide con estos filtros",
   "detail-back": "Todos los endpoints",
-  "detail-delete": "Delete",
+  "detail-delete": "Eliminar",
   "detail-delete-body": "Elimina {{url}} y su registro de entregas. Esta acción no se puede deshacer.",
   "detail-delete-confirm": "Eliminar endpoint",
   "detail-delete-error": "No se pudo eliminar el endpoint.",

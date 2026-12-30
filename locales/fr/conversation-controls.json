@@ -23,7 +23,7 @@
   "toast-pinned": "Réponse épinglée en haut.",
   "toast-unmuted": "Notifications de la conversation réactivées.",
   "toast-unpinned": "Réponse désépinglée.",
-  "unmute": "Activer le micro",
+  "unmute": "Réactiver",
   "unmute-conversation": "Réactiver les notifications de la conversation",
   "unmute-post": "Réactiver les notifications de la conversation : {{post}}",
   "unpin-reply": "Désépingler la réponse",

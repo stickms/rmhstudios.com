@@ -18,7 +18,7 @@
   "mode-alt-hint": "先按住 {{modifier}}：{{modifier}}+C，或 {{modifier}}+G 然后 H。",
   "mode-off": "关闭",
   "mode-off-hint": "由普通按键组成的快捷键已关闭。带 Ctrl 或 Command 的快捷键仍然有效。",
-  "mode-on": "在",
+  "mode-on": "开启",
   "mode-on-hint": "C 等单键以及 G 然后 H 等序列可单独使用。",
   "reset": "重置",
   "reset-all": "全部重置",

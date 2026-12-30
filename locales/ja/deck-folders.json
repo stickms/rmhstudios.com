@@ -23,7 +23,7 @@
   "no-folder": "フォルダなし",
   "rename-folder": "名前を変更",
   "rename-folder-title": "フォルダの名前を変更",
-  "review-folder": "確認",
+  "review-folder": "復習",
   "review-folder-missing": "そのフォルダは見つかりませんでした",
   "too-many-folders": "フォルダは最大30個まで作成できます"
 }

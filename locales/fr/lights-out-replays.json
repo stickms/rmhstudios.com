@@ -9,12 +9,12 @@
   "fewest-row-aria": "Regarder la rediffusion de {{author}}",
   "fewest-someone": "Quelqu'un",
   "replay-post-it": "Publier",
-  "replay-save": "Enregistrer la rediffusion",
+  "replay-save": "Enregistrer le replay",
   "replay-save-failed": "Impossible d'enregistrer la rediffusion.",
   "replay-saved": "Rediffusion enregistrée",
   "replay-share-text_many": "Lights Out, {{date}} : résolu en {{count}} coups",
   "replay-share-text_one": "Lights Out, {{date}} : résolu en {{count}} coup",
   "replay-share-text_other": "Lights Out, {{date}} : résolu en {{count}} coups",
   "replay-sign-in-to-save": "Connectez-vous pour enregistrer une rediffusion",
-  "replay-view-replay": "Voir la rediffusion"
+  "replay-view-replay": "Voir le replay"
 }

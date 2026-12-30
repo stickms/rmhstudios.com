@@ -34,8 +34,8 @@
   "quality-major": "maior",
   "quality-minor": "menor",
   "sign-flat": "bemol",
-  "sign-natural": "natural",
-  "sign-sharp": "afiado",
-  "staff-bass": "Pauta de baixo",
-  "staff-treble": "Pauta de sol"
+  "sign-natural": "bequadro",
+  "sign-sharp": "sustenido",
+  "staff-bass": "Pauta em clave de fá",
+  "staff-treble": "Pauta em clave de sol"
 }

@@ -17,7 +17,7 @@
   "follow": "关注",
   "follow-failed": "无法更改。请重试。",
   "followers": "{{n}} 人关注",
-  "following": "以下",
+  "following": "正在关注",
   "following-empty": "你尚未关注任何游戏。",
   "load-failed": "无法加载更多更新。",
   "load-more": "加载更多",

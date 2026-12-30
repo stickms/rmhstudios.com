@@ -12,7 +12,7 @@
   "duration-3d": "3日",
   "duration-7d": "7日間",
   "duration-forever": "モデレーターが解除するまで",
-  "duration-label": "全長",
+  "duration-label": "期間",
   "empty-active": "BANまたはタイムアウト中のメンバーはいません",
   "empty-hint": "メンバーのメニューからタイムアウトまたはBANできます。",
   "empty-past": "解除または期限切れはまだありません",

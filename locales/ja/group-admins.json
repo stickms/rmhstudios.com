@@ -6,7 +6,7 @@
   "line-admin-removed": "{{name}}が{{target}}の管理者権限を解除しました",
   "line-links-revoked_other": "{{count}}件の招待リンクが無効になりました",
   "make-admin-name": "{{name}}を管理者にする",
-  "marker-admin": "管理",
+  "marker-admin": "管理者",
   "remove-admin": "管理者権限を解除",
   "remove-admin-confirm": "{{name}}の管理者権限を解除しますか？",
   "remove-admin-description": "このユーザーが作成した招待リンクは無効になります。",

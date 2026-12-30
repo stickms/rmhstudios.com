@@ -37,7 +37,7 @@
   "name-label": "Имя файла",
   "progress-label": "Рендеринг",
   "progress-times": "Прошло {{elapsed}}, всего примерно {{estimate}}",
-  "range-label": "Дальность",
+  "range-label": "Диапазон",
   "range-loop": "Область цикла",
   "range-song": "Вся песня",
   "rate-label": "Частота дискретизации",

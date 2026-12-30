@@ -1,5 +1,5 @@
 {
-  "ai-seeded": "Mercado com seed de AI",
+  "ai-seeded": "Mercado iniciado por IA",
   "amount": "Valor em moedas",
   "auto-market": "Auto",
   "auto-market-hint": "Liquida automaticamente a partir dos dados do RMH — sem admin nem juiz de AI",
@@ -22,7 +22,7 @@
   "enter-amount": "Informe um valor primeiro",
   "filter-aria-label": "Filtrar mercados",
   "filter-mine": "Meus",
-  "filter-open": "Abrir",
+  "filter-open": "Abertos",
   "filter-resolved": "Resolvido",
   "gate-closed": "Fechado",
   "in-review": "Em análise",

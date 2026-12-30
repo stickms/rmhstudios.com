@@ -34,7 +34,7 @@
   "signed-out": "リプレイを管理するにはサインインしてください。",
   "someone": "誰か",
   "title": "あなたのリプレイ",
-  "unlisted": "非公開",
+  "unlisted": "限定公開",
   "unscored": "スコアなし",
   "view-aria": "{{name}}のリプレイを視聴",
   "visibility-aria": "公開：{{name}}のリプレイ",

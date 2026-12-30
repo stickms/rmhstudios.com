@@ -1,5 +1,5 @@
 {
-  "block": "Block",
+  "block": "حظر",
   "block-confirm-description": "لن ترى منشوراتهم ولن يروا منشوراتك. ستُزال أي متابعة بينكما.",
   "block-confirm-title": "حظر {{who}}؟",
   "block-error": "تعذّر حظر هذا الحساب",
@@ -43,7 +43,7 @@
   "rate-limited": "لقد أرسلت الكثير من البلاغات. حاول مرة أخرى لاحقاً.",
   "report-error": "تعذّر إرسال البلاغ. يُرجى المحاولة مرة أخرى.",
   "report-impersonation": "انتحال شخصية شخص ما",
-  "report-profile": "تقرير",
+  "report-profile": "إبلاغ",
   "reported": "شكرًا. سيقارن فريقنا الحسابين.",
   "submitting": "جارٍ الإرسال…",
   "unblock": "إلغاء الحظر",

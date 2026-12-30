@@ -73,7 +73,7 @@
   "signals-limit": "そのシグナルはすでに残したか、ここに3つ残しています。",
   "signals-load-error": "シグナルを読み込めませんでした。",
   "signals-loading": "見ています…",
-  "signals-number": "番号",
+  "signals-number": "数値",
   "signals-phrase": "シグナルフレーズ",
   "signals-post-error": "シグナルを残せませんでした。",
   "signals-sign-in": "シグナルを評価するにはサインインしてください。",

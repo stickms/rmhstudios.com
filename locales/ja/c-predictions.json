@@ -1,5 +1,5 @@
 {
-  "ai-seeded": "AIシード市場",
+  "ai-seeded": "AI生成マーケット",
   "amount": "コインでの金額",
   "auto-market": "自動",
   "auto-market-hint": "RMHデータから自動的に決済されます — 管理者やAI審判は不要",
@@ -21,10 +21,10 @@
   "empty-resolved": "解決済みの市場はまだありません。",
   "enter-amount": "先に金額を入力してください",
   "filter-aria-label": "マーケットを絞り込む",
-  "filter-mine": "マイ",
-  "filter-open": "開く",
+  "filter-mine": "自分の",
+  "filter-open": "受付中",
   "filter-resolved": "解決済み",
-  "gate-closed": "閉鎖",
+  "gate-closed": "受付終了",
   "in-review": "レビュー中",
   "network-error": "ネットワークエラー",
   "new-prediction": "新しい予測",
@@ -42,6 +42,6 @@
   "trade-sign-in": "予測を支持するにはサインインしてください。",
   "trading-closed": "取引終了 — 解決待ちです。",
   "view-subject": "対象を見る",
-  "volume": "{{n}} 出来高",
+  "volume": "出来高 {{n}}",
   "your-position": "あなた：{{yes}} YES / {{no}} NO"
 }

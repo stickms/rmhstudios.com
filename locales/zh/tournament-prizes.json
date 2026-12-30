@@ -3,7 +3,7 @@
   "pool": "奖池：{{n}} 金币",
   "pool-rake": "奖池：{{n}} 金币，抽成 {{pct}}%",
   "prize-none": "—",
-  "prize-won_other": "{{n}} 枚硬币",
+  "prize-won_other": "{{n}} 枚金币",
   "tab-yours": "你的",
   "yours-empty": "你尚未参加或举办过锦标赛。",
   "yours-entered": "已参加",

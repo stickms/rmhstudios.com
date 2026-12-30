@@ -44,7 +44,7 @@
   "send-failed": "No se pudo guardar tu resultado.",
   "sending": "Guardando tu resultado...",
   "share": "Copiar resultado",
-  "start": "Inicio",
+  "start": "Iniciar",
   "start-failed": "No se pudo iniciar. Inténtalo de nuevo.",
   "streak_many": "Racha: {{count}} días",
   "streak_one": "Racha: {{count}} día",

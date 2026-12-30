@@ -36,7 +36,7 @@
   "name-label": "Nom du fichier",
   "progress-label": "Rendu",
   "progress-times": "{{elapsed}} écoulé, environ {{estimate}} au total",
-  "range-label": "Portée",
+  "range-label": "Plage",
   "range-loop": "Région de boucle",
   "range-song": "Morceau entier",
   "rate-label": "Fréquence d'échantillonnage",
@@ -48,7 +48,7 @@
   "refuse-too-long_many": "Ceci dure {{length}}. Un export peut durer au maximum {{max}} minutes ; raccourcissez la plage.",
   "refuse-too-long_one": "Ceci dure {{length}}. Un export peut durer au maximum {{max}} minute ; raccourcissez la plage.",
   "refuse-too-long_other": "Ceci dure {{length}}. Un export peut durer au maximum {{max}} minutes ; raccourcissez la plage.",
-  "render": "Rendre",
+  "render": "Générer",
   "step-import-midi": "Importer un MIDI",
   "summary": "Durée {{length}}, environ {{size}} Mo.",
   "summary-length": "Durée {{length}}."

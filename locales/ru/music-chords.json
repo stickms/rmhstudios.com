@@ -33,10 +33,10 @@
   "quality-augmented": "увеличенный",
   "quality-diminished": "уменьшенный",
   "quality-major": "мажорный",
-  "quality-minor": "минор",
+  "quality-minor": "минорный",
   "sign-flat": "бемоль",
-  "sign-natural": "натуральный",
-  "sign-sharp": "резкий",
+  "sign-natural": "бекар",
+  "sign-sharp": "диез",
   "staff-bass": "Басовый стан",
   "staff-treble": "Скрипичный стан"
 }

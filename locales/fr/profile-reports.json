@@ -37,7 +37,7 @@
   "impersonation-who": "Pour qui se font-ils passer ?",
   "menu-label": "Actions du profil",
   "more-options-for": "Plus d'options pour {{name}}",
-  "mute": "Couper le micro",
+  "mute": "Masquer",
   "mute-error": "Impossible de masquer ce compte",
   "not-verified": "non vérifié",
   "rate-limited": "Vous avez envoyé beaucoup de signalements. Réessayez plus tard.",
@@ -49,7 +49,7 @@
   "unblock": "Débloquer",
   "unblock-error": "Impossible de débloquer ce compte",
   "unblocked": "Compte débloqué",
-  "unmute": "Activer le micro",
+  "unmute": "Ne plus masquer",
   "unmute-error": "Impossible de réactiver ce compte",
   "unmuted": "Réactivé",
   "verified": "vérifié"

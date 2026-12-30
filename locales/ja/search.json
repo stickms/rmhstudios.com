@@ -4,7 +4,7 @@
   "error": "検索を保存できませんでした",
   "operator-copied": "{{operator}} をコピーしました",
   "operator-copy": "{{operator}} をコピー",
-  "operators": "オペレーター",
+  "operators": "検索演算子",
   "remove": "削除",
   "save": "保存",
   "saved": "検索を保存しました",

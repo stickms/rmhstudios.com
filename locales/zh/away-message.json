@@ -2,7 +2,7 @@
   "auto-replied": "已自动回复",
   "automatic-reply": "自动回复",
   "away-until": "离开至 {{date}}",
-  "body-label": "Message",
+  "body-label": "消息",
   "cancel": "取消",
   "dialog-description": "你已接受的对话中的人会在你离开期间收到一次此消息。群聊和消息请求不会收到回复。",
   "dialog-title": "离开消息",

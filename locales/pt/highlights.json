@@ -15,7 +15,7 @@
   "export-description": "Os títulos e links dos documentos são incluídos no arquivo.",
   "export-download": "Baixar",
   "export-failed": "Não foi possível exportar seus destaques. Tente novamente.",
-  "export-format": "Formatar",
+  "export-format": "Formato",
   "export-heading": "Destaques de leitura",
   "export-limited": "Você pode exportar algumas vezes por hora. Tente novamente mais tarde.",
   "export-note": "Nota",
@@ -70,7 +70,7 @@
   "sort-label": "Ordenar",
   "sort-newest": "Mais recentes primeiro",
   "sort-oldest": "Mais antigos primeiro",
-  "tab-notebook": "Notebook",
+  "tab-notebook": "Caderno",
   "visibility-any": "Público ou privado",
   "visibility-private": "Privado",
   "visibility-public": "Público"

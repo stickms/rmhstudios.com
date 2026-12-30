@@ -23,7 +23,7 @@
   "toast-pinned": "Resposta fixada no topo.",
   "toast-unmuted": "Conversa reativada.",
   "toast-unpinned": "Resposta desafixada.",
-  "unmute": "Ativar som",
+  "unmute": "Reativar",
   "unmute-conversation": "Reativar conversa",
   "unmute-post": "Reativar conversa: {{post}}",
   "unpin-reply": "Desafixar resposta",

@@ -26,7 +26,7 @@
   "no-matches-found": "لم يتم العثور على تطابقات.",
   "no-public-lobbies": "لا توجد صالات عامة متاحة. أنشئ واحدة!",
   "pagination-next": "التالي",
-  "pagination-previous": "مرحبًا! كيف يمكنني مساعدتك اليوم؟",
+  "pagination-previous": "السابق",
   "pagination-range": "{{from}}–{{to}} من {{total}}",
   "player-count-of-max": "اللاعبون: {{count}}/{{max}}",
   "player-count-of-max_few": "{{count}}/{{max}} لاعبين",

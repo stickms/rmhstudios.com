@@ -1,5 +1,5 @@
 {
-  "bye": "وداعاً",
+  "bye": "تأهل مباشر",
   "checked-in": "تم تسجيل الحضور",
   "match-sentence": "الجولة {{round}}، المباراة {{match}}: {{a}} ضد {{b}}، {{result}}",
   "pending": "تظهر شجرة المباريات هنا بمجرد أن يبدأ المضيف.",
@@ -18,7 +18,7 @@
   "status-waiting": "في انتظار اللاعبين",
   "status-waiting-result": "بانتظار النتيجة",
   "unknown": "يُحدد لاحقاً",
-  "view-bracket": "القوس",
+  "view-bracket": "جدول البطولة",
   "view-label": "عرض شجرة المباريات",
   "view-rounds": "جولات",
   "your-matches": "مبارياتك"

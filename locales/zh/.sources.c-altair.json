@@ -25,6 +25,7 @@
   "coins-balance_other": "{{count}} coins",
   "coins-count": "{{coins}} coins",
   "coins-count_other": "{{coins}} coins",
+  "coins-game-hud": "coins",
   "completion": "Completion",
   "completion-bonus": "Completion bonus",
   "connected": "Connected",

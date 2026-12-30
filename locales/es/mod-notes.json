@@ -8,7 +8,7 @@
   "count_many": "{{count}} notas",
   "count_one": "{{count}} nota",
   "count_other": "{{count}} notas",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-description": "Se reduce a una línea de \"Eliminado por\" para todos los administradores. El miembro nunca ve las notas.",
   "delete-title": "¿Eliminar esta nota?",
   "deleted-line": "Eliminado por {{name}} el {{date}}",

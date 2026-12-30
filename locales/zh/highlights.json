@@ -11,7 +11,7 @@
   "export-description": "文件中包含文档标题和链接。",
   "export-download": "下载",
   "export-failed": "无法导出您的高亮。请重试。",
-  "export-format": "格式化",
+  "export-format": "格式",
   "export-heading": "阅读高亮",
   "export-limited": "您每小时可以导出几次。请稍后再试。",
   "export-note": "笔记",
@@ -43,7 +43,7 @@
   "note-placeholder": "你的想法（可选）",
   "note-with": "有笔记",
   "private": "私密",
-  "public": "公共",
+  "public": "公开",
   "remove": "移除",
   "remove-description": "其笔记也会一并删除。",
   "remove-highlight": "移除高亮",
@@ -63,5 +63,5 @@
   "tab-notebook": "笔记本",
   "visibility-any": "公开或私密",
   "visibility-private": "私密",
-  "visibility-public": "公共"
+  "visibility-public": "公开"
 }

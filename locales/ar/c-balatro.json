@@ -19,7 +19,7 @@
   "import_saves": "استيراد الحفظ",
   "leave": "غادر",
   "leave_hint": "غادر اللعبة. تم حفظ تقدمك.",
-  "mp_hub_connected": "Online",
+  "mp_hub_connected": "متصل",
   "mp_hub_connecting": "جارٍ الاتصال",
   "mp_hub_offline": "غير متصل",
   "mp_invite": "دعوة",
@@ -45,6 +45,6 @@
   "quit": "خروج",
   "quit_hint": "إنهاء اللعبة. تم حفظ تقدمك.",
   "rotate_hint": "أدر هاتفك جانبيًا للحصول على طاولة أكبر.",
-  "rotate_hint_dismiss": "رفض",
+  "rotate_hint_dismiss": "إغلاق",
   "toolbar": "عناصر تحكم الألعاب"
 }

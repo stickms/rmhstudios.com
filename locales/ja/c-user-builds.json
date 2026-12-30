@@ -80,7 +80,7 @@
   "views-count_other": "{{count}}ビュー",
   "visibility-private": "非公開",
   "visibility-public": "公開",
-  "visibility-unlisted": "非公開",
+  "visibility-unlisted": "限定公開",
   "write-comment": "コメントを書く...",
   "write-reply": "返信を書く..."
 }

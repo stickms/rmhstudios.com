@@ -1,7 +1,7 @@
 {
   "copy-link": "Copiar enlace",
   "delete-aria": "Eliminar {{title}}",
-  "delete-confirm": "Delete",
+  "delete-confirm": "Eliminar",
   "delete-description": "“{{title}}” se elimina de tus gráficas guardadas. Esta acción no se puede deshacer.",
   "delete-failed": "No se pudo eliminar la gráfica",
   "delete-title": "¿Eliminar esta gráfica?",

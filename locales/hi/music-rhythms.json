@@ -4,7 +4,7 @@
   "bar-item-dotted-rest": "बिंदीदार {{value}} शेष",
   "bar-item-eighths_one": "{{count}} आठवाँ हिस्सा",
   "bar-item-eighths_other": "{{count}} आठवें हिस्से",
-  "bar-item-rest": "{{value}} शेष",
+  "bar-item-rest": "{{value}} विराम",
   "bar-item-tied": "{{item}} अगले से जुड़ा",
   "button-again": "फिर से कोशिश करें",
   "button-finish": "समाप्त करें",
@@ -42,7 +42,7 @@
   "pad-listening": "सुन रहे हैं",
   "pad-tap": "टैप करें",
   "pattern-count": "पैटर्न {{n}} / {{total}}",
-  "value-eighth": "आठवाँ",
+  "value-eighth": "आठवाँ हिस्सा",
   "value-half": "आधा",
   "value-quarter": "चौथाई",
   "value-whole": "पूरा"

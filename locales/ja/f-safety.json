@@ -59,7 +59,7 @@
   "slow-set-label": "スローモードのクールダウン",
   "slow-wait": "スローモード：再度送信するまで {{seconds}}秒お待ちください",
   "viewas-banned": "{{date}}まで停止中",
-  "viewas-blocked-by": "ブロックした相手",
+  "viewas-blocked-by": "ブロックされている相手",
   "viewas-blocks": "ブロックしたアカウント",
   "viewas-failed": "検索に失敗しました",
   "viewas-feed": "そのユーザーの「For You」フィードの先頭",

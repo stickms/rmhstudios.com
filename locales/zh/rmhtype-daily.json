@@ -42,7 +42,7 @@
   "send-failed": "无法保存你的成绩。",
   "sending": "正在保存你的成绩...",
   "share": "复制成绩",
-  "start": "你好！有什么可以帮你的吗？😊",
+  "start": "开始",
   "start-failed": "无法开始。请重试。",
   "streak_other": "连续 {{count}} 天",
   "time-left": "剩余 {{time}}",

@@ -63,7 +63,7 @@
   "status-fixed": "Corrigido",
   "status-line-duplicate-of": "Duplicada de",
   "status-line-fixed": "Corrigido em {{version}}",
-  "status-open": "Abrir",
+  "status-open": "Aberto",
   "status-saved": "Status atualizado",
   "status-stale": "Este problema mudou enquanto você estava olhando. A lista foi atualizada.",
   "status-wont-fix": "Não será corrigido",

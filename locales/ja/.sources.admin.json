@@ -398,6 +398,7 @@
   "email-test-sent": "Test sent to {{to}}",
   "email-title": "Email",
   "email-type": "Type",
+  "emoji-pack-unlisted": "Unlisted",
   "emoji-packs-loading": "Loading emoji packs",
   "error-update-handle": "Failed to update handle",
   "estimated-abbr": "est.",

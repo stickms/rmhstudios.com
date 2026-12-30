@@ -28,7 +28,7 @@
   "detail-reply-hint": "يتلقى العضو إشعارًا واحدًا ويرى هذا ضمن ملاحظاتك.",
   "detail-reply-sent": "أُبلغ العضو في {{when}}. تغيير الرد يُبلغه مرة أخرى.",
   "detail-save": "حفظ",
-  "detail-status": "Status",
+  "detail-status": "الحالة",
   "detail-title": "التغذية الراجعة",
   "dialog-title": "إرسال ملاحظات",
   "dialog-we-read-all": "نقرأ كل شيء.",

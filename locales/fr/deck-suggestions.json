@@ -30,7 +30,7 @@
   "field-front": "Recto",
   "field-note": "Note pour l'auteur (facultatif)",
   "field-text": "Texte",
-  "from": "Depuis",
+  "from": "De",
   "load-failed": "Impossible de charger les suggestions",
   "no-words-changed": "Aucun mot modifié",
   "off-note": "Les suggestions sont désactivées pour ce paquet. Les suggestions en attente restent ici jusqu'à ce que vous les traitiez.",

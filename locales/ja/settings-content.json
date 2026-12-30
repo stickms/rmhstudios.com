@@ -41,7 +41,7 @@
   "bulk-status-done": "終了",
   "bulk-status-failed": "失敗",
   "bulk-status-pending": "キュー済み",
-  "bulk-status-running": "実行",
+  "bulk-status-running": "実行中",
   "bulk-tag-label": "ハッシュタグ",
   "bulk-total-changed": "一致数が変わりました。実行する前に再度プレビューしてください。",
   "bulk-unit-accounts": "アカウント",

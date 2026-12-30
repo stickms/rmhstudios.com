@@ -9,7 +9,7 @@
   "confirm-title": "今すぐ一掃を実行しますか？",
   "flag-off": "定期一掃はオフです。夜間に何も実行されません。",
   "flag-on": "定期一掃はオンです。",
-  "flags-link": "旗",
+  "flags-link": "フラグ",
   "line-capped": "1回の実行の上限に達しました。残りは次回の実行を待ちます。",
   "line-clips": "{{listed}}件のクリップを確認、{{referenced}}件が使用中、{{fresh}}件は1週間未満または時刻がないため保持",
   "line-done": "{{deleted}}件削除、{{failed}}件失敗（失敗分は残り、再試行されます）",

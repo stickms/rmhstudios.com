@@ -26,7 +26,7 @@
   "history-score": "{{correct}} / {{total}} · {{percent}}",
   "history-title": "最近的练习测试",
   "kind-matching": "配对",
-  "kind-multiple-choice": "多选题",
+  "kind-multiple-choice": "选择题",
   "kind-true-false": "判断正误",
   "kind-written": "书写",
   "kinds-legend": "题型",

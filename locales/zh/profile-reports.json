@@ -1,5 +1,5 @@
 {
-  "block": "块",
+  "block": "屏蔽",
   "block-confirm-description": "你将看不到他们的帖子，他们也将看不到你的帖子。你们之间的任何关注关系都会被移除。",
   "block-confirm-title": "屏蔽 {{who}}？",
   "block-error": "无法屏蔽此账号",
@@ -43,7 +43,7 @@
   "rate-limited": "您发送了太多举报。请稍后再试。",
   "report-error": "无法发送举报。请重试。",
   "report-impersonation": "冒充他人",
-  "report-profile": "报告",
+  "report-profile": "举报",
   "reported": "谢谢。我们的团队会对比这两个账号。",
   "submitting": "发送中…",
   "unblock": "取消屏蔽",

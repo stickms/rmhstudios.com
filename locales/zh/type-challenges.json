@@ -53,7 +53,7 @@
   "sent": "挑战已发送",
   "sent-empty": "你没有等待中的挑战。",
   "sent-racing": "{{name}} 正在与你竞速",
-  "sent-title": "发送",
+  "sent-title": "已发送",
   "sent-waiting": "正在等待 {{name}}",
   "settled-empty": "还没有已结束的比赛。",
   "settled-title": "已结算",

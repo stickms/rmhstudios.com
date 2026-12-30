@@ -1,7 +1,7 @@
 {
   "collapse-folder": "Contraer {{name}}",
   "create-folder": "Crear carpeta",
-  "delete-folder": "Delete",
+  "delete-folder": "Eliminar",
   "delete-folder-body": "Eliminar la carpeta; sus mazos se mueven a Sin carpeta.",
   "delete-folder-title": "¿Eliminar {{name}}?",
   "expand-folder": "Expandir {{name}}",
@@ -25,7 +25,7 @@
   "no-folder": "Sin carpeta",
   "rename-folder": "Renombrar",
   "rename-folder-title": "Cambiar nombre de la carpeta",
-  "review-folder": "Revisar",
+  "review-folder": "Repasar",
   "review-folder-missing": "No se encontró esa carpeta",
   "too-many-folders": "Puedes tener hasta 30 carpetas"
 }

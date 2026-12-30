@@ -10,7 +10,7 @@
   "cat-health": "स्वास्थ्य",
   "cat-politics": "राजनीति",
   "cat-science": "विज्ञान",
-  "cat-space": "स्थान",
+  "cat-space": "अंतरिक्ष",
   "cat-sports": "खेल",
   "cat-technology": "प्रौद्योगिकी",
   "cat-world": "विश्व",
@@ -36,7 +36,7 @@
   "pages-label": "पेज",
   "read-at-publisher": "{{publisher}} पर पढ़ें",
   "read-comments": "टिप्पणियाँ पढ़ें",
-  "repost": "रीपोस्ट",
+  "repost": "रीपोस्ट करें",
   "repost-failed": "रीपोस्ट नहीं हो सका। फिर से प्रयास करें।",
   "repost-undone": "रीपोस्ट हटा दिया गया",
   "reposted": "आपके फ़ॉलोअर्स को रीपोस्ट किया गया",
@@ -53,6 +53,6 @@
   "summary-no-text": "इसके लिए कोई सारांश नहीं: मूल पृष्ठ पढ़ा नहीं जा सका। अंश नीचे है।",
   "summary-retry": "फिर से कोशिश करें",
   "summary-source": "{{publisher}} के लेख से AI द्वारा लिखित",
-  "tab-all": "मुख्य कहानियाँ",
-  "top-stories-label": "मुख्य कहानियाँ"
+  "tab-all": "मुख्य खबरें",
+  "top-stories-label": "मुख्य खबरें"
 }

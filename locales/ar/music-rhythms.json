@@ -8,7 +8,7 @@
   "bar-item-eighths_other": "{{count}} ثُمن",
   "bar-item-eighths_two": "{{count}} ثُمنان",
   "bar-item-eighths_zero": "{{count}} ثُمن",
-  "bar-item-rest": "{{value}} متبقٍ",
+  "bar-item-rest": "سكتة {{value}}",
   "bar-item-tied": "{{item}} مرتبط بالتالي",
   "button-again": "حاول مرة أخرى",
   "button-finish": "إنهاء",

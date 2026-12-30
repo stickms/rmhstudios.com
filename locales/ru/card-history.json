@@ -28,7 +28,7 @@
   "restart-failed": "Не удалось начать эту карточку заново",
   "restarted": "Карточка начата заново",
   "retry": "Попробовать снова",
-  "reviews": "Обзоры",
+  "reviews": "Повторения",
   "reviews-latest_few": "Последние {{count}} повторения",
   "reviews-latest_many": "Последние {{count}} повторений",
   "reviews-latest_one": "Последнее повторение",
@@ -42,5 +42,5 @@
   "state-review": "Проверка",
   "state-suspended": "Приостановлен",
   "title": "Информация о карточке",
-  "total": "Обзоры"
+  "total": "Повторения"
 }

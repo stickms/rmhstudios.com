@@ -7,7 +7,7 @@
   "run-meta": "{{difficulty}} · المرحلة {{stage}} · {{time}}",
   "run-score": "النقاط {{score}}",
   "run-with": "مع",
-  "runs-close": "قريب",
+  "runs-close": "إغلاق",
   "runs-empty": "لا توجد جولات تعاونية بعد",
   "runs-honesty": "يُبلّغ عن النقاط من لعبة المضيف",
   "runs-loading": "جارٍ تحميل جولاتك",

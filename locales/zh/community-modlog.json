@@ -15,7 +15,7 @@
   "deleted-member": "已删除的成员",
   "empty": "暂无操作。",
   "export": "导出 CSV",
-  "field-flair-required": "需要 flair",
+  "field-flair-required": "需要标签",
   "field-public-log": "公开审核日志",
   "field-require-image-alt": "图片需要描述",
   "field-star-threshold": "名人堂门槛",

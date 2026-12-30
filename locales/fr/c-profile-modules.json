@@ -1,7 +1,7 @@
 {
   "about-placeholder": "Quelques mots sur vous…",
   "best-accuracy": "Meilleure précision",
-  "charts-cleared": "Tableaux terminés",
+  "charts-cleared": "Morceaux terminés",
   "edit-showcase": "Modifier la vitrine",
   "empty-editor": "Ajoutez des blocs pour créer votre vitrine.",
   "error": "Impossible d'enregistrer votre vitrine",
@@ -42,7 +42,7 @@
   "module-counter": "Compteur de visiteurs",
   "module-endorsements": "Compétences",
   "module-made": "Fabriqué ici",
-  "module-now": "Actuel",
+  "module-now": "En ce moment",
   "module-slice-it": "Slice It !",
   "module-stamps": "Mur de tampons",
   "module-stats": "Statistiques",

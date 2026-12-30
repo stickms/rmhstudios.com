@@ -309,7 +309,7 @@
   "maison.rules-title": "قواعد الدار",
   "maison.title": "دار بثلاث قواعد",
   "nav.atelier": "الورشة",
-  "nav.close": "قريب",
+  "nav.close": "إغلاق",
   "nav.collections": "المجموعات",
   "nav.here": "أنت هنا",
   "nav.home": "الرئيسية",
@@ -375,7 +375,7 @@
   "swatch-bone": "عاجي",
   "swatch-clay": "طيني",
   "swatch-indigo": "نيلي",
-  "swatch-ink": "حبري",
+  "swatch-ink": "الحبر",
   "swatch-moss": "طحلبي",
   "swatch-ochre": "مغرة",
   "swatch-plum": "برقوقي",
@@ -389,5 +389,5 @@
   "turn-right": "أدر المجسّم إلى اليمين",
   "wardrobe-heading": "خزانة الملابس",
   "wearing-empty": "لا شيء مرتدى. اختر شيئًا من خزانة الملابس أدناه.",
-  "wearing-heading": "المرتدي"
+  "wearing-heading": "ما ترتديه"
 }

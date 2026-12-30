@@ -27,7 +27,7 @@
   "restart-failed": "Impossible de recommencer cette carte",
   "restarted": "Carte recommencée",
   "retry": "Réessayer",
-  "reviews": "Avis",
+  "reviews": "Révisions",
   "reviews-latest_many": "{{count}} dernières révisions",
   "reviews-latest_one": "Dernière révision",
   "reviews-latest_other": "{{count}} dernières révisions",
@@ -40,5 +40,5 @@
   "state-review": "Vérifier",
   "state-suspended": "Suspendu",
   "title": "Infos de la carte",
-  "total": "Avis"
+  "total": "Révisions"
 }

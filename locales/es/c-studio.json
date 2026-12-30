@@ -33,7 +33,7 @@
   "note-count_other": "{{count}} notas",
   "packs-tab": "Paquetes",
   "pad-number": "Pad {{number}}",
-  "pan": "Pan",
+  "pan": "Paneo",
   "pattern": "Patrón",
   "play-pause": "Reproducir/Pausar",
   "press-a-key": "Presiona una tecla...",
@@ -43,7 +43,7 @@
   "sample-browser": "Explorador de muestras",
   "sample-source": "Fuente de muestra",
   "samples-count_many": "{{count}} muestras",
-  "samples-count_one": "{{count}} sample",
+  "samples-count_one": "{{count}} muestra",
   "samples-count_other": "{{count}} muestras",
   "samples-heading": "Muestras",
   "save-project": "Guardar proyecto (Ctrl+S)",
@@ -71,5 +71,5 @@
   "view-arrangement": "Arreglo",
   "view-mixer": "Mezclador",
   "view-pattern": "Patrón",
-  "view-piano-roll": "Rollos de piano"
+  "view-piano-roll": "Piano roll"
 }

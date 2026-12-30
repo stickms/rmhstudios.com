@@ -11,7 +11,7 @@
   "cal-cell-messages_other": "{{count}}件のメッセージ",
   "cal-cell-quiet": "ボイスなし",
   "cal-cell-voice": "ボイスで{{value}}",
-  "cal-legend-less": "閉じる",
+  "cal-legend-less": "少ない",
   "cal-legend-more": "それ以上 — ボイス6時間以上",
   "cal-next": "翌月",
   "cal-prev": "前月",

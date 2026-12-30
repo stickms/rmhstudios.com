@@ -10,7 +10,7 @@
   "sell-quote": "{{coins}} 金币，平均每股 {{price}}；YES 将变为 {{percent}}%",
   "sell-quote-empty": "请输入您持有的股数",
   "sell-shares": "要出售的股数",
-  "sell-side": "侧边",
+  "sell-side": "方向",
   "sell-title": "出售股份",
   "sell-too-small": "不足一枚金币。请出售更多股份",
   "side-no": "NO",

@@ -1,7 +1,7 @@
 {
   "cancel": "إلغاء",
   "clear-default": "إيقاف الاستخدام افتراضيًا",
-  "default-badge": "تقصير",
+  "default-badge": "افتراضي",
   "default-option": "{{name}} (افتراضي)",
   "delete": "حذف",
   "delete-title": "هل تريد حذف هذا الإعداد المسبق؟",

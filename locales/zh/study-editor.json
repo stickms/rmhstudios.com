@@ -1,5 +1,5 @@
 {
-  "back": "回来",
+  "back": "背面",
   "back-to-deck": "返回牌组",
   "cancel": "取消",
   "card-add-failed": "无法添加卡片",
@@ -58,7 +58,7 @@
   "sep-dash": "短横线（ - ）",
   "sep-equals": "等号（=）",
   "sep-semicolon": "分号",
-  "sep-tab": "六线谱",
+  "sep-tab": "制表符",
   "separator": "分隔符",
   "settings-failed": "无法保存牌组",
   "settings-saved": "牌组已保存",

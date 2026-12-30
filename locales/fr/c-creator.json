@@ -7,7 +7,7 @@
   "earnings-desc": "Les pièces gagnées grâce aux pourboires, aux abonnements et aux ventes peuvent être échangées contre un crédit d'abonnement, des produits dérivés ou un versement.",
   "earnings-signed-out": "Connectez-vous pour voir vos revenus",
   "fulfilled": "Honoré",
-  "history": "Requêtes",
+  "history": "Demandes",
   "lifetime": "Total gagné",
   "merch": "Produits dérivés",
   "merch-ph": "Ce que vous souhaitez + taille",
@@ -28,7 +28,7 @@
   "rejected": "Refusée",
   "request": "Demander un échange",
   "sub-credit": "Crédit d'abonnement",
-  "sub-summary": "{{months}}mo {{tier}}",
+  "sub-summary": "{{months}} mois {{tier}}",
   "ticket-start": "Configurer un niveau d'adhésion",
   "tier": "Niveau"
 }

@@ -255,7 +255,7 @@
   "requests-approve": "Aprobar",
   "requests-approve-named": "Aprobar a {{name}}",
   "requests-deny": "Denegar",
-  "requests-deny-named": "Denegar a {{name}}",
+  "requests-deny-named": "Rechazar a {{name}}",
   "requests-empty": "No hay solicitudes pendientes",
   "requests-error": "No se pudo actualizar la solicitud",
   "settings-error": "No se pudieron guardar los ajustes",

@@ -12,7 +12,7 @@
   "chart-series-summary": "{{label}}: من {{first}} إلى {{last}}، الأدنى {{min}}، الأعلى {{max}}.",
   "chart-show-chart": "عرض كمخطط",
   "chart-show-table": "عرض كجدول",
-  "chart-table-run": "يجري",
+  "chart-table-run": "تشغيل",
   "chart-wpm": "آخر محاولاتك على هذا النص",
   "confirm-delete-body": "تُحذف محاولاته وشبحه معه.",
   "confirm-delete-title": "هل تريد حذف هذا النص؟",

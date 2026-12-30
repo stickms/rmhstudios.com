@@ -1,6 +1,6 @@
 {
   "card-label": "{{staff}}: {{notes}}",
-  "check": "Pasar",
+  "check": "Comprobar",
   "choice-right": "respuesta correcta",
   "choice-wrong": "tu respuesta, no es correcta",
   "choices-inversion": "Inversión",
@@ -34,8 +34,8 @@
   "quality-major": "mayor",
   "quality-minor": "menor",
   "sign-flat": "bemol",
-  "sign-natural": "natural",
-  "sign-sharp": "agudo",
+  "sign-natural": "becuadro",
+  "sign-sharp": "sostenido",
   "staff-bass": "Pentagrama de clave de fa",
   "staff-treble": "Pentagrama de clave de sol"
 }

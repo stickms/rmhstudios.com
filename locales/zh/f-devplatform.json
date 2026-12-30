@@ -68,7 +68,7 @@
   "keys-subscription-body": "开发者 API 需要有效的 Pro 或更高版本订阅。每次请求都会检查您的访问权限，因此会与您的订阅保持同步。",
   "keys-subscription-title": "需要订阅",
   "keys-title": "您的 API 密钥",
-  "keys-view-plans": "查看计划",
+  "keys-view-plans": "查看方案",
   "recipes-a-discord": "发布到 Discord webhook",
   "recipes-a-notify": "通知我",
   "recipes-blurb": "当某事发生时，执行某操作：发布到 Discord 频道或通知你自己。每个配方都有限流，你最多可以保留 {{max}} 个。",

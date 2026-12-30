@@ -1,6 +1,6 @@
 {
   "action-failed": "تعذّر حفظ ذلك",
-  "ban-button": "Ban",
+  "ban-button": "حظر",
   "ban-hint": "يتم إزالتهم من المجتمع ولا يمكنهم الانضمام مجددًا أو النشر أو التعليق.",
   "ban-title": "حظر {{name}}",
   "banned-toast": "تم حظر {{name}}",
@@ -9,7 +9,7 @@
   "duration-1d": "يوم واحد",
   "duration-1h": "ساعة واحدة",
   "duration-30d": "30 يومًا",
-  "duration-3d": "٣ أيام",
+  "duration-3d": "3 أيام",
   "duration-7d": "7 أيام",
   "duration-forever": "حتى يرفع أحد المشرفين الحظر",
   "duration-label": "الطول",

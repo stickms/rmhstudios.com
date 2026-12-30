@@ -148,7 +148,7 @@
   "stats.category.other": "Другой",
   "stats.category.rent": "Аренда",
   "stats.category.temporal": "Временные",
-  "stats.category.transit": "Транзит",
+  "stats.category.transit": "Транспорт",
   "stats.contributors.empty": "Пока никто ничего не добавил.",
   "stats.contributors.hint": "Участники, которые сами добавили строку, ранжированные по тому, сколько эти строки стоят сейчас.",
   "stats.contributors.title": "Кто это внёс",

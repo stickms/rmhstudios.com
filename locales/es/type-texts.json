@@ -19,7 +19,7 @@
   "confirm-edit-body": "Cambiar las palabras borra el mejor resultado de este texto, sus ejecuciones y su fantasma. Cambiar solo el nombre los conserva.",
   "confirm-edit-title": "¿Cambiar el texto?",
   "confirm-edit-yes": "Cambiar y borrar",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-failed": "No se pudo eliminar el texto. Inténtalo de nuevo.",
   "deleted": "Texto eliminado",
   "detail-failed": "No se pudo cargar este texto.",

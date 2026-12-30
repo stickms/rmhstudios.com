@@ -1,7 +1,7 @@
 {
   "author-unknown": "El anfitrión",
   "cancel": "Cancelar",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-body": "Se elimina del evento. Las personas a las que se avisó conservan su notificación.",
   "delete-title": "¿Eliminar esta actualización?",
   "dialog-body": "Se avisa a todas las personas que van, que quizá van o que están en la lista de espera. Se queda en el evento.",

@@ -8,7 +8,7 @@
   "col-learning": "学習",
   "col-mature": "成熟",
   "col-new": "新規",
-  "col-young": "若い",
+  "col-young": "未熟",
   "deck-filter": "デッキ",
   "decks-heading": "デッキ",
   "decks-none": "表示するデッキがありません。",
@@ -35,7 +35,7 @@
   "retention-value_other": "{{count}}件の復習のうち{{rate}}",
   "retention-young": "若いカード（1〜20日）",
   "retry": "再試行",
-  "reviews-heading": "レビュー",
+  "reviews-heading": "復習",
   "reviews-today": "今日の復習",
   "reviews-week": "今週の復習",
   "signed-out-title": "学習統計を見るにはサインインしてください",
@@ -48,7 +48,7 @@
   "summary-mature": "成熟: {{share}}",
   "table-count": "件数",
   "table-date": "日付",
-  "table-day": "曜日",
+  "table-day": "日付",
   "table-value": "値",
   "title": "学習統計"
 }

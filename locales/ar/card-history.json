@@ -1,7 +1,7 @@
 {
   "card-history": "سجل البطاقة {{front}}",
   "card-info": "معلومات البطاقة",
-  "close": "قريب",
+  "close": "إغلاق",
   "col-answer": "الإجابة",
   "col-date": "التاريخ",
   "col-interval": "التالي خلال",
@@ -14,7 +14,7 @@
   "ease": "السهولة",
   "error": "تعذّر تحميل سجل هذه البطاقة.",
   "grade-again": "مرة أخرى",
-  "grade-easy": "Easy",
+  "grade-easy": "سهل",
   "grade-good": "جيد",
   "grade-hard": "صعب",
   "interval": "الفاصل الزمني",

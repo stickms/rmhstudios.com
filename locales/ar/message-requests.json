@@ -3,7 +3,7 @@
   "accept-label": "قبول طلب الرسالة من {{name}}",
   "accepted": "تم القبول. يمكنك الآن مراسلة {{name}}.",
   "back-to-messages": "رسائل",
-  "block": "Block",
+  "block": "حظر",
   "block-confirm-description": "لن يتمكنوا من مراسلتك أو رؤية منشوراتك، وسيتم رفض هذا الطلب.",
   "block-confirm-title": "حظر {{name}}؟",
   "block-label": "حظر {{name}}",

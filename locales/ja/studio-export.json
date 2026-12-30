@@ -34,7 +34,7 @@
   "name-label": "ファイル名",
   "progress-label": "レンダリング中",
   "progress-times": "{{elapsed}} 経過、全体で約 {{estimate}}",
-  "range-label": "射程",
+  "range-label": "範囲",
   "range-loop": "ループ範囲",
   "range-song": "曲全体",
   "rate-label": "サンプルレート",

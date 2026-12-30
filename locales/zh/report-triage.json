@@ -6,7 +6,7 @@
   "decide-failed": "决定失败。未做任何更改。",
   "decided_other": "已决定 {{count}} 份举报",
   "delete-comment": "删除评论",
-  "dismiss": "解散",
+  "dismiss": "驳回",
   "empty": "这里什么都没有。队列已清空。",
   "filter-min": "至少这么多份举报",
   "filter-reasons": "原因",

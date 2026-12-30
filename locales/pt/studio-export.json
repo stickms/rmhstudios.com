@@ -36,7 +36,7 @@
   "name-label": "Nome do arquivo",
   "progress-label": "Renderizando",
   "progress-times": "{{elapsed}} decorrido, cerca de {{estimate}} no total",
-  "range-label": "Alcance",
+  "range-label": "Intervalo",
   "range-loop": "Região de loop",
   "range-song": "Música inteira",
   "rate-label": "Taxa de amostragem",

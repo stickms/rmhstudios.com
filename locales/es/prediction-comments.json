@@ -1,6 +1,6 @@
 {
   "comment-actions": "Acciones del comentario",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-body": "Se elimina para todos y no se puede recuperar.",
   "delete-failed": "No se pudo eliminar el comentario",
   "delete-title": "¿Eliminar este comentario?",

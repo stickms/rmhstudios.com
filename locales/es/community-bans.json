@@ -1,6 +1,6 @@
 {
   "action-failed": "No se pudo guardar eso",
-  "ban-button": "Expulsar",
+  "ban-button": "Banear",
   "ban-hint": "Se les elimina de la comunidad y no pueden volver a unirse, publicar ni comentar.",
   "ban-title": "Banear a {{name}}",
   "banned-toast": "{{name}} fue baneado",

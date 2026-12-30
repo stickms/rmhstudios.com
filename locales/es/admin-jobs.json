@@ -1,6 +1,6 @@
 {
   "action-cancel": "Cancelar trabajo",
-  "action-delete": "Delete",
+  "action-delete": "Eliminar",
   "action-retry": "Reintentar",
   "back-to-queues": "Todas las colas",
   "bulk-cancel": "Cancelar seleccionados",

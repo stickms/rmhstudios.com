@@ -100,10 +100,10 @@
   "plan-untitled": "خطة اختبار",
   "type-practice-code": "تشغيل برمجي - تدريب فقط، لذا لا يُنشر في لوحة المتصدرين.",
   "type-practice-lore": "تشغيل من حكايات الموقع - تدريب فقط، لذا لا يُنشر في لوحة المتصدرين.",
-  "type-source-code": "برمجة",
+  "type-source-code": "الكود",
   "type-source-code-hint": "كود حقيقي مع فواصل أسطر. اضغط Enter في نهاية السطر؛ يتم ملء المسافة البادئة تلقائيًا. للتدريب فقط.",
   "type-source-label": "مصدر المقطع",
-  "type-source-lore": "أخبار الموقع",
+  "type-source-lore": "حكايات الموقع",
   "type-source-lore-hint": "جُمل من أخبار RMH الأخيرة. للتدريب فقط.",
   "type-source-standard": "قياسي"
 }

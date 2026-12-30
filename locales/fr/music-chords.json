@@ -34,8 +34,8 @@
   "quality-major": "majeur",
   "quality-minor": "mineur",
   "sign-flat": "bémol",
-  "sign-natural": "naturel",
+  "sign-natural": "bécarre",
   "sign-sharp": "dièse",
-  "staff-bass": "Portée de basse",
+  "staff-bass": "Portée de fa",
   "staff-treble": "Portée de sol"
 }

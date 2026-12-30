@@ -10,7 +10,7 @@
   "no-active-tokens": "لا توجد رموز نشطة. قم بإنشاء واحد لبدء الاستخدام.",
   "revoke-token-label": "إلغاء الرمز",
   "token-auth-instruction-post": "للمصادقة.",
-  "token-auth-instruction-pre": "يجري",
+  "token-auth-instruction-pre": "تشغيل",
   "token-generated-notice": "تم إنشاء الرمز! انسخه الآن - لن يظهر مرة أخرى.",
   "token-name-placeholder": "اسم الرمز (اختياري)",
   "tokens-loading": "جارٍ تحميل رموز CLI المميزة الخاصة بك…",

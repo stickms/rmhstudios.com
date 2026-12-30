@@ -1,7 +1,7 @@
 {
   "admin-body": "Qué cambió",
   "admin-cancel": "Cancelar",
-  "admin-delete": "Delete",
+  "admin-delete": "Eliminar",
   "admin-delete-body": "La versión {{version}} desaparece de la página de actualizaciones. Los jugadores conservan cualquier notificación que tengan.",
   "admin-delete-failed": "No se pudo eliminar",
   "admin-delete-title": "¿Eliminar esta nota de parche?",
@@ -16,7 +16,7 @@
   "all-updates": "Todas las actualizaciones",
   "follow": "Seguir",
   "follow-failed": "No se pudo cambiar eso. Inténtalo de nuevo.",
-  "followers": "{{n}} siguiendo",
+  "followers": "{{n}} seguidores",
   "following": "Siguiendo",
   "following-empty": "Aún no sigues ningún juego.",
   "load-failed": "No se pudieron cargar más actualizaciones.",

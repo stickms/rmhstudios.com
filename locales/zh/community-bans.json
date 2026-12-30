@@ -1,6 +1,6 @@
 {
   "action-failed": "无法保存该内容",
-  "ban-button": "禁止",
+  "ban-button": "封禁",
   "ban-hint": "他们会被移出社区，无法重新加入、发帖或评论。",
   "ban-title": "封禁 {{name}}",
   "banned-toast": "{{name}} 已被封禁",

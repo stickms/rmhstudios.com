@@ -12,7 +12,7 @@
   "open": "Abrir",
   "open-widget": "Abrir {{name}}",
   "pin": "Fijar",
-  "remove-widget": "Eliminar a {{name}}",
+  "remove-widget": "Eliminar {{name}}",
   "reset": "Restablecer predeterminado",
   "sidebar": "Barra lateral",
   "sidebar-add-heading": "Añadir a la barra lateral",

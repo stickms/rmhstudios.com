@@ -115,7 +115,7 @@
   "reveal-title": "खुलासा",
   "sending": "भेजा जा रहा है…",
   "status-cancelled": "रद्द किया गया",
-  "status-drawn": "खींचा गया",
-  "status-failed": "नहीं खींचा गया",
+  "status-drawn": "ड्रॉ हो गया",
+  "status-failed": "ड्रॉ नहीं हुआ",
   "status-open": "खुला"
 }

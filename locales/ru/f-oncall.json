@@ -35,7 +35,7 @@
   "escalate": "Эскалировать",
   "escalated-by": "Эскалировано до Sev1: {{who}}, {{when}}",
   "filter-all": "Все",
-  "filter-open": "Открыть",
+  "filter-open": "Открытые",
   "filter-resolved": "Решено",
   "hb-last": "Последний {{when}} · оповещения после {{limit}} мин тишины",
   "hb-late": "С опозданием",

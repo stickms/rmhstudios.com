@@ -70,7 +70,7 @@
   "retry": "Réessayer",
   "run-done": "Terminé",
   "run-elapsed": "{{seconds}} s",
-  "run-live": "En ligne",
+  "run-live": "En direct",
   "run-stopped": "Arrêté",
   "run-working": "Étapes",
   "steps": "Étapes",

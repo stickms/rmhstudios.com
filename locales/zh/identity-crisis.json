@@ -14,7 +14,7 @@
   "ask-count_other": "{{count}} / {{max}} 个字符",
   "ask-label": "向全桌提出一个关于你是谁的是非问题",
   "ask-placeholder": "我是真人吗？",
-  "ask-send": "请问有什么可以帮您的吗？",
+  "ask-send": "提问",
   "ask-sent": "问题已发送。",
   "ask-wait": "正在等待问题。",
   "ask-wait-identity": "{{name}} 是 {{identity}}。等待他们提问。",

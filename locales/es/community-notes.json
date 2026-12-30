@@ -5,7 +5,7 @@
   "also-note": "Guardar también el motivo como nota",
   "cancel": "Cancelar",
   "count": "{{used}} de {{max}}",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-confirm": "¿Eliminar esta nota?",
   "delete-confirm-hint": "Otros moderadores ya no la verán. La eliminación queda registrada.",
   "edit": "Editar",

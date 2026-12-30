@@ -28,7 +28,7 @@
   "history-failed": "تعذّر تحميل السجل.",
   "history-loading": "جارٍ تحميل السجل",
   "history-more": "عرض الأقدم",
-  "history-title": "التاريخ",
+  "history-title": "السجل",
   "list-allow": "مفعّل دائمًا",
   "list-deny": "معطّل دائمًا",
   "list-loading": "جارٍ تحميل {{list}}",

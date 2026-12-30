@@ -28,7 +28,7 @@
   "post-comment": "نشر التعليق",
   "reply": "رد",
   "replying-to": "ردًا على {{name}}",
-  "report": "تقرير",
+  "report": "إبلاغ",
   "retry": "حاول مرة أخرى",
   "save": "حفظ",
   "show": "عرض",
@@ -42,7 +42,7 @@
   "someone": "شخص ما",
   "to-leave-a-comment": "لترك تعليق.",
   "unhide": "إظهار",
-  "user-alt": "User",
+  "user-alt": "مستخدم",
   "write-comment": "Write a comment...",
   "write-reply": "اكتب ردًا..."
 }

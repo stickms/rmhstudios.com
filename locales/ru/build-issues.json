@@ -63,7 +63,7 @@
   "status-fixed": "Исправлено",
   "status-line-duplicate-of": "Дубликат",
   "status-line-fixed": "Исправлено в {{version}}",
-  "status-open": "Открыть",
+  "status-open": "Открыто",
   "status-saved": "Статус обновлён",
   "status-stale": "Эта проблема изменилась, пока вы её просматривали. Список обновлён.",
   "status-wont-fix": "Не будет исправлено",

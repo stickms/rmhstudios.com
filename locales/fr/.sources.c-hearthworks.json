@@ -11,6 +11,7 @@
   "mp-room-count_many": "{{players}}/{{max}} players",
   "mp-room-count_one": "{{players}}/{{max}} player",
   "mp-room-count_other": "{{players}}/{{max}} players",
+  "ms-town": "Town",
   "ms-village": "Village",
   "quit": "Quit",
   "tier-rare": "Rare",

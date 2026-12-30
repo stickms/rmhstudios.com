@@ -4,7 +4,7 @@
   "quiz-correct": "Correct",
   "quiz-edit-heading": "Réponse du quiz",
   "quiz-editor-hint": "Marquez la bonne réponse. Personne ne la voit avant d'avoir répondu ou jusqu'à la fin du sondage.",
-  "quiz-ended": "Terminée",
+  "quiz-ended": "Terminé",
   "quiz-ended-relative": "Clôturé {{when}}",
   "quiz-ends-relative": "Se termine {{when}}",
   "quiz-explanation-label": "Explication",

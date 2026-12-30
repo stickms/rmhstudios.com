@@ -26,7 +26,7 @@
   "decided_two": "تم البت في تقريرين",
   "decided_zero": "تم البت في {{count}} تقرير",
   "delete-comment": "حذف التعليق",
-  "dismiss": "رفض",
+  "dismiss": "تجاهل",
   "empty": "لا شيء هنا. الطابور فارغ.",
   "filter-min": "هذا الحد الأدنى من البلاغات",
   "filter-reasons": "السبب",

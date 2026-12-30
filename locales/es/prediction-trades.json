@@ -10,7 +10,7 @@
   "sell-quote": "{{coins}} monedas, promedio de {{price}} cada una; SÍ pasaría a {{percent}}%",
   "sell-quote-empty": "Ingresa una cantidad de acciones que tengas",
   "sell-shares": "Acciones a vender",
-  "sell-side": "Lateral",
+  "sell-side": "Lado",
   "sell-title": "Vender acciones",
   "sell-too-small": "Eso es menos de una moneda. Vende más acciones",
   "side-no": "NO",

@@ -50,7 +50,7 @@
   "metrics-body": "प्रतिक्रिया समय, पेज लोड और LLM कॉल, प्रत्येक अलार्म की सीमा डैश्ड लाइन के रूप में।",
   "metrics-failed": "मेट्रिक्स लोड नहीं हो सके। पुनः प्रयास के लिए रीफ़्रेश करें।",
   "metrics-loading": "मेट्रिक्स लोड हो रहे हैं",
-  "metrics-range": "समय सीमा",
+  "metrics-range": "समय अवधि",
   "metrics-title": "मेट्रिक्स",
   "not-configured-body": ".env.production में ONCALL_URL और ONCALL_SIGNING_SECRET सेट करें और web को पुनः आरंभ करें। पेजिंग स्वयं इस पेज पर निर्भर नहीं है।",
   "not-configured-title": "ऑन-कॉल वॉचडॉग कॉन्फ़िगर नहीं है",

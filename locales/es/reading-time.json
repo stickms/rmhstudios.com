@@ -1,7 +1,7 @@
 {
   "delete": "Eliminar mi tiempo de lectura",
   "delete-body": "Se eliminan los totales diarios y por documento. Esta acción no se puede deshacer.",
-  "delete-confirm": "Delete",
+  "delete-confirm": "Eliminar",
   "delete-failed": "No se pudo eliminar tu tiempo de lectura.",
   "delete-title": "¿Eliminar tu tiempo de lectura?",
   "deleted": "Tiempo de lectura eliminado.",

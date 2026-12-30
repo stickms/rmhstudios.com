@@ -27,7 +27,7 @@
   "restart-failed": "Não foi possível reiniciar esse cartão",
   "restarted": "Cartão reiniciado",
   "retry": "Tentar novamente",
-  "reviews": "Avaliações",
+  "reviews": "Revisões",
   "reviews-latest_many": "Últimas {{count}} revisões",
   "reviews-latest_one": "Última revisão",
   "reviews-latest_other": "Últimas {{count}} revisões",
@@ -40,5 +40,5 @@
   "state-review": "Revisar",
   "state-suspended": "Suspenso",
   "title": "Informações do cartão",
-  "total": "Avaliações"
+  "total": "Revisões"
 }

@@ -1,5 +1,5 @@
 {
-  "back": "回来",
+  "back": "返回",
   "banked_other": "已存入 {{count}} 盐",
   "built": "{{name}}为船员建造了一项升级",
   "built-label": "已建造",
@@ -84,7 +84,7 @@
   "rake-back": "前哨站有新耙子准备好了",
   "rake-lost": "耙子被吞掉了。正在建造新的",
   "respawn_other": "{{count}} 后回到前哨站",
-  "resume": "简历",
+  "resume": "继续",
   "run": "跑",
   "s-down": "下",
   "s-fly": "飞行中",

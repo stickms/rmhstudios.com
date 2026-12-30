@@ -33,7 +33,7 @@
   "response-copy": "Копировать ответ",
   "response-empty-body": "(пустое тело)",
   "response-failed": "Запрос не завершился. Проверьте подключение и попробуйте снова.",
-  "response-heading": "Реакция",
+  "response-heading": "Ответ",
   "response-idle": "Отправьте запрос, чтобы увидеть ответ здесь.",
   "response-sending": "Отправка",
   "response-status": "{{status}} {{text}} за {{ms}} мс",

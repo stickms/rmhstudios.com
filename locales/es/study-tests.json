@@ -4,7 +4,7 @@
   "back-to-deck": "Volver al mazo",
   "back-to-decks": "Volver a mazos",
   "build-failed": "No se pudo crear una prueba con este mazo",
-  "check": "Pasar",
+  "check": "Comprobar",
   "checked": "Respuesta comprobada",
   "correct-answer": "Respuesta correcta",
   "correct-was": "Respuesta correcta: {{answer}}",

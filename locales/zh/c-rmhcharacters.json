@@ -1,6 +1,6 @@
 {
-  "advisor.ask": "请问有什么可以帮您的吗？",
-  "advisor.clear": "清楚",
+  "advisor.ask": "提问",
+  "advisor.clear": "清除",
   "advisor.failed": "顾问无法回答。请重试。",
   "advisor.intro": "可以询问关于这个角色的任何问题。顾问会读取完整角色卡，包括你下一级获得的内容，并依据本游戏当前规则作答。请与你的 GM 核实其建议。",
   "advisor.introAny": "可以询问任何问题：规则、构筑、法术、物品、战术、背景故事。顾问会读取你的完整角色卡，包括你下一级获得的内容。它推荐的任何内容都会列出理由；将鼠标悬停在名称上可查看规则，并可一键添加到角色卡。请与你的 GM 核实其建议。",
@@ -148,7 +148,7 @@
   "inv.add": "添加",
   "inv.carried": "被承载",
   "inv.catalog": "装备列表",
-  "inv.coins": "硬币",
+  "inv.coins": "金币",
   "inv.customPlaceholder": "手动输入物品",
   "inv.empty": "尚未携带任何物品。从列表中添加装备，或手动输入物品。",
   "inv.equipped": "已装备",

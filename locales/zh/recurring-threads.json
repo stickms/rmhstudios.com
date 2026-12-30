@@ -49,7 +49,7 @@
   "recurring-deleted": "{{actor}} 删除了定期主题帖 {{name}}",
   "recurring-paused": "{{actor}} 暂停了定期主题帖 {{name}}",
   "recurring-updated": "{{actor}} 更改了定期主题帖 {{name}}",
-  "resume": "简历",
+  "resume": "继续",
   "save": "保存",
   "status-active": "活跃",
   "tab": "定期"

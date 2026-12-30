@@ -88,7 +88,7 @@
   "start-title": "Iniciar una lectura conjunta",
   "started": "Lectura conjunta iniciada",
   "started-by": "Iniciada por",
-  "status-active": "Ejecutar",
+  "status-active": "En curso",
   "status-cancelled": "Cancelada. Los hilos ya publicados se mantienen.",
   "status-done": "Terminado",
   "status-paused": "Pausado",

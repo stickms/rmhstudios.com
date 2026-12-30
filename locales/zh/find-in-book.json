@@ -9,7 +9,7 @@
   "no-matches": "无匹配项",
   "no-text": "此文档没有可搜索的文本",
   "page-n": "第 {{n}} 页",
-  "pages_other": "{{count}} 个页面",
+  "pages_other": "{{count}} 页",
   "panel-title": "在书中查找",
   "placeholder": "在书中查找",
   "previous": "上一个匹配项",

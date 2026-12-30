@@ -25,7 +25,7 @@
   "loading": "इनसाइट्स लोड हो रहे हैं…",
   "not-found-body": "यहाँ कोई ऐसा बिल्ड नहीं है जिसके इनसाइट्स आप देख सकें।",
   "not-found-title": "बिल्ड नहीं मिला",
-  "range-label": "समय सीमा",
+  "range-label": "समय अवधि",
   "range-option": "पिछले {{days}} दिन",
   "range-option_one": "पिछले {{days}} दिन",
   "range-option_other": "पिछले {{days}} दिन",

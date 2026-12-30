@@ -45,6 +45,6 @@
   "quit": "Salir",
   "quit_hint": "Salir del juego. Tu progreso está guardado.",
   "rotate_hint": "Gira tu teléfono de lado para una mesa más grande.",
-  "rotate_hint_dismiss": "Dismiss",
+  "rotate_hint_dismiss": "Descartar",
   "toolbar": "Controles del juego"
 }

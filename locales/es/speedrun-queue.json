@@ -8,7 +8,7 @@
   "decided-by": "por {{name}}",
   "decided-by-unknown": "por un administrador",
   "decided-rejected": "Rechazado",
-  "decided-verified": "Verified",
+  "decided-verified": "Verificado",
   "empty-decided-description": "Aquí se muestran los veredictos que tú y otros administradores habéis dado.",
   "empty-decided-title": "Aún no hay veredictos",
   "empty-pending-description": "Aquí aparecen las partidas que la automatización no puede resolver, de la más antigua a la más reciente.",

@@ -23,7 +23,7 @@
   "redeem-failed": "リクエストを送信できませんでした",
   "redeem-submitted": "交換をリクエストしました — 管理者が審査します",
   "redeemable": "交換可能",
-  "rejected": "辞退済み",
+  "rejected": "却下",
   "request": "交換をリクエスト",
   "sub-credit": "サブスククレジット",
   "sub-summary": "{{months}}か月 {{tier}}",

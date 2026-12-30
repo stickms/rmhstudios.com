@@ -8,7 +8,7 @@
   "days_other": "{{count}} 天",
   "ease": "难度系数",
   "error": "无法加载此卡片的历史记录。",
-  "grade-again": "Again",
+  "grade-again": "重来",
   "grade-easy": "容易",
   "grade-good": "良好",
   "grade-hard": "困难",
@@ -25,7 +25,7 @@
   "restart-failed": "无法重新开始该卡片",
   "restarted": "卡片已重新开始",
   "retry": "重试",
-  "reviews": "评测",
+  "reviews": "复习",
   "reviews-latest_other": "最近 {{count}} 次复习",
   "shortcut-card-info": "卡片信息",
   "started-over": "已于 {{date}} 重新开始",
@@ -33,8 +33,8 @@
   "state-learning": "学习",
   "state-leech": "水蛭卡片，已搁置",
   "state-new": "新的",
-  "state-review": "检查",
+  "state-review": "复习",
   "state-suspended": "已暂停",
   "title": "卡片信息",
-  "total": "评测"
+  "total": "复习"
 }

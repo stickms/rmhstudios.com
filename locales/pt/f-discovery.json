@@ -179,7 +179,7 @@
   "watch-important": "Apenas importantes",
   "watch-label": "Nível de acompanhamento",
   "watch-nothing": "Não acompanhando",
-  "week-before": "foi {{formatted}}",
+  "week-before": "antes: {{formatted}}",
   "week-blank": "Uma faixa em branco até agora. Um check-in, uma publicação ou uma curtida fura o primeiro buraco.",
   "week-load-failed": "Sua semana não carregou. Recarregue a página para tentar novamente.",
   "week-play": "Jogue a semana",

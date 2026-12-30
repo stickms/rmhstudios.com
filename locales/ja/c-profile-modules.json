@@ -16,7 +16,7 @@
   "guestbook-mode-error": "ゲストブックを更新できませんでした",
   "guestbook-mode-everyone": "全員",
   "guestbook-mode-following": "フォロー中のユーザー",
-  "guestbook-mode-off": "閉鎖",
+  "guestbook-mode-off": "受付停止",
   "guestbook-more": "さらに読み込む",
   "guestbook-open-hint": "上で開いて、訪問者がメモを残せるようにしましょう。",
   "guestbook-placeholder": "メモを残す…",

@@ -11,10 +11,10 @@
   "follow-label": "इस कहानी को फ़ॉलो करें",
   "following": "फ़ॉलोइंग",
   "list-label": "कहानियाँ, नवीनतम गतिविधि पहले",
-  "more": "और कहानियाँ",
-  "part-of": "का हिस्सा",
+  "more": "और खबरें",
+  "part-of": "इसका हिस्सा:",
   "rss": "RSS फ़ीड",
   "story-count_one": "{{count}} लेख",
   "story-count_other": "{{count}} लेख",
-  "title": "कहानियाँ"
+  "title": "खबरें"
 }

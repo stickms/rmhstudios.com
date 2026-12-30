@@ -44,7 +44,7 @@
   "bulk-status-done": "समाप्त",
   "bulk-status-failed": "विफल",
   "bulk-status-pending": "कतार में",
-  "bulk-status-running": "चलाने पर",
+  "bulk-status-running": "चल रहा है",
   "bulk-tag-label": "हैशटैग",
   "bulk-total-changed": "मिलानों की संख्या बदल गई। चलाने से पहले फिर से पूर्वावलोकन करें।",
   "bulk-unit-accounts": "खाते",

@@ -40,7 +40,7 @@
   "row-not-played": "Pas encore joué",
   "row-plays_many": "{{count}} écoutes",
   "row-plays_one": "{{count}} partie",
-  "row-plays_other": "{{count}} lectures",
+  "row-plays_other": "{{count}} parties",
   "row-rating_many": "Noté {{average}} sur {{count}}",
   "row-rating_one": "Noté {{average}} sur {{count}}",
   "row-rating_other": "Noté {{average}} sur {{count}}",

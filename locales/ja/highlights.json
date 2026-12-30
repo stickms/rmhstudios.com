@@ -21,7 +21,7 @@
   "export-title": "ハイライトをエクスポート",
   "filter-kind": "ドキュメントの種類",
   "filter-note": "メモ",
-  "filter-visibility": "視認性",
+  "filter-visibility": "公開範囲",
   "format-csv": "CSV",
   "format-csv-hint": "スプレッドシート用に、ハイライトごとに1行。",
   "format-json": "JSON",

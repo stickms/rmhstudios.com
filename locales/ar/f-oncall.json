@@ -38,7 +38,7 @@
   "escalated-by": "تم التصعيد إلى Sev1 بواسطة {{who}}، {{when}}",
   "filter-all": "الكل",
   "filter-open": "افتح",
-  "filter-resolved": "محلول",
+  "filter-resolved": "تم الحل",
   "hb-last": "آخر {{when}} · تنبيهات بعد {{limit}} دقيقة من الصمت",
   "hb-late": "متأخر",
   "hb-never": "لا يوجد تسجيل حضور بعد — غير مراقَب حتى الأول.",

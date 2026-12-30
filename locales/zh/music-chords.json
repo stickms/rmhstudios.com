@@ -30,10 +30,10 @@
   "quality-augmented": "增和弦",
   "quality-diminished": "减和弦",
   "quality-major": "大三和弦",
-  "quality-minor": "小调",
+  "quality-minor": "小三和弦",
   "sign-flat": "降号",
-  "sign-natural": "自然音",
-  "sign-sharp": "锐利",
+  "sign-natural": "还原号",
+  "sign-sharp": "升号",
   "staff-bass": "低音谱表",
   "staff-treble": "高音谱表"
 }

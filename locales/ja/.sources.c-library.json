@@ -90,6 +90,7 @@
   "make-pages-larger": "Make pages larger",
   "make-pages-smaller": "Make pages smaller",
   "more-actions": "More actions",
+  "n-sections_other": "{{count}} sections",
   "next-page": "Next page",
   "no-bookmarks": "No bookmarks yet.",
   "note-placeholder": "Add a note for page {{page}}…",

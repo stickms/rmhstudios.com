@@ -11,7 +11,7 @@
   "error": "इस कार्ड का इतिहास लोड नहीं हो सका।",
   "grade-again": "फिर से",
   "grade-easy": "आसान",
-  "grade-good": "गुड",
+  "grade-good": "अच्छा",
   "grade-hard": "कठिन",
   "interval": "अंतराल",
   "lapses": "चूकें",
@@ -26,7 +26,7 @@
   "restart-failed": "उस कार्ड को फिर से शुरू नहीं किया जा सका",
   "restarted": "कार्ड फिर से शुरू किया गया",
   "retry": "फिर से कोशिश करें",
-  "reviews": "समीक्षाएँ",
+  "reviews": "दोहराव",
   "reviews-latest_one": "नवीनतम समीक्षा",
   "reviews-latest_other": "नवीनतम {{count}} समीक्षाएँ",
   "shortcut-card-info": "कार्ड जानकारी",
@@ -38,5 +38,5 @@
   "state-review": "समीक्षा",
   "state-suspended": "निलंबित",
   "title": "कार्ड जानकारी",
-  "total": "समीक्षाएँ"
+  "total": "दोहराव"
 }

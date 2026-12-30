@@ -28,13 +28,13 @@
   "note-double-sharp": "{{letter}} दोहरा शार्प",
   "note-flat": "{{letter}} फ्लैट",
   "note-sharp": "{{letter}} शार्प",
-  "quality-augmented": "बढ़ा हुआ",
-  "quality-diminished": "घटा हुआ",
+  "quality-augmented": "ऑगमेंटेड",
+  "quality-diminished": "डिमिनिश्ड",
   "quality-major": "मेजर",
   "quality-minor": "माइनर",
   "sign-flat": "फ़्लैट",
-  "sign-natural": "प्राकृतिक",
-  "sign-sharp": "तेज़",
+  "sign-natural": "नैचुरल",
+  "sign-sharp": "शार्प",
   "staff-bass": "बेस स्टाफ़",
   "staff-treble": "ट्रेबल स्टाफ़"
 }

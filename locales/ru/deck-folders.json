@@ -26,7 +26,7 @@
   "no-folder": "Без папки",
   "rename-folder": "Переименовать",
   "rename-folder-title": "Переименовать папку",
-  "review-folder": "Проверка",
+  "review-folder": "Повторить",
   "review-folder-missing": "Эта папка не найдена",
   "too-many-folders": "У вас может быть до 30 папок"
 }

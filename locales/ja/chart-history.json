@@ -6,7 +6,7 @@
   "error-title": "バージョンを読み込めませんでした",
   "kind-autosave": "自動保存",
   "kind-manual": "保存したバージョン",
-  "kind-publish": "出版済み",
+  "kind-publish": "公開済み",
   "no-chart-description": "この難易度はまだ保存されていません。",
   "no-chart-title": "表示できるものはまだありません",
   "note-count_other": "{{count}} ノート",

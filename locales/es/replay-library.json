@@ -2,7 +2,7 @@
   "board-empty": "Aún no hay repeticiones públicas",
   "board-row-aria": "Ver repetición de {{author}}, puntuación {{score}}",
   "board-title": "Repeticiones",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-aria": "Eliminar repetición de {{name}}",
   "delete-description": "La repetición se elimina definitivamente. Cualquiera que tenga su enlace ya no podrá verla.",
   "delete-failed": "No se pudo eliminar la repetición.",

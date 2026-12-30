@@ -5,7 +5,7 @@
   "announce-cleared": "已清除 {{name}}。",
   "announce-failed": "无法清除 {{name}}。",
   "blocked-row": "请关闭此网站的其他标签页后重试。",
-  "clear": "清楚",
+  "clear": "清除",
   "clear-all": "清除此设备上的所有内容",
   "clear-row-label": "清除 {{name}}",
   "confirm-all-description": "这会移除此处列出的所有内容，包括你的设置，并重新加载页面。此操作无法撤销。",

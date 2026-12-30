@@ -42,7 +42,7 @@
   "prompt-unavailable": "डायलॉग नहीं खुल सका। अपना कनेक्शन जाँचें और फिर से प्रयास करें।",
   "schedule-button": "शेड्यूल करें",
   "schedule-past-error": "भविष्य का समय चुनें।",
-  "schedule-publish-at": "प्रकाशित करें",
+  "schedule-publish-at": "प्रकाशन का समय",
   "schedule-timezone": "{{zone}} में समय",
   "scroll-back": "बाएँ स्क्रॉल करें",
   "scroll-forward": "दाएँ स्क्रॉल करें",

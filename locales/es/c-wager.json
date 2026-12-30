@@ -36,11 +36,11 @@
   "stake-each": "{{stake}} cada uno",
   "status-disputed": "En disputa",
   "status-live": "En progreso",
-  "status-open": "Abrir",
-  "status-settled": "Finalizadas",
-  "tab-mine": "Mis partidos",
+  "status-open": "Abierta",
+  "status-settled": "Finalizada",
+  "tab-mine": "Mis partidas",
   "tab-open": "Desafíos abiertos",
-  "title": "Partidos de apuestas",
+  "title": "Partidas de apuestas",
   "vs": "vs",
   "who-won": "¿Quién ganó?"
 }

@@ -30,7 +30,7 @@
   "filter-play-gamepad": "ゲームパッド",
   "filter-play-keyboard": "キーボードのみ",
   "filter-play-label": "プレイ可能な入力",
-  "filter-play-touch": "触覚",
+  "filter-play-touch": "タッチ操作",
   "input-gamepad": "ゲームパッド",
   "input-gyro": "モーションセンサー",
   "input-keyboard": "キーボード",

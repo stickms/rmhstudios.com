@@ -53,7 +53,7 @@
   "sent": "تم إرسال التحدي",
   "sent-empty": "ليس لديك أي تحديات في الانتظار.",
   "sent-racing": "{{name}} يتسابق معك",
-  "sent-title": "أرسلت",
+  "sent-title": "تم الإرسال",
   "sent-waiting": "في انتظار {{name}}",
   "settled-empty": "لا توجد سباقات منتهية بعد.",
   "settled-title": "منتهية",

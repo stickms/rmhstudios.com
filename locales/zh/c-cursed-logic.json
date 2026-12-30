@@ -1,6 +1,6 @@
 {
   "abandon": "放弃本次运行",
-  "action-block": "块",
+  "action-block": "格挡",
   "action-block-rule": "一次打击造成 {{c}}。",
   "action-idle": "故障",
   "action-prepare": "准备",

@@ -34,7 +34,7 @@
   "escalate": "Escalar",
   "escalated-by": "Escalado a Sev1 por {{who}}, {{when}}",
   "filter-all": "Todos",
-  "filter-open": "Abrir",
+  "filter-open": "Abiertos",
   "filter-resolved": "Resuelto",
   "hb-last": "Último {{when}} · avisos tras {{limit}} min de silencio",
   "hb-late": "Tarde",

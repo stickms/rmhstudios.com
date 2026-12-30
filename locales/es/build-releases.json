@@ -4,7 +4,7 @@
   "changelog-hint": "Markdown. {{length}} de {{max}}",
   "changelog-mode": "Vista del registro de cambios",
   "commit": "Commit (opcional)",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-body": "La versión desaparece de esta página. No se notifica a nadie, y volver a publicar la misma versión tampoco notifica.",
   "delete-failed": "No se pudo eliminar la versión.",
   "delete-release": "Eliminar versión {{version}}",

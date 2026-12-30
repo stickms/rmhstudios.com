@@ -5,7 +5,7 @@
   "count_many": "{{used}} de {{max}} respuestas",
   "count_one": "{{used}} de {{max}} respuesta",
   "count_other": "{{used}} de {{max}} respuestas",
-  "delete": "Delete",
+  "delete": "Eliminar",
   "delete-description": "Se eliminará «{{title}}». Los mensajes ya enviados no cambian.",
   "delete-failed": "No se pudo eliminar esa respuesta",
   "delete-reply": "Eliminar {{title}}",

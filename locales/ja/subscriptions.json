@@ -1,5 +1,5 @@
 {
-  "channel-email": "メールアドレス",
+  "channel-email": "メール",
   "channel-email-for": "毎日メールで通知: {{name}}",
   "channel-in-app": "サイト内",
   "channel-in-app-for": "サイト内で通知: {{name}}",

@@ -19,7 +19,7 @@
   "lesson-complete": "Урок пройден",
   "lesson-not-saved": "Ещё не сохранено",
   "mode-major": "мажорный",
-  "mode-minor": "минор",
+  "mode-minor": "минорный",
   "note-said-right": "{{note}}, верно",
   "note-said-wrong": "{{note}}, неверно",
   "question-count": "Вопрос {{n}} из {{total}}",

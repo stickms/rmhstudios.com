@@ -1,5 +1,5 @@
 {
-  "check-in": "Registrarse",
+  "check-in": "Hacer check-in",
   "check-in-for": "Registrar entrada de {{name}}",
   "checked-in-toast": "Has registrado tu entrada",
   "count": "{{checkedIn}} de {{total}} con entrada registrada",

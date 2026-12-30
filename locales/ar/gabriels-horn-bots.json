@@ -3,7 +3,7 @@
   "bot-name": "روبوت {{n}} · {{level}}",
   "bots-empty": "لا يوجد لاعبون حاسوبيون. أضف واحدًا للعب دون انتظار أحد.",
   "bots-heading": "اللاعبون الحاسوبيون",
-  "level-easy": "Easy",
+  "level-easy": "سهل",
   "level-legend": "مستوى",
   "level-sharp": "رفع",
   "level-steady": "ثابت",

@@ -14,7 +14,7 @@
   "balance_other": "الرصيد: {{amount}} عملة",
   "balance_two": "الرصيد: {{amount}} عملتان",
   "balance_zero": "الرصيد: {{amount}} عملة",
-  "close": "قريب",
+  "close": "إغلاق",
   "confirm-amount": "اكتب المبلغ مرة أخرى للتأكيد",
   "description": "كل تغيير هو قيد في السجل يراه العضو في كشف حسابه.",
   "direction": "الاتجاه",

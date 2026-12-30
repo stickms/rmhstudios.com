@@ -18,7 +18,7 @@
   "delete-account-description": "Se elimina de todos los dispositivos. Una copia guardada en este dispositivo no se elimina.",
   "delete-account-row": "Eliminar {{name}} de tu cuenta",
   "delete-account-title": "¿Eliminar {{name}} de tu cuenta?",
-  "delete-confirm": "Delete",
+  "delete-confirm": "Eliminar",
   "delete-failed": "No se pudo eliminar ese proyecto.",
   "delete-local-description": "La copia en tu cuenta, si existe, no se elimina.",
   "delete-local-title": "¿Eliminar {{name}} de este dispositivo?",
