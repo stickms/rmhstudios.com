@@ -35,13 +35,34 @@ pub struct Pose {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "a", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub enum Action {
     Use,
     Hook,
     Buoy,
     BuyBuoy,
-    Buy { id: Upgrade },
+    Buy(Upgrade),
+}
+
+/// An action as the hub reads it.
+#[derive(Serialize)]
+pub struct Wire {
+    a: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<Upgrade>,
+}
+
+impl Action {
+    pub fn wire(self) -> Wire {
+        let (a, id) = match self {
+            Self::Use => ("use", None),
+            Self::Hook => ("hook", None),
+            Self::Buoy => ("buoy", None),
+            Self::BuyBuoy => ("buyBuoy", None),
+            Self::Buy(id) => ("buy", Some(id)),
+        };
+        Wire { a, id }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -347,7 +368,10 @@ impl World {
                 next.step(*dt);
                 true
             }
-            Act::Pose(id, pose) => next.pose(id, pose) || next != *self,
+            Act::Pose(id, pose) => {
+                next.pose(id, pose);
+                next != *self
+            }
             Act::Do(id, action) => {
                 next.act(id, *action);
                 next != *self
@@ -528,7 +552,7 @@ impl World {
                     self.divers[at].buoys += 1.0;
                 }
             }
-            Action::Buy { id } => {
+            Action::Buy(id) => {
                 if home && !self.has(id) && self.spend(at, id.cost()) {
                     self.built.push(id);
                     self.events.push(Event { id: Some(id), ..Event::of(What::Built).name(&self.divers[at].name) });

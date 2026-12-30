@@ -49,11 +49,7 @@ impl Default for Settings {
 
 impl Settings {
     pub fn any(self) -> bool {
-        self.hold_to_press
-            || self.calm_visuals
-            || self.color_safe
-            || self.no_timed_input
-            || self.speed_floor < 1.0
+        self.hold_to_press || self.calm_visuals || self.color_safe || self.no_timed_input || self.speed_floor < 1.0
     }
     /// A race's clock is everybody's, so it stays.
     pub fn in_a_race(self) -> Assists {

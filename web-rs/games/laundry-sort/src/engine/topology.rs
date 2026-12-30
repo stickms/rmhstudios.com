@@ -72,12 +72,7 @@ impl Topology {
             .collect();
         let uvs: Vec<[f32; 2]> = cells
             .iter()
-            .map(|&[c, r]| {
-                [
-                    (f64::from(c) / (cols - 1) as f64) as f32,
-                    (1.0 - f64::from(r) / (rows - 1) as f64) as f32,
-                ]
-            })
+            .map(|&[c, r]| [(f64::from(c) / (cols - 1) as f64) as f32, (1.0 - f64::from(r) / (rows - 1) as f64) as f32])
             .collect();
         let ripple = cells
             .iter()

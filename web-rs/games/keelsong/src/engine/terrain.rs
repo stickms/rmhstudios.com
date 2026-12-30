@@ -67,8 +67,7 @@ pub fn height_at(x: f64, z: f64) -> f64 {
     let warp = noise(x / 170.0 + 40.0, z / 170.0 + 11.0) * 2.6;
     let field = smooth(0.28, 0.72, noise(x / 260.0 - 9.0, z / 260.0 + 21.0));
     let big = dune_train((x * 0.86 + z * 0.51) / 108.0 + warp) * (4.0 + 13.0 * field);
-    let small =
-        dune_train((x * 0.62 - z * 0.78) / 41.0 + noise(x / 60.0, z / 60.0) * 1.4) * 2.1 * (1.0 - field * 0.6);
+    let small = dune_train((x * 0.62 - z * 0.78) / 41.0 + noise(x / 60.0, z / 60.0) * 1.4) * 2.1 * (1.0 - field * 0.6);
     let mut h = swell + big + small;
     for (i, reef) in REEFS.iter().enumerate() {
         let (dx, dz) = (x - reef.x, z - reef.z);

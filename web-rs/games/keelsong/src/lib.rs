@@ -3,3 +3,6 @@
 //! engine also runs on the hub.
 
 pub mod engine;
+pub mod ui;
+
+kit::page!(ui::Keelsong);

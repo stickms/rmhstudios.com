@@ -198,7 +198,7 @@ impl<G: Game> Stage<G> {
 
     pub fn key(&mut self, key: &str) {
         let dialog = self.html.contains("aria-modal=\"true\"");
-        let key = Key { key: key.into(), code: String::new(), repeat: false, dialog };
+        let key = Key { key: key.into(), code: key.into(), repeat: false, dialog };
         if let Some(msg) = self.game.key(&key) {
             self.send(msg);
         }

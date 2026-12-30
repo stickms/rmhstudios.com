@@ -124,7 +124,7 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
         ];
         const act = acts[upTo(acts.length)]!;
         world.act(id, act);
-        yield said({ do: [id, act] });
+        yield said({ do: [id, act.a === 'buy' ? { buy: act.id } : act.a] });
       } else if (chance < 0.077) {
         world.leave(id);
         yield said({ leave: id });

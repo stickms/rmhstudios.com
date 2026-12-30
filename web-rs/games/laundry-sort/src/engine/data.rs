@@ -1,7 +1,7 @@
 //! The tables, and the few sums about scores that go with them (`constants.ts`).
 
-pub use super::tables::{Art, Cut, Difficulty, Kind, Rules, Tuning, Wash, Weave};
 use super::tables::*;
+pub use super::tables::{Art, Cut, Difficulty, Kind, Rules, Tuning, Wash, Weave};
 use kit::data::{List, Map, Text};
 
 pub static RULES: Rules = kit::table!("rules");
