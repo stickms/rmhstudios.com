@@ -68,7 +68,7 @@ func renderHistogram(hourly []Bucket, step time.Duration, now time.Time) string 
 		}
 		n := b.LatHist[i]
 		pct := float64(n) / float64(b.LatN) * 100
-		fmt.Fprintf(&sb, `<li title="%s: %d checks (%.1f%%)"><span class="histo__bar" style="height:%.1f%%"></span><span class="histo__label">%s</span></li>`,
+		fmt.Fprintf(&sb, `<li title="%s: %d checks (%.1f%%)"><span class="histo__bar" style="--v:%.1f%%"></span><span class="histo__label">%s</span></li>`,
 			esc(label), n, pct, float64(n)/float64(top)*100, esc(label))
 	}
 	sb.WriteString(`</ol>`)

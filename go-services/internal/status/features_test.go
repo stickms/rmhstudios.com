@@ -61,7 +61,13 @@ func TestStripAgreesWithUptime(t *testing.T) {
 	if pct := *snap.Service("Website").UptimePct; pct < 99 || pct >= 100 {
 		t.Fatalf("fixture uptime = %.2f, want ~99.4", pct)
 	}
-	out := renderFixture(p)
+	v := BuildView(p, nil, SLOConfig{}, now, now)
+	for _, row := range homeField(v).Rows {
+		if strings.ContainsAny(row, string([]byte{markBad, markDown})) {
+			t.Errorf("trouble in the field of a 99.4%% service: %s", row)
+		}
+	}
+	out := renderServicePage(v, &v.Services[0])
 	strip := regexp.MustCompile(`(?s)data-range="hours" role="img"[^>]*>(.*?)</div>`).FindStringSubmatch(out)
 	if strip == nil {
 		t.Fatal("no hourly strip rendered")

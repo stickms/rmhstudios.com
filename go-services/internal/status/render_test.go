@@ -74,9 +74,9 @@ func renderFixture(p *Prober) string {
 
 // TestRenderHTMLStructure covers the shape of the page every other assertion
 // here depends on: the verdict in the title and the headline, one card per
-// service with its state on it, a tier heading per group, and one sky-row
-// symbol per service (the row is the page's two-second read: a service missing
-// from it is a service the reader is never told about).
+// service with its state on it, a tier heading per group, and one name
+// round the centre per service (a service missing from it is one the reader is
+// never told about).
 func TestRenderHTMLStructure(t *testing.T) {
 	p, snap := fixtureProber(t)
 	out := renderFixture(p)
@@ -88,7 +88,7 @@ func TestRenderHTMLStructure(t *testing.T) {
 	for _, want := range []string{
 		`<html lang="en" data-status="down">`,
 		"<title>Partial outage — RMH Studios status</title>",
-		"7 of 9 services responding",
+		"7 of 9 services are answering",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
@@ -107,18 +107,13 @@ func TestRenderHTMLStructure(t *testing.T) {
 	if strings.Contains(out, "glass-fill") {
 		t.Error("the retired glass class is back on the page")
 	}
-	// The sky row: one item per service, each carrying its state.
-	if got := strings.Count(out, `<li class="sky__item`); got != len(snap.Services) {
-		t.Errorf("rendered %d sky-row items, want one per service (%d)", got, len(snap.Services))
+	// Round the centre: one name per service, each carrying its state.
+	if got := strings.Count(out, `<a class="name"`); got != len(snap.Services) {
+		t.Errorf("rendered %d names, want one per service (%d)", got, len(snap.Services))
 	}
 	for _, c := range []struct{ slug, state string }{{"website", "up"}, {"content-feed", "degraded"}, {"rmhtube", "down"}} {
-		i := strings.Index(out, `data-svc="`+c.slug+`"><a class="sky__link"`)
-		if i < 0 {
-			t.Fatalf("no sky-row item for %q", c.slug)
-		}
-		start := strings.LastIndex(out[:i], `<li class="sky__item`)
-		if !strings.Contains(out[start:i], `data-status="`+c.state+`"`) {
-			t.Errorf("sky-row item %q is not marked data-status=%q", c.slug, c.state)
+		if !strings.Contains(out, `data-svc="`+c.slug+`" data-status="`+c.state+`" data-arm=`) {
+			t.Errorf("the name %q is not marked data-status=%q", c.slug, c.state)
 		}
 	}
 
@@ -143,30 +138,34 @@ func TestRenderHTMLStructure(t *testing.T) {
 		}
 	}
 
-	// One bar per bucket in the window, for every service, so the strips line up
+	// One mark per day in the window, for every service, so the strips line up
 	// down the page instead of each ending wherever its own history does.
-	// The daily strip no longer has a class of its own (nothing styled it), so
-	// both strips count: 90 hourly and 90 daily bars per service.
-	wantBars := (p.maxBuckets + 90) * len(snap.Services)
+	wantBars := 90 * len(snap.Services)
 	if got := strings.Count(out, `<span class="bar"`); got != wantBars {
-		t.Errorf("rendered %d bars, want %d (%d buckets + 90 days x %d services)", got, wantBars, p.maxBuckets, len(snap.Services))
+		t.Errorf("rendered %d bars, want %d (90 days x %d services)", got, wantBars, len(snap.Services))
 	}
 }
 
 // TestRenderHTMLIsSelfContained is the rule that matters most for THIS page: it
 // is read precisely when the rest of the platform is unreachable, so it must not
 // depend on any origin but its own. No stylesheet, script, font or image may be
-// fetched — everything is inline. (The footer's link back to the site is a
+// fetched from anywhere else: the style is inline, and the script and the font are
+// this service's own files under /_/, without which the page still reads. (The footer's link back to the site is a
 // destination, not a dependency, and nothing loads from it.)
 func TestRenderHTMLIsSelfContained(t *testing.T) {
 	p, _ := fixtureProber(t)
 	out := renderFixture(p)
 
 	for _, forbidden := range []string{
-		"fonts.googleapis.com", "fonts.gstatic.com", "<script src", "unpkg.com", "jsdelivr",
+		"fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com", "jsdelivr",
 	} {
 		if strings.Contains(out, forbidden) {
 			t.Errorf("page reaches off-origin for %q — a status page must load nothing but itself", forbidden)
+		}
+	}
+	for _, m := range regexp.MustCompile(`<script[^>]*src="([^"]*)"`).FindAllStringSubmatch(out, -1) {
+		if m[1] != pageJSPath {
+			t.Errorf("a script from %q: the page has one, its own", m[1])
 		}
 	}
 	// A <link> the page needs to RENDER (stylesheet, icon, preload) must be a
@@ -208,7 +207,7 @@ func TestRenderHTMLIsSelfContained(t *testing.T) {
 func TestInlineAssetsAreWellFormed(t *testing.T) {
 	for _, c := range []struct{ name, src string }{
 		{"stylesheet", dashboardCSS},
-		{"script", enhanceJS},
+		{"script", fieldJS + enhanceJS},
 	} {
 		if open, closed := strings.Count(c.src, "/*"), strings.Count(c.src, "*/"); open != closed {
 			t.Errorf("%s has %d block comments open and %d closed", c.name, open, closed)

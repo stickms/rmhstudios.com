@@ -663,8 +663,8 @@ func badgeTextWidth(s string) int {
 }
 
 const (
-	badgePaper = "#E3ECF6"
-	badgeInk   = "#13202A"
+	badgePaper = "#ECEEF4"
+	badgeInk   = "#14141C"
 )
 
 // RenderBadge draws a two-part badge: the label on paper, then the state's
@@ -684,9 +684,9 @@ func RenderBadge(label, message, state string) string {
 		stroke = ` stroke="` + badgeInk + `" stroke-width="2"`
 	}
 	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%[1]d" height="20" role="img" aria-label="%[2]s: %[3]s"><title>%[2]s: %[3]s</title>`+
-		`<rect width="%[1]d" height="20" fill="%[4]s"/>`+
-		`<rect x="%[5]d" width="%[6]d" height="20" fill="%[7]s"%[8]s/>`+
-		`<rect x=".5" y=".5" width="%[9]d" height="19" fill="none" stroke="%[10]s"/>`+
+		`<rect width="%[1]d" height="20" rx="10" fill="%[4]s"/>`+
+		`<rect x="%[5]d" width="%[6]d" height="20" rx="10" fill="%[7]s"%[8]s/>`+
+		`<rect x=".5" y=".5" width="%[9]d" height="19" rx="9.5" fill="none" stroke="%[10]s"/>`+
 		`<g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">`+
 		`<text x="%[11]d" y="14" fill="%[10]s">%[2]s</text>`+
 		`<g transform="translate(%[12]d,4)" color="%[13]s"><svg viewBox="0 0 24 24" width="12" height="12">%[14]s</svg></g>`+
