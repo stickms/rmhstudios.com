@@ -46,6 +46,7 @@ mod page;
 mod post;
 mod post_history;
 mod predictions;
+mod predictions_more;
 mod privacy;
 mod profile;
 mod quotes;
@@ -1239,7 +1240,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/predictions.css")),
         script: true,
         parts: &["predictions"],
-        asks: Some(predictions::asks),
+        asks: Some(predictions::page_asks),
         member_asks: Some(predictions::member_asks),
         draw: predictions::page,
         early: true,
