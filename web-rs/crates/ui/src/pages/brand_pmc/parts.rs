@@ -5,11 +5,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::media::Media;
-use crate::i18n::T;
-
-pub fn t() -> T {
-    crate::i18n::use_t("c-rmh-pmc")
-}
+use crate::i18n::use_t;
 
 /// Whether TanStack's `Link` to `to` counts as current at `at`.
 pub fn current(at: &str, to: &str) -> bool {
@@ -183,7 +179,7 @@ pub struct Posts {
 /// `NewsroomList`.
 pub fn newsroom_list(posts: Vec<Post>) -> impl IntoView {
     if posts.is_empty() {
-        let empty = t().s("newsroom-empty-v2", "No statements yet. The press can wait.");
+        let empty = use_t("c-rmh-pmc").s("newsroom-empty-v2", "No statements yet. The press can wait.");
         return view! { <p class="t-lede newsroom-empty">{empty}</p> }.into_any();
     }
     let rows = posts

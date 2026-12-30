@@ -1,18 +1,19 @@
 //! `CapabilitiesPage.tsx` and `UmbrellaPage.tsx` with its `UnitCard`s.
 
+use crate::i18n::use_t;
 use leptos::prelude::*;
 
 use super::frame::frame;
 use super::media;
-use super::parts::{self, closing, cta, hero, link, rise, rule, still};
+use super::parts::{closing, cta, hero, link, rise, rule, still};
 use super::units::{self, Unit};
 use crate::address::Address;
 use crate::pages::{Answers, Drawn, Head, drawn};
 
 pub fn overview(address: &Address, _: &Answers) -> Option<Drawn> {
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
-    let rosters = units::all(t)
+    let rosters = units::all()
         .into_iter()
         .map(|u| {
             let to = format!("/rmh-pmc/capabilities/{}", u.id);
@@ -47,7 +48,7 @@ pub fn overview(address: &Address, _: &Answers) -> Option<Drawn> {
         .collect_view();
 
     let page = view! {
-        {hero(&media::pg_capabilities(t), t.s("capabilities-title-v2", "Five umbrellas. Zero apologies."), t.s("capabilities-line-v2", "Everything we do sits under one of five names. Pick the one that matches your problem. Lethality comes with all of them."), false)}
+        {hero(&media::pg_capabilities(), t.s("capabilities-title-v2", "Five umbrellas. Zero apologies."), t.s("capabilities-line-v2", "Everything we do sits under one of five names. Pick the one that matches your problem. Lethality comes with all of them."), false)}
         {rosters}
         {closing(t.s("capabilities-close-v2", "Name the problem. We bring the warriors."), false, None, cta(at, "/rmh-pmc/contact", "ink", t.s("request-briefing", "Request a briefing")))}
     };
@@ -56,7 +57,7 @@ pub fn overview(address: &Address, _: &Answers) -> Option<Drawn> {
 
 /// Both faces are plain content, the back under the front; `browser/brand_pmc/` stands the card up and turns it.
 fn card(unit: &Unit) -> impl IntoView + use<> {
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let label = t.with("unit-flip", "Dossier: {{name}}", &[("name", &unit.name)]).into_owned();
     view! {
         <li id=unit.id class="unit" data-flipped="false" data-flip-label=label>
@@ -101,18 +102,18 @@ fn said(id: &str) -> Option<(&'static str, &'static str)> {
 }
 
 pub fn umbrella(address: &Address, _: &Answers) -> Option<Drawn> {
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
     let id = address.param("id");
     let (title, description) = said(id)?;
-    let u = units::one(t, id)?;
+    let u = units::one(id)?;
     let cards = u.units.iter().map(card).collect_view();
     let others = units::IDS
         .into_iter()
         .filter(|other| *other != u.id)
         .map(|other| {
             let to = format!("/rmh-pmc/capabilities/{other}");
-            view! { <li>{link(at, to, "t-heading link-draw", units::name(t, other))}</li> }
+            view! { <li>{link(at, to, "t-heading link-draw", units::name(other))}</li> }
         })
         .collect_view();
 

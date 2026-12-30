@@ -157,6 +157,13 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/rmexchange/share/preview` | `GET` | `lib/exchange/api/rmexchange.share.preview.server.ts` |
 
+## `/api/rmh-pmc`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/rmh-pmc/posts` | `GET` | `lib/rmh-pmc/api/rmh-pmc.posts.server.ts` |
+| `/api/rmh-pmc/posts/:slug` | `GET` | `lib/rmh-pmc/api/rmh-pmc.posts.$slug.server.ts` |
+
 ## `/api/rmharks`
 
 | Route | Methods | Source |

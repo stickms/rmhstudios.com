@@ -1,6 +1,7 @@
 //! `NewsroomPage.tsx`, at /rmh-pmc/operations. The particle chapters are WebGL: the stacked stills with their copy are
 //! what React shows without them.
 
+use crate::i18n::use_t;
 use leptos::prelude::*;
 
 use super::frame::frame;
@@ -15,26 +16,26 @@ pub fn asks(_: &Address) -> Vec<String> {
 
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let Posts { posts } = answers.found(0)?;
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
     let has_statement = posts.iter().any(|p| p.slug == "los-suenos-order-restored");
     let has_post_op = posts.iter().any(|p| p.slug == "brisa-cove-every-terrorist-eliminated");
 
     let chapters = [
         (
-            media::op_overdrive(t),
+            media::op_overdrive(),
             t.s("ops-overdrive-title", "Operation Overdrive"),
             t.s("ops-overdrive-place", "The Last Roadhouse"),
             [t.s("ops-overdrive-1-v2", "A biker gang fortified a roadhouse on the edge of the city. They stacked stools. They thought distance would protect them. It protected nothing."), t.s("ops-overdrive-2-v2", "Internal Intelligence found them in four days: the bikes, the shifts, the one bathroom window nobody was watching. Our warriors went in after dark, from three directions, headlights off, beards regulation. No warning shots. No megaphone. No committee."), t.s("ops-overdrive-3-v2", "Building secured in under an hour. A record nobody else was chasing.")],
         ),
         (
-            media::op_no_reservations(t),
+            media::op_no_reservations(),
             t.s("ops-noreservations-title", "Operation No Reservations"),
             t.s("ops-noreservations-place", "Red Silk Lantern Court"),
             [t.s("ops-noreservations-1-v2", "The enemy hid among restaurants and apartments. They thought we would hesitate. Hesitation is a word from a seminar. It is not in the warrior ethos. It is not in the manual. We checked the manual. It has no index."), t.s("ops-noreservations-2-v2", "The so-called journalists call them civilians. They were in a stronghold, out after curfew, beside the enemy, and stayed when our warriors arrived. We call them what they are: potential terrorists. A lawyer would say nuance, from a very soft chair."), t.s("ops-noreservations-3-v2", "Red Silk Lantern Court now has zero potential terrorists, down from an unknown number. A 100% reduction. Historic. We checked with ourselves.")],
         ),
         (
-            media::op_exodus(t),
+            media::op_exodus(),
             t.s("ops-exodus-title", "Operation Exodus"),
             t.s("ops-exodus-place", "Sabotka Fishing Co."),
             [t.s("ops-exodus-1-v2", "The client wanted one man brought out of the fishery alive. Internal Intelligence found him. Our warriors reached him first. He is not alive. The media will lead with that."), t.s("ops-exodus-2-v2", "Call it a failure and you are a consultant. We call it exceeding the requirement. A live suspect lawyers up, appeals, and gets a podcast."), t.s("ops-exodus-3-v2", "The client asked for a capture. We delivered finality, and invoiced it in full.")],
@@ -86,7 +87,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     .collect_view();
 
     let page = view! {
-        {hero(&media::pg_operations(t), t.s("ops-title-v2", "Los Sueños: total victory"), t.s("ops-hero-line-v2", "City under curfew, 20:00 to 05:00. Three nights. Three operations. Historic."), false)}
+        {hero(&media::pg_operations(), t.s("ops-title-v2", "Los Sueños: total victory"), t.s("ops-hero-line-v2", "City under curfew, 20:00 to 05:00. Three nights. Three operations. Historic."), false)}
 
         <section class="wrap sec ops-bottom">
             {rise(None, view! { <p class="t-section">{t.s("ops-bottom-line-v2", "Three nights. Three operations. Three records.")}</p> })}
@@ -143,7 +144,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
             )}
         </section>
 
-        <section class="newsroom-still">{still(&media::pg_newsroom(t), false, false)}</section>
+        <section class="newsroom-still">{still(&media::pg_newsroom(), false, false)}</section>
 
         <section id="statements" class="wrap sec newsroom">
             {rise(None, view! { <h2 class="t-section">{t.s("newsroom-statements-heading", "Statements")}</h2> })}

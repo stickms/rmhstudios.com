@@ -1,14 +1,15 @@
 //! `Layout.tsx` with its `Nav`, `MenuOverlay` and `Footer`. The page wipe between React's routes is not drawn: here
 //! every page is a document of its own.
 
+use crate::i18n::use_t;
 use leptos::prelude::*;
 
 use super::media;
-use super::parts::{current, link, t};
+use super::parts::{current, link};
 use super::units;
 
 pub fn frame(at: &str, page: impl IntoView + 'static) -> AnyView {
-    let t = t();
+    let t = use_t("c-rmh-pmc");
     view! {
         <div class="rmhp-root">
             <a class="skip-link" href="#main">
@@ -25,12 +26,12 @@ pub fn frame(at: &str, page: impl IntoView + 'static) -> AnyView {
 
 /// Address, words, and the picture the open menu shows for it.
 fn items() -> [(&'static str, &'static str, &'static str); 4] {
-    let t = t();
+    let t = use_t("c-rmh-pmc");
     [
-        ("/rmh-pmc/capabilities", t.s("nav-capabilities", "Capabilities"), media::pg_capabilities(t).poster),
-        ("/rmh-pmc/operations", t.s("nav-operations", "Operations"), media::pg_operations(t).poster),
-        ("/rmh-pmc/careers", t.s("nav-careers", "Careers"), media::pg_careers(t).poster),
-        ("/rmh-pmc/command", t.s("nav-command", "Command"), media::pg_command(t).poster),
+        ("/rmh-pmc/capabilities", t.s("nav-capabilities", "Capabilities"), media::pg_capabilities().poster),
+        ("/rmh-pmc/operations", t.s("nav-operations", "Operations"), media::pg_operations().poster),
+        ("/rmh-pmc/careers", t.s("nav-careers", "Careers"), media::pg_careers().poster),
+        ("/rmh-pmc/command", t.s("nav-command", "Command"), media::pg_command().poster),
     ]
 }
 
@@ -60,7 +61,7 @@ fn item(
 }
 
 fn nav(at: &str) -> impl IntoView + use<> {
-    let t = t();
+    let t = use_t("c-rmh-pmc");
     let links = items().map(|(to, label, _)| item(at, to, "link-draw", None, label)).collect_view();
     let brand = current(at, "/rmh-pmc");
     view! {
@@ -109,7 +110,7 @@ fn nav(at: &str) -> impl IntoView + use<> {
 }
 
 fn menu(at: &str) -> impl IntoView + use<> {
-    let t = t();
+    let t = use_t("c-rmh-pmc");
     let links = items()
         .map(|(to, label, picture)| {
             let body = view! {
@@ -155,9 +156,9 @@ fn company_line(line: &'static str) -> impl IntoView {
 }
 
 fn footer(at: &str) -> impl IntoView + use<> {
-    let t = t();
+    let t = use_t("c-rmh-pmc");
     let capabilities = units::IDS
-        .map(|id| link(at, format!("/rmh-pmc/capabilities/{id}"), "link-draw", units::name(t, id)))
+        .map(|id| link(at, format!("/rmh-pmc/capabilities/{id}"), "link-draw", units::name(id)))
         .collect_view();
     let company = [
         ("/rmh-pmc/operations", t.s("footer-operations", "Operations")),

@@ -1,15 +1,16 @@
 //! `CareersPage.tsx`, `CommandPage.tsx` and `ContactPage.tsx`.
 
+use crate::i18n::use_t;
 use leptos::prelude::*;
 
 use super::frame::frame;
 use super::media;
-use super::parts::{self, closing, cta, hero, lines, redact_p, rise, rule, still};
+use super::parts::{closing, cta, hero, lines, redact_p, rise, rule, still};
 use crate::address::Address;
 use crate::pages::{Answers, Drawn, drawn};
 
 pub fn careers(address: &Address, _: &Answers) -> Option<Drawn> {
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
     let stages = [
         (t.s("phase-application-title-v2", "Application and records"), t.s("careers-stage-application-v3", "We verify the record before anything else. Service history, unit, selection courses, deployments and discharge are checked against source. We expect a decade in a tier-one unit or an agency, and paperwork to match. Most claims are true. We are pleased about that.")),
@@ -48,7 +49,7 @@ pub fn careers(address: &Address, _: &Answers) -> Option<Drawn> {
     .collect_view();
 
     let page = view! {
-        {hero(&media::pg_careers(t), t.s("careers-title-v3", "The best operators. Taken from the best."), t.s("careers-hero-line-v3", "Four stages. Operators from tier-one special forces units, officers from the best intelligence agencies. We accept under two per cent and are delighted."), false)}
+        {hero(&media::pg_careers(), t.s("careers-title-v3", "The best operators. Taken from the best."), t.s("careers-hero-line-v3", "Four stages. Operators from tier-one special forces units, officers from the best intelligence agencies. We accept under two per cent and are delighted."), false)}
 
         <section class="wrap sec careers-stages">
             <div>
@@ -58,7 +59,7 @@ pub fn careers(address: &Address, _: &Answers) -> Option<Drawn> {
             <ol class="careers-list">{stages}</ol>
         </section>
 
-        <section class="careers-still">{still(&media::pg_careers_band(t), false, false)}</section>
+        <section class="careers-still">{still(&media::pg_careers_band(), false, false)}</section>
 
         <section class="wrap sec careers-roles">
             <div>
@@ -81,7 +82,7 @@ pub fn careers(address: &Address, _: &Answers) -> Option<Drawn> {
 }
 
 pub fn command(address: &Address, _: &Answers) -> Option<Drawn> {
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
     let doctrines = [
         (t.s("d01-title-v2", "Unity of command"), t.s("command-d01-v2", "One commander owns each task, start to finish. Not a panel. Not a working group. Not Gary from procurement, who now works the loading dock. We formed a committee once, to see. It voted for a snack break and is in the archive.")),
@@ -102,7 +103,7 @@ pub fn command(address: &Address, _: &Answers) -> Option<Drawn> {
     .collect_view();
 
     let page = view! {
-        {hero(&media::pg_command(t), t.s("command-title-v2", "One command. No committees."), t.s("command-hero-line-v2", "Warfighters, an intelligence department and a logistics tail, all answering to one commander, who owns a stopwatch."), false)}
+        {hero(&media::pg_command(), t.s("command-title-v2", "One command. No committees."), t.s("command-hero-line-v2", "Warfighters, an intelligence department and a logistics tail, all answering to one commander, who owns a stopwatch."), false)}
 
         <section class="wrap sec command-mission">
             {redact_p(t.s("command-mission-v2", "Organised around lethality, not the invoice."), "t-section")}
@@ -122,7 +123,7 @@ pub fn command(address: &Address, _: &Answers) -> Option<Drawn> {
             <ol class="command-list">{doctrines}</ol>
         </section>
 
-        <section class="command-still">{still(&media::pg_command_band(t), false, false)}</section>
+        <section class="command-still">{still(&media::pg_command_band(), false, false)}</section>
 
         <section class="wrap sec command-ops">
             <div>
@@ -155,7 +156,7 @@ pub fn command(address: &Address, _: &Answers) -> Option<Drawn> {
 
 /// The inquiry form sends nothing: `browser/brand_pmc/` confirms it, as React does. `?type=` chooses the first option.
 pub fn contact(address: &Address, _: &Answers) -> Option<Drawn> {
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
     // The values are what `?type=` names; the words are translated.
     let types = [
@@ -203,7 +204,7 @@ pub fn contact(address: &Address, _: &Answers) -> Option<Drawn> {
     };
 
     let page = view! {
-        {hero(&media::pg_contact(t), t.s("open-a-channel-heading-v2", "Report for vetting."), t.s("contact-lede-v3", "Tell us what needs protecting, securing or understanding. The right desk takes it. Every engagement begins with vetting, and vetting is not a conversation. Bring ID. Stand up straight."), false)}
+        {hero(&media::pg_contact(), t.s("open-a-channel-heading-v2", "Report for vetting."), t.s("contact-lede-v3", "Tell us what needs protecting, securing or understanding. The right desk takes it. Every engagement begins with vetting, and vetting is not a conversation. Bring ID. Stand up straight."), false)}
 
         <section class="wrap sec contact-body">
             {rise(Some("contact-stations"), stations)}
@@ -269,7 +270,7 @@ pub fn contact(address: &Address, _: &Answers) -> Option<Drawn> {
         </section>
 
         {rule()}
-        <section class="contact-still">{still(&media::pg_contact_band(t), false, false)}</section>
+        <section class="contact-still">{still(&media::pg_contact_band(), false, false)}</section>
     };
     drawn(frame(at, page))
 }

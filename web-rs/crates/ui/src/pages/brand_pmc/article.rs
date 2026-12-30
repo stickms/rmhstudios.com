@@ -1,11 +1,12 @@
 //! `ArticlePage.tsx`. The body is the app's own drawing of the post's markdown (react-markdown), so it is the same html.
 
+use crate::i18n::use_t;
 use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::frame::frame;
 use super::media;
-use super::parts::{self, cta, still};
+use super::parts::{cta, still};
 use crate::address::{Address, segment};
 use crate::pages::{Answers, Drawn, Head, Image, drawn};
 
@@ -30,7 +31,7 @@ pub fn asks(address: &Address) -> Vec<String> {
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     // No such post in this newsroom goes to React, which has the microsite's own not-found page.
     let post: Statement = answers.found(0)?;
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
     let alt = if post.has_picture { post.title.clone() } else { format!("{}, a statement from RMH PMC.", post.title) };
     let head = Head {
@@ -54,7 +55,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
             <h1 class="t-section article-title">{post.title}</h1>
             {(!post.description.is_empty()).then(|| view! { <p class="t-lede">{post.description}</p> })}
         </header>
-        {still(&media::pg_article(t), false, true)}
+        {still(&media::pg_article(), false, true)}
         <article class="wrap sec article-body">
             <div class="rmhp-article" inner_html=post.html></div>
         </article>

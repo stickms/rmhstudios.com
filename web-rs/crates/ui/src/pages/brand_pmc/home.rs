@@ -1,6 +1,7 @@
 //! `HomePage.tsx`. The thermal reveal over the footage and the closing tunnel are WebGL: the plain footage and the plain
 //! closing band are what React shows without them.
 
+use crate::i18n::use_t;
 use leptos::prelude::*;
 
 use super::frame::frame;
@@ -16,7 +17,7 @@ pub fn asks(_: &Address) -> Vec<String> {
 
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let Posts { posts } = answers.found(0)?;
-    let t = parts::t();
+    let t = use_t("c-rmh-pmc");
     let at = &*address.path;
 
     let words = [
@@ -30,7 +31,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     })
     .collect_view();
 
-    let panels = units::all(t)
+    let panels = units::all()
         .into_iter()
         .enumerate()
         .map(|(i, u)| {
@@ -52,7 +53,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 
     let page = view! {
         <section class="home-hero" data-cursor="video">
-            {footage(&media::pg_home_hero(t), true)}
+            {footage(&media::pg_home_hero(), true)}
             <div class="home-hero-inner wrap">
                 <h1 class="t-section hero-line">{words}</h1>
                 <p class="t-small home-status">{t.s("home-status-v2", "Teams deployed: several. Locations: withheld.")}</p>
@@ -67,7 +68,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
             {rise(Some("home-mission-body"), view! { <p class="t-lede">{t.s("home-mission-body-v3", "RMH PMC is a private military company. Warfighters, not consultants. Protective, intelligence and sovereign services for clients who want results and no PowerPoint.")}</p> })}
         </section>
 
-        {still(&media::pg_home_band(t), false, false)}
+        {still(&media::pg_home_band(), false, false)}
 
         <section class="sec home-caps">
             <div class="wrap home-caps-head">

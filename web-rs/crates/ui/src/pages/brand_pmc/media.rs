@@ -1,6 +1,6 @@
 //! Generated once from `components/rmh-pmc/media.ts` and `media-alt.ts`: each picture, its footage and its words.
 
-use crate::i18n::T;
+use crate::i18n::use_t;
 
 pub struct Media {
     pub video: Option<&'static str>,
@@ -11,7 +11,8 @@ pub struct Media {
     pub focus: Option<&'static str>,
 }
 
-pub fn pg_home_hero(t: T) -> Media {
+pub fn pg_home_hero() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/hero.mp4"),
         poster: "/rmh-pmc/media/pg-home-hero.jpg",
@@ -22,7 +23,8 @@ pub fn pg_home_hero(t: T) -> Media {
     }
 }
 
-pub fn pg_home_band(t: T) -> Media {
+pub fn pg_home_band() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-home-band.jpg",
@@ -32,7 +34,8 @@ pub fn pg_home_band(t: T) -> Media {
     }
 }
 
-pub fn pg_capabilities(t: T) -> Media {
+pub fn pg_capabilities() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-capabilities.jpg",
@@ -43,7 +46,8 @@ pub fn pg_capabilities(t: T) -> Media {
     }
 }
 
-pub fn pg_operations(t: T) -> Media {
+pub fn pg_operations() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/operations.mp4"),
         poster: "/rmh-pmc/media/pg-operations.jpg",
@@ -54,7 +58,8 @@ pub fn pg_operations(t: T) -> Media {
     }
 }
 
-pub fn pg_newsroom(t: T) -> Media {
+pub fn pg_newsroom() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-newsroom.jpg",
@@ -64,7 +69,8 @@ pub fn pg_newsroom(t: T) -> Media {
     }
 }
 
-pub fn pg_careers(t: T) -> Media {
+pub fn pg_careers() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-careers.jpg",
@@ -80,7 +86,8 @@ pub fn pg_careers(t: T) -> Media {
     }
 }
 
-pub fn pg_careers_band(t: T) -> Media {
+pub fn pg_careers_band() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-careers-band.jpg",
@@ -91,7 +98,8 @@ pub fn pg_careers_band(t: T) -> Media {
     }
 }
 
-pub fn pg_command(t: T) -> Media {
+pub fn pg_command() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-command.jpg",
@@ -101,7 +109,8 @@ pub fn pg_command(t: T) -> Media {
     }
 }
 
-pub fn pg_command_band(t: T) -> Media {
+pub fn pg_command_band() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-command-band.jpg",
@@ -111,7 +120,8 @@ pub fn pg_command_band(t: T) -> Media {
     }
 }
 
-pub fn pg_contact(t: T) -> Media {
+pub fn pg_contact() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-contact.jpg",
@@ -121,7 +131,8 @@ pub fn pg_contact(t: T) -> Media {
     }
 }
 
-pub fn pg_contact_band(t: T) -> Media {
+pub fn pg_contact_band() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-contact-band.jpg",
@@ -132,7 +143,8 @@ pub fn pg_contact_band(t: T) -> Media {
     }
 }
 
-pub fn pg_article(t: T) -> Media {
+pub fn pg_article() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/pg-article.jpg",
@@ -142,7 +154,8 @@ pub fn pg_article(t: T) -> Media {
     }
 }
 
-pub fn um_special_operations(t: T) -> Media {
+pub fn um_special_operations() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/special-operations.mp4"),
         poster: "/rmh-pmc/media/um-special-operations.jpg",
@@ -155,7 +168,8 @@ pub fn um_special_operations(t: T) -> Media {
     }
 }
 
-pub fn um_intelligence(t: T) -> Media {
+pub fn um_intelligence() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/intelligence.mp4"),
         poster: "/rmh-pmc/media/um-intelligence.jpg",
@@ -168,7 +182,8 @@ pub fn um_intelligence(t: T) -> Media {
     }
 }
 
-pub fn um_influence(t: T) -> Media {
+pub fn um_influence() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/influence.mp4"),
         poster: "/rmh-pmc/media/um-influence.jpg",
@@ -179,7 +194,8 @@ pub fn um_influence(t: T) -> Media {
     }
 }
 
-pub fn um_protective_services(t: T) -> Media {
+pub fn um_protective_services() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/protective-services.mp4"),
         poster: "/rmh-pmc/media/um-protective-services.jpg",
@@ -193,7 +209,8 @@ pub fn um_protective_services(t: T) -> Media {
     }
 }
 
-pub fn um_sovereign_solutions(t: T) -> Media {
+pub fn um_sovereign_solutions() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/sovereign.mp4"),
         poster: "/rmh-pmc/media/um-sovereign-solutions.jpg",
@@ -206,7 +223,8 @@ pub fn um_sovereign_solutions(t: T) -> Media {
     }
 }
 
-pub fn u_blade(t: T) -> Media {
+pub fn u_blade() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-blade.jpg",
@@ -216,7 +234,8 @@ pub fn u_blade(t: T) -> Media {
     }
 }
 
-pub fn u_lantern_recovery_group(t: T) -> Media {
+pub fn u_lantern_recovery_group() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-lantern-recovery-group.jpg",
@@ -232,7 +251,8 @@ pub fn u_lantern_recovery_group(t: T) -> Media {
     }
 }
 
-pub fn u_blackthorn_detachment(t: T) -> Media {
+pub fn u_blackthorn_detachment() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-blackthorn-detachment.jpg",
@@ -248,7 +268,8 @@ pub fn u_blackthorn_detachment(t: T) -> Media {
     }
 }
 
-pub fn u_nightjar_aviation_squadron(t: T) -> Media {
+pub fn u_nightjar_aviation_squadron() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/aviation.mp4"),
         poster: "/rmh-pmc/media/u-nightjar-aviation-squadron.jpg",
@@ -261,7 +282,8 @@ pub fn u_nightjar_aviation_squadron(t: T) -> Media {
     }
 }
 
-pub fn u_undertow_raiding_flotilla(t: T) -> Media {
+pub fn u_undertow_raiding_flotilla() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/maritime.mp4"),
         poster: "/rmh-pmc/media/u-undertow-raiding-flotilla.jpg",
@@ -274,7 +296,8 @@ pub fn u_undertow_raiding_flotilla(t: T) -> Media {
     }
 }
 
-pub fn u_special_reconnaissance(t: T) -> Media {
+pub fn u_special_reconnaissance() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-special-reconnaissance.jpg",
@@ -286,7 +309,8 @@ pub fn u_special_reconnaissance(t: T) -> Media {
     }
 }
 
-pub fn u_counter_surveillance(t: T) -> Media {
+pub fn u_counter_surveillance() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-counter-surveillance.jpg",
@@ -302,7 +326,8 @@ pub fn u_counter_surveillance(t: T) -> Media {
     }
 }
 
-pub fn u_all_source_analysis(t: T) -> Media {
+pub fn u_all_source_analysis() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-all-source-analysis.jpg",
@@ -318,7 +343,8 @@ pub fn u_all_source_analysis(t: T) -> Media {
     }
 }
 
-pub fn u_information_operations(t: T) -> Media {
+pub fn u_information_operations() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-information-operations.jpg",
@@ -334,7 +360,8 @@ pub fn u_information_operations(t: T) -> Media {
     }
 }
 
-pub fn u_civil_affairs(t: T) -> Media {
+pub fn u_civil_affairs() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-civil-affairs.jpg",
@@ -350,7 +377,8 @@ pub fn u_civil_affairs(t: T) -> Media {
     }
 }
 
-pub fn u_close_protection(t: T) -> Media {
+pub fn u_close_protection() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-close-protection.jpg",
@@ -361,7 +389,8 @@ pub fn u_close_protection(t: T) -> Media {
     }
 }
 
-pub fn u_critical_site_security(t: T) -> Media {
+pub fn u_critical_site_security() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-critical-site-security.jpg",
@@ -372,7 +401,8 @@ pub fn u_critical_site_security(t: T) -> Media {
     }
 }
 
-pub fn u_expeditionary_logistics(t: T) -> Media {
+pub fn u_expeditionary_logistics() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-expeditionary-logistics.jpg",
@@ -383,7 +413,8 @@ pub fn u_expeditionary_logistics(t: T) -> Media {
     }
 }
 
-pub fn u_unconventional_warfare(t: T) -> Media {
+pub fn u_unconventional_warfare() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-unconventional-warfare.jpg",
@@ -393,7 +424,8 @@ pub fn u_unconventional_warfare(t: T) -> Media {
     }
 }
 
-pub fn u_strategic_advisory(t: T) -> Media {
+pub fn u_strategic_advisory() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-strategic-advisory.jpg",
@@ -409,7 +441,8 @@ pub fn u_strategic_advisory(t: T) -> Media {
     }
 }
 
-pub fn u_foreign_internal_defense(t: T) -> Media {
+pub fn u_foreign_internal_defense() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/u-foreign-internal-defense.jpg",
@@ -425,7 +458,8 @@ pub fn u_foreign_internal_defense(t: T) -> Media {
     }
 }
 
-pub fn op_overdrive(t: T) -> Media {
+pub fn op_overdrive() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/op-overdrive.jpg",
@@ -435,7 +469,8 @@ pub fn op_overdrive(t: T) -> Media {
     }
 }
 
-pub fn op_no_reservations(t: T) -> Media {
+pub fn op_no_reservations() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: None,
         poster: "/rmh-pmc/media/op-no-reservations.jpg",
@@ -445,7 +480,8 @@ pub fn op_no_reservations(t: T) -> Media {
     }
 }
 
-pub fn op_exodus(t: T) -> Media {
+pub fn op_exodus() -> Media {
+    let t = use_t("c-rmh-pmc");
     Media {
         video: Some("/rmh-pmc/media/exodus.mp4"),
         poster: "/rmh-pmc/media/op-exodus.jpg",
