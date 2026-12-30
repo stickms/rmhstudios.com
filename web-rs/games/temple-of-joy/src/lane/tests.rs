@@ -177,14 +177,14 @@ fn a_swipe_rolls_and_a_tap_keeps_the_settings() {
     lane.view = (400.0, 300.0);
     let hands = |x: f64, y: f64, down: bool| Hands { at: Some((x, y)), down, ..Hands::default() };
     lane.update(Msg::Down);
-    lane.frame(0.0, &hands(200.0, 250.0, true), &[]);
-    lane.frame(16.0, &hands(200.0, 248.0, false), &[]);
+    lane.frame(0.0, &hands(200.0, 250.0, true));
+    lane.frame(16.0, &hands(200.0, 248.0, false));
     assert_eq!((lane.phase, lane.power, lane.aim), (Phase::Aim, 0.62, 0.0));
     lane.update(Msg::Down);
-    lane.frame(100.0, &hands(200.0, 250.0, true), &[]);
-    lane.frame(150.0, &hands(234.0, 160.0, true), &[]);
+    lane.frame(100.0, &hands(200.0, 250.0, true));
+    lane.frame(150.0, &hands(234.0, 160.0, true));
     assert!((lane.aim - 0.25).abs() < 1e-9 && (lane.power - 0.6).abs() < 1e-9);
-    let events = lane.frame(166.0, &hands(234.0, 160.0, false), &[]);
+    let events = lane.frame(166.0, &hands(234.0, 160.0, false));
     assert_eq!(events.first(), Some(&Event::Sound("strike")));
     assert_eq!(lane.phase, Phase::Rolling);
     assert!((lane.spin - 34.0 / 50.0 * 1000.0 / 900.0).abs() < 1e-9, "{}", lane.spin);
@@ -195,7 +195,7 @@ fn a_swing_rolls() {
     let mut lane = Lane::new(0.105, true, false);
     lane.update(Msg::Arm);
     let sample = |x: f64, t: f64| Sample { x, gravity_free: true, twist: 130.0, t, ..Sample::default() };
-    let events = lane.frame(0.0, &Hands::default(), &[sample(8.0, 1.0), sample(20.0, 20.0), sample(3.0, 40.0)]);
+    let events = lane.swung(&[sample(8.0, 1.0), sample(20.0, 20.0), sample(3.0, 40.0)]);
     assert_eq!(events[0], Event::Buzz(&[12, 24, 40]));
     assert_eq!(lane.phase, Phase::Rolling);
     assert!((lane.spin - 0.5).abs() < 1e-9);

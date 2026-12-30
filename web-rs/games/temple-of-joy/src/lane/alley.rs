@@ -8,6 +8,7 @@ use super::geometry::{
     DECK_DEPTH, GUTTER_DROP, LANE_LENGTH, LANE_WIDTH, PIN_HEIGHT, PINS, clamp, hook_force, pin_spots, pin_standing,
     release,
 };
+use super::sensor;
 use super::sim::{Body, STEP, World};
 use super::swing::{Sample, Swing};
 use super::vec::{Q, V};
@@ -176,6 +177,10 @@ impl Lane {
                 self.swing_armed = !self.swing_armed;
                 self.swinging.reset();
                 self.swing_spent = false;
+                // From the press itself, or Safari does not ask.
+                if self.swing_armed {
+                    sensor::listen();
+                }
                 return vec![Event::Sound("tick")];
             }
             Msg::Bank if self.phase == Phase::Done => {
@@ -223,9 +228,19 @@ impl Lane {
             || !self.world.at_rest()
     }
 
-    /// Before a frame: `now` in milliseconds (`Cx::now`), the hands for the swipe and the sensor's samples.
-    pub fn frame(&mut self, now: f64, hands: &Hands, samples: &[Sample]) -> Vec<Event> {
+    /// Before a frame: `now` in milliseconds (`Cx::now`) and the hands, for the swipe.
+    pub fn frame(&mut self, now: f64, hands: &Hands) -> Vec<Event> {
         let mut events = self.swiped(now, hands);
+        events.append(&mut self.swung(&sensor::take()));
+        let dt = self.last.map_or(STEP, |last| ((now - last) / 1000.0).clamp(0.0, 0.5));
+        events.append(&mut self.step(dt));
+        self.last = self.moving().then_some(now);
+        events
+    }
+
+    /// What the accelerometer said, while a swing is armed and there is a ball to throw.
+    pub fn swung(&mut self, samples: &[Sample]) -> Vec<Event> {
+        let mut events = Vec::new();
         if self.swing_armed && self.can_throw() {
             for sample in samples {
                 if self.swing_spent {
@@ -239,9 +254,6 @@ impl Lane {
                 events.append(&mut self.roll());
             }
         }
-        let dt = self.last.map_or(STEP, |last| ((now - last) / 1000.0).clamp(0.0, 0.5));
-        events.append(&mut self.step(dt));
-        self.last = self.moving().then_some(now);
         events
     }
 
