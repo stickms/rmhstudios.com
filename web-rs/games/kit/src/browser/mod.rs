@@ -168,9 +168,11 @@ impl<G: Game> Stage<G> {
     }
 
     fn draw(&self) {
-        if G::CANVAS
-            && let Some(canvas) = self.canvas.find(&self.root, self.game.borrow().sharpness())
-        {
+        if !G::CANVAS {
+            return;
+        }
+        let most = self.game.borrow().sharpness();
+        if let Some(canvas) = self.canvas.find(&self.root, most) {
             self.game.borrow_mut().draw(&canvas);
         }
     }
