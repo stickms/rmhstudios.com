@@ -3,7 +3,7 @@
 //! results out as object addresses. What is decided is `calc/tool/pictures/`; the pictures are cut by the browser's
 //! canvas (`canvas`), timed media by ffmpeg.wasm (`run`), and data files are read and written here in Rust.
 
-mod archive;
+pub(super) mod archive;
 pub(super) mod canvas;
 pub(super) mod editors;
 mod example;
@@ -1009,69 +1009,69 @@ impl Item {
 
 /// Writes what the setting's field `s-<name>` now holds into `s`; false where it holds nothing that can be kept.
 pub(super) fn apply_setting(tool: &Tool, name: &str, s: &mut Settings) -> bool {
-        let full = ["s-", name].concat();
-        let text = tool.text(&full);
-        let on = text == "true";
-        let n = kit::to_number(&text);
-        let or = |n: f64, other: f64| if n.is_nan() || n == 0.0 { other } else { n };
-            match name {
-                "video-quality" => s.video.quality = text,
-                "video-resolution" => s.video.resolution = n,
-                "video-codec" => s.video.codec = text,
-                "video-speed" => s.video.speed = text,
-                "video-crf" => {
-                    s.video.crf = (!text.trim().is_empty()).then(|| or(n.round(), 0.0).clamp(0.0, 51.0));
-                }
-                "video-fps" => s.video.fps = n,
-                "video-audioBitrate" => s.video.audio_bitrate = n,
-                "video-removeAudio" => s.video.remove_audio = on,
-                "video-removeHdr" => s.video.remove_hdr = on,
-                "video-stripMetadata" => s.video.strip_metadata = on,
-                "audio-quality" => s.audio.quality = text,
-                "audio-bitrate" => s.audio.bitrate = (text != "auto").then_some(n),
-                "audio-sampleRate" => s.audio.sample_rate = n,
-                "audio-channels" => s.audio.channels = text,
-                "audio-bitDepth" => s.audio.bit_depth = if n == 24.0 { 24.0 } else { 16.0 },
-                "audio-normalize" => s.audio.normalize = on,
-                "audio-stripMetadata" => s.audio.strip_metadata = on,
-                "animation-fps" => s.animation.fps = n,
-                "animation-width" => s.animation.width = n,
-                "animation-colors" => s.animation.colors = n,
-                "animation-dither" => s.animation.dither = text,
-                "animation-quality" => s.animation.quality = n,
-                "animation-secondsPerImage" => s.animation.seconds_per_image = or(n, 0.5).clamp(0.05, 10.0),
-                "animation-loop" => s.animation.loops = on,
-                "frames-fps" => s.frames.fps = n,
-                "frames-width" => s.frames.width = n,
-                "frames-maxFrames" => s.frames.max_frames = or(n.round(), 500.0).clamp(1.0, 5000.0),
-                "frames-at" => {
-                    let at = settings::parse_time(&text);
-                    tool.invalid(&full, at.is_some_and(f64::is_nan));
-                    if at.is_some_and(f64::is_nan) {
-                        return false;
-                    }
-                    s.frames.at = at.unwrap_or(0.0);
-                }
-                "image-quality" => s.image.quality = n,
-                "image-maxSide" => s.image.max_side = n,
-                "image-width" => s.image.width = or(n.round(), 0.0).max(0.0),
-                "image-height" => s.image.height = or(n.round(), 0.0).max(0.0),
-                "image-background" => s.image.background = text,
-                "data-indent" => {
-                    s.data.indent = if n == 4.0 {
-                        4
-                    } else if n == 0.0 {
-                        0
-                    } else {
-                        2
-                    }
-                }
-                "data-csvDelimiter" => s.data.csv_delimiter = text,
-                "data-csvHeader" => s.data.csv_header = on,
-                "data-csvInfer" => s.data.csv_infer = on,
-                "data-csvGuard" => s.data.csv_guard = on,
-                _ => return false,
+    let full = ["s-", name].concat();
+    let text = tool.text(&full);
+    let on = text == "true";
+    let n = kit::to_number(&text);
+    let or = |n: f64, other: f64| if n.is_nan() || n == 0.0 { other } else { n };
+    match name {
+        "video-quality" => s.video.quality = text,
+        "video-resolution" => s.video.resolution = n,
+        "video-codec" => s.video.codec = text,
+        "video-speed" => s.video.speed = text,
+        "video-crf" => {
+            s.video.crf = (!text.trim().is_empty()).then(|| or(n.round(), 0.0).clamp(0.0, 51.0));
+        }
+        "video-fps" => s.video.fps = n,
+        "video-audioBitrate" => s.video.audio_bitrate = n,
+        "video-removeAudio" => s.video.remove_audio = on,
+        "video-removeHdr" => s.video.remove_hdr = on,
+        "video-stripMetadata" => s.video.strip_metadata = on,
+        "audio-quality" => s.audio.quality = text,
+        "audio-bitrate" => s.audio.bitrate = (text != "auto").then_some(n),
+        "audio-sampleRate" => s.audio.sample_rate = n,
+        "audio-channels" => s.audio.channels = text,
+        "audio-bitDepth" => s.audio.bit_depth = if n == 24.0 { 24.0 } else { 16.0 },
+        "audio-normalize" => s.audio.normalize = on,
+        "audio-stripMetadata" => s.audio.strip_metadata = on,
+        "animation-fps" => s.animation.fps = n,
+        "animation-width" => s.animation.width = n,
+        "animation-colors" => s.animation.colors = n,
+        "animation-dither" => s.animation.dither = text,
+        "animation-quality" => s.animation.quality = n,
+        "animation-secondsPerImage" => s.animation.seconds_per_image = or(n, 0.5).clamp(0.05, 10.0),
+        "animation-loop" => s.animation.loops = on,
+        "frames-fps" => s.frames.fps = n,
+        "frames-width" => s.frames.width = n,
+        "frames-maxFrames" => s.frames.max_frames = or(n.round(), 500.0).clamp(1.0, 5000.0),
+        "frames-at" => {
+            let at = settings::parse_time(&text);
+            tool.invalid(&full, at.is_some_and(f64::is_nan));
+            if at.is_some_and(f64::is_nan) {
+                return false;
             }
+            s.frames.at = at.unwrap_or(0.0);
+        }
+        "image-quality" => s.image.quality = n,
+        "image-maxSide" => s.image.max_side = n,
+        "image-width" => s.image.width = or(n.round(), 0.0).max(0.0),
+        "image-height" => s.image.height = or(n.round(), 0.0).max(0.0),
+        "image-background" => s.image.background = text,
+        "data-indent" => {
+            s.data.indent = if n == 4.0 {
+                4
+            } else if n == 0.0 {
+                0
+            } else {
+                2
+            }
+        }
+        "data-csvDelimiter" => s.data.csv_delimiter = text,
+        "data-csvHeader" => s.data.csv_header = on,
+        "data-csvInfer" => s.data.csv_infer = on,
+        "data-csvGuard" => s.data.csv_guard = on,
+        _ => return false,
+    }
     true
 }
 

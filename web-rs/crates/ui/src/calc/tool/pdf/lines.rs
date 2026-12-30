@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Edits, Family, Item, Page, Point, Replaces, Text, Value, inside, pt, corners_of, Rect};
+use super::{Edits, Family, Item, Page, Point, Rect, Replaces, Text, Value, corners_of, inside, pt};
 
 /// A line of the page's own text, as the engine found it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

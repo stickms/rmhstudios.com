@@ -1082,6 +1082,21 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tools/pdf",
+        route: "/_site/tools/",
+        title: "PDF Editor | RMH Studios",
+        description: "Change the text in a PDF or a scan, erase, sign, fill in forms and rearrange pages. It all happens in your browser and nothing is uploaded.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/tool.css"),
+            include_str!("../../../../../app/palettes/pdf.css"),
+            include_str!("../../sheets/tool_pdf.css")
+        )),
+        script: true,
+        parts: &["tool_pdf"],
+        draw: |_, _| tool::frame("pdf", "tool_pdf", tool_forms::pdf::pdf),
+        ..PAGE
+    },
+    Page {
         path: "/tools/ocr",
         route: "/_site/tools/",
         title: "Image to Text (OCR) | RMH Studios",
@@ -1090,6 +1105,17 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["tool_ocr"],
         draw: |_, _| tool::frame("ocr", "tool_ocr", tool_forms::ocr::ocr),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/downloader",
+        route: "/_site/tools/",
+        title: "X, Instagram and TikTok Downloader | RMH Studios",
+        description: "Paste links to public X, Instagram and TikTok posts to save their videos and pictures, split carousels, convert or compress them, and put music over photos.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"), include_str!("../../sheets/tool_downloader.css"))),
+        script: true,
+        parts: &["tool_downloader"],
+        draw: |_, _| tool::frame("downloader", "tool_downloader", tool_forms::downloader::downloader),
         ..PAGE
     },
     Page {

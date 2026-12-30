@@ -41,10 +41,7 @@ fn tool(mode: &str, label: &str, glyph: Icon, on: Option<bool>) -> String {
         Some(on) => ("mode", format!(r#" data-mode="{mode}" aria-pressed="{on}""#)),
         None => (mode, String::new()),
     };
-    format!(
-        r#"<button type="button" data-act="{act}"{pressed}>{}<span>{label}</span></button>"#,
-        markup(glyph, "")
-    )
+    format!(r#"<button type="button" data-act="{act}"{pressed}>{}<span>{label}</span></button>"#, markup(glyph, ""))
 }
 
 fn colour(name: &str, label: &str, value: &str) -> String {
@@ -59,8 +56,16 @@ fn thickness(name: &str, label: &str) -> String {
 
 pub fn pdf(f: &mut Form) -> String {
     for (name, key, english) in [
-        ("err-connection", "pdf-err-connection", "Part of the editor could not be downloaded. Check the connection and try again."),
-        ("err-password", "pdf-err-password", "This PDF opens with a password. The copy you save will have the same one."),
+        (
+            "err-connection",
+            "pdf-err-connection",
+            "Part of the editor could not be downloaded. Check the connection and try again.",
+        ),
+        (
+            "err-password",
+            "pdf-err-password",
+            "This PDF opens with a password. The copy you save will have the same one.",
+        ),
         ("err-owner", "pdf-err-owner", "The owner of this PDF does not allow changes. Their password unlocks it."),
         ("err-wrong", "pdf-err-wrong", "That password does not unlock this PDF. Try it again."),
         ("err-unreadable", "pdf-err-unreadable", "This file could not be opened. Try another PDF, or a PNG or JPEG."),
@@ -90,8 +95,16 @@ pub fn pdf(f: &mut Form) -> String {
         ("delete-page", "pdf-delete-page", "Delete page {{number}}"),
         ("downloading", "ocr-downloading", "Downloading the text reader once ({{size}})"),
         ("reading", "ocr-reading", "Reading the text"),
-        ("ocr-connection", "ocr-err-connection", "The text reader could not be downloaded. Check the connection and try again."),
-        ("ocr-outdated", "fc-err-outdated", "The site was updated while this page was open. Reload the page and add your files again."),
+        (
+            "ocr-connection",
+            "ocr-err-connection",
+            "The text reader could not be downloaded. Check the connection and try again.",
+        ),
+        (
+            "ocr-outdated",
+            "fc-err-outdated",
+            "The site was updated while this page was open. Reload the page and add your files again.",
+        ),
         ("ocr-memory", "ocr-err-memory", "The browser ran out of memory. Close other tabs, or try a smaller file."),
         ("ocr-locked", "ocr-err-locked", "This PDF needs a password. Save a copy without one and add that."),
         ("ocr-start", "ocr-err-start", "The text reader stopped. Try again, or use an up-to-date browser."),
@@ -131,8 +144,7 @@ pub fn pdf(f: &mut Form) -> String {
         unlock = f.s("pdf-unlock", "Open"),
     );
 
-    let zooms: Vec<(&str, String)> =
-        ["100", "150", "200", "300"].iter().map(|z| (*z, format!("{z}%"))).collect();
+    let zooms: Vec<(&str, String)> = ["100", "150", "200", "300"].iter().map(|z| (*z, format!("{z}%"))).collect();
     let actions = format!(
         r#"<div class="pf-actions" role="toolbar" aria-label="{bar}">{undo}{redo}<span class="t-meta pf-status" role="status" data-o="status"></span><span class="pf-zoom" data-if="zoom">{zoom}</span>{save}</div>"#,
         bar = f.s("pdf-bar", "Undo and save"),
@@ -201,9 +213,16 @@ pub fn pdf(f: &mut Form) -> String {
     let editor = format!(
         r#"<div class="pf-editor" data-if="editor" hidden><header class="pf-title"><h2 class="t-heading" dir="auto" data-o="name"></h2>{close}</header><p class="pf-notice t-body" data-if="signed" hidden>{signed}</p>{views}<div class="pf-bar">{actions}<div class="pf-stack" data-if="tools">{tray}{options}</div></div>{save_failed}{picture_failed}<input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-p="picture" accept="{PICTURES}">{edit_panel}{pages_panel}<div data-if="searchable" hidden>{searchable}</div></div>"#,
         close = icon("close", &f.s("pdf-close-file", "Close file"), Icon::X, ""),
-        signed = f.s("pdf-signed", "This PDF has a certificate signature. A changed copy will no longer count as signed."),
-        save_failed = error("save-failed", &f.s("pdf-save-failed", "The PDF could not be saved. Undo the last change and try again.")),
-        picture_failed = error("picture-failed", &f.s("pdf-picture-failed", "That picture could not be opened. Try a PNG or a JPEG.")),
+        signed =
+            f.s("pdf-signed", "This PDF has a certificate signature. A changed copy will no longer count as signed."),
+        save_failed = error(
+            "save-failed",
+            &f.s("pdf-save-failed", "The PDF could not be saved. Undo the last change and try again.")
+        ),
+        picture_failed = error(
+            "picture-failed",
+            &f.s("pdf-picture-failed", "That picture could not be opened. Try a PNG or a JPEG.")
+        ),
         edit_panel = panel("view", "edit", true, r#"<div class="pf-desk" data-p="desk"></div>"#),
         pages_panel = panel("view", "pages", false, &pages_view),
         searchable = switch(
@@ -269,7 +288,8 @@ fn sign(f: &mut Form) -> String {
         ("picture", f.s("pdf-sign-picture", "Photo")),
     ];
     let inks = [("black", f.s("pdf-ink-black", "Black")), ("blue", f.s("pdf-ink-blue", "Blue"))];
-    let error = esc(f.t.s("pdf-sign-none", "No signature was found in that picture. Try one with dark ink on white paper."));
+    let error =
+        esc(f.t.s("pdf-sign-none", "No signature was found in that picture. Try one with dark ink on white paper."));
     format!(
         r##"<template data-tpl="sign"><div class="flex flex-col gap-2 pr-11"><h2 data-dialog-title class="t-heading">{title}</h2></div><div class="pf-stack pf-sign">{how}<div data-how="draw"><svg class="pf-pad" role="img" aria-label="{pad}" data-gesture="" data-p="pad" viewBox="0 0 400 150"><line x1="24" x2="376" y1="112" y2="112" stroke="#9aa0a8" stroke-width="1"></line><path data-p="ink" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div><div class="pf-stack" data-how="type" hidden><label class="tl-field"><span class="t-body">{name}</span><input type="text" data-slot="input" class="pf-input" maxlength="80" autocomplete="name" data-p="name"></label><p class="pf-typed" aria-hidden="true" dir="auto" data-p="typed"></p></div><div class="pf-stack" data-how="picture" hidden><label class="tl-field"><span class="t-body">{photo}</span><input type="file" class="pf-input" accept="{PICTURES}" data-p="photo"></label><p role="alert" class="t-body text-site-danger" data-p="unread" hidden>{error}</p></div><div data-p="inks">{ink}</div><p class="t-meta">{note}</p><div class="pf-signfoot" data-p="foot">{clear}{add}</div></div></template>"##,
         title = f.s("pdf-sign-title", "Add a signature"),

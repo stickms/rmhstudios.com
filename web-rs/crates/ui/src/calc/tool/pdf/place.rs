@@ -82,8 +82,7 @@ pub fn outline_of(item: &Item, width_of: &dyn Fn(&Text) -> f64) -> Vec<Point> {
         Item::Ink(ink) => {
             let b = bounds_of(ink.strokes.iter().flatten());
             let pad = ink.width / 2.0;
-            let around =
-                Rect { x: b.x - pad, y: b.y - pad, width: b.width + 2.0 * pad, height: b.height + 2.0 * pad };
+            let around = Rect { x: b.x - pad, y: b.y - pad, width: b.width + 2.0 * pad, height: b.height + 2.0 * pad };
             corners_of(around, 0.0)
         }
         Item::Picture(p) => corners_of(Rect { x: p.x, y: p.y, width: p.width, height: p.height }, p.angle),
@@ -136,9 +135,8 @@ pub fn resized(item: &Item, to: Point, width_of: &dyn Fn(&Text) -> f64) -> Item 
         Item::Erase(e) => e.angle,
     };
     let (sin, cos) = angle.sin_cos();
-    let local = |p: Point| {
-        pt((p.x - corner.x) * cos + (p.y - corner.y) * sin, (p.y - corner.y) * cos - (p.x - corner.x) * sin)
-    };
+    let local =
+        |p: Point| pt((p.x - corner.x) * cos + (p.y - corner.y) * sin, (p.y - corner.y) * cos - (p.x - corner.x) * sin);
     let (old, next) = (local(far), local(to));
     let boxed = match item {
         Item::Erase(_) => true,
@@ -174,12 +172,7 @@ pub fn resized(item: &Item, to: Point, width_of: &dyn Fn(&Text) -> f64) -> Item 
             let grow = size / t.size;
             let start = local(pt(t.x, t.y));
             let (x, y) = (start.x * grow, start.y * grow);
-            Item::Text(Text {
-                size,
-                x: corner.x + x * cos - y * sin,
-                y: corner.y + x * sin + y * cos,
-                ..t.clone()
-            })
+            Item::Text(Text { size, x: corner.x + x * cos - y * sin, y: corner.y + x * sin + y * cos, ..t.clone() })
         }
         other => other.clone(),
     }
@@ -195,7 +188,8 @@ pub fn distance_to(p: Point, corners: &[Point]) -> f64 {
             let (a, b) = (corners[i], corners[(i + 1) % corners.len()]);
             let (dx, dy) = (b.x - a.x, b.y - a.y);
             let squared = dx * dx + dy * dy;
-            let t = (((p.x - a.x) * dx + (p.y - a.y) * dy) / if squared == 0.0 { 1.0 } else { squared }).clamp(0.0, 1.0);
+            let t =
+                (((p.x - a.x) * dx + (p.y - a.y) * dy) / if squared == 0.0 { 1.0 } else { squared }).clamp(0.0, 1.0);
             (p.x - a.x - t * dx).hypot(p.y - a.y - t * dy)
         })
         .fold(f64::INFINITY, f64::min)

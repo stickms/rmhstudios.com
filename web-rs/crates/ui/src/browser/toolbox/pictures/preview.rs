@@ -267,15 +267,18 @@ pub(super) fn sync(tool: &Tool, item: &Item) {
     }
     remove(&host);
     if let Some(done) = wanted
-        && let Some(preview) = build(tool, &Shown {
-            file: &item.file,
-            kind: item.kind,
-            alone: item.sources.is_empty(),
-            target: item.target,
-            blob: &done.blob,
-            url: &done.url,
-            name: &done.name,
-        })
+        && let Some(preview) = build(
+            tool,
+            &Shown {
+                file: &item.file,
+                kind: item.kind,
+                alone: item.sources.is_empty(),
+                target: item.target,
+                blob: &done.blob,
+                url: &done.url,
+                name: &done.name,
+            },
+        )
     {
         let _ = host.append_child(&preview);
     }

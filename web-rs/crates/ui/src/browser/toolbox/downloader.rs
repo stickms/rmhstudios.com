@@ -9,7 +9,7 @@ mod music;
 mod paint;
 mod settings;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -273,6 +273,7 @@ impl App {
         self.tool.hear(move |_, did| held.heard(did));
         self.listen();
         self.paint();
+        self.look_for_writers();
     }
 
     fn base(&self) -> Settings {
@@ -719,11 +720,11 @@ impl App {
     }
 
     fn heard(&self, did: &Did) {
-        let closest = |attr: &str| {
-            did.on.closest(&["[", attr, "]"].concat()).ok().flatten().and_then(|e| e.get_attribute(attr))
-        };
+        let closest =
+            |attr: &str| did.on.closest(&["[", attr, "]"].concat()).ok().flatten().and_then(|e| e.get_attribute(attr));
         let name = did.name.as_str();
-        let value = did.on.dyn_ref::<HtmlSelectElement>().map_or_else(|| kit::value_of(&did.on), HtmlSelectElement::value);
+        let value =
+            did.on.dyn_ref::<HtmlSelectElement>().map_or_else(|| kit::value_of(&did.on), HtmlSelectElement::value);
         if did.field("links") {
             self.note("");
             return self.paint();
@@ -763,11 +764,11 @@ impl App {
         let at = closest("data-og").and_then(|n| At::named(&n));
         let checked = did.on.dyn_ref::<HtmlInputElement>().is_some_and(HtmlInputElement::checked);
         match (did.act, name) {
+            (true, "copy-result" | "share") => self.heard_result(did, name),
             (true, "retry") => self.retry(&key),
             (true, "remove") => self.remove(&key),
             (true, "pick") => self.change(&key, |e| {
-                let usable: Vec<bool> =
-                    e.post.iter().flat_map(|p| &p.items).map(|i| !i.sources.is_empty()).collect();
+                let usable: Vec<bool> = e.post.iter().flat_map(|p| &p.items).map(|i| !i.sources.is_empty()).collect();
                 let all = usable.iter().zip(&e.picked).all(|(u, p)| !u || *p);
                 e.picked = usable.into_iter().map(|u| u && !all).collect();
             }),
@@ -867,7 +868,6 @@ impl App {
                 }
                 self.cut_to(serial, |o| o.crop = None);
             }
-            "preview" | "copy-result" | "share" => self.heard_result(did, name),
             _ => {}
         }
     }

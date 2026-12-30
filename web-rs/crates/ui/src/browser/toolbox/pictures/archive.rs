@@ -41,7 +41,7 @@ fn now_stamp(ms: f64) -> Stamp {
 }
 
 /// A file made here, as it goes into a ZIP.
-pub(super) fn entry(name: &str, data: Vec<u8>) -> Input {
+pub fn entry(name: &str, data: Vec<u8>) -> Input {
     let mtime = js_sys::Date::now();
     Input { name: name.to_owned(), data, mtime, local: now_stamp(mtime) }
 }

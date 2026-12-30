@@ -98,7 +98,9 @@ pub fn parse_link(text: &str) -> Option<Link> {
     let at = |i: usize| parts.get(i).copied().unwrap_or_default();
     match platform_of(&host)? {
         Platform::X => {
-            let id = parts.windows(2).find_map(|w| matches!(w[0], "status" | "statuses").then(|| digits(w[1], 1, 20)).flatten())?;
+            let id = parts
+                .windows(2)
+                .find_map(|w| matches!(w[0], "status" | "statuses").then(|| digits(w[1], 1, 20)).flatten())?;
             Some(Link { platform: Platform::X, id: id.into(), url: format!("https://x.com/i/status/{id}") })
         }
         Platform::Instagram => {
@@ -114,7 +116,8 @@ pub fn parse_link(text: &str) -> Option<Link> {
         }
         Platform::Tiktok => {
             let user = at(0).strip_prefix('@').filter(|u| u.chars().all(|c| word(c) || c == '.' || c == '-'));
-            let posted = user.filter(|_| matches!(at(1), "video" | "photo")).and_then(|u| Some((u, digits(at(2), 6, 25)?)));
+            let posted =
+                user.filter(|_| matches!(at(1), "video" | "photo")).and_then(|u| Some((u, digits(at(2), 6, 25)?)));
             let embedded = match at(0) {
                 "v" | "embed" => {
                     let skip = usize::from(at(0) == "embed" && at(1).starts_with('v'));
@@ -129,7 +132,13 @@ pub fn parse_link(text: &str) -> Option<Link> {
                 return Some(Link { platform: Platform::Tiktok, id: id.into(), url });
             }
             let sharing = host.starts_with("vm.") || host.starts_with("vt.");
-            let code = if sharing { at(0) } else if at(0) == "t" { at(1) } else { "" };
+            let code = if sharing {
+                at(0)
+            } else if at(0) == "t" {
+                at(1)
+            } else {
+                ""
+            };
             if !((5..=20).contains(&code.len()) && code.chars().all(word)) {
                 return None;
             }
@@ -161,7 +170,8 @@ pub fn find_links(text: &str) -> Found {
     // A space before every scheme parts two links run together.
     let mut spaced = String::with_capacity(text.len());
     for (i, c) in text.char_indices() {
-        if matches!(c, 'h' | 'H') && (after(&text[i..], "https://").is_some() || after(&text[i..], "http://").is_some()) {
+        if matches!(c, 'h' | 'H') && (after(&text[i..], "https://").is_some() || after(&text[i..], "http://").is_some())
+        {
             spaced.push(' ');
         }
         spaced.push(c);
@@ -261,7 +271,11 @@ impl Post {
     pub fn stem(&self, index: usize) -> String {
         let author: String = self.author.chars().filter(|c| word(*c) || *c == '.' || *c == '-').collect();
         let author = if author.is_empty() { self.platform.name().to_lowercase() } else { author };
-        if self.items.len() > 1 { format!("{author}-{}-{}", self.id, index + 1) } else { format!("{author}-{}", self.id) }
+        if self.items.len() > 1 {
+            format!("{author}-{}-{}", self.id, index + 1)
+        } else {
+            format!("{author}-{}", self.id)
+        }
     }
 
     /// Every media address, once each, in the order `set_addresses` takes them back.
@@ -416,9 +430,11 @@ pub fn parse_instagram_embed(html: &str, code: &str) -> Result<Post, &'static st
         }
         Ok(Post { platform: Platform::Instagram, id: code.to_owned(), url, author, text, items, sound })
     };
-    let context = string_after(html, "contextJSON").and_then(|c| serde_json::from_str::<Value>(&c).ok()).unwrap_or_default();
+    let context =
+        string_after(html, "contextJSON").and_then(|c| serde_json::from_str::<Value>(&c).ok()).unwrap_or_default();
     let data = &context["gql_data"];
-    let media = if data["shortcode_media"].is_object() { &data["shortcode_media"] } else { &data["xdt_shortcode_media"] };
+    let media =
+        if data["shortcode_media"].is_object() { &data["shortcode_media"] } else { &data["xdt_shortcode_media"] };
     if !words(&media["shortcode"]).is_empty() {
         let mut items: Vec<Part> = media["edge_sidecar_to_children"]["edges"]
             .as_array()
@@ -430,8 +446,11 @@ pub fn parse_instagram_embed(html: &str, code: &str) -> Result<Post, &'static st
             items.push(instagram_item(media));
         }
         let music = &media["clips_music_attribution_info"];
-        let sound = (!words(&music["song_name"]).is_empty())
-            .then(|| Sound { title: words(&music["song_name"]), artist: words(&music["artist_name"]), url: None });
+        let sound = (!words(&music["song_name"]).is_empty()).then(|| Sound {
+            title: words(&music["song_name"]),
+            artist: words(&music["artist_name"]),
+            url: None,
+        });
         let caption = words(&media["edge_media_to_caption"]["edges"][0]["node"]["text"]);
         return post(words(&media["owner"]["username"]), caption, items, sound);
     }
@@ -611,7 +630,11 @@ mod tests {
             ("https://www.instagram.com/p/DdHyaYAifb6/?img_index=2&igsh=abc", Platform::Instagram, "DdHyaYAifb6"),
             ("https://instagram.com/nasa/reel/Chunk8-jurw/", Platform::Instagram, "Chunk8-jurw"),
             ("https://www.instagram.com/reels/Chunk8-jurw", Platform::Instagram, "Chunk8-jurw"),
-            ("https://www.tiktok.com/@scout2015/video/6718335390845095173?is_from_webapp=1", Platform::Tiktok, "6718335390845095173"),
+            (
+                "https://www.tiktok.com/@scout2015/video/6718335390845095173?is_from_webapp=1",
+                Platform::Tiktok,
+                "6718335390845095173",
+            ),
             ("https://m.tiktok.com/v/6718335390845095173.html", Platform::Tiktok, "6718335390845095173"),
         ] {
             let link = parse_link(text).unwrap_or_else(|| panic!("{text}"));
@@ -672,7 +695,8 @@ mod tests {
         });
         let post = parse_instagram_embed(&embed(media), "ABC").unwrap();
         assert_eq!((post.author.as_str(), post.text.as_str()), ("nasa", "A \"quoted\" \\ caption 🎉"));
-        let items: Vec<_> = post.items.iter().map(|i| (i.kind, i.sources[0].url.as_str(), i.thumb.as_deref())).collect();
+        let items: Vec<_> =
+            post.items.iter().map(|i| (i.kind, i.sources[0].url.as_str(), i.thumb.as_deref())).collect();
         let small = Some("https://scontent.cdninstagram.com/320.jpg");
         assert_eq!(
             items,
@@ -713,7 +737,8 @@ mod tests {
     fn knows_the_source_of_an_embed_page() {
         let html = "<a href=\"https://www.instagram.com/p/DdHyaYAifb6/?utm_source=ig_embed\">…\"contextJSON\":\"{}\"";
         assert_eq!(instagram_page_code(html), Some("DdHyaYAifb6"));
-        let escaped = "{\"contextJSON\":\"{\\\"url\\\":\\\"https:\\/\\/www.instagram.com\\/reel\\/BA-pQFBG8HZ\\/\\\"}\"}";
+        let escaped =
+            "{\"contextJSON\":\"{\\\"url\\\":\\\"https:\\/\\/www.instagram.com\\/reel\\/BA-pQFBG8HZ\\/\\\"}\"}";
         assert_eq!(instagram_page_code(escaped), Some("BA-pQFBG8HZ"));
         assert_eq!(instagram_page_code("look https://www.instagram.com/p/DdHyaYAifb6/"), None);
     }

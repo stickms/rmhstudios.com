@@ -45,10 +45,7 @@ fn a_box_is_found_and_resized_by_its_corner() {
 fn text_grows_with_its_corner_and_keeps_its_top_left() {
     let item = Item::Text(text("a", 10.0, "abcd"));
     let before = outline_of(&item, &width);
-    let far = pt(
-        before[0].x + 2.0 * (before[2].x - before[0].x),
-        before[0].y + 2.0 * (before[2].y - before[0].y),
-    );
+    let far = pt(before[0].x + 2.0 * (before[2].x - before[0].x), before[0].y + 2.0 * (before[2].y - before[0].y));
     let out = resized(&item, far, &width);
     let Item::Text(t) = &out else { panic!() };
     assert_eq!(t.size, 20.0);
@@ -87,10 +84,8 @@ fn longer_text_moves_what_follows_and_a_line_is_removed_by_standing_in() {
 
 #[test]
 fn pages_move_and_turn() {
-    let mut edits = Edits {
-        pages: ["a", "b", "c"].map(|id| Page::new(id.into(), "s".into(), 0)).to_vec(),
-        ..Edits::default()
-    };
+    let mut edits =
+        Edits { pages: ["a", "b", "c"].map(|id| Page::new(id.into(), "s".into(), 0)).to_vec(), ..Edits::default() };
     edits.move_page("c", -4);
     assert_eq!(edits.pages.iter().map(|p| p.id.as_str()).collect::<String>(), "cab");
     edits.move_page("c", 99);

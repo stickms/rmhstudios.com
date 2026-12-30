@@ -316,7 +316,13 @@ fn kept(next: Crop) -> Option<Crop> {
 }
 
 impl CropEditor {
-    pub fn open(app: &impl Editing, host: &Element, id: u32, file: &web_sys::File, kind: Kind) -> Option<Rc<CropEditor>> {
+    pub fn open(
+        app: &impl Editing,
+        host: &Element,
+        id: u32,
+        file: &web_sys::File,
+        kind: Kind,
+    ) -> Option<Rc<CropEditor>> {
         let root = copy_of(app.tool(), "crop")?;
         host.append_child(&root).ok()?;
         let url = object_url(file);

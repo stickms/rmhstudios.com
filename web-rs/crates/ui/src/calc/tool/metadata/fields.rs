@@ -451,19 +451,19 @@ pub fn valid_place(text: &str) -> bool {
         Some((value, rest))
     }
     fn side(text: &str, letters: [char; 4]) -> &str {
-        let text = text.trim_start();
-        let text = text.strip_prefix('°').unwrap_or(text).trim_start();
-        text.strip_prefix(letters).unwrap_or(text)
+        let mark = text.trim_start();
+        let after = mark.strip_prefix('°').map(str::trim_start).unwrap_or(mark);
+        after.strip_prefix(letters).unwrap_or(after)
     }
     let run = || -> Option<bool> {
         let (lat, rest) = number(text.trim())?;
-        let rest = side(rest, ['N', 'S', 'n', 's']);
-        let spaced = rest.trim_start();
-        let after = spaced.strip_prefix([',', ';']).map(str::trim_start);
+        let after_side = side(rest, ['N', 'S', 'n', 's']);
+        let spaced = after_side.trim_start();
         // A comma, a semicolon or a space has to part the two.
-        let next = match after {
-            Some(after) => after,
-            None if spaced.len() < rest.len() => spaced,
+        let parted = spaced.len() < after_side.len() || rest[..rest.len() - after_side.len()].ends_with(char::is_whitespace);
+        let next = match spaced.strip_prefix([',', ';']) {
+            Some(after) => after.trim_start(),
+            None if parted => spaced,
             None => return Some(false),
         };
         let (lon, rest) = number(next)?;

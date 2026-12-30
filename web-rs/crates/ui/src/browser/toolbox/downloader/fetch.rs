@@ -61,11 +61,7 @@ const RETRIES: [u64; 2] = [800, 3000];
 /// Aborts `attempt` if nothing has arrived by the time it goes off.
 fn stall(attempt: &JsValue) -> Option<TimeoutHandle> {
     let attempt = attempt.clone();
-    set_timeout_with_handle(
-        move || drop(call(&attempt, "abort", &[])),
-        std::time::Duration::from_millis(STALL_MS),
-    )
-    .ok()
+    set_timeout_with_handle(move || drop(call(&attempt, "abort", &[])), std::time::Duration::from_millis(STALL_MS)).ok()
 }
 
 /// One try: the file in pieces.
@@ -137,13 +133,7 @@ fn head(chunks: &Array) -> Vec<u8> {
 }
 
 /// The file at one of this site's signed media addresses, named by what its bytes are.
-pub async fn media(
-    url: &str,
-    stem: &str,
-    sound: bool,
-    stop: &Stop,
-    progress: &dyn Fn(f64, f64),
-) -> Result<File, Lost> {
+pub async fn media(url: &str, stem: &str, sound: bool, stop: &Stop, progress: &dyn Fn(f64, f64)) -> Result<File, Lost> {
     let mut at = 0;
     let chunks = loop {
         if stop.stopped() {

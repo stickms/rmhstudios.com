@@ -118,11 +118,17 @@ fn post_template(f: &Form) -> String {
         r#"<div class="dl-hand" data-p="hand" hidden><p class="t-body">{}</p><ol class="t-body"><li>{}</li><li>{}</li><li>{}</li></ol><a data-slot="button" data-variant="default" class="{DEFAULT_SM}" data-p="embed" target="_blank" rel="noopener noreferrer">{}<span>{}</span></a><p class="t-meta">{}</p></div>"#,
         f.s("sd-hand-intro", "Your own browser can still open it. On a computer:"),
         f.s("sd-hand-open", "Open the embed page of the post."),
-        f.s("sd-hand-source", "Show its source: Ctrl+U, or on a Mac Command+U in Firefox and Option+Command+U in Chrome or Safari."),
+        f.s(
+            "sd-hand-source",
+            "Show its source: Ctrl+U, or on a Mac Command+U in Firefox and Option+Command+U in Chrome or Safari."
+        ),
         f.s("sd-hand-paste", "Select all of it, copy it, and paste it on this page."),
         markup(Icon::ExternalLink, ""),
         f.s("sd-hand-button", "Open the embed page"),
-        f.s("sd-hand-private", "The source is read in this browser. Only the addresses of the files in it are sent to this site."),
+        f.s(
+            "sd-hand-private",
+            "The source is read in this browser. Only the addresses of the files in it are sent to this site."
+        ),
     );
     let retry = f.s("fc-retry", "Try again");
     let remove = f.s("sd-remove-post", "Remove this post");
@@ -176,7 +182,12 @@ fn options_template(f: &Form) -> String {
 fn music(f: &mut Form) -> String {
     let targets: String =
         SOUNDTRACK_TARGETS.iter().map(|id| format!(r#"<option value="{id}">{}</option>"#, target(id).label)).collect();
-    f.say_count("share", "sd-music-share", "{{count}} picture for {{seconds}} seconds", "{{count}} pictures, {{seconds}} seconds each");
+    f.say_count(
+        "share",
+        "sd-music-share",
+        "{{count}} picture for {{seconds}} seconds",
+        "{{count}} pictures, {{seconds}} seconds each",
+    );
     format!(
         r#"<section class="tl-part dl-music" data-if="music" hidden><h2 class="t-label">{title}</h2><label class="tlp-f"><span>{sound}</span><select class="tlp-native" data-k="sound"></select></label><p class="t-meta" data-o="instagram" hidden></p><div class="tl-buttons" data-if="own"><button type="button" data-slot="button" data-variant="default" class="{DEFAULT_SM}" data-act="choose-sound">{upload}<span>{choose}</span></button><span class="t-meta dl-file-name" data-o="sound-name" dir="auto"></span><input type="file" class="sr-only" tabindex="-1" aria-hidden="true" accept="audio/*,video/*" data-k="sound-file"></div><p class="t-meta" role="status" data-if="sound-loading" hidden>{loading}</p><p role="alert" class="t-body text-site-danger" data-if="sound-failed" data-o="sound-failed" hidden></p><p role="alert" class="t-body text-site-danger" data-if="silent" hidden>{silent}</p><div class="dl-cut" data-if="sound-ready" hidden><div data-p="sound-editor"></div>{fade}<div class="dl-make"><label class="tlp-f"><span>{save_as}</span><select class="tlp-native" data-k="song-format">{targets}</select></label>{make}</div><p class="t-meta" aria-live="polite" data-o="share"></p></div></section>"#,
         title = f.s("sd-music", "Music for the pictures"),
@@ -197,7 +208,10 @@ fn strip() -> String {
         .iter()
         .enumerate()
         .map(|(i, (site, shape))| {
-            format!(r#"<li style="aspect-ratio: {shape}"><span dir="ltr">{}</span><span dir="ltr">{site}</span></li>"#, i + 1)
+            format!(
+                r#"<li style="aspect-ratio: {shape}"><span dir="ltr">{}</span><span dir="ltr">{site}</span></li>"#,
+                i + 1
+            )
         })
         .collect();
     format!(r#"<ol class="dl-strip" data-if="empty" aria-hidden="true">{frames}</ol>"#)
@@ -212,19 +226,27 @@ pub fn downloader(f: &mut Form) -> String {
     let way = format!(
         r#"<section class="dl-way" data-stage="way"><label class="dl-label" for="tl-links">{links}</label><textarea id="tl-links" data-slot="textarea" class="dl-field" data-f="links" rows="2" dir="ltr" spellcheck="false" autocapitalize="off" placeholder="https://www.instagram.com/p/…" aria-describedby="tl-links-hint"></textarea><p id="tl-links-hint" class="t-meta">{hint}</p><div class="tl-buttons">{get}{paste}</div><p role="alert" class="t-body text-site-danger" data-if="note-none" hidden>{none}</p><p role="alert" class="t-body text-site-danger" data-if="note-clipboard" hidden>{clipboard}</p><div class="dl-unsupported" role="alert" data-if="note-unsupported" hidden><p class="t-body text-site-danger">{unsupported}</p><p class="t-meta" dir="ltr" data-o="note-unsupported-links"></p></div></section>"#,
         links = f.s("sd-links", "Links to posts"),
-        hint = f.s("sd-links-hint", "X, Instagram and TikTok. Paste one link, many, or a whole message with links in it."),
+        hint =
+            f.s("sd-links-hint", "X, Instagram and TikTok. Paste one link, many, or a whole message with links in it."),
         get = small("get", Some(Icon::Search), &f.s("sd-get", "Get media"), PRIMARY, "disabled"),
         paste = small("paste", Some(Icon::ClipboardPaste), &f.s("sd-paste", "Paste"), DEFAULT_SM, ""),
         none = f.s("sd-no-links", "No link to an X, Instagram or TikTok post was found."),
         clipboard = f.s("sd-no-clipboard", "The browser did not share the clipboard. Paste into the field instead."),
-        unsupported = f.s("sd-unsupported", "These links are not to a single post. Open the post and copy its own link."),
+        unsupported =
+            f.s("sd-unsupported", "These links are not to a single post. Open the post and copy its own link."),
     );
     let posts = format!(
         r#"<section class="dl-posts" data-if="posts" hidden><div class="dl-bar"><h2 class="t-label">{title}</h2>{clear}</div><ul class="dl-list" data-p="list"></ul><p class="t-meta" role="status" data-if="load" data-o="load" hidden></p><div class="tl-buttons" data-if="all">{every}{music}{work}</div><p role="alert" class="t-body text-site-danger" data-if="failed" data-o="failed" hidden></p></section>"#,
         title = f.s("sd-posts", "Posts"),
         clear = small("clear", None, &f.s("sd-clear-posts", "Clear posts"), GHOST_SM, "hidden"),
         every = small("every", Some(Icon::Download), "", PRIMARY, "hidden"),
-        music = small("music", Some(Icon::Music), &f.s("sd-music-open", "Add music"), DEFAULT_SM, r#"aria-expanded="false""#),
+        music = small(
+            "music",
+            Some(Icon::Music),
+            &f.s("sd-music-open", "Add music"),
+            DEFAULT_SM,
+            r#"aria-expanded="false""#
+        ),
         work = work(f),
     );
     let actions = [
@@ -240,7 +262,10 @@ pub fn downloader(f: &mut Form) -> String {
         r#"<section class="tl-part dl-songs" data-if="songs" hidden><h2 class="t-label">{}</h2><ul class="tlp-rows" data-p="songs"></ul><div class="tl-buttons">{actions}</div></section>"#,
         f.s("fc-files", "Files")
     );
-    let settings = format!(r#"<div data-p="settings-home"><div class="dl-settings" data-p="panel" hidden>{}</div></div>"#, pictures::settings(f));
+    let settings = format!(
+        r#"<div data-p="settings-home"><div class="dl-settings" data-p="panel" hidden>{}</div></div>"#,
+        pictures::settings(f)
+    );
     let meta = format!(
         r#"<p class="t-meta">{}</p><p class="t-meta">{}</p>"#,
         f.s("sd-privacy", "This server opens the post and passes its files to you, and keeps none of them. X posts are looked up through FxTwitter. Converting happens in this browser."),
