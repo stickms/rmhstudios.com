@@ -105,7 +105,8 @@ impl Site {
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
         }
-        let game = self.documents.games.find(request.uri().path()).filter(|game| visitor.session || !game.members);
+        let game = self.documents.games.find(request.uri().path(), request.uri().query());
+        let game = game.filter(|game| visitor.session || !game.members);
         if let Some(game) = game {
             return self.game(request, game, &visitor).await;
         }

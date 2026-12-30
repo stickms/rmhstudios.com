@@ -20,7 +20,7 @@ import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { buildCanonical, buildMeta, noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -42,9 +42,11 @@ interface PageFile {
   path?: string;
   namespaces?: string[];
   feature?: string;
-  head?: { title: string; description: string; canonical?: boolean };
+  head?: { title: string; description?: string; canonical?: boolean; noindex?: boolean };
   /** React draws it for a visitor: its route sends them to sign in. */
   members?: boolean;
+  /** React draws the page when its address has this `name=value` (a tab that has not moved). */
+  reactQuery?: string;
 }
 
 async function manifest(id: string): Promise<FeatureManifest> {
@@ -61,11 +63,15 @@ async function described(id: string, own: PageFile) {
   }
   const heads: HeadInput[] = own.feature ? [gameRouteHead(own.feature)] : [];
   if (own.head) {
-    const { title, description, canonical = true } = own.head;
-    heads.push({
-      meta: buildMeta({ title, description, path: own.path }),
-      links: canonical ? [buildCanonical(own.path)] : [],
-    });
+    const { title, description = '', canonical = true, noindex } = own.head;
+    heads.push(
+      noindex
+        ? noindexHead(title, description || undefined)
+        : {
+            meta: buildMeta({ title, description, path: own.path }),
+            links: canonical ? [buildCanonical(own.path)] : [],
+          },
+    );
   }
   return { path: own.path, namespaces: own.namespaces ?? [], heads };
 }
@@ -152,6 +158,7 @@ async function page(id: string, files: Map<string, Buffer>) {
     id,
     path,
     members: own.members ?? false,
+    reactQuery: own.reactQuery,
     head: renderHead([root, ...heads]),
     title: matchCatalogRoute(path),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.

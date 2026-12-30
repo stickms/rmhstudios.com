@@ -25,6 +25,9 @@ pub struct Game {
     /// React draws it for a visitor.
     #[serde(default)]
     pub members: bool,
+    /// React draws it when the address has this `name=value`.
+    #[serde(default, rename = "reactQuery")]
+    react_query: Option<String>,
     /// The head's tags, the same as on its React page.
     head: String,
     /// What the recents keep of it.
@@ -72,8 +75,9 @@ impl Games {
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
-    pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+    pub fn find(&self, path: &str, query: Option<&str>) -> Option<&Game> {
+        let has = |pair: &str| query.is_some_and(|query| query.split('&').any(|one| one == pair));
+        self.games.iter().find(|game| game.path == path && !game.react_query.as_deref().is_some_and(has))
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -215,8 +219,8 @@ mod tests {
     #[test]
     fn a_game_has_a_document_of_its_own() {
         let games = games("document");
-        assert!(games.find("/react").is_none(), "nothing was built of it");
-        let game = games.find("/a-game").unwrap();
+        assert!(games.find("/react", None).is_none(), "nothing was built of it");
+        let game = games.find("/a-game", None).unwrap();
         let page = html(games.draw(for_tests(), game, "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
@@ -237,7 +241,7 @@ mod tests {
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "es", Some(&user)));
+        let page = html(games.draw(for_tests(), games.find("/a-game", None).unwrap(), "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
     }
