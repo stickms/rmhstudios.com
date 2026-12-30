@@ -34,7 +34,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("store", _) => "store",
         ("predictions", _) => "predictions",
         ("create" | "analytics" | "drafts", _) => "create",
-        ("messages", _) => "inbox",
+        ("messages" | "groups", _) => "inbox",
         ("tools", _) => "tools",
         ("services", _) => "services",
         ("ventures", _) => "ventures",
@@ -51,7 +51,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("quotes", _) => "quotes",
         ("sections", _) => "sections",
         ("out", _) => "out",
-        ("settings", _) => "settings",
+        ("settings" | "trash", _) => "settings",
         _ => return None,
     };
     Some(Ground { set, view: *VIEWS.get(set)? })
@@ -98,6 +98,16 @@ mod tests {
             let drawing = ground.markup();
             // It goes out with every page.
             assert!(drawing.len() < 12_000, "{}: {} bytes", ground.set, drawing.len());
+        }
+    }
+    /// In a page the surface is glass, and words in it were a grey nobody could read on the dark mark they stand on.
+    #[test]
+    fn no_words_are_made_of_glass() {
+        for page in crate::pages::PAGES {
+            let sheet: String = page.sheet.unwrap_or_default().split_whitespace().collect();
+            for rule in ["{color:var(--site-surface)", ";color:var(--site-surface)"] {
+                assert!(!sheet.contains(rule), "{}: use --on-surface for words", page.path);
+            }
         }
     }
 }

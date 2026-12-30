@@ -8,7 +8,7 @@ use web_sys::{
     ClipboardEvent, DragEvent, Element, Event, FileList, FormData, HtmlInputElement, HtmlTextAreaElement, KeyboardEvent,
 };
 
-use super::{Held, ai, bottom, find, refresh, rich, row_of, set_attr, slash, target, text_of, writing};
+use super::{Held, ai, bottom, find, group, refresh, rich, row_of, set_attr, slash, target, text_of, writing};
 use crate::browser::dom::{all, esc, set_style};
 use crate::browser::{api, document, storage, window};
 use crate::icons::{Icon, markup};
@@ -56,7 +56,7 @@ pub fn changed(talk: &Held) {
         (state.images.len(), state.gif.is_some(), state.uploading)
     };
     let ready = (!value.trim().is_empty() || images > 0 || gif) && uploading == 0;
-    if value.is_empty() {
+    if value.is_empty() && !talk.group() {
         ai::replies(talk);
     }
     if let Some(send) = talk.within("[data-act=send]") {
@@ -116,8 +116,11 @@ pub fn typed(talk: &Held, event: &Event) {
         keep(talk);
         changed(talk);
         slash::typed(talk);
-        ai::typed(talk);
-        ai::replies(talk);
+        group::typed(talk);
+        if !talk.group() {
+            ai::typed(talk);
+            ai::replies(talk);
+        }
         if talk.state.borrow().editing.is_none() {
             writing(talk, !field.value().trim().is_empty());
         }
@@ -140,6 +143,7 @@ pub fn key(talk: &Held, event: KeyboardEvent) {
     // What a suggestion list took is done with.
     if !at.class_list().contains("talk-field")
         || event.default_prevented()
+        || group::key(talk, &event)
         || slash::key(talk, &event)
         || ai::key(talk, &event)
     {
@@ -424,7 +428,7 @@ fn deliver(talk: &Held, row: Element) {
     meta.set_text_content(Some(&talk.word("sending")));
     set_attr(&row, "data-failed", None);
     let body: Value = serde_json::from_str(&row.get_attribute("data-body").unwrap_or_default()).unwrap_or_default();
-    let path = talk.path("");
+    let path = talk.path(if talk.group() { "/messages" } else { "" });
     let talk = talk.clone();
     spawn_local(async move {
         match api::send::<Value>("POST", &path, &body).await {

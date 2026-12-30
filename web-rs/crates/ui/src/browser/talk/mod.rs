@@ -4,6 +4,7 @@
 
 mod ai;
 mod compose;
+mod group;
 mod menus;
 mod rich;
 mod slash;
@@ -24,7 +25,7 @@ use web_sys::{CustomEvent, Element, Event, HtmlInputElement, HtmlTextAreaElement
 use super::compose::field;
 use super::compose::popover::Popover;
 use super::dom::{Listener, all, esc, find, set_attr};
-use super::{api, document, listen, visible, window};
+use super::{api, document, lazy, listen, visible, window};
 use crate::address::segment;
 
 /// How near the end still counts as reading the newest.
@@ -54,8 +55,9 @@ struct State {
     temp: u32,
     recording: Option<voice::Recording>,
     expiry: Option<TimeoutHandle>,
-    /// The command chosen in the list over the field.
+    /// The command chosen in the list over the field, and the member chosen after an `@`.
     command: usize,
+    mention: usize,
     /// What the field and the finger on a message are heard by.
     codes: Vec<Listener>,
     swipe: Vec<Listener>,
@@ -72,6 +74,8 @@ pub(super) struct Talk {
     menu: Popover,
     /// Bumped when another conversation takes the pane, so late answers are dropped.
     turn: Cell<u32>,
+    /// A group's own stream.
+    live: RefCell<Option<group::Live>>,
 }
 
 pub(super) type Held = Rc<Talk>;
@@ -93,8 +97,17 @@ impl Talk {
         self.pane("data-id")
     }
 
+    fn group(&self) -> bool {
+        self.pane("data-kind") == "group"
+    }
+
+    fn chat(&self) -> lazy::Chat {
+        lazy::Chat { group: self.group(), id: self.id() }
+    }
+
     fn path(&self, rest: &str) -> String {
-        ["/api/messages/", &segment(&self.id()), rest].concat()
+        let base = if self.group() { "/api/group-chats/" } else { "/api/messages/" };
+        [base, &segment(&self.id()), rest].concat()
     }
 
     fn field(&self) -> Option<HtmlTextAreaElement> {
@@ -112,6 +125,7 @@ pub fn attach() {
         state: RefCell::default(),
         menu: Popover::default(),
         turn: Cell::new(0),
+        live: RefCell::default(),
     });
     let held = talk.clone();
     listen(&root, "click", false, move |event| clicked(&held, &event));
@@ -147,7 +161,11 @@ pub fn attach() {
     let held = talk.clone();
     listen(&document(), "visibilitychange", false, move |_| {
         if visible() {
+            group::listen(&held);
             back(&held);
+        } else {
+            let was = held.live.borrow_mut().take();
+            drop(was);
         }
     });
     let held = talk.clone();
@@ -155,7 +173,7 @@ pub fn attach() {
     let held = talk.clone();
     listen(&window(), "popstate", false, move |_| {
         let path = window().location().pathname().unwrap_or_default();
-        match path.rsplit_once("/messages/") {
+        match path.rsplit_once(if held.group() { "/groups/" } else { "/messages/" }) {
             Some((_, id)) if id != held.id() => switch(&held, id.to_owned(), false),
             Some(_) => {}
             None => {
@@ -191,10 +209,16 @@ fn begin(talk: &Held) {
         let listeners = field::attach_codes(&field, Box::new(typed));
         talk.state.borrow_mut().codes = listeners;
     }
-    read(talk);
-    ai::replies(talk);
-    menus::away(talk);
+    group::listen(talk);
+    if !talk.group() {
+        read(talk);
+        ai::replies(talk);
+        menus::away(talk);
+        muted_line(talk);
+        their_time(talk);
+    }
     menus::scheduled(talk);
+    group::arrive(talk);
     if let Some(call) = talk.within("[data-act=call]") {
         let hub = document().body().is_some_and(|b| b.has_attribute("data-hub"));
         set_attr(&call, "hidden", (!hub).then_some(""));
@@ -205,6 +229,78 @@ fn begin(talk: &Held) {
     {
         let _ = field.focus();
     }
+}
+
+/// A line under the other person's name, made once and said over.
+fn under_name(talk: &Held, kind: &str, words: Option<&str>) {
+    let Some(who) = talk.within(".talk-who") else { return };
+    let was = find::<Element>(&who, &["[data-line=", kind, "]"].concat());
+    let Some(words) = words else {
+        if let Some(was) = was {
+            was.remove();
+        }
+        return;
+    };
+    let line = was.or_else(|| {
+        let line = document().create_element("p").ok()?;
+        set_attr(&line, "class", Some("talk-state"));
+        set_attr(&line, "data-line", Some(kind));
+        who.append_child(&line).ok()?;
+        Some(line)
+    });
+    if let Some(line) = line {
+        line.set_text_content(Some(words));
+    }
+}
+
+/// A time in the page's language, and in `zone` where one is named. None for a zone the browser does not know.
+fn written(at: &js_sys::Date, options: &[(&str, &str)]) -> Option<String> {
+    let lang = document().document_element()?.get_attribute("lang")?;
+    let with = js_sys::Object::new();
+    for (name, value) in options {
+        let _ = js_sys::Reflect::set(&with, &(*name).into(), &(*value).into());
+    }
+    let call = js_sys::Reflect::get(at, &"toLocaleString".into()).ok()?.dyn_into::<js_sys::Function>().ok()?;
+    call.call2(at, &lang.into(), &with).ok()?.as_string()
+}
+
+/// Until when this conversation is muted. A time past the year 3000 has no end.
+fn muted_line(talk: &Held) {
+    let until = talk.within("[data-act=menu]").and_then(|b| b.get_attribute("data-muted"));
+    let words = until.and_then(|until| {
+        let at = js_sys::Date::new(&until.into());
+        if at.get_time() <= js_sys::Date::now() {
+            return None;
+        }
+        if at.get_utc_full_year() >= 3000 {
+            return Some(talk.word("muted-forever"));
+        }
+        let time = written(&at, &[("dateStyle", "medium"), ("timeStyle", "short")])?;
+        Some(talk.word("muted-until").replace("{{time}}", &time))
+    });
+    under_name(talk, "muted", words.as_deref());
+}
+
+/// What the clock says where they are, for someone who has shared it.
+fn their_time(talk: &Held) {
+    let Some(other) = talk.within("[data-act=menu]").and_then(|b| b.get_attribute("data-other")) else { return };
+    if other.is_empty() {
+        return;
+    }
+    let (talk, turn) = (talk.clone(), talk.turn.get());
+    spawn_local(async move {
+        let path = ["/api/profile/", &segment(&other), "/plus"].concat();
+        let Ok(said) = api::get::<serde_json::Value>(&path).await else { return };
+        if talk.turn.get() != turn {
+            return;
+        }
+        let Some(zone) = said["timezone"].as_str() else { return };
+        let options = [("hour", "numeric"), ("minute", "2-digit"), ("timeZone", zone)];
+        let Some(time) = written(&js_sys::Date::new_0(), &options) else { return };
+        let name = talk.within(".talk-who h1 bdi").and_then(|n| n.text_content()).unwrap_or_default();
+        let words = talk.word("local-time").replace("{{time}}", &time).replace("{{name}}", &name);
+        under_name(&talk, "time", Some(&words));
+    });
 }
 
 /// The pane takes what the keyboard leaves.
@@ -307,9 +403,15 @@ fn parsed(html: &str) -> Option<Element> {
     Some(holder)
 }
 
+/// The pane's part, for one conversation.
+fn part_of(talk: &Held, id: &str, rest: &str) -> String {
+    let kind = if talk.group() { "&kind=group" } else { "" };
+    ["/api/rs/talk?id=", &segment(id), kind, rest].concat()
+}
+
 async fn asked(talk: &Held, rest: &str) -> Option<Element> {
     let turn = talk.turn.get();
-    let path = ["/api/rs/talk?id=", &segment(&talk.id()), rest].concat();
+    let path = part_of(talk, &talk.id(), rest);
     let html = api::part(&path).await.ok()?;
     if talk.turn.get() != turn {
         return None;
@@ -317,7 +419,10 @@ async fn asked(talk: &Held, rest: &str) -> Option<Element> {
     let holder = parsed(&html)?;
     // The conversation is no longer there for this reader: the page says so.
     if find::<Element>(&holder, "[data-missing]").is_some() {
-        let _ = window().location().reload();
+        // Unless its reader is leaving it and is on the way to the list.
+        if talk.pane("data-leaving").is_empty() {
+            let _ = window().location().reload();
+        }
         return None;
     }
     Some(holder)
@@ -400,6 +505,10 @@ fn read(talk: &Held) {
         talk.state.borrow_mut().stale = true;
         return;
     }
+    // A group is marked read by the asking for its messages.
+    if talk.group() {
+        return super::inbox::pulse();
+    }
     let path = talk.path("/read");
     spawn_local(async move {
         if api::act::<serde_json::Value>("POST", &path).await.is_ok() {
@@ -429,22 +538,35 @@ async fn side(talk: Held) {
 
 /// The stream said something about some conversation.
 fn heard(talk: &Held, event: &Event) {
+    // A group has its own stream.
+    if talk.group() {
+        return;
+    }
     let data = event.dyn_ref::<CustomEvent>().and_then(|e| e.detail().as_string()).unwrap_or_default();
     let data: serde_json::Value = serde_json::from_str(&data).unwrap_or_default();
     let parts = [&data, &data["mutation"], &data["update"]];
     let about = parts.iter().find_map(|d| d["conversationId"].as_str().or_else(|| d["chatId"].as_str()));
     let changed = parts.iter().find_map(|d| d["messageId"].as_str());
+    if about.is_none_or(|id| id == talk.id()) {
+        heard_of(talk, changed);
+    } else if visible() {
+        spawn_local(side(talk.clone()));
+    } else {
+        talk.state.borrow_mut().stale = true;
+    }
+}
+
+/// Something about the conversation on screen changed, one message of it perhaps.
+fn heard_of(talk: &Held, changed: Option<&str>) {
     if !visible() {
         talk.state.borrow_mut().stale = true;
         return;
     }
-    if about.is_none_or(|id| id == talk.id()) {
-        spawn_local(refresh(talk.clone()));
-        if let Some(id) = changed
-            && let Some(next) = rich::after(talk, id)
-        {
-            spawn_local(rich::changed(talk.clone(), id.to_owned(), Some(next)));
-        }
+    spawn_local(refresh(talk.clone()));
+    if let Some(id) = changed
+        && let Some(next) = rich::after(talk, id)
+    {
+        spawn_local(rich::changed(talk.clone(), id.to_owned(), Some(next)));
     }
     spawn_local(side(talk.clone()));
 }
@@ -488,6 +610,9 @@ fn other_typing(talk: &Held, on: bool) {
 
 /// Says that the reader is writing, once, and that they stopped a moment after the last key.
 pub(super) fn writing(talk: &Held, on: bool) {
+    if talk.group() {
+        return;
+    }
     let path = talk.path("/typing");
     let send = move |on: bool, path: String| {
         spawn_local(async move {
@@ -548,12 +673,15 @@ fn switch(talk: &Held, id: String, push: bool) {
     writing(talk, false);
     voice::cancel(talk);
     talk.menu.close();
+    let was = talk.live.borrow_mut().take();
+    drop(was);
     talk.turn.set(talk.turn.get() + 1);
     let turn = talk.turn.get();
     let talk = talk.clone();
     spawn_local(async move {
-        let href = ["/messages/", &segment(&id)].concat();
-        let pane = api::part(&["/api/rs/talk?id=", &segment(&id), "&pane=1"].concat()).await.ok();
+        let group = talk.group();
+        let href = [if group { "/groups/" } else { "/messages/" }, &segment(&id)].concat();
+        let pane = api::part(&part_of(&talk, &id, "&pane=1")).await.ok();
         if talk.turn.get() != turn {
             return;
         }
@@ -585,7 +713,8 @@ fn clicked(talk: &Held, event: &Event) {
         let mouse = event.unchecked_ref::<web_sys::MouseEvent>();
         let elsewhere = mouse.ctrl_key() || mouse.meta_key() || mouse.shift_key() || mouse.alt_key();
         let href = link.get_attribute("href").unwrap_or_default();
-        if !elsewhere && let Some(id) = href.strip_prefix("/messages/").filter(|id| *id != "requests") {
+        let base = if talk.group() { "/groups/" } else { "/messages/" };
+        if !elsewhere && let Some(id) = href.strip_prefix(base).filter(|id| *id != "requests") {
             event.prevent_default();
             if id != talk.id() {
                 switch(talk, id.to_owned(), true);
@@ -611,6 +740,15 @@ fn clicked(talk: &Held, event: &Event) {
         }
         "down" => bottom(talk),
         "call" => call(talk),
+        "info" => group::info(talk),
+        "options" => menus::sheet(talk, lazy::Sheet::Options),
+        "leave" => group::leave(talk),
+        "thread" => {
+            if let Some(id) = row.and_then(|r| r.get_attribute("data-id")) {
+                menus::sheet(talk, lazy::Sheet::Thread { message: id });
+            }
+        }
+        "mention" => group::pick(talk, &button.get_attribute("data-handle").unwrap_or_default()),
         "menu" => menus::conversation(talk, &button),
         "more" => {
             if let Some(row) = row {

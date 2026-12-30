@@ -31,11 +31,10 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   tools: ['mjify', 'translate'],
   services: ['help', 'office-hours'],
   security: ['safety'],
-  history: ['trash'],
   quotes: ['psychology', 'qotd'],
   museum: ['roadmap', 'site-history'],
   out: ['share'],
-  settings: ['account', 'admin'],
+  settings: ['account', 'admin', 'trash'],
   paper: ['cookies', 'copyright', 'privacy', 'terms'],
 };
 const NAMED = Object.fromEntries(

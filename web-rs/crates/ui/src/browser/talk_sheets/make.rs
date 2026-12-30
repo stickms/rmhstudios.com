@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 use web_sys::{Element, HtmlInputElement};
 
 use super::{Done, button, failed, pressed, sheet, value};
-use crate::address::segment;
 use crate::browser::api;
 use crate::browser::dom::{self, esc};
+use crate::browser::lazy::Chat;
 use crate::i18n::use_t;
 
 fn field(label: &str, class: &str, max: &str) -> String {
@@ -108,7 +108,7 @@ fn form(form: Form, posting: Posting, done: Done) {
     });
 }
 
-pub fn poll(chat: String, done: Done) {
+pub fn poll(chat: Chat, done: Done) {
     let n = use_t("notifications-inbox");
     let posting: Posting = Rc::new(move |question, options| {
         // `|` parts the line the server reads.
@@ -117,7 +117,7 @@ pub fn poll(chat: String, done: Done) {
             return None;
         }
         let text = ["/poll ", &question, " | ", &options.join(" | ")].concat();
-        Some((["/api/chats/dm/", &segment(&chat), "/command"].concat(), json!({ "text": text })))
+        Some((chat.path("/command"), json!({ "text": text })))
     });
     let shape = Form {
         title: n.s("talk-poll-title", "New poll"),
@@ -133,13 +133,13 @@ pub fn poll(chat: String, done: Done) {
     form(shape, posting, done);
 }
 
-pub fn checklist(chat: String, done: Done) {
+pub fn checklist(chat: Chat, done: Done) {
     let t = use_t("f-messaging");
     let posting: Posting = Rc::new(move |title, items| {
         if title.is_empty() || items.is_empty() {
             return None;
         }
-        let path = ["/api/chats/dm/", &segment(&chat), "/checklist"].concat();
+        let path = chat.path("/checklist");
         Some((path, json!({ "title": title, "items": items })))
     });
     let shape = Form {

@@ -150,7 +150,7 @@ html[data-jelly-motion='still'] .bd-poster img{transition:none;transform:none!im
 .bx-kinds label{position:relative;cursor:pointer}
 .bx-kinds input{position:absolute;opacity:0;width:1px;height:1px}
 .bx-kinds span{display:flex;align-items:center;min-height:44px;padding:0 1rem;border:1px solid var(--site-border);border-radius:999px;corner-shape:round;font-size:14px}
-.bx-kinds input:checked+span{background:var(--site-text);color:var(--site-surface);font-weight:650}
+.bx-kinds input:checked+span{background:var(--site-text);color:var(--on-surface);font-weight:650}
 .bx-kinds input:checked+span::before{content:"✓"/"";margin-inline-end:.35rem}
 .bx-kinds input:focus-visible+span{outline:2px solid var(--site-text);outline-offset:2px}
 .bx-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}

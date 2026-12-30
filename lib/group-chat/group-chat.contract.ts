@@ -12,6 +12,8 @@ import type { Group, Msg } from '@/lib/group-chat/types';
 export const getGroupChatApi = endpoint<{
   res: {
     group: Group;
+    /** Older messages than the first of `group.messages` exist: ask again with `?before=` its id. */
+    hasMore?: boolean;
   };
 }>()({
   method: 'GET',

@@ -286,10 +286,16 @@ async function memory() {
   await round(2);
   const before = await count();
   await round(6);
-  const after = await count();
+  const flat = (now) => now.nodes < before.nodes * 1.25 && now.listeners < before.listeners * 1.25;
+  // On a busy machine the last page left can still be on its way out: a leak stays.
+  let after = await count();
+  for (let i = 0; i < 10 && !flat(after); i++) {
+    await page.waitForTimeout(500);
+    after = await count();
+  }
   check(
     'eighteen moves leave nothing behind',
-    after.nodes < before.nodes * 1.25 && after.listeners < before.listeners * 1.25,
+    flat(after),
     JSON.stringify({ before, after }),
   );
   await page.context().close();

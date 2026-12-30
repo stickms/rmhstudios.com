@@ -21,7 +21,7 @@ const FOLDERS: usize = 10;
 const FOLDER_NAME: &str = "40";
 const AWAY_BODY: &str = "300";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct List {
     pub(super) conversations: Vec<Conversation>,
@@ -124,13 +124,13 @@ struct Saved {
 }
 
 #[derive(Deserialize)]
-struct Folders {
-    folders: Vec<Folder>,
+pub(super) struct Folders {
+    pub(super) folders: Vec<Folder>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Folder {
+pub(super) struct Folder {
     id: String,
     name: String,
     scope_keys: Vec<String>,
@@ -152,7 +152,7 @@ pub(super) struct Session {
 }
 
 /// The view an address asks for: `all`, `unread` or a folder's id.
-fn view_of(address: &Address) -> &str {
+pub(super) fn view_of(address: &Address) -> &str {
     if address.query("filter") == Some("unread") {
         "unread"
     } else {
@@ -177,6 +177,9 @@ fn list_path(address: &Address) -> String {
 
 /// The list and the marks on its rows, then what stands round the first page of it. Who is asking comes first.
 pub fn asks(address: &Address) -> Vec<String> {
+    if super::groups::tab(address) {
+        return super::groups::asks(address);
+    }
     if let Some(q) = address.query("q") {
         return vec!["/api/auth/get-session".into(), format!("/api/messages/search?q={}", segment(q))];
     }
@@ -440,23 +443,9 @@ struct Sorted {
     end: String,
 }
 
-fn sorted(address: &Address, answers: &Answers) -> Option<(Sorted, Vec<Folder>, Option<OwnAway>)> {
-    let Me { user } = answers.found(0)?;
-    let list: List = answers.found(1)?;
-    let away: Option<Away> = answers.found(2);
-    let scheduled: Option<Scheduled> = answers.found(3);
-    let folders = answers.found::<Folders>(6).map(|f| f.folders).unwrap_or_default();
-    let (away, replied) = away.map_or((None, Vec::new()), |a| (a.away, a.auto_replied_chat_ids));
-    let marks = Marks {
-        viewer: user?.id,
-        scheduled: scheduled.map(|s| s.messages.into_iter().map(|m| m.chat_id).collect()).unwrap_or_default(),
-        replied: replied.into_iter().collect(),
-    };
-    let t = use_t("feed");
+/// All and Unread, and the member's own folders.
+pub(super) fn chips(folders: &[Folder], shown: &str) -> String {
     let words = use_t("f-messaging");
-    let shown = view_of(address);
-    let now = now();
-    let unread = list.conversations.iter().map(|c| c.unread_count).sum();
     let mut chips = String::new();
     let mut chip = |id: &str, label: &str| {
         chips += &[
@@ -474,9 +463,29 @@ fn sorted(address: &Address, answers: &Answers) -> Option<(Sorted, Vec<Folder>, 
         chip("all", words.s("folder-all", "All"));
     }
     chip("unread", words.s("folder-unread", "Unread"));
-    for folder in &folders {
+    for folder in folders {
         chip(&folder.id, &folder.name);
     }
+    chips
+}
+
+fn sorted(address: &Address, answers: &Answers) -> Option<(Sorted, Vec<Folder>, Option<OwnAway>)> {
+    let Me { user } = answers.found(0)?;
+    let list: List = answers.found(1)?;
+    let away: Option<Away> = answers.found(2);
+    let scheduled: Option<Scheduled> = answers.found(3);
+    let folders = answers.found::<Folders>(6).map(|f| f.folders).unwrap_or_default();
+    let (away, replied) = away.map_or((None, Vec::new()), |a| (a.away, a.auto_replied_chat_ids));
+    let marks = Marks {
+        viewer: user?.id,
+        scheduled: scheduled.map(|s| s.messages.into_iter().map(|m| m.chat_id).collect()).unwrap_or_default(),
+        replied: replied.into_iter().collect(),
+    };
+    let t = use_t("feed");
+    let shown = view_of(address);
+    let now = now();
+    let unread = list.conversations.iter().map(|c| c.unread_count).sum();
+    let chips = chips(&folders, shown);
     let away_words = use_t("away-message");
     let line = away.as_ref().map_or_else(String::new, |a| {
         let day =
@@ -535,7 +544,7 @@ fn sorted(address: &Address, answers: &Answers) -> Option<(Sorted, Vec<Folder>, 
     Some((Sorted { unread, chips, away: line, rows, end }, folders, away))
 }
 
-fn folder_dialog(folders: &[Folder]) -> String {
+pub(super) fn folder_dialog(folders: &[Folder]) -> String {
     let t = use_t("f-messaging");
     let rows: String = folders
         .iter()
@@ -618,7 +627,7 @@ fn title(title: &str, about: &str) -> String {
     .concat()
 }
 
-fn submit(label: &str) -> String {
+pub(super) fn submit(label: &str) -> String {
     [
         "<button type=\"submit\" data-slot=\"button\" data-variant=\"primary\" class=\"",
         Variant::Primary.class(Size::Default),
@@ -737,6 +746,9 @@ fn part_html(sorted: &Sorted, folders: &str, away: &str) -> String {
 
 /// A change of view, the next page, a search, or people to write to.
 pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
+    if super::groups::tab(address) {
+        return super::groups::part(address, answers);
+    }
     let t = use_t("feed");
     if address.query("people").is_some() {
         let People { users } = answers.found(0)?;
@@ -788,7 +800,7 @@ pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 /// What a visitor finds in place of messages.
-fn signed_out() -> impl IntoView {
+pub(super) fn signed_out() -> impl IntoView {
     let t = use_t("feed");
     view! {
         <div class="mail-note mail-note--out" data-slot="empty-state">

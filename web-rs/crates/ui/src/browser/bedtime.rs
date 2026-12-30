@@ -17,7 +17,8 @@ pub fn attach() {
     }
 }
 
-fn check() {
+/// Dims the page or not by the clock as it is now.
+pub(super) fn check() {
     let Some(html) = document().document_element() else { return };
     let kept = storage::read("rmh-quiet-hours").unwrap_or_default();
     let on = quiet_hours(&kept).is_some_and(|(start, end, zone)| within(start, end, minute(zone)));

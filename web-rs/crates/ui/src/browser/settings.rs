@@ -127,7 +127,8 @@ fn current(key: &str) -> String {
         "motion" => stored("rmh-jelly-motion", "lively"),
         "saver" => stored("rmh-data-saver", "auto"),
         "tilt" => on(storage::read("rmh-motion-ok").as_deref() == Some("1")),
-        "shake" | "activity" => on(access_prefs().get(key) == Some(&Value::Bool(true))),
+        "shake" | "activity" | "bedtime" => on(access_prefs().get(key) == Some(&Value::Bool(true))),
+        "badge" => on(storage::read("rmh-tab-badge").as_deref() != Some("0")),
         _ => access_prefs().get(key).and_then(Value::as_str).unwrap_or_default().to_owned(),
     }
 }
@@ -139,16 +140,7 @@ fn put(root: &Element, key: &str, value: &str) {
         } else if let Some(radio) = control.dyn_ref::<HtmlInputElement>() {
             radio.set_checked(radio.value() == value);
         } else {
-            let on = value == "on";
-            set_attr(&control, "aria-checked", Some(if on { "true" } else { "false" }));
-            set_attr(&control, "class", Some(&crate::ui::history::switch_class(on)));
-            if let Some(thumb) = control.first_element_child() {
-                set_attr(&thumb, "class", Some(crate::ui::history::thumb_class(on)));
-            }
-            if let Some(word) = control.previous_element_sibling() {
-                let said = word.get_attribute(if on { "data-on" } else { "data-off" });
-                word.set_text_content(said.as_deref());
-            }
+            turn_switch(&control, value == "on");
         }
         let _ = control.remove_attribute("disabled");
     }
@@ -159,7 +151,22 @@ fn put(root: &Element, key: &str, value: &str) {
     }
 }
 
-const KEYS: [&str; 18] = [
+/// Turns a switch and the word beside it.
+pub(super) fn turn_switch(control: &Element, on: bool) {
+    set_attr(control, "aria-checked", Some(if on { "true" } else { "false" }));
+    set_attr(control, "class", Some(&crate::ui::history::switch_class(on)));
+    if let Some(thumb) = control.first_element_child() {
+        set_attr(&thumb, "class", Some(crate::ui::history::thumb_class(on)));
+    }
+    if let Some(word) = control.previous_element_sibling() {
+        let said = word.get_attribute(if on { "data-on" } else { "data-off" });
+        word.set_text_content(said.as_deref());
+    }
+}
+
+const KEYS: [&str; 20] = [
+    "badge",
+    "bedtime",
     "theme",
     "sync",
     "color",
@@ -308,6 +315,15 @@ fn kept(root: &Element, key: &str, value: &str) {
 /// Data saver and the access settings, which no account holds.
 fn device(key: &str, value: &str) {
     let Some(html) = appearance::root() else { return };
+    if key == "badge" {
+        if value == "on" {
+            storage::remove("rmh-tab-badge");
+        } else {
+            storage::write("rmh-tab-badge", "0");
+        }
+        announce("rmh:tab-badge");
+        return;
+    }
     if key == "saver" {
         if value == "auto" {
             storage::remove("rmh-data-saver");
@@ -321,7 +337,7 @@ fn device(key: &str, value: &str) {
         return;
     }
     let mut prefs = access_prefs();
-    let new = if matches!(key, "shake" | "activity") { json!(value == "on") } else { json!(value) };
+    let new = if matches!(key, "shake" | "activity" | "bedtime") { json!(value == "on") } else { json!(value) };
     prefs.insert(key.to_owned(), new);
     let text = |name: &str| prefs.get(name).and_then(Value::as_str).unwrap_or_default().to_owned();
     let (level, size, back) = (text("spacing"), text("captionSize"), text("captionBg"));
@@ -338,6 +354,13 @@ fn device(key: &str, value: &str) {
     }
     let _ = css.set_property("--rmh-cue-scale", access::cue_scale(&size));
     let _ = css.set_property("--rmh-cue-bg", access::cue_back(&back));
+    if key == "bedtime" {
+        if value == "on" {
+            super::bedtime::check();
+        } else {
+            let _ = html.remove_attribute("data-bedtime");
+        }
+    }
     announce("rmh:access-prefs");
 }
 

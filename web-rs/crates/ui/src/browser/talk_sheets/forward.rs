@@ -9,6 +9,7 @@ use web_sys::{Element, HtmlInputElement};
 use super::{button, failed, pressed, sheet};
 use crate::browser::api;
 use crate::browser::dom::{self, esc};
+use crate::browser::lazy::Chat;
 use crate::i18n::use_t;
 use crate::islands::toast;
 
@@ -45,7 +46,7 @@ fn count(within: &Element) {
     }
 }
 
-pub fn open(chat: String, message: String, many: bool) {
+pub fn open(chat: Chat, message: String, many: bool) {
     let t = use_t("f-messaging");
     let limit = if many { 1 } else { 5 };
     let about = if many {
@@ -123,7 +124,8 @@ pub fn open(chat: String, message: String, many: bool) {
             if targets.is_empty() {
                 return;
             }
-            let body = json!({ "source": { "kind": "dm", "id": chat }, "messageId": message, "targets": targets });
+            let body =
+                json!({ "source": { "kind": chat.kind(), "id": chat.id }, "messageId": message, "targets": targets });
             let held = held.clone();
             spawn_local(async move {
                 match api::send::<Value>("POST", "/api/chats/forward", &body).await {

@@ -13,13 +13,14 @@ use super::{Done, failed, pressed, sheet, value};
 use crate::address::segment;
 use crate::browser::api;
 use crate::browser::dom::{self, esc};
+use crate::browser::lazy::Chat;
 use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
 use crate::islands::dialog::Dialog;
 
 struct Held {
     dialog: Dialog,
-    chat: String,
+    chat: Chat,
     meta: RefCell<Value>,
     folders: RefCell<Vec<Value>>,
     done: Done,
@@ -28,7 +29,7 @@ struct Held {
 type State = Rc<Held>;
 
 fn base(state: &State, rest: &str) -> String {
-    ["/api/chats/dm/", &segment(&state.chat), rest].concat()
+    state.chat.path(rest)
 }
 
 fn panel(state: &State) -> Option<Element> {
@@ -121,7 +122,7 @@ fn settings(state: &State) {
         ]
         .concat(),
     );
-    if meta["isSelf"] != true {
+    if !state.chat.group && meta["isSelf"] != true {
         let reason = || {
             let r = use_t("read-receipts");
             [
@@ -152,7 +153,7 @@ fn settings(state: &State) {
             .concat(),
         );
     }
-    let key = ["dm:", &state.chat].concat();
+    let key = [state.chat.kind(), ":", &state.chat.id].concat();
     let mut folders: String = state
         .folders
         .borrow()
@@ -207,7 +208,7 @@ async fn save(state: State, method: &'static str, body: Value) {
 
 async fn folder(state: State, id: String, member: bool) {
     let path = ["/api/chat-folders/", &segment(&id), "/items"].concat();
-    let body = json!({ "chat": { "kind": "dm", "id": state.chat }, "member": member });
+    let body = json!({ "chat": { "kind": state.chat.kind(), "id": state.chat.id }, "member": member });
     if let Err(error) = api::send::<Value>("PUT", &path, &body).await {
         failed(error, use_t("f-messaging").s("folder-failed", "Could not update the folder"));
     }
@@ -348,7 +349,7 @@ fn choose(state: &State, tab: &str) {
     }
 }
 
-pub fn open(chat: String, done: Done) {
+pub fn open(chat: Chat, done: Done) {
     let t = use_t("f-messaging");
     let tabs: String = [
         ("settings", Icon::SlidersHorizontal, t.s("tab-settings", "Settings")),
