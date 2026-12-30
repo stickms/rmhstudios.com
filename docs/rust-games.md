@@ -52,6 +52,10 @@ frame in a large scene belongs on a canvas.
 | A press             | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                         |
 | A field             | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                      |
 | Same element?       | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                     |
+| A key of its own    | `data-enter` on a field, `data-alt-up` and `data-alt-down` on what can be moved                                                |
+| A form, a release   | `data-submit` on a `form`; `data-release` for each finger of several                                                           |
+| Several addresses   | `cx.address`, `Game::moved`, `Start::path`; `web-rs/games/<id>/pages.ts` for their heads                                       |
+| A recorded sound    | `cx.file`; also `cx.copy` for the clipboard                                                                                    |
 | A dialog            | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                     |
 | What a message does | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                           |
 | Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
@@ -68,7 +72,7 @@ It does by itself: Recents, playtime and card drops, crash reports, the screen t
 site.
 
 It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
-gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube), a renderer for 3D
+gives, a controller, a renderer for 3D
 ([below](#three-dimensions)).
 
 A thing two games need goes into the kit in a commit of its own.
