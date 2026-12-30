@@ -274,13 +274,13 @@ and each has its own document.
   42px at 600 tracked -0.035em with a 16px lede, and `--ease-orbit`. Pictures from outside are credited on `/credits`.
 - **The epoch (owner, 2026-12-30; [design/epoch.md](design/epoch.md), [design/navigation.md](design/navigation.md)).**
   Every page is one look at the same sphere of four dimensions and a page change is a turn of it; the navigation is that
-  sphere from outside, clear glass with the places' names on it. It replaced the dark planet with its drops, its moon
-  and its night (2026-12-29), and the 25 unrelated grounds of the pages. The planet had replaced Orbit's white stem, its
-  bulb and the chrome globe, and with them the globe's crossing to the margin. The chrome material is gone from the
-  site.
+  sphere from outside, a ball of plasma with a tree of lightning in it and a place at the end of every limb. It replaced
+  a globe of clear glass (the same day), the dark planet with its drops, its moon and its night (2026-12-29), and the 25
+  unrelated grounds of the pages. The planet had replaced Orbit's white stem, its bulb and the chrome globe, and with
+  them the globe's crossing to the margin. The chrome material is gone from the site.
 - **Colour follows the theme (owner, 2026-12-29; [`design.md`](../design.md) section 2).** Every page has a coloured
   ground, and the colour is one of the reader's theme (`--site-glow-1` to `-4`, or the accent), as are the large shapes
-  on it and the globe's glass. It replaced a fixed hue for each page, which looked the same in a bought theme.
+  on it and the globe's light. It replaced a fixed hue for each page, which looked the same in a bought theme.
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`), its frame still
   current.** Liquid poured into soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08:
   "make sure the content is always centered", "all the main pages have that same width"): three tracks with equal
@@ -415,7 +415,7 @@ and each has its own document.
 - **MJify** (`docs/superpowers/specs/2026-12-06-mjify-design.md`, `features/mjify/`). After 10 s without input (the page
   is prepared from 8 s) the centre of the screen morphs; any input reverses it within 700 ms. It does not run under
   Still or reduced motion, Data Saver, low-end hardware or an automated browser.
-- **The spine** (section 5) and **the planet** ([design/navigation.md](design/navigation.md); `lib/planet/`).
+- **The spine** (section 5) and **the globe** ([design/navigation.md](design/navigation.md); `lib/planet/`).
 
 ## 12. The full-screen viewport contract
 

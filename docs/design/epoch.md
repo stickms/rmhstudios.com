@@ -10,27 +10,29 @@
 
 The site is one sphere of four dimensions, and a page is one look at it. Behind every page are the same 48 linked
 circles (Hopf's picture of that sphere) seen from the page's own side and in the page's own colour. The
-[globe](navigation.md) is the same sphere seen from outside. So going somewhere is a **turn**, not a load: the space
-turns, the page swings out on the globe's arm and the next one swings in, and the document never goes away.
+[globe](navigation.md) is that sphere from outside, with the fire at its heart. So going somewhere is a **turn**, not a
+load: the space turns, the page swings out on the globe's arm and the next one swings in, and the document never goes
+away.
 
 What follows from it:
 
 - **A place has one colour, always.** On its page, in the globe when you point at it, and in the drop that opens when
-  you press it. The colour is the reader's theme's ([sets](sets.md#the-ground)).
+  you press it. The colour is the reader's theme's ([sets](sets.md#the-ground)). While a page comes the globe takes its
+  colour together with the space.
 - **Nothing is laid over a page.** What is in the way fades; what is behind stays as it is. There is no veil, no scrim
   and no dark sheet in the navigation, so there is no flash of one either.
 - **The space is alive.** It turns and leans slowly behind every page from the first paint, and a hand adds to that: a
-  press, a scroll. It is the only thing that moves by itself. Until 2026-12-30 the rule here was "nothing moves by
-  itself", which was ours and not the owner's, who asked for the site to be "fully animated and interactive and
-  optimized", with the animated parts there "alongside the website smoothly instead of popping in". What a page says
-  still stands still: only what is behind it moves. Under Still nothing does.
+  press, a scroll. It and the light in the globe are all that moves by itself. Until 2026-12-30 the rule here was
+  "nothing moves by itself", which was ours and not the owner's, who asked for the site to be "fully animated and
+  interactive and optimized", with the animated parts there "alongside the website smoothly instead of popping in". What
+  a page says still stands still: only what is behind it and beside it moves. Under Still nothing does.
 
 ## The passage, from one page to the next
 
 | When                  | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The press             | The place's colour opens as a drop under the hand and the space starts to turn. Over the drop comes the next page's own space, so a page that is slow leaves no empty window. A page whose colour is its own (a profile, a tag) waits for the document. The page sets off on the globe's arm and fades to a third in 110 ms, which is where it waits for a page that is slow. All of that is one animation, held until the page is let go: Chromium drops one that ended while the page's thread was busy, and the page stood there whole again |
-| The next page is here | This one goes the rest of the way, 3.5 degrees in all, and then comes [the swap](../web-rs.md#page-moves). The names on the globe keep the size and place they had                                                                                                                                                                                                                                                                                                                                                                              |
+| The next page is here | This one goes the rest of the way, 3.5 degrees in all, and then comes [the swap](../web-rs.md#page-moves). The names on the globe keep the place they had, and its light goes on                                                                                                                                                                                                                                                                                                                                                                |
 | Two frames later      | It takes over the space that is there already, as it stands. The next page swings in from the other side in 520 ms. Its first picture is the dearest one, so the swing starts after it and not under it                                                                                                                                                                                                                                                                                                                                         |
 
 Back turns the other way, and has its page's space in the drop too, unless that page comes back scrolled, where the
@@ -97,10 +99,6 @@ moment when one picture takes over from another. The title is as large as the co
   - Nothing that hangs on the scroll in WebKit or Firefox.
   - A box around the sheets that clips, or WebKit makes a layer of everything that comes after them.
   - In Firefox a sheet no larger than the window's longer side and an eighth.
-
-What made the globe's canvas dear, so that nobody puts it back: `clip()` on a 2D canvas makes every stroke under it
-about 15 times dearer in Chromium. Two colours at once are put together by `destination-in` and `destination-over`
-instead (`layered` in `globe/glass.ts`), and a gradient that does not change is painted once and laid down unscaled.
 
 ## References (SR1)
 

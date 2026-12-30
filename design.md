@@ -202,7 +202,7 @@ the work again.
   used by the feed, threads, profiles, articles and settings.
 - **The space and the globe** (`lib/planet/`, `components/shell/globe-nav.css`). Every page is one look at the same
   sphere of four dimensions, a page change is a turn of it ([the epoch](docs/design/epoch.md)), and the navigation is
-  that sphere from outside: clear glass with the places' names on it
+  that sphere from outside: a ball of plasma whose lightning ends at the places' names
   ([how it works and what it owes](docs/design/navigation.md)).
 - **Motion tokens** (`lib/motion.ts`). The shared durations and curves. A component names a token; a design that needs
   another adds one there. Content that arrives after the view has painted fades in (`components/ui/arrive.tsx`).

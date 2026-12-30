@@ -11,6 +11,8 @@ import { createElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
+import { FOOT_LINKS } from '@/components/shell/foot-links';
+import feed from '@/locales/en/feed.json';
 
 const state = vi.hoisted(() => ({ pathname: '/', unread: 0 }));
 
@@ -52,7 +54,7 @@ vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
 const { SiteShell } = await import('../SiteShell');
 const { SECTIONS, SIDEBAR_SECTIONS, currentSection, isViewerPath, pageOwnsPrimary } = await import('../sections');
 const { globeKeyAction } = await import('@/lib/planet/keys');
-const { lay } = await import('@/lib/planet/globe/lay');
+const { column } = await import('@/lib/planet/globe/tree');
 
 const ROOT = join(__dirname, '../../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -139,14 +141,25 @@ describe('the sidebar never scrolls: its places are on the globe, however many (
     expect(largest).toContain('data-place="/library"');
   });
 
-  it('stands them on the globe the glass is drawn at, in the stylesheet', () => {
+  it('stands them on the globe the light is drawn in, in the stylesheet', () => {
     const row = /\n\.site-sidebar__list > li \{([^}]*)\}/.exec(shell)![1]!;
-    for (const name of ['--globe-r', '--globe-x', '--globe-y']) {
+    const ball = /\n  \.globe-nav__ball,\n  \.site-sidebar \.globe-nav__still \{([^}]*)\}/.exec(css)![1]!;
+    for (const name of ['--globe-r', '--globe-ry', '--globe-x', '--globe-y']) {
       expect(css, name).toContain(`${name}:`);
       expect(row, name).toContain(`var(${name})`);
-      expect(/\n  \.globe-nav__planet \{([^}]*)\}/.exec(css)![1], name).toContain(`var(${name})`);
+      expect(ball, name).toContain(`var(${name})`);
     }
-    expect(row).toContain('translateY(calc(var(--y, 0) * var(--globe-r))) scale(var(--s, 1))');
+    expect(row).toContain('inset-block-start: calc(var(--globe-y) - 16px + (var(--y) - var(--h) / 2) * var(--globe-ry))');
+    expect(row).toContain('block-size: calc(var(--h) * var(--globe-ry))');
+  });
+
+  it('has the still tree in the document, once, with a limb for every place, for before the light and instead of it', () => {
+    const out = html('/library');
+    expect(out.match(/data-shape="column"/g)).toHaveLength(1);
+    expect(out.match(/data-shape="seed"/g)).toHaveLength(1);
+    // The open one is drawn when it is first wanted.
+    expect(out).not.toContain('data-shape="crown"');
+    expect(css).toMatch(/\[data-globe\] \.site-sidebar \.globe-nav__still \{\s*opacity: 0;\s*visibility: hidden;/);
   });
 
   it('shares its sticky box with the globe, so a page that rubber-bands carries both together', () => {
@@ -170,12 +183,14 @@ describe('the sidebar never scrolls: its places are on the globe, however many (
   });
 
   it('floats on a phone, and is a top layer only while the globe is out', () => {
-    for (const layer of ['dock', 'sky']) {
+    for (const layer of ['dock', 'ball']) {
       const rest = new RegExp(`\\n\\.globe-nav__${layer} \\{([^}]*)\\}`).exec(css)![1]!;
       expect(rest, layer).toContain('position: fixed');
-      expect(rest, layer).toContain('z-index: var(--z-floating)');
+      expect(rest, layer).toMatch(/z-index: (calc\()?var\(--z-floating\)/);
     }
-    expect(css).toMatch(/\[data-globe-wide\] \.globe-nav__sky \{[^}]*z-index: var\(--z-hub-orb-open\);/);
+    expect(css).toMatch(
+      /\.globe-nav:is\(\[data-open\], \[data-homing\]\) \.globe-nav__ball \{[^}]*z-index: var\(--z-hub-orb-open\);/,
+    );
   });
 });
 
@@ -261,6 +276,12 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
   });
 });
 
+describe('the words of the row at the foot', () => {
+  it('are all in the English catalog, from which they are translated', () => {
+    expect(feed).toMatchObject(Object.fromEntries(FOOT_LINKS.map((link) => [link.tKey, link.label])));
+  });
+});
+
 describe('the globe (docs/design/navigation.md)', () => {
   it('opens by a button with aria-expanded and aria-controls naming the places, labelled Open navigation', () => {
     const out = html();
@@ -299,7 +320,7 @@ describe('the globe (docs/design/navigation.md)', () => {
     const current = links.filter((l) => l.includes('aria-current="page"'));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/games"');
-    for (const link of links) expect(link).toMatch(/style="--y:-?[\d.]+;--s:[\d.]+"/);
+    for (const link of links) expect(link).toMatch(/style="--y:-?[\d.]+;--h:[\d.]+;--x:[\d.]+;--s:[\d.]+"/);
     expect(pins.match(/globe-nav__pin-name/g)!.length).toBe(links.length);
     // The front page is named by the section word.
     expect(pins).toMatch(/globe-nav__pin-name">Feed</);
@@ -317,15 +338,15 @@ describe('the globe (docs/design/navigation.md)', () => {
     expect(peek).toMatch(/<a href="\/create" data-side="next" tabindex="-1">/i);
   });
 
-  it('keeps the script out of the page\'s own (it is fetched), and draws the glass on canvases of its own', () => {
+  it('keeps the script out of the page\'s own (it is fetched), and draws the light on canvases of its own', () => {
     const src = read('components/shell/GlobeNav.tsx');
     expect(src).toMatch(/void import\('@\/lib\/planet\/planet'\)/);
     // Where the names stand is all the page itself has of it.
-    expect(src.replace("from '@/lib/planet/globe/lay'", '')).not.toMatch(/from\s+['"]@\/lib\/planet/);
+    expect(src.replace(/from '@\/lib\/planet\/globe\/(tree|still)'/g, '')).not.toMatch(/from\s+['"]@\/lib\/planet/);
     expect(src).not.toMatch(/Worker|getContext|requestAnimationFrame|<canvas/);
     // The still globe is there without it: the canvas hides it, not the other way round.
     expect(read('components/shell/globe-nav.css')).toMatch(
-      /\[data-globe\] \.globe-nav__planet,\n\[data-globe\] \.globe-nav__pins::before \{\s*visibility: hidden;/,
+      /\[data-globe\] \.globe-nav :is\(\.globe-nav__still, \.globe-nav__moon\),\n[^{]*\{\s*opacity: 0;/,
     );
   });
 });
@@ -334,11 +355,11 @@ describe('the account\'s bar while the globe is out (G3a; owner, 2026-11-13)', (
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const bar = (out: string) => /<div class="globe-nav__bar"[^>]*>([\s\S]*?)<\/div>/.exec(out)!;
 
-  it('signed out: Sign in, Search, Settings, each an icon with a short label', () => {
+  it('signed out: Sign in, Search, Settings, Help, each an icon with a short label', () => {
     const [whole, inner] = bar(html());
     expect(whole).toMatch(/^<div class="globe-nav__bar" role="group" aria-label="Account" inert=""/);
     const labels = [...inner!.matchAll(/globe-nav__bar-label">([^<]+)</g)].map((m) => m[1]);
-    expect(labels).toEqual(['Sign in', 'Search', 'Settings']);
+    expect(labels).toEqual(['Sign in', 'Search', 'Settings', 'Help and feedback']);
     expect(inner).toMatch(/<a [^>]*href="\/login"/);
     expect(inner).toMatch(/<a [^>]*href="\/settings"/);
     // The edition toggle and "All sections" left the bar (owner, 2026-11-13): Appearance and /sections keep them.
@@ -346,9 +367,9 @@ describe('the account\'s bar while the globe is out (G3a; owner, 2026-11-13)', (
     expect(inner).not.toContain('edition');
     // Every item leads with an icon that is decoration, and is a focus stop of the open globe.
     const items = [...inner!.matchAll(/<(?:a|button)[^>]*class="globe-nav__bar-item"[^>]*>/g)].map((m) => m[0]);
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
     for (const item of items) expect(item).toContain('data-globe-stop=""');
-    expect(inner!.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(3);
+    expect(inner!.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(4);
     // Search is a link to the page that searches, which the palette answers where script runs.
     expect(inner).toMatch(/<a [^>]*href="\/explore"[^>]*data-palette=""/);
     // Nothing in the menu writes a post (T7): the sidebar's button is the only one.
@@ -376,7 +397,7 @@ describe('the account\'s bar while the globe is out (G3a; owner, 2026-11-13)', (
     expect(rest).toContain('grid-template-columns: 1fr 48px 48px 72px 48px 48px 1fr');
     expect(css).toMatch(/\.globe-nav__bar-item:nth-child\(3\) \{\s*grid-column: 5;/);
     expect(rest).toContain('z-index: calc(var(--z-hub-orb-open) + 1)');
-    expect(css).toMatch(/\[data-globe-out\] \.globe-nav__dock \{\s*z-index: calc\(var\(--z-hub-orb-open\) \+ 2\);/);
+    expect(css).toMatch(/\[data-homing\]\) \.globe-nav__dock \{\s*z-index: calc\(var\(--z-hub-orb-open\) \+ 2\);/);
   });
 
   it('gives every item a 44px target', () => {
@@ -418,14 +439,14 @@ describe('the globe\'s stylesheet', () => {
 
   it('never transitions a layout property, blurs nothing, and does not move under Still', () => {
     const props = [...css.matchAll(/transition:\s*([^;]+);/g)]
-      .filter((m) => m[1]!.trim() !== 'none')
+      .filter((m) => !m[1]!.trim().startsWith('none'))
       .flatMap((m) =>
         m[1]!
           .replace(/\([^()]*\)/g, '()')
           .split(',')
           .map((part) => part.trim().split(/\s+/)[0]),
       );
-    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate', 'transform']));
+    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate', 'transform', 'background-color']));
     expect(css).not.toMatch(/backdrop-filter|[^-]filter:|blur\(/);
     expect(css).toMatch(/data-jelly-motion='still'[^{]*\{\s*transition: none;/);
   });
@@ -436,8 +457,9 @@ describe('the globe\'s stylesheet', () => {
 
   it('tells the place on screen by its size and weight, not by a colour alone', () => {
     const shell = read('components/shell/site-shell.css');
-    expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\] \{\s*font-weight: 700;/);
-    expect(css).toMatch(/\.globe-nav__pin\[aria-current='page'\] \{\s*font-weight: 700;/);
+    // Both let go of it for the place that was pressed, as soon as it is.
+    expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\],[^{]*\{\s*font-weight: 700;/);
+    expect(css).toMatch(/\.globe-nav__pin:is\(\[aria-current='page'\][^{]*\{\s*font-weight: 700;/);
   });
 });
 
@@ -451,7 +473,7 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
   });
 
   it('rings the focused place round its word', () => {
-    expect(shell).toMatch(/\.site-sidebar__link:focus-visible \{\s*outline: 2\.5px solid var\(--site-text\);/);
+    expect(shell).toMatch(/\.site-sidebar__link:focus-visible \{\s*outline: 2\.5px solid var\(--planet-on\);/);
   });
 
   it('writes no text under 12px in the shell, and names the phone inbox by its content so the count is read', () => {
@@ -470,14 +492,23 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
     );
   });
 
-  // The rows are as many as the reader's places, on one globe. A finger that lands makes the one under it 44px and more.
-  it('brings a name up to the finger that lands on it', () => {
-    expect(read('lib/planet/planet.ts')).toMatch(/on<PointerEvent>\(aside, 'pointerdown'[\s\S]{0,80}'touch'\) point\(/);
-    const items = Array.from({ length: 13 }, () => ({ room: 1, wide: 8 }));
-    for (const { y } of lay(items, { here: 0, middle: false })) {
-      const held = lay(items, { here: 0, hand: y, middle: false }).find((s) => Math.abs(s.y - y) <= s.high / 2)!;
-      // On the shortest iPad: a globe of 300px.
-      expect(held.high * 300).toBeGreaterThanOrEqual(44);
-    }
+  // The rows are as many as the reader's places, on one globe: about 33px each on the shortest iPad, whose globe is 309px
+  // from its middle to its top. A finger that lands has 44px on the name it is on, reads it larger, goes on along them from
+  // there, and lets go on one.
+  it('lets a finger go along the names and choose by letting go, with 44px for the one it is on', () => {
+    const src = read('lib/planet/planet.ts');
+    expect(src).toMatch(/on<PointerEvent>\(aside, 'pointerdown'/);
+    expect(src).toMatch(/type === 'pointerup' && first && held && held !== first\) held\.link\?\.click\(\)/);
+    const near = Number(/const FINGER = (\d+);/.exec(src)![1]);
+    expect(2 * near).toBeGreaterThanOrEqual(44);
+    expect(src).toMatch(/finger && held && Math\.abs\(by - stands\[names\.indexOf\(held\)\]!\.y\) \* big\.ry < FINGER/);
+    expect(shell).toMatch(/\.site-sidebar__list \{[^}]*touch-action: none;/);
+    const rows = Array.from({ length: 13 }, () => ({ room: 1, wide: 5 }));
+    column(rows, 0).forEach(({ high, size }, i) => {
+      expect(high * 309).toBeGreaterThanOrEqual(30);
+      // The next one begins before the last one's 44px are over, so nothing lies between them.
+      expect(high * 309).toBeLessThan(near * 4);
+      expect(column(rows, 0, i)[i]!.size).toBeGreaterThan(size);
+    });
   });
 });

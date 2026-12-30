@@ -405,17 +405,22 @@ BASE_URL=http://localhost:7005 node testing/e2e/early-page.mjs                  
 
 ### 5d. The globe and the space, frame by frame (hand-run in Chromium, Firefox and WebKit)
 
-`testing/e2e/liquid-frames.mjs` reads every frame while a hand points, presses and goes from page to page: the name
-under the pointer comes nearer and stays under it, no name jumps when the next page takes the last one's place, the page
-goes once and the next one comes once without a cut, the next colour opens before the next page is there, there is a
-space and the globe in every frame, and a second later only the space moves, on the compositor. Run it after any change
-to `lib/planet/` or `web-rs/crates/client/`. It prints how long frames took and does not judge them, since that is the
+`testing/e2e/liquid-frames.mjs` reads every frame while a hand points, presses and goes from page to page. The light
+takes over from the still tree without a step; it is alive, 40 seconds on as well, and not drawn in a hidden tab or
+under Still; the still tree is gone where there is light; the limb of the name pointed at lights up while the names stay
+where they are; the phone's ball opens and closes with its names on it, is never blank, and ends as the same tree when
+the light was held up or not there yet; no name jumps when the next page takes the last one's place; the page goes once
+and the next one comes once without a cut, with its colour there first; the globe ends in the colours that page has when
+it is loaded; and a second later the page's own thread asks for no frame. Where the browser has no WebGL in a worker
+(Playwright's WebKit on Linux) it says so, and holds the still tree to the rest. Run it after any change to
+`lib/planet/` or `web-rs/crates/client/`. It prints how long frames took and does not judge them, since that is the
 machine's doing. Playwright's WebKit is Safari's engine; Safari itself is checked on macOS.
 
 ```bash
 BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs
 BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs --browser webkit
-BASE_URL=http://localhost:7005 xvfb-run -a node testing/e2e/liquid-frames.mjs --browser firefox
+# Firefox needs a screen of 24 bits, or it has no WebGL
+BASE_URL=http://localhost:7005 xvfb-run -a -s "-screen 0 1800x1100x24" node testing/e2e/liquid-frames.mjs --browser firefox
 ```
 
 ### 5e. Page moves (hand-run in Chromium, Firefox and WebKit)
@@ -445,8 +450,8 @@ that [`design.md`](../design.md) section 1 owes a reader who sets Motion to Stil
 with Motion set to Still and over a 1.5 s window once the page has settled: no `requestAnimationFrame` callback is
 pending and none is requested. The number of WebGL contexts and workers is logged and no longer asserted (Steel's
 one-context limit was retired on 2026-12-06). Then, at 390 x 844 on `/`: the globe is a button with
-`aria-expanded=false` that controls a nav, a tap opens it (every place in view, one under the other), Escape closes it
-and returns focus, and frames stop once the move is over.
+`aria-expanded=false` that controls a nav, a tap opens it (every place in view, two to a row, 44px high each), Escape
+closes it and returns focus, and frames stop once the move is over.
 
 ```bash
 pnpm build && PORT=7005 node .output/server/index.mjs

@@ -7,7 +7,8 @@ import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 import { SIDEBAR_NAV, SIDEBAR_PINNABLE, isNavGroup, isNavLeafActive, type NavLeaf } from '@/lib/sidebar-nav';
 import { GlobeBar } from './GlobeBar';
-import { lay, standStyle, wide } from '@/lib/planet/globe/lay';
+import { still } from '@/lib/planet/globe/still';
+import { crown, seed, standStyle, wide } from '@/lib/planet/globe/tree';
 import { SECTIONS, currentSection, viewerPathFor } from './sections';
 import { usePathname } from './shell-router-state';
 import { useSidebarArrangement } from './use-layout-prefs';
@@ -18,8 +19,14 @@ import './globe-nav.css';
 const LEAVES: readonly NavLeaf[] = SIDEBAR_NAV.flatMap((item) => (isNavGroup(item) ? item.children : [item]));
 
 /**
- * The globe (docs/design/navigation.md), as plain markup: the still ball, the button on it (all a phone has at rest), every
- * place as a name on its curve, and the account's bar. globe-nav.css draws it at rest and lib/planet moves it; this
+ * The small ball's still tree. The server draws it with the page; in the browser it stays as it came, so the code that
+ * draws it is not sent (lib/planet draws it for a page that came without).
+ */
+const MOON = import.meta.env.SSR ? still('seed', seed(12), null) : '';
+
+/**
+ * The globe (docs/design/navigation.md), as plain markup: the small ball with the button on it (all a phone has at rest),
+ * every place as a name at the end of its limb, and the account's bar. globe-nav.css draws it at rest and lib/planet moves it; this
  * component holds no state of it, and writes none of the attributes that file owns. Rust draws the same markup
  * (web-rs/crates/ui/src/shell/globe.rs).
  *
@@ -61,10 +68,10 @@ export function GlobeNav() {
   const wordFor = (place: NavLeaf): string =>
     place.href === '/' ? labels.front : t(place.tKey, { defaultValue: place.label });
   const current = places.findIndex((place) => isNavLeafActive(pathname, place));
-  const stands = lay(
-    places.map((place) => ({ room: 1, wide: wide(wordFor(place)) })),
-    { here: current < 0 ? null : current, middle: true },
-  ).map(standStyle);
+  const stands = crown(
+    places.map((place) => wide(wordFor(place))),
+    current < 0 ? null : current,
+  ).map((stand, i) => standStyle('crown', stand, i));
 
   const navId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -91,10 +98,8 @@ export function GlobeNav() {
     // The floating stack (cookie notice, mini-player) lifts clear of it (comfort-suite.css).
     <div ref={rootRef} className="globe-nav" data-floating="hub">
       <div className="globe-nav__veil" aria-hidden />
-      <div className="globe-nav__sky" aria-hidden>
-        <div className="globe-nav__planet" />
-      </div>
       <div className="globe-nav__dock">
+        <div className="globe-nav__moon" aria-hidden suppressHydrationWarning dangerouslySetInnerHTML={{ __html: MOON }} />
         <button
           type="button"
           className="globe-nav__globe"
@@ -128,6 +133,8 @@ export function GlobeNav() {
           {open}
         </a>
       </div>
+      {/* All of it that moves: the light, which the script puts in, and the names. */}
+      <div className="globe-nav__ball">
       <nav
         id={navId}
         className="globe-nav__pins"
@@ -158,6 +165,7 @@ export function GlobeNav() {
           );
         })}
       </nav>
+      </div>
       <GlobeBar />
     </div>
   );

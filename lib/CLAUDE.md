@@ -102,7 +102,7 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   haptics, idle callbacks, wake lock, fullscreen, WebGL detection). `app-toast.ts` is the toast store for the
   full-screen apps.
 - **The globe and the space:** `planet/` is the navigation and the way from page to page, run by both editions
-  ([navigation](../docs/design/navigation.md), [the epoch](../docs/design/epoch.md)). `planet/space/worker.ts` draws the
+  ([navigation](../docs/design/navigation.md), [the epoch](../docs/design/epoch.md)). `planet/globe/worker.ts` draws the
   globe, the stylesheet draws and moves the space, the compositor moves the names, and nothing there has a loop on the
   page's own thread. `lib/low-end.ts` is the separate capability read (`isLowEndCapability()`, `softRenderDetected()`)
   for games and RUM; it is never a class on `<html>` (`lib/__tests__/no-perf-lite.test.ts`). The Motion setting
