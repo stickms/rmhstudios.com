@@ -7,7 +7,6 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Element, HtmlInputElement, KeyboardEvent};
 
 use super::{Held, bottom, compose, menus, refresh, set_attr};
-use crate::address::segment;
 use crate::browser::dom::{self, esc};
 use crate::browser::{api, document, lazy, page_locale};
 use crate::calc::chat_commands::{self as commands, COMMANDS, When};
@@ -15,7 +14,7 @@ use crate::i18n::use_t;
 use crate::islands::toast;
 
 fn list(talk: &Held) -> Option<Element> {
-    talk.within(".talk-commands")
+    talk.within(".talk-commands:not(.talk-mentions)")
 }
 
 /// Takes the list off the page.
@@ -155,7 +154,7 @@ pub fn run(talk: &Held, text: &str) -> bool {
 
 /// Sends a line to the server's command runner.
 pub fn post(talk: &Held, text: String, from_field: bool) {
-    let path = ["/api/chats/dm/", &segment(&talk.id()), "/command"].concat();
+    let path = talk.chat().path("/command");
     let talk = talk.clone();
     spawn_local(async move {
         match api::send::<Value>("POST", &path, &json!({ "text": text })).await {

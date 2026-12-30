@@ -630,6 +630,7 @@ WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
 COPY web-rs/crates ./web-rs/crates
 COPY --from=rust-planner /src/components ./components
+COPY --from=rust-planner /src/lib ./lib
 COPY scripts/web-rs/client.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && chown -R 1001:1001 /layers/web-rs-client/app \
@@ -639,6 +640,7 @@ FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 COPY --from=rust-planner /src/components /src/components
+COPY --from=rust-planner /src/lib /src/lib
 RUN cargo build --release --locked -p site-server \
     && mkdir -p /layers/web-rs/app/web-rs \
     && cp target/release/rmh-web /layers/web-rs/app/web-rs/rmh-web \

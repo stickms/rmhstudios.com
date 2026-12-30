@@ -9,8 +9,8 @@
      list. Taken: the count stands large beside the list and stays as it scrolls. Not taken: the photography.
    Cost: gradients drawn once; a row moves once as it is torn, and the tape once as it arrives. */
 .tape-page,.talk-page{
-  --tape-ink:oklch(from var(--site-accent) .46 .15 h);
-  --tape-on-ink:#fffaf0;
+  --tape-ink:oklch(from var(--set-hue,var(--site-accent)) .46 min(calc(c*1.2),.15) h);
+  --tape-on-ink:oklch(from var(--set-hue,var(--site-accent)) .985 min(c,.012) h);
   --tape-hole:var(--ground,var(--site-bg));
   container-type:inline-size;
   color:var(--site-text);
@@ -285,6 +285,8 @@ html:not([data-jelly-motion=still]) .mail-hole[data-arrived] .mail-letter{animat
 .talk-composer{display:grid;gap:.375rem;padding:.5rem;border-top:1px solid var(--site-border)}
 .talk-field{width:100%;min-height:44px;max-height:8rem;resize:none;padding:.625rem .75rem;border-radius:var(--site-radius);font-size:1rem;line-height:1.5;color:var(--site-text)}
 .talk-field[hidden]{display:none}
+/* A long group name in the invitation to write is cut, not wrapped out of sight. */
+.talk-field::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .talk-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start}
 .talk-tools [data-act=send]{margin-inline-start:auto;min-height:44px}
 .talk-count{font-size:.75rem;color:var(--site-text-muted)}
@@ -445,3 +447,33 @@ html:not([data-jelly-motion=still]) .talk-msg[data-swiping]>.talk-slip{transitio
 /* The conversation takes the window: the column's room for the page's end would only scroll it away. */
 html .site-shell .site-main.site-main:has(>.talk-page){padding-bottom:0}
 .talk-sheet [data-slot=button]{min-height:44px}
+/* Groups: whose words, mentions, replies beside a message, the info dialog and an invite. */
+.talk-from{grid-column:1/-1;margin:0;font-size:.8125rem;font-weight:600}
+.talk-msg>.talk-from~.talk-slip{grid-column:1}
+.talk-mention{text-decoration:underline;text-underline-offset:.15em}
+.talk-mention[data-mention-me]{font-weight:700}
+.talk-thread-open{grid-column:1/-1;display:inline-flex;align-items:center;gap:.375rem;min-height:44px;color:var(--site-text-muted);font-size:.875rem;text-decoration:underline;cursor:pointer}
+.talk-name{display:inline-flex;align-items:center;min-height:44px;max-width:100%;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.talk-name bdi{overflow:hidden;text-overflow:ellipsis}
+.talk-members{display:none}
+.talk-mentions li{display:flex;align-items:center;gap:.5rem}
+.talk-mentions img{width:2rem;height:2rem;border-radius:999px;corner-shape:round}
+.talk-replies-list ul{display:grid;gap:.75rem;margin:0;padding:0;list-style:none}
+.talk-thread-parent{padding-block-end:.75rem;border-bottom:1px solid var(--site-border)}
+.talk-info ul{display:grid;gap:.25rem;margin:0;padding:0;list-style:none}
+.talk-info summary{display:list-item;align-content:center;min-height:44px;font-weight:600;cursor:pointer}
+.talk-info details{display:grid;gap:.5rem;border-top:1px solid var(--site-border)}
+.talk-info details>*+*{margin-block-start:.5rem}
+.talk-info__name{display:grid;grid-template-columns:1fr auto;align-items:end;gap:.5rem}
+.talk-info__member,.talk-info__link{display:flex;align-items:center;gap:.625rem;min-height:44px}
+.talk-info__face{width:2rem;height:2rem;flex:none;border-radius:999px;corner-shape:round}
+.talk-info__who{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.talk-info__acts{display:flex;flex-wrap:wrap;justify-content:flex-end}
+.talk-info__acts [aria-pressed=true]{border:2px solid}
+.talk-info__person,.talk-info__picked{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;text-align:start}
+.talk-info__person{width:100%}
+.talk-info__picked{margin-inline-end:.25rem;padding:0 .75rem;border:1px solid var(--site-border);border-radius:var(--site-radius)}
+.talk-info__mention{display:grid;min-height:44px;align-content:center;overflow-wrap:anywhere}
+.mail-invite{margin:1rem auto;width:min(32rem,calc(100% - 2rem));overflow-wrap:anywhere}
+.mail-invite [data-act=join]{min-height:44px}
+.mail-hole[hidden]{display:none}

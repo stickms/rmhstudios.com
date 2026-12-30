@@ -64,7 +64,11 @@ pub fn attach() {
         if let Some(field) = target(&event).and_then(|t| t.dyn_into::<HtmlInputElement>().ok())
             && field.class_list().contains("mail-search")
         {
-            search(&held, field.value());
+            if held.groups() {
+                sift(&held);
+            } else {
+                search(&held, field.value());
+            }
         }
     });
     let held = page.clone();
@@ -101,13 +105,20 @@ impl Page {
         find(&self.root, selector)
     }
 
+    /// The cabinet holds group chats.
+    fn groups(&self) -> bool {
+        self.root.get_attribute("data-kind").as_deref() == Some("group")
+    }
+
     /// The part's address for the view on screen.
     fn path(&self) -> String {
-        match self.state.borrow().view.as_str() {
-            "all" => "/api/rs/messages".into(),
-            "unread" => "/api/rs/messages?filter=unread".into(),
-            folder => ["/api/rs/messages?folder=", &segment(folder)].concat(),
-        }
+        let base = if self.groups() { "/api/rs/messages?tab=groups&" } else { "/api/rs/messages?" };
+        let view = match self.state.borrow().view.as_str() {
+            "all" => String::new(),
+            "unread" => "filter=unread".into(),
+            folder => ["folder=", &segment(folder)].concat(),
+        };
+        [base, &view].concat()
     }
 }
 
@@ -245,6 +256,26 @@ async fn refresh(page: Held, fresh: bool) {
     }
     localise(&rows);
     watch_end(&page);
+    if page.groups() {
+        sift(&page);
+    }
+}
+
+/// The groups are all on the page, so a search only hides the rows that do not match.
+fn sift(page: &Page) {
+    let Some(field) = find::<HtmlInputElement>(&page.root, ".mail-search") else { return };
+    let typed = field.value().trim().to_lowercase();
+    let mut shown = 0;
+    let rows = all::<Element>(&page.root, ".mail-hole[data-name]");
+    for row in &rows {
+        let on = row.get_attribute("data-name").is_some_and(|n| n.to_lowercase().contains(&typed));
+        set_attr(row, "hidden", (!on).then_some(""));
+        shown += u32::from(on);
+    }
+    if let Some(note) = page.within("[data-none-match]") {
+        note.set_text_content(Some(&page.word("data-none-match")));
+        set_attr(&note, "hidden", (shown > 0 || rows.is_empty()).then_some(""));
+    }
 }
 
 fn row_of(row: &Element) -> (String, String, u32) {
@@ -381,7 +412,9 @@ fn clicked(page: &Held, event: &Event) {
     }
     let Ok(Some(button)) = at.closest("[data-act]") else { return };
     match button.get_attribute("data-act").unwrap_or_default().as_str() {
+        "new" if page.groups() => spawn_local(new_group(page.clone())),
         "new" => spawn_local(new_chat(page.clone())),
+        "join" => join(page.clone(), button),
         "more" => carry_on(page.clone()),
         "read-all" => read_all(page.clone()),
         "away" => spawn_local(away(page.clone())),
@@ -484,6 +517,94 @@ async fn new_chat(page: Held) {
                 }
             }
         });
+    });
+}
+
+async fn new_group(page: Held) {
+    let Some(html) = template(&page.root, ".mail-t-new") else { return };
+    let Some(dialog) = open(html).await else { return };
+    let Some(field) = find::<HtmlElement>(dialog.content(), "input") else { return };
+    focus(&field);
+    let at = dialog.clone();
+    dialog.on("click", move |_, event| {
+        if target(&event).and_then(|t| t.closest("[data-act='close']").ok().flatten()).is_some() {
+            at.close();
+        }
+    });
+    let held = page;
+    dialog.on("submit", move |content, event| {
+        event.prevent_default();
+        let Some(form) = find::<Element>(content, "form") else { return };
+        let name = value_of(&form, "name").trim().to_owned();
+        let members: Vec<String> = value_of(&form, "members")
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .map(|m| m.trim_start_matches('@').to_owned())
+            .filter(|m| !m.is_empty())
+            .collect();
+        let Some(submit) = find::<Element>(&form, "button[type='submit']") else { return };
+        if name.is_empty() || submit.has_attribute("disabled") {
+            return;
+        }
+        set_attr(&submit, "disabled", Some(""));
+        let held = held.clone();
+        spawn_local(async move {
+            let sent =
+                api::send::<Value>("POST", "/api/group-chats", &json!({ "name": name, "members": members })).await;
+            match sent {
+                Ok(answer) if answer["id"].is_string() => {
+                    let to = ["/groups/", &segment(answer["id"].as_str().unwrap_or_default())].concat();
+                    match answer["refused"].as_u64().unwrap_or_default() {
+                        0 => super::go(&to),
+                        // A count and never a name: who could not be added is not said.
+                        refused => {
+                            let which = if refused == 1 { "data-refused-one" } else { "data-refused-other" };
+                            let said = held.word(which).replace("{{count}}", &refused.to_string());
+                            form.set_inner_html(
+                                &[
+                                    "<p role=\"status\">",
+                                    &super::dom::esc(&said),
+                                    "</p><a data-slot=\"button\" data-variant=\"primary\" class=\"mail-go\" href=\"",
+                                    &super::dom::esc(&to),
+                                    "\">",
+                                    &super::dom::esc(&held.word("data-open")),
+                                    "</a>",
+                                ]
+                                .concat(),
+                            );
+                        }
+                    }
+                }
+                other => {
+                    let said = other.err().and_then(|e| e.message).unwrap_or_else(|| held.word("data-create-failed"));
+                    if let Some(line) = find::<Element>(&form, ".mail-error") {
+                        line.set_text_content(Some(&said));
+                    }
+                    set_attr(&submit, "disabled", None);
+                }
+            }
+        });
+    });
+}
+
+/// Takes the invite up, and opens the group.
+fn join(page: Held, button: Element) {
+    let code = button.get_attribute("data-code").unwrap_or_default();
+    set_attr(&button, "disabled", Some(""));
+    spawn_local(async move {
+        let path = ["/api/group-invites/", &segment(&code), "/join"].concat();
+        match api::act::<Value>("POST", &path).await {
+            Ok(answer) if answer["chatId"].is_string() => {
+                super::go(&["/groups/", &segment(answer["chatId"].as_str().unwrap_or_default())].concat());
+            }
+            other => {
+                let said = other.err().and_then(|e| e.message).unwrap_or_else(|| page.word("data-join-failed"));
+                if let Some(line) = page.within(".mail-error") {
+                    line.set_text_content(Some(&said));
+                    set_attr(&line, "hidden", None);
+                }
+                set_attr(&button, "disabled", None);
+            }
+        }
     });
 }
 

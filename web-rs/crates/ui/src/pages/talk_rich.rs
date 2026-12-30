@@ -42,9 +42,18 @@ pub(super) struct Pin {
     created_at: String,
 }
 
-fn name_in(id: &str, viewer: &str, other: &str) -> String {
+/// Who a line can name: the reader, and the other side or the members of a group.
+pub(super) struct Names<'a> {
+    pub(super) viewer: &'a str,
+    pub(super) other: &'a str,
+    /// Each member's id and the name they go by.
+    pub(super) members: Vec<(&'a str, &'a str)>,
+}
+
+fn name_in(id: &str, names: &Names) -> String {
     let t = use_t("f-messaging");
-    if id == viewer {
+    let other = names.members.iter().find(|m| m.0 == id).map_or(names.other, |m| m.1);
+    if id == names.viewer {
         t.s("you", "You").to_owned()
     } else if other.is_empty() {
         t.s("someone", "Someone").to_owned()
@@ -63,11 +72,14 @@ fn duration(seconds: u64) -> &'static str {
 }
 
 /// A line about the chat, said in the reader's language from what happened; the stored words are the fallback.
-pub(super) fn line(meta: Option<&Value>, fallback: &str, viewer: &str, other: &str) -> (Icon, String) {
+pub(super) fn line(meta: Option<&Value>, fallback: &str, names: &Names) -> (Icon, String) {
     let t = use_t("f-messaging");
     let none = Value::Null;
     let meta = meta.unwrap_or(&none);
-    let who = |key: &str| name_in(meta[key].as_str().unwrap_or_default(), viewer, other);
+    let who = |key: &str| name_in(meta[key].as_str().unwrap_or_default(), names);
+    if let Some(said) = managed(meta, names) {
+        return said;
+    }
     match meta["action"].as_str() {
         Some("timer") => match meta["seconds"].as_u64() {
             None | Some(0) => (
@@ -115,6 +127,60 @@ pub(super) fn line(meta: Option<&Value>, fallback: &str, viewer: &str, other: &s
     }
 }
 
+/// A change to a group itself (`GroupManageLine.tsx`): who did it, and to whom.
+fn managed(meta: &Value, names: &Names) -> Option<(Icon, String)> {
+    let t = use_t("group-chat-admin");
+    let admins = use_t("group-admins");
+    let text = |key: &str| meta[key].as_str().unwrap_or_default();
+    let name_of = |id: &str| names.members.iter().find(|m| m.0 == id).map(|m| m.1.to_owned());
+    let someone = || t.s("actor-someone", "Someone").to_owned();
+    let actor = || {
+        let id = text("actorId");
+        if id == names.viewer { t.s("actor-you", "You").to_owned() } else { name_of(id).unwrap_or_else(someone) }
+    };
+    // Someone removed is no longer among the members, so the line kept their name.
+    let target = || {
+        if text("targetId") == names.viewer {
+            return t.s("target-you", "you").to_owned();
+        }
+        let stored = || meta["targetName"].as_str().map(str::to_owned);
+        name_of(text("targetId")).or_else(stored).unwrap_or_else(someone)
+    };
+    // The names go in last, so one that holds braces is left as written.
+    let both =
+        |said: &str| said.replace("{{target}}", "\u{1}").replace("{{name}}", &actor()).replace('\u{1}', &target());
+    Some(match meta["action"].as_str()? {
+        "rename" => (
+            Icon::Pencil,
+            t.s("line-renamed", "{{name}} renamed the group to {{group}}")
+                .replace("{{group}}", "\u{1}")
+                .replace("{{name}}", &actor())
+                .replace('\u{1}', text("name")),
+        ),
+        "add" => (Icon::UserPlus, both(t.s("line-added", "{{name}} added {{target}}"))),
+        "remove" => (Icon::UserMinus, both(t.s("line-removed", "{{name}} removed {{target}}"))),
+        "owner" if text("targetId") == names.viewer => {
+            (Icon::Crown, t.s("line-owner-you", "You are now the owner").to_owned())
+        }
+        "owner" => (Icon::Crown, t.s("line-owner", "{{target}} is now the owner").replace("{{target}}", &target())),
+        "admin-added" => (Icon::ShieldCheck, both(admins.s("line-admin-added", "{{name}} made {{target}} an admin"))),
+        "admin-removed" => {
+            let mut said = both(admins.s("line-admin-removed", "{{name}} removed {{target}} as an admin"));
+            if let Some(links) = meta["revokedLinks"].as_u64().filter(|n| *n > 0) {
+                let count = admins.count(
+                    "line-links-revoked",
+                    "{{count}} invite link revoked",
+                    "{{count}} invite links revoked",
+                    links as usize,
+                );
+                said = [&said, ". ", &count].concat();
+            }
+            (Icon::ShieldOff, said)
+        }
+        _ => return None,
+    })
+}
+
 fn heading(icon: Icon, said: &str) -> String {
     ["<p class=\"talk-card__title\">", &markup(icon, "size-5"), "<span dir=\"auto\">", &esc(said), "</span></p>"]
         .concat()
@@ -123,7 +189,12 @@ fn heading(icon: Icon, said: &str) -> String {
 /// The card of a message that is not words. None for every other kind.
 pub(super) fn card(kind: &str, meta: Option<&Value>, poll: Option<&Poll>, author: &str) -> Option<String> {
     let t = use_t("f-messaging");
-    let meta = meta?;
+    // A group's poll rides on an ordinary message, and says nothing else about itself.
+    let none = Value::Null;
+    let meta = match (kind, meta) {
+        ("poll", meta) => meta.unwrap_or(&none),
+        (_, meta) => meta?,
+    };
     let html = match kind {
         "dice" => {
             let rolls: Vec<String> =

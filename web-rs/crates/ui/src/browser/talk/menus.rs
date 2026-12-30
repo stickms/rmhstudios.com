@@ -13,7 +13,7 @@ use crate::address::segment;
 use crate::browser::compose::popover::{Menu, Popover};
 use crate::browser::dom::{self, esc, on};
 use crate::browser::lazy::Sheet;
-use crate::browser::{api, lazy, window};
+use crate::browser::{api, document, lazy, window};
 use crate::calc::placement::{Align, Side};
 use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
@@ -93,6 +93,7 @@ pub fn react(talk: &Held, id: String, emoji: String) {
 
 pub fn message(talk: &Held, anchor: &Element, row: &Element) {
     let Some(id) = row.get_attribute("data-id") else { return };
+    let group = talk.group();
     let mine = row.class_list().contains("talk-msg--mine");
     let gone = row.has_attribute("data-gone");
     let text = text_of(row);
@@ -121,11 +122,17 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
         ]
         .concat();
     }
-    if mine && said && age < EDIT_MS && !row.has_attribute("data-voice") {
+    // A group's messages are not edited, quoted, hidden or unsent.
+    if group && !gone {
+        html += &item("thread", Icon::MessageSquareText, &talk.word("thread"));
+    }
+    if !group && mine && said && age < EDIT_MS && !row.has_attribute("data-voice") {
         html += &item("edit", Icon::Pencil, &talk.word("edit"));
     }
     if said {
-        html += &item("reply", Icon::Reply, &talk.word("reply"));
+        if !group {
+            html += &item("reply", Icon::Reply, &talk.word("reply"));
+        }
         html += &item("copy", Icon::Copy, &talk.word("copy"));
     }
     let forwards = row.get_attribute("data-forward").and_then(|n| n.parse::<u32>().ok());
@@ -148,8 +155,10 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
     if !mine && !gone {
         html += &item("report", Icon::Flag, &talk.word("report"));
     }
-    html += &item("hide", Icon::EyeOff, &talk.word("hide"));
-    if mine && !gone {
+    if !group {
+        html += &item("hide", Icon::EyeOff, &talk.word("hide"));
+    }
+    if !group && mine && !gone {
         html += &item("unsend", Icon::Undo2, &talk.word("unsend"));
     }
     let (held, anchor_again, row) = (talk.clone(), anchor.clone(), row.clone());
@@ -157,6 +166,10 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
     open(talk, anchor, "menu", &label, Side::Top, &html, move |act, button| match act {
         "quick" => react(&held, id.clone(), button.get_attribute("data-emoji").unwrap_or_default()),
         "any" => any_emoji(&held, &anchor_again, id.clone()),
+        "thread" => {
+            let (held, id) = (held.clone(), id.clone());
+            set_timeout_soon(move || sheet(&held, Sheet::Thread { message: id }));
+        }
         "edit" => {
             let (held, id) = (held.clone(), id.clone());
             // After the menu has given the focus back.
@@ -241,7 +254,7 @@ fn hide(talk: &Held, id: String, hidden: bool, next: Option<String>) {
     });
 }
 
-async fn agreed(title: String, about: String, label: String) -> bool {
+pub(super) async fn agreed(title: String, about: String, label: String) -> bool {
     let question =
         Confirm { title, description: Some(about), confirm_label: Some(label), danger: true, ..Confirm::default() };
     match lazy::confirm(question).await {
@@ -273,6 +286,7 @@ fn preference(talk: &Held, anchor: &Element, body: Value, mark: &'static str, va
         match api::send::<Value>("PUT", "/api/preferences/conversation", &body).await {
             Ok(_) => {
                 set_attr(&anchor, mark, value.as_deref());
+                super::muted_line(&talk);
                 side(talk).await;
             }
             Err(error) => {
@@ -284,7 +298,7 @@ fn preference(talk: &Held, anchor: &Element, body: Value, mark: &'static str, va
 
 pub fn conversation(talk: &Held, anchor: &Element) {
     let profile = anchor.get_attribute("data-profile").unwrap_or_default();
-    let full = anchor.get_attribute("data-full").unwrap_or_default();
+    let other = anchor.get_attribute("data-other").unwrap_or_default();
     let pinned = anchor.has_attribute("data-pinned");
     let muted = anchor
         .get_attribute("data-muted")
@@ -300,7 +314,10 @@ pub fn conversation(talk: &Held, anchor: &Element) {
     }
     html += &item("block", Icon::Ban, &talk.word("block"));
     html += &item("options", Icon::SlidersHorizontal, use_t("f-messaging").s("options-title", "Chat options"));
-    html += &link(&full, Icon::ExternalLink, &talk.word("full"));
+    // Calls run where the hub does.
+    if !other.is_empty() && document().body().is_some_and(|b| b.has_attribute("data-hub")) {
+        html += &item("group", Icon::UsersRound, &talk.word("group-call"));
+    }
     let (held, button) = (talk.clone(), anchor.clone());
     let label = anchor.get_attribute("aria-label").unwrap_or_default();
     open(talk, anchor, "menu", &label, Side::Bottom, &html, move |act, _| {
@@ -318,6 +335,12 @@ pub fn conversation(talk: &Held, anchor: &Element) {
                 preference(&held, &button, json!({ "muteUntil": until }), "data-muted", Some(until.clone()));
             }
             "block" => block(&held),
+            "group" => {
+                let other = other.clone();
+                spawn_local(async move {
+                    let _ = lazy::group_call(other).await;
+                });
+            }
             "options" => {
                 let held = held.clone();
                 set_timeout_soon(move || sheet(&held, Sheet::Options));
@@ -414,7 +437,7 @@ pub fn sheet(talk: &Held, which: Sheet) {
             side(held).await;
         });
     });
-    let chat = talk.id();
+    let chat = talk.chat();
     spawn_local(async move {
         let _ = lazy::talk_sheets(which, chat, done).await;
     });

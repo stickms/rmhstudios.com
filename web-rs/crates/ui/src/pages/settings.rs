@@ -9,7 +9,7 @@ use crate::address::Address;
 use crate::calc::html::esc;
 use crate::i18n::{LOCALES, T, use_t};
 use crate::icons::{Icon, icon};
-use crate::layout::early;
+use crate::layout::{Waiting, early};
 use crate::link::localized;
 use crate::ui::history::{switch_class, thumb_class};
 use crate::viewer::{User, use_user};
@@ -215,6 +215,13 @@ pub(super) fn page(id: &'static str, title: &'static str, body: impl IntoView + 
     let user = use_user();
     let at = CHANNELS.iter().position(|c| c.id == id).unwrap_or(0);
     let settings = t.s("settings-title", "Settings");
+    // Sent ahead of its answers, a section of lists holds still blocks: drawn from nothing it would say it had failed.
+    // Appearance and the theme studio hold their own places.
+    let body = if early() && user.is_some() && !matches!(id, "appearance" | "themes") {
+        view! { <Waiting count=3 height="9rem" /> }.into_any()
+    } else {
+        body.into_any()
+    };
     view! {
         <div data-slot="site-main-column" class="desk-page w-full min-w-0 pb-dock" data-desk="">
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>

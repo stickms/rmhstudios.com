@@ -34,7 +34,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("store", _) => "store",
         ("predictions", _) => "predictions",
         ("create" | "analytics" | "drafts", _) => "create",
-        ("messages", _) => "inbox",
+        ("messages" | "groups", _) => "inbox",
         ("tools", _) => "tools",
         ("services", _) => "services",
         ("ventures", _) => "ventures",
@@ -51,7 +51,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("quotes", _) => "quotes",
         ("sections", _) => "sections",
         ("out", _) => "out",
-        ("settings", _) => "settings",
+        ("settings" | "trash", _) => "settings",
         _ => return None,
     };
     Some(Ground { set, view: *VIEWS.get(set)? })

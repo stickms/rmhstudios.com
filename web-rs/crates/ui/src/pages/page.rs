@@ -110,6 +110,8 @@ pub struct Head {
     pub hidden: bool,
     /// `noindex` alone: the page says nothing about its links.
     pub noindex: bool,
+    /// Nothing about its address goes to where its links lead.
+    pub no_referrer: bool,
     /// It names no canonical address.
     pub no_canonical: bool,
     /// The canonical address, when it is not `path` (a page with several addresses).

@@ -77,6 +77,23 @@ pub fn talk_emoji(
     Ok(())
 }
 
+/// A conversation or a group, as the addresses of what both have name it (`/api/chats/$kind/$id`).
+#[derive(Clone)]
+pub struct Chat {
+    pub group: bool,
+    pub id: String,
+}
+
+impl Chat {
+    pub fn kind(&self) -> &'static str {
+        if self.group { "group" } else { "dm" }
+    }
+
+    pub fn path(&self, rest: &str) -> String {
+        ["/api/chats/", self.kind(), "/", &crate::address::segment(&self.id), rest].concat()
+    }
+}
+
 /// The dialogs a conversation opens.
 pub enum Sheet {
     /// `many`: passed on so often that it goes to one chat at a time.
@@ -99,11 +116,22 @@ pub enum Sheet {
         message: String,
         pictures: Vec<(String, String)>,
     },
+    /// The replies beside a group's message.
+    Thread {
+        message: String,
+    },
 }
 
 #[wasm_split(talk_sheets, fallible)]
-pub fn talk_sheets(sheet: Sheet, chat: String, done: std::rc::Rc<dyn Fn()>) -> Loaded<()> {
+pub fn talk_sheets(sheet: Sheet, chat: Chat, done: std::rc::Rc<dyn Fn()>) -> Loaded<()> {
     super::talk_sheets::open(sheet, chat, done);
+    Ok(())
+}
+
+/// A group's members, roles, invites and settings.
+#[wasm_split(talk_group, fallible)]
+pub fn talk_group(id: String, changed: std::rc::Rc<dyn Fn()>) -> Loaded<()> {
+    super::talk_group::open(id, changed);
     Ok(())
 }
 
@@ -359,6 +387,25 @@ pub fn overlays() -> Loaded<()> {
 #[wasm_split(palette, fallible)]
 pub fn palette() -> Loaded<()> {
     super::palette::toggle();
+    Ok(())
+}
+
+/// The lists of the settings pages.
+#[wasm_split(keys_editor, fallible)]
+pub fn keys_editor() -> Loaded<()> {
+    super::keys_editor::attach();
+    Ok(())
+}
+
+#[wasm_split(arrange, fallible)]
+pub fn arrange() -> Loaded<()> {
+    super::arrange::attach();
+    Ok(())
+}
+
+#[wasm_split(desk, fallible)]
+pub fn desk() -> Loaded<()> {
+    super::desk::attach();
     Ok(())
 }
 

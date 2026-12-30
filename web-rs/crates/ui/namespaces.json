@@ -99,5 +99,20 @@
   "c-user-builds",
   "build-screenshots",
   "build-insights",
-  "draft-edit"
+  "draft-edit",
+  "blocked-muted",
+  "replay-library",
+  "game-assists",
+  "settings-content",
+  "cloud-saves",
+  "bulk-durable",
+  "settings-notifications",
+  "subscriptions",
+  "quiet-counts",
+  "keyboard",
+  "c-layout",
+  "group-chat-admin",
+  "group-admins",
+  "group-mentions",
+  "group-invites"
 ]

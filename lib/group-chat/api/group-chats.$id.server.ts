@@ -4,12 +4,12 @@ import { getGroupChatApi } from '@/lib/group-chat/group-chat.contract';
 import { db } from '@/lib/db.server';
 import { GROUP_KIND, findGroupMembership } from '@/lib/chat/chat.server';
 import { userDisplaySelect } from '@/lib/user-display';
-import { groupMessageSelect, serializeGroupMembers, serializeGroupMessages } from '@/lib/group-chat/serialize.server';
-import { liveMessages } from '@/lib/chat-plus/expiry.server';
+import { serializeGroupMembers, serializeGroupMessages } from '@/lib/group-chat/serialize.server';
+import { loadGroupPage } from '@/lib/group-chat/page.server';
 
 /** GET /api/group-chats/$id — group detail + messages (members only). */
 export const route = apiRoute('/api/group-chats/$id', {
-  GET: implement(getGroupChatApi, {}, async ({ params, session }) => {
+  GET: implement(getGroupChatApi, {}, async ({ request, params, session }) => {
     const userId = session.user.id;
 
     const membership = await findGroupMembership(params.id, userId, { id: true });
@@ -22,18 +22,15 @@ export const route = apiRoute('/api/group-chats/$id', {
         name: true,
         ownerId: true,
         members: { select: { role: true, user: { select: userDisplaySelect } } },
-        messages: {
-          // Side-thread replies (M7) and expired disappearing messages (M3)
-          // are not part of the main stream. `take` on an ascending order
-          // keeps the pre-existing behaviour of the first 200.
-          where: { threadParentId: null, AND: [liveMessages()] },
-          orderBy: { createdAt: 'asc' },
-          take: 200,
-          select: groupMessageSelect,
-        },
       },
     });
     if (!group) return Response.json({ error: 'Not found' }, { status: 404 });
+
+    const query = new URL(request.url).searchParams;
+    const page = await loadGroupPage(params.id, {
+      before: query.get('before'),
+      limit: Number(query.get('limit')),
+    });
 
     // Mark read.
     await db.chatMember.update({
@@ -48,8 +45,9 @@ export const route = apiRoute('/api/group-chats/$id', {
         isOwner: group.ownerId === userId,
         ownerId: group.ownerId,
         members: serializeGroupMembers(group.members),
-        messages: await serializeGroupMessages(group.messages, userId),
+        messages: await serializeGroupMessages(page.rows, userId),
       },
+      hasMore: page.hasMore,
     });
   }),
 });
