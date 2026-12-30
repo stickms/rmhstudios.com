@@ -611,7 +611,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY lib/planet/space/views.json /src/lib/planet/space/
-COPY data/medschools/crests.json /src/data/medschools/
+COPY data/medschools/crests.json data/medschools/schools.json /src/data/medschools/
 
 FROM rust-chef AS rust-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json

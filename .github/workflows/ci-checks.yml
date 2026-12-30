@@ -308,6 +308,7 @@ jobs:
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css
             /data/medschools/crests.json
+            /data/medschools/schools.json
       # The dependencies' build only: the workspace's own crates change with every pull request.
       - name: Restore the Rust build
         id: cargo
