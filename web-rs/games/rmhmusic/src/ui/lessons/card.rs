@@ -9,13 +9,13 @@ use crate::engine::content::spelling::{
     card_alteration, card_written, is_spelled_card, key_card_tonic, spelled_name, spelled_name_words,
 };
 use crate::engine::learn::grand_staff_layout::{
-    GRAND_BAR, GRAND_BASS_DY, GRAND_BRACE_PATH, GRAND_H, GRAND_VIEW_X, GRAND_W, Side, StaffSpot,
-    grand_staff_layout, staff_spot,
+    GRAND_BAR, GRAND_BASS_DY, GRAND_BRACE_PATH, GRAND_H, GRAND_VIEW_X, GRAND_W, Side, StaffSpot, grand_staff_layout,
+    staff_spot,
 };
 use crate::engine::learn::landmarks::{Direction, LandmarkHint, LandmarkId};
 use crate::engine::learn::staff_card_layout::{
-    CARD_ACC_X, CARD_H, CARD_LOW_H, CARD_LOW_MIN_STEP, CARD_MIN_STEP, CARD_NOTE_X, CARD_TOP, CARD_W, HEAD_RX,
-    HEAD_RY, Stem, card_layout, clef_glyph, flat_path, key_signature_layout, ledger_line, ruled_line, sharp_path,
+    CARD_ACC_X, CARD_H, CARD_LOW_H, CARD_LOW_MIN_STEP, CARD_MIN_STEP, CARD_NOTE_X, CARD_TOP, CARD_W, HEAD_RX, HEAD_RY,
+    Stem, card_layout, clef_glyph, flat_path, key_signature_layout, ledger_line, ruled_line, sharp_path,
 };
 use crate::engine::notes::midi_to_name;
 use crate::engine::theory::clef::{Clef, note_letter};
@@ -131,16 +131,24 @@ fn spot_name(spot: StaffSpot) -> &'static str {
         StaffSpot::Space { n: 2 } => t.s("spot-space-2", "second space"),
         StaffSpot::Space { n: 3 } => t.s("spot-space-3", "third space"),
         StaffSpot::Space { .. } => t.s("spot-space-4", "fourth space"),
-        StaffSpot::LedgerLine { side: Side::Below, n: 1 } => t.s("spot-ledger-below-1", "first ledger line below the staff"),
-        StaffSpot::LedgerLine { side: Side::Below, .. } => t.s("spot-ledger-below-2", "second ledger line below the staff"),
+        StaffSpot::LedgerLine { side: Side::Below, n: 1 } => {
+            t.s("spot-ledger-below-1", "first ledger line below the staff")
+        }
+        StaffSpot::LedgerLine { side: Side::Below, .. } => {
+            t.s("spot-ledger-below-2", "second ledger line below the staff")
+        }
         StaffSpot::LedgerLine { n: 1, .. } => t.s("spot-ledger-above-1", "first ledger line above the staff"),
         StaffSpot::LedgerLine { .. } => t.s("spot-ledger-above-2", "second ledger line above the staff"),
-        StaffSpot::LedgerSpace { side: Side::Below, n: 1 } => t.s("spot-ledger-space-below-1", "space just below the staff"),
+        StaffSpot::LedgerSpace { side: Side::Below, n: 1 } => {
+            t.s("spot-ledger-space-below-1", "space just below the staff")
+        }
         StaffSpot::LedgerSpace { side: Side::Below, .. } => {
             t.s("spot-ledger-space-below-2", "space between the two ledger lines below the staff")
         }
         StaffSpot::LedgerSpace { n: 1, .. } => t.s("spot-ledger-space-above-1", "space just above the staff"),
-        StaffSpot::LedgerSpace { .. } => t.s("spot-ledger-space-above-2", "space between the two ledger lines above the staff"),
+        StaffSpot::LedgerSpace { .. } => {
+            t.s("spot-ledger-space-above-2", "space between the two ledger lines above the staff")
+        }
     }
 }
 
@@ -208,18 +216,32 @@ fn label_of(v: &View, miss: Option<&str>, step: i32, grand: bool) -> String {
     }
     if answered {
         return match (&key, bass) {
-            (Some(k), true) => t.with("flash-card-named-key-bass", "{{note}} on the bass staff, in {{key}} major", &[("note", note), ("key", k)]),
-            (Some(k), false) => t.with("flash-card-named-key-treble", "{{note}} on the treble staff, in {{key}} major", &[("note", note), ("key", k)]),
+            (Some(k), true) => t.with(
+                "flash-card-named-key-bass",
+                "{{note}} on the bass staff, in {{key}} major",
+                &[("note", note), ("key", k)],
+            ),
+            (Some(k), false) => t.with(
+                "flash-card-named-key-treble",
+                "{{note}} on the treble staff, in {{key}} major",
+                &[("note", note), ("key", k)],
+            ),
             (None, true) => t.with("flash-card-named-bass", "{{note}} on the bass staff", &[("note", note)]),
             (None, false) => t.with("flash-card-named-treble", "{{note}} on the treble staff", &[("note", note)]),
         }
         .into_owned();
     }
     match (&key, card.accidental.is_some(), bass) {
-        (Some(k), _, true) => t.with("flash-card-ask-key-bass", "A note on the bass staff, in {{key}} major", &[("key", k)]).into_owned(),
-        (Some(k), _, false) => t.with("flash-card-ask-key-treble", "A note on the treble staff, in {{key}} major", &[("key", k)]).into_owned(),
+        (Some(k), _, true) => {
+            t.with("flash-card-ask-key-bass", "A note on the bass staff, in {{key}} major", &[("key", k)]).into_owned()
+        }
+        (Some(k), _, false) => t
+            .with("flash-card-ask-key-treble", "A note on the treble staff, in {{key}} major", &[("key", k)])
+            .into_owned(),
         (None, true, true) => t.s("flash-card-ask-accidental-bass", "A sharp or flat note on the bass staff").into(),
-        (None, true, false) => t.s("flash-card-ask-accidental-treble", "A sharp or flat note on the treble staff").into(),
+        (None, true, false) => {
+            t.s("flash-card-ask-accidental-treble", "A sharp or flat note on the treble staff").into()
+        }
         (None, false, true) => t.s("flash-card-ask-bass", "A note on the bass staff").into(),
         (None, false, false) => t.s("flash-card-ask-treble", "A note on the treble staff").into(),
     }
@@ -230,7 +252,13 @@ pub fn card(v: View) -> Html {
     let card = v.card;
     let low = v.low;
     let grand = v.grand || card.grand;
-    let height = if grand { GRAND_H } else if low { CARD_LOW_H } else { CARD_H };
+    let height = if grand {
+        GRAND_H
+    } else if low {
+        CARD_LOW_H
+    } else {
+        CARD_H
+    };
     let at = place(card, card_written(card), low, grand);
     let sign = card_alteration(card);
     let miss = v.played.filter(|_| v.look == Look::Wrong).map(|p| {
@@ -313,7 +341,9 @@ pub fn card(v: View) -> Html {
 /// Words about where a note is from the nearest landmark.
 pub fn landmark_name(t: T, id: LandmarkId) -> &'static str {
     match id {
-        LandmarkId::TrebleMiddleC => t.s("flash-landmark-treble-middle-c", "middle C, on the ledger line below the staff"),
+        LandmarkId::TrebleMiddleC => {
+            t.s("flash-landmark-treble-middle-c", "middle C, on the ledger line below the staff")
+        }
         LandmarkId::TrebleG => t.s("flash-landmark-treble-g", "the G on the second line"),
         LandmarkId::TrebleC => t.s("flash-landmark-treble-c", "the C in the third space"),
         LandmarkId::TrebleF => t.s("flash-landmark-treble-f", "the F on the top line"),
@@ -341,9 +371,19 @@ pub fn landmark_sentence(t: T, hint: LandmarkHint, note: &str) -> String {
     // `{{n}}` and `{{count}}` are the same number.
     let n = i64::from(hint.steps);
     let text = if above {
-        t.count("flash-landmark-above", "{{note}} is {{n}} step above {{landmark}}.", "{{note}} is {{n}} steps above {{landmark}}.", n)
+        t.count(
+            "flash-landmark-above",
+            "{{note}} is {{n}} step above {{landmark}}.",
+            "{{note}} is {{n}} steps above {{landmark}}.",
+            n,
+        )
     } else {
-        t.count("flash-landmark-below", "{{note}} is {{n}} step below {{landmark}}.", "{{note}} is {{n}} steps below {{landmark}}.", n)
+        t.count(
+            "flash-landmark-below",
+            "{{note}} is {{n}} step below {{landmark}}.",
+            "{{note}} is {{n}} steps below {{landmark}}.",
+            n,
+        )
     };
     text.replace("{{note}}", note).replace("{{landmark}}", landmark).replace("{{n}}", &n.to_string())
 }

@@ -14,8 +14,8 @@ use crate::engine::content::spelling::{
 use crate::engine::learn::landmarks::landmark_hint;
 use crate::engine::learn::miss::{Miss, MissAnswer, MissDirection, MissOptions, describe_miss, spelled_note_name};
 use crate::engine::learn::practice_mode::PracticeMode;
-use crate::engine::learn::staff::is_sharp;
 use crate::engine::learn::schemas::ReviewInput;
+use crate::engine::learn::staff::is_sharp;
 use crate::engine::machines::CompleteOutcome;
 use crate::engine::machines::flashcards::{self, Answer, Event, State};
 use crate::engine::notes::midi_to_name;
@@ -61,7 +61,13 @@ pub struct Flash {
 }
 
 impl Flash {
-    pub fn new(cards: Vec<Card>, octave_clef: bool, low: bool, done_title: fn() -> &'static str, return_to: String) -> Self {
+    pub fn new(
+        cards: Vec<Card>,
+        octave_clef: bool,
+        low: bool,
+        done_title: fn() -> &'static str,
+        return_to: String,
+    ) -> Self {
         Self {
             total: cards.len(),
             needs_signs: cards.iter().any(is_spelled_card),
@@ -270,7 +276,12 @@ impl Activity for Flash {
                 let correct = i64::from(*correct);
                 let total = self.total as i64;
                 let score = t
-                    .count("flash-score", "You named {{correct}} of {{total}} note.", "You named {{correct}} of {{total}} notes.", total)
+                    .count(
+                        "flash-score",
+                        "You named {{correct}} of {{total}} note.",
+                        "You named {{correct}} of {{total}} notes.",
+                        total,
+                    )
                     .replace("{{correct}}", &correct.to_string())
                     .replace("{{total}}", &total.to_string());
                 (vec![score], "score".to_owned())
@@ -331,7 +342,6 @@ impl Activity for Flash {
         }
     }
 }
-
 
 impl Flash {
     fn correct(&self) -> u32 {
@@ -439,9 +449,7 @@ fn answer_name(answer: &Answer) -> String {
 
 fn describe(card: &Card, answer: &Answer) -> Option<Miss> {
     let said = match *answer {
-        Answer::Letter { letter, accidental } => {
-            MissAnswer::Letter { letter, accidental: accidental.unwrap_or(0) }
-        }
+        Answer::Letter { letter, accidental } => MissAnswer::Letter { letter, accidental: accidental.unwrap_or(0) },
         Answer::Midi { midi } => MissAnswer::Midi { midi },
         Answer::PitchClass { pc } => MissAnswer::PitchClass { pc },
     };

@@ -84,7 +84,8 @@ fn card_label(q: &Question) -> String {
             }
         })
         .collect();
-    let staff = if q.clef == Clef::Treble { t.s("staff-treble", "Treble staff") } else { t.s("staff-bass", "Bass staff") };
+    let staff =
+        if q.clef == Clef::Treble { t.s("staff-treble", "Treble staff") } else { t.s("staff-bass", "Bass staff") };
     let notes = words.join(", ");
     t.with("card-label", "{{staff}}: {{notes}}", &[("staff", &staff), ("notes", &notes)]).into_owned()
 }
@@ -135,7 +136,9 @@ impl Questions for Chords {
             State::Asking { index, .. } | State::Feedback { index, .. } => *index,
             _ => 0,
         };
-        let count = t.with("chord-read-count", "Chord {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)]).into_owned();
+        let count = t
+            .with("chord-read-count", "Chord {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)])
+            .into_owned();
         let line = match (q.given(), q.card) {
             (Some(_), Some(card)) => {
                 let name = chord_name(card, self.setting.inversions);
@@ -146,13 +149,26 @@ impl Questions for Chords {
                 }
             }
             _ if !q.in_session() => t
-                .count("chord-read-score", "You named {{correct}} of {{total}} chord.", "You named {{correct}} of {{total}} chords.", q.total as i64)
+                .count(
+                    "chord-read-score",
+                    "You named {{correct}} of {{total}} chord.",
+                    "You named {{correct}} of {{total}} chords.",
+                    q.total as i64,
+                )
                 .replace("{{correct}}", &q.correct().to_string())
                 .replace("{{total}}", &q.total.to_string()),
             _ if self.setting.inversions => t
-                .s("chord-read-hint-inversion", "Find the root, the note the other two stack on in thirds, then see which note is lowest.")
+                .s(
+                    "chord-read-hint-inversion",
+                    "Find the root, the note the other two stack on in thirds, then see which note is lowest.",
+                )
                 .to_owned(),
-            _ => t.s("chord-read-hint", "Find the root, the note the other two stack on in thirds, then pick the kind of chord.").to_owned(),
+            _ => t
+                .s(
+                    "chord-read-hint",
+                    "Find the root, the note the other two stack on in thirds, then pick the kind of chord.",
+                )
+                .to_owned(),
         };
         let said = if q.asking() {
             match q.card {
@@ -175,7 +191,8 @@ impl Questions for Chords {
             State::Feedback { right: true, .. } => CardState::Right,
             _ => CardState::Wrong,
         };
-        let notes: Vec<Note> = card.notes.iter().map(|n| Note { written: n.written, accidental: n.accidental }).collect();
+        let notes: Vec<Note> =
+            card.notes.iter().map(|n| Note { written: n.written, accidental: n.accidental }).collect();
         sheet::view(&Sheet {
             clef: card.clef,
             notes: &notes,
@@ -199,11 +216,16 @@ impl Questions for Chords {
         let sign = given.map_or(self.sign, |a| a.accidental);
         let quality = given.map_or(self.quality, |a| Some(a.quality));
         let inversion = given.map_or(self.inversion, |a| a.inversion);
-        let ready = self.letter.is_some() && self.quality.is_some() && (!self.setting.inversions || self.inversion.is_some());
+        let ready =
+            self.letter.is_some() && self.quality.is_some() && (!self.setting.inversions || self.inversion.is_some());
         let button = |row: u8, i: u8, pressed: bool, right: bool, words: Html| {
             let right = !asking && right;
             let tone = if asking {
-                if pressed { "border-app-accent bg-app-surface-hover" } else { "border-app-border-bright hover:bg-app-surface-hover" }
+                if pressed {
+                    "border-app-accent bg-app-surface-hover"
+                } else {
+                    "border-app-border-bright hover:bg-app-surface-hover"
+                }
             } else if right {
                 "border-app-accent"
             } else if pressed {

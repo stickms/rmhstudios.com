@@ -3,13 +3,15 @@
 
 pub(crate) mod card;
 mod chords;
+mod ear;
 mod flash;
 mod hear;
 mod intervals;
 mod keys;
+pub(crate) mod parts;
+mod play_chord;
 mod quiz;
 mod rhythm;
-pub(crate) mod parts;
 
 use kit::cx::Answer;
 use kit::{Cx, Html, Key, act, html};
@@ -28,14 +30,16 @@ use crate::engine::content::practice::{
 };
 use crate::engine::content::tables::{Lesson, LessonMode};
 use crate::engine::learn::activity_clock::ActivityClock;
+use crate::engine::learn::interval_review::build_interval_session;
 use crate::engine::learn::practice_mode::PracticeMode;
 use crate::engine::learn::schemas::{self, VoiceRange};
 use crate::engine::machines::learn_data::{Body, CompleteOutcome, Row};
 use crate::engine::machines::rhythm as rhythm_machine;
+use crate::engine::machines::{ear as ear_machine, play_chord as play_chord_machine};
+use crate::engine::learn::ear_review::{EarKind, EarName, build_ear_session};
 use crate::engine::machines::{key_signature, session, staff_chords, staff_intervals};
-use crate::engine::learn::interval_review::build_interval_session;
-use crate::engine::theory::staff_intervals::staff_interval_lesson;
 use crate::engine::scoring::stars::{score_from, stars_for};
+use crate::engine::theory::staff_intervals::staff_interval_lesson;
 use crate::engine::voice::{StaffCardRange, staff_card_range, voice_reading};
 
 const COMPLETE_URL: &str = "/api/rmhmusic/learn/lesson-complete";
@@ -55,6 +59,8 @@ pub enum Msg {
     Pick(u8, u8),
     Check,
     Hear,
+    /// A wait is over; which one.
+    Tick(u32),
     Next,
     Retry,
     Mode(String),
@@ -197,6 +203,21 @@ fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Opt
             }
             rhythm_machine::Activity::Tap => None,
         },
+        LessonMode::EarInterval | LessonMode::EarChord => {
+            let chord = lesson.mode == LessonMode::EarChord;
+            let kind = if chord { EarKind::Chord } else { EarKind::Interval };
+            let entry: Vec<&str> = lesson.pool.map_or_else(Vec::new, |p| p.iter().map(|n| n.0).collect());
+            let pool = ear_machine::pool(chord, &entry);
+            let names: Vec<EarName> = pool.iter().filter_map(|n| EarName::parse(kind, n)).collect();
+            let dealt = build_ear_session(kind, &names, &[], cx_clock, ear_machine::QUESTION_COUNT, &mut rand);
+            let questions = dealt.iter().map(ear::question).collect();
+            let sound = sound_of(Some(lesson.mode), profile);
+            Some(Box::new(quiz::Quiz::new(ear::Ear::new(chord, &pool, sound), ear_machine::initial(questions), back)))
+        }
+        LessonMode::PlayChord => {
+            let cards = play_chord_machine::questions(&lesson.id, &mut rand);
+            Some(Box::new(quiz::Quiz::new(play_chord::PlayChord::default(), session::State::new(cards), back)))
+        }
         _ => None,
     }
 }
@@ -366,11 +387,8 @@ impl Lessons {
                         completed_at: r.completed_at.clone(),
                     })
                     .collect();
-                let decks = practice_decks(
-                    schema_instrument(profile.instrument),
-                    range,
-                    &completed_lesson_ids(&progress),
-                );
+                let decks =
+                    practice_decks(schema_instrument(profile.instrument), range, &completed_lesson_ids(&progress));
                 build_practice_session(&rows, &decks, now, &mut || cx.random(), PRACTICE_CARDS, Some(left))
             };
             p.nothing = cards.is_empty();

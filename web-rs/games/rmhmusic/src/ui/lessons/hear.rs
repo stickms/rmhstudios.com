@@ -89,7 +89,9 @@ impl Listening {
             let class = format!("px-2 text-sm leading-5 text-app-text-muted{hidden}");
             return html! { p class=(class) { (self.problem(status)) } };
         }
-        let class = format!("inline-flex min-h-11 items-center gap-2 rounded-app-sm text-sm font-medium text-app-accent underline decoration-1 underline-offset-4 transition-colors hover:text-app-accent-hover disabled:opacity-50 w-full justify-center text-center leading-5{hidden}");
+        let class = format!(
+            "inline-flex min-h-11 items-center gap-2 rounded-app-sm text-sm font-medium text-app-accent underline decoration-1 underline-offset-4 transition-colors hover:text-app-accent-hover disabled:opacity-50 w-full justify-center text-center leading-5{hidden}"
+        );
         html! {
             button type="button" data-do=(msg(Msg::Hear)) aria-busy=[(row == Row::Waking).then_some("true")] class=(class)
                 inert[!in_session] {

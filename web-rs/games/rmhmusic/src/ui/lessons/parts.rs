@@ -41,7 +41,9 @@ pub enum Ended {
 pub fn result(kind: Ended, stars: Option<u8>, return_to: &str, class: &str) -> Html {
     let t = t();
     if matches!(kind, Ended::Saved | Ended::Saving) {
-        let outer = format!("rmm-sheet flex h-full flex-col items-center-safe justify-center-safe gap-2 overflow-y-auto p-4 text-center {class}");
+        let outer = format!(
+            "rmm-sheet flex h-full flex-col items-center-safe justify-center-safe gap-2 overflow-y-auto p-4 text-center {class}"
+        );
         return html! {
             div class=(outer) data-key="done" {
                 @if let Some(stars) = stars {
@@ -57,7 +59,9 @@ pub fn result(kind: Ended, stars: Option<u8>, return_to: &str, class: &str) -> H
             }
         };
     }
-    let outer = format!("rmm-sheet flex h-full flex-col items-center-safe justify-center-safe gap-3 overflow-y-auto p-4 text-center {class}");
+    let outer = format!(
+        "rmm-sheet flex h-full flex-col items-center-safe justify-center-safe gap-3 overflow-y-auto p-4 text-center {class}"
+    );
     html! {
         div role="alert" class=(outer) data-key="problem" {
             p class="text-sm text-app-danger" {

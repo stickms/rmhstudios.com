@@ -29,13 +29,23 @@ fn describe(sig: KeySignature, clef: Clef) -> String {
     let clef = if clef == Clef::Treble { t.s("clef-treble", "treble clef") } else { t.s("clef-bass", "bass clef") };
     let n = sig.count as i64;
     let text = match sig.accidental {
-        None => return t.with("sig-card-none", "Key signature: no sharps or flats, {{clef}}", &[("clef", &clef)]).into_owned(),
-        Some(Accidental::Sharp) => {
-            t.count("sig-card-sharps", "Key signature: {{count}} sharp, {{clef}}", "Key signature: {{count}} sharps, {{clef}}", n)
+        None => {
+            return t
+                .with("sig-card-none", "Key signature: no sharps or flats, {{clef}}", &[("clef", &clef)])
+                .into_owned();
         }
-        Some(Accidental::Flat) => {
-            t.count("sig-card-flats", "Key signature: {{count}} flat, {{clef}}", "Key signature: {{count}} flats, {{clef}}", n)
-        }
+        Some(Accidental::Sharp) => t.count(
+            "sig-card-sharps",
+            "Key signature: {{count}} sharp, {{clef}}",
+            "Key signature: {{count}} sharps, {{clef}}",
+            n,
+        ),
+        Some(Accidental::Flat) => t.count(
+            "sig-card-flats",
+            "Key signature: {{count}} flat, {{clef}}",
+            "Key signature: {{count}} flats, {{clef}}",
+            n,
+        ),
     };
     text.replace("{{clef}}", clef)
 }
@@ -89,7 +99,9 @@ impl Questions for Keys {
             State::Asking { index, .. } | State::Feedback { index, .. } => *index,
             _ => 0,
         };
-        let count = t.with("question-count", "Question {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)]).into_owned();
+        let count = t
+            .with("question-count", "Question {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)])
+            .into_owned();
         let line = if q.given().is_some() {
             let name = q.card.map(|c| name(c.key)).unwrap_or_default();
             let right = q.wrong().is_none();
@@ -99,9 +111,14 @@ impl Questions for Keys {
                 t.with("key-not-quite", "Not quite: that is {{name}}.", &[("name", &name)]).into_owned()
             }
         } else if !q.in_session() {
-            t.count("key-score", "You named {{correct}} of {{total}} key.", "You named {{correct}} of {{total}} keys.", q.total as i64)
-                .replace("{{correct}}", &q.correct().to_string())
-                .replace("{{total}}", &q.total.to_string())
+            t.count(
+                "key-score",
+                "You named {{correct}} of {{total}} key.",
+                "You named {{correct}} of {{total}} keys.",
+                q.total as i64,
+            )
+            .replace("{{correct}}", &q.correct().to_string())
+            .replace("{{total}}", &q.total.to_string())
         } else if self.mode == KeyMode::Major {
             t.s("key-hint-major", "Count the sharps or flats, then pick the key.").to_owned()
         } else {

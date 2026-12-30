@@ -148,7 +148,12 @@ impl Questions for Values {
             match (q.wrong(), q.card) {
                 (Some(_), Some(card)) => {
                     let (name, label) = (value_name(&card.value), beats_label(beats));
-                    t.with("rhythm-values-was", "Not quite: the {{name}} note lasts {{beats}}.", &[("name", &name), ("beats", &label)]).into_owned()
+                    t.with(
+                        "rhythm-values-was",
+                        "Not quite: the {{name}} note lasts {{beats}}.",
+                        &[("name", &name), ("beats", &label)],
+                    )
+                    .into_owned()
                 }
                 _ => String::new(),
             }
@@ -259,7 +264,8 @@ impl Questions for Meters {
             t.s("rhythm-meter-hint", "Listen for the accent, then pick how many beats are in each bar.").to_owned()
         } else if q.in_session() {
             if q.wrong().is_some() {
-                t.count("rhythm-meter-was", "That bar had {{count}} beat.", "That bar had {{count}} beats.", beats).into_owned()
+                t.count("rhythm-meter-was", "That bar had {{count}} beat.", "That bar had {{count}} beats.", beats)
+                    .into_owned()
             } else {
                 String::new()
             }
@@ -270,7 +276,15 @@ impl Questions for Meters {
             let title = if q.announce { count.clone() } else { String::new() };
             vec![title, self.hear.problem(c.shared.devices.sound).to_owned()]
         } else if q.given().is_some() && q.wrong().is_none() {
-            vec![t.count("rhythm-meter-right-sr", "Right: {{count}} beat in a bar.", "Right: {{count}} beats in a bar.", beats).into_owned()]
+            vec![
+                t.count(
+                    "rhythm-meter-right-sr",
+                    "Right: {{count}} beat in a bar.",
+                    "Right: {{count}} beats in a bar.",
+                    beats,
+                )
+                .into_owned(),
+            ]
         } else {
             vec![line.clone()]
         };

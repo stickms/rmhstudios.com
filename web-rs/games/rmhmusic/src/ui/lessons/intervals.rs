@@ -53,20 +53,48 @@ fn label(name: StaffIntervalName) -> &'static str {
 fn miss_sentences(q: &IntervalQuestion, said: StaffIntervalName) -> Vec<String> {
     let t = t();
     let (said_name, right) = (label(said), label(q.answer));
-    let lead = t.with("interval-read-said", "You said {{said}}; it is {{right}}.", &[("said", &said_name), ("right", &right)]).into_owned();
+    let lead = t
+        .with("interval-read-said", "You said {{said}}; it is {{right}}.", &[("said", &said_name), ("right", &right)])
+        .into_owned();
     let Some(miss) = describe_interval_miss(q.answer, said) else { return vec![lead] };
     let single = miss.n == 1;
     let n = i64::from(miss.n);
-    let counted = |key: &str, one: &'static str, other: &'static str| t.count(key, one, other, n).replace("{{n}}", &n.to_string());
+    let counted = |key: &str, one: &'static str, other: &'static str| {
+        t.count(key, one, other, n).replace("{{n}}", &n.to_string())
+    };
     let how = match (miss.unit, miss.wider, single) {
-        (MissUnit::Steps, true, true) => t.s("interval-read-wide-step-single", "Your answer is one step too wide.").to_owned(),
-        (MissUnit::Steps, true, false) => counted("interval-read-wide-steps", "Your answer is {{n}} step too wide.", "Your answer is {{n}} steps too wide."),
-        (MissUnit::Steps, false, true) => t.s("interval-read-narrow-step-single", "Your answer is one step too narrow.").to_owned(),
-        (MissUnit::Steps, false, false) => counted("interval-read-narrow-steps", "Your answer is {{n}} step too narrow.", "Your answer is {{n}} steps too narrow."),
-        (MissUnit::Semitones, true, true) => t.s("interval-read-wide-semitone-single", "Your answer is one semitone too wide.").to_owned(),
-        (MissUnit::Semitones, true, false) => counted("interval-read-wide-semitones", "Your answer is {{n}} semitone too wide.", "Your answer is {{n}} semitones too wide."),
-        (MissUnit::Semitones, false, true) => t.s("interval-read-narrow-semitone-single", "Your answer is one semitone too narrow.").to_owned(),
-        (MissUnit::Semitones, false, false) => counted("interval-read-narrow-semitones", "Your answer is {{n}} semitone too narrow.", "Your answer is {{n}} semitones too narrow."),
+        (MissUnit::Steps, true, true) => {
+            t.s("interval-read-wide-step-single", "Your answer is one step too wide.").to_owned()
+        }
+        (MissUnit::Steps, true, false) => counted(
+            "interval-read-wide-steps",
+            "Your answer is {{n}} step too wide.",
+            "Your answer is {{n}} steps too wide.",
+        ),
+        (MissUnit::Steps, false, true) => {
+            t.s("interval-read-narrow-step-single", "Your answer is one step too narrow.").to_owned()
+        }
+        (MissUnit::Steps, false, false) => counted(
+            "interval-read-narrow-steps",
+            "Your answer is {{n}} step too narrow.",
+            "Your answer is {{n}} steps too narrow.",
+        ),
+        (MissUnit::Semitones, true, true) => {
+            t.s("interval-read-wide-semitone-single", "Your answer is one semitone too wide.").to_owned()
+        }
+        (MissUnit::Semitones, true, false) => counted(
+            "interval-read-wide-semitones",
+            "Your answer is {{n}} semitone too wide.",
+            "Your answer is {{n}} semitones too wide.",
+        ),
+        (MissUnit::Semitones, false, true) => {
+            t.s("interval-read-narrow-semitone-single", "Your answer is one semitone too narrow.").to_owned()
+        }
+        (MissUnit::Semitones, false, false) => counted(
+            "interval-read-narrow-semitones",
+            "Your answer is {{n}} semitone too narrow.",
+            "Your answer is {{n}} semitones too narrow.",
+        ),
     };
     vec![lead, how]
 }
@@ -82,7 +110,9 @@ fn card_label(q: &IntervalQuestion, answered: bool) -> String {
         }
         .to_owned();
     }
-    let note = |n: crate::engine::theory::staff_intervals::IntervalNote| sheet_note_name(&Note { written: n.written, accidental: n.accidental });
+    let note = |n: crate::engine::theory::staff_intervals::IntervalNote| {
+        sheet_note_name(&Note { written: n.written, accidental: n.accidental })
+    };
     let (first, second) = (note(q.first), note(q.second));
     let vars: [(&str, &dyn std::fmt::Display); 2] = [("first", &first), ("second", &second)];
     if treble {
@@ -134,11 +164,16 @@ impl Questions for Intervals {
             State::Asking { index, .. } | State::Feedback { index, .. } => *index,
             _ => 0,
         };
-        let count = t.with("interval-read-count", "Interval {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)]).into_owned();
+        let count = t
+            .with("interval-read-count", "Interval {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)])
+            .into_owned();
         let line = if q.asking() {
             vec![
                 if self.tier == Tier::Size {
-                    t.s("interval-read-hint-size", "Count the lines and spaces from the first note to the second, counting both.")
+                    t.s(
+                        "interval-read-hint-size",
+                        "Count the lines and spaces from the first note to the second, counting both.",
+                    )
                 } else {
                     t.s("interval-read-hint-quality", "Name the size, then say whether it is minor, major or perfect.")
                 }
@@ -151,9 +186,14 @@ impl Questions for Intervals {
             }
         } else {
             vec![
-                t.count("interval-read-score", "You named {{correct}} of {{total}} interval.", "You named {{correct}} of {{total}} intervals.", q.total as i64)
-                    .replace("{{correct}}", &q.correct().to_string())
-                    .replace("{{total}}", &q.total.to_string()),
+                t.count(
+                    "interval-read-score",
+                    "You named {{correct}} of {{total}} interval.",
+                    "You named {{correct}} of {{total}} intervals.",
+                    q.total as i64,
+                )
+                .replace("{{correct}}", &q.correct().to_string())
+                .replace("{{total}}", &q.total.to_string()),
             ]
         };
         let said = if q.asking() {
@@ -178,7 +218,10 @@ impl Questions for Intervals {
             _ if q.last_right => CardState::Right,
             _ => CardState::Wrong,
         };
-        let note = |n: crate::engine::theory::staff_intervals::IntervalNote| Note { written: n.written, accidental: n.accidental };
+        let note = |n: crate::engine::theory::staff_intervals::IntervalNote| Note {
+            written: n.written,
+            accidental: n.accidental,
+        };
         let notes = [note(card.first), note(card.second)];
         let played = q.wrong().map(|a| [note(implied_second(card, a.name))]);
         let answered = matches!(q.state, State::Feedback { .. }) || !q.in_session();

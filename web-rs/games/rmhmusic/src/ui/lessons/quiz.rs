@@ -5,7 +5,7 @@ use kit::{Html, html};
 
 use super::parts::{self, Sheet};
 use super::{Activity, Ctx, Msg, ViewCtx, ended};
-use crate::device::Event;
+use crate::device::{Event, NoteEvent};
 use crate::engine::learn::practice_mode::PracticeMode;
 use crate::engine::machines::CompleteOutcome;
 use crate::engine::machines::session::{self, State};
@@ -32,6 +32,9 @@ pub trait Questions: Sized + 'static {
     fn press(&mut self, msg: Msg, state: &State<Self::Card, Self::Answer>, c: &mut Ctx) -> Option<Self::Answer>;
     /// A new question (or the same one again) is on screen.
     fn asked(&mut self, _state: &mut State<Self::Card, Self::Answer>, _c: &mut Ctx) {}
+    /// A note from what the learner plays on. A lesson that answers with notes gathers them here and answers from
+    /// `press`.
+    fn note(&mut self, _note: NoteEvent, _state: &State<Self::Card, Self::Answer>, _c: &mut Ctx) {}
     fn device(&mut self, _event: &Event, _state: &mut State<Self::Card, Self::Answer>, _c: &mut Ctx) {}
     /// Cards of the finished session, once its save went through.
     fn saved(&mut self, _answered: &[Answered<Self::Card>], _c: &mut Ctx) {}
@@ -193,8 +196,17 @@ impl<Q: Questions> Activity for Quiz<Q> {
         }
     }
 
+    fn note(&mut self, note: NoteEvent, c: &mut Ctx) {
+        self.q.note(note, &self.state, c);
+    }
+
     fn device(&mut self, event: &Event, c: &mut Ctx) {
+        let unheard = matches!(self.state, State::Asking { heard: Some(false), .. });
         self.q.device(event, &mut self.state, c);
+        // A question that is a sound is timed from when it was heard.
+        if unheard && matches!(self.state, State::Asking { heard: Some(true), .. }) {
+            self.shown_at = c.cx.now;
+        }
     }
 
     fn answered(&mut self, attempt: u32, outcome: CompleteOutcome, c: &mut Ctx) {

@@ -46,7 +46,11 @@ fn hear(stage: &mut Stage<App>) {
         Command::Pattern { id, .. } => Some(id),
         _ => None,
     });
-    if let Some(id) = id {
+    let played = stage.commands.iter().filter_map(Command::of).rev().find_map(|c| match c {
+        Command::Play(sequence) => Some(sequence.id),
+        _ => None,
+    });
+    if let Some(id) = id.or(played) {
         stage.device(Event::Heard(id).live());
     } else {
         stage.device(Event::Sound { status: rmhmusic::device::SoundStatus::Ready, fallback: None }.live());
@@ -91,7 +95,7 @@ fn every_question_lesson_is_played_to_its_save() {
         .split("\"/rmhmusic/lesson/")
         .skip(1)
         .map(|rest| rest.split('"').next().unwrap())
-        .filter(|id| !["tap", "first", "scales", "ear-", "match", "play", "find"].iter().any(|k| id.contains(k)))
+        .filter(|id| !["tap", "first", "scales", "match", "chord-play", "chords-play", "find"].iter().any(|k| id.contains(k)))
         .collect();
     assert!(ids.len() > 15, "{ids:?}");
     for id in ids {
@@ -146,4 +150,26 @@ fn practice_posts_a_review_for_each_card_and_pays_nothing() {
     assert!(reviews.iter().all(|r| ["again", "hard", "good", "easy"].contains(&r["grade"].as_str().unwrap())), "{body}");
     assert!(stage.answer(CARDS, 200, json!({ "cards": [] })));
     assert!(stage.html.contains("Back to your lessons"));
+}
+
+#[test]
+fn a_chord_played_on_the_keys_answers_once_its_notes_are_gathered() {
+    let mut stage = lesson("chord-play-c-major", "piano", "test");
+    let note = |midi: i32, time: f64| {
+        let note = rmhmusic::device::NoteEvent { on: true, midi, velocity: 0.8, time, source: rmhmusic::device::Source::Screen, cents: None };
+        Msg::Device(Event::Note(note).live())
+    };
+    for root in [60, 65, 67] {
+        for (i, step) in [0, 4, 7].into_iter().enumerate() {
+            stage.send(note(root + step, stage.now + i as f64));
+        }
+        stage.wait(700.0);
+        press(&mut stage, lessons::Msg::Next);
+        for step in [0, 4, 7] {
+            let off = rmhmusic::device::NoteEvent { on: false, midi: root + step, velocity: 0.0, time: stage.now, source: rmhmusic::device::Source::Screen, cents: None };
+            stage.send(Msg::Device(Event::Note(off).live()));
+        }
+    }
+    let body = stage.asked.iter().find(|a| a.path == COMPLETE).unwrap().sent();
+    assert_eq!((body["score"].as_i64(), body["stars"].as_i64()), (Some(100), Some(3)), "{body}");
 }
