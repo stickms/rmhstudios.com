@@ -55,6 +55,9 @@ pub struct MdlHeader {
     pub num_include_models: i32,
 }
 
+/// Longer than any name studiomdl writes.
+const MAX_NAME: usize = 4096;
+
 /// The most references a skin family may have (studiomdl allows far fewer).
 const MAX_SKIN_REF: i32 = 4096;
 
@@ -107,7 +110,7 @@ pub fn parse_mdl_header(bytes: &[u8]) -> Result<MdlHeader> {
         if base + 4 > len {
             break;
         }
-        textures.push(string_at(base + int(base)? as i64, usize::MAX));
+        textures.push(string_at(base + int(base)? as i64, MAX_NAME));
     }
     let mut texture_dirs = Vec::new();
     for i in 0..num_cd_textures.min(256) as i64 {
@@ -115,7 +118,7 @@ pub fn parse_mdl_header(bytes: &[u8]) -> Result<MdlHeader> {
         if o + 4 > len {
             break;
         }
-        texture_dirs.push(string_at(int(o)? as i64, usize::MAX));
+        texture_dirs.push(string_at(int(o)? as i64, MAX_NAME));
     }
     let mut skins = Vec::new();
     for f in 0..num_skin_families.min(1024) as i64 {
@@ -131,7 +134,7 @@ pub fn parse_mdl_header(bytes: &[u8]) -> Result<MdlHeader> {
     }
 
     let surface_prop = if surface_prop_index > 0 && (surface_prop_index as i64) < len {
-        string_at(surface_prop_index as i64, usize::MAX)
+        string_at(surface_prop_index as i64, MAX_NAME)
     } else {
         String::new()
     };

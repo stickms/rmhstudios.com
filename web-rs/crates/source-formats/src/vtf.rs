@@ -118,14 +118,24 @@ pub fn image_size(format: i32, w: u32, h: u32) -> u64 {
 /// 0 for a block format or one not known.
 pub fn bytes_per_pixel(format: i32) -> u32 {
     match format {
-        IMAGE_FORMAT_RGBA8888 | IMAGE_FORMAT_ABGR8888 | IMAGE_FORMAT_ARGB8888 | IMAGE_FORMAT_BGRA8888
-        | IMAGE_FORMAT_BGRX8888 | IMAGE_FORMAT_UVWQ8888 | IMAGE_FORMAT_UVLX8888 | IMAGE_FORMAT_R32F => 4,
-        IMAGE_FORMAT_RGB888
-        | IMAGE_FORMAT_BGR888
-        | IMAGE_FORMAT_RGB888_BLUESCREEN
-        | IMAGE_FORMAT_BGR888_BLUESCREEN => 3,
-        IMAGE_FORMAT_RGB565 | IMAGE_FORMAT_BGR565 | IMAGE_FORMAT_BGRX5551 | IMAGE_FORMAT_BGRA5551
-        | IMAGE_FORMAT_BGRA4444 | IMAGE_FORMAT_IA88 | IMAGE_FORMAT_UV88 => 2,
+        IMAGE_FORMAT_RGBA8888
+        | IMAGE_FORMAT_ABGR8888
+        | IMAGE_FORMAT_ARGB8888
+        | IMAGE_FORMAT_BGRA8888
+        | IMAGE_FORMAT_BGRX8888
+        | IMAGE_FORMAT_UVWQ8888
+        | IMAGE_FORMAT_UVLX8888
+        | IMAGE_FORMAT_R32F => 4,
+        IMAGE_FORMAT_RGB888 | IMAGE_FORMAT_BGR888 | IMAGE_FORMAT_RGB888_BLUESCREEN | IMAGE_FORMAT_BGR888_BLUESCREEN => {
+            3
+        }
+        IMAGE_FORMAT_RGB565
+        | IMAGE_FORMAT_BGR565
+        | IMAGE_FORMAT_BGRX5551
+        | IMAGE_FORMAT_BGRA5551
+        | IMAGE_FORMAT_BGRA4444
+        | IMAGE_FORMAT_IA88
+        | IMAGE_FORMAT_UV88 => 2,
         IMAGE_FORMAT_I8 | IMAGE_FORMAT_A8 | IMAGE_FORMAT_P8 => 1,
         IMAGE_FORMAT_RGBA16161616F | IMAGE_FORMAT_RGBA16161616 => 8,
         IMAGE_FORMAT_RGB323232F => 12,
@@ -423,10 +433,8 @@ pub fn decode_image(src: &[u8], format: i32, w: u32, h: u32) -> Result<Vec<u8>> 
         if src.len() < n.saturating_mul(bpp) {
             return err("vtf: truncated image data");
         }
-        if matches!(
-            format,
-            IMAGE_FORMAT_P8 | IMAGE_FORMAT_R32F | IMAGE_FORMAT_RGB323232F | IMAGE_FORMAT_RGBA32323232F
-        ) || bpp == 0
+        if matches!(format, IMAGE_FORMAT_P8 | IMAGE_FORMAT_R32F | IMAGE_FORMAT_RGB323232F | IMAGE_FORMAT_RGBA32323232F)
+            || bpp == 0
         {
             // As the TypeScript: an empty image of such a format is no error.
             if n > 0 {
@@ -446,7 +454,7 @@ pub fn decode_image(src: &[u8], format: i32, w: u32, h: u32) -> Result<Vec<u8>> 
     if n == 0 {
         return Ok(out);
     }
-    for (s, o) in src.chunks_exact(bpp).zip(out.chunks_exact_mut(4)) {
+    for (s, o) in src.chunks_exact(bpp).zip(out.as_chunks_mut::<4>().0) {
         let word = || u16::from_le_bytes([s[0], s[1]]);
         let px: [u8; 4] = match format {
             IMAGE_FORMAT_RGBA8888 | IMAGE_FORMAT_UVWQ8888 | IMAGE_FORMAT_UVLX8888 => [s[0], s[1], s[2], s[3]],
@@ -457,11 +465,19 @@ pub fn decode_image(src: &[u8], format: i32, w: u32, h: u32) -> Result<Vec<u8>> 
             IMAGE_FORMAT_BGRX8888 => [s[2], s[1], s[0], 255],
             IMAGE_FORMAT_RGB888 => [s[0], s[1], s[2], 255],
             IMAGE_FORMAT_RGB888_BLUESCREEN => {
-                if s[..3] == [0, 0, 255] { [0; 4] } else { [s[0], s[1], s[2], 255] }
+                if s[..3] == [0, 0, 255] {
+                    [0; 4]
+                } else {
+                    [s[0], s[1], s[2], 255]
+                }
             }
             IMAGE_FORMAT_BGR888 => [s[2], s[1], s[0], 255],
             IMAGE_FORMAT_BGR888_BLUESCREEN => {
-                if s[..3] == [255, 0, 0] { [0; 4] } else { [s[2], s[1], s[0], 255] }
+                if s[..3] == [255, 0, 0] {
+                    [0; 4]
+                } else {
+                    [s[2], s[1], s[0], 255]
+                }
             }
             // R in the low bits (Valve's names run from the top bit down).
             IMAGE_FORMAT_RGB565 => {
@@ -502,7 +518,7 @@ pub fn decode_image(src: &[u8], format: i32, w: u32, h: u32) -> Result<Vec<u8>> 
             IMAGE_FORMAT_RGBA16161616 => [s[1], s[3], s[5], s[7]],
             _ => return err(format!("vtf: unsupported image format {format}")),
         };
-        o.copy_from_slice(&px);
+        *o = px;
     }
     Ok(out)
 }

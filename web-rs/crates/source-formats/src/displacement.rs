@@ -215,11 +215,7 @@ fn compute_normals(pos: &[f32], size: usize, fallback: [f64; 3]) -> Vec<f32> {
             let mut add = |a: usize, b: usize, c: usize| {
                 let t0: [f64; 3] = std::array::from_fn(|k| p(b, k) - p(a, k));
                 let t1: [f64; 3] = std::array::from_fn(|k| p(c, k) - p(a, k));
-                let t = [
-                    t1[1] * t0[2] - t1[2] * t0[1],
-                    t1[2] * t0[0] - t1[0] * t0[2],
-                    t1[0] * t0[1] - t1[1] * t0[0],
-                ];
+                let t = [t1[1] * t0[2] - t1[2] * t0[1], t1[2] * t0[0] - t1[0] * t0[2], t1[0] * t0[1] - t1[1] * t0[0]];
                 let l = js::hypot(&t);
                 if l > 0.0 {
                     for k in 0..3 {

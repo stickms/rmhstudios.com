@@ -16,19 +16,19 @@ browser crate. All four check for `wasm32-unknown-unknown` and natively.
 
 ## Who owns what
 
-| Module                                                                      | From                            | Owner |
-| --------------------------------------------------------------------------- | ------------------------------- | ----- |
-| `source_formats::{binary,bsp,keyvalues,lzma,zip,vpk,vtf,vmt,mdl,phy,model}` | `formats/`                      | tf2-a |
-| `source_formats::fs`                                                        | `GameFileSystem`                | tf2-a |
-| `source_formats::math`                                                      | `core/vec.ts` (ported)          | tf2-a |
-| `source_sim::collision`                                                     | `core/types.ts`, `world/`       | tf2-a |
-| `source_sim::{constants,types,random}`                                      | `core/` (ported)                | both  |
-| `source_sim::events`                                                        | `sim/events.ts`                 | tf2-b |
-| `source_sim::{game,net}`                                                    | `sim/`, `data/`, `net/`         | tf2-b |
-| a server binary, in a crate of its own                                      | `server/`, `socket-server/tf2/` | tf2-b |
-| `source_render` (with `particles`)                                          | `render/`                       | tf2-a |
-| `source_client::audio`                                                      | `audio/`                        | tf2-a |
-| the rest of `source_client`                                                 | `client/`, `console/`, `bots/`  | tf2-c |
+| Module                                                                                   | From                            | Owner |
+| ---------------------------------------------------------------------------------------- | ------------------------------- | ----- |
+| `source_formats::{binary,bsp,displacement,keyvalues,lzma,zip,vpk,vtf,vmt,mdl,phy,model}` | `formats/`                      | tf2-a |
+| `source_formats::fs`                                                                     | `GameFileSystem`                | tf2-a |
+| `source_formats::math`                                                                   | `core/vec.ts` (ported)          | tf2-a |
+| `source_sim::collision`                                                                  | `core/types.ts`, `world/`       | tf2-a |
+| `source_sim::{constants,types,random}`                                                   | `core/` (ported)                | both  |
+| `source_sim::events`                                                                     | `sim/events.ts`                 | tf2-b |
+| `source_sim::{game,net}`                                                                 | `sim/`, `data/`, `net/`         | tf2-b |
+| a server binary, in a crate of its own                                                   | `server/`, `socket-server/tf2/` | tf2-b |
+| `source_render` (with `particles`)                                                       | `render/`                       | tf2-a |
+| `source_client::audio`                                                                   | `audio/`                        | tf2-a |
+| the rest of `source_client`                                                              | `client/`, `console/`, `bots/`  | tf2-c |
 
 A module marked "To be written" is a place kept for its owner. In a file that two batches share, add; do not reshape
 what another reads without saying so.

@@ -12,6 +12,8 @@ use crate::zip::filter_paths;
 
 /// `0x55aa1234`.
 pub const VPK_SIGNATURE: u32 = 0x55aa_1234;
+/// No game path is near this long.
+const MAX_PATH: usize = 1024;
 /// The data follows the tree in the _dir file.
 pub const VPK_DIR_ARCHIVE: u16 = 0x7fff;
 
@@ -65,11 +67,7 @@ impl VpkIndex {
 
     /// A file: its preload bytes, then the archive's. `Ok(None)` when the pack does not list it. `archive` gives
     /// `length` bytes at `offset` of `..._NNN.vpk`, or `None` when it cannot.
-    pub fn get(
-        &self,
-        path: &str,
-        archive: impl FnOnce(u16, u32, u32) -> Option<Vec<u8>>,
-    ) -> Result<Option<Vec<u8>>> {
+    pub fn get(&self, path: &str, archive: impl FnOnce(u16, u32, u32) -> Option<Vec<u8>>) -> Result<Option<Vec<u8>>> {
         let Some(e) = self.entry(path) else { return Ok(None) };
         let mut out = e.preload.clone();
         if e.length == 0 {
@@ -147,6 +145,10 @@ pub fn parse_vpk_dir(dir: Vec<u8>) -> Result<VpkIndex> {
                 // A single space stands for "no directory" / "no extension".
                 let dir_part = if directory == " " { String::new() } else { format!("{directory}/") };
                 let ext_part = if ext == " " { String::new() } else { format!(".{ext}") };
+                // Many files share one directory string: a long one must not be copied for each.
+                if dir_part.len() + name.len() + ext_part.len() > MAX_PATH {
+                    return err("vpk: a path longer than any game's");
+                }
                 let path = normalize_game_path(&format!("{dir_part}{name}{ext_part}"));
                 let entry = VpkEntry { path: path.clone(), crc, preload, archive_index, offset, length };
                 match by_path.get(&path) {
