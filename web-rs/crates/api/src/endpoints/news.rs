@@ -12,7 +12,7 @@ use crate::js::{self, At, Cut};
 use crate::limit::READ;
 use crate::reply::{Json, Reply};
 
-const CATEGORIES: [&str; 12] = [
+pub(super) const CATEGORIES: [&str; 12] = [
     "World",
     "Politics",
     "Business",
