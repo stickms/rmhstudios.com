@@ -98,7 +98,9 @@ export interface CursedLogicStore {
 let rng: Rng = createRng(1);
 
 function persist(run: RunState | null, startedAt: number): void {
-  if (!run || run.mode !== 'run' || run.stage === 'over') {
+  // The training duel is no run, and a saved one waits for it.
+  if (run?.mode === 'tutorial') return;
+  if (!run || run.stage === 'over') {
     removeKey(SAVE_KEY);
     return;
   }

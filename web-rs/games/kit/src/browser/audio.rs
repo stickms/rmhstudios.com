@@ -1,0 +1,98 @@
+//! Plays a [`Sound`]. One context for the page, made at the first sound; a device without Web Audio is silent.
+
+use std::cell::RefCell;
+
+use web_sys::{
+    AudioBuffer, AudioContext, AudioContextState, AudioNode, AudioParam, AudioScheduledSourceNode, BiquadFilterType,
+    OscillatorType,
+};
+
+use crate::sound::{Filter, Sound, Step, To, Wave};
+
+#[derive(Default)]
+pub struct Audio {
+    context: RefCell<Option<AudioContext>>,
+    noise: RefCell<Option<AudioBuffer>>,
+}
+
+fn move_along(param: &AudioParam, steps: &[Step], from: f64) {
+    for &(at, value, how) in steps {
+        let (value, at) = (value as f32, from + at);
+        let _ = match how {
+            To::Set => param.set_value_at_time(value, at),
+            To::Line => param.linear_ramp_to_value_at_time(value, at),
+            To::Curve => param.exponential_ramp_to_value_at_time(value, at),
+        };
+    }
+}
+
+impl Audio {
+    pub fn play(&self, sounds: &[Sound]) {
+        if self.context.borrow().is_none() {
+            self.context.replace(AudioContext::new().ok());
+        }
+        let context = self.context.borrow();
+        let Some(context) = context.as_ref() else { return };
+        // Browsers hold it back until the reader has pressed something, and iOS again after each time away.
+        if context.state() != AudioContextState::Running {
+            let _ = context.resume();
+        }
+        for sound in sounds {
+            let _ = self.one(context, sound);
+        }
+    }
+
+    fn one(&self, context: &AudioContext, sound: &Sound) -> Result<(), wasm_bindgen::JsValue> {
+        let from = context.current_time() + sound.at;
+        let gain = context.create_gain()?;
+        move_along(&gain.gain(), &sound.gain, from);
+        gain.connect_with_audio_node(&context.destination())?;
+        let mut into: AudioNode = gain.into();
+        if let Some((kind, hz)) = sound.filter {
+            let filter = context.create_biquad_filter()?;
+            filter.set_type(match kind {
+                Filter::Low => BiquadFilterType::Lowpass,
+                Filter::High => BiquadFilterType::Highpass,
+                Filter::Band => BiquadFilterType::Bandpass,
+            });
+            filter.frequency().set_value(hz as f32);
+            filter.connect_with_audio_node(&into)?;
+            into = filter.into();
+        }
+        if sound.wave == Wave::Noise {
+            let source = context.create_buffer_source()?;
+            source.set_buffer(Some(&self.noise(context)?));
+            source.set_loop(true);
+            source.connect_with_audio_node(&into)?;
+            source.start_with_when(from)?;
+            let source: &AudioScheduledSourceNode = &source;
+            return source.stop_with_when(from + sound.secs);
+        }
+        let source = context.create_oscillator()?;
+        source.set_type(match sound.wave {
+            Wave::Sine => OscillatorType::Sine,
+            Wave::Square => OscillatorType::Square,
+            Wave::Saw => OscillatorType::Sawtooth,
+            Wave::Triangle | Wave::Noise => OscillatorType::Triangle,
+        });
+        move_along(&source.frequency(), &sound.pitch, from);
+        source.connect_with_audio_node(&into)?;
+        source.start_with_when(from)?;
+        source.stop_with_when(from + sound.secs)
+    }
+
+    /// A second of it, made once.
+    fn noise(&self, context: &AudioContext) -> Result<AudioBuffer, wasm_bindgen::JsValue> {
+        if let Some(noise) = &*self.noise.borrow() {
+            return Ok(noise.clone());
+        }
+        let rate = context.sample_rate();
+        let mut state = 1;
+        let samples: Vec<f32> =
+            (0..rate as u32).map(|_| (crate::js::mulberry32(&mut state) * 2.0 - 1.0) as f32).collect();
+        let buffer = context.create_buffer(1, rate as u32, rate)?;
+        buffer.copy_to_channel(&samples, 0)?;
+        self.noise.replace(Some(buffer.clone()));
+        Ok(buffer)
+    }
+}

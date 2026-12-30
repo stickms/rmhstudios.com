@@ -9,7 +9,14 @@ publish.workspace = true
 [features]
 default = ["ssr"]
 ssr = ["leptos/ssr", "dep:icu_locale_core", "dep:icu_plurals", "dep:regex", "dep:url"]
-hydrate = ["leptos/hydrate", "dep:js-sys", "dep:wasm-bindgen-futures", "dep:wasm_split_helpers", "dep:web-sys"]
+hydrate = [
+    "leptos/hydrate",
+    "dep:js-sys",
+    "dep:live",
+    "dep:wasm-bindgen-futures",
+    "dep:wasm_split_helpers",
+    "dep:web-sys",
+]
 
 [dependencies]
 leptos = { workspace = true, features = ["islands"] }
@@ -20,6 +27,7 @@ icu_locale_core = { version = "2", optional = true }
 icu_plurals = { version = "2", optional = true }
 regex = { version = "1", optional = true }
 js-sys = { version = "0.3", optional = true }
+live = { path = "../live", optional = true }
 url = { version = "2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 wasm_split_helpers = { version = "0.2", optional = true }

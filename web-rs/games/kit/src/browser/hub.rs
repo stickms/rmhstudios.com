@@ -1,0 +1,46 @@
+//! The site's hub, for the games that are played with others (`crates/live`).
+
+use live::socket::{Heard, Socket};
+use serde::Deserialize;
+
+use super::net::ask;
+use crate::cx::{Hub, Line, Live};
+
+#[derive(Default, Deserialize)]
+struct Session {
+    #[serde(default)]
+    token: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Signed {
+    session: Option<Session>,
+}
+
+/// The member's token, read anew for every try, or nothing for a guest.
+async fn who() -> String {
+    let signed = ask("GET", "/api/auth/get-session", None).await.found::<Option<Signed>>().flatten();
+    let token = signed.and_then(|signed| signed.session?.token);
+    let token = token.and_then(|token| crate::json::write(&token));
+    token.map_or_else(|| "{}".to_owned(), |token| ["{\"token\":", &token, "}"].concat())
+}
+
+impl Line for Socket {
+    fn emit(&self, name: &str, data: &str) {
+        Socket::emit(self, name, data);
+    }
+    fn leave(&self) {
+        self.stop();
+    }
+}
+
+pub fn open(hub: &Hub, path: &str, hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
+    let heard = move |_: &Socket, what: Heard| {
+        hear(match what {
+            Heard::Connected { again } => Live::Connected { again },
+            Heard::Lost => Live::Lost,
+            Heard::Event(name, data) => Live::Event(name.to_owned(), data.to_owned()),
+        });
+    };
+    Box::new(Socket::open(&hub.url, path, hub.protocol.clone(), Box::new(|| Box::pin(who())), heard))
+}

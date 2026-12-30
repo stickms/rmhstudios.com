@@ -71,6 +71,7 @@ performance-slo
 status-page
 web-rs
 rust-port
+rust-games
 rust-wasm
 critical-css
 static-articles

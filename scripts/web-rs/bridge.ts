@@ -15,6 +15,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
 import { keyArt } from './key-art';
+import { writePlay } from './play';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
@@ -290,3 +291,4 @@ const bridge = {
 const file = join(output, 'server/web-rs.json');
 writeFileSync(file, JSON.stringify(bridge));
 console.log(`[web-rs] wrote ${file}: ${Object.keys(bridge.css).length} routes`);
+await writePlay(join(output, 'server'));
