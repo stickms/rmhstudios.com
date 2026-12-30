@@ -31,6 +31,8 @@ export interface Case {
   readers?: ReaderName[];
   /** Fields of the answer that differ between two calls to one server, such as a clock. Say why beside it. */
   unstable?: string[];
+  /** Past its limit it finds nothing, with a 200, where every other endpoint refuses with a 429. */
+  softLimit?: true;
 }
 
 /** One file per domain. */

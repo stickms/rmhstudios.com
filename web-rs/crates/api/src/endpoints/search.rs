@@ -1,16 +1,24 @@
-//! Searches a member has kept (`lib/search/saved.server.ts`).
+//! Finding people (`lib/search/people.server.ts`), and searches a member has kept (`lib/search/saved.server.ts`).
 
 use http::Method;
 use serde::{Deserialize, Serialize};
 
+use crate::App;
 use crate::cache::Keep;
-use crate::endpoint::{Ctx, Endpoint, endpoint};
+use crate::db::Sql;
+use crate::endpoint::{Ctx, Endpoint, Query, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::At;
+use crate::fuzzy::{self, Terms};
+use crate::js::{self, At};
+use crate::limit::Limit;
+use crate::people::{self, Person};
 use crate::reply::Json;
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![endpoint(Method::GET, "/api/search/saved", saved)]
+    vec![
+        endpoint(Method::GET, "/api/search/saved", saved),
+        endpoint(Method::GET, "/api/users/search", users).for_whom(Who::Anybody),
+    ]
 }
 
 const MOST_SAVED: i64 = 25;
@@ -49,4 +57,111 @@ async fn saved(ctx: Ctx, (): ()) -> Result<Json<Saved>, Fail> {
     };
     // Whoever saves or drops one drops the key.
     Ok(Json(Saved { saved: ctx.cache.get(&format!("saved-search:list:{me}"), Keep::ms(30_000).here(), load).await? }))
+}
+
+/// Asked at every key, so it is generous, and whoever is past it finds nobody and is told no more.
+const TYPED: Limit = Limit::new("users-search", 60.0, 60_000);
+const MOST_FOUND: usize = 5;
+/// Rows Postgres brings to be scored.
+const CANDIDATES: i64 = 80;
+/// A query that so many match is a common one, and no index helps it.
+const COMMON: i32 = 300;
+
+#[derive(Default, Serialize)]
+struct Found {
+    users: Vec<Person>,
+}
+
+async fn users(ctx: Ctx, query: Query) -> Result<Json<Found>, Fail> {
+    if ctx.limiter.check(&TYPED, &ctx.ip()).await.is_some() {
+        return Ok(Json(Found::default()));
+    }
+    let q = js::trim(query.first("q").unwrap_or_default());
+    if q.is_empty() {
+        return Ok(Json(Found::default()));
+    }
+    let me = ctx.member().map(|user| user.id.as_str());
+    match find_people(&ctx, js::head(q, 100), me).await {
+        Ok(users) => Ok(Json(Found { users })),
+        Err(error) => {
+            eprintln!("[api] user search: {error:?}");
+            Ok(Json(Found::default()))
+        }
+    }
+}
+
+/// `searchPeople`: by the name the site shows for them, their own, their handle, their user name, and their bio last.
+async fn find_people(app: &App, raw: &str, except: Option<&str>) -> Result<Vec<Person>, Fail> {
+    let marks = &app.build.diacritics;
+    let terms = Terms::new(raw, marks);
+    if terms.q.is_empty() {
+        return Ok(Vec::new());
+    }
+    let is_common = {
+        let mut sql = Sql::new(r#"select count(*)::int from (select 1 from "user" x where "#);
+        let mut any = Vec::new();
+        for pattern in terms.probes() {
+            let pattern = sql.arg(pattern);
+            any.extend(
+                ["username", "handle", "name"].map(|c| format!("{} like {pattern}", fuzzy::norm(&format!("x.{c}")))),
+            );
+        }
+        sql.push(&format!("{} limit {COMMON}) t", any.join(" or ")));
+        let row = sql.one(&app.read, "user.searchProbe").await?;
+        row.map_or(Ok(0), |row| row.try_get::<_, i32>(0))? >= COMMON
+    };
+    let mut sql = Sql::default();
+    let except = except.map(|id| format!("and u.id <> {}", sql.arg(id.to_owned()))).unwrap_or_default();
+    let bound = terms.bind(&mut sql);
+    if is_common {
+        // Each column is folded once for a row. `offset 0` keeps the planner from doing it again in every condition.
+        let folded = |names: &[&str]| names.iter().map(|name| format!("s.n_{name}")).collect::<Vec<_>>();
+        let columns = [("name", "u.name"), ("username", "u.username"), ("handle", "u.handle")];
+        let columns = columns.into_iter().chain([("display", r#"p."displayName""#), ("bio", "p.bio")]);
+        let columns = columns.map(|(name, column)| format!("{} as n_{name}", fuzzy::norm(column))).collect::<Vec<_>>();
+        sql.push(&format!(
+            r#"select s.id, s.name, s.username, s.handle, s.display_name, s.bio, s.follower_count from (
+                select u.id, u.name, u.username, u.handle, p."displayName" as display_name, p.bio,
+                    u."followerCount" as follower_count, {}
+                from "user" u left join user_profile p on p."userId" = u.id where true {except} offset 0) s
+            where {} order by {} desc, s.follower_count desc"#,
+            columns.join(", "),
+            bound.recall(&folded(&["name", "username", "handle", "display", "bio"])),
+            bound.rank(&folded(&["name", "username", "handle", "display"])),
+        ));
+    } else {
+        let folded = |names: &[&str]| names.iter().map(|name| fuzzy::norm(name)).collect::<Vec<_>>();
+        sql.push(&format!(
+            r#"select u.id, u.name, u.username, u.handle, p."displayName", p.bio, u."followerCount"
+            from "user" u left join user_profile p on p."userId" = u.id
+            where u.id in (select x.id from "user" x where {}
+                union select q."userId" from user_profile q where {}) {except}
+            order by {} desc, u."followerCount" desc"#,
+            bound.recall(&folded(&["x.name", "x.username", "x.handle"])),
+            bound.recall(&folded(&[r#"q."displayName""#, "q.bio"])),
+            bound.rank(&folded(&["u.name", "u.username", "u.handle", r#"p."displayName""#])),
+        ));
+    }
+    sql.push(&format!(" limit {CANDIDATES}"));
+    let mut scored = Vec::new();
+    for row in &sql.all(&app.read, "user.search").await? {
+        let text = |at: usize| row.try_get::<_, Option<&str>>(at);
+        let fields = [(text(4)?, 1.0), (text(1)?, 0.97), (text(3)?, 0.95), (text(2)?, 0.9), (text(5)?, 0.45)];
+        let score = fuzzy::with_popularity(fuzzy::score(&terms.q, &fields, marks), row.try_get(6)?);
+        if score >= fuzzy::FLOOR {
+            scored.push((score, row.try_get::<_, String>(0)?));
+        }
+    }
+    scored.sort_by(|(a, _), (b, _)| b.total_cmp(a));
+    let ids: Vec<String> = scored.into_iter().take(MOST_FOUND).map(|(_, id)| id).collect();
+    // The replica may be a moment behind, so the database itself says who is still there. An account that is about to
+    // be deleted is hidden at once.
+    let sql = format!(
+        r#"select {} from {} where u.id = any($1) and u."deletionScheduledAt" is null"#,
+        people::COLUMNS,
+        people::FROM
+    );
+    let found = app.db.all("user.searchDisplay", &sql, &[&ids]).await?;
+    let found = found.iter().map(|row| Person::read(app, row, 0)).collect::<Result<Vec<_>, Fail>>()?;
+    Ok(ids.iter().filter_map(|id| found.iter().find(|person| person.id == *id).cloned()).collect())
 }

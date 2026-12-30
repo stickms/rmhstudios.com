@@ -10,6 +10,7 @@ pub mod endpoint;
 pub mod endpoints;
 pub mod entitle;
 pub mod fail;
+pub mod fuzzy;
 pub mod id;
 pub mod idempotency;
 pub mod js;
@@ -70,6 +71,8 @@ pub struct Build {
     pub achievements: Vec<Achievement>,
     /// The title of each game and app of the catalog, by its id.
     pub titles: HashMap<String, String>,
+    /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
+    pub diacritics: Vec<(u32, u32)>,
 }
 
 #[derive(Clone, serde::Deserialize)]

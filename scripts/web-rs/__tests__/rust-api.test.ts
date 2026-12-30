@@ -111,7 +111,7 @@ describe("the API in Rust", () => {
       source.file.startsWith("endpoints/"),
     ))
       for (const [, table] of code.matchAll(
-        /\b(?:from|join|update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
+        /\b(?:from|join|update(?! set\b)|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
       ))
         if (!tables.has(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(

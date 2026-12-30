@@ -246,6 +246,18 @@ function widget(source: string): string | null {
   return `/islands/${entry.file}`;
 }
 
+/** `\p{Diacritic}` as this Node knows it, by the first and last character of each run. */
+function diacritics(): [number, number][] {
+  const runs: [number, number][] = [];
+  for (let c = 0; c <= 0x10ffff; c += 1) {
+    if (!/\p{Diacritic}/u.test(String.fromCodePoint(c))) continue;
+    const last = runs.at(-1);
+    if (last?.[1] === c - 1) last[1] = c;
+    else runs.push([c, c]);
+  }
+  return runs;
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 const bridge = {
@@ -296,6 +308,7 @@ const bridge = {
     tools: TOOLS.map((tool) => tool.slug),
     achievements: ACHIEVEMENTS,
     titles: Object.fromEntries(listCuratedBuilds().map((build) => [build.id, build.title])),
+    diacritics: diacritics(),
   },
   catalogs: catalogs(),
   days: days(),

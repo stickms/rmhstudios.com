@@ -7,6 +7,7 @@ const ENUMS: Record<string, string> = {
   'community_join_request.status': 'CommunityJoinRequestStatus',
   'notification.type': 'NotificationType',
   'rmheet.audience': 'RMHarkAudience',
+  'user_inventory.kind': 'ShopItemKind',
 };
 
 export async function put(db: pg.Pool, table: string, rows: Record<string, unknown>[]) {

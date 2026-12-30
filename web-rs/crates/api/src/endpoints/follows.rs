@@ -6,6 +6,7 @@ use serde::Serialize;
 use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
+use crate::fuzzy::escape_like;
 use crate::js::{self, At, DAY, Json as Any};
 use crate::limit::READ;
 use crate::people;
@@ -82,11 +83,6 @@ struct Row {
 struct Counts {
     following: i32,
     followers: i32,
-}
-
-/// Escapes what `ILIKE … ESCAPE '\'` would take for a pattern.
-fn escape_like(text: &str) -> String {
-    text.chars().flat_map(|c| matches!(c, '\\' | '%' | '_').then_some('\\').into_iter().chain([c])).collect()
 }
 
 /// Posts and comments everybody can read, and nothing else: the rest would show in "last active" that somebody wrote.
