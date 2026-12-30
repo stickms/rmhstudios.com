@@ -176,7 +176,7 @@ describe('the sidebar never scrolls: its places are on the globe, however many (
     }
     // The globe is under the names and takes no pointer.
     for (const rule of ['grid-column: 1', 'grid-row: 1', 'z-index: 0', 'pointer-events: none']) expect(desktop).toContain(rule);
-    expect(inner).toContain('z-index: 1');
+    expect(inner).toContain('z-index: 2');
     expect(shell).toMatch(/\.site-sidebar \{\s*grid-column: 1;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-main \{\s*grid-column: 2;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-margin \{\s*grid-column: 3;\s*grid-row: 1;/);
