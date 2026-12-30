@@ -25,6 +25,7 @@
  * size of the bucket.
  */
 
+import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deleteObject, getObject, putObject } from '../../lib/storage/s3.server';
@@ -91,7 +92,8 @@ const builder = Number(flags.get('builder') ?? MODEL_BUILDER_VERSION);
 
 if (cmd === 'check') {
   // Fail in seconds, before a 30 GB download, if the bucket cannot be written.
-  const key = 'tf2-assets/_write-check';
+  // A name of its own: the workflow's jobs check at the same moment, and one deleted the other's file before it was read.
+  const key = `tf2-assets/_write-check-${randomUUID()}`;
   try {
     await putObject(key, Buffer.from('ok'), 'text/plain');
     const back = await getObject(key);
