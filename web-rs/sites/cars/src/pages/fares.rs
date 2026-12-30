@@ -67,7 +67,10 @@ pub fn page() -> AnyView {
     let reading_words = t.s("fares-meter-reading", "Fare {{amount}}");
     let reading = reading_words.replace("{{amount}}", &usd(r.total));
     let trip_words = t.s("fares-meter-trip", "{{km}} km, {{min}} min, {{name}}");
-    let trip = trip_words.replace("{{km}}", &KM.to_string()).replace("{{min}}", &MINUTES.to_string()).replace("{{name}}", name);
+    let trip = trip_words
+        .replace("{{km}}", &KM.to_string())
+        .replace("{{min}}", &MINUTES.to_string())
+        .replace("{{name}}", name);
     let digits = data::meter_digits(r.total)
         .into_iter()
         .enumerate()
@@ -88,14 +91,14 @@ pub fn page() -> AnyView {
         words.replace(key, &value.to_string()).replace("{{rate}}", &usd(rate))
     };
     let applied = t.s("fares-minimum-applied", "Minimum applied");
-    let reset = t.with("fares-reset", "Reset to {{km}} km, {{min}} min", &[("km", &KM), ("min", &MINUTES)]).into_owned();
+    let reset =
+        t.with("fares-reset", "Reset to {{km}} km, {{min}} min", &[("km", &KM), ("min", &MINUTES)]).into_owned();
 
     let mut sorted: Vec<_> = BODIES.iter().collect();
     sorted.sort_by(|a, b| a.multiplier.total_cmp(&b.multiplier));
     let list = sorted.iter().map(|b| format!("{} ×{}", b.name, js(b.multiplier))).collect::<Vec<_>>().join(", ");
-    let amount = |key: &'static str, english: &'static str, cents: f64| {
-        t.with(key, english, &[("v", &usd(cents))]).into_owned()
-    };
+    let amount =
+        |key: &'static str, english: &'static str, cents: f64| t.with(key, english, &[("v", &usd(cents))]).into_owned();
     let terms = [
         (
             "I",

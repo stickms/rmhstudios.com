@@ -4,6 +4,8 @@
 #![recursion_limit = "256"]
 
 #[cfg(any(feature = "ssr", all(feature = "browser", target_arch = "wasm32")))]
+// The script needs only part of it.
+#[cfg_attr(not(feature = "ssr"), allow(dead_code))]
 mod data;
 #[cfg(feature = "ssr")]
 mod pages;

@@ -3,9 +3,7 @@
 use leptos::prelude::*;
 use site_ui::i18n::use_t;
 
-use super::parts::{
-    Slider, cta, eta, model_path, number, plan, seat_count, slider, times, trip_labels, words,
-};
+use super::parts::{Slider, cta, eta, model_path, number, plan, seat_count, slider, times, trip_labels, words};
 use crate::data::{self, BODIES, Body};
 
 const KM: u32 = 8;
@@ -89,10 +87,8 @@ pub fn page() -> AnyView {
             }
         })
         .collect_view();
-    let kept = BODIES
-        .iter()
-        .map(|body| view! { <template data-detail=body.slug>{detail(body)}</template> })
-        .collect_view();
+    let kept =
+        BODIES.iter().map(|body| view! { <template data-detail=body.slug>{detail(body)}</template> }).collect_view();
     let km_words = t.s("estimator-km", "{{km}} km");
     let legend = format!(
         "{}. {}",

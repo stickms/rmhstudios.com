@@ -3,7 +3,9 @@
 use leptos::prelude::*;
 use site_ui::i18n::use_t;
 
-use super::parts::{Elevation, cta, elevation, eta, figure, model_path, stage_sheet, times, trip_labels, turntable, words};
+use super::parts::{
+    Elevation, cta, elevation, eta, figure, model_path, stage_sheet, times, trip_labels, turntable, words,
+};
 use crate::data::{self, BODIES, js, metres};
 
 pub fn page(i: usize) -> AnyView {

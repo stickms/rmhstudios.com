@@ -132,7 +132,9 @@ mod tests {
 
     #[test]
     fn every_page_draws_and_no_other_model() {
-        let models = crate::data::BODIES.iter().map(|body| ("/rmh-cars/models/:model", format!("/rmh-cars/models/{}", body.slug)));
+        let models = crate::data::BODIES
+            .iter()
+            .map(|body| ("/rmh-cars/models/:model", format!("/rmh-cars/models/{}", body.slug)));
         let pages = PAGES.iter().filter(|page| !page.path.contains(':')).map(|page| (page.path, page.path.to_owned()));
         for (pattern, path) in pages.chain(models) {
             let Some((status, html, _)) = draw(pattern, &path) else { panic!("{path} draws") };

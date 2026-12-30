@@ -141,7 +141,9 @@ pub fn page() -> AnyView {
         .collect_view();
     let stack = BODIES
         .iter()
-        .map(|body| elevation(body, Elevation { fleet: true, dims: false, title: None, class: "ms-overlay-car", stroke: 1.5 }))
+        .map(|body| {
+            elevation(body, Elevation { fleet: true, dims: false, title: None, class: "ms-overlay-car", stroke: 1.5 })
+        })
         .collect_view();
     let legend = BODIES.iter().map(|body| view! { <li>{name_link(body)}</li> }).collect_view();
     let (mut short, mut long) = (f64::INFINITY, 0.0_f64);

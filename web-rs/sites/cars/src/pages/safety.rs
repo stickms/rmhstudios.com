@@ -103,7 +103,9 @@ fn dial() -> impl IntoView {
         number(f64::from(day))
     );
     let open_words = t.s("sf-dial-open", "Report open: {{left}} days left.");
-    let shut = t.with("sf-dial-shut", "Window closed: the {{days}} days are over.", &[("days", &number(f64::from(total)))]).into_owned();
+    let shut = t
+        .with("sf-dial-shut", "Window closed: the {{days}} days are over.", &[("days", &number(f64::from(total)))])
+        .into_owned();
     view! {
         <div class="sf-demo sf-dial" data-open="yes" data-dial=total>
             <p class="sf-demo-title">{t.s("sf-dial-title", "The report window")}</p>

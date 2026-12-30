@@ -161,7 +161,7 @@ pub fn page() -> AnyView {
     // The first doors' pictures, asked for with the page as React asks.
     let preloads = BODIES[..3]
         .iter()
-        .map(|body| view! { <link rel="preload" as="image" href=format!("/images/rmh-cars/door-{}.webp", body.slug) /> })
+        .map(|body| view! { <link rel="preload" r#as="image" href=format!("/images/rmh-cars/door-{}.webp", body.slug) /> })
         .collect_view();
 
     view! {

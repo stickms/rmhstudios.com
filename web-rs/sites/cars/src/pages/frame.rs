@@ -40,7 +40,11 @@ fn items() -> [Item; 6] {
             t.s("nav-ownership", "Ownership"),
             "M10 5a5 5 0 1 0 0 10a5 5 0 1 0 0-10ZM13.5 13.5L27 27M22 22l3-3M25 25l3-3",
         ),
-        item("/rmh-cars/heritage", t.s("nav-heritage", "Heritage"), "M9 28V12a7 7 0 0 1 14 0v16M6 28h20M13 16h6M13 20h6"),
+        item(
+            "/rmh-cars/heritage",
+            t.s("nav-heritage", "Heritage"),
+            "M9 28V12a7 7 0 0 1 14 0v16M6 28h20M13 16h6M13 20h6",
+        ),
     ]
 }
 

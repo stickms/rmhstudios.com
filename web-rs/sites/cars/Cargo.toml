@@ -25,7 +25,42 @@ js-sys = { version = "0.3", optional = true }
 [dependencies.web-sys]
 version = "0.3"
 optional = true
-features = ["Document", "Element", "Window"]
+features = [
+    "CanvasRenderingContext2d",
+    "CssStyleDeclaration",
+    "Document",
+    "DomRect",
+    "DomRectReadOnly",
+    "Element",
+    "Event",
+    "EventTarget",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlTemplateElement",
+    "DocumentFragment",
+    "ImageData",
+    "KeyboardEvent",
+    "Location",
+    "MediaQueryList",
+    "MouseEvent",
+    "MutationObserver",
+    "MutationObserverInit",
+    "Node",
+    "NodeList",
+    "PointerEvent",
+    "ResizeObserver",
+    "ResizeObserverEntry",
+    "WebGlBuffer",
+    "WebGlContextAttributes",
+    "WebGlPowerPreference",
+    "Performance",
+    "WebGlProgram",
+    "WebGlRenderingContext",
+    "WebGlShader",
+    "WebGlUniformLocation",
+    "Window",
+]
 
 [lints]
 workspace = true

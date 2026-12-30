@@ -196,12 +196,7 @@ fn silhouette(body: &Body) -> Silhouette {
         low = low.min(r3(-y));
         (r3(x - rotor.radius), r3(x + rotor.radius), r3(-y), r3(x), mast)
     });
-    Silhouette {
-        outline,
-        wheels,
-        rotor,
-        bounds: (r3(-body.length / 2.0), r3(low), r3(body.length), r3(high - low)),
-    }
+    Silhouette { outline, wheels, rotor, bounds: (r3(-body.length / 2.0), r3(low), r3(body.length), r3(high - low)) }
 }
 
 const NSS: &str = r#"vector-effect="non-scaling-stroke""#;
@@ -294,8 +289,7 @@ pub fn plan(body: &Body, class: &'static str) -> impl IntoView {
     let sections: Vec<_> = (0..SAMPLES).map(|i| data::section_at(body, i as f64 / (SAMPLES - 1) as f64)).collect();
     let max_top = sections.iter().fold(0.0_f64, |m, s| m.max(s.top));
     let belt = |top: f64| (top - 0.09).min(max_top * if body.rotor.is_some() { 0.5 } else { 0.58 });
-    let right: Vec<(f64, f64)> =
-        sections.iter().map(|s| (s.half_width, -body.length * (0.5 - s.t))).collect();
+    let right: Vec<(f64, f64)> = sections.iter().map(|s| (s.half_width, -body.length * (0.5 - s.t))).collect();
     let left: Vec<(f64, f64)> = right.iter().map(|&(x, y)| (-x, y)).collect();
     let cab: Vec<bool> = sections.iter().map(|s| !single && s.top - belt(s.top) > 0.2).collect();
     let first = cab.iter().position(|&c| c);
@@ -676,12 +670,19 @@ pub const CROWN: &str = r#"<path d="M9 34 L5 15 L18 25 L24 10 L32 23 L40 10 L46 
 
 /// The coach-door crown.
 pub fn crown(class: &'static str, solid: bool) -> impl IntoView {
-    let (stroke, fill) =
-        if solid { ("currentColor", "currentColor") } else { ("url(#rmhc-gilt)", "url(#rmhc-boss)") };
-    let pearls: String = [("5", "15", "2.4"), ("24", "10", "2.4"), ("40", "10", "2.4"), ("59", "15", "2.4"), ("20", "37", "1.6"), ("32", "37", "1.6"), ("44", "37", "1.6")]
-        .iter()
-        .map(|(x, y, r)| format!(r#"<circle cx="{x}" cy="{y}" r="{r}"></circle>"#))
-        .collect();
+    let (stroke, fill) = if solid { ("currentColor", "currentColor") } else { ("url(#rmhc-gilt)", "url(#rmhc-boss)") };
+    let pearls: String = [
+        ("5", "15", "2.4"),
+        ("24", "10", "2.4"),
+        ("40", "10", "2.4"),
+        ("59", "15", "2.4"),
+        ("20", "37", "1.6"),
+        ("32", "37", "1.6"),
+        ("44", "37", "1.6"),
+    ]
+    .iter()
+    .map(|(x, y, r)| format!(r#"<circle cx="{x}" cy="{y}" r="{r}"></circle>"#))
+    .collect();
     let inner = format!(
         r#"<g fill="none" stroke="{stroke}" stroke-linejoin="round" stroke-linecap="round">{CROWN}</g><g fill="{fill}">{pearls}</g>"#
     );
