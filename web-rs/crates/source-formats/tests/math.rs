@@ -52,10 +52,8 @@ fn atan2_agrees_over_a_wide_sweep() {
     assert_eq!(h, 0xf178_aaa3_959f_db3a);
 }
 
-/// V8 has fdlibm's own `sin` and `cos`; the crate `libm` has musl's, which sum the same polynomial in another order.
-/// About one angle in a hundred comes out one unit in the last place apart (docs/rust-source.md).
 #[test]
-fn sin_and_cos_are_within_one_unit_of_the_typescripts() {
+fn sin_and_cos_are_the_typescripts() {
     #[rustfmt::skip]
     let expected: [[f64; 3]; 96] = [
     [-2751.0576, 0.8291383052737998, 0.5590435320506724],
@@ -157,7 +155,7 @@ fn sin_and_cos_are_within_one_unit_of_the_typescripts() {
     ];
     for [a, s, c] in expected {
         for (got, want) in [(js::sin(a), s), (js::cos(a), c)] {
-            assert!(got.to_bits().abs_diff(want.to_bits()) <= 1, "{a}: {got} for {want}");
+            assert_eq!(got.to_bits(), want.to_bits(), "{a}: {got} for {want}");
         }
     }
 }

@@ -10,9 +10,18 @@
 
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
 
+mod fdlibm;
+
 /// JavaScript's arithmetic where Rust's differs.
 pub mod js {
-    pub use crate::fdlibm::{cos, sin};
+    /// `Math.sin` (V8's is fdlibm's).
+    pub fn sin(x: f64) -> f64 {
+        super::fdlibm::sin(x)
+    }
+    /// `Math.cos`.
+    pub fn cos(x: f64) -> f64 {
+        super::fdlibm::cos(x)
+    }
     pub fn tan(x: f64) -> f64 {
         libm::tan(x)
     }

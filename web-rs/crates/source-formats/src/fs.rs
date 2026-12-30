@@ -14,10 +14,20 @@ pub trait AssetSource: Send + Sync {
     }
 }
 
-/// Lower case, forward slashes, no leading slash.
+/// Lower case, forward slashes, no leading "./" or "/", no doubled slashes.
 pub fn normalize_game_path(path: &str) -> String {
     let p = path.replace('\\', "/").to_lowercase();
-    p.split('/').filter(|s| !s.is_empty() && *s != ".").collect::<Vec<_>>().join("/")
+    let mut p = p.as_str();
+    while let Some(rest) = p.strip_prefix("./") {
+        p = rest;
+    }
+    let mut out = String::with_capacity(p.len());
+    for c in p.trim_start_matches('/').chars() {
+        if c != '/' || !out.ends_with('/') {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// Files already in memory (the browser, tests).
@@ -53,7 +63,10 @@ pub struct DirSource(pub std::path::PathBuf);
 #[cfg(not(target_arch = "wasm32"))]
 impl AssetSource for DirSource {
     fn read(&self, path: &str) -> Option<Arc<[u8]>> {
-        if path.split('/').any(|s| s == "..") {
+        let outside = std::path::Path::new(path).components().any(|c| {
+            !matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)
+        });
+        if outside {
             return None;
         }
         std::fs::read(self.0.join(path)).ok().map(Into::into)

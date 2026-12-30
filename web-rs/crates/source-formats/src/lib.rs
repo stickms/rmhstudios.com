@@ -3,7 +3,7 @@
 
 pub mod binary;
 pub mod bsp;
-pub mod fdlibm;
+pub mod displacement;
 pub mod fs;
 pub mod keyvalues;
 pub mod lzma;

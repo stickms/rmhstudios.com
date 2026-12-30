@@ -1,4 +1,5 @@
-//! The one canvas a game draws on: as many pixels as the screen has for it, up to two for one of CSS.
+//! The one canvas a game draws on: as many pixels as the screen has for it, up to what the game wants for one of CSS
+//! ([`crate::Game::sharpness`]).
 
 use std::cell::RefCell;
 
@@ -7,9 +8,6 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, Element, HtmlCanvasElement};
 
 use super::dom::window;
-
-/// Past this a phone draws pixels nobody sees.
-const MOST_SCALE: f64 = 2.0;
 
 pub struct Canvas {
     pub element: HtmlCanvasElement,
@@ -55,10 +53,11 @@ impl Place {
         Some((found, true))
     }
 
-    pub fn find(&self, root: &Element) -> Option<Canvas> {
+    /// `most` pixels for one of CSS. Below 1 a slow device draws fewer than its screen has.
+    pub fn find(&self, root: &Element, most: f64) -> Option<Canvas> {
         let (element, new) = self.element(root)?;
         let (width, height) = (f64::from(element.client_width()), f64::from(element.client_height()));
-        let scale = window().device_pixel_ratio().clamp(1.0, MOST_SCALE);
+        let scale = window().device_pixel_ratio().max(1.0).min(most);
         let pixels = ((width * scale).round() as u32, (height * scale).round() as u32);
         let fresh = new || pixels != (element.width(), element.height());
         if fresh {
