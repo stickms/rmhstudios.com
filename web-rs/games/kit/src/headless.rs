@@ -38,6 +38,9 @@ pub struct Stage<G: Game> {
     /// What the player holds, for every message and frame from now on.
     pub hands: Hands,
     hear: Option<Hear<G::Msg>>,
+    /// What the game told its device, with the data as JSON.
+    pub commands: Vec<(String, String)>,
+    device: Option<Hear<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
 
@@ -57,6 +60,8 @@ impl<G: Game> Stage<G> {
             emitted: Vec::new(),
             hands: Hands::default(),
             hear: None,
+            commands: Vec::new(),
+            device: None,
             waits: Vec::new(),
         };
         stage.after(cx);
@@ -75,6 +80,8 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
+                Effect::Attach(hear, _) => self.device = Some(hear),
+                Effect::Command(name, data) => self.commands.push((name, data)),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
             }
         }
@@ -93,6 +100,12 @@ impl<G: Game> Stage<G> {
     /// Something comes from the hub.
     pub fn hear(&mut self, what: Live) {
         let Some(hear) = &self.hear else { panic!("the game is on no hub") };
+        self.send(hear(what));
+    }
+
+    /// Something comes from the game's device.
+    pub fn device(&mut self, what: Live) {
+        let Some(hear) = &self.device else { panic!("the game has no device") };
         self.send(hear(what));
     }
 

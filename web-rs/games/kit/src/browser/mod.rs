@@ -55,6 +55,7 @@ struct Stage<G: Game> {
     hands: RefCell<Hands>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
+    device: RefCell<Option<Box<dyn Line>>>,
 }
 
 fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
@@ -72,7 +73,8 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query, hub: seed.hub };
+    let path = window().location().pathname().unwrap_or_default();
+    let start = Start { user: seed.user, path, query, hub: seed.hub };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -91,6 +93,7 @@ pub fn run<G: Game>() {
         hands: RefCell::default(),
         hub,
         line: RefCell::default(),
+        device: RefCell::default(),
     });
     stage.carry(cx);
     stage.show();
@@ -156,6 +159,24 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Attach(hear, device) => {
+                    if let Some(old) = self.device.take() {
+                        old.leave();
+                    }
+                    let stage = self.clone();
+                    // What it says while it is being made or commanded waits its turn: the game is not borrowed twice.
+                    let hear = Rc::new(hear);
+                    let line = device(Box::new(move |what| {
+                        let (stage, msg) = (stage.clone(), hear(what));
+                        after(0.0, move || stage.send(msg));
+                    }));
+                    self.device.replace(Some(line));
+                }
+                Effect::Command(name, data) => {
+                    if let Some(device) = &*self.device.borrow() {
+                        device.emit(&name, &data);
+                    }
+                }
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
