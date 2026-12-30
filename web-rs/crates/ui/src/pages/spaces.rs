@@ -137,7 +137,8 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let member = user.is_some();
     let viewer = user.map(|u| u.id).unwrap_or_default();
     let is_host = member && viewer == space.host_id;
-    let by = space.host.name.clone().filter(|n| !n.is_empty()).or_else(|| space.host.handle.clone()).unwrap_or_default();
+    let by =
+        space.host.name.clone().filter(|n| !n.is_empty()).or_else(|| space.host.handle.clone()).unwrap_or_default();
     let head = Head {
         title: format!("{} | RMH Studios", space.title),
         description: format!("{}: a live audio room hosted by {by} on RMH Studios.", space.title),

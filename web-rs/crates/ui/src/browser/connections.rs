@@ -97,18 +97,18 @@ pub fn attach() {
     listen(&root, "submit", false, move |event| {
         event.prevent_default();
         let Some(form) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
-        if form.has_attribute("data-schedule") {
-            if let Some(date) = find::<HtmlInputElement>(&form, "input").map(|i| i.value()) {
-                schedule(&held, Some(date));
-            }
+        if form.has_attribute("data-schedule")
+            && let Some(date) = find::<HtmlInputElement>(&form, "input").map(|i| i.value())
+        {
+            schedule(&held, Some(date));
         }
     });
     let held = page.clone();
     listen(&root, "input", false, move |_| {
-        if let Some(date) = find::<HtmlInputElement>(&held.root, "[data-schedule] input") {
-            if let Some(send) = find::<Element>(&held.root, "[data-act=schedule]") {
-                disable(&send, date.value().is_empty());
-            }
+        if let Some(date) = find::<HtmlInputElement>(&held.root, "[data-schedule] input")
+            && let Some(send) = find::<Element>(&held.root, "[data-act=schedule]")
+        {
+            disable(&send, date.value().is_empty());
         }
     });
     // The server's button says nothing about its kind: in the schedule form it sends.
@@ -252,11 +252,8 @@ fn delete(page: &Page, button: Element) {
     let page = page.clone();
     spawn_local(async move {
         let t = use_t("f-party");
-        let question = Confirm {
-            title: t.s("delete-grid", "Delete this grid?").to_owned(),
-            danger: true,
-            ..Confirm::default()
-        };
+        let question =
+            Confirm { title: t.s("delete-grid", "Delete this grid?").to_owned(), danger: true, ..Confirm::default() };
         let Ok(asked) = lazy::confirm(question).await else { return };
         if !asked.await {
             return;
@@ -298,10 +295,8 @@ fn show(root: &Element, selector: &str, on: bool) {
 fn editing(root: &Element, on: bool) {
     show(root, "[data-editor]", on);
     show(root, "[data-board], .cn-author, .cn-foot", !on);
-    if on {
-        if let Some(input) = find::<HtmlInputElement>(root, "[data-editor] [data-title]") {
-            let _ = input.focus();
-        }
+    if on && let Some(input) = find::<HtmlInputElement>(root, "[data-editor] [data-title]") {
+        let _ = input.focus();
     }
 }
 
@@ -548,8 +543,7 @@ fn practice_draw(stage: &Element, state: &Practice) {
         ]
         .concat()
     };
-    let mut bands: String =
-        state.play.found.iter().map(|&at| band(at, &state.groups[at], false)).collect();
+    let mut bands: String = state.play.found.iter().map(|&at| band(at, &state.groups[at], false)).collect();
     if done {
         let had = state.play.found.len();
         let rest = (0..state.groups.len()).filter(|at| !state.play.found.contains(at));

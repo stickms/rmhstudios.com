@@ -138,8 +138,7 @@ fn body(form: &Element) -> Option<Value> {
     }
     let description = typed(form, "description").trim().to_owned();
     let public = find::<HtmlInputElement>(form, "input[name=public]").is_some_and(|i| i.checked());
-    let mut body =
-        json!({ "name": name, "tags": tags, "people": people, "keywords": keywords, "isPublic": public });
+    let mut body = json!({ "name": name, "tags": tags, "people": people, "keywords": keywords, "isPublic": public });
     if !description.is_empty() {
         body["description"] = description.into();
     }
@@ -223,7 +222,10 @@ fn alert_form(page: &Element, form: Element) {
     let (Some(input), Some(submit)) = (input, submit) else { return };
     let (held, send, whole) = (input.clone(), submit.clone(), form.clone());
     let off = move || {
-        busy(&send, held.value().trim().chars().count() < 2 || whole.get_attribute("data-full").as_deref() == Some("true"))
+        busy(
+            &send,
+            held.value().trim().chars().count() < 2 || whole.get_attribute("data-full").as_deref() == Some("true"),
+        )
     };
     let typing = off.clone();
     listen(&form, "input", false, move |_| typing());
@@ -407,10 +409,10 @@ fn remove(page: &Element, row: Element, base: &'static str, failed: Option<&'sta
     let (list, after) = (row.parent_element(), row.next_element_sibling());
     row.remove();
     if let Some(list) = &list {
-        if let Some(next) = after.as_ref().or(list.last_element_child().as_ref()) {
-            if let Some(focus) = find::<HtmlElement>(next, "a, button") {
-                let _ = focus.focus();
-            }
+        if let Some(next) = after.as_ref().or(list.last_element_child().as_ref())
+            && let Some(focus) = find::<HtmlElement>(next, "a, button")
+        {
+            let _ = focus.focus();
         }
         if let Some(none) = find::<Element>(page, "[data-none]") {
             set_attr(&none, "hidden", (list.child_element_count() > 0).then_some(""));

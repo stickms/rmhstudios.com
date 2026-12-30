@@ -270,7 +270,9 @@ fn pinned(room: &Room, pin: &Value) {
         ["<span>", &esc(to), "</span>"].concat()
     };
     let label = held.get_attribute(label).unwrap_or_default();
-    held.set_inner_html(&["<p class=\"sp-pin-label\">", &markup(Icon::Pin, ""), "<span>", &esc(&label), "</span></p>", &link].concat());
+    held.set_inner_html(
+        &["<p class=\"sp-pin-label\">", &markup(Icon::Pin, ""), "<span>", &esc(&label), "</span></p>", &link].concat(),
+    );
     let _ = held.remove_attribute("hidden");
 }
 
@@ -327,10 +329,10 @@ fn tick(room: &Room) {
         move || {
             slow(&held);
             composer(&held);
-            if held.held.borrow().blocked <= js_sys::Date::now() {
-                if let Some(ticking) = held.held.borrow_mut().ticking.take() {
-                    ticking.clear();
-                }
+            if held.held.borrow().blocked <= js_sys::Date::now()
+                && let Some(ticking) = held.held.borrow_mut().ticking.take()
+            {
+                ticking.clear();
             }
         },
         Duration::from_millis(250),
@@ -484,7 +486,8 @@ fn drawn(room: &Room, state: &Value) {
         return;
     }
     let Some(strip) = find::<Element>(&room.page, "[data-voice]") else { return };
-    let words: Value = strip.get_attribute("data-voice").and_then(|w| serde_json::from_str(&w).ok()).unwrap_or_default();
+    let words: Value =
+        strip.get_attribute("data-voice").and_then(|w| serde_json::from_str(&w).ok()).unwrap_or_default();
     let word = |name: &str| words[name].as_str().unwrap_or_default().to_owned();
     let call = state["callId"].as_str().map(str::to_owned);
     let count = state["participantCount"].as_u64().unwrap_or(0);
@@ -530,7 +533,9 @@ fn speak(room: &Room) {
         Some(call) => ask(json!({ "type": "rmh:group-join", "callId": call })),
         None => {
             let read = |name: &str| room.page.get_attribute(name).unwrap_or_default();
-            ask(json!({ "type": "rmh:group-start", "origin": read("data-origin"), "originId": read("data-origin-id") }));
+            ask(
+                json!({ "type": "rmh:group-start", "origin": read("data-origin"), "originId": read("data-origin-id") }),
+            );
         }
     }
 }
