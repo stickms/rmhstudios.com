@@ -83,6 +83,7 @@ const QUERY = {
 };
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
+  '/blog/:slug': '/library',
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',
   '/c/:slug': '/communities',
@@ -258,7 +259,9 @@ async function check(browser, path, view) {
     const palette = page.locator('[role="dialog"] input').first();
     // A wide window's globe is always out: it is there once the planet has taken it over.
     const always = !scripted && view.width > 1000 && !seen.ownFrame;
-    const press = () => (always ? null : wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
+    // A page whose foot is a field takes the globe off a phone: its palette answers the key instead.
+    const keys = wide || (!always && !(await globe.isVisible()));
+    const press = () => (always ? null : keys ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
     const isOpen = async () =>
       always
         ? await page.evaluate(() => {
@@ -271,7 +274,7 @@ async function check(browser, path, view) {
               document.querySelector('.globe-nav__still svg')?.checkVisibility(),
             );
           })
-        : wide
+        : keys
           ? palette.isVisible()
           : (await globe.getAttribute('aria-expanded')) === 'true';
     const becomes = async (state) => {

@@ -51,6 +51,7 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n+3){--theme-dye:var(--site
 html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-glow-4)}
 
 [data-set='home']{--set-turn:8}
+[data-set='blog']{--set-glow:var(--site-glow-1);--set-turn:-28}
 [data-set='admin']{--set-turn:22;--set-c:.05}
 [data-set='games']{--set-glow:var(--site-glow-2);--set-turn:-30}
 [data-set='news']{--set-glow:var(--site-glow-4);--set-turn:-5}
@@ -71,6 +72,8 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='paper']{--set-glow:var(--site-glow-1);--set-turn:6;--set-c:.055}
 [data-set='credits']{--set-glow:var(--site-glow-4);--set-turn:-20;--set-c:.08}
 [data-set='museum']{--set-turn:0}
+[data-set='roadmap']{--set-glow:var(--site-glow-3);--set-turn:22}
+[data-set='strata']{--set-glow:var(--site-glow-1);--set-turn:-20}
 [data-set='security']{--set-glow:var(--site-glow-4);--set-turn:-12;--set-c:.09}
 [data-set='history']{--set-glow:var(--site-glow-2);--set-turn:-24}
 [data-set='quotes']{--set-glow:var(--site-glow-1);--set-turn:24}
@@ -79,6 +82,9 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='study']{--set-glow:var(--site-glow-2);--set-turn:20}
 [data-set='study-browse']{--set-glow:var(--site-glow-3);--set-turn:26}
 [data-set='study-stats']{--set-glow:var(--site-glow-4);--set-turn:8}
+[data-set='help']{--set-glow:var(--site-glow-1);--set-turn:-4}
+[data-set='rope']{--set-glow:var(--site-glow-2);--set-turn:12}
+[data-set='stones']{--set-glow:var(--site-glow-4);--set-turn:-16;--set-c:.11}
 [data-set='settings']{--set-glow:var(--site-glow-2);--set-turn:-8;--set-c:.14}
 [data-set='rings']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='series']{--set-glow:var(--site-glow-1);--set-turn:-28}

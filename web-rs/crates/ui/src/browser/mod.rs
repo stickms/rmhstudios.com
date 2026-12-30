@@ -10,6 +10,7 @@ mod appearance;
 mod arrange;
 pub mod avatar;
 mod bedtime;
+mod blog;
 pub mod call;
 mod communities;
 mod connections;
@@ -35,6 +36,7 @@ mod games;
 mod glide;
 mod globe;
 pub mod grow_panel;
+mod help;
 mod history;
 mod home;
 pub mod inbox;
@@ -50,6 +52,7 @@ mod office;
 mod out;
 mod overlays;
 mod palette;
+mod pile_on;
 mod post;
 mod post_gif;
 mod post_kinds;
@@ -66,6 +69,7 @@ mod referral;
 mod report;
 mod requests_desk;
 mod rings;
+mod roadmap;
 mod rum;
 mod saves;
 mod scrollbars;
@@ -79,6 +83,7 @@ mod settings;
 mod shake;
 mod shell_data;
 mod sign_out_row;
+mod site_history;
 pub mod socket;
 mod spotlight;
 pub mod stay;
@@ -96,6 +101,7 @@ mod talk_sheets;
 mod theme_studio;
 mod toolbox;
 mod tools;
+mod translate;
 mod viewer;
 
 use std::cell::OnceCell;
@@ -297,6 +303,9 @@ fn parts() {
     if has(".store-body") {
         fetch(lazy::store());
     }
+    if has("[data-rm-board]") {
+        fetch(lazy::roadmap());
+    }
     if has(".tape-page") {
         fetch(lazy::notices());
     }
@@ -308,6 +317,9 @@ fn parts() {
     }
     if has(".mail-page .mail-desk") || has(".mail-invite") {
         fetch(lazy::messages());
+    }
+    if has("[data-blog]") {
+        fetch(lazy::blog());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());
@@ -326,6 +338,18 @@ fn parts() {
     }
     if has("[data-arrange]") {
         fetch(lazy::arrange());
+    }
+    if has(".sh-page") {
+        fetch(lazy::site_history());
+    }
+    if has(".hp-page") {
+        fetch(lazy::help());
+    }
+    if has(".po-page") {
+        fetch(lazy::pile_on());
+    }
+    if has(".tr-page") {
+        fetch(lazy::translate());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

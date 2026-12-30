@@ -39,12 +39,15 @@ pub mod margin;
 pub mod marquee;
 pub mod mentions;
 pub mod notices;
+#[cfg(any(feature = "hydrate", test))]
+pub mod passage;
 pub mod patch;
 pub mod placement;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
 pub mod risk;
+pub mod roadmap;
 pub mod search;
 #[cfg(any(feature = "hydrate", test))]
 pub mod shortcode;
