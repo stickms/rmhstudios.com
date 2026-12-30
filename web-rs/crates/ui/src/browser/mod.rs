@@ -152,7 +152,10 @@ pub fn attach() {
     spotlight::attach();
     scrollbars::attach();
     swap_reveal::attach();
-    fetch(lazy::rum());
+    // It measures a document, and the pages that take this one's place load none.
+    if !field(&window(), "__rmhMoved").is_truthy() {
+        fetch(lazy::rum());
+    }
     sw::attach();
     bedtime::attach();
     shake::attach();

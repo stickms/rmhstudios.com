@@ -1156,6 +1156,25 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
     })
 }
 
+/// The pages the browser may put in place of one another (`crates/client/pages.js`), as `/assets/rs/pages.json` lists
+/// them: those with the site's script for everyone, those that have it for members, and those members get from React.
+pub fn moves() -> String {
+    let (mut pages, mut members, mut visitors) = (Vec::new(), Vec::new(), Vec::new());
+    for page in PAGES.iter().filter(|page| !page.bare) {
+        if !page.script {
+            members.push(page.path);
+        } else if page.visitors_only {
+            visitors.push(page.path);
+        } else {
+            pages.push(page.path);
+        }
+    }
+    let lists = serde_json::json!({
+        "pages": pages, "members": members, "visitors": visitors, "languages": URL_LOCALES,
+    });
+    lists.to_string()
+}
+
 /// Who a page is drawn for, and in what language and year.
 pub struct Reader {
     pub locale: Locale,

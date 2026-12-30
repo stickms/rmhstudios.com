@@ -8,8 +8,8 @@
 // What it holds, on a desktop's window and a phone's:
 //   path      no drop is ever further from its last frame than its springs could have carried it: no jump
 //   answer    the frame after a press or the pointer's first move is already different
-//   move      a page that loads whole goes on from the last frame of the page before, at the same speed, and shows
-//             nothing else first
+//   move      the next page goes on from the last frame of the page before, at the same speed. One that takes its
+//             place in the document has the canvas already; one that loads whole shows nothing else first
 //   rest      the loop stops, and the picture left on screen is a sharp one
 //   layout    a frame lays the page out once at most, and with the planet out hardly ever (Chromium, which counts them)
 //   threads   each place in orbit hangs on a thread of its own, which ends in the middle of its drop in every frame
@@ -363,7 +363,23 @@ for (const [size, width, height] of [
   }
 
   const go = async (what, act, from, to) => {
+    const rest = await page.evaluate(() => window.liquid.last());
     const { pages } = await watch(what, act, 3200);
+    if (pages.length === 1) {
+      const [{ frames }] = pages;
+      const at = frames.findIndex((f) => f.page.endsWith(to));
+      if (at >= 0) {
+        // Where nothing moved before the press, the picture at rest is the frame before.
+        const [a, b] = [frames[at - 1] ?? rest, frames[at]];
+        const gap = between(point(a, 'Ember'), point(b, 'Ember'));
+        const most = 12 + Math.min(100, b.at - a.at) * 3;
+        say(
+          gap < most,
+          `${size} ${what}: the water goes on in the same document (${gap.toFixed(1)}px in ${(b.at - a.at).toFixed(0)} ms)`,
+        );
+        return;
+      }
+    }
     const [left, entered] = [pages.find((p) => p.page.endsWith(from)), pages.findLast((p) => p.page.endsWith(to))];
     if (!left?.last || !entered?.frames.length || left === entered) {
       return say(false, `${size} ${what}: read ${pages.map((p) => `${p.page} ${p.frames.length}`).join(', ')}`);
@@ -386,6 +402,17 @@ for (const [size, width, height] of [
     await page.waitForTimeout(2500);
     await go('move', openThe('/games'), '/services', '/games');
     // A phone has the globe alone: the water stays in it while the page and the browser's toolbar move.
+    // From rest: what still ran down would draw before this moves the page, and be a frame behind it.
+    await page.waitForFunction(
+      () => {
+        const at = window.liquid.last()?.at;
+        const still = at === window.was;
+        window.was = at;
+        return still;
+      },
+      null,
+      { polling: 500 },
+    );
     const worst = await page.evaluate(ride);
     say(
       worst !== null && worst < 0.5,

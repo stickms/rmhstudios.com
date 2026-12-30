@@ -91,9 +91,10 @@ planet, the pictures in the first screen, and last, at low priority, the WebAsse
 
 ## What runs in the browser
 
-Pages are documents: a link loads the next one. What a reader operates on a page is an island (`#[island]`, in
-`crates/ui/src/islands/`): the server draws it with the rest, and the same code takes it over in the browser. A page
-with no island on it loads no script.
+Every page is a whole document on the server, and a link moves to the next one without loading it
+([page moves](#page-moves)). What a reader operates on a page is an island (`#[island]`, in `crates/ui/src/islands/`):
+the server draws it with the rest, and the same code takes it over in the browser. A page with no island on it loads no
+script.
 
 Most of the frame is not an island. A behaviour (`crates/ui/src/browser/`) finds the server's markup and moves, measures
 or marks it: the bar beside the planet, the margin's rows, the altimeter, the reports of errors and speed. It costs no
@@ -124,6 +125,34 @@ full-window frame over this document. Follow a link from code with `browser::go(
   built with the `hydrate` feature, and the server's with `ssr`.
 - A page in another language carries the words its islands use, and no others, in `#rmh-words`. `crates/ui/build.rs`
   collects the keys from `src/islands/`, `src/browser/` and `src/calc/`, so keep keys literal there.
+
+### Page moves
+
+Owner, 2026-12-30: "its still not perfectly smooth through navigation/page changes (firefox) it needs to be seamless!"
+Until then every link loaded a document. Firefox has no cross-document view transition and no speculation rules, so it
+threw the page away with its canvas, compiled everything again and showed the gap: 300 to 380 ms.
+
+`crates/client/pages.js` fetches the next page's HTML instead and puts its body, its own part of the head and its
+stylesheets in place of this one's. The document, the shared sheets, the fonts, the compiled WebAssembly and the
+planet's canvas stay. `crates/client/` holds the source and `web-rs/client/` the built file.
+
+- **A page still starts as if it were loaded.** It gets a WebAssembly instance of its own, and everything that instance
+  hangs on the window (listeners, timers, observers, sockets) goes through its `Realm`. So page code needs no clean-up,
+  and hears `pagehide` and `pageshow` as it would from the browser's own back/forward cache. `scripts/web-rs/client.mjs`
+  rewrites wasm-bindgen's glue to do this, and stops the build when the glue no longer has the shape it expects.
+- **Back gives the page as it was left**, with its scrolled boxes and what was typed. Three pages are kept on hold; an
+  older one is asked for again. A page is not kept with an open socket or stream after `pagehide`, before it has
+  started, or with `[data-no-keep]` on it.
+- **It is read ahead**: after 90 ms under a pointer, or as a finger goes down. A page whose lists are slow is shown
+  [as far as it is](#a-page-before-its-lists) after 120 ms without a byte.
+- **It writes first and measures once.** The swap touches the document in one go; whatever asks where something is
+  (scroll, focus) comes after it. A second restyle of the new page was a third of the time in Firefox.
+- **A document is loaded as ever** for anything not in `PAGES`, another language, a sign-in or sign-out, another build
+  of the site, an answer that did not come from Rust, and during a call (`browser/stay.rs`).
+
+A script that runs beside the pages (the planet, ads, the idle screen) listens on `document`: `rmh:leave` before a page
+goes, `rmh:page` when the next is in place, `rmh:gone` when a held one is dropped, with its nodes. From such a script
+follow a link with `window.__rmhGo?.(url)`.
 
 ## What the build hands over
 
@@ -169,6 +198,9 @@ in production: set it in the environment file and deploy again.
 - `testing/e2e/rust-pages.mjs` opens every page of `PAGES` in Chromium and Firefox, in Night and Day, at desktop and
   phone width: no errors, nothing wider than the window, and the page's script answers ([testing](testing.md)). Run it
   before a pull request that changes `web-rs/`.
+- `testing/e2e/page-moves.mjs` moves between pages in Chromium, Firefox and WebKit and compares each with the same page
+  loaded; it also checks Back, the keyboard, and that nothing is left in memory. `lib/planet/__tests__/pages.test.ts`
+  covers `Realm` and the choice of links.
 - `testing/e2e/early-page.mjs` checks [a page before its lists](#a-page-before-its-lists) in both browsers.
 - `scripts/web-rs/__tests__/web-rs.test.ts` holds the words, icons, addresses and compiler version to the site's own.
 - `server/__tests__/web-cluster.test.ts` covers starting, replacing and stopping it.

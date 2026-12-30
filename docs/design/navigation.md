@@ -120,6 +120,9 @@ when React goes.
   never a slower one. A stall longer than a tenth of a second is not made up for: the water goes on from where it was
   seen. The time between frames is steadied, because Firefox and Safari round it to a millisecond, which shows as a
   tremble (`Beat` in `water.ts`).
+- **Between pages drawn by Rust the water never stops** (owner, 2026-12-30: "it needs to be seamless!"). The document
+  stays ([page moves](../web-rs.md#page-moves)), and the planet hands its canvas, its compiled programs, the pace it
+  found and every drop with its speed to the next page (`Hand` in planet.ts). Nothing is made again.
 - **A page that loads whole takes the water over.** On leaving, the page writes every body of water with its speed to
   session storage (`rmh-planet`, good for five seconds), whatever caused the move: a place, a link in a page, Back. The
   next page's first frame is the one this page would have drawn next. Where the planet was ready within 50 ms on the
