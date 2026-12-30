@@ -23,6 +23,11 @@ wasm-bindgen-futures = "0.4"
 version = "0.3"
 features = [
     "AbortSignal",
+    "AnalyserNode",
+    "FormData",
+    "Gamepad",
+    "GamepadButton",
+    "HtmlFormElement",
     "AddEventListenerOptions",
     "AudioBuffer",
     "AudioBufferSourceNode",

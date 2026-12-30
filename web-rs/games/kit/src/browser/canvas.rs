@@ -7,6 +7,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, Element, HtmlCanvasElement};
 
 use super::dom::window;
+use super::tape::Tape;
 
 /// Past this a phone draws pixels nobody sees.
 const MOST_SCALE: f64 = 2.0;
@@ -20,9 +21,16 @@ pub struct Canvas {
     pub scale: f64,
     /// It is another canvas than before, or another size: what was on it, or made for it, is gone.
     pub fresh: bool,
+    pub(crate) tape: Option<Tape>,
 }
 
 impl Canvas {
+    /// The loudness of each band of the recorded sound now, 0 to 255: for what moves with the music. False where there
+    /// is none.
+    pub fn spectrum(&self, into: &mut [u8]) -> bool {
+        self.tape.as_ref().is_some_and(|tape| tape.spectrum(into))
+    }
+
     /// To draw flat pictures: empty, and measured in CSS pixels.
     pub fn flat(&self) -> Option<CanvasRenderingContext2d> {
         let context: CanvasRenderingContext2d = self.element.get_context("2d").ok()??.dyn_into().ok()?;
@@ -65,7 +73,7 @@ impl Place {
             element.set_width(pixels.0);
             element.set_height(pixels.1);
         }
-        (pixels.0 > 0 && pixels.1 > 0).then_some(Canvas { element, width, height, scale, fresh })
+        (pixels.0 > 0 && pixels.1 > 0).then_some(Canvas { element, width, height, scale, fresh, tape: None })
     }
 
     /// Where it is in the window.
