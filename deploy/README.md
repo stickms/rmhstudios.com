@@ -22,23 +22,31 @@ Terraform DNS config.
 | `migrate-policy.sh`              | when `deploy.sh` may skip the migration check (no migration changed since the last successful release) |
 | `bake-policy.sh`                 | the bake's rollback policy, and when a waiting newer release may cut the bake short |
 | `smoke-test.sh`                  | post-deploy smoke test of the real user path through Apache (`/`, `/api/ready`, RSS, sitemap — content-asserted); run by the hotswap, or by hand |
-| `docker/`                        | Docker daemon config / helpers                                      |
+| `post-deploy-guard.sh` | watches a fresh release for 15 minutes and rolls it back when the error or latency alarms fire on its traffic; started by `deploy.sh` (`POST_DEPLOY_GUARD=0` skips it) |
+| `release-state.mjs` | the release journal: what is live, what came before it, and each deploy's phases |
+| `ci-summary.mjs` | the CI line of the deploy's Discord card |
+| `ensure-demucs-model.sh` | keeps the stem-separation model of RMH Music on the host, where Apache serves it |
+| `mediawiki/` | the wiki's image, settings and pages (`mediawiki` service, profile `wiki`) |
+| `oncall-watchdog/`, `oncall-send.sh` | the pager that runs off this host, and how a script here reaches it: [`oncall-watchdog/README.md`](./oncall-watchdog/README.md) |
+| `host-check.sh` | the host's disks, memory and kernel log, sent to the watchdog every minute by `rmh-host-check.timer` |
 | `postgres/`                      | Postgres tuning + host setup (DB runs on the host, reached via `host.docker.internal`) |
 | `backup/`                        | DB backup scripts (driven by the systemd timer)                    |
-| `systemd/`                       | units: `rmh-db-backup.{service,timer}`, `rmh-disk-cleanup.{service,timer}`, `rmh-disk-cleanup-urgent.{path,service}`, `rmh-host-check.{service,timer}`, `rmhstudios-perf-tuning.service` |
+| `systemd/` | units: `rmh-apache-sync.{path,service}` (installs the vhost a deploy asks for), `rmh-db-backup.{service,timer}`, `rmh-disk-cleanup.{service,timer}`, `rmh-disk-cleanup-urgent.{path,service}`, `rmh-host-check.{service,timer}`, `rmhstudios-perf-tuning.service` |
 | `terraform/`                     | Cloudflare **DNS** as code — see [`terraform/README.md`](./terraform/README.md) |
 | `apply-perf-tuning.sh` | idempotent host tuning helper with a `VERIFY_ONLY=1` drift check |
 | `apply-cloudflare-cache-rules.sh` | the written reference for the Cloudflare cache rules; not run by the deploy or CI (the rules are managed by hand) |
 | `disk-report.sh`, `move-docker-storage.sh` | disk diagnostics + moving Docker's data-root onto a separate volume |
-| `disk-cleanup.sh`                | host-side cleanup between deploys, run by `rmh-disk-cleanup.timer` every 6h (see *Disk space*) |
+| `disk-cleanup.sh` | host-side cleanup between deploys, run by `rmh-disk-cleanup.timer` every 6h ([Disk usage on the VPS](#disk-usage-on-the-vps)) |
+| `disk-cleanup-urgent.sh`, `host-cleanup-request.sh` | the same cleanup when a deploy runs out of disk: the deploy asks, root does it |
+| `setup-buildx-cache.sh` | one-time setup of a shared build cache in a registry, for builds on the host |
 
 ## The deploy pipeline (push → production)
 
 1. **Push to `main`** → `.github/workflows/deploy.yml` publishes `public/{music,models,sprites}`
    to R2 (the `assets` job, content-addressed under `static/<hash>/`, then checks the CDN serves
-   them) and builds the **two images**
-   (`rmhstudios-app` slim + `rmhstudios-app-full`) on a native ARM64 runner from
-   one `Dockerfile`, pushes them to **GHCR** tagged with the commit SHA, then
+   them) and builds the **three images** on a native ARM64 runner
+   (`rmhstudios-app` slim and `rmhstudios-app-full` from `Dockerfile`, `rmhstudios-exchange` from
+   `exchange/Dockerfile`), pushes them to **GHCR** tagged with the commit SHA, then
    POSTs an **HMAC-signed** request to the VPS webhook listener.
 2. The listener (`webhook-server.cjs`, `127.0.0.1:7002`) runs
    `./deploy.sh production <sha>`.
@@ -51,8 +59,8 @@ Terraform DNS config.
    the host; `KillMode=process` in its `[Service]` section lets a deploy survive a listener restart. Nothing in
    `deploy.sh` restarts the listener. Since the exchange now starts in the services stage, a deploy cut short after that
    no longer leaves it uncreated.
-3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
-   images →
+3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the
+   GHCR images →
    `scripts/db/migrate.mjs` in a throwaway container → DB pool sizing → the new web container is **prepared** in the
    background (`hotswap-web.sh prepare`) while `docker compose up -d --scale web=0` (everything except web) runs → **blue/green flip** (`hotswap-web.sh flip`) → smoke gate → health checks → Apache vhost sync →
    **validated** → success notifications (the card in the background, the on-call resolves inline) → the rest of the
@@ -296,7 +304,7 @@ the branch tip). It can also be run directly on the VPS.
 
 ## Automated deploys — CI build → GHCR → VPS pull
 
-Every push to `main`, `.github/workflows/deploy.yml` builds the two images
+Every push to `main`, `.github/workflows/deploy.yml` builds the images
 **in GitHub Actions** (native ARM64 runner, matching the Oracle ARM VPS), pushes
 them to GHCR tagged with the commit SHA, then POSTs an HMAC-signed request to the
 VPS webhook listener (`webhook-server.cjs`). The listener runs
@@ -348,7 +356,7 @@ One-time setup:
    - `DEEPSEEK_API_KEY` — optional (library cover titles); may be unset.
    - `GITHUB_TOKEN` (built-in) pushes the images — no PAT needed in CI.
 3. **On the VPS**, give `deploy.sh` a way to pull the GHCR packages. Either make
-   the two packages (`rmhstudios-app`, `rmhstudios-app-full`) **public** on GHCR,
+   the three packages (`rmhstudios-app`, `rmhstudios-app-full`, `rmhstudios-exchange`) **public** on GHCR,
    or export a token with `read:packages` for the deploy user (the listener's
    systemd unit / `.env`):
    ```bash
@@ -487,6 +495,12 @@ re-run `./deploy.sh <env> <previous-sha>` on the VPS — it pulls (or reuses) th
 SHA's images and blue/green-swaps back. Replaced Node workers can be revived by
 restoring their compose command blocks (see
 [`../docs/runbooks/2026-06-22-go-runtime-cutover.md`](../docs/runbooks/2026-06-22-go-runtime-cutover.md)).
+An older commit than the live one needs `ALLOW_OLDER_DEPLOY=1`, or it is skipped as a late push.
+
+**Back to React, without another release:** the web container runs the Rust web server in front of the Node workers
+([`../docs/web-rs.md`](../docs/web-rs.md#how-a-request-is-answered)). If a page drawn by Rust is what broke, set
+`WEB_RS=0` in `.env.production` and run `./deploy.sh production <live-sha>`: React then draws every page.
+`WEB_RS_MEMBERS=0` does so for signed-in readers only. Take the line out again to go back.
 
 ## Disk usage on the VPS
 
@@ -557,7 +571,7 @@ The usual real culprit is non-Docker cruft in `/home` (dev-tool caches like
 `~/.vscode-server`, `~/.cache`, `~/.npm`, `~/go`) that `docker system df` won't
 show. Docker's own footprint is small — `runner` and `runner-full` are both
 built on the same `runtime-base` stage, so they share their base layers, and the
-full image's Chromium layer only changes when it is refreshed (monthly), not on
+web image's Chromium layer only changes when it is refreshed (monthly), not on
 every deploy.
 
 **If you attach a genuinely separate large volume**, move Docker's data-root onto
@@ -573,11 +587,12 @@ refusing if the target lacks `used + 5 GB` headroom.
 ## Scaling note
 
 The realtime tier is stateful: `socket`/`rmhbox`/`rmhtube` hold in-memory
-game/lobby state and there is no socket.io Redis adapter, so they run
-single-instance. `web` runs multiple Nitro cluster workers in one container; the
+game/lobby state, so they run single-instance. The socket.io Redis adapter is
+there but off (`REALTIME_REDIS_ADAPTER=1`), and it carries messages, not state.
+`web` runs multiple Nitro cluster workers in one container; the
 `redis`/`redis-state` planes back caching and durable rate-limit/presence state.
-Horizontal scaling of the realtime hubs would need sticky sessions plus a shared
-backplane first — see the scalability audit in
+Horizontal scaling of the realtime hubs would need sticky sessions plus shared
+room state first: see the scalability audit in
 [`../docs/archive/2026/scalability-audit-2026-07-17.md`](../docs/archive/2026/scalability-audit-2026-07-17.md).
 
 ## Enabling the crossing (hosted worlds)

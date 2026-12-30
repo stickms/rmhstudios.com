@@ -2,8 +2,9 @@
 
 > Buttons, fields, tabs, switches, lists, menus and toasts, drawn in the language of [the globe](navigation.md) (owner,
 > 2026-12-29: "all aspects of the website must be redesigned"). Written in `components/ui/liquid.css`; the ground and
-> the page head are in `components/shell/orbit-signature.css`. The React and the Rust pages read the same sheets, so a
-> change here is a change to both.
+> its glass are in `web-rs/crates/ui/sheets/ground.css`, the page head in `components/feed/feed/base.css`. React and
+> Rust pages read the same sheets, so a change there is a change to both. The markup is written twice: `components/ui/`
+> for React, `web-rs/crates/ui/src/ui/` and `islands/` for Rust.
 
 ## The idea
 
@@ -32,13 +33,14 @@ What is dark is what you just touched. What is orange is where you are, or the o
   waxes as it crosses, so the state is place, shape and tone.
 - **A radio** is a drop in a ring. **A checkbox** is a small vessel that fills.
 - **An empty state** is a moon coming up over a horizon.
-- **A page's title is a poster**: its name on the space itself, as large as the column holds on one line (112px at
-  most).
-- **The ground is plain**: the page's colour and one low light above the title. The dots and the stars are gone, because
-  small muted text measured 2.3 to 3.3:1 wherever it crossed them.
-
+- **A page's title is a poster**: its name on the space itself, as large as the column holds on one line (34px at least,
+  112px at most).
+- **The ground is [the space](epoch.md)** in the page's own colour. A page without a set has its plain colour and one
+  low light above the title (`components/shell/orbit-signature.css`).
 - **What floats is whole.** Glass is for what lies on the page. A menu, a dialog, a bar that sticks to the window: these
   have words under them, so they keep the solid surface (`data-solid` asks for it by hand).
+- **Words are never glass.** Inside `.site-main` and `.site-margin` `--site-surface` is see-through. Text on a dark fill
+  takes `--on-surface`; a test in `web-rs/crates/ui/src/ground.rs` holds the sheets to it.
 
 ## What it must hold
 
@@ -55,6 +57,8 @@ What is dark is what you just touched. What is orange is where you are, or the o
 
 - Use the components; they carry it. A page's own list takes the three tokens and `--lq-beading`: `gap: var(--lq-gap)`,
   `border-radius: var(--lq-cling)`, and on hover `var(--lq-bead)`.
+- The controls look like this inside `.site-shell`. A dialog stands outside it, in `<body>`, and has `data-orbit-scope`
+  on its content to take the same form (`components/ui/dialog.tsx` sets it).
 - A surface that floats is `.surface-overlay`. With `role="menu"` or `role="listbox"` it is dark water by itself: the
   `--site-*` tokens are set again on it, so what stands on it needs no dark version of its own. Anything read for longer
   than a moment (a dialog, a card about a person) stays a sheet.

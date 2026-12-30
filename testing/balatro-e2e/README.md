@@ -55,16 +55,15 @@ the main menu between files, waiting out any screen wipe), then a second boot WI
 three shops, Small/Big tags and Bosses of antes 1–2 for three seeds) must be identical before MP ever loads, with MP
 loaded after every content spec mounted and unmounted its sessions, and after one more practice mount/unmount.
 `BALATRO_E2E_ISOLATE=1` adds every file alone in a fresh boot (order independence); `only` runs just those, which is
-CI's nightly `e2e-engine-isolated` job. `perf_spec` reports the MP Lua
-budgets (§6.4) and the vitest output prints them.
+CI's nightly `e2e-engine-isolated` job. `perf_spec` reports the MP Lua budgets (§6.4) and the vitest output prints them.
 
 The full UI sweep (`mp_test/specs/ui_sweep_full.lua`: every Collection card hovered, every button of every MP screen and
 overlay clicked, every MP item given and used) is not a `*_spec` file: one boot cannot hold it (the page runs out of
 memory on software WebGL), so `engine/sweep.ts` runs it chunk by chunk, each chunk in a fresh boot, and prints every
 chunk's time. The chunks are the Lua file's `CHUNKS` table (`lib/sweep-chunks.ts` reads it;
-`lib/sweep-chunks.unit.test.ts` fails when a sweep test is in no chunk or the nightly job is gone). CI runs it in the
-`e2e-sweep` job, nightly and on a `long` dispatch only; every PR runs its quick form, `ui_sweep_spec.lua`, in the engine
-project.
+`lib/sweep-chunks.unit.test.ts` fails when a sweep test is in no chunk or the nightly job is gone).
+`BALATRO_E2E_SWEEP_CHUNK_TIMEOUT_MS` bounds one chunk (default 45 minutes). CI runs it in the `e2e-sweep` job, nightly
+and on a `long` dispatch only; every PR runs its quick form, `ui_sweep_spec.lua`, in the engine project.
 
 The challenge specs (`ui_run_challenges_a_spec.lua`, `ui_run_challenges_b_spec.lua`, both loading
 `mp_test/challenges_body.lua`) start every Multiplayer challenge, check it against its definition
@@ -74,6 +73,14 @@ first ante, then the win/loss paths and the vanilla challenges with MP loaded.
 A spec is plain Lua with the L1 API (`describe/it/expect`) plus `wait_frames`, `wait_until`, `sleep`, `AP` (the
 autopilot) and `report(key, value)` — reports come back to vitest. A Lua error stops the game and fails the run with its
 traceback (the harness replaces Balatro's blocking error screen).
+
+`engine/text-input.test.ts` checks the phone keyboard path: a tap on a text field focuses the page's hidden input, and
+what is typed reaches the game. Chromium does it with real touch. `BALATRO_E2E_FIREFOX=1` under `xvfb-run` repeats it in
+Firefox with a made-up touch.
+
+`perf-probe.ts` is a measuring tool, not a test: it prints frame times on the main menu and in a run
+(`pnpm exec tsx testing/balatro-e2e/perf-probe.ts --browser firefox`). Compare its runs with each other only, since the
+WebGL is software.
 
 ## Autopilot (test-only)
 
@@ -100,7 +107,7 @@ scripted player instead of the engine, served on the app's origin through Playwr
 
 | File                         | Scenarios                                                                |
 | ---------------------------- | ------------------------------------------------------------------------ |
-| `smoke.test.ts`              | the stack, N signed-in boots                                             |
+| `smoke.test.ts`              | the stack, N signed-in boots (`BALATRO_E2E_PLAYERS`, default 2)          |
 | `nemesis.test.ts`            | E2E-01, 02, 10, 08/23, 11 (two real browsers)                            |
 | `nemesis-resilience.test.ts` | E2E-12 drop, 14 reload-rejoin, 21 kick/mismatch, 15 relay (two browsers) |
 | `formats.test.ts`            | E2E-04 Nemesis×3, 05 Royale×4, 06 Manhunt 1+2, 07 Teams 2v2, 20          |
@@ -114,8 +121,8 @@ scripted player instead of the engine, served on the app's origin through Playwr
 ### Local requirements
 
 1. Postgres 16 (CI: `pgvector/pgvector:pg16`; without pgvector the embeddings migration skips itself) with the schema:
-   `DATABASE_URL=postgresql://… node scripts/db/migrate.mjs`. On a machine with Debian's postgresql-16 but no access
-   to the `postgres` role, an isolated trust-auth cluster works: `pg_createcluster 16 e2e -p 5433 -- --auth=trust`,
+   `DATABASE_URL=postgresql://… node scripts/db/migrate.mjs`. On a machine with Debian's postgresql-16 but no access to
+   the `postgres` role, an isolated trust-auth cluster works: `pg_createcluster 16 e2e -p 5433 -- --auth=trust`,
    `pg_ctlcluster 16 e2e start`, `createdb -h 127.0.0.1 -p 5433 -U postgres rmh_balatro_e2e`.
 2. `DATABASE_URL` and `BETTER_AUTH_SECRET` (32+ chars) in the environment. Accounts are made through
    `/api/auth/sign-up/email` (`lib/accounts.ts`). Ports: `BALATRO_E2E_WEB_PORT`, `BALATRO_E2E_HUB_PORT`; logs:
@@ -133,6 +140,6 @@ Without a stack the project skips; `BALATRO_E2E_REQUIRE_MATCH=1` (CI) makes that
 Playwright's own build, or `CHROME_PATH=/path/to/chrome` (as `scripts/epic/browser.ts`). WebGL runs on SwiftShader
 (`lib/chromium.ts`). One 1280×720 engine page keeps about three CPU cores busy; a boot takes 20–90 s.
 `BALATRO_E2E_BOOT_TIMEOUT_MS` (default 240 000) bounds it, `BALATRO_E2E_SPEC_TIMEOUT_MS` (default 1 200 000; CI's PR
-run: 600 000, its nightly real-speed run: 2 400 000) each engine spec file: 30 s before it, a file still running fails with the engine's last log lines and the
-files after it run in a fresh boot. While a file runs, the engine project prints each test's result as it lands
-(`#   [elapsed] ok …`), so a slow file shows where it is.
+run: 600 000, its nightly real-speed run: 2 400 000) each engine spec file: 30 s before it, a file still running fails
+with the engine's last log lines and the files after it run in a fresh boot. While a file runs, the engine project
+prints each test's result as it lands (`#   [elapsed] ok …`), so a slow file shows where it is.

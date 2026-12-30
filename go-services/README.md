@@ -1,16 +1,15 @@
 # rmhstudios-go — Go services
 
 The Go side of rmhstudios.com's **hybrid runtime**. In production, Go runs the
-status dashboard and the asset streamer; **Node** runs the web SSR tier, every
-user-facing realtime hub and every background worker (see
+status dashboard and the asset streamer; **Node** runs every user-facing realtime
+hub, every background worker and the web tier behind the Rust web server (see
 [`../server/CLAUDE.md`](../server/CLAUDE.md)).
 
 > **Canonical guide:** [`CLAUDE.md`](./CLAUDE.md) in this directory. This README
-> is a short orientation. Where they disagree, **the code and `CLAUDE.md` win** —
-> and note that `FOUNDATION.md` documents some `pkg/` packages that were removed
-> (`pkg/events`, `pkg/realtime`).
+> is a short orientation. Where they disagree, **the code and `CLAUDE.md` win**.
+> The calls of `pkg/` are in [`FOUNDATION.md`](./FOUNDATION.md).
 
-Go module `github.com/rmhstudios/rmh-go` (Go 1.23). Module root is `go-services/`;
+Go module `github.com/rmhstudios/rmh-go` (Go 1.26, see `go.mod`). Module root is `go-services/`;
 the **Bazel workspace root is the repo root** (`MODULE.bazel` at `/`).
 
 ## What runs in production
@@ -35,8 +34,8 @@ worker (`server/discord-bot/`), and its supervisor was deleted with it (D3).
 go-services/
   cmd/<svc>/main.go     one main package per binary (status + assets)
   internal/<svc>/       each service's private implementation
-  pkg/                  shared libraries: config, log, auth, httpx,
-                        ratelimit, telemetry, objectstore, oncall
+  pkg/                  shared libraries: config, log, httpx, telemetry,
+                        objectstore, oncall
   images/BUILD.bazel    hand-maintained OCI image targets (Bazel)
   Dockerfile, Makefile  legacy standalone docker-build path (superseded by the
                         root Dockerfile's go-builder stage in production)
@@ -64,5 +63,5 @@ make images     # build + load every service image into Docker
 ## Conventions
 
 Config via `pkg/config`, logging via `pkg/log`, DB via raw pgx (quote
-camelCase columns exactly as `lib/db/schema` names them). Full detail — including the
-`pkg/` API — is in [`CLAUDE.md`](./CLAUDE.md).
+camelCase columns exactly as `lib/db/schema` names them). Full detail is in
+[`CLAUDE.md`](./CLAUDE.md).

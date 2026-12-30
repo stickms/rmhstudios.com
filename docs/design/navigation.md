@@ -8,7 +8,8 @@
 ## The idea
 
 One ball of plasma in the page's own colours, with a tree of lightning in it. The core throws a trunk up and roots down,
-and every limb ends in a knot of light beside one place's name. There is nothing else: no icons and no second menu.
+and every limb ends in a knot of light beside one place's name. Seven more, with no name, end at the glass. There is
+nothing else: no icons and no second menu.
 
 - **A limb is a way to a place.** The one of the page on screen burns brightest. The one you point at turns to the
   colour of the page it leads to, thickens, and its knot swells. The names stay where they are, so what you aim at never
@@ -25,8 +26,8 @@ along the names: the one under it grows, the rows round it make room, and lettin
 dark on its white core. Press it, or pull it up, and that same ball grows until every name stands on it, a crown on
 either side of the trunk, while the page dissolves into its own ground. A finger that keeps going slides along the
 names, reads the one it is on above itself, and lets go on it: open and go in one stroke. A sideways swipe on the small
-ball goes to the section before or after. The account, search and settings are on the row at the foot, and the ball's
-own place holds the way back.
+ball goes to the section before or after. The account, search, settings and the way out (for a visitor the help) are on
+the row at the foot, and the ball's own place holds the way back.
 
 It is useful first. Every place is a plain link with its word, in the same order, one press away on a desktop and two on
 a phone, and the names are where they stand in the server's HTML.
@@ -93,8 +94,8 @@ The page's own thread does nothing by the frame: 74 ms of 2 s while a pointer go
 4. Where that is still too much it draws only while something is under way, and a minute later tries again.
 5. Where that is too much as well, or there is no WebGL in a worker, the still tree stands and the names work as they
    do.
-6. In a hidden tab, out of the window and under Still nothing is drawn. If the context is lost the still tree is back at
-   once, and the light when the browser gives it back.
+6. In a hidden tab and out of the window nothing is drawn. Under Still it is drawn once when something has changed. If
+   the context is lost the still tree is back at once, and the light when the browser gives it back.
 
 Those figures are from a machine without a graphics card, where all of it is drawn by the processor. The cost on a
 phone's own chip, and Safari's, have to be measured on a phone.
@@ -102,9 +103,23 @@ phone's own chip, and Safari's, have to be measured on a phone.
 In bytes: a page carries the column's still tree and the small ball's, about 8 KB more than the page with the glass had.
 The open ball's is drawn by the script, and only where the light cannot be.
 
-State is attributes: `data-live` (the script runs), `data-open`, `data-homing` (on its way back) and `data-held` (a
-finger is on a name) on `.globe-nav`; `data-globe` (the light is there), `data-globe-out` (the ball is out) and
-`data-globe-wide` (its large canvas is on screen) on `html`.
+State is attributes: `data-live` (the script runs), `data-open`, `data-homing` (on its way back), `data-held` (a finger
+is on a name), `data-swipe` (which section a swipe would go to) and `data-was` (it came open from the page before) on
+`.globe-nav`; `data-named` and `data-headed` on the name a hand is on and on the ones a move goes from and to;
+`data-globe` (the light is there), `data-globe-out` (the ball is out) and `data-globe-wide` (its large canvas is on
+screen) on `html`.
+
+## Adding a place
+
+- It goes in `SIDEBAR_NAV` in `lib/sidebar-nav.ts` and in `PLACES` in `web-rs/crates/ui/src/nav.rs`, in the same order,
+  and in a group of each (`NAV_CLUSTERS`, `SIDEBAR_GROUPS`). Its id goes in `SIDEBAR_NAV_IDS` in `lib/home-widgets.ts`:
+  a member's saved sidebar names places by id, so an id never changes.
+- The tree has limbs for 16 places (`MOST` in `lib/planet/globe/tree.ts`).
+- Its colour comes from its page's set. A place whose address is not a set's name goes in `NEAR` in
+  `lib/planet/space/sets.ts`.
+- A change to the geometry is written in both `tree` files and both `still` files, and `tree.json` is brought to what
+  they give. Nothing writes that file: `lib/planet/__tests__/globe.test.ts` prints what TypeScript gives where it
+  differs, and the test in `tree.rs` holds Rust to the same text.
 
 ## What it owes
 

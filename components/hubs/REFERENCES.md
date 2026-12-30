@@ -1,6 +1,6 @@
 # References: the hubs (/ventures, /services)
 
-The hubs are RMH Studios' own directory pages in the site shell: site tokens, DM Sans and DM Mono, `PageLayout`. Their
+The hubs are RMH Studios' own directory pages in the site shell: site tokens, the site's own faces, `PageLayout`. Their
 only colours are each destination's, shown on the thing that stands for it, and each destination's wordmark is drawn as
 an outline in its own face (`wordmarks/`), so the hubs load no font of their own. Ideas and measurements only (SR2): no
 markup, styles, script, pictures or copy left any of these.
@@ -12,10 +12,9 @@ The owner found both pages plain, and the folders unlike folders. Both were rede
 Awwwards MCP; its page-measuring tools could not find a browser that day, so the timings are a Playwright reading of the
 computed transitions on each page at 1280px. The script stayed in the scratchpad.
 
-- [DISC, a 3D CD archive](https://discarchive.art/): taken, the drawer. A collection is a rack of real objects you riffle,
-  one in front at a time, and the rest show only an edge. Measured: opacity 0.22s and 0.42s, transform 0.24s and 0.155s
-  on `cubic-bezier(0.22, 1, 0.36, 1)`. That curve is `--hub-in`. Left its WebGL, its dark room and its
-  type.
+- [DISC, a 3D CD archive](https://discarchive.art/): taken, the drawer. A collection is a rack of real objects you
+  riffle, one in front at a time, and the rest show only an edge. Measured: opacity 0.22s and 0.42s, transform 0.24s and
+  0.155s on `cubic-bezier(0.22, 1, 0.36, 1)`. That curve is `--hub-in`. Left its WebGL, its dark room and its type.
 - [Recto / Verso](https://recto.bratiiev.com/): taken, the table. An exhibition of ordinary things (a ticket, a tag),
   each shown as itself on a plain ground with a line of text. Measured: things leave in 0.32 to 0.45s on
   `cubic-bezier(0.5, 0, 0.9, 0.5)`, arrive in 0.9 to 1.35s on `cubic-bezier(0.16, 1, 0.3, 1)`, and cross in 0.55s on
@@ -42,8 +41,8 @@ Measured at 1280x800 on software rendering, each engine alone, as the gap betwee
 - Planes that share one 3D context are cut along each other in Firefox. That left hairlines across the paper houses and
   dropped the ground they stand on. Each face now carries the whole camera in its own transform.
 - Firefox 155 has no scroll-driven animations, so nothing here depends on them.
-- Seven open folders falling at once took Firefox 134ms a frame at p95. A folder that is only passed on the way now stays
-  shut, as it would in a drawer, and the same trip is 17 to 33ms.
+- Seven open folders falling at once took Firefox 134ms a frame at p95. A folder that is only passed on the way now
+  stays shut, as it would in a drawer, and the same trip is 17 to 33ms.
 - After, median 17ms a frame everywhere. At p95, one turn of the drawer is 17ms in both engines, and the whole drawer in
   one go is 17 to 33ms (33 to 50ms on the way back in Firefox). Six wheel notches in a row reach 50ms in Firefox. The
   eight tricks on `/services` are 17ms in both. Scrolling `/services` in Firefox costs what `/terms` costs, with the

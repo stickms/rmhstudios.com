@@ -1,6 +1,6 @@
 # rmh-go Foundation API (shared `pkg/`)
 
-Module path: `github.com/rmhstudios/rmh-go`. Go 1.23. Every service is a binary
+Module path: `github.com/rmhstudios/rmh-go`. Go 1.26 (`go.mod`). Every service is a binary
 under `cmd/<service>/main.go` with its private code under `internal/<service>/`.
 
 > **Scope note.** The current fleet is `status` + `assets` (see
@@ -13,8 +13,9 @@ under `cmd/<service>/main.go` with its private code under `internal/<service>/`.
 > only users were the gateway and the Go hubs, were deleted after them).
 
 **Rules for service authors**
-- Import shared packages; do **not** edit anything under `pkg/` or `go.mod`.
-- Write only under `cmd/<your-service>/` and `internal/<your-service>/`.
+- A service's own code goes under `cmd/<your-service>/` and `internal/<your-service>/`.
+  Change `pkg/` only for what both services need. A new dependency goes in `go.mod`,
+  then run `make gazelle`.
 - Code MUST compile with `go build ./...`. Prefer faithful ports; where a piece
   is genuinely out of scope, leave a clearly-marked `// TODO(migration):` stub
   that still compiles — never leave broken code.
@@ -22,11 +23,15 @@ under `cmd/<service>/main.go` with its private code under `internal/<service>/`.
 
 ## config
 ```go
-cfg, err := config.LoadCommon("assets") // cfg: ServiceName, Env, DatabaseURL, RedisURL, MetricsAddr, LogLevel string
+// cfg: ServiceName, Env (NODE_ENV), DatabaseURL, RedisURL, MetricsAddr, LogLevel string.
+// It returns an error without DATABASE_URL, so `status` does not use it.
+cfg, err := config.LoadCommon("assets")
 config.GetString(key, fallback string) string
 config.GetInt(key string, fallback int) int
 config.GetBool(key string, fallback bool) bool
-config.GetDuration(key string, fallback time.Duration) time.Duration
+config.GetFloat(key string, fallback float64) float64
+config.GetDuration(key string, fallback time.Duration) time.Duration // "90s"
+config.GetMillis(key string, fallback time.Duration) time.Duration   // a bare number of milliseconds
 config.GetCSV(key string) []string
 ```
 
@@ -67,31 +72,42 @@ metrics := telemetry.New(cfg.ServiceName)
 mux.Handle("/metrics", metrics.Handler())
 metrics.ActiveConnections.Inc()/.Dec()
 metrics.MessagesTotal.WithLabelValues(event).Inc()
-metrics.JobRuns.WithLabelValues("daily_puzzles", "ok").Inc()
 metrics.DBQueries.WithLabelValues("ok").Inc()
 ```
 
 ## objectstore
 ```go
 store, err := objectstore.New(ctx) // *S3 — range-aware S3/MinIO reader (the only pkg importing the AWS SDK)
+obj, err := store.Get(ctx, key, objectstore.GetOptions{}) // range and conditional reads go in the options
 // used by the `assets` service to stream /library /music /models /sprites
 ```
 
-## Standard main() skeleton — HTTP service (status / assets)
+## oncall
+```go
+pager := oncall.New(url, secret) // *Client for deploy/oncall-watchdog; does nothing until both are set
+err := pager.Heartbeat(ctx, "status")
+err := pager.Send(ctx, oncall.Alert{ /* see pkg/oncall */ })
+```
+
+## Standard main() skeleton — HTTP service
+
+This is the shape of `cmd/assets`. `cmd/status` reads each variable with `config.GetString`
+and its kind, then serves `status.New(cfg).Handler()`.
+
 ```go
 package main
 func main() {
-    cfg, err := config.LoadCommon("status")
-    logger := log.New("status", cfg.LogLevel)
+    cfg, err := config.LoadCommon("assets")
+    logger := log.New("assets", cfg.LogLevel)
     if err != nil { logger.Fatal("config", "error", err) }
     ctx, cancel := httpx.SignalContext() // ctx cancelled on SIGINT/SIGTERM
     defer cancel()
-    metrics := telemetry.New("status")
+    metrics := telemetry.New("assets")
     mux := http.NewServeMux()
-    mux.HandleFunc("/health", httpx.Health("status", nil))
+    mux.HandleFunc("/health", httpx.Health("assets", nil))
     mux.Handle("/metrics", metrics.Handler())
     // ... register the service's own routes on mux ...
-    addr := ":" + config.GetString("STATUS_PORT", "7008")
+    addr := ":" + config.GetString("ASSETS_PORT", "7007")
     srv := httpx.NewServer(addr, mux, logger)
     if err := srv.Run(30 * time.Second); err != nil { logger.Error("server", "error", err) }
 }
