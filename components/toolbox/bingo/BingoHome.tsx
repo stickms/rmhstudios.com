@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { ReportDialog } from '@/components/moderation/ReportDialog';
 import { useSession } from '@/components/Providers';
-import { ToolboxSidebarTabs } from '@/components/toolbox/ToolboxSidebarTabs';
 import { FieldError } from '@/components/toolbox/ToolFrame';
 import { toolCopy } from '@/components/toolbox/tool-copy';
 import { useArrival } from '@/components/ui/arrive';
@@ -240,7 +239,6 @@ export function BingoHome() {
       backTo="/tools"
       backLabel={t('back-to-toolbox', { defaultValue: 'Toolbox' })}
     >
-      <ToolboxSidebarTabs current="bingo" />
       <div className="flex max-w-5xl flex-col gap-10 pt-4 pb-12">
         {badLink && (
           <FieldError>

@@ -172,9 +172,12 @@ const ALLOW = new Set<string>([
   // frame and stops (a MutationObserver restarts it), and it is capped at 30 fps (15 on handhelds and
   // low-end devices) with a buffer sized per layout (no per-frame canvas reallocation).
   'components/rmhmusic/learn/PaperBackdrop.tsx',
-  // The planet (docs/design/navigation.md). The loop stops itself six frames after every spring is at rest, and while the
-  // page is hidden; a pointer near the limb, a press, focus or a new page wakes it, and Still draws one frame a change.
+  // The globe (docs/design/navigation.md). Not a loop: one frame for a pointer that moved, so that the names are laid out
+  // once a frame at most. Its worker draws the glass while something in it moves, and stops with the last frame.
   'lib/planet/planet.ts',
+  // The space behind every page (docs/design/epoch.md). Not a loop: a change of theme asks for one frame to read the new
+  // inks in. Its worker draws while a page takes another's place or the page is scrolled, and stops with the last frame.
+  'lib/planet/space/space.ts',
   // Explore's nebula (owner, 2026-12-14: "a full-screen 'nebula' experience [...] that react and scroll", with a
   // supernova opening and a black-hole closing). Its loop runs in a worker that owns the canvas (2026-12-15), on the
   // worker's own frame clock, so the page's work cannot drop its frames; the rules are the same. IDLE-AT-REST through the opening, the closing, a scroll, the pointer's

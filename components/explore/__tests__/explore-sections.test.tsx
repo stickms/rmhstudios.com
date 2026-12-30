@@ -39,21 +39,13 @@ vi.mock('@/components/feed/RMHarkCard', () => ({
 }));
 vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null, isPending: false }) }));
 vi.mock('@/components/ui/UserAvatar', () => ({ UserAvatar: () => null }));
-// The rail is portalled under "Explore" in the site's sidebar; here the portal is drawn in place, marked, so the test
-// can see what goes there.
-vi.mock('@/components/shell/sidebar-slot', () => ({
-  SidebarLocal: ({ children, section }: { children: unknown; section: string }) => (
-    <div data-sidebar-local={section}>{children as never}</div>
-  ),
-  SidebarLocalRoom: ({ rows }: { rows: number }) => <span data-room={rows} />,
-}));
 vi.mock('@/components/discovery/WhyTrending', () => ({ WhyTrending: () => null }));
 vi.mock('../explore-index.css', () => ({}));
 vi.mock('../explore-sections.css', () => ({}));
 
 vi.mock('../TopSupported', () => ({ TopSupported: () => <i data-supported="" /> }));
 
-import { ExploreSections, ExploreSidebarIndex } from '../ExploreSections';
+import { ExploreSections } from '../ExploreSections';
 import { layoutExploreIndex } from '@/lib/explore-index';
 import type { DiscoveryData } from '@/components/feed/explore-data';
 import type { FeedItem } from '@/lib/feed-types';
@@ -121,24 +113,6 @@ describe('ExploreSections', () => {
       '/explore?tab=tags',
       '/explore?tab=posts',
     ]);
-  });
-
-  it('draws the views it is given in the sidebar, with the one on screen marked', () => {
-    const views = [
-      { id: 'games', label: 'Games' },
-      { id: 'communities', label: 'Communities' },
-      { id: 'sections', label: 'Everything' },
-    ] as const;
-    const index = renderToString(<ExploreSidebarIndex views={[...views]} current="communities" query="chess" />);
-    expect(index).toContain('<span data-room="3"></span>');
-    // What is typed goes along to a view that can search it, and no further.
-    expect([...index.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual([
-      '/explore?q=chess&amp;tab=games',
-      '/explore?tab=communities',
-      '/explore?tab=sections',
-    ]);
-    expect(index.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(index).toMatch(/tab=communities" class="xi-index__row" aria-current="page"/);
   });
 
   it('samples a long list on the overview and shows all of it in its own view', () => {

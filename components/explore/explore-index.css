@@ -461,7 +461,7 @@
     line-height: 28px;
     letter-spacing: -0.01em;
   }
-  /* From 1024px the stem's rail under "Explore" is the index (ExploreSidebarIndex), so the hero does not repeat it. */
+  /* The tabs over it are the index (ExploreColumn), so the hero does not repeat it. */
   .explore-column .xi > .xi-index {
     display: none;
   }

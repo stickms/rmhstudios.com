@@ -133,7 +133,7 @@ describe('the Rust pages', () => {
     );
     expect(files).toContain('components/explore/nebula/nebula.css');
     const [image, ci] = [read('Dockerfile'), read('.github/workflows/ci-checks.yml')];
-    const copies = image.split('\n').filter((line) => line.startsWith('COPY components/'));
+    const copies = image.split('\n').filter((line) => /^COPY (components|lib)\//.test(line));
     expect(files.filter((path) => !copies.some((line) => line.split(' ').includes(path)))).toEqual([]);
     expect(files.filter((path) => !ci.includes(`\n            /${path}\n`))).toEqual([]);
   });

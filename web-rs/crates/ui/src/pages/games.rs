@@ -146,9 +146,7 @@ pub fn games(address: &Address, answers: &Answers) -> Option<Drawn> {
     };
     let view = view(&Query::of(address), signed.as_ref()).into_any();
     let (page, ..) = super::find("/games", None)?;
-    let ground = on_stage(signed.as_ref()).map(|title| (f64::from(title.hue), 0.13));
     let head = Head {
-        ground,
         title: page.title.to_owned(),
         description: page.description.to_owned(),
         path: "/games".to_owned(),
@@ -175,7 +173,7 @@ fn view(query: &Query, signed: Option<&Signed>) -> impl IntoView + use<> {
             // The page takes the margin's track: its search and account sit in the stem.
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <header class="mq-head">
-                <h1 class="mq-title">{t.s("steam-home-title", "Games and apps")}</h1>
+                <h1 class="mq-title" style=crate::layout::poster(t.s("steam-home-title", "Games and apps"))>{t.s("steam-home-title", "Games and apps")}</h1>
                 {box_office(t, signed).into_any()}
             </header>
             {featured.map(|title| stage(t, title).into_any())}

@@ -35,7 +35,7 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 
 ## What makes it RMH (the same on every set)
 
-1. **The frame.** [The planet](navigation.md) with the places on it, the search and the account menu do not move or
+1. **The frame.** [The globe](navigation.md) with the places on it, the search and the account menu do not move or
    change size from page to page. A reader never has to find the site again. A page whose content earns the room may run
    to the window's far edge (912px in place of 640 at 1280, 1252px at 1920); reading text stays at 640. It says so with
    `<span hidden data-shell-margin="off" data-shell-wide>`, or `wide` on `PageLayout`; the shell does the rest, the
@@ -44,11 +44,10 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
    copperplate script and then two quiet humanist cuts for it (2026-12-29: "just use the normal header font"), so a page
    gets its character from its set, its scale and the way its title arrives: ink is written, a flap board flips, a stamp
    lands. The title may be as large as the page can hold. No other display face.
-3. **The planet is on every page.** The same ball of glass with the hypersphere in it, in the same place, with the same
-   places on it. A set may light it (Explore's dusk does); it never replaces it.
+3. **The space is behind every page.** The same sphere of four dimensions, seen from the page's own side
+   ([epoch.md](epoch.md)), and the globe that is that sphere from outside, in the same place with the same names.
 4. **The hands.** Text is the reader's own face from the token, 4.5:1 or better. Buttons, fields, menus, dialogs and
-   toasts are the shared kit, drawn as [the same water as the planet](kit.md). A set styles what it is made of, not what
-   a control is.
+   toasts are the shared kit, drawn as [one liquid](kit.md). A set styles what it is made of, not what a control is.
 5. **The colour.** One colour of its own per set, at full strength in Day and in Night, mixed from `--site-*` tokens so
    that the reader's own themes and both editions follow. No set has a fixed background picture. The colour is
    [the ground](#the-ground) of the whole window, not of a box in it.
@@ -58,13 +57,13 @@ shelves. If the metaphor makes a task slower or a word less clear, the metaphor 
 ## The ground
 
 No page stands on blank white or black (owner, 2026-12-29: "ensure we're coloring the background and adding interesting
-backgrounds to fit the page"). Every page of the site drawn by Rust has a ground: one colour over the whole window and
-one large drawing in two more tones of it. `web-rs/crates/ui/src/ground.rs` holds the drawings and says which page has
-which, `web-rs/crates/ui/sheets/ground.css` the colours.
+backgrounds to fit the page"). Every page of the site drawn by Rust has a ground: one colour over the whole window and,
+in two more tones of it, the page's own look at [the space](epoch.md). `web-rs/crates/ui/src/ground.rs` says which page
+has which, `web-rs/crates/ui/sheets/ground.css` the colours and `lib/planet/space/views.json` where each looks from.
 
-- **It is the page's own.** The tide for Home, stage lamps for Games, halftone for News, marbled endpaper for Library, a
-  quilt for Communities, the machine's coils for the Store, a cutting mat for the Toolbox, a guilloche for Ventures,
-  crossed pass straps for a profile, a ledger for the legal pages. A new page gets a new drawing, not a neighbour's.
+- **It is the page's own.** Until the epoch each page had a drawing of its own (a tide, stage lamps, a quilt). They were
+  25 unrelated pictures, and none could turn into the next. Now there is one thing, and no two pages see it from the
+  same side: a new page gets a view nobody has, not a neighbour's.
 - **The colour is the theme's** (owner, 2026-12-29: "try to enforce color schemes according to the site theme the user
   has selected"). A theme has four colours of its own, `--site-glow-1` to `-4`, and its accent. Day and Night have gold,
   rose, sea and night blue; a bought theme has its three glows and its accent. A page says which of them it takes
@@ -99,39 +98,39 @@ which, `web-rs/crates/ui/sheets/ground.css` the colours.
 
 ## The sets
 
-| Page                    | The set                                 | What it does                                                                           |
-| ----------------------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
-| Home                    | A scroll                                | The title's rule becomes a rod; updates and feed unroll from it                        |
-| Games & Apps            | A cinema marquee over a wall of posters | The chosen game's name is set on the marquee, and Play is under it                     |
-| News                    | A broadsheet coming off the press       | The front page prints line by line; sections are folds                                 |
-| Library                 | A card catalogue                        | Shelves are drawers that pull out; a book is its card, with stamps of when you read it |
-| Communities             | A wall of patches                       | Flat geometry from each community's name, not embroidery; joining stitches the edge    |
-| Store                   | A vending machine                       | Every item has a slot code; you can type it, and what you buy drops into the tray      |
-| Predictions             | A departures board                      | Odds are flaps that turn when they change; a settled market has departed               |
-| Explore                 | An observatory (the nebula stays)       | Results are plotted on the chart                                                       |
-| Create                  | A call sheet and its clapperboard       | Choosing what to make claps the board and fills the sheet in                           |
-| Inbox                   | A sorting office                        | Conversations are pigeonholes; a new letter slides in; answering stamps it             |
-| Notifications           | A ticker tape                           | One tape, newest first, torn off when read                                             |
-| Profile                 | A backstage pass                        | The pass hangs and turns: the front is who, the back is what they did                  |
-| Settings                | A mixing desk                           | Sections are channels; a switch is a switch                                            |
-| Study                   | An examination hall                     | Papers handed out, marked in pencil                                                    |
-| Toolbox                 | A foam-cut tool drawer                  | Every tool sits in its own cutout; taking one leaves its shape                         |
-| Developer               | A telephone switchboard                 | Endpoints are jacks; a cord joins a request to its answer                              |
-| Services                | A rolling card index                    | Cards turn on a drum                                                                   |
-| Ventures                | Share certificates                      | Each venture's certificate has a guilloche drawn from its name                         |
-| Site history            | A core sample                           | The site's past as strata; depth is time                                               |
-| Roadmap                 | A line map                              | Work is stations on lines; done ones are filled                                        |
-| History (yours)         | A tape being rewound                    | Days are lengths of tape                                                               |
-| Help                    | A front desk with a bell                | Answers hang on the key rack                                                           |
-| Security                | A vault door                            | The bolts draw back as the page is read                                                |
-| Terms, privacy, credits | A typed contract                        | Clauses in carbon copy, the seal at the foot                                           |
-| Post                    | A letter on the desk                    | Replies are clipped under it                                                           |
-| Search, tags            | A luggage tag                           | The query is the tag; results are what it was tied to                                  |
-| Wallet, coins           | A mint                                  | A coin is struck with each day's reward                                                |
-| Achievements            | A medal cabinet                         | Ribbons drawn from what they were for                                                  |
-| Sign in                 | A stage door                            | The light over the door comes on                                                       |
-| Not found               | Film leader                             | The reel ran out; it counts back to home                                               |
-| Admin                   | The control room                        | Plain and fast: the one place without a performance                                    |
+| Page                    | The set                                   | What it does                                                                                                              |
+| ----------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Home                    | The studio's name, as large as the column | The title and the space behind every page are born out of one point ([epoch](epoch.md)); updates and feed unroll under it |
+| Games & Apps            | A cinema marquee over a wall of posters   | The chosen game's name is set on the marquee, and Play is under it                                                        |
+| News                    | A broadsheet coming off the press         | The front page prints line by line; sections are folds                                                                    |
+| Library                 | A card catalogue                          | Shelves are drawers that pull out; a book is its card, with stamps of when you read it                                    |
+| Communities             | A wall of patches                         | Flat geometry from each community's name, not embroidery; joining stitches the edge                                       |
+| Store                   | A vending machine                         | Every item has a slot code; you can type it, and what you buy drops into the tray                                         |
+| Predictions             | A departures board                        | Odds are flaps that turn when they change; a settled market has departed                                                  |
+| Explore                 | An observatory (the nebula stays)         | Results are plotted on the chart                                                                                          |
+| Create                  | A call sheet and its clapperboard         | Choosing what to make claps the board and fills the sheet in                                                              |
+| Inbox                   | A sorting office                          | Conversations are pigeonholes; a new letter slides in; answering stamps it                                                |
+| Notifications           | A ticker tape                             | One tape, newest first, torn off when read                                                                                |
+| Profile                 | A backstage pass                          | The pass hangs and turns: the front is who, the back is what they did                                                     |
+| Settings                | A mixing desk                             | Sections are channels; a switch is a switch                                                                               |
+| Study                   | An examination hall                       | Papers handed out, marked in pencil                                                                                       |
+| Toolbox                 | A foam-cut tool drawer                    | Every tool sits in its own cutout; taking one leaves its shape                                                            |
+| Developer               | A telephone switchboard                   | Endpoints are jacks; a cord joins a request to its answer                                                                 |
+| Services                | A rolling card index                      | Cards turn on a drum                                                                                                      |
+| Ventures                | Share certificates                        | Each venture's certificate has a guilloche drawn from its name                                                            |
+| Site history            | A core sample                             | The site's past as strata; depth is time                                                                                  |
+| Roadmap                 | A line map                                | Work is stations on lines; done ones are filled                                                                           |
+| History (yours)         | A tape being rewound                      | Days are lengths of tape                                                                                                  |
+| Help                    | A front desk with a bell                  | Answers hang on the key rack                                                                                              |
+| Security                | A vault door                              | The bolts draw back as the page is read                                                                                   |
+| Terms, privacy, credits | A typed contract                          | Clauses in carbon copy, the seal at the foot                                                                              |
+| Post                    | A letter on the desk                      | Replies are clipped under it                                                                                              |
+| Search, tags            | A luggage tag                             | The query is the tag; results are what it was tied to                                                                     |
+| Wallet, coins           | A mint                                    | A coin is struck with each day's reward                                                                                   |
+| Achievements            | A medal cabinet                           | Ribbons drawn from what they were for                                                                                     |
+| Sign in                 | A stage door                              | The light over the door comes on                                                                                          |
+| Not found               | Film leader                               | The reel ran out; it counts back to home                                                                                  |
+| Admin                   | The control room                          | Plain and fast: the one place without a performance                                                                       |
 
 The table is the plan, not a contract: whoever builds a page looks at it with the page's real content and three
 references first, and writes here what changed and why.

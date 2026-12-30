@@ -87,7 +87,7 @@ page Cloudflare keeps for everyone is sent whole, since nobody but its first rea
 `testing/e2e/early-page.mjs` slows every list to 3 s, then breaks them, and checks what is on screen.
 
 What a page loads, in order: the document with its styles (a first visit) or a preloaded sheet, the body font, the
-planet, the pictures in the first screen, and last, at low priority, the WebAssembly. Nothing on the page waits for it.
+globe, the pictures in the first screen, and last, at low priority, the WebAssembly. Nothing on the page waits for it.
 
 ## What runs in the browser
 
@@ -97,13 +97,12 @@ the server draws it with the rest, and the same code takes it over in the browse
 script.
 
 Most of the frame is not an island. A behaviour (`crates/ui/src/browser/`) finds the server's markup and moves, measures
-or marks it: the bar beside the planet, the margin's rows, the altimeter, the reports of errors and speed. It costs no
+or marks it: the bar beside the globe, the margin's rows, the altimeter, the reports of errors and speed. It costs no
 hydration, so use one wherever the markup stays, and an island where the content changes. `browser::attach()` lists
 them. Arithmetic goes to `crates/ui/src/calc/`, where `cargo test` reaches it.
 
-[The planet](design/navigation.md) is the exception: one TypeScript script (`lib/planet/`) that React and Rust pages
-both run, built as a widget and loaded on every page, one with no other script included. It moves to Rust when React
-goes.
+[The globe](design/navigation.md) is the exception: one TypeScript script (`lib/planet/`) that React and Rust pages both
+run, built as a widget and loaded on every page, one with no other script included. It moves to Rust when React goes.
 
 Explore's sky is the other: the nebula's painter (`components/explore/nebula/`) stays TypeScript. The server draws the
 stage and its links, and the `explore` part asks for the widget when the browser is idle, never under Still motion,
@@ -133,8 +132,8 @@ Until then every link loaded a document. Firefox has no cross-document view tran
 threw the page away with its canvas, compiled everything again and showed the gap: 300 to 380 ms.
 
 `crates/client/pages.js` fetches the next page's HTML instead and puts its body, its own part of the head and its
-stylesheets in place of this one's. The document, the shared sheets, the fonts, the compiled WebAssembly and the
-planet's canvas stay. `crates/client/` holds the source and `web-rs/client/` the built file.
+stylesheets in place of this one's. The document, the shared sheets, the fonts, the compiled WebAssembly and the globe's
+canvases stay. `crates/client/` holds the source and `web-rs/client/` the built file.
 
 - **A page still starts as if it were loaded.** It gets a WebAssembly instance of its own, and everything that instance
   hangs on the window (listeners, timers, observers, sockets) goes through its `Realm`. So page code needs no clean-up,
@@ -150,7 +149,7 @@ planet's canvas stay. `crates/client/` holds the source and `web-rs/client/` the
 - **A document is loaded as ever** for anything not in `PAGES`, another language, a sign-in or sign-out, another build
   of the site, an answer that did not come from Rust, and during a call (`browser/stay.rs`).
 
-A script that runs beside the pages (the planet, ads, the idle screen) listens on `document`: `rmh:leave` before a page
+A script that runs beside the pages (the globe, ads, the idle screen) listens on `document`: `rmh:leave` before a page
 goes, `rmh:page` when the next is in place, `rmh:gone` when a held one is dropped, with its nodes. From such a script
 follow a link with `window.__rmhGo?.(url)`.
 

@@ -801,6 +801,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     // A storefront is its seller's page: their name is its title, and it has no drawers to choose from.
     let seller = seller_of(address).is_some();
     let title = if seller { super::store_seller::title(answers)? } else { m.s("store-title", "Store").to_owned() };
+    let width = crate::layout::poster(&title);
     let tabs = [
         ("shop", m.s("store-tab-shop", "Shop")),
         ("market", m.s("store-tab-market", "Market")),
@@ -816,7 +817,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         <div data-slot="site-main-column" class="store w-full min-w-0 pb-dock">
             <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <header data-slot="page-header" class="store-sign">
-                <h1 class="store-sign__name">{title}</h1>
+                <h1 class="store-sign__name" style=width>{title}</h1>
             </header>
             {(!seller).then(|| view! { <div class="store-doors"><PageTabs label=m.s("store-title", "Store") tabs=tabs /></div> })}
             {body}

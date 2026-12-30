@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::{lorem, money, number, random, semver, text, time};
+use super::{colour, data, lorem, money, number, random, semver, sums, text, time, words};
 
 fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
@@ -442,4 +442,118 @@ fn versions_are_the_typescripts() {
 fn status_codes_are_the_typescripts() {
     let cases: Value = serde_json::from_str(include_str!("cases.json")).unwrap();
     assert_eq!(json!(super::status::HTTP_STATUS.to_vec()), cases["status"]);
+}
+
+#[test]
+fn sums_are_the_typescripts() {
+    check("health", |a| {
+        let (kg, cm, age) = (f(&a[0]), f(&a[1]), f(&a[2]));
+        let (lo, hi) = sums::healthy_range(cm);
+        let value = sums::bmi(kg, cm);
+        json!([value, sums::bmi_category(value), lo, hi, sums::bmr(true, kg, cm, age), sums::bmr(false, kg, cm, age)])
+    });
+    check("afford", |a| {
+        let r = sums::affordability(std::array::from_fn(|i| f(&a[i])));
+        json!([r.max_payment, r.max_loan, r.max_price, r.front])
+    });
+    check("rentbuy", |a| {
+        let r = sums::rent_vs_buy(std::array::from_fn(|i| f(&a[i])), f(&a[9]) as usize);
+        let years: Vec<[f64; 2]> = r.years.iter().map(|&(buy, rent)| [buy, rent]).collect();
+        json!([years, r.break_even, r.monthly_ownership])
+    });
+    check("ratio", |a| json!(sums::aspect_ratio(f(&a[0]), f(&a[1])).map(|(w, h)| [w, h])));
+    check("pixels", |a| json!(sums::mm_to_pixels(f(&a[0]), f(&a[1]))));
+    check("quantity", |a| {
+        let Some(n) = sums::parse_quantity(s(&a[0])) else { return Value::Null };
+        let mut out = vec![json!(n)];
+        out.extend([1.0, 1.5, 3.0, 0.25, 7.0 / 3.0, 12.0].map(|k| json!(sums::format_quantity(n * k))));
+        Value::Array(out)
+    });
+}
+
+#[test]
+fn words_are_the_typescripts() {
+    check("ciphers", |a| {
+        let t = s(&a[0]);
+        json!([
+            words::to_morse(t),
+            words::to_nato(t),
+            words::from_morse(t),
+            words::caesar(t, 13.0),
+            words::caesar(t, -29.0),
+            words::atbash(t),
+            words::vigenere(t, "Lemon 1", false),
+            words::vigenere(t, "Lemon", true),
+            words::vigenere(t, "123", false),
+        ])
+    });
+    check("diff", |a| {
+        let lines = words::diff_lines(&words::split_lines(s(&a[0])), &words::split_lines(s(&a[1])), b(&a[2]), b(&a[3]));
+        let (added, removed, unchanged) = words::summarise(&lines);
+        let rows: Vec<Value> = lines
+            .iter()
+            .map(|l| {
+                let op = match l.op {
+                    words::Op::Equal => "equal",
+                    words::Op::Insert => "insert",
+                    words::Op::Delete => "delete",
+                };
+                json!([op, l.text, l.old, l.new])
+            })
+            .collect();
+        json!([rows, [added, removed, unchanged], words::unified_diff(&lines)])
+    });
+    check("typing", |a| {
+        let r = words::typing_result(s(&a[0]), s(&a[1]), f(&a[2]));
+        json!([r.errors, r.wpm, r.raw_wpm, r.accuracy])
+    });
+    check("base32", |a| match data::base32_decode(s(&a[0])) {
+        Some(bytes) => json!([bytes.clone(), data::base32_encode(&bytes)]),
+        None => Value::Null,
+    });
+}
+
+#[test]
+fn colours_are_the_typescripts() {
+    check("colour", |a| {
+        let t = s(&a[0]);
+        let Some(c) = colour::parse_any_color(t) else { return Value::Null };
+        let shades: Vec<String> = colour::shades(c).into_iter().map(|(_, c)| colour::to_hex(c)).collect();
+        let schemes: Vec<Vec<String>> = colour::HARMONIES
+            .iter()
+            .map(|(kind, _)| colour::harmony(c, kind).into_iter().map(colour::to_hex).collect())
+            .collect();
+        json!([
+            colour::parse_color(t).is_some(),
+            colour::to_hex(c),
+            colour::rgb_string(c),
+            colour::hsl_string(c),
+            colour::oklch_string(c),
+            shades,
+            schemes
+        ])
+    });
+    check("contrast", |a| {
+        let (fg, bg) = (colour::parse_color(s(&a[0])).unwrap(), colour::parse_color(s(&a[1])).unwrap());
+        let near = colour::suggest_foreground(fg, bg, 4.5).map(colour::to_hex);
+        json!([colour::format_ratio(colour::contrast_ratio(fg, bg)), near])
+    });
+    check("css", |a| {
+        let (x, opacity, angle, tl, br) = (f(&a[0]), f(&a[1]), f(&a[2]), f(&a[3]), f(&a[4]));
+        let layer =
+            colour::Shadow { x, y: 8.0, blur: 24.0, spread: -2.0, color: "#000000".into(), opacity, inset: x < 0.0 };
+        let stops = [("#ff5c7a".to_owned(), 100.0), ("#2563eb".to_owned(), 0.0), ("#ffffff".to_owned(), 33.33)];
+        let gradients = ["linear", "radial", "conic"].map(|k| colour::gradient(k, angle, &stops));
+        let radii = [
+            colour::border_radius([tl, tl, br, br], "px"),
+            colour::border_radius([tl, br, tl, br], "%"),
+            colour::border_radius([tl, br, 0.0, br], "px"),
+            colour::border_radius([1.0, 2.0, tl, br], "px"),
+        ];
+        let fluid =
+            [colour::fluid_clamp([tl, br, 320.0, 1280.0, 16.0]), colour::fluid_clamp([tl, br, 320.0, 320.0, 16.0])];
+        let shadow = colour::box_shadow(&[layer]);
+        json!([shadow, gradients, radii, fluid])
+    });
+    check("flex", |a| json!(colour::flex_css(s(&a[0]), s(&a[1]), s(&a[2]), s(&a[3]), f(&a[4]))));
 }

@@ -357,9 +357,6 @@ fn head(
             None => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
         };
     }
-    if !page.bare {
-        let _ = write!(out, "<style data-ground>{}</style>", bridge.sheet(ground::SHEET));
-    }
     if let Some(sheet) = page.sheet {
         let _ = write!(out, "<style data-sheet>{}</style>", bridge.sheet(sheet));
     }
@@ -462,9 +459,8 @@ fn head(
         }
         alternate("x-default", &said.path);
     }
-    // The pre-paint script reads its address: a page moved to can wait for it (lib/prepaint/planet.ts).
     if let Some(planet) = &bridge.planet {
-        let _ = write!(out, r#"<link rel="modulepreload" href="{planet}" data-planet>"#);
+        let _ = write!(out, r#"<link rel="modulepreload" href="{planet}">"#);
     }
     let _ = write!(
         out,

@@ -129,14 +129,14 @@ discrete item, a hollow dot per section heading, dotless items for prose and for
 
 ## 6. The shell
 
-`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px the places on
-[the planet's limb](design/navigation.md) with its moon under them, the page column centred on the window, and an end
-track as wide as the sidebar, which from 1280px holds the margin (`NoMargin` leaves it empty; the column does not move).
-Every page has the same column box at a given width (section 11, "One frame"), except a main page redrawn as a set,
-which may take the margin's track ([sets](design/sets.md)); on a phone a 56px bar (`ShellBar`) above the page and the
-planet's chain of drops near the bottom edge. Top-level routes (games, login, legal) are full-screen and outside it.
-`PageLayout` supplies the title block, the optional back link and breadcrumbs, and the content column; `PageFrame`
-supplies the column for a page whose content already names itself.
+`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px the places on [the globe](design/navigation.md)
+at the window's edge, the page column centred on the window, and an end track as wide as the sidebar, which from 1280px
+holds the margin (`NoMargin` leaves it empty; the column does not move). Every page has the same column box at a given
+width (section 11, "One frame"), except a main page redrawn as a set, which may take the margin's track
+([sets](design/sets.md)); on a phone a 56px bar (`ShellBar`) above the page and the globe near the bottom edge.
+Top-level routes (games, login, legal) are full-screen and outside it. `PageLayout` supplies the title block, the
+optional back link and breadcrumbs, and the content column; `PageFrame` supplies the column for a page whose content
+already names itself.
 
 ## 7. Motion
 
@@ -267,18 +267,20 @@ and each has its own document.
   frame shows one's page on the other's ground ([`fouc.md`](fouc.md)).
 
 - **The water set (owner, 2026-12-29; [`design/kit.md`](design/kit.md), `components/ui/liquid.css`).** The shared
-  controls in the planet's language: sheets that cling and bead, buttons that fill, a chosen tab that is a drop of dark
+  controls in one liquid language: sheets that cling and bead, buttons that fill, a chosen tab that is a drop of dark
   water, menus and toasts of dark water, a switch that is a moon, page titles on a horizon over a plain ground. It
   replaced Orbit's plates (a hairline and a soft shadow round every container), its bar under the chosen tab, its
   measuring rule and its dotted, starred ground. Kept from Orbit: the warm page, the one signal orange, titles of 32 to
   42px at 600 tracked -0.035em with a 16px lede, and `--ease-orbit`. Pictures from outside are credited on `/credits`.
-- **The planet (owner, 2026-12-29; [design/navigation.md](design/navigation.md)).** The navigation is one ball of glass,
-  a hypersphere turning in it and every place on it a drop (dark water until later that day). It replaced Orbit's white
-  stem, its bulb and the chrome globe, and with them the globe's crossing to the margin. The chrome material is gone
-  from the site.
+- **The epoch (owner, 2026-12-30; [design/epoch.md](design/epoch.md), [design/navigation.md](design/navigation.md)).**
+  Every page is one look at the same sphere of four dimensions and a page change is a turn of it; the navigation is that
+  sphere from outside, clear glass with the places' names on it. It replaced the dark planet with its drops, its moon
+  and its night (2026-12-29), and the 25 unrelated grounds of the pages. The planet had replaced Orbit's white stem, its
+  bulb and the chrome globe, and with them the globe's crossing to the margin. The chrome material is gone from the
+  site.
 - **Colour follows the theme (owner, 2026-12-29; [`design.md`](../design.md) section 2).** Every page has a coloured
   ground, and the colour is one of the reader's theme (`--site-glow-1` to `-4`, or the accent), as are the large shapes
-  on it and the planet's glass. It replaced a fixed hue for each page, which looked the same in a bought theme.
+  on it and the globe's glass. It replaced a fixed hue for each page, which looked the same in a bought theme.
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`), its frame still
   current.** Liquid poured into soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08:
   "make sure the content is always centered", "all the main pages have that same width"): three tracks with equal
@@ -303,13 +305,13 @@ and each has its own document.
   the same picture in the same place, its far edges run out (the width ahead of the height) and its near edges ease 8px
   past the circle for room. The picture and the rows never move: the rows only fade in. Pools are mixed over
   transparent, so a bought theme's glow runs through them. On a phone a 56px bar carries the mark, search, the inbox and
-  the account, and the planet's moon, one globe, floats near the bottom edge; the cookie notice rides above it
-  (`--globe-dish-clear`). The mark is the studio's flower cut heavy enough for 30px, as a mask in the ground's colour on
-  an ink disc. The primary button is a flat ink droplet; the others are quiet pills (`--lq-pool-2`); a press scales to
-  0.97 and springs back (none under Still or reduced motion). Fields are pool pills, a rule tab strip is a capsule with
-  the active tab as a droplet, and a floating overlay is a pearl sheet with no shadow. A page head is a 32px 600 title
-  with the description in the muted ink. A profile's head, a community's header and a profile's activity are pools. The
-  control restyles are scoped to `.site-shell`, so the venture and service pages with their own schemes keep theirs.
+  the account, and one globe floats near the bottom edge; the cookie notice rides above it (`--globe-dish-clear`). The
+  mark is the studio's flower cut heavy enough for 30px, as a mask in the ground's colour on an ink disc. The primary
+  button is a flat ink droplet; the others are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back
+  (none under Still or reduced motion). Fields are pool pills, a rule tab strip is a capsule with the active tab as a
+  droplet, and a floating overlay is a pearl sheet with no shadow. A page head is a 32px 600 title with the description
+  in the muted ink. A profile's head, a community's header and a profile's activity are pools. The control restyles are
+  scoped to `.site-shell`, so the venture and service pages with their own schemes keep theirs.
 
   References (SR1)
 

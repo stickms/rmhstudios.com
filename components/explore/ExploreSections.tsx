@@ -20,9 +20,7 @@ import type {
   DiscoveryOfficialBuild,
   DiscoveryUserBuild,
 } from '@/components/feed/explore-data';
-import type { ExploreTabId } from '@/components/feed/explore-tabs';
 import { exploreHref, NodeLink, sectionId, useHubLabels } from './ExploreIndex';
-import { SidebarLocal, SidebarLocalRoom } from '@/components/shell/sidebar-slot';
 import { ArtRowArrows } from './ArtRowArrows';
 import { TopSupported } from './TopSupported';
 import './explore-sections.css';
@@ -248,47 +246,5 @@ export function ExploreSections({
         {only === 'people' && <TopSupported />}
       </div>
     </div>
-  );
-}
-
-/**
- * Explore's index under "Explore" in the site's sidebar (owner, 2026-12-06: one index beside the page, not a second rail
- * beside the sidebar), on every view of Explore: the strip's own list (`views`) less the overview, which is "Explore"
- * itself, with the same one marked. What is typed goes along to a view that can search it. Its room is reserved in the
- * server's HTML (`SidebarLocalRoom`), so the sidebar's words do not move when the portal fills on the client.
- */
-export function ExploreSidebarIndex({
-  views,
-  current,
-  query,
-}: {
-  views: { id: ExploreTabId; label: string }[];
-  current: ExploreTabId;
-  query?: string;
-}) {
-  return (
-    <>
-      <SidebarLocalRoom rows={views.length} />
-      <SidebarLocal section="explore">
-        <div className="xs-rail">
-          <ul className="xi-index">
-            {views.map(({ id, label }) => {
-              const on = id === current;
-              return (
-                <li key={id} data-current={on ? '' : undefined}>
-                  <NodeLink
-                    href={exploreHref(id, query)}
-                    className="xi-index__row"
-                    aria-current={on ? 'page' : undefined}
-                  >
-                    <span>{label}</span>
-                  </NodeLink>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </SidebarLocal>
-    </>
   );
 }

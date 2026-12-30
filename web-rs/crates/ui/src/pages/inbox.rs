@@ -535,7 +535,7 @@ pub(super) fn sign(current: &str) -> impl IntoView + use<> {
     .collect::<Vec<_>>();
     view! {
         <header data-slot="page-header" class="tape-sign">
-            <h1 class="tape-sign__name">{t.s("inbox-title", "Inbox")}</h1>
+            <h1 class="tape-sign__name" style=crate::layout::poster(t.s("inbox-title", "Inbox"))>{t.s("inbox-title", "Inbox")}</h1>
             <PageTabs label=t.s("inbox-sections-label", "Inbox sections") tabs=tabs />
         </header>
     }

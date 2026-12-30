@@ -17,10 +17,10 @@ new look is a redesign that starts from references (SR1) and is put to the owner
 
 ## 1. Decide the page type first
 
-| Type                                                                            | Where the file goes                 | Gets                                                                                     |
-| ------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| Standard site page (feed, wallet, settings, admin, …)                           | `app/routes/_site/<name>.tsx`       | The site shell (the sidebar and the planet), the skip link, the `PageLayout` title block |
-| Full-screen experience (game, `/login`, legal, marketing arm, Discord activity) | `app/routes/<name>.tsx` (top level) | Nothing — you own the whole viewport                                                     |
+| Type                                                                            | Where the file goes                 | Gets                                                                                    |
+| ------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| Standard site page (feed, wallet, settings, admin, …)                           | `app/routes/_site/<name>.tsx`       | The site shell (the sidebar and the globe), the skip link, the `PageLayout` title block |
+| Full-screen experience (game, `/login`, legal, marketing arm, Discord activity) | `app/routes/<name>.tsx` (top level) | Nothing — you own the whole viewport                                                    |
 
 This split is deliberate. Games, `login`, `secret/*`, the legal pages (`terms`, `privacy`, `cookies`, `copyright`,
 `security`) and `discord/*` are intentionally top-level — do not "fix" them into `_site/`.
@@ -66,7 +66,7 @@ an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only w
 a single unlinked crumb would repeat the title), a `headerRight` slot and the content column at the right measure. The
 column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their own; `PageFrame` has no
 gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
-navigation (the sidebar on desktop, the planet's chain on a phone) and the page title scrolls with the page.
+navigation (the sidebar on desktop, the globe on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
 desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
@@ -217,8 +217,8 @@ Work through this for every new or edited page.
 - [ ] **Colour is not the only carrier of meaning.** Status survives the colour-vision modes, which retint
       `--site-success` and `--site-danger`; pair the colour with a glyph, a label or a position. `<Badge>` already does.
 - [ ] The page still reads at 125% text size and in `compact` density (Settings, Appearance).
-- [ ] Mobile: bottom padding clears the planet's chain (`pb-dock`, which `PageLayout` and `PageFrame` supply); tap
-      targets are 44px.
+- [ ] Mobile: bottom padding clears the globe (`pb-dock`, which `PageLayout` and `PageFrame` supply); tap targets are
+      44px.
 
 ### Before committing
 
@@ -304,8 +304,8 @@ These are the mistakes that make a page feel "off"; reviewers flag them:
 5. Hand-rolled modals, spinners, empty states or copy buttons instead of the `components/ui/` primitives, or native
    `window.confirm` instead of `useConfirm`.
 6. Untranslated strings (missing `t()`), or `t()` without `defaultValue`.
-7. Forgetting the bottom padding (`pb-dock`) on a custom column, so content hides behind the planet's chain. `.pb-dock`
-   clears the globe, the home indicator and iOS Safari's floating tab bar on a phone and collapses at desktop widths.
+7. Forgetting the bottom padding (`pb-dock`) on a custom column, so content hides behind the globe. `.pb-dock` clears
+   the globe, the home indicator and iOS Safari's floating tab bar on a phone and collapses at desktop widths.
 8. Adding `react-icons`, or a one-off animation system beside `lib/motion.ts`. A new face that is hot-linked instead of
    self-hosted (SR6).
 9. A box hand-written at each call site (`bg-site-surface border rounded-site` around a group) instead of a divider from

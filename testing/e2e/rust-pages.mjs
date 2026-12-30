@@ -255,8 +255,15 @@ async function check(browser, path, view) {
     const wide = scripted && (view.width > 1000 || seen.ownFrame);
     const globe = page.locator('[data-globe-button]').first();
     const palette = page.locator('[role="dialog"] input').first();
-    const press = () => (wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
-    const isOpen = async () => (wide ? palette.isVisible() : (await globe.getAttribute('aria-expanded')) === 'true');
+    // A wide window's globe is always out: it is there once the planet has taken it over.
+    const always = !scripted && view.width > 1000 && !seen.ownFrame;
+    const press = () => (always ? null : wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
+    const isOpen = async () =>
+      always
+        ? (await page.locator('html[data-globe]').count()) > 0
+        : wide
+          ? palette.isVisible()
+          : (await globe.getAttribute('aria-expanded')) === 'true';
     const becomes = async (state) => {
       // The key shuts what it opened, so it is not pressed again while the palette's script is still on its way.
       for (let wait = 0; wait < 60; wait++) {
@@ -267,11 +274,11 @@ async function check(browser, path, view) {
     };
     let on = false;
     for (let tries = 0; !on && tries < 4; tries++) {
-      await press().catch(() => {});
+      await press()?.catch(() => {});
       on = await becomes(true);
     }
     if (!on) wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
-    else {
+    else if (!always) {
       await page.keyboard.press('Escape');
       if (!(await becomes(false))) wrong.push('Escape did not close it');
     }
@@ -329,7 +336,8 @@ const STORIES = {
       await page.waitForLoadState('networkidle');
       await page.goBack({ waitUntil: 'commit' });
       await page.waitForURL('**/services', { waitUntil: 'commit' });
-      await page.locator('h1').first().waitFor();
+      // The page that is left goes first, and the one before it comes then.
+      await page.waitForFunction((was) => document.title === was, title, { timeout: 3000 }).catch(() => {});
       if ((await page.title()) !== title) wrong.push(`the title is now ${await page.title()}`);
       return wrong;
     } finally {

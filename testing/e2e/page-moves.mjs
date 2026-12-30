@@ -94,7 +94,7 @@ async function visitor(options = {}) {
 /** The page's own code has taken over its links: before that a press loads, as it should. */
 const ready = async (page) => {
   await page.waitForFunction(
-    () => window.__rmhGo && history.state?.rmhPage && document.querySelector('.globe-nav__water'),
+    () => window.__rmhGo && history.state?.rmhPage && document.querySelector('.globe-nav__water--rest'),
     null,
     { polling: 100 },
   );
@@ -130,7 +130,7 @@ const settled = async (page, path) => {
   );
 };
 
-/** What a page is, without what is drawn on it by the clock or by the planet. */
+/** What a page is, without what is drawn on it by the clock or by the globe. */
 const state = () => {
   const attributes = (el, skip = []) =>
     [...el.attributes]
@@ -155,7 +155,7 @@ const state = () => {
       : `${el.localName}${el.id ? `#${el.id}` : ''}(${[...el.children].map((child) => outline(child, depth + 1)).join('')})`;
   const { fontFamily, backgroundColor, color } = getComputedStyle(document.body);
   return {
-    html: attributes(document.documentElement, ['style', 'data-planet-night', 'data-ember-kept']),
+    html: attributes(document.documentElement, ['style']),
     ground: ['--own-h', '--own-c'].map((name) => document.documentElement.style.getPropertyValue(name)).join(),
     body: attributes(document.body, ['style']),
     look: { fontFamily, backgroundColor, color, root: getComputedStyle(document.documentElement).backgroundColor },
@@ -180,11 +180,11 @@ async function same([from, to]) {
   const moved = await visitor();
   await moved.goto(base + from);
   await ready(moved);
-  await moved.evaluate(() => (window.stayed = document.querySelector('.globe-nav__water')));
+  await moved.evaluate(() => (window.stayed = document.querySelector('.globe-nav__water--rest')));
   await press(moved, to);
   await settled(moved, to);
   const kept = await moved.evaluate(() => {
-    const canvas = document.querySelector('.globe-nav__water');
+    const canvas = document.querySelector('.globe-nav__water--rest');
     return { document: Boolean(window.stayed), canvas: canvas === window.stayed };
   });
   check(`${from} > ${to}: the document stays`, kept.document);

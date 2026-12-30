@@ -1,8 +1,8 @@
 /**
- * What a finger does on the moon (owner, 2026-12-14: "apple-designed human interfacing with the swipe up tab bar"), the
+ * What a finger does on the globe (owner, 2026-12-14: "apple-designed human interfacing with the swipe up tab bar"), the
  * maths only; planet.ts feeds it the press.
  *
- *  - PULL: a press that sets off upward takes the moon with it. Let go and the planet comes out, or the moon falls back, by
+ *  - PULL: a press that sets off upward takes the globe with it. Let go and the globe opens, or falls back, by
  *    where the release was heading, not only where it was (the projection below), so a short flick does it as surely as a
  *    long drag.
  *  - SWIPE: a press that sets off sideways steps, on release, to the neighbouring section, as a swipe along the iPhone's

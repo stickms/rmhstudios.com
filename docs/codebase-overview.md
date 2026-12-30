@@ -42,7 +42,7 @@ app/                TanStack Start routes (file-based)
   routes/
     __root.tsx      Root document: head, theme/locale bootstrap, error + 404 boundaries,
                     client error reporting + Core Web Vitals (RUM), site-wide JSON-LD
-    _site.tsx       Pathless layout for the public site (components/shell: the sidebar, the page column, the margin, the planet)
+    _site.tsx       Pathless layout for the public site (components/shell: the sidebar, the page column, the margin, the globe)
     _site/          Public pages: feed (index), profiles (u/$userid), messages, explore,
                     search, achievements, ranked, wallet, admin, developer docs, …
     api/            Server routes (~415 files): feed, auth, games, AI, og, rum, client-error, …
