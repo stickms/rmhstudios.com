@@ -48,7 +48,7 @@ pub fn desk_description(t: T, mode: &'static Mode) -> &'static str {
 }
 
 /// `useModeTitle`, from the namespace `daily-stats`. An id that is no mode is its own name.
-pub fn mode_title<'a>(t: T, id: &'a str) -> &'a str {
+pub fn mode_title(t: T, id: &str) -> &str {
     match by_id(id) {
         Some(mode) => t.own(&["mode-", mode.id].concat()).unwrap_or(mode.title),
         None => id,

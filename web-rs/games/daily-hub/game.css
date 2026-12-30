@@ -1,0 +1,5 @@
+/* The site's own sheet: these pages follow the reader's theme. */
+@import '../../../app/globals.css';
+
+@source './src';
+@source '../daily/src';

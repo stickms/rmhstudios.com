@@ -40,6 +40,8 @@ impl Day {
         Self { y: (yoe + era * 400 + i64::from(m <= 2)) as i32, m, d }
     }
 
+    /// `days` on, or back.
+    #[allow(clippy::should_implement_trait)]
     pub fn add(self, days: i64) -> Self {
         Self::from_number(self.number() + days)
     }

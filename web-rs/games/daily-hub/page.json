@@ -1,0 +1,12 @@
+{
+  "ground": "#f4f4f2",
+  "ink": "#17171a",
+  "path": "/daily",
+  "feature": "daily-puzzles",
+  "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "f-arcade"],
+  "reactQuery": "tab=connections",
+  "head": {
+    "title": "Daily Puzzles | RMH Studios",
+    "description": "Seven daily brain puzzles, the daily arcade mutator and member-made Connections grids. A new set at midnight EST."
+  }
+}
