@@ -5,6 +5,7 @@ mod analytics;
 mod announcement_related;
 mod communities;
 mod community;
+mod community_member;
 mod community_mod;
 mod community_tabs;
 mod cookies;
@@ -1026,8 +1027,8 @@ pub static PAGES: &[Page] = &[
             include_str!("../../sheets/community_tabs.css")
         )),
         asks: Some(community::asks),
+        member_asks: Some(community::member_asks),
         data: Some("post-badges"),
-        visitors_only: true,
         draw: community::community,
         ..PAGE
     },

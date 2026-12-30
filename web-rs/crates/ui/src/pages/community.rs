@@ -10,6 +10,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::community_member::{self, Plus};
 use super::{Answers, Drawn, Head, community_mod, community_tabs, drawn};
 use crate::address::{Address, segment};
 use crate::calc::patch;
@@ -28,10 +29,17 @@ fn tab(address: &Address) -> &'static str {
     TABS.into_iter().find(|tab| *tab == asked).unwrap_or("posts")
 }
 
+pub fn member_asks(address: &Address) -> Vec<String> {
+    community_member::member_asks(address.param("slug"))
+}
+
 pub fn asks(address: &Address) -> Vec<String> {
     let slug = segment(address.param("slug"));
     let of = |rest: &str| ["/api/communities/", &slug, rest].concat();
     let mut asks: Vec<String> = ["", "/extras", "/feed", "/challenge", "/census", "/read-alongs"].map(of).into();
+    if let Some(flair) = address.query("flair").filter(|_| tab(address) == "posts") {
+        asks[2] = of(&["/feed?flair=", &segment(flair)].concat());
+    }
     asks.push(["/api/community-pages?communitySlug=", &slug].concat());
     match tab(address) {
         "mod" => asks.extend(community_mod::asks(address)),
@@ -41,6 +49,7 @@ pub fn asks(address: &Address) -> Vec<String> {
 }
 
 /// What a tab of a community is told about it. Its own answers begin at [`FIRST`].
+#[allow(dead_code)]
 pub(super) struct Ctx {
     pub slug: String,
     pub id: String,
@@ -95,6 +104,7 @@ struct Game {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Announcement {
+    id: String,
     body: String,
     created_at: String,
     author: Person,
@@ -126,6 +136,10 @@ struct Feed {
 }
 
 pub(super) fn posts(items: &[Post], now: Moment) -> Option<AnyView> {
+    posts_of(&items.iter().collect::<Vec<_>>(), now)
+}
+
+fn posts_of(items: &[&Post], now: Moment) -> Option<AnyView> {
     let reader = use_user().map(|user| user.id);
     if !items.iter().all(|post| post.can_draw(reader.as_deref(), now)) {
         return None;
@@ -147,6 +161,7 @@ pub fn community(address: &Address, answers: &Answers) -> Option<Drawn> {
         return drawn(locked(community)).map(|page| page.with_head(head));
     }
     let extras: Extras = answers.found(1)?;
+    let plus: Plus = answers.found(1)?;
     let now = Moment::from_ms(
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
     );
@@ -170,11 +185,17 @@ pub fn community(address: &Address, answers: &Answers) -> Option<Drawn> {
     let panel = match tab {
         "posts" => {
             let feed: Feed = answers.found(2)?;
-            let pinned = posts(&feed.pinned, now)?;
-            let list = posts(&feed.items, now)?;
-            let nothing = feed.items.is_empty() && feed.pinned.is_empty();
+            // A flair's posts stand alone; otherwise the pinned ones lead and are not said twice.
+            let flair = address.query("flair");
+            let held: &[Post] = if flair.is_some() { &[] } else { &feed.pinned };
+            let rest: Vec<&Post> = feed.items.iter().filter(|post| !held.iter().any(|pin| pin.id == post.id)).collect();
+            let pinned = posts(held, now)?;
+            let list = posts_of(&rest, now)?;
+            let nothing = rest.is_empty() && held.is_empty();
+            let filter = community_member::filter(&plus, &ctx, flair);
             view! {
-                {(!feed.pinned.is_empty())
+                {filter}
+                {(!held.is_empty())
                     .then(|| {
                         view! {
                             <section class="cp-pinned">
@@ -185,7 +206,11 @@ pub fn community(address: &Address, answers: &Answers) -> Option<Drawn> {
                     })}
                 {match nothing {
                     true => {
-                        let words = use_t("f-communities-plus").s("no-posts-yet", "No posts yet. Be the first!");
+                        let t = use_t("f-communities-plus");
+                        let words = match flair {
+                            Some(_) => t.s("no-flair-posts", "No posts with this flair yet."),
+                            None => t.s("no-posts-yet", "No posts yet. Be the first!"),
+                        };
                         view! { <EmptyState description=words.to_owned() /> }.into_any()
                     }
                     false => list,
@@ -204,7 +229,17 @@ pub fn community(address: &Address, answers: &Answers) -> Option<Drawn> {
     let pages =
         answers.found::<Value>(6).and_then(|v| v.get("pages").and_then(Value::as_array).map(Vec::len)).unwrap_or(0);
     let head = head(&community);
-    drawn(view(community, extras.rules, pages, tab, reading, panel)).map(|page| page.with_head(head))
+    let member = use_user().map(|user| {
+        let under = community_member::standing(answers);
+        Member {
+            actions: community_member::actions(&ctx, under.as_ref().is_some_and(|u| u.banned), &user),
+            standing: community_member::standing_line(under.as_ref()),
+            handover: community_member::handover(answers, &ctx),
+            composer: community_member::composer(&plus, &ctx, under.as_ref(), user.image.clone()),
+        }
+    });
+    let notes = community_member::notes(&plus, &ctx);
+    drawn(view(community, extras.rules, pages, tab, reading, panel, member, notes)).map(|page| page.with_head(head))
 }
 
 /// `head()` of the route.
@@ -321,6 +356,15 @@ fn locked(c: Community) -> impl IntoView {
     }
 }
 
+/// What only a member's page has.
+struct Member {
+    actions: AnyView,
+    standing: Option<AnyView>,
+    handover: Option<AnyView>,
+    composer: AnyView,
+}
+
+#[allow(clippy::too_many_arguments)]
 fn view(
     c: Community,
     rules: Vec<Rule>,
@@ -328,10 +372,13 @@ fn view(
     tab: &'static str,
     reading: AnyView,
     panel: AnyView,
+    member: Option<Member>,
+    notes: AnyView,
 ) -> impl IntoView {
     let t = use_t("feed");
     let plus = use_t("f-communities-plus");
     let base = ["/c/", &segment(&c.slug)].concat();
+    let moderates = matches!(c.role.as_deref(), Some("ADMIN" | "MOD"));
     let tabs = [
         ("f-communities-plus", "tab-posts", "Posts"),
         ("community-events", "tab-events", "Events"),
@@ -339,9 +386,11 @@ fn view(
         ("f-communities-plus", "tab-challenge", "Challenge"),
         ("f-communities-plus", "tab-census", "Census"),
         ("f-communities-plus", "tab-top", "Top contributors"),
+        ("f-communities-plus", "tab-mod", "Mod tools"),
     ]
     .into_iter()
     .zip(TABS)
+    .filter(|(_, id)| *id != "mod" || moderates)
     .map(|((namespace, key, english), id)| Tab {
         label: use_t(namespace).s(key, english).to_owned(),
         to: match id {
@@ -353,7 +402,7 @@ fn view(
     .collect();
     let style = patch::colour(c.color.as_deref(), &c.name);
     let band = band(&c);
-    let wiki = (pages > 0).then(|| {
+    let wiki = (pages > 0 || moderates).then(|| {
         let w = use_t("community-wiki");
         let count = w.count("row-count", "{{count}} page", "{{count}} pages", pages).into_owned();
         view! {
@@ -363,28 +412,70 @@ fn view(
             </a>
         }
     });
-    let announcements = (!c.announcements.is_empty()).then(|| {
+    let announcements = (!c.announcements.is_empty() || moderates).then(|| {
+        let feed = use_t("feed");
         let rows = c
             .announcements
             .iter()
             .map(|a| {
                 let at = Moment::read(&a.created_at);
+                let delete = moderates.then(|| {
+                    view! {
+                        <button
+                            type="button"
+                            data-slot="button"
+                            data-variant="ghost"
+                            data-size="icon-sm"
+                            class=Variant::Ghost.class(Size::IconSm)
+                            data-act="unannounce"
+                            data-id=a.id.clone()
+                            aria-label=feed.s("delete", "Delete")
+                            title=feed.s("delete", "Delete")
+                        >
+                            {icon(Icon::X, "")}
+                        </button>
+                    }
+                });
                 view! {
-                    <li>
-                        <p class="t-meta">
-                            <bdi>{name_of(t, Some(&a.author))}</bdi>
-                            " · "
-                            {at.map(|at| view! { <RelativeTime at=at /> })}
-                        </p>
-                        <p dir="auto">{a.body.clone()}</p>
+                    <li class="flex items-start gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="t-meta">
+                                <bdi>{name_of(t, Some(&a.author))}</bdi>
+                                " · "
+                                {at.map(|at| view! { <RelativeTime at=at /> })}
+                            </p>
+                            <p class="whitespace-pre-wrap break-words" dir="auto">{a.body.clone()}</p>
+                        </div>
+                        {delete}
                     </li>
                 }
             })
             .collect_view();
+        let none = c.announcements.is_empty().then(|| {
+            view! { <p class="t-meta">{t.s("no-announcements", "No announcements yet.")}</p> }
+        });
+        let post = moderates.then(|| {
+            view! {
+                <button
+                    type="button"
+                    data-slot="button"
+                    data-variant="ghost"
+                    data-size="sm"
+                    class=Variant::Ghost.class(Size::Sm)
+                    data-act="announce"
+                >
+                    {icon(Icon::Megaphone, "")}
+                    " "
+                    {t.s("post-announcement", "Post")}
+                </button>
+            }
+        });
         view! {
             <section class="cp-news">
                 <h2 class="t-label">{icon(Icon::Megaphone, "h-4 w-4")} {t.s("announcements", "Announcements")}</h2>
+                {post}
                 <ul>{rows}</ul>
+                {none}
             </section>
         }
     });
@@ -433,40 +524,60 @@ fn view(
             </a>
         }
     });
+    let (act, standing, handover, composer) = match member {
+        Some(m) => (m.actions, m.standing, m.handover, Some(m.composer)),
+        None => {
+            let join = view! {
+                <a
+                    data-slot="button"
+                    data-variant="primary"
+                    data-size="default"
+                    class=Variant::Primary.class(Size::Default)
+                    href=sign_in(&c.slug)
+                >
+                    {icon(Icon::Plus, "h-4 w-4")}
+                    " "
+                    {t.s("join", "Join")}
+                </a>
+            };
+            (join.into_any(), None, None, None)
+        }
+    };
+    let act = view! { {act} {rss} };
     view! {
-        <div data-slot="site-main-column" class="cp-page w-full min-w-0 pb-dock" style=style>
+        <div
+            data-slot="site-main-column"
+            class="cp-page w-full min-w-0 pb-dock"
+            style=style
+            data-community-page=c.slug.clone()
+            data-community-id=c.id.clone()
+            data-name=c.name.clone()
+            data-rss=(!c.is_private).then(|| [&base, "/rss.xml"].concat())
+            data-joined=c.joined.then_some("")
+        >
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             {back(t)}
             <header class="cp-head">
                 {band}
                 <div class="cp-plate">
-                    <h1 class="cp-title" dir="auto">{c.name}</h1>
+                    <h1 class="cp-title" dir="auto">{c.name.clone()}</h1>
                     <p class="cp-meta">{counts(t, c.member_count, Some(c.post_count))} {game}</p>
                     {c
                         .description
                         .filter(|d| !d.is_empty())
                         .map(|d| view! { <p class="cp-about" dir="auto">{d}</p> })}
-                    <div class="cp-act">
-                        <a
-                            data-slot="button"
-                            data-variant="primary"
-                            data-size="default"
-                            class=Variant::Primary.class(Size::Default)
-                            href=sign_in(&c.slug)
-                        >
-                            {icon(Icon::Plus, "h-4 w-4")}
-                            " "
-                            {t.s("join", "Join")}
-                        </a>
-                        {rss}
-                    </div>
+                    <div class="cp-act">{act}</div>
                 </div>
             </header>
             <div class="cp-column">
                 {wiki}
                 {announcements}
                 {ruled}
+                {standing}
+                {handover}
+                {notes}
                 {reading}
+                {composer}
                 <div class="cp-tabs">
                     <PageTabs label=plus.s("tabs-label", "Community sections") tabs=tabs />
                 </div>

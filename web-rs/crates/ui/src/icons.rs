@@ -65,6 +65,7 @@ pub enum Icon {
     FolderCog,
     Forward,
     Gamepad2,
+    Gavel,
     Gem,
     Gif,
     Gift,
@@ -151,6 +152,7 @@ pub enum Icon {
     Settings,
     Share,
     Share2,
+    Shield,
     ShieldAlert,
     ShieldCheck,
     ShieldOff,
@@ -448,6 +450,10 @@ impl Icon {
             Icon::Gamepad2 => (
                 r#"lucide lucide-gamepad-2"#,
                 r#"<line x1="6" x2="10" y1="11" y2="11"></line><line x1="8" x2="8" y1="9" y2="13"></line><line x1="15" x2="15.01" y1="12" y2="12"></line><line x1="18" x2="18.01" y1="10" y2="10"></line><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"></path>"#,
+            ),
+            Icon::Gavel => (
+                r#"lucide lucide-gavel"#,
+                r#"<path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381"></path><path d="m16 16 6-6"></path><path d="m21.5 10.5-8-8"></path><path d="m8 8 6-6"></path><path d="m8.5 7.5 8 8"></path>"#,
             ),
             Icon::Gem => (
                 r#"lucide lucide-gem"#,
@@ -792,6 +798,10 @@ impl Icon {
             Icon::Share2 => (
                 r#"lucide lucide-share-2"#,
                 r#"<circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>"#,
+            ),
+            Icon::Shield => (
+                r#"lucide lucide-shield"#,
+                r#"<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>"#,
             ),
             Icon::ShieldAlert => (
                 r#"lucide lucide-shield-exclamation-point lucide-shield-alert"#,

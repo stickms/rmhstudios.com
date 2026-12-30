@@ -459,3 +459,22 @@ html[data-jelly-motion='still'] .cp-band .patch-q {
     border: 1px solid CanvasText;
   }
 }
+
+/* A member's: the flair chosen (for a post, or as the filter), the ticks of its dialogs, and their wider column. */
+.cp-flair[aria-pressed='true'],
+.cp-flair[aria-current] {
+  box-shadow: 0 0 0 2px var(--site-text);
+}
+.cp-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: var(--site-accent);
+}
+.cp-news > [data-act='announce'] {
+  float: inline-end;
+  min-height: 2.75rem;
+}
+.cp-act [data-act='more'] {
+  min-width: 2.75rem;
+}

@@ -11,6 +11,7 @@ pub mod avatar;
 mod bedtime;
 pub mod call;
 mod communities;
+mod community;
 pub mod compose;
 pub mod cookie;
 mod create;
@@ -211,6 +212,9 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-community-page]") {
+        fetch(lazy::community());
     }
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());

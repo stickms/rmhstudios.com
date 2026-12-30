@@ -523,3 +523,25 @@ pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     }
     Ok(())
 }
+
+/// A community's page for a member.
+#[wasm_split(community, fallible)]
+pub fn community() -> Loaded<()> {
+    super::community::attach();
+    Ok(())
+}
+
+#[wasm_split(community, fallible)]
+pub fn moderate(_kind: &'static str, _id: String) -> Loaded<()> {
+    Ok(())
+}
+
+#[wasm_split(community, fallible)]
+pub fn sanction(_slug: String, _id: String, _name: String, _done: Box<dyn Fn(String)>) -> Loaded<()> {
+    Ok(())
+}
+
+#[wasm_split(community, fallible)]
+pub fn member_notes(_slug: String, _id: String, _name: String, _done: Box<dyn Fn(u64)>) -> Loaded<()> {
+    Ok(())
+}
