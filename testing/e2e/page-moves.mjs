@@ -39,6 +39,8 @@ const VISITOR = [
   ['/predictions', '/store'],
   ['/store', '/developer'],
   ['/developer', '/credits'],
+  ['/developer', '/developer/explorer'],
+  ['/developer/explorer', '/developer/webhooks'],
   ['/credits', '/explore'],
   ['/explore', '/games'],
   ['/es/games', '/es/library'],

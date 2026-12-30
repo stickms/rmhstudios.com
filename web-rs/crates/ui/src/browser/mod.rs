@@ -22,6 +22,9 @@ mod credits;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
+mod developer;
+mod developer_explorer;
+mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
 mod drawer;
@@ -237,6 +240,12 @@ fn parts() {
     }
     if has("[data-explore], [data-tag-page]") {
         fetch(lazy::explore());
+    }
+    match page.query_selector("[data-dev]").ok().flatten().and_then(|at| at.get_attribute("data-dev")).as_deref() {
+        Some("keys") => fetch(lazy::developer_keys()),
+        Some("webhooks") => fetch(lazy::developer_webhooks()),
+        Some("explorer") => fetch(lazy::developer_explorer()),
+        _ => {}
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());

@@ -74,7 +74,6 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | Page           | Left to React                                                                                                                                       | Decided in           |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | Any            | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics | `crates/server/src/` |
-| `/developer`   | A member, whose keys are there                                                                                                                      | `developer.rs`       |
 | `/library`     | An admin, `?add`, `?view=reading`                                                                                                                   | `library.rs`         |
 | `/news/:slug`  | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                    | `news_article.rs`    |
 | `/predictions` | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                           | `predictions.rs`     |

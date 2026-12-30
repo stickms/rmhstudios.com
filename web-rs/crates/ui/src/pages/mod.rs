@@ -20,6 +20,8 @@ mod create_personas;
 mod create_submit;
 mod credits;
 mod developer;
+mod developer_explorer;
+mod developer_webhooks;
 mod drafts;
 mod explore;
 mod explore_map;
@@ -1114,8 +1116,35 @@ pub static PAGES: &[Page] = &[
         title: "Developer API | RMH Studios",
         description: "Build on RMH Studios: scoped API keys, a documented REST API, webhooks and usage quotas.",
         data: Some("developer"),
+        member_asks: Some(developer::member_asks),
+        sheet: Some(include_str!("../../sheets/developer.css")),
         script: true,
         draw: developer::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/developer/explorer",
+        route: "/_site/developer/explorer",
+        title: "API Explorer | RMH Studios Developer",
+        description: "Browse every endpoint of the RMH Studios API, send a request with your key and copy the curl, JavaScript or Python for it.",
+        // Nothing to ask, but it is drawn from its address (`?op=`), so no drawing of it may be kept.
+        asks: Some(|_| Vec::new()),
+        data: Some("explorer"),
+        sheet: Some(include_str!("../../sheets/developer.css")),
+        script: true,
+        draw: developer_explorer::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/developer/webhooks",
+        route: "/_site/developer/webhooks",
+        title: "Webhooks | RMH Studios",
+        description: "Send signed events from RMH Studios to your own server, inspect each delivery and rotate the secret.",
+        member_asks: Some(developer_webhooks::member_asks),
+        data: Some("developer"),
+        sheet: Some(include_str!("../../sheets/developer.css")),
+        script: true,
+        draw: developer_webhooks::draw,
         ..PAGE
     },
     Page {
@@ -1381,6 +1410,27 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/developer-keys", asks: Some(developer::keys_asks), draw: developer::keys_part, ..PAGE },
+    Page {
+        path: "/api/rs/developer-recipes",
+        asks: Some(developer::recipes_asks),
+        draw: developer::recipes_part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/explorer", data: Some("explorer"), draw: developer_explorer::part, ..PAGE },
+    Page {
+        path: "/api/rs/webhooks",
+        asks: Some(developer_webhooks::member_asks),
+        draw: developer_webhooks::list_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/webhook",
+        asks: Some(developer_webhooks::detail_asks),
+        data: Some("developer"),
+        draw: developer_webhooks::detail_part,
+        ..PAGE
+    },
     Page {
         path: "/api/rs/desk-blocked",
         asks: Some(settings_people::blocked_asks),

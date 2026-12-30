@@ -18,6 +18,7 @@ pub mod community_mod;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;
 pub mod count;
+pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
 #[cfg(any(feature = "hydrate", test))]

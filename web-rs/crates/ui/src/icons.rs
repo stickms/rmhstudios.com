@@ -4,6 +4,7 @@ use leptos::prelude::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
     Accessibility,
+    Activity,
     AlarmClock,
     AlertTriangle,
     AppWindow,
@@ -15,6 +16,7 @@ pub enum Icon {
     ArrowUp,
     ArrowUpRight,
     AtSign,
+    Award,
     BadgeCheck,
     Ban,
     BarChart3,
@@ -163,6 +165,7 @@ pub enum Icon {
     Search,
     Send,
     Settings,
+    Settings2,
     Share,
     Share2,
     Shield,
@@ -211,6 +214,7 @@ pub enum Icon {
     Wallet,
     Wand2,
     Webhook,
+    Workflow,
     Wrench,
     X,
     Zap,
@@ -225,6 +229,10 @@ impl Icon {
             Icon::Accessibility => (
                 r#"lucide lucide-person-wheelchair-mobility lucide-accessibility"#,
                 r#"<path d="M13.76 17.5a5 5 0 0 0-6.88-6"></path><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"></path><path d="M4.24 14.5a5 5 0 0 0 6.88 6"></path><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"></path><circle cx="16" cy="4" r="1" fill="currentColor"></circle>"#,
+            ),
+            Icon::Activity => (
+                r#"lucide lucide-activity"#,
+                r#"<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path>"#,
             ),
             Icon::AlarmClock => (
                 r#"lucide lucide-alarm-clock"#,
@@ -269,6 +277,10 @@ impl Icon {
             Icon::AtSign => (
                 r#"lucide lucide-at-sign"#,
                 r#"<circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"></path>"#,
+            ),
+            Icon::Award => (
+                r#"lucide lucide-award"#,
+                r#"<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"></path><circle cx="12" cy="8" r="6"></circle>"#,
             ),
             Icon::BadgeCheck => (
                 r#"lucide lucide-badge-check lucide-verified"#,
@@ -862,6 +874,10 @@ impl Icon {
                 r#"lucide lucide-settings"#,
                 r#"<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle>"#,
             ),
+            Icon::Settings2 => (
+                r#"lucide lucide-settings-2"#,
+                r#"<path d="M14 17H5"></path><path d="M19 7h-9"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle>"#,
+            ),
             Icon::Share => (
                 r#"lucide lucide-share"#,
                 r#"<path d="M12 2v13"></path><path d="m16 6-4-4-4 4"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>"#,
@@ -1053,6 +1069,10 @@ impl Icon {
             Icon::Webhook => (
                 r#"lucide lucide-webhook"#,
                 r#"<path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"></path><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"></path><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"></path>"#,
+            ),
+            Icon::Workflow => (
+                r#"lucide lucide-workflow"#,
+                r#"<rect width="8" height="8" x="3" y="3" rx="2"></rect><path d="M7 11v4a2 2 0 0 0 2 2h4"></path><rect width="8" height="8" x="13" y="13" rx="2"></rect>"#,
             ),
             Icon::Wrench => (
                 r#"lucide lucide-wrench"#,

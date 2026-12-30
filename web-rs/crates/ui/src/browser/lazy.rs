@@ -348,6 +348,27 @@ pub fn tool_text() -> Loaded<()> {
     Ok(())
 }
 
+/// The keys, recipes and badges of /developer.
+#[wasm_split(developer_keys, fallible)]
+pub fn developer_keys() -> Loaded<()> {
+    super::developer::attach();
+    Ok(())
+}
+
+/// The webhook console.
+#[wasm_split(developer_webhooks, fallible)]
+pub fn developer_webhooks() -> Loaded<()> {
+    super::developer_webhooks::attach();
+    Ok(())
+}
+
+/// The API explorer's filter, form, sending and code.
+#[wasm_split(developer_explorer, fallible)]
+pub fn developer_explorer() -> Loaded<()> {
+    super::developer_explorer::attach();
+    Ok(())
+}
+
 /// The developer's converters.
 #[wasm_split(tool_dev, fallible)]
 pub fn tool_dev() -> Loaded<()> {
