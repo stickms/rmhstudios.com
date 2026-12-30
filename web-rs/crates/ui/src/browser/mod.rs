@@ -16,6 +16,8 @@ mod arrange;
 pub mod avatar;
 mod bedtime;
 mod blog;
+mod build_issues;
+mod builds;
 pub mod call;
 mod communities;
 mod community;
@@ -45,6 +47,7 @@ mod games;
 mod glide;
 mod globe;
 pub mod grow_panel;
+mod handbook;
 mod help;
 mod history;
 mod home;
@@ -61,6 +64,7 @@ mod office;
 mod out;
 mod overlays;
 mod palette;
+mod persona;
 mod pile_on;
 mod poll;
 mod post;
@@ -73,13 +77,16 @@ mod post_page;
 mod post_polls;
 mod post_unlock;
 mod predictions;
+mod privacy;
 mod profile;
 mod profile_crop;
 mod profile_dialogs;
 mod profile_edit;
 mod profile_guestbook;
+mod profile_settings;
 mod profile_show;
 mod profile_showcase;
+mod profile_voice;
 mod reading;
 mod referral;
 mod report;
@@ -92,11 +99,15 @@ mod scrollbars;
 mod scrolled;
 mod scrolled_to;
 mod security;
+mod security_desk;
+mod security_passkey;
 mod select;
 mod series;
 pub mod session;
 mod settings;
+mod settings_device;
 mod shake;
+mod share;
 mod shell_data;
 mod sign_out_row;
 mod site_history;
@@ -256,6 +267,9 @@ fn parts() {
     if has("[data-ctabs], .ct-reading") {
         fetch(lazy::community_tabs());
     }
+    if has("[data-handbook]") {
+        fetch(lazy::handbook());
+    }
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
@@ -361,8 +375,26 @@ fn parts() {
     if has("[data-post-page]") {
         fetch(lazy::post_page());
     }
+    if has("[data-build], [data-issues]") {
+        fetch(lazy::builds());
+    }
+    if has("[data-secure]") {
+        fetch(lazy::security_desk());
+    }
     if has("[data-desk]") {
         fetch(lazy::settings());
+    }
+    if has("[data-device]") {
+        fetch(lazy::device());
+    }
+    if has("[data-share]") {
+        fetch(lazy::share());
+    }
+    if has("[data-persona]") {
+        fetch(lazy::persona());
+    }
+    if has("[data-profile-settings]") {
+        fetch(lazy::profile_settings());
     }
     if has("[data-studio]") {
         fetch(lazy::theme_studio());

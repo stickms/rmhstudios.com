@@ -175,5 +175,16 @@
   "community-insights",
   "community-alt-text",
   "recurring-threads",
-  "read-alongs"
+  "read-alongs",
+  "build-comments",
+  "build-releases",
+  "build-issues",
+  "c-awards",
+  "deletion-billing",
+  "deletion-pause",
+  "c-circle",
+  "board-privacy",
+  "leaderboard-privacy",
+  "security-activity",
+  "lists-on"
 ]

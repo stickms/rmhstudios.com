@@ -53,11 +53,16 @@ const VISITOR = [
   ['/calendar', '/qotd'],
   ['/qotd', '/photo-of-the-day'],
   ['/photo-of-the-day', '/calendar'],
+  // A build's page is drawn from what the server says of it.
+  ['/builds/csgo', '/library'],
 ];
 const MEMBER = [
   ['/', '/messages'],
   ['/messages', '/settings'],
   ['/settings', '/store'],
+  ['/settings', '/settings/profile'],
+  ['/settings', '/settings/security'],
+  ['/settings', '/settings/privacy'],
   ['/store', '/library'],
   ['/library', '/create'],
   ['/create', '/history'],

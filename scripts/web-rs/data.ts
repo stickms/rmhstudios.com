@@ -2,6 +2,9 @@
  * The lists and drawings the Rust pages take from the React app's own modules, so that each has one source. `bridge.ts`
  * puts them in `web-rs.json`; a page names the one it is drawn from (`Page::data`).
  */
+import { deviceStoreText } from '@/components/settings/device-data-labels';
+import { DEVICE_STORES } from '@/lib/device-data/registry';
+import { topFourChoices } from '@/lib/profile/top-four';
 import { noticeText } from '@/components/feed/notice-previews';
 import { reportKindLabel } from '@/components/feed/report-kind-label';
 import { NOTICE_TEMPLATES, noticeParamNames } from '@/lib/notifications/notice-keys';
@@ -19,7 +22,6 @@ import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
 import { SecurityBody } from '@/components/security/SecurityPage';
 import { BADGE_ART_IDS, BadgeArt } from '@/components/shop/art/BadgeArt';
 import { PET_ART_IDS, PetArt } from '@/components/shop/art/PetArt';
-import { topFourChoices } from '@/lib/profile/top-four';
 import { ItemPicture } from '@/components/shop/ItemPicture';
 import { isTradable, MAX_PRICE, minPriceFor } from '@/lib/market/tradable';
 import { ThemeMiniShell } from '@/components/themes/ThemeMiniShell';
@@ -275,6 +277,26 @@ function history() {
   };
 }
 
+/** /settings/device: every store the site keeps in a browser, with its words as `[key, English]`. */
+function deviceData() {
+  const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as Parameters<
+    typeof deviceStoreText
+  >[0];
+  const words = deviceStoreText(t);
+  return DEVICE_STORES.map((store) => ({ ...store, ...words[store.id] }));
+}
+
+/** /settings/profile: the shop's drawings, what a Top Four is picked from, and the months as each language names them. */
+function profileSettings() {
+  const months = Object.fromEntries(
+    LOCALES.map((locale) => {
+      const format = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
+      return [locale, Array.from({ length: 12 }, (_, i) => format.format(new Date(Date.UTC(2024, i, 1))))];
+    }),
+  );
+  return { ...store(), months, topFour: topFourChoices().map((c) => [c.kind, c.id, c.title]) };
+}
+
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
 export function pageData(sheets: Record<string, string>) {
   return {
@@ -282,6 +304,7 @@ export function pageData(sheets: Record<string, string>) {
     emoji: emoji(),
     'post-badges': badges(),
     profile: profile(),
+    'device-data': deviceData(),
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
@@ -289,6 +312,7 @@ export function pageData(sheets: Record<string, string>) {
     roadmap: roadmap.map((era) => ({ ...era, committed: eraKindFor(era.year) === 'committed' })),
     history: history(),
     store: store(),
+    'profile-settings': profileSettings(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
     // What the lists of the report form offer, fetched by the browser.

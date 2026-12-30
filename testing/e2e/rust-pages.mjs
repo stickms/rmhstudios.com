@@ -109,6 +109,7 @@ const PARENT = {
   '/lists/:id': '/feeds?tab=lists',
   '/connections/u/:id': '/connections/mine',
   '/spaces/:id': '/communities?tab=spaces',
+  '/builds/:slug': '/create/builds',
 };
 
 /**
