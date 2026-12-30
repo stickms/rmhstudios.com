@@ -9,6 +9,7 @@ pub mod progress;
 pub mod rng;
 pub mod rules;
 pub mod scoring;
+pub mod seed_gallery;
 pub mod sprites;
 pub mod store;
 pub mod tables;

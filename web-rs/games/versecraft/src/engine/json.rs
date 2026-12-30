@@ -122,6 +122,11 @@ macro_rules! record {
                             self.$field = read;
                             self.rest.remove(key);
                         }
+                        // A `null` where a number or a word should be (`NaN` is written so) is no data.
+                        None if value.0 == "null" => {
+                            self.$field = Default::default();
+                            self.rest.remove(key);
+                        }
                         None => self.rest.insert(key, value),
                     },)+
                     _ => self.rest.insert(key, value),
