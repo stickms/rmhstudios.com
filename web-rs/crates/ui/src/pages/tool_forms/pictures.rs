@@ -190,20 +190,20 @@ fn row_template(f: &mut Form) -> String {
     .iter()
     .map(|(kind, icon)| format!(r#"<span data-kind="{kind}" hidden>{}</span>"#, markup(*icon, "")))
     .collect();
+    let preview = format!(
+        r#"<button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" class="{GHOST_ICON_SM}" data-act="preview" aria-expanded="false" aria-label="{show}" data-off="{show}" data-on="{hide}" hidden><span data-when="off">{}</span><span data-when="on" hidden>{}</span></button>"#,
+        markup(Icon::Eye, ""),
+        markup(Icon::EyeOff, ""),
+        show = f.s("fc-preview-show", "Show the preview"),
+        hide = f.s("fc-preview-hide", "Hide the preview"),
+    );
+    let download = format!(
+        r#"<button type="button" data-slot="button" data-variant="default" class="{DEFAULT_SM}" data-act="download" hidden>{}<span class="tlp-wide">{}</span></button>"#,
+        markup(Icon::Download, ""),
+        f.s("fc-download", "Download"),
+    );
     let head = format!(
         r#"<div class="tlp-row-head"><span class="tlp-kind" aria-hidden="true">{kinds}<img data-p="thumb" alt="" hidden></span><div class="tlp-row-names"><p class="tlp-name" data-p="name" dir="auto"></p><p class="t-meta" data-p="meta"></p><p class="t-meta tlp-status" data-p="status" aria-live="polite"></p><p class="t-meta text-site-danger" data-p="over" hidden></p></div><div class="tlp-row-acts">{preview}{download}{retry}{remove}</div></div>"#,
-        preview = format!(
-            r#"<button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" class="{GHOST_ICON_SM}" data-act="preview" aria-expanded="false" aria-label="{show}" data-off="{show}" data-on="{hide}" hidden><span data-when="off">{}</span><span data-when="on" hidden>{}</span></button>"#,
-            markup(Icon::Eye, ""),
-            markup(Icon::EyeOff, ""),
-            show = f.s("fc-preview-show", "Show the preview"),
-            hide = f.s("fc-preview-hide", "Hide the preview"),
-        ),
-        download = format!(
-            r#"<button type="button" data-slot="button" data-variant="default" class="{DEFAULT_SM}" data-act="download" hidden>{}<span class="tlp-wide">{}</span></button>"#,
-            markup(Icon::Download, ""),
-            f.s("fc-download", "Download"),
-        ),
         retry = icon_button("retry", Icon::RotateCcw, &f.s("fc-retry", "Try again"), "hidden"),
         remove = icon_button("remove", Icon::X, "", ""),
     );

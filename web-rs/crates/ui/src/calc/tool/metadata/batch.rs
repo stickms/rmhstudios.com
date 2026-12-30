@@ -268,7 +268,7 @@ pub fn change_case(text: &str, style: Case) -> String {
                 .enumerate()
                 .map(|(i, w)| {
                     let after_stop = i >= 2 && words[i - 2].ends_with([':', '.', '-', '–', '(']);
-                    if i % 2 == 1 || (i > 0 && i != last && SMALL.contains(w) && !after_stop) {
+                    if !i.is_multiple_of(2) || (i > 0 && i != last && SMALL.contains(w) && !after_stop) {
                         (*w).to_owned()
                     } else {
                         capital(w)

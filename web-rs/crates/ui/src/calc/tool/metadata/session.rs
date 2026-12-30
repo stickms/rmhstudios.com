@@ -298,7 +298,7 @@ pub fn set_cover(doc: &Doc, files: &Files, ids: &[Id], cover: Option<&Picture>) 
         if !format.covers() {
             return None;
         }
-        let old = cover_of(&d.tags.pictures).map(|p| std::ptr::from_ref::<Picture>(p));
+        let old = cover_of(&d.tags.pictures).map(std::ptr::from_ref::<Picture>);
         if cover.is_none() && old.is_none() {
             return None;
         }
@@ -503,7 +503,7 @@ pub fn join_disc(doc: &Doc, files: &Files, g: &Group, index: usize) -> Doc {
 
 /// Where a folder's last part is a disc's ("CD1", "Disc 2 (Live)"): the disc, and where that part begins.
 fn disc_folder(folder: &str) -> Option<(&str, usize)> {
-    let start = folder.rfind('/').map_or(0, |at| at);
+    let start = folder.rfind('/').unwrap_or(0);
     let part = folder[start..].strip_prefix('/').unwrap_or(&folder[start..]);
     let lower = part.to_ascii_lowercase();
     let word = ["cd", "disc", "disk", "dvd"].into_iter().find(|w| lower.starts_with(w))?;

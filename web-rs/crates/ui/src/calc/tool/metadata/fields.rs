@@ -385,7 +385,7 @@ pub fn family_fields(family: Family, supported: impl Fn(&str) -> bool) -> (Vec<&
 }
 
 /// Reads `n` digits.
-fn digits<'a>(text: &'a str, n: usize) -> Option<(u32, &'a str)> {
+fn digits(text: &str, n: usize) -> Option<(u32, &str)> {
     let head = text.get(..n)?;
     head.bytes().all(|b| b.is_ascii_digit()).then(|| Some((head.parse().ok()?, &text[n..])))?
 }
