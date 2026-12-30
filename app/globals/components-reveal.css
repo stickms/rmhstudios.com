@@ -549,7 +549,7 @@ body {
 
 .spatial-design-cta a:hover {
   background: var(--site-text);
-  color: var(--site-surface);
+  color: var(--on-surface, var(--site-surface));
 }
 
 .spatial-design-cta a svg {

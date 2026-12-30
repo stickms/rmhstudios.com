@@ -100,4 +100,14 @@ mod tests {
             assert!(drawing.len() < 12_000, "{}: {} bytes", ground.set, drawing.len());
         }
     }
+    /// In a page the surface is glass, and words in it were a grey nobody could read on the dark mark they stand on.
+    #[test]
+    fn no_words_are_made_of_glass() {
+        for page in crate::pages::PAGES {
+            let sheet: String = page.sheet.unwrap_or_default().split_whitespace().collect();
+            for rule in ["{color:var(--site-surface)", ";color:var(--site-surface)"] {
+                assert!(!sheet.contains(rule), "{}: use --on-surface for words", page.path);
+            }
+        }
+    }
 }

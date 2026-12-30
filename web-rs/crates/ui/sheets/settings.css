@@ -200,7 +200,7 @@
 .desk-choice { position: relative; display: inline-flex; }
 .desk-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .desk-choice span { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 0.9rem; border: 1px solid var(--site-text); border-radius: 999px; corner-shape: round; font-size: 0.875rem; pointer-events: none; }
-.desk-choice input:checked + span { background: var(--site-text); color: var(--site-surface); font-weight: 650; }
+.desk-choice input:checked + span { background: var(--site-text); color: var(--on-surface); font-weight: 650; }
 .desk-choice input:checked + span::before { content: '\2713'; }
 .desk-choice input:focus-visible + span { outline: 3px solid var(--site-accent); outline-offset: 2px; }
 .desk-choice input:disabled + span { opacity: 0.55; }
@@ -334,7 +334,7 @@
 .desk-acts:focus-visible { outline: 2px solid var(--site-text); outline-offset: 2px; }
 .desk-tabs { display: flex; flex-wrap: wrap; gap: 3px; }
 .desk-tab { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1rem; border: 1px solid var(--site-text); border-radius: 999px; corner-shape: round; font-weight: 600; text-decoration: none; }
-.desk-tab[aria-current] { background: var(--site-text); color: var(--site-surface); text-decoration: underline; }
+.desk-tab[aria-current] { background: var(--site-text); color: var(--on-surface); text-decoration: underline; }
 .desk-tab__count { font-variant-numeric: tabular-nums; }
 .desk-find { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .desk-input--plain { padding-inline: 1rem; }

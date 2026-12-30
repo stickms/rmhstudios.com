@@ -277,7 +277,7 @@ html:not([data-jelly-motion=still]) .mail-hole[data-arrived] .mail-letter{animat
 .talk-typing[hidden]{display:none}
 .talk-dots{display:inline-flex;gap:3px}
 .talk-dots i{width:6px;height:6px;border-radius:50%;corner-shape:round;background:currentColor}
-.talk-down{position:absolute;inset-inline:0;bottom:8.5rem;margin:0 auto;width:max-content;min-height:44px;padding:0 1rem;border-radius:999px;corner-shape:round;background:var(--site-text);color:var(--site-surface);font-size:.875rem;font-weight:600;cursor:pointer}
+.talk-down{position:absolute;inset-inline:0;bottom:8.5rem;margin:0 auto;width:max-content;min-height:44px;padding:0 1rem;border-radius:999px;corner-shape:round;background:var(--site-text);color:var(--on-surface);font-size:.875rem;font-weight:600;cursor:pointer}
 .talk-scheduled{max-height:8rem;overflow-y:auto;border-top:1px solid var(--site-border);font-size:.8125rem}
 .talk-scheduled ul{margin:0;padding:0;list-style:none}
 .talk-scheduled li{display:flex;align-items:center;gap:.25rem;padding:.25rem .75rem}
