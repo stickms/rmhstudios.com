@@ -36,7 +36,9 @@ const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 /** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)`, with the namespace of its `t`. */
 function calls({ file, code }: { file: string; code: string }) {
   const found: { at: string; namespaces: string[]; key: string; english: string }[] = [];
-  const names = [...new Set([...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!))];
+  // `pages/tool_forms/` write with the `Form` of `pages/tool.rs`, whose `t` is the toolbox's.
+  const own = [...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!);
+  const names = [...new Set(file.startsWith('pages/tool_forms/') ? ['toolbox', ...own] : own)];
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   for (const [, kind, key, first, second] of code.matchAll(pattern)) {
     const at = `${file} ${key}`;

@@ -29,12 +29,19 @@ thread_local! {
     static LISTS: Cell<u32> = const { Cell::new(0) };
 }
 
-/// Makes `trigger` open a list of `options`: each a value and its label.
+/// Makes `trigger` open a list of `options`: each a value and its label. A choice that changes the value is a `change`
+/// event on the trigger.
 pub fn wire(trigger: HtmlElement, options: Rc<Vec<(String, String)>>) {
+    wire_with(trigger, move || options.clone());
+}
+
+/// [`wire`] for a list that changes: it is asked for each time it opens.
+pub fn wire_with(trigger: HtmlElement, options: impl Fn() -> Rc<Vec<(String, String)>> + 'static) {
+    let options = Rc::new(options);
     let (held, list) = (trigger.clone(), options.clone());
     listen(&trigger, "click", false, move |_| {
         if close() != Some(true) {
-            open(&held, &list, false);
+            open(&held, &list(), false);
         }
     });
     let held = trigger.clone();
@@ -43,7 +50,7 @@ pub fn wire(trigger: HtmlElement, options: Rc<Vec<(String, String)>>) {
         if matches!(key.as_str(), "ArrowDown" | "ArrowUp" | "Enter" | " ") {
             event.prevent_default();
             close();
-            open(&held, &options, key == "ArrowUp");
+            open(&held, &options(), key == "ArrowUp");
         }
     });
 }
@@ -61,6 +68,7 @@ fn close() -> Option<bool> {
 }
 
 fn choose(trigger: &HtmlElement, value: &str, label: &str) {
+    let changed = trigger.get_attribute("data-value").as_deref() != Some(value);
     let _ = trigger.set_attribute("data-value", value);
     let _ = trigger.remove_attribute("data-placeholder");
     if let Some(shown) = trigger.first_element_child() {
@@ -68,6 +76,12 @@ fn choose(trigger: &HtmlElement, value: &str, label: &str) {
     }
     close();
     let _ = trigger.focus();
+    let init = web_sys::CustomEventInit::new();
+    init.set_bubbles(true);
+    if let Some(event) = changed.then(|| web_sys::CustomEvent::new_with_event_init_dict("change", &init).ok()).flatten()
+    {
+        let _ = trigger.dispatch_event(&event);
+    }
 }
 
 fn open(trigger: &HtmlElement, options: &Rc<Vec<(String, String)>>, last: bool) {
