@@ -17,8 +17,15 @@ use crate::bridge::Bridge;
 use crate::client::BASE;
 use crate::document::{Document, Escaped, headers};
 
+/// Another address of an app, with a head of its own. A `*` that ends it is one word of the path.
+#[derive(Clone, Deserialize)]
+struct Address {
+    path: String,
+    head: String,
+}
+
 /// A game as `play.json` has it.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub struct Game {
     id: String,
     path: String,
@@ -32,6 +39,12 @@ pub struct Game {
     preload: Vec<String>,
     css: String,
     cover: String,
+    /// Its other addresses. Each becomes a `Game` of its own when they are loaded.
+    #[serde(default)]
+    pages: Vec<Address>,
+    /// Where "Try Again" leads, when that is not `path`.
+    #[serde(skip)]
+    again: Option<String>,
     #[serde(skip)]
     script: Script,
 }
@@ -66,11 +79,29 @@ impl Games {
             game.script = scripts.get(&game.id).cloned().unwrap_or_default();
             !game.script.js.is_empty()
         });
+        let others: Vec<Game> = games
+            .iter_mut()
+            .flat_map(|game| {
+                let pages = std::mem::take(&mut game.pages);
+                let game = &*game;
+                pages.into_iter().map(|Address { path, head }| {
+                    let again = path.ends_with('*').then(|| game.path.clone());
+                    Game { path, head, again, ..game.clone() }
+                })
+            })
+            .collect();
+        games.extend(others);
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
     pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+        let exact = self.games.iter().find(|game| game.path == path);
+        exact.or_else(|| {
+            self.games.iter().find(|game| {
+                let word = game.path.strip_suffix('*').and_then(|before| path.strip_prefix(before));
+                word.is_some_and(|word| !word.is_empty() && !word.contains('/'))
+            })
+        })
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -146,7 +177,7 @@ impl Games {
         );
         let ways = format!(
             r#"<p class="play-ways"><a href="{}">{}</a><a href="/games">{}</a></p>"#,
-            game.path,
+            game.again.as_ref().unwrap_or(&game.path),
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
@@ -192,7 +223,9 @@ mod tests {
         let game = json!([
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
-              "css": ".a{}", "cover": "<i></i>" },
+              "css": ".a{}", "cover": "<i></i>",
+              "pages": [{ "path": "/a-game/b", "head": "<title>B</title>" },
+                        { "path": "/a-game/b/*", "head": "<title>One</title>" }] },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
               "preload": [], "css": "", "cover": "" }
         ]);
@@ -228,6 +261,19 @@ mod tests {
         }
         // Nothing of the site's sheets or script.
         assert!(!page.contains("/assets/site.css") && !page.contains("data-rmh-site") && !page.contains("play-words"));
+    }
+
+    #[test]
+    fn an_app_has_a_page_at_each_of_its_addresses() {
+        let games = games("addresses");
+        let title = |path: &str| {
+            let game = games.find(path)?;
+            Some(html(games.draw(for_tests(), game, "en", None)))
+        };
+        assert!(title("/a-game/b").is_some_and(|page| page.contains("<title>B</title>")));
+        let one = title("/a-game/b/word").unwrap();
+        assert!(one.contains("<title>One</title>") && one.contains(r#"<a href="/a-game">"#));
+        assert!(title("/a-game/b/two/words").is_none() && title("/a-game/c").is_none());
     }
 
     #[test]

@@ -72,6 +72,8 @@ pub struct Start {
     pub(crate) kept: BTreeMap<String, String>,
     /// What follows the address's `?`.
     pub(crate) query: String,
+    /// The address's path, for an app whose pages are each a document of its own.
+    pub(crate) path: String,
     pub(crate) hub: Option<Hub>,
 }
 
@@ -88,6 +90,18 @@ impl Start {
         json::read(&self.read(key)?)
     }
 
+    /// The address's path (`/strategies/puzzles`).
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// The same start at another address, in a test.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn at(mut self, path: &str) -> Self {
+        self.path = path.to_owned();
+        self
+    }
+
     /// `?name=` of the address, as it is written there.
     pub fn query(&self, name: &str) -> Option<&str> {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
@@ -96,6 +110,30 @@ impl Start {
     /// Whether there is a hub to join. Without one a game offers nothing that needs others.
     pub fn has_hub(&self) -> bool {
         self.hub.is_some()
+    }
+
+    /// What this tab has kept (`sessionStorage`). In a test, `session:<key>` of what is stored.
+    pub fn session(&self, key: &str) -> Option<String> {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::session(key);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.kept.get(&["session:", key].concat()).cloned()
+    }
+
+    /// What the site left under a name in the history's state, as JSON. In a test, `history:<name>`.
+    pub fn history(&self, name: &str) -> Option<String> {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::history_state(name);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.kept.get(&["history:", name].concat()).cloned()
+    }
+
+    /// A path of this site as a whole address.
+    pub fn address_of(path: &str) -> String {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::address_of(path);
+        #[cfg(not(target_arch = "wasm32"))]
+        ["https://rmh.test", path].concat()
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -147,6 +185,14 @@ pub enum Effect<M> {
     Join(String, Hear<M>, Open),
     Emit(String, String),
     Leave,
+    /// Puts text on the clipboard, and says whether it could.
+    Copy(String, Box<dyn FnOnce(bool) -> M>),
+    /// Writes the address bar anew.
+    Address(String),
+    /// As `Store`, for what lasts as long as the tab.
+    Session(String, Option<String>),
+    /// Scrolls the element a selector finds to its end.
+    ToEnd(&'static str),
 }
 
 pub struct Cx<M> {
@@ -242,6 +288,23 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
+        self.effects.push(Effect::Copy(text.into(), Box::new(then)));
+    }
+
+    pub fn address(&mut self, url: &str) {
+        self.effects.push(Effect::Address(url.into()));
+    }
+
+    /// What this tab keeps until it is closed (`sessionStorage`); None forgets it.
+    pub fn session(&mut self, key: &str, value: Option<&str>) {
+        self.effects.push(Effect::Session(key.into(), value.map(str::to_owned)));
+    }
+
+    pub fn to_end(&mut self, selector: &'static str) {
+        self.effects.push(Effect::ToEnd(selector));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

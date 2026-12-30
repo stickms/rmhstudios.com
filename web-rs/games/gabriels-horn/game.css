@@ -1,0 +1,136 @@
+/* The React page's own sheets, the app tier's Tailwind names, and Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../app/app-theme-tokens.css';
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../features/gabriels-horn/ui/gabriels-horn.css';
+@import '../../../features/gabriels-horn/ui/gh-menu.css';
+@source './src';
+
+/* What the app tier's sheets take from the site's (`app/globals/`), for a page that has none of those. */
+:root {
+  color-scheme: dark;
+  --site-font-body: 'PP Neue Montreal', 'DM Sans';
+  --site-font-display: 'PP Neue Montreal';
+  --site-font-mono: 'DM Mono';
+  --site-transition-speed: 200ms;
+  --site-mobile-content-end: 1.5rem;
+  --ease-smooth: cubic-bezier(0.3, 0, 0.15, 1);
+  --ease-morph: cubic-bezier(0.32, 0.72, 0, 1);
+}
+html {
+  scrollbar-gutter: stable;
+}
+body {
+  overflow-x: clip;
+}
+@utility rounded-full {
+  corner-shape: round;
+}
+
+@layer components {
+  .app-ground {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+  .app-page {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(var(--safe-bottom) + var(--site-mobile-content-end));
+  }
+  @media (min-width: 768px) {
+    .app-page {
+      padding-bottom: var(--safe-bottom);
+    }
+  }
+  .app-screen {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    align-items: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom))
+      calc(1rem + var(--safe-left));
+  }
+  .app-scroll-y {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .app-scroll-x {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .app-safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .app-safe-x {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+}
+
+/* A tap is not held back for a second one. */
+.gabriels-horn-theme button,
+.gabriels-horn-theme a,
+.gabriels-horn-theme label {
+  touch-action: manipulation;
+}
+.gabriels-horn-theme a[data-horn-variant] {
+  text-decoration: none;
+}
+/* The drawings are placed as they were by the React page's reset. */
+.ghm-art {
+  margin-inline: auto;
+}
+
+/* What arrives after it was waited for (`components/ui/arrive.tsx`). */
+.arrive {
+  animation: gh-arrive 160ms linear both;
+}
+@keyframes gh-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The connection's strip and the toast (`ConnectionStatus.tsx`, `AppToaster.tsx`). */
+.gh-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.gh-toasts {
+  position: fixed;
+  z-index: 70;
+  inset-inline: 1rem;
+  top: calc(1rem + var(--safe-top));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.gh-toast {
+  max-width: 24rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--app-text);
+  background: var(--app-toast-bg);
+  border: 1px solid var(--app-danger);
+  border-radius: var(--app-radius-sm);
+  animation: app-toast-in var(--app-duration, 200ms) var(--app-ease) both;
+}
+
+html[data-jelly-motion='still'] :is(.arrive, .gh-toast, .app-spin) {
+  animation: none;
+}
