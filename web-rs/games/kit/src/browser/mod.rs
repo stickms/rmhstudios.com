@@ -137,6 +137,14 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, value) => dom::keep(&key, value.as_deref()),
                 Effect::Sound(sounds) => self.audio.play(&sounds),
                 Effect::Go(url) => drop(window().location().assign(&url)),
+                Effect::Copy(text, then) => {
+                    let stage = self.clone();
+                    let wrote = window().navigator().clipboard().write_text(&text);
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let done = wasm_bindgen_futures::JsFuture::from(wrote).await.is_ok();
+                        stage.send(then(done));
+                    });
+                }
                 // Once the page shows it.
                 Effect::Focus(selector) => after(0.0, move || {
                     if let Ok(Some(found)) = document().query_selector(selector) {
@@ -330,6 +338,13 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            event.prevent_default();
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                stage.send(msg);
+            }
+        });
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();

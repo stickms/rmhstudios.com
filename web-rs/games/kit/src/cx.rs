@@ -141,6 +141,8 @@ pub enum Effect<M> {
     Sound(Vec<Sound>),
     /// Leaves for a page of the site.
     Go(String),
+    /// Puts text on the clipboard, and says whether it could.
+    Copy(String, Box<dyn FnOnce(bool) -> M>),
     /// Puts the keyboard on the first element a selector finds.
     Focus(&'static str),
     Vibrate(u32),
@@ -216,6 +218,10 @@ impl<M> Cx<M> {
 
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
+    }
+
+    pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
+        self.effects.push(Effect::Copy(text.into(), Box::new(then)));
     }
 
     pub fn focus(&mut self, selector: &'static str) {

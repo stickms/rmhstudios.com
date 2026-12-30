@@ -39,6 +39,7 @@ features = [
     "CanvasRenderingContext2d",
     "DomRect",
     "BlobPropertyBag",
+    "Clipboard",
     "CssStyleDeclaration",
     "CustomEvent",
     "Document",
