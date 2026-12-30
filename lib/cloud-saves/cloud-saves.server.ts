@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { CloudSaveRefusal } from '@/lib/cloud-saves/caller.server';
 import type { CloudSave, CloudSaveVersion } from '@/lib/cloud-saves/cloud-saves.contract';
 import { versionsToDrop } from '@/lib/cloud-saves/rules';
-import { MAX_CLOUD_SAVES, type writeCloudSaveQuery } from '@/lib/cloud-saves/schema';
+import { MAX_CLOUD_BYTES, MAX_CLOUD_SAVES, type writeCloudSaveQuery } from '@/lib/cloud-saves/schema';
 import { db } from '@/lib/db.server';
 import { getObject, putObject } from '@/lib/storage/s3.server';
 import type { WorldGame } from '@/lib/worlds/games';
@@ -96,6 +96,9 @@ export async function writeCloudSave(
   if (!now && input.base > 0) throw new CloudSaveRefusal('not_found');
   if (now && input.format < now.format) throw new CloudSaveRefusal('newer_save', now);
   if (now && input.base !== now.rev) throw new CloudSaveRefusal('conflict', now);
+
+  const { _sum } = await db.cloudSaveVersion.aggregate({ where: { save: { userId } }, _sum: { size: true } });
+  if ((_sum.size ?? 0) + bytes.byteLength > MAX_CLOUD_BYTES) throw new CloudSaveRefusal('full');
 
   const storageKey = `cloud-saves/${userId}/${id}/${randomUUID()}`;
   await putObject(storageKey, bytes, 'application/octet-stream');

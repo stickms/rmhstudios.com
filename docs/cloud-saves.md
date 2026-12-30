@@ -43,13 +43,13 @@ type CloudSaveVersion = {
 type CloudSave = CloudSaveVersion & { id: string; name: string }; // with its newest version
 ```
 
-| Call                                | Query                                                                                  | Answer                                                                               |
-| ----------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `GET /api/cloud-saves`              | `game`                                                                                 | `{ saves: CloudSave[], most }`, the last played first. `most`: how many there may be |
-| `PUT /api/cloud-saves/$id/data`     | `game`, `name`, `base`, `sha256`, `version`, `format`, `seconds`, `device?`; the bytes | `{ save: CloudSave }`                                                                |
-| `GET /api/cloud-saves/$id/data`     | `rev?`                                                                                 | the bytes, of the newest version without `rev`                                       |
-| `GET /api/cloud-saves/$id/versions` |                                                                                        | `{ versions: CloudSaveVersion[] }`, the newest first                                 |
-| `DELETE /api/cloud-saves/$id`       |                                                                                        | `{ ok }`: off the account, with all versions                                         |
+| Call                                | Query                                                                                  | Answer                                               |
+| ----------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `GET /api/cloud-saves`              | `game`                                                                                 | `{ saves: CloudSave[] }`, the last played first      |
+| `PUT /api/cloud-saves/$id/data`     | `game`, `name`, `base`, `sha256`, `version`, `format`, `seconds`, `device?`; the bytes | `{ save: CloudSave }`                                |
+| `GET /api/cloud-saves/$id/data`     | `rev?`                                                                                 | the bytes, of the newest version without `rev`       |
+| `GET /api/cloud-saves/$id/versions` |                                                                                        | `{ versions: CloudSaveVersion[] }`, the newest first |
+| `DELETE /api/cloud-saves/$id`       |                                                                                        | `{ ok }`: off the account, with all versions         |
 
 `$id` is 32 small hex digits that the game draws at random before it first sends a world. `base` is the `rev` the save
 was made from, `0` for a world the account does not have yet.
@@ -58,7 +58,7 @@ was made from, `0` for a world the account does not have yet.
 | ------------ | ------ | --------------------------------------------------------------------------------------- |
 | `conflict`   | 409    | `base` is not the newest version. `save` in the answer is                               |
 | `newer_save` | 409    | The newest version has a newer `format`. `save` in the answer is that one               |
-| `full`       | 409    | The account has four worlds of this game already                                        |
+| `full`       | 409    | The account has no room left, see "Limits"                                              |
 | `not_found`  | 404    | No such save on this account. With `base` above 0: it was taken off on another computer |
 | `damaged`    | 422    | The bytes do not have that `sha256`                                                     |
 | `sign_in`    | 401    | No token, or one that has run out                                                       |
@@ -70,8 +70,9 @@ finds it there.
 
 ## Limits
 
-Four worlds per person and game, 16 MB a save. Twenty saves a minute, thirty downloads a minute, ten deletions a minute.
-Older versions of a world go first when they are larger than 64 MB together. A late world of Industrial Messiah has less
-than 50 KB, so four of them with all their versions stay around 3 MB.
+A player may keep as many worlds as they like. A late world of Industrial Messiah has about 20 KB, half a megabyte with
+all its versions. Only so that nobody fills the storage, an account ends at 1,000 worlds of a game and at 1 GB. A save
+has 16 MB at most, and older versions of a world go first when they are larger than 64 MB together. Sixty saves a
+minute, thirty downloads a minute, ten deletions a minute.
 
 Deleting the account erases the saves, their versions and the files.

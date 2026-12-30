@@ -52,8 +52,7 @@ describe('cloud saves', () => {
     const made = await put(a, id, 0, first);
     expect(made.status, JSON.stringify(made.body)).toBe(200);
     expect(made.body.save).toMatchObject({ id, name: 'First Expedition', rev: 1, size: 40_000, playedSeconds: 3600 });
-    const { saves, most } = await list(a);
-    expect(most).toBe(4);
+    const { saves } = await list(a);
     expect(saves).toEqual([made.body.save]);
     const got = await a.call('GET', `/${id}/data`);
     expect(first.equals(got.body)).toBe(true);
@@ -100,17 +99,22 @@ describe('cloud saves', () => {
     expect((await list(a)).saves).toHaveLength(1);
   });
 
-  it('keeps four worlds, and not one more when two come at once', async () => {
-    for (let i = 0; i < 2; i++) expect((await put(a, newId(), 0, randomBytes(50))).status).toBe(200);
-    const answers = await Promise.all([1, 2].map(() => put(a, newId(), 0, randomBytes(50))));
-    expect(answers.map((r) => r.body.code ?? 'ok').sort()).toEqual(['full', 'ok']);
-    expect((await list(a)).saves).toHaveLength(4);
+  it('takes all the worlds of a computer at once, and only an account without room is refused', async () => {
+    const answers = await Promise.all(Array.from({ length: 11 }, () => put(a, newId(), 0, randomBytes(50))));
+    expect(answers.map((r) => r.status)).toEqual(answers.map(() => 200));
+    expect((await list(a)).saves).toHaveLength(12);
+    const size = (add: number) =>
+      db().query('update cloud_save_version set size = size + $2 where "saveId" = $1 and rev = 1', [id, add]);
+    await size(1024 ** 3);
+    expect((await put(a, newId(), 0, randomBytes(50))).body.code).toBe('full');
+    await size(-(1024 ** 3));
+    expect((await list(a)).saves).toHaveLength(12);
   });
 
   it('does not bring back what another computer has taken off', async () => {
     expect((await a.call('DELETE', `/${id}`)).body).toEqual({ ok: true });
     expect((await put(b, id, 2, second)).body.code).toBe('not_found');
-    expect((await list(a)).saves).toHaveLength(3);
+    expect((await list(a)).saves).toHaveLength(11);
     const { rows } = await db().query('select 1 from cloud_save_version where "saveId" = $1', [id]);
     expect(rows).toHaveLength(0);
   });

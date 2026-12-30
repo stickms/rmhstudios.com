@@ -30,8 +30,8 @@ export const route = apiRoute('/api/cloud-saves/$id/data', {
   PUT: defineHandler(
     {
       ...cloudSaveCaller,
-      // The game saves every three minutes, and whenever the player wants. After a while without a line all four come at once.
-      rateLimit: { policy: 'upload', scope: 'user', prefix: 'cloud-save', limit: 20 },
+      // The game saves every three minutes, and whenever the player wants. On the first sign-in all its worlds come at once.
+      rateLimit: { policy: 'upload', scope: 'user', prefix: 'cloud-save', limit: 60 },
       maxBodyBytes: MAX_SAVE_BYTES,
       query: writeCloudSaveQuery,
     },

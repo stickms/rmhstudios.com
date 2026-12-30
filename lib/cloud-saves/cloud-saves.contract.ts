@@ -27,7 +27,7 @@ export type CloudSaveErrorCode = 'sign_in' | 'not_found' | 'conflict' | 'newer_s
 
 export const cloudSavesApi = endpoint<{
   query: z.infer<typeof cloudSavesQuery>;
-  res: { saves: CloudSave[]; most: number };
+  res: { saves: CloudSave[] };
 }>()({ method: 'GET', path: '/api/cloud-saves' });
 export const deleteCloudSaveApi = endpoint<{ res: { ok: true } }>()({
   method: 'DELETE',

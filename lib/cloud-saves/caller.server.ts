@@ -1,6 +1,5 @@
 /** Who calls the cloud-save API, and how it refuses. */
 import type { CloudSave, CloudSaveErrorCode } from '@/lib/cloud-saves/cloud-saves.contract';
-import { MAX_CLOUD_SAVES } from '@/lib/cloud-saves/schema';
 import { worldsCaller } from '@/lib/worlds/auth.server';
 
 const REFUSALS: Record<CloudSaveErrorCode, { status: number; error: string }> = {
@@ -8,7 +7,7 @@ const REFUSALS: Record<CloudSaveErrorCode, { status: number; error: string }> = 
   not_found: { status: 404, error: 'That save is not on your account.' },
   conflict: { status: 409, error: 'This world was played on another computer meanwhile.' },
   newer_save: { status: 409, error: 'This world was last played in a newer version. Update the game.' },
-  full: { status: 409, error: `Your account keeps ${MAX_CLOUD_SAVES} worlds, and all places are taken.` },
+  full: { status: 409, error: 'Your account has no room for more saves.' },
   damaged: { status: 422, error: 'The save was damaged on its way.' },
   bad_input: { status: 400, error: 'That cannot be right.' },
 };
