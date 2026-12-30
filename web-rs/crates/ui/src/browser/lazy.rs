@@ -290,6 +290,13 @@ pub fn community_tabs() -> Loaded<()> {
     Ok(())
 }
 
+/// The reading tools of a news article written for the site.
+#[wasm_split(story, fallible)]
+pub fn story() -> Loaded<()> {
+    super::story::attach();
+    Ok(())
+}
+
 /// The communities directory's search and dialogs.
 #[wasm_split(communities, fallible)]
 pub fn communities() -> Loaded<()> {

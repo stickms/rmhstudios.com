@@ -88,6 +88,7 @@ mod spotlight;
 pub mod stay;
 pub mod storage;
 mod store;
+mod story;
 mod studio;
 mod surfaces;
 mod sw;
@@ -207,6 +208,9 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-rf-tools]") {
+        fetch(lazy::story());
+    }
     if has(post::CARD) {
         fetch(lazy::posts());
     }

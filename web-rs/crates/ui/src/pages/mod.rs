@@ -41,6 +41,7 @@ mod news;
 mod news_article;
 mod news_picture;
 mod news_stories;
+mod news_story;
 mod office;
 mod out;
 mod page;
@@ -276,7 +277,6 @@ pub static PAGES: &[Page] = &[
         draw: news_stories::story,
         ..PAGE
     },
-    // Wire articles only: an editorial body has the reading tools, which are React's.
     Page {
         path: "/news/:slug",
         route: "/_site/news/$slug",
@@ -284,7 +284,11 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_article::asks),
-        sheet: Some(include_str!("../../sheets/news.css")),
+        data: Some("news-reading"),
+        sheet: Some(concat!(
+            include_str!("../../sheets/news.css"),
+            include_str!("../../../../../components/reading/reading.css"),
+        )),
         draw: news_article::article,
         ..PAGE
     },

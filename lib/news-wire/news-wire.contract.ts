@@ -5,12 +5,19 @@ import { endpoint } from '@/lib/contract/endpoint';
 import type { NewsCategory } from './categories';
 import type { NewsFrontPage } from './front.server';
 import type { NewsFrontItem } from '@/lib/news';
-import type { StoryRef } from '@/lib/reading/schema';
+import type { GlossaryTermView, StoryRef } from '@/lib/reading/schema';
 import type { NewsSummary, SummaryResult } from './summary';
 import type { NewsDiscussionState } from './discussion';
 
-/** What a wire article's page draws. */
+/** What an article's page draws. */
 export interface NewsArticlePage {
+  /** `WIRE` is a headline from a feed; `EDITORIAL` a story written for the site, which has the rest. */
+  origin: string;
+  /** The story's Markdown, and the glossary its terms are linked from. Empty for a wire article. */
+  content: string;
+  glossary: GlossaryTermView[];
+  sourceTitle: string;
+  date: string;
   title: string;
   description: string;
   category: string;
@@ -40,7 +47,7 @@ export const getNewsFrontApi = endpoint<{
   res: NewsFrontPage;
 }>()({ method: 'GET', path: '/api/news/front' });
 
-/** A wire article as `/news/$slug` draws it. 404 for any other. */
+/** An article as `/news/$slug` draws it. 404 for none, or an unpublished one to anybody but an admin. */
 export const getNewsArticlePageApi = endpoint<{
   res: NewsArticlePage;
 }>()({ method: 'GET', path: '/api/news/article/$slug' });
