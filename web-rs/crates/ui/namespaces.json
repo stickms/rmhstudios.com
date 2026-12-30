@@ -114,5 +114,10 @@
   "group-chat-admin",
   "group-admins",
   "group-mentions",
-  "group-invites"
+  "group-invites",
+  "c-deeplink",
+  "c-rmh-capital",
+  "c-rmh-datacenter",
+  "c-rmh-pmc",
+  "c-rmhtech"
 ]

@@ -9,6 +9,11 @@ mod appearance;
 mod arrange;
 pub mod avatar;
 mod bedtime;
+mod brand_capital;
+mod brand_datacenter;
+mod brand_deeplink;
+mod brand_pmc;
+mod brand_rmhtech;
 pub mod call;
 mod communities;
 pub mod compose;
@@ -301,6 +306,21 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
+    }
+    if has(".rmhc-root") {
+        fetch(lazy::brand_capital());
+    }
+    if has(".rmhdc-root") {
+        fetch(lazy::brand_datacenter());
+    }
+    if has(".rmhp-root") {
+        fetch(lazy::brand_pmc());
+    }
+    if has(".dl-root") {
+        fetch(lazy::brand_deeplink());
+    }
+    if has(".tmc-root") {
+        fetch(lazy::brand_rmhtech());
     }
 }
 

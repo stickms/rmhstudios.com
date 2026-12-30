@@ -3,6 +3,11 @@
 mod ai_practices;
 mod analytics;
 mod announcement_related;
+mod brand_capital;
+mod brand_datacenter;
+mod brand_deeplink;
+mod brand_pmc;
+mod brand_rmhtech;
 mod communities;
 mod community;
 mod cookies;
@@ -1357,6 +1362,11 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    // brand: capital. One `brand_capital::NAME,` line a page.
+    // brand: datacenter. One `brand_datacenter::NAME,` line a page.
+    // brand: pmc. One `brand_pmc::NAME,` line a page.
+    // brand: deeplink. One `brand_deeplink::NAME,` line a page.
+    // brand: rmhtech. One `brand_rmhtech::NAME,` line a page.
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at

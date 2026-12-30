@@ -143,6 +143,11 @@ impl Documents {
 
     /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
     pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
+        // One pattern has many addresses, and the document names its own (its canonical, where to go after signing in).
+        // The first reader's must not be the next one's.
+        if asked.page.path.contains("/:") || asked.address.has_query() {
+            return Some(Arc::new(self.draw(asked, &Answers::default(), None)?));
+        }
         let year = OffsetDateTime::now_utc().year();
         let key = (asked.page.path, asked.language, asked.named, asked.has_css);
         if let Some(document) = self.drawn.read().unwrap_or_else(|e| e.into_inner()).get(&key)
@@ -254,7 +259,7 @@ fn draw(
     }
     let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
     // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| !page.bare) {
         let _ = write!(html, r#"<script type="module" async data-rmh-planet src="{planet}"></script>"#);
     }
     if let Some(ground) = ground {
@@ -282,14 +287,19 @@ fn draw(
         let digest = Sha256::digest(html.as_bytes());
         set("etag", &format!("\"{}\"", BASE64_URL_SAFE_NO_PAD.encode(&digest[..12])));
     }
-    let font = own.as_ref().and_then(|own| own.fonts.preloads.first()).unwrap_or(&bridge.latin_font);
+    let font = match bridge.route_fonts.get(page.route).filter(|_| page.bare) {
+        Some(fonts) => fonts.first(),
+        None => Some(own.as_ref().and_then(|own| own.fonts.preloads.first()).unwrap_or(&bridge.latin_font)),
+    };
     let mut link = String::new();
     // On a first visit the sheet is in the page, and its file is only for the next one.
     if !first_visit {
         let sheet = if page.bare { &bridge.css[page.route][0] } else { &bridge.site_sheet };
         let _ = write!(link, "<{sheet}>; rel=preload; as=style, ");
     }
-    let _ = write!(link, r#"<{font}>; rel=preload; as=font; type="font/woff2"; crossorigin"#);
+    if let Some(font) = font {
+        let _ = write!(link, r#"<{font}>; rel=preload; as=font; type="font/woff2"; crossorigin"#);
+    }
     set("link", &link);
     if address.is_none() {
         set("vary", "Accept-Language");
@@ -372,8 +382,9 @@ fn head(
     // The faces' sheets come right after the site's own, as the root route links them.
     let (site, rest) = bridge.css[page.route].split_at(1);
     let faces = own.map(|own| own.fonts.sheets.as_slice()).unwrap_or_default();
-    let ours = if client.is_some() { bridge.scripted_sheets.as_slice() } else { &[] };
-    let theirs = if member { bridge.member_sheets.as_slice() } else { &[] };
+    // The sheets of what the site's frame draws; a brand site has no such frame.
+    let ours = if client.is_some() && !page.bare { bridge.scripted_sheets.as_slice() } else { &[] };
+    let theirs = if member && !page.bare { bridge.member_sheets.as_slice() } else { &[] };
     for sheet in site.iter().chain(faces).chain(rest).chain(ours).chain(theirs) {
         // On a first visit the sheet's text is in the page, so that nothing holds up the first paint, and the link only
         // fetches it for the next one.
@@ -439,12 +450,16 @@ fn head(
             write!(out, r#"<link rel="preload" as="image" href="{}" referrerpolicy="no-referrer">"#, Escaped(picture));
     }
     let default = std::slice::from_ref(&bridge.latin_font);
-    for font in own.map_or(default, |own| &own.fonts.preloads) {
+    let fonts = match bridge.route_fonts.get(page.route).filter(|_| page.bare) {
+        Some(fonts) => fonts.as_slice(),
+        None => own.map_or(default, |own| &own.fonts.preloads),
+    };
+    for font in fonts {
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
     }
     // A set's title is large and bold: in another face for a moment, it would move what is under it.
-    if own.is_none() && (page.sheet.is_some() || page.path == "/") {
+    if own.is_none() && !page.bare && (page.sheet.is_some() || page.path == "/") {
         let font = &bridge.bold_font;
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
@@ -488,7 +503,7 @@ fn head(
         }
         alternate("x-default", &said.path);
     }
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| !page.bare) {
         let _ = write!(out, r#"<link rel="modulepreload" href="{planet}">"#);
     }
     let _ = write!(

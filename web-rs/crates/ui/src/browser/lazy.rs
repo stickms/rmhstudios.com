@@ -523,3 +523,38 @@ pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     }
     Ok(())
 }
+
+/// What moves or is chosen on RMH Capital.
+#[wasm_split(brand_capital, fallible)]
+pub fn brand_capital() -> Loaded<()> {
+    super::brand_capital::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on RMH Datacenter.
+#[wasm_split(brand_datacenter, fallible)]
+pub fn brand_datacenter() -> Loaded<()> {
+    super::brand_datacenter::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on RMH PMC.
+#[wasm_split(brand_pmc, fallible)]
+pub fn brand_pmc() -> Loaded<()> {
+    super::brand_pmc::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on Deeplink.
+#[wasm_split(brand_deeplink, fallible)]
+pub fn brand_deeplink() -> Loaded<()> {
+    super::brand_deeplink::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on Adaptive Intelligence (RMH Tech).
+#[wasm_split(brand_rmhtech, fallible)]
+pub fn brand_rmhtech() -> Loaded<()> {
+    super::brand_rmhtech::attach();
+    Ok(())
+}

@@ -27,6 +27,9 @@ pub struct Bridge {
     pub member_sheets: Vec<String>,
     /// The stylesheets of each React route, in order.
     pub css: HashMap<String, Vec<String>>,
+    /// The faces each brand site's route preloads: its pages are [bare](site_ui::Page::bare).
+    #[serde(default)]
+    pub route_fonts: HashMap<String, Vec<String>>,
     pub prepaint: Prepaint,
     pub json_ld: String,
     pub speculation_rules: String,
@@ -236,6 +239,7 @@ pub fn for_tests() -> &'static Bridge {
         scripted_sheets: vec!["/assets/Altimeter.css".into()],
         member_sheets: vec!["/assets/AccountMenu.css".into()],
         css,
+        route_fonts: HashMap::new(),
         prepaint: Prepaint { config: "{}".into(), head: "head()".into(), body: "body()".into() },
         json_ld: "[]".into(),
         speculation_rules: "{}".into(),
