@@ -1,8 +1,6 @@
 //! The vector, quaternion and matrix sums the entity renderer does in model and world space (metres, Y up), and the
 //! mapping from Source space (render/coords.ts). Column major, as the GPU and the GLB have them.
 
-use source_formats::math::Vec3;
-
 pub use crate::coords::{SOURCE_UNIT, gl_to_src as three_to_src, src_dir_to_gl as src_dir_to_three, src_to_gl as src_to_three};
 pub use crate::matrix::Mat4;
 
@@ -11,15 +9,6 @@ pub type V3 = [f64; 3];
 pub type Quat = [f64; 4];
 pub const QUAT_IDENTITY: Quat = [0.0, 0.0, 0.0, 1.0];
 pub const IDENTITY: Mat4 = Mat4::IDENTITY;
-
-/// The rotation of Source angles (degrees; pitch down positive, yaw left, roll) in the renderer's space.
-pub fn angles_quat(angles: Vec3) -> Quat {
-    let half = std::f64::consts::PI / 360.0;
-    let yaw = quat_axis([0.0, 1.0, 0.0], angles.y * 2.0 * half);
-    let pitch = quat_axis([1.0, 0.0, 0.0], angles.x * 2.0 * half);
-    let roll = quat_axis([0.0, 0.0, 1.0], angles.z * 2.0 * half);
-    quat_mul(quat_mul(yaw, pitch), roll)
-}
 
 pub fn add(a: V3, b: V3) -> V3 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]

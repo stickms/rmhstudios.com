@@ -3,5 +3,10 @@
 
 pub mod acttables;
 pub mod animator;
+pub mod common;
+pub mod draw;
 pub mod math;
+pub mod model_asset;
+pub mod model_instance;
+pub mod model_material;
 pub mod player_anim_state;

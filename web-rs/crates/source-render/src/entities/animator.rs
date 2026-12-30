@@ -4,89 +4,14 @@
 //! (absolute) or the identity (delta).
 
 use super::math::{Quat, quat_mul, quat_slerp};
-use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
-#[serde(default)]
-pub struct PoseParamDesc {
-    pub name: String,
-    pub start: f64,
-    pub end: f64,
-    #[serde(rename = "loop")]
-    pub loop_: f64,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct SeqBlend {
-    pub groupsize: Vec<usize>,
-    pub params: Vec<String>,
-    pub start: Vec<f64>,
-    pub end: Vec<f64>,
-    pub pose_keys: Option<Vec<Vec<f64>>>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
-#[serde(default)]
-pub struct SeqLayer {
-    pub seq: String,
-    pub flags: u32,
-    pub pose: Option<String>,
-    pub start: f64,
-    pub peak: f64,
-    pub tail: f64,
-    pub end: f64,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
-#[serde(default)]
-pub struct SeqEvent {
-    pub frame: Option<f64>,
-    pub cycle: f64,
-    pub event: i32,
-    #[serde(rename = "type")]
-    pub type_: Option<i32>,
-    pub name: Option<String>,
-    pub options: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct SequenceDesc {
-    pub name: String,
-    pub flags: Option<u32>,
-    pub looping: bool,
-    pub delta: bool,
-    pub post: bool,
-    pub autoplay: bool,
-    pub fps: f64,
-    pub frames: f64,
-    pub fade_in: Option<f64>,
-    pub fade_out: Option<f64>,
-    pub clips: Vec<String>,
-    pub activity: Option<String>,
-    pub actweight: Option<f64>,
-    pub blend: Option<SeqBlend>,
-    pub layers: Option<Vec<SeqLayer>>,
-    pub events: Option<Vec<SeqEvent>>,
-    pub weightlist: Option<usize>,
-    pub hidden: bool,
-    pub snap: bool,
-    pub realtime: bool,
-    pub world: bool,
-    pub cycle_pose: Option<String>,
-}
+pub use source_formats::model::{
+    ActivityChoice as ActivityEntry, Clip, PoseParamDesc, SeqBlend, SeqEvent, SeqLayer, SequenceDesc,
+};
 
 pub type Seq = Arc<SequenceDesc>;
-
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
-pub struct ActivityEntry {
-    pub seq: String,
-    pub weight: f64,
-}
 
 /// One bone's keys of one property; `values` is three or four to a key.
 #[derive(Clone, Debug, Default)]
@@ -106,30 +31,6 @@ pub struct BoundClip {
     pub ground_speed: f64,
     pub pos: Vec<Option<Track>>,
     pub rot: Vec<Option<Track>>,
-}
-
-/// A clip before it is bound: tracks named by bone.
-#[derive(Clone, Debug, Default)]
-pub struct RawClip {
-    pub name: String,
-    pub fps: Option<f64>,
-    pub frames: Option<f64>,
-    pub delta: bool,
-    pub ground_speed: f64,
-    pub tracks: Vec<RawTrack>,
-}
-
-#[derive(Clone, Debug)]
-pub struct RawTrack {
-    pub bone: String,
-    pub property: Property,
-    pub track: Track,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Property {
-    Position,
-    Rotation,
 }
 
 // mstudioautolayer_t flags.
@@ -156,10 +57,11 @@ const MAX_DEPTH: usize = 6;
 #[derive(Clone, Debug, Default)]
 pub struct AnimData {
     pub sequences: Vec<SequenceDesc>,
-    pub activities: HashMap<String, Vec<ActivityEntry>>,
+    pub activities: BTreeMap<String, Vec<ActivityEntry>>,
     pub pose_parameters: Vec<PoseParamDesc>,
-    pub weightlists: Vec<HashMap<String, f64>>,
-    pub clips: Vec<RawClip>,
+    pub weightlists: Vec<BTreeMap<String, f64>>,
+    /// Channels name their bone by its place in the skeleton.
+    pub clips: Vec<Clip>,
 }
 
 /// Everything a skeleton can play. Built once per model.
@@ -172,7 +74,7 @@ pub struct AnimSet {
     by_name: HashMap<String, usize>,
     by_lower: HashMap<String, usize>,
     pub clips: HashMap<String, BoundClip>,
-    pub activities: HashMap<String, Vec<ActivityEntry>>,
+    pub activities: BTreeMap<String, Vec<ActivityEntry>>,
     pub pose_params: Vec<PoseParamDesc>,
     pub pose_index: HashMap<String, usize>,
     /// Per weightlist, a weight per bone (1 where unlisted).
@@ -244,25 +146,21 @@ impl AnimSet {
         set
     }
 
-    fn bind_clip(&self, c: RawClip) -> BoundClip {
+    fn bind_clip(&self, c: Clip) -> BoundClip {
         let mut pos = vec![None; self.bone_count];
         let mut rot = vec![None; self.bone_count];
-        for t in c.tracks {
-            let Some(&bone) = self.bone_index.get(&sanitize_name(&t.bone)) else { continue };
-            match t.property {
-                Property::Rotation => rot[bone] = Some(t.track),
-                Property::Position => pos[bone] = Some(t.track),
+        for ch in c.channels {
+            if ch.bone >= self.bone_count {
+                continue;
+            }
+            if !ch.translations.is_empty() {
+                pos[ch.bone] = Some(Track { times: ch.times.clone(), values: ch.translations.concat() });
+            }
+            if !ch.rotations.is_empty() {
+                rot[ch.bone] = Some(Track { times: ch.times, values: ch.rotations.concat() });
             }
         }
-        BoundClip {
-            name: c.name,
-            fps: c.fps.unwrap_or(30.0),
-            frames: c.frames.unwrap_or(1.0),
-            delta: c.delta,
-            ground_speed: c.ground_speed,
-            pos,
-            rot,
-        }
+        BoundClip { name: c.name, fps: c.fps, frames: c.frames, delta: c.delta, ground_speed: c.ground_speed, pos, rot }
     }
 
     pub fn seq(&self, name: &str) -> Option<&Seq> {
@@ -392,10 +290,14 @@ pub fn clamp_pose_value(p: &PoseParamDesc, mut v: f64) -> f64 {
     v.max(p.start.min(p.end)).min(p.start.max(p.end))
 }
 
+fn group_size(blend: &SeqBlend, axis: usize) -> usize {
+    blend.groupsize.get(axis).copied().flatten().map_or(1, |v| v as usize)
+}
+
 /// Studio_LocalPoseParameter: the grid cell and the fraction along one blend axis.
 pub fn local_pose_parameter(pose: Option<&PoseParamDesc>, value: f64, blend: &SeqBlend, axis: usize) -> (usize, f64) {
     let Some(pose) = pose else { return (0, 0.0) };
-    let size = blend.groupsize.get(axis).copied().unwrap_or(1);
+    let size = group_size(blend, axis);
     if size <= 1 {
         return (0, 0.0);
     }
@@ -406,8 +308,8 @@ pub fn local_pose_parameter(pose: Option<&PoseParamDesc>, value: f64, blend: &Se
         None => {
             let range = if pose.end - pose.start != 0.0 { pose.end - pose.start } else { 1.0 };
             let norm = (value - pose.start) / range;
-            let ls = (blend.start.get(axis).copied().unwrap_or(pose.start) - pose.start) / range;
-            let le = (blend.end.get(axis).copied().unwrap_or(pose.end) - pose.start) / range;
+            let ls = (blend.start.get(axis).copied().flatten().unwrap_or(pose.start) - pose.start) / range;
+            let le = (blend.end.get(axis).copied().flatten().unwrap_or(pose.end) - pose.start) / range;
             setting = if le != ls { (norm - ls) / (le - ls) } else { 0.0 };
             setting = setting.clamp(0.0, 1.0);
             if size > 2 {
@@ -417,8 +319,8 @@ pub fn local_pose_parameter(pose: Option<&PoseParamDesc>, value: f64, blend: &Se
         }
         Some(keys) => {
             loop {
-                let a = keys[index];
-                let b = keys.get(index + 1).copied().unwrap_or(a);
+                let a = keys[index].unwrap_or(0.0);
+                let b = keys.get(index + 1).copied().flatten().unwrap_or(a);
                 setting = if b != a { (value - a) / (b - a) } else { 0.0 };
                 if index < size - 2 && setting > 1.0 {
                     index += 1;
@@ -444,14 +346,14 @@ pub fn seq_cells<'a>(set: &AnimSet, seq: &'a SequenceDesc, pose: &[f32]) -> (usi
         }
     };
     let axis = |a: usize| {
-        let i = blend.params.get(a).and_then(|p| set.pose_index.get(p)).copied();
+        let i = blend.params.get(a).and_then(Option::as_ref).and_then(|p| set.pose_index.get(p)).copied();
         let p = i.map(|i| &set.pose_params[i]);
         local_pose_parameter(p, i.map_or(0.0, |i| pose[i].into()), blend, a)
     };
     let (i0, s0) = axis(0);
     let (i1, s1) = axis(1);
-    let gx = blend.groupsize.first().copied().unwrap_or(1).max(1);
-    let gy = blend.groupsize.get(1).copied().unwrap_or(1).max(1);
+    let gx = group_size(blend, 0).max(1);
+    let gy = group_size(blend, 1).max(1);
     let cell = |x: usize, y: usize| seq.clips[(seq.clips.len() - 1).min((gy - 1).min(y) * gx + (gx - 1).min(x))].as_str();
     out = [
         (cell(i0, i1), (1.0 - s0) * (1.0 - s1)),
@@ -551,7 +453,7 @@ impl PoseBlender {
             return;
         }
         let s = weight.min(1.0);
-        let wl = seq.weightlist.and_then(|i| set.weightlists.get(i));
+        let wl = seq.weightlist.and_then(|i| set.weightlists.get(i as usize));
         for b in 0..set.bone_count {
             let s2 = wl.map_or(s, |wl| s * f64::from(wl[b]));
             if s2 <= 0.0 {
@@ -603,7 +505,7 @@ impl PoseBlender {
         if Self::seq_pose(&set, seq, cycle, pose, s) {
             Self::slerp_bones(&set, pos, quat, seq, &s.pos, &s.quat, weight);
         }
-        for l in seq.layers.iter().flatten() {
+        for l in &seq.layers {
             let Some(layer) = set.seq(&l.seq) else { continue };
             if Arc::ptr_eq(layer, seq) {
                 continue;
@@ -618,8 +520,9 @@ impl PoseBlender {
 pub fn autolayer_weight(l: &SeqLayer, cycle: f64, weight: f64, set: &AnimSet, pose: &[f32]) -> Option<(f64, f64)> {
     let mut layer_cycle = cycle;
     let mut layer_weight = weight;
+    let flags = l.flags as u32;
     let pi = || l.pose.as_ref().and_then(|p| set.pose_index.get(p)).copied();
-    if l.flags & STUDIO_AL_POSE != 0 && l.start == l.end {
+    if flags & STUDIO_AL_POSE != 0 && l.start == l.end {
         // CS:GO's blend layers: the pose parameter is the weight, 0 to 1 of its range.
         let pi = pi()?;
         let mut v = f64::from(pose[pi]);
@@ -627,13 +530,13 @@ pub fn autolayer_weight(l: &SeqLayer, cycle: f64, weight: f64, set: &AnimSet, po
             v = (v - d.start) / (d.end - d.start);
         }
         let mut s = v.clamp(0.0, 1.0);
-        if l.flags & STUDIO_AL_SPLINE != 0 {
+        if flags & STUDIO_AL_SPLINE != 0 {
             s = simple_spline(s);
         }
-        layer_weight = if l.flags & STUDIO_AL_NOBLEND != 0 { s } else { weight * s };
+        layer_weight = if flags & STUDIO_AL_NOBLEND != 0 { s } else { weight * s };
     } else if l.start != l.end {
         let mut s = 1.0;
-        let index = if l.flags & STUDIO_AL_POSE == 0 { cycle } else { pi().map_or(0.0, |i| pose[i].into()) };
+        let index = if flags & STUDIO_AL_POSE == 0 { cycle } else { pi().map_or(0.0, |i| pose[i].into()) };
         if index < l.start || index >= l.end {
             return None;
         }
@@ -642,12 +545,12 @@ pub fn autolayer_weight(l: &SeqLayer, cycle: f64, weight: f64, set: &AnimSet, po
         } else if index > l.tail && l.end != l.tail {
             s = (l.end - index) / (l.end - l.tail);
         }
-        if l.flags & STUDIO_AL_SPLINE != 0 {
+        if flags & STUDIO_AL_SPLINE != 0 {
             s = simple_spline(s);
         }
-        layer_weight = if l.flags & STUDIO_AL_XFADE != 0 && index > l.tail {
+        layer_weight = if flags & STUDIO_AL_XFADE != 0 && index > l.tail {
             (s * weight) / (1.0 - weight + s * weight)
-        } else if l.flags & STUDIO_AL_NOBLEND != 0 {
+        } else if flags & STUDIO_AL_NOBLEND != 0 {
             s
         } else {
             weight * s
@@ -791,8 +694,8 @@ fn step(l: &mut LayerState, dt: f64, events: Option<&mut Vec<(SeqEvent, Seq)>>) 
         after = after.min(1.0);
         (after > before).then_some(after)
     };
-    if let (Some(to), Some(out), Some(list)) = (fire, events, seq.events.as_ref()) {
-        for ev in list {
+    if let (Some(to), Some(out)) = (fire, events) {
+        for ev in &seq.events {
             // Events within (before, to], including after a wrap.
             for k in (before.floor() as i64)..=(to.floor() as i64) {
                 let c = ev.cycle + k as f64;
