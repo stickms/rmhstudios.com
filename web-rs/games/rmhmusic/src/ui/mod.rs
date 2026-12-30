@@ -110,6 +110,8 @@ pub struct Shared {
     pub sound: sound::Choosing,
     pub keys: keyboard::Keys,
     pub dark: bool,
+    /// The tap-the-beat lesson's tempo, as this device keeps it (`flow.ts`).
+    pub tempo: Option<String>,
 }
 
 pub struct App {
@@ -176,6 +178,7 @@ impl Game for App {
         let stored: Option<Mode> = start.read_json(MODE_KEY);
         let mut shared = Shared { dark: stored.map_or_else(env::system_dark, |m| m.dark), ..Shared::default() };
         let weak = matches!(start.query("weak"), Some("true" | "1"));
+        shared.tempo = start.read(crate::engine::learn::flow::KEY);
         let mut screen: Box<dyn Screen> = match start.path() {
             "/rmhmusic/practice" => Box::new(lessons::Lessons::practice(weak)),
             "/rmhmusic/history" => Box::new(home::history::History::new(start.query("song").map(str::to_owned))),

@@ -17,6 +17,7 @@ mod play_chord;
 mod quiz;
 mod rhythm;
 mod scale;
+mod tap;
 
 use kit::cx::Answer;
 use kit::{Cx, Html, Key, act, html};
@@ -36,7 +37,9 @@ use crate::engine::content::practice::{
 use crate::engine::content::tables::{Lesson, LessonMode};
 use crate::engine::learn::activity_clock::ActivityClock;
 use crate::engine::learn::interval_review::build_interval_session;
+use crate::engine::learn::flow;
 use crate::engine::learn::practice_mode::PracticeMode;
+use crate::engine::content::rhythm_patterns::rhythm_reading_patterns;
 use crate::engine::learn::schemas::{self, VoiceRange};
 use crate::engine::machines::learn_data::{Body, CompleteOutcome, Row};
 use crate::engine::machines::play_scale as play_scale_machine;
@@ -70,6 +73,15 @@ pub enum Msg {
     HearAnswer,
     /// An arrow key on the fretboard.
     Arrow(u8),
+    /// The tap pad: Start, a press from the keyboard, a finger or mouse going down.
+    Start,
+    Tap,
+    PadDown,
+    /// Read rhythms: hear the bar, then tap it.
+    Listen,
+    Begin,
+    /// A click of the run is heard: the run's token and the click's number.
+    Heard(u32, u32),
     /// Starts the chosen microphone or MIDI.
     StartInput,
     /// A wait is over; which one.
@@ -169,7 +181,7 @@ fn schema_instrument(i: Instrument) -> schemas::Instrument {
 }
 
 /// The activity of a lesson, for the lessons Rust draws.
-fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Option<Box<dyn Activity>> {
+fn activity(lesson: &'static Lesson, profile: &Profile, tempo: Option<&str>, cx: &mut Cx<App>) -> Option<Box<dyn Activity>> {
     let back = format!("/rmhmusic/lesson/{}", lesson.id);
     let cx_clock = cx.clock;
     let mut rand = || cx.random();
@@ -214,7 +226,10 @@ fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Opt
                 let cards = rhythm_machine::deal_meters(rhythm_machine::METER_QUESTIONS, &mut rand);
                 Some(Box::new(quiz::Quiz::new(rhythm::Meters::default(), rhythm_machine::meter_initial(cards), back)))
             }
-            rhythm_machine::Activity::Tap => None,
+            rhythm_machine::Activity::Tap => {
+                let latency = profile.latency_ms as f64;
+                Some(Box::new(tap::Tap::beat(latency, flow::read_tempo(tempo), back)))
+            }
         },
         LessonMode::EarInterval | LessonMode::EarChord => {
             let chord = lesson.mode == LessonMode::EarChord;
@@ -273,7 +288,10 @@ fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Opt
             let octave = reading.is_some_and(|r| r.octave_clef);
             Some(Box::new(first::First::new(clef, octave, back)))
         }
-        _ => None,
+        LessonMode::RhythmReading => {
+            let patterns = rhythm_reading_patterns(&lesson.id)?;
+            Some(Box::new(tap::Tap::reading(patterns, profile.latency_ms as f64, back)))
+        }
     }
 }
 
@@ -488,7 +506,7 @@ impl Lessons {
             if needs_voice_range(Some(lesson)) && profile.instrument == Instrument::Voice && range.is_none() {
                 return;
             }
-            self.activity = activity(lesson, &profile, cx);
+            self.activity = activity(lesson, &profile, shared.tempo.as_deref(), cx);
         }
         if self.activity.is_some() {
             let mode = self.lesson.map(|l| l.mode);

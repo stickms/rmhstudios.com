@@ -387,3 +387,8 @@ pub fn landmark_sentence(t: T, hint: LandmarkHint, note: &str) -> String {
     };
     text.replace("{{note}}", note).replace("{{landmark}}", landmark).replace("{{n}}", &n.to_string())
 }
+
+/// A pencilled stroke.
+pub fn raw_path(d: &str, width: &str) -> Html {
+    html! { path d=(d) fill="none" stroke="currentColor" stroke-width=(width) stroke-linecap="round" stroke-linejoin="round" {} }
+}

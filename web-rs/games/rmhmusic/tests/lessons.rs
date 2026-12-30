@@ -90,14 +90,15 @@ fn play(stage: &mut Stage<App>) {
 
 #[test]
 fn every_question_lesson_is_played_to_its_save() {
-    let listed = include_str!("../page.json");
-    let ids: Vec<&str> = listed
-        .split("\"/rmhmusic/lesson/")
-        .skip(1)
-        .map(|rest| rest.split('"').next().unwrap())
-        .filter(|id| !["tap", "first", "scales", "match", "voice-interval", "chord-play", "chords-play", "find", "keys-layout", "fretboard", "grand-staff-play"].iter().any(|k| id.contains(k)))
-        .collect();
-    assert!(ids.len() > 15, "{ids:?}");
+    let ids = [
+        "staff-what-is-a-staff", "staff-treble-notes", "staff-find-middle-c", "bass-clef-lines-spaces", "bass-clef-all",
+        "grand-staff-middle", "staff-sharps-flats", "staff-sharps-flats-bass", "staff-keys-sharps", "staff-keys-flats",
+        "voice-staff-notes", "key-signatures-major", "key-signatures-minor", "chords-read-root-position",
+        "chords-read-inversions", "intervals-read-second-third", "intervals-read-fourth-fifth-octave",
+        "intervals-read-all-sizes", "intervals-read-seconds-thirds-quality", "intervals-read-quality-wider",
+        "rhythm-note-values", "rhythm-44-vs-34", "ear-second-third", "ear-fifth-octave", "ear-major-minor",
+        "chords-ear-four-qualities",
+    ];
     for id in ids {
         for mode in ["test", "learning"] {
             let instrument = if id.starts_with("voice") { "voice" } else { "piano" };
@@ -272,4 +273,62 @@ fn a_sound_picked_on_the_home_is_saved_and_heard() {
     assert!(put["sound"].is_null(), "{put}");
     stage.key("Escape");
     assert!(!stage.html.contains("rmm-sound-title"));
+}
+
+/// The clicks of the run the screen asked for are said to sound, `at` as the device would time them.
+fn click(stage: &mut Stage<App>, per_bar: u32, count: u32, taps: impl Fn(u32, f64) -> Option<f64>) {
+    let (id, bpm) = stage
+        .commands
+        .iter()
+        .filter_map(Command::of)
+        .rev()
+        .find_map(|c| match c {
+            Command::Metronome { id, bpm, .. } => Some((id, bpm)),
+            _ => None,
+        })
+        .expect("no metronome was asked for");
+    let start = stage.now + 100.0;
+    for n in 0..count {
+        let at = start + f64::from(n) * 60_000.0 / bpm;
+        stage.wait((at - 50.0 - stage.now).max(0.0));
+        stage.device(Event::Beat { id, beat: n % per_bar, bar: n / per_bar, at }.live());
+        stage.wait((at - stage.now).max(0.0));
+        if let Some(time) = taps(n, at) {
+            stage.send(note(72, time, rmhmusic::device::Source::Midi, true));
+        }
+    }
+    stage.wait(2000.0);
+}
+
+#[test]
+fn tapping_every_beat_on_time_saves_three_stars() {
+    let mut stage = lesson("rhythm-tap-the-beat", "piano", "test");
+    stage.device(Event::Sound { status: rmhmusic::device::SoundStatus::Ready, fallback: None }.live());
+    press(&mut stage, lessons::Msg::Start);
+    // The profile's latency is 40 ms.
+    click(&mut stage, 4, 20, |n, at| (n >= 4).then_some(at + 40.0));
+    let body = stage.asked.iter().find(|a| a.path == COMPLETE).expect("no save").sent();
+    assert_eq!((body["score"].as_i64(), body["stars"].as_i64()), (Some(100), Some(3)), "{body}");
+    assert!(stage.html.contains("16 of 16 beats on time"), "{}", stage.html);
+    // A clean run speeds the next one up.
+    assert_eq!(stage.stored.get("rmh-music-tap-beat-bpm").map(String::as_str), Some("88"));
+}
+
+#[test]
+fn a_rhythm_is_heard_before_it_is_tapped_and_the_lesson_saves() {
+    let mut stage = lesson("rhythm-read-quarters-halves", "piano", "test");
+    stage.device(Event::Sound { status: rmhmusic::device::SoundStatus::Ready, fallback: None }.live());
+    for _ in 0..8 {
+        press(&mut stage, lessons::Msg::Listen);
+        let id = stage.commands.iter().filter_map(Command::of).rev().find_map(|c| match c {
+            Command::Rhythm { id, .. } => Some(id),
+            _ => None,
+        });
+        stage.device(Event::Heard(id.expect("no rhythm was asked for")).live());
+        press(&mut stage, lessons::Msg::Begin);
+        click(&mut stage, 4, 8, |_, _| None);
+        press(&mut stage, lessons::Msg::Next);
+    }
+    let body = stage.asked.iter().find(|a| a.path == COMPLETE).expect("no save").sent();
+    assert_eq!(body["score"].as_i64(), Some(0), "{body}");
 }
