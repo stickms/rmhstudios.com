@@ -40,7 +40,7 @@ pub struct LagCompensation {
 
 impl Default for LagCompensation {
     fn default() -> Self {
-        Self { tracks: vec![Track::default(); MAX_PLAYERS as usize + 1], enabled: true }
+        Self { tracks: vec![Track::default(); MAX_PLAYERS + 1], enabled: true }
     }
 }
 

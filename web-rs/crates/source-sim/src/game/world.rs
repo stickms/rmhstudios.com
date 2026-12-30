@@ -4,8 +4,8 @@
 
 use super::damage_info::{DMG_GENERIC, DamageInfo};
 use super::entity::*;
-use super::physics::{is_toss_move_type, physics_toss};
 use super::io::{EventQueue, MAX_EVENTS_PER_SERVICE, QueuedEvent, Target, parse_add_output, parse_output_action};
+use super::physics::{is_toss_move_type, physics_toss};
 use super::rules::{GameRules, RoundEvent, RulesOptions, RulesPlayer, RulesWorld};
 use super::text::atoi;
 use super::v::js;
@@ -29,10 +29,28 @@ const DIST_EPSILON: f64 = 0.03125;
 
 /// Classes CleanUpMap never makes again.
 const PRESERVED_CLASSNAMES: [&str; 22] = [
-    "worldspawn", "player", "tf_gamerules", "tf_team", "tf_team_manager", "tf_player_manager",
-    "tf_objective_resource", "keyframe_rope", "move_rope", "tf_logic_training", "tf_logic_training_mode",
-    "tf_logic_bonusround", "tf_logic_medieval", "tf_logic_cp_timer", "vote_controller", "monster_resource",
-    "entity_rocket", "entity_carrier", "entity_sign", "entity_saucer", "entity_soldier_statue", "tf_viewmodel",
+    "worldspawn",
+    "player",
+    "tf_gamerules",
+    "tf_team",
+    "tf_team_manager",
+    "tf_player_manager",
+    "tf_objective_resource",
+    "keyframe_rope",
+    "move_rope",
+    "tf_logic_training",
+    "tf_logic_training_mode",
+    "tf_logic_bonusround",
+    "tf_logic_medieval",
+    "tf_logic_cp_timer",
+    "vote_controller",
+    "monster_resource",
+    "entity_rocket",
+    "entity_carrier",
+    "entity_sign",
+    "entity_saucer",
+    "entity_soldier_statue",
+    "tf_viewmodel",
 ];
 
 /// The map half of collision.
@@ -433,9 +451,7 @@ impl World {
     // ── Physics ──────────────────────────────────────────────────────────
 
     pub fn solid_mask(&self, id: i32) -> u32 {
-        self.slot(id)
-            .and_then(|s| Some(s.class.as_ref()?.solid_mask(&s.core)))
-            .unwrap_or(MASK_SOLID)
+        self.slot(id).and_then(|s| Some(s.class.as_ref()?.solid_mask(&s.core))).unwrap_or(MASK_SOLID)
     }
 
     pub fn is_player(&self, id: i32) -> bool {
@@ -928,8 +944,7 @@ impl World {
             let mut out = [0.0; 9];
             for r in 0..3 {
                 for c in 0..3 {
-                    out[r * 3 + c] =
-                        m1[r * 3] * local[c] + m1[r * 3 + 1] * local[3 + c] + m1[r * 3 + 2] * local[6 + c];
+                    out[r * 3 + c] = m1[r * 3] * local[c] + m1[r * 3 + 1] * local[3 + c] + m1[r * 3 + 2] * local[6 + c];
                 }
             }
             (origin, matrix_angles(&out))

@@ -197,20 +197,44 @@ pub enum SimEvent {
     Effect(EffectEvent),
     Death(DeathEvent),
     Damage(DamageEvent),
-    Healed { patient: i32, healer: i32, amount: f64 },
+    Healed {
+        patient: i32,
+        healer: i32,
+        amount: f64,
+    },
     Hud(HudEvent),
     Chat(ChatEvent),
     Capture(CaptureEvent),
     Flag(FlagEvent),
     Round(RoundEvent),
-    Voice { player: i32, line: String },
-    Spawn { player: i32, team: i32, class: i32 },
-    Team { player: i32, team: i32, old_team: i32 },
+    Voice {
+        player: i32,
+        line: String,
+    },
+    Spawn {
+        player: i32,
+        team: i32,
+        class: i32,
+    },
+    Team {
+        player: i32,
+        team: i32,
+        old_team: i32,
+    },
     Object(ObjectEvent),
-    Teleport { player: i32, yaw: Option<f64> },
-    Pickup { player: i32, item: String },
+    Teleport {
+        player: i32,
+        yaw: Option<f64>,
+    },
+    Pickup {
+        player: i32,
+        item: String,
+    },
     Loadout(LoadoutEvent),
     Console(ConsoleEvent),
     /// A replicated server cvar's value.
-    Cvar { name: String, value: String },
+    Cvar {
+        name: String,
+        value: String,
+    },
 }

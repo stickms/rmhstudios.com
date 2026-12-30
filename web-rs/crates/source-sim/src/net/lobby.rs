@@ -61,9 +61,13 @@ pub fn room_details(v: &Value) -> Option<&str> {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum RoomAdmin {
-    Lock { locked: bool },
+    Lock {
+        locked: bool,
+    },
     /// '' clears it.
-    Password { password: String },
+    Password {
+        password: String,
+    },
 }
 
 /// `tf2:room:admin`.

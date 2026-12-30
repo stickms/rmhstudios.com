@@ -4,8 +4,8 @@
 pub mod bitbuf;
 pub mod clock;
 pub mod event_codec;
-pub mod lobby;
 mod event_wire;
+pub mod lobby;
 pub mod protocol;
 pub mod schema;
 mod schema_tables;

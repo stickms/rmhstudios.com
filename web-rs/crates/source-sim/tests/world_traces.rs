@@ -86,10 +86,7 @@ fn every_tick_is_the_typescripts() {
         let entities: Vec<BspEntity> = list(&sc["entities"])
             .iter()
             .map(|e| BspEntity {
-                props: list(e)
-                    .iter()
-                    .map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into()))
-                    .collect(),
+                props: list(e).iter().map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into())).collect(),
             })
             .collect();
         let floor = box_brush(Vec3::new(-512.0, -512.0, -64.0), Vec3::new(512.0, 512.0, 0.0));
@@ -162,7 +159,12 @@ fn every_tick_is_the_typescripts() {
             }
             for id in w.ids() {
                 let e = w.entity(id).unwrap();
-                out.extend([f64::from(id), f64::from(e.serial), hash_string(&e.classname), hash_string(e.targetname())]);
+                out.extend([
+                    f64::from(id),
+                    f64::from(e.serial),
+                    hash_string(&e.classname),
+                    hash_string(e.targetname()),
+                ]);
                 out.extend([e.origin.x, e.origin.y, e.origin.z, e.angles.x, e.angles.y, e.angles.z]);
                 out.extend([f64::from(e.effects), f64::from(e.team), e.render_alpha, f64::from(e.render_color)]);
                 out.extend([e.skin, e.health, e.next_think, f64::from(e.parent)]);

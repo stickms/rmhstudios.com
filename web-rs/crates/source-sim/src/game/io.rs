@@ -80,11 +80,8 @@ impl EntityOutput {
         extra_delay: f64,
     ) {
         self.actions.retain_mut(|a| {
-            let (value, delay) = if a.parameter.is_empty() {
-                (value, a.delay + extra_delay)
-            } else {
-                (a.parameter.as_str(), a.delay)
-            };
+            let (value, delay) =
+                if a.parameter.is_empty() { (value, a.delay + extra_delay) } else { (a.parameter.as_str(), a.delay) };
             queue.insert(QueuedEvent {
                 fire_time: now + delay,
                 target: Target::Name(a.target.clone()),

@@ -3,8 +3,8 @@
 //! [`GameMode`], which call [`GameRules::set_winning_team`].
 
 use crate::constants::*;
-use crate::net::snapshot::NetValue;
 use crate::game::v::{js, remap_clamped};
+use crate::net::snapshot::NetValue;
 use std::sync::Arc;
 
 pub const GR_STATE_INIT: i32 = 0;

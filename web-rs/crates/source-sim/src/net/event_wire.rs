@@ -120,11 +120,9 @@ impl From<&SimEvent> for WireEvent {
                 .put("pointName", e.point_name.as_str())
                 .put("team", e.team)
                 .put("cappers", ints(&e.cappers)),
-            SimEvent::Flag(e) => Build::new("flag")
-                .put("kind", e.kind)
-                .put("player", e.player)
-                .put("team", e.team)
-                .put("flag", e.flag),
+            SimEvent::Flag(e) => {
+                Build::new("flag").put("kind", e.kind).put("player", e.player).put("team", e.team).put("flag", e.flag)
+            }
             SimEvent::Round(e) => Build::new("round")
                 .put("kind", e.kind)
                 .put("state", e.state)

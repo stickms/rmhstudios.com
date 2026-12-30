@@ -126,9 +126,5 @@ pub fn trace_hitbox_set(origin: Vec3, yaw: f64, boxes: &[Hitbox], start: Vec3, e
     if let Some(a) = best_axis {
         n[a] = best_sign;
     }
-    Some(HitboxHit {
-        fraction: best,
-        group,
-        normal: Vec3::new(n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2]),
-    })
+    Some(HitboxHit { fraction: best, group, normal: Vec3::new(n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2]) })
 }

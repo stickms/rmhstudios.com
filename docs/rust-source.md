@@ -70,18 +70,30 @@ A test that needs real game files reads a Steam install from `TF2_ROOT` and skip
 
 ## The game: what is written (tf2-b)
 
-| Written, and compared with the TypeScript on recorded inputs                                        | Not yet written                                                         |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `game::movement` (movement and class speeds), `game::conditions`                                    | weapons, projectiles, buildings, items and loadouts                     |
-| `game::rules` (the round state machine and respawn waves), `game::damage_push`, `game::damage_info` | the damage pipeline, players, the entity world, map entities and I/O    |
-| `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}`                     | game modes and objectives, world capture, prediction, the game data     |
-| `net::clock`                                                                                        | the server's match host and runner, lag compensation, the server binary |
+Written, and compared with the TypeScript on recorded inputs (`crates/source-sim/tests/`):
 
-Until the right column is written, matches run on the TypeScript; nothing switches to Rust.
+| Module                                                                          | From                                                 |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `game::movement`, `game::conditions`, `game::damage_info`, `game::damage_push`  | movement, class speeds, conditions, knockback        |
+| `game::rules`                                                                   | the round state machine and respawn waves            |
+| `game::data`                                                                    | class, weapon, item and building tables; damage math |
+| `game::{entity,io,world,text}`, `game::entities`                                | the entity list and tick, I/O, the logic entities    |
+| `game::physics`                                                                 | toss physics, the projectile base, brush movers      |
+| `game::{hitboxes,lagcomp}`                                                      | hitscan boxes, lag compensation                      |
+| `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                              |
+| `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)           |
+| `events`, `net::clock`                                                          | every simulation event                               |
 
-`sim::events` is not yet `events::SimEvent`'s variants: the codec takes `net::event_codec::WireEvent`, a type and
-its keys in the order written, which is what the bytes are made of.
+Not yet written: players; weapons and the damage pipeline; projectile kinds; items and loadouts; buildings; doors,
+triggers (and the world's touch pass), pickups, spawn points, objectives, game modes; hitscan in the world;
+prediction; the match host and runner, checkpoints, the server binary. Until they are, matches run on the TypeScript
+and nothing switches to Rust.
 
-The recordings are made by `crates/source-sim/traces/*.ts` and committed under `tests/fixtures/`. After a change to
-the TypeScript they cover, record again (`crates/source-sim/traces/run.sh movement`, and `net`, `rules`,
-`gen-schema`, which writes `src/net/schema_tables.rs`) and mend the Rust until the tests pass.
+How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class`
+(its own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back
+into the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind.
+The round rules are taken out of the world while entities run, and handed to them.
+
+The recordings are made by `crates/source-sim/traces/*.ts`. After a change to the TypeScript they cover, record again
+(`crates/source-sim/traces/run.sh <name>`; `gen-schema` and `gen-data` write generated Rust and JSON) and mend the
+Rust until the tests pass.

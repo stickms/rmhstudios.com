@@ -1,13 +1,13 @@
 //! `sim/logic.ts` and `sim/entities/logic.ts`: the entities a map counts, times and branches with.
 //! `game_round_win`, the arena and KOTH logic and tf_gamerules' objective inputs wait for the objectives.
 
+use crate::constants::{TF_TEAM_BLUE, TF_TEAM_RED};
 use crate::events::{HudEvent, Recipients, SimEvent};
 use crate::game::entity::*;
 use crate::game::rules::{GR_STATE_GAME_OVER, GR_STATE_PREROUND, GR_STATE_TEAM_WIN, GameRules};
 use crate::game::text::{atof, atoi, format_float};
 use crate::game::v::js;
 use crate::game::world::{Factory, World};
-use crate::constants::{TF_TEAM_BLUE, TF_TEAM_RED};
 use source_formats::keyvalues::js_parse_float;
 use std::any::Any;
 
@@ -163,8 +163,16 @@ impl Class for GameRulesProxy {
             "addblueteamrespawnwavetime" => add(rules, TF_TEAM_BLUE),
             "addredteamscore" => rules.add_team_score(TF_TEAM_RED, v),
             "addblueteamscore" => rules.add_team_score(TF_TEAM_BLUE, v),
-            "setstalemateontimelimit" | "setredteamgoalstring" | "setblueteamgoalstring" | "setredteamrole"
-            | "setblueteamrole" | "playvo" | "playvored" | "playvoblue" | "roundspawn" | "roundactivate" => {}
+            "setstalemateontimelimit"
+            | "setredteamgoalstring"
+            | "setblueteamgoalstring"
+            | "setredteamrole"
+            | "setblueteamrole"
+            | "playvo"
+            | "playvored"
+            | "playvoblue"
+            | "roundspawn"
+            | "roundactivate" => {}
             _ => return world.base_accept_input(rules, id, input),
         }
         true
@@ -337,11 +345,8 @@ impl Class for LogicMultiCompare {
                 }
             }
             "compareintegers" => {
-                let reference = if self.should_compare_to_value {
-                    Some(self.compare_value)
-                } else {
-                    self.values.first().copied()
-                };
+                let reference =
+                    if self.should_compare_to_value { Some(self.compare_value) } else { self.values.first().copied() };
                 let equal = !self.values.is_empty() && self.values.iter().all(|&v| Some(v) == reference);
                 let output = if equal { "OnEqual" } else { "OnNotEqual" };
                 world.fire_output(id, output, input.activator, "", 0.0);
@@ -514,8 +519,7 @@ impl Class for MathRemap {
                 let v = atof(input.value);
                 let clamped = js::max(self.in_min, js::min(self.in_max, v));
                 if clamped == v || !has_flag(world, id, SF_MATH_REMAP_IGNORE_OUT_OF_RANGE) {
-                    let mut r = self.out1
-                        + ((v - self.in_min) * (self.out2 - self.out1)) / (self.in_max - self.in_min);
+                    let mut r = self.out1 + ((v - self.in_min) * (self.out2 - self.out1)) / (self.in_max - self.in_min);
                     if has_flag(world, id, SF_MATH_REMAP_CLAMP_OUTPUT_TO_RANGE) {
                         let lo = js::min(self.out1, self.out2);
                         let hi = js::max(self.out1, self.out2);

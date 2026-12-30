@@ -81,20 +81,16 @@ pub fn apply_distance_and_crit(input: &DistanceModInput) -> f64 {
         if damage_spread::DISABLE_SPREAD { min + spread } else { min + (max - min) * input.random01.unwrap_or(0.5) };
     use crate::game::damage_info::tf_weapon as w;
     match weapon_id {
-        w::ROCKETLAUNCHER | w::ROCKETLAUNCHER_DIRECTHIT | w::PARTICLE_CANNON => {
-            if roll > 0.5 {
-                random_damage *= damage_spread::ROCKET_RAMP_UP_MULT;
-            }
+        w::ROCKETLAUNCHER | w::ROCKETLAUNCHER_DIRECTHIT | w::PARTICLE_CANNON if roll > 0.5 => {
+            random_damage *= damage_spread::ROCKET_RAMP_UP_MULT;
         }
-        w::PIPEBOMBLAUNCHER | w::GRENADELAUNCHER | w::CANNON | w::STICKBOMB => {
-            if damage_type & DMG_NOCLOSEDISTANCEMOD == 0 {
-                random_damage *= damage_spread::GRENADE_RANGE_MULT;
-            }
+        w::PIPEBOMBLAUNCHER | w::GRENADELAUNCHER | w::CANNON | w::STICKBOMB
+            if damage_type & DMG_NOCLOSEDISTANCEMOD == 0 =>
+        {
+            random_damage *= damage_spread::GRENADE_RANGE_MULT;
         }
-        w::SCATTERGUN | w::SODA_POPPER | w::PEP_BRAWLER_BLASTER => {
-            if roll > 0.5 {
-                random_damage *= damage_spread::SCATTERGUN_RAMP_UP_MULT;
-            }
+        w::SCATTERGUN | w::SODA_POPPER | w::PEP_BRAWLER_BLASTER if roll > 0.5 => {
+            random_damage *= damage_spread::SCATTERGUN_RAMP_UP_MULT;
         }
         _ => {}
     }

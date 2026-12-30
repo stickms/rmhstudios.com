@@ -26,26 +26,12 @@ pub fn clip_velocity(v: Vec3, normal: Vec3, overbounce: f64) -> Vec3 {
     const STOP_EPSILON: f64 = 0.1;
     let backoff = (v.x * normal.x + v.y * normal.y + v.z * normal.z) * overbounce;
     let stop = |c: f64| if c > -STOP_EPSILON && c < STOP_EPSILON { 0.0 } else { c };
-    Vec3::new(
-        stop(v.x - normal.x * backoff),
-        stop(v.y - normal.y * backoff),
-        stop(v.z - normal.z * backoff),
-    )
+    Vec3::new(stop(v.x - normal.x * backoff), stop(v.y - normal.y * backoff), stop(v.z - normal.z * backoff))
 }
 
 /// Clamps to sv_maxvelocity and drops what is not finite.
 pub fn check_velocity(v: &mut Vec3) {
-    let fix = |c: f64| {
-        if !c.is_finite() {
-            0.0
-        } else if c > SV_MAXVELOCITY {
-            SV_MAXVELOCITY
-        } else if c < -SV_MAXVELOCITY {
-            -SV_MAXVELOCITY
-        } else {
-            c
-        }
-    };
+    let fix = |c: f64| if c.is_finite() { c.clamp(-SV_MAXVELOCITY, SV_MAXVELOCITY) } else { 0.0 };
     *v = Vec3::new(fix(v.x), fix(v.y), fix(v.z));
 }
 
@@ -126,13 +112,7 @@ fn land(e: &mut EntityCore, tr: &TraceResult) {
 
 pub fn resolve_fly_collision_bounce(world: &mut World, rules: &mut GameRules, id: i32, tr: &TraceResult, dt: f64) {
     let Some(e) = world.entity_mut(id) else { return };
-    let mut elasticity = e.elasticity;
-    if elasticity > 0.9 {
-        elasticity = 0.9;
-    }
-    if elasticity < 0.0 {
-        elasticity = 0.0;
-    }
+    let elasticity = e.elasticity.clamp(0.0, 0.9);
     let c = clip_velocity(e.velocity, tr.plane.normal, 2.0);
     let v = Vec3::new(c.x * elasticity, c.y * elasticity, c.z * elasticity);
     let t = v + e.base_velocity;
