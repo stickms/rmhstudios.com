@@ -93,16 +93,13 @@ fn school_link(slug: &str, program: &str, name: String) -> impl IntoView + use<>
 
 /// The disclosure both are: the answer is asked for once it is open, and again after a change.
 #[component]
-fn Disclosure<T: Send + Sync + 'static>(
+fn Disclosure<T: serde::de::DeserializeOwned + Send + Sync + 'static>(
     title: &'static str,
     intro: &'static str,
     failed: &'static str,
     path: String,
     body: fn(std::sync::Arc<T>) -> AnyView,
-) -> impl IntoView
-where
-    T: serde::de::DeserializeOwned,
-{
+) -> impl IntoView {
     let open = RwSignal::new(false);
     let changed = use_context::<Changed>().map(|c| c.0);
     let wanted = RwSignal::new(false);
