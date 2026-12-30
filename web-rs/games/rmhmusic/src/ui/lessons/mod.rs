@@ -1,9 +1,15 @@
 //! `/rmhmusic/lesson/$lessonId` and `/rmhmusic/practice`: `LessonScreen.tsx`, `PracticeLesson.tsx` and the activities
 //! behind them. The screen here is the page around one activity; it saves what the activity finishes with.
 
-mod card;
+pub(crate) mod card;
+mod chords;
 mod flash;
-mod parts;
+mod hear;
+mod intervals;
+mod keys;
+mod quiz;
+mod rhythm;
+pub(crate) mod parts;
 
 use kit::cx::Answer;
 use kit::{Cx, Html, Key, act, html};
@@ -25,7 +31,10 @@ use crate::engine::learn::activity_clock::ActivityClock;
 use crate::engine::learn::practice_mode::PracticeMode;
 use crate::engine::learn::schemas::{self, VoiceRange};
 use crate::engine::machines::learn_data::{Body, CompleteOutcome, Row};
-use crate::engine::machines::session;
+use crate::engine::machines::rhythm as rhythm_machine;
+use crate::engine::machines::{key_signature, session, staff_chords, staff_intervals};
+use crate::engine::learn::interval_review::build_interval_session;
+use crate::engine::theory::staff_intervals::staff_interval_lesson;
 use crate::engine::scoring::stars::{score_from, stars_for};
 use crate::engine::voice::{StaffCardRange, staff_card_range, voice_reading};
 
@@ -37,8 +46,15 @@ const SESSION_CARDS: usize = 10;
 /// What happens in a lesson. Each activity reads those that are its own.
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Msg {
-    Letter(char),
+    /// A letter button, A to G by its place.
+    Letter(u8),
     Sign(i32),
+    /// An answer button, by its place.
+    Choice(u8),
+    /// One of a chord's parts: which row, which button.
+    Pick(u8, u8),
+    Check,
+    Hear,
     Next,
     Retry,
     Mode(String),
@@ -136,6 +152,7 @@ fn schema_instrument(i: Instrument) -> schemas::Instrument {
 /// The activity of a lesson, for the lessons Rust draws.
 fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Option<Box<dyn Activity>> {
     let back = format!("/rmhmusic/lesson/{}", lesson.id);
+    let cx_clock = cx.clock;
     let mut rand = || cx.random();
     match lesson.mode {
         LessonMode::StaffFlashcards => {
@@ -150,6 +167,36 @@ fn activity(lesson: &'static Lesson, profile: &Profile, cx: &mut Cx<App>) -> Opt
             let done = || t().s("lesson-complete", "Lesson complete");
             Some(Box::new(flash::Flash::new(cards, deck.octave_clef, deck.low_card, done, back)))
         }
+        LessonMode::KeySignature => {
+            let mode = key_signature::lesson_mode(&lesson.id);
+            let cards = key_signature::questions(&lesson.id, &mut rand);
+            Some(Box::new(quiz::Quiz::new(keys::Keys { mode }, session::State::new(cards), back)))
+        }
+        LessonMode::StaffIntervals => {
+            // A direct visit has no remembered cards yet: the plain, evenly spread deal.
+            let setting = staff_interval_lesson(&lesson.id)?;
+            let cards = build_interval_session(&setting, &[], cx_clock, staff_intervals::QUESTION_COUNT, &mut rand);
+            let kind = intervals::Intervals { tier: setting.tier, pool: setting.pool.clone() };
+            Some(Box::new(quiz::Quiz::new(kind, session::State::new(cards), back)))
+        }
+        LessonMode::StaffChords => {
+            let setting = staff_chords::lesson(&lesson.id)?;
+            // The bass staff is the piano's.
+            let bass = profile.instrument == Instrument::Piano;
+            let cards = staff_chords::questions(&lesson.id, bass, &mut rand, staff_chords::QUESTION_COUNT);
+            Some(Box::new(quiz::Quiz::new(chords::Chords::new(setting), session::State::new(cards), back)))
+        }
+        LessonMode::RhythmBasics => match rhythm_machine::activity(&lesson.id)? {
+            rhythm_machine::Activity::Values => {
+                let cards = rhythm_machine::deal_values(&mut rand);
+                Some(Box::new(quiz::Quiz::new(rhythm::Values, session::State::new(cards), back)))
+            }
+            rhythm_machine::Activity::Meter => {
+                let cards = rhythm_machine::deal_meters(rhythm_machine::METER_QUESTIONS, &mut rand);
+                Some(Box::new(quiz::Quiz::new(rhythm::Meters::default(), rhythm_machine::meter_initial(cards), back)))
+            }
+            rhythm_machine::Activity::Tap => None,
+        },
         _ => None,
     }
 }

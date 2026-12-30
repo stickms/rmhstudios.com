@@ -165,7 +165,7 @@ impl Activity for Flash {
 
     fn update(&mut self, m: Msg, c: &mut Ctx) {
         match m {
-            Msg::Letter(letter) => self.letter(letter, c),
+            Msg::Letter(at) => self.letter(LETTERS[usize::from(at) % 7], c),
             Msg::Sign(sign) => self.pick_sign(sign),
             Msg::Next => self.next(c),
             Msg::Retry => {
@@ -217,7 +217,7 @@ impl Activity for Flash {
             "-" => self.needs_signs.then_some(Msg::Sign(-1)),
             k => {
                 let letter = k.chars().next()?.to_ascii_uppercase();
-                LETTERS.contains(&letter).then_some(Msg::Letter(letter))
+                LETTERS.iter().position(|&l| l == letter).map(|at| Msg::Letter(at as u8))
             }
         }
     }
@@ -361,11 +361,11 @@ impl Flash {
         let base = "rmm-display flex h-full min-h-9 min-w-0 items-center justify-center rounded-app-sm border text-[1.375rem] leading-none transition-colors";
         html! {
             div role="group" aria-label=(t.s("flash-letters", "Note names")) class="rmm-flash__letters" {
-                @for letter in LETTERS {
+                @for (at, letter) in LETTERS.into_iter().enumerate() {
                     @let tone = parts::choice_tone(asking, Some(letter) == correct_letter, Some(letter) == given_letter);
                     @let name = letter.to_string();
                     button type="button" data-key={ "l" (name) } aria-label=(name) aria-keyshortcuts=[(!keys_play).then_some(&name)]
-                        aria-disabled=[(!asking).then_some("true")] data-do=(msg(Msg::Letter(letter)))
+                        aria-disabled=[(!asking).then_some("true")] data-do=(msg(Msg::Letter(at as u8)))
                         class={ (base) " " (tone) } { (name) }
                 }
             }

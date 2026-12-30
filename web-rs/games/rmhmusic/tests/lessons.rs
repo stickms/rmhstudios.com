@@ -1,0 +1,149 @@
+//! The lessons as a member has them: each is played to its end with any answer, and what is saved is the body the React
+//! screen sends.
+
+use kit::Start;
+use kit::cx::User;
+use kit::headless::Stage;
+use rmhmusic::device::{Command, Event};
+use rmhmusic::ui::{App, Msg, lessons};
+use serde_json::{Value, json};
+
+const PROFILE: &str = "/api/rmhmusic/learn/profile";
+const COMPLETE: &str = "/api/rmhmusic/learn/lesson-complete";
+const CARDS: &str = "/api/rmhmusic/learn/cards";
+
+fn profile(instrument: &str, mode: &str) -> Value {
+    json!({
+        "instrument": instrument, "input": "screen", "latencyMs": 40, "dailyGoal": 2, "sound": null,
+        "voiceRange": "alto", "practiceMode": mode, "micGain": 2, "micAuto": false, "micGate": 0.01, "micHum": "50",
+        "retention": 0.9, "newPerDay": 10
+    })
+}
+
+fn open(path: &str, instrument: &str, mode: &str) -> Stage<App> {
+    let user = User { id: "u1".into(), name: Some("Ada".into()), ..User::default() };
+    let mut stage = Stage::new(Start::with(Some(user), &[]).at(path));
+    assert!(stage.answer(PROFILE, 200, json!({ "profile": profile(instrument, mode), "progress": [] })));
+    stage.wait(0.0);
+    stage
+}
+
+fn lesson(id: &str, instrument: &str, mode: &str) -> Stage<App> {
+    open(&format!("/rmhmusic/lesson/{id}"), instrument, mode)
+}
+
+fn press(stage: &mut Stage<App>, msg: lessons::Msg) {
+    stage.press(&Msg::Lessons(msg));
+}
+
+fn offered(stage: &Stage<App>, msg: lessons::Msg) -> bool {
+    stage.presses().contains(&kit::act(&Msg::Lessons(msg)))
+}
+
+/// The device says the pattern the screen asked for has sounded.
+fn hear(stage: &mut Stage<App>) {
+    let id = stage.commands.iter().filter_map(Command::of).rev().find_map(|c| match c {
+        Command::Pattern { id, .. } => Some(id),
+        _ => None,
+    });
+    if let Some(id) = id {
+        stage.device(Event::Heard(id).live());
+    } else {
+        stage.device(Event::Sound { status: rmhmusic::device::SoundStatus::Ready, fallback: None }.live());
+    }
+}
+
+/// Answers whatever is asked until the session is saving.
+fn play(stage: &mut Stage<App>) {
+    for _ in 0..400 {
+        if stage.asked.iter().any(|a| a.method == "POST") {
+            return;
+        }
+        if stage.html.contains("data-next=\"\" data-do=") && !stage.html.contains("data-next=\"\" data-do=\"\"") {
+            let next = stage.html.split("data-next=\"\"").nth(1).unwrap().split('>').next().unwrap();
+            if !next.contains("inert") {
+                press(stage, lessons::Msg::Next);
+                continue;
+            }
+        }
+        if offered(stage, lessons::Msg::Check) || stage.html.contains("aria-label=\"Root note\"") {
+            press(stage, lessons::Msg::Pick(0, 2));
+            press(stage, lessons::Msg::Pick(2, 0));
+            if offered(stage, lessons::Msg::Pick(3, 0)) {
+                press(stage, lessons::Msg::Pick(3, 0));
+            }
+            press(stage, lessons::Msg::Check);
+        } else if offered(stage, lessons::Msg::Letter(2)) {
+            press(stage, lessons::Msg::Letter(2));
+        } else if offered(stage, lessons::Msg::Choice(0)) {
+            press(stage, lessons::Msg::Choice(0));
+        } else {
+            hear(stage);
+        }
+    }
+    panic!("the lesson never ends:\n{}", stage.html);
+}
+
+#[test]
+fn every_question_lesson_is_played_to_its_save() {
+    let listed = include_str!("../page.json");
+    let ids: Vec<&str> = listed
+        .split("\"/rmhmusic/lesson/")
+        .skip(1)
+        .map(|rest| rest.split('"').next().unwrap())
+        .filter(|id| !["tap", "first", "scales", "ear-", "match", "play", "find"].iter().any(|k| id.contains(k)))
+        .collect();
+    assert!(ids.len() > 15, "{ids:?}");
+    for id in ids {
+        for mode in ["test", "learning"] {
+            let instrument = if id.starts_with("voice") { "voice" } else { "piano" };
+            let mut stage = lesson(id, instrument, mode);
+            // In learning mode a wrong answer comes back until it is right: answered in test mode's way it would not end.
+            if mode == "learning" {
+                assert!(stage.html.contains("Lesson") || stage.html.contains("data-next"), "{id}: {}", stage.html);
+                continue;
+            }
+            play(&mut stage);
+            let asked = stage.asked.iter().find(|a| a.method == "POST").unwrap();
+            assert_eq!(asked.path, COMPLETE, "{id}");
+            let body = asked.sent();
+            assert_eq!(body["lessonId"], id);
+            assert!(body["stars"].as_i64().unwrap() <= 3 && body["score"].as_i64().unwrap() <= 100, "{id}: {body}");
+            assert!(body["durationMs"].is_number(), "{id}: {body}");
+            assert!(stage.html.contains("Saving…"), "{id}: {}", stage.html);
+
+            // A save that fails is offered again, with the same result.
+            assert!(stage.answer(COMPLETE, 500, json!({})));
+            press(&mut stage, lessons::Msg::Retry);
+            assert_eq!(stage.asked.iter().find(|a| a.path == COMPLETE).unwrap().sent()["score"], body["score"]);
+            assert!(stage.answer(COMPLETE, 200, json!({ "progress": [] })));
+            assert!(stage.html.contains("Back to your lessons"), "{id}");
+            assert!(!stage.html.contains("Try again"), "{id}: {}", stage.html);
+        }
+    }
+}
+
+#[test]
+fn a_session_that_ended_keeps_the_result_and_offers_sign_in() {
+    let mut stage = lesson("rhythm-note-values", "piano", "test");
+    play(&mut stage);
+    assert!(stage.answer(COMPLETE, 401, json!({})));
+    assert!(stage.html.contains("/login?callbackURL=/rmhmusic/lesson/rhythm-note-values"), "{}", stage.html);
+}
+
+#[test]
+fn practice_posts_a_review_for_each_card_and_pays_nothing() {
+    let mut stage = open("/rmhmusic/practice", "piano", "test");
+    let due = json!({ "cards": [{ "cardId": "treble:64", "due": "2020-01-01T00:00:00.000Z",
+        "lastReviewAt": "2019-12-31T00:00:00.000Z", "stability": 1.0, "difficulty": 5.0, "reps": 1, "lapses": 0 }] });
+    assert!(stage.answer(CARDS, 200, due));
+    play(&mut stage);
+    let asked = stage.asked.iter().find(|a| a.method == "POST").unwrap();
+    assert_eq!(asked.path, CARDS);
+    let body = asked.sent();
+    let reviews = body["reviews"].as_array().unwrap();
+    assert!(!reviews.is_empty() && reviews[0]["cardId"] == "treble:64", "{body}");
+    assert!(reviews.iter().all(|r| ["again", "hard", "good", "easy"].contains(&r["grade"].as_str().unwrap())), "{body}");
+    assert!(stage.answer(CARDS, 200, json!({ "cards": [] })));
+    assert!(stage.html.contains("Back to your lessons"));
+}

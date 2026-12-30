@@ -4,7 +4,7 @@ use kit::{Html, act, html};
 
 use super::{App, Msg};
 use crate::engine::learn::practice_mode::PracticeMode;
-use crate::ui::shell::{PRIMARY, t, tabs};
+use crate::ui::shell::{Icon, PRIMARY, icon, t, tabs};
 
 pub fn msg(m: Msg) -> String {
     act(&App::Lessons(m))
@@ -180,5 +180,20 @@ pub fn choice_tone(asking: bool, correct: bool, given: bool) -> &'static str {
         "rmm-flash__struck border-app-border text-app-text-dim"
     } else {
         "border-app-border text-app-text-dim"
+    }
+}
+
+/// A check or a cross after an answer button's words, with what it means for a screen reader.
+pub fn mark(right: bool, wrong: bool, namespace: &str) -> Html {
+    let t = kit::use_t(namespace);
+    html! {
+        @if right {
+            (icon(Icon::Check, "h-4 w-4 shrink-0"))
+            span class="sr-only" { (t.s("choice-right", "right answer")) }
+        }
+        @if wrong {
+            (icon(Icon::Close, "h-4 w-4 shrink-0 text-app-danger"))
+            span class="sr-only" { (t.s("choice-wrong", "your answer, not right")) }
+        }
     }
 }
