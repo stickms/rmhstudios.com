@@ -47,8 +47,8 @@ mod news_stories;
 mod office;
 mod out;
 mod page;
-mod pile_on;
 mod photo;
+mod pile_on;
 mod post;
 mod post_history;
 mod predictions;
@@ -57,6 +57,7 @@ mod profile;
 mod qotd;
 mod quotes;
 mod requests;
+mod review;
 mod rings;
 mod roadmap;
 mod saves;
@@ -1267,6 +1268,19 @@ pub static PAGES: &[Page] = &[
         parts: &["study"],
         member_asks: Some(study::stats_asks),
         draw: study::stats,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/study/review",
+        route: "/_site/study/review",
+        sheet: Some(include_str!("../../sheets/review.css")),
+        title: "Review all",
+        description: "Every flashcard due today, from all of your decks, in one session.",
+        script: true,
+        parts: &["review"],
+        member_asks: Some(review::member_asks),
+        draw: review::draw,
         early: true,
         ..PAGE
     },

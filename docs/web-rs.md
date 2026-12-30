@@ -62,7 +62,7 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 ### What React still draws
 
 `PAGES` is the whole list of what Rust draws: if a path is not in it, React answers. That is every full-screen game and
-app, `/admin`, `/study`, `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
+app, `/admin`, a study deck's own pages, `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.

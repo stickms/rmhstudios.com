@@ -26,6 +26,8 @@ use crate::ui::button::{Size, Variant};
 pub fn attach() {
     let Some(body) = document().query_selector("[data-study]").ok().flatten() else { return };
     let Some(page) = body.closest(".st-page").ok().flatten() else { return };
+    // Answers an earlier review could not send.
+    super::outbox::flush_left_over();
     match body.get_attribute("data-study").as_deref() {
         Some("decks") => decks(page, body),
         Some("browse") => browse(body),

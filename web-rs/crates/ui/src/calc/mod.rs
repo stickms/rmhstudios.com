@@ -47,6 +47,7 @@ pub mod poll;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
+pub mod review;
 pub mod risk;
 pub mod roadmap;
 pub mod search;

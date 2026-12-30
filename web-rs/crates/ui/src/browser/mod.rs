@@ -50,6 +50,7 @@ pub mod motion;
 mod notices;
 mod office;
 mod out;
+mod outbox;
 mod overlays;
 mod palette;
 mod pile_on;
@@ -69,6 +70,7 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod review;
 mod rings;
 mod roadmap;
 mod rum;
@@ -289,6 +291,9 @@ fn parts() {
     }
     if has("[data-study]") {
         fetch(lazy::study());
+    }
+    if has("[data-review]") {
+        fetch(lazy::review());
     }
     if has("[data-rings], [data-ring]") {
         fetch(lazy::rings());

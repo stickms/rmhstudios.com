@@ -621,3 +621,10 @@ pub fn translate() -> Loaded<()> {
     super::translate::attach();
     Ok(())
 }
+
+/// The reviewer of /study/review.
+#[wasm_split(review, fallible)]
+pub fn review() -> Loaded<()> {
+    super::review::attach();
+    Ok(())
+}

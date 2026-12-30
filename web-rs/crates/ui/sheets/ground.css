@@ -81,6 +81,7 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='out']{--set-glow:var(--site-glow-1);--set-turn:-20}
 [data-set='study']{--set-glow:var(--site-glow-2);--set-turn:20}
 [data-set='study-browse']{--set-glow:var(--site-glow-3);--set-turn:26}
+[data-set='study-review']{--set-glow:var(--site-glow-2);--set-turn:14}
 [data-set='study-stats']{--set-glow:var(--site-glow-4);--set-turn:8}
 [data-set='help']{--set-glow:var(--site-glow-1);--set-turn:-4}
 [data-set='rope']{--set-glow:var(--site-glow-2);--set-turn:12}

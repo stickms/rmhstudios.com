@@ -113,6 +113,14 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
       }),
     },
 
+    'study-outbox': {
+      label: t('store-study-outbox', { ns: 'device-data', defaultValue: 'Unsent flashcard answers' }),
+      hint: t('store-study-outbox-hint', {
+        ns: 'device-data',
+        defaultValue: 'Grades given while the connection was lost, kept until they are saved',
+      }),
+    },
+
     // Sprint 12
     // s12-03 friend-ghosts
     'ndw-ghost-friend': {
