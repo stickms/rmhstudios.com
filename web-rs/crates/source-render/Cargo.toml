@@ -10,6 +10,8 @@ publish.workspace = true
 source-formats = { path = "../source-formats" }
 source-sim = { path = "../source-sim" }
 libm = "0.2"
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 
 [lints]

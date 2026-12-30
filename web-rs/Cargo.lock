@@ -1818,6 +1818,9 @@ dependencies = [
 name = "source-render"
 version = "0.1.0"
 dependencies = [
+ "libm",
+ "serde",
+ "serde_json",
  "source-formats",
  "source-sim",
 ]
