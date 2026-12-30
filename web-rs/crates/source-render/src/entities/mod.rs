@@ -4,10 +4,17 @@
 pub mod acttables;
 pub mod animator;
 pub mod common;
+pub mod context;
+pub mod corpse;
 pub mod draw;
+pub mod game;
+pub mod loadout_models;
 pub mod math;
 pub mod model_asset;
 pub mod model_instance;
 pub mod model_material;
 pub mod player_anim_state;
 pub mod ragdoll;
+pub mod sp_viewmodel;
+pub mod viewmodel;
+pub mod vm_anim;
