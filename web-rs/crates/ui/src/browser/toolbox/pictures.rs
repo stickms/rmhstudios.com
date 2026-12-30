@@ -770,6 +770,8 @@ impl App {
                 {
                     self.update(id, |item| (item.start, item.end) = (start, end));
                 }
+                // What is no time yet is said under the fields.
+                self.paint();
             }
             "aspect" | "width" | "height" | "x" | "y" => {
                 let held = self.with(id, |i| i.cropper.clone().map(|c| (c, i.crop))).flatten();

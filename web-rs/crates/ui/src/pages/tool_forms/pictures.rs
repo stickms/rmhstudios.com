@@ -730,12 +730,17 @@ pub fn clip(f: &mut Form) -> String {
 }
 
 /// The two lengths of the compressor's stage: what went in and what came out.
-fn weights(f: &mut Form) -> String {
+fn weights(f: &mut Form, limit: &str) -> String {
     let before = f.t.s("fc-preview-before", "Before · {{size}}");
     f.say("weigh-before", before);
     let after = f.t.s("fc-preview-after", "After · {{size}}");
     f.say("weigh-after", after);
-    r#"<div class="tlp-weights" data-p="weights"><div class="tlp-weight" data-w="before"><span class="t-meta"></span><i></i></div><div class="tlp-weight" data-w="after"><span class="t-meta"></span><i></i></div></div>"#.to_owned()
+    let said = |words: &str, size: &str| crate::calc::html::esc(&words.replace("{{size}}", size));
+    format!(
+        r#"<div class="tlp-weights" data-p="weights" data-empty><div class="tlp-weight" data-w="before"><span class="t-meta">{}</span><i></i></div><div class="tlp-weight" data-w="after"><span class="t-meta">{}</span><i></i></div></div>"#,
+        said(before, "—"),
+        said(after, limit),
+    )
 }
 
 fn shrink(f: &mut Form) -> String {
@@ -775,12 +780,12 @@ fn shrink(f: &mut Form) -> String {
     f.say("no-limit", no_limit);
     f.say("mb", mb);
     let stage = format!(
-        r#"<section class="tlp-stage" data-stage="compress"><div class="tlp-limit"><div class="tlp-read"><p class="tlp-figure" dir="ltr"><bdi data-o="figure">{first}</bdi></p><p class="tlp-sub">{under}</p></div><div class="tlp-limit-pick">{pick}{custom}</div></div>{weights}{rail}<p class="t-meta">{hint}</p>{drop}{refused}</section>"#,
+        r#"<section class="tlp-stage" data-stage="compress"><div class="tlp-limit"><div class="tlp-read"><p class="tlp-figure" dir="ltr"><bdi data-o="figure">{first}</bdi></p><p class="tlp-sub" data-if="under">{under}</p></div><div class="tlp-limit-pick">{pick}{custom}</div></div>{weights}{rail}<p class="t-meta">{hint}</p>{drop}{refused}</section>"#,
         drop = way_in(f, drop),
         first = mb.replace("{{mb}}", "8"),
         under = f.s("fz-size-limit", "Each file under"),
         pick = choose("limit", &f.s("fz-size", "Size"), "8", &sizes),
-        weights = weights(f),
+        weights = weights(f, &mb.replace("{{mb}}", "8")),
         rail = rail(),
         hint = f.s("fz-size-hint", "Video and sound are aimed at the size from their length and tried again smaller if they come out over. Lossless formats (WAV, FLAC, PNG) only get smaller through their own settings."),
         refused = refused(&f.s("fz-refused", "These files are not video, audio or pictures. Use Archive to compress any other file.")),
@@ -817,7 +822,7 @@ fn archive(f: &mut Form) -> String {
     );
     let stage = format!(
         r#"<section class="tlp-stage" data-stage="archive"><div class="tlp-read"><p class="tlp-figure" dir="ltr"><bdi data-o="packed-figure">0 B</bdi></p><p class="tlp-sub" data-o="packed-sub" aria-live="polite"></p></div>{}{drop}</section>"#,
-        weights(f),
+        weights(f, "—"),
     );
     let list = when(
         "packing",

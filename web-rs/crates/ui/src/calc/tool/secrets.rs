@@ -34,7 +34,7 @@ pub fn md5(data: &[u8]) -> [u8; 16] {
     tail.resize(if tail.len() > 56 { 120 } else { 56 }, 0);
     tail.extend_from_slice(&(data.len() as u64).wrapping_mul(8).to_le_bytes());
     let mut state: [u32; 4] = [0x6745_2301, 0xefcd_ab89, 0x98ba_dcfe, 0x1032_5476];
-    for block in data.chunks_exact(64).chain(tail.chunks_exact(64)) {
+    for block in data.as_chunks::<64>().0.iter().chain(tail.as_chunks::<64>().0) {
         let m: [u32; 16] = std::array::from_fn(|i| u32::from_le_bytes(std::array::from_fn(|j| block[i * 4 + j])));
         let [mut a, mut b, mut c, mut d] = state;
         for i in 0..64 {

@@ -501,6 +501,7 @@ impl App {
                     },
                 );
                 t.out("figure", &figure);
+                t.show("under", state.limit.is_some());
                 let limit = state.limit.map_or_else(|| "—".to_owned(), |_| figure.clone());
                 set_attr(&t.root, "data-say-after-limit", Some(&limit));
                 let before: f64 = items.iter().map(Item::size).sum();

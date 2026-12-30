@@ -297,12 +297,14 @@ html:not([data-jelly-motion='still']) :is(.bingo-thumb__card, .bingo-thumb__plus
   background: var(--site-surface);
   border-radius: var(--site-radius-card);
 }
+/* Three to a row and two rows: each card large enough to read what it deals. */
 .bg-deal {
+  max-width: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem 0.75rem;
 }
-@container (min-width: 46rem) {
+@container (min-width: 90rem) {
   .bg-deal {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 1.25rem;
@@ -565,11 +567,8 @@ html:not([data-jelly-motion='still']) .bg-deal > li {
     top: 1rem;
   }
 }
-@container (min-width: 62rem) {
+@container (min-width: 48rem) {
   .bg-game {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-  .bg-game[data-player] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
@@ -735,6 +734,17 @@ html:not([data-jelly-motion='still']) .bingo-call {
     opacity: 0;
     transform: scale(0.86);
   }
+}
+
+/* 44px on every press, over the site's own trim of a ghost button. */
+html:not(.app-route) .bg-root [data-slot='button'][data-variant],
+html:not(.app-route) .bg-share [data-slot='button'][data-variant] {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+}
+.bg-tabs [role='tab'],
+.bg-head .tl-back {
+  min-height: 2.75rem;
 }
 
 /* The set's menu, on <body>: this route's own sheets do not place it. */

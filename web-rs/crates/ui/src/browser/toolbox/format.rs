@@ -296,7 +296,7 @@ fn data_tool(tool: &Tool) {
 fn markdown_draw(tool: &Tool) {
     let text = tool.text("text");
     let drawn = markdown::render(&text);
-    html(tool, "preview", &drawn);
+    html(tool, "preview", &markdown::proof(&drawn));
     copyable(tool, "text", !text.is_empty());
     tool.copies("html", Some(&drawn));
 }

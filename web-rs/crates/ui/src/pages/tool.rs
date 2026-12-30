@@ -253,7 +253,7 @@ fn libraries(slug: &str) -> &'static [&'static str] {
     match slug {
         "codeformat" => &["codeformat"],
         "sql" => &["sql"],
-        "clip" | "compress" | "convert" => &["ffmpeg"],
+        "clip" | "compress" | "convert" | "crop" => &["ffmpeg"],
         "metadata" => &["metadata"],
         "ocr" => &["ocr"],
         "pdf" => &["pdf"],

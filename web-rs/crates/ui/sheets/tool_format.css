@@ -231,7 +231,7 @@ html[data-jelly-motion='still'] .tf-fill {
 .tf-proof > * + * {
   margin-top: 0.875rem;
 }
-.tf-proof h1,
+.tf-proof .tf-h1,
 .tf-proof h2,
 .tf-proof h3,
 .tf-proof h4 {
@@ -239,7 +239,7 @@ html[data-jelly-motion='still'] .tf-fill {
   font-weight: 650;
   line-height: 1.15;
 }
-.tf-proof h1 {
+.tf-proof .tf-h1 {
   font-size: clamp(2rem, 5cqi, 3.5rem);
 }
 .tf-proof h2 {

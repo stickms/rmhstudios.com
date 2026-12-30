@@ -409,3 +409,15 @@
     color: Canvas;
   }
 }
+/* A wheel is narrow: its choice wraps before it is cut. */
+.ck-wheel [data-slot='select'] {
+  height: auto;
+  padding-inline: 0.625rem 1.75rem;
+  font-size: 0.8125rem;
+}
+.tl-work .ck-wheel [data-slot='select'] > span:first-child {
+  white-space: normal;
+}
+.ck-wheel [data-slot='select-control'] > svg {
+  inset-inline-end: 0.5rem;
+}

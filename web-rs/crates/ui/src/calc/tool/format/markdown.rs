@@ -13,6 +13,12 @@ pub fn render(text: &str) -> String {
         .replace(r##"<a target="_blank" rel="noreferrer noopener" href="#"##, r##"<a href="#"##)
 }
 
+/// The html as the proof shows it: the page has its own first heading, so a typed one is drawn as large but is not a
+/// second `h1`. What is copied keeps it.
+pub fn proof(html: &str) -> String {
+    html.replace("<h1>", r#"<div class="tf-h1" role="heading" aria-level="2">"#).replace("</h1>", "</div>")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -24,6 +30,13 @@ mod tests {
             assert!(html.contains(part), "{part}: {html}");
         }
         assert!(html.contains("<a href=\"#user-content-fn-1\""), "{html}");
+    }
+
+    #[test]
+    fn keeps_the_page_to_one_first_heading() {
+        let html = proof(&render("# A\n\n`<h1>`"));
+        assert!(!html.contains("<h1") && html.contains("aria-level=\"2\">A</div>"), "{html}");
+        assert!(html.contains("&lt;h1&gt;"), "{html}");
     }
 
     #[test]

@@ -285,18 +285,17 @@ pub fn datauri(f: &mut Form) -> String {
     let size = SAMPLE_SVG.len();
     let as_uri = "data:image/svg+xml;base64,".len() + size.div_ceil(3) * 4;
     let weights = [
-        weight(
-            "sample-original",
-            &f.s("du-original", "File"),
-            &calc::format_bytes(size),
-            size as f64 / as_uri as f64,
-        ),
+        weight("sample-original", &f.s("du-original", "File"), &calc::format_bytes(size), size as f64 / as_uri as f64),
         weight("sample-encoded", &f.s("du-encoded", "As a data URI"), &calc::format_bytes(as_uri), 1.0),
     ]
     .concat();
     let sample = when_shown(
         "sample",
-        &section(&example, "", &format!(r#"{}<div>{weights}</div>"#, stage(&format!(r#"<img src="{drawing}" alt="">"#)))),
+        &section(
+            &example,
+            "",
+            &format!(r#"{}<div>{weights}</div>"#, stage(&format!(r#"<img src="{drawing}" alt="">"#))),
+        ),
     );
     let encode = panel(
         "mode",

@@ -82,7 +82,7 @@ pub fn button(look: Look, act: &str, icon: Option<Icon>, label: &str, attrs: &st
 
 pub fn icon_button(act: &str, icon: Icon, label: &str, attrs: &str) -> String {
     format!(
-        r#"<button type="button" data-slot="button" data-variant="ghost" class="{GHOST_ICON_SM} bg-icon" data-act="{act}" aria-label="{label}" title="{label}" {attrs}>{}</button>"#,
+        r#"<button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" class="{GHOST_ICON_SM} bg-icon" data-act="{act}" aria-label="{label}" title="{label}" {attrs}>{}</button>"#,
         markup(icon, ""),
         label = esc(label)
     )

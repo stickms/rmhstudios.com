@@ -231,7 +231,7 @@ pub fn markdown(f: &mut Form) -> String {
     let proof = format!(
         r#"<section class="tl-part tf-gauge tf-paper"><div class="flex min-h-9 items-center justify-between gap-3"><h2 class="t-label">{}</h2>{copy}</div><div class="tf-proof" data-o="preview" dir="auto">{}</div></section>"#,
         f.s("markdown-preview", "Preview"),
-        markdown::render(MARKDOWN_SAMPLE)
+        markdown::proof(&markdown::render(MARKDOWN_SAMPLE))
     );
     format!(r#"<div class="tf-press">{input}{proof}</div>"#)
 }
