@@ -1482,6 +1482,19 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             let had = query.filter(|query| !query.is_empty()).map(|query| [query, "&"].concat()).unwrap_or_default();
             Some((307, ["/out?", &had, "url="].concat()))
         }
+        // The Arcade's sub-tab, from when it lived on the games page (app/routes/games/_library/index.tsx).
+        path if path == "/games"
+            || path
+                .strip_suffix("/games")
+                .is_some_and(|code| URL_LOCALES.iter().any(|known| code.strip_prefix('/') == Some(*known))) =>
+        {
+            let address = Address::matched("/", "/", query)?;
+            match address.query("sub")? {
+                "leaderboard" => to(307, "/compete?tab=leaderboard"),
+                "challenges" => to(307, "/arcade"),
+                _ => None,
+            }
+        }
         "/psychology" => to(307, "/rmh-research/psychology"),
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
