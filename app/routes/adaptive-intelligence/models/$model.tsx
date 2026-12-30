@@ -1,9 +1,10 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import ModelPage from '@/components/rmhtech/pages/ModelPage';
-import { MODEL_HEAD, isModelId } from '@/lib/adaptive-intelligence/models';
+import { isModelId } from '@/lib/adaptive-intelligence/models';
+import { MODEL_HEAD } from '@/lib/adaptive-intelligence/models.head';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
-// The head reads its English title and summary from lib/adaptive-intelligence/models.ts,
+// The head reads its English title and summary from lib/adaptive-intelligence/models.head.ts,
 // not from the page's translated data: what a route touches outside its component
 // lands in the entry bundle every page loads. The page itself is translated.
 export const Route = createFileRoute('/adaptive-intelligence/models/$model')({

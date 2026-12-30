@@ -45,12 +45,25 @@ export function growArbor(
     const ey = y + Math.sin(ang) * len;
     const cx = x + Math.cos(ang + bend) * len * 0.6;
     const cy = y + Math.sin(ang + bend) * len * 0.6;
-    paths.push({ d: `M${r1(x)} ${r1(y)}Q${r1(cx)} ${r1(cy)} ${r1(ex)} ${r1(ey)}`, depth: depth + level + 1, w, twig: true });
+    paths.push({
+      d: `M${r1(x)} ${r1(y)}Q${r1(cx)} ${r1(cy)} ${r1(ex)} ${r1(ey)}`,
+      depth: depth + level + 1,
+      w,
+      twig: true,
+    });
     if (level < 2 && len > 22) {
       const kids = 1 + (rand() < 0.55 ? 1 : 0);
       for (let k = 0; k < kids; k++) {
         const side = rand() < 0.5 ? -1 : 1;
-        twig(ex, ey, ang + side * (0.35 + rand() * 0.6), len * (0.55 + rand() * 0.2), depth, Math.max(0.8, w * 0.7), level + 1);
+        twig(
+          ex,
+          ey,
+          ang + side * (0.35 + rand() * 0.6),
+          len * (0.55 + rand() * 0.2),
+          depth,
+          Math.max(0.8, w * 0.7),
+          level + 1,
+        );
       }
     }
   };
@@ -84,7 +97,7 @@ export function growArbor(
     // side twigs along the edge, never at the very tip
     const n = leaf ? 2 : 3;
     for (let k = 0; k < n; k++) {
-      const t = 0.2 + (k + rand() * 0.6) / (n + 0.2) * 0.62;
+      const t = 0.2 + ((k + rand() * 0.6) / (n + 0.2)) * 0.62;
       const px = x0 + dx * t;
       const py = y0 + (y1 - y0) * (t * t * (3 - 2 * t));
       const side = k % 2 === 0 ? -1 : 1;
@@ -110,7 +123,8 @@ export function growArbor(
         const my = (p[1] + q[1]) / 2;
         return i === 0 ? `M${r1(mx)} ${r1(my)}` : `Q${r1(p[0])} ${r1(p[1])} ${r1(mx)} ${r1(my)}`;
       })
-      .join('') + `Q${r1(pts[0]![0])} ${r1(pts[0]![1])} ${r1((pts[0]![0] + pts[1]![0]) / 2)} ${r1((pts[0]![1] + pts[1]![1]) / 2)}Z`;
+      .join('') +
+    `Q${r1(pts[0]![0])} ${r1(pts[0]![1])} ${r1((pts[0]![0] + pts[1]![0]) / 2)} ${r1((pts[0]![1] + pts[1]![1]) / 2)}Z`;
 
   return { paths, soma: somaPath, tips: tips.map((t) => [t[0], t[1]] as [number, number]) };
 }
