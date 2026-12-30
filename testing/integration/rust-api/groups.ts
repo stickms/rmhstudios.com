@@ -167,6 +167,8 @@ export const groups: Domain = {
         ];
       },
       before: readNothing,
+      // Each look moves the reader's own row.
+      anyOrder: ['members'],
       rows: (world) => [
         {
           text: 'select id, "lastReadAt" from chat_member where "chatId" = any($1) order by id',

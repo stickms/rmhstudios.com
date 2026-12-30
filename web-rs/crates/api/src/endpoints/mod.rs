@@ -8,6 +8,7 @@ mod follows;
 mod groups;
 mod messages;
 mod news;
+mod notifications;
 mod profile;
 mod search;
 mod settings;
@@ -28,6 +29,7 @@ pub fn all() -> Vec<Endpoint> {
         search::endpoints(),
         waiting::endpoints(),
         groups::endpoints(),
+        notifications::endpoints(),
     ]
     .into_iter()
     .flatten()

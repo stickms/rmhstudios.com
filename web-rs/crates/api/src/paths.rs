@@ -63,7 +63,9 @@ pub fn find(path: &str) -> Option<(&'static str, Params)> {
         let is_dots = |text: &str| matches!(text, "." | "..");
         !part.is_empty() && !part.contains('\\') && !is_dots(&part.to_ascii_lowercase().replace("%2e", "."))
     };
-    if !path.starts_with("/api/") || !parts.iter().all(plain) {
+    // Nor does Node leave a last part that is nothing but spaces.
+    let is_blank = parts.last().is_some_and(|last| last.replace("%20", "").is_empty());
+    if !path.starts_with("/api/") || is_blank || !parts.iter().all(plain) {
         return None;
     }
     let template = walk(&PATHS, &parts)?;
@@ -118,6 +120,7 @@ mod tests {
             "/api/x/../viewer",
             "/api/%2e%2E/viewer",
             "/api/rmharks/%zz",
+            "/api/rmharks/%20%20",
             "/api/rmharks/a\\b",
             "/api/nothing-of-the-kind",
             "/api/auth/get-session",

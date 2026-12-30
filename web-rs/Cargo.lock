@@ -1942,6 +1942,7 @@ dependencies = [
  "tokio-postgres",
  "unicode-normalization",
  "unicode-properties",
+ "url",
 ]
 
 [[package]]

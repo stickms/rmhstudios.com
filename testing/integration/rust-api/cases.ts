@@ -31,6 +31,8 @@ export interface Case {
   readers?: ReaderName[];
   /** Fields of the answer that differ between two calls to one server, such as a clock. Say why beside it. */
   unstable?: string[];
+  /** Lists in the answer that Node reads in whatever order the table has them, which a write in between changes. */
+  anyOrder?: string[];
   /** Past its limit it finds nothing, with a 200, where every other endpoint refuses with a 429. */
   softLimit?: true;
 }

@@ -404,6 +404,19 @@ pub fn decode_component(text: &str) -> Option<String> {
     String::from_utf8(percent(text.as_bytes(), true)?).ok()
 }
 
+/// `encodeURIComponent(text)`.
+pub fn encode_component(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 fn percent(text: &[u8], strict: bool) -> Option<Vec<u8>> {
     let hex = |b: Option<&u8>| b.and_then(|b| char::from(*b).to_digit(16));
     let mut out = Vec::with_capacity(text.len());
