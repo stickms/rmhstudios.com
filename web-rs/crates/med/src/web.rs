@@ -250,3 +250,105 @@ pub async fn copy(text: String) -> bool {
         false
     }
 }
+
+/// A way to take one request back ([`post_abortable`]).
+#[derive(Clone, Default)]
+pub struct Cancel {
+    #[cfg(feature = "hydrate")]
+    controller: Option<web_sys::AbortController>,
+}
+
+impl Cancel {
+    pub fn new() -> Self {
+        Self {
+            #[cfg(feature = "hydrate")]
+            controller: web_sys::AbortController::new().ok(),
+        }
+    }
+
+    pub fn abort(&self) {
+        #[cfg(feature = "hydrate")]
+        if let Some(controller) = &self.controller {
+            controller.abort();
+        }
+    }
+}
+
+/// A refusal with its code, which names what kind it is.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Refused {
+    pub status: u16,
+    pub code: Option<String>,
+    pub message: Option<String>,
+}
+
+/// `POST` of an answer a model writes, waited for `ms` and taken back by `cancel`: the server stops its work when the
+/// member leaves.
+pub async fn post_abortable<T: DeserializeOwned>(
+    path: &str,
+    body: &impl Serialize,
+    ms: u32,
+    cancel: &Cancel,
+) -> Result<T, Refused> {
+    #[cfg(feature = "hydrate")]
+    {
+        let body = serde_json::to_string(body).map_err(|_| Refused::default())?;
+        let timer = cancel.clone();
+        later(ms, move || timer.abort());
+        let signal = cancel.controller.as_ref().map(web_sys::AbortController::signal);
+        let (status, text) = fetch_text("POST", path, Some(body), signal).await.ok_or_else(Refused::default)?;
+        if (200..300).contains(&status) {
+            return serde_json::from_str(&text).map_err(|_| Refused { status, ..Refused::default() });
+        }
+        let said: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        let code = said["code"].as_str().map(str::to_owned);
+        let own = said["error"].as_str().map(str::to_owned);
+        let lang = site_ui::i18n::Locale::current().code;
+        let mut message = own.clone();
+        // The sentence of the code in the reader's language, as `useRefusalText` gives it.
+        if lang != "en"
+            && let Some(code) = &code
+            && let Ok(asked) = web_sys::UrlSearchParams::new()
+        {
+            asked.append("lang", lang);
+            asked.append("code", code);
+            asked.append("said", own.as_deref().unwrap_or_default());
+            let at = [site_ui::REFUSAL, "?", &String::from(asked.to_string())].concat();
+            if let Some((200, words)) = fetch_text("GET", &at, None, None).await
+                && !words.is_empty()
+            {
+                message = Some(words);
+            }
+        }
+        Err(Refused { status, code, message })
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = (path, body, ms, cancel);
+        Err(Refused::default())
+    }
+}
+
+#[cfg(feature = "hydrate")]
+async fn fetch_text(
+    method: &str,
+    path: &str,
+    body: Option<String>,
+    signal: Option<web_sys::AbortSignal>,
+) -> Option<(u16, String)> {
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+    let request = web_sys::RequestInit::new();
+    request.set_method(method);
+    request.set_signal(signal.as_ref());
+    if let Some(body) = body {
+        let headers = web_sys::Headers::new().ok()?;
+        headers.set("content-type", "application/json").ok()?;
+        request.set_headers(&headers);
+        request.set_body(&body.into());
+    }
+    let answer = JsFuture::from(web_sys::window()?.fetch_with_str_and_init(path, &request)).await.ok()?;
+    let answer: web_sys::Response = answer.unchecked_into();
+    let text = JsFuture::from(answer.text().ok()?).await.ok()?.as_string()?;
+    Some((answer.status(), text))
+}

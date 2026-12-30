@@ -2,8 +2,14 @@
 
 pub mod controls;
 mod crest;
+pub mod feed;
+pub mod filters;
 pub mod labels;
+pub mod practice;
+pub mod rows;
+pub mod save;
 pub mod status;
+pub mod when;
 
 use leptos::prelude::*;
 use site_ui::i18n::use_t;
