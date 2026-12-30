@@ -98,5 +98,6 @@
   "tr-signed-out": "Sign in to help translate",
   "tr-suggest": "Suggest",
   "tr-title": "Community translations",
-  "tr-update": "Update"
+  "tr-update": "Update",
+  "hunt-unread": "Could not load the hunt. Reload to try again."
 }
