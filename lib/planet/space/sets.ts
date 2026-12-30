@@ -1,6 +1,6 @@
 /**
  * Which look a page has at the space, known before the page is here. `web-rs/crates/ui/src/ground.rs` has the same list for
- * the pages Rust draws. One that React still draws takes the look of the set it is nearest to, until it has its own.
+ * the pages Rust draws. One that React still draws takes the look of the set it is nearest to (`NEAR`), until it has its own.
  */
 import views from './views.json';
 
@@ -51,7 +51,7 @@ export function setOf(path: string): Set | undefined {
   // The two study pages with a look of their own; a deck's pages have /study's.
   const second = partsOf(path)[2];
   if (first === 'study' && (second === 'browse' || second === 'stats')) return `study-${second}`;
-  return NAMED[first] ?? (first in views ? (first as Set) : undefined);
+  return first in views ? (first as Set) : NAMED[first];
 }
 
 export const viewOf = (set: Set): number[] => views[set];

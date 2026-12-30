@@ -143,7 +143,8 @@ rust_both() {
 }
 clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnings); }
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
-rust_tests() { (cd web-rs && cargo test --locked); }
+# Four test builds with their line numbers, beside the running servers, are more than 16 GB.
+rust_tests() { (cd web-rs && CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -j 3); }
 
 [ -f "$HOME_DIR/env" ] || environment
 . "$HOME_DIR/env"
