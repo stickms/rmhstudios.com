@@ -178,7 +178,15 @@ pub fn lang(raw: &str) -> Option<String> {
     if trimmed.is_empty() || js::len(trimmed) > 16 || trimmed.contains('_') {
         return None;
     }
-    let mut locale = Locale::try_from_str(trimmed).ok()?;
+    // A language of five to eight letters is well formed, and `icu` does not take it: the rest is read around it.
+    let (language, rest) = trimmed.split_at(trimmed.find('-').unwrap_or(trimmed.len()));
+    let long = (5..=8).contains(&language.len()) && language.bytes().all(|b| b.is_ascii_alphabetic());
+    let readable = if long { format!("und{rest}") } else { trimmed.to_owned() };
+    let mut locale = Locale::try_from_str(&readable).ok()?;
     LocaleCanonicalizer::new_extended().canonicalize(&mut locale);
-    Some(locale.to_string())
+    let canonical = locale.to_string();
+    Some(match canonical.strip_prefix("und").filter(|_| long) {
+        Some(rest) => format!("{}{rest}", language.to_ascii_lowercase()),
+        None => canonical,
+    })
 }

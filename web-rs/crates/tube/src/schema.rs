@@ -207,8 +207,13 @@ fn text(value: &Value) -> Option<String> {
     value.as_str().map(str::to_owned)
 }
 
+/// A string's length as Zod 4 counts it for `min` and `max`: in code points.
+pub fn length(text: &str) -> usize {
+    text.chars().count()
+}
+
 fn sized(min: usize, max: usize) -> impl Fn(&Value) -> Option<String> {
-    move |value| text(value).filter(|text| (min..=max).contains(&js::len(text)))
+    move |value| text(value).filter(|text| (min..=max).contains(&length(text)))
 }
 
 fn boolean(value: &Value) -> Option<bool> {
@@ -283,7 +288,7 @@ fn link(value: &Value) -> Option<String> {
     let trimmed = js::trim(value.as_str()?);
     Url::parse(trimmed).ok()?;
     let clean: String = trimmed.chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
-    Some(clean).filter(|clean| js::len(clean) <= 2048)
+    Some(clean).filter(|clean| length(clean) <= 2048)
 }
 
 /// `/^[cC][0-9a-z]{6,}$/`.
@@ -349,7 +354,7 @@ pub fn read(event: &str, payload: Option<&Value>) -> Option<Command> {
         "rmhtube:party:sync" => maybe_object(payload).map(|_| C::PartySync)?,
         "rmhtube:party:predict_open" => C::PredictOpen(required(object(payload)?, "question", |v| {
             let trimmed = js::trim(v.as_str()?);
-            (3..=120).contains(&js::len(trimmed)).then(|| trimmed.to_owned())
+            (3..=120).contains(&length(trimmed)).then(|| trimmed.to_owned())
         })?),
         "rmhtube:party:predict_pick" => {
             let o = object(payload)?;

@@ -176,7 +176,7 @@ impl App {
     /// A message of the web tier.
     pub fn heard(self: &Arc<Self>, channel: &str, data: &Value) {
         let field =
-            |key: &str, most: usize| data.get(key).and_then(Value::as_str).filter(|v| (1..=most).contains(&js::len(v)));
+            |key: &str, most: usize| data.get(key).and_then(Value::as_str).filter(|v| (1..=most).contains(&schema::length(v)));
         let mut hub = self.lock();
         match channel {
             redis_bus::CHAT_REMOVED => {
