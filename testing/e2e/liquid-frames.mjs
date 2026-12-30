@@ -13,6 +13,8 @@
 //   rest      the loop stops, and the picture left on screen is a sharp one
 //   layout    a frame lays the page out once at most, and with the planet out hardly ever (Chromium, which counts them)
 //   threads   each place in orbit hangs on a thread of its own, which ends in the middle of its drop in every frame
+//   names     a desktop's names go out and come home on their own drops, and are all there in the frame the planet lands
+//   canvas    it changes size once on the way out and once on the way home: each time the browser stops for it
 //
 // How long a frame takes says more about the machine than about the page, so times are printed and not judged.
 // Point it at a BUILT server that has the Rust pages. Firefox needs a display for WebGL (xvfb-run), without one it draws
@@ -149,6 +151,61 @@ async function ride() {
   }
   root.style.removeProperty('--vv-follow');
   return worst;
+}
+
+/**
+ * Opens the planet, closes it, and looks at every name in the sidebar in every frame: `off` is the furthest a name that can
+ * be read stood from its own drop, px, and `faint` the palest one in the frame the planet landed.
+ */
+async function names() {
+  const root = document.querySelector('.globe-nav');
+  const frame = root.closest('.site-shell__frame');
+  const rows = [...document.querySelectorAll('.site-sidebar__link')].filter(
+    (a) => a.offsetParent && !a.closest('[data-yield]'),
+  );
+  const inner = document.querySelector('.site-sidebar__inner');
+  const state = { off: 0, read: 0, faint: null, who: '' };
+  const next = async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise((done) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = done;
+      port2.postMessage(0);
+    });
+  };
+  root.querySelector('[data-globe-button]').click();
+  const began = performance.now();
+  let shut = false;
+  for (let t = 0; t < 9000; t = performance.now() - began) {
+    await next();
+    if (t > 1300 && !shut) {
+      shut = true;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      continue;
+    }
+    const out = frame.hasAttribute('data-planet-out');
+    const seen = getComputedStyle(inner).clipPath === 'none' ? Number(getComputedStyle(inner).opacity) : 0;
+    const { Drop } = window.liquid.last();
+    let faint = 1;
+    for (const row of rows) {
+      const word = row.querySelector('.site-sidebar__label');
+      const up = seen * Number(getComputedStyle(word).opacity);
+      faint = Math.min(faint, up);
+      if (!out || up < 0.2) continue;
+      const [icon, text] = [row.querySelector('svg').getBoundingClientRect(), word.getBoundingClientRect()];
+      const [x, y] = [icon.left + icon.width / 2, icon.top + icon.height / 2];
+      let off = Infinity;
+      for (let i = 0; i < Drop.length; i += 3) off = Math.min(off, Math.hypot(Drop[i] - x, Drop[i + 1] - y));
+      // Its drop has gone into the planet, and the name with it.
+      if (off > 3 && up < 0.6) continue;
+      const beside = text.left > x ? text.left - x : x - text.right;
+      off = Math.max(off, Math.abs(text.top + text.height / 2 - y) - 3, beside > 70 || beside < 0 ? 99 : 0);
+      state.read++;
+      if (off > state.off) Object.assign(state, { off, who: `${word.textContent} at ${Math.round(t)} ms` });
+    }
+    if (shut && !out) return { ...state, faint };
+  }
+  return state;
 }
 
 const wrong = [];
@@ -290,7 +347,20 @@ for (const [size, width, height] of [
     hung.length > 2 && loose.length === 0,
     `${size} open: ${pins} places on ${pins} threads in all of ${hung.length} frames${loose.length ? ` but ${loose.length}` : ''}`,
   );
-  await watch('close', () => page.keyboard.press('Escape'));
+  const home = await watch('close', () => page.keyboard.press('Escape'));
+  for (const [what, frames] of Object.entries({ open: out.frames, close: home.frames })) {
+    const sizes = frames.slice(1).filter((f, i) => f.pixels !== frames[i].pixels).length;
+    say(sizes <= 1, `${size} ${what}: the canvas changes size ${sizes} time(s)`);
+  }
+  if (size === 'desktop') {
+    const { off, who, faint, read } = await page.evaluate(names);
+    say(
+      read > 40 && off < 4,
+      `desktop names: on their drops all the way (${off.toFixed(1)}px off, ${who}, ${read} read)`,
+    );
+    say(faint !== null && faint > 0.95, `desktop names: all there as the planet lands (the palest at ${faint})`);
+    await page.waitForTimeout(1500);
+  }
 
   const go = async (what, act, from, to) => {
     const { pages } = await watch(what, act, 3200);

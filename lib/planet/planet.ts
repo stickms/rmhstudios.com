@@ -11,7 +11,7 @@
  *
  * It works on the server's plain links (`.site-sidebar`, `.globe-nav`), which React and Rust draw alike, and owns the
  * attributes it writes: `data-open` and `data-live` on `.globe-nav`, `inert` and `aria-expanded` on its parts,
- * `data-planet-out` and `data-planet-wet` on the shell's frame, and `data-yield` on the sidebar's rows.
+ * `data-planet-out`, `data-planet-wide` and `data-planet-wet` on the shell's frame, and `data-yield` on the sidebar's rows.
  *
  * COST: nothing while nothing moves: the loop stops itself once every spring is at rest, and while the page is hidden. Only
  * the open planet goes on turning, where the machine keeps up.
@@ -51,6 +51,9 @@ interface Place {
   id: string;
   row: HTMLElement | null;
   pin: HTMLElement | null;
+  /** The row's name and its count: they go out and come home on its drop. */
+  words: HTMLElement[];
+  icon: SVGElement | null;
   drop: Drop;
   /** Where its row stands when nothing touches it: the middle of its icon, in the window. */
   x: number;
@@ -73,11 +76,15 @@ interface Place {
 /** How light the ember may be while white marks stand on it: 3:1 and a little over (WCAG's relative luminance). */
 const EMBER_MOST = 0.27;
 const light = (ink: Ink) => ink.reduce((sum, n, i) => sum + n ** 2.2 * [0.2126, 0.7152, 0.0722][i]!, 0);
+const WHITE: Ink = [1, 1, 1];
+const css = (ink: Ink) => `rgb(${ink.map((n) => Math.round(n * 255)).join(' ')})`;
 const blend = (a: Ink, b: Ink, t: number) => a.map((n, i) => n + (b[i]! - n) * t) as unknown as Ink;
 const ROW = 14.5;
 const ROW_HERE = 21;
 /** How many steps the page's edges take into the night. */
 const NIGHT_STEPS = 12;
+/** What stands on the sidebar and on no drop of its own. */
+const LOOSE = '.site-sidebar__brand, .site-sidebar__group, .site-sidebar__local';
 const KEPT = 'rmh-planet';
 /** How long after a press the next page may still pick the motion up, ms. */
 const KEPT_MS = 5000;
@@ -165,6 +172,7 @@ export function mountPlanet(root: HTMLElement): () => void {
   const skin = new Skin();
   const track = new VelocityTracker();
   let places: Place[] = [];
+  let loose: HTMLElement[] = [];
   let width = 0;
   let height = 0;
   let side: 1 | -1 = 1;
@@ -178,6 +186,8 @@ export function mountPlanet(root: HTMLElement): () => void {
   /** The open planet's own night, whatever the page's colours are, or a browser's add-on has made of them. */
   let dark: Ink = [0.06, 0.05, 0.07];
   let dusk = 0;
+  /** The sidebar's own inks: a place's name, and the one on screen. */
+  let inks: [Ink, Ink] = [ink, ink];
   /** The place on screen, and the one just pressed, until its page is here. */
   let here: Place | undefined;
   let headed: { place: Place; until: number } | null = null;
@@ -213,6 +223,8 @@ export function mountPlanet(root: HTMLElement): () => void {
   let rode: { left: number; top: number } | undefined;
   let time = 0;
   let flow = 0;
+  /** Whether the canvas is the window: from the press until everything is at rest again. */
+  let widened = false;
   /** How sharp the moving frames are, 1 for as sharp as at rest. */
   let level = 1;
   let late = 0;
@@ -248,6 +260,8 @@ export function mountPlanet(root: HTMLElement): () => void {
           bend: was?.bend ?? drop(),
           row: null,
           pin: null,
+          words: [],
+          icon: null,
           dot: null,
           word: null,
           shown: was?.shown ?? 1,
@@ -257,8 +271,12 @@ export function mountPlanet(root: HTMLElement): () => void {
       return place;
     };
     for (const li of stem?.querySelectorAll<HTMLElement>('li[data-place]') ?? []) {
-      of(li.dataset.place!).row = li.querySelector<HTMLElement>('.site-sidebar__link');
+      const place = of(li.dataset.place!);
+      place.row = li.querySelector<HTMLElement>('.site-sidebar__link');
+      place.icon = li.querySelector<SVGElement>('.site-sidebar__link > svg');
+      place.words = [...li.querySelectorAll<HTMLElement>('.site-sidebar__label, .site-sidebar__count')];
     }
+    loose = [...(stem?.querySelectorAll<HTMLElement>(LOOSE) ?? [])];
     for (const a of pins!.querySelectorAll<HTMLElement>('.globe-nav__pin')) {
       const place = of(a.dataset.place!);
       place.pin = a;
@@ -286,14 +304,16 @@ export function mountPlanet(root: HTMLElement): () => void {
   }
 
   function measure(): void {
-    home = undefined;
     const desk = wide.matches;
+    const was = size();
     // Where the body scrolls, a scrollbar is the body's: the page is as wide as that leaves.
     width = Math.min(document.documentElement.clientWidth, document.body.clientWidth);
     height = window.innerHeight;
     side = document.documentElement.dir === 'rtl' ? -1 : 1;
+    if (size() !== was) home = undefined;
     if (desk && stem) fitSidebar(stem);
     for (const place of places) {
+      place.wide = place.word?.offsetWidth ?? 0;
       const link = place.row;
       place.docked = desk && link !== null && link.offsetParent !== null && !link.closest('[data-yield]');
       if (!link || !place.docked) continue;
@@ -307,6 +327,10 @@ export function mountPlanet(root: HTMLElement): () => void {
   function read(): void {
     const style = getComputedStyle(root);
     signal = canvasInk(style.getPropertyValue('--site-accent'));
+    if (stem) {
+      const own = getComputedStyle(stem);
+      inks = [canvasInk(own.getPropertyValue('--site-text-muted')), canvasInk(own.getPropertyValue('--site-text'))];
+    }
     // Its text and four borders of no width, so the browser has worked the colours out when they are read (globe-nav.css).
     const glass = getComputedStyle(canvas);
     ink = canvasInk(glass.color);
@@ -333,14 +357,15 @@ export function mountPlanet(root: HTMLElement): () => void {
   let rest: DOMRect;
   let at = look();
   function look() {
-    // While the planet is out the moon's button lies over it, but the water goes home to where the moon rises from. So does
-    // the planet: without the canvas its box is the ball on the screen, and would run ahead of itself.
+    // While the planet is out the moon's button lies over it, but the water goes home to where the moon rises from, which
+    // is where it was last seen: to ask the page again restyles the whole frame twice, and only another window needs it.
+    // So does the planet: without the canvas its box is the ball on the screen, and would run ahead of itself.
     if (!home || !out) {
-      frame!.removeAttribute('data-planet-out');
+      if (out) frame!.removeAttribute('data-planet-out');
       home = moonBox!.getBoundingClientRect();
-      body!.style.transform = '';
+      if (!painter) body!.style.transform = '';
       rest = body!.getBoundingClientRect();
-      frame!.toggleAttribute('data-planet-out', out);
+      if (out) frame!.setAttribute('data-planet-out', '');
     }
     return { box: rest, home, canvas: canvas.getBoundingClientRect() };
   }
@@ -627,8 +652,14 @@ export function mountPlanet(root: HTMLElement): () => void {
     if (quiet < (still ? 1 : 6) && !document.hidden) next = requestAnimationFrame(tick);
     else {
       last = null;
+      // The canvas is as large as the window until now: to make it smaller while something moves holds the frame up.
+      if (!out && widened) {
+        frame!.removeAttribute('data-planet-wide');
+        widened = false;
+        at = look();
+        draw(1);
+      } else if (drawnAt < 1) draw(1);
       // The frame that stays on screen is drawn whole, however few pixels the moving ones had.
-      if (drawnAt < sharp()) draw(sharp());
     }
   }
 
@@ -670,8 +701,8 @@ export function mountPlanet(root: HTMLElement): () => void {
   const wet = (d: Drop) => (swell() ? d.x + skin.at(along(d)) * 0.9 * side : d.x);
 
   /** Writes a style where it changed. The browser looks at every write, the same value or not. */
-  const written = new WeakMap<HTMLElement, Record<string, string>>();
-  function put(el: HTMLElement, name: string, value: string): void {
+  const written = new WeakMap<Element, Record<string, string>>();
+  function put(el: HTMLElement | SVGElement, name: string, value: string): void {
     let was = written.get(el);
     if (!was) written.set(el, (was = {}));
     if (was[name] === value) return;
@@ -681,13 +712,33 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   function place(): void {
     const calm = Math.max(0, 1 - away() / 90);
+    // The sidebar's names leave as the ones in orbit come up, and come home on their drops, in the night's white until the
+    // page's light is back. What stands on no drop is there again as the ring winds in.
+    // One name a drop: the one in orbit is gone before the sidebar's comes up.
+    const up = out ? Math.max(0, 1 - said * 2) : 1;
+    // Halfway between white and the ink is a grey nobody can read on a page halfway there, so it changes over quickly.
+    const white = Math.min(1, Math.max(0, (dusk - 0.26) / 0.14));
+    if (stem) put(stem, 'clip-path', up < 0.01 ? 'inset(100%)' : '');
+    const back = out ? up * (open ? 1 : 1 - ring) : 1;
+    for (const el of loose) put(el, 'opacity', back < 1 ? back.toFixed(2) : '');
     for (const p of places) {
       const d = p.drop;
       const x = wet(d);
-      if (!out && p.row && p.docked) {
-        put(p.row, 'translate', `${(x - p.x).toFixed(2)}px ${(d.y - p.y).toFixed(2)}px`);
-        put(p.row, '--grow', `${(d.r - p.r).toFixed(2)}px`);
-        put(p.row, '--heat', p.heat.toFixed(3));
+      if (up >= 0.01 && p.row && p.docked) {
+        // A tenth of a pixel is less than anybody sees, and every write has the browser list the page again.
+        put(p.row, 'translate', `${(x - p.x).toFixed(1)}px ${(d.y - p.y).toFixed(1)}px`);
+        // On the parts themselves: a property they inherit restyles every line of the icon with them.
+        if (p.icon) put(p.icon, 'scale', (1 + p.heat * 0.22 + (p === here ? 0.12 : 0)).toFixed(2));
+        if (p.words[0]) {
+          put(p.words[0], 'translate', `${((d.r - p.r) * side).toFixed(1)}px`);
+          put(p.words[0], 'scale', (1 + p.heat * 0.16).toFixed(2));
+        }
+        // A place with no drop in orbit waits in the planet's middle.
+        const seen = p.pin ? up : back;
+        for (const el of p.words) {
+          put(el, 'opacity', seen < 1 ? seen.toFixed(2) : '');
+          put(el, 'color', white > 0 && painter ? css(blend(inks[p === here ? 1 : 0], WHITE, white)) : '');
+        }
       }
       if (out && p.pin) {
         // Nothing here moves a box in the page's layout: a place grows by a scale, and its name makes room by a shift.
@@ -720,7 +771,7 @@ export function mountPlanet(root: HTMLElement): () => void {
         if (beside) inward = grown * (at === 'end' ? 1 : -1) * side;
         const up = beside ? 0 : at === 'over' ? -grown : grown;
         put(p.word!, 'translate', `calc(${beside ? '0px' : '-50%'} + ${inward.toFixed(2)}px) ${up.toFixed(2)}px`);
-        put(p.word!, 'opacity', (p.shown * said * Math.max(0, 1 - away() / 200)).toFixed(3));
+        put(p.word!, 'opacity', (p.shown * Math.max(0, said * 2 - 1) * Math.max(0, 1 - away() / 200)).toFixed(3));
       }
     }
     if (out) {
@@ -742,18 +793,20 @@ export function mountPlanet(root: HTMLElement): () => void {
     }
   }
 
-  /** Device px a CSS px, when the machine keeps up. */
-  const sharp = () => Math.min(window.devicePixelRatio || 1, wide.matches ? 1.5 : 2);
+  /**
+   * Device px a CSS px on the canvas. What the machine cannot keep up with is drawn with fewer (`level`) and stretched to
+   * these on the graphics card: another size of canvas is another surface, and every browser stops to make it.
+   */
+  const sharp = () => {
+    const most = Math.min(window.devicePixelRatio || 1, wide.matches ? 1.5 : 2);
+    return still ? most : Math.min(most, Math.sqrt(PIXELS / (at.canvas.width * at.canvas.height)));
+  };
 
-  /** The same while it moves. */
-  const moving = () =>
-    sharp() * level * Math.min(1, Math.sqrt(PIXELS / (at.canvas.width * at.canvas.height)) / sharp());
-
-  function draw(density = still ? sharp() : moving()): void {
+  function draw(share = still ? 1 : level): void {
     if (!painter) return;
     const box = at.canvas;
     if (box.width === 0) return;
-    drawnAt = density;
+    drawnAt = share;
     const shifted = places.filter((p) => p.drop.r > 0.5).map((p) => ({ ...p.drop, x: wet(p.drop) }));
     painter.paint(
       {
@@ -797,7 +850,8 @@ export function mountPlanet(root: HTMLElement): () => void {
           (n) => n * (1 + (Math.min(1, EMBER_MOST / light(signal)) ** (1 / 2.2) - 1) * dusk),
         ) as unknown as Ink,
       },
-      density,
+      sharp(),
+      share,
     );
   }
 
@@ -806,7 +860,11 @@ export function mountPlanet(root: HTMLElement): () => void {
   function setOut(value: boolean): void {
     out = value;
     frame!.toggleAttribute('data-planet-out', value);
-    if (value) return;
+    if (value) {
+      frame!.setAttribute('data-planet-wide', '');
+      widened = true;
+      return;
+    }
     for (const p of places) if (p.pin) put(p.pin, 'translate', '');
   }
 
@@ -824,8 +882,8 @@ export function mountPlanet(root: HTMLElement): () => void {
    * canvas lays, the veil under it, and the page's own ground at the window's edges. Two fades with a clock each showed a
    * light page between them, which is a flash.
    * Nothing fixed may be painted at a window's edge on iOS, so there the veil is a sheet of the page itself, as long as it
-   * is; and what is past the page (Safari's strips, a scrollbar's gutter) is the root's colour, which goes in a few steps
-   * because each one paints the window.
+   * is; and what is past the page (Safari's strips, a scrollbar's gutter) is the root's colour. That goes in a few steps,
+   * because each one paints the window, and not at all where there is nothing past the page.
    */
   const veil = part('veil')!;
   const html = document.documentElement;
@@ -836,16 +894,17 @@ export function mountPlanet(root: HTMLElement): () => void {
   }
   let step0 = 0;
   function nightfall(level: number): void {
-    const rgb = (colour: Ink) => `rgb(${colour.map((n) => Math.round(n * 255)).join(' ')})`;
     for (const layer of sheet ? [veil, sheet] : [veil]) {
-      put(layer, '--planet-night', level ? rgb(dark) : '');
+      put(layer, '--planet-night', level ? css(dark) : '');
       put(layer, 'opacity', level ? level.toFixed(3) : '');
     }
     if (sheet) put(sheet, 'visibility', level ? 'visible' : '');
-    const now = Math.round(level * NIGHT_STEPS) / NIGHT_STEPS;
+    // Past the page is only a scrollbar's gutter elsewhere, where the scrollbar takes room at all.
+    const steps = sheet ? NIGHT_STEPS : window.innerWidth > width ? NIGHT_STEPS / 2 : 0;
+    const now = steps && Math.round(level * steps) / steps;
     if (now === step0) return;
     step0 = now;
-    for (const el of [html, document.body]) put(el, '--planet-dim', now ? rgb(blend(ground, dark, now)) : '');
+    for (const el of [html, document.body]) put(el, '--planet-dim', now ? css(blend(ground, dark, now)) : '');
     html.toggleAttribute('data-planet-night', now > 0);
   }
 
@@ -861,9 +920,10 @@ export function mountPlanet(root: HTMLElement): () => void {
     const bar = part('bar');
     if (bar) bar.inert = !value;
     if (value) {
+      // Where it goes home to, while the page is still as it was.
+      at = look();
       setOut(true);
       for (const p of places) {
-        p.wide = p.word?.offsetWidth ?? 0;
         p.shown = 1;
         Object.assign(p.bend, { ...moon, tx: moon.x, ty: moon.y });
         p.pin?.style.setProperty('--r', `${orbR()}px`);
@@ -1205,6 +1265,6 @@ export function mountPlanet(root: HTMLElement): () => void {
     nightfall(0);
     sheet?.remove();
     for (const name of ['data-live', 'data-open', 'data-swipe']) root.removeAttribute(name);
-    for (const name of ['data-planet-out', 'data-planet-wet']) frame.removeAttribute(name);
+    for (const name of ['data-planet-out', 'data-planet-wide', 'data-planet-wet']) frame.removeAttribute(name);
   };
 }
