@@ -114,6 +114,18 @@ impl Start {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
     }
 
+    /// All that follows the address's `?`, as it is written there.
+    pub fn search(&self) -> &str {
+        &self.query
+    }
+
+    /// The same start at an address with this after its `?`, for a test.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn at(mut self, query: &str) -> Self {
+        self.query = query.into();
+        self
+    }
+
     /// Whether there is a hub to join. Without one a game offers nothing that needs others.
     pub fn has_hub(&self) -> bool {
         self.hub.is_some()

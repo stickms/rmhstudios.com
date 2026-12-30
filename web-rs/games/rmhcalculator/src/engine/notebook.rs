@@ -198,10 +198,8 @@ impl<'a> Parser<'a> {
         if let Some(id) = self.id(0)
             && self.is_op('=', 1)
         {
-            let taken = unit(id).is_some()
-                || function(id, 0.0).is_some()
-                || constant(id).is_some()
-                || INHERITED.contains(&id);
+            let taken =
+                unit(id).is_some() || function(id, 0.0).is_some() || constant(id).is_some() || INHERITED.contains(&id);
             if taken || id == "ans" || id == "sum" {
                 return Err(format!("\"{id}\" is reserved"));
             }
@@ -417,7 +415,13 @@ fn format(value: &Value) -> String {
     }
     let magnitude = value.n.abs();
     let tiny = magnitude >= 1e15 || (magnitude > 0.0 && magnitude < 1e-6);
-    let digits = if value.money { 2 } else if tiny { 0 } else { 8 };
+    let digits = if value.money {
+        2
+    } else if tiny {
+        0
+    } else {
+        8
+    };
     let mut out = if digits == 0 {
         trim_zeros(&js::precision(value.n, 8))
     } else {

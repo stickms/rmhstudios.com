@@ -34,6 +34,7 @@ pub struct Stage<G: Game> {
     /// What the game last put on the clipboard.
     pub copied: Option<String>,
     /// Answers still coming, by slot: the path, what was sent and who hears.
+    #[allow(clippy::type_complexity)]
     pub streams: std::collections::BTreeMap<u8, (String, String, Hear<G::Msg, Piece>)>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,

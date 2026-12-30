@@ -6,8 +6,9 @@
 //! | `data-value` | on a `textarea` or `select`: what it holds. Typing changes a field, its markup does not |
 //! | `data-keys="Enter *"` with `data-onkey` | those keys, pressed inside, are the game's (`*`: any that types) |
 //! | `data-pointer` | `"$value"` is `kind,x,y,pointer,buttons` for `move`, `down`, `leave`, `focus`, `blur` |
-//! | `data-size` | `"$value"` is `width,height,window,font,still` when the element is drawn and when it changes |
+//! | `data-size` | `"$value"` is `width,height,window,font,still` when the element is drawn and when it changes; `font` of its `[data-font]` |
 //! | `data-stick` | stays scrolled to its end, if it was there |
+//! | `data-caret` | on a field: `"$value"` is where its caret is (UTF-16 units), after a press or a key |
 //! | `data-keep-focus` | a press here leaves the keyboard where it is |
 
 use std::cell::RefCell;
@@ -189,7 +190,9 @@ pub(super) fn measure<G: Game>(stage: &Rc<Stage<G>>) {
         let still = html.is_some_and(|el| el.get_attribute("data-jelly-motion").as_deref() == Some("still"));
         let across = window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or_default();
         for el in found {
-            let font = window().get_computed_style(&el).ok().flatten();
+            // The size of the words is that of what asks for it, when a part of the element does.
+            let words = el.query_selector("[data-font]").ok().flatten();
+            let font = window().get_computed_style(words.as_ref().unwrap_or(&el)).ok().flatten();
             let font = font.and_then(|style| style.get_property_value("font-size").ok()).unwrap_or_default();
             let font = font.trim_end_matches("px");
             let size = format!("{},{},{},{font},{}", el.client_width(), el.client_height(), across, u8::from(still));
@@ -281,6 +284,17 @@ pub(super) fn listen<G: Game>(stage: &Rc<Stage<G>>) {
                 }
             };
             if let Some(msg) = said(&el, "data-pointer", &value) {
+                stage.send(msg);
+            }
+        });
+    }
+    for kind in ["click", "keyup", "input"] {
+        let stage = stage.clone();
+        on(&stage.root.clone(), kind, move |event| {
+            let Some(el) = closest(&event, "[data-caret]") else { return };
+            let Some(field) = el.dyn_ref::<HtmlTextAreaElement>() else { return };
+            let at = field.selection_start().ok().flatten().unwrap_or_default().to_string();
+            if let Some(msg) = said(&el, "data-caret", &at) {
                 stage.send(msg);
             }
         });

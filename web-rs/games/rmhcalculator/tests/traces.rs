@@ -157,5 +157,11 @@ impl<T: Serialize> erased for T {
 #[test]
 fn every_sum_is_the_typescripts() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/traces.jsonl");
-    kit::trace::repeat(&file, |_: &State, act: &Act| { let out = done(act); if std::env::var("DBG").is_ok() { eprintln!("OUT {out}"); } Some(State { out }) });
+    kit::trace::repeat(&file, |_: &State, act: &Act| {
+        let out = done(act);
+        if std::env::var("DBG").is_ok() {
+            eprintln!("OUT {out}");
+        }
+        Some(State { out })
+    });
 }
