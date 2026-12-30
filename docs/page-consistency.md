@@ -13,17 +13,22 @@ i18n, auth, loading and error states). This guide is the recipe for those four. 
 what it owes the reader. It does not say what a page must look like: an edit to a shipped page follows that page, and a
 new look is a redesign that starts from references (SR1) and is put to the owner in its pull request.
 
+The recipe is for a page that React draws. Most main pages are drawn by Rust: if the address is in `PAGES`
+(`web-rs/crates/ui/src/pages/mod.rs`), what a reader sees is there, and the React version answers only
+[what the Rust page leaves to it](web-rs.md#what-react-still-draws). [Move a page](web-rs.md#move-a-page) says how a new
+one is made. The checklist in section 3 holds for both.
+
 ---
 
 ## 1. Decide the page type first
 
-| Type                                                                            | Where the file goes                 | Gets                                                                                    |
-| ------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
-| Standard site page (feed, wallet, settings, admin, …)                           | `app/routes/_site/<name>.tsx`       | The site shell (the sidebar and the globe), the skip link, the `PageLayout` title block |
-| Full-screen experience (game, `/login`, legal, marketing arm, Discord activity) | `app/routes/<name>.tsx` (top level) | Nothing — you own the whole viewport                                                    |
+| Type                                                                          | Where the file goes                 | Gets                                                                                    |
+| ----------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| Standard site page (feed, wallet, settings, admin, …)                         | `app/routes/_site/<name>.tsx`       | The site shell (the sidebar and the globe), the skip link, the `PageLayout` title block |
+| Full-screen experience (game, app, `/login`, marketing arm, Discord activity) | `app/routes/<name>.tsx` (top level) | Nothing — you own the whole viewport                                                    |
 
-This split is deliberate. Games, `login`, `secret/*`, the legal pages (`terms`, `privacy`, `cookies`, `copyright`,
-`security`) and `discord/*` are intentionally top-level — do not "fix" them into `_site/`.
+This split is deliberate. Games, apps, `login` and `discord/*` are intentionally top-level: do not "fix" them into
+`_site/`. The legal pages (`terms`, `privacy`, `cookies`, `copyright`, `security`) are in `_site/`.
 
 ---
 
@@ -60,35 +65,39 @@ function ExamplePage() {
 }
 ```
 
-`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it; in the Meniscus
-shell a 32px 600 title with the description in the muted ink and the back link a quiet pill), an optional description,
-an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only when at least one crumb links somewhere:
-a single unlinked crumb would repeat the title), a `headerRight` slot and the content column at the right measure. The
-column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their own; `PageFrame` has no
-gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
-navigation (the sidebar on desktop, the globe on a phone) and the page title scrolls with the page.
+`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it; in the shell a
+poster, as large as fits the column on one line, with the description in the muted ink and the back link a quiet pill),
+an optional description, an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only when at least
+one crumb links somewhere: a single unlinked crumb would repeat the title), a `headerRight` slot and the content column
+at the right measure. The column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their
+own; `PageFrame` has no gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed
+header: the shell owns navigation (the sidebar on desktop, the globe on a phone) and the page title scrolls with the
+page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
 desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
 `<NoMargin />`: the margin's track stays, empty, so the column does not move or widen.
 
 Every page has the same column at a given window width (one frame, `components/shell/site-shell.css` header): 640px from
-1280px, centred on the window between the sidebar and an end track of the same width. A main page redrawn as a set
-([sets](design/sets.md)) may spread over the end track, 912px at 1280, with reading text still at 640; its own sheet
-does it. For every other page there is no `wide` option: a page with grids or tables fits them to the column (auto-fill
-grids, a labelled scrolling region such as `AdminScroll` for a wide table) rather than asking for a wider one.
+1280px, centred on the window between the sidebar and an end track of the same width. A page whose content earns the
+room (games, a map, a cabinet of messages) may take the window up to its end edge with `wide`, 932px at 1280
+([sets](design/sets.md#what-makes-it-rmh-the-same-on-every-set)); reading text stays at 640. Any other page with grids
+or tables fits them to the column (auto-fill grids, a labelled scrolling region such as `AdminScroll` for a wide table)
+rather than asking for a wider one.
 
-Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `backTo?`, `backLabel?`, `breadcrumbs?`, `wrapTitle?`.
+Props: `title`, `children`, `description?`, `rightSidebar?`, `headerRight?`, `backTo?`, `backLabel?`, `breadcrumbs?`,
+`wrapTitle?`, `userText?` (the title is someone's own words, so it takes its own direction), `wide?`.
 
 A page whose content already names itself (a profile, a thread, a conversation) uses `PageFrame`, the same column with
-no header, rather than importing `AnimatedMain` directly. Neither takes a width: reading content is capped at 640px on
-every page by the shell. Do not invent column widths.
+no header, rather than importing `AnimatedMain` directly. Reading content is capped at 640px on every page by the shell.
+Do not invent column widths.
 
 ## Which pattern
 
-These are the patterns the shipped pages use. Follow the one a page already has when you edit it, and reuse one for a
-new page of the same family. They are not the only layouts allowed: a page that none fits, or that deserves better, is
-designed from references (SR1) and put to the owner in its pull request.
+These are the patterns the pages React draws use; a page redrawn as a set has [its own](design/sets.md#built). Follow
+the one a page already has when you edit it, and reuse one for a new page of the same family. They are not the only
+layouts allowed: a page that none fits, or that deserves better, is designed from references (SR1) and put to the owner
+in its pull request.
 
 | Page family                                            | Shipped pattern                                                                                                                           |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -267,7 +276,7 @@ Rules of the road:
 ## 4. Full-screen games/apps
 
 **Apps** (RMHbox, RMHType, RMHStudy, RMHTube, RMHMusic) are not freeform: they share the `--app-*` token contract and
-chrome in `components/shared/` (`app-theme.css`, `AppShell`, `AppHeader`, `AppToaster` + `lib/shared/app-toast`,
+chrome in `components/shared/` (`app-theme.css`, `AppShell`, `AppHeader`, `AppToaster` with `lib/shared/app-toast.ts`,
 `ConnectionStatus`). A new app writes **a palette class and nothing else** — mount `AppShell` with it, use `AppHeader`
 for the app bar. See [`design-language.md`](./design-language.md) §10; writing a sixth shell, header or toast store is
 the exact drift that tier exists to prevent.
@@ -278,9 +287,9 @@ the exact drift that tier exists to prevent.
   namespace).
 - Auth via the same session (`useSession()` from `@/components/Providers`, or a `beforeLoad` redirect).
 - A still path under the Motion setting Still where feasible (canvas/WebGL excluded).
-- The theme class is _suppressed_ on game routes (`THEME_EXCLUDED_ROUTES` in `components/Providers.tsx`) — game UIs use
-  their own palettes, often defined as dedicated variable groups in `globals.css` (e.g. `--temple-*`, `--slice-*`,
-  `--neon-*`).
+- The theme class is _suppressed_ on game routes (`THEME_EXCLUDED_ROUTES` in `lib/prepaint/theme-routes.ts`). Game UIs
+  use their own palettes, as variable groups in the game's stylesheet or `app/globals/tokens-themes.css` (`--slice-*`,
+  `--temple-*`, `--neon-*`).
 - Realtime games connect through `lib/<game>/socket.ts` singletons — see `server/CLAUDE.md` for ports, paths, and event
   naming.
 

@@ -25,6 +25,11 @@ a picture, and none shows the site's own except the home page:
    open it, so it gives `noindexHead` a description. `components/seo/page-preview.ts` fills in the tags of any page
    whose head gave none, from its title and description.
 
+A page drawn by Rust says the same through `Head` (`web-rs/crates/ui/src/pages/page.rs`): title, description, path and,
+where it has one, its own `image`. `rmh-web` writes the tags `buildMeta` writes, and with no `image` it names the card
+of section 4 (`Bridge::card`). That card is drawn from the React version of the page, so the two keep one title and
+description.
+
 What holds it:
 
 - `testing/integration/page-previews.test.ts` (CI's integration job) opens every page in the sitemap and every fixed
@@ -59,7 +64,7 @@ any page and has no CSS custom properties to read. `lib/og/__tests__/frame.test.
 
 Geometry goes through `SCALE = 2`. A card is displayed at roughly half its rendered size in every unfurl that matters
 (Discord ~500px, Twitter ~600px, iMessage ~340px), so the 28px radius is drawn at 56px in order to _arrive_ at 28. The
-faces are the site's own files, copied into `public/fonts/og/`.
+faces are the site's own files, copied into `public/fonts/og/`; 600 is drawn from the 500 file, as on the site.
 
 References (SR1), for ideas and measurements only: Cardenden Boy (a rounded, soft-shadowed sheet on a quiet pale ground,
 small data in the corners), MTX Finance (a dotted planet that runs off the edge) and Unfable Studio (pills, one filled,
@@ -69,8 +74,8 @@ same dark water, lights, limb and necks, with the ember as the drop that is chos
 ### Changing the design
 
 Link-preview services cache an image by its URL, often for weeks. Every card URL therefore carries the design's version,
-`?v=${OG_CARD_VERSION}` (`lib/og/static-cards.ts`, added by `ogCardPath` and `staticCardImage`). When the look of the
-cards changes, bump it so every page's `og:image` becomes a new URL, and run `pnpm og:cards` to redraw the one
+`?v=${OG_CARD_VERSION}` (`lib/og/static-card-index.ts`, added by `ogCardPath` and `staticCardImage`). When the look of
+the cards changes, bump it so every page's `og:image` becomes a new URL, and run `pnpm og:cards` to redraw the one
 pre-rendered file, `public/images/og/default.png`.
 
 The elections card (`lib/og/elections-card.server.tsx`) keeps the elections app's own look, as the full-screen apps do
@@ -85,38 +90,47 @@ its own card in the microsite's keynote look (`lib/og/ai-card.server.tsx`, `AI_C
 photograph or plate, one `STATIC_CARDS` entry per page under `/adaptive-intelligence` (each model and study included,
 named by its `$param` route), held to the page registry and the palette by `lib/og/__tests__/ai-card.test.ts`. RMH
 Deadlock's cards are `lib/og/deadlock-card.server.tsx` (`DEADLOCK_CARD_VERSION`), in the tracker's look: the patina
-night, the RMHLOCK wordmark in Cinzel and every figure in Sofia Sans Extra Condensed (`public/fonts/og/Cinzel-800.ttf`,
-`SofiaSansExtraCondensed-*.ttf`), a hero's collage behind the words and the hero's card cut to the game's card frame in
-brass. The `deadlock` section card is drawn from the live stack (the leader the stack page leads with, today then the
-week, and the stack's figures; the static copy when nobody has played this week), and the player and match pages have
-their own cards. The palette is held equal to `features/deadlock/ui/deadlock.css` by
-`lib/og/__tests__/deadlock-card.test.ts`.
+night, the RMHLOCK wordmark in VALVE Oracle and every figure in VALVE Pulp (`public/fonts/og/ValveOracle-600.ttf`,
+`ValvePulp-700.ttf`), a hero's collage behind the words and the hero's card cut to the game's card frame in brass. The
+`deadlock` section card is drawn from the live stack (the leader the stack page leads with, today then the week, and the
+stack's figures; the static copy when nobody has played this week), and the player and match pages have their own cards.
+The palette is held equal to `features/deadlock/ui/deadlock.css` by `lib/og/__tests__/deadlock-card.test.ts`. RMH
+Research's paper, researcher and field cards are `lib/og/research-card.server.tsx` (`RESEARCH_CARD_VERSION`), in the
+paper's look and Literata, held to `components/rmh-research/paper/paper.css` by
+`lib/og/__tests__/research-card.test.ts`. RMH Calculator's card is in the shared frame with a version of its own
+(`CALC_CARD_VERSION`).
 
 ---
 
 ## 2. The modules
 
-| File                              | What it is                                                                                                                                                                                                                                                                                                                  |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/og/card.server.ts`           | **The one way to draw a card**, `renderCard(node, { width, height, fonts })`, on Takumi (`lib/og/__tests__/card.test.ts` fails a second import of the renderer). Sets `box-sizing: border-box` on every element, because the cards are written for it, draws emoji from the bundled pictures, and never touches the network |
-| `lib/og/fonts.server.ts`          | Reads the cards' faces from `public/fonts/og/` (no network): PP Neue Montreal and DM Mono for the shared frame, Geist and the apps' own. Also used by `lib/discord-activity-image.tsx` and `scripts/gen-pwa-icons.tsx`. Rebuild with `python3 scripts/gen-og-fonts.py`                                                      |
-| `lib/og/shared.server.ts`         | The shared frame's faces (via `fonts.server.ts`), the avatar fetcher, `stripEmoji`/`truncate`, the palette and `SCALE`                                                                                                                                                                                                      |
-| `lib/og/media.server.ts`          | **Pictures.** Resolves a stored object / `public/` path / remote URL to bytes, then re-encodes to the exact box the card draws                                                                                                                                                                                              |
-| `lib/og/collage.ts`               | The 1–4 photo grid, as geometry. Client-safe, so the "every tile is inside the box" rule is testable                                                                                                                                                                                                                        |
-| `lib/og/post-visibility.ts`       | **The one rule** deciding whether a post's card, description and title may show the post. Client-safe                                                                                                                                                                                                                       |
-| `lib/og/chrome.server.tsx`        | The design system: `brandMark` (the favicon), `cardFrame`, `paneBox` and `pane`, `meta`, `inset`, `statChips`, `avatarDisc`, `framedImage`, `mediaTag`, `verifiedBadge`, `kicker`, `fitText`, `linesOf`, `frameMetrics`                                                                                                     |
-| `lib/og/page-card.server.tsx`     | **The generic card.** Kicker + title + subtitle + byline + stats + optional `art`, landscape or story. Most cards are this                                                                                                                                                                                                  |
-| `lib/og/post-image.server.tsx`    | The post card — author, text, **the attached pictures**, poll, quote, engagement                                                                                                                                                                                                                                            |
-| `lib/og/post-story.server.tsx`    | The 1080×1920 post card for stories                                                                                                                                                                                                                                                                                         |
-| `lib/og/profile-image.server.tsx` | The profile card — avatar, name, bio, followers/posts                                                                                                                                                                                                                                                                       |
-| `lib/og/stat-card.server.tsx`     | Shared moments; a thin mapping onto the generic card                                                                                                                                                                                                                                                                        |
-| `lib/og/static-cards.ts`          | **Data**: the cards written for the sections' front pages. Client-safe                                                                                                                                                                                                                                                      |
-| `scripts/gen-og-cards.tsx`        | Renders the static cards into `public/images/og/` (`pnpm og:cards`)                                                                                                                                                                                                                                                         |
-| `lib/seo.ts`                      | `buildMeta`, `buildCanonical`, `ogCardPath`, `absoluteUrl`, and the section-card lookup                                                                                                                                                                                                                                     |
+| File                                                 | What it is                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/og/card.server.ts`                              | **The one way to draw a card**, `renderCard(node, { width, height, fonts })`, on Takumi (`lib/og/__tests__/card.test.ts` fails a second import of the renderer). Sets `box-sizing: border-box` on every element, because the cards are written for it, draws emoji as pictures (`fallback-glyphs.server.ts`: Twemoji, fetched once and cached for a week), and fetches nothing else. A script its faces lack draws as boxes |
+| `lib/og/fonts.server.ts`                             | Reads the cards' faces from `public/fonts/og/` (no network): PP Neue Montreal and DM Mono for the shared frame, Geist and the apps' own. Also used by `lib/discord-activity-image.tsx` and `scripts/gen-pwa-icons.tsx`. Rebuild with `python3 scripts/gen-og-fonts.py`                                                                                                                                                      |
+| `lib/og/shared.server.ts`                            | The shared frame's faces (via `fonts.server.ts`), the avatar fetcher, `cardText`/`truncate`, the palette and `SCALE`                                                                                                                                                                                                                                                                                                        |
+| `lib/og/media.server.ts`                             | **Pictures.** Resolves a stored object / `public/` path / remote URL to bytes, then re-encodes to the exact box the card draws                                                                                                                                                                                                                                                                                              |
+| `lib/og/render.server.ts`                            | `dedupeOgRender`: callers asking for one card at once share its render, and every render waits its turn at the process's CPU gate                                                                                                                                                                                                                                                                                           |
+| `lib/og/rate-limit.server.ts`                        | `OG_RATE_LIMIT`, one limit shared by nearly every card route (`elections`, `music`, `wiki` and `research` name `read` themselves)                                                                                                                                                                                                                                                                                           |
+| `lib/og/collage.ts`                                  | The 1–4 photo grid, as geometry. Client-safe, so the "every tile is inside the box" rule is testable                                                                                                                                                                                                                                                                                                                        |
+| `lib/og/post-visibility.ts`                          | **The one rule** deciding whether a post's card, description and title may show the post. Client-safe                                                                                                                                                                                                                                                                                                                       |
+| `lib/og/chrome.server.tsx`                           | The design system: `brandMark` (the favicon), `cardFrame`, `paneBox` and `pane`, `meta`, `inset`, `statChips`, `avatarDisc`, `framedImage`, `mediaTag`, `verifiedBadge`, `kicker`, `fitText`, `linesOf`, `frameMetrics`                                                                                                                                                                                                     |
+| `lib/og/page-card.server.tsx`                        | **The generic card.** Kicker + title + subtitle + byline + stats + optional `art`, landscape or story. Most cards are this                                                                                                                                                                                                                                                                                                  |
+| `lib/og/post-image.server.tsx`                       | The post card — author, text, **the attached pictures**, poll, quote, engagement                                                                                                                                                                                                                                                                                                                                            |
+| `lib/og/post-story.server.tsx`                       | The 1080×1920 post card for stories                                                                                                                                                                                                                                                                                                                                                                                         |
+| `lib/og/profile-image.server.tsx`                    | The profile card — avatar, name, bio, followers/posts                                                                                                                                                                                                                                                                                                                                                                       |
+| `lib/og/profile-card.server.tsx`                     | Not a link preview: the profile card a member downloads, with a QR code (`/api/profile/$id/card`)                                                                                                                                                                                                                                                                                                                           |
+| `lib/og/stat-card.server.tsx`                        | Shared moments; a thin mapping onto the generic card                                                                                                                                                                                                                                                                                                                                                                        |
+| `lib/og/static-card-index.ts`                        | Path to card, and every card family's version. In the browser's bundle, so it holds no copy                                                                                                                                                                                                                                                                                                                                 |
+| `lib/og/page-facts.server.ts`, `lib/og/page-copy.ts` | The page card's title, description and picture, read off the page                                                                                                                                                                                                                                                                                                                                                           |
+| `lib/og/static-cards.ts`                             | **Data**: the cards written for the sections' front pages. Client-safe                                                                                                                                                                                                                                                                                                                                                      |
+| `scripts/gen-og-cards.tsx`                           | Renders the home page's card, `public/images/og/default.png` (`pnpm og:cards`)                                                                                                                                                                                                                                                                                                                                              |
+| `lib/seo.ts`                                         | `buildMeta`, `buildCanonical`, `ogCardPath`, `absoluteUrl`, and the section-card lookup                                                                                                                                                                                                                                                                                                                                     |
 
 ### Card routes
 
-Dynamic cards are `GET /api/og/<kind>/<id>`, all `auth: 'none'`, all returning `image/png` with a long `Cache-Control`:
+Dynamic cards are `GET /api/og/<kind>/<id>`, registered endpoints in `lib/og/api/`, all `auth: 'none'`, all returning
+`image/png` with a long `Cache-Control`:
 
 `page` (any page, from itself: section 4) · `post` · `post/$id/story` · `profile` · `replay` · `moment` · `game` · `app`
 · `blog` · `job` · `section` · `build` · `story` · `album` · `music` (a shared RMH Music result: ten minutes, not
@@ -131,10 +145,14 @@ carries no content warning; ten minutes, not immutable, so deleting the post tak
 (an RMH Deadlock player page, in the tracker's design: the name, rank, all-time matchmade win rate, KDA, souls a minute
 and games, the last ten results and the most played hero; a 404 for an id that is not an account or an account the
 upstream does not know) · `deadlock-match` (an RMH Deadlock match page: the winning side, mode and length, whether the
-stack took it, and both sides' players by souls)
+stack took it, and both sides' players by souls) · `research/<kind>/<id>` (`lib/rmh-research/api/`, named by
+`lib/rmh-research/og.ts`)
 
-Reference them through **`ogCardPath(kind, id)`** rather than by writing the path — that keeps the set of pages with a
-real card greppable, and stops a route pointing at an endpoint that no longer exists.
+Three take no id and are not in `ogCardPath`: `elections`, `sohumtracker` (the page and any period of it) and `wiki`
+(`?page=Title`, for the pages of the wiki, which points its own `og:image` here).
+
+Reference the rest through **`ogCardPath(kind, id)`** rather than by writing the path — that keeps the set of pages with
+a real card greppable, and stops a route pointing at an endpoint that no longer exists.
 
 ---
 
@@ -191,8 +209,8 @@ In order of preference:
    `appRouteHead` points `og:image` at that file with the same declared 1200×630 and large Twitter card, and
    `/api/og/app/<id>` 302s to it so the old card URL shows the same picture. Such a file lives in `public/images/og/`
    (outside the image-variants manifest), is a PNG under ~400 KB, and `og-cards.test.ts` checks its size.
-2. **A raw picture**, when there is genuinely nothing to frame it with — a devlog hero image, an album cover. Pass it as
-   `image` and `imageSize: null`, since it is not 1200×630.
+2. **A raw picture**, when the page has one that is its own: a blog post's cover, a news article's photo, a community's
+   icon. Pass it as `image` and `imageSize: null`, since it is not 1200×630.
 3. **A section card**, on a section's front page: an entry in `lib/og/static-cards.ts` whose `path` is exactly the
    page's. Section cards are **rendered on request** by `/api/og/section/$file`, with the figures read live
    (`lib/og/catalog-stats.ts`, `lib/og/live-stats.server.ts`): "25 to play" is the catalog's number, not the one that
@@ -215,8 +233,7 @@ In order of preference:
 
 `buildMeta` also guarantees three things no route has to remember:
 
-- `og:image` is **absolute** (a relative one is ignored by crawlers — several routes were emitting them, so those links
-  unfurled with no image at all);
+- `og:image` is **absolute** (a relative one is ignored by crawlers);
 - `og:image:width`/`height` are declared, so consumers pick the large-image layout immediately instead of reflowing when
   the fetch lands;
 - `twitter:card` follows the **image size**, not the route — a `summary_large_image` pointing at a 400px avatar renders
@@ -241,11 +258,12 @@ game madness!") and no second sentence that restates the first.
 
 ### Adding a dynamic card
 
-1. Add a route under `app/routes/api/og/<kind>/`, using `defineHandler({ auth: 'none' })`.
+1. Add `lib/og/api/og.<kind>.$id.server.ts`: `apiRoute` with
+   `defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT })`. Run `pnpm api:routes`.
 2. Build a `PageCardData` and call `renderPageCard` — reach for a bespoke renderer only when the layout genuinely isn't
    kicker/title/subtitle/stats.
 3. Add the kind to `ogCardPath`'s union in `lib/seo.ts`.
-4. Point the page's `head()` at it via `ogCardPath`.
+4. Point the page's `head()` at it via `ogCardPath`, and the `image` of its Rust page's `Head` at the same address.
 
 **Cache keys must contain everything drawn.** Most callers use an id plus an `updatedAt`; the post and profile cards
 bucket their engagement counts so ordinary churn doesn't re-render a card whose visible figure hasn't changed.

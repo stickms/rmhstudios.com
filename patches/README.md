@@ -44,13 +44,12 @@ branch, so `+(*)`, `+(*a)` or `*(?*)` compiled to a nested unbounded quantifier.
 contains a nested extglob. Risky extglobs fall back to the existing escaped-literal output. The `+(*(a)|*(b))`
 char-class optimisation is unchanged.
 
-`pnpm audit` only matches version ranges, so `package.json` carries
-`pnpm.auditConfig.ignoreGhsas: ["GHSA-fc5q-39xc-vjpf"]`. When picomatch publishes a fixed release, remove the audit
-ignore and this patch together, and confirm with `pnpm audit --prod --audit-level=high`.
-`lib/__tests__/picomatch-redos.test.ts` covers the behaviour.
+`pnpm audit` only matches version ranges, so `pnpm-workspace.yaml` lists GHSA-fc5q-39xc-vjpf under
+`auditConfig.ignoreGhsas`. When picomatch publishes a fixed release, remove the audit ignore and this patch together,
+and confirm with `pnpm audit --prod --audit-level=high`. `lib/__tests__/picomatch-redos.test.ts` covers the behaviour.
 
 The ignore hides every copy of picomatch, not only the patched one, so two things keep it honest: `anymatch>picomatch`
-is overridden to 4.0.7 in `package.json` (i18next-cli's chain used to pull an unpatched picomatch 2.3.2 that the
+is overridden to 4.0.7 in `pnpm-workspace.yaml` (i18next-cli's chain used to pull an unpatched picomatch 2.3.2 that the
 ignore was hiding), and `lib/__tests__/audit-ignores.test.ts` fails if an ignored advisory has no patch or if any
 picomatch version in the lockfile is not the patched one.
 
@@ -59,26 +58,26 @@ picomatch version in the lockfile is not the patched one.
 `@tanstack/react-router@1.171.0` `Asset.tsx` `Script` keeps a head script from running twice by looking for an inline
 script in the document with the same text, type and nonce. It read the nonce with `getAttribute('nonce')`, but browsers
 blank a connected element's `nonce` content attribute (nonce hiding; the value stays on the `.nonce` property), so on a
-page served with a CSP nonce no script ever matched. Root `head()` returns new `attrs` objects on each navigation, so the
-effect re-ran and appended the pre-paint script (`lib/prepaint`) again: every client navigation re-ran every pre-paint
-step inside the view transition's update. Its `lang` and `dir` writes restyled the whole page, and the media-reveal step
-added another pair of capture listeners on `document` each time. The patch compares `el.nonce` (falling back to the
-attribute). Drop it once upstream reads the property.
+page served with a CSP nonce no script ever matched. Root `head()` returns new `attrs` objects on each navigation, so
+the effect re-ran and appended the pre-paint script (`lib/prepaint`) again: every client navigation re-ran every
+pre-paint step inside the view transition's update. Its `lang` and `dir` writes restyled the whole page, and the
+media-reveal step added another pair of capture listeners on `document` each time. The patch compares `el.nonce`
+(falling back to the attribute). Drop it once upstream reads the property.
 
 # TanStack router plugin: `head` split out of the entry with the component
 
 The route tree imports every route module, so whatever a route keeps outside its component is in the entry chunk that
 every page loads. `@tanstack/router-plugin@1.170.1` can split `loader` and the four components, not `head`, so ~600
 pages' titles, descriptions, JSON-LD and the helpers they call were in it. The patch adds `head` to the splitter's table
-(the same `lazyFn` strategy `loader` has) and puts it in the default group with `component`: one chunk, no extra request.
-The entry went from 224 to 192 KB brotli, and a page's own record from a median 255 to 88 bytes.
+(the same `lazyFn` strategy `loader` has) and puts it in the default group with `component`: one chunk, no extra
+request. The entry went from 224 to 192 KB brotli, and a page's own record from a median 255 to 88 bytes.
 
-It costs no waiting. The router calls `head` after the loader and awaits it, and by then it has asked for the component's
-chunk; on hydration it loads that chunk first anyway. A `head` that is an exported binding, or a method (`head() {}`),
-stays in the entry. Tests read `Route.options.head` from source, where it is still the plain function.
+It costs no waiting. The router calls `head` after the loader and awaits it, and by then it has asked for the
+component's chunk; on hydration it loads that chunk first anyway. A `head` that is an exported binding, or a method
+(`head() {}`), stays in the entry. Tests read `Route.options.head` from source, where it is still the plain function.
 
-The plugin also re-parsed a split call as plain JavaScript, which turns `definePage<Data>({ … })` into two comparisons and
-the page into a server error; the patch parses it as TypeScript, as the rest of the file is.
+The plugin also re-parsed a split call as plain JavaScript, which turns `definePage<Data>({ … })` into two comparisons
+and the page into a server error; the patch parses it as TypeScript, as the rest of the file is.
 
 `lib/__tests__/route-head-split.test.ts` compiles a route through the installed plugin, and the bundle budget
 (`scripts/check-bundle-budget.ts`) holds the result. Drop the patch if upstream makes `head` splittable: then set

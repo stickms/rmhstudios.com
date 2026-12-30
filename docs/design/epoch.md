@@ -29,6 +29,10 @@ What follows from it:
 
 ## The passage, from one page to the next
 
+This is the move from a page that Rust draws to another ([page moves](../web-rs.md#page-moves)). From one to a page it
+does not draw a document is loaded. From a page that React draws every move in the site stays with React's router, and
+from one place to another the column swings round the globe in a view transition (`lib/orbit-transition.ts`).
+
 | When                  | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The press             | The place's colour opens as a drop under the hand and the space starts to turn. Over the drop comes the next page's own space, so a page that is slow leaves no empty window. A page whose colour is its own (a profile, a tag) waits for the document. The page sets off on the globe's arm and fades to a third in 110 ms, which is where it waits for a page that is slow. All of that is one animation, held until the page is let go: Chromium drops one that ended while the page's thread was busy, and the page stood there whole again |
@@ -77,7 +81,9 @@ moment when one picture takes over from another. The title is as large as the co
   `web-rs/crates/ui/src/fibres.rs` for the document, held equal by `fibres.json`. A circle of the sphere is seen as a
   circle, and a circle in perspective is an ellipse, so a thread is four numbers and not a string of points.
 - **Where a page looks from** is `lib/planet/space/views.json`: twelve numbers a page, read by both. A new page gets a
-  view nobody has. Its room is on the end side, under the title.
+  view nobody has. Its room is on the end side, under the title. Its name goes with its address in
+  `web-rs/crates/ui/src/ground.rs` and in `lib/planet/space/sets.ts` (`NEAR`, where the address is another word), and
+  its colour is a `[data-set='…']` rule in `web-rs/crates/ui/sheets/ground.css`.
 - **The document has it already.** The server draws it as three sheets of SVG, under 12 KB together: the ribbons and the
   two families of threads. It is there with the first paint and without a script, and it is the only picture there is:
   until 2026-12-30 a worker's canvas took its place a moment later, as large as the window and at 60 frames a second.

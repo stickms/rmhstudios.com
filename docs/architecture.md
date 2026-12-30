@@ -18,12 +18,14 @@
  (Rust, then (Socket.IO) (Socket.IO)  (Socket.IO)      │
   Nitro SSR)                                           │
    │                                                   │
-   │  ladder-worker · medschools · jobs │
+   │  ladder-worker · medschools-worker · jobs         │
    │     (Node crons + pg-boss backbone, no port)      │
    │                                                   │
    │    (jobs also holds the Discord bot's gateway)    │
    │                                                   │
    │  status:7008 (Go)   assets:7007 (Go)              │
+   │  exchange:7020 (Rust, /exchange-ws/)              │
+   │  crossing (Rust, UDP)   wiki:7010                 │
    │  redis / redis-state (infra; minio = local-s3)    │
    ▼                                                   ▼
  PostgreSQL                                     R2/S3 (media)
@@ -31,9 +33,11 @@
 
 **Production is a hybrid runtime.** In the web container a Rust server answers first: it draws the pages that have moved
 to Rust and passes the rest, and the whole API, to the Node workers behind it ([the Rust web server](web-rs.md)). Node
-runs every user-facing realtime hub and every background worker (the jobs worker holds the Discord bot too); Go runs
-only the status dashboard and asset streaming. All container ports bind to `127.0.0.1`; Apache is the only front door.
-RMHMusic (the piano & guitar learning app) has no hub or socket handler: it is web tier only, over HTTP routes.
+runs the realtime hubs and every background worker (the jobs worker holds the Discord bot too); Go runs only the status
+dashboard and asset streaming. Two Rust services stand apart, each behind a compose profile: RMexcHange's engine
+(`exchange`) and the UDP way between players of [hosted worlds](hosted-worlds.md) (`crossing`). All container ports bind
+to `127.0.0.1` and Apache is the front door; only the crossing answers the internet itself. RMHMusic (the piano & guitar
+learning app) has no hub or socket handler: it is web tier only, over HTTP routes.
 
 The former **full-Go topology** — a `gateway` fronting Go hubs (gamehub/rmhbox/rmhtube and the old listening-party
 rmhmusic hub) with a Redis backplane, plus its Helm chart and k8s manifests — was **removed in the rewrite** (design
@@ -73,8 +77,8 @@ stays offline until the roll-forward. If that rollback has to last, put `DISCORD
 ### Diagrams
 
 Rendered by GitHub and by the docs site (`sphinxcontrib-mermaid`). Dashed edges are optional or dormant paths
-(`redis-state`, `pgbouncer`, direct-to-R2 media, path-filtered workflows). Keep these in step with `docker-compose.yml`,
-`deploy.sh` and `.github/workflows/` — when they disagree, the files win.
+(`redis-state`, `pgbouncer`, direct-to-R2 media, workflows that run only for some changes). Keep these in step with
+`docker-compose.yml`, `deploy.sh` and `.github/workflows/` — when they disagree, the files win.
 
 **Runtime — what serves a request**
 
@@ -109,6 +113,13 @@ flowchart LR
       ASSET["assets :7007<br/>range-aware R2 streaming"]
     end
 
+    subgraph Rust["Rust services (compose profiles)"]
+      EXCH["exchange :7020<br/>matching engine"]
+      CROSS["crossing<br/>UDP 24600 to 25000"]
+    end
+
+    WIKI["wiki :7010<br/>MediaWiki (profile)"]
+
     subgraph Data["Data plane"]
       RED[("redis<br/>LRU cache")]
       REDS[("redis-state<br/>durable · dormant")]
@@ -139,6 +150,11 @@ flowchart LR
   AP -->|"/socket/"| SOCK
   AP -->|"/rmhbox-ws/"| BOX
   AP -->|"/rmhtube-ws/"| TUBE
+  AP -->|"/exchange-ws/"| EXCH
+  AP -->|"wiki vhost"| WIKI
+  WEB -->|"/api/v1/exchange"| EXCH
+  EXCH --> PG
+  B -.->|"hosted worlds, UDP"| CROSS
 
   WEB --> PG
   WEB --> RED
@@ -173,27 +189,25 @@ flowchart LR
 flowchart LR
   DEV["Developer / agent<br/>pnpm check:consistency<br/>(pre-commit gate)"] -->|PR| PR
 
-  subgraph PRCI["PR checks — web-ci.yml (parallel, ~2 min)"]
-    PR["Pull request"] --> TC["typecheck + lint<br/>+ docs freshness"]
-    PR --> T1["test (1/2)"]
-    PR --> T2["test (2/2)"]
-    PR --> BLD["build<br/>+ bundle budgets"]
-    PR --> AUD["audit"]
-    PR --> INT["integration<br/>built app + Postgres"]
-    PR --> REV["senior-review<br/>(LLM)"]
-    PR -.->|path-filtered| OTHER["go · database · compose<br/>· epic workflows"]
+  subgraph PRCI["PR checks (parallel)"]
+    PR["Pull request"] --> CHK["web-ci.yml → ci-checks.yml<br/>typecheck · lint + docs freshness<br/>test (1/3 to 3/3) · audit · web-rs<br/>and go-test, migrations"]
+    PR --> CAND["candidate-image.yml<br/>the production images, built once<br/>then smoke + integration against them"]
+    PR --> REV["senior-review<br/>(advisory)"]
+    PR -.->|path-filtered| OTHER["database · compose · epic<br/>· product · game suites"]
   end
 
   PRCI -->|merge| MAIN["main"]
 
   subgraph DEPLOY["deploy.yml (parallel)"]
-    MAIN --> CI["ci: typecheck · lint · unit"]
+    MAIN --> CI["ci: ci-checks.yml"]
     MAIN --> INT2["integration (merged commit)"]
-    MAIN --> IMG["build: 2 ARM64 images<br/>buildx bake → GHCR"]
+    MAIN --> IMG["build: 3 ARM64 images<br/>buildx bake → GHCR"]
+    MAIN --> REST["go-test · assets → R2"]
     IMG -.->|live CI checklist| DISC2["Discord embed"]
     CI --> GATE{"deploy-gate<br/>all green?"}
     INT2 --> GATE
     IMG --> GATE
+    REST --> GATE
     MAIN --> CHG{"changes:<br/>promote the PR's<br/>tested images?"}
     CHG -->|"yes: skip ci, integration, build"| REL{"release-promoted<br/>go-test + assets green?"}
   end
@@ -211,31 +225,33 @@ flowchart LR
   VPSD -.->|stage checklist| DISC2
 ```
 
-## 2. Images: two, from one Dockerfile
+## 2. Images: web, full and exchange
 
-The root `Dockerfile` builds both production images; `vite build` runs once:
+The root `Dockerfile` builds the first two, and `vite build` runs once for them. `docker-bake.hcl` names all three:
 
-| Image                   | Target        | Contents                                                                                                                                          | Runs                                              |
-| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `rmhstudios-app` (slim) | `runner`      | The Rust web server (`web-rs/rmh-web`) + Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                               | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
-| `rmhstudios-app-full`   | `runner-full` | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                    |
+| Image                   | Target                | Contents                                                                                                                                          | Runs                                                                           |
+| ----------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `rmhstudios-app` (slim) | `runner`              | The Rust web server and the crossing (`web-rs/`) + Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                     | web, socket, rmhbox, rmhtube, ladder-worker, medschools-worker, jobs, crossing |
+| `rmhstudios-app-full`   | `runner-full`         | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                                                 |
+| `rmhstudios-exchange`   | `exchange/Dockerfile` | `rmx-server`, RMexcHange's engine                                                                                                                 | exchange                                                                       |
 
 Inside `runner`, the Vite build (`vite-builder`) produces only the per-commit layers. The verbatim `public/` files and
 Nitro's `.gz` of them form the static layer, which comes from its own stage, `public-static`. That stage reads `public/`
 and the image variants, so it stays cached until they change. The bundle budget, the entry-composition guard and the
 check that the static layer equals what the build would have shipped all run side by side in `build-gates`, a sibling
-stage of the runner. The runner copies one empty directory from it, so no image exists unless the gates pass; that edge
-also keeps the gates on the image's critical path, overlapping only the runner's copies from `vite-builder`. In the
-build, Tailwind runs in the client environment only, and the server bundles take the entry sheets' URLs from the client
-build (`vite.config.ts`). Every environment keeps fonts out of stylesheets, so the other `*.css?url` sheets compile to
-the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that every sheet
-the server render links exists in the client output.
+stage of the runner. The Rust web server and its browser code come from two stages beside it, `rust-builder` and
+`rust-client`, which need nothing of the Vite build. The runner copies one empty directory from `build-gates`, so no
+image exists unless the gates pass; that edge also keeps the gates on the image's critical path, overlapping only the
+runner's copies from `vite-builder`. In the build, Tailwind runs in the client environment only, and the server bundles
+take the entry sheets' URLs from the client build (`vite.config.ts`). Every environment keeps fonts out of stylesheets,
+so the other `*.css?url` sheets compile to the same bytes, and the same name, on client and server.
+`scripts/check-ssr-css-hash.mjs` then checks that every sheet the server render links exists in the client output.
 
 ### The web container
 
-`server/web-cluster.mjs` starts the Rust web server on the container's port and two Node workers on the loopback behind
-it. The Rust server draws the pages that have moved to Rust and passes every other request on:
-[the Rust web server](web-rs.md).
+`server/web-cluster.mjs` starts the Rust web server on the container's port and two Node workers (`WEB_WORKERS`) on the
+loopback behind it, on that port + 10000. The Rust server draws the pages that have moved to Rust and passes every other
+request on: [the Rust web server](web-rs.md).
 
 ### Why the services run on Node
 
@@ -266,13 +282,13 @@ Try Bun again when it honours an undici `Agent` and the host can give each web c
 
 ## 3. Deploy pipeline (push → production)
 
-**Browser WebAssembly.** A few games load WebAssembly in the browser (for example `features/mjify/engine/core-loader.ts`
-and `features/balatro/engine/runtime.ts`), so the Apache policy in `deploy/apache/rmhstudios.conf` allows
-`'wasm-unsafe-eval'` in `script-src`. Updating the app image does not update the host vhost: an operator syncs the
-canonical config, validates it and reloads Apache. `deploy.sh` warns when the live policy lacks the permission. The
-build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were removed with the 3D world.
+**Browser WebAssembly.** The pages drawn by Rust and a few games load WebAssembly in the browser (for example
+`features/mjify/engine/core-loader.ts` and `features/balatro/engine/runtime.ts`), so the Apache policy in
+`deploy/apache/rmhstudios.conf` allows `'wasm-unsafe-eval'` in `script-src`. Updating the app image does not update the
+host vhost: an operator syncs the canonical config, validates it and reloads Apache. `deploy.sh` warns when the live
+policy lacks the permission.
 
-1. **Trigger:** push to `main` → `.github/workflows/deploy.yml` builds the two images on a native ARM64 runner, pushes
+1. **Trigger:** push to `main` → `.github/workflows/deploy.yml` builds the three images on a native ARM64 runner, pushes
    them to GHCR tagged with the commit SHA, then POSTs an HMAC-signed request to the VPS webhook receiver
    (`webhook-server.cjs`), which runs `./deploy.sh production <sha>`. (A newer commit to `main` **cancels** the
    in-progress _build_ and starts fresh — `concurrency: cancel-in-progress`, keyed by ref so branch dispatches don't
@@ -288,10 +304,10 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
 2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set
    by the `release-completion` job in `deploy.yml`):
    - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
-   - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
-     the git SHA for rollback); an image already on disk by its approved digest (prefetched) is not pulled again, and
-     the routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container sizes
-     the DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container from the new image when it
+   - **pull** the GHCR images for `<sha>` and retag them to the local names compose expects (also tagged with the git
+     SHA for rollback); an image already on disk by its approved digest (prefetched) is not pulled again, and the
+     routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container sizes the
+     DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container from the new image when it
      cannot, or when the env file, `docker-compose.yml` or `hotswap-web.sh` changed since it was created, or its
      database settings differ from the env file's)
    - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is
@@ -348,21 +364,22 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
 
 ## 4. CI
 
-The workflows (count: `workflows` in `_generated/facts/ci.json`) live in `.github/workflows/` — the fleet was
-consolidated in the rewrite, and this table used to describe the ~45-workflow one that preceded it
-(`typecheck-server.yml`, `vitest-coverage.yml`, `codeql.yml` and the granular linter/scanner set are all gone).
-`ls .github/workflows/` is the truth; this is what each one gates:
+The workflows (count: `workflows` in `_generated/facts/ci.json`) live in `.github/workflows/`. The ones that test, and
+which of them block, are in [testing](testing.md#ci). The rest:
 
-| Workflow                               | Gates                                                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy.yml`                           | CD — push to `main` → build + push images to GHCR → trigger VPS listener (above). Its in-workflow `ci` job re-runs typecheck/lint/tests and its `integration` job the integration suite on the merge result — all block the deploy. The Discord embed shows a live CI checklist (`.github/scripts/ci-checklist.sh`) before the VPS stages take over.                                                             |
-| `web-ci.yml`                           | Frontend gate on PRs: `tsc -b` (`pnpm typecheck`) + `oxlint` + docs freshness + `pnpm test` (check job — **all blocking**), `build:frontend:sourcemap` + the two size gates (build job), `pnpm audit --prod` (audit job), `pnpm test:integration` against the booted app + Postgres (integration job, blocking)                                                                                                  |
-| `epic-tests.yml`                       | The epic content-build suite (`pnpm test:epic`) with a Chromium install; path-filtered to `scripts/epic/**`                                                                                                                                                                                                                                                                                                      |
-| `go-test.yml`                          | Go fleet: the Bazel test, called by `deploy.yml`'s `go-test` job (gates the release) and by `web-ci.yml` on every pull request (diffing against its base; `go-credit` then posts `ci/go-verified-tree` for the tree). Skips the Bazel checkout and test (the job still succeeds) when `go-changes.mjs` finds no Go-relevant change, or on a push whose pull request passed it on the same tree (`go-credit.mjs`) |
-| `senior-review.yml`                    | LLM review gate on PRs (Claude Opus over the diff; fails on a FAIL verdict; short-circuits green for non-owner authors)                                                                                                                                                                                                                                                                                          |
-| `synthetic-perf.yml`                   | Lighthouse runs against the deployed site, scored by `scripts/ci/synthetic-perf-report.mjs`                                                                                                                                                                                                                                                                                                                      |
-| `i18n-translate.yml`                   | Every push to `main` that changes the English strings, or by hand: machine-translates missing and changed `en` keys into the 8 other shipped locales and commits them to the `i18n/catalogs` branch (no PR), then redeploys `main` once the push's own deploy is over. Image builds copy that branch in with `scripts/i18n-pull.sh` (`docs/translations.md`)                                                     |
-| `compose-validate.yml`, `database.yml` | Build/deploy guards — `docker compose config`, `pnpm db:verify` (migrations and schema agree)                                                                                                                                                                                                                                                                                                                    |
+| Workflow                                                                 | Gates                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy.yml`                                                             | CD — push to `main` → build + push images to GHCR → trigger VPS listener (above). Its in-workflow `ci` job re-runs typecheck/lint/tests and its `integration` job the integration suite on the merge result — all block the deploy. The Discord embed shows a live CI checklist (`.github/scripts/ci-checklist.sh`) before the VPS stages take over.                                                             |
+| `go-test.yml`                                                            | Go fleet: the Bazel test, called by `deploy.yml`'s `go-test` job (gates the release) and by `web-ci.yml` on every pull request (diffing against its base; `go-credit` then posts `ci/go-verified-tree` for the tree). Skips the Bazel checkout and test (the job still succeeds) when `go-changes.mjs` finds no Go-relevant change, or on a push whose pull request passed it on the same tree (`go-credit.mjs`) |
+| `senior-review.yml`                                                      | A review of the diff by a language model, posted as a comment when a pull request opens, reopens or leaves draft. Advisory: it always succeeds and must not be a required check                                                                                                                                                                                                                                  |
+| `synthetic-perf.yml`                                                     | Lighthouse runs against the deployed site, every night, scored by `scripts/ci/synthetic-perf-report.mjs`                                                                                                                                                                                                                                                                                                         |
+| `i18n-translate.yml`                                                     | Every push to `main` that changes the English strings, or by hand: machine-translates missing and changed `en` keys into the 8 other shipped locales and commits them to the `i18n/catalogs` branch (no PR), then redeploys `main` once the push's own deploy is over. Image builds copy that branch in with `scripts/i18n-pull.sh` (`docs/translations.md`)                                                     |
+| `compose-validate.yml`, `database.yml`                                   | Build/deploy guards — `docker compose config`, `pnpm db:verify` (migrations and schema agree)                                                                                                                                                                                                                                                                                                                    |
+| `candidate-prefetch-drop.yml`, `build-cache.yml`, `pr-cache-cleanup.yml` | Housekeeping: images prefetched for a pull request that closed, the image build's cache, a closed pull request's typecheck cache                                                                                                                                                                                                                                                                                 |
+| `oncall-watchdog.yml`                                                    | Tests and deploys the watchdog Worker (`deploy/oncall-watchdog/`)                                                                                                                                                                                                                                                                                                                                                |
+| `release-status.yml`, `dora-metrics.yml`                                 | Where a release stopped on the host (by hand), and the weekly delivery figures. Both only read                                                                                                                                                                                                                                                                                                                   |
+| `steam-asset-sync.yml`, `site-archive.yml`                               | The Source games' files, and the old versions `/site-history` plays, to R2                                                                                                                                                                                                                                                                                                                                       |
+| `ios-safari-screenshots.yml`                                             | Pictures of the site in iOS Safari, by hand ([how](ios-safari-screenshots.md))                                                                                                                                                                                                                                                                                                                                   |
 
 Dependabot (`.github/dependabot.yml`) covers npm (root), gomod (`go-services/`), cargo (`web-rs/`), the images' base
 images and github-actions weekly. Run at least `pnpm typecheck`, `pnpm lint`, and `pnpm test` locally before pushing —
@@ -371,18 +388,20 @@ or just `pnpm check:consistency`, which runs the changed-file subset of all thre
 
 ## 5. Ports reference
 
-| Port               | Service                                                                | Runtime | Exposure                            |
-| ------------------ | ---------------------------------------------------------------------- | ------- | ----------------------------------- |
-| 7005               | web (Nitro SSR) — blue                                                 | Node    | Apache `/`                          |
-| 7015               | web — green (hotswap spare)                                            | Node    | Apache flip target                  |
-| 7001               | socket-server (games)                                                  | Node    | Apache `/socket/`                   |
-| 7676               | rmhbox                                                                 | Node    | Apache `/rmhbox-ws/`                |
-| 7003               | rmhtube                                                                | Node    | Apache `/rmhtube-ws/`               |
-| UDP 24600 to 25000 | crossing, for [hosted worlds](./hosted-worlds.md) (`crossing` profile) | Rust    | open to the internet, no Apache     |
-| 7007               | assets                                                                 | Go      | internal (Apache off-disk CDN path) |
-| 7008               | status                                                                 | Go      | dashboard                           |
-| 6379               | redis (LRU cache) · redis-state (durable, dormant)                     | infra   | internal                            |
-| 9000/9001          | MinIO                                                                  | infra   | internal                            |
+| Port               | Service                                                                    | Runtime    | Exposure                            |
+| ------------------ | -------------------------------------------------------------------------- | ---------- | ----------------------------------- |
+| 7005               | web: `rmh-web`, with the Node workers inside the container on 17005 (blue) | Rust, Node | Apache `/`                          |
+| 7015               | web, green (hotswap spare)                                                 | Rust, Node | Apache flip target                  |
+| 7001               | socket-server (games)                                                      | Node       | Apache `/socket/`                   |
+| 7676               | rmhbox                                                                     | Node       | Apache `/rmhbox-ws/`                |
+| 7003               | rmhtube                                                                    | Node       | Apache `/rmhtube-ws/`               |
+| 7020               | exchange, RMexcHange's engine (`exchange` profile)                         | Rust       | Apache `/exchange-ws/`              |
+| UDP 24600 to 25000 | crossing, for [hosted worlds](./hosted-worlds.md) (`crossing` profile)     | Rust       | open to the internet, no Apache     |
+| 7010               | [wiki](./wiki.md) (`wiki` profile)                                         | PHP        | its own Apache vhost                |
+| 7007               | assets                                                                     | Go         | internal (Apache off-disk CDN path) |
+| 7008               | status                                                                     | Go         | dashboard                           |
+| 6379               | redis (LRU cache) · redis-state (durable, dormant)                         | infra      | internal                            |
+| 9000/9001          | MinIO                                                                      | infra      | internal                            |
 
 (The `ladder-worker`, `medschools-worker`, and `jobs` Node workers bind no port. The old Go
 `gateway`/`gamehub`/`rmhmusic`:7002 hubs were removed with the Go realtime topology.)
@@ -390,7 +409,8 @@ or just `pnpm check:consistency`, which runs the changed-file subset of all thre
 ## 6. Auth across tiers
 
 - **Issuance:** Better Auth in the web tier (`lib/auth.ts`) — cookies + OAuth + passkeys + Stripe customer creation.
-  `/api/auth/$` splat route.
+  `/api/auth/$` splat route. It is also where other sites sign their readers in:
+  [Sign in with RMH Studios](hosted-worlds.md#sign-in) (`lib/auth/oauth-provider.server.ts`).
 - **Node hubs:** validate the session token against the shared `session` table (each hub has its own `auth.ts`;
   socket-server is soft-auth, rmhbox/rmhtube hard-auth).
 - **Go services:** validate no sessions. `status` and `assets` are internal-only and never terminate user-facing
@@ -441,19 +461,19 @@ or just `pnpm check:consistency`, which runs the changed-file subset of all thre
 
 ## 8. Observability
 
-- **Client:** Core Web Vitals → `/api/rum`; uncaught errors → `/api/client-error` (installed in
-  `app/routes/__root.tsx`).
+- **Client:** Core Web Vitals → `/api/rum`; uncaught errors → `/api/client-error`. React installs both in
+  `app/routes/__root.tsx`, a Rust page in `web-rs/crates/ui/src/browser/` (`rum.rs`, `report.rs`).
 - **Server:** structured JSON logs everywhere (Node `server/shared/logger.ts`, Go `pkg/log` with matching field names).
   Go services expose Prometheus metrics (`pkg/telemetry`, `assets` /metrics).
 - **Status page:** the Go `status` service (7008) keeps uptime history on disk and is designed to survive platform
-  outages — its dashboard is one self-contained document that fetches nothing, not even a font. Two kinds of probe: the
-  **web-facing** ones (`/`, `/api/ready`, `/blog/rss.xml`, `/sitemap.xml`) go through the public origin, so they
-  traverse the real user path and assert on response CONTENT — a 200 serving an empty shell reads as degraded, not
-  operational; the **internal** ones (the three Node hubs) hit each container's own `/health` over compose DNS. The jobs
-  worker has no port: its liveness is the A16 check-in, its jobs' freshness B06 and the Discord bot's gateway B07, read
-  from pg-boss. The hubs are deliberately NOT probed at `<origin>/socket/health` etc: those paths exist only as rewrites
-  in the hand-installed Apache vhost, so probing them reported a permanent 404 outage for hubs that were serving traffic
-  normally.
+  outages — its dashboard loads its script and font from itself and nothing from the site
+  ([status page](status-page.md)). Two kinds of probe: the **web-facing** ones (`/`, `/api/ready`, `/blog/rss.xml`,
+  `/sitemap.xml`) go through the public origin, so they traverse the real user path and assert on response CONTENT — a
+  200 serving an empty shell reads as degraded, not operational; the **internal** ones (the three Node hubs) hit each
+  container's own `/health` over compose DNS. The jobs worker has no port: its liveness is the A16 check-in, its jobs'
+  freshness B06 and the Discord bot's gateway B07, read from pg-boss. The hubs are deliberately NOT probed at
+  `<origin>/socket/health` etc: those paths exist only as rewrites in the hand-installed Apache vhost, so probing them
+  reported a permanent 404 outage for hubs that were serving traffic normally.
 - **Deploy telemetry:** Discord webhooks from `deploy.sh`; the `deploy/production` GitHub commit status from the
   `release-completion` job in `deploy.yml`.
 
@@ -471,5 +491,5 @@ fully rolled-out flags.
 Redesign audit A1 moves each game/app into one folder, `features/<id>/{engine,ui,server}` plus a `feature.ts` manifest
 (`lib/core/feature.ts`), imported as `@features/<id>/...`. Routes stay thin in `app/routes/`. Socket handlers live in
 `features/<id>/server/` and the socket hub registers them from `server/socket-server/features.ts`; the esbuild server
-bundle follows those imports and the Dockerfile `server-builder` stage copies `features/`. Moved so far: `balatro`,
-`void-breaker`. Details: [`features/CLAUDE.md`](../features/CLAUDE.md).
+bundle follows those imports and the Dockerfile `server-builder` stage copies `features/`. A game that is not in
+`features/` is still in `lib/<id>` and `components/<id>`. Details: [`features/CLAUDE.md`](../features/CLAUDE.md).

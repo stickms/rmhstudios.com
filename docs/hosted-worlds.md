@@ -32,6 +32,10 @@ Authorization code with PKCE (S256), public client, no secret. The game listens 
   replaced on every use: store the new one before using the access token.
 - Revoke: `POST /api/auth/oauth2/revoke` with `token`, `client_id`.
 - API calls carry `Authorization: Bearer <access token>`. 401 means refresh once, then sign in again.
+- An access token lasts an hour and a refresh token 60 days. A refresh token sent a second time within 30 s is answered
+  again, for a game whose first answer was lost.
+
+The endpoints exist only where `BETTER_AUTH_URL` is set.
 
 ## Worlds API
 
@@ -62,14 +66,14 @@ type World = {
 | Call                                                        | Body or query                                                                 | Answer                                                                                                                                                                                                   |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/worlds/me`                                        |                                                                               | `{ user: { id, name, handle, who } }`. `who`: 16 hex letters, the same person in every world                                                                                                             |
-| `GET /api/worlds`                                           | `game`, `q?`, `cursor?`                                                       | `{ worlds: World[], nextCursor }`: public ones, running first                                                                                                                                            |
+| `GET /api/worlds`                                           | `game`, `q?`, `cursor?`                                                       | `{ worlds: World[], nextCursor }`: public ones played in the last 60 days, running first, 40 at a time                                                                                                   |
 | `GET /api/worlds/mine`                                      | `game`                                                                        | `{ worlds: World[] }`: own, then those one is a member of                                                                                                                                                |
 | `POST /api/worlds`                                          | `{ game, name, visibility, password?, maxPlayers }`                           | `{ world }`                                                                                                                                                                                              |
 | `GET /api/worlds/code/$code`                                |                                                                               | `{ world }`                                                                                                                                                                                              |
 | `POST /api/worlds/enter`                                    | `{ code, password? }`                                                         | `{ world }`: become a member without playing. The invite page does this                                                                                                                                  |
 | `POST /api/worlds/join`                                     | `{ game, id or code, password?, version, build, format, lost? }`              | `Join`, below                                                                                                                                                                                            |
 | `PATCH /api/worlds/$id`                                     | `{ name?, visibility?, password?, newCode? }`, `password: null` takes it away | `{ world }`, owner only                                                                                                                                                                                  |
-| `DELETE /api/worlds/$id`                                    |                                                                               | `{ ok }`, owner only                                                                                                                                                                                     |
+| `DELETE /api/worlds/$id`                                    |                                                                               | `{ ok }`, owner or a site admin                                                                                                                                                                          |
 | `POST /api/worlds/$id/leave`                                |                                                                               | `{ ok }`: no longer a member                                                                                                                                                                             |
 | `POST /api/worlds/$id/ban`                                  | `{ userId, banned }`                                                          | `{ ok }`, owner only                                                                                                                                                                                     |
 | `POST /api/worlds/$id/beat`                                 | `{ epoch, players: userId[], seconds }`                                       | `{ ok, banned: userId[] }`                                                                                                                                                                               |
@@ -92,7 +96,8 @@ A 429 from the site's own limits has no `code`. Read the status. Codes: `sign_in
 `too_many`, `bad_input`.
 
 **Who may join.** A public world by `id`, any world by `code`. With a password, that too. Whoever got in is a member and
-needs neither again until the password changes. An invite link is `https://rmhstudios.com/im/join/ABCD-EFGH`: `im` is
+needs neither again until the password changes. A person has ten guesses at a world's password in ten minutes, and
+everybody together 200; then `too_many`. An invite link is `https://rmhstudios.com/im/join/ABCD-EFGH`: `im` is
 Industrial Messiah, and another game gets a prefix of its own.
 
 **Who hosts.** One host holds the lease, numbered by `epoch`. `beat` every 10 s renews it for 30 s. `join` answers
@@ -106,7 +111,7 @@ says so.
 **`ticket`** proves to the host who is there, without asking the site. `base64url(payload) + "." + base64url(mac)`,
 payload is the JSON `{ w: worldId, e: epoch, u: userId, i: who, n: name, x: expiry in unix seconds }`, and `mac` is
 HMAC-SHA256 of the base64url payload text with `hostKey` (its UTF-8 bytes) as key. The host checks mac, world, epoch and
-expiry.
+expiry. It lasts two minutes.
 
 ## Crossing
 
@@ -133,7 +138,12 @@ After both `B` the crossing passes everything else on that port from one side to
 A guest sends `G` and `B` from a plain UDP socket, closes it and gives its game socket the **same local port**, so the
 router keeps the address. A line closes after 60 s without a packet. Tokens are `base64url(payload).base64url(mac)` as
 above, payload `{ w, e, u, r: 'host' | 'guest', x }`, signed with the key `CROSSING_SECRET`, which only the site and the
-crossing know.
+crossing know. Where it is unset, the site and `deploy.sh` both derive it from `BETTER_AUTH_SECRET`. A guest's token
+lasts two minutes, a host's seven days.
+
+In production it runs once `CROSSING_HOST` is set and its ports are open
+([enabling the crossing](../deploy/README.md#enabling-the-crossing-hosted-worlds)). `pnpm crossing:dev` runs it on your
+own computer.
 
 ## Limits
 
@@ -157,3 +167,12 @@ answers `wait` while that host was heard in the last 13 s, and gives the world t
 `lost` the lease runs out 30 s after the last `beat`. A guest that has asked with `lost` for 20 s and still reads `wait`
 asks without it: the host is alive and only its own line broke. The new host opens the last save on the site, which is
 at most a minute old.
+
+## Add a game
+
+1. A row in `OAUTH_APPS` (`lib/auth/oauth-clients.ts`): its client id, its redirect address and its scopes. A game that
+   people install is `native`.
+2. Its id in `WORLD_GAMES` and in `worldGame` (`lib/worlds/schema.ts`).
+3. An invite page with a prefix of its own, as `app/routes/im.join_.$code.tsx` is for Industrial Messiah.
+
+`lib/worlds/__tests__/` covers the rules and the tickets, `web-rs/crates/crossing/src/crossing/tests.rs` the crossing.

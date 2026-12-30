@@ -114,10 +114,10 @@ The shared controls ([docs/design/kit.md](docs/design/kit.md)) mix their fills f
 colours: `components/ui/liquid.css` defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a
 bought theme's glow shows through), `--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, `--lq-rule`, the
 pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in Night, never fading to the bare surface, with a soft
-highlight along its top), `--lq-media-radius` (the pool radius less 8px), `--lq-squircle` (an app icon's corner as a
-share of its side), the warm release pool `--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night)
-and the press spring `--lq-spring`. The two radii above are on `:root` only, so Night inherits them; markup reads them
-as `rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
+highlight along its top), `--lq-media-radius` (the card radius), `--lq-squircle` (an app icon's corner as a share of its
+side), the warm release pool `--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night) and the press
+spring `--lq-spring`. The radii are written once, with Day, and Night inherits them; markup reads them as
+`rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
 
 The current look is a warm pale page, sheets of still water with no box round them, dark water for what you touch, and
 one signal orange ([the shared controls](docs/design/kit.md), [the navigation](docs/design/navigation.md); owner,
@@ -129,7 +129,7 @@ the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text
 
 **Colour follows the theme** (owner, 2026-12-29). A theme has four colours besides its accent, `--site-glow-1` to `-4`:
 gold, rose, sea and night blue in Day and Night, its three glows and its accent in a bought theme. A page's ground, the
-large shapes on it, and the glass and the night of the navigation are mixed from these. No page brings a hue of its own;
+large shapes on it and the light of the navigation are mixed from these. No page brings a hue of its own;
 [the ground](docs/design/sets.md#the-ground) says how a page still looks like itself.
 
 A user theme may carry its own colours as gradients: a glow wash behind a page that has no ground of its own and a sheen
@@ -155,6 +155,8 @@ the main face unless they split them. Seven classes carry the shared scale (`app
 | `t-prose`   | 16 / 1.6       | 400        | 0        | Long reading                  |
 | `t-label`   | 13 / 1.3       | 600, muted | 0        | A group heading, a small head |
 | `t-meta`    | 12 / 1.3, mono | 400, muted | 0        | Time, kind, handle metadata   |
+
+In the shell `t-meta` is the body face at 13.6/20 (`components/ui/liquid.css`): there DM Mono is for code.
 
 These are the defaults a site page gets, and what its body copy, controls and data are set in. A design may go past them
 for display type: another face, any weight, any tracking, capitals. A new face is self-hosted with its licence text and
@@ -183,15 +185,18 @@ the work again.
 - **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the globe with the places on it at the
   window's edge on desktop, a small one alone on a phone, an optional margin; `/sections` is the no-script list. On
   desktop every page has the same column, centred on the window between the sidebar and an end track of the same width
-  (the margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
-  supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
-  them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
+  (the margin's, empty under `NoMargin`). Only a page whose content earns the room (games, a map, a cabinet of messages)
+  may run on to the window's far edge, with `wide`
+  ([sets](docs/design/sets.md#what-makes-it-rmh-the-same-on-every-set)). `PageLayout` supplies the title block and the
+  content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under them: the frame already pads it
+  (`lib/__tests__/page-gutter.test.ts`).
 - **Controls** (`components/ui/`, drawn as [the water set](docs/design/kit.md)). Button (`default`, `primary`, `ghost`,
   `danger`), IconButton, Input, Select, Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton,
   `useConfirm`, toasts. A ghost text button has no box at rest, so its words sit flush with the copy around it; it is
   underlined at rest so it reads as a control, and its hover fill and focus ring overhang on `::before`. A toolbar,
   header or row action with a clear glyph (Refresh, Edit, Delete, Settings, Copy, Export) is an `IconButton` with a
-  tooltip.
+  tooltip. A page drawn in Rust has the same controls from `web-rs/crates/ui/src/ui/` and `islands/`, on the same
+  stylesheets: a change to a control's markup is made in both.
 - **Dividers** (`components/ui/rules.tsx`). `Section`, `Columns`, `Cells`, `Notice`, `Definitions` and `.rule-row` set
   groups off with inset rules. They are one way to structure a page, and the way most shipped pages use. A design may
   use panels, cards or something else; a boxed surface is built once in `components/ui/` or in the feature's own
@@ -230,6 +235,9 @@ the work again.
 - No build step rewrites a page's CSS for style. The hover plugin `lib/hover-css.ts`, which stripped `:hover`
   transforms, shadows and filters from the built CSS on every tier, was removed on 2026-12-07 (owner): a hover effect
   written in the source is the one that ships. `docs/design-language.md` section 7 says what that changed.
+- `epoch-pages.test.ts` lists the pages of the site that still have the layout they had before
+  [the epoch](docs/design/epoch.md). The list only shrinks. The tests in `web-rs/crates/ui/src/ground.rs` hold each Rust
+  page's ground to a colour of the reader's theme and its words off the glass.
 - No gate holds a page to a look. `docs/design-language.md` section 13 lists every gate and what was removed on
   2026-12-06.
 
@@ -262,7 +270,7 @@ Say the specific thing in short sentences. Every string goes through `t()` with 
 
 | Write        | Not                          | Why                                                            |
 | ------------ | ---------------------------- | -------------------------------------------------------------- |
-| Sign in, out | Log in, log out, login       | "Sign in" is in 252 strings and "Log in" in none               |
+| Sign in, out | Log in, log out, login       | The catalogs say "Sign in" but for a few old "Log" strings     |
 | Email        | E-mail                       | One spelling                                                   |
 | Settings     | Preferences, options         | The page is called Settings                                    |
 | Delete       | Remove, when it is destroyed | Delete destroys; Remove takes a thing out of a list or a place |

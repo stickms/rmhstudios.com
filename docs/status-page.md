@@ -45,6 +45,28 @@ share one geometry, which `TestFieldGeometry` holds together. `assets/page.js` i
 are embedded, joined and served as one file at `/_/page-<hash>.js`, cached for good, so the 30-second refresh asks for
 the document alone.
 
+## See it without a stack
+
+From `go-services/`, with nothing else running:
+
+```bash
+STATUS_SERVE_ADDR=127.0.0.1:7999 go test -run TestServeFixture -timeout 0 ./internal/status   # serve it, with made-up data
+STATUS_RENDER_DUMP=/tmp/status.html go test -run TestDumpDashboard ./internal/status          # or write the page to a file
+STATUS_PLAYWRIGHT_DIR=<a folder with playwright in node_modules> go test -run TestFirstScreenFits ./internal/status
+```
+
+The last one checks in a browser that the first screen fits at three window sizes; without Playwright it is skipped.
+`TestBudgetBytes` holds the size: at most 120 KB for a first load with the font, and gzipped at most 40 KB of HTML, 14
+KB of script and 10 KB of CSS.
+
+## What it probes
+
+`buildTargets` in `cmd/status/main.go` is the list. Website, App readiness, Content feed and Sitemap go through the
+public address, as a visitor does. Realtime / Games, RMHbox and RMHtube are asked for `/health` inside the Compose
+network. Database is there with `DATABASE_URL`, RMexcHange with `STATUS_EXCHANGE_URL`. The Node jobs worker has no port,
+so it is not a tile: `workers.go` reads the freshness of its jobs from the database and raises the alarms A19, B06 and
+B07.
+
 ## How the numbers are computed
 
 - **A check** is one probe of one service: `up`, `degraded` (answered, but wrong content, a 4xx/5xx, or over its latency
@@ -174,6 +196,7 @@ Worker is redeployed (see `deploy/oncall-watchdog/README.md`); until then only t
 | Path                                                                                                                                                                      | What                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `/`                                                                                                                                                                       | The dashboard                                                             |
+| `/services/{slug}`                                                                                                                                                        | One service: its checks, windows, latency, failures and probe detail      |
 | `/history` (`?component=slug`)                                                                                                                                            | Incident and maintenance archive by month                                 |
 | `/incidents/{id}`                                                                                                                                                         | One incident: timeline, affected components, postmortem                   |
 | `/report` (`?month=YYYY-MM`)                                                                                                                                              | Monthly uptime report against the SLO target                              |
@@ -190,19 +213,31 @@ Worker is redeployed (see `deploy/oncall-watchdog/README.md`); until then only t
 | `/metrics`                                                                                                                                                                | Prometheus exposition                                                     |
 | `/badge.svg`, `/badge/{slug}.svg` (`?style=uptime&window=7d&label=…`)                                                                                                     | SVG badges                                                                |
 | `/feed.rss`, `/feed.atom`, `/maintenance.ics`                                                                                                                             | Feeds and the maintenance calendar                                        |
+| `/health`, `/manifest.webmanifest`, `/robots.txt`                                                                                                                         | The service's own health, the web app manifest, crawling rules            |
 
-Public reads send `Access-Control-Allow-Origin: *`; responses are gzipped for clients that accept it.
+Any page takes `?motion=still` and `?dir=rtl`. Public reads send `Access-Control-Allow-Origin: *`; responses are gzipped
+for clients that accept it.
 
 ## Configuration
 
-See the _Status Page_ block in `.env.example`. The new variables are `STATUS_MAX_DAYS`, `STATUS_RECENT_SAMPLES`,
-`STATUS_INCIDENT_OPEN_AFTER`, `STATUS_INCIDENT_CLOSE_AFTER`, `STATUS_PAGE_URL`, `STATUS_PAGE_NAME`,
-`STATUS_ADMIN_TOKEN`, `STATUS_WEBHOOK_URLS`, `STATUS_WEBHOOK_SECRET` and `STATUS_ANNOUNCEMENT[_LEVEL|_LINK]`. The
-Compose service reads them from `.env.production` through `env_file`.
+The _Status Page_ block in `.env.example` lists the common ones; the Compose service reads them from `.env.production`
+through `env_file`. `cmd/status/main.go` reads these too:
+
+| Variable                                                | Default                            | What                                                      |
+| ------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------- |
+| `STATUS_SLO_TARGET`                                     | `0.999`                            | The uptime target, as a fraction and not a percentage     |
+| `STATUS_SLO_FAST_WINDOW`, `STATUS_SLO_SLOW_WINDOW`      | `1h`, `6h`                         | The two burn-rate windows                                 |
+| `STATUS_SLO_BUDGET_WINDOW`                              | `720h`                             | The error budget's window                                 |
+| `STATUS_RESPONSE_CACHE_TTL`                             | `2s`                               | How long a drawn answer is reused; `0s` turns it off      |
+| `STATUS_PAGE_NAME`                                      | `RMH Studios`                      | The name in the API, the feeds and the calendar           |
+| `STATUS_PUBLIC_ORIGIN`                                  | the origin of `STATUS_WEBSITE_URL` | What App readiness, Content feed and Sitemap are asked on |
+| `STATUS_{READY,FEED,SITEMAP,SOCKET,RMHBOX,RMHTUBE}_URL` |                                    | One probe's address                                       |
 
 ## Feature catalogue
 
-What the October 2026 overhaul added, for reference when changing any of it.
+What the October 2026 overhaul added, for reference when changing any of it. Since the field, the panels of one service
+(99 to 109) and the switch from hours to days (97, `g`) are on `/services/{slug}`; pause, compact density and "Listen"
+are on `/` alone; and tiers fold one at a time, so 122 is gone.
 
 **Correctness** — 1. Sitemap probe accepts the sitemap index · 2. Bars classified by share of failed checks (blip /
 partial / major) · 3. Strips aligned to wall-clock slots.
