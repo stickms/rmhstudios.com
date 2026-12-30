@@ -1,7 +1,7 @@
 /* The React page's own sheets, and Tailwind's classes as this game's Rust names them. */
-@import 'tailwindcss' source(none);
-@import '../../../app/fonts/dream-rift.css';
-@import '../../../features/dream-rift/ui/menus.css';
+@import "tailwindcss" source(none);
+@import "../../../app/fonts/dream-rift.css";
+@import "../../../features/dream-rift/ui/menus.css";
 @source './src';
 
 /* The game's skin of frames and plaques, which the site keeps in `app/globals/page-motion.css`: change both. */
@@ -12,12 +12,16 @@
   --dr-cream-dim: rgba(243, 234, 210, 0.58);
   --dr-cream-faint: rgba(243, 234, 210, 0.45);
   --dr-crimson: #d4405a;
-  --dr-serif: 'Cinzel', Georgia, 'Times New Roman', serif;
-  --dr-serif-body: 'Playfair Display', Georgia, serif;
+  --dr-serif: "Cinzel", Georgia, "Times New Roman", serif;
+  --dr-serif-body: "Playfair Display", Georgia, serif;
 }
 .dr-frame {
   position: relative;
-  background: linear-gradient(180deg, rgba(29, 20, 48, 0.94), rgba(11, 7, 18, 0.96));
+  background: linear-gradient(
+    180deg,
+    rgba(29, 20, 48, 0.94),
+    rgba(11, 7, 18, 0.96)
+  );
   border: 1px solid rgba(231, 205, 140, 0.42);
   box-shadow:
     inset 0 0 0 1px rgba(11, 7, 18, 0.9),
@@ -27,7 +31,7 @@
 }
 .dr-frame::before,
 .dr-frame::after {
-  content: '';
+  content: "";
   position: absolute;
   width: 12px;
   height: 12px;
@@ -47,7 +51,11 @@
   border-top: 0;
 }
 .dr-inset {
-  background: linear-gradient(180deg, rgba(11, 7, 18, 0.66), rgba(11, 7, 18, 0.4));
+  background: linear-gradient(
+    180deg,
+    rgba(11, 7, 18, 0.66),
+    rgba(11, 7, 18, 0.4)
+  );
   border: 1px solid rgba(231, 205, 140, 0.16);
   box-shadow: inset 0 1px 0 rgba(231, 205, 140, 0.08);
 }
@@ -58,7 +66,11 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dr-cream);
-  background: linear-gradient(180deg, rgba(29, 20, 48, 0.85), rgba(13, 8, 22, 0.9));
+  background: linear-gradient(
+    180deg,
+    rgba(29, 20, 48, 0.85),
+    rgba(13, 8, 22, 0.9)
+  );
   border: 1px solid rgba(231, 205, 140, 0.3);
   box-shadow: inset 0 1px 0 rgba(231, 205, 140, 0.12);
   transition:
@@ -71,14 +83,18 @@
 .dr-plaque:focus-visible {
   color: #fff7e6;
   border-color: rgba(231, 205, 140, 0.85);
-  background: linear-gradient(180deg, rgba(140, 36, 56, 0.5), rgba(13, 8, 22, 0.92));
+  background: linear-gradient(
+    180deg,
+    rgba(140, 36, 56, 0.5),
+    rgba(13, 8, 22, 0.92)
+  );
   transform: translateY(-1px);
 }
 .dr-plaque:disabled {
   opacity: 0.4;
 }
 .dr-plaque::before {
-  content: '❖';
+  content: "❖";
   position: absolute;
   left: 0.7rem;
   top: 50%;
@@ -111,7 +127,12 @@
 }
 .dr-rule {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(231, 205, 140, 0.55), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(231, 205, 140, 0.55),
+    transparent
+  );
 }
 .dr-serif {
   font-family: var(--dr-serif);
@@ -122,10 +143,12 @@
 @keyframes dr-title-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 18px rgba(212, 64, 90, 0.5)) drop-shadow(0 0 6px rgba(231, 205, 140, 0.55));
+    filter: drop-shadow(0 0 18px rgba(212, 64, 90, 0.5))
+      drop-shadow(0 0 6px rgba(231, 205, 140, 0.55));
   }
   50% {
-    filter: drop-shadow(0 0 30px rgba(231, 205, 140, 0.6)) drop-shadow(0 0 10px rgba(212, 64, 90, 0.5));
+    filter: drop-shadow(0 0 30px rgba(231, 205, 140, 0.6))
+      drop-shadow(0 0 10px rgba(212, 64, 90, 0.5));
   }
 }
 .dr-title-glow {
@@ -217,7 +240,7 @@
   cursor: pointer;
 }
 .dr-switch::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 3px;
   inset-inline-start: 3px;
@@ -268,9 +291,9 @@ a.drm-btn {
 .drm-btn {
   min-height: 44px;
 }
-html[data-jelly-motion='still'] .dr-page *,
-html[data-jelly-motion='still'] .dr-page *::before,
-html[data-jelly-motion='still'] .dr-page *::after {
+html[data-jelly-motion="still"] .dr-page *,
+html[data-jelly-motion="still"] .dr-page *::before,
+html[data-jelly-motion="still"] .dr-page *::after {
   animation: none !important;
   transition: none !important;
 }
