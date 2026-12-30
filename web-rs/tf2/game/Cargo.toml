@@ -1,0 +1,16 @@
+[package]
+name = "tf2-game"
+description = "lib/tf2-game's simulation and protocol in Rust, equal to the TypeScript tick by tick (docs/rust-tf2.md)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# V8's Math.sin, cos and atan2 are fdlibm; so is this crate. The platform's libm differs in the last bit.
+libm = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
