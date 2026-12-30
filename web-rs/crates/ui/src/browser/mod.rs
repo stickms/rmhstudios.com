@@ -5,6 +5,7 @@ pub mod ago;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arrange;
 pub mod avatar;
 mod bedtime;
 pub mod call;
@@ -13,6 +14,9 @@ pub mod compose;
 pub mod cookie;
 mod create;
 mod credits;
+mod desk;
+mod desk_bulk;
+mod desk_saves;
 pub mod device_data;
 pub mod dom;
 mod drawer;
@@ -30,6 +34,7 @@ pub mod grow_panel;
 mod history;
 mod home;
 pub mod inbox;
+mod keys_editor;
 pub mod lazy;
 mod library;
 mod margin;
@@ -78,6 +83,7 @@ mod sw;
 mod swap_reveal;
 pub mod tab_badge;
 mod talk;
+mod talk_group;
 mod talk_sheets;
 mod theme_studio;
 mod toolbox;
@@ -270,7 +276,7 @@ fn parts() {
     if has(".talk .talk-pane") {
         fetch(lazy::talk());
     }
-    if has(".mail-page .mail-desk") {
+    if has(".mail-page .mail-desk") || has(".mail-invite") {
         fetch(lazy::messages());
     }
     if has("[data-post-page]") {
@@ -281,6 +287,15 @@ fn parts() {
     }
     if has("[data-studio]") {
         fetch(lazy::theme_studio());
+    }
+    if has("[data-acts]") {
+        fetch(lazy::desk());
+    }
+    if has("[data-keys]") {
+        fetch(lazy::keys_editor());
+    }
+    if has("[data-arrange]") {
+        fetch(lazy::arrange());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

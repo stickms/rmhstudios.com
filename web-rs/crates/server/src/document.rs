@@ -381,6 +381,7 @@ fn head(
         ("name", "twitter:description", description),
         ("name", "twitter:image", &image),
         ("name", "twitter:image:alt", alt),
+        ("name", "referrer", if said.no_referrer { "no-referrer" } else { "" }),
         (
             "name",
             "robots",

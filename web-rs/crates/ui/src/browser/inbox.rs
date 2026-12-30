@@ -115,7 +115,7 @@ struct Count {
 
 /// Tells a page of conversations what the stream said (`browser/messages.rs`, `browser/talk`): the event's own words,
 /// when it has any.
-fn tell(name: &str, data: &str) {
+pub(super) fn tell(name: &str, data: &str) {
     let init = web_sys::CustomEventInit::new();
     init.set_detail(&data.into());
     if let Ok(event) = web_sys::CustomEvent::new_with_event_init_dict(name, &init) {

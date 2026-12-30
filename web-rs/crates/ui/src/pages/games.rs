@@ -78,6 +78,11 @@ fn catalogue() -> &'static Catalogue {
     CATALOGUE.get_or_init(Catalogue::default)
 }
 
+/// What the catalog calls a title.
+pub fn title_of(id: &str) -> Option<&'static str> {
+    catalogue().items.iter().find(|title| title.id == id).map(|title| title.title.as_str())
+}
+
 /// The games a build may be made for: their ids and names.
 pub(super) fn made_for() -> Vec<(&'static str, &'static str)> {
     catalogue().items.iter().filter(|t| t.game).map(|t| (t.id.as_str(), t.title.as_str())).collect()

@@ -47,6 +47,10 @@ pub fn start(member: bool) {
     // For as long as the page.
     let _ = window_event_listener_untyped("keydown", |event| pressed(event.unchecked_into()));
     let _ = window_event_listener_untyped(HELP, |_| open());
+    // Changed on the settings page.
+    let _ = window_event_listener_untyped("rmh:keyboard", |_| {
+        BOUND.set(keys::bindings(&storage::read_json(KEY).unwrap_or_default()));
+    });
     if !member {
         return;
     }
@@ -271,34 +275,7 @@ fn open() {
     let t = use_t("feed");
     let nav = use_t("feed-keyboard");
     let mac = window().navigator().platform().is_ok_and(|p| ["Mac", "iPhone", "iPad"].iter().any(|m| p.contains(m)));
-    let labels = [
-        ("site.palette", t.s("kbd-palette", "Command palette")),
-        ("site.search", t.s("kbd-search", "Search")),
-        ("site.compose", t.s("kbd-compose", "New post")),
-        ("site.help", t.s("kbd-help", "Show this overlay")),
-        ("site.explore", t.s("explore-shortcut", "Open or close Explore")),
-        // No catalog has React's keys for these (`lib/shortcuts/registry.ts`), so it shows the English too.
-        ("site.go.home", "Home"),
-        ("site.go.explore", "Explore & search"),
-        ("site.go.notifications", "Notifications"),
-        ("site.go.messages", "Messages"),
-        ("site.go.bookmarks", "Saved"),
-        ("site.go.library", "Library"),
-        ("site.go.communities", "Communities"),
-        ("site.go.wallet", "Wallet"),
-        ("site.go.progress", "Progress"),
-        ("site.go.daily", "Daily puzzles"),
-        ("site.go.settings", "Settings"),
-        ("feed.nav.next", nav.s("kbd-next", "Next post")),
-        ("feed.nav.prev", nav.s("kbd-prev", "Previous post")),
-        ("feed.nav.open", nav.s("kbd-open", "Open post")),
-        ("feed.nav.like", nav.s("kbd-like", "Like or unlike")),
-        ("feed.nav.reply", nav.s("kbd-reply", "Reply")),
-        ("feed.nav.repost", nav.s("kbd-repost", "Repost menu")),
-        ("feed.nav.save", nav.s("kbd-save", "Save or unsave")),
-        ("feed.nav.reveal", nav.s("kbd-reveal", "Show or hide a content warning")),
-        ("feed.nav.leave", nav.s("kbd-leave", "Leave post navigation")),
-    ];
+    let labels = keys::names();
     let rows = |group: fn(&str) -> bool| -> String {
         BOUND.with_borrow(|bound| {
             bound

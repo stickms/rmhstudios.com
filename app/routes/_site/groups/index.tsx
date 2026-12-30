@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_site/groups/')({
   head: () => ({
     meta: buildMeta({
       title: 'Group Chats | RMH Studios',
-      description: 'Group chats on RMH Studios — start one with friends or join a public room.',
+      description: 'Group chats on RMH Studios. Start one with friends or join a public room.',
       path: '/groups',
     }),
     links: [buildCanonical('/groups')],

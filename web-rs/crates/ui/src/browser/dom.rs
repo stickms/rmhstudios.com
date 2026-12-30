@@ -73,6 +73,14 @@ pub fn set_attr(element: &Element, name: &str, value: Option<&str>) {
     };
 }
 
+/// Marks a conversation while its reader leaves it.
+pub fn leaving(yes: bool) {
+    let pane = super::document().query_selector(".talk-pane").ok().flatten();
+    if let Some(pane) = pane {
+        set_attr(&pane, "data-leaving", yes.then_some("1"));
+    }
+}
+
 /// Sets an inline style, or takes it away.
 pub fn set_style(element: &Element, name: &str, value: Option<&str>) {
     let style = element.unchecked_ref::<HtmlElement>().style();

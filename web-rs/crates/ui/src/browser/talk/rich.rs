@@ -69,7 +69,7 @@ pub(super) fn extras(talk: &Held, fresh: &Element) {
 }
 
 pub(super) fn pin(talk: &Held, id: String, pinned: bool) {
-    let path = ["/api/chats/dm/", &segment(&talk.id()), "/pin"].concat();
+    let path = talk.chat().path("/pin");
     let talk = talk.clone();
     spawn_local(async move {
         let body = json!({ "messageId": id, "pinned": pinned });
@@ -96,7 +96,13 @@ pub(super) fn choose(talk: &Held, button: &Element, row: &Element, vote: bool) {
     } else {
         ("/checklist", json!({ "messageId": id, "index": index }), "tick-failed")
     };
-    let path = ["/api/chats/dm/", &segment(&talk.id()), kind].concat();
+    // A group's polls have an address of their own.
+    let (path, body) = if vote && talk.group() {
+        let path = talk.path(&["/messages/", &segment(&id), "/vote"].concat());
+        (path, json!({ "optionIdx": index }))
+    } else {
+        (talk.chat().path(kind), body)
+    };
     let method = if vote { "POST" } else { "PUT" };
     let (talk, button, next) = (talk.clone(), button.clone(), after(talk, &id));
     spawn_local(async move {
@@ -113,10 +119,15 @@ pub(super) fn jump(talk: &Held, id: String) {
     if let Some(details) = talk.within(".talk-pins") {
         let _ = details.remove_attribute("open");
     }
-    seek(talk.clone(), id, 40);
+    seek(talk.clone(), id, 40, None);
 }
 
-fn seek(talk: Held, id: String, tries: u32) {
+/// [`jump`], saying `lost` when the message is not to be found.
+pub(super) fn jump_or_say(talk: &Held, id: String, lost: String) {
+    seek(talk.clone(), id, 40, Some(lost));
+}
+
+fn seek(talk: Held, id: String, tries: u32, lost: Option<String>) {
     if let Some(row) = row_of(&talk, &id) {
         let options = ScrollIntoViewOptions::new();
         options.set_block(ScrollLogicalPosition::Center);
@@ -127,10 +138,13 @@ fn seek(talk: Held, id: String, tries: u32) {
     }
     let more = talk.within(".talk-older").and_then(|b| b.get_attribute("data-cursor")).is_some_and(|c| !c.is_empty());
     if tries == 0 || !more {
+        if let Some(lost) = lost {
+            toast::success(lost);
+        }
         return;
     }
     older(&talk);
-    set_timeout(move || seek(talk, id, tries - 1), Duration::from_millis(400));
+    set_timeout(move || seek(talk, id, tries - 1, lost), Duration::from_millis(400));
 }
 
 /// Takes off the page what the timer has ended, and comes back for the next one.

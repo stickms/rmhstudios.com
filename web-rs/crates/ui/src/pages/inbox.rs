@@ -104,7 +104,7 @@ fn messages_tab(address: &Address) -> bool {
 }
 
 pub fn member_asks(address: &Address) -> Vec<String> {
-    if messages_tab(address) {
+    if messages_tab(address) || super::groups::tab(address) {
         return super::messages::asks(address);
     }
     if !ours(address) {
@@ -542,6 +542,9 @@ pub(super) fn sign(current: &str) -> impl IntoView + use<> {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    if super::groups::tab(address) {
+        return super::groups::page(address, answers);
+    }
     if messages_tab(address) {
         return super::messages::page(address, answers);
     }

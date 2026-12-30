@@ -147,7 +147,7 @@
   border-radius: 50%;
   corner-shape: round;
   background: var(--site-text);
-  color: var(--site-surface);
+  color: var(--on-surface);
   font-size: 0.8125rem;
   font-weight: 700;
 }

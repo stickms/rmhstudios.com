@@ -4,6 +4,7 @@
 pub mod access;
 #[cfg(any(feature = "hydrate", test))]
 pub mod altimeter;
+pub mod arrange;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
 pub mod caught;
@@ -35,6 +36,7 @@ pub mod lmsr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod margin;
 pub mod marquee;
+pub mod mentions;
 pub mod notices;
 pub mod patch;
 pub mod placement;

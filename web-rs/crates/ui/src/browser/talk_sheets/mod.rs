@@ -7,6 +7,7 @@ mod make;
 mod options;
 mod replies;
 mod scheduled;
+mod thread;
 
 use std::rc::Rc;
 
@@ -15,7 +16,7 @@ use web_sys::{Element, Event};
 
 use crate::browser::api::ApiError;
 use crate::browser::dom::{self, esc};
-use crate::browser::lazy::Sheet;
+use crate::browser::lazy::{Chat, Sheet};
 use crate::islands::dialog::{self, Dialog, Look};
 use crate::islands::toast;
 use crate::ui::button::{DEFAULT, PRIMARY, html};
@@ -23,7 +24,7 @@ use crate::ui::button::{DEFAULT, PRIMARY, html};
 /// What the page behind does again once something here changed it.
 type Done = Rc<dyn Fn()>;
 
-pub fn open(sheet: Sheet, chat: String, done: Done) {
+pub fn open(sheet: Sheet, chat: Chat, done: Done) {
     match sheet {
         Sheet::Forward { message, many } => forward::open(chat, message, many),
         Sheet::Options => options::open(chat, done),
@@ -31,7 +32,8 @@ pub fn open(sheet: Sheet, chat: String, done: Done) {
         Sheet::Checklist => make::checklist(chat, done),
         Sheet::Replies(from) => replies::open(from),
         Sheet::Scheduled { id, content, at } => scheduled::open(id, content, at, done),
-        Sheet::Alts { message, pictures } => alts::open(chat, message, pictures, done),
+        Sheet::Alts { message, pictures } => alts::open(chat.id, message, pictures, done),
+        Sheet::Thread { message } => thread::open(chat, message, done),
     }
 }
 

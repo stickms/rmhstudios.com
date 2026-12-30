@@ -22,6 +22,7 @@ mod explore_map;
 mod follows;
 pub mod games;
 mod games_member;
+mod groups;
 mod history;
 mod home;
 mod home_mine;
@@ -48,8 +49,16 @@ mod requests;
 mod sections;
 mod security;
 mod settings;
+mod settings_acts;
 mod settings_appearance;
+mod settings_content;
+mod settings_keys;
+mod settings_people;
+mod settings_saves;
+mod settings_sidebar;
+mod settings_tell;
 mod settings_themes;
+mod settings_trash;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -846,6 +855,134 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/settings/blocked",
+        route: "/_site/settings/blocked",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Blocked and muted | RMH Studios",
+        description: "People you blocked or muted on RMH Studios, and how to undo it.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_people::blocked_asks),
+        draw: settings_people::blocked,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/feedback",
+        route: "/_site/settings/feedback",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Your feedback | RMH Studios",
+        description: "The bugs and barriers you reported to RMH Studios, with our answers.",
+        script: true,
+        parts: &["settings"],
+        member_asks: Some(settings_people::feedback_asks),
+        draw: settings_people::feedback,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/game-assists",
+        route: "/_site/settings/game-assists",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Game assists | RMH Studios",
+        description: "Assists that follow you into every game that supports them, such as no flashing and hold to repeat.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_people::assists_asks),
+        draw: settings_people::assists,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/replays",
+        route: "/_site/settings/replays",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Replays | RMH Studios",
+        description: "The game replays you saved, and which of them other people can watch.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_people::replays_asks),
+        draw: settings_people::replays,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/cloud-saves",
+        route: "/_site/settings/cloud-saves",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Cloud saves | RMH Studios",
+        description: "The game saves kept with your account, with a way to back one up and restore it.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_saves::asks),
+        draw: settings_saves::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/trash",
+        route: "/_site/trash",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Trash | RMH Studios",
+        description: "Posts and comments you deleted, kept for a while so that you can restore them.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_trash::asks),
+        draw: settings_trash::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/notifications",
+        route: "/_site/settings/notifications",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Notifications | RMH Studios",
+        description: "Choose what RMH Studios tells you about, in your inbox or by push, and set keyword alerts.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_tell::asks),
+        draw: settings_tell::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/content",
+        route: "/_site/settings/content",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Content preferences | RMH Studios",
+        description: "Choose what your feed shows, and set old posts to move to your recycle bin.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_content::asks),
+        draw: settings_content::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/keyboard",
+        route: "/_site/settings/keyboard",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Keyboard | RMH Studios",
+        description: "The keyboard shortcuts on RMH Studios. Change one, or turn the plain-key ones off.",
+        script: true,
+        parts: &["settings", "desk"],
+        member_asks: Some(settings_keys::asks),
+        draw: settings_keys::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/settings/layout",
+        route: "/_site/settings/layout",
+        sheet: Some(include_str!("../../sheets/settings.css")),
+        title: "Sidebar | RMH Studios",
+        description: "Arrange the sidebar. Move places and groups, or take out the ones you do not use.",
+        script: true,
+        parts: &["settings", "desk"],
+        draw: settings_sidebar::draw,
+        ..PAGE
+    },
+    Page {
         path: "/library",
         route: "/_site/library/",
         sheet: Some(include_str!("../../sheets/library.css")),
@@ -1008,6 +1145,43 @@ pub static PAGES: &[Page] = &[
         parts: &["requests_desk"],
         member_asks: Some(requests::asks),
         draw: requests::page,
+        ..PAGE
+    },
+    Page {
+        path: "/groups",
+        route: "/_site/groups/",
+        title: "Group Chats",
+        description: "Group chats on RMH Studios. Start one with friends or join a public room.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["messages"],
+        member_asks: Some(groups::asks),
+        draw: groups::page,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/groups/:id",
+        route: "/_site/groups/$id",
+        title: "Group chat",
+        description: "A group chat on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["talk"],
+        member_asks: Some(talk::asks),
+        draw: talk::page,
+        ..PAGE
+    },
+    Page {
+        path: "/groups/join/:code",
+        route: "/_site/groups/join/$code",
+        title: "Group invite",
+        description: "An invitation to a group chat on RMH Studios.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["messages"],
+        asks: Some(groups::join_asks),
+        draw: groups::join,
         ..PAGE
     },
     Page {
@@ -1188,6 +1362,22 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page {
+        path: "/api/rs/desk-blocked",
+        asks: Some(settings_people::blocked_asks),
+        draw: settings_people::blocked_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/desk-replays",
+        asks: Some(settings_people::replays_asks),
+        draw: settings_people::replays_part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/desk-saves", asks: Some(settings_saves::asks), draw: settings_saves::part, ..PAGE },
+    Page { path: "/api/rs/desk-trash", asks: Some(settings_trash::asks), draw: settings_trash::part, ..PAGE },
+    Page { path: "/api/rs/desk-notifications", asks: Some(settings_tell::asks), draw: settings_tell::part, ..PAGE },
+    Page { path: "/api/rs/desk-content", asks: Some(settings_content::asks), draw: settings_content::part, ..PAGE },
     Page { path: "/api/rs/theme-studio", asks: Some(settings_themes::asks), draw: settings_themes::part, ..PAGE },
     Page { path: "/api/rs/vibe-gallery", asks: Some(create::asks), draw: create::part, ..PAGE },
     Page { path: "/api/rs/builds", asks: Some(create_builds::asks), draw: create_builds::part, ..PAGE },

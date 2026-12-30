@@ -81,7 +81,7 @@ html[data-jelly-motion='still'] .cr-stick--top{animation:none}
 .cr-shots.waits>.wait{width:100%}
 .cr-shot{min-width:0;counter-increment:shot;display:flex}
 .cr-shot>a{position:relative;display:flex;flex-direction:column;gap:.5rem;width:100%;color:var(--site-text);text-decoration:none;border-radius:var(--site-radius)}
-.cr-shot>a::before{content:counter(shot,decimal-leading-zero)/"";position:absolute;z-index:1;inset-inline-start:0;top:0;padding:.15rem .5rem;font-family:var(--site-font-display);font-weight:700;background:var(--site-text);color:var(--site-surface);border-radius:var(--site-radius) 0}
+.cr-shot>a::before{content:counter(shot,decimal-leading-zero)/"";position:absolute;z-index:1;inset-inline-start:0;top:0;padding:.15rem .5rem;font-family:var(--site-font-display);font-weight:700;background:var(--site-text);color:var(--on-surface);border-radius:var(--site-radius) 0}
 [dir=rtl] .cr-shot>a::before{border-radius:0 var(--site-radius)}
 .cr-shot>a:focus-visible{outline:2px solid var(--site-text);outline-offset:3px}
 .cr-shot__art{display:block;aspect-ratio:16/10;overflow:hidden;border-radius:var(--site-radius);background:var(--site-bg)}
@@ -164,7 +164,7 @@ html[data-jelly-motion='still'] .cr-shot img{transition:none;transform:none!impo
 .an-ranges label{position:relative;cursor:pointer}
 .an-ranges input{position:absolute;opacity:0;width:1px;height:1px}
 .an-ranges span{display:flex;align-items:center;min-height:44px;padding:0 1rem;border:1px solid var(--site-border);border-radius:999px;corner-shape:round;font-size:14px}
-.an-ranges input:checked+span{background:var(--site-text);color:var(--site-surface);text-decoration:underline;text-underline-offset:.25em}
+.an-ranges input:checked+span{background:var(--site-text);color:var(--on-surface);text-decoration:underline;text-underline-offset:.25em}
 .an-ranges input:focus-visible+span{outline:2px solid var(--site-text);outline-offset:2px}
 .an-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:0}
 .an-totals div{border-top:3px solid var(--site-text);padding-top:.35rem}

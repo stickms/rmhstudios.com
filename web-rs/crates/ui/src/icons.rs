@@ -26,6 +26,7 @@ pub enum Icon {
     BookmarkPlus,
     Bot,
     Calendar,
+    CalendarCheck,
     CalendarClock,
     CalendarDays,
     Car,
@@ -69,6 +70,7 @@ pub enum Icon {
     Gift,
     Globe,
     GraduationCap,
+    GripVertical,
     HardDrive,
     Hash,
     Heart,
@@ -151,6 +153,7 @@ pub enum Icon {
     Share2,
     ShieldAlert,
     ShieldCheck,
+    ShieldOff,
     ShieldUser,
     Shirt,
     ShoppingBag,
@@ -177,6 +180,7 @@ pub enum Icon {
     Undo2,
     User,
     UserCircle,
+    UserMinus,
     UserPlus,
     UserRound,
     UserRoundX,
@@ -288,6 +292,10 @@ impl Icon {
             Icon::Calendar => (
                 r#"lucide lucide-calendar"#,
                 r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path>"#,
+            ),
+            Icon::CalendarCheck => (
+                r#"lucide lucide-calendar-check"#,
+                r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="m9 15 2 2 4-4"></path>"#,
             ),
             Icon::CalendarClock => (
                 r#"lucide lucide-calendar-clock"#,
@@ -460,6 +468,10 @@ impl Icon {
             Icon::GraduationCap => (
                 r#"lucide lucide-graduation-cap"#,
                 r#"<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path><path d="M22 10v6"></path><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path>"#,
+            ),
+            Icon::GripVertical => (
+                r#"lucide lucide-grip-vertical"#,
+                r#"<circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle>"#,
             ),
             Icon::HardDrive => (
                 r#"lucide lucide-hard-drive"#,
@@ -789,6 +801,10 @@ impl Icon {
                 r#"lucide lucide-shield-check"#,
                 r#"<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path>"#,
             ),
+            Icon::ShieldOff => (
+                r#"lucide lucide-shield-off"#,
+                r#"<path d="m2 2 20 20"></path><path d="M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71"></path><path d="M9.309 3.652A12.3 12.3 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a10 10 0 0 1-.08 1.264"></path>"#,
+            ),
             Icon::ShieldUser => (
                 r#"lucide lucide-shield-user"#,
                 r#"<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M6.376 18.91a6 6 0 0 1 11.249.003"></path><circle cx="12" cy="11" r="4"></circle>"#,
@@ -892,6 +908,10 @@ impl Icon {
             Icon::UserCircle => (
                 r#"lucide lucide-circle-user lucide-user-circle"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="10" r="3"></circle><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"></path>"#,
+            ),
+            Icon::UserMinus => (
+                r#"lucide lucide-user-minus"#,
+                r#"<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="22" x2="16" y1="11" y2="11"></line>"#,
             ),
             Icon::UserPlus => (
                 r#"lucide lucide-user-plus"#,

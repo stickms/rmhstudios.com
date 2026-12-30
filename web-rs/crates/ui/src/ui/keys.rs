@@ -3,7 +3,9 @@
 
 use std::collections::HashMap;
 
-use serde_json::Value;
+use serde_json::{Value, json};
+
+use crate::i18n::use_t;
 
 /// `SITE_SHORTCUTS`: id and default keys, one entry per keystroke, in the order the help sheet lists them.
 pub const SHORTCUTS: [(&str, &[&str]); 25] = [
@@ -74,6 +76,93 @@ fn valid(spec: &str) -> bool {
 /// Keystrokes the browser or the system owns.
 fn reserved(spec: &str) -> bool {
     ["mod+w", "mod+t", "mod+n", "mod+l", "mod+r", "mod+q", "tab", "escape"].contains(&canonical(spec).as_str())
+}
+
+/// The shortcuts' names. No catalog has React's keys for the `g` sequences, so those show the English there too.
+pub fn names() -> [(&'static str, &'static str); 25] {
+    let (t, nav) = (use_t("feed"), use_t("feed-keyboard"));
+    [
+        ("site.palette", t.s("kbd-palette", "Command palette")),
+        ("site.search", t.s("kbd-search", "Search")),
+        ("site.compose", t.s("kbd-compose", "New post")),
+        ("site.help", t.s("kbd-help", "Show this overlay")),
+        ("site.explore", t.s("explore-shortcut", "Open or close Explore")),
+        ("site.go.home", "Home"),
+        ("site.go.explore", "Explore & search"),
+        ("site.go.notifications", "Notifications"),
+        ("site.go.messages", "Messages"),
+        ("site.go.bookmarks", "Saved"),
+        ("site.go.library", "Library"),
+        ("site.go.communities", "Communities"),
+        ("site.go.wallet", "Wallet"),
+        ("site.go.progress", "Progress"),
+        ("site.go.daily", "Daily puzzles"),
+        ("site.go.settings", "Settings"),
+        ("feed.nav.next", nav.s("kbd-next", "Next post")),
+        ("feed.nav.prev", nav.s("kbd-prev", "Previous post")),
+        ("feed.nav.open", nav.s("kbd-open", "Open post")),
+        ("feed.nav.like", nav.s("kbd-like", "Like or unlike")),
+        ("feed.nav.reply", nav.s("kbd-reply", "Reply")),
+        ("feed.nav.repost", nav.s("kbd-repost", "Repost menu")),
+        ("feed.nav.save", nav.s("kbd-save", "Save or unsave")),
+        ("feed.nav.reveal", nav.s("kbd-reveal", "Show or hide a content warning")),
+        ("feed.nav.leave", nav.s("kbd-leave", "Leave post navigation")),
+    ]
+}
+
+/// Why a remap cannot be kept (`validateOverride`).
+pub enum Refused {
+    Invalid,
+    Reserved(String),
+    /// The shortcut that already has these keys, or that they would shadow.
+    Taken(&'static str),
+}
+
+/// Whether `id` can be bound to `keys`, against what the others are bound to now, whatever the single-key mode.
+pub fn check(id: &str, keys: &[String], overrides: &Value) -> Result<(), Refused> {
+    if !(1..=2).contains(&keys.len()) || (id == "site.palette" && keys.len() > 1) || !keys.iter().all(|k| valid(k)) {
+        return Err(Refused::Invalid);
+    }
+    if let Some(held) = keys.iter().find(|k| reserved(k)) {
+        return Err(Refused::Reserved(held.clone()));
+    }
+    let mine: Vec<String> = keys.iter().map(|k| canonical(k)).collect();
+    for (other, theirs) in bindings(&json!({ "overrides": overrides })) {
+        let theirs: Vec<String> = theirs.iter().map(|k| canonical(k)).collect();
+        if other != id && theirs.iter().zip(&mine).all(|(a, b)| a == b) {
+            return Err(Refused::Taken(other));
+        }
+    }
+    Ok(())
+}
+
+/// The keystroke a key press is (`keystrokeFromEvent`); none for a modifier on its own.
+pub fn stroke(press: &Press<'_>) -> Option<String> {
+    if ["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Dead", "Process", "Unidentified"]
+        .contains(&press.key)
+    {
+        return None;
+    }
+    let mut key = press.key.to_lowercase();
+    if press.alt {
+        let physical = press.code.strip_prefix("Key").or_else(|| press.code.strip_prefix("Digit"));
+        if let Some(physical) = physical.filter(|p| p.len() == 1) {
+            key = physical.to_lowercase();
+        }
+    }
+    if key == " " {
+        key = "space".to_owned();
+    }
+    let shifted = press.shift && key.len() == 1 && key.chars().all(|c| c.is_ascii_alphanumeric());
+    Some(
+        [
+            if press.ctrl_or_meta { "mod+" } else { "" },
+            if press.alt { "alt+" } else { "" },
+            if shifted { "shift+" } else { "" },
+            &key,
+        ]
+        .concat(),
+    )
 }
 
 /// What is bound right now: the defaults, then the stored or fetched preferences (`sanitizePrefs`, `effectiveBindings`).
@@ -172,9 +261,21 @@ pub fn caps(spec: &str, mac: bool) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::*;
+
+    #[test]
+    fn a_remap_is_refused_when_it_clashes() {
+        let none = json!({});
+        let held = |keys: &[&str]| keys.iter().map(|k| (*k).to_owned()).collect::<Vec<_>>();
+        assert!(check("site.compose", &held(&["n"]), &none).is_ok());
+        assert!(matches!(check("site.compose", &held(&["g"]), &none), Err(Refused::Taken(_))));
+        assert!(matches!(check("site.compose", &held(&["g", "h"]), &none), Err(Refused::Taken("site.go.home"))));
+        assert!(matches!(check("site.compose", &held(&["mod+w"]), &none), Err(Refused::Reserved(_))));
+        assert_eq!(
+            stroke(&Press { key: "K", code: "KeyK", ctrl_or_meta: true, alt: false, shift: true }).as_deref(),
+            Some("mod+shift+k")
+        );
+    }
 
     fn press(key: &str) -> Press<'_> {
         Press { key, code: "", ctrl_or_meta: false, alt: false, shift: false }

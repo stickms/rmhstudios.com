@@ -2,16 +2,18 @@
 //! at the start, yours are letters folded at the end, and the pane is the only thing that scrolls.
 //!
 //! Every message row is drawn here, on first load and again for whatever arrives, so there is one renderer and it
-//! escapes everything. Only `?full=1`, where its chat options live, is React's.
+//! escapes everything. A group chat (/groups/:id) is the same pane, with names over what others wrote.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
+use super::groups;
 use super::messages::{List, Marks, Me, Person, button, face, name_of, now, row};
-use super::talk_rich::{self as rich, Meta, Poll};
+use super::talk_rich::{self as rich, Meta, Names, Poll};
 use super::{Answers, Drawn, Head, Said, drawn};
 use crate::address::{Address, segment};
 use crate::calc::html::esc;
+use crate::calc::mentions;
 use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
 use crate::ui::button::Variant;
@@ -53,6 +55,67 @@ struct Message {
     forward_count: u32,
     poll: Option<Poll>,
     expires_at: Option<String>,
+    /// A group's message carries who wrote it, and how many replies stand under it.
+    sender: Option<Sender>,
+    reply_count: u32,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Sender {
+    id: String,
+    name: Option<String>,
+    handle: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Member {
+    id: String,
+    name: Option<String>,
+    handle: Option<String>,
+    image: Option<String>,
+    role: String,
+}
+
+impl Member {
+    fn called(&self) -> &str {
+        called(self.name.as_deref(), self.handle.as_deref())
+    }
+}
+
+/// What a member goes by.
+fn called<'a>(name: Option<&'a str>, handle: Option<&'a str>) -> &'a str {
+    let given = |s: Option<&'a str>| s.filter(|s| !s.is_empty());
+    given(name).or_else(|| given(handle)).unwrap_or_else(|| use_t("feed").s("member-fallback", "Member"))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GroupAnswer {
+    group: Group,
+    #[serde(default)]
+    has_more: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Group {
+    name: String,
+    members: Vec<Member>,
+    messages: Vec<Message>,
+}
+
+#[derive(Deserialize)]
+struct Listed {
+    groups: Vec<groups::Group>,
+}
+
+/// What a group has that a conversation of two does not.
+struct Team {
+    name: String,
+    members: Vec<Member>,
+    listed: Vec<groups::Group>,
 }
 
 #[derive(Deserialize)]
@@ -70,17 +133,27 @@ struct Pref {
 }
 
 fn id_of(address: &Address) -> &str {
-    let id = address.param("conversationId");
+    let id = Some(address.param("conversationId")).filter(|id| !id.is_empty()).unwrap_or_else(|| address.param("id"));
     if id.is_empty() { address.query("id").unwrap_or_default() } else { id }
+}
+
+fn in_group(address: &Address) -> bool {
+    address.query("kind") == Some("group") || address.path.contains("/groups/")
 }
 
 /// Who is asking, the thread, the list beside it (and the other person), the chat's extras and the two switches.
 /// `?older=` asks for an earlier page of the thread and `?side=1` for the list alone.
 pub fn asks(address: &Address) -> Vec<String> {
-    if address.query("full").is_some() {
-        return Vec::new();
-    }
     let id = segment(id_of(address));
+    if in_group(address) {
+        let older = address.query("older").map_or_else(String::new, |c| ["&before=", &segment(c)].concat());
+        return vec![
+            "/api/auth/get-session".into(),
+            ["/api/group-chats/", &id, "?limit=50", &older].concat(),
+            "/api/group-chats".into(),
+            ["/api/chats/group/", &id, "/meta"].concat(),
+        ];
+    }
     let older = address.query("older").map_or_else(String::new, |c| ["?cursor=", &segment(c)].concat());
     vec![
         "/api/auth/get-session".into(),
@@ -134,7 +207,31 @@ fn time(at: &str) -> String {
     ["<time datetime=\"", &esc(at), "\">", &esc(at.get(11..16).unwrap_or_default()), "</time>"].concat()
 }
 
-fn body(m: &Message, author: &str) -> String {
+/// Words, with the members they name linked to their profiles.
+fn mentioned(words: &str, team: &Team, viewer: &str) -> String {
+    let handles: Vec<&str> = team.members.iter().map(|m| m.handle.as_deref().unwrap_or_default()).collect();
+    let mut html = String::new();
+    let mut from = 0;
+    for (start, end, member) in mentions::found(words, &handles) {
+        let member = &team.members[member];
+        html += &[
+            "",
+            &esc(&words[from..start]),
+            "<a class=\"talk-mention\" href=\"/u/",
+            &esc(&segment(member.handle.as_deref().unwrap_or_default())),
+            "\"",
+            if member.id == viewer { " data-mention-me" } else { "" },
+            ">",
+            &esc(&words[start..end]),
+            "</a>",
+        ]
+        .concat();
+        from = end;
+    }
+    html + &esc(&words[from..])
+}
+
+fn body(m: &Message, author: &str, who: &Who) -> String {
     let t = use_t("feed");
     if m.deleted_at.is_some() {
         let said = if m.deleted_by.as_deref() == Some("moderator") {
@@ -153,7 +250,10 @@ fn body(m: &Message, author: &str) -> String {
             &["<p class=\"talk-tag\">", &esc(use_t("away-message").s("automatic-reply", "Automatic reply")), "</p>"]
                 .concat();
     }
-    let card = m.kind.as_deref().and_then(|k| rich::card(k, m.meta.as_ref(), m.poll.as_ref(), author));
+    // A group's inline poll stands under the words of the message that carries it.
+    let inline = who.team.is_some() && m.poll.is_some() && m.kind.as_deref().is_none_or(|k| k == "text");
+    let card =
+        m.kind.as_deref().filter(|_| !inline).and_then(|k| rich::card(k, m.meta.as_ref(), m.poll.as_ref(), author));
     if let Some(card) = card {
         return html + &card;
     }
@@ -164,7 +264,8 @@ fn body(m: &Message, author: &str) -> String {
     let embeds = rich::embeds(&m.content);
     let words = rich::words_without(&m.content, &embeds);
     if !words.trim().is_empty() {
-        html += &["<p class=\"talk-words\" dir=\"auto\">", &esc(&words), "</p>"].concat();
+        let said = who.team.map_or_else(|| esc(&words).to_string(), |team| mentioned(&words, team, who.viewer));
+        html += &["<p class=\"talk-words\" dir=\"auto\">", &said, "</p>"].concat();
     }
     html += &rich::drawn_embeds(&embeds);
     if !m.image_urls.is_empty() {
@@ -202,6 +303,9 @@ fn body(m: &Message, author: &str) -> String {
         ]
         .concat();
     }
+    if inline && let Some(poll) = rich::card("poll", None, m.poll.as_ref(), author) {
+        html += &poll;
+    }
     html
 }
 
@@ -210,6 +314,15 @@ struct Who<'a> {
     other: &'a str,
     saved: bool,
     pinned: Vec<&'a str>,
+    team: Option<&'a Team>,
+}
+
+impl<'a> Who<'a> {
+    fn names(&self) -> Names<'a> {
+        let members =
+            self.team.map_or_else(Vec::new, |t| t.members.iter().map(|m| (m.id.as_str(), m.called())).collect());
+        Names { viewer: self.viewer, other: self.other, members }
+    }
 }
 
 /// One message. `last` is the viewer's newest, the one that may say Seen.
@@ -217,7 +330,7 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
     let t = use_t("feed");
     let line = matches!(m.kind.as_deref(), Some("system" | "tip"));
     if line {
-        let (icon, said) = rich::line(m.meta.as_ref(), &m.content, who.viewer, who.other);
+        let (icon, said) = rich::line(m.meta.as_ref(), &m.content, &who.names());
         return [
             "<li class=\"talk-line\" data-id=\"",
             &esc(&m.id),
@@ -233,7 +346,8 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
     }
     let mine = m.sender_id == who.viewer;
     let gone = m.deleted_at.is_some();
-    let name = if mine { t.s("you-label", "You") } else { who.other };
+    let theirs = m.sender.as_ref().map_or(who.other, |s| called(s.name.as_deref(), s.handle.as_deref()));
+    let name = if mine { t.s("you-label", "You") } else { theirs };
     let mut meta = ["<span class=\"sr-only\"><bdi>", &esc(name), "</bdi>, </span>", &time(&m.created_at)].concat();
     if m.edited_at.is_some() && !gone {
         meta += &["<span>", &esc(t.s("edited", "edited")), "</span>"].concat();
@@ -243,9 +357,34 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
             &["<span class=\"talk-seen\">", &markup(Icon::CheckCheck, "size-4"), &esc(t.s("seen", "Seen")), "</span>"]
                 .concat();
     }
+    // In a group, whose words these are is said over them.
+    let from = if who.team.is_some() && !mine {
+        ["<p class=\"talk-from\"><bdi>", &esc(name), "</bdi></p>"].concat()
+    } else {
+        String::new()
+    };
+    let replies = if m.reply_count == 0 {
+        String::new()
+    } else {
+        let said = use_t("f-messaging").count(
+            "thread-reply-count",
+            "{{count}} reply",
+            "{{count}} replies",
+            m.reply_count as usize,
+        );
+        [
+            "<button type=\"button\" class=\"talk-thread-open\" data-act=\"thread\">",
+            &markup(Icon::MessageSquareText, "size-4"),
+            "<span>",
+            &esc(&said),
+            "</span></button>",
+        ]
+        .concat()
+    };
     let rest = [
+        &from,
         "<div class=\"talk-slip\">",
-        &body(m, name),
+        &body(m, name, who),
         "</div><button type=\"button\" class=\"talk-more\" data-act=\"more\" aria-haspopup=\"menu\" aria-label=\"",
         &esc(t.s("message-actions", "Message actions")),
         "\">",
@@ -254,6 +393,7 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
         &meta,
         "</p>",
         &reactions(&m.reactions, who.viewer),
+        &replies,
     ]
     .concat();
     let pinned = who.pinned.contains(&m.id.as_str());
@@ -264,7 +404,10 @@ fn message(m: &Message, who: &Who, last: bool) -> String {
         &esc(&m.id),
         "\" data-at=\"",
         &esc(&m.created_at),
-        "\" data-sig=\"",
+        "\"",
+        // A mention's notification points here.
+        &if who.team.is_some() { [" id=\"group-message-", &esc(&m.id), "\""].concat() } else { String::new() },
+        " data-sig=\"",
         &mark(&rest),
         if pinned { "p" } else { "" },
         "\"",
@@ -305,6 +448,7 @@ struct Open {
     list: List,
     meta: Meta,
     pref: Pref,
+    team: Option<Team>,
 }
 
 impl Open {
@@ -321,6 +465,7 @@ impl Open {
             other: other.map_or("", name_of),
             saved: other.is_some_and(|o| o.id == self.viewer),
             pinned: self.meta.pins.iter().map(|p| p.message_id.as_str()).collect(),
+            team: self.team.as_ref(),
         }
     }
 }
@@ -328,28 +473,53 @@ impl Open {
 /// None when something was not answered: a page load then falls to React, and an open page keeps what it has.
 fn open(address: &Address, answers: &Answers) -> Option<Open> {
     let Me { user } = answers.found(0)?;
+    if in_group(address) {
+        let GroupAnswer { group, has_more } = answers.found(1)?;
+        let Listed { groups } = answers.found(2)?;
+        let meta: Meta = answers.found(3)?;
+        let mut messages = group.messages;
+        for m in &mut messages {
+            m.sender_id = m.sender.as_ref().map(|s| s.id.clone()).unwrap_or_default();
+        }
+        (!id_of(address).is_empty()).then_some(())?;
+        return Some(Open {
+            viewer: user?.id,
+            thread: Thread { messages, other: None, has_more, request: None },
+            list: List::default(),
+            meta,
+            pref: Pref::default(),
+            team: Some(Team { name: group.name, members: group.members, listed: groups }),
+        });
+    }
     let thread: Thread = answers.found(1)?;
     let list: List = answers.found(2)?;
     let meta: Meta = answers.found(3)?;
     let pref: Pref = answers.found(4).unwrap_or_default();
     (!id_of(address).is_empty()).then_some(())?;
-    Some(Open { viewer: user?.id, thread, list, meta, pref })
+    Some(Open { viewer: user?.id, thread, list, meta, pref, team: None })
 }
 
 /// The thread was answered as not there: a stranger's, a wrong address, or a request still waiting for this reader.
-fn missing(answers: &Answers) -> bool {
-    matches!(answers.said::<Thread>(1), Some(Said::Missing))
+fn missing(address: &Address, answers: &Answers) -> bool {
+    if in_group(address) {
+        matches!(answers.said::<GroupAnswer>(1), Some(Said::Missing))
+    } else {
+        matches!(answers.said::<Thread>(1), Some(Said::Missing))
+    }
 }
 
 fn side(open: &Open, current: &str) -> String {
-    let marks = Marks { viewer: open.viewer.clone(), scheduled: Default::default(), replied: Default::default() };
     let now = now();
+    if let Some(team) = &open.team {
+        return team.listed.iter().map(|g| groups::row(g, current, now)).collect();
+    }
+    let marks = Marks { viewer: open.viewer.clone(), scheduled: Default::default(), replied: Default::default() };
     let here = ["href=\"/messages/", &esc(&segment(current)), "\""].concat();
     let rows: String = open.list.conversations.iter().map(|c| row(c, &marks, now)).collect();
     rows.replace(&here, &[&here, " aria-current=\"page\""].concat())
 }
 
-fn head(open: &Open, id: &str, other: &Person) -> String {
+fn head(open: &Open, other: &Person) -> String {
     let t = use_t("feed");
     let n = use_t("notifications-inbox");
     let saved = other.id == open.viewer;
@@ -402,9 +572,9 @@ fn head(open: &Open, id: &str, other: &Person) -> String {
         &esc(t.s("conversation-more", "More for this conversation")),
         "\" data-profile=\"",
         &esc(&profile),
-        "\" data-full=\"/messages/",
-        &esc(&segment(id)),
-        "?full=1\"",
+        "\" data-other=\"",
+        if saved { "" } else { &other.id },
+        "\"",
         if open.pref.pinned { " data-pinned" } else { "" },
         &open
             .pref
@@ -432,6 +602,39 @@ fn head(open: &Open, id: &str, other: &Person) -> String {
     .concat()
 }
 
+/// A group's head: its name opens who is in it.
+fn group_head(open: &Open, id: &str, team: &Team) -> String {
+    let t = use_t("feed");
+    let role = if team.members.iter().any(|m| m.id == open.viewer && m.role == "admin") {
+        [" \u{b7} ", &esc(use_t("group-admins").s("viewer-admin", "You are an admin"))].concat()
+    } else {
+        String::new()
+    };
+    [
+        "<a class=\"talk-icon talk-back\" href=\"/messages?tab=groups\" aria-label=\"",
+        &esc(t.s("back", "Back")),
+        "\">",
+        &markup(Icon::ArrowLeft, "size-5 rtl:-scale-x-100"),
+        "</a><div class=\"talk-who\"><h1><button type=\"button\" class=\"talk-name\" data-act=\"info\" aria-haspopup=\"dialog\"><bdi>",
+        &esc(&team.name),
+        "</bdi></button></h1><p class=\"talk-state\">",
+        &esc(&groups::members(team.members.len())),
+        &role,
+        "</p></div><a class=\"talk-icon\" href=\"/when?groupChatId=",
+        &esc(&segment(id)),
+        "\" aria-label=\"",
+        &esc(use_t("f-calendar").s("find-a-time", "Find a time")),
+        "\" title=\"",
+        &esc(use_t("f-calendar").s("find-a-time", "Find a time")),
+        "\">",
+        &markup(Icon::CalendarCheck, "size-5"),
+        "</a>",
+        &icon_act("options", Icon::SlidersHorizontal, use_t("f-messaging").s("chat-options", "Chat options"), ""),
+        &icon_act("leave", Icon::LogOut, t.s("leave-group", "Leave group"), ""),
+    ]
+    .concat()
+}
+
 fn icon_act(act: &str, icon: Icon, label: &str, extra: &str) -> String {
     [
         "<button type=\"button\" class=\"talk-icon\" data-act=\"",
@@ -449,7 +652,7 @@ fn icon_act(act: &str, icon: Icon, label: &str, extra: &str) -> String {
     .concat()
 }
 
-fn composer(request: Option<&str>) -> String {
+fn composer(request: Option<&str>, group: Option<&str>) -> String {
     let t = use_t("feed");
     let n = use_t("notifications-inbox");
     let requests = use_t("message-requests");
@@ -469,7 +672,11 @@ fn composer(request: Option<&str>) -> String {
             icon_act("attach", Icon::ImagePlus, t.s("menu-add-image", "Add Image"), ""),
             icon_act("gif", Icon::Gif, t.s("menu-add-gif", "Add GIF"), ""),
             icon_act("add", Icon::Plus, n.s("talk-add", "Poll, checklist or dice"), "aria-haspopup=\"menu\""),
-            icon_act("voice", Icon::Mic, n.s("talk-voice", "Record a voice note"), ""),
+            if group.is_none() {
+                icon_act("voice", Icon::Mic, n.s("talk-voice", "Record a voice note"), "")
+            } else {
+                String::new()
+            },
             icon_act("later", Icon::CalendarClock, n.s("talk-later", "Send later"), ""),
         ]
         .concat()
@@ -494,7 +701,10 @@ fn composer(request: Option<&str>) -> String {
         "\" aria-label=\"",
         &esc(t.s("field-message", "Message")),
         "\" placeholder=\"",
-        &esc(t.s("type-a-message", "Type a message...")),
+        &esc(&group.map_or_else(
+            || t.s("type-a-message", "Type a message...").to_owned(),
+            |name| t.s("message-placeholder", "Message {{name}}\u{2026}").replace("{{name}}", name),
+        )),
         "\"></textarea><div class=\"talk-tools\">",
         &extras,
         &icon_act("emoji", Icon::Smile, n.s("talk-emoji", "Add an emoji"), ""),
@@ -515,6 +725,16 @@ fn words() -> String {
     let pins = use_t("pinned-conversations");
     let push = use_t("message-push");
     let pairs: &[(&str, &str)] = &[
+        ("thread", use_t("f-messaging").s("thread-reply-action", "Reply in thread")),
+        ("removed", use_t("group-chat-admin").s("removed-from-group", "You were removed from {{name}}")),
+        ("leave-title", t.s("leave-group-confirm", "Leave this group?")),
+        ("leave-do", t.s("leave-group", "Leave group")),
+        ("leave-failed", use_t("notifications-inbox").s("group-leave-failed", "Could not leave the group")),
+        ("members", use_t("group-mentions").s("picker-label", "Members to mention")),
+        (
+            "older-mention",
+            use_t("group-mentions").s("message-older", "The message you opened is older than the messages shown here."),
+        ),
         ("today", t.s("today", "Today")),
         ("yesterday", t.s("yesterday", "Yesterday")),
         ("typing", n.s("talk-typing", "is typing")),
@@ -559,7 +779,10 @@ fn words() -> String {
         ("block-title", n.s("talk-block-title", "Block this person?")),
         ("block-about", n.s("talk-block-about", "They will not be able to message or call you.")),
         ("blocked", t.s("user-blocked", "User blocked")),
-        ("full", n.s("talk-full-view", "Open the full view")),
+        ("muted-forever", use_t("message-push").s("muted-forever", "Muted until you turn it back on")),
+        ("muted-until", use_t("message-push").s("muted-until", "Muted until {{time}}")),
+        ("local-time", use_t("f-profile-plus").s("local-time", "It's {{time}} for {{name}}")),
+        ("group-call", use_t("c-groupcall").s("start", "Start a group call")),
         ("recording", n.s("talk-recording", "Recording")),
         ("stop", n.s("talk-stop", "Stop and listen")),
         ("cancel", t.s("cancel", "Cancel")),
@@ -592,28 +815,46 @@ fn empty_rows() -> String {
 
 /// The conversation itself: what a press on another row of the list swaps.
 fn pane(open: &Open, id: &str) -> Option<String> {
-    let other = open.other(id)?;
+    let team = open.team.as_ref();
+    let other = if team.is_some() { None } else { Some(open.other(id)?) };
     let who = open.who(id);
     let older = older(&open.thread);
     let rows = rows(&open.thread, &who);
+    let name = team.map_or_else(|| other.map_or("", name_of), |t| &t.name);
+    let head = match (team, other) {
+        (Some(team), _) => group_head(open, id, team),
+        (None, other) => head(open, other?),
+    };
+    let about = match (team, other) {
+        (Some(team), _) => members_of(team, &open.viewer),
+        (None, other) => {
+            let other = other?;
+            [
+                "\" data-other=\"",
+                &esc(&other.id),
+                "\" data-handle=\"",
+                &esc(other.username.as_deref().unwrap_or_default()),
+                "\" data-image=\"",
+                &esc(other.image.as_deref().unwrap_or_default()),
+                "\">",
+            ]
+            .concat()
+        }
+    };
     Some(
         [
             "<section class=\"talk-pane\" data-id=\"",
             &esc(id),
             "\" data-viewer=\"",
             &esc(&open.viewer),
-            "\" data-other=\"",
-            &esc(&other.id),
             "\" data-name=\"",
-            &esc(name_of(other)),
-            "\" data-handle=\"",
-            &esc(other.username.as_deref().unwrap_or_default()),
-            "\" data-image=\"",
-            &esc(other.image.as_deref().unwrap_or_default()),
-            "\"><header class=\"talk-head\">",
-            &head(open, id, other),
+            &esc(name),
+            if team.is_some() { "\" data-kind=\"group\">" } else { "" },
+            &about,
+            "<header class=\"talk-head\">",
+            &head,
             "</header>",
-            &rich::extras(&open.meta, &open.viewer, name_of(other)),
+            &rich::extras(&open.meta, &open.viewer, who.other),
             "<div class=\"talk-thread\" tabindex=\"0\" aria-label=\"",
             &esc(use_t("notifications-inbox").s("talk-thread", "Messages in this conversation")),
             "\"><button type=\"button\" class=\"talk-older\" data-act=\"older\" data-cursor=\"",
@@ -625,16 +866,51 @@ fn pane(open: &Open, id: &str) -> Option<String> {
             "</button><ol class=\"talk-rows\" role=\"log\">",
             &if rows.is_empty() { empty_rows() } else { rows },
             "</ol><p class=\"talk-typing\" hidden></p></div><button type=\"button\" class=\"talk-down\" data-act=\"down\" hidden></button><div class=\"talk-scheduled\" hidden></div><div class=\"talk-composer\">",
-            &composer(open.thread.request.as_deref()),
+            &composer(open.thread.request.as_deref(), team.map(|t| t.name.as_str())),
             "</div></section>",
         ]
         .concat(),
     )
 }
 
+/// Who an `@` can offer: everyone in the group but the reader.
+fn members_of(team: &Team, viewer: &str) -> String {
+    let rows: String = team
+        .members
+        .iter()
+        .filter(|m| m.id != viewer)
+        .filter_map(|m| {
+            let handle = m.handle.as_deref().filter(|h| !h.is_empty())?;
+            Some(
+                [
+                    "<li data-handle=\"",
+                    &esc(handle),
+                    "\" data-name=\"",
+                    &esc(m.called()),
+                    "\">",
+                    &face(m.image.as_deref(), 32),
+                    "</li>",
+                ]
+                .concat(),
+            )
+        })
+        .collect();
+    ["<template class=\"talk-members\"><ul>", &rows, "</ul></template>"].concat()
+}
+
 /// What stands in the pane when there is no conversation to show.
-fn not_found() -> String {
+fn not_found(group: bool) -> String {
     let t = use_t("feed");
+    if group {
+        return [
+            "<section class=\"talk-pane talk-pane--none\"><h1>",
+            &esc(t.s("group-not-found", "Group not found")),
+            "</h1><a class=\"talk-link\" href=\"/messages?tab=groups\">",
+            &esc(t.s("back-to-groups", "Back to groups")),
+            "</a></section>",
+        ]
+        .concat();
+    }
     [
         "<section class=\"talk-pane talk-pane--none\"><h1>",
         &esc(t.s("conversation-not-found", "Conversation not found")),
@@ -648,28 +924,38 @@ fn not_found() -> String {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // The full view is React's: it asked for nothing, which is not the same as a visitor.
-    if address.query("full").is_some() {
-        return None;
-    }
-    let title = use_t("notifications-inbox").s("talk-title", "Conversation");
-    let about = use_t("notifications-inbox").s("talk-description", "A private conversation on RMH Studios.");
-    if answers.0.is_empty() {
-        return super::messages::for_a_visitor(address, title, about);
+    let group = in_group(address);
+    let words_of = use_t("notifications-inbox");
+    let title =
+        if group { words_of.s("group-talk-title", "Group chat") } else { words_of.s("talk-title", "Conversation") };
+    let about = if group {
+        words_of.s("group-talk-description", "A group chat on RMH Studios.")
+    } else {
+        words_of.s("talk-description", "A private conversation on RMH Studios.")
+    };
+    if answers.0.len() <= 1 {
+        return if group {
+            groups::for_a_visitor(address, title, about)
+        } else {
+            super::messages::for_a_visitor(address, title, about)
+        };
     }
     let id = id_of(address);
-    let (pane, side, words) = if missing(answers) {
-        (not_found(), String::new(), String::new())
+    let (pane, side, words) = if missing(address, answers) {
+        (not_found(group), String::new(), String::new())
     } else {
         let found = open(address, answers)?;
         (pane(&found, id)?, side(&found, id), words())
     };
-    let inbox = use_t("feed").s("inbox-title", "Inbox");
+    let inbox =
+        if group { use_t("feed").s("inbox-tab-groups", "Groups") } else { use_t("feed").s("inbox-title", "Inbox") };
     let html = [
         "<nav class=\"talk-side\" aria-label=\"",
         &esc(inbox),
-        "\"><a class=\"talk-side__all\" href=\"/messages\">",
-        &markup(Icon::Inbox, "size-5"),
+        "\"><a class=\"talk-side__all\" href=\"",
+        if group { "/messages?tab=groups" } else { "/messages" },
+        "\">",
+        &markup(if group { Icon::Users } else { Icon::Inbox }, "size-5"),
         "<span>",
         &esc(inbox),
         "</span></a><ul class=\"mail-rows\">",
@@ -696,10 +982,10 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 /// What the open page asks for again: the latest rows (`?id=`), an earlier page (`&older=`), the list (`&side=1`) or
-/// another conversation's whole pane (`&pane=1`). `data-full` sends the reader to React's.
+/// another conversation's whole pane (`&pane=1`). `&kind=group` is a group's.
 pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
     let id = id_of(address);
-    let html = if missing(answers) {
+    let html = if missing(address, answers) {
         "<div data-missing></div>".to_owned()
     } else {
         let found = open(address, answers)?;
@@ -708,14 +994,15 @@ pub fn part(address: &Address, answers: &Answers) -> Option<Drawn> {
         } else if address.query("pane").is_some() {
             pane(&found, id)?
         } else {
-            let other = found.other(id)?;
+            let who = found.who(id);
+            let other = who.other;
             [
                 "<ol data-older=\"",
                 &esc(older(&found.thread)),
                 "\">",
-                &rows(&found.thread, &found.who(id)),
+                &rows(&found.thread, &who),
                 "</ol>",
-                &rich::extras(&found.meta, &found.viewer, name_of(other)),
+                &rich::extras(&found.meta, &found.viewer, other),
             ]
             .concat()
         }
@@ -732,7 +1019,7 @@ mod tests {
         let owner = Owner::new();
         owner.set();
         provide_context(crate::i18n::Locale::ENGLISH);
-        let who = Who { viewer: "me", other: "Ada", saved: false, pinned: Vec::new() };
+        let who = Who { viewer: "me", other: "Ada", saved: false, pinned: Vec::new(), team: None };
         let m = Message {
             id: "m1".into(),
             sender_id: "them".into(),
@@ -746,12 +1033,25 @@ mod tests {
     }
 
     #[test]
-    fn the_full_view_is_left_to_react() {
+    fn a_groups_message_says_who_wrote_it_and_links_who_it_names() {
         let owner = Owner::new();
         owner.set();
         provide_context(crate::i18n::Locale::ENGLISH);
-        let address =
-            Address::matched("/messages/:conversationId", "/messages/c1", Some("full=1")).expect("an address");
-        assert!(page(&address, &Answers(Vec::new())).is_none());
+        let member =
+            |id: &str, handle: &str| Member { id: id.into(), handle: Some(handle.into()), ..Member::default() };
+        let team =
+            Team { name: "Crew".into(), members: vec![member("me", "mo"), member("u2", "ada")], listed: Vec::new() };
+        let who = Who { viewer: "me", other: "", saved: false, pinned: Vec::new(), team: Some(&team) };
+        let m = Message {
+            id: "m1".into(),
+            sender_id: "u2".into(),
+            sender: Some(Sender { id: "u2".into(), name: Some("<Ada>".into()), handle: None }),
+            content: "@mo <b> @nobody".into(),
+            created_at: "2026-01-01T10:00:00.000Z".into(),
+            ..Message::default()
+        };
+        let html = message(&m, &who, false);
+        assert!(html.contains("<p class=\"talk-from\"><bdi>&lt;Ada&gt;</bdi></p>"));
+        assert!(html.contains("href=\"/u/mo\" data-mention-me>@mo</a> &lt;b&gt; @nobody"));
     }
 }
