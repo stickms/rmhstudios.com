@@ -22,7 +22,11 @@ const REACT_URL = (() => {
 const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/ui/src/pages/mod.rs'), 'utf8');
 /** Each `Page { path: …, seo: … }`. One with a part that varies (`/news/:slug`) is not in this list. */
 const PAGES = [...SOURCE.split('pub static PARTS')[0]!.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
-  .map(([, page]) => ({ path: /path: "([^"]+)"/.exec(page!)![1]!, localized: /\bseo: Some/.test(page!) }))
+  .map(([, page]) => ({
+    path: /path: "([^"]+)"/.exec(page!)![1]!,
+    localized: /\bseo: Some/.test(page!),
+    admin: page!.includes('..admin::ADMIN'),
+  }))
   .filter(({ path }) => !path.includes(':'));
 /** One with a sheet of its own is drawn new (docs/design/sets.md): React's is the page it replaces. */
 const REDRAWN = new Set(
@@ -36,7 +40,9 @@ const QUERY: Record<string, string> = { '/out': '?url=https%3A%2F%2Fexample.com%
 const DRAWN_SOONER = new Set(['/museum']);
 /** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
 const TABS_ARE_LINKS = new Set(['/communities']);
-const PATHS = PAGES.filter(({ path }) => !REDRAWN.has(path)).flatMap(({ path, localized }) => [
+/** A visitor is sent away from these, and sees nothing of them. */
+const ADMIN = PAGES.filter(({ admin }) => admin).map(({ path }) => path);
+const PATHS = PAGES.filter(({ path, admin }) => !admin && !REDRAWN.has(path)).flatMap(({ path, localized }) => [
   path + (QUERY[path] ?? ''),
   ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path === '/' ? '' : path}`) : []),
 ]);
@@ -217,6 +223,19 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     const pick = (h: Headers) => Object.fromEntries(headers.map((name) => [name, h.get(name)?.toLowerCase()]));
     expect(pick(rust.headers)).toEqual(pick(react.headers));
     expect(early(rust.headers)).toEqual(early(react.headers));
+  });
+
+  it('sends a visitor away from every admin page as React does, with nothing of it', async () => {
+    for (const path of ADMIN) {
+      const [rust, react] = await Promise.all(
+        [BASE_URL, REACT_URL].map((from) => fetch(from + path, { redirect: 'manual' })),
+      );
+      const said = async (res: Response) => [res.status, res.headers.get('location'), await res.text()];
+      const [ours, theirs] = [await said(rust!), await said(react!)];
+      expect(ours, path).toEqual(theirs);
+      expect(ours[0], path).toBe(307);
+      expect(ours[2], path).toBe('');
+    }
   });
 
   it('sets a reader who chose fonts here in them, as React does', async () => {
