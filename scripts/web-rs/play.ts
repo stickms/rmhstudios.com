@@ -77,7 +77,11 @@ async function tailwind(file: string): Promise<string> {
     shouldRewriteUrls: true,
     onDependency: () => {},
   });
-  return compiler.build(new Scanner({ sources: compiler.sources }).scan());
+  // `app/globals.css` keeps the site's own sheets out of the games' folder, and a game that imports it is in there.
+  const sources = (compiler.sources as { pattern: string; negated: boolean }[]).filter(
+    (source) => !(source.negated && source.pattern.endsWith("web-rs/games")),
+  );
+  return compiler.build(new Scanner({ sources }).scan());
 }
 
 /** The game's sheet after the kit's, small, with the files it names beside it. */
