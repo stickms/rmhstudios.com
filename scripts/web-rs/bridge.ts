@@ -258,6 +258,23 @@ function diacritics(): [number, number][] {
   return runs;
 }
 
+/** The time zones `Intl` knows by three letters, which Postgres would take for abbreviations: each as its place. */
+function zones(): Record<string, string> {
+  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const names = letters.flatMap((a) => letters.flatMap((b) => letters.map((c) => a + b + c)));
+  const place = (timeZone: string) => {
+    try {
+      return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
+    } catch {
+      return null;
+    }
+  };
+  return Object.fromEntries(names.map((name) => [name, place(name)] as const).filter((entry) => entry[1])) as Record<
+    string,
+    string
+  >;
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 const bridge = {
@@ -308,6 +325,7 @@ const bridge = {
     tools: TOOLS.map((tool) => tool.slug),
     achievements: ACHIEVEMENTS,
     titles: Object.fromEntries(listCuratedBuilds().map((build) => [build.id, build.title])),
+    zones: zones(),
     diacritics: diacritics(),
   },
   catalogs: catalogs(),

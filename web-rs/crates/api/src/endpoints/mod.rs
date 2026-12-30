@@ -5,12 +5,14 @@ use crate::endpoint::Endpoint;
 mod communities;
 mod explore;
 mod follows;
+mod groups;
 mod messages;
 mod news;
 mod profile;
 mod search;
 mod settings;
 mod viewer;
+mod waiting;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
@@ -24,6 +26,8 @@ pub fn all() -> Vec<Endpoint> {
         messages::endpoints(),
         profile::endpoints(),
         search::endpoints(),
+        waiting::endpoints(),
+        groups::endpoints(),
     ]
     .into_iter()
     .flatten()

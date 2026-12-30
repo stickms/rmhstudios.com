@@ -5,6 +5,7 @@ import type pg from 'pg';
 const ENUMS: Record<string, string> = {
   'community_member.role': 'CommunityRole',
   'community_join_request.status': 'CommunityJoinRequestStatus',
+  'user_profile.dmPrivacy': 'DmPrivacy',
   'notification.type': 'NotificationType',
   'rmheet.audience': 'RMHarkAudience',
   'user_inventory.kind': 'ShopItemKind',

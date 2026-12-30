@@ -71,6 +71,8 @@ pub struct Build {
     pub achievements: Vec<Achievement>,
     /// The title of each game and app of the catalog, by its id.
     pub titles: HashMap<String, String>,
+    /// The places that `Intl` knows by three letters.
+    pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
 }
