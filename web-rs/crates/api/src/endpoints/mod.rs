@@ -2,12 +2,15 @@
 
 use crate::endpoint::Endpoint;
 
+mod books;
 mod builds;
 mod calc;
 mod communities;
 mod creations;
 mod creator;
+mod deadlock;
 mod discovery;
+mod doctrine;
 mod explore;
 mod follows;
 mod groups;
@@ -15,6 +18,10 @@ mod history;
 mod home;
 mod library;
 mod market;
+mod med;
+mod med_lists;
+mod med_member;
+mod med_public;
 mod messages;
 mod news;
 mod notifications;
@@ -23,25 +30,30 @@ mod post;
 mod predictions;
 mod preferences;
 mod profile;
-mod research;
+mod reading;
 mod recipes;
+mod research;
 mod saves;
 mod search;
 mod settings;
 mod shop;
 mod themes;
 mod timeline;
+mod study;
 mod viewer;
 mod waiting;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
     [
+        books::endpoints(),
         builds::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
+        deadlock::endpoints(),
         discovery::endpoints(),
+        doctrine::endpoints(),
         explore::endpoints(),
         follows::endpoints(),
         groups::endpoints(),
@@ -49,6 +61,9 @@ pub fn all() -> Vec<Endpoint> {
         home::endpoints(),
         library::endpoints(),
         market::endpoints(),
+        med_lists::endpoints(),
+        med_member::endpoints(),
+        med_public::endpoints(),
         messages::endpoints(),
         news::endpoints(),
         notifications::endpoints(),
@@ -56,6 +71,7 @@ pub fn all() -> Vec<Endpoint> {
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        reading::endpoints(),
         research::endpoints(),
         saves::endpoints(),
         search::endpoints(),
@@ -65,6 +81,7 @@ pub fn all() -> Vec<Endpoint> {
         timeline::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
+        study::endpoints(),
         recipes::endpoints(),
         planner::endpoints(),
         calc::endpoints(),
