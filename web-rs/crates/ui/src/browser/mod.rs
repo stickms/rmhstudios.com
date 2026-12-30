@@ -12,6 +12,8 @@ mod bedtime;
 pub mod call;
 mod communities;
 mod community;
+mod community_tabs;
+mod community_tabs_events;
 pub mod compose;
 pub mod cookie;
 mod create;
@@ -221,6 +223,9 @@ fn parts() {
     }
     if has("[data-community-page]") {
         fetch(lazy::community());
+    }
+    if has("[data-ctabs], .ct-reading") {
+        fetch(lazy::community_tabs());
     }
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());

@@ -283,6 +283,13 @@ pub fn reading() -> Loaded<()> {
     Ok(())
 }
 
+/// A community's other tabs, and the directory's events and spaces.
+#[wasm_split(community_tabs, fallible)]
+pub fn community_tabs() -> Loaded<()> {
+    super::community_tabs::attach();
+    Ok(())
+}
+
 /// The communities directory's search and dialogs.
 #[wasm_split(communities, fallible)]
 pub fn communities() -> Loaded<()> {

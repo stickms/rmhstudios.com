@@ -4,6 +4,7 @@ mod ai_practices;
 mod analytics;
 mod announcement_related;
 mod communities;
+mod communities_tabs;
 mod community;
 mod community_member;
 mod community_mod;
@@ -1010,8 +1011,12 @@ pub static PAGES: &[Page] = &[
         // Its search and its dialogs.
         script: true,
         parts: &["communities"],
-        sheet: Some(include_str!("../../sheets/communities.css")),
+        sheet: Some(concat!(
+            include_str!("../../sheets/communities.css"),
+            include_str!("../../sheets/community_tabs.css")
+        )),
         asks: Some(communities::asks),
+        member_asks: Some(communities_tabs::member_asks),
         draw: communities::communities,
         early: true,
         ..PAGE

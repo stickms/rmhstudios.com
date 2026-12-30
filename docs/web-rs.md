@@ -67,15 +67,14 @@ app, `/admin`, `/study`, `/search`, the blog, and the rest of `app/routes/_site/
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
-| Page           | Left to React                                                                                                                                                                                                   | Decided in                      |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Any            | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
-| `/c/:slug`     | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |
-| `/communities` | `?tab=events`, `?tab=spaces`                                                                                                                                                                                    | `communities.rs`                |
-| `/developer`   | A member, whose keys are there                                                                                                                                                                                  | `developer.rs`                  |
-| `/library`     | An admin, `?add`, `?view=reading`                                                                                                                                                                               | `library.rs`                    |
-| `/news/:slug`  | A story written for the site (not from the wire): its Markdown body, with footnotes, glossary, outline, highlights, notes, passage links and the reading ruler                                                  | `news_article.rs`               |
-| `/predictions` | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                                                                                       | `predictions.rs`                |
+| Page           | Left to React                                                                                                                                                  | Decided in           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Any            | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics            | `crates/server/src/` |
+| `/c/:slug`     | A moderator’s `?tab=mod`                                                                                                                                       | `community.rs`       |
+| `/developer`   | A member, whose keys are there                                                                                                                                 | `developer.rs`       |
+| `/library`     | An admin, `?add`, `?view=reading`                                                                                                                              | `library.rs`         |
+| `/news/:slug`  | A story written for the site (not from the wire): its Markdown body, with footnotes, glossary, outline, highlights, notes, passage links and the reading ruler | `news_article.rs`    |
+| `/predictions` | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                                      | `predictions.rs`     |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.

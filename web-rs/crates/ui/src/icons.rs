@@ -29,6 +29,7 @@ pub enum Icon {
     CalendarCheck,
     CalendarClock,
     CalendarDays,
+    CalendarPlus,
     Camera,
     Car,
     ChartColumn,
@@ -41,6 +42,7 @@ pub enum Icon {
     Circle,
     CircleCheck,
     CirclePlay,
+    CircleQuestionMark,
     CircleStop,
     Clapperboard,
     Clock,
@@ -56,6 +58,7 @@ pub enum Icon {
     Crown,
     Dices,
     Disc3,
+    Download,
     Ellipsis,
     ExternalLink,
     Eye,
@@ -69,7 +72,6 @@ pub enum Icon {
     FolderCog,
     Forward,
     Gamepad2,
-    Gavel,
     Gem,
     Gif,
     Gift,
@@ -318,6 +320,10 @@ impl Icon {
                 r#"lucide lucide-calendar-days"#,
                 r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path>"#,
             ),
+            Icon::CalendarPlus => (
+                r#"lucide lucide-calendar-plus"#,
+                r#"<path d="M16 18h6"></path><path d="M16 2v3"></path><path d="M19 15v6"></path><path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3"></path><path d="M3 9h18"></path><path d="M8 2v3"></path>"#,
+            ),
             Icon::Camera => (
                 r#"lucide lucide-camera"#,
                 r#"<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle>"#,
@@ -365,6 +371,10 @@ impl Icon {
             Icon::CirclePlay => (
                 r#"lucide lucide-circle-play lucide-play-circle"#,
                 r#"<path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"></path><circle cx="12" cy="12" r="10"></circle>"#,
+            ),
+            Icon::CircleQuestionMark => (
+                r#"lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"#,
+                r#"<circle cx="12" cy="12" r="10"></circle><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"></path><path d="M12 17h.01"></path>"#,
             ),
             Icon::CircleStop => (
                 r#"lucide lucide-circle-stop lucide-stop-circle"#,
@@ -426,6 +436,10 @@ impl Icon {
                 r#"lucide lucide-disc-3"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="M6 12c0-1.7.7-3.2 1.8-4.2"></path><circle cx="12" cy="12" r="2"></circle><path d="M18 12c0 1.7-.7 3.2-1.8 4.2"></path>"#,
             ),
+            Icon::Download => (
+                r#"lucide lucide-download"#,
+                r#"<path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path>"#,
+            ),
             Icon::Ellipsis => (
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
                 r#"<circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle>"#,
@@ -477,10 +491,6 @@ impl Icon {
             Icon::Gamepad2 => (
                 r#"lucide lucide-gamepad-2"#,
                 r#"<line x1="6" x2="10" y1="11" y2="11"></line><line x1="8" x2="8" y1="9" y2="13"></line><line x1="15" x2="15.01" y1="12" y2="12"></line><line x1="18" x2="18.01" y1="10" y2="10"></line><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"></path>"#,
-            ),
-            Icon::Gavel => (
-                r#"lucide lucide-gavel"#,
-                r#"<path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381"></path><path d="m16 16 6-6"></path><path d="m21.5 10.5-8-8"></path><path d="m8 8 6-6"></path><path d="m8.5 7.5 8 8"></path>"#,
             ),
             Icon::Gem => (
                 r#"lucide lucide-gem"#,

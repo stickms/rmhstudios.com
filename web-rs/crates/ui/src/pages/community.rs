@@ -112,6 +112,8 @@ struct Announcement {
 
 #[derive(Deserialize)]
 pub(super) struct Person {
+    pub(super) id: Option<String>,
+    pub(super) image: Option<String>,
     pub(super) name: Option<String>,
     pub(super) handle: Option<String>,
 }
