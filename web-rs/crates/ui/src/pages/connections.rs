@@ -277,11 +277,11 @@ fn board(grid: &Grid, admin: bool, member: bool) -> impl IntoView + use<> {
     }
 }
 
-/// A grid as it is edited: its title, and its groups as a label and four items.
-type Draft<'a> = (&'a str, &'a [(String, Vec<String>)]);
+/// The title and groups a form starts with.
+type Written<'a> = (&'a str, &'a [(String, Vec<String>)]);
 
 /// The form of a grid: a title, four labelled bands of four, and the ways out.
-pub fn editor(initial: Option<Draft<'_>>, id: &str, draft: bool, cancel: bool) -> impl IntoView + use<> {
+fn editor(initial: Option<Written>, id: &str, draft: bool, cancel: bool) -> impl IntoView + use<> {
     let t = use_t("connections-maker");
     let title = initial.map(|(title, _)| title.to_owned()).unwrap_or_default();
     let name = t.s("grid-title", "Grid title");

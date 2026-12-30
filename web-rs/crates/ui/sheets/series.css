@@ -90,3 +90,5 @@
 html[data-jelly-motion='still'] .vol { animation: none; }
 html[data-jelly-motion='still'] .vol > a { transition: none; }
 @media (forced-colors: active) { .vol > a, .vol > form { border: 1px solid CanvasText; border-top-width: 12px; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.series-title[style][dir], .site-main h1.series-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }

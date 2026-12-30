@@ -61,7 +61,7 @@ ENV
 
 packages() {
   pnpm install --frozen-lockfile
-  # The checks under testing/e2e import Playwright, which the machine has and the repository does not install.
+  # The checks under testing/e2e import Playwright: the repository's, or the machine's where it installs none.
   local own
   own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
   [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright

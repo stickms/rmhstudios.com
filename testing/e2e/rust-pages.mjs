@@ -96,6 +96,9 @@ const PARENT = {
   '/u/:userid/post/:postid': '/',
   '/c/:slug': '/communities',
   '/store/:userid': '/store?tab=market',
+  '/lists/:id': '/feeds?tab=lists',
+  '/connections/u/:id': '/connections/mine',
+  '/spaces/:id': '/communities?tab=spaces',
 };
 
 /**
@@ -262,7 +265,9 @@ async function check(browser, path, view) {
     const scripted = await page.locator('script[type="module"][src*="/rs/"]').count();
 
     // The script starts when the page is idle, so the first press can come before it.
-    const wide = scripted && (view.width > 1000 || seen.ownFrame);
+    // A chat takes the docked globe off a phone (`data-shell-globe="off"`): there the key is what answers.
+    const undocked = await page.locator('[data-shell-globe="off"]').count();
+    const wide = scripted && (view.width > 1000 || seen.ownFrame || undocked > 0);
     const globe = page.locator('[data-globe-button]').first();
     const palette = page.locator('[role="dialog"] input').first();
     // A wide window's globe is always out: it is there once the planet has taken it over.

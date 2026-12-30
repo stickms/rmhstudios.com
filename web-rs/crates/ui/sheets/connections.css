@@ -74,3 +74,5 @@ a.cn-own:hover { border-radius: var(--lq-bead, 28px); }
 html[data-jelly-motion='still'] .cn-band { animation: none; }
 html[data-jelly-motion='still'] :is(.cn-tiles button, .cn-own) { transition: none; }
 @media (forced-colors: active) { .cn-band, .cn-edit, .cn-own { border: 1px solid CanvasText; } .cn-tiles button[aria-pressed='true'] { outline: 3px solid Highlight; } .cn-dots i.on { background: CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.cn-h[style][dir], .site-main h1.cn-h[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 6rem); } }

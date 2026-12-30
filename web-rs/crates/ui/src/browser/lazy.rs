@@ -258,6 +258,13 @@ pub fn connections() -> Loaded<()> {
     Ok(())
 }
 
+/// /spaces/$id: the room's hub and voice.
+#[wasm_split(spaces, fallible)]
+pub fn spaces() -> Loaded<()> {
+    super::spaces::attach();
+    Ok(())
+}
+
 /// /follows: its search, rows and bulk bar.
 #[wasm_split(follows, fallible)]
 pub fn follows() -> Loaded<()> {

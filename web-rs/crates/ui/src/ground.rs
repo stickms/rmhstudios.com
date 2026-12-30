@@ -38,6 +38,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("study", "/study/stats") => "study-stats",
         ("study", _) => "study",
         ("rings", _) => "rings",
+        ("spaces", _) => "spaces",
         ("connections", _) => "connections",
         ("feeds" | "lists", _) => "feeds",
         ("saves", _) => "saves",

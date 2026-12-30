@@ -45,7 +45,6 @@ const STILL_OLD: Record<string, string> = {
   'rmhbox-packs': '.',
   settings: '/device /lists /preview /privacy /profile /security',
   share: '.',
-  spaces: '/$',
   study: '/$ /$/edit /$/practice /review',
   thread: '/$',
   tools: [

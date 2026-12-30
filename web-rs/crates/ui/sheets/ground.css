@@ -96,6 +96,7 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='saves']{--set-glow:var(--site-glow-3);--set-turn:-18}
 [data-set='feeds']{--set-glow:var(--site-glow-4);--set-turn:-28}
 [data-set='connections']{--set-glow:var(--site-glow-2);--set-turn:22}
+[data-set='spaces']{--set-glow:var(--site-glow-2);--set-turn:-28;--set-c:.14}
 
 html[data-set] body{
   position:relative;

@@ -75,6 +75,7 @@ mod settings_tell;
 mod settings_themes;
 mod settings_trash;
 mod site_history;
+mod spaces;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -359,6 +360,17 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/connections.css")),
         asks: Some(connections::asks),
         draw: connections::page,
+        ..PAGE
+    },
+    Page {
+        path: "/spaces/:id",
+        route: "/_site/spaces/$id",
+        script: true,
+        hub: true,
+        parts: &["spaces"],
+        sheet: Some(include_str!("../../sheets/spaces.css")),
+        asks: Some(spaces::asks),
+        draw: spaces::page,
         ..PAGE
     },
     Page {

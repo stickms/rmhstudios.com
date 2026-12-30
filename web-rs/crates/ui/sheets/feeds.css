@@ -66,3 +66,5 @@
 html[data-jelly-motion='still'] .mix { animation: none; }
 html[data-jelly-motion='still'] :is(.mix > a, .lines a) { transition: none; }
 @media (forced-colors: active) { .mix > a, .kept li, .lines a { border: 1px solid CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.feeds-title[style][dir], .site-main h1.feeds-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }

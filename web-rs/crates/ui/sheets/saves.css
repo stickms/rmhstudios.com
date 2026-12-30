@@ -63,3 +63,5 @@ a.file-open:hover b { text-decoration: underline; }
 @media (min-width: 1024px) { .site-main .saves-page { --pass-dock: 40px; padding-top: 16px; } }
 html:not([data-jelly-motion='still']) .box-tabs > button { transition: padding 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (forced-colors: active) { .box-tabs > button[aria-pressed='true'] { outline: 2px solid Highlight; } .file { border: 1px solid CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.saves-title[style][dir], .site-main h1.saves-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }
