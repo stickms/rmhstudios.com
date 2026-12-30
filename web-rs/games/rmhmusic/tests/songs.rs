@@ -37,8 +37,8 @@ fn equal(kind: &str, line: usize, mine: impl Serialize, theirs: &Value) {
     assert!(
         same(&mine, theirs),
         "line {line}, {kind}\n  Rust       {}\n  TypeScript {}",
-        &mine.to_string().chars().take(1500).collect::<String>(),
-        &theirs.to_string().chars().take(1500).collect::<String>()
+        mine.to_string().chars().take(1500).collect::<String>(),
+        theirs.to_string().chars().take(1500).collect::<String>()
     );
 }
 
@@ -179,7 +179,7 @@ fn parsed(xml: &str) -> Value {
 fn played(doc: &ScoreDoc, acts: &[Value]) -> Vec<Value> {
     let mut p = player::Player::new(playback::build_timeline(doc), f64::from(doc.meta.bpm));
     let mut heard = Vec::new();
-    let mut now = 0.0;
+    let mut now;
     let mut due: Option<f64> = None;
     let mut acts = acts.iter().peekable();
     let after = |wait: Option<f64>, now: f64, due: &mut Option<f64>| {

@@ -5,8 +5,9 @@ use kit::Start;
 use kit::cx::User;
 use kit::headless::Stage;
 use rmhmusic::device::{Command, Event, NoteEvent, Source};
+use rmhmusic::engine::score::editor::Action;
 use rmhmusic::engine::songs::scoring::Mode;
-use rmhmusic::ui::songs::{library, play};
+use rmhmusic::ui::songs::{editor, library, new, play};
 use rmhmusic::ui::{App, Msg};
 use serde_json::{Value, json};
 
@@ -32,7 +33,7 @@ fn summary(id: &str, title: &str, visibility: &str) -> Value {
     })
 }
 
-fn sent<'a>(stage: &'a Stage<App>, method: &str, path: &str) -> Vec<Value> {
+fn sent(stage: &Stage<App>, method: &str, path: &str) -> Vec<Value> {
     stage.asked.iter().filter(|a| a.method == method && a.path == path).map(|a| a.sent()).collect()
 }
 
@@ -240,4 +241,84 @@ fn a_song_that_is_not_there_says_so_and_listening_plays_it() {
         })
         .collect();
     assert_eq!(played, NOTES);
+}
+
+#[test]
+fn the_editor_writes_saves_after_a_while_and_keeps_what_was_typed_meanwhile() {
+    let mut stage = open("/rmhmusic/songs/s1/edit");
+    assert!(stage.answer("/api/rmhmusic/songbook/s1", 200, song(true)));
+    stage.wait(0.0);
+    assert!(stage.html.contains("All changes saved."), "{}", stage.html);
+    assert!(stage.html.contains("Measure 1, Quarter note C4"));
+    let write = |a| Msg::Editor(editor::Msg::Do(a));
+    stage.send(write(Action::MoveCursorTo { measure: 1, event: 2 }));
+    stage.press(&write(Action::AddMeasure));
+    stage.key("g");
+    assert!(stage.html.contains("Unsaved changes."), "{}", stage.html);
+    stage.wait(4900.0);
+    assert!(sent(&stage, "PATCH", "/api/rmhmusic/songbook/s1").is_empty());
+    stage.wait(200.0);
+    let body = sent(&stage, "PATCH", "/api/rmhmusic/songbook/s1").remove(0);
+    assert_eq!(body.as_object().map(|o| o.len()), Some(1));
+    assert_eq!(
+        body["score"]["measures"][2]["events"],
+        json!([{ "kind": "note", "heads": [head("G", 4)], "dur": "q", "dots": 0 }])
+    );
+    assert_eq!(body["score"]["measures"][1]["events"][1], json!({ "kind": "rest", "dur": "h", "dots": 0 }));
+    // An edit while it is on its way stays unsaved, and goes after it.
+    stage.key("a");
+    assert!(stage.answer("/api/rmhmusic/songbook/s1", 200, song(true)));
+    assert!(stage.html.contains("Unsaved changes."));
+    stage.wait(5100.0);
+    assert_eq!(sent(&stage, "PATCH", "/api/rmhmusic/songbook/s1").len(), 1);
+    assert!(stage.answer("/api/rmhmusic/songbook/s1", 500, json!({})));
+    assert!(stage.html.contains("save. Your changes are still here"), "{}", stage.html);
+    stage.press(&Msg::Editor(editor::Msg::SaveNow));
+    assert!(stage.answer("/api/rmhmusic/songbook/s1", 200, song(true)));
+    assert!(stage.html.contains("All changes saved."));
+    // The settings, the tab and a chord.
+    stage.send(Msg::Editor(editor::Msg::Set(editor::Setting::Bpm, "1".into())));
+    assert!(stage.html.contains("All changes saved."));
+    stage.send(Msg::Editor(editor::Msg::Set(editor::Setting::Bpm, "120".into())));
+    stage.send(Msg::Editor(editor::Msg::Chord("Am".into())));
+    stage.press(&Msg::Editor(editor::Msg::SetChord));
+    stage.press(&Msg::Editor(editor::Msg::WriteFret));
+    assert!(stage.html.contains("download=\"Scale.musicxml\""));
+}
+
+#[test]
+fn another_members_song_is_not_edited() {
+    let mut stage = open("/rmhmusic/songs/s1/edit");
+    assert!(stage.answer("/api/rmhmusic/songbook/s1", 200, song(false)));
+    assert!(stage.html.contains("Only the member who made a song can edit it."), "{}", stage.html);
+}
+
+#[test]
+fn a_new_song_is_made_with_the_forms_body_and_opens_in_the_editor() {
+    let mut stage = open("/rmhmusic/songs/new");
+    stage.press(&Msg::NewSong(new::Msg::Create));
+    assert!(stage.html.contains("Give the song a title."));
+    stage.send(Msg::NewSong(new::Msg::Title(" Tune ".into())));
+    stage.send(Msg::NewSong(new::Msg::Instrument("bass".into())));
+    stage.send(Msg::NewSong(new::Msg::Tags("a, b,, c ".into())));
+    stage.press(&Msg::NewSong(new::Msg::Create));
+    let body = sent(&stage, "POST", BOOK).remove(0);
+    let score = json!({
+        "v": 1,
+        "meta": { "fifths": 0, "beats": 4, "beatType": 4, "bpm": 90, "pickup": 0.0, "tuning": [28, 33, 38, 43], "capo": 0,
+                  "clef": "bass", "display": "both" },
+        "measures": [{ "events": [] }]
+    });
+    assert_eq!(body["title"], "Tune");
+    assert_eq!((body["composer"].clone(), body["instrument"].clone()), (json!(""), json!("bass")));
+    assert_eq!((body["tags"].clone(), body["source"].clone()), (json!(["a", "b", "c"]), json!("editor")));
+    for key in ["fifths", "beats", "beatType", "bpm", "tuning", "capo", "clef", "display"] {
+        assert_eq!(body["score"]["meta"][key], score["meta"][key], "{key}");
+    }
+    assert_eq!(body["score"]["measures"], score["measures"]);
+    assert!(stage.answer(BOOK, 413, json!({})));
+    assert!(stage.html.contains("reached your song limit"));
+    stage.press(&Msg::NewSong(new::Msg::Create));
+    assert!(stage.answer(BOOK, 201, json!({ "id": "n1" })));
+    assert_eq!(stage.gone.as_deref(), Some("/rmhmusic/songs/n1/edit"));
 }

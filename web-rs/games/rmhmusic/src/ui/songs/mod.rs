@@ -1,6 +1,8 @@
 //! The songbook's screens: `components/rmhmusic/learn/songs/` and `components/rmhmusic/score/`.
 
+pub mod editor;
 pub mod library;
+pub mod new;
 pub mod play;
 pub mod score_view;
 pub mod sheet;

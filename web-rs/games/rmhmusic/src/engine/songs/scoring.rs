@@ -119,7 +119,8 @@ pub fn summarize_play(notes: &[PlayNote], extras: i32) -> Summary {
     out
 }
 
-/// A finished run as the game sends it to be kept.
+/// A finished run as the game sends it to be kept. Only written in the page: `kit::json` cannot read a tagged enum
+/// (it is read back by the tests alone, with `serde_json`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "lowercase")]
 pub enum Record {

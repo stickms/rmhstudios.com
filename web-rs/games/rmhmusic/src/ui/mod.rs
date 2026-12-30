@@ -50,6 +50,8 @@ pub enum Msg {
     Friends(social::friends::Msg),
     Songs(songs::library::Msg),
     Song(songs::play::Msg),
+    NewSong(songs::new::Msg),
+    Editor(songs::editor::Msg),
 }
 
 /// The screen of an address.
@@ -57,8 +59,14 @@ fn open(path: &str) -> Box<dyn Screen> {
     if let Some(id) = path.strip_prefix("/rmhmusic/lesson/") {
         return Box::new(lessons::Lessons::lesson(id));
     }
-    // `page.json` leaves import, transcribe and the editor to React, so what else is here is a song's id.
+    // `page.json` leaves import and transcribe to React.
     if let Some(id) = path.strip_prefix("/rmhmusic/songs/") {
+        if id == "new" {
+            return Box::<songs::new::New>::default();
+        }
+        if let Some(id) = id.strip_suffix("/edit") {
+            return Box::new(songs::editor::Editor::new(id));
+        }
         return Box::new(songs::play::Play::new(id));
     }
     match path {

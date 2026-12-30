@@ -47,8 +47,9 @@
     { "path": "/rmhmusic/songs", "noindex": "RMHMusic Songs" },
     { "path": "/rmhmusic/songs/import", "react": true },
     { "path": "/rmhmusic/songs/transcribe", "react": true },
-    { "path": "/rmhmusic/songs/new", "react": true },
+    { "path": "/rmhmusic/songs/new", "noindex": "RMHMusic New Song" },
     { "path": "/rmhmusic/songs/$songId", "noindex": "RMHMusic Song" },
+    { "path": "/rmhmusic/songs/$songId/edit", "noindex": "RMHMusic Edit Song" },
     { "path": "/rmhmusic/sprint", "noindex": "RMHMusic Sight reading" },
     { "path": "/rmhmusic/daily", "noindex": "RMHMusic Daily board" },
     { "path": "/rmhmusic/friends", "noindex": "RMHMusic Friends and sharing" }

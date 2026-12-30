@@ -1197,16 +1197,10 @@ impl Screen for Play {
                     self.step(machine::Event::Stop(StopReason::Sound), s, cx);
                 }
             }
-            Event::Sound { status, .. } => {
-                if *status != SoundStatus::Ready && self.live() {
-                    self.step(machine::Event::Stop(StopReason::Sound), s, cx);
-                }
+            Event::Sound { status, .. } if *status != SoundStatus::Ready && self.live() => {
+                self.step(machine::Event::Stop(StopReason::Sound), s, cx);
             }
-            Event::Away(_) => {
-                if self.live() {
-                    self.step(machine::Event::Stop(StopReason::Away), s, cx);
-                }
-            }
+            Event::Away(_) if self.live() => self.step(machine::Event::Stop(StopReason::Away), s, cx),
             _ => {}
         }
     }

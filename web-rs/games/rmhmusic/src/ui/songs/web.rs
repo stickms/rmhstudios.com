@@ -75,6 +75,44 @@ mod page {
         READ.with(|read| read.borrow_mut().take())
     }
 
+    /// Whether what has the keyboard is `selector` or inside it.
+    pub fn focus_inside(selector: &str) -> bool {
+        let here = get(&get(&global(), "document"), "activeElement");
+        !here.is_null() && !call(&here, "closest", &[&selector.into()]).is_null()
+    }
+
+    thread_local! {
+        static SHIFT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    /// Whether Shift was down with the last key.
+    pub fn shift_held() -> bool {
+        SHIFT.get()
+    }
+
+    /// Ctrl or Cmd with Z (with Shift: redo) or Y while `inside` has the keyboard: the game hears no key with those
+    /// held, so they press its buttons. Also keeps what Shift was.
+    pub fn on_undo(inside: &'static str, undo: &'static str, redo: &'static str) {
+        let heard = Closure::<dyn FnMut(JsValue)>::new(move |event: JsValue| {
+            let held = |name: &str| get(&event, name).as_bool().unwrap_or(false);
+            SHIFT.set(held("shiftKey"));
+            if held("altKey") || !(held("ctrlKey") || held("metaKey")) || !focus_inside(inside) {
+                return;
+            }
+            let to = match get(&event, "key").as_string().unwrap_or_default().to_lowercase().as_str() {
+                "z" if held("shiftKey") => redo,
+                "z" => undo,
+                "y" => redo,
+                _ => return,
+            };
+            call(&event, "preventDefault", &[]);
+            click(to);
+        });
+        // Before the game's own listener.
+        call(&global(), "addEventListener", &[&"keydown".into(), heard.as_ref(), &true.into()]);
+        heard.forget();
+    }
+
     /// Whether the browser's own question was answered yes: leaving with changes unsaved.
     pub fn guard_leaving(on: bool) {
         thread_local! {
@@ -105,6 +143,13 @@ mod page {
         None
     }
     pub fn guard_leaving(_: bool) {}
+    pub fn focus_inside(_: &str) -> bool {
+        true
+    }
+    pub fn shift_held() -> bool {
+        false
+    }
+    pub fn on_undo(_: &str, _: &str, _: &str) {}
 }
 
 pub use page::*;
