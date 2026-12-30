@@ -5,6 +5,7 @@
  * forms, and `entry.json`, which names them for the server.
  *
  *   pnpm web-rs:client [<output folder>]        # web-rs/client
+ *   pnpm web-rs:client --quick [<folder>]       # to look at a page: the same files, not made small
  *
  * Needs the wasm32-unknown-unknown target, `wasm-bindgen` at the version web-rs/Cargo.lock has, and `wasm-opt`
  * (binaryen). Without wasm-opt the file is a fifth larger, so only a local build goes on.
@@ -41,7 +42,11 @@ const MAKERS = [
 ];
 /** Where Cargo builds. */
 const BUILT = process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target');
-const out = resolve(process.argv[2] ?? join(WORKSPACE, 'client'));
+/** Most of a build is spent making the files small, which nobody who tries a change needs. Never what ships. */
+const QUICK = process.argv.includes('--quick');
+if (QUICK && (process.env.CI || process.env.WEB_RS_STRICT)) throw new Error('--quick is not for what ships');
+const PROFILE = QUICK ? 'browser-quick' : 'browser';
+const out = resolve(process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? join(WORKSPACE, 'client'));
 const run = (command, args) => execFileSync(command, args, { cwd: WORKSPACE, stdio: ['ignore', 'inherit', 'inherit'] });
 
 /** Starts each island on the page, outermost first (Leptos' own `island_script.js`, without its router). */
@@ -116,19 +121,20 @@ function perPage(glue) {
 
 // The splitter moves functions between files, and needs to know every place that names one.
 process.env.RUSTFLAGS = `${process.env.RUSTFLAGS ?? ''} -Clink-args=--emit-relocs`.trim();
-run('cargo', ['build', '--locked', '--profile', 'browser', '--target', TARGET, '-p', 'site-client']);
+run('cargo', ['build', '--locked', '--profile', PROFILE, '--target', TARGET, '-p', 'site-client']);
 const work = mkdtempSync(join(tmpdir(), 'web-rs-client-'));
 try {
-  const built = join(BUILT, TARGET, 'browser/site_client.wasm');
+  const built = join(BUILT, TARGET, PROFILE, 'site_client.wasm');
   // Code that several parts share goes in the main file when it is small: a file of its own for each combination of
   // parts was 700 files. What the splitter makes of a cost jumps: the same parts gave 174 KB at one and 187 KB at the
   // next. So each of these is tried, and the smallest main file is kept, a file more counting as 1 KB.
-  const tried = [
+  const costs = [
     [16384, 0.03],
     [12288, 0.05],
     [8192, 0.03],
     [4096, 0.05],
-  ].map(([request, chance]) => {
+  ];
+  const tried = (QUICK ? costs.slice(0, 1) : costs).map(([request, chance]) => {
     const folder = join(work, `cut-${request}`);
     const cost = ['--cost-model', 'binary', '--request-cost', `${request}`, '--load-probability', `${chance}`];
     run('wasm-split-cli', [...cost, '--out-name', 'site', built, folder]);
@@ -146,6 +152,7 @@ try {
   /** The bytes of a WebAssembly file, as small as they get. */
   const smallest = (file) => {
     const [from, to] = [join(work, file), join(work, `small-${file}`)];
+    if (QUICK) return readFileSync(from);
     const features = [
       'bulk-memory',
       'multivalue',
@@ -170,7 +177,7 @@ try {
   const write = (extension, content, stem = 'site') => {
     const hash = createHash('sha256').update(content).digest('base64url').slice(0, 10);
     const name = `${stem}-${hash}.${extension}`;
-    const small = brotliCompressSync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } });
+    const small = brotliCompressSync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: QUICK ? 1 : 11 } });
     if (stem === 'site') total += small.length / 1024;
     writeFileSync(join(out, name), content);
     writeFileSync(join(out, `${name}.br`), small);
@@ -214,7 +221,7 @@ try {
   }
   if (files.size !== cut.length) throw new Error('wasm-split-cli no longer writes its loaders as it did');
   const parts = readdirSync(out).filter((file) => file.endsWith('.wasm') && file !== wasmName);
-  if (total > MOST_KB) throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
+  if (!QUICK && total > MOST_KB) throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
   writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName, parts, needs }));
 } finally {
   rmSync(work, { recursive: true, force: true });

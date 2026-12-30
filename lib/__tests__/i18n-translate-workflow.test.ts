@@ -57,6 +57,7 @@ describe('the translate workflow', () => {
       expect(workflow.on.push.paths).toContain(path);
       readFileSync(path);
     }
+    expect(workflow.on.push.paths).toContain('lib/i18n/corrections/**');
   });
 
   it('never cancels a run: what it has translated is paid for', () => {

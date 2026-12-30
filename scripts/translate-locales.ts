@@ -16,6 +16,8 @@
  *     several untranslated keys is sent once and fanned out.
  *   - Strings without words ("10", "—", "{{a}}/{{b}}") are copied, never sent.
  *
+ * An editor's corrections (lib/i18n/corrections/<lng>.json) are put over what is there and over every new answer.
+ *
  * Deliberately alias-free (relative imports + its own DeepSeek client) so it
  * runs under plain tsx without the `@/` path alias. Translations are batched,
  * one request per ~40 keys.
@@ -47,6 +49,7 @@ import {
   adoptPaidTranslations,
   applyTranslationMemory,
   batchKeys,
+  corrected,
   dedupeTodo,
   localeSource,
   parseModelJson,
@@ -57,10 +60,12 @@ import {
   validateTranslationBatch,
   type Catalog,
   type CatalogPlan,
+  type Corrections,
 } from '../lib/i18n/diff.ts';
 import { DEEPSEEK_FLASH } from '../lib/ai/deepseek-models.ts';
 
 const ROOT = join(process.cwd(), 'locales');
+const CORRECTIONS = join(process.cwd(), 'lib/i18n/corrections');
 const REUSE = (process.env.I18N_REUSE_DIR ?? '')
   .split(':')
   .map((d) => d.trim())
@@ -103,6 +108,12 @@ function stripFences(s: string): string {
 function systemPrompt(target: string): string {
   return (
     `You are a professional UI localizer. Translate the VALUES of the given JSON object into ${target}. ` +
+    // A lone word has several senses, and without this it took any of them: a feed for animals, a post in the mail.
+    `They are the labels and sentences of RMH Studios, a social network with games: a feed of posts, profiles, likes, reposts, ` +
+    `messages, communities, a store that sells for coins, a library of books and albums, news, tools and a developer API. ` +
+    `Each key says where its value stands. Take the sense a word has there, as the large social networks write it in ${target}: ` +
+    `"Feed" is the timeline, "Post" what a member publishes or the button that does, "Close" the button that dismisses, ` +
+    `"Block" and "Mute" what is done to a member. A label on a button is an action. ` +
     `Return ONLY a JSON object with EXACTLY the same keys and the translated values — no markdown, no commentary. ` +
     `Preserve every {{placeholder}} verbatim (you may reposition it to fit grammar). ` +
     `Keys ending in _zero, _one, _two, _few, _many or _other are the CLDR plural forms of one message for ${target}; ` +
@@ -285,7 +296,10 @@ async function run() {
   // span all of its namespaces.
   const tasks: Task[] = [];
   const jobs: Job[] = [];
+  const corrections = new Map<string, Corrections>();
   for (const locale of targets) {
+    const mended = read(join(CORRECTIONS, `${locale}.json`)) as unknown as Corrections;
+    corrections.set(locale, mended);
     const categories = pluralCategories(locale);
     const plans: Job[] = [];
     for (const [ns, en] of english) {
@@ -294,7 +308,11 @@ async function run() {
       const sourcesPath = join(ROOT, locale, `.sources.${ns}.json`);
       const originalTarget = read(targetPath);
       const originalSources = read(sourcesPath);
-      const plan = planCatalogTranslations({ locale, source, target: originalTarget, sources: originalSources });
+      const plan = planCatalogTranslations({
+        ...{ locale, ns, source, corrections: mended },
+        target: originalTarget,
+        sources: originalSources,
+      });
       for (const dir of REUSE) {
         totals.adopted += adoptPaidTranslations({
           locale,
@@ -395,9 +413,11 @@ async function run() {
       job.locale,
       `${job.locale}/${job.ns}`,
     );
+    const right = (to: Job, key: string, text: string) =>
+      corrected(corrections.get(to.locale)!, `${to.ns}:${key}`, to.source[key], text);
     for (const k of keys) {
       if (!(k in translated)) continue;
-      job.target[k] = translated[k];
+      job.target[k] = right(job, k, translated[k]);
       job.sources[k] = job.source[k];
       job.dirty = true;
       job.paid = true;
@@ -405,7 +425,7 @@ async function run() {
     }
     for (const f of followers) {
       if (!(f.ownerKey in translated)) continue;
-      f.job.target[f.key] = translated[f.ownerKey];
+      f.job.target[f.key] = right(f.job, f.key, translated[f.ownerKey]);
       f.job.sources[f.key] = f.job.source[f.key];
       f.job.dirty = true;
       f.job.paid = true;

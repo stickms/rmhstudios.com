@@ -1,0 +1,843 @@
+{
+  "Age on": {
+    "आयु": "इस तारीख को आयु"
+  },
+  "Alert under": {
+    "इसके अंतर्गत अलर्ट": "इससे कम होने पर अलर्ट"
+  },
+  "Analogous": {
+    "समानुपाती": "सदृश"
+  },
+  "Applies to": {
+    "लागू होता है": "इन पर लागू"
+  },
+  "Arrangement": {
+    "व्यवस्था": "अरेंजमेंट"
+  },
+  "Auto-delete after…": {
+    "के बाद स्वतः-हटाएँ…": "इतने समय बाद अपने-आप हटाएँ…"
+  },
+  "Available from": {
+    "उपलब्ध है": "इस तारीख से उपलब्ध"
+  },
+  "Away": {
+    "दूर": "अनुपस्थित"
+  },
+  "Bigger ammo": {
+    "बड़ा गोला-बारूद": "गोला-बारूद बड़ा दिखाएँ"
+  },
+  "Bigger health": {
+    "बड़ा स्वास्थ्य": "हेल्थ बड़ी दिखाएँ"
+  },
+  "Blocked by": {
+    "द्वारा ब्लॉक किया गया": "इन्होंने ब्लॉक किया है"
+  },
+  "Blog": {
+    "Blog": "ब्लॉग"
+  },
+  "Bowed strings": {
+    "धनुष-वाद्य तार": "गज से बजने वाले तार वाद्य"
+  },
+  "Builds": {
+    "Builds": "बिल्ड"
+  },
+  "By": {
+    "द्वारा": "बनाने वाले:"
+  },
+  "Charts by": {
+    "चार्ट द्वारा": "चार्ट:"
+  },
+  "Claim {{formatted}}": {
+    "{{formatted}} दावा करें": "{{formatted}} क्लेम करें"
+  },
+  "Col {{col}}": {
+    "कॉल {{col}}": "कॉलम {{col}}"
+  },
+  "Compute": {
+    "गणना": "कंप्यूट"
+  },
+  "Content type": {
+    "Filter feed content": "सामग्री का प्रकार"
+  },
+  "Discard": {
+    "अस्वीकार करें": "छोड़ दें"
+  },
+  "Due today": {
+    "आज देय": "आज बाकी"
+  },
+  "Encoded by": {
+    "एनकोड किया गया": "एन्कोड करने वाला"
+  },
+  "Epic": {
+    "महाकाव्य": "एपिक"
+  },
+  "Equip {{name}}": {
+    "{{name}} को सुसज्जित करें": "{{name}} लगाएँ"
+  },
+  "Equipped {{name}}": {
+    "{{name}} सुसज्जित किया गया": "{{name}} लगाया गया"
+  },
+  "Ethereal": {
+    "Ethereal": "क्षणभंगुर"
+  },
+  "Event filters": {
+    "Filter events": "इवेंट फ़िल्टर"
+  },
+  "Everything": {
+    "All": "सब कुछ"
+  },
+  "Everything in Pro": {
+    "Everything in HARD-R": "Pro में जो कुछ है, वह सब"
+  },
+  "Exhaust": {
+    "Exhaust": "खर्च"
+  },
+  "Export": {
+    "निर्यात": "निर्यात करें"
+  },
+  "File request": {
+    "फ़ाइल अनुरोध": "अनुरोध दर्ज करें"
+  },
+  "Follows flairs:": {
+    "फ्लेयर फ़ॉलो करें:": "इन फ़्लेयर को फ़ॉलो करता है:"
+  },
+  "Free cash": {
+    "मुफ़्त नकद": "उपलब्ध नकद"
+  },
+  "Full stop": {
+    "पूर्ण विराम": "डॉट"
+  },
+  "Gift for": {
+    "के लिए उपहार": "उपहार दें:"
+  },
+  "Good": {
+    "गुड": "अच्छा"
+  },
+  "Import": {
+    "आयात": "आयात करें"
+  },
+  "Jam it.": {
+    "इसे Jam करें।": "इसे जाम करें।"
+  },
+  "Kills": {
+    "हत्याएं": "किल"
+  },
+  "Larger": {
+    "बड़ा": "और बड़ा"
+  },
+  "Last name": {
+    "अंतिम नाम": "उपनाम"
+  },
+  "Legendary": {
+    "पौराणिक": "लेजेंडरी"
+  },
+  "Lyrics": {
+    "गीत": "गीत के बोल"
+  },
+  "More stories": {
+    "और कहानियाँ": "और खबरें"
+  },
+  "Needs plan": {
+    "योजना आवश्यक": "प्लान आवश्यक"
+  },
+  "New Clip": {
+    "नया क्लिप": "नई क्लिप"
+  },
+  "News stories": {
+    "समाचार कहानियाँ": "खबरें"
+  },
+  "News story": {
+    "समाचार कहानी": "खबर"
+  },
+  "No back": {
+    "पीठ नहीं है": "पिछला हिस्सा खाली है"
+  },
+  "No front": {
+    "सामने नहीं है": "सामने का हिस्सा खाली है"
+  },
+  "Not drawn": {
+    "नहीं खींचा गया": "ड्रॉ नहीं हुआ"
+  },
+  "Nothing due.": {
+    "कुछ भी देय नहीं।": "अभी कुछ बाकी नहीं।"
+  },
+  "Open goal": {
+    "खुला लक्ष्य": "लक्ष्य शुरू करें"
+  },
+  "Page {{page}}": {
+    "": "पृष्ठ {{page}}"
+  },
+  "Part of": {
+    "का हिस्सा": "इसका हिस्सा:"
+  },
+  "Pay": {
+    "भुगतान करें": "वेतन"
+  },
+  "People": {
+    "People": "लोग"
+  },
+  "Pick none": {
+    "कोई नहीं चुनें": "कोई न चुनें"
+  },
+  "Pledge": {
+    "प्रतिज्ञा करें": "योगदान दें"
+  },
+  "Plucked strings": {
+    "झंकारित तार": "छेड़कर बजने वाले तार वाद्य"
+  },
+  "Posts": {
+    "Posts": "पोस्ट"
+  },
+  "Pro": {
+    "HARD-R": "Pro"
+  },
+  "Protected Works": {
+    "संरक्षित कार्य": "संरक्षित कृतियाँ"
+  },
+  "Publish at": {
+    "प्रकाशित करें": "प्रकाशन का समय"
+  },
+  "Ranked": {
+    "रैंक किया गया": "रैंक्ड"
+  },
+  "Repost": {
+    "रीपोस्ट": "रीपोस्ट करें"
+  },
+  "Reset": {
+    "रीसेट": "रीसेट करें"
+  },
+  "Resume subsystem": {
+    "सबसिस्टम फिर से शुरू करें": "रिज़्यूमे सबसिस्टम"
+  },
+  "Retain": {
+    "Retain": "बनाए रखें"
+  },
+  "Review all": {
+    "सभी की समीक्षा करें": "सभी दोहराएँ"
+  },
+  "Review deck": {
+    "डेक की समीक्षा करें": "डेक दोहराएँ"
+  },
+  "Review everything": {
+    "सब कुछ समीक्षा करें": "सब कुछ दोहराएँ"
+  },
+  "Reviews today": {
+    "आज की समीक्षाएँ": "आज के दोहराव"
+  },
+  "Rotates in": {
+    "बदलता है": "बदलने में"
+  },
+  "Running": {
+    "चलाने पर": "चल रहा है"
+  },
+  "Rusty Locker": {
+    "जंग लगी लॉकर": "जंग लगा लॉकर"
+  },
+  "Sapper": {
+    "Sapper": "सैपर"
+  },
+  "Saw": {
+    "देखा": "सॉटूथ"
+  },
+  "Scheme": {
+    "योजना": "स्कीम"
+  },
+  "Share (season)": {
+    "शेयर (सीज़न)": "हिस्सेदारी (सीज़न)"
+  },
+  "Showcase": {
+    "प्रदर्शन": "शोकेस"
+  },
+  "Shriek": {
+    "किलकारी": "चीत्कार"
+  },
+  "Small blind": {
+    "छोटा अंधा": "स्मॉल ब्लाइंड"
+  },
+  "Sort album": {
+    "एल्बम क्रमबद्ध करें": "सॉर्ट एल्बम"
+  },
+  "Sort artist": {
+    "कलाकार क्रमबद्ध करें": "सॉर्ट कलाकार"
+  },
+  "Sort author": {
+    "लेखक क्रमबद्ध करें": "सॉर्ट लेखक"
+  },
+  "Sort composer": {
+    "संगीतकार क्रमबद्ध करें": "सॉर्ट संगीतकार"
+  },
+  "Sort options": {
+    "क्रमबद्ध विकल्प": "क्रम के विकल्प"
+  },
+  "Stand": {
+    "खड़े रहें": "स्टैंड"
+  },
+  "Statement": {
+    "विवरण": "स्टेटमेंट"
+  },
+  "Statement month": {
+    "विवरण माह": "स्टेटमेंट का महीना"
+  },
+  "Static Dust": {
+    "स्थिर धूल": "स्थैतिक धूल"
+  },
+  "Static Flood": {
+    "स्थिर बाढ़": "स्थैतिक बाढ़"
+  },
+  "Static Moth": {
+    "स्थिर पतंगा": "स्थैतिक पतंगा"
+  },
+  "Still": {
+    "Still": "स्थिर"
+  },
+  "Stories": {
+    "कहानियाँ": "खबरें"
+  },
+  "Story timeline": {
+    "कहानी की समयरेखा": "खबर की समयरेखा"
+  },
+  "Story: {{title}}": {
+    "कहानी: {{title}}": "खबर: {{title}}"
+  },
+  "Sub credit": {
+    "सब क्रेडिट": "सदस्यता क्रेडिट"
+  },
+  "Tear": {
+    "टियर": "फाड़ना"
+  },
+  "Teleporter": {
+    "Teleporter": "टेलीपोर्टर"
+  },
+  "Time range": {
+    "समय सीमा": "समय अवधि"
+  },
+  "Top stories": {
+    "मुख्य कहानियाँ": "मुख्य खबरें"
+  },
+  "Total after": {
+    "के बाद कुल": "जोड़ने के बाद कुल"
+  },
+  "Turning": {
+    "हो रही आयु": "होने वाली आयु"
+  },
+  "View quotes": {
+    "उद्धरण देखें": "कोट देखें"
+  },
+  "Vol": {
+    "Vol": "वॉल्यूम"
+  },
+  "Watch level": {
+    "वॉच स्तर": "नज़र रखने का स्तर"
+  },
+  "Young": {
+    "नया": "अपरिपक्व"
+  },
+  "Your bets": {
+    "आपकी बाज़ी": "आपके दांव"
+  },
+  "a month": {
+    "एक महीना": "प्रति माह"
+  },
+  "admin-lookup:kind-build": {
+    "कद-काठी": "बिल्ड"
+  },
+  "all time": {
+    "all time": "अब तक"
+  },
+  "at": {
+    "पर": "@"
+  },
+  "audience:lost": {
+    "हारा": "कम हुए"
+  },
+  "augmented": {
+    "बढ़ा हुआ": "ऑगमेंटेड"
+  },
+  "blocked-muted:tab-blocked": {
+    "अवरुद्ध": "ब्लॉक किए गए"
+  },
+  "c-deeplink:atlas.view-list": {
+    "लिस्ट करें": "सूची"
+  },
+  "c-deeplink:caps.view-list": {
+    "लिस्ट करें": "सूची"
+  },
+  "c-elections:site.nav.races": {
+    "रेस": "चुनावी मुकाबले"
+  },
+  "c-homes:foot-terms": {
+    "शब्द": "शर्तें"
+  },
+  "c-homes:type-rent": {
+    "किराया": "किराए पर लें"
+  },
+  "c-kaikai-debt:stats.measure.time": {
+    "जब": "कब"
+  },
+  "c-kaikai-debt:stats.rhythm.more": {
+    "और": "ज़्यादा"
+  },
+  "c-news:cat-space": {
+    "स्थान": "अंतरिक्ष"
+  },
+  "c-rmh-capital:ax-careers-apply": {
+    "लागू करें": "आवेदन करें"
+  },
+  "c-rmh-capital:ax-careers-step-application": {
+    "एप्लिकेशन": "आवेदन"
+  },
+  "c-rmh-capital:hb-deal-terms": {
+    "शब्द": "शर्तें"
+  },
+  "c-rmh-cars:dim-height": {
+    "लंबाई": "ऊँचाई"
+  },
+  "c-rmh-datacenter:campus-d2": {
+    "शक्ति": "पावर"
+  },
+  "c-rmh-datacenter:footer-terms": {
+    "शब्द": "शर्तें"
+  },
+  "c-rmh-datacenter:head-page-power": {
+    "शक्ति": "पावर"
+  },
+  "c-rmh-datacenter:net-trip-to": {
+    "को": "तक"
+  },
+  "c-rmh-datacenter:pow-title-power": {
+    "शक्ति": "पावर"
+  },
+  "c-rmh-research:pp-lib-view-list": {
+    "लिस्ट करें": "सूची"
+  },
+  "c-rmh-research:rr-sources-terms": {
+    "शब्द": "शर्तें"
+  },
+  "c-rmhbox:draw": {
+    "ड्रा": "ड्रॉ करें"
+  },
+  "c-rmhcharacters:tab.build": {
+    "कद-काठी": "बिल्ड"
+  },
+  "c-rmhcoins:split": {
+    "विभाजन": "स्प्लिट"
+  },
+  "c-rmhmusic:filter-instrument": {
+    "उपकरण": "वाद्य यंत्र"
+  },
+  "c-rmhmusic:instrument-label": {
+    "उपकरण": "वाद्य यंत्र"
+  },
+  "c-rmhmusic:lesson-start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "c-rmhmusic:new-field-instrument": {
+    "उपकरण": "वाद्य यंत्र"
+  },
+  "c-rmhmusic:sprint-start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "c-rmhtube:theme-light": {
+    "हल्का": "लाइट"
+  },
+  "c-signal-forge:enemy.pressure_press.move.release": {
+    "रिलीज़": "छोड़ना"
+  },
+  "c-studio:tool-draw": {
+    "ड्रा": "ड्रॉ करें"
+  },
+  "c-tf2-hud:height": {
+    "लंबाई": "ऊँचाई"
+  },
+  "c-tournaments:host-tournaments-index": {
+    "मेज़बान": "आयोजित करें"
+  },
+  "c-tournaments:start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "c-vega:key-space": {
+    "स्थान": "स्पेस"
+  },
+  "card-history:reviews": {
+    "समीक्षाएँ": "दोहराव"
+  },
+  "card-history:total": {
+    "समीक्षाएँ": "दोहराव"
+  },
+  "common:ear-interval-second": {
+    "सेकंड": "द्वितीय"
+  },
+  "common:enemy.pressure_press.move.release": {
+    "रिलीज़": "छोड़ना"
+  },
+  "common:plan-pro-name": {
+    "अधिकतम": "Max"
+  },
+  "common:stats.measure.time": {
+    "जब": "कब"
+  },
+  "deadlock:col-items": {
+    "कद-काठी": "बिल्ड"
+  },
+  "deadlock:col-when": {
+    "जब": "कब"
+  },
+  "deadlock:legend-more": {
+    "और": "ज़्यादा"
+  },
+  "deck-folders:review-folder": {
+    "समीक्षा": "दोहराएँ"
+  },
+  "diminished": {
+    "घटा हुआ": "डिमिनिश्ड"
+  },
+  "eighth": {
+    "आठवाँ": "आठवाँ हिस्सा"
+  },
+  "f-calendar:oh-to": {
+    "को": "तक"
+  },
+  "f-communities-plus:kind-quote": {
+    "उद्धरण": "कोट"
+  },
+  "f-economy-plus:stmt-col-in": {
+    "अंदर": "जमा"
+  },
+  "f-economy-plus:stmt-col-out": {
+    "बाहर": "निकासी"
+  },
+  "f-feed-plus:quotes-title": {
+    "उद्धरण": "कोट"
+  },
+  "f-gifting:status-drawn": {
+    "खींचा गया": "ड्रॉ हो गया"
+  },
+  "f-perf:col-count-short": {
+    "गणना": "संख्या"
+  },
+  "feed:activity-legend-more": {
+    "और": "ज़्यादा"
+  },
+  "feed:connect-confirm-action": {
+    "जुड़ें": "कनेक्ट करें"
+  },
+  "feed:deck-by": {
+    "द्वारा": "बनाने वाले:"
+  },
+  "feed:done": {
+    "पूर्ण": "हो गया"
+  },
+  "feed:kind-build": {
+    "कद-काठी": "बिल्ड"
+  },
+  "feed:kind-library": {
+    "बुक": "किताब"
+  },
+  "feed:multiple-choice": {
+    "बहुविकल्पीय": "एक से अधिक चुन सकते हैं"
+  },
+  "feed:quote": {
+    "उद्धरण": "कोट करें"
+  },
+  "feed:ranked-summary-show": {
+    "स्थिति": "स्टैंडिंग्स"
+  },
+  "feed:release-read": {
+    "पढ़ा गया": "पढ़ें"
+  },
+  "feed:settings-theme-scheme-light": {
+    "हल्का": "लाइट"
+  },
+  "feed:shell-foot-terms": {
+    "शब्द": "शर्तें"
+  },
+  "feed:signin-methods-connect": {
+    "जुड़ें": "कनेक्ट करें"
+  },
+  "feed:system-label-level": {
+    "स्तर बढ़ाएँ": "लेवल अप"
+  },
+  "games-hub:detail-never": {
+    "अभी नहीं": "अभी तक नहीं"
+  },
+  "medschools:practice-start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "message-requests:block": {
+    "ब्लॉक": "ब्लॉक करें"
+  },
+  "mjify:dialog.start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "my-reports:kind-build": {
+    "कद-काठी": "बिल्ड"
+  },
+  "natural": {
+    "प्राकृतिक": "नैचुरल"
+  },
+  "notifications-inbox:talk-block": {
+    "ब्लॉक": "ब्लॉक करें"
+  },
+  "prediction-trades:sell-side": {
+    "किनारा": "पक्ष"
+  },
+  "profile-made:kind-build": {
+    "कद-काठी": "बिल्ड"
+  },
+  "profile-reports:block": {
+    "ब्लॉक": "ब्लॉक करें"
+  },
+  "reRMHark'd by": {
+    "reRMHark'd by": "reRMHark करने वाले"
+  },
+  "read-alongs:start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "rmexchange:col.side": {
+    "किनारा": "पक्ष"
+  },
+  "rmexchange:leaderboard.return": {
+    "वापस जाएं": "रिटर्न"
+  },
+  "rmexchange:share.held": {
+    "रोका गया": "होल्ड अवधि"
+  },
+  "rmexchange:street.quotes": {
+    "उद्धरण": "भाव"
+  },
+  "rmexchange:ticket.side": {
+    "किनारा": "पक्ष"
+  },
+  "rmhbox-stats:col-when": {
+    "जब": "कब"
+  },
+  "rmhtype-daily:start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "settings-notifications:to": {
+    "को": "तक"
+  },
+  "sharp": {
+    "तेज़": "शार्प"
+  },
+  "site:homes-type-rent": {
+    "किराया": "किराए पर लें"
+  },
+  "site:homes-view-list": {
+    "लिस्ट करें": "सूची"
+  },
+  "site:homes.distanceLabel": {
+    "घोषित करें": "इसे नाम दें"
+  },
+  "site:hub-menu-datacenter-power": {
+    "शक्ति": "पावर"
+  },
+  "site:hub-menu-elections-races": {
+    "रेस": "चुनावी मुकाबले"
+  },
+  "site:ladder.answersEssayAnswer": {
+    "उत्तर दें": "उत्तर"
+  },
+  "site:ladder.apply": {
+    "लागू करें": "आवेदन करें"
+  },
+  "site:ladder.companies.watch": {
+    "वॉच": "नज़र रखें"
+  },
+  "site:ladder.nav.resume": {
+    "जारी रखें": "रिज़्यूमे"
+  },
+  "site:ladder.pipeline.application": {
+    "एप्लिकेशन": "आवेदन"
+  },
+  "site:ladder.settings.watch": {
+    "वॉच": "नज़र रखें"
+  },
+  "site:plan-pro-name": {
+    "Pro": "Max"
+  },
+  "site:presence-context-tube_room": {
+    "वॉच": "देखें"
+  },
+  "site:replay-by": {
+    "द्वारा": "खिलाड़ी:"
+  },
+  "site:replay-move": {
+    "हटें": "चाल"
+  },
+  "site:replay-play": {
+    "खेलें": "चलाएँ"
+  },
+  "site:space-fallback-host": {
+    "स्थान": "स्पेस"
+  },
+  "site:spaces-create-cta": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "study-stats:reviews-heading": {
+    "समीक्षाएँ": "दोहराव"
+  },
+  "study-stats:table-count": {
+    "गणना": "संख्या"
+  },
+  "toolbox:age-next-in": {
+    "अंदर": "बाकी समय"
+  },
+  "toolbox:cd-start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "toolbox:cronb-to": {
+    "को": "तक"
+  },
+  "toolbox:fake-fields": {
+    "क्षेत्र": "फ़ील्ड"
+  },
+  "toolbox:json-stats-objects": {
+    "वस्तुएँ": "ऑब्जेक्ट"
+  },
+  "toolbox:jwt-header": {
+    "शीर्षक": "हेडर"
+  },
+  "toolbox:kw-size": {
+    "गणना": "गिनें"
+  },
+  "toolbox:lf-list": {
+    "लिस्ट करें": "सूची"
+  },
+  "toolbox:lorem-unit": {
+    "में से": "इकाई"
+  },
+  "toolbox:md-f-issue": {
+    "समस्या": "अंक"
+  },
+  "toolbox:md-f-season": {
+    "मौसम": "सीज़न"
+  },
+  "toolbox:md-text-where": {
+    "अंदर": "कहाँ"
+  },
+  "toolbox:num-draw": {
+    "ड्रा": "निकालें"
+  },
+  "toolbox:paper-height": {
+    "लंबाई": "ऊँचाई"
+  },
+  "toolbox:pdf-sign-draw": {
+    "ड्रा": "ड्रॉ करें"
+  },
+  "toolbox:pdf-sign-type": {
+    "प्रकार": "टाइप करें"
+  },
+  "toolbox:pdf-tool-draw": {
+    "ड्रा": "ड्रॉ करें"
+  },
+  "toolbox:percent-number": {
+    "में से": "संख्या"
+  },
+  "toolbox:percent-to": {
+    "को": "तक"
+  },
+  "toolbox:picker-draw": {
+    "ड्रा": "निकालें"
+  },
+  "toolbox:pomo-start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "toolbox:pw-sep-space": {
+    "स्थान": "स्पेस"
+  },
+  "toolbox:regex-flags": {
+    "झंडे": "फ़्लैग"
+  },
+  "toolbox:semver-build": {
+    "कद-काठी": "बिल्ड"
+  },
+  "toolbox:semver-other": {
+    "के विरुद्ध": "इससे तुलना"
+  },
+  "toolbox:sw-start": {
+    "प्रारंभ": "शुरू करें"
+  },
+  "toolbox:text-stats-characters": {
+    "पात्र": "अक्षर"
+  },
+  "toolbox:uni-col-char": {
+    "पात्र": "अक्षर"
+  },
+  "toolbox:uni-found": {
+    "पात्र": "अक्षर"
+  },
+  "toolbox:uni-separator": {
+    "स्थान": "स्पेस"
+  },
+  "toolbox:url-fragment": {
+    "टुकड़ा": "फ़्रैगमेंट"
+  },
+  "{{count}} Quotes": {
+    "{{count}} उद्धरण": "{{count}} कोट"
+  },
+  "{{count}} book": {
+    "{{count}} books": "{{count}} पुस्तक"
+  },
+  "{{count}} cleared": {
+    "{{count}} साफ़ किए गए": "{{count}} पूरे किए",
+    "{{count}} साफ़ किया गया": "{{count}} पूरा किया"
+  },
+  "{{count}} comment": {
+    "{{count}} comments": "{{count}} टिप्पणी"
+  },
+  "{{count}} company": {
+    "{{count}} companies": "{{count}} कंपनी"
+  },
+  "{{count}} day": {
+    "{{count}} days": "{{count}} दिन"
+  },
+  "{{count}} home": {
+    "{{count}} होम": "{{count}} घर"
+  },
+  "{{count}} homes": {
+    "{{count}} होम": "{{count}} घर"
+  },
+  "{{count}} like": {
+    "{{count}} likes": "{{count}} पसंद"
+  },
+  "{{count}} page": {
+    "{{count}} pages": "{{count}} पृष्ठ"
+  },
+  "{{count}} playlist": {
+    "{{count}} playlists": "{{count}} प्लेलिस्ट"
+  },
+  "{{count}} repost": {
+    "{{count}} reposts": "{{count}} रीपोस्ट"
+  },
+  "{{count}} section": {
+    "": "{{count}} सेक्शन"
+  },
+  "{{count}} sections": {
+    "": "{{count}} सेक्शन"
+  },
+  "{{count}}m left": {
+    "{{count}}मिनट शेष": "{{count}} मिनट शेष"
+  },
+  "{{n}} pledger": {
+    "{{n}} प्रतिज्ञाकर्ता": "{{n}} योगदानकर्ता"
+  },
+  "{{n}} pledgers": {
+    "{{n}} प्रतिज्ञाकर्ता": "{{n}} योगदानकर्ता"
+  },
+  "{{n}} work": {
+    "{{n}} कार्य": "{{n}} कृति"
+  },
+  "{{n}} works": {
+    "{{n}} कार्य": "{{n}} कृतियाँ"
+  },
+  "{{n}}% larger": {
+    "{{n}}% बड़ा": "{{n}}% बड़ी"
+  },
+  "{{tier}} plan": {
+    "{{tier}} योजना": "{{tier}} प्लान"
+  },
+  "{{value}} rest": {
+    "{{value}} शेष": "{{value}} विराम"
+  }
+}

@@ -1,0 +1,1495 @@
+{
+  "(out)": {
+    "（出局）": "（暂离）"
+  },
+  "+{{payout}} coins": {
+    "+{{payout}} 个硬币": "+{{payout}} 个金币"
+  },
+  "3rd 12": {
+    "第12个": "第三个12"
+  },
+  "ALL IN": {
+    "全力以赴": "全下"
+  },
+  "Add prompt": {
+    "添加提示": "添加题目"
+  },
+  "Again": {
+    "Again": "重来"
+  },
+  "All In": {
+    "All In": "全下"
+  },
+  "Applying...": {
+    "正在申请...": "正在应用..."
+  },
+  "Arrangement": {
+    "安排": "编排"
+  },
+  "Ask": {
+    "请问有什么可以帮您的吗？": "提问"
+  },
+  "Auto-delete after…": {
+    "自动删除于…": "定时自动删除…"
+  },
+  "Auto-start breaks": {
+    "自动启动中断": "自动开始休息"
+  },
+  "Availability poll": {
+    "可用性投票": "约时间投票"
+  },
+  "Back": {
+    "回来": "返回"
+  },
+  "Back (answer)": {
+    "返回（答案）": "背面（答案）"
+  },
+  "Ban": {
+    "禁止": "封禁"
+  },
+  "Ban {{userName}}?": {
+    "禁止 {{userName}}？": "封禁 {{userName}}？"
+  },
+  "Banker": {
+    "银行家": "庄家"
+  },
+  "Banker Wins!": {
+    "银行家赢了！": "庄家赢了！"
+  },
+  "Bet": {
+    "赌": "下注"
+  },
+  "Bio": {
+    "生物": "简介"
+  },
+  "Blinds": {
+    "百叶窗": "盲注"
+  },
+  "Block": {
+    "块": "屏蔽"
+  },
+  "Blog": {
+    "Blog": "博客"
+  },
+  "Build details": {
+    "建筑细节": "作品详情"
+  },
+  "Build issue": {
+    "构建问题": "作品问题"
+  },
+  "Builds": {
+    "Builds": "作品"
+  },
+  "Bust!": {
+    "破产了！": "爆牌！"
+  },
+  "Buy-in": {
+    "认同": "买入"
+  },
+  "Buy-in:": {
+    "认同": "买入："
+  },
+  "Card 1": {
+    "卡片 1": "第 1 张牌"
+  },
+  "Card 2": {
+    "卡片 2": "第 2 张牌"
+  },
+  "Chip:": {
+    "芯片": "筹码："
+  },
+  "Choose your": {
+    "做出你的选择": "选择你的"
+  },
+  "Claim": {
+    "索赔": "领取"
+  },
+  "Claim failed": {
+    "索赔失败": "领取失败"
+  },
+  "Claimed": {
+    "索赔": "已领取"
+  },
+  "Clear": {
+    "清楚": "清除"
+  },
+  "Coin vault": {
+    "硬币金库": "金币库"
+  },
+  "Coins": {
+    "硬币": "金币"
+  },
+  "Coins earned": {
+    "获得的硬币": "获得的金币"
+  },
+  "Col {{col}}": {
+    "Col {{col}}": "第 {{col}} 列"
+  },
+  "Common": {
+    "通用": "普通"
+  },
+  "Community build": {
+    "社区构建": "社区作品"
+  },
+  "Content type": {
+    "Filter feed content": "内容类型"
+  },
+  "Create": {
+    "创作": "创建"
+  },
+  "Create Build": {
+    "创建构建": "创建作品"
+  },
+  "Create Pattern": {
+    "创建图案": "创建样式"
+  },
+  "Create Table": {
+    "创建表": "创建牌桌"
+  },
+  "Creating…": {
+    "创造中…": "创建中…"
+  },
+  "Dark": {
+    "黑暗": "深色"
+  },
+  "Dealer": {
+    "经销商": "庄家"
+  },
+  "Dealing...": {
+    "处理中……": "发牌中……"
+  },
+  "Deck editors": {
+    "卡组编辑器": "卡组编辑者"
+  },
+  "Deck title": {
+    "甲板标题": "卡组标题"
+  },
+  "Delete set": {
+    "删除设置": "删除套装"
+  },
+  "Dismiss": {
+    "解散": "关闭"
+  },
+  "Double": {
+    "双倍": "加倍"
+  },
+  "Economy in": {
+    "经济性单位": "油耗单位"
+  },
+  "Edit Build": {
+    "编辑构建": "编辑作品"
+  },
+  "Equipped": {
+    "装备齐全": "已装备"
+  },
+  "Equipped badge": {
+    "装备徽章": "已装备的徽章"
+  },
+  "Event filters": {
+    "Filter events": "活动筛选"
+  },
+  "Everything": {
+    "All": "全部"
+  },
+  "Everything in Pro": {
+    "Everything in HARD-R": "包含 Pro 的全部内容"
+  },
+  "Feed": {
+    "饲料": "动态"
+  },
+  "File request": {
+    "提交文件请求": "提交需求"
+  },
+  "Fix grammar": {
+    "Fix grammar.": "修正语法"
+  },
+  "Fold": {
+    "折叠": "弃牌"
+  },
+  "Folded": {
+    "折叠": "已弃牌"
+  },
+  "Following": {
+    "以下": "正在关注"
+  },
+  "Front (question)": {
+    "前（问题）": "正面（问题）"
+  },
+  "Generate codes": {
+    "生成代码": "生成恢复代码"
+  },
+  "Gift for": {
+    "礼物": "赠送，花费"
+  },
+  "Go Home": {
+    "回家": "返回首页"
+  },
+  "Groups": {
+    "团体": "群组"
+  },
+  "Hand 1": {
+    "手 1": "手牌 1"
+  },
+  "Hand {{n}}": {
+    "手 {{n}}": "手牌 {{n}}"
+  },
+  "Handle": {
+    "处理": "用户名"
+  },
+  "Health alerts": {
+    "健康警报": "状态警报"
+  },
+  "Hit": {
+    "击中": "要牌"
+  },
+  "Impressions": {
+    "印象": "展示次数"
+  },
+  "Improve": {
+    "好的，请提供您想要改进的文本，我会尽力帮您优化。": "润色"
+  },
+  "Insurance lost": {
+    "保险失败": "保险输了"
+  },
+  "Interest": {
+    "兴趣": "利息"
+  },
+  "Jam it.": {
+    "使其 Jam。": "使其卡壳。"
+  },
+  "Kick": {
+    "踢": "踢出"
+  },
+  "Legal authorities": {
+    "法律权威": "执法与司法机关"
+  },
+  "Liked by": {
+    "赞": "点赞的人"
+  },
+  "List product": {
+    "列出产品": "上架商品"
+  },
+  "Max": {
+    "Pro": "Max"
+  },
+  "Mentioned": {
+    "已提及": "被提及的人"
+  },
+  "Message": {
+    "Message": "消息"
+  },
+  "Message {{name}}…": {
+    "消息 {{name}}…": "给 {{name}} 发消息…"
+  },
+  "Mixer": {
+    "搅拌器": "混音器"
+  },
+  "Multiple choice": {
+    "多选题": "选择题"
+  },
+  "My Builds": {
+    "我的建筑": "我的作品"
+  },
+  "My Samples": {
+    "我的样本": "我的采样"
+  },
+  "Needs plan": {
+    "需要计划": "需要订阅方案"
+  },
+  "New Build": {
+    "新建筑": "新建作品"
+  },
+  "New Pattern": {
+    "新图案": "新建样式"
+  },
+  "New builds": {
+    "新构建": "新作品"
+  },
+  "New deck": {
+    "新牌": "新建卡组"
+  },
+  "New prompt": {
+    "新提示": "新题目"
+  },
+  "News story": {
+    "新闻故事": "新闻报道"
+  },
+  "No Thanks": {
+    "不用了，谢谢。": "不用了，谢谢"
+  },
+  "Official Builds": {
+    "官方构建版本": "官方作品"
+  },
+  "Official build": {
+    "官方构建": "官方作品"
+  },
+  "On": {
+    "在": "开启"
+  },
+  "Open goal": {
+    "开放目标": "发起目标"
+  },
+  "Open search": {
+    "开放搜索": "打开搜索"
+  },
+  "Operators": {
+    "操作员": "搜索运算符"
+  },
+  "PUSH": {
+    "推送": "平局"
+  },
+  "Pad {{number}}": {
+    "垫子 {{number}}": "打击垫 {{number}}"
+  },
+  "Page {{page}}": {
+    "": "第 {{page}} 页"
+  },
+  "Pan": {
+    "平底锅": "声像"
+  },
+  "Pay": {
+    "支付": "薪资"
+  },
+  "People": {
+    "People": "用户",
+    "人民": "用户"
+  },
+  "Play something": {
+    "播放点什么吧": "玩点什么吧"
+  },
+  "Pledge": {
+    "承诺": "认捐"
+  },
+  "Posts": {
+    "Posts": "帖子"
+  },
+  "Prev": {
+    "前": "上一个"
+  },
+  "Pro": {
+    "HARD-R": "Pro"
+  },
+  "Prompt added": {
+    "提示已添加": "题目已添加"
+  },
+  "Public": {
+    "公共": "公开"
+  },
+  "Publish at": {
+    "发布在": "发布时间"
+  },
+  "RMH Coins": {
+    "RMH 硬币": "RMH 金币"
+  },
+  "RSVP": {
+    "RSVP": "是否参加"
+  },
+  "Raise": {
+    "提高": "加注"
+  },
+  "React": {
+    "React": "回应"
+  },
+  "Reader collections": {
+    "读者收藏": "读者合集"
+  },
+  "Reading ease": {
+    "阅读难度": "易读度"
+  },
+  "Recently Messaged": {
+    "最近的消息": "最近联系"
+  },
+  "Record Arm": {
+    "记录臂": "录音预备"
+  },
+  "Remix": {
+    "混剪": "改编"
+  },
+  "Remove cover": {
+    "移除": "移除封面"
+  },
+  "Remove prompt": {
+    "移除提示": "移除题目"
+  },
+  "Resets in": {
+    "重置于": "重置倒计时"
+  },
+  "Resume subsystem": {
+    "恢复子系统": "简历子系统"
+  },
+  "Return Home": {
+    "回家": "返回首页"
+  },
+  "Reveal spoiler": {
+    "剧透警告": "显示剧透"
+  },
+  "Review deck": {
+    "审查牌组": "复习卡组"
+  },
+  "Rotate left": {
+    "左旋转": "向左旋转"
+  },
+  "Rotate right": {
+    "右旋": "向右旋转"
+  },
+  "Sample Browser": {
+    "示例浏览器": "采样浏览器"
+  },
+  "Sample source": {
+    "示例来源": "采样来源"
+  },
+  "Schedule…": {
+    "日程…": "定时发布…"
+  },
+  "Search builds": {
+    "搜索构建": "搜索作品"
+  },
+  "Search builds...": {
+    "搜索构建中……": "搜索作品...",
+    "正在搜索构建...": "搜索作品..."
+  },
+  "Search people": {
+    "搜索人员": "搜索用户"
+  },
+  "Second Wind": {
+    "第二口气": "重整旗鼓"
+  },
+  "Send tip": {
+    "发送小费": "打赏"
+  },
+  "Sent": {
+    "发送": "已发送"
+  },
+  "Session": {
+    "会话": "学习时段"
+  },
+  "Session Ledger": {
+    "会话账本": "本场账本"
+  },
+  "Session Stats": {
+    "会话统计": "本场统计"
+  },
+  "Session length": {
+    "会话时长": "每次时长"
+  },
+  "Sit Out": {
+    "弃权": "暂离"
+  },
+  "Sitting Out": {
+    "坐冷板凳": "暂离中"
+  },
+  "Sort builds": {
+    "排序构建": "作品排序"
+  },
+  "Sort by": {
+    "按排序": "排序方式"
+  },
+  "Stake": {
+    "Stake": "质押"
+  },
+  "Stamp": {
+    "踩踏": "冲压"
+  },
+  "Stand": {
+    "站": "停牌"
+  },
+  "Start": {
+    "你好！有什么可以帮你的吗？😊": "开始"
+  },
+  "Take ({{cost}})": {
+    "花费（{{cost}}）": "购买（{{cost}}）"
+  },
+  "Tie!": {
+    "领带！": "平局！"
+  },
+  "Tip amount": {
+    "小费金额": "打赏金额"
+  },
+  "Tip goal": {
+    "小费目标": "打赏目标"
+  },
+  "To call:": {
+    "呼叫": "需跟注："
+  },
+  "Top four": {
+    "前四名": "四大最爱"
+  },
+  "Tray": {
+    "托盘": "取物口"
+  },
+  "Unlike": {
+    "不像": "取消喜欢"
+  },
+  "Unlisted": {
+    "未上市": "不公开列出"
+  },
+  "Upload samples": {
+    "上传样本": "上传采样"
+  },
+  "User Builds": {
+    "用户构建": "用户作品"
+  },
+  "User blocked": {
+    "用户已被屏蔽。": "用户已屏蔽"
+  },
+  "Vel": {
+    "天鹅绒": "力度"
+  },
+  "Very Negative": {
+    "差评如潮": "特别差评"
+  },
+  "Very Positive": {
+    "好评如潮": "特别好评"
+  },
+  "View": {
+    "视图": "查看"
+  },
+  "View plans": {
+    "查看计划": "查看方案"
+  },
+  "Views": {
+    "观点": "浏览量"
+  },
+  "Waiting for": {
+    "等待中": "正在等待"
+  },
+  "Webring": {
+    "网络环": "网站环"
+  },
+  "You": {
+    "你好": "你"
+  },
+  "Your chips:": {
+    "你的薯片：": "你的筹码："
+  },
+  "Your hand:": {
+    "你的手": "你的手牌："
+  },
+  "Your personas": {
+    "您的人格特质": "你的角色"
+  },
+  "Zoom": {
+    "Zoom": "缩放"
+  },
+  "a month": {
+    "一个月": "每月"
+  },
+  "admin-lookup:kind-build": {
+    "体型": "作品"
+  },
+  "admin-lookup:kind-post": {
+    "发布": "帖子"
+  },
+  "admin-lookup:kind-report": {
+    "报告": "举报"
+  },
+  "admin-spam-sweep:status-running": {
+    "跑步": "进行中"
+  },
+  "admin:dismiss": {
+    "解散": "驳回"
+  },
+  "admin:email-resume": {
+    "简历": "继续"
+  },
+  "altitude.": {
+    "海拔。": "高度。"
+  },
+  "audience:lost": {
+    "丢失了": "流失"
+  },
+  "audience:net": {
+    "网": "净增"
+  },
+  "audience:weekly-net": {
+    "网": "净增"
+  },
+  "blocked-muted:tab-blocked": {
+    "格挡": "已屏蔽"
+  },
+  "build-comments:report": {
+    "报告": "举报"
+  },
+  "c-altair:resume": {
+    "简历": "继续"
+  },
+  "c-cursed-logic:action-block": {
+    "块": "格挡"
+  },
+  "c-dream-rift:resume": {
+    "简历": "继续"
+  },
+  "c-economy:tip-btn": {
+    "小费": "打赏"
+  },
+  "c-elections:follow.resume": {
+    "简历": "继续"
+  },
+  "c-house-always-wins:menu-resume": {
+    "简历": "继续"
+  },
+  "c-kaikai-debt:credit.resume": {
+    "简历": "继续"
+  },
+  "c-kaikai-debt:stats.category.transit": {
+    "转接": "交通"
+  },
+  "c-keelsong:resume": {
+    "简历": "继续"
+  },
+  "c-kowloon-knockout:block": {
+    "块": "格挡"
+  },
+  "c-library:format": {
+    "格式化": "格式"
+  },
+  "c-library:page-count_other": {
+    "{{count}} 个页面": "{{count}} 页"
+  },
+  "c-library:quality-high": {
+    "最高": "高"
+  },
+  "c-library:quality-low": {
+    "最低": "低"
+  },
+  "c-news:cat-health": {
+    "生命值": "健康"
+  },
+  "c-news:cat-space": {
+    "空间": "太空"
+  },
+  "c-profile-modules:guestbook-sign": {
+    "签名": "留言"
+  },
+  "c-profile-modules:guestbook-signed": {
+    "已签名": "已留言"
+  },
+  "c-rmh-pmc:footer-command": {
+    "命令": "指挥部"
+  },
+  "c-rmh-pmc:nav-command": {
+    "命令": "指挥部"
+  },
+  "c-rmh-research:rr-lib-resume": {
+    "简历": "继续"
+  },
+  "c-rmhbox:light": {
+    "光": "浅色"
+  },
+  "c-rmhcoins:action-call": {
+    "打电话": "跟注"
+  },
+  "c-rmhcoins:action-check": {
+    "检查": "过牌"
+  },
+  "c-rmhcoins:call": {
+    "打电话": "跟注"
+  },
+  "c-rmhcoins:check": {
+    "检查": "过牌"
+  },
+  "c-rmhcoins:col-net": {
+    "网": "净输赢"
+  },
+  "c-rmhcoins:col-stack": {
+    "堆栈": "筹码"
+  },
+  "c-rmhcoins:insurance-lost": {
+    "丢失": "输了"
+  },
+  "c-rmhcoins:natural": {
+    "自然": "天牌"
+  },
+  "c-rmhcoins:net": {
+    "网": "净输赢"
+  },
+  "c-rmhcoins:push": {
+    "推": "平局"
+  },
+  "c-rmhcoins:split": {
+    "拆分": "分牌"
+  },
+  "c-rmhfashion:nav.studio": {
+    "单间": "工作室"
+  },
+  "c-rmhmusic:filter-instrument": {
+    "仪器": "乐器"
+  },
+  "c-rmhmusic:instrument-label": {
+    "仪器": "乐器"
+  },
+  "c-rmhmusic:new-field-composer": {
+    "编辑器": "作曲家"
+  },
+  "c-rmhmusic:new-field-instrument": {
+    "仪器": "乐器"
+  },
+  "c-rmhmusic:share-report": {
+    "报告": "举报"
+  },
+  "c-rmhmusic:song-play-pickup": {
+    "接人": "弱起"
+  },
+  "c-rmhmusic:song-report": {
+    "报告": "举报"
+  },
+  "c-rmhmusic:spot-pickup": {
+    "接人": "弱起"
+  },
+  "c-rmhstudy:resume": {
+    "简历": "继续"
+  },
+  "c-rmhtech:dir.compute": {
+    "计算量": "算力"
+  },
+  "c-rmhtech:nav.compute": {
+    "计算量": "算力"
+  },
+  "c-rmhtube:theme-light": {
+    "光": "浅色"
+  },
+  "c-signal-forge:card.jumper.name": {
+    "套头衫": "跨接线"
+  },
+  "c-signal-forge:enemy.slag_hound.move.snap": {
+    "Snap": "猛咬"
+  },
+  "c-signal-forge:pause.resume": {
+    "简历": "继续"
+  },
+  "c-studio:keys": {
+    "钥匙": "琴键"
+  },
+  "c-studio:master": {
+    "主人": "主输出"
+  },
+  "c-studio:packs-tab": {
+    "包装": "采样包"
+  },
+  "c-studio:pattern": {
+    "模式": "样式"
+  },
+  "c-studio:record": {
+    "记录": "录音"
+  },
+  "c-studio:samples-heading": {
+    "样本": "采样"
+  },
+  "c-studio:snap": {
+    "Snap": "吸附"
+  },
+  "c-studio:tab-samples": {
+    "样本": "采样"
+  },
+  "c-studio:view-pattern": {
+    "模式": "样式"
+  },
+  "c-tournaments:format": {
+    "格式化": "赛制"
+  },
+  "c-tournaments:name": {
+    "名字": "名称"
+  },
+  "c-tournaments:register": {
+    "注册": "报名"
+  },
+  "c-tournaments:withdraw": {
+    "撤回": "退赛"
+  },
+  "c-vega:resume": {
+    "简历": "继续"
+  },
+  "card-history:reviews": {
+    "评测": "复习"
+  },
+  "card-history:state-review": {
+    "检查": "复习"
+  },
+  "card-history:total": {
+    "评测": "复习"
+  },
+  "coins": {
+    "硬币": "金币"
+  },
+  "common:app-run": {
+    "跑": "运行"
+  },
+  "common:bulk-status-running": {
+    "跑步": "进行中"
+  },
+  "common:bulk-unit-comments": {
+    "评论": "条评论"
+  },
+  "common:bulk-unit-posts": {
+    "发帖": "篇帖子"
+  },
+  "common:card.jumper.name": {
+    "套头衫": "跨接线"
+  },
+  "common:channel-push": {
+    "推": "推送"
+  },
+  "common:chord-quality-minor": {
+    "小调": "小三和弦"
+  },
+  "common:ear-interval-second": {
+    "秒": "二度"
+  },
+  "common:emoji-cat-custom": {
+    "你的题包": "你的表情包"
+  },
+  "common:enemy.pressure_press.move.release": {
+    "发布": "释放"
+  },
+  "common:enemy.slag_hound.move.snap": {
+    "Snap": "猛咬"
+  },
+  "common:plan-pro-name": {
+    "最大": "Max"
+  },
+  "common:quality-minor": {
+    "小调": "小三和弦"
+  },
+  "common:spot-pickup": {
+    "接人": "弱起"
+  },
+  "common:stats.category.rent": {
+    "出租": "房租"
+  },
+  "common:stats.category.transit": {
+    "转接": "交通"
+  },
+  "common:stats.measure.time": {
+    "当": "时间"
+  },
+  "community-events:tab-events": {
+    "事件": "活动"
+  },
+  "day streak": {
+    "日连续签到": "天连续记录"
+  },
+  "deck-folders:review-folder": {
+    "检查": "复习"
+  },
+  "deck-suggestions:field-back": {
+    "回来": "背面"
+  },
+  "dotted {{value}}": {
+    "点状 {{value}}": "附点 {{value}}"
+  },
+  "f-communities-plus:tab-census": {
+    "统计": "普查"
+  },
+  "feed:achievement-tier-silver": {
+    "银": "白银"
+  },
+  "feed:activity-legend-less": {
+    "收起": "少"
+  },
+  "feed:activity-legend-more": {
+    "更多": "多"
+  },
+  "feed:all-time": {
+    "一直以来": "历史累计"
+  },
+  "feed:alt-badge": {
+    "副武器": "ALT"
+  },
+  "feed:draw": {
+    "画": "平局"
+  },
+  "feed:emoji-cat-custom": {
+    "你的题包": "你的表情包"
+  },
+  "feed:feed-filter-blog": {
+    "期刊": "日志"
+  },
+  "feed:kind-build": {
+    "体型": "作品"
+  },
+  "feed:kind-library": {
+    "订单簿": "图书"
+  },
+  "feed:kind-post": {
+    "发布": "帖子"
+  },
+  "feed:live-now": {
+    "已上线": "直播中"
+  },
+  "feed:lost": {
+    "丢失了": "输了"
+  },
+  "feed:multiple-choice": {
+    "多选题": "可多选"
+  },
+  "feed:palette-section-actions": {
+    "行动": "操作"
+  },
+  "feed:pass-turn": {
+    "周转": "翻面"
+  },
+  "feed:post-page-title": {
+    "发布": "帖子"
+  },
+  "feed:ranked": {
+    "排名": "排位"
+  },
+  "feed:release-read": {
+    "已读": "阅读"
+  },
+  "feed:report": {
+    "报告": "举报"
+  },
+  "feed:schedule-button": {
+    "日程表": "定时发布"
+  },
+  "feed:settings-edition-day": {
+    "日期": "日间"
+  },
+  "feed:settings-theme-scheme-light": {
+    "光": "浅色"
+  },
+  "feed:shell-edition-day": {
+    "日": "日间"
+  },
+  "feed:shell-foot-credits": {
+    "抵扣": "致谢"
+  },
+  "feed:shell-foot-terms": {
+    "术语": "条款"
+  },
+  "feed:storefront-field-title": {
+    "名字": "名称"
+  },
+  "feed:system-label-event_cohost": {
+    "事件": "活动"
+  },
+  "feed:system-label-event_occurrence": {
+    "事件": "活动"
+  },
+  "feed:system-label-event_waitlist": {
+    "事件": "活动"
+  },
+  "feed:your-packs": {
+    "你的题包": "你的表情包"
+  },
+  "find-in-book:pages_other": {
+    "{{count}} 个页面": "{{count}} 页"
+  },
+  "flair required": {
+    "需要 flair": "需要标签"
+  },
+  "flashcard-types:back": {
+    "回来": "背面"
+  },
+  "game-access:filter-play-touch": {
+    "触觉": "触屏"
+  },
+  "game-reports:report": {
+    "报告": "举报"
+  },
+  "games-hub:marquee-play-title": {
+    "播放 {{title}}": "游玩 {{title}}"
+  },
+  "games-hub:steam-buy-play": {
+    "播放 {{title}}": "游玩 {{title}}"
+  },
+  "highlights:export-format": {
+    "格式化": "格式"
+  },
+  "jam-feedback:report": {
+    "报告": "举报"
+  },
+  "library:page-count_other": {
+    "{{count}} 个页面": "{{count}} 页"
+  },
+  "lights-out-maker:report": {
+    "报告": "举报"
+  },
+  "medschools:practice-resume": {
+    "简历": "继续"
+  },
+  "medschools:profiles-events": {
+    "事件": "活动"
+  },
+  "medschools:rail-filters-events": {
+    "事件": "活动"
+  },
+  "music-chords:quality-minor": {
+    "小调": "小三和弦"
+  },
+  "my-reports:kind-build": {
+    "体型": "作品"
+  },
+  "my-reports:kind-rmhark": {
+    "发布": "帖子"
+  },
+  "my-reports:kind-stamp": {
+    "踩踏": "印章"
+  },
+  "natural": {
+    "自然音": "还原号"
+  },
+  "notifications-inbox:talk-report": {
+    "报告": "举报"
+  },
+  "notifications-inbox:talk-schedule": {
+    "日程表": "定时发送"
+  },
+  "notifications-inbox:tape-new": {
+    "新月": "新"
+  },
+  "pages:copyright-third-party-credits-link": {
+    "抵扣": "致谢"
+  },
+  "pages:credits-title": {
+    "抵扣": "致谢"
+  },
+  "prediction-comments:report": {
+    "报告": "举报"
+  },
+  "prediction-trades:sell-side": {
+    "侧边": "方向"
+  },
+  "profile-made:kind-build": {
+    "体型": "作品"
+  },
+  "profile-reports:report-profile": {
+    "报告": "举报"
+  },
+  "r-sohumtracker:cal-legend-less": {
+    "收起": "少"
+  },
+  "race-fixes:grant-tier-pro": {
+    "最大": "Max"
+  },
+  "ranked-standing:tier-silver": {
+    "银": "白银"
+  },
+  "reRMHark'd by": {
+    "reRMHark'd by": "转发者"
+  },
+  "read-alongs:resume": {
+    "简历": "继续"
+  },
+  "read-alongs:start-day": {
+    "入职日期": "开始日期"
+  },
+  "recurring-threads:resume": {
+    "简历": "继续"
+  },
+  "report-triage:dismiss": {
+    "解散": "驳回"
+  },
+  "report:": {
+    "报告：": "举报："
+  },
+  "rmexchange:book.size": {
+    "规模": "数量"
+  },
+  "rmexchange:chart.ind.volume": {
+    "音量": "成交量"
+  },
+  "rmexchange:col.actions": {
+    "行动": "操作"
+  },
+  "rmexchange:col.last": {
+    "最后": "最新价"
+  },
+  "rmexchange:col.side": {
+    "侧边": "方向"
+  },
+  "rmexchange:leaderboard.return": {
+    "返回": "收益率"
+  },
+  "rmexchange:positions.cover": {
+    "封面": "平仓"
+  },
+  "rmexchange:share.held": {
+    "已暂扣": "持有"
+  },
+  "rmexchange:street.quotes": {
+    "引用": "报价"
+  },
+  "rmexchange:ticket.cover": {
+    "封面": "平仓"
+  },
+  "rmexchange:ticket.side": {
+    "侧边": "方向"
+  },
+  "send-later:custom-submit": {
+    "日程表": "定时发送"
+  },
+  "settings-content:bulk-status-running": {
+    "跑步": "进行中"
+  },
+  "settings-content:bulk-unit-comments": {
+    "评论": "条评论"
+  },
+  "settings-content:bulk-unit-posts": {
+    "发帖": "篇帖子"
+  },
+  "settings-notifications:channel-push": {
+    "推": "推送"
+  },
+  "sharp": {
+    "锐利": "升号"
+  },
+  "site:calendar-link-events": {
+    "事件": "活动"
+  },
+  "site:call-privacy-title": {
+    "调用次数": "通话"
+  },
+  "site:communities-tab-events": {
+    "事件": "活动"
+  },
+  "site:compete-tab-ranked": {
+    "排名": "排位"
+  },
+  "site:events-heading": {
+    "事件": "活动"
+  },
+  "site:homes-alert-on-word": {
+    "观看中": "提醒中"
+  },
+  "site:homes-view-list": {
+    "上架": "列表"
+  },
+  "site:homes.distanceLabel": {
+    "判定": "名称"
+  },
+  "site:hub-menu-adaptive-compute": {
+    "计算量": "算力"
+  },
+  "site:hub-menu-datacenter-power": {
+    "力量 💪": "电力"
+  },
+  "site:hub-menu-fashion-studio": {
+    "单间": "工作室"
+  },
+  "site:hub-menu-pmc-command": {
+    "命令": "指挥部"
+  },
+  "site:ladder.actions": {
+    "行动": "操作"
+  },
+  "site:ladder.apply": {
+    "应用": "申请"
+  },
+  "site:ladder.companies.watch": {
+    "观看": "关注"
+  },
+  "site:ladder.nav.health": {
+    "生命值": "运行状况"
+  },
+  "site:ladder.nav.review": {
+    "检查": "审核"
+  },
+  "site:ladder.pipeline.application": {
+    "应用": "申请"
+  },
+  "site:ladder.pipeline.stage": {
+    "舞台": "阶段"
+  },
+  "site:ladder.settings.channels": {
+    "声道": "通知渠道"
+  },
+  "site:ladder.settings.watch": {
+    "观看": "关注"
+  },
+  "site:replay-play": {
+    "玩": "播放"
+  },
+  "site:replay-restart": {
+    "重启": "重新开始"
+  },
+  "site:services-listings_other": {
+    "{{count}} 个商品": "{{count}} 项服务"
+  },
+  "site:space-live-tag": {
+    "已上线": "直播中"
+  },
+  "site:space-status-live": {
+    "已上线": "直播中"
+  },
+  "site:store-tab-market": {
+    "市价": "市场"
+  },
+  "site:support": {
+    "支援": "支持"
+  },
+  "site:tier-name": {
+    "名字": "名称"
+  },
+  "site:tips": {
+    "小费": "打赏"
+  },
+  "slice-reports:report-comment": {
+    "报告": "举报"
+  },
+  "studio-share:report": {
+    "报告": "举报"
+  },
+  "study-editor:back": {
+    "回来": "背面"
+  },
+  "study-editor:sep-tab": {
+    "六线谱": "制表符"
+  },
+  "study-reminders:resume": {
+    "简历": "继续"
+  },
+  "study-stats:reviews-heading": {
+    "评测": "复习"
+  },
+  "toolbox:age-next-in": {
+    "收入": "还有"
+  },
+  "toolbox:bingo-board": {
+    "董事会": "号码板"
+  },
+  "toolbox:bingo-report": {
+    "报告": "举报"
+  },
+  "toolbox:bingo-size": {
+    "规模": "大小"
+  },
+  "toolbox:cd-resume": {
+    "简历": "继续"
+  },
+  "toolbox:cf-saved": {
+    "规模": "大小"
+  },
+  "toolbox:clean-lines": {
+    "线条": "行"
+  },
+  "toolbox:clean-sort-reverse": {
+    "撤销": "倒序"
+  },
+  "toolbox:coin-run": {
+    "最长连续天数": "最长连续次数"
+  },
+  "toolbox:cronb-mode": {
+    "跑": "运行方式"
+  },
+  "toolbox:csv-delimiter-tab": {
+    "六线谱": "制表符"
+  },
+  "toolbox:date-start": {
+    "入职日期": "开始日期"
+  },
+  "toolbox:du-info": {
+    "规模": "大小"
+  },
+  "toolbox:fake-fields": {
+    "领域": "字段"
+  },
+  "toolbox:fake-format": {
+    "格式化": "格式"
+  },
+  "toolbox:fc-delim-tab": {
+    "六线谱": "制表符"
+  },
+  "toolbox:fz-format": {
+    "格式化": "格式"
+  },
+  "toolbox:fz-size": {
+    "规模": "大小"
+  },
+  "toolbox:fz-size-custom-label": {
+    "规模": "大小"
+  },
+  "toolbox:ids-format": {
+    "格式化": "格式"
+  },
+  "toolbox:json-stats-keys": {
+    "钥匙": "键"
+  },
+  "toolbox:json-stats-objects": {
+    "物品": "对象"
+  },
+  "toolbox:jwt-header": {
+    "表头": "标头"
+  },
+  "toolbox:lf-kind": {
+    "格式化": "格式"
+  },
+  "toolbox:lf-list": {
+    "上架": "列表"
+  },
+  "toolbox:md-count-tracks_other": {
+    "{{count}} 条轨道": "{{count}} 首曲目"
+  },
+  "toolbox:md-f-composer": {
+    "编辑器": "作曲家"
+  },
+  "toolbox:md-f-issue": {
+    "问题": "期号"
+  },
+  "toolbox:md-f-label": {
+    "标签": "唱片公司"
+  },
+  "toolbox:md-f-published": {
+    "已发表": "出版日期"
+  },
+  "toolbox:md-f-season": {
+    "季节": "季"
+  },
+  "toolbox:md-f-volume": {
+    "音量": "卷"
+  },
+  "toolbox:md-text-where": {
+    "收入": "范围"
+  },
+  "toolbox:num-draw": {
+    "画": "抽取"
+  },
+  "toolbox:paper-col-size": {
+    "规模": "大小"
+  },
+  "toolbox:paper-height": {
+    "身高": "高度"
+  },
+  "toolbox:pdf-count_other": {
+    "{{count}} 个页面": "{{count}} 页"
+  },
+  "toolbox:pdf-line": {
+    "行": "直线"
+  },
+  "toolbox:percent-number": {
+    "单位": "数值"
+  },
+  "toolbox:picker-draw": {
+    "画": "抽取"
+  },
+  "toolbox:picker-shuffle": {
+    "洗牌": "打乱"
+  },
+  "toolbox:picker-tab-shuffle": {
+    "洗牌": "打乱"
+  },
+  "toolbox:picker-winners": {
+    "胜者组": "获胜者"
+  },
+  "toolbox:pomo-resume": {
+    "简历": "继续"
+  },
+  "toolbox:pw-sep-space": {
+    "空间": "空格"
+  },
+  "toolbox:regex-flags": {
+    "旗帜": "标志"
+  },
+  "toolbox:sd-items_other": {
+    "{{count}} 件商品": "{{count}} 项"
+  },
+  "toolbox:semver-build": {
+    "体型": "构建"
+  },
+  "toolbox:semver-major": {
+    "主 GC": "主版本"
+  },
+  "toolbox:semver-minor": {
+    "次 GC": "次版本"
+  },
+  "toolbox:semver-other": {
+    "对战": "对比版本"
+  },
+  "toolbox:sw-resume": {
+    "简历": "继续"
+  },
+  "toolbox:text-stats-characters": {
+    "角色": "字符数"
+  },
+  "toolbox:text-stats-lines": {
+    "线条": "行数"
+  },
+  "toolbox:trip-round": {
+    "往返时间": "往返"
+  },
+  "toolbox:uni-col-char": {
+    "角色": "字符"
+  },
+  "toolbox:uni-control": {
+    "对照组": "控制字符"
+  },
+  "toolbox:uni-form": {
+    "近期表现": "形式"
+  },
+  "toolbox:uni-found": {
+    "角色": "字符"
+  },
+  "toolbox:uni-separator": {
+    "空间": "空格"
+  },
+  "toolbox:uni-sizes": {
+    "规模": "大小"
+  },
+  "toolbox:uni-symbol": {
+    "代码": "符号"
+  },
+  "toolbox:url-fragment": {
+    "碎片": "片段"
+  },
+  "toolbox:url-host": {
+    "主持人": "主机"
+  },
+  "toolbox:url-key": {
+    "名字": "名称"
+  },
+  "toolbox:url-protocol": {
+    "配色方案": "协议"
+  },
+  "vega-assists:resume": {
+    "简历": "继续"
+  },
+  "was {{formatted}}": {
+    "为 {{formatted}}": "此前为 {{formatted}}"
+  },
+  "workshop-reports:report-story": {
+    "报告": "举报"
+  },
+  "{{count}} Quotes": {
+    "{{count}} 条语录": "{{count}} 条引用"
+  },
+  "{{count}} banned": {
+    "{{count}} 被封禁": "{{count}} 人被封禁"
+  },
+  "{{count}} coins": {
+    "{{count}} 个硬币": "{{count}} 个金币"
+  },
+  "{{count}} homes": {
+    "{{count}} 个家": "{{count}} 套房源"
+  },
+  "{{count}} samples": {
+    "{{count}} 个样本": "{{count}} 个采样"
+  },
+  "{{count}} sections": {
+    "": "{{count}} 个部分"
+  },
+  "{{count}} sessions": {
+    "{{count}} 次会话": "{{count}} 次学习"
+  },
+  "{{count}}m": {
+    "{{count}}米": "{{count}}分钟"
+  },
+  "{{formatted}} coins": {
+    "{{formatted}} 枚硬币": "{{formatted}} 枚金币"
+  },
+  "{{formatted}} members": {
+    "{{formatted}} 位会员": "{{formatted}} 位成员"
+  },
+  "{{n}} coins": {
+    "{{n}} 枚硬币": "{{n}} 枚金币"
+  },
+  "{{n}} pledgers": {
+    "{{n}} 位承诺者": "{{n}} 位认捐者"
+  },
+  "{{tier}} plan": {
+    "{{tier}} 计划": "{{tier}} 方案"
+  },
+  "{{value}} rest": {
+    "{{value}} 剩余": "{{value}}休止符"
+  }
+}
