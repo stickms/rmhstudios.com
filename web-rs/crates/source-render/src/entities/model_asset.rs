@@ -297,6 +297,17 @@ impl ModelLibrary {
         self.index = Some(index);
     }
 
+    pub fn index_loaded(&self) -> bool {
+        self.index.is_some()
+    }
+
+    /// The channel's models whose path starts so, in order.
+    pub fn paths_with_prefix(&self, prefix: &str) -> Vec<String> {
+        let mut out: Vec<String> = self.index.iter().flatten().map(|(k, _)| k).filter(|k| k.starts_with(prefix)).cloned().collect();
+        out.sort();
+        out
+    }
+
     pub fn entry(&self, path: &str) -> Option<&ModelIndexEntry> {
         self.index.as_ref()?.get(&normalize_model_path(path))
     }

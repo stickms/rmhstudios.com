@@ -258,3 +258,25 @@ pub fn decompose(m: &Mat4) -> (V3, Quat, V3) {
     }
     (position(m), quat_from_mat(&r), s)
 }
+
+/// A small generator for what need not repeat anywhere else (scatter, spin, which sequence of an activity).
+#[derive(Clone, Debug)]
+pub struct Rng(pub u64);
+
+impl Default for Rng {
+    fn default() -> Self {
+        Rng(0x9e37_79b9_7f4a_7c15)
+    }
+}
+
+impl Rng {
+    /// A number in [0, 1).
+    pub fn next_f64(&mut self) -> f64 {
+        // splitmix64
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64
+    }
+}

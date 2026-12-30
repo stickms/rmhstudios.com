@@ -3,7 +3,7 @@
 //! autolayers, cross-faded transitions, gesture slots and animation events. Bones with no track hold the bind pose
 //! (absolute) or the identity (delta).
 
-use super::math::{Quat, quat_mul, quat_slerp};
+use super::math::{Quat, Rng, quat_mul, quat_slerp};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
@@ -727,8 +727,8 @@ pub struct Animator {
     /// Set to have `advance` fill `events`; whoever reads them drains the list.
     pub collect_events: bool,
     pub events: Vec<(SeqEvent, Seq)>,
-    /// The state of the generator that picks among an activity's sequences.
-    pub random: u64,
+    /// The generator that picks among an activity's sequences.
+    pub random: Rng,
     cycle_target: f64,
     has_cycle_target: bool,
     target_fresh: bool,
@@ -750,7 +750,7 @@ impl Animator {
             lod: ANIM_LOD_FULL,
             collect_events: false,
             events: Vec::new(),
-            random: 0x9e37_79b9_7f4a_7c15,
+            random: Rng::default(),
             cycle_target: 0.0,
             has_cycle_target: false,
             target_fresh: false,
@@ -759,16 +759,6 @@ impl Animator {
 
     pub fn set(&self) -> &Arc<AnimSet> {
         &self.blender.set
-    }
-
-    /// A number in [0, 1).
-    pub fn roll(&mut self) -> f64 {
-        // splitmix64
-        self.random = self.random.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.random;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64
     }
 
     pub fn set_pose_param(&mut self, name: &str, value: f64) {
@@ -829,7 +819,7 @@ impl Animator {
         {
             return true;
         }
-        let roll = self.roll();
+        let roll = self.random.next_f64();
         let seq = set.select_weighted_sequence(act, roll);
         self.set_sequence(seq, SequenceOptions { restart, ..Default::default() });
         true
