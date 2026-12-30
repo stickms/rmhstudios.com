@@ -82,7 +82,8 @@ pub fn load_run(text: Option<String>, date_key: &str) -> Stored {
     if !saved.matches(&deck) {
         return Stored::Broken;
     }
-    let status = if saved.board.is_empty() && saved.draw_index >= deck.len() { Status::Complete } else { Status::Playing };
+    let status =
+        if saved.board.is_empty() && saved.draw_index >= deck.len() { Status::Complete } else { Status::Playing };
     let elapsed = saved.elapsed_ms;
     let run = Run {
         deck,

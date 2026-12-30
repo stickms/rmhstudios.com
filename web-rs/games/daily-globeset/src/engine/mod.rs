@@ -243,8 +243,9 @@ impl Run {
             return selected.to_vec();
         }
         let next = toggled(&current, card);
-        let places =
-            |run: &Self, cards: &[Card]| cards.iter().filter_map(|c| run.board.iter().position(|b| b == c)).collect::<Vec<_>>();
+        let places = |run: &Self, cards: &[Card]| {
+            cards.iter().filter_map(|c| run.board.iter().position(|b| b == c)).collect::<Vec<_>>()
+        };
         if !next.is_empty() && xor_all(&next) == 0 {
             let indices = places(self, &next);
             if self.submit(&indices, at_ms) {

@@ -2,6 +2,6 @@
 //! and the rules `lib/globeset/`; `trace.ts` holds `engine` to them.
 
 pub mod engine;
-//UI pub mod ui;
+pub mod ui;
 
-//UI kit::page!(ui::Globeset);
+kit::page!(ui::Globeset);

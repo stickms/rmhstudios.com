@@ -142,7 +142,7 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
       } else {
         // Mostly towards the smallest GlobeSet, sometimes at any card.
         const want = findSmallestGlobeSet(run.board)!.map((i) => run.board[i]!);
-        const wrong = play.selected.filter((c) => !want.includes(c));
+        const wrong = play.selected.filter((c) => run.board.includes(c) && !want.includes(c));
         const card =
           dice(10) < careless ? run.board[dice(run.board.length)]! : (wrong[0] ?? want.find((c) => !play.selected.includes(c))!);
         const [next, selected] = toggle(run, play.selected, card, clock);
