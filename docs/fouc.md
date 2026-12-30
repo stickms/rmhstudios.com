@@ -16,7 +16,8 @@ like, frame by frame, on every page.
 
 ```bash
 # 1. Build and serve. Dev mode injects CSS through JS and ALWAYS flashes — it
-#    tells you nothing about the shipped site.
+#    tells you nothing about the shipped site. This server has no Rust, so
+#    React draws every page; for the pages visitors get, see below.
 pnpm build && node .output/server/index.mjs &
 
 # 2. Prove the detectors still fire. A green audit from a broken instrument is
@@ -25,7 +26,7 @@ node testing/e2e/fouc.mjs --self-test
 
 # 3. Audit.
 node testing/e2e/fouc.mjs                      # every page, every profile
-node testing/e2e/fouc.mjs --quick              # two profiles (the CI shape)
+node testing/e2e/fouc.mjs --quick              # three profiles: fresh, graphite, daylight
 node testing/e2e/fouc.mjs --route /library/    # one page
 node testing/e2e/fouc.mjs --json report.json   # machine-readable
 node testing/e2e/fouc-moves.mjs                # moves between the site and its games (--browser firefox)
@@ -34,6 +35,10 @@ node testing/e2e/fouc-moves.mjs                # moves between the site and its 
 pnpm test lib/__tests__/fouc-contract.test.ts
 ```
 
+The audit is run by hand; no workflow runs it. To audit the pages drawn by Rust, start
+[the Rust server](web-rs.md#run-it) and point `BASE_URL` at it. Those pages carry the same pre-paint script. Detector 4
+has nothing to hear on them, since React does not run there.
+
 ## What counts as a FOUC here
 
 Not "the page was blank and then it wasn't" — that is loading. A FOUC is **content the reader could already see changing
@@ -41,7 +46,7 @@ how it looks**. The audit is six detectors, each measuring one way that happens.
 
 | #   | Detector    | What it measures                                                                                                                                                                                                                                                    | Gated                |
 | --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| 1   | `ground`    | The document background at first contentful paint vs. settled, as a relative-luminance delta. The largest coloured surface on screen; the whole reason `themeScript` exists.                                                                                        | ✅                   |
+| 1   | `ground`    | The document background at first contentful paint vs. settled, as a relative-luminance delta. The largest coloured surface on screen; the reason the pre-paint theme step exists.                                                                                   | ✅                   |
 | 2   | `restyle`   | Any root-level visual input moving after first paint: the `<html>` theme class, `dir`, `color-scheme`, root font family/size, `--site-accent`, `--site-surface`, `data-density`, `data-color-vision`, `data-app-dark`. Each one restyles the entire document.       | ✅                   |
 | 3   | `late-css`  | A stylesheet that **entered the cascade** after first paint **and** whose selectors matched elements that were already on the page at that moment.                                                                                                                  | ✅                   |
 | 3b  | `font-swap` | Visible text set in a family that only finished loading after first paint — `font-display: swap` means the reader watched it reflow. Faces declared `font-display: optional` are exempt: past their ~100ms window they are not used at all, so they cannot swap.    | ✅                   |
@@ -124,17 +129,18 @@ A FOUC is preference-dependent — the pre-paint script's whole job is to read a
 in it is invisible to a visitor who has none. Each profile is one stored-preference shape; `PROFILES` in `fouc.mjs` is
 the list, with the reason each exists.
 
-| Profile         | What it is for                                                                                                                               |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fresh`         | A first-ever visitor: nothing stored, light OS.                                                                                              |
-| `graphite`      | Midnight stored — the script must add `style-graphite` and paint `#000` before frame 1.                                                      |
-| `high-contrast` | The high-contrast theme, which also suppresses the user-theme override path.                                                                 |
-| `os-dark`       | No stored theme, dark OS. Catches a page that follows `prefers-color-scheme` while the document ground does not.                             |
-| `comfort`       | Every root-level accessibility knob at once: font scale, compact density, readable font, reduced transparency, colour-vision filter, accent. |
-| `app-light`     | The app tier's light grounds — Slice It, the PF2e board and the dossier persisted **light**, which is the direction that flashes.            |
-| `rtl`           | Arabic. `dir` must be on `<html>` before the body paints.                                                                                    |
-| `motion`        | Midnight with animations on; frame divergence reported, not gated.                                                                           |
-| `signed-in`     | A signed-in visitor (see below).                                                                                                             |
+| Profile                 | What it is for                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fresh`                 | A first-ever visitor: nothing stored, light OS, which gives Day.                                                                                   |
+| `daylight`              | Day stored (`rmh-style` = `default`): the ground stays `#efeeea` and no `style-graphite` is added.                                                 |
+| `graphite`              | Night stored: the script must add `style-graphite` and paint `#0a0c0f` before frame 1.                                                             |
+| `retired-high-contrast` | The stored id of a removed theme: it is dropped and the device decides.                                                                            |
+| `os-dark`               | No stored theme, dark OS. Catches a page that follows `prefers-color-scheme` while the document ground does not.                                   |
+| `comfort`               | Readable font and the colour-vision filter at once, beside retired values that must be ignored (font scale, density, glass, transparency, accent). |
+| `app-light`             | The app tier's light grounds — Slice It and the activity dossier persisted **light**, which is the direction that flashes.                         |
+| `rtl`                   | Arabic. `dir` must be on `<html>` before the body paints.                                                                                          |
+| `motion`                | Night with animations on; frame divergence reported, not gated.                                                                                    |
+| `signed-in`             | A signed-in visitor (see below).                                                                                                                   |
 
 Every profile but `motion` runs with `reducedMotion: 'reduce'`. That is not a hedge — it is what makes detector 6
 meaningful. `globals.css` collapses every transition and enter animation to `0.01ms` under that preference, so the only
@@ -222,11 +228,11 @@ dead instrument fails loudly rather than passing quietly — but the self-test i
 ## The pre-paint script is generated, not hand-written
 
 Everything that must be on `<html>` before the first frame lives in [`lib/prepaint/`](../lib/prepaint/) as ordinary
-TypeScript — one module per concern (`platform`, `media-reveal`, `account-seed`, `theme`, `access`, `delight`, `locale`,
-`cookie-consent`), each a `(ctx) => void` step. `lib/prepaint/index.ts` runs them in order, each in its own `try/catch`,
-so one failing step (blocked storage, a corrupt stored value) never blocks the rest or paint. **Order matters:**
-platform before theme (theme reads `ios-webkit`), the account seed before theme (it writes the `localStorage` the theme
-step reads).
+TypeScript — one module per concern (`platform`, `media-reveal`, `account-seed`, `fonts`, `theme`, `access`, `delight`,
+`locale`, `cookie-consent`, `margin-lists`), each a `(ctx) => void` step. `lib/prepaint/index.ts` runs them in order,
+each in its own `try/catch`, so one failing step (blocked storage, a corrupt stored value) never blocks the rest or
+paint. **Order matters:** platform before theme (theme reads `ios-webkit`), the account seed before fonts and theme (it
+writes the `localStorage` they read).
 
 `pnpm prepaint:build` (`scripts/build-prepaint.ts`) bundles `lib/prepaint/entry.ts` with esbuild (IIFE, minified,
 ES2017) into the GENERATED `lib/prepaint/generated.ts`: `PREPAINT_CODE`, its base64 sha256 `PREPAINT_SHA256` (the CSP
@@ -237,11 +243,12 @@ conflicted on every merge): `pnpm gen` writes it, and `pnpm install`, `pnpm dev`
 
 There is exactly ONE code string. What varies is **data**, in a `<script type="application/json" id="rmh-prepaint">`
 block the root emits just before it (`lib/prepaint/config.ts`): `nf` (a global 404 is a site page whatever the URL),
-`discord` (that head never ran media-reveal or cookie-consent), `seed` (a signed-in account's saved appearance), and the
-`theme` tables from `stores/themeStore.ts` and `lib/prepaint/theme-routes.ts` (`THEME_EXCLUDED_ROUTES`,
-`THEME_EXCLUDED_EXCEPTIONS`; too heavy to bundle — they pull in the game and app catalogs). The route predicate is
-`isAppRoute` in `lib/prepaint/route.ts`, imported by both the theme step and `isAppThemeRoute` in `Providers`: one
-implementation, no hand-kept ES5 twin. To add a pre-paint behaviour: write a step, register it in `PREPAINT_STEPS`, run
+`discord` (that head skips media-reveal, fonts, cookie-consent and margin-lists), `seed` (a signed-in account's saved
+appearance), `fonts` (the addresses of the font sheets a reader can choose), and the `theme` tables from
+`stores/themeStore.ts` and `lib/prepaint/theme-routes.ts` (`THEME_EXCLUDED_ROUTES`, `THEME_EXCLUDED_EXCEPTIONS`; too
+heavy to bundle — they pull in the game and app catalogs). The route predicate is `isAppRoute` in
+`lib/prepaint/route.ts`, imported by both the theme step and `isAppThemeRoute` in `Providers`: one implementation, no
+hand-kept ES5 twin. To add a pre-paint behaviour: write a step, register it in `PREPAINT_STEPS`, run
 `pnpm prepaint:build`, and add a case that runs the generated code (`lib/__tests__/prepaint-harness.ts`).
 
 ## Something else that darkens the page
@@ -271,7 +278,8 @@ page, then showed nothing, then a spinner. Nothing has to opt in: `router.naviga
 `useNavigate` goes through, compares the two worlds. A call lives in the document, so while one is on the move stays in
 it, and the ground follows the page that is shown rather than the address (`shownPath` in `components/Providers.tsx`).
 
-`testing/e2e/fouc-moves.mjs` proves both, in Chromium and in Firefox, on a built server.
+`testing/e2e/fouc-moves.mjs` proves both, in Chromium and in Firefox, on a built server. It passes over a move from a
+page drawn by Rust, which has no client router: every such move out of the site's pages is a page load already.
 
 ## The commit-time contract
 
@@ -285,17 +293,19 @@ The runtime audit needs a build and a server, so it runs before a release. A FOU
    Transient tokens (`vt-active`, `vt-liquid` — set for the duration of a View Transition, with no persisted state
    behind them) are the only exemption, and entries come out of that list rather than going in.
 2. **A page nobody audited** — the coverage dichotomy above.
-3. **A hydration mismatch waiting to happen.** Nothing but `Providers.tsx` may render from `authClient.useSession()` (it
-   disagrees with the server on the first client render); `app/router.tsx` must keep the not-found head guard installed;
-   and a route module imports its page statically — an inner `lazy()` can still be pending at hydration, and any update
-   that reaches the boundary then swaps the server-rendered page for its fallback. The `lazy()`s that cannot do that
-   (client-only scenes, on-demand panels, auth-only admin) are a reviewed, one-directional allowlist.
+3. **A hydration mismatch waiting to happen.** Nothing may render from `authClient.useSession()`; `useSession()` in
+   `components/Providers.tsx` is the one to use (the raw hook disagrees with the server on the first client render);
+   `app/router.tsx` must keep the not-found head guard installed; and a route module imports its page statically — an
+   inner `lazy()` can still be pending at hydration, and any update that reaches the boundary then swaps the
+   server-rendered page for its fallback. The `lazy()`s that cannot do that (client-only scenes, on-demand panels,
+   auth-only admin) are a reviewed, one-directional allowlist.
 4. **English copy that changes after paint.** A not-yet-loaded namespace renders from each call's `defaultValue` until
    its chunk loads (per-namespace, on demand), so every such default must equal its `locales/en` entry, plural forms
    included (`lib/__tests__/i18n-default-drift.test.ts`).
 5. **A display face that can swap.** No page loads from Google Fonts, and every generated `@font-face` in `app/fonts/`
-   is `font-display: optional` (`scripts/gen-self-hosted-fonts.ts`; `pnpm fonts:check` runs in the commit gate when the
-   fonts or their packages change).
+   is `font-display: optional` (`scripts/gen-self-hosted-fonts.ts`; `pnpm fonts:check` runs in the full
+   `pnpm check:consistency` when the fonts or their packages change). The test names the sheets that are `swap` instead,
+   each behind a fallback with the same metrics, so a late face changes the letterforms and moves nothing.
 
 Neither check substitutes for running the audit. Both are what stop the audit's result from quietly expiring.
 

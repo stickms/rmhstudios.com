@@ -1,69 +1,120 @@
-/** The names on the globe (../globe/lay.ts) and what colour a place opens in (../space/sets.ts). */
+/** The tree the site is navigated by (../globe/tree.ts, ../globe/still.ts) and what colour a place opens in (../space/sets.ts). */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SIDEBAR_NAV, SIDEBAR_PINNABLE } from '@/lib/sidebar-nav';
-import { HALF, TYPE, lay, lens, wide, type Item } from '../globe/lay';
-import { springEasing } from '../spring';
+import { ORBIT, ease } from '../globe/ease';
+import { still } from '../globe/still';
+import { HALF, MOST, column, crown, limbs, seed, standStyle, wide, type Row } from '../globe/tree';
 import { setOf, viewOf } from '../space/sets';
 import views from '../space/views.json';
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
-const place = (word: string): Item => ({ room: 1, wide: wide(word) });
+const row = (text: string): Row =>
+  text.startsWith('#') ? { room: text === '#' ? 0.42 : 0.8 } : { room: 1, wide: wide(text) };
 const words = ['Feed', 'Inbox', 'Explore', 'Create', 'Games & Apps', 'News', 'Library', 'Communities', 'Store'];
-const row = (text: string): Item => (text.startsWith('#') ? { room: text === '#' ? 0.35 : 0.8 } : place(text));
+const german = [
+  'Startseite',
+  'Posteingang',
+  'Entdecken',
+  'Spiele & Anwendungen',
+  'Gemeinschaften',
+  'Entwicklerbereich',
+];
 
 describe('the names on the globe', () => {
-  it('stand where Rust puts them in the document', () => {
-    const kept = JSON.parse(read('web-rs/crates/ui/src/shell/lay.json')) as {
-      middle: boolean;
+  it('stand where Rust puts them in the document, on the picture Rust draws', () => {
+    const kept = JSON.parse(read('web-rs/crates/ui/src/shell/tree.json')) as {
+      shape: 'column' | 'crown';
       here: number | null;
       rows: string[];
-      stands: [number, number][];
+      styles: string[];
+      still?: string;
+      seed?: string;
     }[];
     expect(kept.length).toBeGreaterThan(3);
-    for (const { middle, here, rows, stands } of kept)
-      lay(rows.map(row), { here, middle }).forEach(({ y, size }, i) => {
-        expect(y).toBeCloseTo(stands[i]![0], 3);
-        expect(size).toBeCloseTo(stands[i]![1], 3);
-      });
-  });
-
-  it.each([true, false])('follow each other without a gap or an overlap, inside the ball (middle: %s)', (middle) => {
-    for (const hand of [null, -0.9, -0.3, 0, 0.55, 0.82]) {
-      const stands = lay(words.map(place), { here: 2, hand, middle });
-      let end = -HALF;
-      stands.forEach(({ y, high, size }, i) => {
-        expect(y - high / 2).toBeCloseTo(end, 6);
-        end = y + high / 2;
-        // A word is no taller than its row and no wider than the ball is there.
-        expect(size * TYPE).toBeLessThanOrEqual(high);
-        const free = Math.sqrt(1 - y * y) * (middle ? 2 : 1);
-        expect((size * TYPE * wide(words[i]!)) / 2).toBeLessThan(free);
-      });
-      expect(end).toBeCloseTo(HALF, 6);
+    for (const { shape, here, rows, styles, still: picture, seed: small } of kept) {
+      const list = rows.map(row);
+      const stands =
+        shape === 'column'
+          ? column(list, here)
+          : crown(
+              list.map((r) => r.wide!),
+              here,
+            );
+      const css = stands.map((stand, i) =>
+        Object.entries(standStyle(shape, stand, i))
+          .map(([key, value]) => `${key}:${value}`)
+          .join(';'),
+      );
+      expect(css).toEqual(styles);
+      const places = list.flatMap((r, i) => (r.wide === undefined ? [] : [i]));
+      const at = here === null ? null : places.indexOf(here);
+      const knots = places.map((i) => stands[i]!.knot);
+      if (picture) expect(still(shape, knots, at)).toBe(picture);
+      if (small) expect(still('seed', seed(knots.length), at)).toBe(small);
     }
   });
 
-  it("are where they were seen when a finger gets there, from anywhere on the phone's globe", () => {
-    for (let from = -0.8; from <= 0.8; from += 0.1)
-      lay(words.map(place), { here: 2, hand: from, middle: true }).forEach(({ y }, i) => {
-        const there = lay(words.map(place), { here: 2, hand: y, middle: true })[i]!;
-        expect(Math.abs(there.y - y), `${words[i]}, from ${from.toFixed(1)}`).toBeLessThan(there.high / 2);
-      });
+  it('follow each other down the column without a gap or an overlap, and end before the trunk', () => {
+    for (const list of [words, german])
+      for (const held of [null, 0, 2, 5]) {
+        const stands = column(list.map(row), 2, held);
+        let end = -HALF;
+        stands.forEach(({ y, high, at, size, knot }, i) => {
+          expect(y - high / 2).toBeCloseTo(end, 6);
+          end = y + high / 2;
+          expect(size).toBeLessThanOrEqual(0.108);
+          expect(at[0] + size * wide(list[i]!)).toBeLessThan(0.6);
+          expect(knot[0]).toBeLessThanOrEqual(0.635 + 1e-9);
+        });
+        expect(end).toBeCloseTo(HALF, 6);
+      }
   });
 
-  it('come nearer under a hand, and what is under it stays under it', () => {
-    const rest = lay(words.map(place), { here: 0, middle: false });
-    rest.forEach(({ y }, i) => {
-      const held = lay(words.map(place), { here: 0, hand: y, middle: false })[i]!;
-      expect(Math.abs(held.y - y)).toBeLessThanOrEqual(held.high / 2);
-      expect(held.high).toBeGreaterThan(rest[i]!.high);
+  it('make room for a finger: the row it is on stays under it, and the name on it grows', () => {
+    const rest = column(words.map(row), 0);
+    rest.forEach((stand, i) => {
+      const held = column(words.map(row), 0, i)[i]!;
+      expect(Math.abs(held.at[1] - stand.y)).toBeLessThan(held.size * 0.6);
+      expect(held.size).toBeGreaterThanOrEqual(stand.size);
     });
-    expect(lens(0.2, 0.2, 1.9)).toBe(0.2);
-    expect(lens(HALF, 0.2, 1.9)).toBeCloseTo(HALF, 9);
-    expect(lens(-HALF, 0.2, 1.9)).toBeCloseTo(-HALF, 9);
   });
+
+  it('stand on a phone either side of the trunk, inside the glass, clear of the names over and under them', () => {
+    for (const list of [words, german, [...words, 'Predictions', 'Developer', 'Services', 'Ventures']]) {
+      const stands = crown(list.map(wide), 1);
+      stands.forEach(({ at: [x, y], size, knot, high }, i) => {
+        const half = (wide(list[i]!) * size) / 2;
+        expect(Math.sign(x)).toBe(i % 2 ? 1 : -1);
+        expect(Math.abs(x) - half, list[i]).toBeGreaterThanOrEqual(0.05 - 1e-9);
+        expect(Math.hypot(Math.abs(x) + half, y), list[i]).toBeLessThan(1.02);
+        expect(Math.hypot(...knot)).toBeLessThan(1);
+        // The narrowest phone, 320px: a ball of 152 by 210. A row is as tall as a finger needs.
+        if (list.length === 13) expect(high * 210).toBeGreaterThanOrEqual(44);
+      });
+    }
+  });
+
+  it('have a limb each, in every shape, and the last of a tree are the wild ones', () => {
+    for (const many of [1, 2, 9, 13, MOST])
+      for (const [x, y, fork, lean] of limbs('seed', seed(many))) {
+        for (const number of [x, y, fork, lean]) expect(Number.isFinite(number)).toBe(true);
+        expect(Math.hypot(x, y)).toBeLessThan(1);
+      }
+  });
+});
+
+it('the light goes over on the curve the stylesheet moves the ball on', () => {
+  expect(read('app/globals/tokens-themes.css') + read('app/globals/base-interaction.css')).toMatch(
+    new RegExp(`--ease-orbit: cubic-bezier\\(${ORBIT.join(', ')}\\)`),
+  );
+  expect([ease(-1), ease(0), ease(1), ease(2)]).toEqual([0, 0, 1, 1]);
+  let last = 0;
+  for (let t = 0; t <= 1; t += 0.05) {
+    expect(ease(t)).toBeGreaterThanOrEqual(last);
+    last = ease(t);
+  }
 });
 
 describe('the space a place opens in', () => {
@@ -88,12 +139,4 @@ describe('the space a place opens in', () => {
     expect(setOf('/ar/games')).toBe('games');
     for (const [, , set] of arms) expect(views).toHaveProperty(set!);
   });
-});
-
-it('a spring as an easing starts at rest and ends where it is sent', () => {
-  const stops = springEasing(240, 24, 0.62)
-    .match(/-?[\d.]+(?=[,)\s])/g)!
-    .map(Number);
-  expect(stops[0]).toBe(0);
-  expect(stops.at(-1)).toBe(1);
 });

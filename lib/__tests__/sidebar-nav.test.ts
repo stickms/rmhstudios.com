@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { orderNavItems, SIDEBAR_NAV, SIDEBAR_PINNABLE, isNavGroup, sidebarPlaces, sidebarSegments } from '@/lib/sidebar-nav';
+import {
+  orderNavItems,
+  SIDEBAR_NAV,
+  SIDEBAR_PINNABLE,
+  isNavGroup,
+  sidebarPlaces,
+  sidebarSegments,
+} from '@/lib/sidebar-nav';
+import feed from '@/locales/en/feed.json';
 import { SIDEBAR_NAV_IDS, SIDEBAR_PINNABLE_IDS, parseSidebarPref } from '@/lib/home-widgets';
 
 const ids = (
@@ -223,5 +231,15 @@ describe('sidebarSegments: the sidebar is entirely customizable (owner, 2026-12-
     );
     expect(out[0]!.items[0]).toBe('/news');
     expect(out[0]!.items).not.toContain('/tools');
+  });
+});
+
+describe('the words of the navigation', () => {
+  // `t(place.tKey, …)` is invisible to `pnpm i18n:extract`, so a word that is only in these tables is never sent to be
+  // translated: until 2026-12-30 the globe said "Explore" and "Library" in every language. Write a new one in the catalog.
+  it('are all in the English catalog, from which they are translated', () => {
+    const said = [...SIDEBAR_NAV, ...SIDEBAR_PINNABLE].map((place) => [place.tKey, place.label]);
+    expect(said.length).toBeGreaterThan(12);
+    expect(feed).toMatchObject(Object.fromEntries(said));
   });
 });

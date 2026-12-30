@@ -8,9 +8,7 @@
 
 Go module `github.com/rmhstudios/rmh-go` (`go 1.26.8`, toolchain `go1.27.5` — see `go.mod`). The module root is
 `go-services/`, but the **Bazel workspace root is the repo root**
-(`MODULE.bazel` at `/`). Where docs and code disagree, **the code wins** —
-`go-services/README.md` and `FOUNDATION.md` predate the Bazel migration and
-the newer services.
+(`MODULE.bazel` at `/`). Where docs and code disagree, **the code wins**.
 
 ## Production reality (don't over-claim the migration)
 
@@ -18,10 +16,12 @@ Production is a **hybrid** (see `docker-compose.yml` at repo root):
 
 - **Go is authoritative for:** the `status` dashboard (7008) and `assets`
   (7007, off the main user path under Compose). Nothing else.
-- **Node is authoritative for:** web SSR (7005), the realtime hubs —
+- **Rust and Node are authoritative for:** the web tier (7005; `rmh-web` in front of the
+  Node workers, [`docs/web-rs.md`](../docs/web-rs.md)).
+- **Node is authoritative for:** the realtime hubs —
   socket-server (7001), rmhbox (7676), rmhtube (7003) — and every background
   worker: ladder-worker, medschools-worker and `jobs`, which also hosts the Discord
-  bot (`server/discord-bot/`). Apache routes all user traffic to Node ports.
+  bot (`server/discord-bot/`). Apache routes no user traffic to Go but the status page's.
 - **The Go workers are gone (D3).** Every one (streak-saver, recap, doctrine,
   bot-worker, vibe-worker, and last the Discord bot) was ported to the Node
   `jobs` worker, and the Go copies were deleted with what only existed to run
@@ -72,10 +72,10 @@ were deleted (audit C3).
 
 | pkg | Provides |
 |---|---|
-| `config` | env config: `LoadCommon(service)` → `{ServiceName, Env, DatabaseURL, RedisURL, MetricsAddr, LogLevel}`; `GetString/Int/Bool/Duration/CSV`. Never read env ad-hoc. |
+| `config` | env config: `LoadCommon(service)` → `{ServiceName, Env, DatabaseURL, RedisURL, MetricsAddr, LogLevel}`, an error without `DATABASE_URL` (`status`, which must start without a database, does not call it); `GetString/Int/Bool/Float/Duration/Millis/CSV`. Never read env ad-hoc. |
 | `log` | slog JSON wrapper matching the Node logger's field names (`timestamp`); `New(service, level)`, `.Fatal()` only at boot |
 | `httpx` | `Health`, `WriteJSON`, graceful `Server.Run`, `SignalContext` |
-| `telemetry` | Prometheus metrics per service (`assets` /metrics) |
+| `telemetry` | Prometheus metrics for `assets` (`/metrics`); `status` writes its own |
 | `objectstore` | range-aware S3/MinIO reader (only place importing the AWS SDK) |
 | `oncall` | signed alarm client for the off-box watchdog (`status` sends heartbeats and A19/B06/B07) |
 
@@ -115,8 +115,8 @@ realtime topology.
 - **After adding/moving `.go` files: run `make gazelle`**
   (= `bazel run //:gazelle`) from the repo root to regenerate BUILD files.
   Third-party deps: edit `go-services/go.mod`, then gazelle picks them up via
-  the root `MODULE.bazel` `go_deps` extension. Hand-maintained exceptions:
-  `e2e/BUILD.bazel` (tag `manual`) and `images/BUILD.bazel`.
+  the root `MODULE.bazel` `go_deps` extension. Hand-maintained exception:
+  `images/BUILD.bazel`.
 
 ## Build / test / deploy
 
@@ -128,6 +128,9 @@ make test           # bazel test --build_tests_only //go-services/... (+ vitest)
 make build          # bazel build //go-services/cmd/... + frontend bundle
 make images         # build + load every service image into Docker (Bazel)
 ```
+
+To open the status page with made-up data and no stack, see
+[`docs/status-page.md`](../docs/status-page.md#see-it-without-a-stack).
 
 - CI: `.github/workflows/go-test.yml` (web-ci on pull requests, deploy on main) — Bazel unit gate only
   (`bazelisk test --build_tests_only //go-services/...`), skipping Bazel when no
@@ -144,10 +147,8 @@ make images         # build + load every service image into Docker (Bazel)
 
 ## Gotchas
 
-1. `go-services/README.md` and `FOUNDATION.md` were written for the original
-   9-service Helm/realtime design and still mention the removed hubs/gateway and
-   `pkg/events`/`pkg/realtime` (and the supervisor/worker skeleton) — the real
-   fleet is **2 binaries** under `cmd/` (assets, status). Trust the code + this file.
+1. The fleet is **2 binaries** under `cmd/` (`assets`, `status`). Anything that
+   speaks of a gateway, hubs, a supervisor or workers in Go describes what was removed.
 2. The `go-services/Makefile` and root `Makefile` `SERVICES` lists are
    `status assets`; `images/BUILD.bazel` is the truth for what Bazel builds.
 3. There is no `cmd/ledger`: the old `internal/ledger` package and the
@@ -165,7 +166,7 @@ is Bazel:
 - [ ] `make gazelle` run after adding, renaming or moving any `.go` file — the
       `BUILD.bazel` changes belong in the same commit.
 - [ ] `make test` green (`bazelisk test --build_tests_only //go-services/...`,
-      which is exactly what `go-microservices.yml` runs).
+      which is what `go-test.yml` runs).
 - [ ] Config through `pkg/config`, logging through `pkg/log` — a service that
       reads `os.Getenv` or prints straight to stdout is the drift those packages
       exist to prevent.

@@ -1,8 +1,8 @@
 # Rust in the browser
 
-The site's own pages are moving to Rust: that is [the Rust web server](web-rs.md), and not this document. Four older
-parts are Rust too. The exchange's matching engine (`exchange/`) is a service of its own. The other three are compiled
-to WebAssembly and run in a web worker:
+This document is about the three computing cores below. The site's own pages in Rust, and the WebAssembly they load, are
+in [the Rust web server](web-rs.md). `exchange/` and `web-rs/crates/crossing` are Rust services that never reach the
+browser ([architecture](architecture.md)). The cores are compiled to WebAssembly and run in a web worker:
 
 | Core    | Source                               | Runs                                                                  | Rebuild           |
 | ------- | ------------------------------------ | --------------------------------------------------------------------- | ----------------- |
@@ -49,7 +49,3 @@ Looked at and left in TypeScript:
 - **Evolve.** A tick takes 0.2 ms of the 10 it has.
 - **Slice It's song analysis.** About 1 s for a four-minute song, once per upload, and the half that is the transform
   already runs on every core.
-
-## Page rendering
-
-The site's pages are moving from React to Rust, one section at a time: [the Rust web server](web-rs.md).

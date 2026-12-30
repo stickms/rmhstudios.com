@@ -99,9 +99,12 @@ describe('iOS edge contract: invariants', () => {
       /--globe-bottom:\s*calc\(14px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--vv-follow, 0px\)\)/,
     );
     expect(globe).toMatch(/\n\.globe-nav__dock \{[^}]*inset-block-end:\s*var\(--globe-bottom\);/);
-    // The canvas it opens on is the whole window but for a strip at each edge, and so is an iPad's.
-    expect(globe).toMatch(/\n\.globe-nav__water--wide \{[^}]*inset: 16px 0 auto;[^}]*block-size: calc\(100lvh - 32px\);/);
-    expect(globe).toMatch(/html\.ios-webkit \.globe-nav__sky \{\s*mask-image: linear-gradient\(transparent 16px,/);
+    // Open, the ball stands over the small one's place, and its light reaches a tenth of its height past it: neither comes
+    // near an edge, on a phone on its side (2dvh) no less, since the canvas is clear there.
+    expect(globe).toMatch(
+      /\n\.globe-nav__ball \{[^}]*inset-block-end: calc\(var\(--globe-bottom\) \+ var\(--planet-moon\) \+ 34px\);/,
+    );
+    expect(globe).toMatch(/\n\.globe-nav__water \{[^}]*inset: -10% -14%;/);
     expect(cssFindings(globe, hiddenOnIos(globe))).toEqual([]);
   });
 

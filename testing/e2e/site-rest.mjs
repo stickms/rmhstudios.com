@@ -307,9 +307,9 @@ try {
   assert.ok(places.length >= 10, `every place is on it (found ${places.length})`);
   for (const [i, p] of places.entries()) {
     assert.ok(p.left >= 0 && p.right <= 390 && p.top >= 0 && p.foot <= 844, `place ${i} is in view`);
-    if (i) assert.ok(p.top >= places[i - 1].foot - 1, `place ${i} is below the one before it`);
-    // A finger slides along them, and the one under it comes up to its size (docs/design/navigation.md).
-    assert.ok(p.foot - p.top >= 24, `place ${i} is ${(p.foot - p.top).toFixed(0)}px high`);
+    // Two a row, either side of the trunk: each is below the one over it, in the order they are read in.
+    if (i > 1) assert.ok(p.top >= places[i - 2].foot - 1, `place ${i} is below the one over it`);
+    assert.ok(p.foot - p.top >= 44, `place ${i} is ${(p.foot - p.top).toFixed(0)}px high`);
   }
   log(`globe      tap: aria-expanded=true, ${places.length} places, all in view`);
 

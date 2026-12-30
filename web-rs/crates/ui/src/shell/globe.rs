@@ -1,11 +1,12 @@
 //! The planet the site is navigated by, as plain markup (`components/shell/GlobeNav.tsx`, `GlobeBar.tsx`;
-//! docs/design/navigation.md): the still ball, the button on it (all a phone has at rest), every place as a name on its
-//! curve, and the account's bar. `lib/planet` moves it, on pages that load no other script too, and owns every
+//! docs/design/navigation.md): the still tree, the small ball with the button on it (all a phone has at rest), every
+//! place as a name at the end of its limb, and the account's bar. `lib/planet` moves it, on pages that load no other script too, and owns every
 //! attribute it writes. Where no script runs at all the small globe is a link to the page of sections.
 
 use leptos::prelude::*;
 
-use super::lay::{Item, lay};
+use super::still::still;
+use super::tree::{Shape, crown, seed, wide};
 use crate::avatar::UserAvatar;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
@@ -61,8 +62,8 @@ pub fn GlobeNav() -> impl IntoView {
     let member = user.is_some();
     let section = Section::of(path);
     let places = pins(user.as_ref(), risk_hidden, toolbox);
-    let items: Vec<Item> = places.iter().map(|place| Item::place(place.globe_word(t))).collect();
-    let stands = lay(&items, places.iter().position(|place| place.is_current(path)), true);
+    let words: Vec<f64> = places.iter().map(|place| wide(place.globe_word(t))).collect();
+    let stands = crown(&words, places.iter().position(|place| place.is_current(path)));
     let open = t.s("shell-globe-open", "Open navigation");
     let sections = t.s("shell-sections-label", "Sections");
     // The sections either side of this page's, which a swipe on the moon steps to.
@@ -74,10 +75,8 @@ pub fn GlobeNav() -> impl IntoView {
     view! {
         <div class="globe-nav" data-floating="hub">
             <div class="globe-nav__veil" aria-hidden="true"></div>
-            <div class="globe-nav__sky" aria-hidden="true">
-                <div class="globe-nav__planet"></div>
-            </div>
             <div class="globe-nav__dock">
+                <div class="globe-nav__moon" aria-hidden="true" inner_html=still(Shape::Seed, &seed(places.len()), None)></div>
                 <button
                     type="button"
                     class="globe-nav__globe"
@@ -111,18 +110,21 @@ pub fn GlobeNav() -> impl IntoView {
                     {open}
                 </a>
             </div>
+            // All of it that moves: the light, which the script puts in, and the names.
+            <div class="globe-nav__ball">
             <nav id="globe-pins" class="globe-nav__pins" inert="" aria-label=sections>
                 {places
                     .into_iter()
                     .zip(stands)
-                    .map(|(place, stand)| {
+                    .enumerate()
+                    .map(|(i, (place, stand))| {
                         let (class, status) = link_state(place.href, "globe-nav__pin");
                         view! {
                             <a
                                 class=class
                                 data-status=status
                                 data-place=place.id
-                                style=stand.style()
+                                style=stand.style(Shape::Crown, i)
                                 draggable="false"
                                 aria-current=place.is_current(path).then_some("page")
                                 href=localized(place.href)
@@ -133,6 +135,7 @@ pub fn GlobeNav() -> impl IntoView {
                     })
                     .collect_view()}
             </nav>
+            </div>
             <GlobeBar />
         </div>
     }
@@ -178,7 +181,8 @@ fn GlobeBar() -> impl IntoView {
         }
         .into_any(),
     };
-    let sign_out = user.is_some().then(|| {
+    // The fourth, so that there are two on either side of the button: the way out, or for a visitor the help.
+    let last = if user.is_some() {
         let words = t.s("sign-out", "Sign out");
         view! {
             <button type="button" class="globe-nav__bar-item" data-globe-stop="" data-sign-out="" title=words>
@@ -186,7 +190,17 @@ fn GlobeBar() -> impl IntoView {
                 <span class="globe-nav__bar-label">{words}</span>
             </button>
         }
-    });
+        .into_any()
+    } else {
+        let words = t.s("shell-foot-help", "Help and feedback");
+        view! {
+            <Link to="/help" class="globe-nav__bar-item" {..} data-globe-stop="" title=words>
+                {icon(Icon::HelpCircle, "")}
+                <span class="globe-nav__bar-label">{words}</span>
+            </Link>
+        }
+        .into_any()
+    };
     view! {
         <div class="globe-nav__bar" role="group" aria-label=t.s("shell-account-menu-label", "Account") inert="">
             {account}
@@ -199,7 +213,7 @@ fn GlobeBar() -> impl IntoView {
                 {icon(Icon::Settings, "")}
                 <span class="globe-nav__bar-label">{settings}</span>
             </Link>
-            {sign_out}
+            {last}
         </div>
     }
 }

@@ -42,3 +42,11 @@ opt-level = "z"
 lto = "fat"
 panic = "abort"
 strip = "none" # wasm-bindgen reads the custom sections, and wasm-opt drops them after
+
+# `pnpm web-rs:client --quick`: the same code for a look at it, not made small.
+[profile.browser-quick]
+inherits = "browser"
+opt-level = 1
+lto = "off"
+codegen-units = 16
+incremental = true

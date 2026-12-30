@@ -175,7 +175,11 @@ const ALLOW = new Set<string>([
   // The check for something else that darkens the page: one frame after the page is ready, and never again.
   'lib/appearance/overpaint.ts',
   // The globe (docs/design/navigation.md). Not a loop: one frame for a pointer that moved, so that the names are laid out
-  // once a frame at most. Its worker draws the glass while something in it moves, and stops with the last frame.
+  // once a frame at most, and two for a canvas that takes over from the other. Its light has a loop, in a worker
+  // (lib/planet/globe/worker.ts), and that one does go on: a living ball is the design (owner, 2026-12-30). It stops when
+  // the tab is hidden, the ball is out of the window or under a dialog, the page scrolls on a phone, or motion is Still;
+  // it draws every other frame after 25 s without a hand, fewer pixels where frames are late, and none at all where that
+  // is still too much.
   'lib/planet/planet.ts',
   // The way from page to page (docs/design/epoch.md). Not a loop: a press asks for one frame, so that what follows the
   // answer to it starts after that is on screen, and a new page for two. The space itself is moved by the stylesheet.

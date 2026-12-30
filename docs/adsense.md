@@ -10,28 +10,35 @@ until that variable is set.
 ## The shape of the integration
 
 **Manual placements, not Auto ads.** Auto ads let Google's page scan decide where units go, which on this codebase means
-it may pick the inside of a full-screen game canvas, the radial hub, or a checkout step — none of which anyone gets to
-review before it ships. Every unit here is a named placement written into a specific page.
+it may pick the inside of a full-screen game canvas, the navigation globe, or a checkout step — none of which anyone
+gets to review before it ships. Every unit here is a named placement written into a specific page.
 
 **Nothing loads speculatively.** The `adsbygoogle.js` tag is deliberately _not_ in `__root.tsx`'s `head()`. It is
-injected by the first `<AdSlot>` that decides it may render, and then only once the slot is within 400px of the
-viewport. A member, a visitor who hasn't answered the cookie banner, a page with no ad unit on it, and a reader who
-never scrolls to the bottom of an article all make zero requests to Google.
+injected by the first slot that decides it may render, and then only once the slot is within 400px of the viewport. A
+member, a visitor who hasn't answered the cookie banner, a page with no ad unit on it, and a reader who never scrolls to
+the bottom of an article all make zero requests to Google.
+
+**Two editions, one gate.** A React page renders `<AdSlot>`. A page drawn by Rust sends a hidden, empty place (`ad(...)`
+in `web-rs/crates/ui/src/ui/ad.rs`) that names its placement and the reader's plan, and the widget `lib/ads/widget.ts`
+fills it in the browser through the same `adsAllowed()`. The bridge names the widget only in a build with a publisher
+id, and a page loads it only when it has such a place.
 
 ## Files
 
-| File                                        | What it is                                                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `lib/ads/adsense.ts`                        | Config + the pure gate (`adsAllowed`, `isAdFreeTier`, `resolveTier`, `adsPersonalized`, placements, the excluded-path list) |
-| `lib/ads/loader.ts`                         | Lazy script injection, the personalisation flag, `pushAd()`                                                                 |
-| `lib/entitlements/tiers.ts`                 | `hasAdFree()` — which tiers have paid for the site, and `parseTier()`                                                       |
-| `lib/entitlements/features.ts`              | The `ad-free` member feature, which is what the membership page advertises                                                  |
-| `hooks/useAdsEnabled.ts`                    | Resolves the live inputs (path, tier, whether the tier is KNOWN, consent, Discord)                                          |
-| `components/ads/AdSlot.tsx`                 | The unit itself: viewport-deferred load, reserved height, unfilled collapse, the label                                      |
-| `app/routes/ads[.]txt.ts`                   | `/ads.txt`, generated from the publisher id                                                                                 |
-| `components/site/CookieConsent.tsx`         | The banner whose answer gates all of the above, plus `clearCookieConsent()`                                                 |
-| `components/site/CookieConsentControls.tsx` | Settings → Privacy: change or withdraw that answer                                                                          |
-| `lib/__tests__/adsense.test.ts`             | The gate's test — every "an ad must not appear here" rule is pinned there                                                   |
+| File                                           | What it is                                                                                                                  |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `lib/ads/adsense.ts`                           | Config + the pure gate (`adsAllowed`, `isAdFreeTier`, `resolveTier`, `adsPersonalized`, placements, the excluded-path list) |
+| `lib/ads/loader.ts`                            | Lazy script injection, the personalisation flag, `pushAd()`                                                                 |
+| `lib/entitlements/tiers.ts`                    | `hasAdFree()` — which tiers have paid for the site, and `parseTier()`                                                       |
+| `lib/entitlements/features.ts`                 | The `ad-free` member feature, which is what the membership page advertises                                                  |
+| `hooks/useAdsEnabled.ts`                       | Resolves the live inputs (path, tier, whether the tier is KNOWN, consent, Discord)                                          |
+| `components/ads/AdSlot.tsx`                    | The unit itself: viewport-deferred load, reserved height, unfilled collapse, the label                                      |
+| `web-rs/crates/ui/src/ui/ad.rs`                | The place on a page drawn by Rust                                                                                           |
+| `lib/ads/widget.ts`, `lib/ads/widget.entry.ts` | Fills those places, again on every move between pages (`rmh:page`) and when the cookie answer changes                       |
+| `app/routes/ads[.]txt.ts`                      | `/ads.txt`, generated from the publisher id                                                                                 |
+| `components/site/CookieConsent.tsx`            | The banner whose answer gates all of the above, plus `clearCookieConsent()`                                                 |
+| `components/site/CookieConsentControls.tsx`    | Settings → Privacy: change or withdraw that answer                                                                          |
+| `lib/__tests__/adsense.test.ts`                | The gate's test — every "an ad must not appear here" rule is pinned there                                                   |
 
 ## When an ad may render
 
@@ -48,9 +55,9 @@ never scrolls to the bottom of an article all make zero requests to Google.
 4. **The viewer is not on a paid plan.** `starter`, `pro` and `enterprise` see no ads — including coin-funded gift
    memberships, which `getUserTier()` already folds into the same value.
 5. **The path is not excluded.** `/login`, `/settings`, `/wallet`, `/checkout`, `/messages`, `/discord`, `/embed`,
-   `/offline`, `/secret`, `/api`. Some of these are policy (Google prohibits ads behind a sign-in wall and beside
-   payment forms), some are mechanical (Discord's iframe CSP blocks the tag outright), some are simply "there is no
-   publisher content here".
+   `/offline`, `/api`. Some of these are policy (Google prohibits ads behind a sign-in wall and beside payment forms),
+   some are mechanical (Discord's iframe CSP blocks the tag outright), some are simply "there is no publisher content
+   here".
 6. **Not inside a Discord Activity iframe.**
 
 Placements are explicit, so in practice a unit only exists where one was written; the excluded-path list is the second
@@ -74,9 +81,10 @@ first two are answers:
 | Session pending, or a tier we can't parse | off           | Not evidence of a free account. Guessing wrong here bills a paying member in ads. |
 
 Two paths lead to that third row and both are real: the client session is still in flight on first render, and
-`components/Providers` renders a persisted session snapshot (`localStorage`) while it loads — a snapshot written by an
-older build can lack the `tier` field entirely. Both read as "signed-in, entitlement unknown", and both must show
-nothing.
+`components/session/session-context.tsx` renders a persisted session snapshot (`localStorage`) while it loads — a
+snapshot written by an older build can lack the `tier` field entirely. Both read as "signed-in, entitlement unknown",
+and both must show nothing. A page drawn by Rust already knows the member's plan when it is sent, and writes `unknown`
+where it could not read it.
 
 #### Where the tier comes from
 
@@ -113,15 +121,16 @@ profile of the reader.
 Declared in `AD_PLACEMENTS` (`lib/ads/adsense.ts`). Each reserves a `minHeight` before the creative exists, so a unit
 that fills 800ms into the read doesn't shove the paragraph out from under the reader — a filled slot has a CLS of zero.
 
-| Placement      | Where it renders                                                                                                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `article-end`  | Below the body of a blog post (`/blog/$slug`) and a news article (`/news/$slug`)                                                             |
-| `index-footer` | Bottom of the library index, after the last row                                                                                              |
-| `rail`         | The desktop live rail (`components/feed/RightSidebar.tsx`), above the footer links — dropped entirely on narrow screens with the rail itself |
+| Placement      | Where it renders                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `article-end`  | Below the body of a blog post (`/blog/$slug`, React) and a news article (`/news/$slug`; with this unit set, React draws the story) |
+| `index-footer` | Bottom of the library index, after the last row (both editions)                                                                    |
+| `rail`         | Declared, and rendered by no page                                                                                                  |
 
 Adding a placement: add an entry to `AD_PLACEMENTS`, create the matching unit in the AdSense dashboard, add
-`<placement>=<slot id>` to `VITE_ADSENSE_SLOTS`, and render `<AdSlot placement="…" />` where it goes. A placement absent
-from the slot map is simply disabled, so units can be rolled out one at a time.
+`<placement>=<slot id>` to `VITE_ADSENSE_SLOTS`, and render `<AdSlot placement="…" />` where it goes. On a page that
+`rmh-web` draws, write `ad("…", "")` in the Rust page too: visitors get that one. A placement absent from the slot map
+is simply disabled, so units can be rolled out one at a time.
 
 One thing to know before putting two units on the same page: `adsbygoogle.push({})` claims the next un-processed `<ins>`
 in **document order**, not the one whose code called it. Each element carries its own `data-ad-slot`, so every unit
@@ -143,15 +152,15 @@ rebuild, not a restart.
 VITE_ADSENSE_CLIENT_ID=ca-pub-0000000000000000
 
 # Placement → ad-unit id map.
-VITE_ADSENSE_SLOTS=article-end=1234567890,index-footer=2345678901,rail=3456789012
+VITE_ADSENSE_SLOTS=article-end=1234567890,index-footer=2345678901
 ```
 
 One map variable rather than one variable per placement, because every `VITE_` value has to be threaded through four
 files to reach a production build. Those files, for the two that exist:
 
-- `Dockerfile` — `ARG` + `ENV` in the vite-builder stage ✅ done
-- `docker-bake.hcl` — `variable` + the `frontend_args` map ✅ done
-- `docker-compose.yml` — the shared `build.args` block ✅ done
+- `Dockerfile` — `ARG` + `ENV` in the vite-builder stage: done
+- `docker-bake.hcl` — `variable` + the `frontend_args` map: done
+- `docker-compose.yml` — the shared `build.args` block: done
 - `.github/workflows/deploy.yml` — **not done; see below**
 
 ### The one remaining step: deploy.yml
@@ -159,22 +168,16 @@ files to reach a production build. Those files, for the two that exist:
 Production builds happen in CI, so until `deploy.yml` passes these through, setting the repository variables alone
 changes nothing — the bake step never sees them and every production build ships with ads off.
 
-The change could not be committed here: pushing a branch that touches `.github/workflows/` needs a token with the
-`workflow` scope, which this one does not have. Apply it by hand — in the **"Build + push both images (bake, single
-graph)"** step's `env:` block, next to the other `VITE_*` lines:
+Add them to the `env:` block of the step **"Build + push the images (bake, single graph; exchange is rmx-server)"**,
+after `VITE_CDN_BASE_URL`:
 
 ```yaml
-VITE_CDN_BASE_URL: ${{ vars.PROD_VITE_CDN_BASE_URL }}
-# Google AdSense — OPTIONAL, and deliberately absent from the "Verify required
-# deploy variables" step above. Unset means the build produces a site with no
-# ads on it at all, which is a valid production state; failing the deploy over
-# it would be wrong.
+# Google AdSense: optional, so not in "Verify required deploy variables + secrets". Unset means a site with no ads.
 VITE_ADSENSE_CLIENT_ID: ${{ vars.PROD_VITE_ADSENSE_CLIENT_ID }}
 VITE_ADSENSE_SLOTS: ${{ vars.PROD_VITE_ADSENSE_SLOTS }}
-DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
 ```
 
-Do **not** add them to that workflow's "Verify required deploy variables" step. They are optional by design: a
+Do **not** add them to that workflow's "Verify required deploy variables + secrets" step. They are optional by design: a
 production build with ads off is a valid state, and failing the deploy over a missing ad id would be wrong.
 
 Then set `PROD_VITE_ADSENSE_CLIENT_ID` and `PROD_VITE_ADSENSE_SLOTS` under Settings → Secrets and variables → Actions →
@@ -182,10 +185,10 @@ Then set `PROD_VITE_ADSENSE_CLIENT_ID` and `PROD_VITE_ADSENSE_SLOTS` under Setti
 
 ### CSP
 
-`deploy/apache/rmhstudios.conf` (the enforced production policy) and `server/nitro/security-headers.ts` (the report-only
-mirror) both name Google's ad hosts in `script-src`, `frame-src`, `connect-src` and `fenced-frame-src`. Enumerated
-hosts, not the `https://*.google.com` wildcard Google's own CSP guidance suggests — a wildcard over `*.google.com` in
-`script-src` is a lot of trust for one ad unit.
+`deploy/apache/rmhstudios.conf` (the enforced production policy) and `lib/csp/policy.server.ts` (the report-only one,
+sent by both editions) both name Google's ad hosts in `script-src`, `frame-src`, `connect-src` and `fenced-frame-src`.
+Enumerated hosts, not the `https://*.google.com` wildcard Google's own CSP guidance suggests — a wildcard over
+`*.google.com` in `script-src` is a lot of trust for one ad unit.
 
 `fenced-frame-src` matters and is easy to miss: Protected Audience creatives render in fenced frames, which do **not**
 inherit `frame-src`, so without it those units are blocked with no obvious cause.
@@ -207,7 +210,8 @@ A blank slot is the normal outcome of several unrelated things. In order:
    `localStorage['rmh-auth-user']` actually carries a `tier` — a signed-in user whose entitlement can't be read is
    treated as unknown, and unknown shows nothing.
 2. **`<ins>` present, no `data-ad-status`** — the tag never loaded. Almost always an ad blocker; also check the CSP
-   report for a `script-src` violation. `AdSlot` treats this as an ordinary outcome and collapses the frame.
+   report for a `script-src` violation. `AdSlot` and the widget treat this as an ordinary outcome and collapse the
+   frame.
 3. **`data-ad-status="unfilled"`** — Google had nothing to serve. Expected on low-traffic pages and for a brand-new
    account; the frame collapses so a labelled empty box doesn't hold open 280px of nothing.
 4. **`data-ad-status="filled"` but nothing visible** — a CSP `frame-src` or `fenced-frame-src` problem. Check the
@@ -222,7 +226,6 @@ A blank slot is the normal outcome of several unrelated things. In order:
   failure mode is always "an ad quietly appeared somewhere it must not", which nobody notices until a paying member or a
   regulator does. `lib/__tests__/adsense.test.ts` is where each rule is pinned.
 - **The unit is labelled.** AdSense requires that units not be presented in a way that could be mistaken for site
-  content, and this site's glass cards are exactly what a creative would otherwise be mistaken for.
-- **Consent is withdrawable.** The banner used to be a one-way door: nothing anywhere dispatched the
-  `rmh:cookie-consent-reset` event that three components listened for. Settings → Privacy now has the control, above
-  that page's sign-in gate — cookie consent belongs to the browser, not the account.
+  content, and this site's own cards are exactly what a creative would otherwise be mistaken for.
+- **Consent is withdrawable.** Settings → Privacy has the control, above that page's sign-in gate: cookie consent
+  belongs to the browser, not the account. It dispatches `rmh:cookie-consent-reset`, and an open unit is taken away.

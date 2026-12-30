@@ -8,7 +8,8 @@ import { ShellAccount } from './ShellAccount';
 import { usePathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
-import { lay, standStyle, wide, type Item } from '@/lib/planet/globe/lay';
+import { still } from '@/lib/planet/globe/still';
+import { MOST, column, standStyle, wide, type Row } from '@/lib/planet/globe/tree';
 import {
   ADMIN_PLACE,
   SIDEBAR_WORD_NAV_IDS,
@@ -22,13 +23,13 @@ import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 
 /**
- * The desktop sidebar: the studio's mark and name, then every place as a name on the curve of the globe
+ * The desktop sidebar: the studio's mark and name, then every place as a name on the tree in the globe
  * (docs/design/navigation.md), in groups. By default the first group is the four section words (Feed, Inbox, Explore,
  * Create) and the rest are the places in three (play and read; buy and trade; what the studio builds). The viewer can
  * rearrange all of it in Settings → Layout (owner, 2026-12-18: "entirely customizable"): name, add and order the groups,
  * move any place into any group, hide any place (`sidebarSegments`, lib/sidebar-nav.ts).
  *
- * Each row says where it stands and how large it is (`--y`, `--s`; lib/planet/globe/lay.ts), so the names are on the globe
+ * Each row says where it stands and how large it is (`--y`, `--h`, `--s`; lib/planet/globe/tree.ts), so the names are at their limbs
  * without any script, whatever their number. lib/planet (started by GlobeNav) moves them under a hand.
  *
  * Wherever the margin is not displayed (1024 to 1279, and a page with no margin), the brand row carries what the margin
@@ -103,12 +104,22 @@ export function Sidebar() {
   };
   // Where each row stands on the globe, top to bottom (lib/planet moves them from there).
   const places = groups.flatMap((group) => group.items);
-  const items = groups.flatMap((group, i): Item[] => [
-    ...(i > 0 || group.name ? [{ room: group.name ? 0.8 : 0.35 }] : []),
+  const items = groups.flatMap((group, i): Row[] => [
+    ...(i > 0 || group.name ? [{ room: group.name ? 0.8 : 0.42 }] : []),
     ...group.items.map((leaf) => ({ room: 1, wide: wide(wordFor(leaf)) })),
   ]);
   const at = places.findIndex(isHere);
-  const stands = lay(items, { here: at < 0 ? null : at, middle: false }).map(standStyle);
+  const rows = items.flatMap((item, i) => (item.wide === undefined ? [] : [i]));
+  const laid = column(items, rows[at] ?? null);
+  const stands = laid.map((stand, i) => standStyle('column', stand, i));
+  // The tree they stand on, before the light is there: the server draws it, and in the browser it stays as it came.
+  const tree = import.meta.env.SSR
+    ? still(
+        'column',
+        rows.slice(0, MOST).map((row) => laid[row]!.knot),
+        at < 0 ? null : at,
+      )
+    : '';
   const starts = groups.map((_, i) =>
     groups.slice(0, i).reduce((sum, group, n) => sum + group.items.length + (n > 0 || group.name ? 1 : 0), 0),
   );
@@ -178,6 +189,12 @@ export function Sidebar() {
   return (
     <aside className="site-sidebar">
       <div className="site-sidebar__inner">
+        <div
+          className="globe-nav__still"
+          aria-hidden
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: tree }}
+        />
         <div className="site-sidebar__brand">
           <Link
             to="/"

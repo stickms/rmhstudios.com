@@ -10,9 +10,8 @@
  */
 import { motionStill } from '@/lib/appearance/prefs';
 import { drawing } from './drawing';
-import { inksOf, tell } from './engine';
+import { inksOf, type Inks } from '../inks';
 import { middleOf, setOf, type Set as Look } from './sets';
-import type { Inks } from './worker';
 
 const root = document.documentElement;
 /**
@@ -39,9 +38,6 @@ const spaces = () => document.querySelectorAll<HTMLElement>('.set-ground');
 
 export function startSpace(): void {
   if (!spaces().length) return;
-  // The globe's insides turn with the page.
-  addEventListener('scroll', () => motionStill() || tell({ to: 'scroll', top: scrollY }), { passive: true });
-
   let hand: Hand | null = null;
   document.addEventListener(
     'pointerdown',

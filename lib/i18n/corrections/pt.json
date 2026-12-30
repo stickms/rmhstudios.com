@@ -1,0 +1,1003 @@
+{
+  "AI": {
+    "AI": "IA"
+  },
+  "AI summary": {
+    "Resumo de AI": "Resumo de IA"
+  },
+  "AI tools": {
+    "Ferramentas de AI": "Ferramentas de IA"
+  },
+  "AI-generated content": {
+    "Conteúdo gerado por AI": "Conteúdo gerado por IA"
+  },
+  "AI-seeded market": {
+    "Mercado com seed de AI": "Mercado iniciado por IA"
+  },
+  "Bass staff": {
+    "Pauta de baixo": "Pauta em clave de fá"
+  },
+  "Caller": {
+    "Chamador": "Sorteio"
+  },
+  "Content type": {
+    "Filter feed content": "Tipo de conteúdo"
+  },
+  "Coolant": {
+    "Refrigerante": "Líquido de Arrefecimento"
+  },
+  "Coolant Flood": {
+    "Inundação de Refrigerante": "Inundação de Arrefecimento"
+  },
+  "Delete notebook": {
+    "Excluir notebook": "Excluir caderno"
+  },
+  "Event filters": {
+    "Filter events": "Filtros de eventos"
+  },
+  "Everything": {
+    "All": "Tudo"
+  },
+  "Everything in Pro": {
+    "Everything in HARD-R": "Tudo do Pro"
+  },
+  "Expired {{when}}": {
+    "Expirou em {{when}}": "Expirou {{when}}"
+  },
+  "Expires {{when}}": {
+    "Expira em {{when}}": "Expira {{when}}"
+  },
+  "Higher priority": {
+    "Prioridade mais alta": "Aumentar prioridade"
+  },
+  "Kettle Drum": {
+    "Tambor de Chaleira": "Tímpano"
+  },
+  "Launch": {
+    "Lançar": "Iniciar"
+  },
+  "Leave party": {
+    "Sair da mesa": "Sair do grupo"
+  },
+  "List product": {
+    "Listar produto": "Anunciar produto"
+  },
+  "Listed {{name}}!": {
+    "{{name}} listado!": "{{name}} anunciado!"
+  },
+  "Lower priority": {
+    "Prioridade mais baixa": "Diminuir prioridade"
+  },
+  "Muted callers": {
+    "Ligadores silenciados": "Contatos silenciados"
+  },
+  "NO": {
+    "NO": "NÃO"
+  },
+  "New thread": {
+    "Novo tópico": "Nova thread"
+  },
+  "Notebook": {
+    "Notebook": "Caderno"
+  },
+  "Notebook lines": {
+    "Linhas do notebook": "Linhas do caderno"
+  },
+  "Notebook saved": {
+    "Notebook salvo": "Caderno salvo"
+  },
+  "Notebook title": {
+    "Título do notebook": "Título do caderno"
+  },
+  "Nothing due.": {
+    "Nada vencido.": "Nada para hoje."
+  },
+  "On time": {
+    "No prazo": "No tempo"
+  },
+  "Open Explore": {
+    "Abrir o Explore": "Abrir o Explorar"
+  },
+  "Open goal": {
+    "Meta aberta": "Abrir meta"
+  },
+  "Opening Explore": {
+    "Abrindo o Explore": "Abrindo o Explorar"
+  },
+  "Page {{page}}": {
+    "": "Página {{page}}"
+  },
+  "People": {
+    "People": "Pessoas"
+  },
+  "Perfect Pitch": {
+    "Tom Perfeito": "Ouvido Absoluto"
+  },
+  "Popular rings": {
+    "Anéis populares": "Rings populares"
+  },
+  "Post thread": {
+    "Publicar tópico": "Publicar thread"
+  },
+  "Ram": {
+    "Arremessar": "Abalroar"
+  },
+  "Ranked": {
+    "Classificado": "Ranqueado"
+  },
+  "Rating closes": {
+    "Avaliação encerra": "Avaliação encerra em"
+  },
+  "Ring me": {
+    "Me ligue": "Tocar"
+  },
+  "Running": {
+    "Executar": "Em execução"
+  },
+  "Sample source": {
+    "Fonte de exemplo": "Fonte da amostra"
+  },
+  "Scaled": {
+    "Escalada": "Ajustada"
+  },
+  "Seed prize": {
+    "Prêmio semente": "Prêmio inicial"
+  },
+  "Sentence case": {
+    "Sentence case": "Primeira maiúscula"
+  },
+  "Shipped": {
+    "Enviada": "Lançada"
+  },
+  "Sign-ins": {
+    "Entradas": "Logins"
+  },
+  "Sit Out": {
+    "Sair": "Ficar de fora"
+  },
+  "Sort album": {
+    "Ordenar álbum": "Álbum para ordenação"
+  },
+  "Sort artist": {
+    "Ordenar artista": "Artista para ordenação"
+  },
+  "Sort author": {
+    "Ordenar autor": "Autor para ordenação"
+  },
+  "Sort composer": {
+    "Ordenar compositor": "Compositor para ordenação"
+  },
+  "Stake": {
+    "Apostar": "Investir"
+  },
+  "Stoke": {
+    "Stoke": "Atiçar"
+  },
+  "Submissions close": {
+    "Envios encerram": "Envios encerram em",
+    "Inscrições encerram": "Inscrições encerram em"
+  },
+  "Sunforge": {
+    "Sunforge": "Forja Solar"
+  },
+  "Swarf Spray": {
+    "Swarf Spray": "Jato de Limalha"
+  },
+  "System Crash": {
+    "System Crash": "Pane do Sistema"
+  },
+  "Tear": {
+    "Tear": "Rasgo"
+  },
+  "Tempered Edge": {
+    "Tempered Edge": "Fio Temperado"
+  },
+  "Thermal Spike": {
+    "Thermal Spike": "Pico Térmico"
+  },
+  "Thousand Cuts": {
+    "Thousand Cuts": "Mil Cortes"
+  },
+  "Thread posted!": {
+    "Tópico publicado!": "Thread publicada!"
+  },
+  "Title Case": {
+    "Title Case": "Iniciais Maiúsculas"
+  },
+  "Treble staff": {
+    "Pauta de sol": "Pauta em clave de sol"
+  },
+  "Trigger": {
+    "Disparar": "Gatilho"
+  },
+  "Trip Hammer": {
+    "Trip Hammer": "Martelo-Pilão"
+  },
+  "Tuning Fork": {
+    "Tuning Fork": "Diapasão"
+  },
+  "Turn over": {
+    "Rotatividade": "Virar"
+  },
+  "Twin Rivet": {
+    "Twin Rivet": "Rebite Duplo"
+  },
+  "Unsaved notebook": {
+    "Notebook não salvo": "Caderno não salvo"
+  },
+  "Unsend": {
+    "Desenviar": "Cancelar envio"
+  },
+  "Unstake": {
+    "Desapostar": "Resgatar"
+  },
+  "Untitled notebook": {
+    "Notebook sem título": "Caderno sem título"
+  },
+  "User unmuted": {
+    "Usuário não silenciado": "Usuário não está mais silenciado"
+  },
+  "View thread": {
+    "Ver tópico": "Ver thread"
+  },
+  "Voting closes": {
+    "Votação encerra": "Votação encerra em"
+  },
+  "Whirl": {
+    "Whirl": "Rodopio"
+  },
+  "White Noise": {
+    "White Noise": "Ruído Branco"
+  },
+  "Work Harden": {
+    "Work Harden": "Encruamento"
+  },
+  "YES": {
+    "YES": "SIM"
+  },
+  "Your rings": {
+    "Seus anéis": "Seus rings"
+  },
+  "a month": {
+    "um mês": "por mês"
+  },
+  "admin-lookup:kind-build": {
+    "Físico": "Build"
+  },
+  "admin-lookup:kind-post": {
+    "Publicar": "Publicação"
+  },
+  "admin-spam-sweep:sample-post": {
+    "Publicar": "Publicação"
+  },
+  "admin:email-subject": {
+    "Matéria": "Assunto"
+  },
+  "audience:lost": {
+    "Perdeu": "Perdidos"
+  },
+  "bass": {
+    "baixo": "fá"
+  },
+  "blocked-muted:tab-blocked": {
+    "Bloqueado": "Bloqueados"
+  },
+  "blocked-muted:tab-muted": {
+    "Silenciado": "Silenciados"
+  },
+  "blocked-muted:unmute": {
+    "Ativar som": "Reativar"
+  },
+  "bracket-list:status-live": {
+    "Publicado": "Ao vivo"
+  },
+  "build-issues:status-open": {
+    "Abrir": "Aberto"
+  },
+  "c-creator:history": {
+    "Requisições": "Solicitações"
+  },
+  "c-deeplink:atlas.view-list": {
+    "Anunciar": "Lista"
+  },
+  "c-deeplink:caps.view-list": {
+    "Anunciar": "Lista"
+  },
+  "c-elections:league.create": {
+    "Início": "Iniciar"
+  },
+  "c-elections:lobby.name": {
+    "Nome do quarto": "Nome da sala"
+  },
+  "c-elections:markets.trade": {
+    "Troca": "Negociar"
+  },
+  "c-elections:nav.live": {
+    "Vigilância": "Assistir"
+  },
+  "c-elections:nav.watch": {
+    "Vigilância": "Assistir"
+  },
+  "c-elections:site.nav.watch": {
+    "Vigilância": "Assistir"
+  },
+  "c-elections:watch.go": {
+    "Vigilância": "Assistir"
+  },
+  "c-elections:watch.liveTag": {
+    "Publicado": "Ao vivo"
+  },
+  "c-game:conn-live": {
+    "Publicado": "Online"
+  },
+  "c-hearthworks:ms-town": {
+    "Cidade": "Cidadezinha"
+  },
+  "c-kaikai-debt:stats.category.transit": {
+    "Trânsito": "Transporte"
+  },
+  "c-library:format": {
+    "Formatar": "Formato"
+  },
+  "c-library:quality-high": {
+    "Alto": "Alta"
+  },
+  "c-library:quality-low": {
+    "Baixo": "Baixa"
+  },
+  "c-library:quality-medium": {
+    "Médio": "Média"
+  },
+  "c-predictions:filter-open": {
+    "Abrir": "Abertos"
+  },
+  "c-rmh-capital:ax-careers-apply": {
+    "Aplicar": "Candidatar-se"
+  },
+  "c-rmh-capital:ax-careers-offer-pay": {
+    "Pagar": "Salário"
+  },
+  "c-rmh-capital:ax-careers-step-application": {
+    "Aplicação": "Candidatura"
+  },
+  "c-rmh-cars:footer-heritage": {
+    "Herança": "Tradição"
+  },
+  "c-rmh-cars:nav-heritage": {
+    "Herança": "Tradição"
+  },
+  "c-rmh-datacenter:campus-d2": {
+    "Poder": "Energia"
+  },
+  "c-rmh-datacenter:head-page-power": {
+    "Poder": "Energia"
+  },
+  "c-rmh-datacenter:pow-title-power": {
+    "Poder": "Energia"
+  },
+  "c-rmh-research:pp-lib-view-list": {
+    "Anunciar": "Lista"
+  },
+  "c-rmhcalculator:run-live": {
+    "Publicado": "Ao vivo"
+  },
+  "c-rmhcharacters:tab.build": {
+    "Físico": "Build"
+  },
+  "c-rmhcoins:field-room-name": {
+    "Nome do quarto": "Nome da sala"
+  },
+  "c-rmhladder:doc.pay": {
+    "Pagar": "Salário"
+  },
+  "c-rmhladder:jobs.payFloor": {
+    "Pagar": "Salário"
+  },
+  "c-rmhmusic:latency-start": {
+    "Início": "Iniciar"
+  },
+  "c-rmhmusic:lesson-start": {
+    "Início": "Iniciar"
+  },
+  "c-rmhmusic:rhythm-beats_many": {
+    "{{count}} batidas": "{{count}} tempos"
+  },
+  "c-rmhmusic:rhythm-beats_one": {
+    "{{count}} batida": "{{count}} tempo"
+  },
+  "c-rmhmusic:rhythm-beats_other": {
+    "{{count}} batidas": "{{count}} tempos"
+  },
+  "c-rmhmusic:rhythm-tap-start": {
+    "Início": "Iniciar"
+  },
+  "c-rmhmusic:sprint-start": {
+    "Início": "Iniciar"
+  },
+  "c-rmhtech:fly.start": {
+    "Início": "Iniciar"
+  },
+  "c-rmhtech:lab.evolve.watch": {
+    "Vigilância": "Assistir"
+  },
+  "c-rmhtube:live": {
+    "Publicado": "Ao vivo"
+  },
+  "c-tf2-game:pda_build": {
+    "Físico": "Construir"
+  },
+  "c-tf2-game:q_high": {
+    "Alto": "Alta"
+  },
+  "c-tf2-game:q_low": {
+    "Baixo": "Baixa"
+  },
+  "c-tf2-game:q_medium": {
+    "Médio": "Média"
+  },
+  "c-tf2-game:touch_build": {
+    "Físico": "Construir"
+  },
+  "c-tf2-hud:mode-live": {
+    "Publicado": "Ao vivo"
+  },
+  "c-tournaments:format": {
+    "Formatar": "Formato"
+  },
+  "c-tournaments:host-tournaments-index": {
+    "Anfitrião": "Organizar"
+  },
+  "c-tournaments:live": {
+    "Publicado": "Ao vivo"
+  },
+  "c-tournaments:register": {
+    "Registrar": "Inscrever-se"
+  },
+  "c-tournaments:registering": {
+    "Inscrevendo": "Inscrições abertas"
+  },
+  "c-tournaments:start": {
+    "Início": "Iniciar"
+  },
+  "c-tournaments:tab-live": {
+    "Publicado": "Ao vivo"
+  },
+  "c-tournaments:tab-open": {
+    "Abrir": "Abertos"
+  },
+  "c-wager:status-open": {
+    "Abrir": "Aberta"
+  },
+  "c-wager:status-settled": {
+    "Finalizadas": "Finalizada"
+  },
+  "card-history:reviews": {
+    "Avaliações": "Revisões"
+  },
+  "card-history:total": {
+    "Avaliações": "Revisões"
+  },
+  "common:app-run": {
+    "Execute": "Executar"
+  },
+  "common:card.jumper.name": {
+    "Suéter": "Cabo Jumper"
+  },
+  "common:channel-push": {
+    "Empate": "Push"
+  },
+  "common:ear-interval-second": {
+    "segundo": "segunda"
+  },
+  "common:enemy.pressure_press.move.release": {
+    "Lançamento": "Liberação"
+  },
+  "common:enemy.slag_hound.move.snap": {
+    "Snap": "Abocanhar"
+  },
+  "common:ms-town": {
+    "Cidade": "Cidadezinha"
+  },
+  "common:plan-pro-name": {
+    "Máx": "Max"
+  },
+  "common:rhythm-beats_many": {
+    "{{count}} batidas": "{{count}} tempos"
+  },
+  "common:rhythm-beats_one": {
+    "{{count}} batida": "{{count}} tempo"
+  },
+  "common:rhythm-beats_other": {
+    "{{count}} batidas": "{{count}} tempos"
+  },
+  "common:spot-pickup": {
+    "Embarque": "Anacruse"
+  },
+  "common:stats.category.transit": {
+    "Trânsito": "Transporte"
+  },
+  "common:type-room": {
+    "Sala": "Quarto"
+  },
+  "conversation-controls:unmute": {
+    "Ativar som": "Reativar"
+  },
+  "deadlock:col-items": {
+    "Físico": "Build"
+  },
+  "dotted {{value}}": {
+    "pontilhado {{value}}": "{{value}} pontuada"
+  },
+  "f-oncall:filter-open": {
+    "Abrir": "Abertos"
+  },
+  "fastest": {
+    "mais rápido": "mais rápida"
+  },
+  "feed:call-start": {
+    "Call": "Ligar"
+  },
+  "feed:compose": {
+    "Compor": "Escrever"
+  },
+  "feed:deck-card-count": {
+    "{{n}} cartas": "{{n}} cartões"
+  },
+  "feed:deck-card-count_one": {
+    "{{n}} carta": "{{n}} cartão"
+  },
+  "feed:deck-card-count_other": {
+    "{{n}} cartas": "{{n}} cartões"
+  },
+  "feed:kind-build": {
+    "Físico": "Build"
+  },
+  "feed:kind-post": {
+    "Publicar": "Publicação"
+  },
+  "feed:live-now": {
+    "Publicado": "Ao vivo"
+  },
+  "feed:post-page-title": {
+    "Publicar": "Publicação"
+  },
+  "feed:release-read": {
+    "Lido": "Ler"
+  },
+  "feed:remove-banner": {
+    "Remover": "Remover capa"
+  },
+  "feed:staked": {
+    "Apostado": "Investido"
+  },
+  "feed:system-label-level": {
+    "Subir de nível": "Novo nível"
+  },
+  "feed:system-label-study_due": {
+    "Estudar": "Estudo"
+  },
+  "feed:thread-title": {
+    "Tópico": "Thread"
+  },
+  "games-hub:marquee-play-title": {
+    "Tocar {{title}}": "Jogar {{title}}"
+  },
+  "games-hub:steam-buy-play": {
+    "Tocar {{title}}": "Jogar {{title}}"
+  },
+  "highlights:export-format": {
+    "Formatar": "Formato"
+  },
+  "homes-compare:type-room": {
+    "Sala": "Quarto"
+  },
+  "medschools:facts-interview-format": {
+    "Formatar": "Formato"
+  },
+  "medschools:practice-start": {
+    "Início": "Iniciar"
+  },
+  "medschools:school-profile-format": {
+    "Formatar": "Formato"
+  },
+  "mjify:dialog.start": {
+    "Início": "Iniciar"
+  },
+  "mjify:draw.button": {
+    "Empate": "Desenhar"
+  },
+  "my-reports:filter-open": {
+    "Abrir": "Abertos"
+  },
+  "my-reports:kind-build": {
+    "Físico": "Build"
+  },
+  "my-reports:kind-rmhark": {
+    "Publicar": "Publicação"
+  },
+  "natural": {
+    "natural": "bequadro"
+  },
+  "notifications-inbox:talk-scheduled-when": {
+    "Enviar às": "Enviar em"
+  },
+  "prediction-trades:sell-side": {
+    "Lateral": "Lado"
+  },
+  "profile-made:figure-plays_other": {
+    "{{count}} reproduções": "{{count}} partidas"
+  },
+  "profile-made:kind-build": {
+    "Físico": "Build"
+  },
+  "profile-reports:unmute": {
+    "Ativar som": "Reativar"
+  },
+  "r-slice-it:mp-watch": {
+    "Vigilância": "Assistir"
+  },
+  "r-sohumtracker:feed-live": {
+    "Publicado": "Ao vivo"
+  },
+  "rmexchange:col.side": {
+    "Lateral": "Lado"
+  },
+  "rmexchange:col.time": {
+    "Tempo": "Hora"
+  },
+  "rmexchange:leaderboard.return": {
+    "Voltar": "Retorno"
+  },
+  "rmexchange:nav.street": {
+    "Rua": "Street"
+  },
+  "rmexchange:nav.trade": {
+    "Troca": "Negociar"
+  },
+  "rmexchange:phone.ticket": {
+    "Bilhete": "Boleta"
+  },
+  "rmexchange:positions.cover": {
+    "Capa": "Cobrir"
+  },
+  "rmexchange:share.held": {
+    "Retido": "Mantida por"
+  },
+  "rmexchange:share.status-open": {
+    "Abrir": "Aberto"
+  },
+  "rmexchange:street.quotes": {
+    "Citações": "Cotações"
+  },
+  "rmexchange:tape.time": {
+    "Tempo": "Hora"
+  },
+  "rmexchange:ticket.cover": {
+    "Capa": "Cobrir"
+  },
+  "rmexchange:ticket.side": {
+    "Lateral": "Lado"
+  },
+  "rmhtype-daily:start": {
+    "Início": "Iniciar"
+  },
+  "settings-content:trash-kind-post": {
+    "Publicar": "Publicação"
+  },
+  "settings-notifications:channel-push": {
+    "Empate": "Push"
+  },
+  "sharp": {
+    "afiado": "sustenido"
+  },
+  "site:call-mutes-unmute": {
+    "Ativar som": "Reativar"
+  },
+  "site:explore-views-label": {
+    "Explorar visualizações": "Visualizações do Explorar"
+  },
+  "site:homes-alert-on-word": {
+    "Assistindo": "Acompanhando"
+  },
+  "site:homes-view-list": {
+    "Anunciar": "Lista"
+  },
+  "site:homes.distanceLabel": {
+    "Declarar": "Chamar de"
+  },
+  "site:hub-menu-cars-heritage": {
+    "Herança": "Tradição"
+  },
+  "site:hub-menu-datacenter-power": {
+    "Poder": "Energia"
+  },
+  "site:hub-menu-exchange-street": {
+    "Rua": "Street"
+  },
+  "site:hub-menu-exchange-trade": {
+    "Troca": "Negociar"
+  },
+  "site:hub-menu-fashion-studio": {
+    "Kitnet": "Estúdio"
+  },
+  "site:ladder-stat-review": {
+    "Revisão aberta": "Revisões pendentes"
+  },
+  "site:ladder.answersEssayAnswer": {
+    "Responder": "Resposta"
+  },
+  "site:ladder.apply": {
+    "Aplicar": "Candidatar-se"
+  },
+  "site:ladder.companies.watch": {
+    "Vigilância": "Acompanhar"
+  },
+  "site:ladder.nav.resume": {
+    "Continuar": "Currículo"
+  },
+  "site:ladder.pay": {
+    "Pagar": "Salário"
+  },
+  "site:ladder.pipeline.application": {
+    "Aplicação": "Candidatura"
+  },
+  "site:ladder.review.open": {
+    "Abrir": "Abertos"
+  },
+  "site:ladder.settings.watch": {
+    "Vigilância": "Acompanhar"
+  },
+  "site:plan-pro-name": {
+    "Pro": "Max"
+  },
+  "site:plan-starter-name": {
+    "HARD-R": "Pro"
+  },
+  "site:presence-context-tube_room": {
+    "Vigilância": "Assistir"
+  },
+  "site:replay-move": {
+    "Mover": "Jogada"
+  },
+  "site:replay-play": {
+    "Jogar": "Reproduzir"
+  },
+  "site:replay-replay": {
+    "Replay": "Rever"
+  },
+  "site:space-end": {
+    "Fim": "Encerrar"
+  },
+  "site:space-live-tag": {
+    "Publicado": "Ao vivo"
+  },
+  "site:space-status-live": {
+    "Publicado": "Ao vivo"
+  },
+  "site:spaces-create-cta": {
+    "Início": "Iniciar"
+  },
+  "site:store-tab-cards": {
+    "Cartões": "Cartas"
+  },
+  "site:ventures-sheet-deals": {
+    "Ofertas": "Transações"
+  },
+  "studio-export:range-label": {
+    "Alcance": "Intervalo"
+  },
+  "study-editor:preview-caption": {
+    "Visualizar": "Prévia"
+  },
+  "study-editor:sep-tab": {
+    "Tablatura": "Tabulação"
+  },
+  "study-stats:reviews-heading": {
+    "Avaliações": "Revisões"
+  },
+  "toolbox:age-next-in": {
+    "Entrada": "Em"
+  },
+  "toolbox:bingo-board": {
+    "Conselho": "Painel"
+  },
+  "toolbox:bingo-free-default": {
+    "Grátis": "Livre"
+  },
+  "toolbox:bingo-next": {
+    "Próximo card": "Próxima cartela"
+  },
+  "toolbox:bingo-preview": {
+    "Visualizar": "Prévia"
+  },
+  "toolbox:cd-start": {
+    "Início": "Iniciar"
+  },
+  "toolbox:clean-sort-reverse": {
+    "Estornar": "Inverter"
+  },
+  "toolbox:contrast-pass": {
+    "Passar": "Aprovado"
+  },
+  "toolbox:cron-zone-local": {
+    "Seu tempo": "Seu horário"
+  },
+  "toolbox:cronb-mode": {
+    "Execute": "Executar"
+  },
+  "toolbox:csv-delimiter-tab": {
+    "Tablatura": "Tabulação"
+  },
+  "toolbox:fake-format": {
+    "Formatar": "Formato"
+  },
+  "toolbox:fc-crop-aspect-free": {
+    "Grátis": "Livre"
+  },
+  "toolbox:fc-delim-tab": {
+    "Tablatura": "Tabulação"
+  },
+  "toolbox:fz-format": {
+    "Formatar": "Formato"
+  },
+  "toolbox:ids-format": {
+    "Formatar": "Formato"
+  },
+  "toolbox:json-stats-keys": {
+    "Teclas": "Chaves"
+  },
+  "toolbox:kw-size": {
+    "Contagem": "Contar"
+  },
+  "toolbox:lf-kind": {
+    "Formatar": "Formato"
+  },
+  "toolbox:lf-list": {
+    "Anunciar": "Lista"
+  },
+  "toolbox:lf-time": {
+    "Tempo": "Hora"
+  },
+  "toolbox:markdown-preview": {
+    "Visualizar": "Prévia"
+  },
+  "toolbox:md-f-issue": {
+    "Problema": "Edição"
+  },
+  "toolbox:md-f-label": {
+    "Rótulo": "Gravadora"
+  },
+  "toolbox:md-f-season": {
+    "Estação": "Temporada"
+  },
+  "toolbox:md-f-series": {
+    "Séries": "Série"
+  },
+  "toolbox:md-f-show": {
+    "Mostrar": "Programa"
+  },
+  "toolbox:md-f-subject": {
+    "Matéria": "Assunto"
+  },
+  "toolbox:md-f-track": {
+    "Trilha": "Faixa"
+  },
+  "toolbox:md-preview": {
+    "Visualizar": "Prévia"
+  },
+  "toolbox:md-text-where": {
+    "Entrada": "Em"
+  },
+  "toolbox:num-draw": {
+    "Empate": "Sortear"
+  },
+  "toolbox:pdf-sign-draw": {
+    "Empate": "Desenhar"
+  },
+  "toolbox:pdf-tool-draw": {
+    "Empate": "Desenhar"
+  },
+  "toolbox:picker-draw": {
+    "Empate": "Sortear"
+  },
+  "toolbox:pomo-start": {
+    "Início": "Iniciar"
+  },
+  "toolbox:qr-subject": {
+    "Matéria": "Assunto"
+  },
+  "toolbox:regex-flags": {
+    "Bandeiras": "Flags"
+  },
+  "toolbox:semver-build": {
+    "Físico": "Build"
+  },
+  "toolbox:semver-patch": {
+    "Remendo": "Correção"
+  },
+  "toolbox:semver-range-input": {
+    "Alcance": "Intervalo"
+  },
+  "toolbox:sw-start": {
+    "Início": "Iniciar"
+  },
+  "toolbox:tc-pay": {
+    "Pagar": "Pagamento"
+  },
+  "toolbox:text-stats-characters": {
+    "Personagens": "Caracteres"
+  },
+  "toolbox:ts-local": {
+    "Seu tempo": "Seu horário"
+  },
+  "toolbox:tz-time": {
+    "Tempo": "Horário"
+  },
+  "toolbox:uni-col-char": {
+    "Personagem": "Caractere"
+  },
+  "toolbox:uni-found": {
+    "Personagem": "Caractere"
+  },
+  "treble": {
+    "agudo": "sol"
+  },
+  "was {{formatted}}": {
+    "foi {{formatted}}": "antes: {{formatted}}"
+  },
+  "{{count}} book": {
+    "{{count}} books": "{{count}} livro"
+  },
+  "{{count}} cleared": {
+    "{{count}} limpo": "{{count}} concluído",
+    "{{count}} limpos": "{{count}} concluídos"
+  },
+  "{{count}} comment": {
+    "{{count}} comments": "{{count}} comentário"
+  },
+  "{{count}} company": {
+    "{{count}} companies": "{{count}} empresa"
+  },
+  "{{count}} day": {
+    "{{count}} days": "{{count}} dia"
+  },
+  "{{count}} eighth": {
+    "{{count}} oitavo": "{{count}} colcheia"
+  },
+  "{{count}} eighths": {
+    "{{count}} oitavos": "{{count}} colcheias"
+  },
+  "{{count}} like": {
+    "{{count}} likes": "{{count}} curtida"
+  },
+  "{{count}} page": {
+    "{{count}} pages": "{{count}} página"
+  },
+  "{{count}} playlist": {
+    "{{count}} playlists": "{{count}} playlist"
+  },
+  "{{count}} repost": {
+    "{{count}} reposts": "{{count}} repost"
+  },
+  "{{count}} sample": {
+    "{{count}} sample": "{{count}} amostra"
+  },
+  "{{count}} save": {
+    "{{count}} save": "{{count}} salvamento"
+  },
+  "{{count}} saves": {
+    "{{count}} saves": "{{count}} salvamentos"
+  },
+  "{{count}} section": {
+    "": "{{count}} seção"
+  },
+  "{{count}} sections": {
+    "": "{{count}} seções"
+  },
+  "{{count}} squares": {
+    "{{count}} quadrados": "{{count}} casas"
+  },
+  "{{value}} rest": {
+    "{{value}} restante": "pausa de {{value}}"
+  }
+}

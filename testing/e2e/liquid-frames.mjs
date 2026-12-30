@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // The globe and the space, frame by frame (docs/design/navigation.md, epoch.md), while a hand points, presses and goes
 // from page to page. Every frame is read in the page as it is shown: where each name is, how much of the page is there,
-// and a point of the picture the worker draws.
+// and the light the worker draws, small.
 //
 //   BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs           # Chromium
 //   … liquid-frames.mjs --browser firefox                                       # or webkit, Safari's engine
@@ -9,16 +9,19 @@
 //
 // What it holds, on a desktop's window and a phone's:
 //   answer    the frames after the pointer's first move or a press are already different
-//   lens      the name under the pointer comes nearer and stays under it
+//   hand      the names stay where they are and the limb of the one under the pointer lights up
+//   light     it takes over from the still picture without a step; it is never blank; it is alive, 40 s on too; the next place's
+//             colours come over it without a step, and are the ones that page has when it is loaded
 //   names     no name jumps, least of all when the next page takes the last one's place
 //   passage   the page goes away and the next one comes, once each and without a cut; the next colour opens before the
 //             next page is there, and behind the page there is a space in every frame
 //   canvas    the picture stays in the document and the globe is in every frame
-//   phone     the globe opens and closes with its names on it; the page goes and comes back; a pull that goes on to a
+//   phone     the ball opens and closes as one with its names and its light, in one movement, over a page change too; the page goes and comes back; a pull that goes on to a
 //             name goes there; the small globe stays on its own button while the page is scrolled
 //   rest      a second later only the space goes on, on the compositor: no frame is asked for, and nothing moves but its
 //             `space-*` animations of transform, rotate and translate. Until 2026-12-30 nothing at all moved; the owner
-//             asked for pages that are alive (docs/design/epoch.md says what it costs)
+//             asked for pages that are alive (docs/design/epoch.md says what it costs). Under Still, and while the tab
+//             is hidden, the globe is not drawn
 //
 // How long a frame takes says more about the machine than about the page, so times are printed and not judged.
 // Point it at a BUILT server that has the Rust pages. In Firefox give it a screen of its own (xvfb-run).
@@ -52,16 +55,33 @@ const PICTURES = name !== 'firefox';
 /** Runs in the page before anything else. `__film.start()` keeps every frame until `stop()`. */
 function record(pictures) {
   let frames = null;
+  const SIDE = 6;
   const glance = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  glance.canvas.width = glance.canvas.height = 1;
-  /** One point of a picture, as it is shown. */
-  const point = (canvas, x, y) => {
+  glance.canvas.width = glance.canvas.height = SIDE;
+  /** The light that is on screen, six by six. */
+  const light = () => {
+    const { documentElement: root } = document;
+    const canvas =
+      root.hasAttribute('data-globe') &&
+      document.querySelector(`.globe-nav__water--${root.hasAttribute('data-globe-wide') ? 'wide' : 'rest'}`);
     if (!pictures || !canvas?.width) return null;
-    const box = canvas.getBoundingClientRect();
+    glance.clearRect(0, 0, SIDE, SIDE);
+    const [box, part] = [canvas.getBoundingClientRect(), globalThis.__film.part];
     const [sx, sy] = [canvas.width / box.width, canvas.height / box.height];
-    glance.clearRect(0, 0, 1, 1);
-    glance.drawImage(canvas, (x - box.left) * sx, (y - box.top) * sy, 1, 1, 0, 0, 1, 1);
-    return [...glance.getImageData(0, 0, 1, 1).data];
+    if (part)
+      glance.drawImage(
+        canvas,
+        (part.x - box.left) * sx,
+        (part.y - box.top) * sy,
+        part.width * sx,
+        part.height * sy,
+        0,
+        0,
+        SIDE,
+        SIDE,
+      );
+    else glance.drawImage(canvas, 0, 0, SIDE, SIDE);
+    return [...glance.getImageData(0, 0, SIDE, SIDE).data];
   };
   const visible = (el) => (el ? Number(getComputedStyle(el).opacity) : null);
   const look = () => {
@@ -69,9 +89,10 @@ function record(pictures) {
     const wide = innerWidth >= 1024;
     const names = {};
     for (const el of document.querySelectorAll(wide ? '.site-sidebar__list > li[data-place]' : '.globe-nav__pin')) {
-      const box = el.getBoundingClientRect();
-      if (box.height) names[el.dataset.place] = [box.top + box.height / 2, box.height];
+      const box = el.querySelector('.site-sidebar__label, .globe-nav__pin-name').getBoundingClientRect();
+      if (box.height) names[el.dataset.place] = [box.top + box.height / 2, box.height, box.left + box.width / 2];
     }
+    const globe = document.querySelector('.globe-nav__ball').getBoundingClientRect();
     const dock = document.querySelector('.globe-nav__dock')?.getBoundingClientRect();
     const rest = document.querySelector('.globe-nav__water--rest');
     const main = document.querySelector('main');
@@ -81,19 +102,32 @@ function record(pictures) {
       names,
       shown: visible(main),
       turned: main ? getComputedStyle(main).transform !== 'none' : false,
-      here: document.documentElement.hasAttribute('data-globe'),
+      here:
+        document.documentElement.hasAttribute('data-globe') ||
+        getComputedStyle(document.querySelector(wide ? '.site-sidebar .globe-nav__still' : '.globe-nav__moon'))
+          .visibility === 'visible' ||
+        visible(document.querySelector('.globe-nav__ball > .globe-nav__still')) > 0,
       // The next colour, over the last page's space; and how much of a space there is behind the page.
       drop: Boolean(document.querySelector('.space-drop')),
       space: Math.max(0, ...[...document.querySelectorAll('.set-ground')].map(visible)),
       ground: getComputedStyle(document.documentElement).backgroundColor,
-      ball: dock && !wide ? point(rest, dock.left + dock.width / 2, dock.top + dock.height / 2) : null,
+      light: light(),
+      globe: [globe.left + globe.width / 2, globe.top + globe.height / 2, globe.width, globe.height],
       dock: dock && [dock.left + dock.width / 2, dock.top + dock.height / 2],
       canvas: rest && !wide ? [rest.getBoundingClientRect().left, rest.getBoundingClientRect().top] : null,
       out: document.documentElement.hasAttribute('data-globe-out'),
     });
     requestAnimationFrame(look);
   };
+  // How much of the page was there when it was taken out. The compositor goes on with its going while this thread is busy
+  // with the next page, so the last frame seen here may be from long before.
+  document.addEventListener('rmh:leave', () => {
+    globalThis.__film.taken = visible(document.querySelector('main'));
+  });
   globalThis.__film = {
+    taken: null,
+    /** Only this much of the light, where something is to happen. */
+    part: null,
     start() {
       frames = [];
       requestAnimationFrame(look);
@@ -112,7 +146,50 @@ const say = (ok, text) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${text}`);
 };
 const kept = {};
+/** How much light there is, 0 to 255; and how unlike two are. */
+const bright = (all) => all.reduce((sum, n, i) => sum + (i % 4 === 3 ? n : 0), 0) / (all.length / 4);
+const unlike = (a, b) => a.reduce((sum, n, i) => sum + Math.abs(n - b[i]), 0) / a.length;
 const far = (a, b) => (a && b ? Math.max(...a.map((n, i) => Math.abs(n - b[i]))) : 0);
+/** Never blank, and no frame unlike the one before it. A canvas that takes over from the other is another picture. */
+function light(what, frames, step = 20) {
+  if (!PICTURES || !frames[0].light) return;
+  const all = frames.map((f) => f.light);
+  const least = Math.min(...all.map((one) => (one ? bright(one) : 0)));
+  say(least > 12, `${what}: there is light in every frame (${least.toFixed(0)} at least)`);
+  if (!step) return;
+  // A frame that took long may have gone far.
+  const most = Math.max(
+    ...all
+      .slice(1)
+      .map((one, i) => (one && all[i] ? unlike(one, all[i]) / Math.max(1, (frames[i + 1].at - frames[i].at) / 40) : 0)),
+  );
+  say(most < step, `${what}: and no step in it (${most.toFixed(1)} at most)`);
+}
+/** The names are on the ball in every frame: each as far from its middle, in balls, as it was. */
+function together(what, frames) {
+  const on = (f) =>
+    Object.fromEntries(
+      Object.entries(f.names).map(([id, [y, , x]]) => [
+        id,
+        [(x - f.globe[0]) / f.globe[2], (y - f.globe[1]) / f.globe[3]],
+      ]),
+    );
+  const [first, ...rest] = frames.map(on);
+  const off = Math.max(...rest.flatMap((f) => Object.keys(first).map((id) => far(f[id], first[id]))));
+  say(off < 0.06, `${what}: the names are on the ball in every frame (${(off * 100).toFixed(1)}% of it off at most)`);
+}
+/** The ball goes from one size to the other and is never suddenly at the end. */
+function grows(what, frames) {
+  const high = frames.map((f) => f.globe[3]);
+  const [least, most] = [Math.min(...high), Math.max(...high)];
+  // A frame that took long may have gone further, but none may in the one the next page comes in, which is the longest.
+  const steps = frames.slice(1).map((f, i) => {
+    const share = f.page === frames[i].page ? Math.max(1, (f.at - frames[i].at) / 16.7) : 1;
+    return Math.abs(high[i + 1] - high[i]) / share / (most - least);
+  });
+  const step = Math.max(...steps);
+  say(most > least * 3 && step < 0.25, `${what}: the ball goes in one movement (${(step * 100).toFixed(0)}% a frame)`);
+}
 /** The most any name moved between two frames, px, for every 16.7 ms between them; and where. */
 function fastest(frames) {
   let worst = { by: 0 };
@@ -149,21 +226,131 @@ for (const size of ['desktop', 'phone']) {
     },
     [NOTES_SEEN],
   );
+  // A page asked for with #still has no canvas for a worker: what is there is the picture in the document.
+  await context.addInitScript(() => {
+    if (location.hash !== '#still') return;
+    delete globalThis.OffscreenCanvas;
+    delete HTMLCanvasElement.prototype.transferControlToOffscreen;
+  });
   await context.addInitScript(record, PICTURES);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   console.log(`\n${size}, ${name}`);
-  // Twice, so the reader has the site's files.
-  for (let i = 0; i < 2; i += 1) await page.goto(`${BASE}/library`, { waitUntil: 'load' });
-  await page.waitForFunction(() => globalThis.__rmhGo && document.documentElement.hasAttribute('data-globe'), null, {
+  const small = { x: 145, y: 740, width: 100, height: 100 };
+  const large = { x: 0, y: 0, width: 330, height: 900 };
+  /** The globe as a reader sees it, blurred to sixteen by sixteen: what is there, and not which spark is where. */
+  const seen = async (clip = wide ? large : small) => {
+    const shot = await page.screenshot({ clip });
+    return page.evaluate(
+      async (url) => {
+        const picture = new Image();
+        picture.src = url;
+        await picture.decode();
+        const glance = document.createElement('canvas').getContext('2d');
+        glance.canvas.width = glance.canvas.height = 16;
+        glance.imageSmoothingQuality = 'high';
+        glance.drawImage(picture, 0, 0, 16, 16);
+        return [...glance.getImageData(0, 0, 16, 16).data];
+      },
+      `data:image/png;base64,${shot.toString('base64')}`,
+    );
+  };
+  /** The light is there. A browser without WebGL in a worker keeps the still picture, and all else holds as with it. */
+  const lit = () =>
+    page
+      .waitForFunction(() => document.documentElement.hasAttribute('data-globe'), null, { polling: 100, timeout: 9000 })
+      .then(
+        () => page.waitForTimeout(900).then(() => true),
+        () => false,
+      );
+  /** With light the drawn picture is gone: it lies over the light, and would hide it. */
+  const bare = async (what) => {
+    if (!lights) return;
+    const left = await page.evaluate(() =>
+      [...document.querySelectorAll('.globe-nav__still, .globe-nav__moon')]
+        .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map((el) => `${el.parentElement.className} > ${el.className}`),
+    );
+    say(!left.length, `${what}: nothing is drawn over the light${left.length ? ` (${left.join(', ')})` : ''}`);
+  };
+  // What the globe is to look like, first; it also gives the reader the site's files.
+  await page.goto(`${BASE}/library#still`, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const drawn = await seen();
+  await page.goto(`${BASE}/games`, { waitUntil: 'load' });
+  await lit();
+  const right = await seen();
+  await page.goto(`${BASE}/library`, { waitUntil: 'load' });
+  await page.waitForFunction(() => globalThis.__rmhGo && document.querySelector('.globe-nav[data-live]'), null, {
     polling: 100,
     timeout: 20_000,
   });
-  await page.waitForTimeout(900);
+  const lights = await lit();
+  if (!lights) console.log('       no WebGL in a worker here: the still picture stands');
   await page.evaluate(() => {
     globalThis.__canvas = document.querySelector('.globe-nav__water--rest');
   });
+
+  const step = unlike(await seen(), drawn);
+  say(step < 14, `the light takes over from the still picture without a step (${step.toFixed(1)} apart of 255)`);
+
+  await bare('at rest');
+
+  // Two pictures a moment apart: alike when nothing is drawn. The page under it may move, so the page is out of the way.
+  await page.evaluate(() => {
+    document.documentElement.insertAdjacentHTML(
+      'beforeend',
+      '<style id="away">.site-main, .site-margin, .space, .set-ground, .lq-bar { visibility: hidden !important }</style>',
+    );
+  });
+  const moves = async () => {
+    await page.waitForTimeout(400);
+    const [a, b] = [await seen(), (await page.waitForTimeout(350), await seen())];
+    return unlike(a, b);
+  };
+  const alive = await moves();
+  const hide = (on) =>
+    page.evaluate((to) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => to });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, on);
+  await hide(true);
+  const hidden = await moves();
+  await hide(false);
+  const again = await moves();
+  await page.evaluate(() => (document.documentElement.dataset.jellyMotion = 'still'));
+  const stopped = await moves();
+  say(
+    (!lights || (alive > 0 && again > 0)) && hidden === 0 && stopped === 0,
+    `the light is alive, and not drawn while the tab is hidden or under Still (${[alive, hidden, again, stopped].map((n) => n.toFixed(2)).join(', ')})`,
+  );
+  await page.evaluate(() => {
+    document.documentElement.removeAttribute('data-jelly-motion');
+    document.querySelector('#away').remove();
+  });
+  await page.waitForTimeout(600);
+
+  // Left alone it goes on: it slows down after 25 s, and only a machine that cannot keep up stops it.
+  if (lights) {
+    await page.goto(`${BASE}/library`, { waitUntil: 'load' });
+    await lit();
+    const plain = `<style id="away">.site-main, .site-margin, .space, .set-ground, .lq-bar { visibility: hidden !important }</style>`;
+    await page.evaluate((style) => document.documentElement.insertAdjacentHTML('beforeend', style), plain);
+    const long = [];
+    for (const wait of wide ? [9000, 28_000] : [9000]) {
+      await page.waitForTimeout(wait);
+      long.push(await moves());
+    }
+    say(
+      Math.min(...long) > 0,
+      `the light is alive when nobody touches it (${long.map((n) => n.toFixed(2)).join(', ')})`,
+    );
+    await page.evaluate(() => document.querySelector('#away').remove());
+    await page.evaluate(() => {
+      globalThis.__canvas = document.querySelector('.globe-nav__water--rest');
+    });
+  }
 
   /** Films what `run` does, and a while after. */
   const film = async (what, run, ms = 1100) => {
@@ -172,14 +359,14 @@ for (const size of ['desktop', 'phone']) {
     const pressed = await page.evaluate(() => performance.now());
     await run();
     await page.waitForTimeout(ms);
-    const frames = await page.evaluate(() => globalThis.__film.stop());
+    const [frames, taken] = await page.evaluate(() => [globalThis.__film.stop(), globalThis.__film.taken]);
     const gaps = frames.slice(1).map((f, i) => f.at - frames[i].at);
     gaps.sort((a, b) => a - b);
     console.log(
       `       ${what}: ${frames.length} frames, ${gaps[Math.floor(gaps.length / 2)]?.toFixed(1)} ms each, the longest ${gaps.at(-1)?.toFixed(0)}`,
     );
     kept[`${size} ${what}`] = frames;
-    return { frames, pressed, after: frames.filter((f) => f.at >= pressed) };
+    return { frames, pressed, taken, after: frames.filter((f) => f.at >= pressed) };
   };
   const at = (id) =>
     page.locator(`.site-sidebar__list > li[data-place="${id}"]`).evaluate((el) => {
@@ -187,14 +374,14 @@ for (const size of ['desktop', 'phone']) {
       return { x: box.left + 24, y: box.top + box.height / 2, height: box.height };
     });
   /** The page goes and another comes. */
-  const passage = (what, { frames, pressed }) => {
+  const passage = (what, { frames, pressed, taken }) => {
     const swap = frames.findIndex((f, i) => i && f.page !== frames[i - 1].page);
     say(swap > 0, `${what}: the next page takes the last one's place in the document`);
     if (swap < 1) return;
-    const [before, first] = [frames[swap - 1], frames[swap]];
+    const first = frames[swap];
     say(
-      before.shown < 0.6 && first.shown < 0.6,
-      `${what}: no cut from page to page (${before.shown.toFixed(2)}, ${first.shown.toFixed(2)} there)`,
+      taken !== null && taken < 0.6 && first.shown < 0.6,
+      `${what}: no cut from page to page (${taken?.toFixed(2)}, ${first.shown.toFixed(2)} there)`,
     );
     const shown = frames.map((f) => f.shown);
     const rises = shown.slice(1, swap).filter((n, i) => n > shown[i] + 0.02).length;
@@ -219,30 +406,40 @@ for (const size of ['desktop', 'phone']) {
 
   if (wide) {
     const games = await at('/games');
+    // The names stay where they are for a pointer: it is the limb that answers, between the name and the trunk.
+    await page.evaluate((part) => (globalThis.__film.part = part), { x: 170, y: games.y - 14, width: 70, height: 28 });
     const point = await film(
       'pointing',
       async () => {
+        await page.waitForTimeout(250);
         await page.mouse.move(700, 450);
         await page.mouse.move(games.x, games.y);
       },
       700,
     );
-    const [was, now] = [point.frames[0].names['/games'], point.frames.at(-1).names['/games']];
-    say(
-      now[1] > was[1] * 1.12,
-      `lens: the name pointed at comes nearer (${was[1].toFixed(0)} to ${now[1].toFixed(0)}px)`,
-    );
-    say(
-      Math.abs(now[0] - games.y) < now[1] / 2,
-      `lens: and stays under the pointer (${(now[0] - games.y).toFixed(1)}px off its middle)`,
-    );
-    const moved = point.after.findIndex((f) => far(f.names['/games'], was) > 0.2);
-    say(moved >= 0 && moved <= 5, `pointing: answered in frame ${moved}`);
+    await page.evaluate(() => (globalThis.__film.part = null));
+    if (PICTURES && lights) {
+      const calm = point.frames.filter((f) => f.at < point.pressed + 200);
+      const wild = Math.max(...calm.map((f) => unlike(f.light, calm[0].light)));
+      const held = point.frames.slice(-12).map((f) => unlike(f.light, calm[0].light));
+      say(
+        Math.min(...held) > wild * 1.5,
+        `hand: the limb of the name pointed at lights up (${Math.min(...held).toFixed(1)}, on its own ${wild.toFixed(1)})`,
+      );
+      const answered = point.frames.find(
+        (f) => f.at > point.pressed + 200 && unlike(f.light, calm[0].light) > wild * 1.2,
+      );
+      say(
+        answered && answered.at - point.pressed < 420,
+        `hand: ${(answered?.at - point.pressed - 250).toFixed(0)} ms after it came`,
+      );
+    }
     const jump = fastest(point.frames);
-    say(jump.by < 20, `pointing: no name jumps (${jump.by.toFixed(1)}px a frame at most)`);
+    say(jump.by < 1, `pointing: the names stay where they are (${jump.by.toFixed(1)}px a frame at most)`);
 
     const go = await film('a place', () => page.mouse.click(games.x, games.y), 1900);
     passage('a place', go);
+    light('a place', go.frames, 24);
     const most = fastest(go.frames);
     say(
       most.by < 20,
@@ -250,6 +447,8 @@ for (const size of ['desktop', 'phone']) {
     );
     await page.mouse.move(900, 700);
     await page.waitForTimeout(800);
+    const off = unlike(await seen(), right);
+    say(off < 9, `a place: the globe has the colours that page has when it is loaded (${off.toFixed(1)} apart of 255)`);
     const back = await film('back', () => page.goBack({ waitUntil: 'commit' }).catch(() => {}), 1900);
     passage('back', back);
     const least = fastest(back.frames);
@@ -258,6 +457,9 @@ for (const size of ['desktop', 'phone']) {
     const button = page.locator('[data-globe-button]');
     const open = await film('opening', () => button.tap(), 1000);
     const [first, last] = [open.frames[0], open.frames.at(-1)];
+    together('opening', open.frames);
+    grows('opening', open.frames);
+    light('opening', open.frames, 0);
     say(last.out && last.shown < 0.02, 'opening: the page has gone');
     say(
       open.frames.slice(1).every((f, i) => f.shown <= open.frames[i].shown + 0.02),
@@ -273,7 +475,13 @@ for (const size of ['desktop', 'phone']) {
       fastest(open.frames).by < 90,
       `opening: no name jumps (${fastest(open.frames).by.toFixed(1)}px a frame at most)`,
     );
+    const all = { x: 0, y: 200, width: 390, height: 520 };
+    await bare('open');
+    const tree = await seen(all);
     const close = await film('closing', () => button.tap(), 1000);
+    together('closing', close.frames);
+    grows('closing', close.frames);
+    light('closing', close.frames, 0);
     say(close.frames.at(-1).shown > 0.99 && !close.frames.at(-1).out, 'closing: the page is back');
     say(
       close.frames.slice(1).every((f, i) => f.shown >= close.frames[i].shown - 0.02),
@@ -304,13 +512,43 @@ for (const size of ['desktop', 'phone']) {
       ),
     );
     say(off < 0.6, `scrolling: the globe is on its own button (${off.toFixed(2)}px off)`);
-    if (PICTURES)
-      say(
-        scroll.frames.every((f) => f.ball === null || f.ball[3] > 40),
-        'scrolling: and drawn in every frame',
-      );
+    light('scrolling', scroll.frames);
     await page.evaluate(() => scrollTo(0, 0));
     await page.waitForTimeout(400);
+
+    // However it was opened it ends as the same tree: with the light's thread held up all the way, and before there is light.
+    if (lights && name === 'chromium') {
+      const held = page.workers()[0].evaluate(() => {
+        const till = Date.now() + 900;
+        while (Date.now() < till);
+      });
+      await button.tap();
+      await held;
+      await page.waitForTimeout(1200);
+      const late = unlike(await seen(all), tree);
+      await page.goto(`${BASE}/library`, { waitUntil: 'load' });
+      await page.waitForSelector('.globe-nav[data-live]', { state: 'attached' });
+      await button.tap();
+      await lit();
+      await page.waitForTimeout(900);
+      const early = unlike(await seen(all), tree);
+      say(
+        late < 9 && early < 9,
+        `opening: it ends as the same tree when the light was held up, and before it was there (${late.toFixed(1)}, ${early.toFixed(1)} apart of 255)`,
+      );
+      await button.tap();
+      await page.waitForTimeout(900);
+      await page.evaluate(() => {
+        globalThis.__canvas = document.querySelector('.globe-nav__water--rest');
+      });
+    }
+
+    await button.tap();
+    await page.waitForTimeout(900);
+    const go = await film('a place', () => page.locator('.globe-nav__pin[data-place="/news"]').tap(), 1900);
+    say(new URL(page.url()).pathname === '/news' && go.frames.at(-1).shown > 0.99, 'a place: the page is there');
+    grows('a place', go.frames);
+    light('a place', go.frames, 0);
 
     // One stroke: up from the globe, along the names, and let go on one.
     if (name === 'chromium') {
@@ -339,17 +577,13 @@ for (const size of ['desktop', 'phone']) {
         `one stroke: up, along and there (${new URL(page.url()).pathname})`,
       );
       say(stroke.frames.at(-1).shown > 0.99, 'one stroke: the page is there');
-    } else {
-      await button.tap();
-      await page.waitForTimeout(700);
-      const go = await film('a place', () => page.locator('.globe-nav__pin[data-place="/games"]').tap(), 1900);
-      say(new URL(page.url()).pathname === '/games' && go.frames.at(-1).shown > 0.99, 'a place: the page is there');
     }
   }
-  say(
-    await page.evaluate(() => globalThis.__canvas === document.querySelector('.globe-nav__water--rest')),
-    'the canvas stayed',
-  );
+  if (lights)
+    say(
+      await page.evaluate(() => globalThis.__canvas === document.querySelector('.globe-nav__water--rest')),
+      'the canvas stayed',
+    );
   await page.waitForTimeout(1500);
   const rest = await page.evaluate(async () => {
     let asked = 0;
