@@ -12,6 +12,7 @@ mod bridge;
 mod client;
 mod document;
 mod late;
+mod pictures;
 mod proxy;
 mod refusal;
 mod visitor;
@@ -104,13 +105,14 @@ impl Site {
             return Some(response);
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
-        if page.full_pictures && visitor.data_saver || page.visitors_only && visitor.session {
+        if page.visitors_only && visitor.session {
             return None;
         }
         // A page that loads no script is the same either way.
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
-        self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+        let saving = visitor.data_saver;
+        self.page(request, Asked { page, address, language, named, has_css, saving }, &visitor).await
     }
 
     /// What a refused request says, or nothing when it has no sentence of the site's.
@@ -140,7 +142,7 @@ impl Site {
         let viewer =
             async { if visitor.session { self.app.viewer(request.headers()).await.map(Some) } else { Some(None) } };
         let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), false));
-        let asked = Asked { page, address, language, named, has_css: true };
+        let asked = Asked { page, address, language, named, has_css: true, saving: visitor.data_saver };
         let drawn = answers.zip(viewer).and_then(|(answers, viewer)| self.documents.part(&asked, &answers, viewer));
         let Some((status, html)) = drawn else { return text(StatusCode::BAD_GATEWAY, "Not drawn") };
         let mut response = Response::new(Either::Left(Full::new(html)));

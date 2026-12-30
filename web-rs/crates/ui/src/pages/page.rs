@@ -29,8 +29,6 @@ pub struct Page {
     pub member_asks: Option<fn(&Address) -> Vec<String>>,
     /// Its frame is its own: it is not drawn inside the site's.
     pub bare: bool,
-    /// React draws it for a reader saving data, whose pictures it asks for smaller.
-    pub full_pictures: bool,
     /// React draws it for a reader with a session, and nothing is asked for it first.
     pub visitors_only: bool,
     /// A list the build took from the React app's modules (`scripts/web-rs/data.ts`), answered after [`Page::asks`].
@@ -66,7 +64,6 @@ pub const PAGE: Page = Page {
     asks: None,
     member_asks: None,
     bare: false,
-    full_pictures: false,
     visitors_only: false,
     data: None,
     early: false,

@@ -175,7 +175,6 @@ pub static PAGES: &[Page] = &[
         kept: Kept::Shortly,
         script: true,
         parts: &["posts"],
-        full_pictures: true,
         data: Some("feed"),
         draw: home::page,
         early: true,
@@ -295,7 +294,6 @@ pub static PAGES: &[Page] = &[
         kept: Kept::Shortly,
         script: true,
         parts: &["games"],
-        full_pictures: true,
         // Drawn for each request: the address's filters change it.
         asks: Some(|_| Vec::new()),
         member_asks: Some(|_| vec!["/api/games/library".to_owned()]),
