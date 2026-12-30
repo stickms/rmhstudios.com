@@ -1870,6 +1870,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "temple-of-joy"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2123,6 +2133,16 @@ dependencies = [
  "getrandom",
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "versecraft"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
