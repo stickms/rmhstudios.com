@@ -18,12 +18,12 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const STILL_OLD: Record<string, string> = {
   account: '/connect',
   admin: [
-'/albums/$ /albums /blog/$/edit /blog /blog/new',
-'/canvas /daily-puzzles /deepseek /email',
-'/emoji-packs /library /medschools /outbox',
-'/patch-notes /predictions /qotd /reading /redemptions /release-notes',
-'/rideshare /slice-it-content /slice-it /speedruns /studio-challenges',
-'/sweeps /user-builds /webhooks',
+    '/albums/$ /albums /blog/$/edit /blog /blog/new',
+    '/canvas /daily-puzzles /deepseek /email',
+    '/emoji-packs /library /medschools /outbox',
+    '/patch-notes /predictions /qotd /reading /redemptions /release-notes',
+    '/rideshare /slice-it-content /slice-it /speedruns /studio-challenges',
+    '/sweeps /user-builds /webhooks',
   ].join(' '),
   advent: '.',
   blog: '/$',

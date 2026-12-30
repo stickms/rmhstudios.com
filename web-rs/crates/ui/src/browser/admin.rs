@@ -19,6 +19,7 @@ use crate::islands::toast;
 pub fn attach() {
     let Ok(Some(desk)) = document().query_selector("[data-desk]") else { return };
     local_times(&desk);
+    in_view(&desk);
     super::admin_queues::attach(&desk);
     super::admin_profiler::attach(&desk);
     let heard = desk.clone();
@@ -44,6 +45,20 @@ pub fn attach() {
             },
             Duration::from_secs(seconds.max(5)),
         );
+    }
+}
+
+/// The index, which scrolls by itself, opens with this page in sight, and so does what a link pointed at.
+fn in_view(desk: &Element) {
+    if let Some(index) = find::<HtmlElement>(desk, ".dk-index")
+        && let Some(current) = find::<HtmlElement>(&index, "[aria-current=page]")
+    {
+        index.set_scroll_top(current.offset_top() - index.client_height() / 2);
+    }
+    if let Some(marked) = find::<Element>(desk, ".dk-focus") {
+        let centre = web_sys::ScrollIntoViewOptions::new();
+        centre.set_block(web_sys::ScrollLogicalPosition::Center);
+        marked.scroll_into_view_with_scroll_into_view_options(&centre);
     }
 }
 

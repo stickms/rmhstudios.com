@@ -454,8 +454,19 @@ pub(crate) fn num_cell(value: f64) -> AnyView {
     view! { <td data-num="" data-v=value.to_string()>{said}</td> }.into_any()
 }
 
+/// How many columns `n` cards fill without leaving one alone.
+pub(crate) fn columns(n: usize) -> String {
+    let cols = match n {
+        0..=4 => n.max(1),
+        5 | 6 | 9 => 3,
+        _ => 4,
+    };
+    format!("--cols:{cols}")
+}
+
 /// Large figures over small labels: `(label, value, note)`.
 pub(crate) fn stats(of: Vec<(String, String, String)>) -> AnyView {
+    let cols = columns(of.len());
     let of = of
         .into_iter()
         .map(|(label, value, note)| {
@@ -468,7 +479,7 @@ pub(crate) fn stats(of: Vec<(String, String, String)>) -> AnyView {
             }
         })
         .collect_view();
-    view! { <dl class="dk-stats">{of}</dl> }.into_any()
+    view! { <dl class="dk-stats" style=cols>{of}</dl> }.into_any()
 }
 
 /// A bar chart of `(label, value)`, readable as a list: each bar says its own figure.
