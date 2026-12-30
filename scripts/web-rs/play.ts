@@ -34,6 +34,13 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
+  /** A page only a member gets (`app/routes/<id>.tsx` redirects anyone else). */
+  signedIn?: boolean;
+  /** For a page the catalog does not list: its title, which also names it, and its `robots`. */
+  title?: string;
+  robots?: string;
+  /** Catalogs the page reads besides the feature's own. */
+  namespaces?: string[];
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -104,6 +111,11 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
+function headOf(id: string, feature: FeatureManifest, own: PageFile): HeadInput {
+  if (!own.title) return feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
+  return { meta: [{ title: own.title }, ...(own.robots ? [{ name: 'robots', content: own.robots }] : [])] };
+}
+
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
@@ -119,10 +131,12 @@ async function page(id: string, files: Map<string, Buffer>) {
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    head: renderHead([root, headOf(id, feature, own)]),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
-    namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
+    namespaces: [...new Set([...feature.namespaces, ...(own.namespaces ?? []), 'shared', 'games-hub'])],
+    name: own.title?.split(' | ')[0],
+    signedIn: own.signedIn ?? false,
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {
@@ -155,6 +169,8 @@ export async function writePlay(server: string): Promise<number> {
   const text = JSON.stringify(games);
   writeFileSync(join(out, 'play.json'), text);
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 8);
-  console.log(`[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`);
+  console.log(
+    `[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`,
+  );
   return games.length;
 }

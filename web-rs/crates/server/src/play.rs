@@ -11,6 +11,7 @@ use bytes::Bytes;
 use http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use site_ui::address::{Address, href};
 use site_ui::viewer::User;
 
 use crate::bridge::Bridge;
@@ -32,8 +33,40 @@ pub struct Game {
     preload: Vec<String>,
     css: String,
     cover: String,
+    /// What it is called where the catalog does not say.
+    #[serde(default)]
+    name: Option<String>,
+    /// Only a member gets the page; anyone else is sent to sign in, as its route does (`app/routes/<id>.tsx`).
+    #[serde(default, rename = "signedIn")]
+    signed_in: bool,
     #[serde(skip)]
     script: Script,
+}
+
+impl Game {
+    /// Where a reader who may not have the page goes. An invite (`?lobby=`) is kept through the sign-in
+    /// (`lobbyReturnPath`, `lib/lobby-link.ts`).
+    pub fn gate(&self, query: Option<&str>, user: Option<&User>) -> Option<String> {
+        if !self.signed_in || user.is_some() {
+            return None;
+        }
+        let address = Address::matched("/", "/", query);
+        let lobby = address.as_ref().and_then(|address| lobby_code(address.query("lobby")?));
+        let back = match lobby {
+            // A code has nothing to encode.
+            Some(code) => [&self.path, "?lobby=", code].concat(),
+            None => self.path.clone(),
+        };
+        Some(href("/login", &[("callbackURL", Some(&back))]))
+    }
+}
+
+/// `sanitizeLobbyCode`: `^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$`.
+fn lobby_code(code: &str) -> Option<&str> {
+    let good = (3..=32).contains(&code.len())
+        && code.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+    good.then_some(code)
 }
 
 /// Its files under `/assets/rs/`.
@@ -150,7 +183,7 @@ impl Games {
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
-        let name = game.title["title"].as_str().unwrap_or(&game.id);
+        let name = game.title["title"].as_str().or(game.name.as_deref()).unwrap_or(&game.id);
         let _ = write!(
             html,
             concat!(
@@ -228,6 +261,24 @@ mod tests {
         }
         // Nothing of the site's sheets or script.
         assert!(!page.contains("/assets/site.css") && !page.contains("data-rmh-site") && !page.contains("play-words"));
+    }
+
+    #[test]
+    fn a_members_page_sends_others_to_sign_in() {
+        let game: Game = serde_json::from_value(json!({
+            "id": "balatro", "path": "/balatro", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
+            "preload": [], "css": "", "cover": "", "signedIn": true
+        }))
+        .unwrap();
+        let to = |query| game.gate(query, None).unwrap();
+        assert_eq!(to(None), "/login?callbackURL=%2Fbalatro");
+        assert_eq!(to(Some("lobby=+AB12CD+&x=1")), "/login?callbackURL=%2Fbalatro%3Flobby%3DAB12CD");
+        for bad in ["lobby=a%26b", "lobby=..%2F..", "lobby=ab", "lobby=https%3A%2F%2Fx", "other=AB12CD"] {
+            assert_eq!(to(Some(bad)), "/login?callbackURL=%2Fbalatro", "{bad}");
+        }
+        assert_eq!(game.gate(None, Some(&User::default())), None);
+        let open = games("open");
+        assert_eq!(open.find("/a-game").unwrap().gate(None, None), None);
     }
 
     #[test]
