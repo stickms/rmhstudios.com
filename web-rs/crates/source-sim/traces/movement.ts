@@ -2,13 +2,23 @@
  * Records `playerMove` over a made world with seeded inputs, for `tests/movement_traces.rs`.
  * Run with `web-rs/crates/source-sim/traces/run.sh movement`.
  */
-import * as C from '../../../../lib/tf2-game/core/constants';
-import type { UserCmd } from '../../../../lib/tf2-game/core/types';
-import { emptyUserCmd } from '../../../../lib/tf2-game/core/types';
-import { boxBrush, BoxWorld, rampBrush, waterBrush, type Brush } from '../../../../lib/tf2-game/sim/__fixtures__/box-world';
-import { playerMove } from '../../../../lib/tf2-game/sim/movement';
-import { createMoveState, type MoveContext, type MoveState } from '../../../../lib/tf2-game/sim/movement-types';
-import { hashNumbers, hashString, rng, writeFixture } from './record';
+import * as C from "../../../../lib/tf2-game/core/constants";
+import type { UserCmd } from "../../../../lib/tf2-game/core/types";
+import { emptyUserCmd } from "../../../../lib/tf2-game/core/types";
+import {
+  boxBrush,
+  BoxWorld,
+  rampBrush,
+  waterBrush,
+  type Brush,
+} from "../../../../lib/tf2-game/sim/__fixtures__/box-world";
+import { playerMove } from "../../../../lib/tf2-game/sim/movement";
+import {
+  createMoveState,
+  type MoveContext,
+  type MoveState,
+} from "../../../../lib/tf2-game/sim/movement-types";
+import { hashNumbers, hashString, rng, writeFixture } from "./record";
 
 const v = (x: number, y: number, z: number) => ({ x, y, z });
 
@@ -22,30 +32,82 @@ function world(seed: number): Brush[] {
     boxBrush(v(-1024, -1056, 0), v(1024, -1024, 512)),
     boxBrush(v(-1024, 1024, 0), v(1024, 1056, 512)),
   ];
-  const surfaces = ['concrete', 'metal', 'ice', 'sand', 'wood'];
+  const surfaces = ["concrete", "metal", "ice", "sand", "wood"];
   // Clutter near the middle, so a wandering player meets it.
   for (let i = 0; i < 70; i++) {
     const x = int(-640, 600);
     const y = int(-640, 600);
     const surfaceName = surfaces[int(0, 4)]!;
     const kind = int(0, 9);
-    if (kind === 0) b.push(rampBrush(x, x + int(64, 256), y, y + int(64, 192), 0, int(16, 220), { surfaceName }));
+    if (kind === 0)
+      b.push(
+        rampBrush(x, x + int(64, 256), y, y + int(64, 192), 0, int(16, 220), {
+          surfaceName,
+        }),
+      );
     else if (kind === 1) {
       const rise = int(6, 20);
-      for (let s = 0; s < 6; s++) b.push(boxBrush(v(x + s * 24, y, 0), v(x + (s + 1) * 24, y + 96, rise * (s + 1)), { surfaceName }));
-    } else if (kind === 2) b.push(boxBrush(v(x, y, int(50, 100)), v(x + int(64, 192), y + int(64, 192), 130), { surfaceName }));
-    else if (kind === 3) b.push(boxBrush(v(x, y, 0), v(x + int(8, 160), y + int(8, 160), int(4, 18)), { surfaceName }));
-    else if (kind === 4) b.push(boxBrush(v(x, y, 0), v(x + 49, y + 49, 82), { entity: 2 + int(0, 3), contents: C.CONTENTS_MONSTER }));
-    else if (kind === 5) b.push(boxBrush(v(x, y, 0), v(x + 96, y + 16, 128), { contents: r() < 0.5 ? C.CONTENTS_REDTEAM : C.CONTENTS_BLUETEAM }));
-    else if (kind === 6) b.push(waterBrush(v(x, y, 0), v(x + 256, y + 256, int(20, 200))));
-    else b.push(boxBrush(v(x, y, 0), v(x + int(32, 128), y + int(32, 128), int(16, 120)), { surfaceName }));
+      for (let s = 0; s < 6; s++)
+        b.push(
+          boxBrush(
+            v(x + s * 24, y, 0),
+            v(x + (s + 1) * 24, y + 96, rise * (s + 1)),
+            { surfaceName },
+          ),
+        );
+    } else if (kind === 2)
+      b.push(
+        boxBrush(
+          v(x, y, int(50, 100)),
+          v(x + int(64, 192), y + int(64, 192), 130),
+          { surfaceName },
+        ),
+      );
+    else if (kind === 3)
+      b.push(
+        boxBrush(v(x, y, 0), v(x + int(8, 160), y + int(8, 160), int(4, 18)), {
+          surfaceName,
+        }),
+      );
+    else if (kind === 4)
+      b.push(
+        boxBrush(v(x, y, 0), v(x + 49, y + 49, 82), {
+          entity: 2 + int(0, 3),
+          contents: C.CONTENTS_MONSTER,
+        }),
+      );
+    else if (kind === 5)
+      b.push(
+        boxBrush(v(x, y, 0), v(x + 96, y + 16, 128), {
+          contents: r() < 0.5 ? C.CONTENTS_REDTEAM : C.CONTENTS_BLUETEAM,
+        }),
+      );
+    else if (kind === 6)
+      b.push(waterBrush(v(x, y, 0), v(x + 256, y + 256, int(20, 200))));
+    else
+      b.push(
+        boxBrush(
+          v(x, y, 0),
+          v(x + int(32, 128), y + int(32, 128), int(16, 120)),
+          { surfaceName },
+        ),
+      );
   }
   if (seed % 3 === 0) b.push(waterBrush(v(-512, -512, 0), v(512, 0, 150)));
-  if (seed % 5 === 0) b.push(boxBrush(v(0, 0, 0), v(400, 400, 60), { contents: C.CONTENTS_SLIME, surfaceName: 'slime' }));
+  if (seed % 5 === 0)
+    b.push(
+      boxBrush(v(0, 0, 0), v(400, 400, 60), {
+        contents: C.CONTENTS_SLIME,
+        surfaceName: "slime",
+      }),
+    );
   return b;
 }
 
-const SURFACES: Record<string, { friction: number; jumpFactor: number; maxSpeedFactor: number }> = {
+const SURFACES: Record<
+  string,
+  { friction: number; jumpFactor: number; maxSpeedFactor: number }
+> = {
   ice: { friction: 0.1, jumpFactor: 1, maxSpeedFactor: 1 },
   sand: { friction: 0.9, jumpFactor: 0.8, maxSpeedFactor: 0.85 },
 };
@@ -61,12 +123,49 @@ export function stateNumbers(s: MoveState): number[] {
   o.push(s.viewOffsetZ);
   vec(s.punchAngle);
   vec(s.punchAngleVel);
-  o.push(s.flags, s.groundEntity, s.fallVelocity, s.gravity, s.surfaceFriction, hashString(s.surfaceName), s.maxSpeed);
-  o.push(s.oldButtons, s.oldForwardMove, +s.ducked, +s.ducking, s.duckTime, s.duckTimer, s.airDucked);
-  o.push(s.airDash, +s.jumping, s.scoutHype, s.waterLevel, s.waterType, s.waterJumpTime);
+  o.push(
+    s.flags,
+    s.groundEntity,
+    s.fallVelocity,
+    s.gravity,
+    s.surfaceFriction,
+    hashString(s.surfaceName),
+    s.maxSpeed,
+  );
+  o.push(
+    s.oldButtons,
+    s.oldForwardMove,
+    +s.ducked,
+    +s.ducking,
+    s.duckTime,
+    s.duckTimer,
+    s.airDucked,
+  );
+  o.push(
+    s.airDash,
+    +s.jumping,
+    s.scoutHype,
+    s.waterLevel,
+    s.waterType,
+    s.waterJumpTime,
+  );
   vec(s.waterJumpVel);
-  o.push(s.swimSoundTime, s.stepSoundTime, s.stepSkip, s.stuckLast, +s.passingThroughEnemies, +s.gameMoved);
-  o.push(s.conds, s.stunAmount, +s.stunForwardOnly, s.stunLerpTarget, s.lastMovementStunChange, +s.stunNeedsFadeOut);
+  o.push(
+    s.swimSoundTime,
+    s.stepSoundTime,
+    s.stepSkip,
+    s.stuckLast,
+    +s.passingThroughEnemies,
+    +s.gameMoved,
+  );
+  o.push(
+    s.conds,
+    s.stunAmount,
+    +s.stunForwardOnly,
+    s.stunLerpTarget,
+    s.lastMovementStunChange,
+    +s.stunNeedsFadeOut,
+  );
   return o;
 }
 
@@ -163,7 +262,16 @@ function scenario(seed: number, ticks: number) {
       cmd.viewAngles = v(int(-890, 890) / 10, int(-1800, 1800) / 10, 0);
       yawRate = r() < 0.4 ? int(-60, 60) / 10 : 0;
       // [first tick, forward, side, up, buttons, pitch, yaw, yaw a tick]
-      cmds.push([t, cmd.forwardMove, cmd.sideMove, cmd.upMove, cmd.buttons, cmd.viewAngles.x, cmd.viewAngles.y, yawRate]);
+      cmds.push([
+        t,
+        cmd.forwardMove,
+        cmd.sideMove,
+        cmd.upMove,
+        cmd.buttons,
+        cmd.viewAngles.x,
+        cmd.viewAngles.y,
+        yawRate,
+      ]);
     }
     cmd.viewAngles.y += yawRate;
 
@@ -179,7 +287,8 @@ function scenario(seed: number, ticks: number) {
         p.velocity = [int(-900, 900), int(-900, 900), int(-200, 1200)];
         p.gameMoved = r() < 0.5;
       } else if (kind === 4) p.attrs = int(0, 12);
-      else if (kind === 5) p.moveType = r() < 0.2 ? C.MOVETYPE_NOCLIP : C.MOVETYPE_WALK;
+      else if (kind === 5)
+        p.moveType = r() < 0.2 ? C.MOVETYPE_NOCLIP : C.MOVETYPE_WALK;
       else if (kind === 6) p.dead = r() < 0.3;
       else if (kind === 7) p.frozen = r() < 0.3;
       else if (kind === 8) p.gravity = [0, 0.5, 2][int(0, 2)]!;
@@ -195,7 +304,8 @@ function scenario(seed: number, ticks: number) {
       if (p.attrs !== undefined) setAttrs(s, p.attrs);
       if (p.moveType !== undefined) s.moveType = p.moveType;
       if (p.dead !== undefined) s.dead = p.dead;
-      if (p.frozen !== undefined) s.flags = p.frozen ? s.flags | C.FL_FROZEN : s.flags & ~C.FL_FROZEN;
+      if (p.frozen !== undefined)
+        s.flags = p.frozen ? s.flags | C.FL_FROZEN : s.flags & ~C.FL_FROZEN;
       if (p.gravity !== undefined) s.gravity = p.gravity;
       if (p.maxSpeed !== undefined) s.maxSpeed = p.maxSpeed;
     }

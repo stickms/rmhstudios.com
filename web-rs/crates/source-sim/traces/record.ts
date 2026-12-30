@@ -2,7 +2,7 @@
  * The recorder's half of the tick-by-tick comparison: hashes of f64 bit patterns, a seeded
  * generator for inputs, and writing a fixture. `tests/support` reads what this writes.
  */
-import { writeFileSync } from 'node:fs';
+import { writeFileSync } from "node:fs";
 
 const buf = new DataView(new ArrayBuffer(8));
 
@@ -10,12 +10,14 @@ const buf = new DataView(new ArrayBuffer(8));
 export function hashNumbers(values: readonly number[], h = 0x811c9dc5): number {
   for (const v of values) {
     buf.setFloat64(0, Number.isNaN(v) ? NaN : v + 0, true);
-    for (let i = 0; i < 8; i++) h = Math.imul(h ^ buf.getUint8(i), 0x01000193) >>> 0;
+    for (let i = 0; i < 8; i++)
+      h = Math.imul(h ^ buf.getUint8(i), 0x01000193) >>> 0;
   }
   return h >>> 0;
 }
 
-export const hashString = (s: string): number => hashNumbers([...s].map((c) => c.charCodeAt(0)));
+export const hashString = (s: string): number =>
+  hashNumbers([...s].map((c) => c.charCodeAt(0)));
 
 /** mulberry32: inputs only, never part of what is compared. */
 export function rng(seed: number): () => number {
@@ -30,5 +32,5 @@ export function rng(seed: number): () => number {
 }
 
 export function writeFixture(path: string, value: unknown): void {
-  writeFileSync(path, JSON.stringify(value) + '\n');
+  writeFileSync(path, JSON.stringify(value) + "\n");
 }

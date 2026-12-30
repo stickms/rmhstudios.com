@@ -3754,3 +3754,6 @@ docs/announcements/
 # line count reports the writing rather than the wrap (docs/autonomous/sprint-16/plan.md §Reporting).
 /docs/autonomous/sprint-16/
 /lib/db/schema/uniques.ts
+
+# Numbers recorded from the TypeScript for the Rust tests (machine-written).
+web-rs/crates/source-sim/tests/fixtures/

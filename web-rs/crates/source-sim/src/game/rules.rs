@@ -254,16 +254,14 @@ impl GameRules {
                 }
             }
             GR_STATE_STALEMATE => self.check_respawn_waves(world),
-            GR_STATE_TEAM_WIN => {
-                if t > self.state_transition_time {
-                    if self.game_over && !self.options.loop_forever {
-                        self.transition(world, GR_STATE_GAME_OVER);
-                    } else {
-                        if self.game_over {
-                            self.reset_game(world);
-                        }
-                        self.transition(world, GR_STATE_PREROUND);
+            GR_STATE_TEAM_WIN if t > self.state_transition_time => {
+                if self.game_over && !self.options.loop_forever {
+                    self.transition(world, GR_STATE_GAME_OVER);
+                } else {
+                    if self.game_over {
+                        self.reset_game(world);
                     }
+                    self.transition(world, GR_STATE_PREROUND);
                 }
             }
             _ => {}

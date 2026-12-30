@@ -2003,6 +2003,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
 }
 
 /// ClipVelocity: slide `v` along a plane.
+#[allow(clippy::neg_multiply)] // as the TypeScript has it
 fn clip_velocity(v: Vec3, normal: Vec3, overbounce: f64, redirect: f64) -> Vec3 {
     let into = dot(v, normal);
     let backoff = into * overbounce;

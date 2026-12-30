@@ -187,14 +187,7 @@ impl BitWriter {
     pub fn write_quantized(&mut self, v: f64, min: f64, max: f64, bits: u32) {
         let steps = pow2(bits) - 1.0;
         let t = if v.is_finite() { (v - min) / (max - min) } else { 0.0 };
-        let t = if t < 0.0 {
-            0.0
-        } else if t > 1.0 {
-            1.0
-        } else {
-            t
-        };
-        self.write_bits(to_uint32(js::round(t * steps)), bits);
+        self.write_bits(to_uint32(js::round(t.clamp(0.0, 1.0) * steps)), bits);
     }
 
     pub fn write_angle(&mut self, deg: f64, bits: u32) {

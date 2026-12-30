@@ -67,3 +67,21 @@ cd web-rs && cargo test -p source-formats -p source-sim -p source-render -p sour
 
 A test that needs real game files reads a Steam install from `TF2_ROOT` and skips without it, as
 `vitest.tf2.config.ts`'s do. No game content is committed.
+
+## The game: what is written (tf2-b)
+
+| Written, and compared with the TypeScript on recorded inputs                                        | Not yet written                                                         |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `game::movement` (movement and class speeds), `game::conditions`                                    | weapons, projectiles, buildings, items and loadouts                     |
+| `game::rules` (the round state machine and respawn waves), `game::damage_push`, `game::damage_info` | the damage pipeline, players, the entity world, map entities and I/O    |
+| `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}`                     | game modes and objectives, world capture, prediction, the game data     |
+| `net::clock`                                                                                        | the server's match host and runner, lag compensation, the server binary |
+
+Until the right column is written, matches run on the TypeScript; nothing switches to Rust.
+
+`sim::events` is not yet `events::SimEvent`'s variants: the codec takes `net::event_codec::WireEvent`, a type and
+its keys in the order written, which is what the bytes are made of.
+
+The recordings are made by `crates/source-sim/traces/*.ts` and committed under `tests/fixtures/`. After a change to
+the TypeScript they cover, record again (`crates/source-sim/traces/run.sh movement`, and `net`, `rules`,
+`gen-schema`, which writes `src/net/schema_tables.rs`) and mend the Rust until the tests pass.
