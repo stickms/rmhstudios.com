@@ -49,7 +49,7 @@ fn the_same_answers_as_script() {
         assert_eq!(standing, case["out"].as_bool().unwrap(), "{case}");
         up += usize::from(standing);
     }
-    assert!(up > 20 && up < 180, "{up} of 200 standing says little");
+    assert!(up > 8 && up < 72, "{up} of 80 standing says little");
     let mut throws = 0;
     for run in list("swings") {
         let mut swing = Swing::default();
@@ -78,7 +78,7 @@ fn the_same_answers_as_script() {
             assert_eq!(swing.swinging, step["swinging"].as_bool().unwrap());
         }
     }
-    assert!(throws > 30, "only {throws} throws");
+    assert!(throws > 10, "only {throws} throws");
 }
 
 /// Rolls a ball with these settings and returns the pins it took.

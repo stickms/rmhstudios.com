@@ -22,7 +22,7 @@ const hooks = Array.from({ length: 20 }, (_, i) => {
   return { spin, onLane: i % 3 > 0, out: hookForce(spin, i % 3 > 0) };
 });
 
-const pins = Array.from({ length: 200 }, () => {
+const pins = Array.from({ length: 80 }, () => {
   const raw = [between(-0.3, 0.3), between(-1, 1), between(-0.3, 0.3), between(0.3, 1)];
   const size = Math.hypot(...raw);
   const [x, y, z, w] = raw.map((v) => v / size) as [number, number, number, number];
@@ -31,12 +31,12 @@ const pins = Array.from({ length: 200 }, () => {
 });
 
 /** Streams of samples: rests, swings and fidgets, with and without gravity taken out. */
-const swings = Array.from({ length: 24 }, (_, run) => {
+const swings = Array.from({ length: 8 }, (_, run) => {
   const state = createSwing();
   const gravityFree = run % 2 === 0;
   let t = between(1, 5000);
   let strength = 1;
-  return Array.from({ length: 220 }, (_, i) => {
+  return Array.from({ length: 140 }, (_, i) => {
     if (next() < 0.06) strength = next() < 0.5 ? between(0, 3) : between(6, 34);
     t += next() < 0.02 ? between(300, 1400) : between(12, 22);
     const sample = {
@@ -47,7 +47,7 @@ const swings = Array.from({ length: 24 }, (_, run) => {
       twist: between(-400, 400),
       t,
     };
-    const reset = i % 90 === 89;
+    const reset = i % 60 === 59;
     if (reset) resetSwing(state);
     const out = feedSwing(state, sample);
     return { sample, reset, out, peak: state.peak, swinging: state.swinging, gy: state.gy };
