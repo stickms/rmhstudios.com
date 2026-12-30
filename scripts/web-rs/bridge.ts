@@ -297,6 +297,10 @@ const bridge = {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+    // The plat map of RMHHomes (components/homes/index/plat-widget.ts).
+    'homes-plat': { src: widget('components/homes/index/plat-widget.ts') },
+    // The trip map of the rider and driver apps (lib/rideshare/map-widget.ts).
+    'cars-map': { src: widget('lib/rideshare/map-widget.ts') },
   },
 };
 

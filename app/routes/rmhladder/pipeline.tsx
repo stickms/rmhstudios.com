@@ -15,7 +15,7 @@ import { CalendarDays, Download, GitPullRequestArrow, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db.server';
-import { listApplications, type QueriesDb } from '@/lib/rmhladder/server/queries';
+import { loadPipeline } from '@/lib/rmhladder/pipeline.server';
 import {
   updateApplication,
   type ActionsDb,
@@ -37,7 +37,6 @@ import { Select } from '@/components/rmhladder/ui/select';
 import { Textarea } from '@/components/rmhladder/ui/textarea';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
-const queriesDb = db as unknown as QueriesDb;
 const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
@@ -47,24 +46,7 @@ const fetchApplications = createServerFn({ method: 'GET' }).handler(async () => 
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user)
     throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/pipeline' } });
-  const [applications, resumes] = await Promise.all([
-    listApplications(queriesDb, session.user.id),
-    db.ladderResume.findMany({
-      where: { userId: session.user.id },
-      select: {
-        id: true,
-        name: true,
-        activeVersion: { select: { id: true, filename: true, versionNumber: true } },
-      },
-      orderBy: { updatedAt: 'desc' },
-    }),
-  ]);
-  return {
-    applications,
-    resumeVersions: resumes.flatMap((resume) =>
-      resume.activeVersion ? [{ ...resume.activeVersion, resumeName: resume.name }] : [],
-    ),
-  };
+  return loadPipeline(session.user.id);
 });
 
 const doUpdateApplication = createServerFn({ method: 'POST' })

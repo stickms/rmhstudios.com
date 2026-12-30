@@ -32,7 +32,24 @@ wasm_split_helpers = { version = "0.2", optional = true }
 [dependencies.web-sys]
 version = "0.3"
 optional = true
-features = ["Document", "Element", "Event", "EventTarget", "HtmlElement", "Window"]
+features = [
+    "CssStyleDeclaration",
+    "Document",
+    "DomRect",
+    "Element",
+    "Event",
+    "EventTarget",
+    "Geolocation",
+    "HtmlElement",
+    "HtmlInputElement",
+    "KeyboardEvent",
+    "Navigator",
+    "Node",
+    "PositionOptions",
+    "ScrollBehavior",
+    "ScrollToOptions",
+    "Window",
+]
 
 [lints]
 workspace = true

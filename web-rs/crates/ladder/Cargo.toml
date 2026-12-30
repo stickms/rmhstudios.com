@@ -8,7 +8,7 @@ publish.workspace = true
 # As site-ui: `ssr` draws the pages on the server, `hydrate` is their behaviour in the browser.
 [features]
 default = ["ssr"]
-ssr = ["leptos/ssr", "site-ui/ssr"]
+ssr = ["leptos/ssr", "site-ui/ssr", "dep:regex", "dep:url", "dep:icu_normalizer"]
 hydrate = [
     "leptos/hydrate",
     "site-ui/hydrate",
@@ -24,6 +24,9 @@ leptos = { workspace = true, features = ["islands"] }
 serde.workspace = true
 serde_json.workspace = true
 site-ui = { path = "../ui", default-features = false }
+regex = { version = "1", optional = true }
+url = { version = "2", optional = true }
+icu_normalizer = { version = "2", optional = true }
 js-sys = { version = "0.3", optional = true }
 wasm-bindgen = { version = "0.2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
@@ -32,7 +35,44 @@ wasm_split_helpers = { version = "0.2", optional = true }
 [dependencies.web-sys]
 version = "0.3"
 optional = true
-features = ["Document", "Element", "Event", "EventTarget", "HtmlElement", "Window"]
+features = [
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "HtmlElement",
+    "Window",
+    "UrlSearchParams",
+    "Performance",
+    "HtmlCollection",
+    "Blob",
+    "File",
+    "FileList",
+    "FormData",
+    "HtmlTemplateElement",
+    "CustomEvent",
+    "DocumentFragment",
+    "DomPoint",
+    "DomTokenList",
+    "History",
+    "HtmlDetailsElement",
+    "HtmlDialogElement",
+    "HtmlInputElement",
+    "HtmlSelectElement",
+    "HtmlTextAreaElement",
+    "IntersectionObserver",
+    "IntersectionObserverEntry",
+    "IntersectionObserverInit",
+    "KeyboardEvent",
+    "Location",
+    "Navigator",
+    "Node",
+    "NodeList",
+    "SvgElement",
+    "SvgGeometryElement",
+    "SvgPathElement",
+    "SvgPoint",
+]
 
 [lints]
 workspace = true

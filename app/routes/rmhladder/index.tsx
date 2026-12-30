@@ -10,16 +10,13 @@ import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { auth } from '@/lib/auth';
-import { db } from '@/lib/db.server';
-import { getOverview, listJobs, type QueriesDb } from '@/lib/rmhladder/server/queries';
+import { readFrontLedger } from '@/lib/rmhladder/server/jobs.server';
 import { LandingPage } from '@/components/rmhladder/front/LandingPage';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 import boardCss from '@/components/rmhladder/front/index.css?url';
 // The board headline is IBM Plex Sans Condensed (preloaded by the site route); DM Mono sets the flap cells.
 import dmMonoLatin from '@/app/fonts/vendor/@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2?url';
-
-const queriesDb = db as unknown as QueriesDb;
 
 // The front is a public page: its headline, method and tools are printed copy, so a database that cannot answer costs
 // the board's rows, not the page. (The working app pages still treat a failed lookup as an error.)
@@ -34,23 +31,7 @@ const fetchOverview = createServerFn({ method: 'GET' }).handler(async () => {
 async function readLedger() {
   const request = getRequest();
   const session = await auth.api.getSession({ headers: request.headers });
-  const userId = session?.user?.id ?? null;
-  const adminRow = userId
-    ? await db.user.findUnique({ where: { id: userId }, select: { isAdmin: true } })
-    : null;
-  const isAdmin = adminRow?.isAdmin === true;
-  const [overview, top, expiring] = await Promise.all([
-    getOverview(queriesDb, userId, { includeAdminStats: isAdmin }),
-    listJobs(queriesDb, userId, { sort: 'relevance', take: 8 }),
-    listJobs(queriesDb, userId, { preset: 'expiring', sort: 'deadline', take: 8 }),
-  ]);
-  return {
-    overview,
-    topRows: top.rows,
-    expiringRows: expiring.rows,
-    isAdmin,
-    isAuthenticated: Boolean(userId),
-  };
+  return readFrontLedger(session?.user?.id ?? null);
 }
 
 export const Route = createFileRoute('/rmhladder/')({

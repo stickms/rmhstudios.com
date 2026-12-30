@@ -12,9 +12,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { fetchJobsSchema, setJobActionSchema } from '@/lib/rmhladder/server-fn-schemas.server';
 import { auth } from '@/lib/auth';
-import { db } from '@/lib/db.server';
-import { listJobs, type QueriesDb, type ListJobsFilters, type JobRow } from '@/lib/rmhladder/server/queries';
-import { setJobAction, type ActionsDb, type JobActionValue } from '@/lib/rmhladder/server/actions';
+import { type ListJobsFilters, type JobRow } from '@/lib/rmhladder/server/queries';
+import { type JobActionValue } from '@/lib/rmhladder/server/actions';
+import { readJobs, trackJob } from '@/lib/rmhladder/server/jobs.server';
 import { ArrivalStrip } from '@/components/rmhladder/jobs/ArrivalStrip';
 import { FilterRail } from '@/components/rmhladder/jobs/FilterRail';
 import { LedgerTable } from '@/components/rmhladder/jobs/LedgerTable';
@@ -31,18 +31,12 @@ import { useTranslation } from 'react-i18next';
 
 // ── Server functions ─────────────────────────────────────────────────────────
 
-// Cast the database client to the structural interfaces used by the query layer.
-// The real client satisfies the interface at runtime; TypeScript's strict
-// function-parameter variance makes a direct assignment fail.
-const queriesDb = db as unknown as QueriesDb;
-const actionsDb = db as unknown as ActionsDb;
-
 const fetchJobs = createServerFn({ method: 'GET' })
   .validator((input: unknown) => fetchJobsSchema.parse(input))
   .handler(async ({ data: filters }) => {
     const request = getRequest();
     const session = await auth.api.getSession({ headers: request.headers });
-    const result = await listJobs(queriesDb, session?.user?.id ?? null, filters);
+    const result = await readJobs(session?.user?.id ?? null, filters);
     return { ...result, isAuthenticated: Boolean(session?.user) };
   });
 
@@ -52,7 +46,7 @@ const doSetJobAction = createServerFn({ method: 'POST' })
     const request = getRequest();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/jobs' } });
-    return setJobAction(actionsDb, session.user.id, data.jobId, data.action);
+    return trackJob(session.user.id, data.jobId, data.action);
   });
 
 // ── Route definition ─────────────────────────────────────────────────────────

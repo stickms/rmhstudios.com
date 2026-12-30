@@ -2,7 +2,10 @@
 //! code only through `#[wasm_split]` so that no other page fetches it.
 
 mod drive;
+mod live;
+mod net;
 mod ride;
+mod search;
 mod shell;
 
 pub fn attach() {

@@ -21,26 +21,14 @@ import { Button } from '@/components/rmhladder/ui/button';
 import { Input } from '@/components/rmhladder/ui/input';
 import { Select } from '@/components/rmhladder/ui/select';
 import { Switch } from '@/components/rmhladder/ui/switch';
-import { db } from '@/lib/db.server';
-import { invalidateLadderCalendarFeed } from '@/lib/rmhladder/calendar-entries.server';
-import { getSettings, listWatchlistCompanies, type QueriesDb } from '@/lib/rmhladder/server/queries';
-import {
-  updatePrefs,
-  upsertKeyword,
-  deleteKeyword,
-  toggleWatchlist,
-  type ActionsDb,
-  type PrefsPatch,
-} from '@/lib/rmhladder/server/actions';
+import { changeKeyword, loadSettings, savePrefs } from '@/lib/rmhladder/server/manage.server';
+import type { PrefsPatch } from '@/lib/rmhladder/server/actions';
 import { api } from '@/lib/contract/client';
 import {
   deleteSavedSearchApi,
   saveSearchApi,
   type SavedSearchFilters,
 } from '@/lib/rmhladder/searches.contract';
-
-const queriesDb = db as unknown as QueriesDb;
-const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
 
@@ -49,17 +37,7 @@ const fetchSettings = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user)
     throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/settings' } });
-  const [settings, companies, savedSearches] = await Promise.all([
-    getSettings(queriesDb, session.user.id),
-    listWatchlistCompanies(queriesDb),
-    db.ladderSavedSearch.findMany({
-      where: { userId: session.user.id },
-      select: { id: true, name: true, filters: true, alertsOn: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 50,
-    }),
-  ]);
-  return { ...settings, companies, savedSearches };
+  return loadSettings(session.user.id);
 });
 
 const doUpdatePrefs = createServerFn({ method: 'POST' })
@@ -69,16 +47,7 @@ const doUpdatePrefs = createServerFn({ method: 'POST' })
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user)
       throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/settings' } });
-    try {
-      const prefs = await updatePrefs(actionsDb, session.user.id, data as PrefsPatch);
-      // s13-09 — the switch or the zone changed what the private feed holds: drop its 60-second cache.
-      const patch = data as PrefsPatch;
-      if (patch.calendarInFeed !== undefined || patch.timezone !== undefined)
-        await invalidateLadderCalendarFeed(session.user.id);
-      return { ok: true as const, prefs };
-    } catch (err) {
-      return { ok: false as const, error: err instanceof Error ? err.message : String(err) };
-    }
+    return savePrefs(session.user.id, data as PrefsPatch);
   });
 
 const doKeyword = createServerFn({ method: 'POST' })
@@ -88,12 +57,7 @@ const doKeyword = createServerFn({ method: 'POST' })
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user)
       throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/settings' } });
-    if (data.kind === 'upsert') {
-      return upsertKeyword(actionsDb, session.user.id, data.keyword, data.type, data.weight);
-    }
-    if (data.kind === 'delete')
-      return deleteKeyword(actionsDb, session.user.id, data.keyword, data.type);
-    return toggleWatchlist(actionsDb, session.user.id, data.companyId, data.on);
+    return changeKeyword(session.user.id, data);
   });
 
 export const Route = createFileRoute('/rmhladder/settings')({

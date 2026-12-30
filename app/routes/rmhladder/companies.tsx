@@ -16,13 +16,7 @@ import {
 } from '@/lib/rmhladder/server-fn-schemas.server';
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db.server';
-import { listCompanies, getSettings, type QueriesDb } from '@/lib/rmhladder/server/queries';
-import {
-  setCompanyEnabled,
-  setCompanyPriority,
-  toggleWatchlist,
-  type ActionsDb,
-} from '@/lib/rmhladder/server/actions';
+import { changeCompany, loadCompanies } from '@/lib/rmhladder/server/manage.server';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus, Star } from 'lucide-react';
@@ -30,9 +24,6 @@ import { Badge } from '@/components/rmhladder/ui/badge';
 import { Button } from '@/components/rmhladder/ui/button';
 import { Input } from '@/components/rmhladder/ui/input';
 import { Switch } from '@/components/rmhladder/ui/switch';
-
-const queriesDb = db as unknown as QueriesDb;
-const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
 
@@ -48,11 +39,7 @@ const fetchCompanies = createServerFn({ method: 'GET' })
       select: { isAdmin: true },
     });
     if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
-    const [companies, settings] = await Promise.all([
-      listCompanies(queriesDb, { q: data.q }),
-      getSettings(queriesDb, session.user.id),
-    ]);
-    return { companies, watchlistCompanyIds: settings.watchlistCompanyIds };
+    return loadCompanies(session.user.id, data.q);
   });
 
 const doCompanyAction = createServerFn({ method: 'POST' })
@@ -67,11 +54,7 @@ const doCompanyAction = createServerFn({ method: 'POST' })
       select: { isAdmin: true },
     });
     if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
-    if (data.kind === 'enabled')
-      return setCompanyEnabled(actionsDb, data.companyId, data.enabled);
-    if (data.kind === 'priority')
-      return setCompanyPriority(actionsDb, data.companyId, data.priorityLevel);
-    return toggleWatchlist(actionsDb, session.user.id, data.companyId, data.on);
+    return changeCompany(session.user.id, data);
   });
 
 export interface CompaniesSearch {

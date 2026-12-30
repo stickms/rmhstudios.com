@@ -13,21 +13,16 @@ import documentCss from '@/components/rmhladder/jobs/document.css?url';
 const documentLinks = [preloadFont(serifLatin), { rel: 'stylesheet', href: documentCss }];
 import { auth } from '@/lib/auth';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { db } from '@/lib/db.server';
-import { getJobDetail, type QueriesDb } from '@/lib/rmhladder/server/queries';
-import { setJobAction, type ActionsDb } from '@/lib/rmhladder/server/actions';
+import { readJob, trackJob } from '@/lib/rmhladder/server/jobs.server';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 import { jobPostingSchema, jsonLdScript } from '@/lib/schema';
 import { safeExternalUrl } from '@/components/rmhladder/url';
-
-const queriesDb = db as unknown as QueriesDb;
-const actionsDb = db as unknown as ActionsDb;
 
 const fetchJob = createServerFn({ method: 'GET' })
   .validator((input: unknown) => jobIdSchema.parse(input))
   .handler(async ({ data }) => {
     const session = await getRequestSession();
-    const job = await getJobDetail(queriesDb, session?.user?.id ?? null, data.jobId);
+    const job = await readJob(session?.user?.id ?? null, data.jobId);
     if (!job) throw notFound();
     return { job, isAuthenticated: Boolean(session?.user) };
   });
@@ -39,7 +34,7 @@ const updateTracking = createServerFn({ method: 'POST' })
     if (!session?.user) {
       throw redirect({ to: '/login', search: { callbackURL: `/rmhladder/jobs/${data.jobId}` } });
     }
-    return setJobAction(actionsDb, session.user.id, data.jobId, data.action);
+    return trackJob(session.user.id, data.jobId, data.action);
   });
 
 export const Route = createFileRoute('/rmhladder/jobs/$jobId')({

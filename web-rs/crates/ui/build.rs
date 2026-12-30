@@ -13,7 +13,10 @@ fn literals<'a>(code: &'a str, name: &str) -> impl Iterator<Item = &'a str> {
 
 fn main() {
     let mut words = BTreeMap::<String, BTreeSet<String>>::new();
-    let mut folders: Vec<_> = ["src/islands", "src/browser", "src/calc"].map(Path::new).map(Path::to_path_buf).into();
+    let mut folders: Vec<_> = ["src/islands", "src/browser", "src/calc", "../cars/src/app", "../cars/src/browser"]
+        .map(Path::new)
+        .map(Path::to_path_buf)
+        .into();
     for folder in &folders {
         println!("cargo::rerun-if-changed={}", folder.display());
     }
