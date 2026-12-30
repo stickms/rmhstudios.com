@@ -34,6 +34,7 @@ mod globe;
 pub mod grow_panel;
 mod history;
 mod home;
+mod idle;
 pub mod inbox;
 mod keys_editor;
 pub mod lazy;
@@ -41,6 +42,7 @@ mod library;
 mod margin;
 pub mod menu;
 mod messages;
+mod mjify;
 pub mod motion;
 mod notices;
 mod office;
@@ -167,6 +169,7 @@ pub fn attach() {
     sw::attach();
     bedtime::attach();
     shake::attach();
+    idle::attach();
     cookie::attach();
     parts();
     // A call may ring on any page a member has open.
@@ -220,6 +223,9 @@ fn parts() {
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
+    }
+    if has("[data-mjify]") {
+        fetch(lazy::mjify());
     }
     match page
         .query_selector("[data-tool-part]")

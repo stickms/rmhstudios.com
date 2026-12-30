@@ -1,0 +1,12 @@
+[package]
+name = "mjify-sim"
+version.workspace = true
+edition = "2021"
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+# The core is compiled as it is: it has unsafe blocks of its own.
+[lints.rust]
+unsafe_code = "allow"

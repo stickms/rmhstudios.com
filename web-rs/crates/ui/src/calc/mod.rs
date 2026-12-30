@@ -29,6 +29,8 @@ pub mod group_call;
 pub mod grow;
 pub mod html;
 pub mod hue;
+#[cfg(any(feature = "hydrate", test))]
+pub mod idle;
 pub mod link_risk;
 #[cfg(any(feature = "hydrate", test))]
 pub mod link_title;
@@ -37,6 +39,7 @@ pub mod lmsr;
 pub mod margin;
 pub mod marquee;
 pub mod mentions;
+pub mod mjify;
 pub mod notices;
 pub mod patch;
 pub mod placement;

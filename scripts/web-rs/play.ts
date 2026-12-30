@@ -34,6 +34,8 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
+  /** Members only, unless the address carries a share link under this name; anyone else is left to Node. */
+  signedInUnless?: string;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -123,6 +125,7 @@ async function page(id: string, files: Map<string, Buffer>) {
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
+    signedInUnless: own.signedInUnless,
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {

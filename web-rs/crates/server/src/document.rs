@@ -252,6 +252,10 @@ fn draw(
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
+    // The idle takeover's capture (`browser/idle/`), which the page's script fetches when it first needs it.
+    if let (Some(_), Some(capture)) = (client, &bridge.idle) {
+        let _ = write!(html, r#" data-idle-capture="{capture}""#);
+    }
     let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
     // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
     if let Some(planet) = &bridge.planet {
@@ -267,9 +271,6 @@ fn draw(
             let _ = write!(html, r#"<script type="application/json" id="rmh-words">{words}</script>"#);
         }
         let _ = write!(html, r#"<script type="module" data-rmh-site src="{BASE}{js}"></script>"#);
-        if let Some(idle) = &bridge.idle {
-            let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{idle}"></script>"#);
-        }
     }
     if let Some(ad) = bridge.ad.as_ref().filter(|_| body.contains("data-ad-placement")) {
         let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{ad}"></script>"#);
@@ -640,7 +641,7 @@ mod tests {
             r#"href="/f.woff2""#,
             r#"<script type="application/json" id="rmh-words">"#,
             r#"<script type="module" data-rmh-site src="/assets/rs/site.js"></script>"#,
-            r#"src="/islands/idle.js"></script>"#,
+            r#"data-idle-capture="/islands/idle.js""#,
         ] {
             assert!(html.contains(part), "{part}");
         }

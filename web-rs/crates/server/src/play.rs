@@ -32,8 +32,30 @@ pub struct Game {
     preload: Vec<String>,
     css: String,
     cover: String,
+    /// Members only, unless the address carries a share link under this name (`/studio?share=`). Whom it refuses is
+    /// left to Node, which sends them to sign in.
+    #[serde(default, rename = "signedInUnless")]
+    signed_in_unless: Option<String>,
     #[serde(skip)]
     script: Script,
+}
+
+impl Game {
+    /// Whether this page is drawn for this reader at this address. Never more open than the React route: one `share`,
+    /// written plainly, of 22 base64url characters that do not read as a number (the router would take that as one).
+    pub fn open_to(&self, query: Option<&str>, signed_in: bool) -> bool {
+        let Some(name) = &self.signed_in_unless else { return true };
+        if signed_in {
+            return true;
+        }
+        let mut given = query.unwrap_or_default().split('&').filter_map(|pair| pair.strip_prefix(name.as_str()));
+        let (Some(first), None) = (given.next(), given.next()) else { return false };
+        first.strip_prefix('=').is_some_and(|token| {
+            token.len() == 22
+                && token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+                && token.parse::<f64>().is_err()
+        })
+    }
 }
 
 /// Its files under `/assets/rs/`.
@@ -207,6 +229,33 @@ mod tests {
 
     fn html(document: Document) -> String {
         String::from_utf8(document.html.to_vec()).unwrap()
+    }
+
+    #[test]
+    fn a_members_page_is_left_to_node_without_a_share_link() {
+        let mut game: Game = serde_json::from_value(json!({ "id": "studio", "path": "/studio", "head": "", "title": null,
+            "namespaces": [], "ground": "", "ink": "", "preload": [], "css": "", "cover": "" }))
+        .unwrap();
+        assert!(game.open_to(None, false), "a page with no rule is anybody's");
+        game.signed_in_unless = Some("share".into());
+        let token = "abcDEF123_-abcDEF12345";
+        assert!(game.open_to(None, true));
+        assert!(game.open_to(Some(&format!("share={token}")), false));
+        assert!(game.open_to(Some(&format!("x=1&share={token}")), false));
+        for refused in [
+            None,
+            Some(""),
+            Some("share="),
+            Some("share=short"),
+            Some("share=abcDEF123_-abcDEF1234!"),
+            Some("share=1234567890123456789012"),
+            Some("share=123456789012345678e123"),
+            Some("shared=abcDEF123_-abcDEF12345"),
+            Some("share=abcDEF123_-abcDEF12345&share=abcDEF123_-abcDEF12345"),
+            Some("share=abcDEF123_-abcDEF12345&share"),
+        ] {
+            assert!(!game.open_to(refused, false), "{refused:?}");
+        }
     }
 
     #[test]

@@ -31,6 +31,7 @@ mod inbox;
 mod legal;
 mod library;
 mod messages;
+mod mjify;
 mod museum;
 mod news;
 mod news_article;
@@ -307,6 +308,19 @@ pub static PAGES: &[Page] = &[
         parts: &["tools"],
         sheet: Some(include_str!("../../sheets/tools.css")),
         draw: tools::tools,
+        ..PAGE
+    },
+    Page {
+        path: "/mjify",
+        route: "/_site/mjify",
+        title: "MJify | RMH Studios",
+        description: "Turn any image into Marlon Jack.",
+        sheet: Some(include_str!("../../sheets/mjify.css")),
+        kept: Kept::Shortly,
+        script: true,
+        parts: &["mjify"],
+        data: Some("mjify"),
+        draw: mjify::draw,
         ..PAGE
     },
     Page {

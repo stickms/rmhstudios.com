@@ -13,8 +13,82 @@ kit = { path = "../kit" }
 maud.workspace = true
 serde.workspace = true
 
+# The browser's own APIs: audio, IndexedDB, files, MIDI, the jam's socket (`src/io`, `src/audio`).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+live = { path = "../../crates/live" }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "NodeList",
+    "WheelEvent",
+    "PointerEvent",
+    "MouseEvent",
+    "DomRect",
+    "AddEventListenerOptions",
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "AudioScheduledSourceNode",
+    "BaseAudioContext",
+    "BeforeUnloadEvent",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "Blob",
+    "BlobPropertyBag",
+    "ChannelCountMode",
+    "Clipboard",
+    "Crypto",
+    "DataTransfer",
+    "Document",
+    "DomStringList",
+    "DragEvent",
+    "DynamicsCompressorNode",
+    "Element",
+    "Event",
+    "EventTarget",
+    "File",
+    "FileList",
+    "FormData",
+    "GainNode",
+    "History",
+    "HtmlAnchorElement",
+    "HtmlElement",
+    "HtmlInputElement",
+    "IdbDatabase",
+    "IdbFactory",
+    "IdbObjectStore",
+    "IdbOpenDbRequest",
+    "IdbRequest",
+    "IdbTransaction",
+    "IdbTransactionMode",
+    "KeyboardEvent",
+    "Location",
+    "MessageEvent",
+    "Navigator",
+    "Node",
+    "OfflineAudioContext",
+    "OscillatorNode",
+    "OscillatorType",
+    "Performance",
+    "RequestInit",
+    "Response",
+    "StereoPannerNode",
+    "Url",
+    "WebSocket",
+    "Window",
+]
+
 [dev-dependencies]
-serde_json.workspace = true
+# The states have fractions of a beat, which must be read back to the last bit (`tests/traces.rs`).
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 
 [lints]
 workspace = true

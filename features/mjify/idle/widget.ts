@@ -1,16 +1,23 @@
 /**
- * The idle takeover on a page drawn by Rust (web-rs/): the same watch, built as a widget (vite.islands.config.ts) and
- * named by the bridge. Every such page is in the site's shell.
+ * What the idle takeover of a page drawn by Rust (web-rs/crates/ui/src/browser/idle/) borrows from here, built as a
+ * widget (vite.islands.config.ts) and fetched when a takeover is being prepared: the capture of the page, which stands on
+ * a JavaScript library (modern-screenshot), and the target picture the solve aims at. The watch, the timeline, the
+ * solve, the sim, the renderer and the mosh are Rust's there.
  */
-import { stripUrlLocale } from '@/lib/i18n/url-locale';
-import { idleRouteAllowed } from './routes';
-import { watchIdle } from './watch';
+import { IDLE_SIDE } from '../engine/constants';
+import { resolveTarget } from '../engine/target';
+import { capturePageSquare } from './capture';
 
-const watch = () => (idleRouteAllowed(stripUrlLocale(window.location.pathname), true) ? watchIdle() : undefined);
-let watching = watch();
-// A page that takes this one's place in the same document (web-rs/crates/client/pages.js).
-document.addEventListener('rmh:leave', () => watching?.interrupt());
-document.addEventListener('rmh:page', () => {
-  watching?.stop();
-  watching = watch();
-});
+declare global {
+  interface Window {
+    __rmhIdle?: {
+      capture: typeof capturePageSquare;
+      target: () => Promise<{ target: Uint8Array; weights: Uint8Array }>;
+    };
+  }
+}
+
+window.__rmhIdle = {
+  capture: capturePageSquare,
+  target: () => resolveTarget({ side: IDLE_SIDE, targetCrop: { x: 0, y: 0, scale: 1 }, customTarget: null }),
+};

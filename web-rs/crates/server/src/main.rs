@@ -127,6 +127,10 @@ impl Site {
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
+        let signed_in = viewer.as_ref().is_some_and(|viewer| viewer.user.is_some());
+        if !game.open_to(request.uri().query(), signed_in) {
+            return None;
+        }
         let mut response = Response::new(Either::Left(Full::default()));
         whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);

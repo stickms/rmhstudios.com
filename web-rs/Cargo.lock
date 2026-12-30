@@ -1217,6 +1217,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mjify-sim"
+version = "0.1.0"
+
+[[package]]
 name = "next_tuple"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1761,6 +1765,7 @@ dependencies = [
  "js-sys",
  "leptos",
  "live",
+ "mjify-sim",
  "regex",
  "serde",
  "serde_json",
@@ -1812,10 +1817,15 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 name = "studio"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "kit",
+ "live",
  "maud",
  "serde",
  "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

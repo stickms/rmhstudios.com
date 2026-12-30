@@ -56,8 +56,13 @@ A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `
 What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
 `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
 
-The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island
-build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
+The idle takeover is Rust's on these pages: `browser/idle/` waits in the main file and fetches its part once a
+visitor has been still long enough and the checks pass, with the rules in `calc/idle/`. React keeps its own
+(`features/mjify/idle/`), so change both. Two things are still TypeScript there: the capture of the page, which stands on
+a JavaScript library, and the target picture. `features/mjify/idle/widget.ts` gives both, a script of the island build
+named on the body (`data-idle-capture`) and loaded when a takeover is first prepared. The solver and sim are
+`features/mjify/core`, compiled in by `crates/mjify-sim`. Unlike React's, the solve and the datamosh run on the page's
+thread, not in workers, and a lost WebGL context is not rebuilt.
 
 ### What React still draws
 

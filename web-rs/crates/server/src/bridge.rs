@@ -40,7 +40,7 @@ pub struct Bridge {
     /// The realtime hub a member's browser connects to, on a build that has one (`VITE_SOCKET_URL`).
     #[serde(default)]
     pub hub: Option<Hub>,
-    /// The script that plays the idle takeover, a widget of the island build.
+    /// The script that captures the page for the idle takeover, a widget of the island build.
     #[serde(default)]
     pub idle: Option<String>,
     /// The script that moves the navigation (docs/design/navigation.md), another.

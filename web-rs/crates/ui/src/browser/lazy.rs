@@ -38,6 +38,13 @@ pub fn emoji(host: Element, pick: Rc<dyn Fn(String)>) -> Loaded<Vec<Listener>> {
     Ok(super::emoji::mount(host, pick))
 }
 
+/// /mjify: its stage, solver, dialogs and drawing.
+#[wasm_split(mjify, fallible)]
+pub fn mjify() -> Loaded<()> {
+    super::mjify::attach();
+    Ok(())
+}
+
 /// The bug report form of /security.
 #[wasm_split(security, fallible)]
 pub fn security() -> Loaded<()> {
@@ -447,6 +454,13 @@ pub fn prompt(question: dialogs::Prompt) -> Loaded<Answer<Option<String>>> {
 #[wasm_split(dialogs, fallible)]
 pub fn report(entity: &'static str, id: String) -> Loaded<()> {
     super::post_menu::report_text(entity, id);
+    Ok(())
+}
+
+/// The idle takeover, once a visitor has been still long enough to prepare one.
+#[wasm_split(idle, fallible)]
+pub fn idle(watch: Rc<super::idle::Watch>) -> Loaded<()> {
+    super::idle::run::start(watch);
     Ok(())
 }
 
