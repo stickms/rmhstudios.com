@@ -107,23 +107,29 @@ pub fn index(_: &Address, answers: &Answers) -> Option<Drawn> {
         view! { <Waiting count=5 class="vols" height="18rem" /> }.into_any()
     } else if signed_out {
         view! {
-            <div class="series-out">
-                <p>{t.s("series-sign-in-title", "Sign in to manage your series")}</p>
-                <a
-                    data-slot="button"
-                    data-variant="primary"
-                    class=Variant::Primary.class(Size::Default)
-                    href=localized("/login?callbackURL=%2Fseries")
-                >
-                    {use_t("common").s("sign-in", "Sign in")}
-                </a>
-            </div>
+            <ul class="vols few">
+                <li class="vol vol-new">
+                    <div>
+                        <b class="vol-n" aria-hidden="true">"1"</b>
+                        <p class="vol-ask">{t.s("series-sign-in-title", "Sign in to manage your series")}</p>
+                        <a
+                            data-slot="button"
+                            data-variant="primary"
+                            class=Variant::Primary.class(Size::Default)
+                            href=localized("/login?callbackURL=%2Fseries")
+                        >
+                            {use_t("common").s("sign-in", "Sign in")}
+                        </a>
+                    </div>
+                </li>
+            </ul>
         }
         .into_any()
     } else {
         let found: Mine = answers.found(0)?;
         let name = t.s("series-new-placeholder", "Name a new series");
         let none = found.mine.is_empty();
+        let few = found.mine.len() < 2;
         let following = (!found.following.is_empty()).then(|| {
             view! {
                 <section aria-labelledby="series-following">
@@ -135,10 +141,23 @@ pub fn index(_: &Address, answers: &Answers) -> Option<Drawn> {
         view! {
             <section aria-labelledby="series-mine">
                 <h2 id="series-mine">{t.s("series-mine", "Your series")}</h2>
-                <ul class="vols">
+                <ul class="vols" class:few=few>
+                    {found.mine.iter().map(volume).collect_view()}
                     <li class="vol vol-new">
                         <form data-series-new>
-                            <b class="vol-n" aria-hidden="true">"+"</b>
+                            <b class="vol-n" aria-hidden="true">{if none { "1" } else { "+" }}</b>
+                            {none
+                                .then(|| {
+                                    view! {
+                                        <p class="vol-ask">
+                                            {t
+                                                .s(
+                                                    "series-first-hint",
+                                                    "Name your first series, then add posts to it from the composer’s + menu.",
+                                                )}
+                                        </p>
+                                    }
+                                })}
                             <input
                                 name="title"
                                 data-slot="input"
@@ -159,22 +178,7 @@ pub fn index(_: &Address, answers: &Answers) -> Option<Drawn> {
                             </button>
                         </form>
                     </li>
-                    {found.mine.iter().map(volume).collect_view()}
                 </ul>
-                {none
-                    .then(|| {
-                        view! {
-                            <EmptyState
-                                title=t.s("series-mine-empty", "No series yet")
-                                description=t
-                                    .s(
-                                        "series-mine-empty-hint",
-                                        "Create one above, then add posts to it from the composer’s + menu.",
-                                    )
-                                    .to_owned()
-                            />
-                        }
-                    })}
             </section>
             {following}
         }
@@ -323,7 +327,21 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         } else {
             t.s("series-empty-reader", "Nothing has been added to this series yet.")
         };
-        view! { <EmptyState title=t.s("series-empty", "No parts yet") description=hint.to_owned() /> }.into_any()
+        view! {
+            <ol class="parts">
+                <li class="part">
+                    <div class="part-side">
+                        <b aria-hidden="true">"1"</b>
+                    </div>
+                    <div class="part-blank">
+                        <p class="vol-ask">{t.s("series-empty", "No parts yet")}</p>
+                        <p>{hint}</p>
+                        {owner.then(|| act("add", Variant::Primary, Icon::Plus, t.s("series-add-post", "Add a post")))}
+                    </div>
+                </li>
+            </ol>
+        }
+        .into_any()
     } else {
         view! {
             <ol class="parts">

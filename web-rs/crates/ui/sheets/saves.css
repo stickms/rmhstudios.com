@@ -65,3 +65,11 @@ html:not([data-jelly-motion='still']) .box-tabs > button { transition: padding 2
 @media (forced-colors: active) { .box-tabs > button[aria-pressed='true'] { outline: 2px solid Highlight; } .file { border: 1px solid CanvasText; } }
 /* A long name wraps: stronger than the frame's one-line poster (ground.css). */
 @media (max-width: 639px) { .site-main h1.saves-title[style][dir], .site-main h1.saves-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }
+/* The box fills the window, whatever is in it. */
+.box { min-height: max(24rem, calc(100svh - 21rem)); }
+.files { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.box-out { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; text-align: center; margin-top: 16px; }
+.box-ask { margin: 0; max-inline-size: 30ch; font: 620 clamp(1.5rem, 4cqi, 2.5rem) / 1.25 var(--site-font-display); }
+.box-none:not([hidden]) { display: flex; justify-content: center; align-items: center; min-height: max(22rem, calc(100svh - 24rem)); }
+.box-none [data-slot='empty-state'] { align-items: center; text-align: center; scale: 1.25; }
+@media (max-width: 639px) { .box-none [data-slot='empty-state'] { scale: 1; } }

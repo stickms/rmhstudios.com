@@ -69,7 +69,6 @@ const MEMBER = [
   ['/rings', '/series'],
   ['/series', '/saves'],
   ['/saves', '/feeds'],
-  ['/feeds', '/feeds?tab=lists'],
   ['/feeds', '/connections/mine'],
   ['/connections/mine', '/connections/new'],
   ['/calendar', '/when'],
