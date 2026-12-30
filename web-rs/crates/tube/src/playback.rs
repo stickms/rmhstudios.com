@@ -152,11 +152,11 @@ impl Hub {
         }
     }
 
-    pub fn ping(&self, sid: &str, client_time: f64) {
+    pub fn ping(&mut self, sid: &str, client_time: f64) {
         self.io.emit(sid, "rmhtube:sync:pong", &json!({ "clientTime": client_time, "serverTime": js::now() }));
     }
 
-    pub fn sync_request(&self, sid: &str) {
+    pub fn sync_request(&mut self, sid: &str) {
         let Some(user) = self.user(sid) else { return };
         let Some(room) = self.room_id_of(&user.id).map(|id| &self.rooms[&id]) else { return };
         if room.current.is_some() {

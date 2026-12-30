@@ -29,10 +29,10 @@ impl Hub {
         Some((user.id, id, host))
     }
 
-    fn party_host(&self, sid: &str) -> Option<String> {
+    fn party_host(&mut self, sid: &str) -> Option<String> {
         let (_, id, host) = self.party_of(sid)?;
         if !host {
-            refuse(&self.io, sid, "NOT_HOST", "Only the host can do that.");
+            refuse(&mut self.io, sid, "NOT_HOST", "Only the host can do that.");
             return None;
         }
         Some(id)
@@ -57,7 +57,7 @@ impl Hub {
         let Some(id) = self.party_host(sid) else { return };
         let Some(room) = self.rooms.get_mut(&id) else { return };
         if room.party.prediction.as_ref().is_some_and(|p| p.status == Status::Open) {
-            refuse(&self.io, sid, "PREDICTION_OPEN", "Resolve the open prediction first.");
+            refuse(&mut self.io, sid, "PREDICTION_OPEN", "Resolve the open prediction first.");
             return;
         }
         room.party.prediction = Some(Prediction {
@@ -79,7 +79,7 @@ impl Hub {
         }
         let mine = points(room, &user);
         if stake > mine.points {
-            refuse(&self.io, sid, "NOT_ENOUGH_POINTS", "Not enough points.");
+            refuse(&mut self.io, sid, "NOT_ENOUGH_POINTS", "Not enough points.");
             return;
         }
         mine.points -= stake;
@@ -108,7 +108,7 @@ impl Hub {
         let mut pool = bingo::normalize(pool);
         pool.truncate(party::BINGO_MAX_POOL);
         if pool.len() < party::BINGO_MIN_POOL {
-            refuse(&self.io, sid, "POOL_TOO_SMALL", "Bingo needs at least 24 different squares.");
+            refuse(&mut self.io, sid, "POOL_TOO_SMALL", "Bingo needs at least 24 different squares.");
             return;
         }
         if let Some(room) = self.rooms.get_mut(&id) {
@@ -139,7 +139,7 @@ impl Hub {
         let Some(board) = room.party.bingo.as_mut().filter(|b| b.winner.is_none()) else { return };
         let called: HashSet<&str> = board.called.iter().map(String::as_str).collect();
         if !bingo::verify(&board.pool, &board.seed, &user, &called) {
-            refuse(&self.io, sid, "NO_BINGO", "No complete line yet.");
+            refuse(&mut self.io, sid, "NO_BINGO", "No complete line yet.");
             return;
         }
         let name = room.members.get(&user).map_or_else(|| "Viewer".to_owned(), |m| m.user_name.clone());

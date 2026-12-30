@@ -134,7 +134,7 @@ impl Hub {
 
     fn chat_allowed(&mut self, app: &Arc<App>, line: Line, restricted: bool) {
         if restricted {
-            refuse(&self.io, &line.sid, "FEATURE_RESTRICTED", RESTRICTED_TEXT);
+            refuse(&mut self.io, &line.sid, "FEATURE_RESTRICTED", RESTRICTED_TEXT);
             return;
         }
         // Stricter than Node, which posts it: somebody kicked or gone while the database was asked says nothing.
@@ -282,7 +282,7 @@ impl Hub {
         let Some(user) = self.user(sid) else { return };
         let Some(id) = self.room_id_of(&user.id) else { return };
         if self.rooms[&id].host != user.id {
-            refuse(&self.io, sid, "NOT_HOST", "Only the host can pin messages.");
+            refuse(&mut self.io, sid, "NOT_HOST", "Only the host can pin messages.");
             return;
         }
         let Hub { rooms, io, .. } = self;

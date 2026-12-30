@@ -51,9 +51,9 @@ fn answer(rule: &str, a: &[Value]) -> Value {
     let s = |i: usize| a.get(i).and_then(Value::as_str).unwrap_or("");
     let f = |i: usize| a.get(i).and_then(Value::as_f64).unwrap_or(0.0);
     let strings = |i: usize| -> Vec<String> {
-        a.get(i).and_then(Value::as_array).map_or_else(Vec::new, |list| {
-            list.iter().filter_map(Value::as_str).map(str::to_owned).collect()
-        })
+        a.get(i)
+            .and_then(Value::as_array)
+            .map_or_else(Vec::new, |list| list.iter().filter_map(Value::as_str).map(str::to_owned).collect())
     };
     match rule {
         "parseMedia" => match media::parse(s(0)) {
@@ -70,7 +70,8 @@ fn answer(rule: &str, a: &[Value]) -> Value {
             Some(Some(kind)) => json!(kind_name(kind)),
         },
         "sniff" => {
-            let bytes: Vec<u8> = a[0].as_array().into_iter().flatten().filter_map(Value::as_u64).map(|b| b as u8).collect();
+            let bytes: Vec<u8> =
+                a[0].as_array().into_iter().flatten().filter_map(Value::as_u64).map(|b| b as u8).collect();
             json!(probe::sniff(&bytes).map(kind_name))
         }
         "probed" => {
@@ -96,7 +97,13 @@ fn answer(rule: &str, a: &[Value]) -> Value {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|c| (c["start"].as_f64().unwrap_or(0.0), c["end"].as_f64().unwrap_or(0.0), c["text"].as_str().unwrap_or("").to_owned()))
+                .map(|c| {
+                    (
+                        c["start"].as_f64().unwrap_or(0.0),
+                        c["end"].as_f64().unwrap_or(0.0),
+                        c["text"].as_str().unwrap_or("").to_owned(),
+                    )
+                })
                 .collect();
             match subtitles::validate(&cues) {
                 Ok((cues, _)) => json!({ "ok": true, "cues": cues }),
@@ -123,7 +130,8 @@ fn answer(rule: &str, a: &[Value]) -> Value {
                 .into_iter()
                 .flatten()
                 .map(|p| {
-                    let pick = Pick { choice: choice(&p[1]).unwrap_or(Choice::Yes), points: p[2].as_i64().unwrap_or(0) };
+                    let pick =
+                        Pick { choice: choice(&p[1]).unwrap_or(Choice::Yes), points: p[2].as_i64().unwrap_or(0) };
                     (p[0].as_str().unwrap_or("").to_owned(), pick)
                 })
                 .collect();
@@ -171,24 +179,25 @@ fn answer(rule: &str, a: &[Value]) -> Value {
             let mut rooms = slow::Rooms::default();
             rooms.set_cooldown("r", f(0) as i64);
             let gate = rooms.gate("r");
-            json!(a[1]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|m| {
-                    let verdict = gate.attempt(
-                        m[0].as_str().unwrap_or(""),
-                        m[1] == true,
-                        m[2].as_i64().unwrap_or(0),
-                        m[3].as_i64().unwrap_or(0),
-                    );
-                    match verdict {
-                        slow::Verdict::Ok => json!("ok"),
-                        slow::Verdict::Cooldown { retry_in_ms } => json!(retry_in_ms),
-                        slow::Verdict::NewAccount => json!("new-account"),
-                    }
-                })
-                .collect::<Vec<_>>())
+            json!(
+                a[1].as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|m| {
+                        let verdict = gate.attempt(
+                            m[0].as_str().unwrap_or(""),
+                            m[1] == true,
+                            m[2].as_i64().unwrap_or(0),
+                            m[3].as_i64().unwrap_or(0),
+                        );
+                        match verdict {
+                            slow::Verdict::Ok => json!("ok"),
+                            slow::Verdict::Cooldown { retry_in_ms } => json!(retry_in_ms),
+                            slow::Verdict::NewAccount => json!("new-account"),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+            )
         }
         "schema" => {
             let payload = a.get(1);
@@ -197,10 +206,15 @@ fn answer(rule: &str, a: &[Value]) -> Value {
                 None => json!({ "ok": false }),
             }
         }
-        "events" => json!(schema::EVENTS.iter().map(|e| {
-            let rule = limit::rule(e).map(|r| json!({ "max": r.max, "windowMs": r.window_ms }));
-            json!([e, rule])
-        }).collect::<Vec<_>>()),
+        "events" => json!(
+            schema::EVENTS
+                .iter()
+                .map(|e| {
+                    let rule = limit::rule(e).map(|r| json!({ "max": r.max, "windowMs": r.window_ms }));
+                    json!([e, rule])
+                })
+                .collect::<Vec<_>>()
+        ),
         "protocol" => json!(site_tube::auth::PROTOCOL_VERSION),
         _ => json!({ "unknown": rule }),
     }

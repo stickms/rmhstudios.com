@@ -411,11 +411,11 @@ pub fn broadcast_from(io: &mut Io, room: &mut Room, kind: &str, payload: impl Fn
     broadcast(io, room, kind, &payload);
 }
 
-pub fn refuse(io: &Io, sid: &str, code: &str, message: &str) {
+pub fn refuse(io: &mut Io, sid: &str, code: &str, message: &str) {
     io.emit(sid, ERROR, &json!({ "code": code, "message": message }));
 }
 
-pub fn send_state(io: &Io, sid: &str, room: &Room, reader: &str) {
+pub fn send_state(io: &mut Io, sid: &str, room: &Room, reader: &str) {
     io.emit(sid, SNAPSHOT, &room.state(reader, js::now()));
 }
 
@@ -483,7 +483,7 @@ impl Hub {
         if let Some(previous) = previous.filter(|previous| previous != sid)
             && self.io.sockets.contains_key(&previous)
         {
-            refuse(&self.io, &previous, "DUPLICATE_SESSION", "Connected from another tab or device.");
+            refuse(&mut self.io, &previous, "DUPLICATE_SESSION", "Connected from another tab or device.");
             self.disconnect(app, &previous);
         }
         self.io.join(sid, &id);
@@ -569,11 +569,11 @@ impl Hub {
                     match removed {
                         Err(error) => {
                             log::warn("removed_name_check_failed", json!({ "err": error.to_string() }));
-                            refuse(&hub.io, &sid, "ROOM_CREATE_FAILED", "Could not create the room. Try again.");
+                            refuse(&mut hub.io, &sid, "ROOM_CREATE_FAILED", "Could not create the room. Try again.");
                         }
                         Ok(removed) if text::is_removed_room_name(&wanted, &removed) => {
                             let message = "A moderator removed a room with this name. Choose another.";
-                            refuse(&hub.io, &sid, "ROOM_NAME_REMOVED", message);
+                            refuse(&mut hub.io, &sid, "ROOM_NAME_REMOVED", message);
                         }
                         Ok(_) => hub.finish_create(&app, &sid, user, patch, name),
                     }
@@ -634,7 +634,7 @@ impl Hub {
         self.io.join(sid, &id);
         self.stats_room_created(app, &user.id);
         self.io.emit(sid, "rmhtube:room:created", &json!({ "roomId": id }));
-        send_state(&self.io, sid, &self.rooms[&id], &user.id);
+        send_state(&mut self.io, sid, &self.rooms[&id], &user.id);
         log::info("room_created", json!({ "roomId": id, "userId": user.id, "userName": user.name }));
     }
 
@@ -705,7 +705,7 @@ impl Hub {
             return;
         };
         if room.banned.iter().any(|b| b.user_id == user.id) {
-            refuse(&self.io, sid, "BANNED", "You are banned from this room.");
+            refuse(&mut self.io, sid, "BANNED", "You are banned from this room.");
             return;
         }
         if let Some(wanted) = room.settings.password.as_deref().filter(|p| !p.is_empty()) {
@@ -713,18 +713,18 @@ impl Hub {
             match self.guard.attempt(wanted, guess, &room.id, &user.id, sid, js::now()) {
                 limit::Verdict::RateLimited => {
                     let message = "Too many password attempts. Try again in a few minutes.";
-                    refuse(&self.io, sid, "RATE_LIMITED", message);
+                    refuse(&mut self.io, sid, "RATE_LIMITED", message);
                     return;
                 }
                 limit::Verdict::Wrong => {
-                    refuse(&self.io, sid, "WRONG_PASSWORD", "Incorrect room password.");
+                    refuse(&mut self.io, sid, "WRONG_PASSWORD", "Incorrect room password.");
                     return;
                 }
                 limit::Verdict::Ok => {}
             }
         }
         if room.connected() as i64 >= i64::from(room.settings.max_members) {
-            refuse(&self.io, sid, "ROOM_FULL", "Room is full.");
+            refuse(&mut self.io, sid, "ROOM_FULL", "Room is full.");
             return;
         }
 
@@ -767,7 +767,7 @@ impl Hub {
             self.restore_leader(id, &user.id);
         }
         if let Some(room) = self.rooms.get(id) {
-            send_state(&self.io, sid, room, &user.id);
+            send_state(&mut self.io, sid, room, &user.id);
         }
         log::info("member_joined", json!({ "roomId": id, "userId": user.id, "userName": user.name }));
     }
@@ -840,11 +840,11 @@ impl Hub {
     }
 
     /// The room of this socket's member, if they are its host. Says `refusal` when they are not.
-    fn hosted(&self, sid: &str, refusal: &str) -> Option<(User, String)> {
+    fn hosted(&mut self, sid: &str, refusal: &str) -> Option<(User, String)> {
         let user = self.user(sid)?;
         let id = self.room_id_of(&user.id)?;
         if self.rooms[&id].host != user.id {
-            refuse(&self.io, sid, "NOT_HOST", refusal);
+            refuse(&mut self.io, sid, "NOT_HOST", refusal);
             return None;
         }
         Some((user, id))
@@ -867,7 +867,7 @@ impl Hub {
         // Said also of a room that is gone, as in Node; not to one who is in none.
         let Some(id) = self.user_room.get(&user.id).cloned() else { return };
         if self.rooms.get(&id).is_none_or(|room| room.host != user.id) {
-            refuse(&self.io, sid, "NOT_HOST", "Only the host can transfer host.");
+            refuse(&mut self.io, sid, "NOT_HOST", "Only the host can transfer host.");
             return;
         }
         let Hub { rooms, io, .. } = self;
@@ -891,7 +891,7 @@ impl Hub {
         let Some(user) = self.user(sid) else { return };
         let Some(id) = self.user_room.get(&user.id).cloned() else { return };
         if self.rooms.get(&id).is_none_or(|room| room.host != user.id) {
-            refuse(&self.io, sid, "NOT_HOST", "Only the host can update settings.");
+            refuse(&mut self.io, sid, "NOT_HOST", "Only the host can update settings.");
             return;
         }
         let Hub { rooms, io, .. } = self;
@@ -925,13 +925,13 @@ impl Hub {
         let Some(id) = self.room_id_of(&user.id) else { return };
         let room = &self.rooms[&id];
         if room.leader != user.id && room.host != user.id {
-            refuse(&self.io, sid, "NOT_LEADER", "Only the current leader or host can transfer leadership.");
+            refuse(&mut self.io, sid, "NOT_LEADER", "Only the current leader or host can transfer leadership.");
             return;
         }
         let Some(member) = room.members.get(target) else { return };
         let name = member.user_name.clone();
         if !member.connected {
-            refuse(&self.io, sid, "NOT_CONNECTED", &format!("{name} is not connected right now."));
+            refuse(&mut self.io, sid, "NOT_CONNECTED", &format!("{name} is not connected right now."));
             return;
         }
         if room.leader == target {
@@ -968,7 +968,7 @@ impl Hub {
         }
         let Some(room) = self.rooms.get_mut(&id) else { return };
         if room.banned.iter().any(|b| b.user_id == target) {
-            refuse(&self.io, sid, "INVALID_PAYLOAD", "User is already banned.");
+            refuse(&mut self.io, sid, "INVALID_PAYLOAD", "User is already banned.");
             return;
         }
         let member = room.members.get(target);
@@ -1013,7 +1013,7 @@ impl Hub {
         let Some((user, id)) = self.hosted(sid, "Only the host can create invites.") else { return };
         let Some(room) = self.rooms.get_mut(&id) else { return };
         if room.invites.len() >= 10 {
-            refuse(&self.io, sid, "INVALID_PAYLOAD", "Maximum of 10 active invites reached.");
+            refuse(&mut self.io, sid, "INVALID_PAYLOAD", "Maximum of 10 active invites reached.");
             return;
         }
         const HOUR: i64 = 60 * 60 * 1000;
@@ -1064,7 +1064,7 @@ impl Hub {
         });
     }
 
-    fn send_browse(&self, sid: &str, most: usize) {
+    fn send_browse(&mut self, sid: &str, most: usize) {
         let rooms: Vec<Value> = self
             .rooms
             .values()
@@ -1086,7 +1086,7 @@ impl Hub {
         self.io.emit(sid, "rmhtube:room:browse_result", &json!({ "rooms": rooms }));
     }
 
-    pub fn check_history(&self, sid: &str, ids: &[String]) {
+    pub fn check_history(&mut self, sid: &str, ids: &[String]) {
         let rooms: Vec<Value> = ids
             .iter()
             .map(|id| match self.rooms.get(id) {

@@ -160,9 +160,9 @@ async fn delete(database: &Db, room: &str, id: &str, user: &str) -> Result<Resul
 }
 
 impl Hub {
-    fn refuse_subtitle(&self, sid: &str, failure: Failure) {
+    fn refuse_subtitle(&mut self, sid: &str, failure: Failure) {
         let (code, message) = failure.told();
-        refuse(&self.io, sid, code, message);
+        refuse(&mut self.io, sid, code, message);
     }
 
     pub fn subtitle_add(
@@ -214,7 +214,7 @@ impl Hub {
             match added {
                 Err(error) => {
                     log::error("subtitle_add_failed", json!({ "roomId": id, "error": error.to_string() }));
-                    refuse(&hub.io, &sid, "INTERNAL_ERROR", "An internal error occurred.");
+                    refuse(&mut hub.io, &sid, "INTERNAL_ERROR", "An internal error occurred.");
                 }
                 Ok(Err(failure)) => hub.refuse_subtitle(&sid, failure),
                 Ok(Ok(subtitle)) => {
@@ -246,7 +246,7 @@ impl Hub {
             match removed {
                 Err(error) => {
                     log::error("subtitle_remove_failed", json!({ "roomId": id, "error": error.to_string() }));
-                    refuse(&hub.io, &sid, "INTERNAL_ERROR", "An internal error occurred.");
+                    refuse(&mut hub.io, &sid, "INTERNAL_ERROR", "An internal error occurred.");
                 }
                 Ok(Err(failure)) => hub.refuse_subtitle(&sid, failure),
                 Ok(Ok(item_id)) => {

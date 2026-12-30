@@ -278,19 +278,14 @@ impl Io {
         self.rooms.len()
     }
 
-    /// `socket.emit`.
-    pub fn emit<T: Serialize + ?Sized>(&self, sid: &str, event: &str, payload: &T) {
-        self.send(sid, args(event, payload));
+    /// `socket.emit`. With recovery on, `socket.io` sends it as a broadcast to the socket's own room, so that it has an
+    /// offset and is kept for a client that comes back.
+    pub fn emit<T: Serialize + ?Sized>(&mut self, sid: &str, event: &str, payload: &T) {
+        self.to_room(sid, args(event, payload), None, js::now());
     }
 
-    pub fn emit_bare(&self, sid: &str, event: &str) {
-        self.send(sid, bare(event));
-    }
-
-    fn send(&self, sid: &str, args: String) {
-        if let Some(socket) = self.sockets.get(sid) {
-            socket.conn.send(event_packet(&args));
-        }
+    pub fn emit_bare(&mut self, sid: &str, event: &str) {
+        self.to_room(sid, bare(event), None, js::now());
     }
 
     /// `io.to(room).emit`, and with `except`, `socket.to(room).emit`.

@@ -175,8 +175,9 @@ impl App {
 
     /// A message of the web tier.
     pub fn heard(self: &Arc<Self>, channel: &str, data: &Value) {
-        let field =
-            |key: &str, most: usize| data.get(key).and_then(Value::as_str).filter(|v| (1..=most).contains(&schema::length(v)));
+        let field = |key: &str, most: usize| {
+            data.get(key).and_then(Value::as_str).filter(|v| (1..=most).contains(&schema::length(v)))
+        };
         let mut hub = self.lock();
         match channel {
             redis_bus::CHAT_REMOVED => {
@@ -283,10 +284,12 @@ impl App {
                 hub.io.join(&sid, &room);
             }
         }
-        conn.send(format!("40{}", json!({ "sid": sid, "pid": pid })));
+        // What was missed goes ahead of the answer, as `socket.io` sends it: the client holds it until it is connected.
+        // Unlike there, only after the session has been looked at.
         if let Some(recovered) = &recovered {
             hub.io.replay(recovered);
         }
+        conn.send(format!("40{}", json!({ "sid": sid, "pid": pid })));
         self.metrics.count("ws.connections");
         log::info("connection", json!({ "userId": user.id, "userName": user.name, "socketId": sid }));
         hub.attempt_reconnect(self, &sid);
@@ -399,12 +402,12 @@ impl Hub {
             && !self.limiter.check(sid, name, rule, js::now())
         {
             log::warn("rate_limited", json!({ "socketId": sid, "eventName": name }));
-            refuse(&self.io, sid, "RATE_LIMITED", &format!("Too many {name} requests. Please slow down."));
+            refuse(&mut self.io, sid, "RATE_LIMITED", &format!("Too many {name} requests. Please slow down."));
             return;
         }
         let Some(command) = schema::read(name, payload) else {
             log::warn("invalid_payload", json!({ "socketId": sid, "eventName": name }));
-            refuse(&self.io, sid, "INVALID_PAYLOAD", "Invalid payload.");
+            refuse(&mut self.io, sid, "INVALID_PAYLOAD", "Invalid payload.");
             return;
         };
         use Command as C;

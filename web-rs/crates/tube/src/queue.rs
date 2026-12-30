@@ -105,12 +105,12 @@ fn play_at(io: &mut Io, room: &mut Room, index: i64) {
 
 impl Hub {
     /// The member, their room, and whether the queue is theirs to add to.
-    fn may_add(&self, sid: &str) -> Option<(User, String)> {
+    fn may_add(&mut self, sid: &str) -> Option<(User, String)> {
         let user = self.user(sid)?;
         let id = self.room_id_of(&user.id)?;
         let room = &self.rooms[&id];
         if room.host != user.id && !room.settings.allow_member_queue {
-            refuse(&self.io, sid, "NOT_HOST", "Only the host can add to the queue.");
+            refuse(&mut self.io, sid, "NOT_HOST", "Only the host can add to the queue.");
             return None;
         }
         Some((user, id))
@@ -119,7 +119,7 @@ impl Hub {
     pub fn queue_add(&mut self, app: &Arc<App>, sid: &str, url: String, title: Option<String>) {
         let Some((user, id)) = self.may_add(sid) else { return };
         if self.rooms[&id].queue.len() >= MAX_QUEUE_SIZE {
-            refuse(&self.io, sid, "QUEUE_FULL", "Queue is full.");
+            refuse(&mut self.io, sid, "QUEUE_FULL", "Queue is full.");
             return;
         }
         match media::parse(&url) {
@@ -138,11 +138,11 @@ impl Hub {
                     let room = &hub.rooms[&id];
                     // The host may have closed the queue while the probe was out.
                     if room.host != user.id && !room.settings.allow_member_queue {
-                        refuse(&hub.io, &sid, "NOT_HOST", "Only the host can add to the queue.");
+                        refuse(&mut hub.io, &sid, "NOT_HOST", "Only the host can add to the queue.");
                         return;
                     }
                     if room.queue.len() >= MAX_QUEUE_SIZE {
-                        refuse(&hub.io, &sid, "QUEUE_FULL", "Queue is full.");
+                        refuse(&mut hub.io, &sid, "QUEUE_FULL", "Queue is full.");
                         return;
                     }
                     hub.finish_add(&app, &sid, &id, &user, media, title);
@@ -163,7 +163,7 @@ impl Hub {
         let Some(media) = media else {
             let message = "That link isn't a video we can play. Use YouTube, Twitch, Vimeo, or any direct video/audio \
                            file or HLS/DASH stream link.";
-            refuse(&self.io, sid, "INVALID_URL", message);
+            refuse(&mut self.io, sid, "INVALID_URL", message);
             return;
         };
         let Hub { rooms, io, .. } = self;
@@ -189,7 +189,7 @@ impl Hub {
         let Some((user, id)) = self.may_add(sid) else { return };
         let remaining = playlist::remaining(self.rooms[&id].queue.len());
         if remaining == 0 {
-            refuse(&self.io, sid, "QUEUE_FULL", "Queue is full.");
+            refuse(&mut self.io, sid, "QUEUE_FULL", "Queue is full.");
             return;
         }
         let serial = self.rooms[&id].serial;
@@ -200,12 +200,12 @@ impl Hub {
             let found = match found {
                 Ok(Some(found)) => found,
                 Ok(None) => {
-                    refuse(&hub.io, &sid, "PLAYLIST_NOT_FOUND", "Playlist not found.");
+                    refuse(&mut hub.io, &sid, "PLAYLIST_NOT_FOUND", "Playlist not found.");
                     return;
                 }
                 Err(error) => {
                     log::error("playlist_queue_read_failed", json!({ "roomId": id, "error": error.to_string() }));
-                    refuse(&hub.io, &sid, "INTERNAL_ERROR", "An internal error occurred.");
+                    refuse(&mut hub.io, &sid, "INTERNAL_ERROR", "An internal error occurred.");
                     return;
                 }
             };
@@ -215,7 +215,7 @@ impl Hub {
             }
             let room = &hub.rooms[&id];
             if room.host != user.id && !room.settings.allow_member_queue {
-                refuse(&hub.io, &sid, "NOT_HOST", "Only the host can add to the queue.");
+                refuse(&mut hub.io, &sid, "NOT_HOST", "Only the host can add to the queue.");
                 return;
             }
             let remaining = playlist::remaining(room.queue.len());
@@ -344,12 +344,12 @@ impl Hub {
     }
 
     /// The member's room when they lead it, with the refusal the queue gives when they do not (or are in none).
-    fn queue_leader(&self, sid: &str, refusal: &str) -> Option<String> {
+    fn queue_leader(&mut self, sid: &str, refusal: &str) -> Option<String> {
         let user = self.user(sid)?;
         match self.room_id_of(&user.id) {
             Some(id) if self.rooms[&id].leader == user.id => Some(id),
             _ => {
-                refuse(&self.io, sid, "NOT_LEADER", refusal);
+                refuse(&mut self.io, sid, "NOT_LEADER", refusal);
                 None
             }
         }
