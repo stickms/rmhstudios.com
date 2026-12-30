@@ -23,8 +23,8 @@ use source_formats::model::{self, Model};
 use std::collections::{BTreeSet, HashMap};
 
 /// STATIC_PROP_* flags.
-pub const STATIC_PROP_USE_LIGHTING_ORIGIN: i32 = 0x2;
-pub const STATIC_PROP_NO_DRAW: i32 = 0x4;
+pub const STATIC_PROP_USE_LIGHTING_ORIGIN: u32 = 0x2;
+pub const STATIC_PROP_NO_DRAW: u32 = 0x4;
 
 /// What a model's material asks of the prop shader (its GLB material and models.py's extras).
 #[derive(Clone, Debug, PartialEq)]
@@ -76,12 +76,12 @@ out vec2 vUv;
 out vec3 vLight;
 out float vFade;
 out float vDepth;
-vec3 cube(int k) { return texelFetch(uCubes, ivec2(k, int(aData.w)), 0).rgb; }
+vec3 cubeAt(int k) { return texelFetch(uCubes, ivec2(k, int(aData.w)), 0).rgb; }
 void main() {
   vUv = aUv;
   vec4 wp = model() * vec4(aPosition, 1.0);
   vec3 n = normalize(mat3(model()) * aNormal);
-  vLight = tf2AmbientCube(n, cube(0), cube(1), cube(2), cube(3), cube(4), cube(5))
+  vLight = tf2AmbientCube(n, cubeAt(0), cubeAt(1), cubeAt(2), cubeAt(3), cubeAt(4), cubeAt(5))
     + uSunColor * aData.z * max(dot(n, uSunDir), 0.0);
   float d = distance(wp.xyz, uEye);
   vFade = 1.0;
