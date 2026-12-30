@@ -73,6 +73,10 @@ where
         let Some(path) = path() else { return again };
         let retry = before.is_some_and(|before| before != again);
         if !retry && held.with_value(|held| held.as_deref() == Some(path.as_str())) {
+            // Back to what is on screen: whatever was asked in between is no longer wanted.
+            asked.update_value(|n| *n += 1);
+            query.stale.set(false);
+            query.error.set(None);
             return again;
         }
         asked.update_value(|n| *n += 1);
