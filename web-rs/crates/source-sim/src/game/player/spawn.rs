@@ -116,6 +116,7 @@ pub fn spawn_player(w: &mut World, rules: &mut GameRules, id: i32) -> bool {
     let Some(p) = w.tf_player_mut(id) else { return false };
     p.last_slot = -1;
     p.do_animation_event(PLAYERANIMEVENT_SPAWN);
+    w.lagcomp.reset(id as usize);
     // Volumes touched at the spawn (respawn rooms) are the triggers', not written.
     w.events.push(SimEvent::Spawn { player: id, team, class });
     w.events.push(SimEvent::Teleport { player: id, yaw: Some(angles.y) });

@@ -6,6 +6,7 @@
 //! is ever taken out while code that might look for it runs.
 
 use super::data::{self, STOCK_WEAPONS};
+use super::hitscan::{FireBullets, fire_bullets};
 use super::items::attributes::AttributeSet;
 use super::player;
 use super::rules::GameRules;
@@ -82,23 +83,6 @@ pub struct Weapon {
     in_attack2: bool,
     pub attributes: AttributeSet,
     pub provide_on_active: bool,
-}
-
-/// A bullet shot a weapon asked for. Hitscan in the world is not written: the world keeps these.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Shot {
-    pub attacker: i32,
-    pub defindex: i32,
-    pub src: Vec3,
-    pub angles: Vec3,
-    pub spread: f64,
-    pub bullets_per_shot: f64,
-    pub damage: f64,
-    pub damage_type: u32,
-    pub seed: i32,
-    pub range: f64,
-    pub last_fire_time: f64,
-    pub cmd_tick: i64,
 }
 
 impl Weapon {
@@ -311,7 +295,7 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
                 if x.stats.reloads_singly {
                     x.abort_reload();
                 }
-                primary_attack(w, id, slot, cmd);
+                primary_attack(w, rules, id, slot, cmd);
                 weapon!(w, id, slot).in_attack = true;
             }
         }
@@ -328,7 +312,7 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
 }
 
 /// `StubWeapon::primaryAttack`: ammo, a bullet, the timers.
-fn primary_attack(w: &mut World, id: i32, slot: usize, cmd: &UserCmd) {
+fn primary_attack(w: &mut World, rules: &mut GameRules, id: i32, slot: usize, cmd: &UserCmd) {
     let t = w.curtime;
     let Some(core) = w.entity(id) else { return };
     let origin = core.origin;
@@ -344,24 +328,33 @@ fn primary_attack(w: &mut World, id: i32, slot: usize, cmd: &UserCmd) {
             *a = js::to_int32(js::max(0.0, f64::from(*a) - x.stats.ammo_per_shot));
         }
     }
-    let shot = (x.stats.damage > 0.0).then(|| Shot {
+    let shot = (x.stats.damage > 0.0).then(|| FireBullets {
         attacker: id,
+        weapon_id: x.stats.weapon_id,
         defindex: x.stats.defindex,
+        kill_icon: x.stats.kill_icon.clone(),
         src,
         angles,
         spread: x.stats.spread,
         bullets_per_shot: x.stats.bullets_per_shot,
         damage: x.stats.damage,
         damage_type: x.stats.damage_type,
+        custom_kill: 0,
+        crit_type: 0,
         seed: cmd.random_seed,
         range: x.stats.range,
-        last_fire_time: x.last_fire_time,
-        cmd_tick: i64::from(cmd.tick_count),
+        last_fire_time: Some(x.last_fire_time),
+        first_shot_spread_scale: 0.0,
+        tracer_freq: 2,
+        cmd_tick: Some(i64::from(cmd.tick_count)),
     });
+    if let Some(shot) = shot {
+        fire_bullets(w, rules, &shot);
+    }
+    let Some(x) = w.tf_player_mut(id).and_then(|p| p.weapons[slot].as_mut()) else { return };
     x.last_fire_time = t;
     x.next_primary_attack = t + x.stats.fire_delay;
     x.time_weapon_idle = t + x.stats.time_idle;
-    w.shots.extend(shot);
 }
 
 fn reload(w: &mut World, id: i32, slot: usize) {

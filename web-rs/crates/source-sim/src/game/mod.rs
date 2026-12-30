@@ -12,6 +12,7 @@ pub mod data;
 pub mod entities;
 pub mod entity;
 pub mod hitboxes;
+pub mod hitscan;
 pub mod io;
 pub mod items;
 pub mod lagcomp;

@@ -1,7 +1,7 @@
 /**
  * Records the TypeScript `GameWorld` running players with stock loadouts (movement, the weapon base,
  * damage, death, healing, afterburn, respawning) for `tests/players_traces.rs`. Weapons are the
- * unregistered `StubWeapon`s, bullets are only noted and triggers are not touched: neither is in Rust
+ * unregistered `StubWeapon`s (hitscan bullets, lag compensated) and triggers are not touched: neither is in Rust
  * yet. Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
  */
 import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
@@ -92,15 +92,9 @@ function run(seed: number) {
       rules: { preroundTime: 1, respawnWaveTime: 2, instantRespawn: seed % 2 === 0 },
     },
   });
-  const shots: unknown[] = [];
   Object.assign(world, {
     touchTriggers: () => {},
     updateTouches: () => {},
-    fireBullets: (p: Record<string, any>) =>
-      shots.push([
-        p.attacker.id, p.weapon.defindex, p.src.x, p.src.y, p.src.z, p.angles.x, p.angles.y, p.spread,
-        p.bulletsPerShot, p.damage, p.damageType, p.seed, p.range, p.lastFireTime, p.cmdTick,
-      ]),
   });
 
   const count = 6;
@@ -110,8 +104,12 @@ function run(seed: number) {
     const team = i % 2 ? 3 : 2;
     const cls = seed <= 2 ? ((i + (seed - 1) * 3) % 9) + 1 : int(1, 9);
     const bot = r() < 0.3;
-    joins.push([team, cls, +bot]);
+    const lerp = int(0, 4);
+    const latency = int(0, 30) / 100;
+    joins.push([team, cls, +bot, lerp, latency]);
     const p = world.addPlayer(`p${i}`, { bot });
+    p.lerpTicks = lerp;
+    p.latency = latency;
     p.requestTeam(team);
     p.requestClass(cls);
     players.push(p);
@@ -206,6 +204,14 @@ function run(seed: number) {
         h.yaw = int(-180, 180);
         h.pitch = int(-80, 80);
       }
+      const other = players[(i + 1 + (t >> 7)) % count]!;
+      if (r() < 0.5 && other !== p) {
+        const dx = other.origin.x - p.origin.x;
+        const dy = other.origin.y - p.origin.y;
+        const dz = other.origin.z - p.origin.z;
+        h.yaw = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+        h.pitch = Math.round((-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI);
+      }
       // Now and then none, or a burst.
       const n = r() < 0.03 ? 0 : r() < 0.02 ? 3 : 1;
       for (let k = 0; k < n; k++) {
@@ -259,7 +265,6 @@ function run(seed: number) {
           : valueHash(ev),
       ]);
     }
-    shots.splice(0).forEach((s, k) => state.push([`shot${k}`, hashNumbers((s as number[]).map(num))]));
     if (debug[0] === seed && debug[1] === t)
       console.error(JSON.stringify(state));
     ticks.push([pokes, cmds]);

@@ -1,10 +1,11 @@
 //! `sim/world.ts`: the entity list, the server's tick and the composite collision world. Entity thinks
 //! and parents, toss physics, the round rules and the I/O queue run here in Source's order. Triggers'
-//! touches, hitscan and lag compensation are not written yet.
+//! touches are not written yet.
 
 use super::damage_info::{DMG_GENERIC, DamageInfo};
 use super::entity::*;
 use super::io::{EventQueue, MAX_EVENTS_PER_SERVICE, QueuedEvent, Target, parse_add_output, parse_output_action};
+use super::lagcomp::LagCompensation;
 use super::physics::{is_toss_move_type, physics_toss};
 use super::player::{self, Player};
 use super::rules::{GameRules, LIFE_DEAD, LIFE_DYING, RoundEvent, RulesOptions, RulesPlayer, RulesWorld};
@@ -274,8 +275,9 @@ pub struct World {
     pub map: Map,
     slots: Vec<Option<Slot>>,
     pub events: Vec<SimEvent>,
-    /// Shots weapons asked for. Hitscan in the world is not written, so they are only kept.
-    pub shots: Vec<super::weapon::Shot>,
+    pub lagcomp: LagCompensation,
+    /// Inside a lag-compensation window.
+    pub(super) rewinding: bool,
     /// The spawn point each team used last.
     pub last_spawn: HashMap<i32, i32>,
     pub queue: EventQueue,
@@ -321,7 +323,8 @@ impl World {
             map,
             slots: Vec::new(),
             events: Vec::new(),
-            shots: Vec::new(),
+            lagcomp: LagCompensation::default(),
+            rewinding: false,
             last_spawn: HashMap::new(),
             queue: EventQueue::default(),
             rules: Some(GameRules::new(rules)),
@@ -338,6 +341,7 @@ impl World {
             first_round: true,
             initial_model_solid,
         };
+        world.lagcomp.enabled = options.lag_compensation;
         let mut worldspawn = EntityCore::new("worldspawn");
         worldspawn.preserved = true;
         world.add_at(worldspawn, Box::new(PointEntity), WORLD_ENTITY);
@@ -422,6 +426,7 @@ impl World {
         let mut player = Player::new(name);
         player.is_bot = bot;
         self.add_at(core, Box::new(player), id);
+        self.lagcomp.reset(id as usize);
         if !self.bbox.contains(&id) {
             self.bbox.push(id);
         }
@@ -677,6 +682,9 @@ impl World {
             && let Some(b) = self.map.brushes()
         {
             b.set_model_solid(model as usize, false);
+        }
+        if id <= MAX_PLAYERS as i32 {
+            self.lagcomp.reset(id as usize);
         }
         if id > MAX_PLAYERS as i32 {
             self.free_slots.push((id, self.curtime + ENTITY_SLOT_REUSE_DELAY));
@@ -1035,6 +1043,7 @@ impl World {
             rules.think(w);
             w.service_queue(rules);
         });
+        super::hitscan::record_players(self);
     }
 
     fn follow_parent(&mut self, id: i32) {

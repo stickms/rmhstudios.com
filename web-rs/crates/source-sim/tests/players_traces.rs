@@ -114,26 +114,6 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         };
         state.push((format!("event{k}.{}", wire.kind), h));
     }
-    for (k, s) in std::mem::take(&mut w.shots).iter().enumerate() {
-        let n = [
-            f64::from(s.attacker),
-            f64::from(s.defindex),
-            s.src.x,
-            s.src.y,
-            s.src.z,
-            s.angles.x,
-            s.angles.y,
-            s.spread,
-            s.bullets_per_shot,
-            s.damage,
-            f64::from(s.damage_type),
-            f64::from(s.seed),
-            s.range,
-            s.last_fire_time,
-            s.cmd_tick as f64,
-        ];
-        state.push((format!("shot{k}"), f64::from(hash(&n))));
-    }
     state
 }
 
@@ -258,6 +238,8 @@ fn every_tick_is_the_typescripts() {
                 player::request_team(w, rules, id, j[0] as i32);
                 player::request_class(w, rules, id, j[1] as i32);
             });
+            let p = w.tf_player_mut(id).unwrap();
+            (p.lerp_ticks, p.latency) = (j[3], j[4]);
             ids.push(id);
         }
         let hashes: &[Json] = list(&sc["hashes"]);
@@ -288,7 +270,7 @@ fn every_tick_is_the_typescripts() {
                 println!("{}", serde_json::to_string(&state).unwrap());
             }
             for (k, _) in &state {
-                if let Some(kind) = k.strip_prefix("event").or_else(|| k.strip_prefix("shot").map(|_| ".shot")) {
+                if let Some(kind) = k.strip_prefix("event") {
                     *reached.entry(kind.split_once('.').map_or(kind, |k| k.1).to_string()).or_default() += 1;
                 }
             }
@@ -297,7 +279,7 @@ fn every_tick_is_the_typescripts() {
         }
     }
     println!("{reached:?}");
-    for kind in ["shot", "damage", "death", "spawn", "team", "sound", "effect", "pickup"] {
+    for kind in ["damage", "death", "spawn", "team", "sound", "effect", "pickup"] {
         assert!(reached.get(kind).is_some_and(|&n| n > 20), "{kind}: {reached:?}");
     }
 }
