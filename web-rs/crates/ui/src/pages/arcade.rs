@@ -12,7 +12,6 @@ use crate::address::Address;
 use crate::calc::store::{coin, coins};
 use crate::i18n::{Locale, use_t};
 use crate::icons::{Icon, icon};
-use crate::shell::cookie::CookieNotice;
 use crate::viewer::{User, use_user};
 
 pub(super) fn asks(_: &Address) -> Vec<String> {
@@ -117,7 +116,6 @@ pub(super) fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
             <div class="stm-body">{body(&page, &art)}</div>
             {bottom_bar()}
         </div>
-        <CookieNotice />
     })
 }
 
