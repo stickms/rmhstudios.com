@@ -2,7 +2,7 @@
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
-use web_sys::{AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, Node, Window};
+use web_sys::{AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, Node, Window};
 
 use crate::diff::Page;
 
@@ -71,6 +71,17 @@ impl Page for Real {
     fn set(&self, on: &Node, name: &str, value: &str) {
         let on: &Element = on.unchecked_ref();
         let _ = on.set_attribute(name, value);
+        // What a text area or a list holds is no attribute of it: `data-value` says it.
+        if name == "data-value" {
+            if let Some(field) = on.dyn_ref::<HtmlTextAreaElement>()
+                && field.value() != value
+            {
+                field.set_value(value);
+            }
+            if let Some(field) = on.dyn_ref::<HtmlSelectElement>() {
+                field.set_value(value);
+            }
+        }
         // A field shows what it holds, which its attribute only began.
         if let Some(field) = on.dyn_ref::<HtmlInputElement>() {
             match name {

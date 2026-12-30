@@ -72,6 +72,8 @@ pub struct Start {
     pub(crate) kept: BTreeMap<String, String>,
     /// What follows the address's `?`.
     pub(crate) query: String,
+    /// The address's path: the page that was asked for.
+    pub(crate) path: String,
     pub(crate) hub: Option<Hub>,
 }
 
@@ -93,9 +95,21 @@ impl Start {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
     }
 
+    /// The address's path, for a game that has several pages.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
     /// Whether there is a hub to join. Without one a game offers nothing that needs others.
     pub fn has_hub(&self) -> bool {
         self.hub.is_some()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[must_use]
+    pub fn at(mut self, path: &str, query: &str) -> Self {
+        (self.path, self.query) = (path.into(), query.into());
+        self
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -141,6 +155,10 @@ pub enum Effect<M> {
     Sound(Vec<Sound>),
     /// Leaves for a page of the site.
     Go(String),
+    /// Changes the address within the game, keeping the page (`history.pushState`), and names it.
+    Push(String, String),
+    /// Puts text on the clipboard, and says whether it could.
+    Copy(String, Box<dyn FnOnce(bool) -> M>),
     /// Puts the keyboard on the first element a selector finds.
     Focus(&'static str),
     Vibrate(u32),
@@ -216,6 +234,16 @@ impl<M> Cx<M> {
 
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
+    }
+
+    /// Another page of this game: the address and the document's title change and the game goes on. What was asked
+    /// for comes back as [`crate::Game::address`] when the reader goes back.
+    pub fn push(&mut self, url: &str, title: &str) {
+        self.effects.push(Effect::Push(url.into(), title.into()));
+    }
+
+    pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
+        self.effects.push(Effect::Copy(text.into(), Box::new(then)));
     }
 
     pub fn focus(&mut self, selector: &'static str) {

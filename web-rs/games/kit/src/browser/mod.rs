@@ -21,7 +21,8 @@ use serde::Deserialize;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
+    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, MouseEvent,
+    PointerEvent,
 };
 
 use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, User};
@@ -72,7 +73,8 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query, hub: seed.hub };
+    let path = window().location().pathname().unwrap_or_default();
+    let start = Start { user: seed.user, query, path, hub: seed.hub };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -137,6 +139,21 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, value) => dom::keep(&key, value.as_deref()),
                 Effect::Sound(sounds) => self.audio.play(&sounds),
                 Effect::Go(url) => drop(window().location().assign(&url)),
+                Effect::Push(url, title) => {
+                    if let Ok(history) = window().history() {
+                        let _ = history.push_state_with_url(&JsValue::NULL, "", Some(&url));
+                    }
+                    document().set_title(&title);
+                    window().scroll_to_with_x_and_y(0.0, 0.0);
+                }
+                Effect::Copy(text, then) => {
+                    let stage = self.clone();
+                    let wrote = window().navigator().clipboard().write_text(&text);
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let done = wasm_bindgen_futures::JsFuture::from(wrote).await.is_ok();
+                        stage.send(then(done));
+                    });
+                }
                 // Once the page shows it.
                 Effect::Focus(selector) => after(0.0, move || {
                     if let Ok(Some(found)) = document().query_selector(selector) {
@@ -186,6 +203,7 @@ impl<G: Game> Stage<G> {
         self.mind(dialog);
         self.wake.set(playing);
         self.draw();
+        self.game.borrow_mut().shown(&self.root);
         if moving && !self.running.replace(true) {
             self.next_frame();
         }
@@ -313,7 +331,15 @@ impl<G: Game> Stage<G> {
         for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
+                // A link that the game follows itself; with a modifier or another button the browser does.
+                let link = attribute == "data-do" && linked(&event);
+                if link && event.dyn_ref::<MouseEvent>().is_some_and(elsewhere) {
+                    return;
+                }
                 let Some(msg) = stage.message(&event, attribute, None) else { return };
+                if link {
+                    event.prevent_default();
+                }
                 // The press that begins a hold, and not a second finger's while it lasts.
                 if attribute == "data-down" && stage.waits_for_up().is_none() {
                     stage.held.set(event.dyn_ref().map(PointerEvent::pointer_id));
@@ -330,6 +356,32 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            event.prevent_default();
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                stage.send(msg);
+            }
+        });
+        // A field whose text has to be typed: nothing is put into it or taken out.
+        for kind in ["paste", "copy", "cut"] {
+            on(&self.root, kind, |event| {
+                let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+                if target.is_some_and(|el| el.has_attribute("data-nopaste")) {
+                    event.prevent_default();
+                }
+            });
+        }
+        let stage = self.clone();
+        on(&window(), "popstate", move |_| {
+            let location = window().location();
+            let path = location.pathname().unwrap_or_default();
+            let query = location.search().unwrap_or_default();
+            let msg = stage.game.borrow().address(&path, query.trim_start_matches('?'));
+            if let Some(msg) = msg {
+                stage.send(msg);
+            }
+        });
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
@@ -383,7 +435,9 @@ impl<G: Game> Stage<G> {
         }
         let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
         let ticks = target.as_ref().is_some_and(|el| el.matches("[type=checkbox],[type=radio]").unwrap_or(false));
-        let writing = !ticks && target.as_ref().is_some_and(|el| typed(el).is_some());
+        // A field that only listens for keys (`data-keys`) hands every one to the game.
+        let keys = target.as_ref().is_some_and(|el| el.has_attribute("data-keys"));
+        let writing = !ticks && !keys && target.as_ref().is_some_and(|el| typed(el).is_some());
         if writing && key != "Escape" {
             return;
         }
@@ -399,6 +453,17 @@ impl<G: Game> Stage<G> {
             self.send(msg);
         }
     }
+}
+
+/// Whether the pressed thing is a link.
+fn linked(event: &Event) -> bool {
+    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    target.and_then(|el| el.closest("[data-do]").ok().flatten()).is_some_and(|el| el.tag_name() == "A")
+}
+
+/// A press that asks for a new tab or window.
+fn elsewhere(press: &MouseEvent) -> bool {
+    press.button() != 0 || press.meta_key() || press.ctrl_key() || press.shift_key() || press.alt_key()
 }
 
 /// Whether a press of the space bar here is a control's own.

@@ -48,6 +48,13 @@ pub trait Game: Sized + 'static {
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
         None
     }
+    /// The reader went back or forward between the game's own pages ([`Cx::push`]).
+    fn address(&self, _path: &str, _query: &str) -> Option<Self::Msg> {
+        None
+    }
+    /// After the page shows the view: for what only the browser can measure.
+    #[cfg(target_arch = "wasm32")]
+    fn shown(&mut self, _root: &browser::web_sys::Element) {}
     /// Whether something moves by itself: [`Game::frame`] is then called before each frame.
     fn moving(&self) -> bool {
         false

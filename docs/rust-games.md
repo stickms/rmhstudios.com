@@ -51,6 +51,8 @@ frame in a large scene belongs on a canvas.
 | A game              | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                      |
 | A press             | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                         |
 | A field             | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                      |
+| Several pages       | `start.path()`, `cx.push(url, title)`, `Game::address` for Back; a link with `data-do` stays in the page                       |
+| A form, a typed run | `form data-submit`; `data-keys` (every key to `Game::key`), `data-nopaste`, `data-value` on a `textarea`, `cx.copy`            |
 | Same element?       | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                     |
 | A dialog            | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                     |
 | What a message does | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                           |
