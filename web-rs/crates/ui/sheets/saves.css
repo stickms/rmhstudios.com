@@ -11,7 +11,7 @@
    Contrast: words sit on the box's sheets, the surface tinted with the page's colour. */
 .site-main .saves-page { container-type: inline-size; max-inline-size: 72rem; padding-bottom: var(--pass-dock, 110px); }
 .saves-page [hidden] { display: none !important; }
-.saves-title { margin: 8px 0 8px; font: 620 min(calc(92cqi / var(--w, 6)), 7rem) / 1.02 var(--site-font-display); letter-spacing: -0.035em; }
+.saves-title { margin: 8px 0 8px; font: 620 clamp(2rem, calc(92cqi / var(--w, 6)), 7rem) / 1.02 var(--site-font-display); letter-spacing: -0.035em; }
 .box-out { padding-block: 32px; display: grid; gap: 12px; justify-items: start; }
 .box-find { position: relative; margin-bottom: 16px; max-width: 32rem; }
 .box-find > span { position: absolute; inset-inline-start: 14px; top: 50%; translate: 0 -50%; display: flex; }

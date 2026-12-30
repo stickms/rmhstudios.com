@@ -33,6 +33,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("communities" | "c", _) => "communities",
         ("store", _) => "store",
         ("rings", _) => "rings",
+        ("connections", _) => "connections",
         ("feeds" | "lists", _) => "feeds",
         ("saves", _) => "saves",
         ("series", _) => "series",

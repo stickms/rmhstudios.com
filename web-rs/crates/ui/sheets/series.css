@@ -18,7 +18,7 @@
 .series-page [hidden] { display: none !important; }
 .series-title {
   margin: 8px 0 4px;
-  font: 620 min(calc(92cqi / var(--w, 6)), 7rem) / 1.02 var(--site-font-display);
+  font: 620 clamp(2rem, calc(92cqi / var(--w, 6)), 7rem) / 1.02 var(--site-font-display);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }

@@ -80,6 +80,7 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='series']{--set-glow:var(--site-glow-1);--set-turn:-28}
 [data-set='saves']{--set-glow:var(--site-glow-3);--set-turn:-18}
 [data-set='feeds']{--set-glow:var(--site-glow-4);--set-turn:-28}
+[data-set='connections']{--set-glow:var(--site-glow-2);--set-turn:22}
 
 html[data-set] body{
   position:relative;

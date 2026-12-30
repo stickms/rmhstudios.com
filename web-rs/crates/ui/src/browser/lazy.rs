@@ -216,6 +216,13 @@ pub fn feeds() -> Loaded<()> {
     Ok(())
 }
 
+/// The Connections pages: the board and the form.
+#[wasm_split(connections, fallible)]
+pub fn connections() -> Loaded<()> {
+    super::connections::attach();
+    Ok(())
+}
+
 /// /follows: its search, rows and bulk bar.
 #[wasm_split(follows, fallible)]
 pub fn follows() -> Loaded<()> {

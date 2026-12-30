@@ -60,6 +60,8 @@ const MEMBER = [
   ['/series', '/saves'],
   ['/saves', '/feeds'],
   ['/feeds', '/feeds?tab=lists'],
+  ['/feeds', '/connections/mine'],
+  ['/connections/mine', '/connections/new'],
 ];
 const PAGES = member ? MEMBER : VISITOR;
 
