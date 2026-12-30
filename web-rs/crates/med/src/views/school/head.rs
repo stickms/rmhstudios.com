@@ -93,11 +93,12 @@ pub fn of(slug: &str, cache: &Cache) -> Head {
         alt: None,
     });
     let Some(detail) = cache.read::<Detail>(&data::detail_path(slug)) else {
+        // An unknown school: React's 404 says what the site says of itself, and names no canonical address.
         return Head {
-            title: "Med school | RMH Med Schools".to_owned(),
-            description: "Reported interview invites and decisions at this school by day, with secondaries and interview questions. Reported events, not applicants.".to_owned(),
+            title: "RMH Studios \u{2014} The community for making, playing, and sharing.".to_owned(),
+            description: "A social-first home for original games, creative tools, music, learning, and the people making them.".to_owned(),
             path,
-            image,
+            no_canonical: true,
             ..Head::default()
         };
     };
