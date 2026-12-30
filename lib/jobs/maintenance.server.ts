@@ -147,6 +147,14 @@ export async function runMaintenance(): Promise<MaintenanceResult> {
   } catch (err) {
     console.error('[maintenance] music share sweep failed:', (err as Error)?.message);
   }
+  try {
+    // Sign in with RMH Studios: tokens nobody can use any more. A refresh token takes its access tokens with it.
+    const expired = { expiresAt: { lt: new Date() } };
+    await db.oauthAccessToken.deleteMany({ where: expired });
+    await db.oauthRefreshToken.deleteMany({ where: expired });
+  } catch (err) {
+    console.error('[maintenance] app token sweep failed:', (err as Error)?.message);
+  }
   return result;
 }
 

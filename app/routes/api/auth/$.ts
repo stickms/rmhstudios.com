@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from "@/lib/auth";
+import { ensureOAuthApps } from '@/lib/auth/oauth-provider.server';
 
 const ALLOWED_ORIGINS = new Set([
   "https://rmhstudios.com",
@@ -39,14 +40,20 @@ function withNoStore(response: Response): Response {
   }
 }
 
+/** The provider looks its apps up in the table. They are written in code, so they go there before the first request. */
+async function handle(request: Request): Promise<Response> {
+  if (new URL(request.url).pathname.startsWith('/api/auth/oauth2/')) await ensureOAuthApps();
+  return auth.handler(request);
+}
+
 export const Route = createFileRoute('/api/auth/$')({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        return withCors(withNoStore(await auth.handler(request)), request);
+        return withCors(withNoStore(await handle(request)), request);
       },
       POST: async ({ request }) => {
-        return withCors(withNoStore(await auth.handler(request)), request);
+        return withCors(withNoStore(await handle(request)), request);
       },
       OPTIONS: async ({ request }) => {
         return withCors(await auth.handler(request), request);

@@ -85,6 +85,9 @@ const tx = {
       };
     }),
   },
+  oauthAccessToken: { deleteMany: vi.fn(async () => note('appTokens')) },
+  oauthRefreshToken: { deleteMany: vi.fn(async () => note('appTokens')) },
+  oauthConsent: { deleteMany: vi.fn(async () => note('appTokens')) },
   verification: {
     deleteMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
       note('verification');

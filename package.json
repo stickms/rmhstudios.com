@@ -48,6 +48,7 @@
     "start": "concurrently \"node .output/server/index.mjs\" \"node dist-server/server/socket-server/index.cjs\" \"node dist-server/server/rmhbox/index.cjs\" \"node dist-server/server/rmhtube/index.cjs\" \"node dist-server/server/ladder-worker/index.cjs\" \"node dist-server/server/medschools-worker/index.cjs\" \"node dist-server/server/jobs/index.cjs\"",
     "socket-server": "pnpm exec tsx watch --include \"server/socket-server/**/*\" --include \"server/shared/**/*\" server/socket-server/index.ts",
     "rmhbox-server": "pnpm exec tsx watch --include \"server/rmhbox/**/*\" --include \"server/shared/**/*\" server/rmhbox/index.ts",
+    "crossing:dev": "cargo run --manifest-path web-rs/Cargo.toml -p site-crossing",
     "rmhtube-server": "pnpm exec tsx watch --include \"server/rmhtube/**/*\" --include \"server/shared/**/*\" server/rmhtube/index.ts",
     "ladder-worker:dev": "pnpm exec tsx watch --include \"server/ladder-worker/**/*\" --include \"lib/rmhladder/**/*\" server/ladder-worker/index.ts",
     "medschools-worker:dev": "pnpm exec tsx watch --include \"server/medschools-worker/**/*\" --include \"features/medschools/**/*\" --include \"data/medschools/**/*\" server/medschools-worker/index.ts",
@@ -127,6 +128,7 @@
   "dependencies": {
     "7.css": "0.21.1",
     "@audio/decode": "^4.4.0",
+    "@better-auth/oauth-provider": "1.7.31",
     "@better-auth/passkey": "1.7.31",
     "@better-auth/stripe": "^1.7.31",
     "@cantoo/pdf-lib": "2.11.1",

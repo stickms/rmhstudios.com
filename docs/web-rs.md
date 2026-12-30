@@ -3,11 +3,12 @@
 The site is moving from React to Rust, one section at a time (owner, 2026-12-28). `web-rs/` holds the result: a web
 server, and the pages drawn with [Leptos](https://leptos.dev).
 
-| Crate                  | What it is                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| `web-rs/crates/ui`     | The pages: shell, navigation, words, icons, and the islands in them. Leptos.          |
-| `web-rs/crates/server` | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw. |
-| `web-rs/crates/client` | What the browser runs: the islands of `ui`, as WebAssembly.                           |
+| Crate                    | What it is                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                           |
+| `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                  |
+| `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                            |
+| `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)). |
 
 ## How a request is answered
 
