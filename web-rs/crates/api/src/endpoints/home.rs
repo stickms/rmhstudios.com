@@ -515,7 +515,7 @@ async fn map(ctx: Ctx, (): ()) -> Result<Json<Explore>, Fail> {
     let posts = shelves.hot_posts.iter().filter_map(|post| {
         let line = post.content.split('\n').map(js::trim).find(|line| !line.is_empty());
         let title = line.map(str::to_owned).or_else(|| filled(&post.user.name))?;
-        let title = if line.is_some() { Cut::dotted(&title, 60) } else { Cut::whole(&title) };
+        let title = if line.is_some() { Cut::dotted(&title, 60, 59) } else { Cut::whole(&title) };
         let who = filled(&post.user.handle).unwrap_or_else(|| post.user.id.clone());
         let (key, href) = (post.id.clone(), format!("/u/{who}/post/{}", post.id));
         Some(title.map_err(Fail::from).map(|title| Leaf { key, title, href, image: None, round: false }))

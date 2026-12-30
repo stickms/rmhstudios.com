@@ -4,9 +4,12 @@ use crate::endpoint::Endpoint;
 
 mod discovery;
 mod explore;
+mod history;
 mod home;
+mod library;
 mod news;
 mod preferences;
+mod saves;
 mod settings;
 mod viewer;
 
@@ -15,9 +18,12 @@ pub fn all() -> Vec<Endpoint> {
     [
         discovery::endpoints(),
         explore::endpoints(),
+        history::endpoints(),
         home::endpoints(),
+        library::endpoints(),
         news::endpoints(),
         preferences::endpoints(),
+        saves::endpoints(),
         settings::endpoints(),
         viewer::endpoints(),
     ]

@@ -123,7 +123,7 @@ export const home: Domain = {
       }),
       post("quotes-gone", "As it said", { originalId: at("bot-2") }),
       post("bot-other", "About something else", { userId: admin }),
-      ...Array.from({ length: 14 }, (_, n) =>
+      ...Array.from({ length: 6 }, (_, n) =>
         post(`about-n${n}`, `${n}: ${link}`, { createdAt: ago(0.5, n >> 1) }),
       ),
     ]);

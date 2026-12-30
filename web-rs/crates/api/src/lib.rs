@@ -84,6 +84,14 @@ pub struct Build {
     pub map_apps: Vec<Place>,
     /// The first games and apps, as Explore's column lists them.
     pub official_builds: js::Json,
+    /// The games whose saves the site keeps, in the order it lists them.
+    pub saved_games: Vec<String>,
+    /// What each achievement is called, by its id.
+    pub achievements: HashMap<String, String>,
+    /// What everything that is played is called, by its id.
+    pub titles: HashMap<String, String>,
+    /// Where pictures are served from, or nothing where the site does it itself.
+    pub cdn: String,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
 }

@@ -34,6 +34,8 @@ import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { ASSIST_CAPABLE } from '@/lib/game/assist';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
 import { catalogIconPath } from '@/lib/catalog/icons';
@@ -350,6 +352,11 @@ const bridge = {
     storyCard: cardVersionFor('story'),
     articleAds: sellsArticleEnd(),
     businesses: BUSINESS_IDS,
+    savedGames: SHARED_SAVE_GAMES,
+    achievements: Object.fromEntries(ACHIEVEMENTS.map(({ id, name }) => [id, name])),
+    // Every title that is played, apps too, as its members' activity names it.
+    titles: Object.fromEntries(listCuratedBuilds().map(({ id, title }) => [id, title])),
+    cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
     ...catalogue(),
   },
   catalogs: catalogs(),
