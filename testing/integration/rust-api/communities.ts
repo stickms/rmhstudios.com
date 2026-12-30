@@ -2,8 +2,7 @@ import type { Domain, World } from './cases';
 import { ago, put } from './rows';
 
 /** An id the site itself would give (`z.string().cuid()`). */
-const cuid = ({ ids }: World, name: string) =>
-  `c${ids.member.toLowerCase().replace(/[^0-9a-z]/g, '')}${name}`;
+const cuid = ({ ids }: World, name: string) => `c${ids.member.toLowerCase().replace(/[^0-9a-z]/g, '')}${name}`;
 
 /**
  * `wide` is open to all and has every kind of page. `shut` is private: `member` runs it, `other` has asked to be let in,

@@ -61,7 +61,17 @@ export const notifications: Domain = {
           of('unread=true&unreadIds=a,'),
           of('unread=true&unreadIds=a%20b'),
           of(`unreadIds=${'x'.repeat(65)}`),
-          ...['unread=false', 'unread=', 'filter=', 'filter=x', 'limit=0', 'limit=51', 'limit=', 'limit=x', 'cursor='].map(of),
+          ...[
+            'unread=false',
+            'unread=',
+            'filter=',
+            'filter=x',
+            'limit=0',
+            'limit=51',
+            'limit=',
+            'limit=x',
+            'cursor=',
+          ].map(of),
           of(`cursor=${'x'.repeat(65)}`),
         ];
       },

@@ -12,7 +12,13 @@ export const groups: Domain = {
     const at = (name: string) => id(world, name);
     await people(db, [{ id: at('g-guest'), name: 'Guest "G"', username: at('g-guest') }]);
     await put(db, 'user_profile', [
-      { id: at('g-guest'), userId: at('g-guest'), displayName: 'The guest', hideCountsOnMine: true, updatedAt: new Date() },
+      {
+        id: at('g-guest'),
+        userId: at('g-guest'),
+        displayName: 'The guest',
+        hideCountsOnMine: true,
+        updatedAt: new Date(),
+      },
     ]);
     await put(db, 'user_inventory', [
       { id: at('g-i'), userId: at('g-guest'), itemId: 'color.ocean', kind: 'NAME_COLOR', equipped: true },
@@ -80,7 +86,11 @@ export const groups: Domain = {
       says('g4', 'group', at('g-guest'), 17, 'beside', { threadParentId: at('g2') }),
       says('g5', 'group', other, 16, 'burnt', { expiresAt: ago(1, 'minute') }),
       says('g6', 'group', other, 15, 'to burn', { expiresAt: new Date('2099-01-01'), gifAlt: 'of nothing' }),
-      says('g7', 'group', at('g-guest'), 14, 'by one who has left', { imageUrls: null, imageAlts: null, pollOptions: null }),
+      says('g7', 'group', at('g-guest'), 14, 'by one who has left', {
+        imageUrls: null,
+        imageAlts: null,
+        pollOptions: null,
+      }),
       says('g8', 'group', admin, 13, 'by one who is no member'),
       says('g9', 'group', other, 12, 'changed the timer', { kind: 'system', meta: { action: 'timer', seconds: 60 } }),
       says('t1', 'their-group', other, 3, 'secret of theirs'),

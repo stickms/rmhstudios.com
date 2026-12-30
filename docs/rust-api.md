@@ -73,7 +73,8 @@ who is blocked, what a community allows, `withRateLimit` or `checkRateLimit` ins
 - `return Err(Reply::error(404, "Not found").into())` is Node's `return Response.json({ error }, { status })`.
   `Fail::thrown(status, code, text)` is `throw new AppError(code)`. They differ under `Idempotency-Key`.
 - `?` on a query is Node's exception: a 500 that says nothing, and a line in the log. Where Node catches it and answers
-  something, so must you.
+  something, so must you. A 500 that the handler answers itself is `Ok(Reply::error(500, …))` and not `?`: an answer
+  has `Vary: Cookie`, an exception has not.
 
 ### The same bytes
 
@@ -99,6 +100,10 @@ The body is compared byte for byte.
 - The query builder does things that a table does not say. An insert needs its id (`id::cuid()`) and every column with
   `$defaultFn`. An insert **and** an update set `updatedAt` where the schema has `$onUpdate`. `findMany` with
   `include` is several queries; one with a join is fine if the rows and their order are the same.
+- Its order is not only what `orderBy` says. A `findMany` with `take`, `skip` or `cursor` also sorts by the primary key,
+  ascending, after `orderBy`. A relation inside `include` with `take` does so only when it has no `orderBy`, and
+  `findFirst` never. A `cursor` is the place of its row, which need be neither the reader's nor in the list, and
+  `skip: 1` then drops the first row, whichever it is. A list column that is null is `[]`: `coalesce("imageUrls", '{}')`.
 - Several writes that belong together: `let tx = ctx.db.begin().await?; … tx.commit().await?`. Without `commit` it is
   rolled back. Take the locks Node takes, in its order.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
@@ -124,7 +129,12 @@ You need not write what every endpoint gets by itself: five readers (nobody, a m
 one), cookies that are forged, swapped, over or ended, requests from other sites, bodies that are no JSON or too long,
 `If-None-Match`, `HEAD`, a used-up limit counted across both servers, and values read out of the other server's cache.
 
-An `unstable` field is not compared. Name one only with the reason beside it.
+An `unstable` field is not compared. Name one only with the reason beside it. `anyOrder` names lists that Node reads in
+no order. `softLimit` is for an endpoint that answers a 200 with nothing past its limit. `rows.ts` puts rows and people
+in.
+
+A case that ties two rows where Node's query leaves the order open passes today and fails tomorrow: Postgres changes its
+plan for a statement after five runs. Give such rows different moments, or say `anyOrder`.
 
 ## What is there
 
@@ -138,6 +148,9 @@ An `unstable` field is not compared. Name one only with the reason beside it.
 | `cache.rs`, `idempotency.rs`   | `cached()` and its channel. `Idempotency-Key`                                                |
 | `valid.rs`, `js.rs`            | Reading a body and a query as Zod does. JSON, dates, numbers and text as JavaScript has them |
 | `reply.rs`, `fail.rs`, `id.rs` | Answers, refusals, ids                                                                       |
+| `people.rs`, `posts.rs`        | How a member and a post are shown                                                            |
+| `visible.rs`, `chats.rs`       | Who may see a post. Who may read a conversation, and what is said of it in a list            |
+| `fuzzy.rs`                     | Finding a thing by roughly its name, with the scores of `lib/search/score.ts`                |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
 Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,
@@ -153,6 +166,8 @@ Chosen for how long they take to build, what they hold in memory, and whether so
 - **`redis`**, without its default features. What happens on a lost connection is ours (`redis.rs`): fail at once, as
   Node's does.
 - **`hmac`**, **`sha2`**, **`sha1`**, **`base64`**: plain Rust, no OpenSSL to link for musl.
+- **`unicode-normalization`** and **`url`** take a name apart and check an address as JavaScript does. The driver and
+  Leptos bring both anyway.
 - **`ryu-js`** writes a number as JavaScript does. **`getrandom`** is the system's randomness.
 - No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis are
   on the container's own network, and an address that asks for TLS turns the API off.

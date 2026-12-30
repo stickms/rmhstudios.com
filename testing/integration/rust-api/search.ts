@@ -24,7 +24,10 @@ export const search: Domain = {
     ]);
 
     // Names around one word nobody else has: whole, first, inside, mistyped, in a bio, of an account on its way out.
-    const word = `q${ids.member.toLowerCase().replace(/[^a-z]/g, '').slice(0, 9)}x`;
+    const word = `q${ids.member
+      .toLowerCase()
+      .replace(/[^a-z]/g, '')
+      .slice(0, 9)}x`;
     // Everybody has another number of followers: two who match alike have no order of their own, with Node either.
     let followers = 400;
     const person = (name: string, more: Record<string, unknown>) => ({
@@ -32,7 +35,11 @@ export const search: Domain = {
       followerCount: (followers += 7),
       ...more,
     });
-    const sign = String.fromCodePoint(0x4e00 + ([...ids.member].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 20_000));
+    const sign = String.fromCodePoint(
+      0x4e00 + ([...ids.member].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 20_000),
+    );
+    // The crowd of a run before this one, which only makes every search slower.
+    await db.query(`delete from "user" where id like '%-p-many%'`);
     await people(db, [
       person('whole', { name: word }),
       person('famous', { name: `${word} Smith`, followerCount: 90_000 }),
@@ -68,6 +75,8 @@ export const search: Domain = {
     {
       endpoint: 'GET /api/users/search',
       softLimit: true,
+      // It is slow, and leaves out who asks and nobody else.
+      readers: ['nobody', 'member'],
       paths: ({ ids, seeded }) => {
         const word = seeded.word!;
         const swapped = `${word.slice(0, 4)}${word[5]}${word[4]}${word.slice(6)}`;

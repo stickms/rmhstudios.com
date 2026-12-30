@@ -99,7 +99,9 @@ export const follows: Domain = {
           '/api/follows',
           ...all,
           ...all.filter((path) => path.includes('sort=name')).map((path) => path + cursor('crowd 3 e', 'e5')),
-          ...all.filter((path) => !path.includes('sort=name')).map((path) => path + cursor('2026-12-01T00:00:00.000Z', 'e5')),
+          ...all
+            .filter((path) => !path.includes('sort=name'))
+            .map((path) => path + cursor('2026-12-01T00:00:00.000Z', 'e5')),
           `/api/follows?tab=followers&sort=active${cursor('1970-01-01T00:00:00.000Z', 'e9')}`,
           '/api/follows?q=CROWD&tab=followers',
           '/api/follows?q=50%25_%5C&tab=followers',

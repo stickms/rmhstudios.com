@@ -167,9 +167,34 @@ const newIds = (text: string) =>
           : id,
     );
 
+/**
+ * The text with these lists, and what somebody wears, in order, and every other byte as it was. Node asks for them in no
+ * order, so the database gives them as it likes: that depends on its plan, and changes with every write to a row.
+ */
+function inOrder(text: string, lists: string[] = []): string {
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    for (const [name, inside] of Object.entries(value)) {
+      if (inside && (lists.includes(name) || name === "cosmetics")) {
+        const [before, after] = Array.isArray(inside)
+          ? [inside, inside.toSorted((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))]
+          : [inside, Object.fromEntries(Object.entries(inside).toSorted())];
+        text = text.replaceAll(
+          `"${name}":${JSON.stringify(before)}`,
+          () => `"${name}":${JSON.stringify(after)}`,
+        );
+      }
+      visit(inside);
+    }
+  };
+  if (text.startsWith("{") && (lists.length || text.includes('"cosmetics"')))
+    visit(JSON.parse(text));
+  return text;
+}
+
 const seen = ({ status, headers, body }: Sent, one?: Case) => {
   const { "retry-after": wait, ...rest } = headers;
-  const said = settled(newIds(body), one?.unstable);
+  const said = inOrder(settled(newIds(body), one?.unstable), one?.anyOrder);
   // The body's tag is as unstable as the body.
   if (rest.etag && said !== body) rest.etag = "<of its body>";
   return {
@@ -491,7 +516,8 @@ describe.skipIf(process.env.WEB_RS === "0")("the API in Rust", () => {
           await send(BASE_URL, ask, address),
         ];
         expect(seen(rust, one)).toEqual(seen(node, one));
-        if (Object.keys(first).length) expect(rust.status).toBe(429);
+        if (Object.keys(first).length)
+          expect(rust.status).toBe(one.softLimit ? 200 : 429);
         await clear();
       });
     },

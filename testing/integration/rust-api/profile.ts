@@ -36,7 +36,9 @@ async function here(world: World) {
   if (!process.env.REDIS_URL) return;
   redis ??= new Redis(process.env.REDIS_URL);
   const minute = Math.floor(Date.now() / 60_000);
-  const now = ['followers', 'mutuals', 'nobody', 'unknown', 'game', 'quiet-game', 'tube'].map((name) => id(world, name));
+  const now = ['followers', 'mutuals', 'nobody', 'unknown', 'game', 'quiet-game', 'tube'].map((name) =>
+    id(world, name),
+  );
   for (const at of [minute, minute + 1]) await redis.sadd(`presence:min:${at}`, ...now, world.ids.other);
   const does = (name: string, activity: unknown) =>
     redis!.set(`presence:activity:${id(world, name)}`, JSON.stringify(activity), 'PX', 60_000);
@@ -59,7 +61,14 @@ async function persons(world: World) {
     ...more,
   });
   const special: Record<string, Record<string, unknown>> = {
-    full: { username: at('user'), isVerified: true, image: '/f.png', followerCount: 12, followingCount: 3, postCount: 99 },
+    full: {
+      username: at('user'),
+      isVerified: true,
+      image: '/f.png',
+      followerCount: 12,
+      followingCount: 3,
+      postCount: 99,
+    },
     empty: { name: null, handle: null },
     away: { lastSeenAt: ago(5, 'minute') },
     muted: { lastSeenAt: ago(5) },
@@ -67,7 +76,10 @@ async function persons(world: World) {
     leaving: { deletionScheduledAt: ago(1, 'day') },
     broken: { isBot: true, image: '' },
   };
-  await people(db, PEOPLE.map((name) => user(name, special[name])));
+  await people(
+    db,
+    PEOPLE.map((name) => user(name, special[name])),
+  );
   // One whose handle is another's id: the handle is asked first.
   await people(db, [user('shadow', { handle: at('empty') })]);
   const profile = (name: string, more: Record<string, unknown>) => ({

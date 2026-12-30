@@ -70,7 +70,13 @@ async function conversations(world: World) {
   await chat('theirs', other, admin, 1);
   await chat('capped', other, person(33), 1);
 
-  const request = (n: number, sender: string, recipient: string, status: string, more: Record<string, unknown> = {}) => ({
+  const request = (
+    n: number,
+    sender: string,
+    recipient: string,
+    status: string,
+    more: Record<string, unknown> = {},
+  ) => ({
     id: at(`rq${n}`),
     chatId: dm(world, n),
     senderId: sender,
@@ -160,7 +166,9 @@ async function conversations(world: World) {
     says('b20', 20, person(20), 50, 'zebra by who blocked'),
     says('b22', 22, member, 50, 'they spoke before'),
     { ...says('c1', 0, other, 5, 'zebra of the two others'), chatId: at('theirs') },
-    ...Array.from({ length: 60 }, (_, i) => says(`long-${i}`, 31, i % 3 ? member : person(31), 1000 - (i >> 1), `n ${i}`)),
+    ...Array.from({ length: 60 }, (_, i) =>
+      says(`long-${i}`, 31, i % 3 ? member : person(31), 1000 - (i >> 1), `n ${i}`),
+    ),
   ]);
   await put(db, 'direct_message_hide', [
     { messageId: at('a07'), userId: member },
@@ -234,12 +242,19 @@ async function waiting(world: World) {
   const at = (name: string) => id(world, name);
   const asker = (n: number) => at(`q${n}`);
   const all = Array.from({ length: 26 }, (_, n) => n);
-  await people(db, all.map((n) => ({ id: asker(n), name: `Asker ${n}`, username: n % 2 ? null : at(`asker${n}`) })));
+  await people(
+    db,
+    all.map((n) => ({ id: asker(n), name: `Asker ${n}`, username: n % 2 ? null : at(`asker${n}`) })),
+  );
   await put(db, 'user_profile', [
     { id: asker(2), userId: asker(2), displayName: 'Shown', customImage: '/2.png', updatedAt: new Date() },
   ]);
   const chat = (n: number) => at(`qc${n}`);
-  await put(db, 'chat', all.map((n) => ({ id: chat(n), kind: 'dm', dmKey: `${member}:${asker(n)}` })));
+  await put(
+    db,
+    'chat',
+    all.map((n) => ({ id: chat(n), kind: 'dm', dmKey: `${member}:${asker(n)}` })),
+  );
   await put(
     db,
     'message_request',
@@ -320,7 +335,10 @@ async function waiting(world: World) {
   });
   await put(db, 'away_message', [
     // Just after midnight there, still the day before in UTC, and the other way round.
-    { ...row(member, 'member', 'Asia/Tokyo', new Date('2026-06-30T15:00:00Z'), new Date('2099-07-01T15:00:00Z')), showOnProfile: true },
+    {
+      ...row(member, 'member', 'Asia/Tokyo', new Date('2026-06-30T15:00:00Z'), new Date('2099-07-01T15:00:00Z')),
+      showOnProfile: true,
+    },
     row(other, 'other', 'MET', new Date('2026-06-30T22:30:00Z'), new Date('2099-12-31T23:00:00Z')),
     row(admin, 'admin', '-03:30', day(1), new Date('2099-01-02T03:30:00Z')),
     row(banned, 'banned', 'UTC', day(-3), day(-1)),
@@ -519,9 +537,16 @@ export const messages: Domain = {
           of(id(world, `own-${world.ids.other}`)),
           of(id(world, 'group')),
           of('none'),
-          ...['?limit=0', '?limit=101', '?limit=', '?limit=1.5', '?limit=%202%20', '?limit=0x3', '?cursor=', '?limit=x'].map(
-            (query) => of(dm(world, 0), query),
-          ),
+          ...[
+            '?limit=0',
+            '?limit=101',
+            '?limit=',
+            '?limit=1.5',
+            '?limit=%202%20',
+            '?limit=0x3',
+            '?cursor=',
+            '?limit=x',
+          ].map((query) => of(dm(world, 0), query)),
           of(dm(world, 0), `?cursor=${'x'.repeat(65)}`),
         ];
       },
