@@ -18,6 +18,21 @@ const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', { i
 
 const games = readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
 
+interface PageFile {
+  ground: string;
+  ink: string;
+  /** For a page with no `features/<id>/feature.ts`: its address and words are here. */
+  path?: string;
+  namespaces?: string[];
+}
+const pageOf = (id: string) => JSON.parse(read(GAMES, id, 'page.json')) as PageFile;
+/** Where a page is and whose words it says. */
+async function described(id: string) {
+  const own = pageOf(id);
+  if (own.path) return { basePath: own.path, namespaces: own.namespaces ?? [] };
+  return features[`/features/${id}/feature.ts`]!();
+}
+
 /** A Rust string literal's value. */
 const unquote = (literal: string) =>
   JSON.parse(
@@ -47,14 +62,16 @@ function calls(folder: string) {
 
 describe.each(games)('%s in Rust', (id) => {
   it('has a page of a game the site knows', async () => {
-    const feature = await features[`/features/${id}/feature.ts`]!();
-    expect(feature.basePath).toMatch(/^\/[\w-]+$/);
-    const page = JSON.parse(read(GAMES, id, 'page.json')) as { ground: string; ink: string };
-    expect([page.ground, page.ink].filter((color) => !/^#[\da-f]{6}$/.test(color))).toEqual([]);
+    const { basePath } = await described(id);
+    expect(basePath).toMatch(/^(\/[\w-]+)+$/);
+    const { ground, ink, path } = pageOf(id);
+    // A page that follows the reader's theme names the site's tokens.
+    const color = path ? /^(#[\da-f]{6}|var\(--site-[\w-]+\))$/ : /^#[\da-f]{6}$/;
+    expect([ground, ink].filter((value) => !color.test(value))).toEqual([]);
   });
 
   it('says what the English catalog says, under the same key', async () => {
-    const { namespaces } = await features[`/features/${id}/feature.ts`]!();
+    const { namespaces } = await described(id);
     const english = Object.assign(
       {},
       ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
