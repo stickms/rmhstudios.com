@@ -27,6 +27,7 @@ not code. It is never merged into `main`, and nothing on it goes through a pull 
 - in `pnpm dev`, where being offline is fine: it keeps what is already on disk;
 - before the image build in `deploy.yml` and `candidate-image.yml`, where it is strict: a failed pull fails the job
   rather than shipping a site that is English everywhere (the build log prints the catalogs commit);
+- in the job of `ci-checks.yml` that compares the site's own i18n runtime with the real one, on every catalog;
 - at the start of the translate workflow.
 
 `lib/i18n/resources.<locale>.ts` is a static `import.meta.glob('/locales/<lng>/*.json')`, so Vite builds each locale's
@@ -42,13 +43,13 @@ the translate run its merge starts, and a key it removes is pruned from the cata
 
 The **i18n-translate** workflow (`.github/workflows/i18n-translate.yml`) is the only thing that machine-translates.
 
-**It runs by itself** after every push to `main`, a merge or a commit, that changes `locales/en`, the list of namespaces
-and locales, or the rules for what is due. Nobody has to start it. It translates every shipped locale, waits until the
-deploy of that push is over, since a new deploy would cancel it, and then redeploys `main` with the new strings. So a
-merge with new strings is on the site in English first and in the other languages one deploy later. A push that changes
-no string starts nothing, and a run that finds nothing due commits and deploys nothing. A string that failed is tried
-again by the next run. Pull requests do not start it: a string may still change in review, and the catalogs hold what
-`main` uses.
+**It runs by itself** after every push to `main`, a merge or a commit, that changes `locales/en`, a
+[correction](#fixing-a-translation-by-hand), the list of namespaces and locales, or the rules for what is due. Nobody
+has to start it. It translates every shipped locale, waits until the deploy of that push is over, since a new deploy
+would cancel it, and then redeploys `main` with the new strings. So a merge with new strings is on the site in English
+first and in the other languages one deploy later. A push that changes no string starts nothing, and a run that finds
+nothing due commits and deploys nothing. A string that failed is tried again by the next run. Pull requests do not start
+it: a string may still change in review, and the catalogs hold what `main` uses.
 
 To run it by hand, use the Actions tab (**Run workflow**) with three inputs:
 
@@ -70,13 +71,10 @@ A run pays for each string at most once:
   one saved earlier is removed and sent again. English shows until it is translated.
 - **Neither are another language's letters.** Chinese has come back for an Arabic or a Russian word. `hasStrayScript`,
   in the same file, treats an answer in a script that neither the language nor the English uses in the same way.
-- **Neither is a copy of the English.** Some 6,100 strings a language were saved as their own English by an old extract,
-  with no `.sources` record, and were passed over as current. They are asked for like a missing key (owner, 2026-12-30).
-  An answer that reads like the English, a name for instance, is recorded and not sent again.
-- **Older paid work was reused, once.** The pipeline before this branch left per-run `i18n/auto-translate*` branches
-  whose output never merged; the workflow used to gather them (`scripts/i18n-collect-reuse.ts`, removed) and adopt each
-  translation whose recorded English was still today's. The `i18n/catalogs` branch holds that work now, so the step is
-  gone. `translate-locales.ts` still accepts `I18N_REUSE_DIR` (a `locales/`-shaped directory) for a one-off adoption.
+- **Neither is a copy of the English.** A value equal to its English, with no `.sources` record, is asked for like a
+  missing key. An answer that reads like the English, a name for instance, is recorded and not sent again.
+- **Paid work from elsewhere can be adopted.** `translate-locales.ts` takes `I18N_REUSE_DIR` (a `locales/`-shaped
+  directory) and keeps each translation in it whose recorded English is still today's.
 - **Identical English is translated once.** Within a locale, a string that already has a current translation under any
   key (`Cancel`, `Save`, `{{count}} players`) is copied rather than sent, and a string that appears under several
   untranslated keys is sent once.
@@ -92,13 +90,31 @@ A run pays for each string at most once:
 
 ### Fixing a translation by hand
 
-Edit the value on the `i18n/catalogs` branch and commit there (directly, or through a pull request into that branch).
-Leave its `.sources` entry as it is: a translation whose recorded English still matches today's English is current, so
-the next run keeps it. When the English later changes, the key is translated again.
+**A wrong word** goes in `lib/i18n/corrections/<locale>.json`, on `main`: under the English, what the catalog says and
+what it should say (`"Close": { "قريب": "إغلاق" }`), or under `namespace:key` where only that place is wrong. The run
+that the merge starts puts it over every such place, and over any later answer of the model that is wrong in the same
+way. A lone word is where the model goes wrong, because it has several senses. A `namespace:key` entry wins over one
+under the English.
+
+**One long sentence** can be edited on the `i18n/catalogs` branch and committed there (directly, or through a pull
+request into that branch). Leave its `.sources` entry as it is: a translation whose recorded English still matches
+today's English is current, so the next run keeps it. When the English later changes, the key is translated again.
 
 `I18N_LOCALES`, `I18N_DRY_RUN` and the other knobs at the top of `scripts/translate-locales.ts` are what the workflow
 sets. Nobody runs it locally: the key is a repository secret, and a local run's output would reach nothing until someone
 committed it to `i18n/catalogs` by hand.
+
+### Words on a page drawn by Rust
+
+A Rust page writes its English in the call, as React does: `t.s("key", "English")`, `.with(…)` for a value in the
+sentence, `.count(…)` for one and many (`web-rs/crates/ui/src/i18n.rs`). Keep key and text literal. Two things differ:
+
+- `pnpm i18n:extract` does not read Rust. A key that only a Rust page uses goes into `locales/en/<ns>.json` by hand, and
+  extracting again does not remove it.
+- Its namespace also goes in `web-rs/crates/ui/namespaces.json`, or the page has no translations of it.
+
+`scripts/web-rs/__tests__/web-rs.test.ts` fails on a call that says something else than the catalog, and on a missing
+namespace.
 
 ### A URL for each language
 
@@ -120,10 +136,12 @@ browser language as every other page does.
   prefixed page shareable only when that is the language in its address, and an unprefixed page only when it is English.
 
 To add a page: list it in `localized-paths.ts` with the namespaces its server render uses, and give it its copy in
-`localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too. Either one changes
-`CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
-[critical-css.md](critical-css.md#by-hand-in-the-dashboard), then in the dashboard; a test compares the script with the
-list. New strings show in English until the translate run after the merge has shipped.
+`localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too.
+`web-rs/crates/ui/src/i18n.rs` has the same lists for the Rust pages (`LOCALIZED`, `URL_LOCALES`, `LOCALES`), and its
+test fails until they agree. Either one changes `CACHEABLE_LOCALIZED_PATHS`, so update the expression in
+`deploy/apply-cloudflare-cache-rules.sh` and the one in [critical-css.md](critical-css.md#by-hand-in-the-dashboard),
+then in the dashboard; a test compares the script with the list. New strings show in English until the translate run
+after the merge has shipped.
 
 ## Docs pages (`docs/locale/`)
 

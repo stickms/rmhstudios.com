@@ -1,0 +1,1325 @@
+{
+  "AI": {
+    "AI": "ИИ"
+  },
+  "AI summary": {
+    "AI-сводка": "Сводка ИИ"
+  },
+  "AI tools": {
+    "Инструменты AI": "Инструменты ИИ"
+  },
+  "AI-generated content": {
+    "Контент, созданный AI": "Контент, созданный ИИ"
+  },
+  "AI-seeded market": {
+    "Рынок, созданный AI": "Рынок, созданный ИИ"
+  },
+  "ALL IN": {
+    "ALL IN": "ОЛЛ-ИН"
+  },
+  "All In": {
+    "All In": "Олл-ин"
+  },
+  "Automated readability": {
+    "Автоматическая читаемость": "Индекс ARI"
+  },
+  "Bigger ammo": {
+    "Крупнее боезапас": "Патроны крупнее"
+  },
+  "Bigger health": {
+    "Крупнее здоровье": "Здоровье крупнее"
+  },
+  "Binary": {
+    "Бинарник": "Двоичная"
+  },
+  "Blog": {
+    "Blog": "Блог"
+  },
+  "Breaches": {
+    "Инциденты": "Утечки"
+  },
+  "Brush": {
+    "Brush": "Кисть"
+  },
+  "Builds": {
+    "Builds": "Сборки"
+  },
+  "Buy NO": {
+    "Купить NO": "Купить НЕТ"
+  },
+  "Buy YES": {
+    "Купить YES": "Купить ДА"
+  },
+  "Buy-in": {
+    "Вход": "Бай-ин"
+  },
+  "Buy-in:": {
+    "Вход:": "Бай-ин:"
+  },
+  "Col {{col}}": {
+    "Кол {{col}}": "Столбец {{col}}"
+  },
+  "Community Market": {
+    "Сообщество-маркет": "Рынок сообщества"
+  },
+  "Community library": {
+    "Общественная библиотека": "Библиотека сообщества"
+  },
+  "Composer": {
+    "Композер": "Композитор"
+  },
+  "Content type": {
+    "Filter feed content": "Тип контента"
+  },
+  "Cooling Fin": {
+    "Охлаждающий плавник": "Охлаждающее ребро"
+  },
+  "Create story": {
+    "Создать историю": "Создать сюжет"
+  },
+  "Delete story": {
+    "Удалить историю": "Удалить сюжет"
+  },
+  "Departed": {
+    "Выбыл": "Отправлен"
+  },
+  "Disconnect": {
+    "Отключиться": "Отключить"
+  },
+  "Discover": {
+    "Открыть": "Интересное"
+  },
+  "Event filters": {
+    "Filter events": "Фильтры событий"
+  },
+  "Everything": {
+    "All": "Всё"
+  },
+  "Everything in Pro": {
+    "Everything in HARD-R": "Всё, что есть в Pro"
+  },
+  "Follows flairs:": {
+    "Подписки на флейры:": "Подписывает на флэры:"
+  },
+  "Fuse Wire": {
+    "Провод с предохранителем": "Плавкая проволока"
+  },
+  "Game assists": {
+    "Игровые ассисты": "Помощь в играх"
+  },
+  "Green commons": {
+    "Зелёная община": "Общественный луг"
+  },
+  "Handle": {
+    "Имя": "Имя пользователя"
+  },
+  "Higher priority": {
+    "Выше приоритет": "Повысить приоритет"
+  },
+  "In tune": {
+    "В строю": "Настроено"
+  },
+  "Inset": {
+    "Отступ": "Внутренняя тень"
+  },
+  "Invalid name": {
+    "Недействительное имя": "Недопустимое имя"
+  },
+  "Issuer": {
+    "Эмитент": "Сервис"
+  },
+  "Join voice": {
+    "Присоединиться к голосу": "Войти в голосовой чат"
+  },
+  "Larger text": {
+    "Крупнее текст": "Увеличить текст"
+  },
+  "Launch": {
+    "Запуск": "Запустить"
+  },
+  "Lower priority": {
+    "Ниже приоритет": "Понизить приоритет"
+  },
+  "Max": {
+    "Pro": "Max"
+  },
+  "Memberships": {
+    "Членства": "Подписки"
+  },
+  "More stories": {
+    "Больше историй": "Другие сюжеты"
+  },
+  "Muted accounts": {
+    "Аккаунты с отключённым звуком": "Заглушённые аккаунты"
+  },
+  "Muted words": {
+    "Отключённые слова": "Скрытые слова"
+  },
+  "NO": {
+    "NO": "НЕТ"
+  },
+  "Narrator": {
+    "Рассказчик": "Чтец"
+  },
+  "Net": {
+    "Нетто": "Итого"
+  },
+  "New story": {
+    "Новая история": "Новый сюжет"
+  },
+  "Open Explore": {
+    "Открыть Explore": "Открыть «Обзор»"
+  },
+  "Open goal": {
+    "Открытая цель": "Открыть цель"
+  },
+  "Open times": {
+    "Открытое время": "Свободные окна"
+  },
+  "Opening Explore": {
+    "Открытие Explore": "Открываем «Обзор»"
+  },
+  "Owned": {
+    "В наличии": "Куплено"
+  },
+  "Packs": {
+    "Пакеты": "Наборы"
+  },
+  "Page {{page}}": {
+    "": "Страница {{page}}"
+  },
+  "Passkeys": {
+    "Пасскеи": "Ключи доступа"
+  },
+  "People": {
+    "People": "Люди"
+  },
+  "Posts": {
+    "Posts": "Посты"
+  },
+  "Private": {
+    "Закрытое": "Закрытая группа"
+  },
+  "Pro": {
+    "HARD-R": "Pro"
+  },
+  "Pulse Train": {
+    "Импульсный поезд": "Серия импульсов"
+  },
+  "RMexcHange views": {
+    "RMexcHange views": "Разделы RMexcHange"
+  },
+  "RSVP": {
+    "RSVP": "Участие"
+  },
+  "React": {
+    "Реакция": "Отреагировать"
+  },
+  "Register": {
+    "Зарегистрировать": "Зарегистрироваться"
+  },
+  "Repost": {
+    "Поделиться": "Сделать репост"
+  },
+  "Reposted": {
+    "Поделились": "Репост сделан"
+  },
+  "Resolved: NO": {
+    "Разрешено: NO": "Исход: НЕТ"
+  },
+  "Resolved: YES": {
+    "Разрешено: YES": "Исход: ДА"
+  },
+  "Sample source": {
+    "Пример источника": "Источник сэмплов"
+  },
+  "Sit Out": {
+    "Выйти": "Пропустить"
+  },
+  "Sitting Out": {
+    "Вышел": "Пропускает"
+  },
+  "Smaller text": {
+    "Мельче текст": "Уменьшить текст"
+  },
+  "Speedrun verdict": {
+    "Вердикт спидранa": "Вердикт по спидрану"
+  },
+  "Speedruns": {
+    "Спидран": "Спидраны"
+  },
+  "Stack": {
+    "Стэк": "Стек"
+  },
+  "Start challenge": {
+    "Начать вызов": "Начать челлендж"
+  },
+  "Stories": {
+    "Истории": "Сюжеты"
+  },
+  "Story timeline": {
+    "Хронология истории": "Хронология сюжета"
+  },
+  "Story: {{title}}": {
+    "История: {{title}}": "Сюжет: {{title}}"
+  },
+  "Suspended: leech": {
+    "Приостановлено: пиявка": "Приостановлена: пиявка"
+  },
+  "Swap entry": {
+    "Обменять запись": "Заменить заявку"
+  },
+  "Their @handle": {
+    "Их @handle": "@имя получателя"
+  },
+  "Their handle": {
+    "Их никнейм": "Никнейм контакта"
+  },
+  "Their weapon": {
+    "Их оружие": "Оружие убийцы"
+  },
+  "Title": {
+    "Тайтл": "Игра"
+  },
+  "Toolbox": {
+    "Панель инструментов": "Набор инструментов"
+  },
+  "Top stories": {
+    "Главные истории": "Главные новости"
+  },
+  "Typing Keyboard": {
+    "Печатная клавиатура": "Клавиатура компьютера"
+  },
+  "Unknown runner": {
+    "Неизвестный бегун": "Неизвестный спидраннер"
+  },
+  "Unlisted": {
+    "Скрытая": "По ссылке"
+  },
+  "Verified active": {
+    "Подтверждено активно": "Проверенные активные"
+  },
+  "View as": {
+    "Вид как": "Смотреть как"
+  },
+  "Week starting": {
+    "Неделя, начинающаяся": "Неделя с"
+  },
+  "YES": {
+    "YES": "ДА"
+  },
+  "a month": {
+    "месяц": "в месяц"
+  },
+  "admin-lookup:kind-build": {
+    "Телосложение": "Сборка"
+  },
+  "admin-lookup:kind-post": {
+    "Отправить": "Пост"
+  },
+  "admin-spam-sweep:sample-post": {
+    "Отправить": "Пост"
+  },
+  "admin:email-subject": {
+    "Предмет": "Тема"
+  },
+  "audience:lost": {
+    "Поражение": "Отток"
+  },
+  "audience:net": {
+    "Чистый": "Итого"
+  },
+  "audience:weekly-net": {
+    "Чистый": "Итого"
+  },
+  "blocked-muted:tab-blocked": {
+    "Блок": "Заблокированные"
+  },
+  "blocked-muted:tab-muted": {
+    "Отключено": "Скрытые"
+  },
+  "blocked-muted:unmute": {
+    "Включить микрофон": "Показать"
+  },
+  "bracket-list:status-live": {
+    "Опубликовано": "В эфире"
+  },
+  "build-issues:status-open": {
+    "Открыть": "Открыто"
+  },
+  "builds:sort-best": {
+    "Лучший": "Лучшие"
+  },
+  "c-deeplink:atlas.view-list": {
+    "Выставить": "Список"
+  },
+  "c-deeplink:caps.view-list": {
+    "Выставить": "Список"
+  },
+  "c-elections:league.create": {
+    "Старт": "Начать"
+  },
+  "c-elections:markets.trade": {
+    "Обмен": "Торговать"
+  },
+  "c-elections:nav.live": {
+    "Дежурство": "Смотреть"
+  },
+  "c-elections:nav.watch": {
+    "Дежурство": "Смотреть"
+  },
+  "c-elections:site.nav.watch": {
+    "Дежурство": "Смотреть"
+  },
+  "c-elections:watch.go": {
+    "Дежурство": "Смотреть"
+  },
+  "c-elections:watch.liveTag": {
+    "Опубликовано": "Прямой эфир"
+  },
+  "c-game:conn-live": {
+    "Опубликовано": "В сети"
+  },
+  "c-homes:foot-terms": {
+    "Термины": "Условия"
+  },
+  "c-kaikai-debt:stats.category.transit": {
+    "Транзит": "Транспорт"
+  },
+  "c-library:format": {
+    "Форматирование": "Формат"
+  },
+  "c-library:n-sections_few": {
+    "": "{{count}} раздела"
+  },
+  "c-library:n-sections_many": {
+    "": "{{count}} разделов"
+  },
+  "c-library:quality-high": {
+    "Максимум": "Высокое"
+  },
+  "c-library:quality-low": {
+    "Минимум": "Низкое"
+  },
+  "c-library:quality-medium": {
+    "Средний": "Среднее"
+  },
+  "c-news:cat-space": {
+    "Пространство": "Космос"
+  },
+  "c-predictions:filter-open": {
+    "Открыть": "Открыто"
+  },
+  "c-predictions:gate-closed": {
+    "Закрыта": "Закрыто"
+  },
+  "c-profile-modules:lamp-cleared_few": {
+    "{{count}} очищено": "{{count}} пройдено"
+  },
+  "c-profile-modules:lamp-cleared_many": {
+    "{{count}} очищено": "{{count}} пройдено"
+  },
+  "c-profile-modules:module-about": {
+    "О программе": "О себе"
+  },
+  "c-rmh-capital:ax-careers-apply": {
+    "Применить": "Откликнуться"
+  },
+  "c-rmh-capital:ax-careers-offer-pay": {
+    "Оплатить": "Зарплата"
+  },
+  "c-rmh-capital:ax-careers-step-application": {
+    "Приложение": "Заявка"
+  },
+  "c-rmh-cars:dim-height": {
+    "Рост": "Высота"
+  },
+  "c-rmh-datacenter:campus-d2": {
+    "Мощь": "Электропитание"
+  },
+  "c-rmh-datacenter:footer-terms": {
+    "Термины": "Условия"
+  },
+  "c-rmh-datacenter:head-page-power": {
+    "Мощь": "Электропитание"
+  },
+  "c-rmh-datacenter:pow-title-power": {
+    "Мощь": "Электропитание"
+  },
+  "c-rmh-pmc:footer-operations": {
+    "Операционная деятельность": "Операции"
+  },
+  "c-rmh-pmc:home-stat-ops": {
+    "Операционная деятельность": "Операции"
+  },
+  "c-rmh-pmc:nav-operations": {
+    "Операционная деятельность": "Операции"
+  },
+  "c-rmh-research:pp-fields-kind": {
+    "Поля": "Области"
+  },
+  "c-rmh-research:pp-fields-title": {
+    "Поля": "Области"
+  },
+  "c-rmh-research:pp-lib-view-list": {
+    "Выставить": "Список"
+  },
+  "c-rmh-research:rr-nav-fields": {
+    "Поля": "Области"
+  },
+  "c-rmhcalculator:run-live": {
+    "Опубликовано": "В эфире"
+  },
+  "c-rmhcharacters:tab.build": {
+    "Телосложение": "Сборка"
+  },
+  "c-rmhcoins:col-net": {
+    "Чистый": "Итого"
+  },
+  "c-rmhladder:doc.pay": {
+    "Оплатить": "Зарплата"
+  },
+  "c-rmhladder:jobs.payFloor": {
+    "Оплатить": "Зарплата"
+  },
+  "c-rmhmusic:flash-word-sharp": {
+    "резкий": "диез"
+  },
+  "c-rmhmusic:latency-start": {
+    "Старт": "Начать"
+  },
+  "c-rmhmusic:lesson-start": {
+    "Старт": "Начать"
+  },
+  "c-rmhmusic:rhythm-beats_few": {
+    "{{count}} удара": "{{count}} доли"
+  },
+  "c-rmhmusic:rhythm-beats_one": {
+    "{{count}} удар": "{{count}} доля"
+  },
+  "c-rmhmusic:rhythm-beats_other": {
+    "{{count}} удара": "{{count}} доли"
+  },
+  "c-rmhmusic:rhythm-tap-start": {
+    "Старт": "Начать"
+  },
+  "c-rmhmusic:sprint-start": {
+    "Старт": "Начать"
+  },
+  "c-rmhtech:fly.start": {
+    "Старт": "Начать"
+  },
+  "c-rmhtech:lab.evolve.watch": {
+    "Дежурство": "Смотреть"
+  },
+  "c-rmhtube:live": {
+    "Опубликовано": "В эфире"
+  },
+  "c-rmhtube:theme-light": {
+    "Светлый": "Светлая"
+  },
+  "c-signal-forge:enemy.ember_mite.move.bite": {
+    "Надкусить": "Укус"
+  },
+  "c-tf2-game:pda_build": {
+    "Телосложение": "Построить"
+  },
+  "c-tf2-game:touch_build": {
+    "Телосложение": "Построить"
+  },
+  "c-tf2-hud:mode-live": {
+    "Опубликовано": "В эфире"
+  },
+  "c-tournaments:format": {
+    "Форматирование": "Формат"
+  },
+  "c-tournaments:host-tournaments-index": {
+    "Организатор": "Провести турнир"
+  },
+  "c-tournaments:live": {
+    "Опубликовано": "В эфире"
+  },
+  "c-tournaments:name": {
+    "Имя": "Название"
+  },
+  "c-tournaments:registering": {
+    "Запись": "Идёт запись"
+  },
+  "c-tournaments:start": {
+    "Старт": "Начать"
+  },
+  "c-tournaments:tab-live": {
+    "Опубликовано": "В эфире"
+  },
+  "c-tournaments:tab-open": {
+    "Открыть": "Открытые"
+  },
+  "c-tournaments:withdraw": {
+    "Отозвать": "Сняться"
+  },
+  "c-vega:key-space": {
+    "Пространство": "Пробел"
+  },
+  "c-wager:status-open": {
+    "Открыть": "Открыт"
+  },
+  "c-wager:status-settled": {
+    "Завершённые": "Завершён"
+  },
+  "card-history:reviews": {
+    "Обзоры": "Повторения"
+  },
+  "card-history:total": {
+    "Обзоры": "Повторения"
+  },
+  "common:action-other": {
+    "Другой": "Другое"
+  },
+  "common:app-run": {
+    "Запустите": "Выполнить"
+  },
+  "common:bulk-status-running": {
+    "Запуск": "Выполняется"
+  },
+  "common:bulk-unit-comments": {
+    "комментарии": "комментариев"
+  },
+  "common:channel-push": {
+    "Ничья": "Push"
+  },
+  "common:credit.band.good": {
+    "Хорошо": "Хороший"
+  },
+  "common:enemy.ember_mite.move.bite": {
+    "Надкусить": "Укус"
+  },
+  "common:enemy.slag_hound.move.snap": {
+    "Привязка": "Хватка"
+  },
+  "common:plan-pro-name": {
+    "Макс.": "Max"
+  },
+  "common:rhythm-beats_few": {
+    "{{count}} удара": "{{count}} доли"
+  },
+  "common:rhythm-beats_one": {
+    "{{count}} удар": "{{count}} доля"
+  },
+  "common:rhythm-beats_other": {
+    "{{count}} удара": "{{count}} доли"
+  },
+  "common:shop-kind-post-flair": {
+    "Флаеры": "Флэры"
+  },
+  "common:sign-sharp": {
+    "резкий": "диез"
+  },
+  "common:spot-pickup": {
+    "Посадка": "Затакт"
+  },
+  "common:stats.category.other": {
+    "Другой": "Другое"
+  },
+  "common:stats.category.transit": {
+    "Транзит": "Транспорт"
+  },
+  "common:type-other": {
+    "Другой": "Другое"
+  },
+  "connections-maker:row-plays_many": {
+    "{{count}} прослушиваний": "{{count}} игр"
+  },
+  "connections-maker:row-plays_other": {
+    "{{count}} прослушиваний": "{{count}} игры"
+  },
+  "conversation-controls:unmute": {
+    "Включить микрофон": "Включить уведомления"
+  },
+  "deadlock:col-items": {
+    "Телосложение": "Сборка"
+  },
+  "deck-folders:review-folder": {
+    "Проверка": "Повторить"
+  },
+  "dev-explorer:response-heading": {
+    "Реакция": "Ответ"
+  },
+  "dotted {{value}}": {
+    "пунктир {{value}}": "{{value}} с точкой"
+  },
+  "draft-edit:discard-confirm": {
+    "Отклонить": "Не сохранять"
+  },
+  "f-calendar:oh-to": {
+    "Кому": "До"
+  },
+  "f-discovery:wheel-spin": {
+    "Вращение": "Крутить"
+  },
+  "f-economy-plus:cg-status-funded": {
+    "Финансируется": "Сумма собрана"
+  },
+  "f-oncall:filter-open": {
+    "Открыть": "Открытые"
+  },
+  "f-watch:bingo-count_many": {
+    "{{count}} квадратов": "{{count}} клеток"
+  },
+  "feed:achievement-tier-silver": {
+    "Серебристый": "Серебро"
+  },
+  "feed:alt-badge": {
+    "Альт.": "ALT"
+  },
+  "feed:call-start": {
+    "Колл": "Позвонить"
+  },
+  "feed:connect-confirm-action": {
+    "Связаться": "Связать"
+  },
+  "feed:contacts-add": {
+    "Номинировать": "Назначить"
+  },
+  "feed:deck-card-count_few": {
+    "{{n}} карты": "{{n}} карточки"
+  },
+  "feed:deck-card-count_one": {
+    "{{n}} карта": "{{n}} карточка"
+  },
+  "feed:deck-card-count_other": {
+    "{{n}} карты": "{{n}} карточки"
+  },
+  "feed:discard": {
+    "Отклонить": "Удалить"
+  },
+  "feed:draft-discard": {
+    "Отклонить": "Удалить"
+  },
+  "feed:following": {
+    "Подписки": "Вы подписаны"
+  },
+  "feed:joined": {
+    "Присоединились": "Вы участник"
+  },
+  "feed:joined-badge": {
+    "Присоединились": "Вы участник"
+  },
+  "feed:kind-build": {
+    "Телосложение": "Сборка"
+  },
+  "feed:kind-library": {
+    "Стакан": "Книга"
+  },
+  "feed:kind-post": {
+    "Опубликовать": "Пост"
+  },
+  "feed:link-label-placeholder": {
+    "Метка": "Название"
+  },
+  "feed:links-label-label": {
+    "Метка": "Название"
+  },
+  "feed:live-now": {
+    "Опубликовано": "В эфире"
+  },
+  "feed:message": {
+    "Сообщение": "Написать"
+  },
+  "feed:pass-turn": {
+    "Оборот": "Перевернуть"
+  },
+  "feed:post-page-title": {
+    "Отправить": "Пост"
+  },
+  "feed:ranked": {
+    "В рейтинге": "Рейтинговые"
+  },
+  "feed:release-read": {
+    "Прочитано": "Читать"
+  },
+  "feed:remove-banner": {
+    "Удалить": "Удалить обложку"
+  },
+  "feed:settings-theme-scheme-light": {
+    "Светлый": "Светлая"
+  },
+  "feed:shell-foot-credits": {
+    "Кредиты": "Благодарности"
+  },
+  "feed:shell-foot-terms": {
+    "Термины": "Условия"
+  },
+  "feed:shop-kind-post-flair": {
+    "Флаеры": "Флэры"
+  },
+  "feed:signin-methods-connect": {
+    "Связаться": "Подключить"
+  },
+  "feed:storefront-field-title": {
+    "Имя": "Название"
+  },
+  "feed:system-label-level": {
+    "Повысить уровень": "Новый уровень"
+  },
+  "feed:tab-writing": {
+    "Письмо": "Тексты"
+  },
+  "feed:thread-count_few": {
+    "{{n}} сообщения": "{{n}} поста"
+  },
+  "feed:unknown-user": {
+    "Неизвестно": "Неизвестный"
+  },
+  "feed:voice-discard": {
+    "Отклонить": "Удалить"
+  },
+  "feedback-inbox:category-other": {
+    "Другой": "Другое"
+  },
+  "flair required": {
+    "требуется флейр": "требуется флэр"
+  },
+  "follows:last-active": {
+    "Активно": "Был(а)"
+  },
+  "follows:unknown-member": {
+    "Неизвестно": "Неизвестный"
+  },
+  "game-updates:following": {
+    "Подписки": "Вы подписаны"
+  },
+  "games-hub:marquee-play-title": {
+    "Воспроизвести {{title}}": "Играть в {{title}}"
+  },
+  "games-hub:steam-about": {
+    "О программе": "Описание"
+  },
+  "games-hub:steam-buy-play": {
+    "Воспроизвести {{title}}": "Играть в {{title}}"
+  },
+  "games-hub:your-rating": {
+    "Ваш рейтинг": "Ваша оценка"
+  },
+  "highlights:export-format": {
+    "Форматирование": "Формат"
+  },
+  "lights-out-maker:row-plays_many": {
+    "{{count}} прослушиваний": "{{count}} игр"
+  },
+  "lights-out-maker:row-plays_other": {
+    "{{count}} прослушиваний": "{{count}} игры"
+  },
+  "medschools:facts-interview-format": {
+    "Форматирование": "Формат"
+  },
+  "medschools:practice-start": {
+    "Старт": "Начать"
+  },
+  "medschools:school-profile-format": {
+    "Форматирование": "Формат"
+  },
+  "message-requests:block": {
+    "Блок": "Заблокировать"
+  },
+  "minor": {
+    "минор": "минорный"
+  },
+  "mjify:dialog.start": {
+    "Старт": "Начать"
+  },
+  "mjify:draw.button": {
+    "Ничья": "Рисовать"
+  },
+  "music-chords:sign-sharp": {
+    "резкий": "диез"
+  },
+  "my-reports:filter-open": {
+    "Открыть": "Открытые"
+  },
+  "my-reports:kind-build": {
+    "Телосложение": "Сборка"
+  },
+  "my-reports:kind-rmhark": {
+    "Отправить": "Пост"
+  },
+  "natural": {
+    "натуральный": "бекар"
+  },
+  "news-stories:following": {
+    "Подписки": "Вы подписаны"
+  },
+  "notifications-inbox:dismiss": {
+    "Отклонить": "Скрыть"
+  },
+  "notifications-inbox:talk-block": {
+    "Блок": "Заблокировать"
+  },
+  "notifications-inbox:talk-discard": {
+    "Отклонить": "Удалить"
+  },
+  "pages:copyright-third-party-credits-link": {
+    "Кредиты": "Благодарности"
+  },
+  "pages:credits-title": {
+    "Кредиты": "Благодарности"
+  },
+  "prediction-trades:sell-side": {
+    "Сбоку": "Сторона"
+  },
+  "profile-made:figure-plays_many": {
+    "{{count}} прослушиваний": "{{count}} игр"
+  },
+  "profile-made:figure-plays_other": {
+    "{{count}} прослушиваний": "{{count}} игры"
+  },
+  "profile-made:kind-build": {
+    "Телосложение": "Сборка"
+  },
+  "profile-reports:block": {
+    "Блок": "Заблокировать"
+  },
+  "profile-reports:mute": {
+    "Выключить микрофон": "Заглушить"
+  },
+  "profile-reports:unmute": {
+    "Включить микрофон": "Снять заглушение"
+  },
+  "r-slice-it:mp-watch": {
+    "Дежурство": "Смотреть"
+  },
+  "r-sohumtracker:feed-live": {
+    "Опубликовано": "В эфире"
+  },
+  "ranked-standing:tier-silver": {
+    "Серебристый": "Серебро"
+  },
+  "rmexchange:chart.ind.volume": {
+    "Громкость": "Объём"
+  },
+  "rmexchange:col.side": {
+    "Сбоку": "Сторона"
+  },
+  "rmexchange:leaderboard.return": {
+    "Вернуться": "Доходность"
+  },
+  "rmexchange:nav.trade": {
+    "Обмен": "Торговля"
+  },
+  "rmexchange:phone.ticket": {
+    "Билет": "Ордер"
+  },
+  "rmexchange:positions.cover": {
+    "Обложка": "Закрыть шорт"
+  },
+  "rmexchange:positions.short": {
+    "Короткая": "Шорт"
+  },
+  "rmexchange:share.held": {
+    "Задержано": "В позиции"
+  },
+  "rmexchange:share.status-open": {
+    "Открыть": "Открыта"
+  },
+  "rmexchange:street.quotes": {
+    "Цитаты": "Котировки"
+  },
+  "rmexchange:ticket.cover": {
+    "Обложка": "Закрыть шорт"
+  },
+  "rmexchange:ticket.short": {
+    "Короткая": "Шорт"
+  },
+  "rmexchange:ticket.side": {
+    "Сбоку": "Сторона"
+  },
+  "rmhtype-daily:start": {
+    "Старт": "Начать"
+  },
+  "rmhtype-progress:range-label": {
+    "Дальность": "Диапазон"
+  },
+  "settings-content:bulk-status-running": {
+    "Запуск": "Выполняется"
+  },
+  "settings-content:bulk-unit-comments": {
+    "комментарии": "комментариев"
+  },
+  "settings-content:trash-kind-post": {
+    "Отправить": "Пост"
+  },
+  "settings-notifications:channel-push": {
+    "Ничья": "Push"
+  },
+  "settings-notifications:from": {
+    "Из": "С"
+  },
+  "settings-notifications:to": {
+    "Кому": "До"
+  },
+  "shared:dismiss": {
+    "Отклонить": "Скрыть"
+  },
+  "site:call-mutes-unmute": {
+    "Включить микрофон": "Включить звук"
+  },
+  "site:call-mutes-unmute-aria": {
+    "Показать {{name}}": "Включить звук для {{name}}"
+  },
+  "site:compete-tab-ranked": {
+    "В рейтинге": "Рейтинговые"
+  },
+  "site:explore-index-writing": {
+    "Письмо": "Тексты"
+  },
+  "site:first-week-graduate": {
+    "Выпуститься +{{reward}}": "Завершить +{{reward}}"
+  },
+  "site:homes-alert-on-word": {
+    "Смотрит": "Отслеживается"
+  },
+  "site:homes-view-list": {
+    "Выставить": "Список"
+  },
+  "site:homes.distanceLabel": {
+    "Объявить": "Название"
+  },
+  "site:hub-menu-cars-ownership": {
+    "Право собственности": "Владение"
+  },
+  "site:hub-menu-datacenter-power": {
+    "Мощь": "Электропитание"
+  },
+  "site:hub-menu-exchange-trade": {
+    "Обмен": "Торговля"
+  },
+  "site:hub-menu-pmc-operations": {
+    "Операционная деятельность": "Операции"
+  },
+  "site:hub-menu-research-fields": {
+    "Поля": "Области"
+  },
+  "site:ladder-stat-review": {
+    "Открытая проверка": "Открытые проверки"
+  },
+  "site:ladder.answersEssayAnswer": {
+    "Ответить": "Ответ"
+  },
+  "site:ladder.apply": {
+    "Применить": "Откликнуться"
+  },
+  "site:ladder.companies.watch": {
+    "Дежурство": "Отслеживать"
+  },
+  "site:ladder.health.trigger": {
+    "Запустить": "Триггер"
+  },
+  "site:ladder.nav.health": {
+    "Здоровье": "Состояние"
+  },
+  "site:ladder.nav.resume": {
+    "Продолжить": "Резюме"
+  },
+  "site:ladder.pay": {
+    "Оплатить": "Зарплата"
+  },
+  "site:ladder.pipeline.application": {
+    "Приложение": "Заявка"
+  },
+  "site:ladder.review.open": {
+    "Открыть": "Открытые"
+  },
+  "site:ladder.settings.watch": {
+    "Дежурство": "Отслеживать"
+  },
+  "site:presence-context-tube_room": {
+    "Дежурство": "Смотреть"
+  },
+  "site:replay-move": {
+    "Движение": "Ход"
+  },
+  "site:replay-play": {
+    "Играть": "Воспроизвести"
+  },
+  "site:replay-restart": {
+    "Перезапуск": "Сначала"
+  },
+  "site:space-end": {
+    "Конец": "Завершить"
+  },
+  "site:space-live-tag": {
+    "Опубликовано": "В эфире"
+  },
+  "site:space-status-live": {
+    "Опубликовано": "В эфире"
+  },
+  "site:spaces-create-cta": {
+    "Старт": "Начать"
+  },
+  "site:status-dismiss": {
+    "Отклонить": "Скрыть"
+  },
+  "site:store-tab-market": {
+    "По рынку": "Маркет"
+  },
+  "site:tier-name": {
+    "Имя": "Название"
+  },
+  "studio-export:range-label": {
+    "Дальность": "Диапазон"
+  },
+  "study-editor:sep-tab": {
+    "Табулатура": "Табуляция"
+  },
+  "study-queue:filter-suspended": {
+    "Приостановлен": "Приостановленные"
+  },
+  "study-queue:marked-suspended": {
+    "Приостановлен": "Приостановлена"
+  },
+  "study-stats:reviews-heading": {
+    "Обзоры": "Повторения"
+  },
+  "subscriptions:following": {
+    "Подписки": "Вы подписаны"
+  },
+  "they/them": {
+    "they/them": "они/их"
+  },
+  "toolbox:age-next-in": {
+    "Приход": "Через"
+  },
+  "toolbox:bingo-board": {
+    "Совет директоров": "Табло"
+  },
+  "toolbox:bingo-squares-count_many": {
+    "{{count}} квадратов": "{{count}} клеток"
+  },
+  "toolbox:category-everyday": {
+    "Повседневный": "На каждый день"
+  },
+  "toolbox:cd-start": {
+    "Старт": "Начать"
+  },
+  "toolbox:clean-lines": {
+    "Линии": "Строки"
+  },
+  "toolbox:clean-sort-reverse": {
+    "Отменить": "В обратном порядке"
+  },
+  "toolbox:contrast-pass": {
+    "Пас": "Пройдено"
+  },
+  "toolbox:cronb-from": {
+    "Из": "С"
+  },
+  "toolbox:cronb-mode": {
+    "Запустите": "Запускать"
+  },
+  "toolbox:cronb-to": {
+    "Кому": "До"
+  },
+  "toolbox:csv-delimiter-tab": {
+    "Табулатура": "Табуляция"
+  },
+  "toolbox:date-from": {
+    "Из": "С"
+  },
+  "toolbox:fake-format": {
+    "Форматирование": "Формат"
+  },
+  "toolbox:fc-clip-start": {
+    "Старт": "Начало"
+  },
+  "toolbox:fc-delim-tab": {
+    "Табулатура": "Табуляция"
+  },
+  "toolbox:fc-speed-medium": {
+    "Средний": "Средне"
+  },
+  "toolbox:fz-format": {
+    "Форматирование": "Формат"
+  },
+  "toolbox:ids-format": {
+    "Форматирование": "Формат"
+  },
+  "toolbox:json-stats-keys": {
+    "Клавиши": "Ключи"
+  },
+  "toolbox:json-stats-objects": {
+    "Предметы": "Объекты"
+  },
+  "toolbox:lf-kind": {
+    "Форматирование": "Формат"
+  },
+  "toolbox:lf-list": {
+    "Выставить": "Список"
+  },
+  "toolbox:lorem-unit": {
+    "Из": "Чего"
+  },
+  "toolbox:md-f-issue": {
+    "Проблема": "Выпуск"
+  },
+  "toolbox:md-f-label": {
+    "Метка": "Лейбл"
+  },
+  "toolbox:md-f-subject": {
+    "Предмет": "Тема"
+  },
+  "toolbox:md-f-volume": {
+    "Громкость": "Том"
+  },
+  "toolbox:md-text-where": {
+    "Приход": "Где"
+  },
+  "toolbox:num-draw": {
+    "Ничья": "Вытянуть"
+  },
+  "toolbox:num-min": {
+    "Из": "От"
+  },
+  "toolbox:paper-height": {
+    "Рост": "Высота"
+  },
+  "toolbox:pdf-line": {
+    "Строка": "Линия"
+  },
+  "toolbox:pdf-sign-draw": {
+    "Ничья": "Рисовать"
+  },
+  "toolbox:pdf-sign-ink": {
+    "Чернильный": "Чернила"
+  },
+  "toolbox:pdf-sign-type": {
+    "Тип": "Ввести"
+  },
+  "toolbox:pdf-tool-draw": {
+    "Ничья": "Рисовать"
+  },
+  "toolbox:percent-from": {
+    "Из": "От"
+  },
+  "toolbox:percent-to": {
+    "Кому": "До"
+  },
+  "toolbox:picker-draw": {
+    "Ничья": "Выбрать"
+  },
+  "toolbox:pomo-start": {
+    "Старт": "Начать"
+  },
+  "toolbox:pw-sep-space": {
+    "Пространство": "Пробел"
+  },
+  "toolbox:qr-subject": {
+    "Предмет": "Тема"
+  },
+  "toolbox:regex-block-start": {
+    "Старт": "Начало"
+  },
+  "toolbox:semver-build": {
+    "Телосложение": "Сборка"
+  },
+  "toolbox:semver-other": {
+    "Против": "Сравнить с"
+  },
+  "toolbox:semver-patch": {
+    "Заплатка": "Patch"
+  },
+  "toolbox:semver-range-input": {
+    "Дальность": "Диапазон"
+  },
+  "toolbox:sw-start": {
+    "Старт": "Начать"
+  },
+  "toolbox:tc-pay": {
+    "Оплатить": "Оплата"
+  },
+  "toolbox:text-stats-characters": {
+    "Персонажи": "Символы"
+  },
+  "toolbox:text-stats-lines": {
+    "Линии": "Строки"
+  },
+  "toolbox:trip-round": {
+    "Время кругового обхода": "Туда и обратно"
+  },
+  "toolbox:uni-col-char": {
+    "Персонаж": "Символ"
+  },
+  "toolbox:uni-control": {
+    "Контроль": "Управляющий символ"
+  },
+  "toolbox:uni-found": {
+    "Персонаж": "Символ"
+  },
+  "toolbox:uni-separator": {
+    "Пространство": "Пробел"
+  },
+  "toolbox:units-to": {
+    "Кому": "В"
+  },
+  "toolbox:url-host": {
+    "Организатор": "Хост"
+  },
+  "watch-parties:field-name": {
+    "Имя": "Название"
+  },
+  "{{count}} book": {
+    "{{count}} books": "{{count}} книга"
+  },
+  "{{count}} cleared": {
+    "{{count}} очищено": "{{count}} пройдено"
+  },
+  "{{count}} comment": {
+    "{{count}} comments": "{{count}} комментарий"
+  },
+  "{{count}} company": {
+    "{{count}} companies": "{{count}} компания"
+  },
+  "{{count}} day": {
+    "{{count}} days": "{{count}} день"
+  },
+  "{{count}} like": {
+    "{{count}} likes": "{{count}} лайк"
+  },
+  "{{count}} page": {
+    "{{count}} pages": "{{count}} страница"
+  },
+  "{{count}} playlist": {
+    "{{count}} playlists": "{{count}} плейлист"
+  },
+  "{{count}} repost": {
+    "{{count}} reposts": "{{count}} репост"
+  },
+  "{{count}} section": {
+    "": "{{count}} раздел"
+  },
+  "{{count}} sections": {
+    "": "{{count}} раздела"
+  },
+  "{{count}} squares": {
+    "{{count}} квадратов": "{{count}} клетки"
+  },
+  "{{name}} reposted": {
+    "{{name}} поделился(-ась)": "{{name}} сделал(а) репост"
+  },
+  "{{n}} post": {
+    "{{n}} сообщение": "{{n}} пост"
+  },
+  "{{n}} posts": {
+    "{{n}} сообщения": "{{n}} поста"
+  },
+  "{{n}} vol": {
+    "{{n}} объём": "объём {{n}}"
+  },
+  "{{n}}% smaller": {
+    "{{n}}% меньше": "на {{n}}% меньше"
+  },
+  "{{value}} rest": {
+    "{{value}} остаток": "{{value}} пауза"
+  },
+  "· public": {
+    "· публичный": "· публичная"
+  }
+}

@@ -7,7 +7,7 @@
 
 ## The idea
 
-The site is navigated by a globe of liquid glass. Everything you touch is one liquid, in one of four states.
+The site is navigated by [a globe of light](navigation.md). Everything you touch is one liquid, in one of four states.
 
 | State      | What it is                                                                                                    | Where                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |

@@ -332,62 +332,62 @@
     display: none;
   }
 }
-/* THE NAMES stand on the globe (globe-nav.css has its size and place): each is as far down it as `--y` says, in the globe's
-   own radius, and as large as `--s`. The server writes both (lib/planet/globe/lay.ts and its twin in Rust), so they are on
-   the curve without the script, and lib/planet moves them on the compositor. */
+/* THE NAMES stand on the globe (globe-nav.css has its size and place): each row is as far down it as `--y` says and as high as
+   `--h`, in half the globe's height, and its word as large as `--s`. The server writes them (lib/planet/globe/tree.ts and its
+   twin in Rust), so they are at the ends of their limbs without the script. No hand moves a row; lib/planet moves the words. */
 .site-sidebar__list {
+  /* A finger goes along the names (lib/planet/planet.ts) and does not scroll the page from them. */
+  touch-action: none;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .site-sidebar__list > li {
   position: absolute;
-  inset-inline-start: calc(max(28px, var(--globe-x) - 0.42 * var(--globe-r)) - var(--frame-start));
-  inset-block-start: calc(var(--globe-y) - 16px);
-  block-size: 1.25em;
-  margin-block-start: -0.625em;
-  font-size: calc(var(--globe-r) * 0.1);
-  line-height: 1.25;
-  transform-origin: 0 50%;
-  transform: translateY(calc(var(--y, 0) * var(--globe-r))) scale(var(--s, 1));
-  transition: transform 0.62s var(--spring-names, ease-out);
+  inset-inline-start: calc(var(--globe-x) + 0.045 * var(--globe-r) - 14px - var(--frame-start));
+  inset-block-start: calc(var(--globe-y) - 16px + (var(--y) - var(--h) / 2) * var(--globe-ry));
+  block-size: calc(var(--h) * var(--globe-ry));
+  font-size: calc(var(--globe-r) * 0.108);
+  line-height: 1.2;
 }
-[dir='rtl'] .site-sidebar__list > li {
-  transform-origin: 100% 50%;
-}
-/* Under a hand they keep up with it. */
-[data-hand] .site-sidebar__list > li {
-  transition: transform 0.13s ease-out;
-}
+/* The row is the target, as far as its light. */
 .site-shell .site-sidebar .site-sidebar__link {
   display: flex;
   align-items: center;
-  block-size: 1.25em;
-  padding: 0;
+  block-size: 100%;
+  min-inline-size: calc(var(--globe-r) * 0.46);
+  padding: 0 calc(var(--globe-r) * 0.1) 0 14px;
   border: 0;
   border-radius: var(--site-radius-sm);
   background: none;
-  color: var(--site-text);
+  color: var(--planet-on);
   font-size: inherit;
-  font-weight: 560;
-  letter-spacing: -0.035em;
+  font-weight: 500;
+  letter-spacing: -0.03em;
   line-height: inherit;
   text-decoration: none;
   white-space: nowrap;
 }
-/* The row is the target, as far as the globe goes. */
-.site-sidebar__link::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline: -0.6em -1.6em;
+[dir='rtl'] .site-shell .site-sidebar .site-sidebar__link {
+  padding: 0 14px 0 calc(var(--globe-r) * 0.1);
 }
-.site-shell .site-sidebar .site-sidebar__link[aria-current='page'] {
+.site-sidebar__label {
+  text-shadow:
+    0 0 0.3em var(--p-deep),
+    0 0 0.12em var(--p-deep);
+  transform-origin: 0 50%;
+  transform: scale(var(--s, 1));
+}
+[dir='rtl'] .site-sidebar__label {
+  transform-origin: 100% 50%;
+}
+.site-shell .site-sidebar li:not([data-headed='from']) > .site-sidebar__link[aria-current='page'],
+.site-shell .site-sidebar li[data-headed='to'] > .site-sidebar__link {
   font-weight: 700;
 }
 .site-shell .site-sidebar .site-sidebar__link:focus-visible {
-  outline: 2.5px solid var(--site-text);
-  outline-offset: 0.1em;
+  outline: 2.5px solid var(--planet-on);
+  outline-offset: -2px;
 }
 .site-sidebar__count {
   margin-inline-start: 0.4em;
@@ -399,7 +399,9 @@
   display: block;
   font-size: 0.42em;
   font-weight: 650;
-  line-height: 3;
+  line-height: 2.2;
+  margin-inline-start: 14px;
+  color: var(--planet-on);
   white-space: nowrap;
 }
 /* The brand's rosette turns a petal's width under the pointer, on a spring. */

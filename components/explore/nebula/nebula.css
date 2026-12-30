@@ -132,6 +132,13 @@
   .site-shell__frame:has(.xn) {
     margin-block-start: calc(-56px - env(safe-area-inset-top, 0px));
     padding-block-start: calc(56px + env(safe-area-inset-top, 0px));
+    transition: background-size 0s 0.24s;
+  }
+  /* With the globe out the page is gone, and what stands round it (globe-nav.css) is written in the ink of the site's own
+     ground: by Day that was dark on this dusk. It goes under the sky while that is still there, and is back as late. */
+  [data-globe-out] .site-shell__frame:has(.xn) {
+    background-size: 100% 0;
+    transition-delay: 0s;
   }
 }
 /* The site's own ground (orbit-signature.css: the field, and the stars down the page) is behind this sky, where nobody

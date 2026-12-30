@@ -1,0 +1,1589 @@
+{
+  "(no text)": {
+    "(no text)": "(بدون نص)"
+  },
+  "+{{payout}} coins": {
+    "+{{payout}} عملات": "+{{payout}} عملة"
+  },
+  "12. Contact": {
+    "12. اتصل": "12. التواصل",
+    "12. جهة الاتصال": "12. التواصل"
+  },
+  "1st 12": {
+    "الأول 12": "أول 12"
+  },
+  "2nd 12": {
+    "الثاني عشر": "ثاني 12"
+  },
+  "3 days": {
+    "٣ أيام": "3 أيام"
+  },
+  "30-day volume": {
+    "حجم 30 يومًا": "حجم التداول (30 يومًا)"
+  },
+  "3rd 12": {
+    "الثالث عشر": "ثالث 12"
+  },
+  "6 hours": {
+    "٦ ساعات": "6 ساعات"
+  },
+  "7. Contact": {
+    "7. جهة الاتصال": "7. التواصل"
+  },
+  "AI": {
+    "AI": "ذكاء اصطناعي"
+  },
+  "AI tools": {
+    "أدوات AI": "أدوات الذكاء الاصطناعي"
+  },
+  "ALL IN": {
+    "الكل في": "أول إن"
+  },
+  "Actions": {
+    "أفعال": "إجراءات"
+  },
+  "Aegis Chord": {
+    "وتر الدرع": "تآلف الدرع"
+  },
+  "Alert under": {
+    "تنبيه تحت": "التنبيه عند أقل من"
+  },
+  "All In": {
+    "الكل في": "أول إن"
+  },
+  "All called": {
+    "تم استدعاء الجميع": "تم نداء الكل"
+  },
+  "Alt": {
+    "بديل": "نص بديل"
+  },
+  "Analytics cookies": {
+    "تحليلات ملفات تعريف الارتباط": "ملفات تعريف الارتباط التحليلية"
+  },
+  "Applying...": {
+    "جارٍ التقديم...": "جارٍ التطبيق..."
+  },
+  "Audio": {
+    "Audio": "صوت"
+  },
+  "Auto-start breaks": {
+    "تعطل التشغيل التلقائي": "بدء فترات الراحة تلقائيًا"
+  },
+  "Away": {
+    "بعيد": "غير متواجد"
+  },
+  "BJ!": {
+    "بي جيه!": "بلاك جاك!"
+  },
+  "Back (answer)": {
+    "العودة (إجابة)": "الظهر (الإجابة)"
+  },
+  "Backup code": {
+    "رمز النسخ الاحتياطي": "رمز احتياطي"
+  },
+  "Backup codes": {
+    "رموز النسخ الاحتياطي": "الرموز الاحتياطية"
+  },
+  "Ban": {
+    "Ban": "حظر"
+  },
+  "Blinds": {
+    "الستائر": "البلايند"
+  },
+  "Block": {
+    "Block": "حظر"
+  },
+  "Blog": {
+    "Blog": "المدونة"
+  },
+  "Booster pack": {
+    "حزمة معززة": "حزمة تعزيز"
+  },
+  "Bracket": {
+    "القوس": "جدول البطولة"
+  },
+  "Build issue": {
+    "مشكلة في البناء": "مشكلة في الإصدار"
+  },
+  "Builds": {
+    "Builds": "الإصدارات"
+  },
+  "Bust!": {
+    "بست!": "تجاوز 21!"
+  },
+  "Buy NO": {
+    "شراء NO": "شراء «لا»"
+  },
+  "Buy YES": {
+    "شراء YES": "شراء «نعم»"
+  },
+  "Buy-in": {
+    "شراء": "مبلغ الدخول"
+  },
+  "Buy-in:": {
+    "شراء الدعم:": "مبلغ الدخول:"
+  },
+  "Call next": {
+    "استدعِ التالي": "نادِ التالي"
+  },
+  "Calls": {
+    "الاستدعاءات": "المكالمات"
+  },
+  "Challenge": {
+    "تحدي": "تحدَّ"
+  },
+  "Chat": {
+    "مرحباً! كيف يمكنني مساعدتك اليوم؟": "الدردشة"
+  },
+  "Chip:": {
+    "رقاقة": "الفيشة:"
+  },
+  "Choose your": {
+    "اختر ما يناسبك": "اختر"
+  },
+  "Chord: {{name}}": {
+    "وتر: {{name}}": "كورد: {{name}}"
+  },
+  "Claim": {
+    "ادعاء": "استلام"
+  },
+  "Claim failed": {
+    "فشل المطالبة": "فشل الاستلام"
+  },
+  "Claimed": {
+    "مُطالَب به": "تم الاستلام"
+  },
+  "Clear": {
+    "واضح": "مسح"
+  },
+  "Close": {
+    "Close": "إغلاق",
+    "قريب": "إغلاق"
+  },
+  "Community build": {
+    "بناء المجتمع": "إصدار المجتمع"
+  },
+  "Composer": {
+    "المحرر": "الملحّن"
+  },
+  "Compute": {
+    "الحساب": "الحوسبة"
+  },
+  "Content type": {
+    "Filter feed content": "نوع المحتوى"
+  },
+  "Create Build": {
+    "إنشاء بناء": "إنشاء إصدار"
+  },
+  "Create Table": {
+    "إنشاء جدول": "إنشاء طاولة"
+  },
+  "Create feed": {
+    "إنشاء تغذية": "إنشاء موجز"
+  },
+  "Custom feeds": {
+    "تغذيات مخصصة": "موجزات مخصصة"
+  },
+  "Dealer": {
+    "تاجر": "الموزّع"
+  },
+  "Dealing cards...": {
+    "توزيع الأوراق...": "جارٍ توزيع الأوراق..."
+  },
+  "Dealing...": {
+    "جارٍ التعامل...": "جارٍ التوزيع..."
+  },
+  "Default": {
+    "تقصير": "افتراضي"
+  },
+  "Deliverable": {
+    "قابل للتسليم": "ما ستستلمه"
+  },
+  "Demoted accounts": {
+    "الحسابات المخفّضة": "حسابات خُفّض ظهورها"
+  },
+  "Disagree": {
+    "أرفض": "لا أوافق"
+  },
+  "Disagree {{pct}}%": {
+    "أرفض {{pct}}%": "لا أوافق {{pct}}%"
+  },
+  "Distance": {
+    "Distance": "المسافة"
+  },
+  "Double": {
+    "مزدوج": "مضاعفة"
+  },
+  "Drop Ball": {
+    "Drop Ball": "أسقط الكرة"
+  },
+  "Easy": {
+    "Easy": "سهل"
+  },
+  "Edit Build": {
+    "تعديل بناء": "تعديل الإصدار"
+  },
+  "Escape for": {
+    "هروب لـ": "تهريب لـ"
+  },
+  "Event filters": {
+    "Filter events": "مرشحات الفعاليات"
+  },
+  "Everything": {
+    "All": "الكل"
+  },
+  "Everything in Pro": {
+    "Everything in HARD-R": "كل ما في Pro"
+  },
+  "Explore views": {
+    "استكشف العروض": "أقسام الاستكشاف"
+  },
+  "Feed": {
+    "التغذية": "الموجز",
+    "تغذية": "الموجز"
+  },
+  "Feed name": {
+    "اسم التغذية": "اسم الموجز"
+  },
+  "Feeds": {
+    "التغذيات": "الموجزات"
+  },
+  "Female formula": {
+    "صيغة الأنثى": "معادلة الإناث"
+  },
+  "Fix grammar": {
+    "Fix grammar": "تصحيح القواعد"
+  },
+  "Fold": {
+    "طوي": "انسحاب"
+  },
+  "Folded": {
+    "مطوي": "انسحب"
+  },
+  "Formal": {
+    "Formal": "رسمي"
+  },
+  "Found": {
+    "تم العثور على": "عُثر عليه"
+  },
+  "Front (question)": {
+    "أمام (سؤال)": "الوجه (السؤال)"
+  },
+  "Game jam": {
+    "جولة ألعاب": "جام ألعاب"
+  },
+  "Go Home": {
+    "اذهب إلى المنزل": "العودة إلى الرئيسية"
+  },
+  "Going": {
+    "ذاهب": "سأحضر"
+  },
+  "Group invite": {
+    "دعوة جماعية": "دعوة إلى مجموعة"
+  },
+  "Hamlet": {
+    "نجعة": "نجع"
+  },
+  "Handle": {
+    "تعامل": "المعرّف"
+  },
+  "Health alerts": {
+    "تنبيهات الصحة": "تنبيهات النظام"
+  },
+  "Hit": {
+    "ضرب": "سحب ورقة"
+  },
+  "Impressions": {
+    "انطباعات": "مرات الظهور"
+  },
+  "Ink": {
+    "حبري": "الحبر"
+  },
+  "Interest": {
+    "اهتمام": "الفائدة"
+  },
+  "Iron Chord": {
+    "وتر حديدي": "تآلف حديدي"
+  },
+  "Kick": {
+    "ركلة": "طرد"
+  },
+  "Kills": {
+    "يقتل": "مرات القتل"
+  },
+  "Launch": {
+    "إطلاق": "تشغيل"
+  },
+  "Like": {
+    "Like": "أعجبني"
+  },
+  "Liked by": {
+    "أعجبني بواسطة": "المعجبون"
+  },
+  "Lines": {
+    "خطوط": "الأسطر"
+  },
+  "List product": {
+    "قائمة المنتجات": "عرض منتج للبيع"
+  },
+  "Loading feed": {
+    "جارٍ تحميل التغذية": "جارٍ تحميل الموجز"
+  },
+  "Loading feeds…": {
+    "جارٍ تحميل التغذيات…": "جارٍ تحميل الموجزات…"
+  },
+  "Loading kudos…": {
+    "جارٍ تحميل الإعجابات…": "جارٍ تحميل الإشادات…"
+  },
+  "Matching roles…": {
+    "جارٍ مطابقة الأدوار…": "جارٍ مطابقة الوظائف…"
+  },
+  "Max": {
+    "Pro": "Max"
+  },
+  "Media": {
+    "Media": "الإعلام"
+  },
+  "Member": {
+    "Member": "عضو"
+  },
+  "Message": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "رسالة"
+  },
+  "Message {{name}}…": {
+    "رسالة {{name}}...": "راسل {{name}}…"
+  },
+  "Mixer": {
+    "خلاط": "الميكسر"
+  },
+  "Molten Golem": {
+    "غول منصهر": "غولم منصهر"
+  },
+  "More feeds": {
+    "المزيد من التغذيات": "المزيد من الموجزات"
+  },
+  "Move earlier": {
+    "نقل إلى وقت سابق": "تقديم في الترتيب"
+  },
+  "Move later": {
+    "نقل إلى وقت لاحق": "تأخير في الترتيب"
+  },
+  "NO": {
+    "NO": "لا"
+  },
+  "New Build": {
+    "بناء جديد": "إصدار جديد"
+  },
+  "New deck": {
+    "طابق جديد": "مجموعة بطاقات جديدة"
+  },
+  "New feed": {
+    "تغذية جديدة": "موجز جديد"
+  },
+  "New thread": {
+    "خيط جديد": "سلسلة جديدة"
+  },
+  "Now playing": {
+    "يُعرض الآن": "يُلعب الآن"
+  },
+  "Official build": {
+    "البناء الرسمي": "الإصدار الرسمي"
+  },
+  "On": {
+    "على": "تشغيل"
+  },
+  "Online": {
+    "Online": "متصل"
+  },
+  "Open Explore": {
+    "افتح Explore": "فتح الاستكشاف"
+  },
+  "Opening Explore": {
+    "جارٍ فتح Explore": "جارٍ فتح الاستكشاف"
+  },
+  "PUSH": {
+    "دفع": "تعادل"
+  },
+  "Page {{page}}": {
+    "": "الصفحة {{page}}"
+  },
+  "Pan": {
+    "بان": "موازنة"
+  },
+  "Pause": {
+    "توقف": "إيقاف مؤقت"
+  },
+  "Pay": {
+    "ادفع": "الأجر"
+  },
+  "People": {
+    "People": "الأشخاص"
+  },
+  "Pipeline": {
+    "خط الأنابيب": "مسار التقديم"
+  },
+  "Placeholder text": {
+    "نص بديل": "نص تجريبي"
+  },
+  "Play something": {
+    "شغل شيئًا": "العب شيئًا"
+  },
+  "Popular feeds": {
+    "التغذيات الشائعة": "الموجزات الشائعة"
+  },
+  "Post insights": {
+    "منشورات الرؤى": "إحصاءات المنشور"
+  },
+  "Post thread": {
+    "نشر الخيط": "نشر السلسلة"
+  },
+  "Post-only": {
+    "نشر فقط": "صانع سوق فقط"
+  },
+  "Practice": {
+    "ممارسة": "تدريب"
+  },
+  "Presents": {
+    "يقدّم": "تقدّم"
+  },
+  "Previous": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "السابق"
+  },
+  "Pro": {
+    "HARD-R": "Pro"
+  },
+  "Publish at": {
+    "النشر في": "وقت النشر",
+    "انشر في": "وقت النشر"
+  },
+  "RMH Presents": {
+    "RMH يقدم": "RMH تقدّم"
+  },
+  "RMexcHange views": {
+    "عروض RMexcHange": "أقسام RMexcHange"
+  },
+  "React": {
+    "React": "تفاعل"
+  },
+  "Record Arm": {
+    "تسجيل الذراع": "تجهيز للتسجيل"
+  },
+  "Refreshing feed": {
+    "جارٍ تحديث الخلاصة": "جارٍ تحديث الموجز"
+  },
+  "Remove cover": {
+    "إزالة": "إزالة الغلاف"
+  },
+  "Remove image": {
+    "Remove image": "إزالة الصورة"
+  },
+  "Render": {
+    "عرض": "معالجة"
+  },
+  "Rendering": {
+    "جارٍ العرض": "جارٍ المعالجة"
+  },
+  "Replay position": {
+    "موضع العرض المتسارع": "موضع الإعادة"
+  },
+  "Research": {
+    "بحث": "الأبحاث"
+  },
+  "Resets in": {
+    "إعادة تعيين في": "يُعاد التعيين خلال"
+  },
+  "Resolved": {
+    "محلول": "تم الحل"
+  },
+  "Resolved: NO": {
+    "محسوم: NO": "محسوم: لا"
+  },
+  "Resolved: YES": {
+    "محسوم: YES": "محسوم: نعم"
+  },
+  "Resume subsystem": {
+    "استئناف النظام الفرعي": "نظام السير الذاتية"
+  },
+  "Return Home": {
+    "العودة إلى المنزل": "العودة إلى الرئيسية"
+  },
+  "Reveal spoiler": {
+    "إظهار المفسد": "إظهار الحرق"
+  },
+  "Review deck": {
+    "مراجعة سطح السفينة": "مراجعة المجموعة"
+  },
+  "Run": {
+    "يجري": "تشغيل"
+  },
+  "Running": {
+    "جري": "قيد التنفيذ"
+  },
+  "Sapper": {
+    "الخارق": "جهاز التخريب"
+  },
+  "Schedule…": {
+    "جدول…": "جدولة…"
+  },
+  "Search builds": {
+    "بحث عن البناء": "البحث في الإصدارات",
+    "بناء عمليات البحث": "البحث في الإصدارات"
+  },
+  "Search builds...": {
+    "جارٍ البحث عن البناء...": "ابحث في الإصدارات..."
+  },
+  "Searching...": {
+    "بحث...": "جارٍ البحث..."
+  },
+  "Sent": {
+    "أرسلت": "تم الإرسال"
+  },
+  "Show original": {
+    "Show original": "عرض الأصل"
+  },
+  "Showcase": {
+    "عرض": "الواجهة"
+  },
+  "Side": {
+    "جانبي": "الجانب"
+  },
+  "Sit In": {
+    "اعتِصَام": "الجلوس إلى الطاولة"
+  },
+  "Sit Out": {
+    "الجلوس خارجًا": "الجلوس خارج اللعب"
+  },
+  "Site lore": {
+    "أخبار الموقع": "حكايات الموقع"
+  },
+  "Sleeping Golem": {
+    "الغول النائم": "الغولم النائم"
+  },
+  "Slice": {
+    "شريحة": "تقطيع"
+  },
+  "Small blind": {
+    "Small blind": "البلايند الصغير"
+  },
+  "Solo": {
+    "أنا وحدي": "منفرد"
+  },
+  "Sort builds": {
+    "فرز البناءات": "فرز الإصدارات"
+  },
+  "Spin": {
+    "دوران": "أدِر"
+  },
+  "Spoiler revealed": {
+    "تم الكشف عن المفسد": "تم كشف الحرق"
+  },
+  "Stake": {
+    "Stake": "تجميد"
+  },
+  "Staked": {
+    "مُكدَّس": "مُجمَّد"
+  },
+  "Stand": {
+    "يقف": "اكتفاء"
+  },
+  "Status": {
+    "Status": "الحالة"
+  },
+  "Stop": {
+    "توقف": "إيقاف"
+  },
+  "Storefront": {
+    "Storefront": "واجهة المتجر"
+  },
+  "Streak": {
+    "أيقونة الشريط": "السلسلة"
+  },
+  "Streak: {{count}}": {
+    "العدد: {{count}}": "السلسلة: {{count}}"
+  },
+  "Summarizing…": {
+    "تلخيص...": "جارٍ التلخيص…"
+  },
+  "Thinking...": {
+    "التفكير...": "يفكر..."
+  },
+  "Thread": {
+    "الخيط": "السلسلة"
+  },
+  "Thread posted!": {
+    "تم نشر الخيط!": "تم نشر السلسلة!"
+  },
+  "Tips": {
+    "البقشيش": "الإكراميات"
+  },
+  "To call:": {
+    "للاتصال:": "للمجاراة:"
+  },
+  "Translating…": {
+    "Translating…": "جارٍ الترجمة…"
+  },
+  "Tray": {
+    "الصينية": "درج الاستلام"
+  },
+  "Trigger": {
+    "تشغيل": "سبب التشغيل"
+  },
+  "Turn over": {
+    "التقلّب": "اقلب"
+  },
+  "Unlike": {
+    "على عكس": "إلغاء الإعجاب"
+  },
+  "Unlock for": {
+    "فتح لـ": "فتح مقابل"
+  },
+  "Unlock price": {
+    "إلغاء قفل السعر": "سعر الفتح"
+  },
+  "User": {
+    "User": "مستخدم"
+  },
+  "User Builds": {
+    "يبني": "إصدارات المستخدمين"
+  },
+  "User unmuted": {
+    "قام المستخدم بإلغاء كتم الصوت": "تم إلغاء كتم المستخدم"
+  },
+  "Vel": {
+    "فيل": "الشدة"
+  },
+  "View ladders": {
+    "عرض السلالم": "عرض لوحات الترتيب"
+  },
+  "Views": {
+    "آراء": "المشاهدات"
+  },
+  "Visibility": {
+    "الرؤية": "الظهور"
+  },
+  "Vol": {
+    "Vol": "الحجم"
+  },
+  "Wearing": {
+    "المرتدي": "ما ترتديه"
+  },
+  "What's on": {
+    "ما الجديد": "ما يجري حاليًا"
+  },
+  "Wiki": {
+    "Wiki": "ويكي"
+  },
+  "YES": {
+    "YES": "نعم"
+  },
+  "You won": {
+    "لن تفوز": "ربحت"
+  },
+  "Your chips:": {
+    "رقائقك": "فيشاتك:"
+  },
+  "Your feeds": {
+    "تغذياتك": "موجزاتك"
+  },
+  "a month": {
+    "شهر": "شهريًا"
+  },
+  "admin-lookup:kind-build": {
+    "البنية": "إصدار"
+  },
+  "admin-lookup:kind-post": {
+    "نشر": "منشور"
+  },
+  "admin-lookup:kind-report": {
+    "تقرير": "بلاغ"
+  },
+  "admin:census-col-history": {
+    "التاريخ": "السجل"
+  },
+  "admin:dismiss": {
+    "رفض": "تجاهل"
+  },
+  "altitude.": {
+    "ارتفاع.": "ارتفاعك."
+  },
+  "audience:lost": {
+    "ضائع": "المفقودون"
+  },
+  "blocked-muted:tab-blocked": {
+    "محجوب": "المحظورون"
+  },
+  "build-comments:report": {
+    "تقرير": "إبلاغ"
+  },
+  "builds:build-details": {
+    "تفاصيل البناء": "تفاصيل الإصدار"
+  },
+  "bye": {
+    "وداعاً": "تأهل مباشر"
+  },
+  "c-altair:master": {
+    "سيد": "رئيسي"
+  },
+  "c-balatro:rotate_hint_dismiss": {
+    "رفض": "إغلاق"
+  },
+  "c-cursed-logic:action-block": {
+    "Block": "حجب"
+  },
+  "c-dunesday:dismiss": {
+    "رفض": "إغلاق"
+  },
+  "c-economy:tip-btn": {
+    "نصيحة": "إكرامية"
+  },
+  "c-elections:card.following": {
+    "التالي": "تتابعه"
+  },
+  "c-elections:follow.following": {
+    "التالي": "تتابعه"
+  },
+  "c-game:master": {
+    "سيد": "رئيسي"
+  },
+  "c-history:title": {
+    "التاريخ": "السجل"
+  },
+  "c-homes:foot-terms": {
+    "المصطلحات": "الشروط"
+  },
+  "c-homes:plate-close": {
+    "رفض": "إغلاق"
+  },
+  "c-kaikai-debt:stats.category.transit": {
+    "العبور": "المواصلات"
+  },
+  "c-kowloon-knockout:block": {
+    "Block": "صد"
+  },
+  "c-laundry-sort:dismiss": {
+    "رفض": "إغلاق"
+  },
+  "c-library:format": {
+    "تهيئة": "التنسيق"
+  },
+  "c-library:look-line-auto": {
+    "أوتو": "تلقائي"
+  },
+  "c-news:cat-space": {
+    "المساحة": "الفضاء"
+  },
+  "c-predictions:auto-market": {
+    "أوتو": "تلقائي"
+  },
+  "c-predictions:filter-open": {
+    "افتح": "مفتوحة"
+  },
+  "c-predictions:filter-resolved": {
+    "محلول": "محسومة"
+  },
+  "c-profile-modules:following": {
+    "التالي": "يتابع"
+  },
+  "c-rideshare:tip-label": {
+    "نصيحة": "إكرامية"
+  },
+  "c-rmh-capital:ax-careers-apply": {
+    "تطبيق": "تقديم"
+  },
+  "c-rmh-capital:ax-careers-step-application": {
+    "التطبيق": "الطلب"
+  },
+  "c-rmh-capital:hb-deal-terms": {
+    "المصطلحات": "الشروط"
+  },
+  "c-rmh-datacenter:campus-d2": {
+    "قوة": "الطاقة"
+  },
+  "c-rmh-datacenter:footer-terms": {
+    "المصطلحات": "الشروط"
+  },
+  "c-rmh-datacenter:head-page-power": {
+    "قوة": "الطاقة"
+  },
+  "c-rmh-datacenter:pow-title-power": {
+    "قوة": "الطاقة"
+  },
+  "c-rmh-pmc:footer-command": {
+    "أمر": "القيادة"
+  },
+  "c-rmh-pmc:nav-command": {
+    "أمر": "القيادة"
+  },
+  "c-rmh-research:rr-head-light": {
+    "ضوء": "فاتح"
+  },
+  "c-rmh-research:rr-sources-terms": {
+    "المصطلحات": "الشروط"
+  },
+  "c-rmhbox:light": {
+    "ضوء": "فاتح"
+  },
+  "c-rmhbox:master": {
+    "سيد": "رئيسي"
+  },
+  "c-rmhbox:theme": {
+    "الموضوع": "السمة"
+  },
+  "c-rmhcalculator:history": {
+    "التاريخ": "السجل"
+  },
+  "c-rmhcoins:action-call": {
+    "اتصال": "مجاراة"
+  },
+  "c-rmhcoins:action-check": {
+    "تحقق": "تمرير"
+  },
+  "c-rmhcoins:call": {
+    "اتصال": "مجاراة"
+  },
+  "c-rmhcoins:check": {
+    "تحقق": "تمرير"
+  },
+  "c-rmhcoins:col-stack": {
+    "Stack": "رصيد الفيش"
+  },
+  "c-rmhcoins:history": {
+    "التاريخ": "السجل"
+  },
+  "c-rmhcoins:push": {
+    "دفع": "تعادل"
+  },
+  "c-rmhcoins:split": {
+    "انقسام": "تقسيم"
+  },
+  "c-rmhmusic:filter-instrument": {
+    "الأداة": "الآلة الموسيقية"
+  },
+  "c-rmhmusic:instrument-label": {
+    "الأداة": "الآلة الموسيقية"
+  },
+  "c-rmhmusic:new-field-instrument": {
+    "الأداة": "الآلة الموسيقية"
+  },
+  "c-rmhmusic:share-report": {
+    "تقرير": "إبلاغ"
+  },
+  "c-rmhmusic:song-play-pickup": {
+    "التقاط": "مازورة تمهيدية"
+  },
+  "c-rmhmusic:song-report": {
+    "تقرير": "إبلاغ"
+  },
+  "c-rmhmusic:spot-pickup": {
+    "التقاط": "مازورة تمهيدية"
+  },
+  "c-rmhstudy:back": {
+    "Back": "رجوع"
+  },
+  "c-rmhstudy:resume": {
+    "السيرة الذاتية": "استئناف"
+  },
+  "c-rmhstudy:start": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "ابدأ"
+  },
+  "c-rmhtech:dir.credits": {
+    "الأرصدة": "شكر وتقدير"
+  },
+  "c-rmhtube:theme-light": {
+    "ضوء": "فاتح"
+  },
+  "c-saves:unfiled": {
+    "تم الحفظ": "المحفوظات"
+  },
+  "c-signal-forge:card.jumper.name": {
+    "سترة صوفية": "سلك توصيل"
+  },
+  "c-signal-forge:enemy.pressure_press.move.release": {
+    "الإصدار": "تحرير"
+  },
+  "c-studio:master": {
+    "سيد": "رئيسي"
+  },
+  "c-studio:note-count_many": {
+    "{{count}} ملاحظة": "{{count}} نغمة"
+  },
+  "c-studio:note-count_other": {
+    "{{count}} ملاحظة": "{{count}} نغمة"
+  },
+  "c-studio:note-count_zero": {
+    "{{count}} ملاحظة": "{{count}} نغمة"
+  },
+  "c-studio:record": {
+    "سجل": "تسجيل"
+  },
+  "c-studio:snap": {
+    "Snap": "الالتقاط"
+  },
+  "c-tf2-hud:history": {
+    "التاريخ": "السجل"
+  },
+  "c-tournaments:format": {
+    "تهيئة": "نظام البطولة"
+  },
+  "c-tournaments:free": {
+    "حر": "مجاني"
+  },
+  "c-tournaments:start": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "ابدأ"
+  },
+  "c-tournaments:tab-done": {
+    "انتهيت": "المنتهية"
+  },
+  "c-tournaments:tab-open": {
+    "افتح": "مفتوحة"
+  },
+  "c-tournaments:withdraw": {
+    "سحب": "انسحاب"
+  },
+  "c-vega:dismiss": {
+    "رفض": "إغلاق"
+  },
+  "c-wager:status-open": {
+    "افتح": "مفتوح"
+  },
+  "chart-history:note-count_many": {
+    "{{count}} ملاحظة": "{{count}} نغمة"
+  },
+  "chart-history:note-count_other": {
+    "{{count}} ملاحظة": "{{count}} نغمة"
+  },
+  "chart-history:note-count_zero": {
+    "{{count}} ملاحظة": "{{count}} نغمة"
+  },
+  "common:bulk-status-done": {
+    "انتهيت": "مكتمل"
+  },
+  "common:card.jumper.name": {
+    "سترة صوفية": "سلك توصيل"
+  },
+  "common:channel-push": {
+    "دفع": "إشعارات الدفع"
+  },
+  "common:enemy.pressure_press.move.release": {
+    "الإصدار": "تحرير"
+  },
+  "common:enemy.slag_hound.move.snap": {
+    "Snap": "نهش"
+  },
+  "common:plan-free-name": {
+    "حر": "مجاني"
+  },
+  "common:plan-pro-name": {
+    "الأقصى": "Max"
+  },
+  "common:spot-pickup": {
+    "التقاط": "مازورة تمهيدية"
+  },
+  "common:stats.category.transit": {
+    "العبور": "المواصلات"
+  },
+  "common:stats.measure.time": {
+    "عندما": "الوقت"
+  },
+  "community-events:tab-events": {
+    "الأحداث": "الفعاليات"
+  },
+  "community-wiki:tab-history": {
+    "التاريخ": "السجل"
+  },
+  "dev-explorer:snippets-heading": {
+    "برمجة": "الكود"
+  },
+  "earned": {
+    "حصلت": "مكتسب"
+  },
+  "f-tools:type-source-code": {
+    "برمجة": "الكود"
+  },
+  "feed:achievement-tier-silver": {
+    "فضة": "فضي"
+  },
+  "feed:all-time": {
+    "طوال الوقت": "على الإطلاق"
+  },
+  "feed:connect-confirm-action": {
+    "اتصال": "ربط"
+  },
+  "feed:draw": {
+    "رسم": "تعادل"
+  },
+  "feed:feature-free": {
+    "حر": "مجاني"
+  },
+  "feed:feed-following": {
+    "التالي": "أتابعهم"
+  },
+  "feed:following": {
+    "التالي": "تتابعه"
+  },
+  "feed:following-label": {
+    "التالي": "يتابع"
+  },
+  "feed:kind-build": {
+    "البنية": "إصدار"
+  },
+  "feed:kind-library": {
+    "دفتر الأوامر": "كتاب"
+  },
+  "feed:kind-post": {
+    "بريد": "منشور"
+  },
+  "feed:lost": {
+    "ضائع": "خسر"
+  },
+  "feed:multiple-choice": {
+    "اختيار من متعدد": "يمكن اختيار أكثر من إجابة"
+  },
+  "feed:post": {
+    "بريد": "نشر"
+  },
+  "feed:post-button": {
+    "بريد": "نشر"
+  },
+  "feed:post-header": {
+    "بريد": "منشور"
+  },
+  "feed:post-page-title": {
+    "نشر": "منشور"
+  },
+  "feed:release-read": {
+    "مقروء": "اقرأ"
+  },
+  "feed:reply-following-short": {
+    "المتابَعون": "من أتابعهم"
+  },
+  "feed:report": {
+    "تقرير": "إبلاغ"
+  },
+  "feed:saves-tab-saved": {
+    "تم الحفظ": "المحفوظات"
+  },
+  "feed:saves-title": {
+    "تم الحفظ": "المحفوظات"
+  },
+  "feed:schedule-button": {
+    "جدول": "جدولة"
+  },
+  "feed:settings-edition-day": {
+    "اليوم": "النهار"
+  },
+  "feed:settings-theme-label": {
+    "الموضوع": "السمة"
+  },
+  "feed:settings-theme-scheme-light": {
+    "ضوء": "فاتح"
+  },
+  "feed:shell-edition-day": {
+    "اليوم": "النهار"
+  },
+  "feed:shell-foot-credits": {
+    "الأرصدة": "شكر وتقدير"
+  },
+  "feed:shell-foot-terms": {
+    "المصطلحات": "الشروط"
+  },
+  "feed:signin-methods-connect": {
+    "اتصال": "ربط"
+  },
+  "feed:system-label-event_cohost": {
+    "الأحداث": "الفعاليات"
+  },
+  "feed:system-label-event_occurrence": {
+    "الأحداث": "الفعاليات"
+  },
+  "feed:system-label-event_waitlist": {
+    "الأحداث": "الفعاليات"
+  },
+  "feed:system-label-feedback_reply": {
+    "التغذية الراجعة": "الملاحظات"
+  },
+  "feed:tab-posts": {
+    "Posts": "المنشورات"
+  },
+  "flag-targeting:history-title": {
+    "التاريخ": "السجل"
+  },
+  "follows:tab-following": {
+    "التالي": "يتابع"
+  },
+  "free": {
+    "حر": "مجاني"
+  },
+  "game-reports:report": {
+    "تقرير": "إبلاغ"
+  },
+  "game-updates:following": {
+    "التالي": "تتابعه"
+  },
+  "games-hub:marquee-play-title": {
+    "تشغيل {{title}}": "العب {{title}}"
+  },
+  "games-hub:post": {
+    "بريد": "نشر"
+  },
+  "games-hub:steam-buy-play": {
+    "تشغيل {{title}}": "العب {{title}}"
+  },
+  "games-hub:steam-free": {
+    "حر": "مجاني"
+  },
+  "guide-history:history-link": {
+    "التاريخ": "السجل"
+  },
+  "highlights:export-format": {
+    "تهيئة": "التنسيق"
+  },
+  "jam-feedback:report": {
+    "تقرير": "إبلاغ"
+  },
+  "just now": {
+    "الآن فقط": "الآن"
+  },
+  "lights-out-maker:report": {
+    "تقرير": "إبلاغ"
+  },
+  "log-drafts:schedule": {
+    "جدول": "جدولة"
+  },
+  "lost": {
+    "ضائع": "خسر"
+  },
+  "media": {
+    "وسائل الإعلام": "الوسائط"
+  },
+  "medschools:profiles-events": {
+    "الأحداث": "الفعاليات"
+  },
+  "medschools:rail-filters-events": {
+    "الأحداث": "الفعاليات"
+  },
+  "medschools:school-tab-history": {
+    "التاريخ": "السجل"
+  },
+  "music-history:song-history-link": {
+    "التاريخ": "السجل"
+  },
+  "my-reports:kind-build": {
+    "البنية": "إصدار"
+  },
+  "my-reports:kind-rmhark": {
+    "نشر": "منشور"
+  },
+  "natural": {
+    "طبيعي": "بيكار"
+  },
+  "news-stories:following": {
+    "التالي": "تتابعه"
+  },
+  "notifications-inbox:dismiss": {
+    "رفض": "إغلاق"
+  },
+  "notifications-inbox:talk-report": {
+    "تقرير": "إبلاغ"
+  },
+  "notifications-inbox:talk-schedule": {
+    "جدول": "جدولة"
+  },
+  "notifications-inbox:tape-new": {
+    "محاق": "جديد"
+  },
+  "ok {{ago}}": {
+    "حسنًا {{ago}}": "ناجح {{ago}}"
+  },
+  "pages:copyright-contact-heading": {
+    "جهة اتصال": "التواصل"
+  },
+  "pages:copyright-third-party-credits-link": {
+    "الأرصدة": "شكر وتقدير"
+  },
+  "pages:credits-kind-code": {
+    "برمجة": "الكود"
+  },
+  "pages:credits-title": {
+    "الأرصدة": "شكر وتقدير"
+  },
+  "pages:live-tab-code": {
+    "برمجة": "الكود"
+  },
+  "prediction-comments:report": {
+    "تقرير": "إبلاغ"
+  },
+  "profile-made:kind-build": {
+    "البنية": "إصدار"
+  },
+  "profile-reports:report-profile": {
+    "تقرير": "إبلاغ"
+  },
+  "r-slice-it:board-scope-friends": {
+    "التالي": "أتابعهم"
+  },
+  "r-slice-it:dismiss": {
+    "رفض": "إغلاق"
+  },
+  "ranked-standing:tier-silver": {
+    "فضة": "فضي"
+  },
+  "reRMHark'd by": {
+    "مراقب من قبل": "أعاد نشره",
+    "مُراقَب من قبل": "أعاد نشره"
+  },
+  "report-triage:dismiss": {
+    "رفض": "تجاهل"
+  },
+  "report:": {
+    "تقرير:": "بلاغ:"
+  },
+  "rmexchange:api.credits": {
+    "الأرصدة": "شكر وتقدير"
+  },
+  "rmexchange:leaderboard.return": {
+    "عودة": "العائد"
+  },
+  "rmexchange:nav.trade": {
+    "تبادل": "التداول"
+  },
+  "rmexchange:positions.cover": {
+    "الغلاف": "تغطية"
+  },
+  "rmexchange:positions.short": {
+    "قصير": "بيع مكشوف"
+  },
+  "rmexchange:sector.auto": {
+    "أوتو": "السيارات"
+  },
+  "rmexchange:share.held": {
+    "معلّق": "مدة الاحتفاظ"
+  },
+  "rmexchange:share.status-open": {
+    "افتح": "مفتوح"
+  },
+  "rmexchange:ticket.cover": {
+    "الغلاف": "تغطية"
+  },
+  "rmexchange:ticket.short": {
+    "قصير": "بيع مكشوف"
+  },
+  "send-later:custom-submit": {
+    "جدول": "جدولة"
+  },
+  "settings-appearance:data-saver-auto": {
+    "أوتو": "تلقائي"
+  },
+  "settings-content:bulk-status-done": {
+    "انتهيت": "مكتمل"
+  },
+  "settings-content:trash-kind-post": {
+    "نشر": "منشور"
+  },
+  "settings-notifications:channel-push": {
+    "دفع": "إشعارات الدفع"
+  },
+  "shared:dismiss": {
+    "رفض": "إغلاق"
+  },
+  "sharp": {
+    "حاد": "دييز"
+  },
+  "site:calendar-link-events": {
+    "الأحداث": "الفعاليات"
+  },
+  "site:communities-tab-events": {
+    "الأحداث": "الفعاليات"
+  },
+  "site:event-going-count_few": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "site:event-going-count_many": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "site:event-going-count_one": {
+    "{{count}} ذاهب": "{{count}} سيحضر"
+  },
+  "site:event-going-count_other": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "site:event-going-count_zero": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "site:events-heading": {
+    "الأحداث": "الفعاليات"
+  },
+  "site:help-back": {
+    "Back": "رجوع"
+  },
+  "site:homes-alert-on-word": {
+    "مشاهدة": "قيد المتابعة"
+  },
+  "site:homes-tab-saved": {
+    "تم الحفظ": "المحفوظات"
+  },
+  "site:homes-view-list": {
+    "إدراج": "قائمة"
+  },
+  "site:homes.distanceLabel": {
+    "أعلنها": "الاسم"
+  },
+  "site:hub-menu-datacenter-power": {
+    "قوة": "الطاقة"
+  },
+  "site:hub-menu-exchange-trade": {
+    "تبادل": "التداول"
+  },
+  "site:hub-menu-pmc-command": {
+    "أمر": "القيادة"
+  },
+  "site:hub-menu-pmc-contact": {
+    "جهة اتصال": "اتصل بنا"
+  },
+  "site:ladder.answersEssayAnswer": {
+    "أجب": "الإجابة"
+  },
+  "site:ladder.apply": {
+    "تطبيق": "تقديم"
+  },
+  "site:ladder.companies.watch": {
+    "شاهد": "متابعة"
+  },
+  "site:ladder.nav.health": {
+    "الصحة": "حالة النظام"
+  },
+  "site:ladder.pipeline.application": {
+    "التطبيق": "الطلب"
+  },
+  "site:ladder.settings.watch": {
+    "شاهد": "متابعة"
+  },
+  "site:plan-free-name": {
+    "حر": "مجاني"
+  },
+  "site:quotes-count_other": {
+    "{{count}} اقتباسات": "{{count}} اقتباس"
+  },
+  "site:replay-move": {
+    "تحرك": "النقلة"
+  },
+  "site:space-back": {
+    "Back": "رجوع"
+  },
+  "site:spaces-create-cta": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "ابدأ"
+  },
+  "site:status-dismiss": {
+    "رفض": "إغلاق"
+  },
+  "slice-reports:report-comment": {
+    "تقرير": "إبلاغ"
+  },
+  "studio-record:state-record": {
+    "سجل": "تسجيل"
+  },
+  "studio-share:report": {
+    "تقرير": "إبلاغ"
+  },
+  "study-editor:back": {
+    "Back": "الظهر"
+  },
+  "subscriptions:following": {
+    "التالي": "تتابعه"
+  },
+  "toolbox:age-next-in": {
+    "وارد": "بعد"
+  },
+  "toolbox:bingo-board": {
+    "مجلس الإدارة": "اللوحة"
+  },
+  "toolbox:bingo-report": {
+    "تقرير": "إبلاغ"
+  },
+  "toolbox:cd-resume": {
+    "السيرة الذاتية": "استئناف"
+  },
+  "toolbox:cd-start": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "ابدأ"
+  },
+  "toolbox:cf-input": {
+    "برمجة": "الكود"
+  },
+  "toolbox:cipher-kind": {
+    "برمجة": "الشيفرة"
+  },
+  "toolbox:contrast-pass": {
+    "مرر": "ناجح"
+  },
+  "toolbox:fake-format": {
+    "تهيئة": "التنسيق"
+  },
+  "toolbox:fc-clip-start": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "البداية"
+  },
+  "toolbox:fz-format": {
+    "تهيئة": "التنسيق"
+  },
+  "toolbox:ids-format": {
+    "تهيئة": "التنسيق"
+  },
+  "toolbox:lf-kind": {
+    "تهيئة": "التنسيق"
+  },
+  "toolbox:lf-list": {
+    "إدراج": "قائمة"
+  },
+  "toolbox:md-f-label": {
+    "التسمية": "شركة الإنتاج"
+  },
+  "toolbox:md-f-show": {
+    "عرض": "المسلسل"
+  },
+  "toolbox:md-f-volume": {
+    "حجم": "المجلد"
+  },
+  "toolbox:md-text-where": {
+    "وارد": "في"
+  },
+  "toolbox:num-draw": {
+    "رسم": "سحب"
+  },
+  "toolbox:paper-height": {
+    "الطول": "الارتفاع"
+  },
+  "toolbox:pdf-sign-type": {
+    "النوع": "كتابة"
+  },
+  "toolbox:picker-draw": {
+    "رسم": "سحب"
+  },
+  "toolbox:pomo-resume": {
+    "السيرة الذاتية": "استئناف"
+  },
+  "toolbox:pomo-start": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "ابدأ"
+  },
+  "toolbox:pw-sep-space": {
+    "المساحة": "مسافة"
+  },
+  "toolbox:regex-block-start": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "البداية"
+  },
+  "toolbox:semver-other": {
+    "ضد": "مقارنةً بـ"
+  },
+  "toolbox:split-tip-amount": {
+    "نصيحة": "إكرامية"
+  },
+  "toolbox:sql-format": {
+    "تهيئة": "التنسيق"
+  },
+  "toolbox:sw-resume": {
+    "السيرة الذاتية": "استئناف"
+  },
+  "toolbox:sw-start": {
+    "مرحبًا! كيف يمكنني مساعدتك اليوم؟": "ابدأ"
+  },
+  "toolbox:text-stats-characters": {
+    "الشخصيات": "الأحرف"
+  },
+  "toolbox:trip-round": {
+    "زمن الذهاب والإياب": "ذهاب وإياب"
+  },
+  "toolbox:uni-col-char": {
+    "الشخصية": "الحرف"
+  },
+  "toolbox:uni-form": {
+    "الأداء": "الصيغة"
+  },
+  "toolbox:uni-found": {
+    "الشخصية": "الحرف"
+  },
+  "toolbox:uni-separator": {
+    "المساحة": "مسافة"
+  },
+  "typing…": {
+    "كتابة…": "يكتب…"
+  },
+  "unison": {
+    "اتحاد": "أونيسون"
+  },
+  "watch-parties:going-count_few": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "watch-parties:going-count_many": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "watch-parties:going-count_one": {
+    "{{count}} ذاهب": "{{count}} سيحضر"
+  },
+  "watch-parties:going-count_other": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "watch-parties:going-count_zero": {
+    "{{count}} ذاهبون": "{{count}} سيحضرون"
+  },
+  "watch-parties:schedule": {
+    "جدول": "جدولة"
+  },
+  "workshop-reports:report-story": {
+    "تقرير": "إبلاغ"
+  },
+  "{{count}} book": {
+    "{{count}} books": "{{count}} كتاب"
+  },
+  "{{count}} cleared": {
+    "تم مسح {{count}}": "{{count}} مكتمل"
+  },
+  "{{count}} comment": {
+    "{{count}} comments": "{{count}} تعليق"
+  },
+  "{{count}} company": {
+    "{{count}} companies": "{{count}} شركة"
+  },
+  "{{count}} day": {
+    "{{count}} days": "{{count}} يوم"
+  },
+  "{{count}} like": {
+    "{{count}} likes": "{{count}} إعجاب"
+  },
+  "{{count}} page": {
+    "{{count}} pages": "{{count}} صفحة"
+  },
+  "{{count}} play": {
+    "{{count}} لعبة": "{{count}} تشغيل"
+  },
+  "{{count}} playlist": {
+    "{{count}} playlists": "{{count}} قائمة تشغيل"
+  },
+  "{{count}} repost": {
+    "{{count}} reposts": "{{count}} إعادة نشر"
+  },
+  "{{count}} section": {
+    "": "{{count}} قسم"
+  },
+  "{{count}} sections": {
+    "": "{{count}} قسم"
+  },
+  "{{count}}d": {
+    "{{count}}d": "{{count}}ي"
+  },
+  "{{count}}h": {
+    "{{count}}h": "{{count}}س"
+  },
+  "{{count}}m": {
+    "{{count}}م": "{{count}}د"
+  },
+  "{{letter}} flat": {
+    "{{letter}} منخفضة": "{{letter}} بيمول"
+  },
+  "{{letter}} sharp": {
+    "{{letter}} مرتفعة": "{{letter}} دييز"
+  },
+  "{{n}} vol": {
+    "{{n}} حجم": "الحجم {{n}}"
+  },
+  "{{value}} rest": {
+    "{{value}} متبقٍ": "سكتة {{value}}"
+  }
+}

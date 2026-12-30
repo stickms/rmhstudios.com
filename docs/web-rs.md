@@ -104,6 +104,8 @@ them. Arithmetic goes to `crates/ui/src/calc/`, where `cargo test` reaches it.
 
 [The globe](design/navigation.md) is the exception: one TypeScript script (`lib/planet/`) that React and Rust pages both
 run, built as a widget and loaded on every page, one with no other script included. It moves to Rust when React goes.
+The names and the still tree are in the document already, from the same sums in Rust (`crates/ui/src/shell/tree.rs`,
+`still.rs`).
 
 Explore's sky is the other: the nebula's painter (`components/explore/nebula/`) stays TypeScript. The server draws the
 stage and its links, and the `explore` part asks for the widget when the browser is idle, never under Still motion,
