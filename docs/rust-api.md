@@ -225,6 +225,16 @@ Pages that Rust draws, with these endpoints in Node (`WEB_RS_API=0`) and in Rust
 A page is as slow as the slowest thing it asks, so it gains when the last of its asks has moved. Signed out, `/` hardly
 changes (2.4 ms), since its answers are kept.
 
+Still asked of Node by those pages: `/api/search`, `/api/analytics/audience`, `/api/settings/blocked`,
+`/api/feed/repost-mutes`, `/api/replays/mine`, a group invitation's page, and four whose `GET` writes:
+
+- `/api/predictions` settles markets that are due every few minutes, which pays coins out.
+- `/api/scheduled` and `/api/scheduled/capsules` publish what is due. `Fail::Node` when something is, as in
+  `endpoints/timeline.rs`, is the way.
+- `/api/qotd/today` makes the day's post for its first reader.
+
+`/api/calendar-feed` needs a database of time zones that the crate does not have.
+
 **Memory.** The Rust server holds 72 MB at start, 93 MB after the endpoints above and 114 MB after the pages. The Node
 worker went from 366 to 892 MB under the same requests. It stays while it has endpoints to answer.
 
@@ -241,6 +251,8 @@ handful, no pull request, nothing personal sent anywhere. Beside them:
   by the machine that owns it. Ask before you write a second one.
 - A second working tree on the same machine: `MACHINE=1` before every `machine.sh` command gives it ports, a database, a
   Redis and a Node app of its own. Its environment is `~/.rmh1/env`.
+- A server built by `machine.sh up` goes with the client it built, and a release server with `pnpm web-rs:client`: mixed,
+  a signed-in page's script stops as it starts.
 - One heavy build at a time. `cargo check -p site-api` answers in seconds and is enough until you compare.
 
 `node scripts/web-rs/api-left.mjs` says what is left of each batch:
