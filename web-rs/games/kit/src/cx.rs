@@ -76,6 +76,7 @@ pub struct Start {
     /// What follows the address's `?`.
     pub(crate) query: String,
     pub(crate) hub: Option<Hub>,
+    pub(crate) assets: String,
 }
 
 impl Start {
@@ -89,6 +90,11 @@ impl Start {
     /// A stored value that is not of this shape reads as none.
     pub fn read_json<T: DeserializeOwned>(&self, key: &str) -> Option<T> {
         json::read(&self.read(key)?)
+    }
+
+    /// The address of a file of `public/`, which a CDN may serve: `path` begins with `/`.
+    pub fn asset(&self, path: &str) -> String {
+        [&self.assets, path].concat()
     }
 
     /// `?name=` of the address, as it is written there.

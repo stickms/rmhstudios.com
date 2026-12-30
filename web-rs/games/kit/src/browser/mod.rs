@@ -37,6 +37,7 @@ struct Seed {
     /// The catalog's title this page is, for the recents.
     title: Option<site::Title>,
     hub: Option<Hub>,
+    assets: String,
 }
 
 struct Stage<G: Game> {
@@ -76,7 +77,7 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query, hub: seed.hub };
+    let start = Start { user: seed.user, query, hub: seed.hub, assets: seed.assets };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
