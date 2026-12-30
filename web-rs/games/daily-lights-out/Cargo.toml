@@ -14,6 +14,10 @@ daily = { path = "../daily" }
 maud.workspace = true
 serde.workspace = true
 
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
 [dev-dependencies]
 serde_json.workspace = true
 
