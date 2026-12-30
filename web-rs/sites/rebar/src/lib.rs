@@ -3,6 +3,8 @@
 #[cfg(feature = "ssr")]
 mod collage;
 #[cfg(feature = "ssr")]
+mod data;
+#[cfg(feature = "ssr")]
 mod organic;
 #[cfg(feature = "ssr")]
 mod pages;
