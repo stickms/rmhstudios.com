@@ -6,7 +6,12 @@ pub mod access;
 pub mod altimeter;
 pub mod arrange;
 #[cfg(any(feature = "hydrate", test))]
+pub mod brand_pmc;
+pub mod brand_datacenter;
+pub mod brand_deeplink;
+#[cfg(any(feature = "hydrate", test))]
 pub mod call;
+pub mod capital;
 pub mod caught;
 pub mod chart;
 #[cfg(any(feature = "hydrate", test))]
@@ -44,6 +49,7 @@ pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
 pub mod risk;
+pub mod rmhtech;
 pub mod search;
 #[cfg(any(feature = "hydrate", test))]
 pub mod shortcode;

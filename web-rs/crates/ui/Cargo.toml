@@ -90,6 +90,8 @@ features = [
     "HtmlImageElement",
     "HtmlInputElement",
     "HtmlMediaElement",
+    "HtmlSelectElement",
+    "HtmlOptionElement",
     "HtmlTemplateElement",
     "HtmlTextAreaElement",
     "IdbDatabase",
@@ -149,6 +151,8 @@ features = [
     "TouchEvent",
     "TouchList",
     "TransitionEvent",
+    "TreeWalker",
+    "ValidityState",
     "Url",
     "VisibilityState",
     "VisualViewport",
@@ -159,6 +163,7 @@ features = [
     "WebGlTexture",
     "WebGlUniformLocation",
     "WebSocket",
+    "WheelEvent",
     "Window",
 ]
 
