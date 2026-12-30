@@ -454,8 +454,19 @@ pub(crate) fn num_cell(value: f64) -> AnyView {
     view! { <td data-num="" data-v=value.to_string()>{said}</td> }.into_any()
 }
 
+/// How many columns `n` cards fill without leaving one alone.
+pub(crate) fn columns(n: usize) -> String {
+    let cols = match n {
+        0..=4 => n.max(1),
+        5 | 6 | 9 => 3,
+        _ => 4,
+    };
+    format!("--cols:{cols}")
+}
+
 /// Large figures over small labels: `(label, value, note)`.
 pub(crate) fn stats(of: Vec<(String, String, String)>) -> AnyView {
+    let cols = columns(of.len());
     let of = of
         .into_iter()
         .map(|(label, value, note)| {
@@ -468,7 +479,7 @@ pub(crate) fn stats(of: Vec<(String, String, String)>) -> AnyView {
             }
         })
         .collect_view();
-    view! { <dl class="dk-stats">{of}</dl> }.into_any()
+    view! { <dl class="dk-stats" style=cols>{of}</dl> }.into_any()
 }
 
 /// A bar chart of `(label, value)`, readable as a list: each bar says its own figure.
@@ -619,6 +630,7 @@ pub(crate) struct Act {
     done: Option<String>,
     then: Option<String>,
     each: bool,
+    out: Option<String>,
     ids: Option<&'static str>,
 }
 
@@ -666,6 +678,13 @@ impl Act {
         self
     }
 
+    /// Where the answer is shown: an element with a `<template>` of lines and an empty `<div>`. A line says
+    /// `data-say="… {{a.b}} …"`, stays only `data-if="a.b"` or `data-unless="a.b"`, or lists an array (`data-list`).
+    pub(crate) fn out(mut self, selector: impl Into<String>) -> Self {
+        self.out = Some(selector.into());
+        self
+    }
+
     /// Once for each picked row, `{id}` in the address and the body being its id.
     pub(crate) fn each(mut self) -> Self {
         self.each = true;
@@ -695,6 +714,7 @@ impl Act {
                 data-danger=self.danger.then_some("")
                 data-said=self.done
                 data-then=self.then
+                data-out=self.out
                 data-each=self.each.then_some("")
                 data-ids=self.ids
                 disabled=bulk

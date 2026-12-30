@@ -54,8 +54,10 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
             {input("action", "text", t.s("audit-filter-action", "Action starts with…"))}
             {input("targetType", "text", t.s("audit-filter-target", "Target type"))}
             {input("targetId", "text", t.s("audit-filter-target-id", "Target id"))}
-            {input("from", "date", t.s("audit-filter-from", "From"))}
-            {input("to", "date", t.s("audit-filter-to", "To"))}
+            <div class="dk-pair">
+                {input("from", "date", t.s("audit-filter-from", "From"))}
+                {input("to", "date", t.s("audit-filter-to", "To"))}
+            </div>
         },
     );
     let filtered = FILTERS.iter().any(|name| said(address, name).is_some());

@@ -147,5 +147,15 @@
   "f-deepseek",
   "removal-appeals",
   "f-competitive",
-  "ladder-calendar"
+  "ladder-calendar",
+  "report-triage",
+  "slice-reports",
+  "mod-notes",
+  "flag-targeting",
+  "admin-batch-lookup",
+  "coin-adjustments",
+  "admin-secure-account",
+  "community-handover",
+  "race-fixes",
+  "durable-reclaims"
 ]

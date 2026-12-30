@@ -41,9 +41,18 @@ const { values: args } = parseArgs({
   },
 });
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
-const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
+const EXECUTABLE = {
+  chromium: process.env.CHROMIUM_PATH,
+  firefox: process.env.FIREFOX_PATH,
+};
 const VIEWS = [
-  { name: '1280 Night', width: 1280, height: 800, style: 'graphite', dark: true },
+  {
+    name: '1280 Night',
+    width: 1280,
+    height: 800,
+    style: 'graphite',
+    dark: true,
+  },
   { name: '390 Day', width: 390, height: 844, style: 'daylight', dark: false },
 ];
 /** Bought themes as their owners have them on: a dark one, a light one and one on black. */
@@ -58,9 +67,10 @@ const LANES = 4;
 const [source] = readFileSync(new URL('../../web-rs/crates/ui/src/pages/mod.rs', import.meta.url), 'utf8').split(
   'pub static PARTS',
 );
-const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].map(
-  ([, page]) => /path: "([^"]+)"/.exec(page)[1],
-);
+// An admin's pages are drawn for an admin alone, which nobody here is: `admin-desk.mjs` opens them.
+const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+  .filter(([, page]) => !page.includes('..admin::ADMIN'))
+  .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]);
 /** Pages still behind WEB_RS_UNFINISHED=1, or for a member not drawn yet: React may answer these. */
 const UNFINISHED = new Set(
   [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
@@ -110,17 +120,26 @@ const OUTSIDE =
 
 /** A member of this site's own database, made on the first run: one for each edition, since a theme is the account's. */
 async function signIn(who) {
-  const account = { name: `Rust ${who}`, email: `rust-${who}@example.test`, password: 'rust-pages-local-only' };
+  const account = {
+    name: `Rust ${who}`,
+    email: `rust-${who}@example.test`,
+    password: 'rust-pages-local-only',
+  };
   // Not `fetch`: Node's says what kind of request it is, and the site then asks for a browser's origin.
   const site = await playwright.request.newContext();
   try {
     for (const way of ['sign-up', 'sign-in']) {
-      const answer = await site.post(`${BASE}/api/auth/${way}/email`, { data: account });
+      const answer = await site.post(`${BASE}/api/auth/${way}/email`, {
+        data: account,
+      });
       const { cookies } = await site.storageState();
       if (!answer.ok() || !cookies.length) continue;
       // Whatever an earlier visit left on the account, this one is in its own edition.
       const style = who === 'daylight' ? 'default' : who;
-      await site.put(`${BASE}/api/preferences/appearance`, { data: { style }, headers: { origin: BASE } });
+      await site.put(`${BASE}/api/preferences/appearance`, {
+        data: { style },
+        headers: { origin: BASE },
+      });
       return cookies;
     }
   } finally {
@@ -140,10 +159,19 @@ async function open(browser, view, answered = true) {
   const cookies = { 'rmh-style': view.style, 'rmh-lang': 'en' };
   await context.addCookies([
     ...(sessions.get(view.style) ?? []),
-    ...Object.entries(cookies).map(([name, value]) => ({ name, value, url: BASE })),
+    ...Object.entries(cookies).map(([name, value]) => ({
+      name,
+      value,
+      url: BASE,
+    })),
   ]);
   // A returning visitor: the theme set, the language question, the welcome tour and the release notes seen, and the cookie notice answered.
-  const stored = { 'rmh-style': view.style, 'rmh-lang-picked-v1': '1', 'rmh-welcome-seen-v1': '1', [NOTES_SEEN]: '1' };
+  const stored = {
+    'rmh-style': view.style,
+    'rmh-lang-picked-v1': '1',
+    'rmh-welcome-seen-v1': '1',
+    [NOTES_SEEN]: '1',
+  };
   if (answered) stored['rmh-cookie-consent'] = 'essential';
   await context.addInitScript((entries) => {
     for (const [key, value] of entries) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
@@ -426,7 +454,11 @@ const STORIES = {
       await page.goBack({ waitUntil: 'commit' });
       await page.waitForURL('**/services', { waitUntil: 'commit' });
       // The page that is left goes first, and the one before it comes then.
-      await page.waitForFunction((was) => document.title === was, title, { timeout: 3000 }).catch(() => {});
+      await page
+        .waitForFunction((was) => document.title === was, title, {
+          timeout: 3000,
+        })
+        .catch(() => {});
       if ((await page.title()) !== title) wrong.push(`the title is now ${await page.title()}`);
       return wrong;
     } finally {

@@ -18,6 +18,10 @@ const BASE = arg('--url', 'http://127.0.0.1:7431');
 const kind = arg('--browser', 'chromium');
 const shots = arg('--shots');
 const only = arg('--only');
+/** The current release notes' "seen" mark: their dialog would stand over the page. */
+const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
+  readFileSync('web-rs/crates/ui/src/browser/mod.rs', 'utf8'),
+)?.[1];
 
 /** Every admin address React knows, a parameter filled with a word nothing has. */
 const files = readdirSync('app/routes/_site/admin', { recursive: true }).filter((f) => f.endsWith('.tsx'));
@@ -100,6 +104,17 @@ const VIEWS = [
   { width: 390, height: 844, style: 'default', locale: 'ar' },
 ];
 for (const view of VIEWS) {
+  // A signed-in reader's edition is the account's.
+  {
+    const site = await playwright.request.newContext({
+      storageState: { cookies: admin, origins: [] },
+    });
+    await site.put(`${BASE}/api/preferences/appearance`, {
+      data: { style: view.style },
+      headers: { origin: BASE },
+    });
+    await site.dispose();
+  }
   const context = await browser.newContext({
     viewport: view,
     serviceWorkers: 'block',
@@ -113,20 +128,24 @@ for (const view of VIEWS) {
       url: BASE,
     })),
   ]);
-  await context.addInitScript(() => {
+  await context.addInitScript((seen) => {
+    if (seen) localStorage.setItem(seen, '1');
     for (const [k, v] of Object.entries({
       'rmh-lang-picked-v1': '1',
       'rmh-welcome-seen-v1': '1',
       'rmh-cookie-consent': 'essential',
     }))
       localStorage.setItem(k, v);
-  });
+  }, NOTES_SEEN);
   const page = await context.newPage();
   let errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on(
     'console',
-    (m) => m.type() === 'error' && !/rum|socket\.io|status|ERR_|favicon/.test(m.text()) && errors.push(m.text()),
+    (m) =>
+      m.type() === 'error' &&
+      !/rum|socket\.io|status|ERR_|favicon|Skipped ViewTransition/.test(m.text()) &&
+      errors.push(m.text()),
   );
   for (const path of RUST) {
     errors = [];
@@ -163,10 +182,11 @@ for (const view of VIEWS) {
     serviceWorkers: 'block',
   });
   await context.addCookies(admin);
-  await context.addInitScript(() => {
+  await context.addInitScript((seen) => {
+    if (seen) localStorage.setItem(seen, '1');
     for (const k of ['rmh-lang-picked-v1', 'rmh-welcome-seen-v1']) localStorage.setItem(k, '1');
     localStorage.setItem('rmh-cookie-consent', 'essential');
-  });
+  }, NOTES_SEEN);
   const page = await context.newPage();
   const loads = [];
   page.on('request', (r) => r.resourceType() === 'document' && loads.push(r.url()));

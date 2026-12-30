@@ -22,6 +22,9 @@ type Loaded<T> = Result<T, SplitLoaderError>;
 #[wasm_split(admin, fallible)]
 pub fn admin() -> Loaded<()> {
     super::admin::attach();
+    super::admin_people::attach();
+    super::admin_lookup::attach();
+    super::admin_bots::attach();
     Ok(())
 }
 
