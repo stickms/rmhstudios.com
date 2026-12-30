@@ -6,10 +6,10 @@ use kit::{Html, Key, html};
 use super::parts::{self, Sheet};
 use super::{Activity, Ctx, Msg, ViewCtx, ended};
 use crate::device::{Event, NoteEvent};
-use crate::ui::learner::Input;
 use crate::engine::learn::practice_mode::PracticeMode;
 use crate::engine::machines::CompleteOutcome;
 use crate::engine::machines::session::{self, State};
+use crate::ui::learner::Input;
 use crate::ui::shell::t;
 
 /// What a lesson of this kind asks, and how it looks.
@@ -35,7 +35,12 @@ pub trait Questions: Sized + 'static {
     fn asked(&mut self, _state: &mut State<Self::Card, Self::Answer>, _c: &mut Ctx) {}
     /// A note from what the learner plays on. A lesson that answers with notes gathers them here and answers from
     /// `press`.
-    fn note(&mut self, _note: NoteEvent, _state: &State<Self::Card, Self::Answer>, _c: &mut Ctx) -> Option<Self::Answer> {
+    fn note(
+        &mut self,
+        _note: NoteEvent,
+        _state: &State<Self::Card, Self::Answer>,
+        _c: &mut Ctx,
+    ) -> Option<Self::Answer> {
         None
     }
     fn key(&self, _key: &Key) -> Option<Msg> {
@@ -150,13 +155,13 @@ impl<Q: Questions> Quiz<Q> {
         if c.paused || !matches!(self.state, State::Asking { .. }) {
             return;
         }
-        if let State::Asking { misses, .. } = &self.state
-            && misses.unwrap_or(0) == 0
-            && self.first_ms.is_none()
-        {
-            self.first_ms = Some((c.cx.now - self.shown_at + 0.5).floor().max(0.0));
-        }
+        let first = matches!(&self.state, State::Asking { misses, .. } if misses.unwrap_or(0) == 0);
+        let took = (c.cx.now - self.shown_at + 0.5).floor().max(0.0);
         self.step(session::Event::Answer { answer }, c);
+        // Only an answer the question took counts: one before its sound was heard does not.
+        if first && self.first_ms.is_none() && matches!(self.state, State::Feedback { .. }) {
+            self.first_ms = Some(took);
+        }
         if matches!(self.state, State::Feedback { .. }) {
             c.focus("[data-next]");
         }

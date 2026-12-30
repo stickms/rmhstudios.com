@@ -10,11 +10,11 @@ use crate::engine::machines::play_scale::{self, Answer, Mark, NOTE_COUNT, Questi
 use crate::engine::machines::session::{self, State};
 use crate::engine::notes::midi_to_name;
 use crate::engine::theory::scales::{ScaleKind, SpelledNote, note_glyphs, pitch_class, scale_midis, scale_run};
+use crate::ui::input;
 use crate::ui::keyboard::Keys as Piano;
 use crate::ui::learner::Input;
 use crate::ui::shell::{Icon, icon};
 use crate::ui::social::intl::note_list;
-use crate::ui::input;
 
 pub struct Scale {
     pub guitar: bool,
@@ -72,7 +72,11 @@ fn played_name(midi: i32, expected: Option<SpelledNote>) -> String {
 
 fn scale_name(q: &Question) -> String {
     let t = use_t("music-scales");
-    let kind = if q.kind == ScaleKind::Major { t.s("scale-kind-major", "major") } else { t.s("scale-kind-minor", "natural minor") };
+    let kind = if q.kind == ScaleKind::Major {
+        t.s("scale-kind-major", "major")
+    } else {
+        t.s("scale-kind-minor", "natural minor")
+    };
     let tonic = format!("\u{2066}{}\u{2069}", note_glyphs(q.tonic));
     t.with("scale-name", "{{tonic}} {{kind}}", &[("tonic", &tonic), ("kind", &kind)]).into_owned()
 }
@@ -116,7 +120,9 @@ impl Questions for Scale {
 
     fn words(&self, q: &Shown<Self>, _: &ViewCtx) -> Words {
         let t = use_t("music-scales");
-        let count = t.with("scale-count", "Scale {{n}} of {{total}}", &[("n", &(index_of(q.state) + 1)), ("total", &q.total)]).into_owned();
+        let count = t
+            .with("scale-count", "Scale {{n}} of {{total}}", &[("n", &(index_of(q.state) + 1)), ("total", &q.total)])
+            .into_owned();
         let name = q.card.map(scale_name).unwrap_or_default();
         let run = q.card.map(|c| scale_run(c.tonic, c.kind)).unwrap_or_default();
         let midis = self.midis(q.state);
@@ -126,7 +132,12 @@ impl Questions for Scale {
                 t.s("scale-hint-guitar", "Play the dots in order from the lowest. Any octave will do.").to_owned()
             } else if let Some(fingers) = fingers {
                 let fingers = fingers.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ");
-                t.with("scale-hint-fingering", "Play it one note at a time, going up. Right hand fingers: {{fingers}}.", &[("fingers", &fingers)]).into_owned()
+                t.with(
+                    "scale-hint-fingering",
+                    "Play it one note at a time, going up. Right hand fingers: {{fingers}}.",
+                    &[("fingers", &fingers)],
+                )
+                .into_owned()
             } else {
                 t.s("scale-hint", "Play it one note at a time, going up.").to_owned()
             }
@@ -138,9 +149,14 @@ impl Questions for Scale {
                 t.with("scale-not-quite", "Not quite: the notes are {{notes}}.", &[("notes", &notes)]).into_owned()
             }
         } else {
-            t.count("scale-score", "You played {{correct}} of {{total}} scale.", "You played {{correct}} of {{total}} scales.", q.total as i64)
-                .replace("{{correct}}", &q.correct().to_string())
-                .replace("{{total}}", &q.total.to_string())
+            t.count(
+                "scale-score",
+                "You played {{correct}} of {{total}} scale.",
+                "You played {{correct}} of {{total}} scales.",
+                q.total as i64,
+            )
+            .replace("{{correct}}", &q.correct().to_string())
+            .replace("{{total}}", &q.total.to_string())
         };
         let said = if q.asking() {
             match (midis.last(), q.card) {
@@ -210,7 +226,8 @@ impl Questions for Scale {
             return html! { div class="h-full" { (self.board.view(q.asking(), &right, None)) } };
         }
         // The computer keys reach only from C4 to C5.
-        let reachable = q.card.is_none_or(|card| scale_midis(card.kind, card.start).iter().all(|m| (60..=72).contains(m)));
+        let reachable =
+            q.card.is_none_or(|card| scale_midis(card.kind, card.start).iter().all(|m| (60..=72).contains(m)));
         match c.input {
             Input::Mic | Input::Midi => html! {
                 div role="group" aria-label=(region) class="h-full" { (input::device_region(c.shared, c.input)) }
@@ -222,7 +239,9 @@ impl Questions for Scale {
                     }
                 }
             },
-            _ => html! { div class="h-full" { (Piano::view(&c.shared.keys, c.shared, "-mx-2 max-[332px]:-mx-3.5 sm:mx-0")) } },
+            _ => {
+                html! { div class="h-full" { (Piano::view(&c.shared.keys, c.shared, "-mx-2 max-[332px]:-mx-3.5 sm:mx-0")) } }
+            }
         }
     }
 }

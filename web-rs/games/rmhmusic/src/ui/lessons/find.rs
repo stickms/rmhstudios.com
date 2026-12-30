@@ -14,8 +14,8 @@ use crate::engine::machines::session::{self, State};
 use crate::engine::notes::midi_to_name;
 use crate::engine::theory::clef::{Clef, note_letter};
 use crate::engine::theory::fretboard::{FIRST_FRETS, FretPosition, positions_of, string_number, written_midi};
-use crate::ui::keyboard::{self, Keys as Piano};
 use crate::ui::Msg as App;
+use crate::ui::keyboard::{self, Keys as Piano};
 use crate::ui::learner::Input;
 use crate::ui::shell::t;
 
@@ -66,7 +66,12 @@ impl Questions for Find {
     const BOX: &'static str = "rmm-find__answers";
     const MODE: bool = true;
 
-    fn step(&mut self, s: &mut State<Target, Answer>, e: session::Event<Answer>, learning: bool) -> Vec<session::Effect> {
+    fn step(
+        &mut self,
+        s: &mut State<Target, Answer>,
+        e: session::Event<Answer>,
+        learning: bool,
+    ) -> Vec<session::Effect> {
         find_note::step(s, e, learning)
     }
 
@@ -101,7 +106,9 @@ impl Questions for Find {
 
     fn words(&self, q: &Shown<Self>, c: &ViewCtx) -> Words {
         let t = t();
-        let count = t.with("find-count", "Note {{n}} of {{total}}", &[("n", &(index_of(q.state) + 1)), ("total", &q.total)]).into_owned();
+        let count = t
+            .with("find-count", "Note {{n}} of {{total}}", &[("n", &(index_of(q.state) + 1)), ("total", &q.total)])
+            .into_owned();
         let target = q.card.map(|x| x.midi);
         let target_name = target.map(name).unwrap_or_default();
         let line = if q.asking() {
@@ -134,14 +141,27 @@ impl Questions for Find {
                     let place = if self.guitar {
                         let mut places = positions_of(target, FIRST_FRETS);
                         places.sort_by_key(|p| p.fret);
-                        places.first().map(|p| {
-                            let n = string_number(p.string);
-                            if p.fret == 0 {
-                                t.with("find-where-open", "{{note}} is string {{n}}, open.", &[("note", &target_name), ("n", &n)]).into_owned()
-                            } else {
-                                t.with("find-where-fret", "{{note}} is on string {{n}}, fret {{fret}}.", &[("note", &target_name), ("n", &n), ("fret", &p.fret)]).into_owned()
-                            }
-                        }).unwrap_or_default()
+                        places
+                            .first()
+                            .map(|p| {
+                                let n = string_number(p.string);
+                                if p.fret == 0 {
+                                    t.with(
+                                        "find-where-open",
+                                        "{{note}} is string {{n}}, open.",
+                                        &[("note", &target_name), ("n", &n)],
+                                    )
+                                    .into_owned()
+                                } else {
+                                    t.with(
+                                        "find-where-fret",
+                                        "{{note}} is on string {{n}}, fret {{fret}}.",
+                                        &[("note", &target_name), ("n", &n), ("fret", &p.fret)],
+                                    )
+                                    .into_owned()
+                                }
+                            })
+                            .unwrap_or_default()
                     } else {
                         t.with("find-where-key", "{{note}} is marked.", &[("note", &target_name)]).into_owned()
                     };
@@ -150,9 +170,14 @@ impl Questions for Find {
                 _ => String::new(),
             }
         } else {
-            t.count("find-score", "You found {{correct}} of {{total}} note.", "You found {{correct}} of {{total}} notes.", q.total as i64)
-                .replace("{{correct}}", &q.correct().to_string())
-                .replace("{{total}}", &q.total.to_string())
+            t.count(
+                "find-score",
+                "You found {{correct}} of {{total}} note.",
+                "You found {{correct}} of {{total}} notes.",
+                q.total as i64,
+            )
+            .replace("{{correct}}", &q.correct().to_string())
+            .replace("{{total}}", &q.total.to_string())
         };
         let said = if q.asking() {
             if q.announce { vec![count.clone(), target_name] } else { Vec::new() }
@@ -181,7 +206,12 @@ impl Questions for Find {
         let label = if grand {
             card::spot(clef, grand_staff_layout(clef, midi).step, true, Some(&note))
         } else if self.guitar {
-            t.with("find-staff-guitar", "{{note}}, written as {{written}} on the treble staff", &[("note", &note), ("written", &written)]).into_owned()
+            t.with(
+                "find-staff-guitar",
+                "{{note}}, written as {{written}} on the treble staff",
+                &[("note", &note), ("written", &written)],
+            )
+            .into_owned()
         } else if clef == Clef::Bass {
             t.with("flash-card-named-bass", "{{note}} on the bass staff", &[("note", &note)]).into_owned()
         } else {
@@ -207,8 +237,11 @@ impl Questions for Find {
     fn answers(&self, q: &Shown<Self>, c: &ViewCtx) -> Html {
         let feedback = q.given().is_some();
         let board = if self.guitar {
-            let right: Vec<FretPosition> =
-                if feedback { q.card.map(|x| positions_of(x.midi, FIRST_FRETS)).unwrap_or_default() } else { Vec::new() };
+            let right: Vec<FretPosition> = if feedback {
+                q.card.map(|x| positions_of(x.midi, FIRST_FRETS)).unwrap_or_default()
+            } else {
+                Vec::new()
+            };
             let wrong = match q.wrong() {
                 Some(&Answer::Position { string, fret }) => Some((string, fret)),
                 _ => None,

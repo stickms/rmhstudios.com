@@ -15,8 +15,8 @@ use crate::engine::theory::clef::note_letter;
 use crate::engine::theory::scales::{SpelledNote, note_glyphs};
 use crate::ui::keyboard::Keys as Piano;
 use crate::ui::learner::Input;
-use crate::ui::social::intl::note_list;
 use crate::ui::shell::t;
+use crate::ui::social::intl::note_list;
 use crate::ui::{Msg as App, input};
 
 #[derive(Default)]
@@ -109,29 +109,42 @@ impl Questions for PlayChord {
     fn words(&self, q: &Shown<Self>, c: &ViewCtx) -> Words {
         let t = t();
         let index = index_of(q.state);
-        let count = t.with("chord-count", "Chord {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)]).into_owned();
+        let count =
+            t.with("chord-count", "Chord {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &q.total)]).into_owned();
         let notes = q.card.map(notes).unwrap_or_default();
         let too_few = q.asking() && self.few.0 == index && self.few.1 > 0;
         let line = if too_few {
-            t.with("chord-too-few", "That was only part of it. Play {{notes}} together.", &[("notes", &notes)]).into_owned()
+            t.with("chord-too-few", "That was only part of it. Play {{notes}} together.", &[("notes", &notes)])
+                .into_owned()
         } else if q.asking() {
             if c.input == Input::Screen {
-                t.with("chord-hint-screen", "Tap {{notes}} together: use several fingers, or tap quickly.", &[("notes", &notes)]).into_owned()
+                t.with(
+                    "chord-hint-screen",
+                    "Tap {{notes}} together: use several fingers, or tap quickly.",
+                    &[("notes", &notes)],
+                )
+                .into_owned()
             } else {
                 t.with("chord-hint", "Play {{notes}} together.", &[("notes", &notes)]).into_owned()
             }
         } else if q.in_session() {
             match q.wrong() {
                 Some(a) => {
-                    let played = note_list(&a.midis.iter().map(|&m| midi_to_name(f64::from(m), false)).collect::<Vec<_>>());
+                    let played =
+                        note_list(&a.midis.iter().map(|&m| midi_to_name(f64::from(m), false)).collect::<Vec<_>>());
                     t.with("chord-not-quite", "Not quite: you played {{played}}.", &[("played", &played)]).into_owned()
                 }
                 None => String::new(),
             }
         } else {
-            t.count("chord-score", "You played {{correct}} of {{total}} chord.", "You played {{correct}} of {{total}} chords.", q.total as i64)
-                .replace("{{correct}}", &q.correct().to_string())
-                .replace("{{total}}", &q.total.to_string())
+            t.count(
+                "chord-score",
+                "You played {{correct}} of {{total}} chord.",
+                "You played {{correct}} of {{total}} chords.",
+                q.total as i64,
+            )
+            .replace("{{correct}}", &q.correct().to_string())
+            .replace("{{total}}", &q.total.to_string())
         };
         let chord = q.card.map(name).unwrap_or_default();
         let said = if q.asking() {
@@ -186,7 +199,9 @@ impl Questions for PlayChord {
                     }
                 }
             },
-            Input::Screen => html! { div class="h-full" { (Piano::view(&c.shared.keys, c.shared, "-mx-2 max-[332px]:-mx-3.5 sm:mx-0")) } },
+            Input::Screen => {
+                html! { div class="h-full" { (Piano::view(&c.shared.keys, c.shared, "-mx-2 max-[332px]:-mx-3.5 sm:mx-0")) } }
+            }
         }
     }
 }

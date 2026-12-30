@@ -34,22 +34,22 @@ use crate::engine::content::practice::{
     self, CardRow, PRACTICE_CARDS, RememberedCard, build_practice_session, build_weak_session, completed_lesson_ids,
     new_cards_left, practice_decks, state_from_row,
 };
+use crate::engine::content::rhythm_patterns::rhythm_reading_patterns;
 use crate::engine::content::tables::{Lesson, LessonMode};
 use crate::engine::learn::activity_clock::ActivityClock;
-use crate::engine::learn::interval_review::build_interval_session;
+use crate::engine::learn::ear_review::{EarKind, EarName, build_ear_session};
 use crate::engine::learn::flow;
+use crate::engine::learn::interval_review::build_interval_session;
 use crate::engine::learn::practice_mode::PracticeMode;
-use crate::engine::content::rhythm_patterns::rhythm_reading_patterns;
 use crate::engine::learn::schemas::{self, VoiceRange};
 use crate::engine::machines::learn_data::{Body, CompleteOutcome, Row};
 use crate::engine::machines::play_scale as play_scale_machine;
 use crate::engine::machines::rhythm as rhythm_machine;
-use crate::engine::theory::clef::Clef;
-use crate::engine::machines::{find_note as find_machine, match_note as match_machine};
 use crate::engine::machines::{ear as ear_machine, play_chord as play_chord_machine};
-use crate::engine::learn::ear_review::{EarKind, EarName, build_ear_session};
+use crate::engine::machines::{find_note as find_machine, match_note as match_machine};
 use crate::engine::machines::{key_signature, session, staff_chords, staff_intervals};
 use crate::engine::scoring::stars::{score_from, stars_for};
+use crate::engine::theory::clef::Clef;
 use crate::engine::theory::staff_intervals::staff_interval_lesson;
 use crate::engine::voice::{StaffCardRange, staff_card_range, voice_reading};
 
@@ -181,7 +181,12 @@ fn schema_instrument(i: Instrument) -> schemas::Instrument {
 }
 
 /// The activity of a lesson, for the lessons Rust draws.
-fn activity(lesson: &'static Lesson, profile: &Profile, tempo: Option<&str>, cx: &mut Cx<App>) -> Option<Box<dyn Activity>> {
+fn activity(
+    lesson: &'static Lesson,
+    profile: &Profile,
+    tempo: Option<&str>,
+    cx: &mut Cx<App>,
+) -> Option<Box<dyn Activity>> {
     let back = format!("/rmhmusic/lesson/{}", lesson.id);
     let cx_clock = cx.clock;
     let mut rand = || cx.random();
@@ -304,7 +309,9 @@ pub fn device_line(c: &ViewCtx) -> Html {
         Input::Screen => html! {},
         Input::Keys => html! { (t.s("find-keys-line", "Keys A to K on your computer play C4 to C5.")) },
         Input::Mic | Input::Midi => match c.shared.devices.phase(c.input.source()) {
-            Phase::Active if c.input == Input::Mic => html! { (t.s("first-note-listening-mic", "Listening to your microphone.")) },
+            Phase::Active if c.input == Input::Mic => {
+                html! { (t.s("first-note-listening-mic", "Listening to your microphone.")) }
+            }
             Phase::Active => html! { (t.s("first-note-listening-midi", "Listening to your MIDI controller.")) },
             Phase::Starting => html! { (t.s("input-starting", "Starting…")) },
             Phase::Failed(_) => html! { (t.s("find-start-failed", "Couldn't start it. Change input shows why.")) },
@@ -424,7 +431,8 @@ impl Lessons {
         }
         #[derive(Deserialize)]
         struct Cards {
-            cards: Vec<CardRow>,
+            #[serde(rename = "cards")]
+            _cards: Vec<CardRow>,
         }
         if answer.status == 401 {
             shared.learner.expired = true;

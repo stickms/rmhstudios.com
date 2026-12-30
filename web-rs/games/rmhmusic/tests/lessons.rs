@@ -91,12 +91,31 @@ fn play(stage: &mut Stage<App>) {
 #[test]
 fn every_question_lesson_is_played_to_its_save() {
     let ids = [
-        "staff-what-is-a-staff", "staff-treble-notes", "staff-find-middle-c", "bass-clef-lines-spaces", "bass-clef-all",
-        "grand-staff-middle", "staff-sharps-flats", "staff-sharps-flats-bass", "staff-keys-sharps", "staff-keys-flats",
-        "voice-staff-notes", "key-signatures-major", "key-signatures-minor", "chords-read-root-position",
-        "chords-read-inversions", "intervals-read-second-third", "intervals-read-fourth-fifth-octave",
-        "intervals-read-all-sizes", "intervals-read-seconds-thirds-quality", "intervals-read-quality-wider",
-        "rhythm-note-values", "rhythm-44-vs-34", "ear-second-third", "ear-fifth-octave", "ear-major-minor",
+        "staff-what-is-a-staff",
+        "staff-treble-notes",
+        "staff-find-middle-c",
+        "bass-clef-lines-spaces",
+        "bass-clef-all",
+        "grand-staff-middle",
+        "staff-sharps-flats",
+        "staff-sharps-flats-bass",
+        "staff-keys-sharps",
+        "staff-keys-flats",
+        "voice-staff-notes",
+        "key-signatures-major",
+        "key-signatures-minor",
+        "chords-read-root-position",
+        "chords-read-inversions",
+        "intervals-read-second-third",
+        "intervals-read-fourth-fifth-octave",
+        "intervals-read-all-sizes",
+        "intervals-read-seconds-thirds-quality",
+        "intervals-read-quality-wider",
+        "rhythm-note-values",
+        "rhythm-44-vs-34",
+        "ear-second-third",
+        "ear-fifth-octave",
+        "ear-major-minor",
         "chords-ear-four-qualities",
     ];
     for id in ids {
@@ -148,7 +167,10 @@ fn practice_posts_a_review_for_each_card_and_pays_nothing() {
     let body = asked.sent();
     let reviews = body["reviews"].as_array().unwrap();
     assert!(!reviews.is_empty() && reviews[0]["cardId"] == "treble:64", "{body}");
-    assert!(reviews.iter().all(|r| ["again", "hard", "good", "easy"].contains(&r["grade"].as_str().unwrap())), "{body}");
+    assert!(
+        reviews.iter().all(|r| ["again", "hard", "good", "easy"].contains(&r["grade"].as_str().unwrap())),
+        "{body}"
+    );
     assert!(stage.answer(CARDS, 200, json!({ "cards": [] })));
     assert!(stage.html.contains("Back to your lessons"));
 }
@@ -157,7 +179,14 @@ fn practice_posts_a_review_for_each_card_and_pays_nothing() {
 fn a_chord_played_on_the_keys_answers_once_its_notes_are_gathered() {
     let mut stage = lesson("chord-play-c-major", "piano", "test");
     let note = |midi: i32, time: f64| {
-        let note = rmhmusic::device::NoteEvent { on: true, midi, velocity: 0.8, time, source: rmhmusic::device::Source::Screen, cents: None };
+        let note = rmhmusic::device::NoteEvent {
+            on: true,
+            midi,
+            velocity: 0.8,
+            time,
+            source: rmhmusic::device::Source::Screen,
+            cents: None,
+        };
         Msg::Device(Event::Note(note).live())
     };
     for root in [60, 65, 67] {
@@ -167,7 +196,14 @@ fn a_chord_played_on_the_keys_answers_once_its_notes_are_gathered() {
         stage.wait(700.0);
         press(&mut stage, lessons::Msg::Next);
         for step in [0, 4, 7] {
-            let off = rmhmusic::device::NoteEvent { on: false, midi: root + step, velocity: 0.0, time: stage.now, source: rmhmusic::device::Source::Screen, cents: None };
+            let off = rmhmusic::device::NoteEvent {
+                on: false,
+                midi: root + step,
+                velocity: 0.0,
+                time: stage.now,
+                source: rmhmusic::device::Source::Screen,
+                cents: None,
+            };
             stage.send(Msg::Device(Event::Note(off).live()));
         }
     }
@@ -198,7 +234,9 @@ fn a_pitch_match_takes_three_tries_and_scores_the_best_of_each() {
 
 #[test]
 fn every_pitch_match_address_draws() {
-    for (id, instrument) in [("match-white-keys", "guitar"), ("voice-match-five", "voice"), ("voice-interval-steps", "voice")] {
+    for (id, instrument) in
+        [("match-white-keys", "guitar"), ("voice-match-five", "voice"), ("voice-interval-steps", "voice")]
+    {
         let stage = lesson(id, instrument, "test");
         assert!(stage.html.contains("rmm-match") && stage.html.contains("Note 1 of 10"), "{id}: {}", stage.html);
     }

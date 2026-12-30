@@ -10,9 +10,9 @@ use super::{Activity, Ctx, Msg, ViewCtx};
 use crate::device::{Command, Event, NoteEvent, SoundStatus, Source};
 use crate::engine::learn::flow;
 use crate::engine::learn::practice_mode::PracticeMode;
+use crate::engine::machines::CompleteOutcome;
 use crate::engine::machines::rhythm_reading::{self as reading, Kind};
 use crate::engine::machines::tap_beat::{self as beat, BEATS, COUNT_IN};
-use crate::engine::machines::CompleteOutcome;
 use crate::engine::scoring::onsets::OnsetState;
 use crate::engine::scoring::stars::stars_for;
 use crate::engine::theory::rhythm::{
@@ -58,7 +58,17 @@ impl Tap {
     }
 
     fn with(run: Run, latency: f64, tempo: f64, return_to: String) -> Self {
-        Self { run, latency, tempo, return_to, waking: false, clicks: Vec::new(), skipped: 0, playing: None, pad_down: -1e9 }
+        Self {
+            run,
+            latency,
+            tempo,
+            return_to,
+            waking: false,
+            clicks: Vec::new(),
+            skipped: 0,
+            playing: None,
+            pad_down: -1e9,
+        }
     }
 
     fn token(&self) -> u32 {
@@ -170,8 +180,13 @@ impl Tap {
                         .collect();
                     Command::Rhythm { id: PATTERN_ID, bpm: reading::BPM, clicks }.send(c.cx);
                 } else {
-                    Command::Metronome { id: CLICKS_ID, bpm: reading::BPM, beats_per_bar: meter, count: Some(2 * meter) }
-                        .send(c.cx);
+                    Command::Metronome {
+                        id: CLICKS_ID,
+                        bpm: reading::BPM,
+                        beats_per_bar: meter,
+                        count: Some(2 * meter),
+                    }
+                    .send(c.cx);
                     self.reading_step(reading::Event::Prepared { token, ok: true }, c);
                 }
             }
@@ -295,9 +310,7 @@ impl Activity for Tap {
             Event::Beat { id: CLICKS_ID, beat, bar, at } => {
                 let per = match &self.run {
                     Run::Beat(_) => 4,
-                    Run::Reading(s, patterns) => {
-                        patterns.get(s.at.index).map_or(4, |p| meter_beats(p.meter) as u32)
-                    }
+                    Run::Reading(s, patterns) => patterns.get(s.at.index).map_or(4, |p| meter_beats(p.meter) as u32),
                 };
                 self.click((bar * per + beat) as i32, at, c);
             }
@@ -376,10 +389,12 @@ impl Tap {
         use beat::State as S;
         let t = t();
         let title = match *s {
-            S::Tapping { beat, .. } if beat >= 0 => {
-                t.with("rhythm-tap-count", "Beat {{n}} of {{total}}", &[("n", &(beat + 1)), ("total", &BEATS)]).into_owned()
+            S::Tapping { beat, .. } if beat >= 0 => t
+                .with("rhythm-tap-count", "Beat {{n}} of {{total}}", &[("n", &(beat + 1)), ("total", &BEATS)])
+                .into_owned(),
+            S::CountingIn { .. } | S::Tapping { .. } | S::Preparing { .. } => {
+                t.s("rhythm-tap-count-in", "Count in").to_owned()
             }
-            S::CountingIn { .. } | S::Tapping { .. } | S::Preparing { .. } => t.s("rhythm-tap-count-in", "Count in").to_owned(),
             S::Saved { .. } | S::Saving { .. } => t.s("lesson-complete", "Lesson complete").to_owned(),
             S::Failed { .. } | S::SignedOut { .. } => t.s("lesson-not-saved", "Not saved yet").to_owned(),
             S::NoAudio { .. } => t.s("rhythm-tap-stopped", "Stopped").to_owned(),
@@ -390,14 +405,23 @@ impl Tap {
             S::Preparing { .. } | S::CountingIn { .. } => t.s("rhythm-tap-listen", "Listen to the count.").to_owned(),
             S::Tapping { .. } => match c.input {
                 Input::Midi => t.s("rhythm-tap-hint-midi", "Press a key on your controller on every beat."),
-                Input::Keys => t.s("rhythm-tap-hint-keyboard", "Tap the pad or press a piano key (A to K) on every beat."),
-                Input::Mic => t.s("rhythm-tap-hint-mic", "The microphone isn't used for rhythm. Tap the pad on every beat."),
+                Input::Keys => {
+                    t.s("rhythm-tap-hint-keyboard", "Tap the pad or press a piano key (A to K) on every beat.")
+                }
+                Input::Mic => {
+                    t.s("rhythm-tap-hint-mic", "The microphone isn't used for rhythm. Tap the pad on every beat.")
+                }
                 Input::Screen => t.s("rhythm-tap-hint-screen", "Tap the pad on every beat."),
             }
             .to_owned(),
-            S::NoAudio { lost: true, .. } => t.s("rhythm-tap-lost", "Sound stopped, so this run was dropped. Start again.").to_owned(),
+            S::NoAudio { lost: true, .. } => {
+                t.s("rhythm-tap-lost", "Sound stopped, so this run was dropped. Start again.").to_owned()
+            }
             S::NoAudio { .. } => t.s("rhythm-tap-no-sound", "Sound isn't playing. Start to try again.").to_owned(),
-            S::Saving { result, .. } | S::Saved { result, .. } | S::Failed { result, .. } | S::SignedOut { result, .. } => hits_line(
+            S::Saving { result, .. }
+            | S::Saved { result, .. }
+            | S::Failed { result, .. }
+            | S::SignedOut { result, .. } => hits_line(
                 "rhythm-tap-result",
                 "{{hits}} of {{total}} beat on time. {{early}} early, {{late}} late.",
                 "{{hits}} of {{total}} beats on time. {{early}} early, {{late}} late.",
@@ -429,10 +453,16 @@ impl Tap {
             }
         };
         let answers = match *s {
-            S::Saving { result, .. } => parts::result(parts::Ended::Saving, Some(stars_for(result.score)), &self.return_to, ""),
+            S::Saving { result, .. } => {
+                parts::result(parts::Ended::Saving, Some(stars_for(result.score)), &self.return_to, "")
+            }
             S::Saved { stars, .. } => parts::result(parts::Ended::Saved, Some(stars), &self.return_to, ""),
-            S::Failed { result, .. } => parts::result(parts::Ended::Failed, Some(stars_for(result.score)), &self.return_to, ""),
-            S::SignedOut { result, .. } => parts::result(parts::Ended::SignedOut, Some(stars_for(result.score)), &self.return_to, ""),
+            S::Failed { result, .. } => {
+                parts::result(parts::Ended::Failed, Some(stars_for(result.score)), &self.return_to, "")
+            }
+            S::SignedOut { result, .. } => {
+                parts::result(parts::Ended::SignedOut, Some(stars_for(result.score)), &self.return_to, "")
+            }
             S::Ready => pad(true, t.s("rhythm-tap-start", "Start"), false),
             S::NoAudio { .. } => pad(true, t.s("rhythm-tap-again", "Start again"), false),
             S::Tapping { .. } => pad(false, t.s("rhythm-tap-pad", "Tap"), false),
@@ -466,28 +496,47 @@ impl Tap {
         };
         let learning = c.mode == PracticeMode::Learning;
         let title = match s.kind {
-            Kind::Saved { .. } | Kind::Saving { .. } => crate::ui::shell::t().s("lesson-complete", "Lesson complete").to_owned(),
-            Kind::Failed { .. } | Kind::SignedOut { .. } => crate::ui::shell::t().s("lesson-not-saved", "Not saved yet").to_owned(),
-            _ => t.with("pattern-count", "Pattern {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &total)]).into_owned(),
+            Kind::Saved { .. } | Kind::Saving { .. } => {
+                crate::ui::shell::t().s("lesson-complete", "Lesson complete").to_owned()
+            }
+            Kind::Failed { .. } | Kind::SignedOut { .. } => {
+                crate::ui::shell::t().s("lesson-not-saved", "Not saved yet").to_owned()
+            }
+            _ => t
+                .with("pattern-count", "Pattern {{n}} of {{total}}", &[("n", &(index + 1)), ("total", &total)])
+                .into_owned(),
         };
         let mut lines: Vec<String> = Vec::new();
         match &s.kind {
             Kind::Asking { notice } => lines.push(
                 match notice {
-                    Some(reading::Notice::NoAudio) => t.s("notice-no-audio", "Sound isn't playing. Press Listen to try again."),
-                    Some(reading::Notice::Lost) => t.s("notice-lost", "Sound stopped, so this run was dropped. Try again."),
+                    Some(reading::Notice::NoAudio) => {
+                        t.s("notice-no-audio", "Sound isn't playing. Press Listen to try again.")
+                    }
+                    Some(reading::Notice::Lost) => {
+                        t.s("notice-lost", "Sound stopped, so this run was dropped. Try again.")
+                    }
                     None if s.at.heard => t.s("hint-ready", "A bar of clicks counts you in. Then tap each note."),
                     None => t.s("hint-listen", "Listen to the rhythm, then tap it back."),
                 }
                 .to_owned(),
             ),
             Kind::Listening => lines.push(t.s("line-listening", "Listen.").to_owned()),
-            Kind::Preparing | Kind::CountingIn { .. } => lines.push(t.s("line-count-in", "Count in. Get ready to tap.").to_owned()),
+            Kind::Preparing | Kind::CountingIn { .. } => {
+                lines.push(t.s("line-count-in", "Count in. Get ready to tap.").to_owned())
+            }
             Kind::Tapping { .. } => lines.push(
                 match c.input {
-                    Input::Midi => t.s("hint-tap-midi", "Press a key on your controller on each note. Stay silent for rests."),
-                    Input::Keys => t.s("hint-tap-keys", "Tap the pad or press a piano key (A to K) on each note. Stay silent for rests."),
-                    Input::Mic => t.s("hint-tap-mic", "The microphone isn't used for rhythm. Tap the pad on each note."),
+                    Input::Midi => {
+                        t.s("hint-tap-midi", "Press a key on your controller on each note. Stay silent for rests.")
+                    }
+                    Input::Keys => t.s(
+                        "hint-tap-keys",
+                        "Tap the pad or press a piano key (A to K) on each note. Stay silent for rests.",
+                    ),
+                    Input::Mic => {
+                        t.s("hint-tap-mic", "The microphone isn't used for rhythm. Tap the pad on each note.")
+                    }
                     Input::Screen => t.s("hint-tap-screen", "Tap the pad on each note. Stay silent for rests."),
                 }
                 .to_owned(),
@@ -496,14 +545,22 @@ impl Tap {
                 let a = &attempt.scored;
                 let total = a.notes.len() as i64;
                 let mut line = t
-                    .count("fb-result", "{{hits}} of {{total}} note on time. {{early}} early, {{late}} late, {{missed}} missed.", "{{hits}} of {{total}} notes on time. {{early}} early, {{late}} late, {{missed}} missed.", total)
+                    .count(
+                        "fb-result",
+                        "{{hits}} of {{total}} note on time. {{early}} early, {{late}} late, {{missed}} missed.",
+                        "{{hits}} of {{total}} notes on time. {{early}} early, {{late}} late, {{missed}} missed.",
+                        total,
+                    )
                     .replace("{{total}}", &total.to_string());
                 for (name, value) in [("hits", a.hits), ("early", a.early), ("late", a.late), ("missed", a.missed)] {
                     line = line.replace(&format!("{{{{{name}}}}}"), &value.to_string());
                 }
                 lines.push(line);
                 if !a.extras.is_empty() {
-                    lines.push(t.count("fb-extras", "{{count}} extra tap.", "{{count}} extra taps.", a.extras.len() as i64).into_owned());
+                    lines.push(
+                        t.count("fb-extras", "{{count}} extra tap.", "{{count}} extra taps.", a.extras.len() as i64)
+                            .into_owned(),
+                    );
                 }
                 lines.push(
                     if attempt.passed {
@@ -629,7 +686,9 @@ fn bar_label(p: &RhythmPattern) -> String {
     let mut letters = list.chars();
     let items: String = letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default();
     let meter = p.meter.word();
-    use_t("music-rhythms").with("bar-description", "A bar of {{meter}}: {{items}}.", &[("meter", &meter), ("items", &items)]).into_owned()
+    use_t("music-rhythms")
+        .with("bar-description", "A bar of {{meter}}: {{items}}.", &[("meter", &meter), ("items", &items)])
+        .into_owned()
 }
 
 fn rest(value: RhythmValue, x: f64) -> Html {
@@ -641,7 +700,20 @@ fn rest(value: RhythmValue, x: f64) -> Html {
         RhythmValue::Quarter => {
             let d = format!(
                 "M{} {} L{} {} L{} {} L{} {} C{} {} {} {} {} {}",
-                p(-3.0), y(-22.0), p(4.0), y(-13.0), p(-3.0), y(-4.0), p(4.0), y(5.0), p(-6.0), y(5.0), p(-6.0), y(15.0), p(2.0), y(13.0)
+                p(-3.0),
+                y(-22.0),
+                p(4.0),
+                y(-13.0),
+                p(-3.0),
+                y(-4.0),
+                p(4.0),
+                y(5.0),
+                p(-6.0),
+                y(5.0),
+                p(-6.0),
+                y(15.0),
+                p(2.0),
+                y(13.0)
             );
             raw_path(&d, "2.4")
         }
@@ -662,9 +734,8 @@ fn rhythm_bar(p: &RhythmPattern, attempt: Option<&reading::Attempt>, playing: Op
     let groups = beam_groups(p);
     let beamed = |i: usize| groups.iter().any(|g| g.contains(&i));
     let events = sound_events(p);
-    let in_rest = |b: f64| {
-        p.notes.iter().zip(&starts).any(|(n, &s)| n.rest && b >= s && b < s + note_beats(n.value, n.dotted))
-    };
+    let in_rest =
+        |b: f64| p.notes.iter().zip(&starts).any(|(n, &s)| n.rest && b >= s && b < s + note_beats(n.value, n.dotted));
     let label = bar_label(p);
     let meter = p.meter.word();
     let (top, bottom) = meter.split_once('/').unwrap_or((meter, "4"));

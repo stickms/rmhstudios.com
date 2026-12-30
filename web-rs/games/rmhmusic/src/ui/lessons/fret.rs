@@ -7,7 +7,9 @@ use super::parts::msg;
 use super::{Ctx, Msg};
 use crate::device::{Command, InstrumentId, Sequence};
 use crate::engine::notes::midi_to_name;
-use crate::engine::theory::fretboard::{FIRST_FRETS, FretPosition, STANDARD_TUNING, STRING_COUNT, fret_midi, string_number};
+use crate::engine::theory::fretboard::{
+    FIRST_FRETS, FretPosition, STANDARD_TUNING, STRING_COUNT, fret_midi, string_number,
+};
 use crate::ui::shell::t;
 
 const TAP_NOTE_MS: f64 = 700.0;

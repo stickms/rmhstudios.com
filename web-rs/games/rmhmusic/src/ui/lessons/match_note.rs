@@ -45,7 +45,13 @@ pub struct Match {
 }
 
 impl Match {
-    pub fn new(cards: Vec<Target>, instrument: Instrument, range: VoiceRange, sound: InstrumentId, return_to: String) -> Self {
+    pub fn new(
+        cards: Vec<Target>,
+        instrument: Instrument,
+        range: VoiceRange,
+        sound: InstrumentId,
+        return_to: String,
+    ) -> Self {
         Self {
             state: State::new(cards),
             instrument,
@@ -194,7 +200,11 @@ impl Match {
         let octave = guitar || (singer && self.range == VoiceRange::Tenor);
         let written = midi_to_name(f64::from(midi), false);
         let label = if octave {
-            t.with("find-staff-guitar", "{{note}}, written as {{written}} on the treble staff", &[("note", &name), ("written", &written)])
+            t.with(
+                "find-staff-guitar",
+                "{{note}}, written as {{written}} on the treble staff",
+                &[("note", &name), ("written", &written)],
+            )
         } else if clef == Clef::Bass {
             t.with("flash-card-named-bass", "{{note}} on the bass staff", &[("note", &name)])
         } else {
@@ -335,9 +345,14 @@ impl Activity for Match {
             | State::Saved { correct, total, .. }
             | State::Failed { correct, total, .. }
             | State::SignedOut { correct, total, .. } => (
-                t.count("match-score", "You matched {{correct}} of {{total}} note.", "You matched {{correct}} of {{total}} notes.", i64::from(*total))
-                    .replace("{{correct}}", &correct.to_string())
-                    .replace("{{total}}", &total.to_string()),
+                t.count(
+                    "match-score",
+                    "You matched {{correct}} of {{total}} note.",
+                    "You matched {{correct}} of {{total}} notes.",
+                    i64::from(*total),
+                )
+                .replace("{{correct}}", &correct.to_string())
+                .replace("{{total}}", &total.to_string()),
                 "score".to_owned(),
             ),
         };

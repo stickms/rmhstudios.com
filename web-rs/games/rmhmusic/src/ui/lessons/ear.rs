@@ -85,7 +85,8 @@ impl Ear {
         let vars: [(&str, &dyn std::fmt::Display); 2] = [("given", &given_name), ("name", &name)];
         if self.chord {
             return vec![
-                t.with("ear-you-answered-chord", "You answered the {{given}} chord, not the {{name}} chord.", &vars).into_owned(),
+                t.with("ear-you-answered-chord", "You answered the {{given}} chord, not the {{name}} chord.", &vars)
+                    .into_owned(),
             ];
         }
         let order = ["unison", "second", "third", "fourth", "fifth", "sixth", "seventh", "octave"];
@@ -121,7 +122,12 @@ impl Questions for Ear {
     const BOX: &'static str = "rmm-ear__answers";
     const MODE: bool = true;
 
-    fn step(&mut self, s: &mut State<Question, Answer>, e: session::Event<Answer>, learning: bool) -> Vec<session::Effect> {
+    fn step(
+        &mut self,
+        s: &mut State<Question, Answer>,
+        e: session::Event<Answer>,
+        learning: bool,
+    ) -> Vec<session::Effect> {
         ear::step(s, e, learning)
     }
 
@@ -167,7 +173,11 @@ impl Questions for Ear {
             .iter()
             .filter_map(|a| {
                 let kind = if self.chord { EarKind::Chord } else { EarKind::Interval };
-                Some(ear_review::Question { kind, notes: a.card.notes.clone(), answer: EarName::parse(kind, &a.card.answer)? })
+                Some(ear_review::Question {
+                    kind,
+                    notes: a.card.notes.clone(),
+                    answer: EarName::parse(kind, &a.card.answer)?,
+                })
             })
             .collect();
         let ms: Vec<Option<f64>> = answered.iter().map(|a| a.ms).collect();
@@ -181,7 +191,9 @@ impl Questions for Ear {
 
     fn words(&self, q: &Shown<Self>, c: &ViewCtx) -> Words {
         let t = t();
-        let count = t.with("ear-count", "Question {{n}} of {{total}}", &[("n", &(index_of(q.state) + 1)), ("total", &q.total)]).into_owned();
+        let count = t
+            .with("ear-count", "Question {{n}} of {{total}}", &[("n", &(index_of(q.state) + 1)), ("total", &q.total)])
+            .into_owned();
         let line = if q.asking() {
             vec![
                 if self.chord {
@@ -197,7 +209,14 @@ impl Questions for Ear {
                 _ => vec![String::new()],
             }
         } else {
-            vec![t.with("ear-score", "You named {{correct}} of {{total}}.", &[("correct", &q.correct()), ("total", &q.total)]).into_owned()]
+            vec![
+                t.with(
+                    "ear-score",
+                    "You named {{correct}} of {{total}}.",
+                    &[("correct", &q.correct()), ("total", &q.total)],
+                )
+                .into_owned(),
+            ]
         };
         let said = if q.asking() {
             let title = if q.announce { count.clone() } else { String::new() };
@@ -228,7 +247,8 @@ impl Questions for Ear {
         let open = matches!(q.state, State::Asking { heard: Some(true), .. });
         let right = q.given().and(q.card).map(|c| c.answer.as_str());
         let given = q.wrong().map(|a| a.name.as_str());
-        let label = if self.chord { t.s("ear-choices-chord", "Chords") } else { t.s("ear-choices-interval", "Intervals") };
+        let label =
+            if self.chord { t.s("ear-choices-chord", "Chords") } else { t.s("ear-choices-interval", "Intervals") };
         html! {
             div role="group" aria-label=(label) class="rmm-ear__choices" {
                 span id="rmm-listen-first" class="sr-only" { (t.s("ear-listen-first", "Listen first.")) }

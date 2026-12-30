@@ -123,9 +123,13 @@ impl Activity for First {
                 t.with("first-note-played", "You played {{note}}.", &[("note", &note)]).into_owned()
             }
             None => match c.input {
-                Input::Keys => t.s("first-note-hint-keys", "Press A, S, D, F, G, H, J or K on your computer keyboard. A is C4."),
+                Input::Keys => {
+                    t.s("first-note-hint-keys", "Press A, S, D, F, G, H, J or K on your computer keyboard. A is C4.")
+                }
                 Input::Midi => t.s("first-note-hint-midi", "Press any key on your MIDI controller."),
-                Input::Mic => t.s("first-note-hint-mic", "Play one note on your instrument, or sing one, near the microphone."),
+                Input::Mic => {
+                    t.s("first-note-hint-mic", "Play one note on your instrument, or sing one, near the microphone.")
+                }
                 Input::Screen => t.s("first-note-hint-screen", "Tap any key on the piano below."),
             }
             .to_owned(),

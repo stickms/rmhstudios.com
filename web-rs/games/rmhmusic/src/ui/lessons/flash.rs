@@ -301,8 +301,7 @@ impl Activity for Flash {
                 view.announce_place = true;
                 view.octave_clef = self.octave_clef;
                 view.low = self.low;
-                view.played =
-                    miss.as_ref().map(|m| card::Played { midi: m.midi, written: m.written, accidental: m.accidental });
+                view.played = miss.as_ref().map(|m| card::Played { written: m.written, accidental: m.accidental });
                 card::card(view)
             }
             None => empty_card(self.grand, self.low),

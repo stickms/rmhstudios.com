@@ -37,7 +37,6 @@ pub enum Look {
 /// A wrong answer as the card draws it.
 #[derive(Clone, Copy)]
 pub struct Played {
-    pub midi: i32,
     pub written: i32,
     pub accidental: i32,
 }
