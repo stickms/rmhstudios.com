@@ -878,6 +878,8 @@
   "fk-start": "Crear el clip",
   "fk-start-again": "Crearlo de nuevo",
   "fk-title-working": "{{percent}}% recortando",
+  "frame-local": "Se ejecuta en tu dispositivo",
+  "frame-more": "Más de este cajón",
   "fx-choose": "Elegir un archivo",
   "fx-drop-hint": "El archivo permanece en este dispositivo. Un archivo nuevo reemplaza al que está aquí.",
   "fx-drop-label": "Elige una imagen, GIF o video",

@@ -854,6 +854,8 @@
   "fk-start": "制作片段",
   "fk-start-again": "再次制作",
   "fk-title-working": "正在剪辑 {{percent}}%",
+  "frame-local": "在你的设备上运行",
+  "frame-more": "此抽屉中的更多内容",
   "fx-choose": "选择文件",
   "fx-drop-hint": "文件保留在此设备上。新文件会替换这里的文件。",
   "fx-drop-label": "选择图片、GIF 或视频",

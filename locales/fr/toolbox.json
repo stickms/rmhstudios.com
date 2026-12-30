@@ -878,6 +878,8 @@
   "fk-start": "Créer le clip",
   "fk-start-again": "Le refaire",
   "fk-title-working": "{{percent}} % de découpage",
+  "frame-local": "Fonctionne sur votre appareil",
+  "frame-more": "Plus d'options de ce tiroir",
   "fx-choose": "Choisir un fichier",
   "fx-drop-hint": "Le fichier reste sur cet appareil. Un nouveau fichier remplace celui qui est ici.",
   "fx-drop-label": "Choisissez une image, un GIF ou une vidéo",

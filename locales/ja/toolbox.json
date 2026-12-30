@@ -854,6 +854,8 @@
   "fk-start": "クリップを作成",
   "fk-start-again": "もう一度作成",
   "fk-title-working": "{{percent}}% クリップ作成中",
+  "frame-local": "お使いのデバイスで実行",
+  "frame-more": "この引き出しからさらに表示",
   "fx-choose": "ファイルを選択",
   "fx-drop-hint": "ファイルはこのデバイスに残ります。新しいファイルを選ぶと、ここにあるファイルが置き換わります。",
   "fx-drop-label": "画像、GIF、動画を選択",

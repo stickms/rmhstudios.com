@@ -890,6 +890,8 @@
   "fk-start": "Make the clip",
   "fk-start-again": "Make it again",
   "fk-title-working": "{{percent}}% clipping",
+  "frame-local": "Runs on your device",
+  "frame-more": "More from this drawer",
   "fx-choose": "Choose a file",
   "fx-drop-hint": "The file stays on this device. A new file replaces the one here.",
   "fx-drop-label": "Choose a picture, GIF or video",
