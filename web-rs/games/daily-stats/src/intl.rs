@@ -79,7 +79,7 @@ pub fn first_day_of_week() -> u32 {
                 None => js_sys::Reflect::get(&loc, &"weekInfo".into()).ok()?,
             };
             let first = js_sys::Reflect::get(&info, &"firstDay".into()).ok()?.as_f64()?;
-            (1.0..=7.0).contains(&first).then(|| first as u32 % 7)
+            (1.0..=7.0).contains(&first).then_some(first as u32 % 7)
         };
         found().unwrap_or(1)
     }
