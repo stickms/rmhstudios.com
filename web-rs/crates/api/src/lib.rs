@@ -3,6 +3,7 @@
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
 pub mod cache;
+pub mod catalog;
 pub mod client_ip;
 pub mod cursor;
 pub mod db;
@@ -18,6 +19,7 @@ pub mod metrics;
 pub mod paths;
 pub mod people;
 pub mod posts;
+pub mod ranking;
 pub mod redis;
 pub mod reply;
 pub mod session;
@@ -71,6 +73,11 @@ pub struct Build {
     pub tools: Vec<String>,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
+    /// Everything the shop sells.
+    pub shop: catalog::Shop,
+    pub themes: catalog::Themes,
+    /// The games and apps, by their ids.
+    pub titles: HashMap<String, catalog::Title>,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]

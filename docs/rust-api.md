@@ -137,6 +137,8 @@ one), cookies that are forged, swapped, over or ended, requests from other sites
 
 For an endpoint that brings a kept answer up to date, set `fresh`, and let `meanwhile` change the rows behind the
 servers' backs: delete, make private, block, unfollow. Both must then say the same of what they had kept.
+`headers` asks each path again with a header of its own, such as a token. One endpoint may have several cases.
+`insert(db, table, rows)` (`insert.ts`) writes rows as JSON has them, enums and lists too.
 
 An `unstable` field is not compared. Name one only with the reason beside it.
 
@@ -151,6 +153,7 @@ An `unstable` field is not compared. Name one only with the reason beside it.
 | `db.rs`, `redis.rs`            | Postgres and Redis under the limits of `lib/db.server.ts` and `lib/redis.server.ts`          |
 | `cache.rs`, `idempotency.rs`   | `cached()` and its channel. `Idempotency-Key`                                                |
 | `valid.rs`, `js.rs`            | Reading a body and a query as Zod does. JSON, dates, numbers and text as JavaScript has them |
+| `catalog.rs`, `ranking.rs`     | The shop, the themes and the titles as the build knows them. The order of creations          |
 | `reply.rs`, `fail.rs`, `id.rs` | Answers, refusals, ids                                                                       |
 | `posts.rs`, `people.rs`        | How a post, a poll, a quote and a member are shown                                           |
 | `visible.rs`, `cursor.rs`      | Who may read a post, whom a viewer has hidden. Where a page of a list ends                   |

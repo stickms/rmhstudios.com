@@ -37,6 +37,9 @@ import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { cardName, SET_SIZE } from '@/lib/cards/cards';
+import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
+import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
@@ -180,6 +183,18 @@ async function games() {
   };
 }
 
+/** Every title by its id: its name, hue and cards' names, and its place among the names. Equal names have one place. */
+function titles() {
+  const names = [...new Set(listCuratedBuilds().map((build) => build.title))].sort((a, b) => a.localeCompare(b));
+  const place = (title: string) => names.findIndex((name) => name.localeCompare(title) === 0);
+  return Object.fromEntries(
+    listCuratedBuilds().map(({ id, title, hue }) => [
+      id,
+      { title, hue, place: place(title), cards: Array.from({ length: SET_SIZE }, (_, card) => cardName(id, card)) },
+    ]),
+  );
+}
+
 /**
  * The toolbox as the Rust index draws and filters it: each name and line as its translation key and English, which is
  * what `toolCopy` asks a translator for, and its icon drawn by the component React uses.
@@ -313,6 +328,12 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    shop: SHOP_ITEMS,
+    themes: {
+      official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
+      fallback: DEFAULT_THEME_TOKENS,
+    },
+    titles: titles(),
   },
   catalogs: catalogs(),
   days: days(),

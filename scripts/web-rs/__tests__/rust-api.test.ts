@@ -11,6 +11,15 @@ import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
+import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
+import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
+import { COMMENT_PAGE_SIZE } from "@/lib/predictions/comment-cursor";
+import {
+  BUNDLE_DISCOUNT_PCT,
+  BUNDLE_SIZE,
+  DAILY_FEATURED_COUNT,
+} from "@/lib/shop/daily-shop";
+import { LOADOUT_MAX_PRESETS } from "@/lib/shop/loadouts";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const API = join(ROOT, "web-rs/crates/api/src");
@@ -97,6 +106,41 @@ describe("the API in Rust", () => {
     ]);
   });
 
+  it("stops at the same numbers", () => {
+    const shop = rust("endpoints/shop.rs");
+    expect(shop).toContain(`const FEATURED: usize = ${DAILY_FEATURED_COUNT};`);
+    expect(shop).toContain(
+      `Bundle { size: ${BUNDLE_SIZE}, discount_pct: ${BUNDLE_DISCOUNT_PCT} }`,
+    );
+    expect(shop).toContain(
+      `const MOST_LOADOUTS: i64 = ${LOADOUT_MAX_PRESETS};`,
+    );
+    expect(rust("visible.rs")).toContain(
+      `const MOST: usize = ${HIDDEN_ID_CAP};`,
+    );
+    expect(rust("ranking.rs")).toContain(
+      `const MOST_RANKED: i64 = ${RANK_CANDIDATE_CAP};`,
+    );
+    expect(rust("endpoints/predictions.rs")).toContain(
+      `const PAGE_SIZE: usize = ${COMMENT_PAGE_SIZE};`,
+    );
+    const pages = /const GALLERY_PAGE_SIZE = (\d+)/.exec(
+      read("lib/rmhvibe/vibe.server.ts"),
+    )![1];
+    expect(rust("endpoints/creations.rs")).toContain(
+      `const PAGES: usize = ${pages};`,
+    );
+  });
+
+  it("knows the same perks", () => {
+    const perks = /const PERK_KEYS: PerkKey\[\] = \[([^\]]*)\]/.exec(
+      read("lib/creator/tiers.server.ts"),
+    )![1]!;
+    expect(list("endpoints/creator.rs", "PERKS")).toEqual(
+      [...perks.matchAll(/'([^']*)'/g)].map((match) => match[1]),
+    );
+  });
+
   it("asks the database for no table or cache key by a name that is not there", () => {
     const tables = new Set(
       readdirSync(join(ROOT, "lib/db/schema"))
@@ -111,7 +155,7 @@ describe("the API in Rust", () => {
       source.file.startsWith("endpoints/"),
     ))
       for (const [, table] of code.matchAll(
-        /\b(?:from|join|update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
+        /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
       ))
         if (!tables.has(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(

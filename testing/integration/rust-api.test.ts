@@ -171,7 +171,8 @@ const seen = ({ status, headers, body }: Sent, one?: Case) => {
   const { "retry-after": wait, ...rest } = headers;
   const said = settled(newIds(body), one?.unstable);
   // The body's tag is as unstable as the body.
-  if (rest.etag && said !== body) rest.etag = "<of its body>";
+  if (rest.etag && (said !== body || (one?.unstable && !body)))
+    rest.etag = "<of its body>";
   return {
     status,
     headers: { ...rest, ...(wait ? { "retry-after": "<wait>" } : {}) },
@@ -324,11 +325,18 @@ describe.skipIf(!has)("the API in Rust", () => {
         for (const reader of one.readers ?? READERS)
           for (const path of pathsOf(one))
             for (const body of bodiesOf(one))
-              await same(
-                one,
-                { method: methodOf(one), path, cookie: cookies[reader], body },
-                `as ${reader}`,
-              );
+              for (const headers of [{}, ...(one.headers?.(world) ?? [])])
+                await same(
+                  one,
+                  {
+                    method: methodOf(one),
+                    path,
+                    cookie: cookies[reader],
+                    body,
+                    headers,
+                  },
+                  `as ${reader} ${JSON.stringify(headers)}`,
+                );
       });
 
       it("knows a reader only by a session that is whole and theirs", async () => {

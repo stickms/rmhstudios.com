@@ -19,3 +19,7 @@ lib/adaptive-intelligence/fly/core/** text eol=lf
 # The war paint core (`pnpm paint:wasm`).
 lib/tf2-loadout/wasm/*.wasm binary linguist-generated
 lib/tf2-loadout/paint-core/** text eol=lf
+
+# Lists that every machine adds a line to (docs/rust-api.md): both sides of a merge are kept.
+web-rs/crates/api/src/endpoints/mod.rs merge=union
+testing/integration/rust-api/all.ts merge=union
