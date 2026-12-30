@@ -214,8 +214,8 @@ impl ModelRenderable {
             }
             inst.place(self.origin, self.angles, scale);
             inst.update_matrices();
-            // HL2's NPCs fall by its gravity.
-            let opts = RagdollOptions { gravity: ctx.gravity, velocity: Vec3::default() };
+            // HL2's gravity unless the server says another.
+            let opts = RagdollOptions { gravity: ctx.gravity.unwrap_or(600.0), velocity: Vec3::default() };
             self.ragdoll = Ragdoll::new(inst, opts, &|_| None);
             let Some(r) = &mut self.ragdoll else {
                 self.ragdoll_failed = true;
@@ -259,9 +259,8 @@ impl ModelRenderable {
                 set.select_weighted_sequence(name, roll).cloned()
             });
         }
-        let Some(seq) = seq
-            .or_else(|| a.main.as_ref().map(|m| m.seq.clone()))
-            .or_else(|| default_sequence(&set).cloned())
+        let Some(seq) =
+            seq.or_else(|| a.main.as_ref().map(|m| m.seq.clone())).or_else(|| default_sequence(&set).cloned())
         else {
             return;
         };
@@ -358,8 +357,7 @@ impl ModelRenderable {
                     (false, true) => ("muzzle_sentry2", "muzzle_r"),
                     (false, false) => ("muzzle_sentry2", "muzzle_l"),
                 };
-                let place =
-                    FxPlacement { entity: Some(id), attachment: Some(at.to_owned()), ..Default::default() };
+                let place = FxPlacement { entity: Some(id), attachment: Some(at.to_owned()), ..Default::default() };
                 ctx.fx.one_shot(system, place);
             }
             self.last_fire = Some(fire);
@@ -425,11 +423,8 @@ impl ModelRenderable {
             && self.visible
             && self.trail != trail
         {
-            let place = FxPlacement {
-                entity: Some(self.id),
-                attachment: Some("trail".to_owned()),
-                ..Default::default()
-            };
+            let place =
+                FxPlacement { entity: Some(self.id), attachment: Some("trail".to_owned()), ..Default::default() };
             ctx.fx.loop_(&format!("trail:{}", self.id), &trail, place);
             self.trail = trail;
         }

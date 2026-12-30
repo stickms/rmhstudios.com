@@ -255,11 +255,8 @@ impl TfPlayerAnimState {
                 self.push(GESTURE_SLOT_JUMP, translate_activity("ACT_MP_JUMP_LAND", inp.suffix), true);
             }
             if self.jumping {
-                act = Some(if inp.time - self.jump_start_time > 0.5 {
-                    "ACT_MP_JUMP_FLOAT"
-                } else {
-                    "ACT_MP_JUMP_START"
-                });
+                act =
+                    Some(if inp.time - self.jump_start_time > 0.5 { "ACT_MP_JUMP_FLOAT" } else { "ACT_MP_JUMP_START" });
             }
         }
         if self.jumping || self.in_air_walk { act } else { None }
@@ -358,8 +355,7 @@ impl TfPlayerAnimState {
             d *= if inp.dt < 0.25 { inp.dt * 4.0 } else { inp.dt };
             self.estimate_yaw = angle_normalize(self.estimate_yaw + d);
         } else {
-            self.estimate_yaw =
-                ((js::atan2(inp.vy, inp.vx) * 180.0) / std::f64::consts::PI).clamp(-180.0, 180.0);
+            self.estimate_yaw = ((js::atan2(inp.vy, inp.vx) * 180.0) / std::f64::consts::PI).clamp(-180.0, 180.0);
         }
     }
 
@@ -439,12 +435,23 @@ impl TfPlayerAnimState {
     pub fn do_animation_event(&mut self, event: i32, inp: &PlayerAnimInput) {
         let duck = Self::in_duck(inp);
         let by_pose = |swim: bool, what: &str| {
-            let pose = if swim { "SWIM" } else if duck { "CROUCH" } else { "STAND" };
+            let pose = if swim {
+                "SWIM"
+            } else if duck {
+                "CROUCH"
+            } else {
+                "STAND"
+            };
             format!("ACT_MP_ATTACK_{pose}_{what}")
         };
         let g = |this: &mut Self, base: &str, auto_kill: bool, if_not_playing: bool| {
             let activity = this.translate(base, inp);
-            this.gestures.push(GestureRequest { slot: GESTURE_SLOT_ATTACK_AND_RELOAD, activity, auto_kill, if_not_playing });
+            this.gestures.push(GestureRequest {
+                slot: GESTURE_SLOT_ATTACK_AND_RELOAD,
+                activity,
+                auto_kill,
+                if_not_playing,
+            });
         };
         match event {
             PLAYERANIMEVENT_ATTACK_PRIMARY => {

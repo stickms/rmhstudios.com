@@ -99,13 +99,12 @@ pub fn team_fallback_color(blue: bool) -> V3 {
 fn named_team(name: &str) -> Option<bool> {
     let sep = |c: Option<char>| c.is_none_or(|c| matches!(c, '_' | '/' | '.'));
     let token = |word: &str| {
-        name.match_indices(word).any(|(i, _)| {
-            sep(name[..i].chars().next_back()) && sep(name[i + word.len()..].chars().next())
-        })
+        name.match_indices(word)
+            .any(|(i, _)| sep(name[..i].chars().next_back()) && sep(name[i + word.len()..].chars().next()))
     };
-    let blu_end = name.match_indices("_blu").any(|(i, _)| {
-        name[i + 4..].chars().next().is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_')
-    });
+    let blu_end = name
+        .match_indices("_blu")
+        .any(|(i, _)| name[i + 4..].chars().next().is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_'));
     if token("blue") || token("blu") || name.contains("_blue") || blu_end {
         Some(true)
     } else if token("red") || name.contains("_red") {

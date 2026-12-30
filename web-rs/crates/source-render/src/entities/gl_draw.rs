@@ -149,16 +149,20 @@ impl GlEntities {
         u.set("uPaintDefault", v3(desc.paint_default));
         u.set("uPaintReplace", desc.paint_replace);
         u.set("uPaintMasked", desc.paint_masked);
-        let mut m = Material::default();
-        m.shader = Some(self.shader(scene, desc));
-        m.uniforms = u;
-        m.side = if desc.double_sided { Side::Both } else { Side::Front };
-        m.blend = match (desc.additive, desc.translucent) {
+        let shader = self.shader(scene, desc);
+        let blend = match (desc.additive, desc.translucent) {
             (true, _) => Blend::Add,
             (false, true) => Blend::Alpha,
             _ => Blend::None,
         };
-        m.writes_depth = Some(!desc.translucent);
+        let m = Material {
+            shader: Some(shader),
+            uniforms: u,
+            side: if desc.double_sided { Side::Both } else { Side::Front },
+            blend,
+            writes_depth: Some(!desc.translucent),
+            ..Material::default()
+        };
         scene.material(m)
     }
 
@@ -166,8 +170,7 @@ impl GlEntities {
         if self.models.contains_key(&asset.mdl) {
             return;
         }
-        let geometries =
-            (0..asset.model.meshes.len()).map(|i| scene.geometry(geometry(asset, i))).collect();
+        let geometries = (0..asset.model.meshes.len()).map(|i| scene.geometry(geometry(asset, i))).collect();
         let materials = (0..asset.materials.len()).map(|i| self.material(scene, asset, i, files)).collect();
         self.models.insert(asset.mdl.clone(), ModelGpu { geometries, materials });
     }
@@ -226,10 +229,12 @@ impl GlEntities {
                 continue;
             }
             let (_, instances) = *self.sprites[i].get_or_insert_with(|| {
-                let mut m = Material::default();
-                m.look = gl::Look::Basic;
-                m.blend = if i == 0 { Blend::Alpha } else { Blend::Add };
-                m.writes_depth = Some(false);
+                let m = Material {
+                    look: gl::Look::Basic,
+                    blend: if i == 0 { Blend::Alpha } else { Blend::Add },
+                    writes_depth: Some(false),
+                    ..Material::default()
+                };
                 let m = scene.material(m);
                 let instances = scene.instances(Instances::default());
                 (scene.add(self.stage, Node::sprites(m, instances)), instances)
@@ -259,29 +264,32 @@ impl GlEntities {
         let quad = self.quads(scene).0;
         let stage = self.stage;
         let (_, instances) = *self.tracers.get_or_insert_with(|| {
-            let mut m = Material::default();
-            m.look = gl::Look::Basic;
-            m.blend = Blend::Add;
-            m.side = Side::Both;
-            m.toned = false;
-            m.writes_depth = Some(false);
+            let m = Material {
+                look: gl::Look::Basic,
+                blend: Blend::Add,
+                side: Side::Both,
+                toned: false,
+                writes_depth: Some(false),
+                ..Material::default()
+            };
             let m = scene.material(m);
             let instances = scene.instances(Instances::default());
             (scene.add(stage, Node::many(quad, m, instances)), instances)
         });
-        scene[instances].0 =
-            list.iter().map(|t| Instance::new(matrix(&t.matrix)).tinted(v3(t.color))).collect();
+        scene[instances].0 = list.iter().map(|t| Instance::new(matrix(&t.matrix)).tinted(v3(t.color))).collect();
     }
 
     fn draw_decals(&mut self, scene: &mut Scene, list: &[DecalInstance]) {
         let quad = self.quads(scene).1;
         let stage = self.stage;
         let (_, instances) = *self.decals.get_or_insert_with(|| {
-            let mut m = Material::default();
-            m.shader = Some(scene.shader(Shader::whole(DECAL_VERTEX_SHADER, DECAL_FRAGMENT_SHADER)));
-            m.blend = Blend::Multiply;
-            m.writes_depth = Some(false);
-            m.offset = (-4.0, -4.0);
+            let m = Material {
+                shader: Some(scene.shader(Shader::whole(DECAL_VERTEX_SHADER, DECAL_FRAGMENT_SHADER))),
+                blend: Blend::Multiply,
+                writes_depth: Some(false),
+                offset: (-4.0, -4.0),
+                ..Material::default()
+            };
             let m = scene.material(m);
             let instances = scene.instances(Instances::default());
             (scene.add(stage, Node::many(quad, m, instances).order(-1)), instances)

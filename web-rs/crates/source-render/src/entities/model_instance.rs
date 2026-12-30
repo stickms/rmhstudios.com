@@ -92,13 +92,8 @@ impl ModelInstance {
     }
 
     pub fn set_body(&mut self, body: u32) {
-        self.groups = self
-            .asset
-            .model
-            .bodygroups_from_body(body.into())
-            .into_iter()
-            .map(|(k, v)| (k, v as u32))
-            .collect();
+        self.groups =
+            self.asset.model.bodygroups_from_body(body.into()).into_iter().map(|(k, v)| (k, v as u32)).collect();
     }
 
     /// The material a mesh wears, or `None` when the skin leaves it without one.
@@ -184,7 +179,8 @@ impl ModelInstance {
                     child.world[i] = match map[i] {
                         Some(j) => self.world[j],
                         None => {
-                            let local = super::math::mat_from(child.pos[i].map(f64::from), child.quat[i].map(f64::from));
+                            let local =
+                                super::math::mat_from(child.pos[i].map(f64::from), child.quat[i].map(f64::from));
                             // Its own bone moves under the bone its parent became.
                             let parent = child.asset.parents[i].map_or_else(
                                 || self.asset.order.first().map_or(base, |&r| self.world[r]),
@@ -202,14 +198,10 @@ impl ModelInstance {
     /// The bone of a name, ignoring case.
     pub fn bone(&self, name: &str) -> Option<usize> {
         let name = name.to_lowercase();
-        self.asset
-            .bone_names
-            .iter()
-            .position(|b| b.to_lowercase() == name)
-            .or_else(|| {
-                let clean = sanitize_name(&name);
-                self.asset.bone_names.iter().position(|b| sanitize_name(&b.to_lowercase()) == clean)
-            })
+        self.asset.bone_names.iter().position(|b| b.to_lowercase() == name).or_else(|| {
+            let clean = sanitize_name(&name);
+            self.asset.bone_names.iter().position(|b| sanitize_name(&b.to_lowercase()) == clean)
+        })
     }
 
     /// An attachment's world matrix (column 0 forward), looking in held models too.

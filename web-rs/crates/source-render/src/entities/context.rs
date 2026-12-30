@@ -50,8 +50,8 @@ pub struct Context<'a> {
     pub visible: Option<&'a dyn Fn(Vec3, f64) -> bool>,
     /// An attachment of an entity already updated this frame.
     pub attachment: &'a dyn Fn(i32, &str) -> Option<Mat4>,
-    /// sv_gravity.
-    pub gravity: f64,
+    /// sv_gravity as replicated; without it a player's body falls by 800 and an NPC's by 600.
+    pub gravity: Option<f64>,
     /// The local client's count of each player's kills since their last death.
     pub kill_streak: &'a dyn Fn(i32) -> u32,
     /// What is left this frame of the cosmetics' draw budget.
