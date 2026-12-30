@@ -1,5 +1,6 @@
 //! Scrollbars that show while their box scrolls (`lib/scrollbar-reveal.ts`; `app/globals.css` paints them clear unless
 //! `data-scrolling`). One capturing listener sees every scroller; the page is written only when one starts and stops.
+//! Not on a touch screen: its bars come and go by themselves, and the first frames of a flick are not the time for it.
 
 use std::cell::RefCell;
 use std::time::Duration;
@@ -9,12 +10,16 @@ use wasm_bindgen::JsCast;
 use web_sys::Element;
 
 use super::listen;
+use super::motion::media;
 
 const IDLE: Duration = Duration::from_millis(900);
 
 thread_local!(static PENDING: RefCell<Vec<(Element, TimeoutHandle)>> = const { RefCell::new(Vec::new()) });
 
 pub fn attach() {
+    if media("(hover: none)") {
+        return;
+    }
     listen(&document(), "scroll", true, |event| {
         let Some(target) = event.target() else { return };
         match target.dyn_into::<Element>() {

@@ -411,7 +411,7 @@ describe('the globe\'s stylesheet', () => {
   // Owner, 2026-12-29: "remove the background "flashes" as it opens and closes". Two dark layers on two clocks showed the
   // page's light ground between them. Nothing is laid over the page now: it fades, and its ground stays as it is.
   it('lays nothing over the page: what fades is the page', () => {
-    expect(css).toMatch(/\[data-globe-out\] :is\(\.site-main, \.lq-bar[^{]*\{\s*opacity: 0;\s*pointer-events: none;/);
+    expect(css).toMatch(/\[data-globe-out\] :is\(\.site-main, \.lq-bar[^{]*\{\s*opacity: 0;\s*\}/);
     expect(/\n\.globe-nav__veil \{([^}]*)\}/.exec(css)![1]).not.toContain('background');
     expect(css).not.toMatch(/--planet-night|--planet-dim/);
   });

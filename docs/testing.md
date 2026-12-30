@@ -390,8 +390,10 @@ detail, including why each detector asks its question when it does: [`fouc.md`](
 
 `testing/e2e/rust-pages.mjs` opens every page in the Rust server's `PAGES` in Chromium and Firefox, at 1280 px in Night
 and 390 px in Day: it is drawn by Rust, has no script or request errors, fits the window, has the right ground, and its
-WebAssembly answers a reader. A page added to `PAGES` is covered without a change here. It needs a `node-cluster` build,
-because the Rust server stands in front of the cluster's workers and a single-process build starts without it.
+WebAssembly answers a reader. A stand-in for an extension that darkens pages (`darken.mjs`) must leave a whole page in
+our Night ([why](./fouc.md#something-else-that-darkens-the-page)). A page added to `PAGES` is covered without a change
+here. It needs a `node-cluster` build, because the Rust server stands in front of the cluster's workers and a
+single-process build starts without it.
 
 ```bash
 NITRO_PRESET=node-cluster pnpm build:frontend && pnpm web-rs:build
@@ -405,10 +407,10 @@ BASE_URL=http://localhost:7005 node testing/e2e/early-page.mjs                  
 
 `testing/e2e/liquid-frames.mjs` reads every frame while a hand points, presses and goes from page to page: the name
 under the pointer comes nearer and stays under it, no name jumps when the next page takes the last one's place, the page
-goes once and the next one comes once without a cut, the space is on its way before the page is gone, the globe is in
-every frame, and a second later nothing moves. Run it after any change to `lib/planet/` or `web-rs/crates/client/`. It
-prints how long frames took and does not judge them, since that is the machine's doing. Playwright's WebKit is Safari's
-engine; Safari itself is checked on macOS.
+goes once and the next one comes once without a cut, the next colour opens before the next page is there, there is a
+space and the globe in every frame, and a second later only the space moves, on the compositor. Run it after any change
+to `lib/planet/` or `web-rs/crates/client/`. It prints how long frames took and does not judge them, since that is the
+machine's doing. Playwright's WebKit is Safari's engine; Safari itself is checked on macOS.
 
 ```bash
 BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs

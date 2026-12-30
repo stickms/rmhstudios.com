@@ -155,7 +155,7 @@ html {
      which is what produces white-on-white / black-on-black text when the visitor's
      system theme disagrees with the site theme. The default/Paper theme is light;
      every theme below overrides this to match its own brightness. */
-  color-scheme: light;
+  color-scheme: light only; /* no browser is to darken it by itself */
 
   /* Base colors — mapped to spatial design system */
   --background: #efeeea;
@@ -659,7 +659,7 @@ html {
    settings gallery) can show Day while Night is active. They are one block, so they cannot drift. */
 :root,
 .style-default {
-  color-scheme: light;
+  color-scheme: light only; /* no browser is to darken it by itself */
   /* Orbit (2026-12-14): warm pale paper, white instruments, one signal orange for the primary action and for state. */
   --site-bg: #efeeea; /* the page */
   --site-ground-l: 0.796; /* how light a page's own colour is, OKLCH (`groundLightness` in lib/themes/tokens.ts) */

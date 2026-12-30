@@ -10,7 +10,21 @@
     "sizeAdjust": "94.18%",
     "ascent": "101.72%",
     "descent": "25.70%",
-    "lineGap": "0.00%"
+    "lineGap": "0.00%",
+    "bold": {
+      "local": [
+        "Arial Bold",
+        "Arial-BoldMT",
+        "HelveticaNeue-Bold",
+        "Helvetica-Bold",
+        "Liberation Sans Bold",
+        "Roboto Bold"
+      ],
+      "sizeAdjust": "95.28%",
+      "ascent": "100.55%",
+      "descent": "25.40%",
+      "lineGap": "0.00%"
+    }
   },
   "dm-sans": {
     "local": [

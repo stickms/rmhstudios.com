@@ -81,7 +81,7 @@ fn person(row: Person, muted: bool) -> impl IntoView {
     let who = view! {
         <span class="desk-face" aria-hidden="true">
             {match face {
-                Some(src) => view! { <img src=src alt="" width="40" height="40" loading="lazy" /> }.into_any(),
+                Some(src) => view! { <img src=src alt="" width="40" height="40" loading="lazy" decoding="async" /> }.into_any(),
                 None => initial.into_any(),
             }}
         </span>

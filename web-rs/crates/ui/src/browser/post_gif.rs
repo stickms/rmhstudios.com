@@ -44,6 +44,10 @@ pub fn added(root: &Element) {
             fail(&frame);
         }
     }
+    let places = all::<Element>(root, PLACE);
+    if places.is_empty() {
+        return;
+    }
     let near = Closure::<dyn FnMut(js_sys::Array, IntersectionObserver)>::new(
         |entries: js_sys::Array, observer: IntersectionObserver| {
             for entry in entries.iter() {
@@ -56,11 +60,11 @@ pub fn added(root: &Element) {
         },
     );
     let options = IntersectionObserverInit::new();
-    options.set_root_margin("400px 0px");
+    options.set_root_margin(super::ahead::ROW);
     let Ok(observer) = IntersectionObserver::new_with_options(near.into_js_value().unchecked_ref(), &options) else {
         return;
     };
-    for place in all::<Element>(root, PLACE) {
+    for place in places {
         observer.observe(&place);
     }
 }
@@ -74,7 +78,7 @@ fn resolve(place: Element) {
         let Some(link) = build(
             "<a target=\"_blank\" rel=\"noopener noreferrer\" \
              class=\"block rounded-site overflow-hidden feed-media__frame feed-media__gif arrive\">\
-             <img loading=\"lazy\" class=\"w-full max-h-72 object-contain\"></a>",
+             <img decoding=\"async\" class=\"w-full max-h-72 object-contain\"></a>",
         ) else {
             return;
         };

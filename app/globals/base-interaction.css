@@ -22,8 +22,10 @@ html:not(.app-route) {
    tab-bar strips from body's background-color, and a transparent body made both strips pure white. Body spans the whole
    document and runs under the strips (viewport-fit=cover), so the wash is behind them too wherever Safari lets the page
    show. It is a BACKGROUND, not a fixed layer, so no element sits at an edge (the iOS bar contract); with no user theme
-   the image is `none`. Held to the viewport on desktop; iOS ignores `fixed`, so there it is stretched over the document. */
-html:not(.app-route) body {
+   the image is `none`. Held to the viewport on desktop; iOS ignores `fixed`, so there it is stretched over the document.
+   Not where a page has a ground of its own (`data-set`, web-rs/crates/ui/sheets/ground.css), which is mixed from the same
+   glows: the drawing covered the wash as it came, and on a phone the wash went on in a hard line where the drawing ends. */
+html:not(.app-route, [data-set]) body {
   background-image: var(--site-theme-wash, none);
   background-size: 100% 100%;
   background-repeat: no-repeat;
@@ -765,14 +767,22 @@ summary {
    hold for all of them — including ones added later, which a per-theme opt-in
    would silently miss. `!important` outranks those declarations; wrapping the
    selector in `:where()` drops its specificity to zero so the one intentional
-   exception below can still outrank IT. */
-:where(*:not([data-scrolling])) {
-  scrollbar-color: transparent transparent !important;
-}
-:where(*:not([data-scrolling]))::-webkit-scrollbar-thumb,
-:where(*:not([data-scrolling]))::-webkit-scrollbar-track,
-:where(*:not([data-scrolling]))::-webkit-scrollbar-corner {
-  background-color: transparent !important;
+   exception below can still outrank IT.
+
+   `body` keeps it always. The property is inherited, so when a scroll of the page
+   changed it on the root every element was styled again (60 ms in Chromium and in
+   Safari, at the start and at the end of each scroll). The viewport takes its bar
+   from the root alone, and a `body` that never changes stops it there. A touch
+   screen's bars hide by themselves, and nothing is stamped there. */
+@media (hover: hover) {
+  :where(*:not([data-scrolling]), body) {
+    scrollbar-color: transparent transparent !important;
+  }
+  :where(*:not([data-scrolling]))::-webkit-scrollbar-thumb,
+  :where(*:not([data-scrolling]))::-webkit-scrollbar-track,
+  :where(*:not([data-scrolling]))::-webkit-scrollbar-corner {
+    background-color: transparent !important;
+  }
 }
 
 /* The exception: a thumb directly under the pointer stays visible and grabbable —

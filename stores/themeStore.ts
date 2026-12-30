@@ -9,6 +9,7 @@ import {
   type JellyMotion,
 } from '@/lib/appearance/prefs';
 import { colorSchemeForBackground } from '@/lib/appearance/contrast';
+import { setByHand } from '@/lib/appearance/night-key';
 import { DEFAULT_FONTS, isFontFor, type FontChoice, type FontSlot } from '@/lib/appearance/fonts';
 import { markAppearanceChanged } from '@/lib/appearance/sync-merge';
 
@@ -333,6 +334,8 @@ export function paintDocumentGround(bg: string, dark: boolean | null): void {
   // default and misrender. Derived from luminance so it stays correct for
   // marketplace themes that carry no style class.
   html.style.colorScheme = colorSchemeForBackground(bg);
+  // Day says it is meant to be light, or a browser that darkens light pages does (lib/prepaint/theme.ts).
+  if (html.style.colorScheme === 'light') html.style.colorScheme = 'light only';
 
   // Keep the browser-chrome tint in step — but NOT on iOS, and only ever our
   // own tag. Both halves are explained above the pre-paint `themeScript` in
@@ -353,7 +356,8 @@ export function paintDocumentGround(bg: string, dark: boolean | null): void {
   if (html.classList.contains('ios-webkit')) {
     marked?.remove();
   } else if (marked) {
-    marked.content = bg;
+    // The page's own ground where it has one (web-rs/crates/ui/sheets/ground.css), over the theme's plain colour.
+    marked.content = html.dataset.set ? getComputedStyle(html).backgroundColor : bg;
   } else {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
@@ -454,6 +458,7 @@ export const useThemeStore = create<ThemeStore>((set) => ({
   // exclusive site looks) but keeps a committed user theme until removed.
   setStyle: (style) => {
     stamp();
+    if (stampSuppressed === 0) setByHand();
     set({ style, styleFromDevice: false, userThemePreview: null });
   },
   styleFromDevice: true,
@@ -490,7 +495,11 @@ export const useThemeStore = create<ThemeStore>((set) => ({
   markAppearanceHydrated: () => set({ appearanceHydrated: true }),
   userTheme: null,
   // Applying/removing an owned theme also clears any transient preview.
-  setUserTheme: (userTheme) => set({ userTheme, userThemePreview: null }),
+  setUserTheme: (userTheme) => {
+    // The same theme derived afresh (lib/themes/refresh-applied.ts) is no choice.
+    if (stampSuppressed === 0 && userTheme?.id !== useThemeStore.getState().userTheme?.id) setByHand();
+    set({ userTheme, userThemePreview: null });
+  },
   userThemePreview: null,
   setUserThemePreview: (userThemePreview) => set({ userThemePreview }),
 }));

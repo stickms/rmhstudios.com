@@ -260,7 +260,6 @@
 }
 @keyframes tbx-drop {
   from {
-    opacity: 0;
     transform: translateY(-0.625rem) scale(1.1);
   }
 }

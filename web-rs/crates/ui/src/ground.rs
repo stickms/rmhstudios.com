@@ -59,15 +59,12 @@ pub fn of(path: &str) -> Option<Ground> {
 
 impl Ground {
     pub fn markup(&self) -> String {
-        let view: Vec<String> = self.view.iter().map(f64::to_string).collect();
-        [
-            r#"<svg class="set-ground" aria-hidden="true" focusable="false" viewBox="0 0 1600 1000" preserveAspectRatio="xMaxYMid slice" data-view=""#,
-            &view.join(" "),
-            "\">",
-            &fibres::draw(&self.view),
-            "</svg>",
-        ]
-        .concat()
+        format!(
+            r#"<div class="set-ground" aria-hidden="true" style="--x:{};--y:{}">{}</div>"#,
+            self.view[8],
+            self.view[9],
+            fibres::draw(self.set, &self.view)
+        )
     }
 }
 
@@ -98,6 +95,8 @@ mod tests {
             let drawing = ground.markup();
             // It goes out with every page.
             assert!(drawing.len() < 12_000, "{}: {} bytes", ground.set, drawing.len());
+            // Three sheets, or it does not turn against itself.
+            assert_eq!(drawing.matches("<svg ").count(), 3, "{}", ground.set);
         }
     }
     /// In a page the surface is glass, and words in it were a grey nobody could read on the dark mark they stand on.

@@ -170,7 +170,8 @@ button.pass-count span { text-decoration: underline; text-underline-offset: 0.25
 .pass-period { padding: 18px 16px 4px; font-family: var(--site-font-display); font-weight: 620; font-size: 1.5rem; letter-spacing: -0.01em; }
 .pass-elsewhere { display: flex; min-height: 56px; align-items: center; justify-content: center; margin: 8px 12px; border: 1px dashed var(--site-border); border-radius: var(--site-radius); text-decoration: underline; }
 .pass-end { padding: 24px; text-align: center; color: var(--site-text-muted); font-size: 0.875rem; }
-.pass-more { min-height: 2px; }
+/* The next post's sheet, blank until it is here: all that a reader on a slow line meets at the end. */
+.pass-more { block-size: 9rem; border-radius: var(--lq-cling); background: var(--site-surface); box-shadow: var(--lq-plate); }
 .pass-none { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 20px; text-align: center; font-weight: 600; }
 .pass-none .pass-mark { position: static; width: 64px; height: 64px; opacity: 1; color: var(--pass-own); }
 .pass-none a { text-decoration: underline; }

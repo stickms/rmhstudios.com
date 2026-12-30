@@ -59,7 +59,7 @@ fn take(at: usize, build: Build) -> impl IntoView + use<> {
             <span class="mb-take__n" aria-hidden="true">{at + 1}</span>
             <span class="mb-take__art" style=["--h:", &super::create::hue_of(&build.slug).to_string()].concat()>
                 {match build.thumbnail_url.filter(|url| !url.is_empty()) {
-                    Some(url) => view! { <img src=url alt="" width="240" height="160" loading="lazy"/> }.into_any(),
+                    Some(url) => view! { <img src=url alt="" width="240" height="160" loading="lazy" decoding="async"/> }.into_any(),
                     None => view! { <span aria-hidden="true">{build.title.chars().next()}</span> }.into_any(),
                 }}
             </span>

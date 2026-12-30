@@ -151,7 +151,7 @@ fn gallery(sheet: Element) {
     })
     .into_js_value();
     let options = IntersectionObserverInit::new();
-    options.set_root_margin("600px");
+    options.set_root_margin(super::ahead::ROW);
     if let Ok(observer) = IntersectionObserver::new_with_options(seen.unchecked_ref(), &options) {
         *sheet.seen.borrow_mut() = Some(observer);
         watch(&sheet);

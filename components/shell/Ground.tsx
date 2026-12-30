@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { drawing } from '@/lib/planet/space/drawing';
-import { groundOf, type Set } from '@/lib/planet/space/sets';
+import { groundOf, middleOf, type Set } from '@/lib/planet/space/sets';
 import '@/web-rs/crates/ui/sheets/ground.css';
 
 /**
- * What stands behind a page that React draws: the same space the Rust pages stand in, still (docs/design/epoch.md). The
+ * What stands behind a page that React draws: the same space the Rust pages stand in (docs/design/epoch.md). The
  * colour is `data-set` on <html> (app/routes/__root.tsx). The drawing is in the server's HTML and never in this page's
  * code: only a move to another set, without a new document, fetches what draws it.
  */
@@ -15,22 +15,20 @@ export function Ground() {
 }
 
 function Drawing({ set }: { set: Set }) {
-  const svg = useRef<SVGSVGElement>(null);
+  const space = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const el = svg.current;
+    const el = space.current;
     if (!el || el.childElementCount) return;
-    void import('@/lib/planet/space/drawing').then((space) => {
-      el.innerHTML = space.drawing(set);
+    void import('@/lib/planet/space/drawing').then((made) => {
+      el.innerHTML = made.drawing(set);
     });
   }, [set]);
   return (
-    <svg
-      ref={svg}
+    <div
+      ref={space}
       className="set-ground"
       aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 1600 1000"
-      preserveAspectRatio="xMaxYMid slice"
+      style={middleOf(set) as CSSProperties}
       suppressHydrationWarning
       dangerouslySetInnerHTML={{ __html: import.meta.env.SSR ? drawing(set) : '' }}
     />

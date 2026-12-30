@@ -25,6 +25,8 @@ struct Altimeter {
     dot: Element,
     bubble: Element,
     range: Cell<f64>,
+    /// A window with the phone's grip and no ruler.
+    narrow: Cell<bool>,
     marks: RefCell<Vec<Mark>>,
     /// The lit section; -2 makes the next placing light it again.
     section: Cell<isize>,
@@ -53,6 +55,7 @@ fn build() -> Option<Altimeter> {
         dot,
         bubble,
         range: Cell::new(0.0),
+        narrow: Cell::new(false),
         marks: RefCell::new(Vec::new()),
         section: Cell::new(-2),
         press: Cell::new(None),
@@ -110,6 +113,7 @@ fn measure(it: &Altimeter, main: &Element) {
     let Some(html) = document().document_element() else { return };
     let height = f64::from(html.scroll_height());
     let range = height - inner_height();
+    it.narrow.set(media("(max-width: 1023.98px)"));
     let mut headings = Vec::new();
     if let Ok(found) = main.query_selector_all("h2, [data-altimeter-mark]") {
         for at in 0..found.length() {
@@ -182,7 +186,11 @@ fn watch_size(it: &Rc<Altimeter>, main: &Element) {
                 timer.clear();
             }
             let (it, main) = (it.clone(), main.clone());
-            settle.set(set_timeout_with_handle(move || measure(&it, &main), Duration::from_millis(120)).ok());
+            let measured = move || {
+                let (it, main) = (it.clone(), main.clone());
+                when_idle(move || measure(&it, &main));
+            };
+            settle.set(set_timeout_with_handle(measured, Duration::from_millis(120)).ok());
         }
     };
     measure(it, main);
@@ -200,22 +208,23 @@ fn follow_scroll(it: Rc<Altimeter>) {
     let last = Cell::new((scroll_y(), 0.0));
     let now = || window().performance().map_or(0.0, |p| p.now());
     let _ = window_event_listener_untyped("scroll", move |_| {
-        place(&it, None);
+        if !it.narrow.get() {
+            return place(&it, None);
+        }
         // Fast is over 1.8px per ms between two events close together: a pause has no speed worth reading.
         let (y, t) = (scroll_y(), now());
         let (last_y, last_t) = last.replace((y, t));
         let dt = t - last_t;
         let fast = last_t > 0.0 && dt > 0.0 && dt <= 120.0 && (y - last_y).abs() / dt > FAST;
         let root = &it.root;
-        if !media("(max-width: 1023.98px)") {
-            return;
-        }
         if fast && root.has_attribute("data-tall") {
             let _ = root.set_attribute("data-active", "");
         }
+        // Nothing is written for a grip nobody sees.
         if !root.has_attribute("data-active") {
             return;
         }
+        place(&it, None);
         if let Some(timer) = linger.take() {
             timer.clear();
         }

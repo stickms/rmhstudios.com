@@ -114,6 +114,7 @@ fn current(key: &str) -> String {
     let stored = |name: &str, fallback: &str| storage::read(name).unwrap_or_else(|| fallback.to_owned());
     let on = |yes: bool| if yes { "on" } else { "off" }.to_owned();
     match key {
+        "theme" if appearance::night_for_now() => "graphite".to_owned(),
         "theme" => match user_theme() {
             Some(theme) => theme["id"].as_str().unwrap_or_default().to_owned(),
             None => stored("rmh-style", if prefs_dark() { "graphite" } else { "default" }),
@@ -503,6 +504,7 @@ fn edition(id: &str, data: &ShellData) {
     storage::remove(USER_THEME);
     let _ = html.remove_attribute("data-user-theme");
     storage::write("rmh-style", id);
+    appearance::by_hand();
     appearance::apply_style(style, &data.styles);
 }
 
@@ -517,6 +519,7 @@ async fn wear(id: &str) -> Result<(), ApiError> {
         appearance::unpaint(&html, &old);
     }
     storage::write_json(USER_THEME, &made);
+    appearance::by_hand();
     let kind = if id.starts_with("official:") { "official" } else { "community" };
     set_attr(&html, "data-user-theme", Some(kind));
     appearance::paint_theme(&html, vars, bg);
@@ -524,7 +527,7 @@ async fn wear(id: &str) -> Result<(), ApiError> {
 }
 
 fn theme(root: Element, before: String, value: String, mine: u32) {
-    if before == value && storage::read("rmh-style").is_some() {
+    if before == value && storage::read("rmh-style").is_some() && !appearance::night_for_now() {
         return;
     }
     let stamped = storage::read(CHANGED_AT);

@@ -67,24 +67,37 @@ fn rows(feed: &Feed) -> Vec<Element> {
 
 /// Puts the divider before the previous visit's first post, and the line under the heading.
 pub(super) fn place(feed: &Feed) {
-    for old in all::<Element>(&feed.root, ".lq-caught[role=separator], [data-visit]") {
-        old.remove();
-    }
+    let olds = all::<Element>(&feed.root, ".lq-caught[role=separator], [data-visit]");
+    let gone = || olds.iter().for_each(Element::remove);
     let visit = VISIT.with_borrow(Clone::clone);
-    let Some(seen) = visit.seen_through.as_deref().map(ms).filter(|_| !feed.following.get()) else { return };
+    let Some(seen) = visit.seen_through.as_deref().map(ms).filter(|_| !feed.following.get()) else {
+        return gone();
+    };
     let mut rows = rows(feed);
     let times: Vec<f64> = rows.iter().map(|row| row.get_attribute("data-at").map_or(f64::NAN, |at| ms(&at))).collect();
     let (new, boundary) = caught::boundary(&times, seen);
     let boundary = boundary.map(|at| rows.swap_remove(at));
     let line = visit.left_at.as_deref().filter(|_| new > 0).map(|since| line(since, new));
+    // Before the row's place in the feed, which for one that faded in is its wrapper.
+    let at = boundary.map(|row| row.parent_element().filter(|p| p.class_name() == "arrive-group").unwrap_or(row));
+    // Every page that joins the feed asks again, and nearly always it stands where it should.
+    let stands = |old: &Element| match old.has_attribute("data-visit") {
+        true => old.text_content() == line,
+        false => at.is_some() && old.next_element_sibling() == at,
+    };
+    if !olds.is_empty()
+        && olds.iter().all(stands)
+        && at.is_some() == olds.iter().any(|old| !old.has_attribute("data-visit"))
+    {
+        return;
+    }
+    gone();
     if let Some(text) = &line
         && let Some(head) = find::<Element>(&feed.root, ".home-feed__head")
     {
         paragraph(text, "home-feed__live", |p| head.append_child(p).is_ok());
     }
-    let Some(row) = boundary else { return };
-    // Before the row's place in the feed, which for one that faded in is its wrapper.
-    let at = row.parent_element().filter(|wrap| wrap.class_name() == "arrive-group").unwrap_or(row);
+    let Some(at) = at else { return };
     let Some(divider) = copy("caught").and_then(|holder| holder.first_element_child()) else { return };
     if at.before_with_node_1(&divider).is_err() {
         return;

@@ -70,8 +70,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { LocaleBundle } from '@/lib/i18n/resources';
 import { recoverViewTransition } from '@/lib/view-transition';
 import { AppTierContext } from '@/components/ui/app-tier-context';
-import { installScrollbarReveal } from '@/lib/scrollbar-reveal';
-import { installSwapReveal } from '@/lib/swap-reveal';
+import { useNight } from '@/lib/appearance/use-night';
 import { HttpError } from '@/lib/http';
 import {
   getAppearancePrefsApi,
@@ -170,6 +169,9 @@ export {
   THEME_EXCLUDED_EXCEPTIONS,
   isAppThemeRoute,
 } from '@/lib/prepaint/theme-routes';
+
+/** Undoes what is still on its way too. */
+const later = (off: Promise<() => void>) => () => void off.then((stop) => stop());
 
 export function Providers({
   children,
@@ -320,11 +322,12 @@ export function Providers({
 
   // Scrollbars reveal on scroll rather than sitting on screen permanently
   // (lib/scrollbar-reveal.ts + the §Scrollbars block in app/globals.css).
-  useEffect(() => installScrollbarReveal(), []);
+  // Fetched after the page is up, like the next one: nothing scrolls or swaps before that.
+  useEffect(() => later(import('@/lib/scrollbar-reveal').then((m) => m.installScrollbarReveal())), []);
 
   // Content that replaces a skeleton/spinner fades in rather than snapping in —
   // what a slow connection makes visible on every loading state (lib/swap-reveal).
-  useEffect(() => installSwapReveal(), []);
+  useEffect(() => later(import('@/lib/swap-reveal').then((m) => m.installSwapReveal())), []);
 
   // Hydrate style from localStorage on mount. A stored edition is a choice and is kept. With none (or a retired id,
   // which is dropped) the visitor follows the device, live, and nothing is written (DEFAULT_STYLE in
@@ -396,6 +399,10 @@ export function Providers({
     return () => query.removeEventListener('change', follow);
   }, [styleFromDevice]);
 
+  // Something else that darkens a light page (lib/appearance/overpaint.ts): the page is in our Night then.
+  useEffect(() => void import('@/lib/appearance/overpaint').then((m) => m.watchOverpaint()), []);
+  const night = useNight();
+
   // Sync the style class and any bought theme to <html> and persist.
   useEffect(() => {
     // On the very first render the Zustand store still holds DEFAULT_STYLE
@@ -412,10 +419,10 @@ export function Providers({
     const html = document.documentElement;
     // A bought theme (or its transient preview) decides the edition from its own background, so a light theme is
     // never marked dark (stores/themeStore.ts `editionForBackground`). The stored `style` is left as the visitor set it.
-    const activeUserTheme = userThemePreview ?? userTheme;
+    const activeUserTheme = userThemePreview ?? (night && !isAppRoute ? null : userTheme);
     const userThemeOn = !!activeUserTheme && !isAppRoute;
     const activeStyle =
-      userThemeOn && activeUserTheme ? editionForBackground(activeUserTheme.bg) : style;
+      userThemeOn && activeUserTheme ? editionForBackground(activeUserTheme.bg) : night ? 'graphite' : style;
     // Remove all style classes
     html.classList.remove(...STYLE_CLASSES);
     // Add active style class only on non-app pages (default needs no class — uses :root tokens)
@@ -519,6 +526,7 @@ export function Providers({
     jellyMotion,
     userTheme,
     userThemePreview,
+    night,
   ]);
 
   // ── The reader's fonts (lib/appearance/fonts.ts) ─────────────────────────
@@ -678,7 +686,7 @@ export function Providers({
                     </PromptProvider>
                     </ConfirmProvider>
                   </ResolvedUserCtx>
-                  <ToastHost theme={style === 'graphite' ? 'dark' : 'light'} />
+                  <ToastHost theme={night || style === 'graphite' ? 'dark' : 'light'} />
                 </AppTierContext>
               </DataSaverRequestContext>
             </SessionCtx>

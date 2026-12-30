@@ -187,6 +187,7 @@ fn wear(root: &Element, id: &str, tokens: &Tokens) {
     }
     let (value, vars) = made(id, tokens);
     storage::write_json(USER_THEME, &value);
+    appearance::by_hand();
     paint(&vars, &tokens.canvas_base, "community");
     mark(root);
     let kept = worn().is_some_and(|theme| theme["id"].as_str() == Some(id));
@@ -199,6 +200,7 @@ fn wear(root: &Element, id: &str, tokens: &Tokens) {
 
 fn take_off(root: &Element, tokens: &Tokens) {
     storage::remove(USER_THEME);
+    appearance::by_hand();
     restore(tokens);
     mark(root);
     toast::success(word(root, "data-removed"));

@@ -85,13 +85,17 @@ pub fn ellipses(view: &View) -> Vec<Fibre> {
     out
 }
 
-/// The view as a drawing, 1600 by 1000: the ribbons, then the threads over them.
-pub fn draw(view: &View) -> String {
-    let fibres = ellipses(view);
-    let mut out = String::new();
-    for (class, family, ribbon) in [("fr", Some(0), true), ("fl", Some(1), true), ("ft", None, false)] {
-        let _ = write!(out, r#"<g class="{class}">"#);
-        for fibre in fibres.iter().filter(|f| f.ribbon == ribbon && family.is_none_or(|n| n == f.family)) {
+/// How far from its middle a sheet is drawn, in the units of a page of 1600 by 1000 (`DISC` in drawing.ts).
+const DISC: i32 = 700;
+
+/// The view as a drawing about its own middle, in three sheets the stylesheet turns against each other: the ribbons, and
+/// the threads of either family. `name` keeps the marks of two drawings in one document apart.
+pub fn draw(name: &str, view: &View) -> String {
+    let mut view = *view;
+    (view[8], view[9]) = (0.0, 0.0);
+    let fibres = ellipses(&view);
+    let group = |out: &mut String, family, ribbon| {
+        for fibre in fibres.iter().filter(|f| f.ribbon == ribbon && f.family == family) {
             let [x, y, rx, ry, a, near] = fibre.parts;
             let wide = match (ribbon, fibre.family) {
                 (true, 0) => 16.0 + 56.0 * near,
@@ -111,8 +115,30 @@ pub fn draw(view: &View) -> String {
             }
             out.push_str("/>");
         }
-        out.push_str("</g>");
+    };
+    let mut out = String::from("<div>");
+    for n in 0..3 {
+        // It melts at its rim, once, as it is painted: nothing the browser puts together again on every frame. What is
+        // masked reaches past the sheet on every side, because Chromium leaves a hairline where a mask's own shape ends.
+        let _ = write!(
+            out,
+            r##"<i><svg viewBox="-{DISC} -{DISC} {all} {all}"><radialGradient id="rim-{name}-{n}-g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="{DISC}"><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="rim-{name}-{n}" maskUnits="userSpaceOnUse" x="-{past}" y="-{past}" width="{wide}" height="{wide}"><circle r="{wide}" fill="url(#rim-{name}-{n}-g)"/></mask><g mask="url(#rim-{name}-{n})">"##,
+            all = 2 * DISC,
+            past = DISC + 200,
+            wide = 2 * (DISC + 200),
+        );
+        if n == 0 {
+            out.push_str(r#"<g class="fr">"#);
+            group(&mut out, 0, true);
+            out.push_str(r#"</g><g class="fl">"#);
+            group(&mut out, 1, true);
+            out.push_str("</g>");
+        } else {
+            group(&mut out, n - 1, false);
+        }
+        out.push_str("</g></svg></i>");
     }
+    out.push_str("</div>");
     out
 }
 

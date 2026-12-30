@@ -132,8 +132,8 @@ gold, rose, sea and night blue in Day and Night, its three glows and its accent 
 large shapes on it, and the glass and the night of the navigation are mixed from these. No page brings a hue of its own;
 [the ground](docs/design/sets.md#the-ground) says how a page still looks like itself.
 
-A user theme may carry its own colours as gradients: a glow wash behind the page ground and a sheen on the primary
-(`--site-theme-wash`, `--site-accent-fill`, derived and safety-checked in `lib/themes/tokens.ts` and
+A user theme may carry its own colours as gradients: a glow wash behind a page that has no ground of its own and a sheen
+on the primary (`--site-theme-wash`, `--site-accent-fill`, derived and safety-checked in `lib/themes/tokens.ts` and
 `lib/themes/validate.ts`), and on a profile an equipped shop theme's gradient behind the header
 (`--profile-theme-gradient`). A bought name colour or avatar frame in the shop catalogue is held to a subtle gradient by
 the owner's 2026-11-19 decision for that catalogue: at most three colours, neighbours within 60° of hue, not animated
@@ -181,11 +181,11 @@ What exists for every page to build on. Using it is how a page gets theming, mir
 the work again.
 
 - **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the globe with the places on it at the
-  window's edge on desktop, a small one alone on a phone, an optional margin; `/sections` is the no-script list. On desktop
-  every page has the same column, centred on the window between the sidebar and an end track of the same width (the
-  margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout` supplies
-  the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under them: the
-  frame already pads it (`lib/__tests__/page-gutter.test.ts`).
+  window's edge on desktop, a small one alone on a phone, an optional margin; `/sections` is the no-script list. On
+  desktop every page has the same column, centred on the window between the sidebar and an end track of the same width
+  (the margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
+  supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
+  them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
 - **Controls** (`components/ui/`, drawn as [the water set](docs/design/kit.md)). Button (`default`, `primary`, `ghost`,
   `danger`), IconButton, Input, Select, Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton,
   `useConfirm`, toasts. A ghost text button has no box at rest, so its words sit flush with the copy around it; it is

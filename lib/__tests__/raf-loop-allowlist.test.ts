@@ -172,11 +172,13 @@ const ALLOW = new Set<string>([
   // frame and stops (a MutationObserver restarts it), and it is capped at 30 fps (15 on handhelds and
   // low-end devices) with a buffer sized per layout (no per-frame canvas reallocation).
   'components/rmhmusic/learn/PaperBackdrop.tsx',
+  // The check for something else that darkens the page: one frame after the page is ready, and never again.
+  'lib/appearance/overpaint.ts',
   // The globe (docs/design/navigation.md). Not a loop: one frame for a pointer that moved, so that the names are laid out
   // once a frame at most. Its worker draws the glass while something in it moves, and stops with the last frame.
   'lib/planet/planet.ts',
-  // The space behind every page (docs/design/epoch.md). Not a loop: a change of theme asks for one frame to read the new
-  // inks in. Its worker draws while a page takes another's place or the page is scrolled, and stops with the last frame.
+  // The way from page to page (docs/design/epoch.md). Not a loop: a press asks for one frame, so that what follows the
+  // answer to it starts after that is on screen, and a new page for two. The space itself is moved by the stylesheet.
   'lib/planet/space/space.ts',
   // Explore's nebula (owner, 2026-12-14: "a full-screen 'nebula' experience [...] that react and scroll", with a
   // supernova opening and a black-hole closing). Its loop runs in a worker that owns the canvas (2026-12-15), on the

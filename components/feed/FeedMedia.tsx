@@ -121,7 +121,12 @@ export const FeedMedia = memo(function FeedMedia({
                   fit="cover"
                   priority={priority && i === 0}
                   width={tiles.length === 1 ? 800 : 400}
-                  sizes={tiles.length === 1 ? '(max-width: 34rem) 100vw, 544px' : '(max-width: 34rem) 50vw, 272px'}
+                  // Two pixels to the point are all an eye tells apart: a phone of three asks for a third of the bytes.
+                  sizes={
+                    tiles.length === 1
+                      ? '(max-width: 34rem) and (min-resolution: 3dppx) 67vw, (max-width: 34rem) 100vw, 544px'
+                      : '(max-width: 34rem) and (min-resolution: 3dppx) 34vw, (max-width: 34rem) 50vw, 272px'
+                  }
                   className="absolute inset-0"
                   imgClassName="h-full w-full"
                 />

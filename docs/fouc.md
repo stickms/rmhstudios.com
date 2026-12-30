@@ -244,6 +244,24 @@ block the root emits just before it (`lib/prepaint/config.ts`): `nf` (a global 4
 implementation, no hand-kept ES5 twin. To add a pre-paint behaviour: write a step, register it in `PREPAINT_STEPS`, run
 `pnpm prepaint:build`, and add a case that runs the generated code (`lib/__tests__/prepaint-harness.ts`).
 
+## Something else that darkens the page
+
+A browser or an extension can repaint a light page dark. It reaches boxes and words and not what is drawn, so the ground
+ends in a hard edge. Three layers answer that:
+
+1. **Said before anything is drawn.** Every document's head has `<meta name="color-scheme" content="light dark">` and
+   `<meta name="darkreader-lock">` (`lib/root-head.ts`, `web-rs/crates/server/src/document.rs`), and Day is
+   `color-scheme: light only`. Safari's
+   [Adaptive Dark Mode](https://webkit.org/blog/18541/introducing-adaptive-dark-mode/) (27.3) and Dark Reader leave such
+   a page alone. Safari does not tell a page that it is at work, so nothing else can help there.
+2. **Noticed.** `lib/appearance/overpaint.ts` compares the body's colour with what it has to be, once after the first
+   paint and again when it changes (a transition on an unseen element says so). It switches the foreign sheet off and
+   gives the reader our Night.
+3. **Kept for a day.** `rmh-appearance-night` puts Night on the next page from the first paint. The saved theme is not
+   touched, and one picked by hand is shown whatever else is at work.
+
+`testing/e2e/darken.mjs` is a stand-in for such an extension, used by `testing/e2e/rust-pages.mjs`.
+
 ## Moves between the site and its games and apps
 
 The site and each game or app are worlds of their own, each with its ground, stylesheets and frame. A move from one into

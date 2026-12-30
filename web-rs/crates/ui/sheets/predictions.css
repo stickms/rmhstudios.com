@@ -37,7 +37,7 @@
 .dep-flap::after{content:"";position:absolute;inset-inline:0;top:50%;height:.028em;background:var(--dep-board);opacity:.85}
 .dep-flap--unit{min-width:.62em;font-size:.62em;align-self:end;padding-block:.22em}
 .dep-balance .dep-flap{color:var(--dep-ink)}
-@keyframes dep-turn{from{transform:rotateX(-92deg)}to{transform:rotateX(0)}}
+@keyframes dep-turn{from{transform:rotateX(-60deg)}}
 html[data-jelly-motion='still'] .dep-flap{animation:none}
 
 .dep-page>.page-controls{margin-inline:var(--site-page-gutter)}

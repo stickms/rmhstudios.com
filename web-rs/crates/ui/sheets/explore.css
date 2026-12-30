@@ -346,8 +346,7 @@
 }
 @keyframes ex-out {
   from {
-    transform: scale(0.2);
-    opacity: 0;
+    transform: scale(0.8);
   }
 }
 .ex-chart a {
@@ -387,6 +386,9 @@ html[data-jelly-motion='still'] .ex-chart a {
 @media (scripting: enabled) {
   html:not([data-jelly-motion='still']) .xn:not([data-xn-up]) :is(.xn-label, .xn-moon__pic) {
     animation: ex-names 0s 2.5s both;
+    /* On a page that came after its waiting one too, whose arrivals have all ended (`.page-wait`, ground.css): shown at
+       once, the names stood in a heap over the still sky and were then pulled away. */
+    animation-delay: 2.5s !important;
   }
 }
 html:not([data-jelly-motion='still']) .xn[data-nebula='off'] :is(.xn-label, .xn-moon__pic),

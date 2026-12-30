@@ -493,6 +493,11 @@ html[data-style='graphite'] .post-letter {
   margin-top: 8px;
   border-radius: var(--site-radius-sm);
 }
+/* Nobody knows its shape before it is here: it is given a photograph's, so most replies below stay close to where they are. */
+html.media-reveal .post-reply__media:not([data-loaded]) {
+  width: min(100%, 26rem);
+  aspect-ratio: 4 / 3;
+}
 .post-reply__translated {
   margin-top: 8px;
   padding-inline-start: 10px;
@@ -656,16 +661,10 @@ html[data-style='graphite'] .post-letter {
   }
 }
 @keyframes post-lay {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
-  }
+  from { transform: translateY(14px) scale(0.985); }
 }
 @keyframes post-tuck {
-  from {
-    opacity: 0;
-    transform: translateY(-14px);
-  }
+  from { transform: translateY(-14px); }
 }
 @keyframes post-thread {
   from {

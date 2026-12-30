@@ -308,7 +308,7 @@ fn watch_end(page: &Held) {
         },
     );
     let options = web_sys::IntersectionObserverInit::new();
-    options.set_root_margin("200px");
+    options.set_root_margin(super::ahead::ROW);
     if let Ok(observer) =
         web_sys::IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options)
     {

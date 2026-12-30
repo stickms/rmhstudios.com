@@ -56,11 +56,18 @@ fn resized(src: &str, width: u32, quality: u32) -> String {
 }
 
 /// `BlurImage` in a tile of the media grid: a still block, and a tiny copy where one can be had, until the picture is in
-/// (`browser/feed_rows.rs`). `alone` is the only picture; `first` is above the fold.
+/// and has faded in over it, by stylesheet alone (`lib/media-reveal.ts`, `browser/feed_rows.rs`). The copy is 32px wide,
+/// so stretched it is a blur already: a `filter` on top is drawn again for each frame that a phone scrolls it.
+/// `alone` is the only picture; `first` is above the fold.
 pub fn blur_image(src: &str, alt: String, alone: bool, first: bool) -> AnyView {
     let made = resizable(src);
     let width = if alone { 800 } else { 400 };
-    let sizes = if alone { "(max-width: 34rem) 100vw, 544px" } else { "(max-width: 34rem) 50vw, 272px" };
+    // Two pixels to the point are all an eye tells apart in a photograph: a phone of three asks for a third of the bytes.
+    let sizes = if alone {
+        "(max-width: 34rem) and (min-resolution: 3dppx) 67vw, (max-width: 34rem) 100vw, 544px"
+    } else {
+        "(max-width: 34rem) and (min-resolution: 3dppx) 34vw, (max-width: 34rem) 50vw, 272px"
+    };
     let full = if made { resized(src, width, 80) } else { src.to_owned() };
     let small = (made && !first).then(|| {
         view! {
@@ -71,15 +78,10 @@ pub fn blur_image(src: &str, alt: String, alone: bool, first: bool) -> AnyView {
                 draggable="false"
                 loading="lazy"
                 decoding="async"
-                class="pointer-events-none absolute inset-0 h-full w-full scale-110 blur-xl object-cover"
+                class="pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
         }
     });
-    let class = [
-        "object-cover transition-opacity duration-site-slow h-full w-full ",
-        if first { "opacity-100" } else { "opacity-0" },
-    ]
-    .concat();
     view! {
         <span class="block overflow-hidden absolute inset-0">
             <span aria-hidden="true" class="absolute inset-0 bg-site-bg-subtle"></span>
@@ -92,7 +94,7 @@ pub fn blur_image(src: &str, alt: String, alone: bool, first: bool) -> AnyView {
                 fetchpriority=first.then_some("high")
                 loading=if first { "eager" } else { "lazy" }
                 decoding=if first { "sync" } else { "async" }
-                class=class
+                class="relative object-cover h-full w-full"
             />
         </span>
     }

@@ -97,15 +97,17 @@ interface Fallback {
  * The metric-matched local stand-ins gen-font-metrics.ts measured for the reader's text faces (`--choice`): one per
  * face, also read by a group below that sets the same face.
  */
+type StandIn = { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string };
 const FALLBACKS = JSON.parse(readFileSync(join(ROOT, 'app/fonts/choice-fallbacks.json'), 'utf8')) as Record<
   string,
-  { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string }
+  StandIn & { bold?: StandIn }
 >;
 
 /** A reader-catalogue face's measured stand-in, for a group that sets the same face. */
 function choiceFallback(id: string, family: string, against: string): Fallback {
-  const m = FALLBACKS[id];
-  if (!m) throw new Error(`app/fonts/choice-fallbacks.json has no ${id}: run gen-font-metrics.ts --choice`);
+  const found = FALLBACKS[id];
+  if (!found) throw new Error(`app/fonts/choice-fallbacks.json has no ${id}: run gen-font-metrics.ts --choice`);
+  const { bold: _, ...m } = found;
   return { family, ...m, against };
 }
 
@@ -521,12 +523,14 @@ const LATIN_RANGE =
 
 /** The metric-matched local stand-in a text face swaps from (OPT-17; scripts/gen-font-metrics.ts --choice). */
 function fallbackFace(id: string, family: string): string {
-  const m = FALLBACKS[id];
-  if (!m) throw new Error(`app/fonts/choice-fallbacks.json has no ${id}: run gen-font-metrics.ts --choice`);
-  return [
-    `/* ${id}: metric-matched local fallback */`,
+  const found = FALLBACKS[id];
+  if (!found) throw new Error(`app/fonts/choice-fallbacks.json has no ${id}: run gen-font-metrics.ts --choice`);
+  const { bold, ...m } = found;
+  // The bold stand-in answers above 600 only: up to there the site draws Medium, which the regular one is nearer to.
+  const face = (m: StandIn, weight?: string) => [
     '@font-face {',
     `  font-family: '${family} Fallback';`,
+    ...(weight ? [`  font-weight: ${weight};`] : []),
     `  src: ${m.local.map((l) => `local('${l}')`).join(', ')};`,
     `  size-adjust: ${m.sizeAdjust};`,
     `  ascent-override: ${m.ascent};`,
@@ -536,6 +540,10 @@ function fallbackFace(id: string, family: string): string {
     // scripts (Arabic, Cyrillic, CJK, …) skip the stand-in and take the OS face at its own size.
     `  unicode-range: ${LATIN_RANGE};`,
     '}',
+  ];
+  return [
+    `/* ${id}: metric-matched local fallback */`,
+    ...(bold ? [...face(m, '400 600'), ...face(bold, '700')] : face(m)),
   ].join('\n');
 }
 

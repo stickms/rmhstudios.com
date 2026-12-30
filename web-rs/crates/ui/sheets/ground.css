@@ -1,7 +1,8 @@
 /* The ground of every page: one colour over the whole window, and the page's own look at the space all pages share
    (`src/fibres.rs`, docs/design/epoch.md, which names the references).
-   Cost: one still layer the size of the window, drawn once. While a page takes another's place a worker draws it on a
-   canvas of its own (lib/planet/space), and stops with the last frame.
+   Cost: three layers, each painted once at half or a third of the screen's own grain and then only turned, by the
+   compositor (`transform`, `rotate`, `scale`, `translate`): 24 MB at 3x on a phone, and no script. No mask, filter or
+   clip of a shape on any of them, which is paid again on every frame.
    Colour: one of the theme's own (--site-glow-1..4 or the accent, app/globals/tokens-themes.css), whatever the theme.
    Contrast: every tone is mixed from the reader's own ground, close to it, and the quiet ink is mixed darker to match
    (testing/e2e/rust-pages.mjs holds 4.5:1 on all three). */
@@ -104,28 +105,111 @@ html[data-set] :is(.site-main,.site-margin){
 html[data-set] :is(.site-main,.site-margin) :is([popover],dialog,[role=dialog],[role=listbox],.surface-overlay,.sticky,.lib-explorer,.mq-slim,.door-bar,.ss-save,.tl-table th,[data-solid]){
   --site-surface:var(--on-surface);
 }
+/* A phone's plate keeps its crisp edges only: the two soft shadows are blurred anew for each post a flick brings in, and
+   between posts that nearly touch they show as a hard dark seam. */
+@media (max-width:639px){html[data-set] .site-main{
+  --lq-plate:
+    inset 0 0 0 1px oklch(1 0 0/calc(var(--site-ground-l,.8)*1.15 - .4)),
+    inset 0 1.5px 0 oklch(1 0 0/calc(var(--site-ground-l,.8)*1.7 - .47));
+}}
 /* On a phone a set's title is a poster too, as large as its line holds (`layout::poster`). */
 @media (max-width:639px){.site-main h1[style*="--w"]:not(.t-title){font-size:min(calc(90cqi/var(--w)),6rem)}}
-/* The canvas takes the drawing's place, and says to its worker what the inks are. */
-.set-ground,.space{position:absolute;z-index:-1;inset:0 0 auto;width:100%;height:min(100%,100lvh);pointer-events:none}
-.space{color:var(--ground);border:0 solid;border-top-color:var(--set);border-bottom-color:var(--ground-lit)}
-html:not([data-set]) .set-ground{display:none}
-.set-ground{fill:none;mask-image:linear-gradient(#000 calc(100% - 16rem),transparent)}
+/* THE SPACE. A sheet is a square about the space's own middle (`--x --y`, in units of a page of 1600 by 1000 that covers
+   the window and keeps its end side), and `--k` says how much coarser than the screen it is painted: a thread is light, and
+   nobody sees its grain. The box around them clips, which is a plain rectangle's work and tells WebKit how far they reach:
+   without it every element after them would become a layer. */
+.set-ground{
+  --u:max(.0625vw,.1lvh);
+  --cx:calc(100% - (1600 - var(--x))*var(--u));
+  --cy:calc(var(--y)*var(--u));
+  position:absolute;z-index:-1;inset:0 0 auto;height:min(100%,100lvh);overflow:hidden;pointer-events:none;
+}
+.set-ground>div{position:absolute;inset:0;transform-origin:var(--cx) var(--cy)}
+.set-ground i{
+  --k:2;
+  --r:calc(700*var(--u)/var(--k));
+  position:absolute;left:calc(var(--cx) - var(--r));top:calc(var(--cy) - var(--r));width:calc(2*var(--r));height:calc(2*var(--r));
+  scale:var(--k);
+}
+.set-ground i:first-child{--k:3}
+.set-ground svg{display:block;width:100%;height:100%;fill:none;stroke:var(--ground-lit)}
+.set-ground i+i svg{stroke-opacity:.9}
 .set-ground .fr{stroke:var(--set);opacity:.3}
-.set-ground :is(.fl,.ft){stroke:var(--ground-lit)}
 .set-ground .fl{opacity:.45}
-.set-ground .ft{opacity:.9}
 [dir=rtl] .set-ground{transform:scaleX(-1)}
-/* A visit that begins on Home sees the space born, out of the same point as the title's letters (home-orbit.css). */
-@keyframes space-born{from{scale:.02;rotate:-70deg}}
-[data-set=home]:not([data-jelly-motion=still]) .set-ground{transform-origin:50% 8rem;animation:space-born 1.5s cubic-bezier(.16,1,.3,1)}
-html:not([data-space]) .space,[data-space] .set-ground{visibility:hidden}
-/* A page swings in on the planet's arm (lib/planet/space/space.ts): what stands out of the window meanwhile is not to be
-   scrolled to. */
+html:not([data-set]) .set-ground{display:none}
+/* It melts into the page's colour at its foot, under a sheet of that colour and not through a mask. */
+.set-ground::after{content:'';position:absolute;inset:auto 0 0;height:16rem;background:linear-gradient(transparent,var(--ground))}
+@media (max-width:1023px){
+  .set-ground{--u:max(.0625vw,.088lvh);--cx:clamp(34%,100% - (1600 - var(--x))*var(--u),66%)}
+  [data-set=home] .set-ground:not([data-rmh-ahead]),[data-rmh-ahead=home]{--cx:50%}
+}
+/* It is alive from the first paint: the two families of circles turn against each other and the ribbons between them, and
+   each leans as it turns. The lean is begun halfway, so that it starts from the picture as it is drawn. One of these to
+   an element, and none of them `reverse`: Firefox takes two off the compositor as soon as a script watches what is on
+   screen, and WebKit does it for the direction, and paints the page over them again on every frame. */
+.set-ground i{animation:space-turn 210s linear infinite}
+.set-ground i:nth-child(2){animation-duration:150s}
+.set-ground i:nth-child(3){animation-name:space-back;animation-duration:115s}
+.set-ground svg{animation:space-lean 26s ease-in-out -13s infinite alternate}
+.set-ground i:nth-child(2) svg{animation-duration:34s;animation-delay:-17s}
+.set-ground i:nth-child(3) svg{animation-duration:22s;animation-delay:-11s}
+@keyframes space-turn{to{rotate:360deg}}
+@keyframes space-back{to{rotate:-360deg}}
+@keyframes space-lean{
+  from{transform:perspective(1100px) rotate3d(1,.55,0,-20deg)}
+  to{transform:perspective(1100px) rotate3d(1,.55,0,20deg)}
+}
+/* Firefox moves a thing on the compositor only where the square it turns in is no larger than the window's longer side and
+   an eighth, and draws it again on every frame where it is. And where it draws without a graphics card, a sheet that leans
+   in perspective costs it three times one that is drawn in and out across the same line. */
+@supports (-moz-appearance:none){
+  .set-ground{--u:max(.052vw,.052lvh)!important}
+  @keyframes space-lean{
+    from{transform:rotate(-60deg) scale(.93,1.07) rotate(60deg)}
+    to{transform:rotate(-60deg) scale(1.07,.93) rotate(60deg)}
+  }
+}
+/* A visit that begins on Home sees the space born, out of the same point as the title's letters (home-orbit.css: the
+   middle of the window at every width), already turning. A page that took another's place (`data-moved`) is not a visit. */
+@keyframes space-born{from{scale:.02;rotate:-110deg}}
+[data-set=home]:not([data-moved]) .set-ground:not([data-rmh-ahead])>div{transform-origin:50% 9rem;animation:space-born 1.7s cubic-bezier(.16,1,.3,1)}
+/* It holds still while the page is scrolled over it (lib/planet/space/space.ts): there is a frame to draw already. */
+.set-ground[data-rmh-held] i{animation-play-state:paused,running}
+.set-ground[data-rmh-held] svg{animation-play-state:paused}
+/* Scrolling moves the sheets against each other in Chromium, where the space goes by with the page. That is a second animation on a sheet (above), and WebKit,
+   which alone has `margin-trim`, was not seen to keep it on the compositor: there the space goes by with the page. */
+@media (max-width:1023px){@supports (animation-timeline:scroll()) and (not (margin-trim:block)) and (not (-moz-appearance:none)){
+  .set-ground i{--lag:24lvh;animation-name:space-turn,space-lag;animation-timeline:auto,scroll();animation-range:normal,0 160lvh;animation-fill-mode:none,both}
+  .set-ground i:nth-child(1){animation-duration:210s,auto}
+  .set-ground i:nth-child(2){--lag:9lvh;animation-duration:150s,auto}
+  .set-ground i:nth-child(3){--lag:40lvh;animation-name:space-back,space-lag;animation-duration:115s,auto}
+}}
+@keyframes space-lag{to{translate:0 var(--lag)}}
+html[data-jelly-motion=still] .set-ground *{animation:none}
+
+/* THE PASSAGE (lib/planet/space/space.ts). The page's space stays while the next page takes its place (`data-rmh-lingers`),
+   the next colour opens over it as a drop, one small painted square made larger by the compositor, and over the drop comes
+   the next page's space, its own or, where that is slow, one drawn before it (`data-rmh-ahead`). */
+.set-ground:is([data-rmh-lingers],[data-rmh-ahead]){height:100lvh}
+.set-ground[data-rmh-lingers]{z-index:-3;background:var(--ground)}
+.set-ground[data-rmh-lingers]>div,.set-ground[data-rmh-lingers]::after{margin-top:var(--up,0)}
+.space-drop{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none}
+.space-drop>b{
+  position:absolute;width:320px;height:320px;margin:-160px;
+  background:radial-gradient(closest-side,var(--ground) 80%,color-mix(in oklab,var(--ground),var(--ground-lit) 85%) 88%,transparent);
+}
+/* A page swings in on the planet's arm: what stands out of the window meanwhile is not to be scrolled to. */
 html[data-set]{overflow-x:clip}
 /* A large window: the space stands still behind the page. iOS keeps it on the page (the bar contract). */
-@media (min-width:1024px){html:not(.ios-webkit) :is(.set-ground,.space){position:fixed;inset:0;height:100%;mask-image:none}}
-@media (forced-colors:active),(prefers-contrast:more),print{.set-ground,.space{display:none}}
+@media (min-width:1024px){
+  html:not(.ios-webkit) .set-ground{position:fixed;inset:0;height:100%}
+  html:not(.ios-webkit) .set-ground::after{content:none}
+  /* The largest sheet stands, and the other two turn over it: three of them, in a window this large, cost a scroll a
+     tenth of its frames where there is no graphics card, though they are held. */
+  .set-ground i:first-child,.set-ground i:first-child svg{animation:none}
+}
+@media (forced-colors:active),(prefers-contrast:more),print{.set-ground,.space-drop{display:none}}
 
 /* A page sent before its lists are in (`Page::early`): its own title and controls, still blocks for the rest. */
 .waits{display:grid;gap:var(--lq-gap);min-width:0}
