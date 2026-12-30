@@ -209,6 +209,13 @@ pub fn saves() -> Loaded<()> {
     Ok(())
 }
 
+/// /feeds, /feeds/$id and /lists/$id.
+#[wasm_split(feeds, fallible)]
+pub fn feeds() -> Loaded<()> {
+    super::feeds::attach();
+    Ok(())
+}
+
 /// /follows: its search, rows and bulk bar.
 #[wasm_split(follows, fallible)]
 pub fn follows() -> Loaded<()> {

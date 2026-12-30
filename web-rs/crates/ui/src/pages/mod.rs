@@ -19,6 +19,7 @@ mod developer;
 mod drafts;
 mod explore;
 mod explore_map;
+mod feeds;
 mod follows;
 pub mod games;
 mod games_member;
@@ -267,6 +268,38 @@ pub static PAGES: &[Page] = &[
         asks: Some(saves::asks),
         early: true,
         draw: saves::page,
+        ..PAGE
+    },
+    Page {
+        path: "/feeds",
+        route: "/_site/feeds/",
+        script: true,
+        sheet: Some(include_str!("../../sheets/feeds.css")),
+        asks: Some(feeds::index_asks),
+        parts: &["feeds"],
+        early: true,
+        draw: feeds::index,
+        ..PAGE
+    },
+    Page {
+        path: "/feeds/:id",
+        route: "/_site/feeds/$id",
+        script: true,
+        sheet: Some(include_str!("../../sheets/feeds.css")),
+        asks: Some(feeds::asks),
+        parts: &["posts", "feeds"],
+        data: Some("post-badges"),
+        draw: feeds::page,
+        ..PAGE
+    },
+    Page {
+        path: "/lists/:id",
+        route: "/_site/lists/$id",
+        script: true,
+        sheet: Some(include_str!("../../sheets/feeds.css")),
+        asks: Some(feeds::list_asks),
+        parts: &["feeds"],
+        draw: feeds::list,
         ..PAGE
     },
     Page {
@@ -1493,6 +1526,14 @@ pub static PARTS: &[Page] = &[
         ..PAGE
     },
     Page { path: "/api/rs/saves-rows", asks: Some(saves::part_asks), draw: saves::part, ..PAGE },
+    Page {
+        path: "/api/rs/feed-more",
+        asks: Some(feeds::more_asks),
+        data: Some("post-badges"),
+        draw: feeds::more,
+        ..PAGE
+    },
+    Page { path: "/api/rs/list-more", asks: Some(feeds::list_more_asks), draw: feeds::list_more, ..PAGE },
     Page { path: "/api/rs/follows-rows", asks: Some(follows::part_asks), draw: follows::part, ..PAGE },
     Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
     Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },

@@ -58,6 +58,8 @@ const MEMBER = [
   ['/follows', '/rings'],
   ['/rings', '/series'],
   ['/series', '/saves'],
+  ['/saves', '/feeds'],
+  ['/feeds', '/feeds?tab=lists'],
 ];
 const PAGES = member ? MEMBER : VISITOR;
 

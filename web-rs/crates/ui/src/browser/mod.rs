@@ -27,6 +27,7 @@ mod explore;
 pub mod explore_modal;
 mod feed_rows;
 mod feedback;
+mod feeds;
 mod follows;
 mod games;
 mod glide;
@@ -277,6 +278,9 @@ fn parts() {
     }
     if has("[data-saves]") {
         fetch(lazy::saves());
+    }
+    if has("[data-feeds]") {
+        fetch(lazy::feeds());
     }
     if has(".store-body") {
         fetch(lazy::store());

@@ -79,6 +79,7 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='rings']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='series']{--set-glow:var(--site-glow-1);--set-turn:-28}
 [data-set='saves']{--set-glow:var(--site-glow-3);--set-turn:-18}
+[data-set='feeds']{--set-glow:var(--site-glow-4);--set-turn:-28}
 
 html[data-set] body{
   position:relative;
