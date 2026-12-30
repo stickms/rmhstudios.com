@@ -33,7 +33,7 @@ export const OAUTH_DISABLED_PATHS = [
 export const ACCESS_TOKEN_SECONDS = 60 * 60;
 export const REFRESH_TOKEN_SECONDS = 60 * 60 * 24 * 60;
 
-export function oauthPlugins() {
+function plugins() {
   return [
     // Signs ID tokens. No header with a token on every session read.
     jwt({ disableSettingJwtHeader: true }),
@@ -51,6 +51,14 @@ export function oauthPlugins() {
       resourcePrivileges: () => false,
     }),
   ] as const;
+}
+
+/**
+ * None without `BETTER_AUTH_URL`: the provider signs its own address into every answer, and throws at the start when it
+ * has none. That would take every other way to sign in with it.
+ */
+export function oauthPlugins(): ReturnType<typeof plugins> {
+  return process.env.BETTER_AUTH_URL ? plugins() : ([] as unknown as ReturnType<typeof plugins>);
 }
 
 let written: Promise<void> | null = null;
