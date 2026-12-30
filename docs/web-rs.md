@@ -172,8 +172,9 @@ canvases stay. `crates/client/` holds the source and `web-rs/client/` the built 
   [as far as it is](#a-page-before-its-lists) after 120 ms without a byte.
 - **It writes first and measures once.** The swap touches the document in one go; whatever asks where something is
   (scroll, focus) comes after it. A second restyle of the new page was a third of the time in Firefox.
-- **From a page React draws, none of this runs.** Its router takes every link within the site, also to an address in
-  `PAGES`, so the reader gets the React version of that page until a document is loaded.
+- **From a page React draws, none of this runs.** A link there to an address in `PAGES` loads the document
+  (`lib/router/rust-pages.ts`), so nobody meets React's older version of a page that has its new design. Moves by code
+  (`router.navigate`) and links during a call stay in React.
 - **A document is loaded as ever** for anything not in `PAGES`, another language, a sign-in or sign-out, another build
   of the site, an answer that did not come from Rust, and during a call (`browser/stay.rs`).
 
