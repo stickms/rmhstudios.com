@@ -8,6 +8,7 @@
 
 pub mod blackjack;
 mod cards;
+pub mod holdem;
 pub mod plinko;
 pub mod watch;
 
