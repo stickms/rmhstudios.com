@@ -64,8 +64,9 @@ async function signIn(who) {
 }
 
 /** What says something about this machine and not about a game. Firefox also calls it an error that a page it hides
- *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
-const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
+ *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED), and writes what
+ *  a policy that only reports would block, as a hub on another port of this machine. */
+const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850|\(Report-Only policy\)/;
 
 async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
@@ -181,7 +182,8 @@ async function moves(browser, game, cookies) {
     await page.goForward();
     await started(page);
     await page.click('#play a[href="/games"], #play a[href="/apps"]');
-    await page.waitForURL(/\/(games|apps)$/);
+    // `/apps` sends on to the library's apps.
+    await page.waitForURL(/\/(games|apps)(\?.*)?$/);
     await page.waitForSelector('main h1');
     await page.waitForTimeout(400);
     const dark = await page.evaluate((ground) => window.__frames.find((f) => f.ground === ground), rgb(game.ground));

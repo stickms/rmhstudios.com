@@ -258,7 +258,10 @@ pub fn watching(app: &Stage) -> Html {
             let time = t.with(
                 "time-value",
                 "{{hours}}h {{minutes}}m",
-                &[("hours", &number((c.total_watch_time_minutes / 60.0).floor())), ("minutes", &number(c.total_watch_time_minutes % 60.0))],
+                &[
+                    ("hours", &number((c.total_watch_time_minutes / 60.0).floor())),
+                    ("minutes", &number(c.total_watch_time_minutes % 60.0)),
+                ],
             );
             let values = [
                 time.into_owned(),

@@ -1,6 +1,9 @@
 /* The React page's sheets: the site's tokens, the app chrome and RMHTube's palette, with Tailwind's classes as this
    app's Rust names them. */
 @import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/fonts/choice-rules.css';
 @import '../../../app/app-theme-tokens.css';
 @import '../../../app/globals/tokens-themes.css';
 @import '../../../app/globals/comfort-suite.css';

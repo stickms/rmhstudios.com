@@ -1,7 +1,7 @@
 {
   "ground": "#fdf8f9",
   "ink": "#2a1a24",
-  "fonts": ["fraunces-latin-opsz-normal"],
+  "fonts": ["fraunces-latin-opsz-normal", "neue-montreal-latin-400-normal"],
   "path": "/rmhtube",
   "namespaces": [
     "c-rmhtube",

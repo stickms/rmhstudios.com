@@ -65,6 +65,11 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 path is in neither, React answers. That is every other full-screen game and app, `/admin`, `/study`, `/search`, the
 blog, and the rest of `app/routes/_site/`. They have not moved yet.
 
+Of RMHTube (`web-rs/games/rmhtube`) only the landing, `/rmhtube`, is Rust's, and only for a member (Node sends anyone
+else to sign in). The watch room (`/rmhtube/<code>`) and the party pages (`/rmhtube/party/<id>`) are React's: the
+crate's `page.json` names no `under`. The room's engine (sync, drift planner, link rules, reducer) is in the crate, the
+first two held to the TypeScript by traces. A change to the landing is made in both.
+
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 

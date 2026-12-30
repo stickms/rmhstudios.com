@@ -287,9 +287,8 @@ pub fn parse(raw: &str) -> Option<Parsed> {
 /// Whether a plain `<video>` plays it: what the pop-out can hold.
 pub fn native(media_type: &str, url: &str) -> bool {
     media_type == "direct"
-        && Url::parse(url).is_some_and(|u| {
-            !adaptive(&u.path) && !adaptive(&format!("/{}", u.hash.as_deref().unwrap_or("")))
-        })
+        && Url::parse(url)
+            .is_some_and(|u| !adaptive(&u.path) && !adaptive(&format!("/{}", u.hash.as_deref().unwrap_or(""))))
 }
 
 const MAX_START_S: f64 = 86_400.0;

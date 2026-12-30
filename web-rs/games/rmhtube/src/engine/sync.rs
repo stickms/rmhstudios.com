@@ -136,7 +136,7 @@ pub fn plan(input: &PlanInput) -> Plan {
     }
     let hard = if input.can_nudge { HARD_TOLERANCE_NUDGE_S } else { HARD_TOLERANCE_S };
     if input.force || abs > hard {
-        let lead = if state.playing { input.seek_lead_s.max(0.0).min(MAX_SEEK_LEAD_S) * room_rate } else { 0.0 };
+        let lead = if state.playing { input.seek_lead_s.clamp(0.0, MAX_SEEK_LEAD_S) * room_rate } else { 0.0 };
         let to = sample.seekable_end.map_or(target + lead, |end| (target + lead).min(end));
         return Plan::Seek { to, drift, lead: to - target };
     }
@@ -158,7 +158,7 @@ pub fn plan(input: &PlanInput) -> Plan {
         return Plan::Settled { rate: room_rate, drift };
     }
     if input.can_nudge {
-        let amount = (abs * 0.25).max(NUDGE_RATE).min(MAX_NUDGE_RATE);
+        let amount = (abs * 0.25).clamp(NUDGE_RATE, MAX_NUDGE_RATE);
         let rate = room_rate * if drift > 0.0 { 1.0 + amount } else { 1.0 - amount };
         return Plan::Rate { rate, drift };
     }
@@ -185,7 +185,7 @@ pub fn observe(previous: f64, current: f64, elapsed_ms: f64, rate: f64, playing:
 }
 
 pub fn refine_lead(current: f64, lead_used: f64, drift_after: f64, room_rate: f64) -> f64 {
-    let measured = ((lead_used - drift_after) / rate_or_one(room_rate)).max(0.0).min(MAX_SEEK_LEAD_S);
+    let measured = ((lead_used - drift_after) / rate_or_one(room_rate)).clamp(0.0, MAX_SEEK_LEAD_S);
     if current == 0.0 { measured } else { current * 0.6 + measured * 0.4 }
 }
 

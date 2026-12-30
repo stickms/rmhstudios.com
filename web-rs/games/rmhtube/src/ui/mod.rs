@@ -147,12 +147,23 @@ pub struct Stage {
     next: u32,
     polls: u32,
     clock: f64,
+    /// A room was asked for here, so what the hub says of one is where to go.
+    asked: bool,
+    /// The browser is on its way to a room: what the hub still says of it is the room page's to hear.
+    leaving: bool,
+    /// The room this device last went to from here ([`WENT`]).
+    went: Option<String>,
 }
+
+/// Remembered on the way into a room. React's landing is in the same app as its room and leaves a room that it is come
+/// back to from; here the way back is another document.
+const WENT: &str = "rmhtube:went";
 
 /// Events of the hub (`lib/rmhtube/events.ts`).
 mod c2s {
     pub const CREATE: &str = "rmhtube:room:create";
     pub const JOIN: &str = "rmhtube:room:join";
+    pub const LEAVE: &str = "rmhtube:room:leave";
     pub const BROWSE: &str = "rmhtube:room:browse";
     pub const CHECK_HISTORY: &str = "rmhtube:room:check_history";
 }
@@ -183,7 +194,11 @@ struct Failed {
 fn encode(id: &str) -> String {
     id.bytes()
         .map(|b| {
-            if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { char::from(b).to_string() } else { format!("%{b:02X}") }
+            if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+                char::from(b).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
         })
         .collect()
 }
@@ -215,7 +230,8 @@ impl Stage {
         }
     }
 
-    fn join(cx: &mut Cx<Msg>, room: &str) {
+    fn join(&mut self, cx: &mut Cx<Msg>, room: &str) {
+        self.asked = true;
         cx.emit(c2s::JOIN, &RoomId { room_id: room });
     }
 
@@ -235,9 +251,22 @@ impl Stage {
         }
         match name {
             "rmhtube:room:created" | "rmhtube:room:state_snapshot" => {
-                if let Some(room) = json::read::<Named>(data) {
-                    cx.go(&["/rmhtube/", &encode(&room.room_id)].concat());
+                let Some(room) = json::read::<Named>(data) else { return };
+                if self.leaving {
+                    return;
                 }
+                if !self.asked && self.went.as_deref() == Some(&room.room_id) {
+                    cx.emit(c2s::LEAVE, &Nothing {});
+                    cx.forget(WENT);
+                    self.went = None;
+                    return;
+                }
+                // Asked or not, the hub has this member in that room: React goes there too.
+                cx.store(WENT, &room.room_id);
+                self.went = Some(room.room_id.clone());
+                self.leaving = true;
+                self.asked = false;
+                cx.go(&["/rmhtube/", &encode(&room.room_id)].concat());
             }
             "rmhtube:room:browse_result" => {
                 if let Some(found) = json::read::<Rooms<PublicRoom>>(data) {
@@ -320,7 +349,9 @@ impl Stage {
             (_, Some("TOO_SOON")) => t.s("error-too-soon", "Pick a time at least 15 minutes from now.").into(),
             (_, Some("TOO_FAR")) => t.s("error-too-far", "Pick a time within the next 30 days.").into(),
             (_, Some("HOST_LIMIT")) => t.s("error-host-limit", "You already have 5 upcoming parties.").into(),
-            (_, Some("DAILY_LIMIT")) => t.s("error-daily-limit", "You can schedule 5 parties a day. Try again tomorrow.").into(),
+            (_, Some("DAILY_LIMIT")) => {
+                t.s("error-daily-limit", "You can schedule 5 parties a day. Try again tomorrow.").into()
+            }
             (_, Some("FORBIDDEN")) => t.s("error-forbidden", "Only the host can change this party.").into(),
             (_, Some("CLOSED")) => t.s("error-closed", "This party is closed.").into(),
             _ => t.s("error-generic", "Could not save the party. Try again.").into(),
@@ -364,6 +395,9 @@ impl Game for Stage {
             next: 0,
             polls: 0,
             clock: cx.clock,
+            asked: false,
+            leaving: false,
+            went: start.read(WENT),
         }
     }
 
@@ -371,8 +405,9 @@ impl Game for Stage {
         self.clock = cx.clock;
         match msg {
             Msg::Live(Live::Connected { .. }) => {
+                // A page the browser kept and brought back dials anew.
                 self.status = Status::Connected;
-                // Another tab may have written since.
+                self.leaving = false;
                 self.browse(cx);
                 self.polls += 1;
                 cx.later(10_000.0, Msg::Poll(self.polls));
@@ -388,20 +423,23 @@ impl Game for Stage {
                 }
             }
             Msg::Browse => self.browse(cx),
-            Msg::Create => cx.emit(c2s::CREATE, &Nothing {}),
+            Msg::Create => {
+                self.asked = true;
+                cx.emit(c2s::CREATE, &Nothing {});
+            }
             Msg::Code(code) => self.code = code.to_uppercase().chars().take(6).collect(),
             Msg::SubmitJoin => {
                 let code = self.code.trim().to_uppercase();
                 if code.len() == 6 {
-                    Self::join(cx, &code);
+                    self.join(cx, &code);
                 } else {
                     let text = use_t("c-rmhtube").s("room-code-length", "Room code must be 6 characters");
                     self.toast(cx, "warning", text.into());
                 }
             }
-            Msg::Join(room) => Self::join(cx, &room),
+            Msg::Join(room) => self.join(cx, &room),
             Msg::Pick(room) => {
-                Self::join(cx, &room);
+                self.join(cx, &room);
                 self.code = room;
             }
             Msg::Favorite(room) => {
@@ -449,8 +487,8 @@ impl Game for Stage {
                         }
                     }
                 } else {
-                    let fallback = use_t("tube-subscriptions")
-                        .s("error-toggle", "Could not update your subscription. Try again.");
+                    let fallback =
+                        use_t("tube-subscriptions").s("error-toggle", "Could not update your subscription. Try again.");
                     let text = Self::refusal(&answer, fallback);
                     self.toast(cx, "error", text);
                 }
