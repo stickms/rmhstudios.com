@@ -319,11 +319,18 @@ describe.skipIf(process.env.WEB_RS === "0")("the API in Rust", () => {
         for (const reader of one.readers ?? READERS)
           for (const path of pathsOf(one))
             for (const body of bodiesOf(one))
-              await same(
-                one,
-                { method: methodOf(one), path, cookie: cookies[reader], body },
-                `as ${reader}`,
-              );
+              for (const headers of [{}, ...(one.headers?.(world) ?? [])])
+                await same(
+                  one,
+                  {
+                    method: methodOf(one),
+                    path,
+                    cookie: cookies[reader],
+                    body,
+                    headers,
+                  },
+                  `as ${reader} ${JSON.stringify(headers)}`,
+                );
       });
 
       it("knows a reader only by a session that is whole and theirs", async () => {

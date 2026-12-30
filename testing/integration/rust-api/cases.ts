@@ -23,6 +23,8 @@ export interface Case {
   paths: string[] | ((world: World) => string[]);
   /** For a write: the bodies to send to each path, wrong ones too. A text is sent as it is. */
   bodies?: unknown[] | ((world: World) => unknown[]);
+  /** What else a request may carry: each path is also asked with each of these. */
+  headers?: (world: World) => Record<string, string>[];
   /** Run before each request, on each side: puts the rows back that the request will change. */
   before?: (world: World) => Promise<void>;
   /** For a write: queries for all rows it may have touched, in a fixed order. Both sides must leave the same. */

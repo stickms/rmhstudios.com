@@ -1,7 +1,8 @@
 //! Which posts a viewer may see (`lib/moderation.server.ts`, `lib/feed/audience.server.ts`). Every read of posts goes
 //! through here. When it cannot be found out who is blocked, the read fails and shows nothing.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -139,6 +140,33 @@ pub fn discoverable(sql: &mut Sql, p: &str) {
         r#" and ({p}."communityId" is null
             or {p}."communityId" not in (select id from community where "delistedAt" is not null))"#
     ));
+}
+
+/// `leaderboardHiddenUserIds`: who is on no public board, for having said so, for a ban, or because their account is
+/// about to be deleted.
+pub async fn hidden_from_boards(app: &App) -> Result<Arc<Vec<String>>, Fail> {
+    const MOST: usize = 5000;
+    let load = async || {
+        let left = r#"select "userId" from user_profile where "hideFromLeaderboards" order by id limit $1"#;
+        let gone = r#"select id from "user" where "bannedUntil" > $1 or "deletionScheduledAt" is not null
+            order by id limit $2"#;
+        let (now, most) = (At::now(), MOST as i64);
+        let args: [&dyn Arg; 2] = [&now, &most];
+        let (left, gone) = tokio::try_join!(
+            app.db.all("userProfile.offBoards", left, &args[1..]),
+            app.db.all("user.offBoards", gone, &args),
+        )?;
+        let mut ids: Vec<String> = Vec::new();
+        let mut seen = HashSet::new();
+        for row in left.iter().chain(&gone) {
+            let id: String = row.try_get(0)?;
+            if ids.len() < MOST && seen.insert(id.clone()) {
+                ids.push(id);
+            }
+        }
+        Ok(ids)
+    };
+    app.cache.get("leaderboard:hidden-users", Keep::ms(60_000).here(), load).await
 }
 
 /// The words a viewer does not want to read, in small letters, and when the next of them may be read again.

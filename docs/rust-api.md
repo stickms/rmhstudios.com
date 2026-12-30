@@ -124,6 +124,9 @@ You need not write what every endpoint gets by itself: five readers (nobody, a m
 one), cookies that are forged, swapped, over or ended, requests from other sites, bodies that are no JSON or too long,
 `If-None-Match`, `HEAD`, a used-up limit counted across both servers, and values read out of the other server's cache.
 
+`headers` asks each path again with a header of its own, such as a token. One endpoint may have several cases.
+`insert(db, table, rows)` (`insert.ts`) writes rows as JSON has them, enums and lists too.
+
 An `unstable` field is not compared. Name one only with the reason beside it.
 
 ## What is there
@@ -137,6 +140,7 @@ An `unstable` field is not compared. Name one only with the reason beside it.
 | `db.rs`, `redis.rs`            | Postgres and Redis under the limits of `lib/db.server.ts` and `lib/redis.server.ts`          |
 | `cache.rs`, `idempotency.rs`   | `cached()` and its channel. `Idempotency-Key`                                                |
 | `valid.rs`, `js.rs`            | Reading a body and a query as Zod does. JSON, dates, numbers and text as JavaScript has them |
+| `catalog.rs`, `ranking.rs`     | The shop, the themes and the titles as the build knows them. The order of creations          |
 | `reply.rs`, `fail.rs`, `id.rs` | Answers, refusals, ids                                                                       |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
