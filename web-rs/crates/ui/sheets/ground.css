@@ -1,22 +1,20 @@
-/* The ground of every page: one colour over the whole window and a drawing in two tones of it (`src/ground.rs`).
-   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
-   - Michelangelus (https://michelangelus.studiogusto.com): the whole window is one screen of two inks. Taken: the ground
-     is a colour and its drawing is made of the same ink, never a picture behind a page.
-   - MODE. (https://mode.calmtechpro.com): flat shapes far larger than the window behind plain content. Taken: the scale.
-   - Creative Design Masters (https://www.creativedesignmasters.it): one mark repeated, thick at the edges, gone where
-     the reading is. Taken: the drawing gathers at the outer edge and the foot.
-   Cost: one still layer the size of the window, drawn once. Nothing on it moves.
+/* The ground of every page: one colour over the whole window, and the page's own look at the space all pages share
+   (`src/fibres.rs`, docs/design/epoch.md, which names the references).
+   Cost: one still layer the size of the window, drawn once. While a page takes another's place a worker draws it on a
+   canvas of its own (lib/planet/space), and stops with the last frame.
    Colour: one of the theme's own (--site-glow-1..4 or the accent, app/globals/tokens-themes.css), whatever the theme.
    Contrast: every tone is mixed from the reader's own ground, close to it, and the quiet ink is mixed darker to match
    (testing/e2e/rust-pages.mjs holds 4.5:1 on all three). */
 /* The document alone: a control may have a `data-set` of its own, and would be painted as a page. */
-:where(html)[data-set]{
+:where(html,.space-ink)[data-set]{
   /* One of the theme's own colours, turned a little for the page: another theme, other grounds. */
   --set-hue:oklch(from var(--set-glow,var(--site-accent)) .6 min(calc(c*1.2),.17) calc(h + var(--set-turn,0)));
   --set:oklch(from var(--set-hue) var(--site-ground-l,.796) min(c,var(--set-c,.13)) h);
   --ground:color-mix(in oklab,var(--site-bg) 58%,var(--set));
   --ground-1:color-mix(in oklab,var(--ground) 82%,var(--set));
   --ground-2:color-mix(in oklab,var(--ground) 66%,var(--set));
+  /* The threads: a light of the page's own colour. */
+  --ground-lit:oklch(from var(--ground) calc(l + var(--ground-lift,.085)) calc(c*.8) calc(h + 14));
   /* Words and marks in these stand on the ground too. */
   --on-accent:color-mix(in oklab,var(--site-accent) 82%,var(--site-text));
   --on-danger:color-mix(in oklab,var(--site-danger) 74%,var(--site-text));
@@ -39,6 +37,9 @@
   --on-success:color-mix(in oklab,var(--site-success) 64%,var(--site-text));
   --on-warning:color-mix(in oklab,var(--site-warning) 74%,var(--site-text));
 }
+/* The probe that reads another page's inks stands in this page, and would inherit this page's choice for what that one
+   leaves open. */
+:where(.space-ink[data-set]){--set-glow:initial;--set-turn:initial;--set-c:initial}
 /* A page of a thing with a colour (a game, a tag, a member's profile) has that colour, unless the reader chose a theme. */
 [data-own-ground]:not([data-user-theme]){--set-hue:oklch(.6 .17 var(--own-h));--set-c:var(--own-c)}
 /* In a chosen theme what draws its hue from a name draws one of the theme's instead. */
@@ -89,18 +90,42 @@ html[data-set] body{
   --site-warning:var(--on-warning);
   background-color:var(--ground);
 }
-.set-ground{position:absolute;z-index:-1;inset:0 0 auto;width:100%;height:min(100%,52rem);pointer-events:none;mask-image:linear-gradient(transparent,#000 5rem calc(100% - 16rem),transparent)}
-.set-ground .g0{fill:var(--ground)}
-.set-ground .g1{fill:var(--ground-1)}
-.set-ground .g2{fill:var(--ground-2)}
-.set-ground .l1,.set-ground .l2{fill:none;stroke:var(--ground-1)}
-.set-ground .l2{stroke:var(--ground-2)}
-.set-ground .hole{fill:none;stroke:var(--ground)}
+/* What a page is made of is cut from the globe's glass: the space shows through, light runs along the top edge and the
+   page's colour gathers at the foot. No blur, which is paid on every frame the space moves. What floats over a page, or
+   sticks to the window while the page goes by under it, has something to hide and stays whole. */
+html[data-set] :is(.site-main,.site-margin){
+  --site-surface:color-mix(in oklab,var(--on-surface) 60%,transparent);
+  --lq-plate:
+    inset 0 0 0 1px oklch(1 0 0/calc(var(--site-ground-l,.8)*1.15 - .4)),
+    inset 0 1.5px 0 oklch(1 0 0/calc(var(--site-ground-l,.8)*1.7 - .47)),
+    inset 0 -14px 28px -18px color-mix(in oklab,var(--set) 60%,transparent),
+    0 18px 40px -26px color-mix(in oklab,var(--set-hue) 60%,oklch(0 0 0));
+}
+html[data-set] :is(.site-main,.site-margin) :is([popover],dialog,[role=dialog],[role=listbox],.surface-overlay,.sticky,.lib-explorer,.mq-slim,.door-bar,.ss-save,.tl-table th,[data-solid]){
+  --site-surface:var(--on-surface);
+}
+/* On a phone a set's title is a poster too, as large as its line holds (`layout::poster`). */
+@media (max-width:639px){.site-main h1[style*="--w"]:not(.t-title){font-size:min(calc(90cqi/var(--w)),6rem)}}
+/* The canvas takes the drawing's place, and says to its worker what the inks are. */
+.set-ground,.space{position:absolute;z-index:-1;inset:0 0 auto;width:100%;height:min(100%,100lvh);pointer-events:none}
+.space{color:var(--ground);border:0 solid;border-top-color:var(--set);border-bottom-color:var(--ground-lit)}
+html:not([data-set]) .set-ground{display:none}
+.set-ground{fill:none;mask-image:linear-gradient(#000 calc(100% - 16rem),transparent)}
+.set-ground .fr{stroke:var(--set);opacity:.3}
+.set-ground :is(.fl,.ft){stroke:var(--ground-lit)}
+.set-ground .fl{opacity:.45}
+.set-ground .ft{opacity:.9}
 [dir=rtl] .set-ground{transform:scaleX(-1)}
-/* A large window: the drawing stands still behind the page. iOS keeps it on the page (the bar contract). */
-@media (min-width:1024px){html:not(.ios-webkit) .set-ground{position:fixed;inset:0;height:100%;mask-image:none}}
-@media (forced-colors:active),(prefers-contrast:more),print{.set-ground{display:none}}
-@media (max-width:1023.98px){.set-ground{opacity:.7}}
+/* A visit that begins on Home sees the space born, out of the same point as the title's letters (home-orbit.css). */
+@keyframes space-born{from{scale:.02;rotate:-70deg}}
+[data-set=home]:not([data-jelly-motion=still]) .set-ground{transform-origin:50% 8rem;animation:space-born 1.5s cubic-bezier(.16,1,.3,1)}
+html:not([data-space]) .space,[data-space] .set-ground{visibility:hidden}
+/* A page swings in on the planet's arm (lib/planet/space/space.ts): what stands out of the window meanwhile is not to be
+   scrolled to. */
+html[data-set]{overflow-x:clip}
+/* A large window: the space stands still behind the page. iOS keeps it on the page (the bar contract). */
+@media (min-width:1024px){html:not(.ios-webkit) :is(.set-ground,.space){position:fixed;inset:0;height:100%;mask-image:none}}
+@media (forced-colors:active),(prefers-contrast:more),print{.set-ground,.space{display:none}}
 
 /* A page sent before its lists are in (`Page::early`): its own title and controls, still blocks for the rest. */
 .waits{display:grid;gap:var(--lq-gap);min-width:0}

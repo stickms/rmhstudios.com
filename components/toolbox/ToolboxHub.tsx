@@ -9,7 +9,6 @@ import { SearchField } from '@/components/ui/search-field';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { usePinnedTools } from '@/components/toolbox/use-pinned-tools';
 import { TOOL_CATEGORIES, TOOLS, matchesToolQuery, type ToolEntry } from '@/lib/toolbox/catalog';
-import { ToolboxSidebarTabs } from '@/components/toolbox/ToolboxSidebarTabs';
 
 /**
  * `/tools` — the Toolbox hub. Every tool as a row on a rule, grouped by category,
@@ -19,9 +18,8 @@ import { ToolboxSidebarTabs } from '@/components/toolbox/ToolboxSidebarTabs';
  *
  * A visitor can pin the tools they use most: each row has a pin button, and the
  * pinned tools are listed first, in the order they were pinned (kept on the device,
- * `use-pinned-tools`), and listed under "Toolbox" in the sidebar too
- * (`ToolboxSidebarTabs`). The Toolbox itself is added to the sidebar in
- * Settings → Layout, not from this page (owner, 2026-12-18).
+ * `use-pinned-tools`). The Toolbox itself is added to the sidebar in Settings →
+ * Layout, not from this page (owner, 2026-12-18).
  *
  * A tile's pin sits inside the tile, at its end, and the tile's hover fill covers
  * both, so the fill never stops short of the pin (owner, 2026-12-18).
@@ -58,7 +56,6 @@ export function ToolboxHub() {
           'Small, private utilities that run on your device. The media downloader and the AI helpers you start yourself use the server, and each says what it sends.',
       })}
     >
-      <ToolboxSidebarTabs />
       <div className="flex flex-col gap-6 pt-4 pb-12">
         <SearchField
           value={query}

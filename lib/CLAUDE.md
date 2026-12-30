@@ -101,8 +101,9 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   that aren't everywhere (Web Audio — **always** go through `getAudioContext()`, never `new AudioContext()` — plus
   haptics, idle callbacks, wake lock, fullscreen, WebGL detection). `app-toast.ts` is the toast store for the
   full-screen apps.
-- **The planet:** `planet/` is the navigation both editions run ([how it works](../docs/design/navigation.md)).
-  `fluid.ts` (springs, rubber band, a ripple) is the older sphere's; the pages with globes of their own use it.
+- **The globe and the space:** `planet/` is the navigation and the way from page to page, run by both editions
+  ([navigation](../docs/design/navigation.md), [the epoch](../docs/design/epoch.md)). `planet/space/worker.ts` draws, the
+  compositor moves the names, and nothing there has a loop on the page's own thread.
   `lib/low-end.ts` is the separate capability read (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM;
   it is never a class on `<html>` (`lib/__tests__/no-perf-lite.test.ts`). The Motion setting (`lib/appearance/prefs.ts`:
   `motionStill()`, `html[data-jelly-motion='still']`) stops everything that moves by itself, the games' ambient canvases

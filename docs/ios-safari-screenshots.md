@@ -5,10 +5,10 @@ browser in most agent sandboxes) has no such bars, so an emulated iPhone cannot 
 thing, from the cloud, with no device.
 
 **Use it for:** anything that touches what iOS tints its bars from. That is the root, `body` and page ground colour or
-background-image, `theme-color`, a `position: fixed` layer at a screen edge, the planet and its veil, a theme's gradient
-wash. The static contract is `lib/__tests__/ios-edge-contract.test.ts` (CLAUDE.md "iOS Safari bars"); the contract says
-what must hold, the screenshots show whether it looks right. **Do not call an iOS-bars change done on the contract test
-alone**: it passed while the strips were white.
+background-image, `theme-color`, a `position: fixed` layer at a screen edge, the globe, a theme's gradient wash. The
+static contract is `lib/__tests__/ios-edge-contract.test.ts` (CLAUDE.md "iOS Safari bars"); the contract says what must
+hold, the screenshots show whether it looks right. **Do not call an iOS-bars change done on the contract test alone**:
+it passed while the strips were white.
 
 ## Run it
 
@@ -22,7 +22,7 @@ artifacts, and read the PNGs with `actions_get` `download_workflow_run_artifact`
 Inputs:
 
 - `routes` (default `/,/terms`)
-- `open_globe` (default on): tap the planet's moon and shoot it open, needs `idb`, best effort
+- `open_globe` (default on): tap the globe and shoot it open, needs `idb`, best effort
 - `theme` (default `paper`; `none` skips): also shoot with that official bought theme applied, so its gradient wash is
   on the page. Any key of `OFFICIAL_SITE_THEMES` in `lib/themes/official.ts`
 - `runner`, `device`
@@ -36,7 +36,7 @@ route and uploads the PNGs as the artifact `ios-safari-screenshots`:
 - `<route>-light.png`, `<route>-dark.png`: the site's own Day and Night
 - `<route>-<mode>-bottom.png`: scrolled to the bottom of the page (needs `idb`): the strip behind the tab bar is outside
   the document, so this is where a wash that ends at the document's last pixel shows as a seam
-- `<route>-<mode>-globe-open.png`: the same with the planet out
+- `<route>-<mode>-globe-open.png`: the same with the globe out
 - `theme-<id>-<route>-light.png` (and `-globe-open`): the bought theme
 
 To run it by hand on a Mac: build, start the server on 7005, then

@@ -29,6 +29,7 @@ pub fn PageLayout(
     children: Children,
 ) -> impl IntoView {
     let t = use_t("feed");
+    let width = poster(&title);
     let described = description.as_ref().is_some_and(|text| !text.is_empty()).then_some("page-description");
     view! {
         <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
@@ -49,7 +50,7 @@ pub fn PageLayout(
                     })}
                 <div class="page-heading__content">
                     <div class="min-w-0">
-                        <h1 class="t-title" dir=user_text.then_some("auto")>
+                        <h1 class="t-title" dir=user_text.then_some("auto") style=width>
                             <span class="block min-w-0 break-words">{title}</span>
                         </h1>
                         {description
@@ -120,4 +121,31 @@ pub fn SkeletonLine(width: &'static str) -> impl IntoView {
             style=format!("inline-size:{width}")
         ></div>
     }
+}
+
+/// How wide a letter of the heading face is, in ems, near enough. As in `lib/title-ems.ts`.
+fn em(letter: char) -> f64 {
+    match letter {
+        '\u{2e80}'.. => 1.02,
+        '\u{400}'..'\u{530}' => 0.64,
+        'i' | 'I' | 'j' | 'l' | 't' | 'f' | 'r' | '.' | '\'' | ' ' => 0.36,
+        _ if letter.is_uppercase() => 0.71,
+        _ => 0.57,
+    }
+}
+
+/// Scripts whose letters join, or sit on one another (Arabic, Hindi): a line of them stays in one piece.
+pub fn joined(text: &str) -> bool {
+    text.contains(|c: char| ('\u{590}'..'\u{e00}').contains(&c))
+}
+
+/// How wide a title is, in ems. The stylesheet gives the title the largest size at which it fits its column (`--w`,
+/// `components/feed/feed/base.css`), in the server's HTML, before a script or a font is here.
+pub fn title_ems(text: &str) -> f64 {
+    if joined(text) { text.chars().count() as f64 * 0.5 } else { text.chars().map(em).sum() }
+}
+
+/// What a page's title says to the stylesheet: how wide it is.
+pub fn poster(title: &str) -> String {
+    format!("--w:{:.2}", title_ems(title))
 }

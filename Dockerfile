@@ -603,10 +603,11 @@ FROM rust-chef AS rust-planner
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 RUN cargo chef prepare --recipe-path recipe.json
-# The site's stylesheets the pages compile in, for both builds below. ci-checks.yml's `web-rs` job checks out the same
+# The site's stylesheets the pages compile in and the views of the space, for both builds below. ci-checks.yml's `web-rs` job checks out the same
 # (scripts/web-rs/__tests__/web-rs.test.ts).
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
+COPY lib/planet/space/views.json /src/lib/planet/space/
 
 FROM rust-chef AS rust-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json

@@ -29,7 +29,7 @@ import { SurpriseButton } from '@/components/discovery/SurpriseButton';
 import { exploreHref, NodeLink, sectionFromHash, useHubLabels } from '@/components/explore/ExploreIndex';
 import { ExploreNebula } from '@/components/explore/nebula/ExploreNebula';
 import { nebulaAtRest } from '@/components/explore/nebula/ref';
-import { ExploreSections, ExploreSidebarIndex } from '@/components/explore/ExploreSections';
+import { ExploreSections } from '@/components/explore/ExploreSections';
 import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { NoMargin } from '@/components/shell/NoMargin';
@@ -258,11 +258,6 @@ export function ExploreColumn({
   return (
     <div className="explore-column">
       <NoMargin />
-      <ExploreSidebarIndex
-        views={views.filter(({ id }) => id !== OVERVIEW)}
-        current={shown}
-        query={hasQuery ? query : ''}
-      />
       {/* Tabs first, then the field — the shared page order (`PageTabs`). The
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}

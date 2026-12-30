@@ -62,6 +62,7 @@ import { dirFor, DEFAULT_LOCALE, LOCALES, type Locale } from '@/lib/i18n/config'
 import { localeCoreResources, localePageResources, preloadLocale } from '@/lib/i18n/resources.server';
 import { stripUrlLocale, urlLocaleOf } from '@/lib/i18n/url-locale';
 import type { LocaleDocument } from '@/components/i18n/document-locale';
+import { groundOf } from '@/lib/planet/space/sets';
 import { optionalStringParam } from '@/lib/route/server-fn-input';
 
 /**
@@ -430,10 +431,16 @@ function RootDocument({ children }: { children: ReactNode }) {
   } catch {
     // shell component cannot access loader data — inline guard handles correction
   }
+  // The colour of the ground a page of the site stands on (components/shell/Ground.tsx). A full-screen app has its own.
+  const ground = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.routeId.startsWith('/_site')) ? groundOf(state.location.pathname) : undefined,
+  });
   return (
     <html
       lang={locale}
       dir={dirFor(locale)}
+      data-set={ground}
       // The reader's faces (app/fonts/choice-rules.css maps these to --site-font-*); a default is expressed by absence.
       data-font-main={fonts.main === DEFAULT_FONTS.main ? undefined : fonts.main}
       data-font-reading={fonts.reading === DEFAULT_FONTS.reading ? undefined : fonts.reading}

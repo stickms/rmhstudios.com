@@ -152,6 +152,15 @@ html[data-jelly-motion='still'] .tl-lifted {
   .tl-io {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+  /* A table of numbers takes the wider share, so its last column is not cut off. */
+  .tl-io:has(.tl-table) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  /* Beside many fields what they make stays in sight. */
+  .tl-io:has(.tl-preview, .tl-flex) > .tl-out {
+    position: sticky;
+    top: 1rem;
+  }
   /* Beside a long table the fields stay in reach. */
   .tl-io:has(.tl-table) > .tl-in {
     position: sticky;
@@ -454,4 +463,125 @@ section.tl-dial .tl-big {
   .tl-in {
     border: 1px solid CanvasText;
   }
+}
+
+/* Colours and what is made with CSS. The swatches and previews are the reader's own colours, not the drawer's. */
+.tl-pair {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+}
+.tl-colour {
+  display: flex;
+  gap: 0.5rem;
+}
+.tl-work .tl-colour input[type='color'] {
+  width: 3.5rem;
+  flex: none;
+  padding: 0.25rem;
+}
+.tl-work input[type='color'] {
+  cursor: pointer;
+  padding: 0.25rem;
+}
+.tl-swatches {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+}
+.tl-swatches li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.tl-swatches li > [aria-hidden] {
+  height: 3rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+.tl-chip {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+.tl-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-card);
+}
+.tl-sample :is(h2, p) {
+  color: inherit;
+}
+.tl-checks [data-o] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: inherit;
+}
+.tl-checks [data-o] svg {
+  width: 1rem;
+  height: 1rem;
+}
+.tl-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.tl-layers .tl-part {
+  padding: 0;
+}
+.tl-stop {
+  display: grid;
+  gap: 0.75rem;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.tl-preview,
+.tl-flex {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  padding: 1.5rem;
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+.tl-preview > div {
+  width: 7rem;
+  height: 7rem;
+  background: var(--site-bg-subtle);
+}
+.tl-preview > [data-preview='radius'] {
+  border: 2px solid currentColor;
+}
+.tl-flex {
+  place-items: stretch;
+  overflow: hidden;
+  padding: 0.5rem;
+}
+.tl-flex > div {
+  display: flex;
+  min-width: 0;
+}
+.tl-flex > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  font: 0.75rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--site-bg-subtle);
+  border: 1px solid var(--site-border);
+}
+
+/* Success and danger as words, drawn toward the text colour: a bought theme's own green gives 4:1 on a card. */
+.tl-root .text-site-success {
+  color: color-mix(in oklab, var(--site-success) 70%, var(--site-text));
+}
+.tl-root .text-site-danger {
+  color: color-mix(in oklab, var(--site-danger) 70%, var(--site-text));
 }

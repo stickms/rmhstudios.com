@@ -14,12 +14,12 @@
 //   report   WebGL contexts created and Workers constructed are printed, not asserted. Steel B3 capped them at one
 //            and none; a design may use more and states their cost in its pull request (SR3).
 // Then with motion allowed, on `/`:
-//   rest     the planet settles and stops too: nothing on Home asks for a frame once its opening is over
+//   rest     the globe settles and stops too: nothing on Home asks for a frame once its opening is over
 // Then at 390 x 844, on `/`, under Still:
-//   planet   the moon is a button with aria-expanded=false that controls a nav; a tap brings the planet out
-//            (aria-expanded flips, data-open is set, every place is in view, 44px, on one circle, the open one named);
-//            Escape sends it back and focus returns to the button; then frames stop (nothing pending or requested)
-// Then the scroll budget, on `/` (the sidebar and the planet ride every scroll):
+//   globe    it is a button with aria-expanded=false that controls a nav; a tap opens it
+//            (aria-expanded flips, data-open is set, every place is in view, one under the other);
+//            Escape closes it and focus returns to the button; then frames stop (nothing pending or requested)
+// Then the scroll budget, on `/` (the space turns with every scroll):
 //   budget   a scripted scroll, always asserted: at most 2% of frames dropped (a delta over 25 ms, i.e. a missed 60 Hz
 //            vsync and then some) and p95 <= 18 ms at 1280 x 800; at 390 x 844 under 4x CPU throttling, at most 5%
 //            dropped and p95 <= 22 ms. p95 alone at 16.7 ms is the vsync quantum itself, which ordinary rAF jitter
@@ -151,7 +151,7 @@ try {
     await context.addInitScript(instrument);
     const page = await context.newPage();
     await page.goto(BASE + route, { waitUntil: 'load' });
-    // The planet's script loads at idle; its first frames, the page's opening and its data come with it.
+    // The globe's script loads at idle; its first frames, the page's opening and its data come with it.
     await page.waitForTimeout(4000);
     const rest = await sampleRest(page, WINDOW_MS);
     const stats = await page.evaluate(() => ({
@@ -167,7 +167,7 @@ try {
     await context.close();
   }
 
-  // ── The planet settles ─────────────────────────────────────────────────────
+  // ── The globe settles ─────────────────────────────────────────────────────
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await context.addInitScript(instrument);
@@ -183,7 +183,7 @@ try {
   }
 
   // ── The scroll budget ──────────────────────────────────────────────────────
-  // Restored 2026-12-08 (it went with the flyover pass): the shell's sidebar and the planet move
+  // Restored 2026-12-08 (it went with the flyover pass): the space and the globe turn
   // with every scroll, so a frame budget for scrolling the feed is held here.
   {
     const slack = Math.max(1, Number(process.env.SITE_REST_FRAME_SLACK) || 1);
@@ -250,7 +250,7 @@ try {
     }
   }
 
-  // ── The planet on a phone ──────────────────────────────────────────────────
+  // ── The globe on a phone ──────────────────────────────────────────────────
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -268,49 +268,49 @@ try {
     await page.waitForTimeout(350);
   }
 
-  const moon = page.locator('button[data-globe-button]');
-  assert.equal(await moon.count(), 1, 'one moon');
-  assert.equal(await moon.getAttribute('aria-expanded'), 'false', 'at rest: aria-expanded is false');
-  const controls = await moon.getAttribute('aria-controls');
+  const globe = page.locator('button[data-globe-button]');
+  assert.equal(await globe.count(), 1, 'one globe');
+  assert.equal(await globe.getAttribute('aria-expanded'), 'false', 'at rest: aria-expanded is false');
+  const controls = await globe.getAttribute('aria-controls');
   assert.ok(controls && (await page.locator(`nav[id="${controls}"]`).count()) === 1, 'aria-controls names the places nav');
-  const rest = await moon.boundingBox();
-  assert.ok(rest && rest.width >= 64 && Math.abs(rest.x + rest.width / 2 - 195) < 1.5, `the moon is in the middle (${JSON.stringify(rest)})`);
-  assert.ok(844 - (rest.y + rest.height) >= 12, 'the moon stands off the bottom edge');
-  log(`planet     moon ${rest.width}px, ${Math.round(844 - (rest.y + rest.height))}px above the bottom, aria-expanded=false`);
+  const rest = await globe.boundingBox();
+  assert.ok(rest && rest.width >= 64 && Math.abs(rest.x + rest.width / 2 - 195) < 1.5, `the globe is in the middle (${JSON.stringify(rest)})`);
+  assert.ok(844 - (rest.y + rest.height) >= 12, 'the globe stands off the bottom edge');
+  log(`globe      ${rest.width}px, ${Math.round(844 - (rest.y + rest.height))}px above the bottom, aria-expanded=false`);
 
-  await moon.tap();
+  await globe.tap();
   await page.waitForTimeout(1200);
-  assert.equal(await moon.getAttribute('aria-expanded'), 'true', 'a tap brings the planet out');
+  assert.equal(await globe.getAttribute('aria-expanded'), 'true', 'a tap opens it');
   assert.ok(await page.locator('.globe-nav[data-open]').count(), 'data-open is set');
-  const places = await page.locator(`nav[id="${controls}"] a.globe-nav__pin .globe-nav__pin-dot`).evaluateAll((all) =>
+  const places = await page.locator(`nav[id="${controls}"] a.globe-nav__pin`).evaluateAll((all) =>
     all.map((a) => {
       const box = a.getBoundingClientRect();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2, w: box.width, h: box.height, shown: Number(getComputedStyle(a).opacity) };
+      const word = a.querySelector('.globe-nav__pin-name').getBoundingClientRect();
+      return { top: box.top, foot: box.bottom, left: word.left, right: word.right, here: a.hasAttribute('aria-current') };
     }),
   );
   assert.ok(places.length >= 10, `every place is on it (found ${places.length})`);
-  const middle = { x: 195, y: (Math.min(...places.map((p) => p.y)) + Math.max(...places.map((p) => p.y))) / 2 };
-  const reach = places.map((p) => Math.hypot(p.x - middle.x, p.y - middle.y));
   for (const [i, p] of places.entries()) {
-    assert.ok(p.w >= 44 && p.h >= 44, `place ${i} is ${p.w}x${p.h}`);
-    assert.ok(p.x - p.w / 2 >= 0 && p.x + p.w / 2 <= 390 && p.y - p.h / 2 >= 0 && p.y + p.h / 2 <= 844, `place ${i} is in view`);
-    for (const q of places.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 40, `place ${i} has room round it`);
+    assert.ok(p.left >= 0 && p.right <= 390 && p.top >= 0 && p.foot <= 844, `place ${i} is in view`);
+    if (i) assert.ok(p.top >= places[i - 1].foot - 1, `place ${i} is below the one before it`);
+    // A finger slides along them, and the one under it comes up to its size (docs/design/navigation.md).
+    assert.ok(p.foot - p.top >= 24, `place ${i} is ${(p.foot - p.top).toFixed(0)}px high`);
   }
-  log(`planet     tap: aria-expanded=true, ${places.length} places ${Math.round(Math.min(...reach))} to ${Math.round(Math.max(...reach))}px from its middle, all in view`);
+  log(`globe      tap: aria-expanded=true, ${places.length} places, all in view`);
 
   await page.keyboard.press('Escape');
   await page.waitForTimeout(700);
-  assert.equal(await moon.getAttribute('aria-expanded'), 'false', 'Escape sends the planet back');
+  assert.equal(await globe.getAttribute('aria-expanded'), 'false', 'Escape closes it');
   assert.equal(await page.locator('.globe-nav[data-open]').count(), 0, 'data-open is gone');
-  assert.ok(await moon.evaluate((el) => el === document.activeElement), 'focus returns to the button');
-  log('planet     Escape: aria-expanded=false, focus back on the button');
+  assert.ok(await globe.evaluate((el) => el === document.activeElement), 'focus returns to the button');
+  log('globe      Escape: aria-expanded=false, focus back on the button');
 
   const after = await sampleRest(page, WINDOW_MS);
-  log(`planet     after close: rAF requested ${after.requested}, max pending ${after.maxPending}`);
-  assert.equal(after.requested, 0, `${after.requested} requestAnimationFrame calls after the planet went back`);
-  assert.equal(after.maxPending, 0, 'frames stop again after the planet goes back');
+  log(`globe      after close: rAF requested ${after.requested}, max pending ${after.maxPending}`);
+  assert.equal(after.requested, 0, `${after.requested} requestAnimationFrame calls after it closed`);
+  assert.equal(after.maxPending, 0, 'frames stop again after it closes');
   const stats = await page.evaluate(() => ({ contexts: window.__rest.contexts.length, workers: window.__rest.workers }));
-  log(`planet     webgl contexts ${stats.contexts}, workers ${stats.workers}`);
+  log(`globe      webgl contexts ${stats.contexts}, workers ${stats.workers}`);
   await phone.close();
   console.log('\nsite-rest: all checks passed');
 } catch (error) {

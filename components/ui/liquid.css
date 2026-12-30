@@ -4,8 +4,9 @@
 
    Everything is water in one of four states:
 
-     sheet     still water: a white surface with no box round it. Sheets of one list lie 3px apart on tight corners, as
-               one body; the one you point at beads up, its corners rounding to a drop (`--lq-cling`, `--lq-bead`).
+     sheet     the globe's glass laid flat: the page's space shows through (web-rs/crates/ui/sheets/ground.css). Sheets
+               of one list lie 3px apart on tight corners, as one body; the one you point at beads up, its corners
+               rounding to a drop (`--lq-cling`, `--lq-bead`).
      vessel    an outline to be filled: a button. The tide rises in it under the pointer, its surface curved, and the
                word turns to the ground's colour as it goes under.
      basin     a field: a sheet with a waterline along its foot (3:1), which darkens under the pointer.

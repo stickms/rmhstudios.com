@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Ellipsis, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useSession } from '@/components/Providers';
-import { currentSection, type SectionId } from './sections';
+import { currentSection } from './sections';
 import { ShellAccount } from './ShellAccount';
-import { usePathname, useRenderedPathname } from './shell-router-state';
+import { usePathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
-import { localSlotKey, placeSlotKey, useSidebarSlotRef } from './sidebar-slot';
+import { lay, standStyle, wide, type Item } from '@/lib/planet/globe/lay';
 import {
   ADMIN_PLACE,
   SIDEBAR_WORD_NAV_IDS,
@@ -22,22 +22,21 @@ import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 
 /**
- * The desktop sidebar, top to bottom: the studio's mark and name, then the places in groups, each an icon on a drop of the
- * planet and a word beside it (docs/design/navigation.md). By default the first group is the four section words (Feed,
- * Inbox, Explore, Create) and the rest are the places in three (play and read; buy and trade; what the studio builds). The
- * viewer can rearrange all of it in Settings → Layout (owner, 2026-12-18: "entirely customizable"): name, add and order
- * the groups, move any place into any group, hide any place (`sidebarSegments`, lib/sidebar-nav.ts).
+ * The desktop sidebar: the studio's mark and name, then every place as a name on the curve of the globe
+ * (docs/design/navigation.md), in groups. By default the first group is the four section words (Feed, Inbox, Explore,
+ * Create) and the rest are the places in three (play and read; buy and trade; what the studio builds). The viewer can
+ * rearrange all of it in Settings → Layout (owner, 2026-12-18: "entirely customizable"): name, add and order the groups,
+ * move any place into any group, hide any place (`sidebarSegments`, lib/sidebar-nav.ts).
  *
- * The stylesheet stands the links on the planet's curve, and lib/planet (started by GlobeNav) moves them with the water
- * and fits them to the window: what does not fit over the moon goes into a "More" row, a whole link at a time, except Feed
- * and the place on screen. Only a page's own index scrolls, and only when it is taller than the room those two leave it.
+ * Each row says where it stands and how large it is (`--y`, `--s`; lib/planet/globe/lay.ts), so the names are on the globe
+ * without any script, whatever their number. lib/planet (started by GlobeNav) moves them under a hand.
  *
  * Wherever the margin is not displayed (1024 to 1279, and a page with no margin), the brand row carries what the margin
  * would: search and the account (ShellAccount: the avatar opens the menu whose first item is "You", or "Sign in").
- * The studio's name gives them its room there, and stays the link's accessible name. They cost the places no height.
+ * The studio's name gives them its room there, and stays the link's accessible name.
  *
  * It is plain markup with links, so it is complete with scripting off (B1). Below 1024px it is not displayed
- * (site-shell.css) and the phone bar and the planet's moon navigate.
+ * (site-shell.css): the phone's globe navigates.
  */
 export function Sidebar() {
   const { t } = useTranslation('feed');
@@ -46,13 +45,6 @@ export function Sidebar() {
   const current = currentSection(pathname);
   const labels = useSectionLabels();
   const inbox = useInboxCount(Boolean(session));
-  // Under the place on screen: that page's own index (Explore's sections, the Toolbox's pinned tools), portalled in
-  // (./sidebar-slot). The rendered pathname, not the URL: the page that fills the slot stays mounted until the next one
-  // has loaded.
-  const renderedPath = useRenderedPathname();
-  const localKey = localSlotKey(renderedPath, currentSection(renderedPath));
-  const setLocalSlot = useSidebarSlotRef(localKey);
-
   const isAdmin = Boolean(
     (
       session?.user as
@@ -105,33 +97,35 @@ export function Sidebar() {
     const word = SIDEBAR_WORD_NAV_IDS.has(leaf.id) ? currentSection(leaf.href) : null;
     return word ? labels[word] : t(leaf.tKey, { defaultValue: leaf.label });
   };
-  // What a short window has no room for: it opens the planet, which carries every place (lib/planet shows the row then).
-  const more = (
-    <li key="more" data-place="more" className="site-sidebar__overflow" data-yield="" inert>
-      {/* ui-handrolled-ok: it is a place's row (site-shell.css), and lib/planet answers it, in both editions. */}
-      <button type="button" className="site-sidebar__link" data-planet-open="">
-        <Ellipsis aria-hidden />
-        <span className="site-sidebar__label">{t('shell-more-places', { defaultValue: 'More' })}</span>
-      </button>
-    </li>
+  const isHere = (leaf: NavLeaf): boolean => {
+    const word = SIDEBAR_WORD_NAV_IDS.has(leaf.id) ? currentSection(leaf.href) : null;
+    return word ? current === word : isNavLeafActive(pathname, leaf);
+  };
+  // Where each row stands on the globe, top to bottom (lib/planet moves them from there).
+  const places = groups.flatMap((group) => group.items);
+  const items = groups.flatMap((group, i): Item[] => [
+    ...(i > 0 || group.name ? [{ room: group.name ? 0.8 : 0.35 }] : []),
+    ...group.items.map((leaf) => ({ room: 1, wide: wide(wordFor(leaf)) })),
+  ]);
+  const at = places.findIndex(isHere);
+  const stands = lay(items, { here: at < 0 ? null : at, middle: false }).map(standStyle);
+  const starts = groups.map((_, i) =>
+    groups.slice(0, i).reduce((sum, group, n) => sum + group.items.length + (n > 0 || group.name ? 1 : 0), 0),
   );
 
   /**
-   * One group's rows: its head (the room over it, and its name when the viewer named it), then its places. A section word (Feed, Inbox,
-   * Explore, Create, Games) is lit for its whole section and says the section's own word; the place whose page is on
-   * screen carries that page's own index under it (./sidebar-slot). `broken` leaves room over it.
+   * One group's rows: its head (the room over it, and its name when the viewer named it), then its places. A section word
+   * (Feed, Inbox, Explore, Create) is lit for its whole section and says the section's own word.
    */
-  const renderGroup = (group: ResolvedSegment, broken: boolean) => {
-    const rows = group.items.map((leaf) => {
-      const section: SectionId | null = currentSection(leaf.href);
-      const word = SIDEBAR_WORD_NAV_IDS.has(leaf.id) ? section : null;
-      const active = word ? current === word : isNavLeafActive(pathname, leaf);
+  const renderGroup = (group: ResolvedSegment, order: number) => {
+    const broken = order > 0;
+    const headed = broken || Boolean(group.name);
+    const from = starts[order]!;
+    const rows = group.items.map((leaf, i) => {
+      const active = isHere(leaf);
       const count = leaf.badge === 'inbox' ? inbox : 0;
-      const Icon = leaf.icon;
-      const slotKey = placeSlotKey(leaf.href, section);
       const body = (
         <>
-          <Icon aria-hidden />
           <span className="site-sidebar__label">{wordFor(leaf)}</span>
           {count > 0 && (
             <span className="site-sidebar__count lq-badge">
@@ -148,7 +142,7 @@ export function Sidebar() {
         </>
       );
       return (
-        <li key={leaf.id} data-place={leaf.id}>
+        <li key={leaf.id} data-place={leaf.id} style={stands[from + (headed ? 1 : 0) + i]}>
           {leaf.external ? (
             <a href={leaf.href} className="site-sidebar__link">
               {body}
@@ -158,16 +152,16 @@ export function Sidebar() {
               {body}
             </Link>
           )}
-          {slotKey !== null && slotKey === localKey && <div ref={setLocalSlot} className="site-sidebar__local" />}
         </li>
       );
     });
-    if (!broken && !group.name) return rows;
+    if (!headed) return rows;
     // The group's head is a row of its own, so its room stays while any of its places do.
     return [
       <li
         key={`head:${group.id}`}
         className="site-sidebar__group"
+        style={stands[from]}
         data-break={broken ? '' : undefined}
         aria-hidden={group.name ? undefined : true}
       >
@@ -220,10 +214,7 @@ export function Sidebar() {
               defaultValue: 'Sections',
             })}
           >
-            <ul className="site-sidebar__list">
-              {renderGroup(lead, false)}
-              {others.length === 0 && more}
-            </ul>
+            <ul className="site-sidebar__list">{renderGroup(lead, 0)}</ul>
           </nav>
         )}
 
@@ -234,10 +225,7 @@ export function Sidebar() {
               defaultValue: 'More places',
             })}
           >
-            <ul className="site-sidebar__list">
-              {others.flatMap((group) => renderGroup(group, true))}
-              {more}
-            </ul>
+            <ul className="site-sidebar__list">{others.flatMap((group, i) => renderGroup(group, i + 1))}</ul>
           </nav>
         )}
       </div>

@@ -4,8 +4,7 @@
    1. THE GROUND. The page's own colour, whole, with one low light above the title, as if a sun stood just past the top
       edge. No dots, no stars, no texture under the words: they cost contrast wherever they crossed small text (2.3 to
       3.3:1 measured, 2026-12-29).
-   2. THE HORIZON. A page's title stands on the edge of a world: one ink line that starts level at an ember and falls
-      away as a circle does, past the end of the column.
+   2. THE POSTER. A page's name is as large as its column (components/feed/feed/base.css).
    3. THE POINTER LIGHT. Posts, cards, list rows and store tiles take a soft accent light at the pointer
       (use-site-spotlight.ts), fine pointers only.
    4. THE ORBIT TRANSITION. Moving between places turns the page round the planet (lib/orbit-transition.ts).
@@ -18,7 +17,8 @@
 /* ── 1. The ground ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /* Absolute, never fixed: it scrolls with the page, so there is nothing new at a screen edge for Safari's bars to sample. */
-.site-shell::before {
+/* Only where a page has no ground of its own (web-rs/crates/ui/sheets/ground.css): over one it is a grey haze. */
+html:not([data-set]) .site-shell::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -32,7 +32,7 @@
     transparent 72%
   );
 }
-.style-graphite .site-shell::before {
+html.style-graphite:not([data-set]) .site-shell::before {
   background: radial-gradient(
     64% 90% at 58% -12%,
     color-mix(in oklab, var(--site-accent) 17%, transparent),
@@ -43,47 +43,6 @@
   .site-shell::before {
     display: none;
   }
-}
-
-/* ── 2. The horizon ─────────────────────────────────────────────────────────────────────────────────────────────── */
-
-.site-shell .page-heading {
-  position: relative;
-  padding-block-end: 30px;
-}
-/* Words under the title keep their distance from the line. */
-.site-shell .page-heading:has([data-slot='page-description']) {
-  padding-block-end: 38px;
-}
-/* One quarter of a very wide ellipse: level at the start, falling away to the end, where it fades. */
-.site-shell .page-heading::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 22px;
-  pointer-events: none;
-  border-block-start: 1.5px solid var(--site-text);
-  border-start-end-radius: 100% 100%;
-  corner-shape: round;
-  mask-image: linear-gradient(to right, black 60%, transparent 98%);
-}
-[dir='rtl'] .site-shell .page-heading::after {
-  mask-image: linear-gradient(to left, black 60%, transparent 98%);
-}
-/* The ember: where you are. */
-.site-shell .page-heading::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset-inline-start: 0;
-  inset-block-end: 15.5px;
-  inline-size: 12px;
-  block-size: 12px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--site-accent);
-  pointer-events: none;
 }
 
 /* The title's size lives in one place, components/feed/feed/base.css: two rules of the same weight in two files fought whenever a later chunk

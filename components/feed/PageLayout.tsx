@@ -1,9 +1,10 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NoMargin } from '@/components/shell/NoMargin';
 import { Breadcrumbs, type BreadcrumbItem } from '@/components/ui/breadcrumbs';
+import { titleEms } from '@/lib/title-ems';
 import { cn } from '@/lib/utils';
 import { AnimatedMain } from './AnimatedMain';
 import { ContextRail } from './ContextRail';
@@ -160,7 +161,11 @@ export function PageLayout({
 
           <div className="page-heading__content">
             <div className="min-w-0">
-              <h1 className="t-title" dir={userText ? 'auto' : undefined}>
+              <h1
+                className="t-title"
+                dir={userText ? 'auto' : undefined}
+                style={{ '--w': titleEms(title).toFixed(2) } as CSSProperties}
+              >
                 <span
                   className={
                     wrapTitle === false ? 'block min-w-0 truncate' : 'block min-w-0 break-words'

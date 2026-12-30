@@ -491,7 +491,7 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         <div data-slot="site-main-column" class="dep-page w-full min-w-0 pb-dock">
             <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <header data-slot="page-header" class="dep-head">
-                <h1 class="dep-title">{title}</h1>
+                <h1 class="dep-title" style=crate::layout::poster(title)>{title}</h1>
                 {balance(signed_in, coins)}
             </header>
             <PageTabs label=c.s("tabs-aria", "Predictions sections") tabs=sections />

@@ -53,13 +53,12 @@ const IGNORED_ATTRIBUTES = new Set(['nonce', 'data-precedence']);
 /** Attributes that name elements. The two may name one differently (`useId` in React, a plain name in Rust). */
 const NAMING = new Set(['id', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'href', 'popovertarget']);
 
-/** What draws nothing: icons to copy, what is shown only once script says so, and the sidebar's place for a page's own. */
+/** What draws nothing: icons to copy and what is shown only once script says so. */
 const isUnseen = (e: HTMLElement) =>
   /^template$/i.test(e.rawTagName) ||
   // Home's trending chips: Rust draws them in the page, React adds them once it is idle.
   e.classList.contains('lq-chips') ||
-  e.hasAttribute('hidden') ||
-  (e.classList.contains('site-sidebar__local') && e.childNodes.length === 0);
+  e.hasAttribute('hidden');
 
 /** What React's page calls things, which Rust's is read by. */
 class Reader {
@@ -159,7 +158,7 @@ const isCode = (e: HTMLElement) =>
 const headTags = (document: HTMLElement, reader: Reader) =>
   document
     .querySelector('head')!
-    .children.filter((e) => !isCode(e) && !e.hasAttribute('data-rmh-css') && !e.hasAttribute('data-ground'))
+    .children.filter((e) => !isCode(e) && !e.hasAttribute('data-rmh-css'))
     .map((e) =>
       e.getAttribute('rel') === 'stylesheet' ? `sheet ${e.getAttribute('href')}` : reader.outline(e).join('\n'),
     )

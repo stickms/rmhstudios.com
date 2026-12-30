@@ -112,7 +112,7 @@ export function MarginColumn() {
                   name="q"
                   autoComplete="off"
                   className="lq-capsule__field field-bare"
-                  // The margin is as wide as the stem, so the field's hint is the one word: "Search RMH Studios" was cut.
+                  // The margin is as wide as the sidebar, so the field's hint is the one word: "Search RMH Studios" was cut.
                   placeholder={t('search', {
                     defaultValue: 'Search',
                   })}

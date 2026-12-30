@@ -10,6 +10,7 @@ pub enum Icon {
     Archive,
     ArrowDown,
     ArrowLeft,
+    ArrowLeftRight,
     ArrowRight,
     ArrowUp,
     ArrowUpRight,
@@ -223,6 +224,10 @@ impl Icon {
             Icon::ArrowLeft => (
                 r#"lucide lucide-arrow-left"#,
                 r#"<path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path>"#,
+            ),
+            Icon::ArrowLeftRight => (
+                r#"lucide lucide-arrow-left-right"#,
+                r#"<path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path>"#,
             ),
             Icon::ArrowRight => (
                 r#"lucide lucide-arrow-right"#,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classifyDockGesture, pullOpens, swipeStep } from '../gesture';
 
-describe('a press on the moon', () => {
+describe('a press on the globe', () => {
   it('is a tap until it has gone somewhere, then a pull or a swipe by the way it went', () => {
     expect(classifyDockGesture(2, -3)).toBe('pending');
     expect(classifyDockGesture(4, -40)).toBe('pull');

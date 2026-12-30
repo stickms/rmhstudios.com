@@ -7,6 +7,7 @@ import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 import { SIDEBAR_NAV, SIDEBAR_PINNABLE, isNavGroup, isNavLeafActive, type NavLeaf } from '@/lib/sidebar-nav';
 import { GlobeBar } from './GlobeBar';
+import { lay, standStyle, wide } from '@/lib/planet/globe/lay';
 import { SECTIONS, currentSection, viewerPathFor } from './sections';
 import { usePathname } from './shell-router-state';
 import { useSidebarArrangement } from './use-layout-prefs';
@@ -17,12 +18,12 @@ import './globe-nav.css';
 const LEAVES: readonly NavLeaf[] = SIDEBAR_NAV.flatMap((item) => (isNavGroup(item) ? item.children : [item]));
 
 /**
- * The planet (docs/design/navigation.md), as plain markup: the still body, the moon that opens it (all a phone has at
- * rest), every place as a link in orbit, and the account's bar. globe-nav.css draws it at rest and lib/planet moves it;
- * this component holds no state of it, and writes none of the attributes that file owns. Rust draws the same markup
+ * The globe (docs/design/navigation.md), as plain markup: the still ball, the button on it (all a phone has at rest), every
+ * place as a name on its curve, and the account's bar. globe-nav.css draws it at rest and lib/planet moves it; this
+ * component holds no state of it, and writes none of the attributes that file owns. Rust draws the same markup
  * (web-rs/crates/ui/src/shell/globe.rs).
  *
- * Without the script the moon is a link to `/sections`, and the sidebar works as it is.
+ * Without the script the small globe is a link to `/sections`, and the sidebar works as it is.
  */
 export function GlobeNav() {
   const { t } = useTranslation('feed');
@@ -50,12 +51,20 @@ export function GlobeNav() {
   );
   const section = currentSection(pathname);
 
-  // The sections a sideways swipe on the moon steps through; "You" only for a signed-in viewer.
+  // The sections a sideways swipe on the globe steps through; "You" only for a signed-in viewer.
   const viewerPath = viewerPathFor(session?.user as { id: string; handle?: string | null } | undefined);
   const ring = SECTIONS.filter((s) => s.id !== 'you' || signedIn);
   const at = ring.findIndex((s) => s.id === section);
   const prev = at > 0 ? ring[at - 1] : undefined;
   const next = ring[at + 1];
+
+  const wordFor = (place: NavLeaf): string =>
+    place.href === '/' ? labels.front : t(place.tKey, { defaultValue: place.label });
+  const current = places.findIndex((place) => isNavLeafActive(pathname, place));
+  const stands = lay(
+    places.map((place) => ({ room: 1, wide: wide(wordFor(place)) })),
+    { here: current < 0 ? null : current, middle: true },
+  ).map(standStyle);
 
   const navId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -125,8 +134,7 @@ export function GlobeNav() {
         inert
         aria-label={t('shell-sections-label', { defaultValue: 'Sections' })}
       >
-        {places.map((place) => {
-          const Icon = place.icon;
+        {places.map((place, i) => {
           const here = isNavLeafActive(pathname, place);
           const count = place.badge === 'inbox' ? inbox : 0;
           return (
@@ -135,15 +143,11 @@ export function GlobeNav() {
               to={place.href}
               className="globe-nav__pin"
               data-place={place.id}
+              style={stands[i]}
               draggable={false}
               aria-current={here ? 'page' : undefined}
             >
-              <span className="globe-nav__pin-dot">
-                <Icon aria-hidden />
-              </span>
-              <span className="globe-nav__pin-name">
-                {place.href === '/' ? labels.front : t(place.tKey, { defaultValue: place.label })}
-              </span>
+              <span className="globe-nav__pin-name">{wordFor(place)}</span>
               {count > 0 && (
                 <span className="globe-nav__count">
                   <span aria-hidden>{count > 99 ? '99+' : count}</span>
@@ -154,8 +158,6 @@ export function GlobeNav() {
           );
         })}
       </nav>
-      {/* The place pointed at, written across the planet; readers hear the links themselves. */}
-      <div className="globe-nav__word" aria-hidden />
       <GlobeBar />
     </div>
   );

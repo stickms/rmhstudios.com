@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { titleEms } from '@/lib/title-ems';
 import { cn } from '@/lib/utils';
 
 type ColumnHeaderProps = {
@@ -63,7 +64,10 @@ export function ColumnHeader({
       <header data-slot="page-header" className={cn('page-heading', className)}>
         <div className="page-heading__content">
           <div className="min-w-0">
-            <h1 className="t-title">
+            <h1
+              className="t-title"
+              style={typeof title === 'string' ? ({ '--w': titleEms(title).toFixed(2) } as CSSProperties) : undefined}
+            >
               <span className="block min-w-0 break-words">
                 {title}
               </span>

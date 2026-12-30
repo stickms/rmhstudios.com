@@ -194,7 +194,7 @@ fn shell(q: String, view: &'static str, body: AnyView, saved: Option<Vec<Search>
         <div data-slot="site-main-column" class="ex-page explore-column w-full min-w-0 pb-dock" data-explore data-view=view>
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <header data-slot="page-header" class="ex-head page-heading">
-                <h1 class="ex-title">{site.s("explore-title", "Explore")}</h1>
+                <h1 class="ex-title" style=crate::layout::poster(site.s("explore-title", "Explore"))>{site.s("explore-title", "Explore")}</h1>
             </header>
             <div class="page-controls">
                 <form class="ex-search" role="search" action=localized("/explore")>

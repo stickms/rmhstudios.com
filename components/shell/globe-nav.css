@@ -1,134 +1,137 @@
-/* THE PLANET (docs/design/navigation.md): the site's navigation as one body of dark water. lib/planet/planet.ts moves
-   it; this file is where everything rests, and the whole of it where that script or WebGL is missing.
+/* THE GLOBE (docs/design/navigation.md): the site's navigation as one ball of clear glass, in the page's own colours, with
+   every place's name on its curve. This file is where everything rests, and the whole of it where the script or the canvas is
+   missing: lib/planet/planet.ts moves the names and lib/planet/space draws the glass, in the places written here.
 
-   DESKTOP. The limb of a planet whose middle is off the window's start edge. The sidebar's links stand on that same circle
-   (site-shell.css, THE LIMB, shapes their lines to it), each on a drop; the moon under them opens the planet. The box is the
-   sidebar's own sticky box laid over it, so a page that rubber-bands carries both (owner, 2026-11-13).
-   PHONE. The moon alone, 14px off the bottom edge (owner, 2026-12-29: "just have the one globe at the bottom"): every place is
-   in the planet it opens. Nothing is painted along the edge itself (iOS edge contract).
-   OUT (`data-planet-out` on the frame, from the press until the planet is home again): the canvas is the window, the pins
-   are the drops, and the sidebar's words are away. `data-open` is the menu being open, for hands and for readers.
+   DESKTOP. It stands at the window's start edge, and the sidebar's links are on it (site-shell.css, THE NAMES). Its box is
+   the sidebar's own sticky box laid under it, so a page that rubber-bands carries both (owner, 2026-11-13).
+   PHONE. Small, 14px off the bottom edge (owner, 2026-12-29: "just have the one globe at the bottom"). A press and it grows to
+   fill the window (`data-globe-out` on the root) while the page dissolves: nothing is laid over it, so there is no edge
+   and no flash, and nothing is painted at the window's edges (iOS edge contract).
 
-   THE NIGHT. The open planet brings its own dark (planet.ts, `dusk`): the canvas lays it, 16px off the window's edges on iOS,
-   and every name and mark on it is white by a filter, not by a colour. So they are read on any page, in any theme, and
-   when a browser's dark-mode add-on has rewritten the colours (owner, 2026-12-29: "I don't like how the icons are black on
-   black spheres"). Without the canvas the veil has the page's colour and the words the page's ink, as before.
-
-   `data-planet-wet` on the frame: the canvas draws the water, so the drops and the still planet here stand down. */
+   `data-globe` on the root: the canvas draws the glass, so the still one here stands down. */
 
 .site-shell__frame {
+  /* The small globe, and how far above the bottom edge a bottom-centre notice must stand to clear it. */
   --planet-moon: 72px;
-  /* How far above the bottom edge a bottom-centre notice must stand to clear the moon (site-shell.css). */
   --globe-dish-clear: calc(14px + var(--planet-moon) + 16px);
-  /* How far the limb reaches into the sidebar, how big the planet is, and how far down its middle is. A wide window sees
-     more of the planet, so there it is smaller and rounder. */
-  --planet-reach: 46px;
-  --planet-r: max(480px, 692px - 0.43 * (var(--frame-start, 16px) + var(--planet-reach)));
-  --planet-y: 336px;
+  /* The one at the window's start edge: its radius, and its middle from that edge and from the window's top. Its far edge
+     is always as far into the page, so a wide window sees more of it. */
+  --globe-r: min(300px, 44dvh);
+  --globe-x: calc(var(--frame-start, 16px) + var(--shell-nav, 208px) + 4px - var(--globe-r));
+  --globe-y: calc(50dvh + 30px);
+  /* The one that fills a phone. */
+  --globe-big: min(86vw, 43dvh, 400px);
+  --globe-big-y: 46dvh;
 }
 .site-shell {
   --globe-dish-clear: calc(14px + 72px + 16px);
 }
 .globe-nav {
-  /* The four stained glasses of lib/planet/shader.ts (`dye`), dark in the middle, where the planet's words stand. */
-  --planet-glass:
-    radial-gradient(circle at 30% 26%, color-mix(in oklab, var(--planet-on) 60%, transparent), transparent 16%),
-    radial-gradient(circle, color-mix(in oklab, var(--planet-ink) 84%, transparent) 46%, transparent 78%),
-    conic-gradient(from 210deg, var(--planet-dyes));
   --globe-bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px));
 }
 
-/* ── The water ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── The inks ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* Never seen: lib/planet/space/engine.ts reads the inks from it, for this page or for the pages of a set. A page with no
+   ground of its own (web-rs/crates/ui/sheets/ground.css) has the theme's. */
+.space-ink {
+  display: none;
+  border: 0 solid;
+  color: var(--ground, var(--site-bg));
+  border-top-color: var(--set, color-mix(in oklab, var(--site-accent) 38%, var(--site-bg)));
+  border-bottom-color: var(--ground-lit, color-mix(in oklab, var(--site-surface) 80%, var(--site-accent)));
+  border-left-color: oklch(from var(--set-hue, var(--site-accent)) calc(var(--site-ground-l, 0.8) * 0.42) calc(c * 0.7) h);
+  border-right-color: var(--site-accent);
+  outline-color: var(--planet-dye-1);
+  caret-color: var(--planet-dye-2);
+  text-decoration-color: var(--planet-dye-3);
+  column-rule-color: var(--planet-dye-4);
+}
+
+/* ── The glass ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 .globe-nav__sky {
   position: fixed;
   inset-inline-start: 50%;
-  inset-block-end: calc(var(--globe-bottom) - 12px);
-  /* Room for the moon and its light, and for a pull or a swipe on it. */
-  inline-size: 216px;
-  block-size: 216px;
+  inset-block-end: calc(var(--globe-bottom) + var(--planet-moon) / 2 - 80px);
+  inline-size: 160px;
+  block-size: 160px;
   translate: -50% 0;
   z-index: var(--z-floating);
-  overflow: clip;
   pointer-events: none;
 }
 [dir='rtl'] .globe-nav__sky {
   translate: 50% 0;
 }
 .globe-nav__water {
-  /* Neither text nor border: where planet.ts reads the water and the theme's four glasses from. */
-  color: var(--planet-ink);
-  border: 0 solid;
-  border-color: var(--planet-dye-1) var(--planet-dye-2) var(--planet-dye-3) var(--planet-dye-4);
   position: absolute;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
+  opacity: 0;
 }
-[data-planet-out] .globe-nav__sky {
-  z-index: var(--z-hub-orb-open);
+/* The threads come up in the still ball, which goes once they are there. */
+[data-globe] .globe-nav__water {
+  opacity: 1;
+  transition: opacity 0.3s ease;
 }
-/* The canvas is the window from the press until everything is at rest again: a canvas that changes size stops the browser
-   for a frame or two, so that waits until nothing moves. */
-[data-planet-wide] .globe-nav__sky {
-  overflow: visible;
-  translate: none;
-}
-[data-planet-wide] .globe-nav__water {
+.globe-nav__water--wide {
   position: fixed;
+  /* Off both edges, where Safari takes its strips' colour from a fixed layer (iOS edge contract). */
+  inset: 16px 0 auto;
   inline-size: 100vw;
-  block-size: 100dvh;
-}
-/* Off both edges, where Safari takes its strips' colour from a fixed layer (iOS edge contract). */
-html.ios-webkit [data-planet-wide] .globe-nav__water {
-  inset-block-start: 16px;
-  block-size: calc(100dvh - 32px);
-}
-/* The still planet: the same circle, its four glasses and its light, drawn once. */
-.globe-nav__planet {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-start: 50%;
-  inline-size: 0;
-  block-size: 0;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--planet-glass);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--planet-on) 14%, transparent);
-}
-[data-planet-wet] .globe-nav__planet {
+  block-size: calc(100lvh - 32px);
   visibility: hidden;
 }
-@media (max-width: 1023.98px) {
-  [data-planet-out] .globe-nav__planet {
-    position: fixed;
-    top: 50%;
-    left: 0;
-  }
+[data-globe-wide] .globe-nav__sky {
+  translate: none;
+  inset-inline-start: 0;
+  z-index: var(--z-hub-orb-open);
 }
-/* A page just moved to, until its canvas is there: the ember stands where the last page left it (lib/prepaint/planet.ts),
-   and not at the place it is running to. */
-[data-ember-kept] .site-shell__frame:not([data-planet-wet]) .globe-nav__sky::after {
-  content: '';
+[data-globe-wide] .globe-nav__water--wide {
+  visibility: visible;
+}
+/* A box that is `translate`d holds what is fixed in it, so while it holds the window it is laid out instead. */
+[data-globe-wide] .globe-nav__water--rest,
+[data-globe-wide] .globe-nav__planet {
+  margin-inline-start: calc(50vw - 80px);
+}
+/* The still globe. */
+.globe-nav__planet,
+.globe-nav__pins::before {
   position: absolute;
-  inset-block-start: calc(var(--ember-y) - var(--ember-r));
-  left: calc(var(--ember-x) - var(--ember-r));
-  inline-size: calc(2 * var(--ember-r));
-  block-size: calc(2 * var(--ember-r));
+  inset-inline-start: calc(80px - var(--planet-moon) / 2);
+  inset-block-start: calc(80px - var(--planet-moon) / 2);
+  inline-size: var(--planet-moon);
+  block-size: var(--planet-moon);
   border-radius: 50%;
   corner-shape: round;
-  background: var(--site-accent);
+  background:
+    radial-gradient(circle at 38% 14%, rgb(255 255 255 / 0.5), transparent 26%),
+    radial-gradient(circle, transparent 66%, rgb(255 255 255 / 0.4) 70%, transparent 71%),
+    radial-gradient(
+      circle at 64% 68%,
+      var(--ground-lit, var(--site-surface)),
+      var(--ground, var(--site-bg)) 34%,
+      color-mix(in oklab, var(--set, var(--site-accent)) 62%, var(--ground, var(--site-bg))) 66%,
+      var(--set, color-mix(in oklab, var(--site-accent) 50%, var(--site-bg))) 76%
+    );
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.5),
+    0 6px 26px color-mix(in oklab, var(--set, var(--site-text)) 45%, transparent);
 }
-[data-ember-kept] .site-shell__frame:not([data-planet-wet]) .site-sidebar__link[aria-current='page']::before {
-  background: var(--planet-ink);
+[data-globe] .globe-nav__planet,
+[data-globe] .globe-nav__pins::before {
+  visibility: hidden;
+  transition: visibility 0s linear 0.3s;
 }
 
-/* ── The moon ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── The small globe ────────────────────────────────────────────────────────────────────────────────────────────── */
 
 .globe-nav__dock {
   position: fixed;
   inset-inline-start: 50%;
-  inset-block-end: calc(var(--globe-bottom) + 4px);
+  inset-block-end: var(--globe-bottom);
   inline-size: var(--planet-moon);
   block-size: var(--planet-moon);
   translate: -50% 0;
@@ -136,6 +139,9 @@ html.ios-webkit [data-planet-wide] .globe-nav__water {
 }
 [dir='rtl'] .globe-nav__dock {
   translate: 50% 0;
+}
+[data-globe-out] .globe-nav__dock {
+  z-index: calc(var(--z-hub-orb-open) + 2);
 }
 /* A control, so the doubled class: the site sheet's button rules come later in the cascade and would square it. */
 .globe-nav .globe-nav__globe {
@@ -148,59 +154,51 @@ html.ios-webkit [data-planet-wide] .globe-nav__water {
   border-radius: 50%;
   corner-shape: round;
   background: none;
+  color: var(--site-text);
   cursor: pointer;
   touch-action: none;
 }
-/* The still moon, with the ember on it: you are here. */
-.globe-nav__globe::before {
+/* Three names on it, the middle one large; with the globe out, the way home: a cross where the hand already is. */
+.globe-nav__globe::before,
+.globe-nav__globe::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  corner-shape: round;
-  background:
-    radial-gradient(circle at 33% 32%, var(--site-accent) 0 8%, transparent 9%),
-    var(--planet-glass);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--planet-on) 18%, transparent);
+  inset-block-start: calc(50% - 1.25px);
+  inset-inline-start: calc(50% - 11px);
+  inline-size: 22px;
+  block-size: 2.5px;
+  border-radius: var(--site-radius-pill);
+  background: currentcolor;
+  transition: transform 0.42s var(--spring-names, ease);
 }
-[data-planet-wet] .globe-nav__globe::before,
-[data-planet-out] .globe-nav__globe::before {
-  visibility: hidden;
+.globe-nav__globe::before {
+  transform: translateY(-4px);
 }
-/* While the planet is out the button is the planet: a press on it goes to the place it names, the keyboard's closes. */
-[data-planet-out] .globe-nav__dock {
-  position: fixed;
-  inset-block: 46% auto;
-  inset-inline: 50% auto;
-  inline-size: min(72vw, 54dvh, 500px);
-  block-size: min(72vw, 54dvh, 500px);
-  translate: -50% -50%;
-  z-index: calc(var(--z-hub-orb-open) + 1);
+.globe-nav__globe::after {
+  transform: translateY(4px) scaleX(0.62);
 }
-[dir='rtl'] [data-planet-out] .globe-nav__dock {
-  translate: 50% -50%;
+.globe-nav[data-open] .globe-nav__globe::before {
+  transform: rotate(45deg);
 }
-/* On its way home the button is still as large as the planet was: its focus ring comes back once it is the moon again. */
-[data-planet-out] .globe-nav:not([data-open]) .globe-nav__globe:focus-visible {
-  outline: none;
-  box-shadow: none;
+.globe-nav[data-open] .globe-nav__globe::after {
+  transform: rotate(-45deg);
 }
 .globe-nav__dot {
   position: absolute;
-  inset-block-start: 6px;
-  inset-inline-end: 8px;
-  inline-size: 10px;
-  block-size: 10px;
+  inset-block-start: 4px;
+  inset-inline-end: 6px;
+  inline-size: 12px;
+  block-size: 12px;
   border-radius: 50%;
   corner-shape: round;
   background: var(--site-notify);
-  box-shadow: 0 0 0 2px var(--planet-ink);
+  box-shadow: 0 0 0 2px var(--site-bg);
   pointer-events: none;
 }
-[data-planet-out] .globe-nav__dot {
+[data-globe-out] .globe-nav__dot {
   visibility: hidden;
 }
-/* Until the script is here, and without it, the moon is a link to the page of sections. */
+/* Until the script is here, and without it, the globe is a link to the page of sections. */
 .globe-nav__fallback {
   position: absolute;
   inset: 0;
@@ -214,278 +212,180 @@ html.ios-webkit [data-planet-wide] .globe-nav__water {
   display: none;
 }
 
-/* ── Out: the veil, the places in orbit, the name across the planet ─────────────────────────────────────────────── */
+/* ── Out: the page dissolves and the names stand on the globe ───────────────────────────────────────────────────── */
 
+.site-main,
+.lq-bar,
+[data-floating] {
+  transition: opacity 0.24s ease;
+}
+[data-globe-out] :is(.site-main, .lq-bar, [data-floating='cookie'], [data-floating='notice'], [data-floating='fab']) {
+  opacity: 0;
+  pointer-events: none;
+}
+/* What a press beside the globe lands on. It paints nothing, and reaches past every edge. */
 .globe-nav__veil {
   position: fixed;
   inset: -2rem;
   z-index: var(--z-hub-overlay);
-  background: var(--site-bg);
-  opacity: 0;
   visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 0.3s ease,
-    visibility 0s linear 0.3s;
+  touch-action: none;
 }
 .globe-nav[data-open] .globe-nav__veil {
-  opacity: 0.97;
   visibility: visible;
-  pointer-events: auto;
-  touch-action: none;
-  transition:
-    opacity 0.3s ease,
-    visibility 0s;
-}
-/* With the canvas the veil is the night's own dark and goes up and down with it, frame by frame (planet.ts, `nightfall`):
-   in the page's colour, on a clock of its own, it was seen as a flash of light on the way there and back. */
-[data-planet-wet] .globe-nav__veil {
-  background: var(--planet-night, transparent);
-  transition: none;
-}
-[data-planet-wet][data-planet-out] .globe-nav__veil {
-  visibility: visible;
-}
-/* iOS: Safari fills the strip behind its floating tab bar from a painted fixed layer at the edge, and the veil is one. It
-   keeps its job as the press target but paints nothing. What goes dark is a sheet on the page itself, as long as it is. */
-html.ios-webkit .globe-nav__veil {
-  background: transparent;
-}
-.globe-nav__sheet {
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-hub-overlay);
-  background: var(--planet-night, transparent);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-/* What is past the page, at the window's edges, is the root's own colour: never a layer there. Elsewhere that is only the
-   scrollbar's gutter. The theme's script writes the root's colour inline (lib/prepaint/theme.ts). The colour is a property
-   that is not inherited, so a step of it restyles one element and not the page. */
-@property --planet-dim {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-html[data-planet-night] {
-  background-color: var(--planet-dim) !important;
-}
-html.ios-webkit[data-planet-night] body {
-  background-color: var(--planet-dim);
 }
 .globe-nav__pins {
   position: fixed;
-  /* The left end of the window's middle line, in physical terms: planet.ts places the pins from there in either
-     direction. Not its centre: a scrollbar that takes room moves that. */
-  top: 50%;
-  left: 0;
-  inline-size: 0;
-  block-size: 0;
-  z-index: calc(var(--z-hub-orb-open) + 2);
-  /* Not `visibility`, which every part inherits: a hundred elements restyled in the frame the planet opens and in the one
-     it lands. They are `inert` while they are away. */
-  opacity: 0;
-  pointer-events: none;
-  direction: ltr;
-}
-[data-planet-out] .globe-nav__pins {
-  opacity: 1;
-}
-.globe-nav[data-open] .globe-nav__pin {
-  pointer-events: auto;
-}
-.globe-nav .globe-nav__pin {
-  position: absolute;
-  top: 0;
-  left: 0;
-  /* The link is as large as its drop, round the point planet.ts moves: voice control and a screen reader's touch go by
-     a link's own box. */
-  inline-size: calc(var(--r, 0px) * 2);
-  block-size: calc(var(--r, 0px) * 2);
-  margin: calc(var(--r, 0px) * -1);
+  inset-inline-start: calc(50% - var(--globe-big));
+  inset-block-start: calc(var(--globe-big-y) - var(--globe-big));
+  inline-size: calc(2 * var(--globe-big));
+  block-size: calc(2 * var(--globe-big));
+  z-index: calc(var(--z-hub-orb-open) + 1);
   border-radius: 50%;
   corner-shape: round;
-  color: var(--site-text);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 20px;
-  text-decoration: none;
-  white-space: nowrap;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  touch-action: none;
+  /* Away, the names are where the small globe is. They come out of it on its own spring. */
+  --home: calc(100dvh - var(--globe-big-y) - var(--globe-bottom) - var(--planet-moon) / 2);
+  transform: translate(var(--home-x, 0px), var(--home)) scale(0.1);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.4s var(--ease-exit-in),
+    opacity 0.16s ease,
+    visibility 0s linear 0.3s;
 }
-.globe-nav__pin-dot {
-  position: absolute;
+.globe-nav[data-open] .globe-nav__pins {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    /* A moment after the press, as the worker is. */
+    transform 0.6s var(--spring-globe, ease-out) 0.03s,
+    opacity 0.2s ease 0.06s,
+    visibility 0s;
+}
+.globe-nav__pins::before {
+  content: '';
   inset: 0;
-  display: grid;
-  place-items: center;
+  inline-size: auto;
+  block-size: auto;
+}
+.globe-nav .globe-nav__pin {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The row is the target, from edge to edge. */
+  block-size: 1.25em;
+  margin-block-start: -0.625em;
+  color: var(--site-text);
+  font-size: calc(var(--globe-big) * 0.1);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  transform: translateY(calc(var(--y, 0) * var(--globe-big))) scale(var(--s, 1));
+}
+.globe-nav__pin[aria-current='page'] {
+  font-weight: 700;
+}
+/* You are here: a drop in the signal's colour beside the word. The word is larger and heavier too. */
+.globe-nav__pin[aria-current='page']::before {
+  content: '';
+  inline-size: 0.26em;
+  block-size: 0.26em;
+  margin-inline: -0.52em 0.26em;
   border-radius: 50%;
   corner-shape: round;
-  color: var(--planet-on);
-  background: var(--planet-ink);
-}
-[data-planet-wet] .globe-nav__pin-dot {
-  background: none;
-}
-.globe-nav__pin-dot > svg {
-  inline-size: calc(var(--r, 0px) * 0.95);
-  block-size: calc(var(--r, 0px) * 0.95);
-  stroke-width: 1.75;
-}
-.globe-nav__pin-name {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-}
-/* No canvas, so no night: a name brings its own dark, since a page may have a dark part under it in Day (Explore). */
-[data-planet-out]:not([data-planet-wet]) .globe-nav__pin-name {
-  padding-inline: 8px;
-  border-radius: var(--site-radius-pill);
-  background: var(--planet-ink);
-  color: var(--planet-on);
-}
-/* One layer a place, and not one a part: with 14 places the parts' own layers cost more a frame than all the rest. */
-[data-planet-out] .globe-nav__pin {
-  will-change: translate;
-}
-[data-planet-out][data-planet-wet] :is(.globe-nav__pin-name, .globe-nav__pin-dot > svg) {
-  filter: brightness(0) invert(1);
-}
-.globe-nav__pin[data-at='over'] .globe-nav__pin-name {
-  bottom: calc(100% + 7px);
-}
-.globe-nav__pin[data-at='under'] .globe-nav__pin-name {
-  top: calc(100% + 7px);
-}
-.globe-nav__pin:is([data-at='start'], [data-at='end']) .globe-nav__pin-name {
-  top: calc(50% - 10px);
-  left: auto;
-  translate: none;
-}
-:root:not([dir='rtl']) .globe-nav__pin[data-at='end'] .globe-nav__pin-name,
-[dir='rtl'] .globe-nav__pin[data-at='start'] .globe-nav__pin-name {
-  left: calc(100% + 12px);
-}
-:root:not([dir='rtl']) .globe-nav__pin[data-at='start'] .globe-nav__pin-name,
-[dir='rtl'] .globe-nav__pin[data-at='end'] .globe-nav__pin-name {
-  right: calc(100% + 12px);
-}
-.globe-nav__pin[data-named] .globe-nav__pin-name {
-  font-weight: 650;
-}
-.globe-nav__pin[data-named] .globe-nav__pin-dot {
-  color: var(--site-accent-fg);
-}
-.site-shell__frame:not([data-planet-wet]) .globe-nav__pin[data-named] .globe-nav__pin-dot {
   background: var(--site-accent);
 }
-.globe-nav__pin:focus-visible {
+.globe-nav__pin[data-named] {
+  font-weight: 700;
+}
+.globe-nav .globe-nav__pin:focus-visible {
   outline: none;
 }
-.globe-nav__pin:focus-visible .globe-nav__pin-dot {
-  outline: 2px solid var(--site-text);
-  outline-offset: 4px;
-}
-[data-planet-wet] .globe-nav__pin:focus-visible .globe-nav__pin-dot {
-  outline-color: var(--planet-on);
+.globe-nav__pin:focus-visible > .globe-nav__pin-name {
+  outline: 2.5px solid var(--site-text);
+  outline-offset: 2px;
+  border-radius: var(--site-radius-sm);
 }
 .globe-nav__count {
-  position: absolute;
-  bottom: calc(var(--r, 0px) * 1.45);
-  left: calc(var(--r, 0px) * 1.45);
-  padding: 0 5px;
+  margin-inline-start: 0.35em;
+  padding: 0.1em 0.5em;
   border-radius: var(--site-radius-pill);
+  corner-shape: round;
   background: var(--site-notify);
   color: var(--site-notify-fg);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.globe-nav__word {
-  position: fixed;
-  top: 50%;
-  left: 0;
-  z-index: calc(var(--z-hub-orb-open) + 1);
-  color: var(--planet-on);
-  font-family: var(--site-font-display);
-  font-size: min(var(--ball, 0px) * 0.62, var(--ball, 0px) * 3.1 / var(--letters, 5));
-  font-weight: 620;
-  letter-spacing: -0.045em;
-  line-height: 1;
-  white-space: nowrap;
-  /* `translate` is planet.ts's: the middle of the planet. */
-  transform: translate(-50%, -52%);
-  opacity: 0;
-  pointer-events: none;
-}
-:is(:lang(ar), :lang(hi)) .globe-nav__word {
+  font-size: 0.48em;
   letter-spacing: 0;
 }
 
-/* ── The account's bar, while the planet is out ─────────────────────────────────────────────────────────────────── */
+/* ── The account, either side of the way home ───────────────────────────────────────────────────────────────────── */
 
 .globe-nav__bar {
   position: fixed;
-  inset-inline-start: 50%;
-  inset-block-end: calc(18px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px));
-  z-index: calc(var(--z-hub-orb-open) + 2);
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: var(--site-radius-pill);
-  corner-shape: round;
-  background: var(--planet-ink);
-  color: var(--planet-on);
-  /* Its edge on the night. */
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--planet-on) 26%, transparent);
-  translate: -50% 0;
+  inset-inline: 0;
+  inset-block-end: calc(var(--globe-bottom) + var(--planet-moon) / 2 - 22px);
+  z-index: calc(var(--z-hub-orb-open) + 1);
+  display: grid;
+  /* Two on either side, and the way home in the middle. */
+  grid-template-columns: 1fr 48px 48px 72px 48px 48px 1fr;
+  column-gap: 10px;
+  color: var(--site-text);
   opacity: 0;
   visibility: hidden;
-  pointer-events: none;
+  transform: translateY(12px);
   transition:
-    opacity 0.18s ease,
-    visibility 0s linear 0.18s;
-}
-[dir='rtl'] .globe-nav__bar {
-  translate: 50% 0;
+    opacity 0.16s ease,
+    transform 0.4s var(--spring-names, ease),
+    visibility 0s linear 0.16s;
 }
 .globe-nav[data-open] .globe-nav__bar {
   opacity: 1;
   visibility: visible;
-  pointer-events: auto;
+  transform: none;
   transition:
-    opacity 0.18s ease 0.2s,
+    opacity 0.2s ease 0.14s,
+    transform 0.5s var(--spring-names, ease) 0.1s,
     visibility 0s;
 }
 .globe-nav .globe-nav__bar-item {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 48px;
-  min-block-size: 44px;
+  inline-size: 48px;
+  block-size: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--site-radius-pill);
+  border-radius: 50%;
   corner-shape: round;
   background: none;
   color: inherit;
   cursor: pointer;
 }
+.globe-nav__bar-item:nth-child(1) {
+  grid-column: 2;
+}
+.globe-nav__bar-item:nth-child(3) {
+  grid-column: 5;
+}
 @media (hover: hover) {
   .globe-nav .globe-nav__bar-item:hover {
-    background: color-mix(in oklab, var(--planet-on) 16%, transparent);
+    background: color-mix(in oklab, var(--site-text) 10%, transparent);
   }
 }
 .globe-nav .globe-nav__bar-item > svg {
   flex: none;
-  inline-size: 20px;
-  block-size: 20px;
-  stroke-width: 1.75;
+  inline-size: 22px;
+  block-size: 22px;
+  stroke-width: 1.9;
 }
 /* The words are each control's name and its tooltip, not drawn (owner, 2026-11-13). */
 .globe-nav__bar-label {
@@ -496,19 +396,8 @@ html.ios-webkit[data-planet-night] body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* A window too short for the bar under the orbit: a column at the inline end. */
-@media (max-height: 480px), (min-width: 1024px) and (max-height: 660px) {
-  .globe-nav__bar,
-  [dir='rtl'] .globe-nav__bar {
-    inset-inline: auto calc(12px + env(safe-area-inset-right, 0px));
-    inset-block: 50% auto;
-    flex-direction: column;
-    padding: 8px 4px;
-    translate: 0 -50%;
-  }
-}
 
-/* ── The sections either side, named while a swipe on the moon heads their way ──────────────────────────────────── */
+/* ── The sections either side, named while a swipe on the globe heads their way ─────────────────────────────────── */
 
 .globe-nav__peek {
   position: absolute;
@@ -524,10 +413,10 @@ html.ios-webkit[data-planet-night] body {
   gap: 4px;
   padding: 8px 14px;
   border-radius: var(--site-radius-pill);
-  background: var(--planet-ink);
-  color: var(--planet-on);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--site-surface);
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 650;
   text-decoration: none;
   white-space: nowrap;
   translate: -50% 6px;
@@ -553,12 +442,24 @@ html.ios-webkit[data-planet-night] body {
   opacity: 1;
 }
 
+/* A phone on its side: the globe takes the start side whole, and the account stays beside the way home. */
+@media (max-width: 1023.98px) and (max-height: 480px) {
+  .site-shell__frame {
+    --globe-big: 46dvh;
+    --globe-big-y: 50dvh;
+  }
+  .globe-nav__pins {
+    --home-x: calc(50vw - 24px - var(--globe-big));
+    inset-inline-start: 24px;
+  }
+  [dir='rtl'] .globe-nav__pins {
+    --home-x: calc(24px + var(--globe-big) - 50vw);
+  }
+}
+
 /* ── Desktop ────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 @media (min-width: 1024px) {
-  .site-shell__frame {
-    --planet-moon: 116px;
-  }
   .globe-nav {
     grid-column: 1;
     grid-row: 1;
@@ -571,77 +472,53 @@ html.ios-webkit[data-planet-night] body {
     z-index: 0;
     pointer-events: none;
   }
-  [data-planet-out] > .globe-nav {
-    z-index: var(--z-hub-orb-open);
-  }
-  .site-shell__frame:not([data-planet-out]) .globe-nav__sky {
-    z-index: 0;
-  }
   .globe-nav .globe-nav__sky {
     position: absolute;
     inset-block: -16px;
     inset-inline-start: calc(-1 * var(--frame-start));
-    inline-size: calc(var(--frame-start) + var(--shell-nav) + 24px);
+    inline-size: calc(var(--frame-start) + var(--shell-nav) + 76px);
     block-size: auto;
     translate: none;
+    z-index: 0;
   }
   .globe-nav__planet {
-    inset-inline-start: calc(var(--frame-start) + var(--planet-reach) - 2 * var(--planet-r));
-    inset-block-start: calc(var(--planet-y) - var(--planet-r));
-    inline-size: calc(2 * var(--planet-r));
-    block-size: calc(2 * var(--planet-r));
-  }
-  .site-shell__frame:not([data-planet-out]) .globe-nav__dock {
-    position: absolute;
-    inset-inline-start: 4px;
-    inset-block-end: 24px;
-    translate: none;
-    pointer-events: auto;
-  }
-  .site-shell__frame[data-planet-out] .globe-nav__dock,
-  .globe-nav__veil {
-    pointer-events: auto;
-  }
-  .globe-nav:not([data-open]) .globe-nav__veil {
-    pointer-events: none;
-  }
-  .globe-nav__peek {
-    display: none;
+    inset-inline-start: calc(var(--globe-x) - var(--globe-r));
+    inset-block-start: calc(var(--globe-y) - var(--globe-r));
+    inline-size: calc(2 * var(--globe-r));
+    block-size: calc(2 * var(--globe-r));
   }
   /* iPad: nothing is painted at the window's top and bottom edges. */
   html.ios-webkit .globe-nav__sky {
-    mask-image: linear-gradient(transparent 16px, black 96px calc(100% - 96px), transparent calc(100% - 16px));
+    mask-image: linear-gradient(transparent 16px, black 40px calc(100% - 40px), transparent calc(100% - 16px));
   }
-  html.ios-webkit [data-planet-wide] .globe-nav__sky {
-    mask-image: none;
+  /* It is all there: nothing to open. */
+  .globe-nav :is(.globe-nav__dock, .globe-nav__pins, .globe-nav__bar, .globe-nav__veil, .globe-nav__water--wide) {
+    display: none;
   }
 }
-/* A short window: everything closer together (site-shell.css gives the rows the same). */
-@media (min-width: 1024px) and (max-height: 760px) {
+@media (min-width: 1280px) {
   .site-shell__frame {
-    --planet-moon: 92px;
-    --planet-y: 292px;
-  }
-  .site-shell__frame:not([data-planet-out]) .globe-nav__dock {
-    inset-block-end: 8px;
+    --globe-r: min(340px, 44dvh);
   }
 }
 
-/* The fallback without the script on a page out of the shell's grid, forced colours, and Still. */
+/* Forced colours have no glass, and Still no way from one place to the other. */
 @media (forced-colors: active) {
-  .globe-nav__planet,
   .globe-nav__water {
     display: none;
   }
-  .globe-nav .globe-nav__globe,
-  .globe-nav__pin-dot,
-  .globe-nav__bar {
-    border: 1px solid ButtonText;
-  }
-  [data-planet-out][data-planet-wet] :is(.globe-nav__pin-name, .globe-nav__pin-dot > svg) {
-    filter: none;
+  .globe-nav__planet,
+  .globe-nav__pins::before {
+    visibility: visible;
+    background: Canvas;
+    border: 1px solid CanvasText;
   }
 }
-.globe-nav :is(.globe-nav__veil, .globe-nav__bar, .globe-nav__peek > a):where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+:is(.globe-nav, .site-sidebar) *:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
   transition: none;
+}
+@media print {
+  .globe-nav {
+    display: none;
+  }
 }

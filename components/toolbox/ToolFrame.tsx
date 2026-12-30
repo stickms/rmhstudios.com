@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Switch } from '@/components/ui/switch';
 import { toolCopy } from '@/components/toolbox/tool-copy';
-import { ToolboxSidebarTabs } from './ToolboxSidebarTabs';
 
 /**
  * The page every tool sits in: the shared title block (the tool's name and line of
@@ -22,7 +21,6 @@ export function ToolFrame({ slug, children }: { slug: string; children: ReactNod
       backTo="/tools"
       backLabel={t('back-to-toolbox', { defaultValue: 'Toolbox' })}
     >
-      <ToolboxSidebarTabs current={slug} />
       <div className="flex max-w-2xl flex-col gap-6 pt-4 pb-12">{children}</div>
     </PageLayout>
   );
@@ -94,7 +92,12 @@ export function ToolSwitch({
   const id = useId();
   return (
     <div className="flex min-h-11 items-center gap-3">
-      <Switch checked={checked} onCheckedChange={onCheckedChange} aria-labelledby={id} aria-describedby={hint ? `${id}-hint` : undefined} />
+      <Switch
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        aria-labelledby={id}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+      />
       <span className="flex min-w-0 flex-col">
         <span id={id} className="t-body">
           {label}

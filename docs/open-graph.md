@@ -63,8 +63,8 @@ faces are the site's own files, copied into `public/fonts/og/`.
 
 References (SR1), for ideas and measurements only: Cardenden Boy (a rounded, soft-shadowed sheet on a quiet pale ground,
 small data in the corners), MTX Finance (a dotted planet that runs off the edge) and Unfable Studio (pills, one filled,
-under a large light headline). The planet itself is the navigation's (`docs/design/navigation.md`), drawn as a still
-vector: the same dark water, lights, limb and necks, with the ember as the drop that is chosen.
+under a large light headline). The planet itself was the navigation's until 2026-12-30, drawn as a still vector: the
+same dark water, lights, limb and necks, with the ember as the drop that is chosen.
 
 ### Changing the design
 

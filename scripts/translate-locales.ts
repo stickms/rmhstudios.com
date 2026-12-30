@@ -134,8 +134,9 @@ async function translateBatch(entries: Catalog, target: string, locale: string):
 }
 
 /**
- * Translate a batch; if it fails, retry it once as two halves (plural groups
- * kept whole) so one bad reply costs a few keys, not forty. Returns what was
+ * Translate a batch. If it fails, try it again as two halves (plural groups kept
+ * whole), and a half that fails as halves of its own, down to one message: the
+ * reply that will not parse costs that message and no other. Returns what was
  * translated and the keys that still failed.
  */
 async function translateWithRetry(
@@ -144,25 +145,25 @@ async function translateWithRetry(
   locale: string,
   where: string,
 ): Promise<{ translated: Catalog; failed: string[] }> {
+  const keys = Object.keys(entries);
   try {
     const translated = await translateBatch(entries, target, locale);
-    return { translated, failed: Object.keys(entries).filter((key) => !(key in translated)) };
+    return { translated, failed: keys.filter((key) => !(key in translated)) };
   } catch (err) {
-    const keys = Object.keys(entries);
-    console.warn(`[i18n]   ${where} batch failed, retrying in halves: ${(err as Error).message}`);
+    const parts = batchKeys(keys, Math.max(1, Math.ceil(keys.length / 2)));
+    const why = (err as Error).message;
+    if (parts.length < 2) {
+      console.warn(`[i18n]   ${where} ${keys.join(', ')} failed: ${why}`);
+      return { translated: {}, failed: keys };
+    }
+    console.warn(`[i18n]   ${where} ${keys.length} key(s) failed, retrying in halves: ${why}`);
     const translated: Catalog = {};
     const failed: string[] = [];
-    for (const part of batchKeys(keys, Math.max(1, Math.ceil(keys.length / 2)))) {
-      const half: Catalog = {};
-      for (const k of part) half[k] = entries[k];
-      try {
-        const answered = await translateBatch(half, target, locale);
-        Object.assign(translated, answered);
-        failed.push(...part.filter((key) => !(key in answered)));
-      } catch (again) {
-        failed.push(...part);
-        console.warn(`[i18n]   ${where} ${part.length} key(s) failed again: ${(again as Error).message}`);
-      }
+    for (const part of parts) {
+      const half = Object.fromEntries(part.map((key) => [key, entries[key]]));
+      const answered = await translateWithRetry(half, target, locale, where);
+      Object.assign(translated, answered.translated);
+      failed.push(...answered.failed);
     }
     return { translated, failed };
   }
