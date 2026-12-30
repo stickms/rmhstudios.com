@@ -181,10 +181,10 @@ macro_rules! table {
 /// A fixed set of words, each with the text the tables and the saves have for it.
 #[macro_export]
 macro_rules! names {
-    ($(#[$doc:meta])* $name:ident { $($one:ident = $word:literal),+ $(,)? }) => {
+    ($(#[$doc:meta])* $name:ident { $($(#[$about:meta])* $one:ident = $word:literal),+ $(,)? }) => {
         $(#[$doc])*
         #[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-        pub enum $name { $(#[serde(rename = $word)] $one),+ }
+        pub enum $name { $($(#[$about])* #[serde(rename = $word)] $one),+ }
         impl $name {
             pub fn word(self) -> &'static str {
                 match self { $(Self::$one => $word),+ }

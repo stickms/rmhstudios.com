@@ -1,0 +1,17 @@
+/* The React page's own sheet, and Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../features/cursed-logic/ui/cursed-logic.css';
+@source './src';
+/* The backdrop's markup is this component's (`tables.ts`). */
+@source '../../../features/cursed-logic/ui/Backdrop.tsx';
+
+/* A tap is not held back for a second one, and a press that is held selects nothing. */
+.cl-theme button,
+.cl-theme a,
+.cl-theme label {
+  touch-action: manipulation;
+  user-select: none;
+}
+a.cl-cmd {
+  text-decoration: none;
+}

@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 
 const GLYPHS = '01#%&/\\<>[]{}=+*§¥∆ΣΞΨ⌬⏚⌁⍜⍉⎔'.split('');
-const SECTOR_TINT = ['#b6ff3c', '#b6ff3c', '#c58cff', '#a970ff', '#ff4f6e'];
+export const SECTOR_TINT = ['#b6ff3c', '#b6ff3c', '#c58cff', '#a970ff', '#ff4f6e'];
 
 function column(seed: number, length: number): string[] {
   const out: string[] = [];

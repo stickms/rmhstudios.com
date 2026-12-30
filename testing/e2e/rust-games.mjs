@@ -61,8 +61,9 @@ async function signIn(who) {
   throw new Error('could not sign in; the site has to allow sign-up with an email address');
 }
 
-/** What says something about this machine and not about a game. */
-const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\//;
+/** What says something about this machine and not about a game. Firefox also calls it an error that a page it hides
+ *  makes no transition, and that an answer of the site's own page was thrown away with it. */
+const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object/;
 
 async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });

@@ -45,13 +45,18 @@ async function tailwind(file: string): Promise<string> {
   const { compile } = (await import(pathToFileURL(from.resolve('@tailwindcss/node')).href)) as {
     compile: (
       css: string,
-      options: { base: string; onDependency: () => void },
+      options: { base: string; shouldRewriteUrls: boolean; onDependency: () => void },
     ) => Promise<{ sources: unknown[]; build: (candidates: string[]) => string }>;
   };
   const { Scanner } = from('@tailwindcss/oxide') as {
     Scanner: new (options: { sources: unknown[] }) => { scan: () => string[] };
   };
-  const compiler = await compile(readFileSync(file, 'utf8'), { base: dirname(file), onDependency: () => {} });
+  const compiler = await compile(readFileSync(file, 'utf8'), {
+    base: dirname(file),
+    // It draws the imported sheets into one, and the faces they name stay where they are.
+    shouldRewriteUrls: true,
+    onDependency: () => {},
+  });
   return compiler.build(new Scanner({ sources: compiler.sources }).scan());
 }
 
@@ -62,7 +67,8 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   const css = /@import ['"]tailwindcss/.test(text) ? await tailwind(own) : text;
   const built = await build({
     stdin: {
-      contents: `@import ${JSON.stringify(join(GAMES, 'kit/base.css'))};\n@import "game";`,
+      // In a layer: a game's own rules, and Tailwind's utilities, go before the kit's whatever their selectors.
+      contents: `@import ${JSON.stringify(join(GAMES, 'kit/base.css'))} layer(kit);\n@import "game";`,
       loader: 'css',
       resolveDir: GAMES,
     },

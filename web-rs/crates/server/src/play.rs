@@ -186,8 +186,8 @@ mod tests {
     use super::*;
     use crate::bridge::for_tests;
 
-    fn games() -> Games {
-        let folder = std::env::temp_dir().join(format!("rmh-web-play-{}", std::process::id()));
+    fn games(test: &str) -> Games {
+        let folder = std::env::temp_dir().join(format!("rmh-web-play-{}-{test}", std::process::id()));
         std::fs::create_dir_all(folder.join("words/es")).unwrap();
         let game = json!([
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn a_game_has_a_document_of_its_own() {
-        let games = games();
+        let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
         let page = html(games.draw(for_tests(), game, "en", None));
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn a_readers_name_and_words_stay_in_their_blocks() {
-        let games = games();
+        let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
         let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));

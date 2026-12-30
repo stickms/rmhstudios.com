@@ -90,6 +90,15 @@ impl<G: Game> Stage<G> {
         self.now = until;
     }
 
+    /// A frame of a game that moves by itself.
+    pub fn frame(&mut self) {
+        if self.game.moving() {
+            let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
+            self.game.frame(&mut cx);
+            self.after(cx);
+        }
+    }
+
     /// The site answers the oldest request for `path`. False if there is none.
     pub fn answer(&mut self, path: &str, status: u16, body: serde_json::Value) -> bool {
         let Some(i) = self.asked.iter().position(|asked| asked.path == path) else { return false };
@@ -104,7 +113,7 @@ impl<G: Game> Stage<G> {
         self.html
             .split('<')
             .filter_map(|tag| tag.split_once('>').map(|(tag, _)| tag))
-            .filter(|tag| !tag.contains(" disabled") && !tag.contains("aria-disabled=\"true\""))
+            .filter(|tag| !tag.split(' ').any(|word| word == "disabled") && !tag.contains("aria-disabled=\"true\""))
             .filter_map(|tag| Some(unescape(tag.split_once(" data-do=\"")?.1.split('"').next()?)))
             .collect()
     }

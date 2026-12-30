@@ -114,7 +114,7 @@ function evaluate(run: RunState, stance: Stance, action: PlayerAction, reinforce
   return ev;
 }
 
-function decide(run: RunState, rng: Rng, opts: AgentOptions): Choice {
+export function decide(run: RunState, rng: Rng, opts: AgentOptions): Choice {
   const duel = run.duel!;
   const offer: Stance[] = opts.forceStance
     ? [opts.forceStance]

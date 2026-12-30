@@ -17,7 +17,9 @@ use std::rc::Rc;
 use serde::Deserialize;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent};
+use web_sys::{
+    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
+};
 
 use crate::cx::{Cx, Effect, Key, Start, User};
 use crate::{Game, diff, words};
@@ -40,6 +42,8 @@ struct Stage<G: Game> {
     audio: audio::Audio,
     wake: wake::Wake,
     running: Cell<bool>,
+    /// The finger, or the mouse, whose lifting `data-up` waits for.
+    held: Cell<Option<i32>>,
     /// The dialogs open, and what had the keyboard before the first.
     dialog: RefCell<Option<Option<HtmlElement>>>,
     frame: RefCell<Option<Closure<dyn FnMut()>>>,
@@ -72,6 +76,7 @@ pub fn run<G: Game>() {
         audio: audio::Audio::default(),
         wake: wake::Wake::default(),
         running: Cell::new(false),
+        held: Cell::new(None),
         dialog: RefCell::default(),
         frame: RefCell::default(),
     });
@@ -205,13 +210,21 @@ impl<G: Game> Stage<G> {
         crate::json::read(&msg)
     }
 
+    /// What the page does when what is held is let go.
+    fn waits_for_up(&self) -> Option<G::Msg> {
+        crate::json::read(&self.root.query_selector("[data-up]").ok()??.get_attribute("data-up")?)
+    }
+
     fn listen(self: &Rc<Self>) {
         for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
-                if let Some(msg) = stage.message(&event, attribute, None) {
-                    stage.send(msg);
+                let Some(msg) = stage.message(&event, attribute, None) else { return };
+                // The press that begins a hold, and not a second finger's while it lasts.
+                if attribute == "data-down" && stage.waits_for_up().is_none() {
+                    stage.held.set(event.dyn_ref().map(PointerEvent::pointer_id));
                 }
+                stage.send(msg);
             });
         }
         for kind in ["input", "change"] {
@@ -226,10 +239,9 @@ impl<G: Game> Stage<G> {
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
-            on(&window(), kind, move |_| {
-                let held = stage.root.query_selector("[data-up]").ok().flatten();
-                let msg = held.and_then(|el| el.get_attribute("data-up")).and_then(|m| crate::json::read(&m));
-                if let Some(msg) = msg {
+            on(&window(), kind, move |event| {
+                let Some(msg) = stage.waits_for_up() else { return };
+                if stage.held.get().is_none() || stage.held.get() == event.dyn_ref().map(PointerEvent::pointer_id) {
                     stage.send(msg);
                 }
             });
@@ -275,13 +287,14 @@ impl<G: Game> Stage<G> {
             }
             return;
         }
-        let writing = event.target().is_some_and(|target| typed(&target).is_some());
+        let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+        let ticks = target.as_ref().is_some_and(|el| el.matches("[type=checkbox],[type=radio]").unwrap_or(false));
+        let writing = !ticks && target.as_ref().is_some_and(|el| typed(el).is_some());
         if writing && key != "Escape" {
             return;
         }
         // Enter and Space press what has the keyboard, as they do everywhere.
-        let on_control = event.target().and_then(|target| target.dyn_into::<Element>().ok());
-        let on_control = on_control.and_then(|el| el.closest("button,a[href]").ok().flatten()).is_some();
+        let on_control = ticks || target.and_then(|el| el.closest("button,a[href]").ok().flatten()).is_some();
         if on_control && matches!(key.as_str(), "Enter" | " ") {
             return;
         }

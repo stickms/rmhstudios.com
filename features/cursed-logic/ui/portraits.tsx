@@ -7,7 +7,7 @@
  */
 import type { ProtocolId } from '@features/cursed-logic/engine/types';
 
-const INK: Record<string, string> = {
+export const INK: Record<string, string> = {
   a: '#b6ff3c',
   v: '#a970ff',
   w: '#e8ffd2',
