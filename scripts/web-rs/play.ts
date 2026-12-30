@@ -39,6 +39,8 @@ interface PageFile {
   app?: { path: string; namespaces: string[] };
   /** Only members are drawn it; anybody else gets React's, which sends them to sign in. */
   members?: boolean;
+  /** The folder of `public/` whose files the game fetches (`music`): the page names where they are, the CDN or here. */
+  assets?: string;
   /**
    * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
    * title of a page kept out of the index, as its React route says it; without it the page has the catalog's head.
@@ -114,6 +116,15 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
+/** What goes before `/<folder>/…`, as `asset()` of lib/storage/asset.ts puts it in the React build. */
+async function assetBase(folder: string): Promise<string> {
+  const base = (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, '');
+  if (!base) return '';
+  const { sharedDefine } = await import(pathToFileURL(join(ROOT, 'vite.shared.ts')).href);
+  const version = (JSON.parse(sharedDefine().__STATIC_ASSET_VERSIONS__) as Record<string, string>)[folder];
+  return version ? `${base}/static/${version}` : base;
+}
+
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const feature = own.app
@@ -128,15 +139,18 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
+  const assets = own.assets
+    ? `<meta name="asset-base" content="${(await assetBase(own.assets)).replaceAll('"', '&quot;')}">`
+    : '';
   const listed = feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, listed]),
+    head: renderHead([root, listed]) + assets,
     members: own.members ?? false,
     pages: (own.pages ?? []).map(({ path, noindex }) => ({
       path,
-      head: renderHead([root, noindex ? noindexHead(noindex) : listed]),
+      head: renderHead([root, noindex ? noindexHead(noindex) : listed]) + assets,
     })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
