@@ -24,6 +24,9 @@ pub fn attach() {
     let page = hub.clone();
     listen(&hub, "click", false, move |event| click(&page, &event));
     let page = hub.clone();
+    // Enter in the filter opens the first tool it leaves.
+    listen(&hub, "keydown", false, move |event| open_first(&page, &event));
+    let page = hub.clone();
     // A change made in another tab.
     listen(&window(), "storage", false, move |_| draw(&page));
     // The account's pins came with the page, and are newer than this device's copy.
@@ -40,6 +43,18 @@ fn pins(hub: &Element) -> Vec<String> {
         slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
             && find::<Element>(hub, &["section:not([data-pinned]) li[data-slug='", slug, "']"].concat()).is_some()
     })
+}
+
+fn open_first(hub: &Element, event: &Event) {
+    let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() else { return };
+    let typed = event.target().and_then(|t| t.dyn_into::<HtmlInputElement>().ok());
+    if key.key() != "Enter" || key.is_composing() || typed.is_none_or(|field| field.value().trim().is_empty()) {
+        return;
+    }
+    if let Some(link) = find::<web_sys::HtmlElement>(hub, "li:not([hidden]) a.tbx-tool") {
+        event.prevent_default();
+        link.click();
+    }
 }
 
 fn click(hub: &Element, event: &Event) {
@@ -80,6 +95,8 @@ fn draw(hub: &Element) {
     if let Some(clear) = find::<Element>(hub, "[data-slot=search-field] button") {
         set_attr(&clear, "hidden", query.is_empty().then_some(""));
     }
+    // While filtering, every match says what it does.
+    set_attr(hub, "data-filtering", (!query.trim().is_empty()).then_some(""));
     let pins = pins(hub);
     // The pinned group is copies of the rows below. It is redrawn only when the pins change, so that a press on one of
     // its buttons keeps the focus.
@@ -113,11 +130,6 @@ fn draw(hub: &Element) {
             .collect();
         any |= !shown.is_empty();
         set_attr(&section, "hidden", shown.is_empty().then_some(""));
-        // No rule under the last row (`Cells`).
-        let last_row = shown.len().saturating_sub(1) / 2 * 2;
-        for (at, row) in shown.iter().enumerate() {
-            set_attr(row, "data-last-row", (at >= last_row).then_some(""));
-        }
     }
     if let Some(empty) = find::<Element>(hub, "[role=status]") {
         set_attr(&empty, "hidden", any.then_some(""));
@@ -163,6 +175,9 @@ fn paint(hub: &Element, pins: &[String]) {
     for row in all::<Element>(hub, "li[data-slug]") {
         let slug = row.get_attribute("data-slug").unwrap_or_default();
         let pinned = pins.contains(&slug);
+        // The cutout a pinned tool left.
+        let lifted = row.closest("[data-pinned]").ok().flatten().is_some();
+        set_attr(&row, "data-taken", (pinned && !lifted).then_some(""));
         let Some(button) = find::<Element>(&row, "button") else { continue };
         if button.get_attribute("aria-pressed").as_deref() == Some(if pinned { "true" } else { "false" }) {
             continue;
