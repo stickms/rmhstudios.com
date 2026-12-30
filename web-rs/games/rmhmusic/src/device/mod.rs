@@ -18,6 +18,10 @@
 //! should be sent while handling a press, or after [`Command::Wake`] was: the browser keeps audio asleep until one.
 
 pub mod catalog;
+pub mod load;
+pub mod timing;
+pub mod voices;
+pub mod zones;
 
 pub use crate::engine::input::events::{NoteEvent, Source};
 pub use crate::engine::input::mic_gain::{MicHum, MicSettings};
@@ -84,6 +88,15 @@ pub struct Sequence {
     pub velocity: Option<f64>,
     pub instrument: Option<InstrumentId>,
 }
+
+/// How long a released note of this sound can keep sounding (ms), which the echo guard waits out: the longer of the
+/// plain tone's 250 and the instrument's own.
+pub fn release_ms(instrument: Option<InstrumentId>) -> f64 {
+    instrument.map_or(SYNTH_RELEASE_MS, |id| SYNTH_RELEASE_MS.max(id.meta().release_ms))
+}
+
+/// The plain tone's release.
+pub const SYNTH_RELEASE_MS: f64 = 250.0;
 
 /// The gap between the two notes of an interval.
 pub const INTERVAL_GAP_MS: f64 = 750.0;
