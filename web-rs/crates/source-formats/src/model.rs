@@ -16,7 +16,9 @@ use crate::math::{Vec3, vec3};
 pub struct Model {
     /// The MDL path it stands for (`scene.extras.mdl`).
     pub name: String,
-    /// The skin's joints, in the order the vertices index them. Empty for a model without a skin.
+    /// The skin's joints, in the order the vertices index them. Empty for a model without a skin. Every parent,
+    /// vertex joint, channel, attachment and hitbox names a bone that is there, and no bone is its own ancestor;
+    /// every mesh index names a vertex.
     pub bones: Vec<Bone>,
     pub meshes: Vec<Mesh>,
     pub materials: Vec<Material>,
@@ -312,15 +314,12 @@ impl Model {
     pub fn from_glb(bytes: &[u8]) -> Result<Model> {
         let glb = Glb::parse(bytes)?;
         let extras = glb.scene_extras();
-        let mut model = Model {
-            name: str_of(&extras, "mdl").to_string(),
-            skinned: false,
-            ..Model::default()
-        };
+        let mut model = Model { name: str_of(&extras, "mdl").to_string(), skinned: false, ..Model::default() };
         let nodes = list(&glb.json, "nodes");
 
         // The first skinned mesh's joints are the skeleton.
-        let skin = nodes.iter().find(|n| n.get("mesh").is_some() && n.get("skin").is_some()).and_then(|n| index(n, "skin"));
+        let skin =
+            nodes.iter().find(|n| n.get("mesh").is_some() && n.get("skin").is_some()).and_then(|n| index(n, "skin"));
         let mut bone_of_node = HashMap::new();
         if let Some(skin) = skin {
             let joints: Vec<usize> = list(glb.item("skins", skin)?, "joints").iter().filter_map(as_index).collect();
@@ -344,6 +343,15 @@ impl Model {
                     rotation: floats(n.get("rotation"), [0.0, 0.0, 0.0, 1.0]),
                 });
             }
+            for start in 0..model.bones.len() {
+                let mut at = model.bones[start].parent;
+                for _ in 0..model.bones.len() {
+                    at = at.and_then(|p| model.bones[p].parent);
+                }
+                if at.is_some() {
+                    return err("glb: bones that are their own parents");
+                }
+            }
             model.skinned = true;
         }
 
@@ -351,11 +359,19 @@ impl Model {
         for node in nodes {
             let Some(mesh) = index(node, "mesh") else { continue };
             for prim in list(glb.item("meshes", mesh)?, "primitives") {
-                model.meshes.push(glb.primitive(prim, &mut budget)?);
+                take(&mut budget, 64)?;
+                let primitive = glb.primitive(prim, &mut budget)?;
+                if model.skinned && primitive.joints.iter().flatten().any(|&j| j as usize >= model.bones.len()) {
+                    return err("glb: a vertex on a bone that is not there");
+                }
+                model.meshes.push(primitive);
             }
         }
         for m in list(&glb.json, "materials") {
             model.materials.push(glb.material(m));
+        }
+        for mesh in &mut model.meshes {
+            mesh.material = mesh.material.filter(|&m| m < model.materials.len());
         }
         for image in list(&glb.json, "images") {
             let data = match index(image, "bufferView") {
@@ -450,9 +466,8 @@ impl Model {
             bones.entry(b.name.as_str()).or_insert(i);
         }
         let mut budget = BUDGET;
-        let clips = glb.clips(&mut budget, |node| {
-            bones.get(sanitize_name(str_of(nodes.get(node)?, "name")).as_str()).copied()
-        })?;
+        let clips = glb
+            .clips(&mut budget, |node| bones.get(sanitize_name(str_of(nodes.get(node)?, "name")).as_str()).copied())?;
         self.clips = clips;
         self.read_animation(&extras)?;
         if extras.get("poseParameters").is_some_and(|p| !p.is_null()) {
@@ -608,9 +623,8 @@ impl<'a> Glb<'a> {
         let element = size * width;
         let stride = if stride == 0 { element } else { stride };
         let offset = index(a, "byteOffset").unwrap_or(0);
-        let end = count.checked_sub(1).map_or(Some(0), |c| {
-            c.checked_mul(stride)?.checked_add(offset)?.checked_add(element)
-        });
+        let end =
+            count.checked_sub(1).map_or(Some(0), |c| c.checked_mul(stride)?.checked_add(offset)?.checked_add(element));
         if stride < element || end.is_none_or(|e| e > data.len()) {
             return err(format!("glb: accessor {i} is past its view"));
         }
@@ -641,7 +655,7 @@ impl<'a> Glb<'a> {
     fn arrays<const N: usize>(&self, attrs: &Value, key: &str, budget: &mut usize) -> Result<Vec<[f32; N]>> {
         let Some(a) = index(attrs, key) else { return Ok(Vec::new()) };
         let flat = self.accessor(a, N, budget)?;
-        Ok(flat.chunks_exact(N).map(|c| std::array::from_fn(|i| c[i] as f32)).collect())
+        Ok(flat.as_chunks::<N>().0.iter().map(|c| std::array::from_fn(|i| c[i] as f32)).collect())
     }
 
     fn primitive(&self, prim: &Value, budget: &mut usize) -> Result<Mesh> {
@@ -668,6 +682,10 @@ impl<'a> Glb<'a> {
             None => (0..mesh.positions.len() as u32).collect(),
         };
         let n = mesh.positions.len();
+        let others = [mesh.normals.len(), mesh.uvs.len(), mesh.joints.len(), mesh.weights.len()];
+        if others.iter().any(|&m| m != 0 && m != n) || mesh.joints.len() != mesh.weights.len() {
+            return err("glb: attributes of different lengths");
+        }
         if mesh.indices.iter().any(|&i| i as usize >= n) {
             return err("glb: an index past the vertices");
         }
@@ -712,6 +730,7 @@ impl<'a> Glb<'a> {
             let samplers = list(a, "samplers");
             for c in list(a, "channels") {
                 let Some(target) = c.get("target") else { continue };
+                take(budget, 64)?;
                 let Some(bone) = index(target, "node").and_then(&bone) else { continue };
                 let width = match str_of(target, "path") {
                     "translation" => 3,
@@ -735,9 +754,10 @@ impl<'a> Glb<'a> {
                 let mut channel = Channel { bone, ..Channel::default() };
                 if width == 3 {
                     channel.translations =
-                        values.chunks_exact(3).map(|v| std::array::from_fn(|i| v[i] as f32)).collect();
+                        values.as_chunks::<3>().0.iter().map(|v| std::array::from_fn(|i| v[i] as f32)).collect();
                 } else {
-                    channel.rotations = values.chunks_exact(4).map(|v| std::array::from_fn(|i| v[i] as f32)).collect();
+                    channel.rotations =
+                        values.as_chunks::<4>().0.iter().map(|v| std::array::from_fn(|i| v[i] as f32)).collect();
                 }
                 clip.duration = clip.duration.max(times.last().copied().unwrap_or(0.0));
                 channel.times = times;

@@ -8,7 +8,9 @@
 
 use std::borrow::Cow;
 
-use crate::binary::{BinaryReader, Result, decode_text, err, f32_array, i32_array, latin1, read_cstring, subarray, u16_array, u32_at};
+use crate::binary::{
+    BinaryReader, Result, decode_text, err, f32_array, i32_array, latin1, read_cstring, subarray, u16_array, u32_at,
+};
 use crate::keyvalues::{BspEntity, parse_entity_lump};
 use crate::lzma::{decode_valve_lzma, is_valve_lzma};
 use crate::math::{Vec3, vec3};
@@ -458,7 +460,7 @@ fn triple_i16(r: &mut BinaryReader, out: &mut Vec<i16>) -> Result<()> {
 
 fn read_planes(b: &[u8]) -> Result<BspPlanes> {
     let mut p = BspPlanes { count: b.len() / 20, ..BspPlanes::default() };
-    for c in b.chunks_exact(20) {
+    for c in b.as_chunks::<20>().0 {
         let mut r = BinaryReader::new(c, 0);
         for _ in 0..3 {
             p.normal.push(r.f32()?);
@@ -471,7 +473,7 @@ fn read_planes(b: &[u8]) -> Result<BspPlanes> {
 
 fn read_nodes(b: &[u8]) -> Result<BspNodes> {
     let mut n = BspNodes { count: b.len() / 32, ..BspNodes::default() };
-    for c in b.chunks_exact(32) {
+    for c in b.as_chunks::<32>().0 {
         let mut r = BinaryReader::new(c, 0);
         n.plane_num.push(r.i32()?);
         n.children.push(r.i32()?);
@@ -491,10 +493,10 @@ fn read_leafs(b: &[u8], lump_version: i32, bsp_version: i32) -> Result<BspLeafs>
     if version != 0 && version != 1 {
         version = if bsp_version <= 19 { 0 } else { 1 };
     }
-    if b.len() % 56 == 0 && b.len() % 32 != 0 {
+    if b.len().is_multiple_of(56) && !b.len().is_multiple_of(32) {
         version = 0;
     }
-    if b.len() % 32 == 0 && b.len() % 56 != 0 {
+    if b.len().is_multiple_of(32) && !b.len().is_multiple_of(56) {
         version = 1;
     }
     let size = if version == 0 { 56 } else { 32 };
@@ -545,7 +547,8 @@ fn read_tex_data_strings(data: &[u8], table: &[u8]) -> Result<Vec<String>> {
         .into_iter()
         .map(|ofs| {
             let s = match usize::try_from(ofs) {
-                Ok(o) if o < data.len() => read_cstring(data, o, usize::MAX),
+                // TEXTURE_NAME_LENGTH is 128.
+                Ok(o) if o < data.len() => read_cstring(data, o, 1024),
                 _ => String::new(),
             };
             total += s.len() + 1;
@@ -633,10 +636,10 @@ fn read_models(b: &[u8]) -> Result<Vec<BspModel>> {
 /// (100). The lump's length is checked too, so a mislabelled lump still parses.
 pub fn read_world_lights(b: &[u8], lump_version: i32) -> Result<Vec<BspWorldLight>> {
     let mut size = if lump_version >= 1 { 100 } else { 88 };
-    if b.len() % size != 0 {
-        if b.len() % 100 == 0 && b.len() % 88 != 0 {
+    if !b.len().is_multiple_of(size) {
+        if b.len().is_multiple_of(100) && !b.len().is_multiple_of(88) {
             size = 100;
-        } else if b.len() % 88 == 0 && b.len() % 100 != 0 {
+        } else if b.len().is_multiple_of(88) && !b.len().is_multiple_of(100) {
             size = 88;
         }
     }
@@ -670,7 +673,7 @@ pub fn read_world_lights(b: &[u8], lump_version: i32) -> Result<Vec<BspWorldLigh
 
 fn read_brushes(b: &[u8]) -> Result<BspBrushes> {
     let mut out = BspBrushes { count: b.len() / 12, ..BspBrushes::default() };
-    for c in b.chunks_exact(12) {
+    for c in b.as_chunks::<12>().0 {
         let mut r = BinaryReader::new(c, 0);
         out.first_side.push(r.i32()?);
         out.num_sides.push(r.i32()?);
@@ -683,7 +686,7 @@ fn read_brushes(b: &[u8]) -> Result<BspBrushes> {
 /// like a bevel.
 pub fn read_brush_sides(b: &[u8], bsp_version: i32) -> Result<BspBrushSides> {
     let mut out = BspBrushSides { count: b.len() / 8, ..BspBrushSides::default() };
-    for c in b.chunks_exact(8) {
+    for c in b.as_chunks::<8>().0 {
         let mut r = BinaryReader::new(c, 0);
         out.plane_num.push(r.u16()?);
         out.tex_info.push(r.i16()?);
@@ -753,7 +756,7 @@ fn read_disp_infos(b: &[u8]) -> Result<Vec<BspDispInfo>> {
 
 fn read_disp_verts(b: &[u8]) -> Result<BspDispVerts> {
     let mut out = BspDispVerts { count: b.len() / 20, ..BspDispVerts::default() };
-    for c in b.chunks_exact(20) {
+    for c in b.as_chunks::<20>().0 {
         let mut r = BinaryReader::new(c, 0);
         for _ in 0..3 {
             out.vector.push(r.f32()?);
@@ -846,7 +849,7 @@ fn read_leaf_ambient(index: &[u8], lighting: &[u8]) -> Option<BspLeafAmbient> {
         return None;
     }
     let mut out = BspLeafAmbient { index: u16_array(index), sample_count: lighting.len() / 28, ..Default::default() };
-    for c in lighting.chunks_exact(28) {
+    for c in lighting.as_chunks::<28>().0 {
         out.cubes.extend_from_slice(&c[..24]);
         out.positions.extend_from_slice(&c[24..27]);
     }
@@ -883,7 +886,7 @@ fn read_game_lumps(bytes: &[u8], info: &BspLumpInfo) -> Result<Vec<BspGameLump>>
         len: i32,
     }
     let mut dir = Vec::new();
-    for c in head[4..].chunks_exact(16).take(count.max(0) as usize) {
+    for c in head[4..].as_chunks::<16>().0.iter().take(count.max(0) as usize) {
         let mut r = BinaryReader::new(c, 0);
         dir.push(Entry { id: r.u32()?, flags: r.u16()?, version: r.u16()?, ofs: r.i32()?, len: r.i32()? });
     }

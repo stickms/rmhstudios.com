@@ -144,9 +144,9 @@ impl Vmt {
 
     /// The first number of the value, or `fallback`.
     pub fn number(&self, name: &str, fallback: f64) -> f64 {
-        let n = self.param(name).map(|v| {
-            js_parse_float(v.trim_start_matches(|c| matches!(c, '[' | '{' | '"') || is_js_space(c)))
-        });
+        let n = self
+            .param(name)
+            .map(|v| js_parse_float(v.trim_start_matches(|c| matches!(c, '[' | '{' | '"') || is_js_space(c))));
         n.filter(|n| n.is_finite()).unwrap_or(fallback)
     }
 

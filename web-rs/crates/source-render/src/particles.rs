@@ -93,7 +93,7 @@ pub const DECAL_SCORCH: f32 = 0.0;
 pub const DECAL_BULLET: f32 = 1.0;
 pub const DECAL_BLOOD: f32 = 2.0;
 
-/// GLSL ES 3.00 bodies for the decal draw (multiplied into the world). Not yet compiled by any browser.
+/// The decal shader for `gl` (multiplied into the world). Not yet compiled by any browser.
 pub const DECAL_VERTEX_SHADER: &str = include_str!("particles/decal.vert");
 pub const DECAL_FRAGMENT_SHADER: &str = include_str!("particles/decal.frag");
 
@@ -112,6 +112,19 @@ impl Default for ControlPoint {
     }
 }
 
+/// One particle as it is drawn.
+#[derive(Clone, Copy, Debug)]
+pub struct Sprite {
+    /// Source units.
+    pub position: V3,
+    pub size: f64,
+    /// Radians.
+    pub rotation: f64,
+    /// Linear colour and opacity.
+    pub color: [f32; 4],
+    pub additive: bool,
+}
+
 /// One running particle system.
 pub trait ParticleSim {
     /// The point of an index, made if it is not there.
@@ -119,6 +132,8 @@ pub trait ParticleSim {
     /// The bundle's schema: `attachment`, `control_point_<n>`.
     fn schema(&self, key: &str) -> Option<&str>;
     fn advance(&mut self, dt: f64);
+    /// What is alive, to draw.
+    fn sprites(&self, _out: &mut Vec<Sprite>) {}
     fn stop_emission(&mut self);
     fn live_particles(&self) -> usize;
     /// Whether every emitter that ends has ended.

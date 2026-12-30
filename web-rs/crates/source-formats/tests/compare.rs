@@ -412,14 +412,8 @@ fn entity_lumps() {
     for (i, text) in cases.iter().enumerate() {
         for (j, e) in parse_entity_lump(text).iter().enumerate() {
             let props = all(&e.props, |(k, v)| a![k, v]);
-            let tree = a![
-                props,
-                e.classname(),
-                e.origin(),
-                e.angles(),
-                e.brush_model_index(),
-                e.get_number("origin", 7.0)
-            ];
+            let tree =
+                a![props, e.classname(), e.origin(), e.angles(), e.brush_model_index(), e.get_number("origin", 7.0)];
             dump(&mut out, &format!("ent.{i}.{j}"), &tree);
             for (k, (_, value)) in e.props.iter().enumerate() {
                 let o = parse_entity_output(value);

@@ -3,15 +3,16 @@
 
 use crate::particles::EffectDraw;
 use super::math::Mat4;
+use super::model_asset::ModelAsset;
 use super::model_material::InstanceLook;
 
 /// One drawn copy of a model.
 pub struct ModelDraw<'a> {
-    /// The model's path, which names its buffers, textures and materials.
-    pub model: &'a str,
+    /// Whose meshes, materials and images are drawn; `asset.mdl` names them.
+    pub asset: &'a ModelAsset,
     /// Model to world, for meshes that are not skinned.
     pub world: Mat4,
-    /// Skin matrices (bone world times inverse bind), in the model's bone order; empty for a rigid model.
+    /// Bone to world, in the model's bone order (the inverse binds are the asset's); empty for a rigid model.
     pub bones: &'a [Mat4],
     /// The meshes shown, each with the material it wears this frame: (mesh, material).
     pub meshes: &'a [(u32, u16)],

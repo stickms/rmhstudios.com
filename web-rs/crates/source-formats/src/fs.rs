@@ -63,9 +63,9 @@ pub struct DirSource(pub std::path::PathBuf);
 #[cfg(not(target_arch = "wasm32"))]
 impl AssetSource for DirSource {
     fn read(&self, path: &str) -> Option<Arc<[u8]>> {
-        let outside = std::path::Path::new(path).components().any(|c| {
-            !matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)
-        });
+        let outside = std::path::Path::new(path)
+            .components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir));
         if outside {
             return None;
         }

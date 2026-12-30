@@ -89,10 +89,7 @@ impl AssetSource for ZipArchive {
 pub(crate) fn filter_paths<'a>(paths: impl Iterator<Item = &'a str>, prefix: &str, ext: &str) -> Vec<String> {
     let pre = normalize_game_path(prefix);
     let ext = (!ext.is_empty()).then(|| format!(".{}", ext.strip_prefix('.').unwrap_or(ext).to_lowercase()));
-    paths
-        .filter(|p| p.starts_with(&pre) && ext.as_deref().is_none_or(|e| p.ends_with(e)))
-        .map(str::to_string)
-        .collect()
+    paths.filter(|p| p.starts_with(&pre) && ext.as_deref().is_none_or(|e| p.ends_with(e))).map(str::to_string).collect()
 }
 
 /// Parses a zip from its end-of-central-directory record.
@@ -130,8 +127,7 @@ pub fn parse_zip(bytes: Vec<u8>) -> Result<ZipArchive> {
             continue; // directory entry
         }
         let path = normalize_game_path(&raw_name);
-        let entry =
-            ZipEntry { path: path.clone(), raw_name, method, crc, compressed_size, size, local_header_offset };
+        let entry = ZipEntry { path: path.clone(), raw_name, method, crc, compressed_size, size, local_header_offset };
         match by_path.get(&path) {
             Some(&i) => entries[i] = entry,
             None => {

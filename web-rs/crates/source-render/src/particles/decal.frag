@@ -1,5 +1,3 @@
-precision highp float;
-out vec4 oColor;
 in vec2 vUv;
 in float vKind;
 in float vFade;
@@ -26,5 +24,5 @@ void main() {
     col = vec3(0.35, 0.03, 0.02);
   }
   float k = shape * vFade;
-  oColor = vec4(mix(vec3(1.0), col, k), 1.0);
+  outColor = vec4(mix(vec3(1.0), col, k), 1.0);
 }

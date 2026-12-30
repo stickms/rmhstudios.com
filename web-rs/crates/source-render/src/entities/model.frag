@@ -1,7 +1,3 @@
-precision highp float;
-precision highp int;
-uniform vec3 cameraPosition;
-out vec4 oColor;
 uniform sampler2D uMap;
 uniform float uHasMap;
 uniform vec3 uColor;
@@ -90,7 +86,7 @@ void main() {
 #endif
   vec3 n = normalize(vNormalW);
   if (!gl_FrontFacing) n = -n;
-  vec3 v = normalize(cameraPosition - vWorldPos);
+  vec3 v = normalize(uEye - vWorldPos);
 #ifdef UNLIT
   vec3 c = albedo.rgb;
 #else
@@ -142,6 +138,5 @@ void main() {
     float fo = clamp((vDepth - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, uFogColor.a);
     c = mix(c, uFogColor.rgb, fo);
   }
-  oColor = vec4(c, a);
-  oColor.rgb = mix(pow(oColor.rgb, vec3(0.41666)) * 1.055 - 0.055, oColor.rgb * 12.92, vec3(lessThanEqual(oColor.rgb, vec3(0.0031308))));
+  outColor = vec4(toneAndEncode(c), a);
 }

@@ -9,7 +9,6 @@ use super::math::{Mat4, V3, invert, mul, position};
 use super::model_asset::{ModelAsset, pose_matrices};
 use super::model_material::InstanceLook;
 use source_formats::math::Vec3;
-use source_formats::model::Mesh;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -23,9 +22,6 @@ pub enum Hold {
     /// At the parent's origin.
     Origin,
 }
-
-/// Which meshes an extra rule lets through (festivizer parts).
-pub type MeshFilter = fn(&Mesh, &str) -> bool;
 
 pub struct ModelInstance {
     pub asset: Arc<ModelAsset>,
@@ -42,8 +38,10 @@ pub struct ModelInstance {
     pub shares_look: bool,
     pub visible: bool,
     skin: usize,
+    hidden_bones: Vec<usize>,
     groups: HashMap<String, u32>,
-    mesh_filter: Option<MeshFilter>,
+    /// Whether the festivizer's parts are shown.
+    pub show_festive: bool,
     pub children: Vec<(Hold, ModelInstance)>,
     /// An identity the owner gives a child to find it again.
     pub tag: u32,
@@ -68,8 +66,9 @@ impl ModelInstance {
             shares_look: false,
             visible: true,
             skin: 0,
+            hidden_bones: Vec::new(),
             groups: HashMap::new(),
-            mesh_filter: None,
+            show_festive: true,
             children: Vec::new(),
             tag: 0,
             asset,
@@ -102,10 +101,6 @@ impl ModelInstance {
             .collect();
     }
 
-    pub fn set_mesh_filter(&mut self, filter: Option<MeshFilter>) {
-        self.mesh_filter = filter;
-    }
-
     /// The material a mesh wears, or `None` when the skin leaves it without one.
     pub fn material_of(&self, mesh: usize) -> Option<u16> {
         let m = self.asset.model.meshes.get(mesh)?;
@@ -127,8 +122,13 @@ impl ModelInstance {
                     .bodygroup
                     .as_ref()
                     .is_none_or(|g| self.groups.get(g).copied().unwrap_or(0) == mesh.sub.unwrap_or(0));
-                let name = &self.asset.materials[usize::from(material)].name;
-                (shown && self.mesh_filter.is_none_or(|f| f(mesh, name))).then_some((i as u32, material))
+                let festive = self
+                    .asset
+                    .model
+                    .materials
+                    .get(usize::from(material))
+                    .is_some_and(|m| m.extras.get("festive").and_then(|f| f.as_bool()) == Some(true));
+                (shown && (self.show_festive || !festive)).then_some((i as u32, material))
             })
             .collect()
     }
@@ -146,10 +146,18 @@ impl ModelInstance {
         }
     }
 
+    /// Shrinks a bone to nothing (a decapitated head).
+    pub fn hide_bone(&mut self, bone: usize) {
+        self.hidden_bones.push(bone);
+    }
+
     /// Bone matrices of this model and everything it holds.
     pub fn update_matrices(&mut self) {
         let base = mul(&self.root, &self.frame);
         pose_matrices(&self.asset.order, &self.asset.parents, &self.pos, &self.quat, &base, &mut self.world);
+        for &b in &self.hidden_bones {
+            self.world[b] = super::math::compose(position(&self.world[b]), super::math::QUAT_IDENTITY, [0.001; 3]);
+        }
         self.place_children();
     }
 
@@ -278,16 +286,24 @@ impl ModelInstance {
         if !self.visible {
             return;
         }
-        let look = if self.shares_look { holder_look } else { &self.look };
-        let meshes = self.shown_meshes();
-        let bones: Vec<Mat4> = if self.asset.skinned {
-            self.world.iter().zip(&self.asset.inverse_bind).map(|(w, i)| mul(w, i)).collect()
+        // Lit and tinted with the holder, painted and sheened by itself.
+        let shared;
+        let look = if self.shares_look {
+            shared = InstanceLook {
+                paint: self.look.paint,
+                sheen: self.look.sheen,
+                sheen_time: self.look.sheen_time,
+                ..holder_look.clone()
+            };
+            &shared
         } else {
-            Vec::new()
+            &self.look
         };
+        let meshes = self.shown_meshes();
+        let bones: &[Mat4] = if self.asset.skinned { &self.world } else { &[] };
         let world = mul(&self.root, &self.frame);
         if !meshes.is_empty() {
-            list.model(ModelDraw { model: &self.asset.mdl, world, bones: &bones, meshes: &meshes, look, viewmodel });
+            list.model(ModelDraw { asset: &self.asset, world, bones, meshes: &meshes, look, viewmodel });
         }
         for (_, c) in &self.children {
             c.draw_with(list, look, viewmodel);
