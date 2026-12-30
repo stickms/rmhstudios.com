@@ -524,6 +524,7 @@ fn view(
             </a>
         }
     });
+    // A member's RSS is in the More menu.
     let (act, standing, handover, composer) = match member {
         Some(m) => (m.actions, m.standing, m.handover, Some(m.composer)),
         None => {
@@ -540,10 +541,9 @@ fn view(
                     {t.s("join", "Join")}
                 </a>
             };
-            (join.into_any(), None, None, None)
+            (view! { {join} {rss} }.into_any(), None, None, None)
         }
     };
-    let act = view! { {act} {rss} };
     view! {
         <div
             data-slot="site-main-column"

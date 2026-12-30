@@ -54,6 +54,8 @@ pub fn attach() {
         root: root.clone(),
     };
     until(&root);
+    // A post written here is read back with the page.
+    listen(&document(), "rmh:posted", false, |_| reload());
     let held = page.clone();
     listen(&root, "click", false, move |event| click(&held, &event));
     if page.joined {

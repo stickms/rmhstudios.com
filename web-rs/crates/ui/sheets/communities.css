@@ -478,3 +478,6 @@ html[data-jelly-motion='still'] .cp-band .patch-q {
 .cp-act [data-act='more'] {
   min-width: 2.75rem;
 }
+[data-community-compose] {
+  margin-top: 0.75rem;
+}
