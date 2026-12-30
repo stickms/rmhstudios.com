@@ -21,7 +21,7 @@ Current production (Docker Compose on the VPS):
 | `ladder-worker` (job cron)                     | **Node** | —                             | `dist-server/server/ladder-worker/index.cjs`           |
 | `medschools-worker` (CycleTrack + Admit + SDN) | **Node** | —                             | `dist-server/server/medschools-worker/index.cjs`       |
 | `jobs` (pg-boss async backbone)                | **Node** | —                             | `dist-server/server/jobs/index.cjs`                    |
-| `crossing` (hosted worlds, own profile)        | **Node** | UDP 24600 to 24728            | `dist-server/server/crossing/index.cjs`                |
+| `crossing` (hosted worlds, own profile)        | **Rust** | UDP 24600 to 25000            | `web-rs/rmh-crossing` (`web-rs/crates/crossing`)       |
 | `status`                                       | **Go**   | 7008                          | `/app/bin/status`                                      |
 | `assets`                                       | **Go**   | 7007                          | `/app/bin/assets`                                      |
 | `minio`                                        | infra    | 9000/9001                     | S3-compatible store                                    |
@@ -166,10 +166,10 @@ Consequences:
   Self-bootstraps an empty DB on startup (seed → probe sources → queue a run if empty/stale). Manual triggers:
   `pnpm ladder:seed | ladder:probe | ladder:run`. The daily data-lifecycle cleanup that used to live here is the
   `ops.data-cleanup` cron in `jobs` (`lib/cleanup-job.server.ts`).
-- **`medschools-worker/`** — RMH Med Schools CycleTrack ingest consumer. No port. **Live signal:** after committing
-  new Admit or SDN events the jobs publish a bare `{ at }` on the realtime bus (`rt:medschools:live`, coalesced to one
-  per 5 s, never throwing; `features/medschools/live-signal.server.ts`), which web's `/api/medschools/live/stream`
-  relays to open `/med` pages; the service gets web's `REDIS_URL` in `docker-compose.yml` for it. Two pg-boss crons (queues
+- **`medschools-worker/`** — RMH Med Schools CycleTrack ingest consumer. No port. **Live signal:** after committing new
+  Admit or SDN events the jobs publish a bare `{ at }` on the realtime bus (`rt:medschools:live`, coalesced to one per 5
+  s, never throwing; `features/medschools/live-signal.server.ts`), which web's `/api/medschools/live/stream` relays to
+  open `/med` pages; the service gets web's `REDIS_URL` in `docker-compose.yml` for it. Two pg-boss crons (queues
   `medschools.cycletrack`, hourly at :20, `MEDSCHOOLS_CYCLETRACK_CRON`; and `medschools.backfill`, a yearly no-op safety
   net because a cron is mandatory), both `exclusive`, UTC, same `scheduled-consumer` pattern as the ladder worker. Both
   jobs share one `createPoliteHost(SOURCES.CYCLETRACK)`, so they never overlap on CycleTrack. Bootstraps by seeding the
@@ -189,72 +189,79 @@ Consequences:
   at start while `admitHistoryOwed` (no run has completed). Both Admit event jobs first run the one-time guarded ADMIT
   re-key (`admit-rekey`, see `features/medschools/CLAUDE.md`). Hardening: `guard.ts` (the overlap guard) now treats a
   run in flight longer than its queue's expiry as hung (every expiring tick passes it: the Admit, SDN and rmh-publish
-  ticks use their queue's `*_EXPIRY_S` constant, pinned by `wiring.test.ts`; cycletrack and its backfill pass none), logs loudly and lets the next tick start; the interviews and
-  history runs end themselves at a 150 min deadline; the interviews tick and run log when they start, what they will
-  work on, and when stats fetching halts (with the failure). Every polite host has a persisted daily request budget
-  shared by its jobs (`MEDSCHOOLS_ADMIT_DAILY_REQUESTS` 3000, `MEDSCHOOLS_SDN_FORUMS_DAILY_REQUESTS` 2000,
-  `MEDSCHOOLS_SDN_WWW_DAILY_REQUESTS` 1500, `MEDSCHOOLS_CYCLETRACK_DAILY_REQUESTS` 20000) and the history job a daily
-  quota (`MEDSCHOOLS_ADMIT_HISTORY_DAILY_PROFILES` 600, `MEDSCHOOLS_ADMIT_HISTORY_MAX_PROFILES` per run); history
-  requests are 3 s apart plus 0-1 s jitter and the SDN forums host is 3 s plus jitter. **User agent (owner
-  2026-11-23):** every host is sent one static, honest agent, `MarlonJack/1.0 (contact: admin@rmhstudios.com)`
-  (`MEDSCHOOLS_USER_AGENT` in `scrape/sources.ts`): the name and address the sources' admins know, no site URL so nobody
-  can follow it back, and not a browser string; robots.txt matching uses it (a `MarlonJack` group, else `*`).
-  `MEDSCHOOLS_ADMIT_ENABLED=false` disables both Admit crons (only a manual `runNow({ manual: true })` bypasses it;
-  bootstrap queues no Admit run). Both Admit jobs refuse to run and log an error when `MEDSCHOOLS_DEDUPE_SECRET` is
-  unset or under 16 characters; startup logs the same error without exiting, and CycleTrack never reads the secret.
-  Bootstrap also seeds the reviewed Admit aliases (`seedAdmitAliases`) and logs a warning naming any conflicting pairs
-  it skipped. Admit rules the readers depend on. (1) Program: a profile lookup yields an opaque per-run token redeemable
-  only for `md_phd`; `true` is MD-PhD, anything else on an existing profile is MD, and no profile means program not
-  reported (`null`). The `user_id` is held in memory for the run, never stored or logged; it is hashed only inside the
-  adapter's member-key closures (the event key and the progress hash). Admit stats, interview profiles and questions
-  carry `program = null`; later readers filter or label them (never per-program curves). (2) Cycle year is event-type
-  aware (`cycleYearOf`, UTC): decisions roll over on 1 September, interviews on 1 July, secondaries on 1 June, so summer
-  acceptances stay in that August's class. (3) Admit school stats (`getSchoolStats`) are a cumulative snapshot over all
-  reported cycles, refreshed daily and stored under the current cycle at fetch time; readers must label them "Admit.org,
-  all reported cycles". (4) Alias misses: the admin page is `/admin/medschools`
-  (`components/admin/medschools/AliasMissesPanel`; endpoints `/api/admin/medschools/alias-misses` with `/map` and `/ignore`,
-  registered modules in `features/medschools/api/`). Mapping keeps the one-key-per-source rule (a school has one alias
-  key per source; an existing alias is never moved). Alias seeding is not gated by `MEDSCHOOLS_ADMIT_ENABLED`. (5) A
-  GraphQL `errors` reply to a profile lookup defers that user and does not count toward the three-strike halt. (6)
-  `pnpm i18n:extract` scans `features/medschools/**` (scoped in `i18next.config.ts`); other feature folders are
-  not yet scanned. Built by `pnpm build` and run as its own compose service. **SDN (Student Doctor Network) connector,
-  phase 2b.** Three more queues (all `exclusive`, `retryLimit: 0`, UTC): `medschools.sdn-live` (daily at 12:20 UTC,
-  off-peak, `MEDSCHOOLS_SDN_LIVE_CRON`, expires after 25 min: RSS feeds, then the changed threads),
-  `medschools.sdn-backfill` (monthly `15 0 1 * *`, `MEDSCHOOLS_SDN_BACKFILL_CRON`, expires after 3 h: a safety net that
-  also covers the budget reset) and `medschools.rmh-publish` (daily at 00:05 UTC, expires after 10 min, no flag and no
-  secret: the public snapshot of the RMH tracker counts, `features/medschools/scrape/run-rmh-publish.ts`; skips when an
-  OK run started under 20 h ago, from `MedSourceRun`) and `medschools.sdn-interviews` (weekly, `50 5 * * 1`,
-  `MEDSCHOOLS_SDN_INTERVIEWS_CRON`, expires after 1 h: summary-page interview reports, no model). The backfill has its
-  own queue (spec section 8 names one shared backfill queue; this is a recorded deviation: its own cadence, budget share
-  and host session) and no bootstrap trigger: the live tick queues it, after its own run, while
-  `sdnBackfillOwed(db, now, aiConfigured)` says it is owed, and a manual `runNow({ manual: true })` can too. Two
-  polite hosts, each separate from the CycleTrack and Admit hosts: `SOURCES.SDN_FORUMS` (forums.studentdoctor.net,
-  shared by live and backfill, the backfill taking the slower `backfillSpacingMs` session on it) and `SOURCES.SDN_WWW`
-  (www.studentdoctor.net, interviews only). `MEDSCHOOLS_SDN_ENABLED=false` disables the three crons, the live tick's
-  backfill queueing and nothing else (only a manual `runNow({ manual: true })` bypasses it; bootstrap queues no SDN run;
-  alias seeding is not gated). All three SDN jobs refuse to run without `MEDSCHOOLS_DEDUPE_SECRET` (16+ characters;
-  manual never bypasses it); CycleTrack and Admit are unaffected. Shutdown pauses all seven consumers and waits for the
-  in-flight SDN runs with the others. Bootstrap also calls `seedSdnAliases` and `seedSdnIgnoredMisses` from
-  `data/medschools/sdn-aliases.json`, each in its own try/catch so neither can block CycleTrack's or Admit's bootstrap,
-  and logs the skipped (conflicting) and unmatched keys. Update `data/medschools/sdn-forums.json` each cycle (D10); the
-  live tick reports `staleForumConfig` when it is out of date. SDN rules the readers depend on. (1) **Program (D1):** an
-  SDN event is MD unless the thread or post states MD-PhD, DO-PhD or MSTP; an unlabelled post counts as MD (the owner's
-  SDN exception to spec section 4a, which otherwise never defaults to MD). (2) **Cursor (D2):** `MedSdnThread` stores a
-  cursor that holds an HMAC keyed by the dedupe secret, never a post id; dedupe hashes are `HMAC('SDN:post:' + id)` and
-  nothing person-shaped is stored (no username, author, avatar, raw post body or permalink). (3) **Cycle year (D7):**
+  ticks use their queue's `*_EXPIRY_S` constant, pinned by `wiring.test.ts`; cycletrack and its backfill pass none),
+  logs loudly and lets the next tick start; the interviews and history runs end themselves at a 150 min deadline; the
+  interviews tick and run log when they start, what they will work on, and when stats fetching halts (with the failure).
+  Every polite host has a persisted daily request budget shared by its jobs (`MEDSCHOOLS_ADMIT_DAILY_REQUESTS` 3000,
+  `MEDSCHOOLS_SDN_FORUMS_DAILY_REQUESTS` 2000, `MEDSCHOOLS_SDN_WWW_DAILY_REQUESTS` 1500,
+  `MEDSCHOOLS_CYCLETRACK_DAILY_REQUESTS` 20000) and the history job a daily quota
+  (`MEDSCHOOLS_ADMIT_HISTORY_DAILY_PROFILES` 600, `MEDSCHOOLS_ADMIT_HISTORY_MAX_PROFILES` per run); history requests are
+  3 s apart plus 0-1 s jitter and the SDN forums host is 3 s plus jitter. **User agent (owner 2026-11-23):** every host
+  is sent one static, honest agent, `MarlonJack/1.0 (contact: admin@rmhstudios.com)` (`MEDSCHOOLS_USER_AGENT` in
+  `scrape/sources.ts`): the name and address the sources' admins know, no site URL so nobody can follow it back, and not
+  a browser string; robots.txt matching uses it (a `MarlonJack` group, else `*`). `MEDSCHOOLS_ADMIT_ENABLED=false`
+  disables both Admit crons (only a manual `runNow({ manual: true })` bypasses it; bootstrap queues no Admit run). Both
+  Admit jobs refuse to run and log an error when `MEDSCHOOLS_DEDUPE_SECRET` is unset or under 16 characters; startup
+  logs the same error without exiting, and CycleTrack never reads the secret. Bootstrap also seeds the reviewed Admit
+  aliases (`seedAdmitAliases`) and logs a warning naming any conflicting pairs it skipped. Admit rules the readers
+  depend on. (1) Program: a profile lookup yields an opaque per-run token redeemable only for `md_phd`; `true` is
+  MD-PhD, anything else on an existing profile is MD, and no profile means program not reported (`null`). The `user_id`
+  is held in memory for the run, never stored or logged; it is hashed only inside the adapter's member-key closures (the
+  event key and the progress hash). Admit stats, interview profiles and questions carry `program = null`; later readers
+  filter or label them (never per-program curves). (2) Cycle year is event-type aware (`cycleYearOf`, UTC): decisions
+  roll over on 1 September, interviews on 1 July, secondaries on 1 June, so summer acceptances stay in that August's
+  class. (3) Admit school stats (`getSchoolStats`) are a cumulative snapshot over all reported cycles, refreshed daily
+  and stored under the current cycle at fetch time; readers must label them "Admit.org, all reported cycles". (4) Alias
+  misses: the admin page is `/admin/medschools` (`components/admin/medschools/AliasMissesPanel`; endpoints
+  `/api/admin/medschools/alias-misses` with `/map` and `/ignore`, registered modules in `features/medschools/api/`).
+  Mapping keeps the one-key-per-source rule (a school has one alias key per source; an existing alias is never moved).
+  Alias seeding is not gated by `MEDSCHOOLS_ADMIT_ENABLED`. (5) A GraphQL `errors` reply to a profile lookup defers that
+  user and does not count toward the three-strike halt. (6) `pnpm i18n:extract` scans `features/medschools/**` (scoped
+  in `i18next.config.ts`); other feature folders are not yet scanned. Built by `pnpm build` and run as its own compose
+  service. **SDN (Student Doctor Network) connector, phase 2b.** Three more queues (all `exclusive`, `retryLimit: 0`,
+  UTC): `medschools.sdn-live` (daily at 12:20 UTC, off-peak, `MEDSCHOOLS_SDN_LIVE_CRON`, expires after 25 min: RSS
+  feeds, then the changed threads), `medschools.sdn-backfill` (monthly `15 0 1 * *`, `MEDSCHOOLS_SDN_BACKFILL_CRON`,
+  expires after 3 h: a safety net that also covers the budget reset) and `medschools.rmh-publish` (daily at 00:05 UTC,
+  expires after 10 min, no flag and no secret: the public snapshot of the RMH tracker counts,
+  `features/medschools/scrape/run-rmh-publish.ts`; skips when an OK run started under 20 h ago, from `MedSourceRun`) and
+  `medschools.sdn-interviews` (weekly, `50 5 * * 1`, `MEDSCHOOLS_SDN_INTERVIEWS_CRON`, expires after 1 h: summary-page
+  interview reports, no model). The backfill has its own queue (spec section 8 names one shared backfill queue; this is
+  a recorded deviation: its own cadence, budget share and host session) and no bootstrap trigger: the live tick queues
+  it, after its own run, while `sdnBackfillOwed(db, now, aiConfigured)` says it is owed, and a manual
+  `runNow({ manual: true })` can too. Two polite hosts, each separate from the CycleTrack and Admit hosts:
+  `SOURCES.SDN_FORUMS` (forums.studentdoctor.net, shared by live and backfill, the backfill taking the slower
+  `backfillSpacingMs` session on it) and `SOURCES.SDN_WWW` (www.studentdoctor.net, interviews only).
+  `MEDSCHOOLS_SDN_ENABLED=false` disables the three crons, the live tick's backfill queueing and nothing else (only a
+  manual `runNow({ manual: true })` bypasses it; bootstrap queues no SDN run; alias seeding is not gated). All three SDN
+  jobs refuse to run without `MEDSCHOOLS_DEDUPE_SECRET` (16+ characters; manual never bypasses it); CycleTrack and Admit
+  are unaffected. Shutdown pauses all seven consumers and waits for the in-flight SDN runs with the others. Bootstrap
+  also calls `seedSdnAliases` and `seedSdnIgnoredMisses` from `data/medschools/sdn-aliases.json`, each in its own
+  try/catch so neither can block CycleTrack's or Admit's bootstrap, and logs the skipped (conflicting) and unmatched
+  keys. Update `data/medschools/sdn-forums.json` each cycle (D10); the live tick reports `staleForumConfig` when it is
+  out of date. SDN rules the readers depend on. (1) **Program (D1):** an SDN event is MD unless the thread or post
+  states MD-PhD, DO-PhD or MSTP; an unlabelled post counts as MD (the owner's SDN exception to spec section 4a, which
+  otherwise never defaults to MD). (2) **Cursor (D2):** `MedSdnThread` stores a cursor that holds an HMAC keyed by the
+  dedupe secret, never a post id; dedupe hashes are `HMAC('SDN:post:' + id)` and nothing person-shaped is stored (no
+  username, author, avatar, raw post body or permalink). (3) **Cycle year (D7):**
   `cycleYearOf(eventDate, type) === thread.cycleYear`, so SDN buckets match phase 2a's event-type rule. (4) **Scrubbing
   (D4):** before a post reaches the model, quoted replies are stripped and email addresses, URLs, `@handles` and US
   phone numbers are redacted (`[phone]`); names cannot be redacted reliably, so a name in post text MAY reach the model,
   but it is never stored: every interview question is rewritten and scrubbed (`scrubQuestion`) before it is written. (5)
   **AI budget (D5):** `MEDSCHOOLS_AI_MONTHLY_USD` (default 20) is the UTC-month ceiling on `medschools-extract` spend,
-  read from `AiUsage.costMicros` before every call (a ledger read error fails closed). **Phase 6 split:** the member-facing
-  Q&A (`medschools-qa`) reserves `MEDSCHOOLS_QA_AI_SHARE` of that cap (default 0.25, `features/medschools/ai-budget.ts`) and
-  the worker hands both scrape gates the remainder (`scrapeCapUsd`) as THEIR cap, so the percentages below (the backfill's
-  80%, the forums' 40%) apply inside the smaller cap: with the defaults the scrape has $15 and Q&A $5 of the $20. The web tier's per-member daily question cap is by tier (R19): `MEDSCHOOLS_QA_DAILY_CAP` (free, 25), `MEDSCHOOLS_QA_DAILY_CAP_APPROVED` (40, an admin approved the member's limit request) and `MEDSCHOOLS_QA_DAILY_CAP_MEMBER` (100, a paying member); an admin has none. An invalid value closes that tier (cap 0). `MEDSCHOOLS_QA_THINKING` (`on` by default, `off` hides the Ask page's "Think it through" switch and makes the server ignore `think`; an invalid value is off) lets a member run the answer call with DeepSeek thinking on (R20): same `medschools-qa` task, so its spend is metered into the Q&A share, one against the daily cap. Live may use all of it; the
-  backfill stops at 80% (`BACKFILL_SHARE`), pauses during DeepSeek peak hours (`isDeepseekPeak`, Mon-Fri UTC 01-04 and
-  06-10) and backs off after failed runs: 1 h, doubling per consecutive failed run, capped at 24 h (Q23; budget, peak,
-  cap and AI-off pauses are benign and never back off). Per-run caps: `MEDSCHOOLS_SDN_MAX_LLM_CALLS` (40) and
-  `MEDSCHOOLS_SDN_BACKFILL_MAX_LLM_CALLS` (150). With no `DEEPSEEK_API_KEY` AI is not configured: extraction stores
+  read from `AiUsage.costMicros` before every call (a ledger read error fails closed). **Phase 6 split:** the
+  member-facing Q&A (`medschools-qa`) reserves `MEDSCHOOLS_QA_AI_SHARE` of that cap (default 0.25,
+  `features/medschools/ai-budget.ts`) and the worker hands both scrape gates the remainder (`scrapeCapUsd`) as THEIR
+  cap, so the percentages below (the backfill's 80%, the forums' 40%) apply inside the smaller cap: with the defaults
+  the scrape has $15 and Q&A $5 of the $20. The web tier's per-member daily question cap is by tier (R19):
+  `MEDSCHOOLS_QA_DAILY_CAP` (free, 25), `MEDSCHOOLS_QA_DAILY_CAP_APPROVED` (40, an admin approved the member's limit
+  request) and `MEDSCHOOLS_QA_DAILY_CAP_MEMBER` (100, a paying member); an admin has none. An invalid value closes that
+  tier (cap 0). `MEDSCHOOLS_QA_THINKING` (`on` by default, `off` hides the Ask page's "Think it through" switch and
+  makes the server ignore `think`; an invalid value is off) lets a member run the answer call with DeepSeek thinking on
+  (R20): same `medschools-qa` task, so its spend is metered into the Q&A share, one against the daily cap. Live may use
+  all of it; the backfill stops at 80% (`BACKFILL_SHARE`), pauses during DeepSeek peak hours (`isDeepseekPeak`, Mon-Fri
+  UTC 01-04 and 06-10) and backs off after failed runs: 1 h, doubling per consecutive failed run, capped at 24 h (Q23;
+  budget, peak, cap and AI-off pauses are benign and never back off). Per-run caps: `MEDSCHOOLS_SDN_MAX_LLM_CALLS` (40)
+  and `MEDSCHOOLS_SDN_BACKFILL_MAX_LLM_CALLS` (150). With no `DEEPSEEK_API_KEY` AI is not configured: extraction stores
   nothing and keeps its cursors, the live tick queues no backfill, startup warns, and the interviews job still runs. The
   real provider's `AiUsage` insert opens at most one extra connection through `lib/db.server`, inside the
   `DATABASE_POOL_SIZE=3` slack, so the compose value is unchanged. **AI cost.** (a) Extraction runs on `DEEPSEEK_FLASH`
@@ -293,57 +300,57 @@ Consequences:
   quota `ADMIT:forums` (`MEDSCHOOLS_ADMIT_FORUMS_DAILY_REQUESTS`, 600) sits inside the ADMIT host budget, whose default
   went from 3000 to 3500 for it. Requests use the shared Admit host's backfill session (3 s plus 0-1 s jitter,
   Retry-After, three-strike halt). No `DEEPSEEK_API_KEY`: counts are tracked, no post is fetched, cursors kept, PARTIAL.
-  Detail: `features/medschools/CLAUDE.md`.
-  **Admit curriculum (roadmap item 11, phase C).** `medschools.admit-curriculum` (`exclusive`, `retryLimit: 0`, expires
-  after 15 min, tick guarded with `maxRuntimeMs` equal to that expiry and the run ending itself at 5 min), Saturday 02:25
-  UTC (`25 2 * * 6`, `MEDSCHOOLS_ADMIT_CURRICULUM_CRON`; fired by the `jobs` timekeeper), behind
-  `MEDSCHOOLS_ADMIT_ENABLED` and its own `MEDSCHOOLS_ADMIT_CURRICULUM_ENABLED`; a manual run bypasses both. It makes
-  **one** GraphQL request (`getAllSchoolCurriculum`, about 190 schools) on the shared Admit host, so the request and
-  its robots.txt check spend the persisted `ADMIT` daily budget and the host's spacing and three-strike halt apply. No
-  model call and no dedupe secret (the reply holds no person). A persisted 6 day minimum interval
-  (`lastRealRunWithin`, `outcome: 'skipped-min-interval'`) stops extra runs after a deploy; the worker queues the first
-  run at start while none has finished OK or PARTIAL (`admitCurriculumOwed`). Result: `MedSchoolFact` rows with source
-  `ADMIT` and a `MedSourceRun` (job `admit-curriculum`); detail in `features/medschools/CLAUDE.md`.
-  **Admit school results (owner 2026-11-27).** `medschools.admit-school-results` (daily `50 5 * * *`,
-  `MEDSCHOOLS_ADMIT_SCHOOL_RESULTS_CRON`, `exclusive`, `retryLimit: 0`, expires after 3 h, same Admit host, gate and
-  dedupe secret as the other Admit event jobs): one `getCycleResultsBySchool` request per active school and cycle, the
-  daily pass for the cycle in progress and then, while owed, a one-time pass for the two before it (each ends itself at
-  80 min). Queued at start while the past pass is owed (`schoolResultsPastOwed`). Detail:
-  `features/medschools/CLAUDE.md`.
-  **Forecast job (phase 5).** `medschools.forecast` (daily at 06:40 UTC, `MEDSCHOOLS_FORECAST_CRON`, `exclusive`,
-  `retryLimit: 0`, expires after 20 min, tick guarded with `maxRuntimeMs` equal to that expiry and a `shouldStop` one
-  minute before it; cron owned by the `jobs` timekeeper through `startScheduledConsumer`; no flag, no secret and **no
-  model call**). `features/medschools/scrape/run-forecast.ts` fits `MedForecast` (REG and PHD, five charted event types,
-  one row per source with data) from each floored public series (`engine/floor.ts` `floorWhere` plus `seriesBySource`, so an unpublished or
-  sub-k RMH figure never moves a band), then `run-wait-curves.ts` rebuilds the aggregate `MedWaitCurve` rows (only where
-  20 distinct sharing members and 10 invites contribute; weekly steps; a stored row is replaced only on a change of 3 or more, R13). Ledger `MedSourceRun` source `RMH`, job `forecast`; a non-manual run is
-  skipped inside 20 h of an OK one; an ended cycle is not rewritten. Log lines carry counts only.
-  **Secondaries job (secondaries tab).** `medschools.secondaries` (Sunday and Wednesday 05:35 UTC,
-  `MEDSCHOOLS_SECONDARIES_CRON`, `exclusive`, `retryLimit: 0`, expires after 75 min, tick guarded with `maxRuntimeMs` equal to
-  that expiry and a `shouldStop` one minute before it; cron owned by the `jobs` timekeeper through `startScheduledConsumer`;
-  **no model call and no dedupe secret**). `features/medschools/scrape/run-secondaries.ts` makes two passes in one run, each
-  with its own `MedSourceRun` row (job `secondaries`, source `ADMIT` then `SDN`): one page per active school and source,
-  stalest check first, a school read inside 60 h skipped. Hosts: `SOURCES.ADMIT_WEB` (`med.admit.org`, Admit's public
-  website, a different origin from the API host; 3 s plus 0-1 s jitter; its own daily budget `MEDSCHOOLS_ADMIT_WEB_DAILY_REQUESTS`,
-  default 700, about three full runs) and the existing `SOURCES.SDN_WWW` host, whose session for this job is held to the
-  same 3 s plus 0-1 s (the host's own 1.5 s is for interviews). Robots.txt, `Retry-After`, the three-strike halt and the
-  static user agent are the polite host's; every response goes through `assertPage`, so a Cloudflare or error page is a
-  failure on the session. A persisted minimum interval (`lastRealRunWithin`, 60 h, `outcome: 'skipped-min-interval'`, a
-  ledger read error fails closed, a manual run bypasses it) stops extra runs after a deploy. **Missing data is not zero:** a
-  page that gives nothing recognisable (markup changed, more than 40 prompts under a cycle, an empty page for a school
-  that has stored prompts) leaves the stored rows untouched and marks `MedSecondaryCheck` UNAVAILABLE; five unreadable pages
-  in a row end the pass. Observations are never deleted. Flags: `MEDSCHOOLS_SECONDARIES_ENABLED=false` turns the cron off
-  (a manual run still works); each pass is also behind `MEDSCHOOLS_ADMIT_ENABLED` / `MEDSCHOOLS_SDN_ENABLED`. The tick re-tags
-  prompts first (a no-op unless the keyword table's `THEMES_VERSION` moved). The page markup is UNVERIFIED against a live
-  fetch (plan Facts 1). **Forum prompts (the only model call here).** The SDN live and backfill reads hand each chunk the
-  event extraction has already committed to a second call (`scrape/sdn/secondaries.ts`, registry prompt
-  `MEDSCHOOLS_SECONDARIES`, label `medschools-extract:secondaries`): posts that mention prompts or limits, asked for the
-  school's essay questions quoted as text. A candidate is stored only if its post quotes it and it passes the
+  Detail: `features/medschools/CLAUDE.md`. **Admit curriculum (roadmap item 11, phase C).**
+  `medschools.admit-curriculum` (`exclusive`, `retryLimit: 0`, expires after 15 min, tick guarded with `maxRuntimeMs`
+  equal to that expiry and the run ending itself at 5 min), Saturday 02:25 UTC (`25 2 * * 6`,
+  `MEDSCHOOLS_ADMIT_CURRICULUM_CRON`; fired by the `jobs` timekeeper), behind `MEDSCHOOLS_ADMIT_ENABLED` and its own
+  `MEDSCHOOLS_ADMIT_CURRICULUM_ENABLED`; a manual run bypasses both. It makes **one** GraphQL request
+  (`getAllSchoolCurriculum`, about 190 schools) on the shared Admit host, so the request and its robots.txt check spend
+  the persisted `ADMIT` daily budget and the host's spacing and three-strike halt apply. No model call and no dedupe
+  secret (the reply holds no person). A persisted 6 day minimum interval (`lastRealRunWithin`,
+  `outcome: 'skipped-min-interval'`) stops extra runs after a deploy; the worker queues the first run at start while
+  none has finished OK or PARTIAL (`admitCurriculumOwed`). Result: `MedSchoolFact` rows with source `ADMIT` and a
+  `MedSourceRun` (job `admit-curriculum`); detail in `features/medschools/CLAUDE.md`. **Admit school results (owner
+  2026-11-27).** `medschools.admit-school-results` (daily `50 5 * * *`, `MEDSCHOOLS_ADMIT_SCHOOL_RESULTS_CRON`,
+  `exclusive`, `retryLimit: 0`, expires after 3 h, same Admit host, gate and dedupe secret as the other Admit event
+  jobs): one `getCycleResultsBySchool` request per active school and cycle, the daily pass for the cycle in progress and
+  then, while owed, a one-time pass for the two before it (each ends itself at 80 min). Queued at start while the past
+  pass is owed (`schoolResultsPastOwed`). Detail: `features/medschools/CLAUDE.md`. **Forecast job (phase 5).**
+  `medschools.forecast` (daily at 06:40 UTC, `MEDSCHOOLS_FORECAST_CRON`, `exclusive`, `retryLimit: 0`, expires after 20
+  min, tick guarded with `maxRuntimeMs` equal to that expiry and a `shouldStop` one minute before it; cron owned by the
+  `jobs` timekeeper through `startScheduledConsumer`; no flag, no secret and **no model call**).
+  `features/medschools/scrape/run-forecast.ts` fits `MedForecast` (REG and PHD, five charted event types, one row per
+  source with data) from each floored public series (`engine/floor.ts` `floorWhere` plus `seriesBySource`, so an
+  unpublished or sub-k RMH figure never moves a band), then `run-wait-curves.ts` rebuilds the aggregate `MedWaitCurve`
+  rows (only where 20 distinct sharing members and 10 invites contribute; weekly steps; a stored row is replaced only on
+  a change of 3 or more, R13). Ledger `MedSourceRun` source `RMH`, job `forecast`; a non-manual run is skipped inside 20
+  h of an OK one; an ended cycle is not rewritten. Log lines carry counts only. **Secondaries job (secondaries tab).**
+  `medschools.secondaries` (Sunday and Wednesday 05:35 UTC, `MEDSCHOOLS_SECONDARIES_CRON`, `exclusive`, `retryLimit: 0`,
+  expires after 75 min, tick guarded with `maxRuntimeMs` equal to that expiry and a `shouldStop` one minute before it;
+  cron owned by the `jobs` timekeeper through `startScheduledConsumer`; **no model call and no dedupe secret**).
+  `features/medschools/scrape/run-secondaries.ts` makes two passes in one run, each with its own `MedSourceRun` row (job
+  `secondaries`, source `ADMIT` then `SDN`): one page per active school and source, stalest check first, a school read
+  inside 60 h skipped. Hosts: `SOURCES.ADMIT_WEB` (`med.admit.org`, Admit's public website, a different origin from the
+  API host; 3 s plus 0-1 s jitter; its own daily budget `MEDSCHOOLS_ADMIT_WEB_DAILY_REQUESTS`, default 700, about three
+  full runs) and the existing `SOURCES.SDN_WWW` host, whose session for this job is held to the same 3 s plus 0-1 s (the
+  host's own 1.5 s is for interviews). Robots.txt, `Retry-After`, the three-strike halt and the static user agent are
+  the polite host's; every response goes through `assertPage`, so a Cloudflare or error page is a failure on the
+  session. A persisted minimum interval (`lastRealRunWithin`, 60 h, `outcome: 'skipped-min-interval'`, a ledger read
+  error fails closed, a manual run bypasses it) stops extra runs after a deploy. **Missing data is not zero:** a page
+  that gives nothing recognisable (markup changed, more than 40 prompts under a cycle, an empty page for a school that
+  has stored prompts) leaves the stored rows untouched and marks `MedSecondaryCheck` UNAVAILABLE; five unreadable pages
+  in a row end the pass. Observations are never deleted. Flags: `MEDSCHOOLS_SECONDARIES_ENABLED=false` turns the cron
+  off (a manual run still works); each pass is also behind `MEDSCHOOLS_ADMIT_ENABLED` / `MEDSCHOOLS_SDN_ENABLED`. The
+  tick re-tags prompts first (a no-op unless the keyword table's `THEMES_VERSION` moved). The page markup is UNVERIFIED
+  against a live fetch (plan Facts 1). **Forum prompts (the only model call here).** The SDN live and backfill reads
+  hand each chunk the event extraction has already committed to a second call (`scrape/sdn/secondaries.ts`, registry
+  prompt `MEDSCHOOLS_SECONDARIES`, label `medschools-extract:secondaries`): posts that mention prompts or limits, asked
+  for the school's essay questions quoted as text. A candidate is stored only if its post quotes it and it passes the
   reject-not-redact scrub (`engine/secondaries/scrub.ts`); only the thread URL is kept, never a post. **Off-peak only**
   (`isDeepseekPeak` is checked before every call, the retry included), inside its own share of the scrape cap
-  (`MEDSCHOOLS_SECONDARIES_AI_SHARE`, default 0.1, invalid closes it; `scrape/secondaries-budget.ts`), counted in the run's
-  `MEDSCHOOLS_SDN_MAX_LLM_CALLS` / `..._BACKFILL_MAX_LLM_CALLS`, fails closed on a ledger error, and can never lose an
-  event or move a cursor (it runs after the chunk's commit and its failure is swallowed).
+  (`MEDSCHOOLS_SECONDARIES_AI_SHARE`, default 0.1, invalid closes it; `scrape/secondaries-budget.ts`), counted in the
+  run's `MEDSCHOOLS_SDN_MAX_LLM_CALLS` / `..._BACKFILL_MAX_LLM_CALLS`, fails closed on a ledger error, and can never
+  lose an event or move a cursor (it runs after the chunk's commit and its failure is swallowed).
   `MEDSCHOOLS_SECONDARIES_FORUM_ENABLED=false` turns it off. Detail: `features/medschools/CLAUDE.md`.
 - **`jobs/`** — the durable async backbone (rewrite R2). No port. A **pg-boss** consumer that drains queues and runs
   background work that used to block request handlers: `engagement.progression` (achievements/XP/quests/webhooks),
@@ -364,7 +371,10 @@ Consequences:
   `ops.data-cleanup` (daily 04:00 UTC session/verification/notification/comment-view purge, `exclusive`, no retries).
   `ops.db-census` (third-pass audit DT1, `lib/admin/census.server.ts`: ticks daily at 03:40 UTC and stores the month's
   table and product census in `db_census_snapshot` only when that month has no row, so a worker that was down on the 1st
-  catches up the next night; `exclusive`, no retries; read at `/admin/census`). `deadlock.sync` (every 15 minutes at `7-59/15`, `features/deadlock/engine/sync.server.ts`: reads the RMH Stack's new Deadlock matches from the community API, enriches recent ones with scoreboard detail and rewrites the day's AI briefing when new games arrived; `exclusive`, no retries; see `features/deadlock/CLAUDE.md`). `research.pdf-prune` (daily 04:37 UTC,
+  catches up the next night; `exclusive`, no retries; read at `/admin/census`). `deadlock.sync` (every 15 minutes at
+  `7-59/15`, `features/deadlock/engine/sync.server.ts`: reads the RMH Stack's new Deadlock matches from the community
+  API, enriches recent ones with scoreboard detail and rewrites the day's AI briefing when new games arrived;
+  `exclusive`, no retries; see `features/deadlock/CLAUDE.md`). `research.pdf-prune` (daily 04:37 UTC,
   `lib/rmh-research/pdf-prune-jobs.server.ts`: deletes the RMH Research reader's stored PDFs older than 30 days, at most
   30,000 objects a run; a paper opened later is fetched again; `exclusive`, no retries). **The Discord bot** (D3,
   `server/discord-bot/`: Alex `/chat` + the tamagotchi + the `/sohumtracker` tracker; the Go original, `cmd/supervisor`
@@ -380,16 +390,16 @@ Consequences:
   beside pg-boss's 30 s; `stop_grace_period` is 90 s) and closes the tracker's open sessions. `guard.ts` holds the
   live-test limits (`DISCORD_BOT_GUILD_ALLOWLIST`, `DISCORD_BOT_CHANNEL_ALLOWLIST`): never set them in production. Owns
   pg-boss queue maintenance/scheduling (the web tier is send-only). **It is the only scheduler (D4):** background work
-  is a pg-boss cron here, or a queue its own worker consumes (ladder, medschools); `lib/__tests__/scheduler-ratchet.test.ts`
-  allowlists the per-process `setInterval`s that remain (SSE keepalives, cache GC, hub game ticks) and fails on a new
-  one. Degrades safely: with no `DATABASE_URL` it exits and the web tier runs the work inline. Logic lives in
-  `lib/jobs/` + `lib/social/engagement-effects.server.ts`. `jobs/index.ts` is a boot sequence plus one `REGISTRATIONS`
-  table (a new queue family is one row; `registry.ts` isolates failures and logs `jobs.started` /
-  `jobs.register_failed`). `jobs/queue-policy.ts` wraps the pg-boss instance the `register*` functions get: scheduled
-  queues are polled every 5-30 s instead of pg-boss's 2 s default (unscheduled, user-fed queues keep 2 s), and its
-  `SCHEDULE_OVERRIDES` table spreads the `*/N` sweeps off minute 0 — a new sweep should pick an offset there. Heavy SDKs
-  (`openai`, `sharp`, `undici`) are imported on first use in their leaf modules, not at load, so the idle worker does
-  not carry them.
+  is a pg-boss cron here, or a queue its own worker consumes (ladder, medschools);
+  `lib/__tests__/scheduler-ratchet.test.ts` allowlists the per-process `setInterval`s that remain (SSE keepalives, cache
+  GC, hub game ticks) and fails on a new one. Degrades safely: with no `DATABASE_URL` it exits and the web tier runs the
+  work inline. Logic lives in `lib/jobs/` + `lib/social/engagement-effects.server.ts`. `jobs/index.ts` is a boot
+  sequence plus one `REGISTRATIONS` table (a new queue family is one row; `registry.ts` isolates failures and logs
+  `jobs.started` / `jobs.register_failed`). `jobs/queue-policy.ts` wraps the pg-boss instance the `register*` functions
+  get: scheduled queues are polled every 5-30 s instead of pg-boss's 2 s default (unscheduled, user-fed queues keep 2
+  s), and its `SCHEDULE_OVERRIDES` table spreads the `*/N` sweeps off minute 0 — a new sweep should pick an offset
+  there. Heavy SDKs (`openai`, `sharp`, `undici`) are imported on first use in their leaf modules, not at load, so the
+  idle worker does not carry them.
 - **`nitro/`** — not a service: Nitro startup plugins for the web tier, registered in `vite.config.ts`.
   `reflect-metadata.ts` (required by the Better Auth passkey plugin — do not remove), `security-headers.ts`
   (defense-in-depth response headers), `anon-html-cache.ts` (marks anonymous default-locale HTML on an audited path
@@ -404,12 +414,11 @@ Consequences:
   is the OOM killer) and forwards SIGTERM so the workers drain. It exists because Nitro's own node-cluster primary forks
   once and never replaces a worker: two deaths took the whole container down (2026-10-21). Tested by
   `server/__tests__/web-cluster.test.ts`.
-- **`shared/`** — `createLogger(service)` (structured JSON lines), `createServerDb(logger)`
-  (Drizzle on a `pg` pool, `SERVER_DB_POOL_SIZE` default 5), `createRateLimiter(rules)` (per `socketId:event` sliding
-  window), `session-auth.ts` (the ONE Better Auth session check — see Auth below), `redis-adapter.ts` (opt-in Socket.IO
-  Redis adapter) and `redis-state.ts` (`connectStateRedis`: the one bounded boot-time connect to the `redis-state`
-  plane, used by rmhbox's lobby store and the casino table store). **Room/lobby abstractions are NOT shared** — each hub
-  owns its own.
+- **`shared/`** — `createLogger(service)` (structured JSON lines), `createServerDb(logger)` (Drizzle on a `pg` pool,
+  `SERVER_DB_POOL_SIZE` default 5), `createRateLimiter(rules)` (per `socketId:event` sliding window), `session-auth.ts`
+  (the ONE Better Auth session check — see Auth below), `redis-adapter.ts` (opt-in Socket.IO Redis adapter) and
+  `redis-state.ts` (`connectStateRedis`: the one bounded boot-time connect to the `redis-state` plane, used by rmhbox's
+  lobby store and the casino table store). **Room/lobby abstractions are NOT shared** — each hub owns its own.
 
 ### Deleted (replaced by Go)
 
@@ -422,19 +431,19 @@ the old Node source from git history if a rollback ever needs it.
 
 - **Dev:** `pnpm dev`
   =
-  concurrently Vite (7005) + socket-server + rmhbox + rmhtube + ladder-worker +
-  medschools-worker + jobs, each under `tsx watch`. The Go `status` does not run in dev; the Discord bot starts in
-  `jobs` only with a token AND `DISCORD_BOT_GUILD_ALLOWLIST` (dev is not `NODE_ENV=production`). The recap, doctrine and
-  bot-worker crons run in `jobs` (D3), so they do (the bot-worker idles without `DEEPSEEK_API_KEY`).
+  concurrently Vite (7005) + socket-server + rmhbox + rmhtube + ladder-worker + medschools-worker + jobs, each under
+  `tsx watch`. The Go `status` does not run in dev; the Discord bot starts in `jobs` only with a token AND
+  `DISCORD_BOT_GUILD_ALLOWLIST` (dev is not `NODE_ENV=production`). The recap, doctrine and bot-worker crons run in
+  `jobs` (D3), so they do (the bot-worker idles without `DEEPSEEK_API_KEY`).
 - **Build order is load-bearing:** `pnpm build`
   =
-  build-vibe-packages → `vite build` → `scripts/build-servers.mjs`, which bundles exactly **8 entrypoints** (socket-server,
-  rmhbox, rmhtube, ladder-worker, medschools-worker, jobs, crossing and the `stft.worker` that jobs spawns) into
+  build-vibe-packages → `vite build` → `scripts/build-servers.mjs`, which bundles exactly **7 entrypoints**
+  (socket-server, rmhbox, rmhtube, ladder-worker, medschools-worker, jobs and the `stft.worker` that jobs spawns) into
   `dist-server/**/*.cjs` with external packages. The image build runs the same script.
 - **Every process has the whole database schema** (`lib/db/schema`, about 60 MB of RSS with the query layer): nothing is
   generated or sliced per service.
-- **Adding a new Node service** requires editing `scripts/build-servers.mjs`, the `start` script in
-  `package.json` AND `docker-compose.yml`. First ask whether it should be a pg-boss cron in `jobs` instead (D4: one scheduler); there are
+- **Adding a new Node service** requires editing `scripts/build-servers.mjs`, the `start` script in `package.json` AND
+  `docker-compose.yml`. First ask whether it should be a pg-boss cron in `jobs` instead (D4: one scheduler); there are
   no Go workers any more (D3).
 - **Prod:** Docker Compose via `deploy.sh` — **not PM2** (old README claim). Web deploys blue/green via
   `deploy/hotswap-web.sh` (spare port 7015, health-gated Apache flip).
@@ -464,19 +473,20 @@ the old Node source from git history if a rollback ever needs it.
    in process memory**. rmhbox's opt-in durable lobbies and the opt-in durable casino tables (`CASINO_DURABLE_TABLES=1`)
    (above) survive a restart of ONE instance; they are not a shared live store (each process still owns its Maps), so
    running two replicas is NOT yet safe. Do not raise replica counts.
-2. **Auth.** Every hub validates a Better Auth session through `shared/session-auth.ts` (`createSessionAuth().resolveSocketSession`):
-   the credential is the raw token in socket.io `handshake.auth.token` (no hub reads cookie/bearer/`?token=`; widening
-   that is a deliberate security change in `extractSessionToken`), a `session JOIN user` lookup, expiry check, and a
-   bounded 60 s positive cache (`createAuthCache`). Hubs only adapt the result: socket-server soft (non-ok
+2. **Auth.** Every hub validates a Better Auth session through `shared/session-auth.ts`
+   (`createSessionAuth().resolveSocketSession`): the credential is the raw token in socket.io `handshake.auth.token` (no
+   hub reads cookie/bearer/`?token=`; widening that is a deliberate security change in `extractSessionToken`), a
+   `session JOIN user` lookup, expiry check, and a bounded 60 s positive cache (`createAuthCache`). Hubs only adapt the
+   result: socket-server soft (non-ok
    =
    anonymous), rmhbox/rmhtube hard (`AUTH_REQUIRED` / `AUTH_FAILED` / `SESSION_EXPIRED`). Discord Activity OAuth (rmhbox
    `discordToken`, socket-server `discordToken`) is a different credential, verified by
    `shared/discord-activity-auth.ts` (token audience must be `DISCORD_ACTIVITY_CLIENT_ID`, unset = every Discord token
-   refused). A Discord account linked to a site account under a site ban resolves to `banned`: socket-server leaves
-   the socket anonymous, rmhbox refuses it (no transient `discord:<id>` seat either). Unseen Discord tokens spend the
-   egress address's Discord invalid-request budget, so they are limited per address (IPv6 per /64) and stop while the
-   site-wide refusal cap in `lib/discord/verify-budget.server.ts` (shared with the web tier) is spent. Connected sockets
-   re-check their session at most once per cache TTL (`watchSocketSession`), or their Discord-linked account
+   refused). A Discord account linked to a site account under a site ban resolves to `banned`: socket-server leaves the
+   socket anonymous, rmhbox refuses it (no transient `discord:<id>` seat either). Unseen Discord tokens spend the egress
+   address's Discord invalid-request budget, so they are limited per address (IPv6 per /64) and stop while the site-wide
+   refusal cap in `lib/discord/verify-budget.server.ts` (shared with the web tier) is spent. Connected sockets re-check
+   their session at most once per cache TTL (`watchSocketSession`), or their Discord-linked account
    (`watchDiscordLinkedSocket`), and are disconnected when it is revoked, expired, unlinked or banned.
 3. rmhtube persists rooms; rmhbox persists lobbies only with `RMHBOX_DURABLE_LOBBIES=1` + `REDIS_STATE_URL` (off by
    default), and never a round in progress. socket-server persists blackjack, roulette and baccarat tables, round in
@@ -484,8 +494,8 @@ the old Node source from git history if a rollback ever needs it.
    game room there are memory only.
 4. Leaderboard/match writes are fire-and-forget — never block gameplay on DB success.
 5. Per-socket rate limits reset on reconnect; the rule maps in each `config.ts` are the de-facto event allowlists.
-6. `tsconfig.server.json` includes more than gets bundled — the 7 entrypoints in
-   `scripts/build-servers.mjs` are the truth.
+6. `tsconfig.server.json` includes more than gets bundled — the 7 entrypoints in `scripts/build-servers.mjs` are the
+   truth.
 7. **Server code imports `lib/` RELATIVELY, never through `@/`.** esbuild does apply the `paths` map in
    `tsconfig.server.json`, so `@/lib/x` resolves — right up until the file isn't in the image's build context (gotcha
    8). Then the map misses, the specifier falls back to looking like a package name, and `--packages=external` emits a

@@ -214,7 +214,7 @@ describe('worlds', () => {
     expect(((await res.json()) as JsonBody).code).toBe('sign_in');
   });
 
-  it('gives no address and no hint until code and password are right', async () => {
+  it('gives no hint until code and password are right, and an address never', async () => {
     const host = await a.join({ id });
     expect(host.body).toMatchObject({ role: 'host', epoch: 1, hasSave: false });
     const beat = {
@@ -238,7 +238,9 @@ describe('worlds', () => {
     expect(seen.body.world.code).toBeUndefined();
 
     const guest = await b.join({ code, password: 'coal' });
-    expect(guest.body).toMatchObject({ role: 'guest', epoch: 1, direct: ['192.168.1.5:27015'] });
+    expect(guest.body).toMatchObject({ role: 'guest', epoch: 1 });
+    // Not even then: whatever a host says about its address goes to nobody.
+    expect(JSON.stringify(guest.body)).not.toMatch(/192\.168\.1\.5|direct/);
     const [text, mac] = guest.body.ticket.split('.');
     expect(createHmac('sha256', host.body.hostKey).update(text).digest('base64url')).toBe(mac);
     expect(JSON.parse(Buffer.from(text, 'base64url').toString())).toMatchObject({
@@ -335,7 +337,7 @@ describe('worlds', () => {
   });
 
   it('has a page for its invite, and goes when its owner deletes it', async () => {
-    const page = await fetch(`${BASE_URL}/join/${code}`, { headers: { accept: 'text/html' } });
+    const page = await fetch(`${BASE_URL}/im/join/${code}`, { headers: { accept: 'text/html' } });
     const html = await page.text();
     expect(page.status).toBe(200);
     expect(html).toContain('Smoke and steel');

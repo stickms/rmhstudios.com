@@ -216,10 +216,6 @@ const ALLOWED: Readonly<
     count: 1,
     reason: GAME_TICK,
   },
-  'server/crossing/crossing.ts': {
-    count: 1,
-    reason: 'lets go of lines and hosts that have fallen silent; both live only in this process',
-  },
   'server/rmhbox/state-sync.ts': {
     count: 2,
     reason: 'lobby state-machine timers',

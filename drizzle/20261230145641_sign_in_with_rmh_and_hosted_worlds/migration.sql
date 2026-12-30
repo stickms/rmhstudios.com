@@ -16,7 +16,6 @@ CREATE TABLE "hosted_world" (
 	"passTo" text,
 	"passUntil" timestamp(3),
 	"playerIds" text[] DEFAULT '{}'::text[] NOT NULL,
-	"direct" text[] DEFAULT '{}'::text[] NOT NULL,
 	"version" varchar(32),
 	"build" varchar(64),
 	"format" integer,

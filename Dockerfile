@@ -135,7 +135,6 @@ RUN test -f dist-server/server/socket-server/index.cjs && \
     test -f dist-server/server/ladder-worker/index.cjs && \
     test -f dist-server/server/medschools-worker/index.cjs && \
     test -f dist-server/server/jobs/index.cjs && \
-    test -f dist-server/server/crossing/index.cjs && \
     test -f dist-server/features/slice-it/engine/beatmap/stft.worker.cjs
 
 # The runner's copy, staged with a fixed owner and mtime (see "Stable layers" above
@@ -642,9 +641,9 @@ COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
-RUN cargo build --release --locked -p site-server \
+RUN cargo build --release --locked -p site-server -p site-crossing \
     && mkdir -p /layers/web-rs/app/web-rs \
-    && cp target/release/rmh-web /layers/web-rs/app/web-rs/rmh-web \
+    && cp target/release/rmh-web target/release/rmh-crossing /layers/web-rs/app/web-rs/ \
     && chown -R 1001:1001 /layers/web-rs/app \
     && find /layers/web-rs -exec touch -h -d @0 {} +
 
@@ -823,7 +822,7 @@ COPY --link --from=vibe-builder /layers/vibe/ /
 # ─── Custom server bundles (from env-agnostic stage) ────────────────────
 COPY --link --from=server-builder /layers/dist/ /
 
-# ─── The Rust web server ────────────────────────────────────────────────
+# ─── The Rust web server, and rmh-crossing (the `crossing` service in docker-compose.yml) ───
 COPY --link --from=rust-builder /layers/web-rs/ /
 COPY --link --from=rust-client /layers/web-rs-client/ /
 

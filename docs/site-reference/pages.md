@@ -20,6 +20,7 @@ Params appear as `:name`; `*` is a catch-all splat.
 - [F](./pages/f.md)
 - [G](./pages/g.md)
 - [H](./pages/h.md)
+- [I](./pages/i.md)
 - [J](./pages/j.md)
 - [K](./pages/k.md)
 - [L](./pages/l.md)
@@ -48,6 +49,7 @@ pages/e
 pages/f
 pages/g
 pages/h
+pages/i
 pages/j
 pages/k
 pages/l

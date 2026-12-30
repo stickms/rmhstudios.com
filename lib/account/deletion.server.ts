@@ -458,7 +458,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     db.hostedWorldSave.updateMany({ where: { byId: userId }, data: { byId: null } }),
     db.hostedWorld.updateMany({
       where: { hostId: userId },
-      data: { hostId: null, hostKey: null, leaseUntil: null, playerIds: [], direct: [] },
+      data: { hostId: null, hostKey: null, leaseUntil: null, playerIds: [] },
     }),
     db.pushSubscription.deleteMany({ where: { userId } }),
     // 1b. Credentials and outbound access that live in their own tables. The user row is anonymised,

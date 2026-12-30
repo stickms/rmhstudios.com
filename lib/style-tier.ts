@@ -28,7 +28,7 @@ export const SITE_SHEET_ROUTES: ReadonlySet<string> = new Set([
   '/login',
   '/reset-password',
   '/oauth/consent',
-  '/join',
+  '/im/join',
   '/join_/$code',
   '/offline',
   '/library/$slug',

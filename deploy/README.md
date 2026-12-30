@@ -582,21 +582,27 @@ backplane first — see the scalability audit in
 
 ## Enabling the crossing (hosted worlds)
 
-Worlds of a game that players host in turn ([contract](../docs/hosted-worlds.md)) need a small UDP service, so that
-players behind home routers reach each other. Without it the site works, and a world can be joined only where the host's
-router opens a port by itself (UPnP) or on one network.
+Worlds of a game that players host in turn ([contract](../docs/hosted-worlds.md)) run on the players' own machines. The
+crossing, a small Rust service in the web image, carries the packets between them, so that no player learns another's
+address. Without it the site works and everybody can open their own world, but nobody can join another's.
 
-1. Open UDP 24600 to 24728 to the internet, in the firewall of the machine and of the provider.
+1. Open UDP 24600 to 25000 to the internet, in the machine's firewall (`ufw allow 24600:25000/udp`) and the provider's.
 2. Make a DNS name that points at the machine itself, for example `play.rmhstudios.com`, with Cloudflare's proxy **off**
-   ("DNS only"). Cloudflare carries no UDP. Whoever looks that name up learns the machine's own address, which the
-   proxied names hide, so let the firewall take web traffic from Cloudflare only, or give the crossing a machine of its
-   own (it needs nothing but its secret).
-3. Set `CROSSING_SECRET` (`openssl rand -hex 32`) and `CROSSING_HOST` in `.env.production` and deploy, so web reads them.
-4. `docker compose -p rmhstudios-prod --env-file .env.production --profile crossing up -d --no-build crossing`
+   ("DNS only"), since Cloudflare carries no UDP. Whoever looks that name up learns the machine's own address, which the
+   proxied names hide. So let the firewall take web traffic (TCP 80 and 443) from
+   [Cloudflare's addresses](https://www.cloudflare.com/ips/) only.
+3. Add both to `.env.production`, then deploy. The deploy starts the service and gives web the same settings:
 
-A deploy does not restart it, so games on it go on. After a change under `server/crossing/` run step 4 again: whoever plays
-through it is back in the world within half a minute. `curl http://127.0.0.1:24600/health` on the machine says how many hosts
-and lines there are.
+   ```bash
+   echo "CROSSING_SECRET=$(openssl rand -hex 32)" >> .env.production
+   echo "CROSSING_HOST=play.rmhstudios.com" >> .env.production
+   ```
+
+`curl http://127.0.0.1:24600/health` on the machine says how many hosts and lines there are and what was carried.
+
+A deploy restarts it only when the service or its settings changed. Whoever plays through it then is back in their world
+within half a minute. `CROSSING_LINES` (400) is how many guests can play at once, over all worlds, and
+`CROSSING_TOTAL_BYTES` (25000000, 200 Mbit/s in and as much out) is what it may take of the machine's line.
 
 ## Enabling RMexcHange (rmx-server)
 

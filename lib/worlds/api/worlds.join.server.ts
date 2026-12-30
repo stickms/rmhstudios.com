@@ -1,4 +1,4 @@
-/** POST /api/worlds/join: the only way to the address of a world, or to hosting it. */
+/** POST /api/worlds/join: the only way into a world, or to hosting it. */
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { answered, worldsCaller } from '@/lib/worlds/auth.server';

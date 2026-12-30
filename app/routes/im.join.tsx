@@ -1,4 +1,4 @@
-/** /join: the code of a world, typed by hand. */
+/** /im/join: the code of an Industrial Messiah world, typed by hand. */
 import { useState } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { noindexHead } from '@/lib/seo';
 import { readJoinCode, showJoinCode } from '@/lib/worlds/rules';
 
-export const Route = createFileRoute('/join')({
+export const Route = createFileRoute('/im/join')({
   head: () =>
     noindexHead('Join a world', 'Type the join code a friend gave you to get into their Industrial Messiah world.'),
   component: JoinByCodePage,
@@ -25,7 +25,7 @@ function JoinByCodePage() {
     event.preventDefault();
     const code = readJoinCode(typed);
     if (!code) return setWrong(true);
-    void navigate({ to: '/join/$code', params: { code: showJoinCode(code) } });
+    void navigate({ to: '/im/join/$code', params: { code: showJoinCode(code) } });
   };
 
   return (

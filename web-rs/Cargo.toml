@@ -1,10 +1,10 @@
 # The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app, and
-# `client` the part of `ui` that runs in the browser. `client` is built for wasm32 on its own (`pnpm web-rs:client`):
+# `client` the part of `ui` that runs in the browser. `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
 # in one build with the server, Cargo would turn on both halves of `ui` at once.
 [workspace]
 resolver = "3"
-members = ["crates/ui", "crates/server", "crates/client"]
-default-members = ["crates/ui", "crates/server"]
+members = ["crates/ui", "crates/server", "crates/client", "crates/crossing"]
+default-members = ["crates/ui", "crates/server", "crates/crossing"]
 
 [workspace.package]
 version = "0.1.0"

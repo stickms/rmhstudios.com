@@ -44,7 +44,7 @@ export function WorldInvitePage({ code: typed, preview }: Props) {
                   })}
             </p>
             <Button asChild variant="primary" size="lg" className="w-full">
-              <Link to="/join">{t('world-invite-other', { defaultValue: 'Type another code' })}</Link>
+              <Link to="/im/join">{t('world-invite-other', { defaultValue: 'Type another code' })}</Link>
             </Button>
           </div>
         )}
@@ -150,7 +150,7 @@ function Invite({ world, code }: { world: World; code: string }) {
         </form>
       ) : (
         <Button asChild variant="primary" size="lg" className="w-full" disabled={isPending}>
-          <Link to="/login" search={{ callbackURL: `/join/${code}` }}>
+          <Link to="/login" search={{ callbackURL: `/im/join/${code}` }}>
             {t('world-invite-sign-in', { defaultValue: 'Sign in to join' })}
           </Link>
         </Button>

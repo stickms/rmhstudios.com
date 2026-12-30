@@ -5,7 +5,6 @@
  * the database decides between two who both think they host, and the loser hears `not_host`.
  */
 import { randomBytes } from 'node:crypto';
-import { isIP } from 'node:net';
 import type { z } from 'zod';
 import { db } from '@/lib/db.server';
 import { checkRateLimit } from '@/lib/rate-limit.server';
@@ -42,7 +41,6 @@ const WORLD = {
   passTo: true,
   passUntil: true,
   playerIds: true,
-  direct: true,
   version: true,
   build: true,
   playedSeconds: true,
@@ -297,7 +295,6 @@ export async function joinWorld(userId: string, input: z.infer<typeof joinWorldB
         now,
       ),
       crossing: crossingFor(row, userId, 'guest', now),
-      direct: row.direct,
     };
   }
 
@@ -317,7 +314,6 @@ export async function joinWorld(userId: string, input: z.infer<typeof joinWorldB
     passTo: null,
     passUntil: null,
     playerIds: [userId],
-    direct: [],
     version: input.version,
     build: input.build,
     format: input.format,
@@ -372,19 +368,10 @@ export async function beatWorld(userId: string, id: string, input: z.infer<typeo
       lastPlayedAt: new Date(now),
       playerIds: players,
       playedSeconds: Math.floor(input.seconds),
-      ...(input.direct ? { direct: input.direct.filter(isAddress) } : {}),
     },
   });
   if (count === 0) throw new WorldRefusal('not_host');
   return banned;
-}
-
-/** `ip:port` or `[ip]:port`, and no port a service of the system listens on. */
-export function isAddress(text: string): boolean {
-  const match = /^(?:\[([^\]]+)\]|([^:]+)):(\d{1,5})$/.exec(text);
-  if (!match) return false;
-  const port = Number(match[3]);
-  return port >= 1024 && port <= 65535 && isIP(match[1] ?? match[2] ?? '') === (match[1] ? 6 : 4);
 }
 
 /** Keeps the world for one player for a moment, who then hosts it. */
@@ -415,7 +402,6 @@ async function endHosting(id: string, hostId: string, epoch: number | null): Pro
       passTo: null,
       passUntil: null,
       playerIds: [],
-      direct: [],
     },
   });
   return count > 0;

@@ -51,8 +51,6 @@ export const hostedWorld = pgTable(
     passTo: text(),
     passUntil: at(),
     playerIds: text().array().notNull().default([]),
-    /** Addresses the host can be reached at. Never in a list, only in the answer to who may enter. */
-    direct: text().array().notNull().default([]),
     version: varchar({ length: 32 }),
     build: varchar({ length: 64 }),
     /** The save format the host's game writes. What the last save is in stands with that save. */

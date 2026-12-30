@@ -60,7 +60,6 @@ export const beatWorldBody = z.object({
   epoch,
   players: z.array(id).max(64),
   seconds: z.number().min(0).max(2_000_000_000),
-  direct: z.array(z.string().max(64)).max(8).optional(),
 });
 
 export const passWorldBody = z.object({ epoch, to: id });

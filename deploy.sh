@@ -411,6 +411,23 @@ exchange_enabled() {
     [ -n "$(env_file_value RMX_INTERNAL_SECRET)" ]
 }
 
+# The crossing (hosted worlds, docs/hosted-worlds.md) runs when the env file carries what web needs to send players to it.
+crossing_enabled() {
+    [ -n "$(env_file_value CROSSING_SECRET)" ] && [ -n "$(env_file_value CROSSING_HOST)" ]
+}
+
+# Whether the running crossing is the one this release would start: the same binary under the same settings.
+crossing_is_current() {
+    local container="${PROJECT_NAME}-crossing" binary=/app/web-rs/rmh-crossing want have
+    [ "$("$DOCKER_BIN" inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = true ] || return 1
+    want=$(dc --profile crossing config --hash crossing 2>/dev/null | awk '{print $2}')
+    have=$("$DOCKER_BIN" inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$container" 2>/dev/null)
+    [ -n "$want" ] && [ "$want" = "$have" ] || return 1
+    want=$("$DOCKER_BIN" run --rm --network none --entrypoint sha256sum "${IMAGE_NAME}:latest" "$binary" 2>/dev/null)
+    have=$("$DOCKER_BIN" exec "$container" sha256sum "$binary" 2>/dev/null)
+    [ -n "$want" ] && [ "$want" = "$have" ]
+}
+
 # ── Helper: size the DB pools in the live web container ─────────────────────
 # Step 3b runs scripts/db-connection-budget.mjs, which reads the server's max_connections. It used to start a throwaway
 # container from the new web image for it: 2-4 s on an idle host, 33-36 s during a deploy while dockerd extracts the
@@ -1770,6 +1787,25 @@ if exchange_enabled; then
         tail -n 30 "$_ex_log" | sed 's/^/    /' || true
     fi
     rm -f "$_ex_log"
+    step_done
+fi
+
+# The crossing is in the web image, which every release moves, and a new container cuts off everybody who plays through
+# it for half a minute. So it is started anew only when it changed. BEST-EFFORT, like the exchange: the site does not
+# need it, only joining somebody's world does.
+if crossing_enabled; then
+    step_start "Starting the crossing (best-effort)..." crossing-start
+    if crossing_is_current; then
+        log "The crossing has not changed and keeps running."
+    else
+        _cr_log=$(mktemp /tmp/deploy-crossing.XXXXXX)
+        if ! timeout 120 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile crossing up -d --no-build --force-recreate crossing > "$_cr_log" 2>&1; then
+            log "WARNING: the crossing did not start; the site deploy is unaffected. Last lines:"
+            tail -n 30 "$_cr_log" | sed 's/^/    /' || true
+        fi
+        rm -f "$_cr_log"
+    fi
     step_done
 fi
 

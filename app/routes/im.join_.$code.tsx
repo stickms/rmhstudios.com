@@ -1,7 +1,7 @@
 /**
- * /join/$code: an invite to a world that players host in turn (docs/hosted-worlds.md). Whoever has the link sees whose
- * world it is. Signed in, and with its password where it has one, they add it to their worlds and find it in the game.
- * No address is on this page or in anything it asks for: only the game gets one, when it joins.
+ * /im/join/$code: an invite to an Industrial Messiah world, which players host in turn (docs/hosted-worlds.md). Whoever
+ * has the link sees whose world it is. Signed in, and with its password where it has one, they add it to their worlds and find it in the game.
+ * No address is on this page or in anything it asks for.
  */
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
@@ -19,7 +19,7 @@ const fetchWorld = createServerFn({ method: 'GET' })
     return previewWorldForRequest(getRequest(), data.code, session?.user?.id ?? null);
   });
 
-export const Route = createFileRoute('/join_/$code')({
+export const Route = createFileRoute('/im/join_/$code')({
   loader: ({ params }) => fetchWorld({ data: { code: params.code } }),
   head: ({ loaderData }) => {
     const world = loaderData?.world;

@@ -6,22 +6,27 @@ the site and a game. Change both sides together.
 
 ## Who does what
 
-| Part | Where | Job |
-| --- | --- | --- |
-| Accounts | `lib/auth/oauth-provider.server.ts` | OAuth 2.1 authorization server at `/api/auth/oauth2/*` |
-| Worlds | `lib/worlds/`, `/api/worlds/*` | The list, join codes, passwords, who hosts now, the saves |
-| Crossing | `server/crossing/`, UDP 24600 | Lets two players behind home routers find each other, and relays when they cannot |
-| The game | its own repo | Runs the world on the machine of whoever hosts |
+| Part     | Where                               | Job                                                                                     |
+| -------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| Accounts | `lib/auth/oauth-provider.server.ts` | OAuth 2.1 authorization server at `/api/auth/oauth2/*`                                  |
+| Worlds   | `lib/worlds/`, `/api/worlds/*`      | The list, join codes, passwords, who hosts now, the saves                               |
+| Crossing | `web-rs/crates/crossing`, UDP 24600 | Carries the packets between host and guests, so that no player learns another's address |
+| The game | its own repo                        | Runs the world on the machine of whoever hosts                                          |
 
 A world runs only while somebody is in it. The site keeps its last save and decides who hosts. The first player in
-becomes the host, everybody after that joins them, and when the host leaves another player takes over.
+becomes the host, everybody after that joins them, and when the host leaves another player takes over. The site and the
+crossing never run a world: the host's machine is the authority for all that happens in it.
+
+**No player ever gets another's address**, before or after the right code and password. All packets go through the
+crossing, and neither it nor the site says where the other side is.
 
 ## Sign in
 
-Authorization code with PKCE (S256), public client, no secret. The game listens on `http://127.0.0.1:<any free port>/callback`
-and opens the system browser (RFC 8252).
+Authorization code with PKCE (S256), public client, no secret. The game listens on
+`http://127.0.0.1:<any free port>/callback` and opens the system browser (RFC 8252).
 
-- Authorize: `GET /api/auth/oauth2/authorize?response_type=code&client_id=industrial-messiah&redirect_uri=…&scope=openid profile offline_access worlds&state=…&code_challenge=…&code_challenge_method=S256`
+- Authorize:
+  `GET /api/auth/oauth2/authorize?response_type=code&client_id=industrial-messiah&redirect_uri=…&scope=openid profile offline_access worlds&state=…&code_challenge=…&code_challenge_method=S256`
 - Token: `POST /api/auth/oauth2/token` (form encoded), `grant_type=authorization_code` with `code`, `redirect_uri`,
   `client_id`, `code_verifier`; or `grant_type=refresh_token` with `refresh_token`, `client_id`. A refresh token is
   replaced on every use: store the new one before using the access token.
@@ -31,110 +36,124 @@ and opens the system browser (RFC 8252).
 ## Worlds API
 
 JSON in and out, except the save. Errors are `{ "error": "<text for a player>", "code": "<one of the codes below>" }`.
-All need a bearer token with the scope `worlds`, or the site's own session. Only `code/$code` answers without either. `World` never holds an address, and a join code is only in what the owner
-and members get:
+All need a bearer token with the scope `worlds`, or the site's own session. Only `code/$code` answers without either.
+`World` never holds an address, and a join code is only in what the owner and members get:
 
 ```ts
 type World = {
-  id: string; name: string; owner: { id: string; name: string; handle: string | null };
-  visibility: 'public' | 'unlisted'; locked: boolean;      // locked: has a password
-  running: boolean; players: number; maxPlayers: number;   // players: 0 when nobody is in it
-  version: string | null;                                  // of the running game, else of the last save
-  playedSeconds: number; lastPlayedAt: string | null; createdAt: string;
-  mine: boolean; member: boolean; code?: string;           // code: "ABCD-EFGH", for owner and members
+  id: string;
+  name: string;
+  owner: { id: string; name: string; handle: string | null };
+  visibility: 'public' | 'unlisted';
+  locked: boolean; // locked: has a password
+  running: boolean;
+  players: number;
+  maxPlayers: number; // players: 0 when nobody is in it
+  version: string | null; // of the running game, else of the last save
+  playedSeconds: number;
+  lastPlayedAt: string | null;
+  createdAt: string;
+  mine: boolean;
+  member: boolean;
+  code?: string; // code: "ABCD-EFGH", for owner and members
 };
 ```
 
-| Call | Body or query | Answer |
-| --- | --- | --- |
-| `GET /api/worlds/me` | | `{ user: { id, name, handle, who } }`. `who`: 16 hex letters, the same person in every world |
-| `GET /api/worlds` | `game`, `q?`, `cursor?` | `{ worlds: World[], nextCursor }`: public ones, running first |
-| `GET /api/worlds/mine` | `game` | `{ worlds: World[] }`: own, then those one is a member of |
-| `POST /api/worlds` | `{ game, name, visibility, password?, maxPlayers }` | `{ world }` |
-| `GET /api/worlds/code/$code` | | `{ world }` |
-| `POST /api/worlds/enter` | `{ code, password? }` | `{ world }`: become a member without playing. The invite page `/join/$code` does this |
-| `POST /api/worlds/join` | `{ game, id or code, password?, version, build, format, lost? }` | `Join`, below |
-| `PATCH /api/worlds/$id` | `{ name?, visibility?, password?, newCode? }`, `password: null` takes it away | `{ world }`, owner only |
-| `DELETE /api/worlds/$id` | | `{ ok }`, owner only |
-| `POST /api/worlds/$id/leave` | | `{ ok }`: no longer a member |
-| `POST /api/worlds/$id/ban` | `{ userId, banned }` | `{ ok }`, owner only |
-| `POST /api/worlds/$id/beat` | `{ epoch, players: userId[], seconds, direct? }` | `{ ok, banned: userId[] }` |
-| `PUT /api/worlds/$id/save?epoch=N` | the bytes, at most 16 MB | `{ ok, saveId }` |
-| `GET /api/worlds/$id/save?epoch=N` | | the bytes. The host, or the owner without `epoch`. 204 for a new world |
-| `GET /api/worlds/$id/saves`, `POST /api/worlds/$id/restore` | `{ saveId }` | `{ saves: { id, createdAt, playedSeconds, size, version, by }[] }`, newest first, closer together the newer they are, and going back to one (`{ ok }`). Owner only, `restore` only while nobody is in it |
-| `POST /api/worlds/$id/pass` | `{ epoch, to: userId }` | `{ ok }`: only `to` can take over during the next 30 s |
-| `POST /api/worlds/$id/rest` | `{ epoch }` | `{ ok }`: the host is out and nobody took over |
+| Call                                                        | Body or query                                                                 | Answer                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/worlds/me`                                        |                                                                               | `{ user: { id, name, handle, who } }`. `who`: 16 hex letters, the same person in every world                                                                                                             |
+| `GET /api/worlds`                                           | `game`, `q?`, `cursor?`                                                       | `{ worlds: World[], nextCursor }`: public ones, running first                                                                                                                                            |
+| `GET /api/worlds/mine`                                      | `game`                                                                        | `{ worlds: World[] }`: own, then those one is a member of                                                                                                                                                |
+| `POST /api/worlds`                                          | `{ game, name, visibility, password?, maxPlayers }`                           | `{ world }`                                                                                                                                                                                              |
+| `GET /api/worlds/code/$code`                                |                                                                               | `{ world }`                                                                                                                                                                                              |
+| `POST /api/worlds/enter`                                    | `{ code, password? }`                                                         | `{ world }`: become a member without playing. The invite page does this                                                                                                                                  |
+| `POST /api/worlds/join`                                     | `{ game, id or code, password?, version, build, format, lost? }`              | `Join`, below                                                                                                                                                                                            |
+| `PATCH /api/worlds/$id`                                     | `{ name?, visibility?, password?, newCode? }`, `password: null` takes it away | `{ world }`, owner only                                                                                                                                                                                  |
+| `DELETE /api/worlds/$id`                                    |                                                                               | `{ ok }`, owner only                                                                                                                                                                                     |
+| `POST /api/worlds/$id/leave`                                |                                                                               | `{ ok }`: no longer a member                                                                                                                                                                             |
+| `POST /api/worlds/$id/ban`                                  | `{ userId, banned }`                                                          | `{ ok }`, owner only                                                                                                                                                                                     |
+| `POST /api/worlds/$id/beat`                                 | `{ epoch, players: userId[], seconds }`                                       | `{ ok, banned: userId[] }`                                                                                                                                                                               |
+| `PUT /api/worlds/$id/save?epoch=N`                          | the bytes, at most 16 MB                                                      | `{ ok, saveId }`                                                                                                                                                                                         |
+| `GET /api/worlds/$id/save?epoch=N`                          |                                                                               | the bytes. The host, or the owner without `epoch`. 204 for a new world                                                                                                                                   |
+| `GET /api/worlds/$id/saves`, `POST /api/worlds/$id/restore` | `{ saveId }`                                                                  | `{ saves: { id, createdAt, playedSeconds, size, version, by }[] }`, newest first, closer together the newer they are, and going back to one (`{ ok }`). Owner only, `restore` only while nobody is in it |
+| `POST /api/worlds/$id/pass`                                 | `{ epoch, to: userId }`                                                       | `{ ok }`: only `to` can take over during the next 30 s                                                                                                                                                   |
+| `POST /api/worlds/$id/rest`                                 | `{ epoch }`                                                                   | `{ ok }`: the host is out and nobody took over                                                                                                                                                           |
 
 ```ts
 type Join =
   | { role: 'host'; world: World; epoch: number; hostKey: string; hasSave: boolean; crossing: Crossing | null }
-  | { role: 'guest'; world: World; epoch: number; ticket: string; crossing: Crossing | null; direct: string[] }
-  | { role: 'wait'; world: World; retryMs: number };       // it is changing hands just now
-type Crossing = { host: string; port: number; token: string };  // token: base64url
+  | { role: 'guest'; world: World; epoch: number; ticket: string; crossing: Crossing | null }
+  | { role: 'wait'; world: World; retryMs: number }; // it is changing hands just now
+type Crossing = { host: string; port: number; token: string }; // token: base64url
 ```
 
-A 429 from the site's own limits has no `code`. Read the status. Codes: `sign_in`, `not_found`, `password_needed`, `wrong_password`, `full`, `banned`, `other_build`, `newer_save`,
-`not_host` (the epoch is over: stop hosting), `too_many`, `bad_input`.
+A 429 from the site's own limits has no `code`. Read the status. Codes: `sign_in`, `not_found`, `password_needed`,
+`wrong_password`, `full`, `banned`, `other_build`, `newer_save`, `not_host` (the epoch is over: stop hosting),
+`too_many`, `bad_input`.
 
 **Who may join.** A public world by `id`, any world by `code`. With a password, that too. Whoever got in is a member and
-needs neither again until the password changes. Only a `Join` answer leads to an address, so addresses stay private until
-code and password were right.
+needs neither again until the password changes. An invite link is `https://rmhstudios.com/im/join/ABCD-EFGH`: `im` is
+Industrial Messiah, and another game gets a prefix of its own.
 
-**Who hosts.** One host holds the lease, numbered by `epoch`. `beat` every 10 s renews it for 30 s. `join` answers `host`
-when no lease is held, with an epoch one higher. Everything a host writes names its epoch, and an old one gets 409
-`not_host`. So two hosts can never both save. `pass` keeps the lease for one named player, whose next `join` answers `host`.
+**Who hosts.** One host holds the lease, numbered by `epoch`. `beat` every 10 s renews it for 30 s. `join` answers
+`host` when no lease is held, with an epoch one higher. Everything a host writes names its epoch, and an old one gets
+409 `not_host`. So two hosts can never both save. `pass` keeps the lease for one named player, whose next `join` answers
+`host`.
 
-**`direct`** are addresses the host gave with `POST /api/worlds/$id/beat` as `direct: string[]` (its port on its own network
-and one opened by UPnP). `crossing` is `null` where no crossing is configured: then only these are left.
+**`crossing`** is `null` where none is configured. Then nobody can join a world that somebody else hosts, and the game
+says so.
 
-**`ticket`** proves to the host who is there, without asking the site. `base64url(payload) + "." + base64url(mac)`, payload is
-the JSON `{ w: worldId, e: epoch, u: userId, i: who, n: name, x: expiry in unix seconds }`, and `mac` is HMAC-SHA256 of the
-base64url payload text with `hostKey` (its UTF-8 bytes) as key. The host checks mac, world, epoch and expiry.
+**`ticket`** proves to the host who is there, without asking the site. `base64url(payload) + "." + base64url(mac)`,
+payload is the JSON `{ w: worldId, e: epoch, u: userId, i: who, n: name, x: expiry in unix seconds }`, and `mac` is
+HMAC-SHA256 of the base64url payload text with `hostKey` (its UTF-8 bytes) as key. The host checks mac, world, epoch and
+expiry.
 
 ## Crossing
 
-UDP. Every packet to it starts with the four bytes `RMHX`, then one byte for the kind. Anything else on a line's port is game
-traffic and is passed on unread. Integers are big endian, tokens are their base64url text as ASCII.
+UDP. Every packet to it starts with the four bytes `RMHX`, then one byte for the kind. Anything else on a line's port is
+game traffic and is passed on unread. Integers are big endian, tokens are their base64url text as ASCII.
 
-A **line** is one guest and one host. It has a UDP port of its own on the crossing (24601 to 24728), so that the host sees every guest
-under another address, as it would without a crossing.
+A **line** is one guest and one host. It has a UDP port of its own on the crossing (24601 to 25000), so that the host
+sees every guest under another address, as it would without a crossing.
 
-| From, to | Packet after `RMHX` | When |
-| --- | --- | --- |
-| host's control socket, main port | `H` + token | every second until the first `h`, then every 5 s |
-| main port, host's control socket | `h` | answer |
-| host's **game socket**, main port | `S` + token | with every `H`. Shows where that socket is seen from outside. No answer |
-| guest's socket, main port | `G` + token | every 500 ms until `g` or `w` |
-| main port, guest | `g` + u16 line port + u8 length + the host's address `ip:port` as text, empty when unknown | the line is there |
-| main port, guest | `w` | the host has not called yet, ask again |
-| main port, host's control socket | `l` + u16 line port + u8 length + the guest's address as text | every 500 ms until `L`, at most ten times |
-| host's control socket, main port | `L` + u16 line port | heard |
-| host's game socket, line port | `B` + token | three times on `l`, then every 15 s while the guest is there |
-| guest's socket, line port | `B` + token | three times before it connects |
+| From, to                          | Packet after `RMHX` | When                                                         |
+| --------------------------------- | ------------------- | ------------------------------------------------------------ |
+| host's control socket, main port  | `H` + token         | every second until the first `h`, then every 5 s             |
+| main port, host's control socket  | `h`                 | answer                                                       |
+| guest's socket, main port         | `G` + token         | every 500 ms until `g` or `w`                                |
+| main port, guest                  | `g` + u16 line port | the line is there                                            |
+| main port, guest                  | `w`                 | the host has not called yet or no line is free, ask again    |
+| main port, host's control socket  | `l` + u16 line port | every 500 ms until `L`, at most ten times                    |
+| host's control socket, main port  | `L` + u16 line port | heard                                                        |
+| host's **game socket**, line port | `B` + token         | three times on `l`, then every 15 s while the guest is there |
+| guest's socket, line port         | `B` + token         | three times before it connects                               |
 
-After both `B` the crossing passes everything else on that port from one side to the other. On `l` the host also sends the
-five bytes `RMHXP` from its game socket to the guest's address, which opens its own router for a direct line.
+After both `B` the crossing passes everything else on that port from one side to the other.
 
-A guest sends `G` from a plain UDP socket, closes it and gives its game socket the **same local port**, so the router keeps the
-address. It tries `direct`, then the host's address, then the line port. A line closes after 60 s without a packet. Tokens
-are `base64url(payload).base64url(mac)` as above, payload `{ w, e, u, r: 'host' | 'guest', x }`, signed with `CROSSING_SECRET`, which
-only the site and the crossing know.
+A guest sends `G` and `B` from a plain UDP socket, closes it and gives its game socket the **same local port**, so the
+router keeps the address. A line closes after 60 s without a packet. Tokens are `base64url(payload).base64url(mac)` as
+above, payload `{ w, e, u, r: 'host' | 'guest', x }`, signed with `CROSSING_SECRET`, which only the site and the
+crossing know.
 
 ## Limits
 
-Three worlds per person and game, 32 places, 16 MB for a save and 64 MB for the saves of one world (the oldest go first). A
-world's `seconds` in `beat` is all the time it has been played, not only this session. The crossing passes on 1 MB/s per line.
-Deleting an account deletes the worlds it owns, for everybody.
+Three worlds per person and game, 32 places, 16 MB for a save and 64 MB for the saves of one world (the oldest go
+first). A world's `seconds` in `beat` is all the time it has been played, not only this session. The crossing passes on
+1 MB/s per line and 25 MB/s in all, for 400 guests at once. Deleting an account deletes the worlds it owns, for
+everybody.
 
 ## Changing hosts
 
 1. The host picks the guest with the best line, stops the world's clock, and calls `pass`.
-2. It sends that guest the whole world over the line they already have, with where everybody stands and what they carry. It
-   also puts the save on the site.
-3. The guest calls `join`, gets `host` with the next epoch, opens its own socket and tells the old host, who tells everybody.
-4. Everybody else calls `join`, gets a new `ticket`, and connects to the new host. The old host closes once they have gone.
+2. It sends that guest the whole world over the line they already have, with where everybody stands and what they carry.
+   It also puts the save on the site.
+3. The guest calls `join`, gets `host` with the next epoch, opens its own socket and tells the old host, who tells
+   everybody.
+4. Everybody else calls `join`, gets a new `ticket`, and connects to the new host. The old host closes once they have
+   gone.
 
-A host that crashes: its guests hear nothing for 8 s and call `join` with `lost: <the epoch they were in>`. The site answers
-`wait` while that host was heard in the last 13 s, and gives the world to the first who asks after that. Without `lost` the lease
-runs out 30 s after the last `beat`. A guest that has asked with `lost` for 20 s and still reads `wait` asks without it: the host is
-alive and only its own line broke. The new host opens the last save on the site, which is at most a minute old.
+A host that crashes: its guests hear nothing for 8 s and call `join` with `lost: <the epoch they were in>`. The site
+answers `wait` while that host was heard in the last 13 s, and gives the world to the first who asks after that. Without
+`lost` the lease runs out 30 s after the last `beat`. A guest that has asked with `lost` for 20 s and still reads `wait`
+asks without it: the host is alive and only its own line broke. The new host opens the last save on the site, which is
+at most a minute old.

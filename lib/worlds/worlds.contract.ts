@@ -43,7 +43,7 @@ export interface Crossing {
 
 export type Join =
   | { role: 'host'; world: World; epoch: number; hostKey: string; hasSave: boolean; crossing: Crossing | null }
-  | { role: 'guest'; world: World; epoch: number; ticket: string; crossing: Crossing | null; direct: string[] }
+  | { role: 'guest'; world: World; epoch: number; ticket: string; crossing: Crossing | null }
   | { role: 'wait'; world: World; retryMs: number };
 
 export type WorldErrorCode =

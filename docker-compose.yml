@@ -409,36 +409,39 @@ services:
       start_period: 15s
 
   # ─── Crossing (hosted worlds, UDP) ──────────────────────────────────────────
-  # Lets players of a hosted world (docs/hosted-worlds.md) reach each other through home routers, and carries their
-  # packets when nothing else works. It needs UDP 24600 to 24728 open to the internet and a DNS name that points at this
-  # machine itself: Cloudflare's proxy carries no UDP, so whoever looks that name up learns the machine's address.
+  # Carries the packets between the players of a hosted world (docs/hosted-worlds.md), so that none of them learns
+  # another's address. The world itself runs on a player's machine. Rust: web-rs/crates/crossing, in the web image.
+  # It needs UDP 24600 to 25000 open to the internet and a DNS name that points at this machine itself, since
+  # Cloudflare's proxy carries no UDP.
   #
-  # Behind the `crossing` profile, so it is off until CROSSING_SECRET and CROSSING_HOST are set on the host. Without it
-  # worlds work only where the host's router opens a port by itself. A deploy leaves it running as it is, which keeps
-  # games on it alive. To start it, or to take a new version:
-  #   docker compose -p rmhstudios-prod --env-file .env.production --profile crossing up -d --no-build crossing
+  # Behind the `crossing` profile: deploy.sh starts it once CROSSING_SECRET and CROSSING_HOST are in the env file, and
+  # afterwards leaves it running until the service or its settings here change, which keeps the games on it alive.
   crossing:
     <<: *common
     profiles: ['crossing']
     container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-crossing
-    mem_limit: 192m
-    mem_reservation: 64m
-    cpus: 0.5
-    # Straight on the machine's network: a published range of ports would cost a proxy process for each, and could hide
-    # the addresses that this service is about.
+    mem_limit: 64m
+    mem_reservation: 16m
+    cpus: 1.0
+    pids_limit: 16
+    # Straight on the machine's network: a published range of ports would cost a proxy process for each.
     network_mode: host
+    extra_hosts: []
+    volumes: []
     environment:
       - CROSSING_SECRET=${CROSSING_SECRET:-}
       - CROSSING_PORT=${CROSSING_PORT:-24600}
+      - CROSSING_LINES=${CROSSING_LINES:-400}
+      - CROSSING_LINE_BYTES=${CROSSING_LINE_BYTES:-1000000}
+      - CROSSING_TOTAL_BYTES=${CROSSING_TOTAL_BYTES:-25000000}
       - CROSSING_HEALTH_PORT=${CROSSING_HEALTH_PORT:-24600}
-      - NODE_OPTIONS=--max-old-space-size=128
-    command: ['node', 'dist-server/server/crossing/index.cjs']
+    command: ['/app/web-rs/rmh-crossing']
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://127.0.0.1:${CROSSING_HEALTH_PORT:-24600}/health']
+      test: ['CMD', '/app/web-rs/rmh-crossing', 'health']
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 15s
+      start_period: 5s
 
   # ─── Exchange (RMexcHange engine, rmx-server) ──────────────────────────────
   # The Rust exchange (exchange/, spec docs/superpowers/specs/2026-12-03-rmexchange-design.md): matching

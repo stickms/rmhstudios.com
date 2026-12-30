@@ -22,15 +22,15 @@ describe('join codes', () => {
       'A9A9FGHJ',
       ' a9a9-fghj ',
       'A9A9 FGHJ',
-      'https://rmhstudios.com/join/A9A9-FGHJ',
-      'https://rmhstudios.com/join/A9A9-FGHJ/?from=chat',
+      'https://rmhstudios.com/im/join/A9A9-FGHJ',
+      'https://rmhstudios.com/im/join/A9A9-FGHJ/?from=chat',
     ])
       expect(readJoinCode(typed)).toBe(code);
     expect(showJoinCode(code)).toBe('A9A9-FGHJ');
   });
 
   it('refuses what cannot be one', () => {
-    for (const typed of ['', 'A9A9FGH', 'A9A9FGHJK', 'A9A9FGH0', 'https://rmhstudios.com/join/'])
+    for (const typed of ['', 'A9A9FGH', 'A9A9FGHJK', 'A9A9FGH0', 'https://rmhstudios.com/im/join/'])
       expect(readJoinCode(typed)).toBeNull();
   });
 });
