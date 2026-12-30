@@ -132,7 +132,7 @@ func renderLatencyPlot(hourly []Bucket, step time.Duration, now time.Time, slots
 }
 
 // renderCalendar draws the platform's 90-day record: one column per UTC day in
-// the barograph's own alphabet (height and pattern carry the state), Monday
+// the field's own marks (the shape carries the state), Monday
 // first, a week to a column.
 func renderCalendar(v *View) string {
 	days := v.KPIs.Daily
@@ -183,7 +183,7 @@ func renderHeatmap(v *View) string {
 	}
 	current := floorTo(v.GeneratedAt.UnixMilli(), stepMs)
 	var sb strings.Builder
-	sb.WriteString(`<p class="sec__note">Hourly mean response time, one to four pips against each service's own latency budget: one pip under 30%, four pips at or over the budget. Hours in UTC.</p><div class="scroll" tabindex="0" role="region" aria-label="Latency by service and hour, scrolls sideways"><table class="hm__table"><thead><tr><th scope="col"><span class="sr-only">Service</span></th>`)
+	sb.WriteString(`<p class="sec__note">Hourly mean response time. The slower the hour, the larger its dot, against each service's own latency budget; a yellow ring is at or over it. Hours in UTC.</p><div class="scroll" tabindex="0" role="region" aria-label="Latency by service and hour, scrolls sideways"><table class="hm__table"><thead><tr><th scope="col"><span class="sr-only">Service</span></th>`)
 	for i := slots - 1; i >= 0; i-- {
 		t := time.UnixMilli(current - int64(i)*stepMs).UTC()
 		label := fmt.Sprintf(`<span class="sr-only">%02d:00</span>`, t.Hour())
@@ -258,7 +258,7 @@ func renderLeaderboard(v *View) string {
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].avg < rows[j].avg })
 	var sb strings.Builder
-	sb.WriteString(`<h3 class="sec__h" style="font-size:1.353rem;margin-block-start:2rem">Response time, last hour</h3><p class="sec__note">Mean as a solid bar, p95 as an outlined one, fastest first.</p><ol class="lb">`)
+	sb.WriteString(`<h3 class="sec__h" style="font-size:1.353rem;margin-block-start:2rem">Response time, last hour</h3><p class="sec__note">The upper row is the mean, the paler one p95, fastest first.</p><ol class="lb">`)
 	for i, r := range rows {
 		fmt.Fprintf(&sb, `<li><span class="lb__rank">%d</span><a class="lb__name" href="/services/%s" dir="auto">%s</a><span class="lb__track" aria-hidden="true"><span class="lb__avg" style="inline-size:%.1f%%"></span><span class="lb__p95" style="inline-size:%.1f%%"></span></span><span class="lb__v">%s <span class="dim">p95 %s</span></span></li>`,
 			i+1, esc(r.slug), esc(r.name), r.avg/top*100, r.p95/top*100, fmtMs(&r.avg), fmtMs(&r.p95))

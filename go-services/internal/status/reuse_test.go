@@ -22,7 +22,7 @@ func TestProbeReusesConnections(t *testing.T) {
 	}{
 		"small, no assertion":          {`{"status":"ok"}`, ""},
 		"small, with assertion":        {`{"status":"ok"}`, `"status":"ok"`},
-		"larger than the read cap":     {strings.Repeat("x", maxProbeBodyBytes+4096), "x"},
+		"goes on past its marker":      {strings.Repeat("x", 4*probeReadStep), "x"},
 		"large, no assertion (unread)": {strings.Repeat("y", 200<<10), ""},
 	}
 	for name, tc := range cases {

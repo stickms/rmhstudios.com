@@ -9,16 +9,15 @@ import (
 	"time"
 )
 
-// The bulletin: `/`. A statement of conditions, issued at a stated time, set in
-// a fixed grammar so it reads in one pass: the verdict (H1), one sentence of
-// what is wrong and since when, and the sky row (one symbol per service, the
-// ones that are not up dropping below the line like a falling barograph
-// trace). Everything under that is detail, in the order a reader needs it.
+// The home page: `/`. One eye (field.go): the verdict (H1) and one sentence of
+// what is wrong and since when at its centre, the services' names round them, and
+// everything measured outside. Under it is all of that again in words, in the
+// order a reader needs it.
 //
 // Each [data-live] region is re-fetched and swapped by the script every 30 s;
 // without the script the page is the same page, refreshed by a meta tag.
 
-// dur is a duration in the bulletin's spelling: "22 min", "4 h 12 m", "3 d 2 h".
+// dur is a duration in the page's spelling: "22 min", "4 h 12 m", "3 d 2 h".
 func dur(d time.Duration) string {
 	if d < 0 {
 		d = 0
@@ -108,7 +107,7 @@ func verdictSentences(v *View) []string {
 		return []string{esc(T("verdict.pending", total))}
 	}
 	up, _, _, _, _ := tally(v.Services)
-	out := []string{fmt.Sprintf(`%d of %d services responding · last checked <time datetime="%s">%s</time>.`, up, total, esc(v.CheckedAt), esc(checkedAt))}
+	out := []string{fmt.Sprintf(`%d of %d services are answering, as of <time datetime="%s">%s</time>.`, up, total, esc(v.CheckedAt), esc(checkedAt))}
 	now := v.GeneratedAt.UnixMilli()
 	if aff := affected(v); len(aff) > 0 {
 		out = append(out, warnSentence(aff, now, v.GeneratedAt))
@@ -163,85 +162,29 @@ func warnSentence(aff []*ServiceView, now int64, at time.Time) string {
 	return strings.Replace(esc(T(key, "\x00")), "\x00", strings.Join(items, "; "), 1)
 }
 
-// renderVerdict is the H1 and the lede (region "hero").
+// renderVerdict is the centre of the field: the verdict and one line (region "hero").
 func renderVerdict(v *View) string {
 	headline := v.Headline
 	if headline == "" {
 		headline = statusMetaMap[v.Display].headline
 	}
+	return `<h1 class="verdict__h1">` + esc(headline) + `</h1><p class="fovea__line">` + foveaLine(v) + `</p>`
+}
+
+// renderLede is the first thing said in words: how many answer, when they were
+// last asked, and what is wrong since when.
+func renderLede(v *View) string {
 	var sb strings.Builder
-	sb.WriteString(`<div class="verdict"><h1 class="verdict__h1">` + stateSym(v.Display) + esc(headline) + `</h1><p class="lede">`)
+	sb.WriteString(`<p class="lede">`)
 	for _, s := range verdictSentences(v) {
 		sb.WriteString(`<span dir="auto">` + s + `</span>`)
 	}
-	sb.WriteString(`</p></div>`)
+	sb.WriteString(`</p>`)
 	return sb.String()
 }
 
-// renderSky is the signature moment: one 48px symbol per service in tier order,
-// each a 44px link to its station sheet. A symbol that is not up drops 14px
-// toward the labels, a down one 28px, so state reads by position and fill in
-// greyscale from across a room, like a falling barograph trace. The labels sit
-// on one baseline: every item reserves the same height for its symbol (dip
-// included) and for two lines of name and a line of state, so a dip never
-// changes a row's height. Past 12 services only the ones that are not up are
-// drawn, and the rest are counted on one line beneath the row.
-func renderSky(v *View) string {
-	if len(v.Services) == 0 {
-		return ""
-	}
-	now := v.GeneratedAt.UnixMilli()
-	var sb strings.Builder
-	flat := true
-	for i := range v.Services {
-		if v.Services[i].Display != StatusUp {
-			flat = false
-		}
-	}
-	cls0 := "sky"
-	if flat {
-		cls0 += " sky--flat"
-	}
-	sb.WriteString(`<ol class="` + cls0 + `" aria-label="` + esc(T("sky.label")) + `">`)
-	hidden := 0
-	for i := range v.Services {
-		s := &v.Services[i]
-		if len(v.Services) > 12 && s.Display == StatusUp {
-			hidden++
-			continue
-		}
-		cls := "sky__item"
-		switch s.Display {
-		case StatusUp:
-		case StatusDown:
-			cls += " sky__item--dip sky__item--deep"
-		default:
-			cls += " sky__item--dip"
-		}
-		word := stateWord(s.Display)
-		line := `<span class="sky__dur sr-only">` + esc(word) + `</span>`
-		if s.Display != StatusUp {
-			d := ""
-			if ms := sinceMs(s); ms > 0 {
-				// Non-breaking inside the figure and before the dot: the line may
-				// only break after the dot, so "Down · 22 min" stays whole or
-				// splits as "Degraded ·" over "4 h 12 m".
-				d = "\u00a0· " + strings.ReplaceAll(dur(time.Duration(now-ms)*time.Millisecond), " ", "\u00a0")
-			}
-			line = `<span class="sky__dur">` + esc(word+d) + `</span>`
-		}
-		fmt.Fprintf(&sb, `<li class="%s" data-status="%s" data-svc="%s"><a class="sky__link" href="/services/%s">%s<span class="sky__name" dir="auto">%s</span>%s</a></li>`,
-			cls, s.Display, esc(s.Slug), esc(s.Slug), stateSym(s.Display), esc(s.Name), line)
-	}
-	sb.WriteString(`</ol>`)
-	if hidden > 0 {
-		fmt.Fprintf(&sb, `<p class="sky__more"><a href="#services">%s</a></p>`, esc(T("sky.more", hidden)))
-	}
-	return sb.String()
-}
-
-// renderWarnings is the block of bulletins for what is wrong right now: one
-// bulletin per affected service (and one notice per maintenance in progress),
+// renderWarnings is the list of what is wrong right now: one
+// entry per affected service (and one notice per maintenance in progress),
 // three at most and then "and N more". Each runs the width of the content
 // column under a heading rule; the label is a plain word, not a stamp.
 func renderWarnings(v *View) string {
@@ -277,7 +220,7 @@ func renderWarnings(v *View) string {
 		if s.Counters.ConsecFail > 0 {
 			parts = append(parts, fmt.Sprintf("failing for %d checks", s.Counters.ConsecFail))
 		}
-		fmt.Fprintf(&sb, `<li class="bull" data-status="%s"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p>`,
+		fmt.Fprintf(&sb, `<li class="bull" data-status="%s"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b><span>%s</span></p>`,
 			s.Display, esc(T("warn.label")), stateSym(s.Display), esc(s.Name), esc(stateWord(s.Display)))
 		if len(parts) > 0 {
 			fmt.Fprintf(&sb, `<p class="bull__line" dir="auto">%s</p>`, strings.Join(parts, " · "))
@@ -292,7 +235,7 @@ func renderWarnings(v *View) string {
 			break
 		}
 		n++
-		fmt.Fprintf(&sb, `<li class="bull" data-status="maintenance"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p><p class="bull__line" dir="auto">%s until %s · ends in <span data-countdown="%d" data-prefix="">%s</span></p><p class="bull__line"><a href="#maintenance">%s</a></p></li>`,
+		fmt.Fprintf(&sb, `<li class="bull" data-status="maintenance"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b><span>%s</span></p><p class="bull__line" dir="auto">%s until %s · ends in <span data-countdown="%d" data-prefix="">%s</span></p><p class="bull__line"><a href="#maintenance">%s</a></p></li>`,
 			esc(T("notice.label")), stateSym(StatusMaintenance), esc(m.Title), esc(stateWord(StatusMaintenance)), esc(maintComponents(m)),
 			timeTag(m.EndsAt, layoutClock), m.EndsAt, dur(time.Duration(m.EndsAt-now)*time.Millisecond), esc(T("warn.details")))
 	}
@@ -421,10 +364,6 @@ func runIn(s *ServiceView, now int64) string {
 
 func renderServiceRow(v *View, s *ServiceView) string {
 	now := v.GeneratedAt.UnixMilli()
-	pctLabel := "no data"
-	if s.UptimePct != nil {
-		pctLabel = fmtPct(s.UptimePct) + " up"
-	}
 	dayLabel := "no data"
 	fig := "—"
 	if len(s.Windows) >= 5 {
@@ -451,11 +390,8 @@ func renderServiceRow(v *View, s *ServiceView) string {
 		s.Display, esc(s.Slug), esc(s.Slug), esc(strings.ToLower(s.Name)), esc(s.Group), uptimeNum, latNum, s.Display != StatusUp)
 	fmt.Fprintf(&sb, `<span class="svc__sym">%s</span><div class="svc__main"><h3 class="svc__name"><a href="/services/%s" dir="auto">%s</a></h3><p class="svc__run" dir="auto">%s</p>%s</div>`,
 		stateSym(s.Display), esc(s.Slug), esc(s.Name), runIn(s, now), desc)
-	fmt.Fprintf(&sb, `<div class="svc__trace"><div class="strip" data-range="hours" role="img" aria-label="Last %s. %s. %s.">%s</div><div class="strip" data-range="days" role="img" aria-label="Last %d days. %s. %s.">%s</div>`,
-		v.Span, esc(pctLabel), esc(worstBar(s.Hourly, "hour", "Mon 2 Jan 15:04 UTC")), renderStrip(s.Hourly, v.MaxBuckets, v.BucketDur, v.GeneratedAt, "bar", "Mon 2 Jan 15:04 UTC"),
-		v.MaxDays, esc(dayLabel), esc(worstBar(s.Daily, "day", "Mon 2 Jan")), renderStrip(s.Daily, v.MaxDays, 24*time.Hour, v.GeneratedAt, "bar", "Mon 2 Jan 2006"))
-	fmt.Fprintf(&sb, `<div class="svc__legend" data-range="hours"><span>%s ago</span><span class="svc__uptime">%s</span><span>now</span></div><div class="svc__legend" data-range="days"><span>%d d ago</span><span class="svc__uptime">%s</span><span>today</span></div></div>`,
-		v.Span, esc(pctLabel), v.MaxDays, esc(dayLabel))
+	fmt.Fprintf(&sb, `<div class="svc__trace"><div class="strip" role="img" aria-label="Last %d days. %s. %s.">%s</div><div class="svc__legend"><span>%d d ago</span><span class="svc__uptime">%s</span><span>today</span></div></div>`,
+		v.MaxDays, esc(dayLabel), esc(worstBar(s.Daily, "day", "Mon 2 Jan")), renderStrip(s.Daily, v.MaxDays, 24*time.Hour, v.GeneratedAt, "bar", "Mon 2 Jan 2006"), v.MaxDays, esc(dayLabel))
 	fmt.Fprintf(&sb, `<div class="svc__fig"><span class="svc__pct">%s</span><span class="svc__unit">30 d</span></div></li>`, fig)
 	return sb.String()
 }
@@ -507,14 +443,12 @@ func renderTiers(v *View) string {
 	return sb.String()
 }
 
-func renderToolbar(v *View) string {
+func renderToolbar() string {
 	return `<div class="toolbar" role="group" aria-label="Filter and arrange services">` +
-		`<div class="seg" role="radiogroup" aria-label="History range"><input type="radio" name="range" id="r-hours" value="hours" checked><label for="r-hours">` + esc(v.Span) + `</label><input type="radio" name="range" id="r-days" value="days"><label for="r-days">` + strconv.Itoa(v.MaxDays) + ` days</label></div>` +
 		`<label class="tick"><input type="checkbox" id="only-issues" data-filter-issues>Only services with issues</label>` +
 		`<label class="field" data-js><span class="sr-only">Search services</span><input type="search" placeholder="Search services" data-search autocomplete="off"></label>` +
 		`<label class="field" data-js><span class="sr-only">Sort services</span><select data-sort><option value="default">Tier order</option><option value="name">Name</option><option value="uptime">Lowest uptime</option><option value="latency">Slowest</option><option value="status">Worst first</option></select></label>` +
-		`</div>` +
-		`<div class="keyrow" aria-label="How to read the strips"><span><i class="keybar" data-k="up"></i>No failed checks</span><span><i class="keybar" data-k="blip"></i>Blip, under 2% failed</span><span><i class="keybar" data-k="degraded"></i>Partial</span><span><i class="keybar" data-k="down"></i>Down, 10% or more</span><span><i class="keybar" data-k="maint"></i>Maintenance</span><span><i class="keybar" data-k="empty"></i>No data</span></div>`
+		`</div>`
 }
 
 // ── Notices ──────────────────────────────────────────────────────────────────
@@ -625,26 +559,7 @@ func renderStats(v *View) string {
 
 func renderRail(v *View) string {
 	var sb strings.Builder
-	sb.WriteString(`<p class="rail__h">Contents</p><ul>`)
-	sb.WriteString(`<li><a href="#sec-services">` + esc(T("section.services")) + `</a>`)
-	named := 0
-	for _, g := range v.Groups {
-		if g.Name != "" {
-			named++
-		}
-	}
-	if named > 0 {
-		sb.WriteString(`<ul aria-label="Tiers">`)
-		for _, g := range v.Groups {
-			if g.Name == "" {
-				continue
-			}
-			fmt.Fprintf(&sb, `<li><a href="#tier-%s" data-status="%s">%s<span>%s <span class="rail__n">%d/%d · %s</span><span class="sr-only"> %s</span></span></a></li>`,
-				esc(g.Slug), g.Display, stateSym(g.Display), esc(g.Name), g.Healthy, g.Services, fmtPct(g.Uptime24h), esc(stateWord(g.Display)))
-		}
-		sb.WriteString(`</ul>`)
-	}
-	sb.WriteString(`</li>`)
+	sb.WriteString(`<ul><li><a href="#sec-services">` + esc(T("section.services")) + `</a></li>`)
 	items := []struct{ id, label string }{}
 	if hasNotices(v) {
 		items = append(items, struct{ id, label string }{"notices", T("section.notices")})
@@ -829,8 +744,8 @@ func renderFeeds(v *View) string {
 // ── Document ─────────────────────────────────────────────────────────────────
 
 func themeColorMeta() string {
-	return `<meta name="theme-color" content="#E3ECF6" media="(prefers-color-scheme: light)" />` +
-		`<meta name="theme-color" content="#0C171E" media="(prefers-color-scheme: dark)" />`
+	return `<meta name="theme-color" content="#ECEEF4" media="(prefers-color-scheme: light)" />` +
+		`<meta name="theme-color" content="#16161D" media="(prefers-color-scheme: dark)" />`
 }
 
 // cssFor is the stylesheet a surface inlines: the core plus its own part.
@@ -848,18 +763,19 @@ func cssFor(surface string) string {
 func docHead(title, desc string, display Status, surface string, generated int64, skipTo string, toolset string) string {
 	tools := ""
 	if toolset != "" {
-		live, compact := "", ""
+		live, compact, listen := "", "", ""
 		if toolset == "full" {
 			compact = `<button type="button" class="tbtn" data-density aria-pressed="false">` + esc(T("disp.compact")) + `</button>`
 			live = `<button type="button" class="tbtn" data-js data-refresh>Refresh</button>` +
 				`<button type="button" class="tbtn" data-js data-pause aria-pressed="false">Pause</button>`
+			listen = `<button type="button" class="tbtn" data-js data-listen aria-pressed="false">` + esc(T("listen.on")) + `</button>`
 		}
-		tools = `<nav class="tools" aria-label="Page controls">` + live +
+		tools = `<nav class="tools" aria-label="Page controls">` + listen +
+			`<details class="disp" data-js><summary>` + esc(T("disp.label")) + `</summary><div class="pop">` + live +
 			`<button type="button" class="tbtn" data-js data-tz>UTC</button>` +
-			`<button type="button" class="tbtn" data-js data-theme-btn>Auto</button>` +
-			`<details class="disp" data-js><summary>` + esc(T("disp.label")) + `</summary><div class="pop">` + compact +
-			`<button type="button" class="tbtn" data-still aria-pressed="false">` + esc(T("disp.still")) + `</button></div></details>` +
-			`<button type="button" class="tbtn" data-js data-help>Help</button></nav>`
+			`<button type="button" class="tbtn" data-js data-theme-btn>Auto</button>` + compact +
+			`<button type="button" class="tbtn" data-still aria-pressed="false">` + esc(T("disp.still")) + `</button>` +
+			`<button type="button" class="tbtn" data-js data-help>Help</button></div></details></nav>`
 	}
 	return `<!doctype html>
 <html lang="en" data-status="` + string(display) + `">
@@ -876,7 +792,7 @@ func docHead(title, desc string, display Status, surface string, generated int64
 <link rel="alternate" type="application/atom+xml" title="RMH Studios incident history (Atom)" href="/feed.atom" />
 <title>` + esc(title) + ` — RMH Studios status</title>
 <noscript><meta http-equiv="refresh" content="30" /></noscript>
-<script>` + themeBootJS + `</script>
+<script>` + themeBootJS + `</script><script src="` + pageJSPath + `" defer></script>
 <style>` + cssFor(surface) + `</style>
 </head>
 <body data-surface="` + surface + `" data-generated="` + strconv.FormatInt(generated, 10) + `">
@@ -921,13 +837,15 @@ func helpDialog(surface string) string {
 		row("/", "help.search")
 		row("i", "help.issues")
 	}
-	if surface == "home" || surface == "station" {
+	if surface == "station" {
 		row("g", "help.range")
 	}
 	if surface == "home" {
+		row("l", "help.listen")
 		row("r", "help.refresh")
 		row("p", "help.pause")
 	}
+	row("← → ↑ ↓", "help.field")
 	row("z", "help.tz")
 	row("t", "help.theme")
 	if surface == "home" {
@@ -942,23 +860,23 @@ func helpDialog(surface string) string {
 	return sb.String()
 }
 
-// renderHTML renders the bulletin.
+// renderHTML renders the home page.
 func renderHTML(v *View) string {
 	headline := v.Headline
 	if headline == "" {
 		headline = statusMetaMap[v.Display].headline
 	}
 	var b strings.Builder
-	b.WriteString(docHead(headline, "Live health, uptime history, incidents and maintenance for every RMH Studios service.", v.Display, "home", v.GeneratedAt.UnixMilli(), "services", "full"))
-	b.WriteString(`<div data-live="banners">` + renderUrgent(v) + `</div>
-<div class="wrap" data-live="issue">` + issueLine(v, true) + `</div>
-<main id="main-content">
-<div class="first"><div class="wrap first__grid" data-live="hero">` + renderVerdict(v) + `</div></div>
-<div class="wrap first__grid" data-live="sky">` + renderSky(v) + renderWarnings(v) + `</div>
-<div class="wrap page"><div class="cols">
+	b.WriteString(docHead(headline, "Live health, uptime history, incidents and maintenance for every RMH Studios service.", v.Display, "home", v.GeneratedAt.UnixMilli(), "words", "full"))
+	f := homeField(v)
+	b.WriteString(`<main id="main-content">` + eye{f: f, live: true, centre: renderVerdict(v), names: f.names(v), foot: issueLine(v, true)}.render() + `
+<div class="words" id="words"><div class="wrap">
+<div data-live="banners">` + renderUrgent(v) + `</div>
+<div data-live="lede">` + renderLede(v) + renderWarnings(v) + `</div>
+` + markKey() + `
 <nav class="rail" aria-label="Contents" data-live="groups">` + renderRail(v) + `</nav>
 <div class="main">
-<section class="sec" id="sec-services" aria-labelledby="svc-h"><h2 id="svc-h">` + esc(T("section.services")) + `</h2>` + renderToolbar(v) + `
+<section class="sec" id="sec-services" aria-labelledby="svc-h"><h2 id="svc-h">` + esc(T("section.services")) + `</h2>` + renderToolbar() + `
 <div id="services" data-live="services">` + renderTiers(v) + `</div>
 <p class="empty" data-no-results hidden>` + esc(T("empty.services")) + ` <button type="button" class="linkish" data-clear-filters>Clear filters</button></p>
 </section>
@@ -978,7 +896,7 @@ func renderHTML(v *View) string {
 <section class="sec" id="developers" aria-labelledby="dev-h"><h2 id="dev-h">` + esc(T("section.feeds")) + `</h2>` + renderFeeds(v) + `</section>
 </div></div></div>
 </main>
-` + footerHTML(v) + helpDialog("home") + `<script>` + enhanceJS + `</script>
+` + footerHTML(v) + helpDialog("home") + `
 </body>
 </html>`)
 	return b.String()
@@ -998,7 +916,7 @@ func prettyCheckedAt(iso string) (string, bool) {
 	return t.UTC().Format("2 Jan 2006, 15:04 UTC"), true
 }
 
-// handleRoot serves the bulletin at /.
+// handleRoot serves the home page at /.
 func (d *dashboard) handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" && r.URL.Path != "/index.html" {
 		// A person who mistyped an address gets the sheet; a script that asked

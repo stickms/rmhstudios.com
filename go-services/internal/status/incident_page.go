@@ -8,7 +8,7 @@ import (
 )
 
 // One incident: `/incidents/{id}`. A warning, as a forecast office would issue
-// and re-issue it: a header of labelled fields, the duration ruler, then the
+// and update it: a header of labelled fields, the duration ruler, then the
 // message as numbered re-issues, newest first. The page's own colour is the
 // impact: a thin rule across the top whose thickness (2, 4, 6 or 8px) as well
 // as its colour says how bad it was.
@@ -172,9 +172,9 @@ func renderRuler(inc Incident, now time.Time) string {
 // same ground, symbol and link row; only the sentence and the list differ.
 func renderMissing(v *View, title, h1, lede string, extra string) string {
 	var sb strings.Builder
-	sb.WriteString(`<div class="errpage">` + sym("unknown") + `<h1>` + esc(h1) + `</h1><p class="lede" dir="auto">` + esc(lede) + `</p>` + extra +
+	sb.WriteString(`<div class="errpage"><p class="lede" dir="auto">` + sym("unknown") + esc(lede) + `</p>` + extra +
 		`<p class="more"><a href="/">` + esc(T("link.current")) + `</a> · <a href="/history">` + esc(T("link.history")) + `</a> · <a href="/report">` + esc(T("link.report")) + `</a></p></div>`)
-	return renderPage(v, title, lede, "error", v.Display, "", sb.String())
+	return renderPage(v, title, lede, "error", v.Display, eye{f: emptyField(), centre: centreHTML(h1, "", "")}, sb.String())
 }
 
 func (d *dashboard) handleIncidentPage(w http.ResponseWriter, r *http.Request) {
@@ -195,12 +195,8 @@ func renderIncident(v *View, inc Incident) string {
 	}
 	kind := map[string]string{"auto": T("inc.auto"), "manual": T("inc.manual")}[inc.Kind]
 	var sb strings.Builder
-	titleCls := "pg__h1"
-	if len([]rune(inc.Title)) > 38 {
-		titleCls += " pg__h1--long"
-	}
-	fmt.Fprintf(&sb, `<article class="inc" data-impact="%s" data-state="%s"><header class="inc__head"><p class="kicker">%s · %s · %s</p><h1 class="%s" dir="auto">%s</h1>`,
-		esc(inc.Impact), state, esc(T("inc.kicker")), esc(shortID(inc.ID)), esc(kind), titleCls, esc(inc.Title))
+	fmt.Fprintf(&sb, `<article class="inc" data-impact="%s" data-state="%s"><header class="inc__head"><p class="kicker">%s · %s · %s</p>`,
+		esc(inc.Impact), state, esc(T("inc.kicker")), esc(shortID(inc.ID)), esc(kind))
 	fmt.Fprintf(&sb, `<p class="pg__lede" dir="auto">%s · started %s`, esc(titleCase(inc.State)), timeTag(inc.StartedAt, layoutDateTime))
 	if inc.Resolved() {
 		fmt.Fprintf(&sb, ` · resolved %s · lasted %s`, timeTag(inc.ResolvedAt, layoutDateTime), dur(inc.Duration(now)))
@@ -248,7 +244,7 @@ func renderIncident(v *View, inc Incident) string {
 		sb.WriteString(`<ol class="timeline">`)
 		for i := len(inc.Updates) - 1; i >= 0; i-- {
 			u := inc.Updates[i]
-			fmt.Fprintf(&sb, `<li class="ti" data-state="%s"><p class="ti__h"><span class="ti__w">%s%s</span><span class="ti__t">Reissued %s</span></p><p class="ti__b" dir="auto">%s</p></li>`,
+			fmt.Fprintf(&sb, `<li class="ti" data-state="%s"><p class="ti__h"><span class="ti__w">%s%s</span><span class="ti__t">Updated %s</span></p><p class="ti__b" dir="auto">%s</p></li>`,
 				esc(u.State), incStateSym(u.State), esc(titleCase(u.State)), timeTag(u.At, layoutClock), esc(u.Body))
 		}
 		sb.WriteString(`</ol>`)
@@ -260,6 +256,11 @@ func renderIncident(v *View, inc Incident) string {
 	fmt.Fprintf(&sb, `<p class="links"><a href="/api/incidents/%s">JSON</a><button type="button" class="linkish" data-js data-copy-url>%s</button><a href="/history">%s</a></p></article>`,
 		esc(inc.ID), esc(T("link.copy")), esc(T("link.history")))
 
-	pre := fmt.Sprintf(`<div class="ib" data-impact="%s" aria-hidden="true"></div>`, esc(inc.Impact))
-	return renderPage(v, inc.Title, "One incident on the RMH Studios status page, with every update.", "incident", v.Display, pre, sb.String())
+	f, unit := incidentField(inc, now)
+	key := "inc.lasted"
+	if !inc.Resolved() {
+		key = "inc.lasting"
+	}
+	first := eye{f: f, centre: centreHTML(inc.Title, "", esc(T(key, dur(inc.Duration(now)), unit)))}
+	return renderPage(v, inc.Title, "One incident on the RMH Studios status page, with every update.", "incident", v.Display, first, sb.String())
 }

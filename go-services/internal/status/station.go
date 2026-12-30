@@ -15,17 +15,17 @@ import (
 
 // renderShell wraps a body in the sheet's chrome: topbar (preferences only),
 // issue line, footer, toast and help. The page is not live.
-func renderShell(v *View, title, surface string, display Status, body string) string {
-	return renderPage(v, title, "Uptime, latency and recent checks for one RMH Studios service.", surface, display, "", body)
+func renderShell(v *View, title, surface string, display Status, first eye, body string) string {
+	return renderPage(v, title, "Uptime, latency and recent checks for one RMH Studios service.", surface, display, first, body)
 }
 
 // renderPage is the one shell the station sheet, the archive, an incident, the
-// monthly report and the 404 share. `pre` sits above the content column, full
-// width (the incident's banded edge); `body` sits inside it.
-func renderPage(v *View, title, desc, surface string, display Status, pre, body string) string {
+// monthly report and the 404 share: the page's own field, then its words.
+func renderPage(v *View, title, desc, surface string, display Status, first eye, body string) string {
 	var b strings.Builder
-	b.WriteString(docHead(title, desc, display, surface, v.GeneratedAt.UnixMilli(), "main-content", "prefs"))
-	b.WriteString(`<div class="wrap">` + issueLine(v, false) + `</div><main id="main-content">` + pre + `<div class="wrap">` + body + `</div></main>` + footerHTML(v) + helpDialog(surface) + `<script>` + enhanceJS + `</script>
+	first.foot = issueLine(v, false)
+	b.WriteString(docHead(title, desc, display, surface, v.GeneratedAt.UnixMilli(), "words", "prefs"))
+	b.WriteString(`<main id="main-content">` + first.render() + `<div class="words" id="words"><div class="wrap">` + body + `</div></div></main>` + footerHTML(v) + helpDialog(surface) + `
 </body>
 </html>`)
 	return b.String()
@@ -135,8 +135,8 @@ func renderServicePage(v *View, s *ServiceView) string {
 	var sb strings.Builder
 
 	// Header: the name, the one-sentence state, the 30-day figure.
-	fmt.Fprintf(&sb, `<header class="st__head"><p class="kicker st__crumb">%s · <a href="/">%s</a> · <a href="/history?component=%s">%s</a></p><h1 class="pg__h1 st__h1" data-status="%s">%s<span dir="auto">%s</span></h1><p class="st__run" data-status="%s">%s</p>`,
-		esc(T("svc.kicker")), esc(T("link.all")), esc(s.Slug), esc(T("link.history")), s.Display, stateSym(s.Display), esc(s.Name), s.Display, runIn(s, now))
+	fmt.Fprintf(&sb, `<header class="st__head"><p class="kicker st__crumb">%s · <a href="/">%s</a> · <a href="/history?component=%s">%s</a></p><p class="st__run lede" data-status="%s">%s</p>`,
+		esc(T("svc.kicker")), esc(T("link.all")), esc(s.Slug), esc(T("link.history")), s.Display, runIn(s, now))
 	if s.Description != "" {
 		fmt.Fprintf(&sb, `<p class="dim" dir="auto">%s</p>`, esc(s.Description))
 	}
@@ -289,7 +289,34 @@ func renderServicePage(v *View, s *ServiceView) string {
 	sb.WriteString(blk(6, "Recent checks", "", renderRecent(s.Recent, 20)))
 
 	fmt.Fprintf(&sb, `<p class="links"><a href="/api/services/%[1]s">JSON</a><a href="/api/history?service=%[1]s&amp;range=daily">Daily history</a><a href="/badge/%[1]s.svg">Badge</a><a href="/history?component=%[1]s">Incidents</a><button type="button" class="linkish" data-js data-copy-url>Copy link</button></p>`, esc(s.Slug))
-	return renderShell(v, s.Name+" details", "station", s.Display, sb.String())
+	line := esc(stateWord(s.Display))
+	if s.Display == StatusUp && s.LatencyMs != nil {
+		line += esc(fmt.Sprintf(", answers in %d ms.", *s.LatencyMs))
+	} else if ms := sinceMs(s); ms > 0 && s.Display != StatusUp {
+		line += " " + esc(T("fovea.for", dur(time.Duration(now-ms)*time.Millisecond))) + "."
+	}
+	first := eye{f: serviceField(v, s), centre: centreHTML(s.Name, "st__h1", line)}
+	return renderShell(v, s.Name+" details", "station", s.Display, first, sb.String())
+}
+
+// centreHTML is the centre of a page's field: its H1, set smaller the longer it
+// is so that it stays inside the ring, and one line, already escaped.
+func centreHTML(title, class, line string) string {
+	cls := "pg__h1"
+	if class != "" {
+		cls += " " + class
+	}
+	switch n := len([]rune(title)); {
+	case n > 64:
+		cls += " pg__h1--long pg__h1--longer"
+	case n > 38:
+		cls += " pg__h1--long"
+	}
+	out := `<h1 class="` + cls + `" dir="auto">` + esc(title) + `</h1>`
+	if line != "" {
+		out += `<p class="fovea__line">` + line + `</p>`
+	}
+	return out
 }
 
 func orDash(s string) string {

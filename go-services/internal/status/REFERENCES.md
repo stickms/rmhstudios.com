@@ -1,48 +1,66 @@
 # RMH Status references (SR1)
 
-The bulletin's scheme (one blue paper, one grotesque, five state symbols) and its motion (the re-issue). Ideas and
-measurements only (SR2): no markup, styles, script, pictures, fonts or copy came from any of these. Motion figures were
-measured on 2026-12-09 with the Awwwards MCP CLI client (`get_motion_dna`, `analyze_hover_census`,
-`analyze_scroll_map`); the raw output is not committed.
+The field: one eye, whose centre is now and whose edge is three months ago. Ideas and measurements only (SR2): no
+markup, styles, script, pictures, fonts or copy came from any of these. The owner's brief (2026-12-30) was a page
+"ingrained into the human brain as much as it is an interface", so its first references are about seeing and not about
+websites.
 
-- **Never Just a Building** (https://neverjustabuilding.org). Took one data field as the page's whole image (the sky
-  row of symbols) and, from `analyze_scroll_map`, that its sections arrive as they enter the screen on one decelerating
-  curve, `cubic-bezier(0.2, 0.8, 0.2, 1)` at 1100 to 1200 ms (24 CSS keyframe reveals, no scroll library). Status keeps
-  the idea of a reveal tied to entry and the decelerating shape, and drives it by the scroll position itself
-  (`animation-timeline: view()`, entry 0 to 80 percent) so it costs no script and never lags the reader.
-- **Linear** (https://linear.app/). From `analyze_hover_census`, 158 hover rules, and the sampled controls answer the
-  pointer in 100 ms on `cubic-bezier(0.25, 0.46, 0.45, 0.94)`; `get_motion_dna` puts the page's median motion at 420 ms.
-  Took the split between a quick answer to the pointer and a slower page move: the 2px rule under a control wipes in
-  over 240 ms, and every page-level move is 360 ms. Left the looping grid-dot animations: nothing on Status loops.
-- **GitHub Status** (https://www.githubstatus.com/) and the **Met Office UK warnings page**
-  (https://www.metoffice.gov.uk/weather/warnings-and-advice/uk-warnings). `get_motion_dna` found no animation on either
-  (zero keyframes, transitions or scroll timelines). Took the genre's rule that a reader must never wait on motion to
-  read a state: the arrival is done within 640 ms, the verdict text is in the page before any of it, and under Still
-  there is none. From GitHub Status, the verdict-first order a reader expects; its green banner and 90 identical bars
-  are what the bulletin avoids.
-- **Shelter Dog Wait Times** (https://furlyo.com/t/shelter-dog-wait-times/). Took the lede that states a counted fact
-  before any chart ("7 of 9 services responding" before the strips).
-- **Japan Meteorological Agency warnings** (https://www.jma.go.jp/bosai/warning/). Took that a warning level is a word,
-  a pictogram and a fixed place in a list, readable without the colour.
-- **NOAA Space Weather scales** (https://www.swpc.noaa.gov/noaa-scales-explanation). Took a state as a word and a
-  shape that stay legible in monochrome.
+## What the design is built on
 
-Non-website references, from the design doc: the BBC Radio 4 Shipping Forecast (run-in grammar, "no warnings in force",
-issue time), the WMO station model (a circle filled by amount, a slashed circle for missing; redrawn as plain geometry),
-and a barograph trace (height encodes state).
+- **Klüver's form constants and the map from eye to cortex.** Bressloff, Cowan, Golubitsky, Thomas and Wiener,
+  [Geometric visual hallucinations, Euclidean symmetry and the functional architecture of striate cortex](https://pubmed.ncbi.nlm.nih.gov/11316482/)
+  (2001), and their shorter
+  [What geometric visual hallucinations tell us about the visual cortex](https://pubmed.ncbi.nlm.nih.gov/11860679/)
+  (2002). The eye is mapped to the visual cortex roughly as a complex logarithm, so an even lattice in the cortex is
+  seen as tunnels, spirals and honeycombs. Took the map itself: the field is a hexagonal lattice in (angle, log radius).
+  Every mark is as wide as it is long at every distance, the arms are logarithmic spirals, and the marks grow outward
+  as the eye's own grain does.
+- **Pop-out.** Treisman and Gelade,
+  [A feature-integration theory of attention](https://www.cs.princeton.edu/courses/archive/spring08/cos598B/Readings/TreismanGelade1980.pdf)
+  (1980), and Treisman and Souther,
+  [Search asymmetry](https://moodle2.units.it/pluginfile.php/379169/mod_resource/content/0/TreismanSouther1985.pdf)
+  (1985): one thing that differs from its field in a single feature is found in about the same time however many things
+  surround it. Took the rule that well is the field and is never marked: trouble differs from it in shape, in size and
+  in hue, and nothing else on the first screen does. The theory has been revised since, and nothing here depends on the
+  two stages it proposed.
+- **Eigengrau and the ganzfeld.** [Eigengrau](https://en.wikipedia.org/wiki/Eigengrau) is the dark grey seen with no
+  light at all, and a ganzfeld is a field of one even light. Took them as Night and Day. The value `#16161D` is the one
+  commonly given and is a convention: no source states a measured colour, and it differs between people.
+- **Opponent colour.** Well is blue and trouble is yellow, the pair the eye sends to the brain as opposites and the one
+  most colour-blind readers keep. Shape carries the state as well, so neither is needed.
 
-## The motion this gives (style.go, Motion block)
+## Websites looked at
 
-| Move | What it does | Timing |
-| --- | --- | --- |
-| Arrival | Issue line, label, H1, lede and the sky row's symbols print in from the inline-start edge, once per page load | 360 ms each on `cubic-bezier(0.2, 0, 0, 1)`, delays 0, 60, 120, 200, 280 ms |
-| Pointer | Pointing at a row re-prints its symbol; a 2px ink rule wipes in under a control | 360 ms; 240 ms |
-| Scroll | Strips, plots, the record rail, the duration ruler and the timing bars print in as they enter | tied to scroll, entry 0 to 80 percent |
-| View change | The next sheet wipes over this one (cross-document view transition); the topbar stays | 360 ms |
-| Live refresh | A changed symbol and the issue time re-print | 360 ms |
+Found with the Awwwards MCP (`search_sites`, tag `data-visualization`) on 2026-12-30.
 
-Still (`html[data-motion='still']`, the Display menu's "Still motion" or `m`, stored as `rmh-status:motion`, defaulted
-from `prefers-reduced-motion`, and settable from rmhstudios.com with `?motion=still`) turns every one of these off and
-the page is complete without them. Measured cost, Chromium headless with 4x CPU throttling, scrolling `/` and
-`/services/rmhbox` at 1280 and 390: frame p95 16.7 ms with motion and with Still alike, no long task added by motion,
-no `requestAnimationFrame`, and nothing runs while the tab is hidden.
+- **[Web Labs](https://web-labs.rs/).** One orange line in a field of even pale ones on blue. Took the proof that a
+  single stray is enough when everything else keeps still. Left the line drawing and its headline split by the figure.
+- **[The Website Ecosystem 2027](https://coreconcepts.design/website-ecosystem/).** A radial system filling the window,
+  entered by scrolling. Took that scrolling can be depth. Left the names scattered over the picture: here words stand
+  only at the centre and on its rim, so a reader never searches for a label.
+- **[GitHub Status](https://www.githubstatus.com/).** Took the order a reader in trouble expects: the verdict first, in
+  words, in the page before any script. Its banner and rows of bars are what this page does not look like.
+
+## Motion
+
+| Move         | What it does                                                                                      | Timing                                          |
+| ------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Opening      | The rings come in from the edge as the page opens; the verdict is there from the first paint      | a chase, time constant 170 ms                   |
+| Breathing    | The whole field swells and settles while the page is live, and stops when it is paused or offline | 10 s, transform only, on the compositor         |
+| A check      | One ripple leaves the centre with every refresh                                                  | 2.6 s                                           |
+| Scrolling    | Time: the rings are drawn into the centre, and the middle says how long ago                       | the scroll itself, chased at 55 ms              |
+| Pointing     | An arm lights and the centre says what the mark is                                                | 60 ms; old words leave before the new ones come |
+| Another page | This page fades and the next opens (a cross-document view transition)                             | 160 ms, then 420 ms                             |
+
+Still (`html[data-motion='still']`, the Display menu's "Still motion" or `m`, stored as `rmh-status:motion`, and settable from rmhstudios.com with `?motion=still`) turns every one of these off, and
+the page is complete without them. "Listen" is sound and is only ever started by its button.
+
+## Cost, measured 2026-12-30
+
+- **Bytes** (9 services, gzipped): the page 31 KB, the script 13 KB and the font 11 KB, 56 KB in all for a first visit.
+  The script and font are cached for good, so the refresh every 30 seconds asks for the page alone.
+- **Frames.** One draw call of one triangle, and only while something moves: at rest there is no
+  `requestAnimationFrame`. Breathing is a compositor transform. Chromium and Firefox with no graphics card, at 1280 by
+  800, held 60 frames a second at rest, scrolling through time and pointing (p95 16.8 and 17.3 ms, longest frame 33.4
+  and 17.3 ms). A machine that falls behind while the field moves is given fewer pixels until it rests.
+- **Not measured:** Safari on a real phone, and screens faster than 60 Hz.
