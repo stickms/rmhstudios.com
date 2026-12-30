@@ -1,0 +1,75 @@
+/* Saved: a box of files. The folders are the tabs that stand up out of it, the chosen one forward, and what was kept is
+   filed inside, each with its note written under it.
+   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
+   - Junsan Law Firm: Legal Archive (https://junsan.observerdesign.com): a file box seen from the front, its labelled
+     tabs as the whole navigation. Taken: a folder is a tab you can read and press.
+   - DISC, a 3D CD archive (https://discarchive.art): a kept collection shown as the things themselves. Taken: the
+     picture leads each entry.
+   - Strahlborn, an archival saga (https://alfoart.com/derionzini-en/): an archive with room around each record. Taken:
+     one record, one sheet, its words beside it.
+   Motion: the chosen tab steps up. Nothing runs at rest.
+   Contrast: words sit on the box's sheets, the surface tinted with the page's colour. */
+.site-main .saves-page { container-type: inline-size; max-inline-size: 72rem; padding-bottom: var(--pass-dock, 110px); }
+.saves-page [hidden] { display: none !important; }
+.saves-title { margin: 8px 0 8px; font: 620 clamp(2rem, calc(92cqi / var(--w, 6)), 7rem) / 1.02 var(--site-font-display); letter-spacing: -0.035em; }
+.box-out { padding-block: 32px; display: grid; gap: 12px; justify-items: start; }
+.box-find { position: relative; margin-bottom: 16px; max-width: 32rem; }
+.box-find > span { position: absolute; inset-inline-start: 14px; top: 50%; translate: 0 -50%; display: flex; }
+.box-find svg { width: 18px; height: 18px; }
+.box-find input, .box-name input { width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 2px solid var(--site-edge); border-radius: var(--lq-cling, 6px); background: var(--site-surface); color: var(--site-text); font: inherit; }
+.box-find input { padding-inline-start: 42px; }
+.box-tabs { display: flex; flex-wrap: wrap; align-items: end; gap: 3px; margin-bottom: -2px; }
+.box-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 14px 14px 2px 2px;
+  background: color-mix(in oklab, var(--set, var(--site-bg-subtle)) 30%, var(--on-surface, var(--site-surface)));
+  color: var(--site-text);
+  font: 600 0.875rem / 1.2 inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.box-tabs > button[aria-pressed='true'] { background: var(--site-text); color: var(--on-surface, var(--site-surface)); padding-block: 12px; }
+.box-count { font-variant-numeric: tabular-nums; opacity: 0.85; }
+.box-tabs > .box-new { background: transparent; border: 2px dashed var(--site-edge); }
+.box-tabs > .box-new svg { width: 18px; height: 18px; }
+.box-name { display: flex; gap: 6px; align-items: center; }
+.box-name input { width: 11rem; }
+.box { padding: 12px; border-radius: 4px 20px 20px 20px; border-top: 3px solid var(--site-text); background: color-mix(in oklab, var(--set, var(--site-bg-subtle)) 34%, transparent); min-height: 14rem; }
+.box > [data-more] { margin: 12px auto 0; display: flex; }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--lq-gap, 3px); margin: 0; padding: 0; list-style: none; align-items: start; }
+.file { min-width: 0; padding: 12px; border-radius: var(--lq-cling, 6px); background: var(--site-surface); box-shadow: var(--lq-plate); }
+.file-top { display: flex; align-items: center; gap: 10px; }
+.file-open { display: flex; flex: 1; min-width: 0; align-items: center; gap: 14px; color: var(--site-text); text-decoration: none; min-height: 56px; }
+a.file-open:hover b { text-decoration: underline; }
+.file-thumb { display: grid; place-items: center; flex: none; width: 56px; height: 56px; object-fit: cover; border-radius: var(--lq-squircle, 26%); background: var(--site-bg-subtle); font-size: 0.75rem; }
+.file-thumb svg { width: 22px; height: 22px; }
+.file-words { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; }
+.file-words > :is(b, a) { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--site-text); }
+.file-words > a { text-decoration: underline; }
+.file-words > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-note { display: flex; gap: 8px; align-items: flex-start; width: 100%; min-height: 44px; margin-top: 4px; padding: 10px 4px 4px; border: 0; border-top: 1px solid var(--lq-rule, var(--site-border)); background: none; color: var(--site-text-muted); font: inherit; font-size: 0.875rem; text-align: start; cursor: pointer; }
+.file-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.file-note .has { color: var(--site-text); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.file-edit { display: grid; gap: 8px; margin-top: 8px; }
+.file-edit textarea { width: 100%; padding: 8px 12px; border: 2px solid var(--site-edge); border-radius: var(--lq-cling, 6px); background: var(--site-surface); color: var(--site-text); font: inherit; }
+.file-edit div { display: flex; gap: 8px; }
+.box-said, .box-none { padding: 4px 8px; list-style: none; grid-column: 1 / -1; }
+@media (min-width: 1024px) { .site-main .saves-page { --pass-dock: 40px; padding-top: 16px; } }
+html:not([data-jelly-motion='still']) .box-tabs > button { transition: padding 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (forced-colors: active) { .box-tabs > button[aria-pressed='true'] { outline: 2px solid Highlight; } .file { border: 1px solid CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.saves-title[style][dir], .site-main h1.saves-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }
+/* The box fills the window, whatever is in it. */
+.box { min-height: max(24rem, calc(100svh - 21rem)); }
+.files { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.box-out { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; text-align: center; margin-top: 16px; }
+.box-ask { margin: 0; max-inline-size: 30ch; font: 620 clamp(1.5rem, 4cqi, 2.5rem) / 1.25 var(--site-font-display); }
+.box-none:not([hidden]) { display: flex; justify-content: center; align-items: center; min-height: max(22rem, calc(100svh - 24rem)); }
+.box-none [data-slot='empty-state'] { align-items: center; text-align: center; scale: 1.25; }
+@media (max-width: 639px) { .box-none [data-slot='empty-state'] { scale: 1; } }

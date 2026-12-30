@@ -106,5 +106,9 @@
   "source": "Source",
   "unreachable-body": "The watchdog did not answer. Paging runs on the watchdog itself, so alerts still reach #rmh-oncall — check there.",
   "unreachable-title": "Watchdog unreachable",
-  "working": "Working…"
+  "working": "Working…",
+  "desk-time": "Time",
+  "desk-value": "Value",
+  "chart-show-data": "Show data",
+  "rule-unmute": "Unmute"
 }

@@ -50,7 +50,19 @@ fn menu_part(trigger: Option<Element>) {
 /// A press on one of these inside a card is that control's.
 const CONTROL: &str = "a, button, [role='button'], form";
 
+/// What only some posts carry: a poll to vote on, a code snippet, a vibe, a trade card.
+const EXTRAS: &str = "[data-poll], [data-extra]";
+
+fn extras() {
+    if document().query_selector(EXTRAS).ok().flatten().is_some() {
+        spawn_local(async {
+            let _ = super::lazy::post_extras().await;
+        });
+    }
+}
+
 pub fn attach() {
+    extras();
     listen(&document(), "click", false, |event| act(&event, false));
     listen(&document(), "keydown", false, |event| {
         let Some(key) = event.dyn_ref::<KeyboardEvent>().map(KeyboardEvent::key) else { return };
@@ -101,6 +113,7 @@ pub fn attach() {
             }
             post_kinds::watch();
             super::post_polls::attach();
+            extras();
         });
     });
     if let Some(page) = document().document_element() {
@@ -176,6 +189,7 @@ fn unpack(holder: &Element) {
     let Ok(content) = template.content().clone_node_with_deep(true) else { return };
     holder.set_inner_html("");
     let _ = holder.append_child(&content);
+    extras();
 }
 
 /// Shows or covers again a warned post. Once shown it stays in the page, hidden.
@@ -411,7 +425,7 @@ fn reaction_triggers() {
     thread_local!(static SWALLOW: Cell<bool> = const { Cell::new(false) });
     fn card_of(event: &Event) -> Option<Element> {
         let target = event.target()?.dyn_into::<Element>().ok()?;
-        if target.closest("textarea, input, [contenteditable]").ok().flatten().is_some() {
+        if target.closest("textarea, input, [contenteditable], [data-ballot]").ok().flatten().is_some() {
             return None;
         }
         let card = target.closest(CARD).ok().flatten()?;

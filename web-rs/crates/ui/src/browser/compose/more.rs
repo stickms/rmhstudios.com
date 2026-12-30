@@ -614,7 +614,7 @@ fn capsule(composer: &Composer) {
         busy.set(true);
         say(content, "");
         let date = js_sys::Date::new(&open_at.into());
-        let mut body = this.read(|p| p.body(false));
+        let mut body = this.body(false);
         if body.get("content").is_none() {
             body["content"] = "".into();
         }

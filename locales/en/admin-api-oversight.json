@@ -64,5 +64,8 @@
   "suspend-reason-length_other": "The reason is {{min}} to {{max}} characters.",
   "suspend-title": "Suspend this key",
   "suspended-toast": "Key suspended.",
-  "test-mark": "Test"
+  "test-mark": "Test",
+  "row-created-word": "created",
+  "row-used-word": "last used",
+  "row-suspended-word": "Suspended"
 }

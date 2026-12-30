@@ -6,7 +6,8 @@ import { SIDEBAR_NAV, SIDEBAR_PINNABLE } from '@/lib/sidebar-nav';
 import { ORBIT, ease } from '../globe/ease';
 import { still } from '../globe/still';
 import { HALF, MOST, column, crown, limbs, seed, standStyle, wide, type Row } from '../globe/tree';
-import { setOf, viewOf } from '../space/sets';
+import { viewOf } from '../space/drawing';
+import { setOf } from '../space/sets';
 import views from '../space/views.json';
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
