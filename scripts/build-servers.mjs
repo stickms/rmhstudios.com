@@ -14,7 +14,15 @@ import { build } from 'esbuild';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
-export const SERVICES = ['socket-server', 'rmhbox', 'rmhtube', 'ladder-worker', 'medschools-worker', 'jobs', 'crossing'];
+export const SERVICES = [
+  'socket-server',
+  'rmhbox',
+  'rmhtube',
+  'ladder-worker',
+  'medschools-worker',
+  'jobs',
+  'crossing',
+];
 export const ENTRY_POINTS = [
   ...SERVICES.map((service) => `server/${service}/index.ts`),
   'features/slice-it/engine/beatmap/stft.worker.ts',

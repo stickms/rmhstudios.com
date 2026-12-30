@@ -9,7 +9,11 @@ import { restWorld } from '@/lib/worlds/worlds.server';
 export const route = apiRoute('/api/worlds/$id/rest', {
   POST: implement(
     restWorldApi,
-    { ...worldsCaller, rateLimit: { policy: 'write', scope: 'user', prefix: 'world-rest', limit: 20 }, body: restWorldBody },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'write', scope: 'user', prefix: 'world-rest', limit: 20 },
+      body: restWorldBody,
+    },
     ({ userId, params, body }) =>
       answered(userId, async (me) => {
         await restWorld(me, params.id ?? '', body.epoch);

@@ -5,6 +5,7 @@ import { oauthApp } from '@/lib/auth/oauth-clients';
 import type { ConnectedApp } from '@/lib/auth/oauth-grants.contract';
 
 export async function listConnectedApps(userId: string): Promise<ConnectedApp[]> {
+  // bounded: one row per app in OAUTH_APPS
   const rows = await db.oauthConsent.findMany({
     where: { userId },
     select: { clientId: true, createdAt: true },
@@ -23,11 +24,7 @@ export async function endAllGrants(userId: string): Promise<void> {
 }
 
 /** Ends every sign-in to one app, or to all of them. Works at once: tokens are read on every call. */
-export async function endGrantsOf(
-  tx: Db.Tx,
-  userId: string,
-  clientId?: string,
-): Promise<void> {
+export async function endGrantsOf(tx: Db.Tx, userId: string, clientId?: string): Promise<void> {
   const where = clientId ? { userId, clientId } : { userId };
   await tx.oauthAccessToken.deleteMany({ where });
   await tx.oauthRefreshToken.deleteMany({ where });

@@ -11,7 +11,9 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { OrbitStand } from '@/components/shell/OrbitStand';
 import { oauthApp } from '@/lib/auth/oauth-clients';
+import { answerConsentApi } from '@/lib/auth/oauth-grants.contract';
 import { unpackOAuthQuery } from '@/lib/auth/oauth-query';
+import { api } from '@/lib/contract/client';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/oauth/consent')({
@@ -40,18 +42,13 @@ function ConsentPage() {
   const scopes = new Set((params.get('scope') ?? '').split(' '));
 
   const answer = async (accept: boolean) => {
+    if (!query) return;
     setPending(accept ? 'yes' : 'no');
     setFailed(false);
     try {
-      const res = await fetch('/api/auth/oauth2/consent', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ accept, oauth_query: query }),
-      });
-      const next: unknown = res.ok ? ((await res.json()) as { url?: unknown }).url : null;
-      if (typeof next !== 'string') throw new Error('no address to go on to');
+      const { url } = await api(answerConsentApi, { body: { accept, oauth_query: query } });
       setDone(true);
-      window.location.assign(next);
+      window.location.assign(url);
     } catch {
       setFailed(true);
       setPending(null);
@@ -71,9 +68,7 @@ function ConsentPage() {
         {app && query ? (
           <>
             <div className="space-y-2 text-center">
-              <h1 className="t-title">
-                {t('oauth-title', { defaultValue: 'Sign in to {{app}}', app: app.name })}
-              </h1>
+              <h1 className="t-title">{t('oauth-title', { defaultValue: 'Sign in to {{app}}', app: app.name })}</h1>
               {session?.user ? (
                 <p className="text-sm text-site-text-muted">
                   {t('oauth-as', { defaultValue: 'as {{name}}', name: session.user.name })}
@@ -92,7 +87,8 @@ function ConsentPage() {
               </ul>
               <p className="text-sm text-site-text-muted">
                 {t('oauth-gets-not', {
-                  defaultValue: 'It does not get your email address or password. You can end this in Settings, Security.',
+                  defaultValue:
+                    'It does not get your email address or password. You can end this in Settings, Security.',
                 })}
               </p>
             </div>

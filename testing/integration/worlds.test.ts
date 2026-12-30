@@ -35,7 +35,8 @@ function authorize(over: Record<string, string> = {}) {
 async function browse(client: Client, path: string): Promise<URL> {
   let at = new URL(path, BASE_URL);
   for (let hop = 0; hop < 6; hop++) {
-    if (at.origin !== new URL(BASE_URL).origin || !/^\/(api\/auth\/oauth2|oauth\/(sign-in|ask))/.test(at.pathname)) return at;
+    if (at.origin !== new URL(BASE_URL).origin || !/^\/(api\/auth\/oauth2|oauth\/(sign-in|ask))/.test(at.pathname))
+      return at;
     const res = await client.get(at.pathname + at.search, { accept: 'text/html' });
     // The provider redirects a browser that navigates, and tells a script (which `fetch` says it is) where to go.
     const next: string | null = res.headers.get('location') ?? res.body?.url ?? null;
@@ -135,7 +136,10 @@ describe('Sign in with RMH Studios', () => {
   });
 
   it('goes back only to the player’s own computer, and only for apps we know', async () => {
-    for (const over of [{ redirect_uri: 'https://evil.example/callback' }, { client_id: 'stranger' }] as Record<string, string>[]) {
+    for (const over of [{ redirect_uri: 'https://evil.example/callback' }, { client_id: 'stranger' }] as Record<
+      string,
+      string
+    >[]) {
       const res = await alice().get(authorize(over).path);
       const to = `${res.headers.get('location')} ${JSON.stringify(res.body)}`;
       expect(to).not.toContain('evil.example');
@@ -156,7 +160,9 @@ describe('Sign in with RMH Studios', () => {
     expect((await game(next.access_token).call('GET', '/me')).body.user.name).toBe(inject('carol').name);
 
     const apps = await client.get('/api/account/apps');
-    expect(apps.body.apps).toEqual([expect.objectContaining({ clientId: 'industrial-messiah', name: 'Industrial Messiah' })]);
+    expect(apps.body.apps).toEqual([
+      expect.objectContaining({ clientId: 'industrial-messiah', name: 'Industrial Messiah' }),
+    ]);
     expect((await client.delete('/api/account/apps/industrial-messiah')).status).toBe(200);
     expect((await game(next.access_token).call('GET', '/me')).status).toBe(401);
     const dead = await form('/api/auth/oauth2/token', {
@@ -211,7 +217,12 @@ describe('worlds', () => {
   it('gives no address and no hint until code and password are right', async () => {
     const host = await a.join({ id });
     expect(host.body).toMatchObject({ role: 'host', epoch: 1, hasSave: false });
-    const beat = { epoch: 1, players: [inject('alice').id], seconds: 5, direct: ['192.168.1.5:27015', '10.0.0.1:22', 'x'] };
+    const beat = {
+      epoch: 1,
+      players: [inject('alice').id],
+      seconds: 5,
+      direct: ['192.168.1.5:27015', '10.0.0.1:22', 'x'],
+    };
     expect((await a.call('POST', `/${id}/beat`, beat)).body).toEqual({ ok: true, banned: [] });
 
     expect((await b.join({ id })).body.code).toBe('not_found');
@@ -288,7 +299,9 @@ describe('worlds', () => {
   it('shuts somebody out at once, even as the host', async () => {
     const host = await c.join({ id });
     expect(host.body.role).toBe('host');
-    expect((await b.call('POST', `/${id}/ban`, { userId: inject('carol').id, banned: true })).body.code).toBe('not_found');
+    expect((await b.call('POST', `/${id}/ban`, { userId: inject('carol').id, banned: true })).body.code).toBe(
+      'not_found',
+    );
     expect((await a.call('POST', `/${id}/ban`, { userId: inject('carol').id, banned: true })).status).toBe(200);
     const beat = { epoch: host.body.epoch, players: [inject('carol').id], seconds: 9 };
     expect((await c.call('POST', `/${id}/beat`, beat)).body.code).toBe('not_host');

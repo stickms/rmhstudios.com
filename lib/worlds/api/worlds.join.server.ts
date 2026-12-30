@@ -10,7 +10,11 @@ export const route = apiRoute('/api/worlds/join', {
   // While a world changes hands its guests ask once a second.
   POST: implement(
     joinWorldApi,
-    { ...worldsCaller, rateLimit: { policy: 'write', scope: 'user', prefix: 'world-join', limit: 40 }, body: joinWorldBody },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'write', scope: 'user', prefix: 'world-join', limit: 40 },
+      body: joinWorldBody,
+    },
     ({ userId, body }) => answered(userId, (me) => joinWorld(me, body)),
   ),
 });

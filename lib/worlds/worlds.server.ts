@@ -121,7 +121,8 @@ export async function listWorlds(userId: string | null, query: z.infer<typeof wo
   const page = rows.slice(0, PAGE);
   const last = page.at(-1);
   const members = userId
-    ? await db.hostedWorldMember.findMany({
+    ? // bounded: one page of worlds
+      await db.hostedWorldMember.findMany({
         where: { userId, worldId: { in: page.map((row) => row.id) } },
         select: { worldId: true, banned: true },
       })
@@ -139,6 +140,7 @@ export async function listWorlds(userId: string | null, query: z.infer<typeof wo
 /** Own worlds, then those one has been in, the last visited first. */
 export async function myWorlds(userId: string, game: string): Promise<World[]> {
   const [own, member] = await Promise.all([
+    // bounded: MAX_WORLDS per person and game
     db.hostedWorld.findMany({ where: { game, ownerId: userId }, orderBy: { createdAt: 'desc' }, select: WORLD }),
     db.hostedWorldMember.findMany({
       where: { userId, banned: false, world: { game, ownerId: { not: userId } } },
@@ -184,11 +186,7 @@ export async function createWorld(userId: string, input: z.infer<typeof createWo
   return show(await ownWorld(userId, made.id), { userId, member: true });
 }
 
-export async function changeWorld(
-  userId: string,
-  id: string,
-  input: z.infer<typeof changeWorldBody>,
-): Promise<World> {
+export async function changeWorld(userId: string, id: string, input: z.infer<typeof changeWorldBody>): Promise<World> {
   await ownWorld(userId, id);
   await db.hostedWorld.update({
     where: { id },
@@ -225,10 +223,7 @@ export async function banFromWorld(userId: string, id: string, input: { userId: 
 const TEN_MINUTES = 10 * 60_000;
 
 /** Whether somebody may enter, by code, by the list, or because they have before. Makes them a member. */
-async function admit(
-  user: string,
-  by: { id?: string; code?: string; password?: string; game?: string },
-): Promise<Row> {
+async function admit(user: string, by: { id?: string; code?: string; password?: string; game?: string }): Promise<Row> {
   const code = by.code === undefined ? null : readJoinCode(by.code);
   const row = by.id ? await findWorld({ id: by.id }) : code ? await findWorld({ code }) : null;
   if (!row || (by.game && row.game !== by.game)) throw new WorldRefusal('not_found');
@@ -266,7 +261,10 @@ async function admit(
 }
 
 /** Enter from the website: from then on the world is in the player's own list in the game. */
-export async function enterWorld(userId: string, input: { code: string; password?: string | undefined }): Promise<World> {
+export async function enterWorld(
+  userId: string,
+  input: { code: string; password?: string | undefined },
+): Promise<World> {
   const row = await admit(userId, { code: input.code, ...(input.password ? { password: input.password } : {}) });
   return show(row, { userId, member: true });
 }
@@ -355,8 +353,9 @@ export async function leaveWorld(userId: string, id: string): Promise<void> {
 
 export async function beatWorld(userId: string, id: string, input: z.infer<typeof beatWorldBody>): Promise<string[]> {
   const now = Date.now();
+  // bounded: the players the host names, 64 at most
   const members = await db.hostedWorldMember.findMany({
-    where: { worldId: id, OR: [{ userId: { in: input.players } }, { banned: true }] },
+    where: { worldId: id, userId: { in: input.players } },
     select: { userId: true, banned: true },
   });
   const banned = members.filter((m) => m.banned).map((m) => m.userId);
@@ -377,8 +376,7 @@ export async function beatWorld(userId: string, id: string, input: z.infer<typeo
     },
   });
   if (count === 0) throw new WorldRefusal('not_host');
-  const here = new Set(input.players);
-  return banned.filter((p) => here.has(p));
+  return banned;
 }
 
 /** `ip:port` or `[ip]:port`, and no port a service of the system listens on. */
@@ -422,4 +420,3 @@ async function endHosting(id: string, hostId: string, epoch: number | null): Pro
   });
   return count > 0;
 }
-

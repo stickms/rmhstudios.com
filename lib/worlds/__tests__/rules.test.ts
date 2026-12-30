@@ -30,7 +30,8 @@ describe('join codes', () => {
   });
 
   it('refuses what cannot be one', () => {
-    for (const typed of ['', 'A9A9FGH', 'A9A9FGHJK', 'A9A9FGH0', 'https://rmhstudios.com/join/']) expect(readJoinCode(typed)).toBeNull();
+    for (const typed of ['', 'A9A9FGH', 'A9A9FGHJK', 'A9A9FGH0', 'https://rmhstudios.com/join/'])
+      expect(readJoinCode(typed)).toBeNull();
   });
 });
 

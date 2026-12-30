@@ -9,7 +9,11 @@ import { restoreWorldApi } from '@/lib/worlds/worlds.contract';
 export const route = apiRoute('/api/worlds/$id/restore', {
   POST: implement(
     restoreWorldApi,
-    { ...worldsCaller, rateLimit: { policy: 'write', scope: 'user', prefix: 'world-restore', limit: 5 }, body: restoreWorldBody },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'write', scope: 'user', prefix: 'world-restore', limit: 5 },
+      body: restoreWorldBody,
+    },
     ({ userId, params, body }) =>
       answered(userId, async (me) => {
         await restoreSave(me, params.id ?? '', body.saveId);

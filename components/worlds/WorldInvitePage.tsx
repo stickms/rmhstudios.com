@@ -164,11 +164,7 @@ function Invite({ world, code }: { world: World; code: string }) {
           <span dir="ltr" className="font-mono text-xl font-semibold tracking-widest select-all">
             {code}
           </span>
-          <CopyButton
-            value={code}
-            size="icon"
-            label={t('world-invite-copy', { defaultValue: 'Copy the code' })}
-          />
+          <CopyButton value={code} size="icon" label={t('world-invite-copy', { defaultValue: 'Copy the code' })} />
         </p>
         <p className="text-sm">
           <a

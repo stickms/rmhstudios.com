@@ -9,7 +9,11 @@ import { enterWorld } from '@/lib/worlds/worlds.server';
 export const route = apiRoute('/api/worlds/enter', {
   POST: implement(
     enterWorldApi,
-    { ...worldsCaller, rateLimit: { policy: 'write', scope: 'user', prefix: 'world-enter', limit: 10 }, body: enterWorldBody },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'write', scope: 'user', prefix: 'world-enter', limit: 10 },
+      body: enterWorldBody,
+    },
     ({ userId, body }) => answered(userId, async (me) => ({ world: await enterWorld(me, body) })),
   ),
 });

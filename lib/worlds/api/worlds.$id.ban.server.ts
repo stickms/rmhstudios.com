@@ -9,7 +9,11 @@ import { banFromWorld } from '@/lib/worlds/worlds.server';
 export const route = apiRoute('/api/worlds/$id/ban', {
   POST: implement(
     banFromWorldApi,
-    { ...worldsCaller, rateLimit: { policy: 'write', scope: 'user', prefix: 'world-ban', limit: 20 }, body: banWorldBody },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'write', scope: 'user', prefix: 'world-ban', limit: 20 },
+      body: banWorldBody,
+    },
     ({ userId, params, body }) =>
       answered(userId, async (me) => {
         await banFromWorld(me, params.id ?? '', body);

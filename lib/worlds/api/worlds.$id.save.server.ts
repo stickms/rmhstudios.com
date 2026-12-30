@@ -8,7 +8,11 @@ import { MAX_SAVE_BYTES, saveQuery } from '@/lib/worlds/schema';
 
 export const route = apiRoute('/api/worlds/$id/save', {
   GET: defineHandler(
-    { ...worldsCaller, rateLimit: { policy: 'read', scope: 'user', prefix: 'world-load', limit: 10 }, query: saveQuery },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'read', scope: 'user', prefix: 'world-load', limit: 10 },
+      query: saveQuery,
+    },
     ({ userId, params, query }) =>
       answered(userId, async (me) => {
         const save = await readSave(me, params.id ?? '', query.epoch);

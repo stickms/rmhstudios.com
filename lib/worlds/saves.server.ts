@@ -32,6 +32,7 @@ async function file(
         data: { worldId: world.id, storageKey, size: bytes.byteLength, ...about },
         select: { id: true },
       });
+      // bounded: savesToDrop leaves a world about 17 saves
       const saves = await tx.hostedWorldSave.findMany({
         where: { worldId: world.id },
         select: { id: true, createdAt: true, size: true, storageKey: true },
@@ -95,6 +96,7 @@ async function owned(userId: string, worldId: string) {
 
 export async function listSaves(userId: string, worldId: string): Promise<WorldSave[]> {
   await owned(userId, worldId);
+  // bounded: savesToDrop leaves a world about 17 saves
   const saves = await db.hostedWorldSave.findMany({
     where: { worldId },
     orderBy: NEWEST,
@@ -120,7 +122,8 @@ export async function listSaves(userId: string, worldId: string): Promise<WorldS
 /** Makes an older save the newest again, as a copy, so going back can be taken back too. */
 export async function restoreSave(userId: string, worldId: string, saveId: string): Promise<void> {
   const world = await owned(userId, worldId);
-  if (isRunning(world, Date.now())) throw new WorldRefusal('bad_input', 'Somebody is in this world. Wait until it is empty.');
+  if (isRunning(world, Date.now()))
+    throw new WorldRefusal('bad_input', 'Somebody is in this world. Wait until it is empty.');
   const save = await db.hostedWorldSave.findFirst({
     where: { id: saveId, worldId },
     select: { storageKey: true, byId: true, version: true, format: true, playedSeconds: true },
@@ -136,6 +139,7 @@ export async function restoreSave(userId: string, worldId: string, saveId: strin
 
 /** Takes a world away with all its saves. */
 export async function deleteWorld(worldId: string): Promise<void> {
+  // bounded: savesToDrop leaves a world about 17 saves
   const saves = await db.hostedWorldSave.findMany({ where: { worldId }, select: { storageKey: true } });
   await db.hostedWorld.deleteMany({ where: { id: worldId } });
   await drop(saves.map((save) => save.storageKey));
@@ -143,6 +147,7 @@ export async function deleteWorld(worldId: string): Promise<void> {
 
 /** For account deletion: the stored saves of the worlds somebody owns, read before their rows go. */
 export async function saveKeysOf(ownerId: string): Promise<string[]> {
+  // bounded: about 17 saves in each of MAX_WORLDS worlds per game
   const saves: unknown = await db.hostedWorldSave.findMany({
     where: { world: { ownerId } },
     select: { storageKey: true },

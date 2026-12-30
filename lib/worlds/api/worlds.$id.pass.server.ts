@@ -9,7 +9,11 @@ import { passWorld } from '@/lib/worlds/worlds.server';
 export const route = apiRoute('/api/worlds/$id/pass', {
   POST: implement(
     passWorldApi,
-    { ...worldsCaller, rateLimit: { policy: 'write', scope: 'user', prefix: 'world-pass', limit: 20 }, body: passWorldBody },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'write', scope: 'user', prefix: 'world-pass', limit: 20 },
+      body: passWorldBody,
+    },
     ({ userId, params, body }) =>
       answered(userId, async (me) => {
         await passWorld(me, params.id ?? '', body);

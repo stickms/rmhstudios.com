@@ -10,7 +10,9 @@ import { SettingsSection } from '@/components/settings/SettingsSection';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { IconButton } from '@/components/ui/icon-button';
+import { useArrival } from '@/components/ui/arrive';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
@@ -26,6 +28,7 @@ export function ConnectedAppsPanel() {
     queryFn: () => api(listConnectedAppsApi),
     enabled: Boolean(session?.user),
   });
+  const arrival = useArrival(!isPending);
   const [ending, setEnding] = useState<string | null>(null);
 
   const end = async (app: ConnectedApp) => {
@@ -60,7 +63,7 @@ export function ConnectedAppsPanel() {
       {isPending ? (
         <Skeleton className="h-14 w-full" />
       ) : isError ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+        <div className={cn('flex flex-wrap items-center justify-between gap-3 py-2', arrival)}>
           <p className="text-sm text-site-text-muted">
             {t('connected-apps-failed', { defaultValue: 'Could not load your connected apps.' })}
           </p>
@@ -69,9 +72,11 @@ export function ConnectedAppsPanel() {
           </Button>
         </div>
       ) : data.apps.length === 0 ? (
-        <p className="text-sm text-site-text-muted">{t('connected-apps-none', { defaultValue: 'None yet.' })}</p>
+        <p className={cn('text-sm text-site-text-muted', arrival)}>
+          {t('connected-apps-none', { defaultValue: 'None yet.' })}
+        </p>
       ) : (
-        <ul className="divide-y divide-site-border">
+        <ul className={cn('divide-y divide-site-border', arrival)}>
           {data.apps.map((app) => (
             <li key={app.clientId} className="flex items-center gap-3 py-2">
               <Gamepad2 className="size-4 shrink-0 text-site-text-muted" aria-hidden />

@@ -10,7 +10,8 @@ import { noindexHead } from '@/lib/seo';
 import { readJoinCode, showJoinCode } from '@/lib/worlds/rules';
 
 export const Route = createFileRoute('/join')({
-  head: () => noindexHead('Join a world', 'Type the join code a friend gave you to get into their Industrial Messiah world.'),
+  head: () =>
+    noindexHead('Join a world', 'Type the join code a friend gave you to get into their Industrial Messiah world.'),
   component: JoinByCodePage,
 });
 

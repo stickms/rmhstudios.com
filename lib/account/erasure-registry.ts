@@ -808,7 +808,8 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
   },
   HostedWorld: {
     decision: 'erase',
-    reason: 'Worlds the member owns, with their members and saves (cascade); the stored saves go after the transaction. Where they only hosted, the lease and address are cleared.',
+    reason:
+      'Worlds the member owns, with their members and saves (cascade); the stored saves go after the transaction. Where they only hosted, the lease and address are cleared.',
   },
   HostedWorldMember: {
     decision: 'erase',

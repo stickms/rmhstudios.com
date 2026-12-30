@@ -7,16 +7,12 @@ import { worldByCodeApi } from '@/lib/worlds/worlds.contract';
 import { worldByCode } from '@/lib/worlds/worlds.server';
 
 export const route = apiRoute('/api/worlds/code/$code', {
-  GET: implement(
-    worldByCodeApi,
-    { ...worldsCaller, rateLimit: CODE_LOOKUPS },
-    async ({ userId, params }) => {
-      try {
-        return { world: await worldByCode(userId, params.code ?? '') };
-      } catch (error) {
-        if (error instanceof WorldRefusal) return refuse(error.code);
-        throw error;
-      }
-    },
-  ),
+  GET: implement(worldByCodeApi, { ...worldsCaller, rateLimit: CODE_LOOKUPS }, async ({ userId, params }) => {
+    try {
+      return { world: await worldByCode(userId, params.code ?? '') };
+    } catch (error) {
+      if (error instanceof WorldRefusal) return refuse(error.code);
+      throw error;
+    }
+  }),
 });

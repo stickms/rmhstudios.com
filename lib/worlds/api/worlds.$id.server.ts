@@ -13,7 +13,11 @@ import { changeWorld } from '@/lib/worlds/worlds.server';
 export const route = apiRoute('/api/worlds/$id', {
   PATCH: implement(
     changeWorldApi,
-    { ...worldsCaller, rateLimit: { policy: 'write', scope: 'user', prefix: 'world-change', limit: 20 }, body: changeWorldBody },
+    {
+      ...worldsCaller,
+      rateLimit: { policy: 'write', scope: 'user', prefix: 'world-change', limit: 20 },
+      body: changeWorldBody,
+    },
     ({ userId, params, body }) =>
       answered(userId, async (me) => ({ world: await changeWorld(me, params.id ?? '', body) })),
   ),
