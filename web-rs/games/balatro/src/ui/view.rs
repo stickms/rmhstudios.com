@@ -109,7 +109,7 @@ fn toolbar(game: &Balatro, t: T) -> Html {
     html! {
         div class="balatro-toolbar" data-key="toolbar" role="toolbar" aria-label=(t.s("toolbar", "Game controls")) {
             (tip("balatro-tip-quit", t.s("quit_hint", "Quit the game. Your progress is saved."), html! {
-                button type="button" data-do=(act(&Msg::Quit)) aria-label=(t.s("quit", "Quit"))
+                button type="button" data-leave="" data-do=(act(&Msg::Quit)) aria-label=(t.s("quit", "Quit"))
                     aria-describedby="balatro-tip-quit" { (icon("size-4 rtl-flip", LOG_OUT)) }
             }))
             (tip("balatro-tip-fullscreen", fullscreen_words, html! {

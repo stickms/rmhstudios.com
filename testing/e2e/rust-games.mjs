@@ -14,6 +14,7 @@
 // frame shows one with the other's ground; and when its script does not come, or is broken, the page says so.
 // Then the game's own check, `web-rs/games/<id>/e2e.mjs`, if it has one.
 //
+// A game for members alone (`signedIn` in its page.json) sends a visitor to /login, and the rest is asked as a member.
 // Exits 1 if anything failed, after running everything.
 // ─────────────────────────────────────────────────────────────────────────────
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -28,8 +29,8 @@ const games = readdirSync(GAMES)
   .filter((id) => existsSync(new URL(`${id}/page.json`, GAMES)) && (!args.game || args.game === id))
   .map((id) => {
     const manifest = readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
-    const { ground } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
-    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground };
+    const { ground, signedIn } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
+    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground, signedIn };
   });
 const SIZES = [
   { width: 1280, height: 800 },
@@ -103,6 +104,8 @@ async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } 
 }
 
 const started = (page) => page.waitForSelector('#play[data-started]', { state: 'attached', timeout: 8000 });
+/** The way out: a link, or the button of a game whose engine only a new document gives back. */
+const WAY_OUT = '#play a[href="/games"], #play [data-leave]';
 const rgb = (hex) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
 async function page(browser, game, size, who, cookies) {
@@ -113,7 +116,7 @@ async function page(browser, game, size, who, cookies) {
     await started(page);
     await page.waitForLoadState('networkidle');
     wrong.push(
-      ...(await page.evaluate((ground) => {
+      ...(await page.evaluate(([ground, way]) => {
         const out = [];
         if (document.getElementById('play-wait')) out.push('the loading frame is still there');
         if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
@@ -126,10 +129,10 @@ async function page(browser, game, size, who, cookies) {
           const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
           if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
         }
-        if (!document.querySelector('#play a[href="/games"]')) out.push('no way back to /games');
+        if (!document.querySelector(way)) out.push('no way back to /games');
         for (const img of document.images) if (img.complete && !img.naturalWidth) out.push(`broken: ${img.src}`);
         return out;
-      }, rgb(game.ground))),
+      }, [rgb(game.ground), WAY_OUT])),
     );
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
@@ -139,8 +142,16 @@ async function page(browser, game, size, who, cookies) {
   say(`${game.id}, ${who}, ${size.width}`, wrong);
 }
 
-async function arabic(browser, game) {
-  const { context, page, wrong } = await open(browser, { language: 'ar', size: SIZES[1] });
+async function turnedAway(browser, game) {
+  const { context, page, wrong } = await open(browser);
+  await page.goto(BASE + game.path);
+  if (new URL(page.url()).pathname !== '/login') wrong.push(`a visitor is at ${page.url()}`);
+  await context.close();
+  say(`${game.id}, a visitor is asked to sign in`, wrong.filter((line) => line.startsWith('a visitor')));
+}
+
+async function arabic(browser, game, cookies) {
+  const { context, page, wrong } = await open(browser, { language: 'ar', size: SIZES[1], cookies });
   await page.goto(BASE + game.path);
   await started(page).catch(() => wrong.push('it does not start'));
   const [dir, over] = await page.evaluate(() => [
@@ -154,8 +165,8 @@ async function arabic(browser, game) {
 }
 
 /** From the library to the game, back by the browser, and there again by the game's own link. */
-async function moves(browser, game) {
-  const { context, page, wrong } = await open(browser);
+async function moves(browser, game, cookies) {
+  const { context, page, wrong } = await open(browser, { cookies });
   const asked = [];
   page.on('request', (request) => asked.push(request.url()));
   try {
@@ -178,7 +189,7 @@ async function moves(browser, game) {
     if (await page.$('#play')) wrong.push('back shows the game');
     await page.goForward();
     await started(page);
-    await page.click('#play a[href="/games"]');
+    await page.click(WAY_OUT);
     await page.waitForURL('**/games');
     await page.waitForSelector('main h1');
     await page.waitForTimeout(400);
@@ -191,8 +202,8 @@ async function moves(browser, game) {
   say(`${game.id}, to it and back`, wrong);
 }
 
-async function failures(browser, game) {
-  const { context, page, wrong } = await open(browser);
+async function failures(browser, game, cookies) {
+  const { context, page, wrong } = await open(browser, { cookies });
   // The script never comes: the page says so by itself, with the ways on.
   await page.route('**/assets/rs/games/*.js', () => {});
   await page.goto(BASE + game.path, { waitUntil: 'commit' });
@@ -219,14 +230,15 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
   console.log(`\n${name} ${browser.version()}`);
   const member = await signIn('games');
   for (const game of games) {
+    const as = game.signedIn ? member : [];
     await Promise.all([
       ...SIZES.flatMap((size) => [
-        page(browser, game, size, 'a visitor', []),
+        game.signedIn ? turnedAway(browser, game) : page(browser, game, size, 'a visitor', []),
         page(browser, game, size, 'a member', member),
       ]),
-      arabic(browser, game),
+      arabic(browser, game, as),
     ]);
-    await Promise.all([moves(browser, game), failures(browser, game)]);
+    await Promise.all([moves(browser, game, as), failures(browser, game, as)]);
     const own = new URL(`${game.id}/e2e.mjs`, GAMES);
     if (existsSync(own)) {
       const { default: checks } = await import(own);

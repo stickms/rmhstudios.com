@@ -33,7 +33,11 @@ fn number(n: f64, out: &mut String) {
     if n == 0.0 {
         return out.push('0');
     }
-    let text = format!("{:e}", n.abs());
+    let shortest = format!("{:e}", n.abs());
+    // Of two shortest forms script takes the one nearer the value, the even one on a tie.
+    let length = shortest.split('e').next().unwrap().chars().filter(char::is_ascii_digit).count();
+    let nearest = format!("{:.*e}", length - 1, n.abs());
+    let text = if nearest.parse() == Ok(n.abs()) { nearest } else { shortest };
     let (mantissa, exp) = text.split_once('e').unwrap();
     let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
     let (k, e) = (digits.len() as i32, exp.parse::<i32>().unwrap() + 1);

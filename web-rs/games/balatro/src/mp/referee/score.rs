@@ -75,6 +75,19 @@ pub(crate) fn to_fixed(n: f64, decimals: u8) -> String {
     }
 }
 
+/// `String(n)` for a finite whole or large number.
+pub(crate) fn script_string(n: f64) -> String {
+    #[cfg(target_arch = "wasm32")]
+    return js_sys::Number::from(n).to_string_with_radix(10).map(String::from).unwrap_or_default();
+    #[cfg(not(target_arch = "wasm32"))]
+    if n.abs() < 1e21 {
+        // The shortest digits, padded with zeros.
+        format!("{n}")
+    } else {
+        format!("{n:e}").replace('e', "e+")
+    }
+}
+
 /// Adds one to a decimal number; true when it grew a digit.
 #[cfg(not(target_arch = "wasm32"))]
 fn increment(digits: &mut Vec<u8>) -> bool {

@@ -365,7 +365,7 @@ pub fn timer_view(s: &TimerModelState) -> TimerView {
 pub fn format_timer(value: f64) -> String {
     let v = value.max(0.0);
     if v > DECIMAL_BELOW {
-        ((v - 1e-9).ceil() as i64).to_string()
+        crate::mp::referee::score::script_string((v - 1e-9).ceil())
     } else {
         crate::mp::referee::score::to_fixed(v, 1)
     }
