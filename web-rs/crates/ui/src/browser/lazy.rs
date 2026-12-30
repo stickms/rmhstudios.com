@@ -194,6 +194,13 @@ pub fn casino_holdem() -> Loaded<()> {
     Ok(())
 }
 
+/// Baccarat, on /predictions.
+#[wasm_split(casino_baccarat, fallible)]
+pub fn casino_baccarat() -> Loaded<()> {
+    super::casino::baccarat::attach();
+    Ok(())
+}
+
 /// A visitor's open tables, on /predictions.
 #[wasm_split(casino_watch, fallible)]
 pub fn casino_watch() -> Loaded<()> {

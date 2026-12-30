@@ -303,6 +303,7 @@ fn parts() {
         Some("plinko") => fetch(lazy::casino_plinko()),
         Some("blackjack") => fetch(lazy::casino_blackjack()),
         Some("holdem") => fetch(lazy::casino_holdem()),
+        Some("baccarat") => fetch(lazy::casino_baccarat()),
         Some("watch") => fetch(lazy::casino_watch()),
         _ => {}
     }

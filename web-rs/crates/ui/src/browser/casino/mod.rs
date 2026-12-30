@@ -6,6 +6,7 @@
 //! `ui` (what the reader has chosen) and `error`. Every change draws the table anew and [`morph`] writes the
 //! difference, so what has not changed keeps its element: a typed field, the focus, a card that has been turned over.
 
+pub mod baccarat;
 pub mod blackjack;
 mod cards;
 pub mod holdem;
