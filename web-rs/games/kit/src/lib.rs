@@ -59,6 +59,11 @@ pub trait Game: Sized + 'static {
     /// says; what is drawn there is no part of the view, and a canvas needs words beside it for who cannot see it.
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, _on: &browser::Canvas) {}
+    /// How many pixels the canvas has for one of CSS, at most. Past 2 a phone draws pixels nobody sees; a game that is
+    /// too much for a device says less.
+    fn sharpness(&self) -> f64 {
+        2.0
+    }
     /// The reader looks away: another tab, another app, a locked phone.
     fn away(&self) -> Option<Self::Msg> {
         None

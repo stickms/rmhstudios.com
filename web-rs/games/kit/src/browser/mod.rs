@@ -169,7 +169,7 @@ impl<G: Game> Stage<G> {
 
     fn draw(&self) {
         if G::CANVAS
-            && let Some(canvas) = self.canvas.find(&self.root)
+            && let Some(canvas) = self.canvas.find(&self.root, self.game.borrow().sharpness())
         {
             self.game.borrow_mut().draw(&canvas);
         }
