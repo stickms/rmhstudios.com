@@ -321,7 +321,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/shared \
      --exclude=web-rs/crates/server --exclude=web-rs/crates/client \
      --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
-     --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
+     --exclude=web-rs/sites --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage
 # above. Unlike the vibe packages (next note), these DO have to land before
@@ -605,6 +605,7 @@ FROM rust-chef AS rust-planner
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 COPY web-rs/games ./games
+COPY web-rs/sites ./sites
 RUN cargo chef prepare --recipe-path recipe.json
 # The site's stylesheets the pages compile in and the views of the space, for both builds below. ci-checks.yml's `web-rs` job checks out the same
 # (scripts/web-rs/__tests__/web-rs.test.ts).
@@ -635,11 +636,13 @@ WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
 COPY web-rs/crates ./web-rs/crates
 COPY web-rs/games ./web-rs/games
+COPY web-rs/sites ./web-rs/sites
 COPY --from=rust-planner /src/components ./components
 COPY --from=rust-planner /src/lib ./lib
-COPY scripts/web-rs/client.mjs scripts/web-rs/games.mjs ./scripts/web-rs/
+COPY scripts/web-rs/client.mjs scripts/web-rs/games.mjs scripts/web-rs/sites.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-client/app/web-rs/client/games \
+    && WEB_RS_STRICT=1 node scripts/web-rs/sites.mjs --out /layers/web-rs-client/app/web-rs/client/sites \
     && chown -R 1001:1001 /layers/web-rs-client/app \
     && find /layers/web-rs-client -exec touch -h -d @0 {} +
 
@@ -648,6 +651,7 @@ COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 # Cargo wants every member of the workspace; none of these is built here.
 COPY web-rs/games ./games
+COPY web-rs/sites ./sites
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
 RUN cargo build --release --locked -p site-server -p site-crossing \

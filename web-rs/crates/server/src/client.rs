@@ -34,6 +34,8 @@ pub struct Client {
     pub entry: Entry,
     /// The games there are (`scripts/web-rs/games.mjs`), by id.
     pub games: HashMap<String, Script>,
+    /// The brand sites' scripts (`scripts/web-rs/sites.mjs`), by site.
+    pub sites: HashMap<String, Script>,
     files: HashMap<String, File>,
 }
 
@@ -55,6 +57,17 @@ impl Client {
         for (name, kind) in [(&entry.js, SCRIPT), (&entry.wasm, WASM)].into_iter().chain(parts) {
             files.insert(name.clone(), File { kind, plain: read(name)?, brotli: read(&format!("{name}.br")).ok() });
         }
+        // The brand sites' own, likewise.
+        let mut sites: HashMap<String, Script> = match read("sites/sites.json") {
+            Ok(list) => serde_json::from_slice(&list).map_err(|e| format!("sites.json: {e}"))?,
+            Err(_) => HashMap::new(),
+        };
+        for site in sites.values_mut() {
+            for (name, kind) in [(&mut site.js, SCRIPT), (&mut site.wasm, WASM)] {
+                *name = ["sites/", name].concat();
+                files.insert(name.clone(), File { kind, plain: read(name)?, brotli: read(&format!("{name}.br")).ok() });
+            }
+        }
         // The games' own, on a build that has them.
         let mut games: HashMap<String, Script> = match read("games/games.json") {
             Ok(list) => serde_json::from_slice(&list).map_err(|e| format!("games.json: {e}"))?,
@@ -66,7 +79,7 @@ impl Client {
                 files.insert(name.clone(), File { kind, plain: read(name)?, brotli: read(&format!("{name}.br")).ok() });
             }
         }
-        Ok(Self { entry, games, files })
+        Ok(Self { entry, games, sites, files })
     }
 
     /// Serves these files too: what the games' sheets name.

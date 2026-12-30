@@ -27,6 +27,9 @@ pub struct Bridge {
     pub member_sheets: Vec<String>,
     /// The stylesheets of each React route, in order.
     pub css: HashMap<String, Vec<String>>,
+    /// What else the head of a brand site's page says, by its route key (`scripts/web-rs/brands.ts`).
+    #[serde(default)]
+    pub brands: HashMap<String, Brand>,
     pub prepaint: Prepaint,
     pub json_ld: String,
     pub speculation_rules: String,
@@ -63,6 +66,15 @@ pub struct Bridge {
     data: HashMap<String, serde_json::Value>,
     #[serde(skip)]
     pub data_answers: HashMap<String, Answer>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Brand {
+    /// The faces of its first screen.
+    pub faces: Vec<String>,
+    #[serde(default)]
+    pub theme_color: Option<String>,
 }
 
 #[derive(Deserialize, serde::Serialize)]

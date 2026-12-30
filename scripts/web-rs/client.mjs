@@ -171,9 +171,9 @@ try {
     }
   };
 
-  // `games/` is games.mjs's.
+  // `games/` is games.mjs's and `sites/` sites.mjs's.
   mkdirSync(out, { recursive: true });
-  for (const file of readdirSync(out)) if (file !== 'games') rmSync(join(out, file), { recursive: true });
+  for (const file of readdirSync(out)) if (file !== 'games' && file !== 'sites') rmSync(join(out, file), { recursive: true });
   let total = 0;
   const write = (extension, content, stem = 'site') => {
     const hash = createHash('sha256').update(content).digest('base64url').slice(0, 10);

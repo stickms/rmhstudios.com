@@ -11,6 +11,9 @@ path = "src/main.rs"
 
 [dependencies]
 site-ui = { path = "../ui" }
+brand-cars = { path = "../../sites/cars" }
+brand-fashion = { path = "../../sites/fashion" }
+brand-rebar = { path = "../../sites/rebar" }
 base64 = "0.23"
 bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }

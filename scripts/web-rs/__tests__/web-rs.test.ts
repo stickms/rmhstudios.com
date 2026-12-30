@@ -16,8 +16,12 @@ const ROOT = join(import.meta.dirname, '../../..');
 const UI = join(ROOT, 'web-rs/crates/ui/src');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 
-const sources = readdirSync(UI, { recursive: true, encoding: 'utf8' })
-  .filter((file) => file.endsWith('.rs'))
+/** The brand sites' crates, whose words are held to the catalogs too. */
+const SITES = join(ROOT, 'web-rs/sites');
+const rust = (folder: string) =>
+  readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.rs'));
+
+const sources = [...rust(UI), ...rust(SITES).map((file) => relative(UI, join(SITES, file)))]
   // Unit tests make up words of their own, and comments give examples.
   .map((file) => ({
     file,

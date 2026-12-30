@@ -141,7 +141,15 @@ rust_both() {
   step server rust_server &
   local server=$!
   step client rust_client
+  step sites quick env CARGO_TARGET_DIR="$ROOT/web-rs/target/quick-browser" \
+    node scripts/web-rs/sites.mjs --quick --out "$HOME_DIR/client/sites"
   wait "$server"
+}
+clippy_sites() {
+  (cd web-rs && for site in cars fashion rebar; do
+    cargo clippy -p "brand-$site" --no-default-features --features browser --target wasm32-unknown-unknown --locked \
+      -- -D warnings || exit 1
+  done)
 }
 clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnings); }
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
@@ -209,6 +217,7 @@ case "${1:-}" in
     (cd web-rs && cargo fmt)
     step clippy-client clippy_client
     step clippy-server clippy_server
+    step clippy-sites clippy_sites
     step rust-tests rust_tests
     step clippy-games clippy_games
     step game-tests game_tests

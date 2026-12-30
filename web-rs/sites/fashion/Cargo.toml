@@ -1,0 +1,31 @@
+[package]
+name = "brand-fashion"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# The pages are drawn by `rmh-web` (`ssr`); `browser` is the script its own pages load (scripts/web-rs/sites.mjs).
+[lib]
+# scripts/web-rs/sites.mjs asks for a `cdylib` of the browser half.
+crate-type = ["rlib"]
+
+[features]
+default = ["ssr"]
+ssr = ["dep:leptos", "dep:site-ui"]
+browser = ["dep:brand", "dep:wasm-bindgen", "dep:js-sys", "dep:web-sys"]
+
+[dependencies]
+leptos = { workspace = true, features = ["ssr", "islands"], optional = true }
+site-ui = { path = "../../crates/ui", optional = true }
+brand = { path = "../brand", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+js-sys = { version = "0.3", optional = true }
+
+[dependencies.web-sys]
+version = "0.3"
+optional = true
+features = ["Document", "Element", "Window"]
+
+[lints]
+workspace = true

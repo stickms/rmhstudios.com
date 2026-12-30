@@ -21,7 +21,7 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
-use crate::play::{Game, Games};
+use crate::play::{Game, Games, Script};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
 
@@ -40,6 +40,8 @@ pub struct Documents {
     client: Option<Entry>,
     drawn: RwLock<HashMap<Key, Arc<Document>>>,
     pub games: Games,
+    /// The brand sites' scripts, by site.
+    sites: HashMap<String, Script>,
 }
 
 type Key = (&'static str, &'static str, Option<&'static str>, bool);
@@ -73,11 +75,15 @@ impl Documents {
     }
 
     pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {
-        Self { bridge, client, drawn: RwLock::default(), games: Games::default() }
+        Self { bridge, client, drawn: RwLock::default(), games: Games::default(), sites: HashMap::new() }
     }
 
     pub fn with_games(self, games: Games) -> Self {
         Self { games, ..self }
+    }
+
+    pub fn with_sites(self, sites: HashMap<String, Script>) -> Self {
+        Self { sites, ..self }
     }
 
     /// The page of a game, for one reader.
@@ -95,14 +101,13 @@ impl Documents {
     pub fn draw(&self, asked: &Asked, answers: &Answers, viewer: Option<ViewerPage>) -> Option<Document> {
         let year = OffsetDateTime::now_utc().year();
         let answers = Some(answers);
-        catch_unwind(AssertUnwindSafe(|| draw(self.bridge, self.client.as_ref(), asked, answers, year, viewer))).ok()?
+        catch_unwind(AssertUnwindSafe(|| draw(self, asked, answers, year, viewer))).ok()?
     }
 
     /// The page before its answers are in. None for an address that has to wait for them.
     pub fn early(&self, asked: &Asked, viewer: Option<ViewerPage>) -> Option<Early> {
         let year = OffsetDateTime::now_utc().year();
-        let client = self.client.as_ref();
-        let drawn = catch_unwind(AssertUnwindSafe(|| draw(self.bridge, client, asked, None, year, viewer))).ok()??;
+        let drawn = catch_unwind(AssertUnwindSafe(|| draw(self, asked, None, year, viewer))).ok()??;
         let mut headers = drawn.headers;
         headers.remove(header::ETAG);
         let end = find(&drawn.html, b"</main>")?;
@@ -188,15 +193,17 @@ fn with_data<'a>(bridge: &Bridge, page: &Page, answers: &'a Answers) -> Cow<'a, 
 }
 
 fn draw(
-    bridge: &'static Bridge,
-    client: Option<&Entry>,
+    documents: &Documents,
     asked: &Asked,
     // None draws it before they are in.
     answers: Option<&Answers>,
     year: i32,
     viewer: Option<ViewerPage>,
 ) -> Option<Document> {
+    let (bridge, client) = (documents.bridge, documents.client.as_ref());
     let (page, address, locale) = (asked.page, asked.named, bridge.locale(asked.language));
+    // A brand site's page has none of the site's script, globe or calls.
+    let brand = crate::brands::site(page.route);
     let (viewer, own) = match viewer {
         Some(ViewerPage { viewer, prepaint, fonts }) => (viewer, Some(Own { prepaint, fonts })),
         None => (Viewer::default(), None),
@@ -210,7 +217,7 @@ fn draw(
     }?;
     // An address that names no language has one head, in English, whatever language its reader gets.
     let said = own_head.unwrap_or_else(|| page.head(&asked.address, address.map_or(Locale::ENGLISH, |_| locale)));
-    let client = client.filter(|_| scripted);
+    let client = client.filter(|_| scripted && brand.is_none());
     let mut html = String::with_capacity(body.len() + 32 * 1024);
     let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}""#, locale.code, locale.dir());
     for (slot, face) in own.iter().flat_map(|own| &own.fonts.chosen) {
@@ -248,13 +255,13 @@ fn draw(
     }
     html.push_str(r#"</head><body class="font-body antialiased""#);
     // Calls reach a member on every page they have open.
-    if member && let Some(hub) = &bridge.hub {
+    if member && brand.is_none() && let Some(hub) = &bridge.hub {
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
     let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
     // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| brand.is_none()) {
         let _ = write!(html, r#"<script type="module" async data-rmh-planet src="{planet}"></script>"#);
     }
     if let Some(ground) = ground {
@@ -274,6 +281,9 @@ fn draw(
     if let Some(ad) = bridge.ad.as_ref().filter(|_| body.contains("data-ad-placement")) {
         let _ = write!(html, r#"<script type="module" async fetchpriority="low" src="{ad}"></script>"#);
     }
+    if let Some(script) = brand.and_then(|site| documents.sites.get(site)) {
+        let _ = write!(html, r#"<script type="module" src="{BASE}{}"></script>"#, script.js);
+    }
     html.push_str("</body></html>");
 
     let mut headers = headers(bridge, locale.code);
@@ -282,7 +292,8 @@ fn draw(
         let digest = Sha256::digest(html.as_bytes());
         set("etag", &format!("\"{}\"", BASE64_URL_SAFE_NO_PAD.encode(&digest[..12])));
     }
-    let font = own.as_ref().and_then(|own| own.fonts.preloads.first()).unwrap_or(&bridge.latin_font);
+    let face = bridge.brands.get(page.route).and_then(|brand| brand.faces.first());
+    let font = face.or_else(|| own.as_ref().and_then(|own| own.fonts.preloads.first())).unwrap_or(&bridge.latin_font);
     let mut link = String::new();
     // On a first visit the sheet is in the page, and its file is only for the next one.
     if !first_visit {
@@ -439,12 +450,17 @@ fn head(
             write!(out, r#"<link rel="preload" as="image" href="{}" referrerpolicy="no-referrer">"#, Escaped(picture));
     }
     let default = std::slice::from_ref(&bridge.latin_font);
-    for font in own.map_or(default, |own| &own.fonts.preloads) {
+    let brand = bridge.brands.get(page.route);
+    if let Some(color) = brand.and_then(|brand| brand.theme_color.as_deref()) {
+        meta(out, "name", "theme-color", color);
+    }
+    let preloads = brand.map(|brand| brand.faces.as_slice());
+    for font in preloads.unwrap_or_else(|| own.map_or(default, |own| &own.fonts.preloads)) {
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
     }
     // A set's title is large and bold: in another face for a moment, it would move what is under it.
-    if own.is_none() && (page.sheet.is_some() || page.path == "/") {
+    if brand.is_none() && own.is_none() && (page.sheet.is_some() || page.path == "/") {
         let font = &bridge.bold_font;
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
@@ -488,7 +504,7 @@ fn head(
         }
         alternate("x-default", &said.path);
     }
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| brand.is_none()) {
         let _ = write!(out, r#"<link rel="modulepreload" href="{planet}">"#);
     }
     let _ = write!(

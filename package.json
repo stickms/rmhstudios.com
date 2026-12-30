@@ -33,6 +33,7 @@
     "web-rs:build": "cargo build --release --locked --manifest-path web-rs/Cargo.toml",
     "web-rs:client": "node scripts/web-rs/client.mjs",
     "web-rs:games": "node scripts/web-rs/games.mjs",
+    "web-rs:sites": "node scripts/web-rs/sites.mjs",
     "games:tables": "pnpm exec tsx --tsconfig tsconfig.site.json scripts/web-rs/tables.ts",
     "games:traces": "pnpm exec tsx --tsconfig tsconfig.site.json scripts/web-rs/traces.ts",
     "web-rs:test": "cargo test --locked --manifest-path web-rs/Cargo.toml",

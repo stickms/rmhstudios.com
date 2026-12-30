@@ -8,6 +8,7 @@
 //! WEB_RS_MEMBERS  0 to leave signed-in readers to React, should their pages need to be taken back
 
 mod asks;
+mod brands;
 mod bridge;
 mod client;
 mod document;
@@ -108,7 +109,8 @@ impl Site {
         if let Some(game) = self.documents.games.find(request.uri().path()) {
             return self.game(request, game, &visitor).await;
         }
-        let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
+        let (path, query) = (request.uri().path(), request.uri().query());
+        let (page, address, named) = site_ui::find(path, query).or_else(|| brands::find(path, query))?;
         if page.full_pictures && visitor.data_saver || page.visitors_only && visitor.session {
             return None;
         }
@@ -328,7 +330,9 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let games = Games::load(play, &client.games)?;
     let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?));
     let site = Site {
-        documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())).with_games(games),
+        documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone()))
+            .with_games(games)
+            .with_sites(client.sites.clone()),
         client: Some(client),
         members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
         asks: Asks::new(app.clone()),

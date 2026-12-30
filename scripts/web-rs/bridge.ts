@@ -16,6 +16,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
 import { keyArt } from './key-art';
 import { writePlay } from './play';
+import { BRAND_PAGES } from './brands';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
@@ -198,6 +199,50 @@ function tools() {
   };
 }
 
+/** What a sheet names: its classes, and the families of its faces. Vite's minifying keeps both. */
+function names(css: string): Set<string> {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const classes = bare.match(/\.[a-zA-Z_][\w-]*/g) ?? [];
+  const families = [...bare.matchAll(/font-family:\s*["']?([^;"'}]+)/g)].map((found) => found[1]!.trim());
+  return new Set([...classes, ...families]);
+}
+
+/**
+ * What Vite built from the file at `source`. Many sheets share a name (`index.css`), so of those the one that names
+ * what the source names.
+ */
+function built(source: string): string {
+  const [, name, extension] = /([^/]+)\.(\w+)$/.exec(source)!;
+  const pattern = new RegExp(`^${name}-[\\w-]{8}\\.${extension}$`);
+  let found = assets.filter((file) => pattern.test(file));
+  if (extension === 'css' && found.length > 1) {
+    const wanted = names(readFileSync(source, 'utf8'));
+    const scored = found.map((file) => {
+      const has = names(readFileSync(join(output, 'public/assets', file), 'utf8'));
+      const both = [...wanted].filter((one) => has.has(one)).length;
+      return { file, score: both / (wanted.size + has.size - both) };
+    });
+    const best = Math.max(...scored.map((one) => one.score));
+    found = scored.filter((one) => one.score === best && best > 0.5).map((one) => one.file);
+  }
+  if (found.length !== 1) throw new Error(`expected one build of ${source}, found: ${found.join(', ') || 'none'}`);
+  return `/assets/${found[0]}`;
+}
+
+/** The brand sites' pages (brands.ts): their sheets under their keys, and what else their heads say. */
+function brands() {
+  const appSheet = asset('app-tier', 'css');
+  const css: Record<string, string[]> = {};
+  const heads: Record<string, { faces: string[]; themeColor?: string }> = {};
+  for (const [key, page] of Object.entries(BRAND_PAGES)) {
+    css[key] = [appSheet, ...page.sheets.map(built)];
+    heads[key] = { faces: page.faces.map(built), themeColor: page.themeColor };
+  }
+  return { css, heads };
+}
+
+const brand = brands();
+
 const sheets = (mono: boolean) =>
   Object.fromEntries(
     FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((font) => [
@@ -242,7 +287,8 @@ const bridge = {
   cssCookie,
   latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
   boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, 'woff2'),
-  css: await stylesheets(),
+  css: { ...(await stylesheets()), ...brand.css },
+  brands: brand.heads,
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],
