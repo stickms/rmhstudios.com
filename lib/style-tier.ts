@@ -29,7 +29,7 @@ export const SITE_SHEET_ROUTES: ReadonlySet<string> = new Set([
   '/reset-password',
   '/oauth/consent',
   '/im/join',
-  '/join_/$code',
+  '/im/join_/$code',
   '/offline',
   '/library/$slug',
   '/library/albums/$albumId',
