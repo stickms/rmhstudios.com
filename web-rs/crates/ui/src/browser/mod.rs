@@ -79,6 +79,7 @@ mod shake;
 mod shell_data;
 mod sign_out_row;
 pub mod socket;
+mod spaces;
 mod spotlight;
 pub mod stay;
 pub mod storage;
@@ -175,7 +176,7 @@ pub fn attach() {
     cookie::attach();
     parts();
     // A call may ring on any page a member has open.
-    if dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
+    if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
     // For when nothing else is going on; a page is whole without them.
@@ -285,6 +286,9 @@ fn parts() {
     }
     if has("[data-connections]") {
         fetch(lazy::connections());
+    }
+    if has("[data-space]") {
+        fetch(lazy::spaces());
     }
     if has(".store-body") {
         fetch(lazy::store());

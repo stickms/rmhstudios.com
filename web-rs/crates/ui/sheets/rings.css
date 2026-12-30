@@ -126,3 +126,5 @@
 html[data-jelly-motion='still'] :is(.hoop-beads, .seats ul) { animation: none; }
 html[data-jelly-motion='still'] :is(.hoop-beads, .seats li a, .roster a) { transition: none; }
 @media (forced-colors: active) { .hoop > a, .seats { border: 2px solid CanvasText; } .hoop-beads i { background: CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.rings-title[style][dir], .site-main h1.rings-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }

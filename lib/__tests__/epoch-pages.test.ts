@@ -54,7 +54,6 @@ const STILL_OLD: Record<string, string> = {
   settings: '/device /lists /preview /privacy /profile /security',
   share: '.',
   'site-history': '.',
-  spaces: '/$',
   study: '/$ /$/edit /$/practice /browse . /review /stats',
   thread: '/$',
   tools: [
