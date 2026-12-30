@@ -49,8 +49,8 @@ what another reads without saying so.
   feed is either prediction over the network or a world run in the page. The renderer never sees the game world.
 - **Sound**: the mixer in `source_client::audio` decides `Voice`s; an `AudioBackend` plays them.
 
-Drawing goes on `web-rs/games/gl` once its branch (`claude/port-g-gl`) has it, as a dependency of `source-render` for
-`wasm32` only, so that everything else still builds and tests without it.
+Drawing goes on `web-rs/games/gl`: `source-render` makes a map into a `gl::Scene`, which builds and tests without a
+browser, and a `gl::Renderer` in the page puts it on a canvas.
 
 ## Equal to the TypeScript
 

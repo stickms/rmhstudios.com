@@ -2,6 +2,8 @@
 //! scripts/tf2-game/build-maps.ts writes under `<game>-game/maps/`. The BSP beside it has every lump decompressed, and
 //! textures are content-addressed WebP files under `tex/`.
 
+#![allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN goes the way the TypeScript takes it
+
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
