@@ -9,6 +9,8 @@
   "edit": "Edit",
   "edit-build": "Edit Build",
   "error-loading-build": "Error Loading Build",
+  "like-count_few": "{{count}} likes",
+  "like-count_many": "{{count}} likes",
   "like-count_one": "{{count}} like",
   "like-count_other": "{{count}} likes",
   "my-builds": "My Builds",

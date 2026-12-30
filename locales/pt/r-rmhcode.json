@@ -76,7 +76,7 @@
   "init-item-dir-structure": "Estrutura de diretórios com propósitos detectados automaticamente",
   "init-item-project-name": "Nome do projeto (de package.json, Cargo.toml, pyproject.toml, etc.)",
   "init-item-tech-stack": "Detecção de stack tecnológico (frameworks, bancos de dados, ferramentas de teste, estilização)",
-  "install-method": "Install method",
+  "install-method": "Método de instalação",
   "install-note-uninstall": "Nota: pode ser necessário desinstalar antes de reinstalar para atualizações.",
   "install-requires": "Requer",
   "install-requires-and": "e",

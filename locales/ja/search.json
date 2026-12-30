@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "アラートオフ",
+  "alerts-on": "アラートオン",
+  "error": "検索を保存できませんでした",
   "operator-copied": "{{operator}} をコピーしました",
   "operator-copy": "{{operator}} をコピー",
   "operators": "オペレーター",
   "remove": "削除",
   "save": "保存",
-  "saved": "Search saved",
+  "saved": "検索を保存しました",
   "saved-empty-desc": "Exploreで検索して保存を選択すると、検索をここに保存できます。",
   "saved-empty-title": "保存された検索はありません",
-  "saved-searches": "Saved searches"
+  "saved-searches": "保存済みの検索"
 }

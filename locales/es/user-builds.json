@@ -9,7 +9,7 @@
   "edit": "Editar",
   "edit-build": "Editar Build",
   "error-loading-build": "Error al cargar el build",
-  "like-count_many": "{{count}} likes",
+  "like-count_many": "{{count}} me gusta",
   "like-count_one": "{{count}} me gusta",
   "like-count_other": "{{count}} me gusta",
   "my-builds": "Mis Builds",

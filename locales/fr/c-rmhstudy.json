@@ -10,7 +10,7 @@
   "ban-confirm-title": "Bannir {{userName}} ?",
   "ban-reason-placeholder": "Raison (optionnelle)",
   "banned-at": "Banni {{time}}",
-  "banned-count_many": "{{count}} banned",
+  "banned-count_many": "{{count}} bannis",
   "banned-count_one": "{{count}} banni",
   "banned-count_other": "{{count}} bannis",
   "banned-users": "Utilisateurs bannis",

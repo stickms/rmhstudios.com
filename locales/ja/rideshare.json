@@ -84,7 +84,7 @@
   "request-a-ride": "配車をリクエスト",
   "request-ride-button": "{{rideClass}} をリクエスト",
   "ride-claimed": "乗車を承諾しました。乗車地へ向かってください。",
-  "ride-class": "Ride class",
+  "ride-class": "ライドクラス",
   "ride-history-heading": "配車履歴",
   "ride-requested-toast": "乗車をリクエストしました。ドライバーを探しています。",
   "ride-scheduled-toast": "乗車を予約しました。乗車時刻の近くにドライバーが割り当てられます。",

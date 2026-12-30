@@ -76,7 +76,7 @@
   "init-item-dir-structure": "自動検出された目的別のディレクトリ構造",
   "init-item-project-name": "プロジェクト名（package.json、Cargo.toml、pyproject.tomlなどから）",
   "init-item-tech-stack": "技術スタックの検出（フレームワーク、データベース、テストツール、スタイリング）",
-  "install-method": "Install method",
+  "install-method": "インストール方法",
   "install-note-uninstall": "注意：アップデートのためには、再インストール前にアンインストールが必要な場合があります。",
   "install-requires": "必要要件",
   "install-requires-and": "および",

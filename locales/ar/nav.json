@@ -1,10 +1,10 @@
 {
-  "lang-firstrun-body_zero": "RMH Studios is available in {{count}} languages. You can change this any time in Settings.",
+  "lang-firstrun-body_few": "يتوفر RMH Studios بـ {{count}} لغات. يمكنك تغيير ذلك في أي وقت من الإعدادات.",
+  "lang-firstrun-body_many": "يتوفر RMH Studios بـ {{count}} لغة. يمكنك تغيير ذلك في أي وقت من الإعدادات.",
   "lang-firstrun-body_one": "RMH Studios is available in {{count}} languages. You can change this any time in Settings.",
-  "lang-firstrun-body_two": "RMH Studios is available in {{count}} languages. You can change this any time in Settings.",
-  "lang-firstrun-body_few": "RMH Studios is available in {{count}} languages. You can change this any time in Settings.",
-  "lang-firstrun-body_many": "RMH Studios is available in {{count}} languages. You can change this any time in Settings.",
-  "lang-firstrun-body_other": "RMH Studios is available in {{count}} languages. You can change this any time in Settings.",
+  "lang-firstrun-body_other": "يتوفر RMH Studios بـ {{count}} لغة. يمكنك تغيير ذلك في أي وقت من الإعدادات.",
+  "lang-firstrun-body_two": "يتوفر RMH Studios بلغتين. يمكنك تغيير ذلك في أي وقت من الإعدادات.",
+  "lang-firstrun-body_zero": "يتوفر RMH Studios بـ {{count}} لغة. يمكنك تغيير ذلك في أي وقت من الإعدادات.",
   "lang-firstrun-continue": "المتابعة بـ {{lang}}",
   "lang-firstrun-title": "اختر لغتك",
   "language": "لغة"

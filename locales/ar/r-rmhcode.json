@@ -76,7 +76,7 @@
   "init-item-dir-structure": "هيكل الدليل مع الأغراض المكتشفة تلقائيًا",
   "init-item-project-name": "اسم المشروع (من package.json، Cargo.toml، pyproject.toml، إلخ.)",
   "init-item-tech-stack": "كشف مجموعة التقنيات (الأطر، قواعد البيانات، أدوات الاختبار، التنسيق)",
-  "install-method": "Install method",
+  "install-method": "طريقة التثبيت",
   "install-note-uninstall": "ملاحظة: قد يتطلب إلغاء التثبيت قبل إعادة التثبيت للحصول على التحديثات.",
   "install-requires": "يتطلب",
   "install-requires-and": "و",

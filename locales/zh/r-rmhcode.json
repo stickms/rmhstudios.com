@@ -76,7 +76,7 @@
   "init-item-dir-structure": "自动检测用途的目录结构",
   "init-item-project-name": "项目名称（来自 package.json、Cargo.toml、pyproject.toml 等）",
   "init-item-tech-stack": "技术栈检测（框架、数据库、测试工具、样式）",
-  "install-method": "Install method",
+  "install-method": "安装方式",
   "install-note-uninstall": "注意：更新时可能需要先卸载再重新安装。",
   "install-requires": "需要",
   "install-requires-and": "和",

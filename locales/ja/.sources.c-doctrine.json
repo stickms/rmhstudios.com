@@ -1,7 +1,6 @@
 {
   "access-required": "{{tierName}} Access Required",
   "active": "Active",
-  "attempt-count_one": "{{count}} attempt",
   "attempt-count_other": "{{count}} attempt",
   "attempts": "attempts",
   "back-to-puzzles": "Back to Puzzles",
@@ -25,6 +24,7 @@
   "puzzle-complete": "Puzzle Complete",
   "recruit-an-asset": "Recruit an Asset",
   "recruitment-link-generated": "Recruitment Link Generated",
+  "recruitment-message-label": "Recruitment message",
   "recruitment-message-placeholder": "Write a personal recruitment message...",
   "replay": "REPLAY",
   "replay-xp": "+3 XP (replay)",
@@ -32,6 +32,7 @@
   "sahur-xp-bonus": "3x XP",
   "share-result": "Share Result",
   "tap-to-enter": "Tap to enter",
+  "target-skills-label": "Target skills",
   "target-skills-placeholder": "Target skills (comma-separated): frontend, design, music",
   "time": "time",
   "upgrade-insider": "Upgrade to Asset ($5/mo) to unlock.",

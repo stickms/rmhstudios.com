@@ -1,10 +1,10 @@
 {
-  "added": "Added to wishlist",
-  "empty-desc": "Wishlist shop items and creators to get notified.",
-  "empty-title": "Your wishlist is empty",
-  "error": "Couldn't update your wishlist",
+  "added": "Adicionado à lista de desejos",
+  "empty-desc": "Adicione itens da loja e criadores à lista de desejos para receber notificações.",
+  "empty-title": "Sua lista de desejos está vazia",
+  "error": "Não foi possível atualizar sua lista de desejos",
   "remove": "Remover",
-  "target": "Alert under",
+  "target": "Alerta abaixo de",
   "wish": "Lista de desejos",
-  "wished": "Wishlisted"
+  "wished": "Na lista de desejos"
 }

@@ -1,14 +1,23 @@
 {
+  "add-widgets": "Add widgets",
   "collapse-widget": "Collapse {{name}}",
+  "edit-layout": "Edit layout",
+  "edit-layout-desc": "Reorder, add, or remove the widgets on your home page.",
   "expand-widget": "Expand {{name}}",
+  "for-you": "For you",
+  "home-widgets": "Home widgets",
+  "home-widgets-desc": "Choose which widgets appear on your home page and in what order.",
   "layout": "Layout",
+  "no-widgets": "No widgets — add some below.",
   "open": "Open",
   "open-widget": "Open {{name}}",
   "pin": "Pin",
   "remove-widget": "Remove {{name}}",
+  "reset": "Reset to default",
   "sidebar": "Sidebar",
   "sidebar-add-heading": "Add to the sidebar",
   "sidebar-arrange-hint": "Drag any row to move it. A place can go into another group or below the line to leave the sidebar, and a group moves with its places. With the keyboard, focus a grip and use the up and down arrow keys.",
+  "sidebar-desc": "Drag the tabs into the order you want, or hide the ones you don’t use. Hidden tabs stay reachable from search and their link.",
   "sidebar-grip": "Move {{name}}",
   "sidebar-group-add": "Add a group",
   "sidebar-group-empty-drag": "No places yet. Drag one here.",
@@ -24,5 +33,6 @@
   "sidebar-said-out": "{{name}} is out of the sidebar.",
   "sidebar-said-place": "{{name}} is in {{group}}, place {{n}}.",
   "sidebar-wide-only": "Used on wide screens only.",
-  "unpin": "Unpin {{name}}"
+  "unpin": "Unpin {{name}}",
+  "your-widgets": "Your widgets"
 }

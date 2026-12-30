@@ -64,7 +64,7 @@
   "save-game": "Salvar Jogo",
   "saved-to-slot": "Salvo no slot {{slotId}}",
   "select-poem-prompt": "Selecione um poema para ver detalhes.",
-  "select-words-prompt_many": "Select {{count}} words to compose your poem",
+  "select-words-prompt_many": "Selecione {{count}} palavras para compor seu poema",
   "select-words-prompt_one": "Selecione {{count}} palavra para compor seu poema",
   "select-words-prompt_other": "Selecione {{count}} palavras para compor seu poema",
   "settings": "Configurações",

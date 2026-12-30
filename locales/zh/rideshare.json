@@ -84,7 +84,7 @@
   "request-a-ride": "请求搭车",
   "request-ride-button": "请求{{rideClass}}",
   "ride-claimed": "已接单。请前往上车点。",
-  "ride-class": "Ride class",
+  "ride-class": "乘车等级",
   "ride-history-heading": "骑行历史",
   "ride-requested-toast": "已叫车。正在为您匹配司机。",
   "ride-scheduled-toast": "已预约。将在您上车时间附近为您匹配司机。",

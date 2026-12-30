@@ -60,7 +60,7 @@
   "music": "Musique",
   "neural-collapse": "EFFONDREMENT NEURONAL",
   "neural-lobby": "LOBBY NEURONAL",
-  "neural-operatives_many": "NEURAL OPERATIVES ({{count}}/{{max}})",
+  "neural-operatives_many": "OPÉRATIFS NEURONAUX ({{count}}/{{max}})",
   "neural-operatives_one": "OPÉRATIFS NEURONAUX ({{count}}/{{max}})",
   "neural-operatives_other": "OPÉRATIFS NEURONAUX ({{count}}/{{max}})",
   "new-best-no": "Non",

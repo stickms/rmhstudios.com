@@ -30,7 +30,7 @@
   "boot-1": "mount /dev/protocols ... 7 processus trouvés",
   "boot-2": "vérification d'intégrité ... conservée entre les duels",
   "boot-3": "avertissement : les tells peuvent être des mensonges",
-  "brace-btn_many": "Brace ({{count}})",
+  "brace-btn_many": "Accolade ({{count}})",
   "brace-btn_one": "Parer ({{count}})",
   "brace-btn_other": "Parer ({{count}})",
   "buy": "Acheter {{n}}",

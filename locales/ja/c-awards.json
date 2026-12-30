@@ -1,10 +1,10 @@
 {
-  "anonymous": "Give anonymously",
-  "error": "Couldn't give the award",
-  "give": "Give award",
-  "give-desc": "Awards on removed content are not refunded.",
-  "give-title": "Give an award",
-  "given": "Award given — thank you!",
+  "anonymous": "匿名で贈る",
+  "error": "アワードを贈れませんでした",
+  "give": "アワードを贈る",
+  "give-desc": "削除されたコンテンツへのアワードは返金されません。",
+  "give-title": "アワードを贈る",
+  "given": "アワードを贈りました — ありがとうございます！",
   "insufficient": "コインが足りません",
-  "self": "You can't award your own content"
+  "self": "自分のコンテンツにはアワードを贈れません"
 }

@@ -84,7 +84,7 @@
   "request-a-ride": "राइड का अनुरोध करें",
   "request-ride-button": "{{rideClass}} का अनुरोध करें",
   "ride-claimed": "सवारी स्वीकार की गई। पिकअप की ओर बढ़ें।",
-  "ride-class": "Ride class",
+  "ride-class": "राइड श्रेणी",
   "ride-history-heading": "राइड इतिहास",
   "ride-requested-toast": "सवारी का अनुरोध किया गया। आपके लिए ड्राइवर ढूँढा जा रहा है।",
   "ride-scheduled-toast": "सवारी शेड्यूल की गई। आपके पिकअप समय के आसपास एक ड्राइवर मिलान किया गया है।",

@@ -1,6 +1,6 @@
 {
-  "add-tag": "Add tag",
-  "add-technology": "Add technology",
+  "add-tag": "Adicionar tag",
+  "add-technology": "Adicionar tecnologia",
   "all-categories": "Todas as Categorias",
   "anonymous": "Anônimo",
   "cancel": "Cancelar",
@@ -24,7 +24,7 @@
   "label-thumbnail-url": "URL da Miniatura",
   "label-title": "Título",
   "label-visibility": "Visibilidade",
-  "likes-count_many": "{{count}} likes",
+  "likes-count_many": "{{count}} curtidas",
   "likes-count_one": "{{count}} curtida",
   "likes-count_other": "{{count}} curtidas",
   "live-demo": "Demo ao Vivo",

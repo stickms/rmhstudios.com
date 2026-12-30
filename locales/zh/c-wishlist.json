@@ -1,10 +1,10 @@
 {
-  "added": "Added to wishlist",
-  "empty-desc": "Wishlist shop items and creators to get notified.",
-  "empty-title": "Your wishlist is empty",
-  "error": "Couldn't update your wishlist",
+  "added": "已添加到愿望清单",
+  "empty-desc": "将商店商品和创作者加入愿望清单，以便接收通知。",
+  "empty-title": "你的愿望清单是空的",
+  "error": "无法更新你的愿望清单",
   "remove": "移除",
-  "target": "Alert under",
+  "target": "提醒阈值",
   "wish": "愿望清单",
-  "wished": "Wishlisted"
+  "wished": "已加入愿望清单"
 }

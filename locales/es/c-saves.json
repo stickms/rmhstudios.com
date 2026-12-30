@@ -1,15 +1,15 @@
 {
   "add": "Añadir",
   "all": "Todos",
-  "empty-desc": "Save posts and builds to find them again later.",
+  "empty-desc": "Guarda publicaciones y builds para encontrarlas más tarde.",
   "empty-explore": "Explorar",
-  "empty-title": "Nothing saved here yet",
-  "error": "Couldn't update saves",
-  "folder-created": "Folder created",
-  "folder-error": "Couldn't create the folder",
+  "empty-title": "Aún no hay nada guardado aquí",
+  "error": "No se pudieron actualizar los guardados",
+  "folder-created": "Carpeta creada",
+  "folder-error": "No se pudo crear la carpeta",
   "folder-name": "Nombre de la carpeta",
-  "folders-label": "Saved item folders",
-  "load-error": "Couldn't load your saves",
+  "folders-label": "Carpetas de elementos guardados",
+  "load-error": "No se pudieron cargar tus guardados",
   "load-more": "Cargar más",
   "new-folder": "Nueva carpeta",
   "remind-cancel": "Cancelar recordatorio",
@@ -31,7 +31,7 @@
   "remove": "Eliminar",
   "save": "Guardar",
   "saved": "Guardado",
-  "unavailable": "This item is no longer available",
+  "unavailable": "Este elemento ya no está disponible",
   "unfiled": "Guardado",
-  "unsave": "Remove from saves"
+  "unsave": "Quitar de guardados"
 }

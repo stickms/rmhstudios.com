@@ -1,15 +1,15 @@
 {
   "add": "Добавить",
   "all": "Все",
-  "empty-desc": "Save posts and builds to find them again later.",
+  "empty-desc": "Сохраняйте посты и сборки, чтобы найти их позже.",
   "empty-explore": "Обзор",
-  "empty-title": "Nothing saved here yet",
-  "error": "Couldn't update saves",
-  "folder-created": "Folder created",
-  "folder-error": "Couldn't create the folder",
+  "empty-title": "Здесь пока ничего не сохранено",
+  "error": "Не удалось обновить сохранённое",
+  "folder-created": "Папка создана",
+  "folder-error": "Не удалось создать папку",
   "folder-name": "Название папки",
-  "folders-label": "Saved item folders",
-  "load-error": "Couldn't load your saves",
+  "folders-label": "Папки сохранённых элементов",
+  "load-error": "Не удалось загрузить ваши сохранения",
   "load-more": "Загрузить ещё",
   "new-folder": "Новая папка",
   "remind-cancel": "Отменить напоминание",
@@ -31,7 +31,7 @@
   "remove": "Удалить",
   "save": "Сохранить",
   "saved": "Сохранено",
-  "unavailable": "This item is no longer available",
+  "unavailable": "Этот элемент больше недоступен",
   "unfiled": "Сохранено",
-  "unsave": "Remove from saves"
+  "unsave": "Удалить из сохранённого"
 }

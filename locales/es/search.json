@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "Alertas desactivadas",
+  "alerts-on": "Alertas activadas",
+  "error": "No se pudo guardar la búsqueda",
   "operator-copied": "Copiado {{operator}}",
   "operator-copy": "Copiar {{operator}}",
   "operators": "Operadores",
   "remove": "Eliminar",
   "save": "Guardar",
-  "saved": "Search saved",
+  "saved": "Búsqueda guardada",
   "saved-empty-desc": "Busca en Explorar y elige Guardar para conservar una búsqueda aquí.",
   "saved-empty-title": "No hay búsquedas guardadas",
-  "saved-searches": "Saved searches"
+  "saved-searches": "Búsquedas guardadas"
 }

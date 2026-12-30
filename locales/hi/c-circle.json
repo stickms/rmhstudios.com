@@ -1,12 +1,12 @@
 {
-  "error": "Couldn't save your circle",
-  "intro": "Pick close friends from the people you follow. No one is told they were added.",
+  "error": "आपका सर्कल सहेजा नहीं जा सका",
+  "intro": "जिन लोगों को आप फ़ॉलो करते हैं उनमें से करीबी दोस्त चुनें। किसी को भी यह नहीं बताया जाता कि उन्हें जोड़ा गया है।",
   "limit": "",
   "loading": "आपके द्वारा फ़ॉलो किए गए लोग लोड हो रहे हैं",
-  "none-desc": "Follow people to add them here.",
-  "none-title": "No one to add yet",
+  "none-desc": "यहाँ जोड़ने के लिए लोगों को फ़ॉलो करें।",
+  "none-title": "अभी जोड़ने के लिए कोई नहीं",
   "save": "सहेजें",
-  "saved": "Close friends updated",
-  "search": "Search people you follow",
+  "saved": "करीबी दोस्त अपडेट हो गए",
+  "search": "जिन लोगों को आप फ़ॉलो करते हैं उन्हें खोजें",
   "title": "करीबी दोस्त"
 }

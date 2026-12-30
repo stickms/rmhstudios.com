@@ -76,7 +76,7 @@
   "init-item-dir-structure": "Структура каталогов с автоматически определенными назначениями",
   "init-item-project-name": "Название проекта (из package.json, Cargo.toml, pyproject.toml и т.д.)",
   "init-item-tech-stack": "Определение технологического стека (фреймворки, базы данных, инструменты тестирования, стилизация)",
-  "install-method": "Install method",
+  "install-method": "Способ установки",
   "install-note-uninstall": "Примечание: для обновления может потребоваться удаление перед повторной установкой.",
   "install-requires": "Требуется",
   "install-requires-and": "и",

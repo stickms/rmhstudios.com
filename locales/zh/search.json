@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "提醒已关闭",
+  "alerts-on": "提醒已开启",
+  "error": "无法保存搜索",
   "operator-copied": "已复制 {{operator}}",
   "operator-copy": "复制 {{operator}}",
   "operators": "操作员",
   "remove": "移除",
   "save": "保存",
-  "saved": "Search saved",
+  "saved": "搜索已保存",
   "saved-empty-desc": "在“探索”中搜索并选择“保存”，即可将搜索保留在此处。",
   "saved-empty-title": "没有已保存的搜索",
-  "saved-searches": "Saved searches"
+  "saved-searches": "已保存的搜索"
 }

@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "Оповещения выключены",
+  "alerts-on": "Оповещения включены",
+  "error": "Не удалось сохранить поиск",
   "operator-copied": "Скопировано: {{operator}}",
   "operator-copy": "Скопировать {{operator}}",
   "operators": "Операторы",
   "remove": "Удалить",
   "save": "Сохранить",
-  "saved": "Search saved",
+  "saved": "Поиск сохранён",
   "saved-empty-desc": "Ищите в разделе «Обзор» и нажмите «Сохранить», чтобы сохранить поиск здесь.",
   "saved-empty-title": "Нет сохранённых поисков",
-  "saved-searches": "Saved searches"
+  "saved-searches": "Сохранённые поиски"
 }

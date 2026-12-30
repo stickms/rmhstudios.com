@@ -1,12 +1,12 @@
 {
-  "error": "Couldn't save your circle",
-  "intro": "Pick close friends from the people you follow. No one is told they were added.",
+  "error": "无法保存你的圈子",
+  "intro": "从你关注的人中挑选密友。没有人会被告知自己被添加。",
   "limit": "",
   "loading": "正在加载你关注的人",
-  "none-desc": "Follow people to add them here.",
-  "none-title": "No one to add yet",
+  "none-desc": "关注一些人后即可在此添加。",
+  "none-title": "暂无可添加的人",
   "save": "保存",
-  "saved": "Close friends updated",
-  "search": "Search people you follow",
+  "saved": "密友已更新",
+  "search": "搜索你关注的人",
   "title": "密友"
 }

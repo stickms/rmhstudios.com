@@ -84,7 +84,7 @@
   "request-a-ride": "Solicitar un viaje",
   "request-ride-button": "Solicitar {{rideClass}}",
   "ride-claimed": "Viaje aceptado. Dirígete al punto de recogida.",
-  "ride-class": "Ride class",
+  "ride-class": "Clase de viaje",
   "ride-history-heading": "Historial de viajes",
   "ride-requested-toast": "Viaje solicitado. Buscando un conductor para ti.",
   "ride-scheduled-toast": "Viaje programado. Se asignará un conductor cerca de tu hora de recogida.",

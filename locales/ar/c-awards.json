@@ -1,10 +1,10 @@
 {
-  "anonymous": "Give anonymously",
-  "error": "Couldn't give the award",
-  "give": "Give award",
-  "give-desc": "Awards on removed content are not refunded.",
-  "give-title": "Give an award",
-  "given": "Award given — thank you!",
+  "anonymous": "امنح بشكل مجهول",
+  "error": "تعذّر منح الجائزة",
+  "give": "امنح جائزة",
+  "give-desc": "لا تُسترد الجوائز الممنوحة على المحتوى المحذوف.",
+  "give-title": "امنح جائزة",
+  "given": "تم منح الجائزة — شكرًا لك!",
   "insufficient": "ليس لديك عملات كافية",
-  "self": "You can't award your own content"
+  "self": "لا يمكنك منح جائزة لمحتواك الخاص"
 }

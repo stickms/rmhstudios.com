@@ -1,10 +1,10 @@
 {
-  "added": "Added to wishlist",
-  "empty-desc": "Wishlist shop items and creators to get notified.",
-  "empty-title": "Your wishlist is empty",
-  "error": "Couldn't update your wishlist",
+  "added": "ウィッシュリストに追加しました",
+  "empty-desc": "ウィッシュリストにショップアイテムやクリエイターを追加すると、通知を受け取れます。",
+  "empty-title": "ウィッシュリストは空です",
+  "error": "ウィッシュリストを更新できませんでした",
   "remove": "削除",
-  "target": "Alert under",
+  "target": "アラートの対象",
   "wish": "ウィッシュリスト",
-  "wished": "Wishlisted"
+  "wished": "ウィッシュリストに追加済み"
 }

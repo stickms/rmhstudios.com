@@ -84,6 +84,7 @@
   "request-a-ride": "Request a ride",
   "request-ride-button": "Request {{rideClass}}",
   "ride-claimed": "Ride accepted. Head to the pickup.",
+  "ride-class": "Ride class",
   "ride-history-heading": "Ride history",
   "ride-requested-toast": "Ride requested. Finding you a driver.",
   "ride-scheduled-toast": "Ride scheduled. A driver is matched near your pickup time.",

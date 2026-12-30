@@ -60,7 +60,7 @@
   "filter-todo": "À faire",
   "find-contradiction": "Trouvez la contradiction",
   "five-facts-tagline": "Cinq faits. Deux sont des mensonges. Trouvez les imposteurs.",
-  "found-liar_many": "You found the liar in {{count}} guess{{suffix}}.",
+  "found-liar_many": "Vous avez trouvé le menteur en {{count}} tentative{{suffix}}.",
   "found-liar_one": "Vous avez trouvé le menteur en {{count}} coup{{suffix}}.",
   "found-liar_other": "Vous avez trouvé le menteur en {{count}} coups{{suffix}}.",
   "fun-fact": "Anecdote",

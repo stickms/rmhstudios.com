@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "التنبيهات متوقفة",
+  "alerts-on": "التنبيهات مفعّلة",
+  "error": "تعذّر حفظ البحث",
   "operator-copied": "تم نسخ {{operator}}",
   "operator-copy": "نسخ {{operator}}",
   "operators": "المشغلون",
   "remove": "إزالة",
   "save": "حفظ",
-  "saved": "Search saved",
+  "saved": "تم حفظ البحث",
   "saved-empty-desc": "ابحث في الاستكشاف واختر حفظ لإبقاء البحث هنا.",
   "saved-empty-title": "لا توجد عمليات بحث محفوظة",
-  "saved-searches": "Saved searches"
+  "saved-searches": "عمليات البحث المحفوظة"
 }

@@ -76,7 +76,7 @@
   "init-item-dir-structure": "स्वचालित रूप से पहचाने गए उद्देश्यों के साथ निर्देशिका संरचना",
   "init-item-project-name": "प्रोजेक्ट का नाम (package.json, Cargo.toml, pyproject.toml, आदि से)",
   "init-item-tech-stack": "टेक स्टैक पहचान (फ्रेमवर्क, डेटाबेस, परीक्षण उपकरण, स्टाइलिंग)",
-  "install-method": "Install method",
+  "install-method": "इंस्टॉल विधि",
   "install-note-uninstall": "नोट: अपडेट के लिए पुनः इंस्टॉल करने से पहले अनइंस्टॉल करने की आवश्यकता हो सकती है।",
   "install-requires": "आवश्यक है",
   "install-requires-and": "और",

@@ -1,10 +1,10 @@
 {
-  "anonymous": "Give anonymously",
-  "error": "Couldn't give the award",
-  "give": "Give award",
-  "give-desc": "Awards on removed content are not refunded.",
-  "give-title": "Give an award",
-  "given": "Award given — thank you!",
+  "anonymous": "गुमनाम रूप से दें",
+  "error": "पुरस्कार नहीं दिया जा सका",
+  "give": "पुरस्कार दें",
+  "give-desc": "हटाई गई सामग्री पर दिए गए पुरस्कार वापस नहीं किए जाते।",
+  "give-title": "एक पुरस्कार दें",
+  "given": "पुरस्कार दिया गया — धन्यवाद!",
   "insufficient": "आपके पास पर्याप्त सिक्के नहीं हैं",
-  "self": "You can't award your own content"
+  "self": "आप अपनी ही सामग्री को पुरस्कार नहीं दे सकते"
 }

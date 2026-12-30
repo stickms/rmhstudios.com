@@ -1,12 +1,12 @@
 {
-  "error": "Couldn't save your circle",
-  "intro": "Pick close friends from the people you follow. No one is told they were added.",
+  "error": "サークルを保存できませんでした",
+  "intro": "フォローしている人の中から親しい友達を選びましょう。追加されたことは誰にも通知されません。",
   "limit": "",
   "loading": "フォロー中の人を読み込み中",
-  "none-desc": "Follow people to add them here.",
-  "none-title": "No one to add yet",
+  "none-desc": "人をフォローするとここに追加できます。",
+  "none-title": "まだ追加できる人がいません",
   "save": "保存",
-  "saved": "Close friends updated",
-  "search": "Search people you follow",
+  "saved": "親しい友達を更新しました",
+  "search": "フォローしている人を検索",
   "title": "親しい友達"
 }

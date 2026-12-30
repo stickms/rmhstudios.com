@@ -60,7 +60,7 @@
   "music": "Música",
   "neural-collapse": "NEURAL COLLAPSE",
   "neural-lobby": "NEURAL LOBBY",
-  "neural-operatives_many": "NEURAL OPERATIVES ({{count}}/{{max}})",
+  "neural-operatives_many": "OPERATIVOS NEURAIS ({{count}}/{{max}})",
   "neural-operatives_one": "AGENTES NEURAIS ({{count}}/{{max}})",
   "neural-operatives_other": "AGENTES NEURAIS ({{count}}/{{max}})",
   "new-best-no": "Não",

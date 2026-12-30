@@ -9,7 +9,7 @@
   "edit": "Modifier",
   "edit-build": "Modifier le build",
   "error-loading-build": "Erreur de chargement du build",
-  "like-count_many": "{{count}} likes",
+  "like-count_many": "{{count}} mentions J’aime",
   "like-count_one": "{{count}} mention J'aime",
   "like-count_other": "{{count}} j'aime",
   "my-builds": "Mes Builds",

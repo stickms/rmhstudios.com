@@ -1,15 +1,15 @@
 {
   "add": "添加",
   "all": "所有",
-  "empty-desc": "Save posts and builds to find them again later.",
+  "empty-desc": "保存帖子和构建，以便之后再次找到它们。",
   "empty-explore": "探索",
-  "empty-title": "Nothing saved here yet",
-  "error": "Couldn't update saves",
-  "folder-created": "Folder created",
-  "folder-error": "Couldn't create the folder",
+  "empty-title": "这里还没有保存任何内容",
+  "error": "无法更新收藏",
+  "folder-created": "文件夹已创建",
+  "folder-error": "无法创建文件夹",
   "folder-name": "文件夹名称",
-  "folders-label": "Saved item folders",
-  "load-error": "Couldn't load your saves",
+  "folders-label": "已保存项目的文件夹",
+  "load-error": "无法加载你的收藏",
   "load-more": "加载更多",
   "new-folder": "新建文件夹",
   "remind-cancel": "取消提醒",
@@ -31,7 +31,7 @@
   "remove": "移除",
   "save": "保存",
   "saved": "已保存",
-  "unavailable": "This item is no longer available",
+  "unavailable": "此项目已不再可用",
   "unfiled": "已保存",
-  "unsave": "Remove from saves"
+  "unsave": "从收藏中移除"
 }

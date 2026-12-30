@@ -84,7 +84,7 @@
   "request-a-ride": "اطلب رحلة",
   "request-ride-button": "طلب {{rideClass}}",
   "ride-claimed": "تم قبول الرحلة. توجّه إلى نقطة الالتقاط.",
-  "ride-class": "Ride class",
+  "ride-class": "فئة الرحلة",
   "ride-history-heading": "سجل الرحلات",
   "ride-requested-toast": "تم طلب الرحلة. جارٍ البحث لك عن سائق.",
   "ride-scheduled-toast": "تمت جدولة الرحلة. سيتم مطابقة سائق قرب موعد الالتقاط.",

@@ -1,10 +1,10 @@
 {
-  "added": "Added to wishlist",
-  "empty-desc": "Wishlist shop items and creators to get notified.",
-  "empty-title": "Your wishlist is empty",
-  "error": "Couldn't update your wishlist",
+  "added": "विशलिस्ट में जोड़ा गया",
+  "empty-desc": "सूचनाएँ पाने के लिए विशलिस्ट में शॉप आइटम और क्रिएटर जोड़ें।",
+  "empty-title": "आपकी विशलिस्ट खाली है",
+  "error": "आपकी विशलिस्ट अपडेट नहीं हो सकी",
   "remove": "हटाएं",
-  "target": "Alert under",
+  "target": "इसके अंतर्गत अलर्ट",
   "wish": "विशलिस्ट",
-  "wished": "Wishlisted"
+  "wished": "विशलिस्ट में है"
 }

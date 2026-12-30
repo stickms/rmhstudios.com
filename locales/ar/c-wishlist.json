@@ -1,10 +1,10 @@
 {
-  "added": "Added to wishlist",
-  "empty-desc": "Wishlist shop items and creators to get notified.",
-  "empty-title": "Your wishlist is empty",
-  "error": "Couldn't update your wishlist",
+  "added": "تمت الإضافة إلى قائمة الرغبات",
+  "empty-desc": "أضف متجر العناصر والمنشئين إلى قائمة الرغبات لتلقي الإشعارات.",
+  "empty-title": "قائمة رغباتك فارغة",
+  "error": "تعذّر تحديث قائمة رغباتك",
   "remove": "إزالة",
-  "target": "Alert under",
+  "target": "تنبيه تحت",
   "wish": "قائمة الرغبات",
-  "wished": "Wishlisted"
+  "wished": "في قائمة الرغبات"
 }

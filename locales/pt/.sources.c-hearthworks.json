@@ -1,8 +1,13 @@
 {
   "event-festival": "Festival",
   "main-menu": "Main menu",
+  "menu-aria": "Hearthworks main menu",
   "menu-continue": "Continue",
+  "menu-fig": "Fig. — Bird’s-eye view of a château and formal garden",
   "menu-nav": "Menu",
+  "menu-start": "Start building",
+  "menu-tagline": "Found a town. Plan it from above.",
+  "mp-code-placeholder": "ABC123",
   "mp-conn-relay": "Via relay",
   "mp-conn-turn": "Via TURN",
   "mp-room-count_many": "{{players}}/{{max}} players",

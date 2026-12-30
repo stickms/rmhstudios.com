@@ -1,10 +1,10 @@
 {
-  "added": "Added to wishlist",
-  "empty-desc": "Wishlist shop items and creators to get notified.",
-  "empty-title": "Your wishlist is empty",
-  "error": "Couldn't update your wishlist",
+  "added": "Добавлено в список желаний",
+  "empty-desc": "Добавляйте товары магазина и авторов в список желаний, чтобы получать уведомления.",
+  "empty-title": "Ваш список желаний пуст",
+  "error": "Не удалось обновить ваш список желаний",
   "remove": "Удалить",
-  "target": "Alert under",
+  "target": "Оповещать при цене ниже",
   "wish": "Список желаний",
-  "wished": "Wishlisted"
+  "wished": "В списке желаний"
 }

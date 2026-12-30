@@ -84,7 +84,7 @@
   "request-a-ride": "Заказать поездку",
   "request-ride-button": "Заказать {{rideClass}}",
   "ride-claimed": "Поездка принята. Направляйтесь к месту посадки.",
-  "ride-class": "Ride class",
+  "ride-class": "Класс поездки",
   "ride-history-heading": "История поездок",
   "ride-requested-toast": "Поездка заказана. Ищем вам водителя.",
   "ride-scheduled-toast": "Поездка запланирована. Водитель будет назначен примерно ко времени посадки.",

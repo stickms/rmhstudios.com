@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "Alertes désactivées",
+  "alerts-on": "Alertes activées",
+  "error": "Impossible d'enregistrer la recherche",
   "operator-copied": "{{operator}} copié",
   "operator-copy": "Copier {{operator}}",
   "operators": "Opérateurs",
   "remove": "Retirer",
   "save": "Enregistrer",
-  "saved": "Search saved",
+  "saved": "Recherche enregistrée",
   "saved-empty-desc": "Recherchez sur Explorer et choisissez Enregistrer pour conserver une recherche ici.",
   "saved-empty-title": "Aucune recherche enregistrée",
-  "saved-searches": "Saved searches"
+  "saved-searches": "Recherches enregistrées"
 }

@@ -84,7 +84,7 @@
   "request-a-ride": "Solicitar uma corrida",
   "request-ride-button": "Solicitar {{rideClass}}",
   "ride-claimed": "Corrida aceita. Siga para o embarque.",
-  "ride-class": "Ride class",
+  "ride-class": "Classe do passeio",
   "ride-history-heading": "Histórico de corridas",
   "ride-requested-toast": "Corrida solicitada. Procurando um motorista para você.",
   "ride-scheduled-toast": "Corrida agendada. Um motorista será combinado perto do horário de embarque.",

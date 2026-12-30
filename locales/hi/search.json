@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "अलर्ट बंद",
+  "alerts-on": "अलर्ट चालू",
+  "error": "खोज सहेजी नहीं जा सकी",
   "operator-copied": "{{operator}} कॉपी हो गया",
   "operator-copy": "{{operator}} कॉपी करें",
   "operators": "ऑपरेटर",
   "remove": "हटाएं",
   "save": "सहेजें",
-  "saved": "Search saved",
+  "saved": "खोज सहेजी गई",
   "saved-empty-desc": "Explore पर खोजें और यहाँ कोई खोज सहेजने के लिए Save चुनें।",
   "saved-empty-title": "कोई सहेजी गई खोज नहीं",
-  "saved-searches": "Saved searches"
+  "saved-searches": "सहेजी गई खोजें"
 }

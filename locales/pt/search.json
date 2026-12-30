@@ -1,14 +1,14 @@
 {
-  "alerts-off": "Alerts off",
-  "alerts-on": "Alerts on",
-  "error": "Couldn't save the search",
+  "alerts-off": "Alertas desativados",
+  "alerts-on": "Alertas ativados",
+  "error": "Não foi possível salvar a busca",
   "operator-copied": "{{operator}} copiado",
   "operator-copy": "Copiar {{operator}}",
   "operators": "Operadores",
   "remove": "Remover",
   "save": "Salvar",
-  "saved": "Search saved",
+  "saved": "Busca salva",
   "saved-empty-desc": "Pesquise no Explore e escolha Salvar para manter uma pesquisa aqui.",
   "saved-empty-title": "Nenhuma pesquisa salva",
-  "saved-searches": "Saved searches"
+  "saved-searches": "Buscas salvas"
 }

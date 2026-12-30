@@ -1,12 +1,12 @@
 {
-  "error": "Couldn't save your circle",
-  "intro": "Pick close friends from the people you follow. No one is told they were added.",
+  "error": "Не удалось сохранить ваш круг",
+  "intro": "Выберите близких друзей из людей, на которых вы подписаны. Никому не сообщается, что их добавили.",
   "limit": "",
   "loading": "Загрузка людей, за которыми вы следите",
-  "none-desc": "Follow people to add them here.",
-  "none-title": "No one to add yet",
+  "none-desc": "Подпишитесь на людей, чтобы добавить их сюда.",
+  "none-title": "Пока некого добавить",
   "save": "Сохранить",
-  "saved": "Close friends updated",
-  "search": "Search people you follow",
+  "saved": "Близкие друзья обновлены",
+  "search": "Поиск среди людей, на которых вы подписаны",
   "title": "Близкие друзья"
 }

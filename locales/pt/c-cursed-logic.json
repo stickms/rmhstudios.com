@@ -30,7 +30,7 @@
   "boot-1": "mount /dev/protocols ... 7 processos encontrados",
   "boot-2": "verificação de integridade ... mantida entre duelos",
   "boot-3": "aviso: as dicas podem ser mentiras",
-  "brace-btn_many": "Brace ({{count}})",
+  "brace-btn_many": "Chave ({{count}})",
   "brace-btn_one": "Escorar ({{count}})",
   "brace-btn_other": "Escorar ({{count}})",
   "buy": "Comprar {{n}}",

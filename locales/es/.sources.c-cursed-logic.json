@@ -30,6 +30,7 @@
   "boot-1": "mount /dev/protocols ... 7 processes found",
   "boot-2": "integrity check ... carried between duels",
   "boot-3": "warning: tells may be lies",
+  "brace-btn_many": "Brace ({{count}})",
   "brace-btn_one": "Brace ({{count}})",
   "brace-btn_other": "Brace ({{count}})",
   "buy": "Buy {{n}}",

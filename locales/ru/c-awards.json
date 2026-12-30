@@ -1,10 +1,10 @@
 {
-  "anonymous": "Give anonymously",
-  "error": "Couldn't give the award",
-  "give": "Give award",
-  "give-desc": "Awards on removed content are not refunded.",
-  "give-title": "Give an award",
-  "given": "Award given — thank you!",
+  "anonymous": "Подарить анонимно",
+  "error": "Не удалось вручить награду",
+  "give": "Вручить награду",
+  "give-desc": "Награды за удалённый контент не возвращаются.",
+  "give-title": "Вручить награду",
+  "given": "Награда вручена — спасибо!",
   "insufficient": "У вас недостаточно монет",
-  "self": "You can't award your own content"
+  "self": "Вы не можете награждать собственный контент"
 }

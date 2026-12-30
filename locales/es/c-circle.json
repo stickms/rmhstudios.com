@@ -1,12 +1,12 @@
 {
-  "error": "Couldn't save your circle",
-  "intro": "Pick close friends from the people you follow. No one is told they were added.",
+  "error": "No se pudo guardar tu círculo",
+  "intro": "Elige amigos cercanos entre las personas que sigues. Nadie recibe aviso de que fue añadido.",
   "limit": "",
   "loading": "Cargando personas que sigues",
-  "none-desc": "Follow people to add them here.",
-  "none-title": "No one to add yet",
+  "none-desc": "Sigue a personas para añadirlas aquí.",
+  "none-title": "Aún no hay nadie que añadir",
   "save": "Guardar",
-  "saved": "Close friends updated",
-  "search": "Search people you follow",
+  "saved": "Amigos cercanos actualizados",
+  "search": "Buscar personas que sigues",
   "title": "Amigos cercanos"
 }

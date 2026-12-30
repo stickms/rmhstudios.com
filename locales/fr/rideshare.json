@@ -84,7 +84,7 @@
   "request-a-ride": "Demander une course",
   "request-ride-button": "Demander {{rideClass}}",
   "ride-claimed": "Course acceptée. Rendez-vous au point de prise en charge.",
-  "ride-class": "Ride class",
+  "ride-class": "Catégorie de trajet",
   "ride-history-heading": "Historique des courses",
   "ride-requested-toast": "Course demandée. Nous vous trouvons un conducteur.",
   "ride-scheduled-toast": "Course planifiée. Un conducteur est associé près de votre heure de prise en charge.",
