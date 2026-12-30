@@ -301,9 +301,8 @@ fn a_snapshot_session() {
                     let pos = nums(&e["pos"]);
                     let hide = num(&e["hideFrom"]) as i32;
                     let always = e["always"].as_bool().unwrap();
-                    let transmit: Transmit = (hide != 0).then(|| {
-                        Arc::new(move |id| id != hide) as Arc<dyn Fn(i32) -> bool + Send + Sync>
-                    });
+                    let transmit: Transmit =
+                        (hide != 0).then(|| Arc::new(move |id| id != hide) as Arc<dyn Fn(i32) -> bool + Send + Sync>);
                     let pos = Vec3::new(pos[0], pos[1], pos[2]);
                     capture_record(
                         num(&e["key"]) as u64,
@@ -331,7 +330,12 @@ fn a_snapshot_session() {
                     let mut w = BitWriter::new();
                     let mut used = Vec::new();
                     write_event(&mut w, &event(&p[0]), &mut table, &mut used);
-                    EncodedEvent { tick: tick - num(&p[1]), bytes: w.to_bytes(), bit_length: w.bit_length(), strings: used }
+                    EncodedEvent {
+                        tick: tick - num(&p[1]),
+                        bytes: w.to_bytes(),
+                        bit_length: w.bit_length(),
+                        strings: used,
+                    }
                 })
                 .collect();
             v.state.acknowledge(num(&c["ack"]));

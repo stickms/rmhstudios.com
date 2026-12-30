@@ -1,11 +1,11 @@
 //! `sim/movement-types.ts`: the state `player_move` advances, and what it asks of the game.
 
+use super::TF_MOVE_PARAMS;
 use super::class_speeds::{class_eye_height, class_max_speed};
-use super::{TF_MOVE_PARAMS};
-use crate::constants::{FL_ONGROUND, MOVETYPE_WALK, TF_CLASS_UNDEFINED, TEAM_UNASSIGNED, WL_NOTINWATER};
 use crate::collision::{CollisionWorld, TraceFilter};
-use crate::types::{NO_ENTITY, TraceResult};
+use crate::constants::{FL_ONGROUND, MOVETYPE_WALK, TEAM_UNASSIGNED, TF_CLASS_UNDEFINED, WL_NOTINWATER};
 use crate::game::v::{Vec3, ZERO};
+use crate::types::{NO_ENTITY, TraceResult};
 
 // TF_COND_* bits that movement reads.
 /// A material name; `None` is the TypeScript's `''`.
@@ -201,11 +201,7 @@ pub struct SurfaceProps {
 
 impl Default for SurfaceProps {
     fn default() -> Self {
-        Self {
-            friction: 0.8,
-            jump_factor: 1.0,
-            max_speed_factor: 1.0,
-        }
+        Self { friction: 0.8, jump_factor: 1.0, max_speed_factor: 1.0 }
     }
 }
 

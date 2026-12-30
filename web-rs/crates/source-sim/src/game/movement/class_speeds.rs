@@ -38,11 +38,7 @@ fn valid_class(c: i32) -> bool {
 }
 
 fn class_value(table: &[f64; 10], class_index: i32, otherwise: f64) -> f64 {
-    if valid_class(class_index) {
-        table[class_index as usize]
-    } else {
-        otherwise
-    }
+    if valid_class(class_index) { table[class_index as usize] } else { otherwise }
 }
 
 pub fn class_max_speed(class_index: i32) -> f64 {
@@ -97,11 +93,7 @@ pub struct MaxSpeedInput {
 pub fn calculate_max_speed(input: &MaxSpeedInput) -> f64 {
     let cls = input.class_index;
     if input.is_observer {
-        return if input.observer_roaming {
-            CLASS_MAX_SPEED[TF_CLASS_SCOUT as usize]
-        } else {
-            0.0
-        };
+        return if input.observer_roaming { CLASS_MAX_SPEED[TF_CLASS_SCOUT as usize] } else { 0.0 };
     }
     // Never 0: other code reads 0 as "use the default speed".
     if !valid_class(cls) || input.cannot_move {

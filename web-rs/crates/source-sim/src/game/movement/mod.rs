@@ -10,10 +10,10 @@ pub use types::*;
 
 use crate::constants::*;
 use crate::game::v::js;
-use crate::types::{NO_ENTITY, TraceResult, UserCmd, WORLD_ENTITY};
 use crate::game::v::{
     Vec3, ZERO, angle_vectors, cross, dot, length, length_2d, normalize, remap_clamped, simple_spline, vec3,
 };
+use crate::types::{NO_ENTITY, TraceResult, UserCmd, WORLD_ENTITY};
 use std::sync::OnceLock;
 
 pub const GAMEMOVEMENT_DUCK_TIME: f64 = 1000.0;
@@ -218,11 +218,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         self.st.water_level > WL_FEET
     }
     fn gravity_scale(&self) -> f64 {
-        if self.st.gravity != 0.0 && !self.st.gravity.is_nan() {
-            self.st.gravity
-        } else {
-            1.0
-        }
+        if self.st.gravity != 0.0 && !self.st.gravity.is_nan() { self.st.gravity } else { 1.0 }
     }
     fn stand_eye_height(&self) -> f64 {
         self.p.view_z.unwrap_or_else(|| class_eye_height(self.st.class_index))
@@ -271,11 +267,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
     fn test_position(&self, pos: Vec3) -> i32 {
         let out = self.trace(pos, pos, self.solid_mask());
         if out.start_solid || out.all_solid {
-            return if out.entity == NO_ENTITY {
-                WORLD_ENTITY
-            } else {
-                out.entity
-            };
+            return if out.entity == NO_ENTITY { WORLD_ENTITY } else { out.entity };
         }
         NO_ENTITY
     }
@@ -509,11 +501,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
 
     /// CheckInterval(STUCK): every second, or every tick while stuck.
     fn check_interval(&self) -> bool {
-        let interval = if self.st.stuck_last != 0 {
-            1
-        } else {
-            CHECK_STUCK_TICK_INTERVAL
-        };
+        let interval = if self.st.stuck_last != 0 { 1 } else { CHECK_STUCK_TICK_INTERVAL };
         (self.command_number + self.cx.entity_index()).rem_euclid(interval) == 0
     }
 
@@ -582,11 +570,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
     }
 
     fn entity_velocity(&self, entity: i32) -> Vec3 {
-        if entity != WORLD_ENTITY && entity != NO_ENTITY {
-            self.cx.entity_velocity(entity)
-        } else {
-            ZERO
-        }
+        if entity != WORLD_ENTITY && entity != NO_ENTITY { self.cx.entity_velocity(entity) } else { ZERO }
     }
 
     fn categorize_ground_surface(&mut self, tr: &TraceResult) {
@@ -669,11 +653,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         }
 
         self.set_ground_entity(if in_air { None } else { Some(&tr) });
-        self.st.surface_friction *= if in_air {
-            air_friction_mult
-        } else {
-            ground_friction_mult
-        };
+        self.st.surface_friction *= if in_air { air_friction_mult } else { ground_friction_mult };
     }
 
     /// TracePlayerBBoxForGround: the four quarter-boxes, keeping the original fraction and end.
@@ -756,11 +736,8 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         }
         let mut flat_vel = vec3(self.st.velocity.x, self.st.velocity.y, 0.0);
         let cur_speed = normalize(&mut flat_vel);
-        let mut flat_fwd = vec3(
-            fwd.x * self.fmove + right.x * self.smove,
-            fwd.y * self.fmove + right.y * self.smove,
-            0.0,
-        );
+        let mut flat_fwd =
+            vec3(fwd.x * self.fmove + right.x * self.smove, fwd.y * self.fmove + right.y * self.smove, 0.0);
         normalize(&mut flat_fwd);
         // Backing into the water from steps: don't pop forward.
         if cur_speed != 0.0 && dot(flat_vel, flat_fwd) < 0.0 && !jump_down {
@@ -780,11 +757,8 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
             // Solid at the waist: is it open at eye level?
             start.z = self.st.origin.z + self.st.view_offset_z + WATERJUMP_HEIGHT;
             end = vec3(start.x + flat_fwd.x * forward, start.y + flat_fwd.y * forward, start.z);
-            self.st.water_jump_vel = vec3(
-                -50.0 * tr.plane.normal.x,
-                -50.0 * tr.plane.normal.y,
-                -50.0 * tr.plane.normal.z,
-            );
+            self.st.water_jump_vel =
+                vec3(-50.0 * tr.plane.normal.x, -50.0 * tr.plane.normal.y, -50.0 * tr.plane.normal.z);
             let tr = self.trace(start, end, mask);
             if tr.fraction == 1.0 {
                 // Would we land on something standable?
@@ -851,11 +825,8 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
     fn water_move(&mut self) {
         let (fwd, right, _) = angle_vectors(self.view_angles);
         let (fmove, smove, umove) = (self.fmove, self.smove, self.umove);
-        let mut wishvel = vec3(
-            fwd.x * fmove + right.x * smove,
-            fwd.y * fmove + right.y * smove,
-            fwd.z * fmove + right.z * smove,
-        );
+        let mut wishvel =
+            vec3(fwd.x * fmove + right.x * smove, fwd.y * fmove + right.y * smove, fwd.z * fmove + right.z * smove);
         if self.st.attrs.cannot_swim {
             wishvel.x *= 0.1;
             wishvel.y *= 0.1;
@@ -1039,11 +1010,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         if self.on_ground() {
             let fr = self.p.sv_friction * self.st.surface_friction;
             // Bleed at least the stop speed's worth.
-            let control = if speed < self.p.sv_stopspeed {
-                self.p.sv_stopspeed
-            } else {
-                speed
-            };
+            let control = if speed < self.p.sv_stopspeed { self.p.sv_stopspeed } else { speed };
             drop += control * fr * DT;
         }
         let mut new_speed = speed - drop;
@@ -1101,11 +1068,8 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
     /// WalkMove.
     fn walk_move(&mut self) {
         let (fwd, right) = self.flat_view_vectors();
-        let mut wishdir = vec3(
-            fwd.x * self.fmove + right.x * self.smove,
-            fwd.y * self.fmove + right.y * self.smove,
-            0.0,
-        );
+        let mut wishdir =
+            vec3(fwd.x * self.fmove + right.x * self.smove, fwd.y * self.fmove + right.y * self.smove, 0.0);
         let mut wishspeed = normalize(&mut wishdir);
         wishspeed = js::min(js::max(wishspeed, 0.0), self.max_speed);
 
@@ -1117,11 +1081,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         let wish_threshold = (100.0 * fr) / self.p.sv_accelerate;
         if wishspeed > 0.0 && wishspeed < wish_threshold && !self.has_cond(MOVE_COND_LOST_FOOTING) {
             let spd = length(self.st.velocity);
-            let control = if spd < self.p.sv_stopspeed {
-                self.p.sv_stopspeed
-            } else {
-                spd
-            };
+            let control = if spd < self.p.sv_stopspeed { self.p.sv_stopspeed } else { spd };
             accel = (control * fr) / wishspeed + 1.0;
         }
 
@@ -1453,11 +1413,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
     /// AirMove.
     fn air_move(&mut self) {
         let (fwd, right) = self.flat_view_vectors();
-        let wishvel = vec3(
-            fwd.x * self.fmove + right.x * self.smove,
-            fwd.y * self.fmove + right.y * self.smove,
-            0.0,
-        );
+        let wishvel = vec3(fwd.x * self.fmove + right.x * self.smove, fwd.y * self.fmove + right.y * self.smove, 0.0);
         let mut wishdir = wishvel;
         let mut wishspeed = normalize(&mut wishdir);
         if wishspeed != 0.0 && wishspeed > self.max_speed {
@@ -1559,11 +1515,8 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         }
         let dash_z = TF_AIRDASH_IMPULSE * jump_mod;
         let (fwd, right) = self.flat_view_vectors();
-        self.st.velocity = vec3(
-            fwd.x * self.fmove + right.x * self.smove,
-            fwd.y * self.fmove + right.y * self.smove,
-            dash_z,
-        );
+        self.st.velocity =
+            vec3(fwd.x * self.fmove + right.x * self.smove, fwd.y * self.fmove + right.y * self.smove, dash_z);
         self.st.air_dash += 1;
     }
 
@@ -1589,11 +1542,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         let (mut fwd, _, _) = angle_vectors(self.view_angles);
         fwd.z = 0.0;
         normalize(&mut fwd);
-        let perc = if !self.cx.sprinting() && !self.st.ducked {
-            0.5
-        } else {
-            0.1
-        };
+        let perc = if !self.cx.sprinting() && !self.st.ducked { 0.5 } else { 0.1 };
         let mut add = (self.fmove * perc).abs();
         let max_s = self.max_speed + self.max_speed * perc;
         let new_speed = add + length_2d(self.st.velocity);
@@ -1613,9 +1562,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         }
         if self.has_cond(MOVE_COND_PARACHUTE_ACTIVE) {
             self.st.conds &= !MOVE_COND_PARACHUTE_ACTIVE;
-        } else if !self.on_ground()
-            && !self.st.attrs.parachute_disabled
-            && !self.has_cond(MOVE_COND_PARACHUTE_DEPLOYED)
+        } else if !self.on_ground() && !self.st.attrs.parachute_disabled && !self.has_cond(MOVE_COND_PARACHUTE_DEPLOYED)
         {
             self.st.conds |= MOVE_COND_PARACHUTE_ACTIVE | MOVE_COND_PARACHUTE_DEPLOYED;
         }
@@ -1635,10 +1582,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         self.toggle_parachute();
 
         // Cannot jump while ducked, unless a Scout in the air (TF only).
-        if self.p.tf_rules
-            && self.st.flags & FL_DUCKING != 0
-            && !(self.st.class_index == TF_CLASS_SCOUT && !grounded)
-        {
+        if self.p.tf_rules && self.st.flags & FL_DUCKING != 0 && !(self.st.class_index == TF_CLASS_SCOUT && !grounded) {
             return false;
         }
         if self.st.ducking && self.st.flags & FL_DUCKING != 0 {
@@ -1678,11 +1622,8 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         self.st.jumping = true;
         self.set_ground_entity(None);
 
-        let ground_factor = if self.st.surface_name.is_some() {
-            self.surface(&self.st.surface_name).jump_factor
-        } else {
-            1.0
-        };
+        let ground_factor =
+            if self.st.surface_name.is_some() { self.surface(&self.st.surface_name).jump_factor } else { 1.0 };
         let mut jump_mod = self.st.attrs.jump_height_mod;
         if self.st.attrs.agility_rune {
             jump_mod *= 1.8;
@@ -1774,10 +1715,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         let ducked = self.st.flags & FL_DUCKING != 0;
         let (vel_walk, vel_run) = if ducked {
             let loser = self.has_cond(MOVE_COND_LOSER);
-            (
-                if loser { 0.0 } else { ms * 0.25 },
-                if loser { 0.0 } else { ms * 0.3 },
-            )
+            (if loser { 0.0 } else { ms * 0.25 }, if loser { 0.0 } else { ms * 0.3 })
         } else {
             (ms * 0.3, ms * 0.8)
         };
@@ -1810,8 +1748,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
                 }
             }
             fvol = if walking { 0.2 } else { 0.5 };
-            self.st.step_sound_time =
-                remap_clamped(ms, 200.0, 450.0, 400.0, 200.0) + if walking { 100.0 } else { 0.0 };
+            self.st.step_sound_time = remap_clamped(ms, 200.0, 450.0, 400.0, 200.0) + if walking { 100.0 } else { 0.0 };
         }
         if ducked {
             self.st.step_sound_time += 100.0;
@@ -2020,11 +1957,8 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
         let sm = self.smove * f;
         normalize(&mut fwd);
         normalize(&mut right);
-        let mut wishvel = vec3(
-            fwd.x * fm + right.x * sm,
-            fwd.y * fm + right.y * sm,
-            fwd.z * fm + right.z * sm + self.umove * f,
-        );
+        let mut wishvel =
+            vec3(fwd.x * fm + right.x * sm, fwd.y * fm + right.y * sm, fwd.z * fm + right.z * sm + self.umove * f);
         let mut wishdir = wishvel;
         let mut wishspeed = normalize(&mut wishdir);
         if wishspeed > max_speed {
@@ -2072,11 +2006,7 @@ impl<H: MoveHost + ?Sized> Mover<'_, H> {
 fn clip_velocity(v: Vec3, normal: Vec3, overbounce: f64, redirect: f64) -> Vec3 {
     let into = dot(v, normal);
     let backoff = into * overbounce;
-    let mut out = vec3(
-        v.x - normal.x * backoff,
-        v.y - normal.y * backoff,
-        v.z - normal.z * backoff,
-    );
+    let mut out = vec3(v.x - normal.x * backoff, v.y - normal.y * backoff, v.z - normal.z * backoff);
     // Make sure we aren't still moving through the plane.
     let adjust = dot(out, normal);
     if adjust < 0.0 {

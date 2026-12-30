@@ -30,11 +30,7 @@ fn kernel_sin(x: f64, y: f64, with_tail: bool) -> f64 {
     let z = x * x;
     let v = z * x;
     let r = S2 + z * (S3 + z * (S4 + z * (S5 + z * S6)));
-    if with_tail {
-        x - ((z * (0.5 * y - v * r) - y) - v * S1)
-    } else {
-        x + v * (S1 + z * r)
-    }
+    if with_tail { x - ((z * (0.5 * y - v * r) - y) - v * S1) } else { x + v * (S1 + z * r) }
 }
 
 const C1: f64 = 4.16666666666666019037e-02;
@@ -54,11 +50,7 @@ fn kernel_cos(x: f64, y: f64) -> f64 {
     if ix < 0x3fd3_3333 {
         1.0 - (0.5 * z - (z * r - x * y))
     } else {
-        let qx = if ix > 0x3fe9_0000 {
-            0.28125
-        } else {
-            f64::from_bits(((ix - 0x0020_0000) as u64) << 32)
-        };
+        let qx = if ix > 0x3fe9_0000 { 0.28125 } else { f64::from_bits(((ix - 0x0020_0000) as u64) << 32) };
         let hz = 0.5 * z - qx;
         let a = 1.0 - qx;
         a - (hz - (z * r - x * y))

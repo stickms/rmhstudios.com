@@ -15,7 +15,6 @@ fn pow2(n: u32) -> f64 {
     (1u64 << n) as f64
 }
 
-
 /// JavaScript's `ToUint32` (`x >>> 0`).
 pub fn to_uint32(x: f64) -> u32 {
     js::to_int32(x) as u32

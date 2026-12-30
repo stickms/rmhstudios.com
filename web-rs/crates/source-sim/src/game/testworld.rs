@@ -1,11 +1,11 @@
 //! `sim/__fixtures__/box-world.ts`: convex brushes traced as CM_ClipBoxToBrush does. The movement,
 //! weapon and match tests run in it, here and in the crates that build on this one.
 
+use crate::collision::{CollisionWorld, TraceFilter};
 use crate::constants::{CONTENTS_SOLID, CONTENTS_WATER};
 use crate::game::v::js;
-use crate::collision::{CollisionWorld, TraceFilter};
-use crate::types::{NO_ENTITY, TraceResult, WORLD_ENTITY};
 use crate::game::v::{Vec3, vec3};
+use crate::types::{NO_ENTITY, TraceResult, WORLD_ENTITY};
 use std::sync::Arc;
 
 const DIST_EPSILON: f64 = 0.03125;
@@ -28,10 +28,7 @@ pub struct Brush {
 }
 
 fn axial_planes(mins: Vec3, maxs: Vec3) -> Vec<BrushPlane> {
-    let p = |x, y, z, dist| BrushPlane {
-        normal: vec3(x, y, z),
-        dist,
-    };
+    let p = |x, y, z, dist| BrushPlane { normal: vec3(x, y, z), dist };
     vec![
         p(1.0, 0.0, 0.0, maxs.x),
         p(-1.0, 0.0, 0.0, -mins.x),
@@ -63,20 +60,13 @@ pub fn ramp_brush(x0: f64, x1: f64, y0: f64, y1: f64, z0: f64, z1: f64) -> Brush
     let len = js::hypot(&[rise, run]);
     let n = vec3(-rise / len, 0.0, run / len);
     let mut brush = box_brush(mins, maxs);
-    brush.planes.push(BrushPlane {
-        normal: n,
-        dist: n.x * x0 + n.z * z0,
-    });
+    brush.planes.push(BrushPlane { normal: n, dist: n.x * x0 + n.z * z0 });
     brush
 }
 
 /// A water volume: CONTENTS_WATER, not solid to players.
 pub fn water_brush(mins: Vec3, maxs: Vec3) -> Brush {
-    Brush {
-        contents: CONTENTS_WATER,
-        surface_name: "water".into(),
-        ..box_brush(mins, maxs)
-    }
+    Brush { contents: CONTENTS_WATER, surface_name: "water".into(), ..box_brush(mins, maxs) }
 }
 
 /// A closed room: floor top at z = 0, inner extents ±half, `height` tall.
@@ -127,7 +117,8 @@ impl CollisionWorld for BoxWorld {
             if b.contents & mask == 0 {
                 continue;
             }
-            if b.maxs.x < lox || b.mins.x > hix || b.maxs.y < loy || b.mins.y > hiy || b.maxs.z < loz || b.mins.z > hiz {
+            if b.maxs.x < lox || b.mins.x > hix || b.maxs.y < loy || b.mins.y > hiy || b.maxs.z < loz || b.mins.z > hiz
+            {
                 continue;
             }
             if b.entity != WORLD_ENTITY && filter.is_some_and(|f| !f(b.entity, mask)) {
@@ -139,11 +130,8 @@ impl CollisionWorld for BoxWorld {
             }
         }
         let f = if out.all_solid { 0.0 } else { out.fraction };
-        out.end_pos = vec3(
-            start.x + (end.x - start.x) * f,
-            start.y + (end.y - start.y) * f,
-            start.z + (end.z - start.z) * f,
-        );
+        out.end_pos =
+            vec3(start.x + (end.x - start.x) * f, start.y + (end.y - start.y) * f, start.z + (end.z - start.z) * f);
     }
 
     fn trace_line(&self, start: Vec3, end: Vec3, mask: u32, filter: Option<TraceFilter<'_>>, out: &mut TraceResult) {
@@ -153,10 +141,8 @@ impl CollisionWorld for BoxWorld {
     fn point_contents(&self, p: Vec3) -> u32 {
         let mut contents = 0;
         for b in &self.brushes {
-            let outside = b
-                .planes
-                .iter()
-                .any(|pl| p.x * pl.normal.x + p.y * pl.normal.y + p.z * pl.normal.z - pl.dist > 0.0);
+            let outside =
+                b.planes.iter().any(|pl| p.x * pl.normal.x + p.y * pl.normal.y + p.z * pl.normal.z - pl.dist > 0.0);
             if !outside {
                 contents |= b.contents;
             }

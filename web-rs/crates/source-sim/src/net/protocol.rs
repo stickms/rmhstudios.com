@@ -15,8 +15,19 @@ const MSG_SCORES: u32 = 5;
 
 /// What the scoreboard lists for the local player, in this order.
 pub const SCORE_STATS: [&str; 13] = [
-    "destruction", "captures", "defenses", "dominations", "revenge", "healing", "invulns", "teleports",
-    "headshots", "backstabs", "bonus", "support", "damage",
+    "destruction",
+    "captures",
+    "defenses",
+    "dominations",
+    "revenge",
+    "healing",
+    "invulns",
+    "teleports",
+    "headshots",
+    "backstabs",
+    "bonus",
+    "support",
+    "damage",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq)]

@@ -65,11 +65,9 @@ fn write_fields(w: &mut BitWriter, cmd: &UserCmd, from: &UserCmd) {
             w.write_float32(v);
         }
     }
-    for (v, prev) in [
-        (cmd.forward_move, from.forward_move),
-        (cmd.side_move, from.side_move),
-        (cmd.up_move, from.up_move),
-    ] {
+    for (v, prev) in
+        [(cmd.forward_move, from.forward_move), (cmd.side_move, from.side_move), (cmd.up_move, from.up_move)]
+    {
         let v = clamp_move(v);
         let changed = v != clamp_move(prev);
         w.write_bit(changed);

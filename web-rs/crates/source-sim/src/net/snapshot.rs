@@ -29,9 +29,20 @@ pub fn weapon_key(player: u32, slot: u32) -> u64 {
 
 /// Classnames sent whatever the PVS says (with players, brush entities and schemas 192 to 255).
 pub const ALWAYS_CLASSNAMES: [&str; 14] = [
-    "item_teamflag", "team_control_point", "team_control_point_master", "team_control_point_round",
-    "trigger_capture_area", "team_round_timer", "team_train_watcher", "mapobj_cart_dispenser", "func_tracktrain",
-    "tf_objective_resource", "tf_logic_koth", "tf_logic_arena", "func_capturezone", "func_respawnroomvisualizer",
+    "item_teamflag",
+    "team_control_point",
+    "team_control_point_master",
+    "team_control_point_round",
+    "trigger_capture_area",
+    "team_round_timer",
+    "team_train_watcher",
+    "mapobj_cart_dispenser",
+    "func_tracktrain",
+    "tf_objective_resource",
+    "tf_logic_koth",
+    "tf_logic_arena",
+    "func_capturezone",
+    "func_respawnroomvisualizer",
 ];
 
 /// A field's value. Canonical values compare as the TypeScript's `===` does.
@@ -215,11 +226,8 @@ pub fn read_field_value(r: &mut BitReader, kind: FieldKind, exact: bool, lookup:
         FieldKind::Coord => r.read_coord(COORD_FRACTIONAL_BITS),
         FieldKind::F32 => read_f32(r),
         FieldKind::Str => {
-            let s = if r.read_bit() {
-                lookup(r.read_var_uint()).unwrap_or_default()
-            } else {
-                r.read_string(MAX_STR_BYTES)
-            };
+            let s =
+                if r.read_bit() { lookup(r.read_var_uint()).unwrap_or_default() } else { r.read_string(MAX_STR_BYTES) };
             return NetValue::Str(s.into());
         }
     })
@@ -281,12 +289,7 @@ pub struct CapturedFrame {
 }
 
 /// Canonical values of one view; `prev` is kept when nothing changed, so deltas compare by pointer.
-pub fn canon_array(
-    schema: &Schema,
-    rec: &[NetValue],
-    exact: bool,
-    prev: Option<&Arc<[NetValue]>>,
-) -> Arc<[NetValue]> {
+pub fn canon_array(schema: &Schema, rec: &[NetValue], exact: bool, prev: Option<&Arc<[NetValue]>>) -> Arc<[NetValue]> {
     let out: Vec<NetValue> = schema
         .fields
         .iter()
@@ -726,11 +729,8 @@ pub fn decode_snapshot(
     let base_tick = r.read_var_uint();
     let local_entity = r.read_var_uint() - 1.0;
     let ack_cmd = r.read_var_uint();
-    let mut states = if base_tick == 0.0 {
-        BTreeMap::new()
-    } else {
-        baseline(base_tick).ok_or(NoBaseline)?.states.clone()
-    };
+    let mut states =
+        if base_tick == 0.0 { BTreeMap::new() } else { baseline(base_tick).ok_or(NoBaseline)?.states.clone() };
 
     let mut events = Vec::new();
     let count = r.read_var_uint();
@@ -764,10 +764,8 @@ pub fn decode_snapshot(
                 let serial = r.read_var_uint();
                 let id = r.read_var_uint();
                 let owner = r.read_bit();
-                let schema = (id <= f64::from(u32::MAX))
-                    .then(|| schema::by_id(id as u32))
-                    .flatten()
-                    .ok_or(UnknownSchema)?;
+                let schema =
+                    (id <= f64::from(u32::MAX)).then(|| schema::by_id(id as u32)).flatten().ok_or(UnknownSchema)?;
                 let mut values: Vec<NetValue> = schema.fields.iter().map(|f| NetValue::zero(f.kind)).collect();
                 if !read_field_changes(&mut r, &schema, owner, &mut values, lookup) {
                     return Err(Malformed);
