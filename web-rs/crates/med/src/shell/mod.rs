@@ -12,12 +12,16 @@ use crate::views::rail::{ActivityRail, TodayRail};
 
 pub use source::{Source, use_source};
 
+/// What the frame and the page inside it both read. Before the page: a page is built before its frame.
+pub(crate) fn provide(med: crate::app::Med) {
+    Source::provide(med);
+    theme::Mode::provide();
+}
+
 #[component]
 pub fn Frame(children: Children) -> impl IntoView {
     let med = use_med();
     let t = use_t("medschools");
-    Source::provide(med);
-    theme::Mode::provide();
     let rail = if med.route == Route::Live {
         view! {
             <aside class="medapp-rail" aria-label=t.s("live-today-label", "Today")>

@@ -174,7 +174,10 @@ pub fn attach() {
         when_idle(|| fetch(lazy::calls()));
     }
     // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // Not over RMH Med Schools, an app with a frame of its own (web-rs/crates/med), as in React.
+    if document().query_selector("#med-root").ok().flatten().is_none() {
+        when_idle(|| fetch(lazy::overlays()));
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.

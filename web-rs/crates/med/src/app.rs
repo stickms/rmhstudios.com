@@ -123,6 +123,7 @@ pub fn App(seed: Seed) -> impl IntoView {
     let med = Med { route, address: RwSignal::new(address), user: StoredValue::new(seed.user), year: seed.year };
     provide_context(med);
     provide_context(cache);
+    crate::shell::provide(med);
     #[cfg(feature = "hydrate")]
     crate::browser::follow(med);
     let page = match route {
