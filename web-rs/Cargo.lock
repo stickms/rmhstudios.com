@@ -1870,6 +1870,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tf2-hud"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
