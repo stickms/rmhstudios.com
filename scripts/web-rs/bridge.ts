@@ -263,15 +263,17 @@ function sellsArticleEnd(): boolean {
 
 /** What the endpoints say of the site's games and apps. An id that both have is the game's. */
 function catalogue() {
-  const listed = <T extends (typeof catalogGames)[number]>(entries: readonly T[]) =>
+  type Entry = (typeof catalogGames)[number] & { hidden?: boolean };
+  const listed = (entries: readonly Entry[]) =>
     entries.filter((entry) => !entry.unlisted && !entry.hidden && !entry.service);
-  const leaf = ({ id, title, href, imagePath }: (typeof catalogGames)[number]) => ({
+  const leaf = ({ id, title, href, imagePath }: Entry) => ({
     key: id,
     title,
     href,
     image: imagePath ? (variantUrl(imagePath, 160) ?? imagePath) : null,
   });
-  const byId = <T extends { id: string }>(entries: readonly T[]) => [...entries].reverse().map((entry) => [entry.id, entry] as const);
+  // The first of two that share an id, as `find` has it.
+  const byId = (entries: readonly Entry[]) => [...entries].reverse().map((entry) => [entry.id, entry] as const);
   const all = new Map([...byId(catalogApps), ...byId(catalogGames)]);
   const gameIds = new Set(catalogGames.map((game) => game.id));
   return {
