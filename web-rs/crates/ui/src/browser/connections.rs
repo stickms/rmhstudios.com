@@ -97,18 +97,18 @@ pub fn attach() {
     listen(&root, "submit", false, move |event| {
         event.prevent_default();
         let Some(form) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
-        if form.has_attribute("data-schedule") {
-            if let Some(date) = find::<HtmlInputElement>(&form, "input").map(|i| i.value()) {
-                schedule(&held, Some(date));
-            }
+        if form.has_attribute("data-schedule")
+            && let Some(date) = find::<HtmlInputElement>(&form, "input").map(|i| i.value())
+        {
+            schedule(&held, Some(date));
         }
     });
     let held = page.clone();
     listen(&root, "input", false, move |_| {
-        if let Some(date) = find::<HtmlInputElement>(&held.root, "[data-schedule] input") {
-            if let Some(send) = find::<Element>(&held.root, "[data-act=schedule]") {
-                disable(&send, date.value().is_empty());
-            }
+        if let Some(date) = find::<HtmlInputElement>(&held.root, "[data-schedule] input")
+            && let Some(send) = find::<Element>(&held.root, "[data-act=schedule]")
+        {
+            disable(&send, date.value().is_empty());
         }
     });
     // The server's button says nothing about its kind: in the schedule form it sends.
@@ -295,10 +295,8 @@ fn show(root: &Element, selector: &str, on: bool) {
 fn editing(root: &Element, on: bool) {
     show(root, "[data-editor]", on);
     show(root, "[data-board], .cn-author, .cn-foot", !on);
-    if on {
-        if let Some(input) = find::<HtmlInputElement>(root, "[data-editor] [data-title]") {
-            let _ = input.focus();
-        }
+    if on && let Some(input) = find::<HtmlInputElement>(root, "[data-editor] [data-title]") {
+        let _ = input.focus();
     }
 }
 

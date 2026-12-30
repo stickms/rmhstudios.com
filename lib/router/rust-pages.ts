@@ -4,6 +4,7 @@
  * are its own business (web-rs/crates/client/pages.js), and this never runs there.
  */
 import type { AnyRouter } from '@tanstack/react-router';
+import { orFallback } from '@/lib/errors/settle';
 
 interface Lists {
   languages: string[];
@@ -38,7 +39,7 @@ export function pressed(event: MouseEvent, here: URL): URL | undefined {
 
 /** Asks for the lists once and follows links from then on. Without Rust in front there is no list, and no change. */
 export async function followToRustPages(router: AnyRouter): Promise<void> {
-  const answer = await fetch('/assets/rs/pages.json').catch(() => null);
+  const answer = await orFallback(fetch('/assets/rs/pages.json'), null, { source: 'rust-pages' });
   if (!answer?.ok) return;
   const { languages, pages, members, visitors } = (await answer.json()) as Lists;
   const patterns = [...pages, ...members, ...visitors];
