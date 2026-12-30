@@ -232,16 +232,13 @@
   .site-sidebar__inner > * {
     pointer-events: auto;
   }
-  /* Away while the planet is out. Back with it, a place's mark is there in the frame its drop lands, and the words come up
-     beside it. */
+  /* While the planet is out the places are over the night, each name on its own drop: out with it and home with it
+     (lib/planet/planet.ts, `place`; owner, 2026-12-30: "labels on the left pop in after the animation instead of actually
+     following the orbs"). The marks are the ones in orbit until then. */
   [data-planet-out] .site-sidebar__inner {
-    opacity: 0;
-    transition: opacity 120ms ease;
+    z-index: calc(var(--z-hub-orb-open) + 1);
   }
-  .site-sidebar__inner :is(.site-sidebar__label, .site-sidebar__count, .site-sidebar__brand, .site-sidebar__tools) {
-    transition: opacity 180ms ease;
-  }
-  [data-planet-out] .site-sidebar__inner :is(.site-sidebar__label, .site-sidebar__count, .site-sidebar__brand, .site-sidebar__tools) {
+  [data-planet-out] .site-sidebar__link > svg {
     opacity: 0;
   }
   /* On Explore's sky, and while its dusk stands over a page (lib/orbit-dusk.ts), the words take the sky's ink. */
@@ -376,8 +373,8 @@
 .site-sidebar__list > li {
   line-height: 0;
 }
-/* A place: its icon on a drop, its word beside it. `--heat` (0 to 1) and `--grow` (px) are how strongly the pointer pulls
-   it (lib/planet/planet.ts). The place on screen is a bigger drop in the signal with its word in the ink at 650, so colour
+/* A place: its icon on a drop, its word beside it. The pointer pulls it and its parts by their own `translate` and `scale`
+   (lib/planet/planet.ts, `place`). The place on screen is a bigger drop in the signal with its word in the ink at 650, so colour
    is never alone. */
 .site-shell .site-sidebar .site-sidebar__link {
   position: relative;
@@ -408,7 +405,6 @@
   padding: 1px;
   color: var(--planet-on);
   stroke-width: 1.6;
-  scale: calc(1 + var(--heat, 0) * 0.22);
 }
 /* The drop itself, where no canvas draws it. */
 .site-sidebar__link::before {
@@ -456,11 +452,9 @@
   max-inline-size: 136px;
   overflow: hidden;
   text-overflow: ellipsis;
-  transform: translateX(var(--grow, 0px)) scale(calc(1 + var(--heat, 0) * 0.16));
   transform-origin: 0 50%;
 }
 [dir='rtl'] .site-sidebar__label {
-  transform: translateX(calc(-1 * var(--grow, 0px))) scale(calc(1 + var(--heat, 0) * 0.16));
   transform-origin: 100% 50%;
 }
 .site-sidebar__count {
