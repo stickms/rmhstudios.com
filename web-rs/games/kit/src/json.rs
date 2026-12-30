@@ -33,7 +33,7 @@ const RAW: &str = "$kit::json::Raw";
 impl<'de> Deserialize<'de> for Raw {
     fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
         struct Text;
-        impl Visitor<'_> for Text {
+        impl<'v> Visitor<'v> for Text {
             type Value = Raw;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
                 f.write_str("a value")
@@ -41,8 +41,66 @@ impl<'de> Deserialize<'de> for Raw {
             fn visit_str<E>(self, text: &str) -> Result<Raw, E> {
                 Ok(Raw(text.to_owned()))
             }
+            // Another reader than ours, as a test's `serde_json`: its value is written out again.
+            #[cfg(not(target_arch = "wasm32"))]
+            fn visit_newtype_struct<D: Deserializer<'v>>(self, from: D) -> Result<Raw, D::Error> {
+                from.deserialize_any(Again).map(Raw)
+            }
         }
         from.deserialize_newtype_struct(RAW, Text)
+    }
+}
+
+/// Any value of a reader that describes itself, as JSON.
+#[cfg(not(target_arch = "wasm32"))]
+struct Again;
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<'de> DeserializeSeed<'de> for Again {
+    type Value = String;
+    fn deserialize<D: Deserializer<'de>>(self, from: D) -> Result<String, D::Error> {
+        from.deserialize_any(self)
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<'de> Visitor<'de> for Again {
+    type Value = String;
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a value")
+    }
+    fn visit_bool<E>(self, value: bool) -> Result<String, E> {
+        Ok(value.to_string())
+    }
+    fn visit_i64<E>(self, value: i64) -> Result<String, E> {
+        Ok(value.to_string())
+    }
+    fn visit_u64<E>(self, value: u64) -> Result<String, E> {
+        Ok(value.to_string())
+    }
+    fn visit_f64<E>(self, value: f64) -> Result<String, E> {
+        Ok(write(&value).unwrap_or_default())
+    }
+    fn visit_str<E>(self, value: &str) -> Result<String, E> {
+        Ok(write(value).unwrap_or_default())
+    }
+    fn visit_unit<E>(self) -> Result<String, E> {
+        Ok("null".to_owned())
+    }
+    fn visit_seq<A: de::SeqAccess<'de>>(self, mut items: A) -> Result<String, A::Error> {
+        let mut all = Vec::new();
+        while let Some(item) = items.next_element_seed(Again)? {
+            all.push(item);
+        }
+        Ok(["[", &all.join(","), "]"].concat())
+    }
+    fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<String, A::Error> {
+        let mut all = Vec::new();
+        while let Some(name) = map.next_key::<String>()? {
+            let value = map.next_value_seed(Again)?;
+            all.push([&write(&name).unwrap_or_default(), ":", &value].concat());
+        }
+        Ok(["{", &all.join(","), "}"].concat())
     }
 }
 
@@ -709,6 +767,12 @@ mod tests {
         assert_eq!(serde_json::from_str::<serde_json::Value>(&text).unwrap(), serde_json::to_value(all()).unwrap());
         assert_eq!(read::<All>(&text).unwrap(), all());
         assert_eq!(read::<All>(&serde_json::to_string_pretty(&all()).unwrap()).unwrap(), all());
+    }
+
+    #[test]
+    fn a_raw_value_is_read_by_another_reader_too() {
+        let text = r#"[{"a":[1,"x",true,null,2.5]},-3]"#;
+        assert_eq!(write(&serde_json::from_str::<Vec<Raw>>(text).unwrap()).unwrap(), text);
     }
 
     #[test]
