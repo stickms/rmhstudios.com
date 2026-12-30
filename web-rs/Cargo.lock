@@ -144,8 +144,6 @@ dependencies = [
  "brand",
  "js-sys",
  "leptos",
- "serde",
- "serde_json",
  "site-ui",
  "wasm-bindgen",
  "web-sys",
@@ -158,8 +156,6 @@ dependencies = [
  "brand",
  "js-sys",
  "leptos",
- "serde",
- "serde_json",
  "site-ui",
  "wasm-bindgen",
  "web-sys",
@@ -176,6 +172,7 @@ dependencies = [
  "serde_json",
  "site-ui",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
 

@@ -255,7 +255,10 @@ fn draw(
     }
     html.push_str(r#"</head><body class="font-body antialiased""#);
     // Calls reach a member on every page they have open.
-    if member && brand.is_none() && let Some(hub) = &bridge.hub {
+    if member
+        && brand.is_none()
+        && let Some(hub) = &bridge.hub
+    {
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
