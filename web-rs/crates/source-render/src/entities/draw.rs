@@ -12,7 +12,7 @@ pub struct ModelDraw<'a> {
     pub asset: &'a ModelAsset,
     /// Model to world, for meshes that are not skinned.
     pub world: Mat4,
-    /// Skin matrices (bone world times inverse bind), in the model's bone order; empty for a rigid model.
+    /// Bone to world, in the model's bone order (the inverse binds are the asset's); empty for a rigid model.
     pub bones: &'a [Mat4],
     /// The meshes shown, each with the material it wears this frame: (mesh, material).
     pub meshes: &'a [(u32, u16)],

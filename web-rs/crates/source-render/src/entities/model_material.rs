@@ -225,7 +225,7 @@ impl InstanceLook {
     }
 }
 
-/// GLSL ES 3.00. The backend puts `#version` and the material's `#define`s (ALPHATEST, TRANSLUCENT, SELFILLUM,
-/// UNLIT, PAINT) in front. Not yet compiled by any browser.
+/// The studio model shader for `gl`, which writes `#version`, the material's `#define`s (ALPHATEST, TRANSLUCENT,
+/// SELFILLUM, UNLIT, PAINT) and its own declarations in front. Not yet compiled by any browser.
 pub const VERTEX_SHADER: &str = include_str!("model.vert");
 pub const FRAGMENT_SHADER: &str = include_str!("model.frag");

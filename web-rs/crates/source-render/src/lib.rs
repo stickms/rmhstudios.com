@@ -13,6 +13,7 @@ pub mod matrix;
 pub mod model_axes;
 pub mod entities;
 pub mod props;
+pub mod panels;
 pub mod particles;
 pub mod scene;
 pub mod world;

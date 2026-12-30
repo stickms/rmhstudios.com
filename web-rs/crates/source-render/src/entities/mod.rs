@@ -8,6 +8,7 @@ pub mod context;
 pub mod corpse;
 pub mod draw;
 pub mod game;
+pub mod gl_draw;
 pub mod loadout_models;
 pub mod math;
 pub mod model_asset;

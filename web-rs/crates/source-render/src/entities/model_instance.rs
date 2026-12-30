@@ -300,14 +300,10 @@ impl ModelInstance {
             &self.look
         };
         let meshes = self.shown_meshes();
-        let bones: Vec<Mat4> = if self.asset.skinned {
-            self.world.iter().zip(&self.asset.inverse_bind).map(|(w, i)| mul(w, i)).collect()
-        } else {
-            Vec::new()
-        };
+        let bones: &[Mat4] = if self.asset.skinned { &self.world } else { &[] };
         let world = mul(&self.root, &self.frame);
         if !meshes.is_empty() {
-            list.model(ModelDraw { asset: &self.asset, world, bones: &bones, meshes: &meshes, look, viewmodel });
+            list.model(ModelDraw { asset: &self.asset, world, bones, meshes: &meshes, look, viewmodel });
         }
         for (_, c) in &self.children {
             c.draw_with(list, look, viewmodel);
