@@ -6,6 +6,10 @@ use kit::data::{List, build};
 #[path = "src/engine/tables.rs"]
 mod tables;
 
+#[allow(dead_code)]
+#[path = "src/ui/tables.rs"]
+mod screens;
+
 fn main() {
     build::<List<tables::BossDef>>("bosses");
     build::<List<tables::CatalystDef>>("catalysts");
@@ -17,4 +21,7 @@ fn main() {
     build::<tables::Waves>("waves");
     build::<tables::Weapons>("weapons");
     build::<tables::Sprites>("sprites");
+    build::<kit::data::Map<kit::data::Text>>("icons");
+    build::<List<screens::PatchVersion>>("patchNotes");
+    build::<screens::Shop>("shop");
 }

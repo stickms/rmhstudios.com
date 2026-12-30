@@ -3,7 +3,9 @@
 mod audio;
 mod canvas;
 mod dom;
+mod gzip;
 pub(crate) mod hub;
+mod metronome;
 mod net;
 mod report;
 mod site;
@@ -55,6 +57,7 @@ struct Stage<G: Game> {
     hands: RefCell<Hands>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
+    metronome: RefCell<Option<metronome::Metronome>>,
 }
 
 fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
@@ -72,7 +75,8 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query, hub: seed.hub };
+    let path = window().location().pathname().unwrap_or_default();
+    let start = Start { user: seed.user, query, path, hub: seed.hub };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -91,6 +95,7 @@ pub fn run<G: Game>() {
         hands: RefCell::default(),
         hub,
         line: RefCell::default(),
+        metronome: RefCell::default(),
     });
     stage.carry(cx);
     stage.show();
@@ -137,6 +142,35 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, value) => dom::keep(&key, value.as_deref()),
                 Effect::Sound(sounds) => self.audio.play(&sounds),
                 Effect::Go(url) => drop(window().location().assign(&url)),
+                Effect::Push(url, title) => {
+                    if let Ok(history) = window().history() {
+                        let _ = history.push_state_with_url(&JsValue::NULL, "", Some(&url));
+                    }
+                    document().set_title(&title);
+                    window().scroll_to_with_x_and_y(0.0, 0.0);
+                }
+                Effect::Copy(text, then) => {
+                    let stage = self.clone();
+                    let wrote = window().navigator().clipboard().write_text(&text);
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let done = wasm_bindgen_futures::JsFuture::from(wrote).await.is_ok();
+                        stage.send(then(done));
+                    });
+                }
+                Effect::Metronome(ms) => {
+                    let beat = ms.map(|ms| {
+                        let stage = self.clone();
+                        metronome::Metronome::start(ms, move || stage.beat())
+                    });
+                    self.metronome.replace(beat);
+                }
+                Effect::Gzip(text, then) => {
+                    let stage = self.clone();
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let packed = gzip::base64(&text).await;
+                        stage.send(then(packed));
+                    });
+                }
                 // Once the page shows it.
                 Effect::Focus(selector) => after(0.0, move || {
                     if let Ok(Some(found)) = document().query_selector(selector) {
@@ -156,9 +190,24 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Run(job) => {
+                    let stage = self.clone();
+                    // A message sent from inside the job waits for the one that began it.
+                    let send: Rc<dyn Fn(G::Msg)> = Rc::new(move |msg| {
+                        let stage = stage.clone();
+                        after(0.0, move || stage.send(msg));
+                    });
+                    job(send);
+                }
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
+    }
+
+    fn beat(self: &Rc<Self>) {
+        let mut cx = cx(self.hands.borrow().clone());
+        self.game.borrow_mut().beat(&mut cx);
+        self.carry(cx);
     }
 
     fn leave(&self) {
@@ -330,6 +379,23 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            event.prevent_default();
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                stage.send(msg);
+            }
+        });
+        let stage = self.clone();
+        on(&window(), "popstate", move |_| {
+            let location = window().location();
+            let path = location.pathname().unwrap_or_default();
+            let query = location.search().unwrap_or_default();
+            let msg = stage.game.borrow().address(&path, query.trim_start_matches('?'));
+            if let Some(msg) = msg {
+                stage.send(msg);
+            }
+        });
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();

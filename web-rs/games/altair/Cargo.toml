@@ -13,6 +13,34 @@ kit = { path = "../kit" }
 maud.workspace = true
 serde.workspace = true
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "CanvasRenderingContext2d",
+    "Document",
+    "Navigator",
+    "MediaQueryList",
+    "HtmlMediaElement",
+    "HtmlAudioElement",
+    "DomRect",
+    "Element",
+    "HtmlCanvasElement",
+    "HtmlImageElement",
+    "ImageData",
+    "TextMetrics",
+    "WebGl2RenderingContext",
+    "WebGlBuffer",
+    "WebGlProgram",
+    "WebGlShader",
+    "WebGlTexture",
+    "WebGlUniformLocation",
+    "Window",
+]
+
 [build-dependencies]
 kit = { path = "../kit" }
 serde.workspace = true

@@ -18,6 +18,7 @@ import { matchCatalogRoute } from '@/lib/games/route-match';
 import { LOCALES } from '@/lib/i18n/config';
 import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
+import { noindexHead } from '@/lib/seo';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
@@ -34,6 +35,17 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
+  /** Paths under the game's own that it draws too; every other one is React's. */
+  under?: {
+    /** `multiplayer` for `/<base>/multiplayer`. */
+    path: string;
+    /** The title its React route gives it in `noindexHead`. */
+    noindex: string;
+    /** That of the pages one segment further (`/<base>/multiplayer/<id>`), if it draws them. */
+    below?: string;
+    /** Only a member is drawn these; anybody else is React's, which sends them to sign in. */
+    members?: boolean;
+  }[];
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -116,10 +128,17 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
+  const listed = feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    head: renderHead([root, listed]),
+    under: (own.under ?? []).map(({ path, noindex, below, members = false }) => ({
+      path: `${feature.basePath}/${path}`,
+      head: renderHead([root, listed, noindexHead(noindex)]),
+      below: below === undefined ? null : renderHead([root, listed, noindexHead(below)]),
+      members,
+    })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],

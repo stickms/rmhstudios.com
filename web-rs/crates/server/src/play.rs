@@ -32,8 +32,31 @@ pub struct Game {
     preload: Vec<String>,
     css: String,
     cover: String,
+    /// The paths under `path` that are the game's too.
+    #[serde(default)]
+    under: Vec<Under>,
     #[serde(skip)]
     script: Script,
+}
+
+/// A page under a game's own path.
+#[derive(Deserialize)]
+struct Under {
+    path: String,
+    head: String,
+    /// The head of the pages one segment further, if the game draws them.
+    below: Option<String>,
+    /// Only a member is drawn these.
+    members: bool,
+}
+
+/// An address that a game draws.
+pub struct At<'a> {
+    game: &'a Game,
+    path: &'a str,
+    head: &'a str,
+    /// Anybody but a member is React's here, which sends them to sign in.
+    pub members: bool,
 }
 
 /// Its files under `/assets/rs/`.
@@ -69,8 +92,22 @@ impl Games {
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
-    pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+    pub fn find<'a>(&'a self, path: &'a str) -> Option<At<'a>> {
+        self.games.iter().find_map(|game| {
+            if game.path == path {
+                return Some(At { game, path, head: &game.head, members: false });
+            }
+            game.under.iter().find_map(|under| {
+                let rest = path.strip_prefix(under.path.as_str())?;
+                let head = if rest.is_empty() {
+                    &under.head
+                } else {
+                    let one = rest.strip_prefix('/').filter(|one| !one.is_empty() && !one.contains('/'));
+                    one.and(under.below.as_ref())?
+                };
+                Some(At { game, path, head, members: under.members })
+            })
+        })
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -100,7 +137,8 @@ impl Games {
     }
 
     /// The page for one reader, in their language. It is never kept.
-    pub fn draw(&self, bridge: &'static Bridge, game: &Game, language: &'static str, user: Option<&User>) -> Document {
+    pub fn draw(&self, bridge: &'static Bridge, at: &At<'_>, language: &'static str, user: Option<&User>) -> Document {
+        let At { game, path, head, .. } = *at;
         let words: serde_json::Map<String, Value> = game
             .namespaces
             .iter()
@@ -115,7 +153,7 @@ impl Games {
         let block = |value: &Value| value.to_string().replace('<', "\\u003c");
         let locale = bridge.locale(language);
         let Script { js, wasm } = &game.script;
-        let Game { head, css, cover, ground, ink, .. } = game;
+        let Game { css, cover, ground, ink, .. } = game;
         let mut html = String::with_capacity(head.len() + css.len() + cover.len() + 16 * 1024);
         let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>{head}"#, locale.code, locale.dir());
         for font in &game.preload {
@@ -146,7 +184,7 @@ impl Games {
         );
         let ways = format!(
             r#"<p class="play-ways"><a href="{}">{}</a><a href="/games">{}</a></p>"#,
-            game.path,
+            Escaped(path),
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
@@ -192,7 +230,10 @@ mod tests {
         let game = json!([
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
-              "css": ".a{}", "cover": "<i></i>" },
+              "css": ".a{}", "cover": "<i></i>",
+              "under": [{ "path": "/a-game/with", "head": "<title>With</title>", "below": "<title>One</title>",
+                          "members": true },
+                        { "path": "/a-game/flat", "head": "", "below": null, "members": false }] },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
               "preload": [], "css": "", "cover": "" }
         ]);
@@ -214,7 +255,7 @@ mod tests {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
-        let page = html(games.draw(for_tests(), game, "en", None));
+        let page = html(games.draw(for_tests(), &game, "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
             r#"<div id="play"><i></i></div>"#,
@@ -231,10 +272,24 @@ mod tests {
     }
 
     #[test]
+    fn a_game_has_the_paths_under_its_own_that_it_asks_for() {
+        let games = games("under");
+        for (path, title, members) in [("/a-game/with", "With", true), ("/a-game/with/AB12", "One", true)] {
+            let at = games.find(path).unwrap();
+            assert_eq!((at.head, at.members), (["<title>", title, "</title>"].concat().as_str(), members), "{path}");
+            assert!(html(games.draw(for_tests(), &at, "en", None)).contains(&format!(r#"href="{path}""#)));
+        }
+        assert!(games.find("/a-game/flat").is_some_and(|at| !at.members));
+        for path in ["/a-game/", "/a-game/other", "/a-game/within", "/a-game/with/", "/a-game/with/a/b", "/a-game/flat/x"] {
+            assert!(games.find(path).is_none(), "{path}");
+        }
+    }
+
+    #[test]
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "es", Some(&user)));
+        let page = html(games.draw(for_tests(), &games.find("/a-game").unwrap(), "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
     }

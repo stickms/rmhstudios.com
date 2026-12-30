@@ -72,6 +72,8 @@ pub struct Start {
     pub(crate) kept: BTreeMap<String, String>,
     /// What follows the address's `?`.
     pub(crate) query: String,
+    /// The address's path: the page that was asked for.
+    pub(crate) path: String,
     pub(crate) hub: Option<Hub>,
 }
 
@@ -93,9 +95,29 @@ impl Start {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
     }
 
+    /// The address's path, for a game that has several pages.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
     /// Whether there is a hub to join. Without one a game offers nothing that needs others.
     pub fn has_hub(&self) -> bool {
         self.hub.is_some()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[must_use]
+    pub fn at(mut self, path: &str, query: &str) -> Self {
+        (self.path, self.query) = (path.into(), query.into());
+        self
+    }
+
+    /// The same start with a hub to join, in a test: [`crate::headless::Stage::hear`] is what it says.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[must_use]
+    pub fn hubbed(mut self) -> Self {
+        self.hub = Some(Hub::default());
+        self
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -128,7 +150,14 @@ impl Answer {
 
 pub type Then<M> = Box<dyn FnOnce(Answer) -> M>;
 
+/// Sends the game a message, whenever a job has something to say.
+pub type Send<M> = std::rc::Rc<dyn Fn(M)>;
+/// What a game does in the browser with its own hands ([`Cx::run`]).
+pub type Job<M> = Box<dyn FnOnce(Send<M>)>;
+
 pub enum Effect<M> {
+    /// Browser work the kit has no name for.
+    Run(Job<M>),
     /// A message after so many milliseconds.
     Later(f64, M),
     Ask {
@@ -141,6 +170,14 @@ pub enum Effect<M> {
     Sound(Vec<Sound>),
     /// Leaves for a page of the site.
     Go(String),
+    /// Changes the address within the game, keeping the page (`history.pushState`), and names it.
+    Push(String, String),
+    /// Puts text on the clipboard, and says whether it could.
+    Copy(String, Box<dyn FnOnce(bool) -> M>),
+    /// [`crate::Game::beat`] every so many milliseconds, hidden tab or not. None ends it.
+    Metronome(Option<f64>),
+    /// The text gzipped, as base64; None where the browser cannot.
+    Gzip(String, Box<dyn FnOnce(Option<String>) -> M>),
     /// Puts the keyboard on the first element a selector finds.
     Focus(&'static str),
     Vibrate(u32),
@@ -218,6 +255,27 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Go(url.into()));
     }
 
+    /// Another page of this game: the address and the document's title change and the game goes on. What was asked
+    /// for comes back as [`crate::Game::address`] when the reader goes back.
+    pub fn push(&mut self, url: &str, title: &str) {
+        self.effects.push(Effect::Push(url.into(), title.into()));
+    }
+
+    pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
+        self.effects.push(Effect::Copy(text.into(), Box::new(then)));
+    }
+
+    /// Calls [`crate::Game::beat`] every `ms` milliseconds by a worker's timer, which a browser does not slow down in
+    /// a tab nobody looks at: for a game others wait on. None ends it, and a second one takes the place of the first.
+    pub fn metronome(&mut self, ms: Option<f64>) {
+        self.effects.push(Effect::Metronome(ms));
+    }
+
+    /// `text` gzipped by the browser, as base64.
+    pub fn gzip(&mut self, text: String, then: impl FnOnce(Option<String>) -> M + 'static) {
+        self.effects.push(Effect::Gzip(text, Box::new(then)));
+    }
+
     pub fn focus(&mut self, selector: &'static str) {
         self.effects.push(Effect::Focus(selector));
     }
@@ -242,6 +300,12 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// Does what the kit has no effect for (a file, an audio graph, storage of the app's own, a drag), after the
+    /// message. The job keeps `send` for as long as it likes. A headless test does not run it.
+    pub fn run(&mut self, job: impl FnOnce(Send<M>) + 'static) {
+        self.effects.push(Effect::Run(Box::new(job)));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

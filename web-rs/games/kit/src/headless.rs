@@ -31,6 +31,11 @@ pub struct Stage<G: Game> {
     pub sounds: Vec<Sound>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
+    /// The last address the game changed to, and what it put on the clipboard.
+    pub at: Option<String>,
+    pub copied: Option<String>,
+    /// The time between beats, while the game has a metronome.
+    pub metronome: Option<f64>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
     /// Events that went out, with their data as JSON.
@@ -53,6 +58,9 @@ impl<G: Game> Stage<G> {
             sounds: Vec::new(),
             stored: start.kept,
             gone: None,
+            at: None,
+            copied: None,
+            metronome: None,
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
@@ -72,10 +80,18 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, None) => drop(self.stored.remove(&key)),
                 Effect::Sound(sounds) => self.sounds.extend(sounds),
                 Effect::Go(url) => self.gone = Some(url),
+                Effect::Push(url, _) => self.at = Some(url),
+                Effect::Copy(text, then) => {
+                    self.copied = Some(text);
+                    self.waits.push((self.now, then(true)));
+                }
+                Effect::Metronome(ms) => self.metronome = ms,
+                // The text itself stands for what a browser would make of it.
+                Effect::Gzip(text, then) => self.waits.push((self.now, then(Some(text)))),
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
-                Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Focus(_) | Effect::Vibrate(_) | Effect::Run(_) => {}
             }
         }
         self.html = self.game.view().into_string();
@@ -121,6 +137,17 @@ impl<G: Game> Stage<G> {
         if self.game.moving() {
             let mut cx = self.cx();
             self.game.frame(&mut cx);
+            self.after(cx);
+        }
+    }
+
+    /// So many beats of the metronome, time passing between them. Nothing happens without one.
+    pub fn beat(&mut self, times: usize) {
+        for _ in 0..times {
+            let Some(ms) = self.metronome else { return };
+            self.wait(ms);
+            let mut cx = self.cx();
+            self.game.beat(&mut cx);
             self.after(cx);
         }
     }

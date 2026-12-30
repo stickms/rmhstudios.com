@@ -48,6 +48,12 @@ pub trait Game: Sized + 'static {
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
         None
     }
+    /// The reader went back or forward between the game's own pages ([`Cx::push`]).
+    fn address(&self, _path: &str, _query: &str) -> Option<Self::Msg> {
+        None
+    }
+    /// The beat of [`Cx::metronome`]. The view is not drawn after it, so a game that beats also [`Game::moving`]s.
+    fn beat(&mut self, _cx: &mut Cx<Self::Msg>) {}
     /// Whether something moves by itself: [`Game::frame`] is then called before each frame.
     fn moving(&self) -> bool {
         false

@@ -17,9 +17,16 @@ use std::borrow::Cow;
 use super::animation::AnimationState;
 use super::rng::Rng;
 
-/// A `Set<number>`, in insertion order.
-#[derive(Clone, Debug, Default, Serialize)]
+/// A `Set<number>`, in insertion order. A prop is held under minus its id (`collisions`), which wraps here.
+#[derive(Clone, Debug, Default)]
 pub struct IdSet(pub Vec<u32>);
+
+/// Written with the TypeScript's signs.
+impl Serialize for IdSet {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        to.collect_seq(self.0.iter().map(|id| *id as i32))
+    }
+}
 
 impl IdSet {
     pub fn has(&self, id: u32) -> bool {
@@ -443,6 +450,10 @@ pub struct GameWorld {
     /// The simulation's random stream (`rng.rs`). Not part of the TypeScript world.
     #[serde(skip)]
     pub rng: Rng,
+    /// Multiplayer only, the TypeScript's `isMultiplayer && players`: where the living players (not downed, dead or
+    /// spectating) are, in `players` order. The host sets it before the enemy AI. Empty: enemies go for `player`.
+    #[serde(skip)]
+    pub target_positions: Vec<(f64, f64)>,
 }
 
 impl GameWorld {

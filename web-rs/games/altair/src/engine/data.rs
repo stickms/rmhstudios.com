@@ -51,24 +51,28 @@ pub fn intern(id: &str) -> Option<Text> {
 }
 
 pub fn get_hp_scale(time_minutes: f64) -> f64 {
-    todo!()
+    let t = time_minutes;
+    1.0 + t * 0.15 + t * t * 0.014 + t * t * t * 0.0004
 }
 pub fn get_damage_scale(time_minutes: f64) -> f64 {
-    todo!()
+    let t = time_minutes;
+    1.0 + t * 0.08 + t * t * 0.001
 }
 pub fn get_speed_scale(time_minutes: f64) -> f64 {
-    todo!()
+    let t = time_minutes;
+    1.0 + t * 0.02 + t * t * 0.0005
 }
-pub fn get_xp_scale(time_minutes: f64) -> f64 {
-    todo!()
+pub fn get_xp_scale(_time_minutes: f64) -> f64 {
+    1.0
 }
 /// `data/waves.ts` `getSpawnBudget`, the one the wave director imports.
 pub fn get_spawn_budget(time_minutes: f64) -> f64 {
-    todo!()
+    let t = time_minutes;
+    3.0 + t * 2.0 + t * t * 0.25 + t * t * t * 0.005
 }
 /// `data/scaling.ts` `getSpawnBudget`.
 pub fn get_scaling_spawn_budget(time_minutes: f64) -> f64 {
-    todo!()
+    get_spawn_budget(time_minutes)
 }
 
 #[derive(Clone, Copy, Debug)]

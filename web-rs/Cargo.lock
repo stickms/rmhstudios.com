@@ -15,10 +15,13 @@ dependencies = [
 name = "altair"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "kit",
  "maud",
  "serde",
  "serde_json",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

@@ -1,6 +1,6 @@
 //! `engine/sim-version.ts`.
 
-/// Copy `SIM_VERSION` from the TypeScript (the owner of `solo_log`).
+/// The TypeScript's `SIM_VERSION`: bump both together.
 pub fn sim_version() -> f64 {
-    todo!()
+    4.0
 }
