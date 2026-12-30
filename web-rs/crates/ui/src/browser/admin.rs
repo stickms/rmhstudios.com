@@ -19,6 +19,8 @@ use crate::islands::toast;
 pub fn attach() {
     let Ok(Some(desk)) = document().query_selector("[data-desk]") else { return };
     local_times(&desk);
+    super::admin_queues::attach(&desk);
+    super::admin_profiler::attach(&desk);
     let heard = desk.clone();
     listen(&desk, "click", false, move |event| click(&heard, &event));
     let heard = desk.clone();
@@ -68,7 +70,9 @@ fn near(of: &Element, selector: &str) -> Option<Element> {
 
 fn click(desk: &Element, event: &Event) {
     let Some(at) = target(event) else { return };
-    if let Some(button) = near(&at, "[data-act-send]") {
+    if let Some(button) = near(&at, "[data-add],[data-drop]") {
+        repeat(&button);
+    } else if let Some(button) = near(&at, "[data-act-send]") {
         event.prevent_default();
         press(desk.clone(), button);
     } else if let Some(head) = near(&at, "[data-sort]") {
@@ -77,6 +81,40 @@ fn click(desk: &Element, event: &Event) {
         let text = button.get_attribute("data-copy").unwrap_or_default();
         let _ = window().navigator().clipboard().write_text(&text);
         toast::success(word(desk, "copied"));
+    }
+}
+
+/// A form's repeated rows: add one like the last, or take one away. Their fields are renumbered (`rows.0.name`).
+fn repeat(button: &Element) {
+    let Some(form) = near(button, "form") else { return };
+    let Some(rows) = find::<Element>(&form, "[data-rows]") else { return };
+    let have = all::<Element>(&rows, "[data-row]");
+    if button.has_attribute("data-drop") {
+        if have.len() > 1
+            && let Some(row) = near(button, "[data-row]")
+        {
+            row.remove();
+        }
+    } else {
+        let most = rows.get_attribute("data-max").and_then(|m| m.parse::<usize>().ok()).unwrap_or(50);
+        if let Some(last) = have.last().filter(|_| have.len() < most)
+            && let Ok(copy) = last.clone_node_with_deep(true)
+        {
+            let _ = rows.append_child(&copy);
+            let copy: Element = copy.unchecked_into();
+            for field in all::<HtmlInputElement>(&copy, "input") {
+                field.set_value("");
+            }
+        }
+    }
+    for (at, row) in all::<Element>(&rows, "[data-row]").iter().enumerate() {
+        for field in all::<Element>(row, "[name]") {
+            let name = field.get_attribute("name").unwrap_or_default();
+            let mut parts = name.splitn(3, '.');
+            if let (Some(list), Some(_), Some(rest)) = (parts.next(), parts.next(), parts.next()) {
+                let _ = field.set_attribute("name", &[list, ".", &at.to_string(), ".", rest].concat());
+            }
+        }
     }
 }
 
@@ -118,7 +156,8 @@ async fn request(method: &str, path: &str, body: Option<&str>) -> Result<Value, 
     let headers: &[(&str, &str)] = if body.is_some() { &[("content-type", "application/json")] } else { &[] };
     // A sweep or a send can take a while.
     match api::raw(method, path, body, headers, Some(60_000)).await {
-        Ok(answer) if answer.ok() => Ok(answer.body),
+        // Some endpoints answer 200 and say in the body that it did not work.
+        Ok(answer) if answer.ok() && answer.body["ok"] != false => Ok(answer.body),
         Ok(answer) => Err(answer.body["error"].as_str().map(str::to_owned)),
         Err(_) => Err(None),
     }
@@ -153,6 +192,7 @@ fn press(desk: Element, button: Element) {
     let each = button.has_attribute("data-each");
     let ids = attr("data-ids");
     let rows = picked(&button);
+    let csv = button.has_attribute("data-csv");
     spawn_local(async move {
         if !agreed(&desk, &button).await {
             return;
@@ -178,7 +218,7 @@ fn press(desk: Element, button: Element) {
                 Some(field) => {
                     let mut body =
                         body.and_then(|b| serde_json::from_str::<Map<String, Value>>(&b).ok()).unwrap_or_default();
-                    body.insert(field, rows.into());
+                    body.insert(field, if csv { rows.join(",").into() } else { rows.into() });
                     Some(Value::Object(body).to_string())
                 }
                 None => body,
@@ -195,11 +235,18 @@ fn press(desk: Element, button: Element) {
 async fn finish(desk: Element, asked: &Element, outcome: Result<Value, Option<String>>, partly: bool) {
     match outcome {
         Ok(answer) => {
-            let said = asked.get_attribute("data-said").unwrap_or_else(|| word(&desk, "done"));
+            let mut said = answer["message"]
+                .as_str()
+                .map(str::to_owned)
+                .unwrap_or_else(|| asked.get_attribute("data-said").unwrap_or_else(|| word(&desk, "done")));
+            for key in ["affected", "requested"] {
+                if let Some(n) = answer[key].as_u64() {
+                    said = said.replace(&["{{", key, "}}"].concat(), &n.to_string());
+                }
+            }
             toast::success(said);
             if let Some(out) = asked.get_attribute("data-out").and_then(|s| find::<Element>(&desk, &s)) {
-                out.set_text_content(Some(&serde_json::to_string_pretty(&answer).unwrap_or_default()));
-                let _ = out.remove_attribute("hidden");
+                show(&out, &answer);
             }
             match asked.get_attribute("data-then").as_deref() {
                 Some("none") => {}
@@ -221,21 +268,109 @@ async fn finish(desk: Element, asked: &Element, outcome: Result<Value, Option<St
     }
 }
 
+/// An answer in the server's lines (`Act::out`).
+fn show(out: &Element, answer: &Value) {
+    let Some(template) = find::<web_sys::HtmlTemplateElement>(out, ":scope > template") else { return };
+    let Some(place) = find::<Element>(out, ":scope > div") else { return };
+    let Ok(copy) = template.content().clone_node_with_deep(true) else { return };
+    let copy: web_sys::DocumentFragment = copy.unchecked_into();
+    let at = |path: &str| path.split('.').try_fold(answer, |value, key| value.get(key));
+    let truthy =
+        |path: &str| at(path).is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)) && v.as_u64() != Some(0));
+    let lines = |selector: &str| -> Vec<Element> {
+        let Ok(found) = copy.query_selector_all(selector) else { return Vec::new() };
+        (0..found.length()).filter_map(|i| found.get(i)).map(JsCast::unchecked_into).collect()
+    };
+    for line in lines("[data-if],[data-unless]") {
+        let gone = line.get_attribute("data-if").is_some_and(|p| !truthy(&p))
+            || line.get_attribute("data-unless").is_some_and(|p| truthy(&p));
+        if gone {
+            line.remove();
+        }
+    }
+    for line in lines("[data-say]") {
+        let said = line.get_attribute("data-say").unwrap_or_default();
+        let mut text = String::new();
+        let mut rest = said.as_str();
+        while let Some((before, after)) = rest.split_once("{{") {
+            let Some((path, after)) = after.split_once("}}") else { break };
+            text.push_str(before);
+            text.push_str(&plain(at(path)));
+            rest = after;
+        }
+        text.push_str(rest);
+        line.set_text_content(Some(&text));
+    }
+    for list in lines("[data-list]") {
+        let path = list.get_attribute("data-list").unwrap_or_default();
+        for item in at(&path).and_then(Value::as_array).into_iter().flatten() {
+            if let Ok(row) = document().create_element("li") {
+                row.set_text_content(Some(&plain(Some(item))));
+                let _ = list.append_child(&row);
+            }
+        }
+    }
+    place.set_inner_html("");
+    let _ = place.append_child(&copy);
+    let _ = out.set_attribute("data-filled", "");
+    let _ = out.remove_attribute("hidden");
+}
+
+fn plain(value: Option<&Value>) -> String {
+    match value {
+        None | Some(Value::Null) => "-".to_owned(),
+        Some(Value::String(text)) => text.clone(),
+        Some(other) => other.to_string(),
+    }
+}
+
 /// The page as the server draws it now, put in place of this one's work side. The scroll and the index stay.
-fn draw_again(desk: Element) {
+pub(super) fn draw_again(desk: Element) {
     spawn_local(async move {
         let location = window().location();
         let path = [location.pathname().unwrap_or_default(), location.search().unwrap_or_default()].concat();
         let Some(fresh) = super::dom::served(&path).await else { return };
         let Ok(Some(new)) = fresh.query_selector(".dk-main") else { return };
         let Some(old) = find::<Element>(&desk, ".dk-main") else { return };
+        // What an act answered stays on the page it is drawn into.
+        let kept = all::<Element>(&old, "[data-keep][data-filled]");
+        let sorted = sorted(&old);
         old.set_inner_html(&new.inner_html());
+        sort_again(&old, &sorted);
+        for had in kept {
+            if let Some(fresh) = find::<Element>(&old, &["#", &had.id()].concat())
+                && let Some(parent) = fresh.parent_node()
+            {
+                let _ = parent.replace_child(&had, &fresh);
+            }
+        }
         if let (Some(old), Ok(Some(new))) = (find::<Element>(&desk, ".dk-groups"), fresh.query_selector(".dk-groups")) {
             old.set_inner_html(&new.inner_html());
         }
         local_times(&desk);
         super::ago::tell();
     });
+}
+
+/// Which heads are sorted by, and whether upwards: drawing again keeps a table as it was put.
+fn sorted(within: &Element) -> Vec<(usize, bool)> {
+    all::<Element>(within, "th")
+        .iter()
+        .enumerate()
+        .filter_map(|(at, th)| Some((at, th.get_attribute("aria-sort")? == "ascending")))
+        .collect()
+}
+
+fn sort_again(within: &Element, sorted: &[(usize, bool)]) {
+    let heads = all::<Element>(within, "th");
+    for (at, up) in sorted {
+        if let Some(button) = heads.get(*at).and_then(|th| find::<Element>(th, "[data-sort]")) {
+            sort(&button);
+            if !up {
+                sort(&button);
+            }
+        }
+    }
 }
 
 /// The server writes days in UTC and does not know the reader's zone.
@@ -313,11 +448,37 @@ fn submit(desk: &Element, event: &Event) {
             return;
         }
         let _ = form.set_attribute("data-busy", "");
+        let mut body = body;
+        if let Err(message) = upload(&form, &mut body).await {
+            let _ = form.remove_attribute("data-busy");
+            toast::error(message.unwrap_or_else(|| word(&desk, "failed")));
+            return;
+        }
         let text = (method != "GET").then(|| Value::Object(body).to_string());
         let outcome = request(&method, &to, text.as_deref()).await;
         let _ = form.remove_attribute("data-busy");
         finish(desk, &form, outcome, false).await;
     });
+}
+
+/// A chosen file is sent first (`data-upload`), and the address it got goes into the field `data-into` names.
+async fn upload(form: &Element, body: &mut Map<String, Value>) -> Result<(), Option<String>> {
+    for input in all::<HtmlInputElement>(form, "input[data-upload]") {
+        let Some(file) = input.files().and_then(|files| files.get(0)) else { continue };
+        let to = input.get_attribute("data-upload").unwrap_or_default();
+        let Ok(data) = web_sys::FormData::new() else { return Err(None) };
+        if data.append_with_blob("images", &file).is_err() {
+            return Err(None);
+        }
+        let answer = match api::raw("POST", &to, Some(data.into()), &[], None).await {
+            Ok(answer) if answer.ok() => answer.body,
+            Ok(answer) => return Err(answer.body["error"].as_str().map(str::to_owned)),
+            Err(_) => return Err(None),
+        };
+        let Some(url) = answer["urls"][0].as_str() else { return Err(None) };
+        put(body, &input.get_attribute("data-into").unwrap_or_default(), url.into());
+    }
+    Ok(())
 }
 
 /// The form's named fields as JSON.
@@ -354,7 +515,21 @@ fn gather(form: &Element) -> Result<Map<String, Value>, ()> {
             None => {}
         }
     }
-    Ok(body)
+    Ok(body.into_iter().map(|(key, value)| (key, listed(value))).collect())
+}
+
+/// An object whose keys are all numbers is a list, in their order.
+fn listed(value: Value) -> Value {
+    match value {
+        Value::Object(map) if !map.is_empty() && map.keys().all(|k| k.parse::<usize>().is_ok()) => {
+            let mut rows: Vec<(usize, Value)> =
+                map.into_iter().map(|(k, v)| (k.parse().unwrap_or_default(), listed(v))).collect();
+            rows.sort_by_key(|row| row.0);
+            Value::Array(rows.into_iter().map(|row| row.1).collect())
+        }
+        Value::Object(map) => Value::Object(map.into_iter().map(|(k, v)| (k, listed(v))).collect()),
+        other => other,
+    }
 }
 
 fn number(text: &str) -> Result<Option<Value>, ()> {

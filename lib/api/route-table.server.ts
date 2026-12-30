@@ -159,6 +159,7 @@ import { route as r_lib_moderation_api_admin_restrictions_id } from '@/lib/moder
 import { route as r_lib_admin_api_admin_review_counts } from '@/lib/admin/api/admin.review-counts.server';
 import { route as r_lib_rideshare_api_admin_rideshare_applications } from '@/lib/rideshare/api/admin.rideshare.applications.server';
 import { route as r_lib_rideshare_api_admin_rideshare_rides } from '@/lib/rideshare/api/admin.rideshare.rides.server';
+import { route as r_lib_admin_api_admin_security_reports } from '@/lib/admin/api/admin.security-reports.server';
 import { route as r_lib_creator_api_admin_studio_challenges } from '@/lib/creator/api/admin.studio-challenges.server';
 import { route as r_lib_creator_api_admin_studio_challenges_upload } from '@/lib/creator/api/admin.studio-challenges.upload.server';
 import { route as r_lib_admin_api_admin_sweeps } from '@/lib/admin/api/admin.sweeps.server';
@@ -1537,6 +1538,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_review_counts, // /api/admin/review-counts
   r_lib_rideshare_api_admin_rideshare_applications, // /api/admin/rideshare/applications
   r_lib_rideshare_api_admin_rideshare_rides, // /api/admin/rideshare/rides
+  r_lib_admin_api_admin_security_reports, // /api/admin/security-reports
   r_lib_creator_api_admin_studio_challenges, // /api/admin/studio-challenges
   r_lib_creator_api_admin_studio_challenges_upload, // /api/admin/studio-challenges/upload
   r_lib_admin_api_admin_sweeps, // /api/admin/sweeps

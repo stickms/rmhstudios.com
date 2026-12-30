@@ -1390,6 +1390,167 @@ pub static PAGES: &[Page] = &[
         draw: admin::records::draw,
         ..admin::ADMIN
     },
+    Page {
+        path: "/admin/api-keys",
+        route: "/_site/admin/api-keys",
+        title: "API keys | Admin | RMH Studios",
+        member_asks: Some(admin::keys::member_asks),
+        draw: admin::keys::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/economy",
+        route: "/_site/admin/economy",
+        title: "Coin Economy | RMH Studios",
+        member_asks: Some(admin::money::member_asks),
+        draw: admin::money::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/media-sweep",
+        route: "/_site/admin/media-sweep",
+        title: "Media sweep | Admin | RMH Studios",
+        member_asks: Some(admin::media::member_asks),
+        draw: admin::media::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/bots",
+        route: "/_site/admin/bots",
+        title: "AI Bots | Admin | RMH Studios",
+        member_asks: Some(admin::bots::member_asks),
+        draw: admin::bots::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/delight",
+        route: "/_site/admin/delight",
+        title: "Delight tools | Admin | RMH Studios",
+        member_asks: Some(admin::delight::member_asks),
+        draw: admin::delight::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/reports",
+        route: "/_site/admin/reports",
+        title: "Moderation Queue | RMH Studios",
+        member_asks: Some(admin::reports::member_asks),
+        draw: admin::reports::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/security-reports",
+        route: "/_site/admin/security-reports",
+        title: "Security Reports | RMH Studios",
+        member_asks: Some(admin::security_reports::member_asks),
+        draw: admin::security_reports::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/feedback",
+        route: "/_site/admin/feedback",
+        title: "Feedback | RMH Studios",
+        member_asks: Some(admin::feedback::member_asks),
+        draw: admin::feedback::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/market",
+        route: "/_site/admin/market",
+        title: "Marketplace Review | RMH Studios",
+        member_asks: Some(admin::market::member_asks),
+        draw: admin::market::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/flags",
+        route: "/_site/admin/flags",
+        title: "Feature Flags | RMH Studios",
+        member_asks: Some(admin::flags::member_asks),
+        draw: admin::flags::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/users",
+        route: "/_site/admin/users",
+        title: "Users | Admin | RMH Studios",
+        member_asks: Some(admin::people::member_asks),
+        draw: admin::people::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/lookup",
+        route: "/_site/admin/lookup",
+        title: "Lookup | Admin | RMH Studios",
+        member_asks: Some(admin::lookup::member_asks),
+        draw: admin::lookup::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/communities",
+        route: "/_site/admin/communities",
+        title: "Communities | Admin | RMH Studios",
+        member_asks: Some(admin::communities::member_asks),
+        draw: admin::communities::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/deletions",
+        route: "/_site/admin/deletions",
+        title: "Account deletions | Admin | RMH Studios",
+        member_asks: Some(admin::deletions::member_asks),
+        draw: admin::deletions::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/safety",
+        route: "/_site/admin/safety",
+        title: "Safety Tools | RMH Studios",
+        member_asks: Some(admin::safety::member_asks),
+        draw: admin::safety::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/alarms",
+        route: "/_site/admin/alarms",
+        title: "Alarms | RMH Studios",
+        member_asks: Some(admin::alarms::member_asks),
+        draw: admin::alarms::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/census",
+        route: "/_site/admin/census",
+        title: "Census | RMH Studios",
+        member_asks: Some(admin::census::member_asks),
+        draw: admin::census::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/insights",
+        route: "/_site/admin/insights",
+        title: "Insights | RMH Studios",
+        member_asks: Some(admin::insights::member_asks),
+        draw: admin::insights::draw,
+        data: Some("shell"),
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/jobs",
+        route: "/_site/admin/jobs",
+        title: "Background Jobs | Admin | RMH Studios",
+        member_asks: Some(admin::jobs::member_asks),
+        draw: admin::jobs::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/performance",
+        route: "/_site/admin/performance",
+        title: "Performance | RMH Studios",
+        member_asks: Some(admin::performance::member_asks),
+        draw: admin::performance::draw,
+        ..admin::ADMIN
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -1746,7 +1907,8 @@ mod tests {
                 continue;
             }
             pages += 1;
-            assert!(page.asks.is_none() && page.data.is_none() && !page.early, "{}", page.path);
+            // (`data` is a list made at build time from the repository, the same for everybody.)
+            assert!(page.asks.is_none() && !page.early, "{}", page.path);
             assert!(page.kept == Kept::No && page.seo.is_none(), "{}", page.path);
             // The lock holds whatever the page draws.
             let locked = Page { draw: |_, _| drawn(view! { <p>"for admins"</p> }), bare: true, admin: true, ..PAGE };

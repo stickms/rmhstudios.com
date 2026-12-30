@@ -132,5 +132,15 @@
   "admin-api-oversight",
   "media-sweep",
   "f-deepseek",
-  "removal-appeals"
+  "removal-appeals",
+  "report-triage",
+  "slice-reports",
+  "mod-notes",
+  "flag-targeting",
+  "admin-batch-lookup",
+  "coin-adjustments",
+  "admin-secure-account",
+  "community-handover",
+  "race-fixes",
+  "durable-reclaims"
 ]

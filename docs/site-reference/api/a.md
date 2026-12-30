@@ -178,6 +178,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/review-counts` | `GET` | `lib/admin/api/admin.review-counts.server.ts` |
 | `/api/admin/rideshare/applications` | `GET` `PATCH` | `lib/rideshare/api/admin.rideshare.applications.server.ts` |
 | `/api/admin/rideshare/rides` | `GET` | `lib/rideshare/api/admin.rideshare.rides.server.ts` |
+| `/api/admin/security-reports` | `GET` `POST` | `lib/admin/api/admin.security-reports.server.ts` |
 | `/api/admin/studio-challenges` | `POST` | `lib/creator/api/admin.studio-challenges.server.ts` |
 | `/api/admin/studio-challenges/upload` | `POST` | `lib/creator/api/admin.studio-challenges.upload.server.ts` |
 | `/api/admin/sweeps` | `GET` `POST` | `lib/admin/api/admin.sweeps.server.ts` |

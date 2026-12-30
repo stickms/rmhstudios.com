@@ -2,6 +2,11 @@
 //! `window_event_listener`).
 
 mod admin;
+mod admin_bots;
+mod admin_lookup;
+mod admin_people;
+mod admin_profiler;
+mod admin_queues;
 pub mod ago;
 mod ahead;
 mod altimeter;

@@ -619,6 +619,7 @@ pub(crate) struct Act {
     done: Option<String>,
     then: Option<String>,
     each: bool,
+    out: Option<String>,
     ids: Option<&'static str>,
 }
 
@@ -666,6 +667,13 @@ impl Act {
         self
     }
 
+    /// Where the answer is shown: an element with a `<template>` of lines and an empty `<div>`. A line says
+    /// `data-say="… {{a.b}} …"`, stays only `data-if="a.b"` or `data-unless="a.b"`, or lists an array (`data-list`).
+    pub(crate) fn out(mut self, selector: impl Into<String>) -> Self {
+        self.out = Some(selector.into());
+        self
+    }
+
     /// Once for each picked row, `{id}` in the address and the body being its id.
     pub(crate) fn each(mut self) -> Self {
         self.each = true;
@@ -695,6 +703,7 @@ impl Act {
                 data-danger=self.danger.then_some("")
                 data-said=self.done
                 data-then=self.then
+                data-out=self.out
                 data-each=self.each.then_some("")
                 data-ids=self.ids
                 disabled=bulk

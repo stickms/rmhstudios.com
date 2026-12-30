@@ -767,5 +767,17 @@
   "desk-col-action": "Action",
   "desk-col-target": "Target",
   "desk-col-detail": "Detail",
-  "desk-appealed": "appealed"
+  "desk-appealed": "appealed",
+  "desk-newest": "Newest first",
+  "desk-close": "Close",
+  "desk-told": "The member was told on",
+  "desk-tells-again": "Changing the reply tells them again.",
+  "desk-more": "Show more",
+  "desk-col-builds": "Builds",
+  "desk-col-posts": "Posts",
+  "desk-col-coins": "Coins",
+  "desk-col-strikes": "Strikes",
+  "desk-record": "Record",
+  "desk-snapshot-saved": "Snapshot saved.",
+  "desk-snapshot-title": "Take a snapshot now?"
 }
