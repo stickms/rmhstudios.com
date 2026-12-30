@@ -2,6 +2,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -128,6 +129,9 @@ impl Answer {
 
 pub type Then<M> = Box<dyn FnOnce(Answer) -> M>;
 
+/// Sends the game a message from outside it, now or later.
+pub type Say<M> = Rc<dyn Fn(M)>;
+
 pub enum Effect<M> {
     /// A message after so many milliseconds.
     Later(f64, M),
@@ -144,6 +148,7 @@ pub enum Effect<M> {
     /// Puts the keyboard on the first element a selector finds.
     Focus(&'static str),
     Vibrate(u32),
+    Outside(Box<dyn FnOnce(Say<M>)>),
     Join(String, Hear<M>, Open),
     Emit(String, String),
     Leave,
@@ -242,6 +247,12 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// Runs a browser thing the kit does not have, at once (still within the press that led to it). What it has to
+    /// say comes back as messages.
+    pub fn outside(&mut self, run: impl FnOnce(Say<M>) + 'static) {
+        self.effects.push(Effect::Outside(Box::new(run)));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

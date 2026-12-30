@@ -1,7 +1,9 @@
 //! A game without a browser, for `cargo test`: its page is text, a press is a message found in it, and waits and
 //! answers come when the test says so.
 
+use std::cell::RefCell;
 use std::path::Path;
+use std::rc::Rc;
 
 use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
 use crate::diff::{check, unescape};
@@ -38,6 +40,8 @@ pub struct Stage<G: Game> {
     /// What the player holds, for every message and frame from now on.
     pub hands: Hands,
     hear: Option<Hear<G::Msg>>,
+    /// What was said from outside, to be taken up.
+    said: Rc<RefCell<Vec<G::Msg>>>,
     waits: Vec<(f64, G::Msg)>,
 }
 
@@ -57,6 +61,7 @@ impl<G: Game> Stage<G> {
             emitted: Vec::new(),
             hands: Hands::default(),
             hear: None,
+            said: Rc::default(),
             waits: Vec::new(),
         };
         stage.after(cx);
@@ -76,11 +81,23 @@ impl<G: Game> Stage<G> {
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Outside(run) => {
+                    let said = self.said.clone();
+                    run(Rc::new(move |msg| said.borrow_mut().push(msg)));
+                }
             }
         }
         self.html = self.game.view().into_string();
         if let Err(error) = check(&self.html) {
             panic!("{}: {error}", G::ID);
+        }
+        loop {
+            let next = {
+                let mut said = self.said.borrow_mut();
+                (!said.is_empty()).then(|| said.remove(0))
+            };
+            let Some(msg) = next else { break };
+            self.send(msg);
         }
     }
 

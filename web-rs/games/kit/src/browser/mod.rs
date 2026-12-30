@@ -156,6 +156,14 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Outside(run) => {
+                    let stage = self.clone();
+                    run(Rc::new(move |msg| {
+                        let stage = stage.clone();
+                        // Not from within a message being handled.
+                        wasm_bindgen_futures::spawn_local(async move { stage.send(msg) });
+                    }));
+                }
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
