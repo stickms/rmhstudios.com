@@ -178,9 +178,13 @@ impl Dev {
                 self.press(midi, false);
             }
         }
+        // A failure stays said until the input is started again.
         let effect = self.life(source, |i| {
-            i.failed = None;
-            i.life.stop()
+            let effect = i.life.stop();
+            if effect.is_some() {
+                i.failed = None;
+            }
+            effect
         });
         let Some(effect) = effect else { return };
         effect.into_iter().for_each(|e| self.effect(source, e));

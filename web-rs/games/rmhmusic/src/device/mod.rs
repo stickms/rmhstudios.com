@@ -16,6 +16,10 @@
 //! A later `Play`, `Metronome`, `Pattern`, `Rhythm` or `Clicks` with an id in use replaces the earlier one.
 //! Times are milliseconds on the `performance.now()` clock (`Cx::now`). Anything that makes sound for the first time
 //! should be sent while handling a press, or after [`Command::Wake`] was: the browser keeps audio asleep until one.
+//!
+//! The learner's own `Screen` and `Keys` notes are silent until a screen sends `Command::Echo { on: true, .. }`.
+//! Every note, of every source, comes back as [`Event::Note`]; the rules for them (chord window, echo guard with
+//! [`release_ms`], pad guard) are in `engine::input`, their timers being the screen's (`cx.later`).
 
 pub mod catalog;
 pub mod load;
