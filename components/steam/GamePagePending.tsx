@@ -9,7 +9,7 @@ import { getCuratedBuild, hueFromString } from '@/lib/builds/curated';
 import { isOffSite } from '@/lib/games/library';
 import { storeStatus } from '@/lib/games/store';
 import { CommunityNav } from './CommunityNav';
-import { DownloadButtons } from './DownloadButtons';
+import { DownloadButton } from './DownloadButton';
 import { GameHero, GamePlayBar, PlayLabel } from './GameHero';
 import { StoreFrame } from './StoreFrame';
 import { StoreNav } from './StoreNav';
@@ -120,7 +120,7 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
 
       <div className="stm-actionbar">
         {downloads ? (
-          <DownloadButtons gameId={entry.id} systems={downloads} />
+          <DownloadButton gameId={entry.id} systems={downloads} />
         ) : (
           <a
             className="stm-btn stm-btn-play"

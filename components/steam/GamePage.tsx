@@ -10,7 +10,7 @@ import { formatLastPlayed, formatPlaytime } from '@/lib/games/format-playtime';
 import { isOffSite } from '@/lib/games/library';
 import type { GuideSummary, RatingAgg, ReviewView } from '@/lib/games/reviews';
 import type { TrickView } from '@/lib/trick-week/trick-week';
-import { DownloadButtons } from './DownloadButtons';
+import { DownloadButton } from './DownloadButton';
 import { GameHero, PlayLabel } from './GameHero';
 import { SteamAchievements } from './SteamAchievements';
 import { CollectionMenu } from './CollectionMenu';
@@ -108,7 +108,7 @@ export function GamePage({ data }: { data: GamePageData }) {
 
       <div className="stm-actionbar">
         {downloads ? (
-          <DownloadButtons gameId={data.gameId} systems={downloads} />
+          <DownloadButton gameId={data.gameId} systems={downloads} />
         ) : (
           <a
             className="stm-btn stm-btn-play"

@@ -813,49 +813,75 @@ html[dir='rtl'] .stm-shelf-head::after {
   fill: currentColor;
 }
 
-/* The systems of a game to download, side by side. */
-.stm-downloads {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.stm-downloads-word {
+/* A game to download: the green button, and at its end the drop-down with the systems it is made for. */
+.stm-get {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-inline-end: 8px;
-  color: var(--stm-bright);
-  font-size: 17px;
+  gap: 1px;
+  max-width: 100%;
 }
-.stm-downloads-word svg {
-  width: 18px;
-  height: 18px;
+.stm-get svg {
+  fill: none;
 }
-/* The box on the store page says it in its heading. It still names the three for a screen reader. */
-.stm-buy .stm-downloads-word {
-  display: none;
-}
-.stm-btn-get {
-  min-height: 46px;
+.stm-get-go {
   padding: 0 24px;
-  font-size: 17px;
-  font-weight: 600;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.stm-get-menu {
+  display: flex;
+}
+/* As wide before the browser has named its system as after. */
+.stm-get-menu > summary {
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-width: 124px;
+  padding: 0 14px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--stm-green-end);
+  font-size: 15px;
   letter-spacing: 0;
   text-transform: none;
 }
-/* The word on a line of its own over the three, which share the width. */
+.stm-get-menu > summary:hover,
+.stm-get-menu[open] > summary {
+  background: var(--stm-green-hover-end);
+}
+.stm-get-menu > summary svg {
+  transition: rotate var(--stm-dur) var(--stm-ease);
+}
+.stm-get-menu[open] > summary svg {
+  rotate: 180deg;
+}
+.stm-get-menu > .stm-collmenu-panel {
+  inset-inline: auto 0;
+  box-sizing: border-box;
+  width: 200px;
+  margin: 0;
+  list-style: none;
+}
+.stm-get-menu .stm-collmenu-row {
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--stm-radius);
+  font-size: 15px;
+}
+.stm-get-menu .stm-collmenu-row:hover {
+  background: var(--stm-blue-ink);
+  color: var(--stm-bright);
+}
+.stm-get-menu .stm-collmenu-row[aria-current] {
+  color: var(--stm-bright);
+  font-weight: 600;
+}
 @media (max-width: 767px) {
-  .stm-downloads {
+  .stm-get {
     width: 100%;
   }
-  .stm-downloads-word {
-    width: 100%;
-    margin: 0;
-  }
-  .stm-downloads .stm-btn-get {
-    flex: 1 1 0;
-    padding: 0 8px;
+  .stm-get-go {
+    flex: 1;
+    padding: 0 12px;
   }
 }
 

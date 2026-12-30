@@ -158,6 +158,7 @@
   "steam-developer": "Developer",
   "steam-download": "Download",
   "steam-download-for": "Download for {{system}}",
+  "steam-download-system": "Choose your system",
   "steam-drops-done": "You have earned every card drop for this title.",
   "steam-drops-left": "Card drops remaining: {{n}}. Keep playing to earn them.",
   "steam-edit-profile": "Edit profile",

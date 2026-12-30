@@ -8,7 +8,7 @@ import { isOffSite } from '@/lib/games/library';
 import { summaryLabel } from '@/lib/games/review-extras';
 import type { RatingAgg } from '@/lib/games/reviews';
 import type { StoreCard } from '@/lib/games/store-types';
-import { DownloadButtons } from './DownloadButtons';
+import { DownloadButton } from './DownloadButton';
 import { PlayLabel } from './GameHero';
 import { useReviewLabels } from './review-labels';
 import { WideArt } from './WideCapsule';
@@ -137,7 +137,7 @@ export function PlayBox({ card }: { card: StoreCard }) {
         ) : null}
       </div>
       {downloads ? (
-        <DownloadButtons gameId={card.id} systems={downloads} />
+        <DownloadButton gameId={card.id} systems={downloads} />
       ) : (
         <div className="stm-buy-act">
           <span>{t('steam-free', { defaultValue: 'Free' })}</span>
