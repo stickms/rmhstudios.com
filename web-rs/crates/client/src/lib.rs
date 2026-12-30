@@ -12,4 +12,7 @@ pub fn start() {
 #[wasm_bindgen]
 pub fn attach() {
     site_ui::browser::attach();
+    site_ladder::browser::attach();
+    site_homes::browser::attach();
+    site_cars::browser::attach();
 }

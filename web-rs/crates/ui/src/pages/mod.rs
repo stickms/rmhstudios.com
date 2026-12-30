@@ -90,6 +90,18 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
+static MORE: std::sync::OnceLock<Vec<&'static [Page]>> = std::sync::OnceLock::new();
+
+/// The pages of the other crates (`ladder`, `homes`, `cars`), which the server hands over as it starts.
+pub fn add(more: Vec<&'static [Page]>) {
+    let _ = MORE.set(more);
+}
+
+/// [`PAGES`] and what was [added](add).
+pub fn all() -> impl Iterator<Item = &'static Page> {
+    PAGES.iter().chain(MORE.get().into_iter().flatten().flat_map(|pages| pages.iter()))
+}
+
 pub static PAGES: &[Page] = &[
     Page {
         path: "/privacy",
@@ -1506,8 +1518,7 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
 /// The page at a request's path, that address, and the language the path names.
 pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, Option<&'static str>)> {
     let at = |path: &str, localized: bool| {
-        PAGES
-            .iter()
+        all()
             .filter(|page| !localized || page.seo.is_some())
             .find_map(|page| Address::matched(page.path, path, query).map(|address| (page, address)))
     };
@@ -1526,7 +1537,7 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
 /// them: those with the site's script for everyone, those that have it for members, and those members get from React.
 pub fn moves() -> String {
     let (mut pages, mut members, mut visitors) = (Vec::new(), Vec::new(), Vec::new());
-    for page in PAGES.iter().filter(|page| !page.bare) {
+    for page in all().filter(|page| !page.bare) {
         if !page.script {
             members.push(page.path);
         } else if page.visitors_only {

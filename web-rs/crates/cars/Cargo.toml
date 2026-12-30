@@ -1,0 +1,38 @@
+[package]
+name = "site-cars"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# As site-ui: `ssr` draws the pages on the server, `hydrate` is their behaviour in the browser.
+[features]
+default = ["ssr"]
+ssr = ["leptos/ssr", "site-ui/ssr"]
+hydrate = [
+    "leptos/hydrate",
+    "site-ui/hydrate",
+    "dep:js-sys",
+    "dep:wasm-bindgen",
+    "dep:wasm-bindgen-futures",
+    "dep:wasm_split_helpers",
+    "dep:web-sys",
+]
+
+[dependencies]
+leptos = { workspace = true, features = ["islands"] }
+serde.workspace = true
+serde_json.workspace = true
+site-ui = { path = "../ui", default-features = false }
+js-sys = { version = "0.3", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+wasm_split_helpers = { version = "0.2", optional = true }
+
+[dependencies.web-sys]
+version = "0.3"
+optional = true
+features = ["Document", "Element", "Event", "EventTarget", "HtmlElement", "Window"]
+
+[lints]
+workspace = true

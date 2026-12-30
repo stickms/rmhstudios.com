@@ -14,6 +14,7 @@ import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
+import { APP_SHEETS } from './app-sheets';
 import { keyArt } from './key-art';
 import { writePlay } from './play';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
@@ -89,7 +90,18 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   visit('__root__', [asset('site-tier', 'css')]);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
+  for (const [route, sheets] of Object.entries(APP_SHEETS)) out[route] = sheets.map(([name, holds]) => sheet(name, holds));
   return out;
+}
+
+/** The URL of the one built sheet called `<name>-<hash>.css` that holds `holds`. */
+function sheet(name: string, holds: string): string {
+  const pattern = new RegExp(`^${name}-[\\w-]{8}\\.css$`);
+  const found = assets.filter(
+    (file) => pattern.test(file) && readFileSync(join(output, 'public/assets', file), 'utf8').includes(holds),
+  );
+  if (found.length !== 1) throw new Error(`expected one built ${name}.css with ${holds}, found: ${found.join(', ') || 'none'}`);
+  return `/assets/${found[0]}`;
 }
 
 /** The namespaces the Rust pages read, in every language with an address. A missing one is drawn in English. */

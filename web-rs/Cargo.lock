@@ -1702,9 +1702,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-cars"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_split_helpers",
+ "web-sys",
+]
+
+[[package]]
 name = "site-client"
 version = "0.1.0"
 dependencies = [
+ "site-cars",
+ "site-homes",
+ "site-ladder",
  "site-ui",
  "wasm-bindgen",
 ]
@@ -1723,6 +1741,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-homes"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_split_helpers",
+ "web-sys",
+]
+
+[[package]]
+name = "site-ladder"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_split_helpers",
+ "web-sys",
+]
+
+[[package]]
 name = "site-server"
 version = "0.1.0"
 dependencies = [
@@ -1737,6 +1785,9 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
+ "site-cars",
+ "site-homes",
+ "site-ladder",
  "site-ui",
  "time",
  "tokio",

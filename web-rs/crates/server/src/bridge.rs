@@ -134,7 +134,7 @@ impl Bridge {
     pub fn load(path: &Path) -> Result<&'static Bridge, String> {
         let text = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut bridge: Bridge = serde_json::from_slice(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        for page in site_ui::pages::PAGES {
+        for page in site_ui::pages::all() {
             if !bridge.css.contains_key(page.route) {
                 return Err(format!("{} names no stylesheets for {}", path.display(), page.route));
             }
@@ -151,8 +151,7 @@ impl Bridge {
             .collect();
         if std::env::var("INLINE_CRITICAL_CSS").as_deref() != Ok("0") {
             let public = path.parent().unwrap_or(path).join("../public");
-            for sheet in site_ui::pages::PAGES
-                .iter()
+            for sheet in site_ui::pages::all()
                 .flat_map(|p| &bridge.css[p.route])
                 .chain(&bridge.scripted_sheets)
                 .chain(&bridge.member_sheets)
@@ -163,8 +162,7 @@ impl Bridge {
                 bridge.inlined.insert(sheet.clone(), css.replace("</style", "<\\/style"));
             }
         }
-        bridge.sheets = site_ui::pages::PAGES
-            .iter()
+        bridge.sheets = site_ui::pages::all()
             .filter_map(|page| page.sheet)
             .chain([site_ui::ground::SHEET])
             .map(|css| (css, shortened(css)))
@@ -221,7 +219,7 @@ impl Bridge {
 
 #[cfg(test)]
 pub fn for_tests() -> &'static Bridge {
-    let css = site_ui::pages::PAGES.iter().map(|p| (p.route.to_owned(), vec!["/assets/site.css".to_owned()])).collect();
+    let css = site_ui::pages::all().map(|p| (p.route.to_owned(), vec!["/assets/site.css".to_owned()])).collect();
     let spanish = HashMap::from([
         ("seo".to_owned(), HashMap::from([("privacy-title".to_owned(), "Privacidad | RMH Studios".to_owned())])),
         ("pages".to_owned(), HashMap::from([("privacy-title".to_owned(), "Privacidad".to_owned())])),

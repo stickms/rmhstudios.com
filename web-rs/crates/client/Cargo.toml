@@ -10,6 +10,9 @@ crate-type = ["cdylib"]
 
 [dependencies]
 site-ui = { path = "../ui", default-features = false, features = ["hydrate"] }
+site-ladder = { path = "../ladder", default-features = false, features = ["hydrate"] }
+site-homes = { path = "../homes", default-features = false, features = ["hydrate"] }
+site-cars = { path = "../cars", default-features = false, features = ["hydrate"] }
 wasm-bindgen = "0.2"
 
 [lints]
