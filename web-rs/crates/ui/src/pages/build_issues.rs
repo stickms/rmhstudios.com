@@ -114,7 +114,6 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let build = match answers.said::<Of>(0)? {
         Said::Found(build) => build,
         Said::Missing => {
-            let t = use_t("c-ui");
             let head = Head {
                 title: "Build issues | RMH Studios".into(),
                 path,
@@ -124,7 +123,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
             };
             let view = view! {
                 <div data-slot="site-main-column" class="bd-page w-full min-w-0 pb-dock">
-                    <EmptyState title=t.s("not-found-title", "Page not found") />
+                    <EmptyState title=use_t("common").s("notFound.title", "Page not found") />
                 </div>
             };
             return Some(Drawn { view: view.into_any(), head: Some(head), status: 404 });

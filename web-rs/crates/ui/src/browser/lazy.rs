@@ -55,6 +55,13 @@ pub fn handbook() -> Loaded<()> {
     Ok(())
 }
 
+/// The fight bill of /tournaments/:id.
+#[wasm_split(tournament, fallible)]
+pub fn tournament() -> Loaded<()> {
+    super::tournament::attach();
+    Ok(())
+}
+
 /// The bug report form of /security.
 #[wasm_split(security, fallible)]
 pub fn security() -> Loaded<()> {
@@ -66,6 +73,27 @@ pub fn security() -> Loaded<()> {
 #[wasm_split(blog, fallible)]
 pub fn blog() -> Loaded<()> {
     super::blog::attach();
+    Ok(())
+}
+
+/// The presses of /wallet and /progress.
+#[wasm_split(ledger, fallible)]
+pub fn ledger() -> Loaded<()> {
+    super::ledger::attach();
+    Ok(())
+}
+
+/// The advent wall, the exchanges and a shared trade.
+#[wasm_split(gifting, fallible)]
+pub fn gifting() -> Loaded<()> {
+    super::gifting::attach();
+    Ok(())
+}
+
+/// The emoji and prompt packs.
+#[wasm_split(packs, fallible)]
+pub fn packs() -> Loaded<()> {
+    super::packs::attach();
     Ok(())
 }
 
@@ -194,6 +222,41 @@ pub fn create() -> Loaded<()> {
 #[wasm_split(office, fallible)]
 pub fn office() -> Loaded<()> {
     super::office::attach();
+    Ok(())
+}
+
+/// /compete, /wager/:id and /jams.
+#[wasm_split(arena, fallible)]
+pub fn arena() -> Loaded<()> {
+    super::arena::attach();
+    Ok(())
+}
+
+/// The boards of /lights-out.
+#[wasm_split(lights_out, fallible)]
+pub fn lights_out() -> Loaded<()> {
+    super::lights_out::attach();
+    Ok(())
+}
+
+/// The board of /canvas.
+#[wasm_split(canvas, fallible)]
+pub fn canvas() -> Loaded<()> {
+    super::canvas::attach();
+    Ok(())
+}
+
+/// The planner of /marathon.
+#[wasm_split(marathon, fallible)]
+pub fn marathon() -> Loaded<()> {
+    super::marathon::attach();
+    Ok(())
+}
+
+/// The clue and board of /hunt.
+#[wasm_split(hunt, fallible)]
+pub fn hunt() -> Loaded<()> {
+    super::hunt::attach();
     Ok(())
 }
 

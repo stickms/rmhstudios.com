@@ -20,6 +20,7 @@ import { route as r_lib_account_api_account_standing } from '@/lib/account/api/a
 import { route as r_lib_account_api_account_strikes_id_appeal } from '@/lib/account/api/account.strikes.$id.appeal.server';
 import { route as r_lib_achievements_api_achievements_userId } from '@/lib/achievements/api/achievements.$userId.server';
 import { route as r_lib_achievements_api_achievements_compare } from '@/lib/achievements/api/achievements.compare.server';
+import { route as r_lib_achievements_api_achievements_mine } from '@/lib/achievements/api/achievements.mine.server';
 import { route as r_lib_achievements_api_achievements_tracked } from '@/lib/achievements/api/achievements.tracked.server';
 import { route as r_lib_achievements_api_achievements_tracked_achievementId } from '@/lib/achievements/api/achievements.tracked.$achievementId.server';
 import { route as r_lib_activity_api_activity } from '@/lib/activity/api/activity.server';
@@ -947,6 +948,7 @@ import { route as r_lib_rideshare_api_rideshare_rides_id_messages } from '@/lib/
 import { route as r_lib_rideshare_api_rideshare_rides_id_rate } from '@/lib/rideshare/api/rideshare.rides.$id.rate.server';
 import { route as r_lib_rideshare_api_rideshare_rides_id_sync } from '@/lib/rideshare/api/rideshare.rides.$id.sync.server';
 import { route as r_lib_exchange_api_rmexchange_share_preview } from '@/lib/exchange/api/rmexchange.share.preview.server';
+import { route as r_lib_exchange_api_rmexchange_trade_id } from '@/lib/exchange/api/rmexchange.trade.$id.server';
 import { route as r_lib_feed_api_rmharks } from '@/lib/feed/api/rmharks.server';
 import { route as r_lib_feed_api_rmharks_id } from '@/lib/feed/api/rmharks.$id.server';
 import { route as r_lib_feed_api_rmharks_id_alt_text } from '@/lib/feed/api/rmharks.$id.alt-text.server';
@@ -1408,6 +1410,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_account_api_account_strikes_id_appeal, // /api/account/strikes/$id/appeal
   r_lib_achievements_api_achievements_userId, // /api/achievements/$userId
   r_lib_achievements_api_achievements_compare, // /api/achievements/compare
+  r_lib_achievements_api_achievements_mine, // /api/achievements/mine
   r_lib_achievements_api_achievements_tracked, // /api/achievements/tracked
   r_lib_achievements_api_achievements_tracked_achievementId, // /api/achievements/tracked/$achievementId
   r_lib_activity_api_activity, // /api/activity
@@ -2386,6 +2389,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rideshare_api_rideshare_rides_id_rate, // /api/rideshare/rides/$id/rate
   r_lib_rideshare_api_rideshare_rides_id_sync, // /api/rideshare/rides/$id/sync
   r_lib_exchange_api_rmexchange_share_preview, // /api/rmexchange/share/preview
+  r_lib_exchange_api_rmexchange_trade_id, // /api/rmexchange/trade/$id
   r_lib_feed_api_rmharks, // /api/rmharks
   r_lib_feed_api_rmharks_id, // /api/rmharks/$id
   r_lib_feed_api_rmharks_id_alt_text, // /api/rmharks/$id/alt-text

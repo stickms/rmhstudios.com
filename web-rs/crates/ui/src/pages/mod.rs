@@ -4,10 +4,12 @@ mod admin;
 mod ai_practices;
 mod analytics;
 mod announcement_related;
+mod arena;
 mod blog;
 mod build_issues;
 mod builds;
 mod calendar;
+mod canvas;
 mod communities;
 mod communities_tabs;
 mod community;
@@ -33,6 +35,7 @@ mod feeds;
 mod follows;
 pub mod games;
 mod games_member;
+mod gifting;
 mod groups;
 mod handbook;
 mod help;
@@ -41,10 +44,15 @@ mod home;
 mod home_mine;
 mod hours;
 mod hubs;
+mod hunt;
 mod inbox;
+mod jams;
+mod ledger;
 mod legal;
 mod library;
 mod library_playlist;
+mod lights_out;
+mod marathon;
 mod meet;
 mod messages;
 mod moment;
@@ -56,6 +64,7 @@ mod news_stories;
 mod news_story;
 mod office;
 mod out;
+mod packs;
 mod page;
 mod persona;
 mod photo;
@@ -69,6 +78,7 @@ mod privacy;
 mod profile;
 mod profile_guestbook;
 mod profile_show;
+mod progress;
 mod qotd;
 mod quotes;
 mod requests;
@@ -115,7 +125,10 @@ mod thread;
 mod tool;
 mod tool_forms;
 pub mod tools;
+mod tournament;
+mod trade;
 mod translate;
+mod wallet;
 
 use leptos::prelude::*;
 
@@ -1657,6 +1670,188 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tournaments/:id",
+        route: "/_site/tournaments/$id",
+        title: "Tournament | RMH Studios",
+        description: "A tournament on RMH Studios: its bracket, entrants, prize pool and results.",
+        sheet: Some(include_str!("../../sheets/tournament.css")),
+        script: true,
+        parts: &["tournament"],
+        asks: Some(tournament::asks),
+        draw: tournament::page,
+        ..PAGE
+    },
+    Page {
+        path: "/compete",
+        route: "/_site/compete",
+        title: "Compete | RMH Studios",
+        description: "Ranked ladders, coin-prize tournaments, replay-verified speedruns, wager matches and the player leaderboard across every RMH Studios game.",
+        sheet: Some(include_str!("../../sheets/arena.css")),
+        script: true,
+        parts: &["arena"],
+        asks: Some(arena::asks),
+        member_asks: Some(arena::member_asks),
+        data: Some("arena"),
+        draw: arena::page,
+        ..PAGE
+    },
+    Page {
+        path: "/wager/:id",
+        route: "/_site/wager/$id",
+        title: "Wager Match | RMH Studios",
+        description: "A coin-staked head-to-head match: who is playing, what is in the pot, and who won.",
+        sheet: Some(include_str!("../../sheets/arena.css")),
+        script: true,
+        parts: &["arena"],
+        asks: Some(arena::wager_asks),
+        draw: arena::wager_page,
+        ..PAGE
+    },
+    Page {
+        path: "/jams",
+        route: "/_site/jams/",
+        title: "Game Jams | RMH Studios",
+        description: "Build a game around a secret theme, ship it as a User Build, and get rated by the community.",
+        sheet: Some(include_str!("../../sheets/arena.css")),
+        script: true,
+        parts: &["arena"],
+        asks: Some(jams::asks),
+        draw: jams::page,
+        ..PAGE
+    },
+    Page {
+        path: "/jams/:slug",
+        route: "/_site/jams/$slug",
+        title: "Game Jam | RMH Studios",
+        description: "A community game jam on RMH Studios, with a theme, a deadline and ratings.",
+        sheet: Some(include_str!("../../sheets/arena.css")),
+        script: true,
+        parts: &["arena"],
+        asks: Some(jams::one_asks),
+        member_asks: Some(jams::one_member_asks),
+        draw: jams::one,
+        ..PAGE
+    },
+    Page {
+        path: "/wallet",
+        route: "/_site/wallet",
+        title: "Wallet | RMH Studios",
+        description: "Your RMH Coins: savings goals, monthly statements, community goals and gifts.",
+        sheet: Some(include_str!("../../sheets/ledger.css")),
+        script: true,
+        parts: &["ledger"],
+        member_asks: Some(wallet::member_asks),
+        draw: wallet::page,
+        ..PAGE
+    },
+    Page {
+        path: "/progress",
+        route: "/_site/progress",
+        title: "Progress | RMH Studios",
+        description: "Your level, streak and achievements, your week and your year on RMH Studios, and the last 24 hours on the site.",
+        sheet: Some(include_str!("../../sheets/ledger.css")),
+        script: true,
+        parts: &["ledger"],
+        asks: Some(progress::asks),
+        member_asks: Some(progress::member_asks),
+        draw: progress::page,
+        ..PAGE
+    },
+    Page {
+        path: "/progress/compare",
+        route: "/_site/progress_/compare",
+        title: "Compare achievements",
+        description: "Your achievements beside another member's, with what each of you has and how rare it is.",
+        sheet: Some(include_str!("../../sheets/ledger.css")),
+        script: true,
+        parts: &["ledger"],
+        member_asks: Some(progress::compare_asks),
+        draw: progress::compare,
+        ..PAGE
+    },
+    Page {
+        path: "/lights-out/boards",
+        route: "/_site/lights-out/boards",
+        title: "Lights Out Boards | RMH Studios",
+        description: "Boards members made for Lights Out. Solve them in the fewest moves, or make one of your own.",
+        sheet: Some(include_str!("../../sheets/lights.css")),
+        script: true,
+        parts: &["lights_out"],
+        asks: Some(lights_out::list_asks),
+        draw: lights_out::list,
+        ..PAGE
+    },
+    Page {
+        path: "/lights-out/new",
+        route: "/_site/lights-out/new",
+        title: "Make a Lights Out Board | RMH Studios",
+        description: "Design a Lights Out board, check that it can be solved, and send it to friends.",
+        sheet: Some(include_str!("../../sheets/lights.css")),
+        script: true,
+        parts: &["lights_out"],
+        draw: lights_out::maker,
+        ..PAGE
+    },
+    Page {
+        path: "/lights-out/b/:id",
+        route: "/_site/lights-out/b/$id",
+        title: "Lights Out Board | RMH Studios",
+        description: "Solve a member-made Lights Out board in the fewest moves.",
+        sheet: Some(include_str!("../../sheets/lights.css")),
+        script: true,
+        parts: &["lights_out"],
+        asks: Some(lights_out::play_asks),
+        draw: lights_out::play,
+        ..PAGE
+    },
+    Page {
+        path: "/canvas",
+        route: "/_site/canvas",
+        title: "Community canvas | RMH Studios",
+        description: "A shared pixel canvas: everyone places one pixel at a time, with a timelapse when the event ends.",
+        sheet: Some(include_str!("../../sheets/canvas.css")),
+        script: true,
+        parts: &["canvas"],
+        asks: Some(canvas::asks),
+        draw: canvas::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/marathon",
+        route: "/_site/marathon/",
+        title: "Marathon planner | RMH Studios",
+        description: "Build and share a watch list of films, episodes and seasons.",
+        sheet: Some(include_str!("../../sheets/marathon.css")),
+        script: true,
+        parts: &["marathon"],
+        member_asks: Some(marathon::member_asks),
+        draw: marathon::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/marathon/:shareId",
+        route: "/_site/marathon/$shareId",
+        title: "Shared marathon | RMH Studios",
+        description: "A shared watch list and the days it takes to finish it.",
+        sheet: Some(include_str!("../../sheets/marathon.css")),
+        script: true,
+        parts: &["marathon"],
+        asks: Some(marathon::shared_asks),
+        draw: marathon::shared,
+        ..PAGE
+    },
+    Page {
+        path: "/hunt",
+        route: "/_site/hunt",
+        title: "The hunt | RMH Studios",
+        description: "Clues are hidden on pages across the site. Find one, work out the answer and enter it here.",
+        sheet: Some(include_str!("../../sheets/hunt.css")),
+        script: true,
+        parts: &["hunt"],
+        draw: hunt::draw,
+        ..PAGE
+    },
+    Page {
         path: "/create",
         route: "/_site/create/",
         title: "Create | RMH Studios",
@@ -2124,6 +2319,67 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/advent",
+        route: "/_site/advent",
+        script: true,
+        parts: &["gifting"],
+        member_asks: Some(gifting::advent_asks),
+        sheet: Some(include_str!("../../sheets/gift.css")),
+        draw: gifting::advent,
+        ..PAGE
+    },
+    Page {
+        path: "/exchange",
+        route: "/_site/exchange/",
+        script: true,
+        parts: &["gifting"],
+        member_asks: Some(gifting::list_asks),
+        sheet: Some(include_str!("../../sheets/gift.css")),
+        draw: gifting::list,
+        ..PAGE
+    },
+    Page {
+        path: "/exchange/:id",
+        route: "/_site/exchange/$id",
+        script: true,
+        parts: &["gifting"],
+        member_asks: Some(gifting::one_asks),
+        sheet: Some(include_str!("../../sheets/gift.css")),
+        draw: gifting::one,
+        ..PAGE
+    },
+    Page {
+        path: "/rmexchange/trade/:id",
+        route: "/_site/rmexchange/trade/$id",
+        script: true,
+        parts: &["gifting"],
+        asks: Some(trade::asks),
+        sheet: Some(include_str!("../../sheets/trade.css")),
+        draw: trade::page,
+        ..PAGE
+    },
+    Page {
+        path: "/emoji-packs",
+        route: "/_site/emoji-packs",
+        script: true,
+        parts: &["packs"],
+        asks: Some(packs::emoji_asks),
+        member_asks: Some(packs::emoji_member_asks),
+        sheet: Some(include_str!("../../sheets/packs.css")),
+        draw: packs::emoji,
+        ..PAGE
+    },
+    Page {
+        path: "/rmhbox-packs",
+        route: "/_site/rmhbox-packs",
+        script: true,
+        parts: &["packs"],
+        asks: Some(packs::box_asks),
+        sheet: Some(include_str!("../../sheets/packs.css")),
+        draw: packs::boxes,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -2136,6 +2392,24 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/build-releases", asks: Some(builds::releases_asks), draw: builds::releases_part, ..PAGE },
     Page { path: "/api/rs/build-issues", asks: Some(build_issues::part_asks), draw: build_issues::part, ..PAGE },
     Page { path: "/api/rs/wiki-history", asks: Some(handbook::history_asks), draw: handbook::history, ..PAGE },
+    Page { path: "/api/rs/gift-advent", asks: Some(gifting::advent_asks), draw: gifting::advent_part, ..PAGE },
+    Page { path: "/api/rs/gift-exchange", asks: Some(gifting::one_asks), draw: gifting::one_part, ..PAGE },
+    Page { path: "/api/rs/packs-emoji", asks: Some(packs::emoji_part_asks), draw: packs::emoji_part, ..PAGE },
+    Page { path: "/api/rs/packs-box", asks: Some(packs::box_asks), draw: packs::box_part, ..PAGE },
+    Page { path: "/api/rs/wallet", member_asks: Some(wallet::member_asks), draw: wallet::part, ..PAGE },
+    Page {
+        path: "/api/rs/progress",
+        asks: Some(progress::asks),
+        member_asks: Some(progress::member_asks),
+        draw: progress::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/progress-compare",
+        member_asks: Some(progress::compare_asks),
+        draw: progress::compare_part,
+        ..PAGE
+    },
     Page {
         path: "/api/rs/desk-blocked",
         asks: Some(settings_people::blocked_asks),
@@ -2204,7 +2478,15 @@ pub static PARTS: &[Page] = &[
     },
     Page { path: "/api/rs/drafts", member_asks: Some(drafts::member_asks), draw: drafts::part, ..PAGE },
     Page { path: "/api/rs/audience", asks: Some(analytics::audience_asks), draw: analytics::audience, ..PAGE },
+    Page { path: "/api/rs/tournament/:id", asks: Some(tournament::asks), draw: tournament::part, ..PAGE },
     Page { path: "/api/rs/prediction-talk/:id", asks: Some(predictions::talk_asks), draw: predictions::talk, ..PAGE },
+    Page { path: "/api/rs/lights-out-boards", asks: Some(lights_out::list_asks), draw: lights_out::list_part, ..PAGE },
+    Page {
+        path: "/api/rs/lights-out-fewest/:id",
+        asks: Some(lights_out::play_asks),
+        draw: lights_out::fewest_part,
+        ..PAGE
+    },
     Page { path: "/api/rs/predictions", asks: Some(predictions::asks), draw: predictions::part, ..PAGE },
     Page { path: "/api/rs/explore-map", asks: Some(explore_map::modal::asks), draw: explore_map::modal::part, ..PAGE },
     Page { path: "/api/rs/explore-why/:tag", asks: Some(explore_map::why::asks), draw: explore_map::why::part, ..PAGE },

@@ -1063,6 +1063,7 @@
   "pack-install": "Install",
   "pack-installed": "Installed",
   "pack-item-added": "Added",
+  "pack-item-count": "{{count}} / {{max}} items",
   "pack-item-count_one": "{{count}} / {{max}} items",
   "pack-item-count_other": "{{count}} / {{max}} items",
   "pack-item-failed": "Could not add that item.",

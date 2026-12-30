@@ -41,6 +41,10 @@ import { categorize, EMOJI_CATEGORIES } from '@/lib/emoji/catalog';
 import shortcodes from '@/lib/emoji/shortcodes.json';
 import { SITE_DESTINATIONS } from '@/lib/search/catalog';
 import { SITE_STYLES } from '@/stores/themeStore';
+import { RANKED_GAMES } from '@/lib/ranked/elo';
+import { HANDICAP_HOOKS } from '@/lib/ranked/handicap';
+import { WAGER_ELIGIBLE_GAMES } from '@/lib/wager/eligible-games';
+import { MAX_WAGER_STAKE, MIN_WAGER_STAKE } from '@/lib/wager/constants';
 
 const draw = renderToStaticMarkup;
 
@@ -321,6 +325,14 @@ export function pageData(sheets: Record<string, string>) {
       severity: SECURITY_SEVERITIES.map(({ value, label }) => [value, label]),
     },
     developer: { docs: DEVELOPER_DOCS_URL },
+    // /compete and /wager: the games a challenge, a match or a bracket may be in, and the stake's limits.
+    arena: {
+      ranked: RANKED_GAMES,
+      handicap: Object.keys(HANDICAP_HOOKS),
+      wager: WAGER_ELIGIBLE_GAMES.map(({ id, title, authoritative }) => ({ id, title, authoritative })),
+      minStake: MIN_WAGER_STAKE,
+      maxStake: MAX_WAGER_STAKE,
+    },
     services: {
       sprite: draw(createElement(WordmarkSprite, { chips: SERVICES.map((s) => s.chip) })),
       entries: wordmarks(SERVICES).map((entry) => ({

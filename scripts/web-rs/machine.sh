@@ -111,7 +111,7 @@ ready() {
 serve_app() {
   stop app
   PORT=1$PORT WEB_RS=0 NITRO_CLUSTER_WORKERS=1 NODE_ENV=production LOG_LEVEL=error \
-    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null &
+    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/app.pid"
   ready "http://127.0.0.1:1$PORT/api/ready" app
 }
@@ -120,7 +120,7 @@ serve_rust() {
   stop rust
   WEB_RS_MEMBERS=1 WEB_RS_UNFINISHED=1 PORT=$PORT APP_PORT=1$PORT WEB_RS_CLIENT="$HOME_DIR/client" \
     WEB_RS_BUILD=.output/server/web-rs.json \
-    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null &
+    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/rust.pid"
   ready "http://127.0.0.1:$PORT/privacy" rust
 }

@@ -29,6 +29,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/achievements/:userId` | `GET` | `lib/achievements/api/achievements.$userId.server.ts` |
 | `/api/achievements/compare` | `GET` | `lib/achievements/api/achievements.compare.server.ts` |
+| `/api/achievements/mine` | `GET` | `lib/achievements/api/achievements.mine.server.ts` |
 | `/api/achievements/tracked` | `GET` | `lib/achievements/api/achievements.tracked.server.ts` |
 | `/api/achievements/tracked/:achievementId` | `DELETE` `PUT` | `lib/achievements/api/achievements.tracked.$achievementId.server.ts` |
 

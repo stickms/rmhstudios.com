@@ -12,6 +12,7 @@ mod ahead;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arena;
 mod arrange;
 pub mod avatar;
 mod bedtime;
@@ -19,6 +20,7 @@ mod blog;
 mod build_issues;
 mod builds;
 pub mod call;
+mod canvas;
 mod communities;
 mod community;
 mod community_mod;
@@ -44,6 +46,7 @@ mod feedback;
 mod feeds;
 mod follows;
 mod games;
+mod gifting;
 mod glide;
 mod globe;
 pub mod grow_panel;
@@ -51,10 +54,14 @@ mod handbook;
 mod help;
 mod history;
 mod home;
+mod hunt;
 pub mod inbox;
 mod keys_editor;
 pub mod lazy;
+mod ledger;
 mod library;
+mod lights_out;
+mod marathon;
 mod margin;
 pub mod menu;
 mod messages;
@@ -63,6 +70,7 @@ mod notices;
 mod office;
 mod out;
 mod overlays;
+mod packs;
 mod palette;
 mod persona;
 mod pile_on;
@@ -131,6 +139,7 @@ mod theme_studio;
 mod time;
 mod toolbox;
 mod tools;
+mod tournament;
 mod translate;
 mod viewer;
 
@@ -252,6 +261,12 @@ fn parts() {
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
     }
+    if has("[data-gift]") {
+        fetch(lazy::gifting());
+    }
+    if has("[data-packs]") {
+        fetch(lazy::packs());
+    }
     if has("[data-composer]") {
         fetch(lazy::composer_row());
     }
@@ -317,6 +332,27 @@ fn parts() {
     }
     if has(".of-page :is([data-office], .mb-shelf, .ss-script, time[data-local])") {
         fetch(lazy::office());
+    }
+    if has(".ar-page") {
+        fetch(lazy::arena());
+    }
+    if has(".tn-page[data-id]") {
+        fetch(lazy::tournament());
+    }
+    if has("[data-ledger]") {
+        fetch(lazy::ledger());
+    }
+    if has(".lo-page") {
+        fetch(lazy::lights_out());
+    }
+    if has(".cv-body") {
+        fetch(lazy::canvas());
+    }
+    if has(".mr-page") {
+        fetch(lazy::marathon());
+    }
+    if has("[data-hunt]") {
+        fetch(lazy::hunt());
     }
     if has(".dep-page") {
         fetch(lazy::predictions());

@@ -35,15 +35,20 @@ pub mod group_call;
 pub mod grow;
 pub mod html;
 pub mod hue;
+pub mod lights;
 pub mod link_risk;
 #[cfg(any(feature = "hydrate", test))]
 pub mod link_title;
 pub mod lmsr;
+pub mod marathon;
 #[cfg(any(feature = "hydrate", test))]
 pub mod margin;
 pub mod marquee;
 pub mod mentions;
 pub mod notices;
+#[cfg(any(feature = "hydrate", test))]
+pub mod packs;
+pub mod palette;
 #[cfg(any(feature = "hydrate", test))]
 pub mod passage;
 pub mod patch;

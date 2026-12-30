@@ -254,10 +254,9 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn missing() -> impl IntoView {
-    let t = use_t("c-ui");
     view! {
         <div data-slot="site-main-column" class="bd-page w-full min-w-0 pb-dock">
-            <EmptyState title=t.s("not-found-title", "Page not found")>
+            <EmptyState title=use_t("common").s("notFound.title", "Page not found")>
                 <a data-slot="button" class=Variant::Default.class(Size::Default) href=localized("/create/builds")>
                     {use_t("pages").s("back-to-builds", "Back to builds")}
                 </a>

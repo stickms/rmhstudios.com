@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::{Answers, Drawn};
 use crate::address::{Address, segment};
 use crate::avatar::UserAvatar;
-use crate::calc::trade::{grouped, hold, percent, spark};
+use crate::calc::trade::{grouped, held, percent, spark};
 use crate::dates::Moment;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
@@ -231,11 +231,11 @@ pub fn trade(_: &Address, answers: &Answers) -> Option<Drawn> {
                     role="img"
                     aria-label=chart
                 >
-                    {(!drawn.path.is_empty())
+                    {(!drawn.line.is_empty())
                         .then(|| {
                             view! {
                                 <path
-                                    d=drawn.path
+                                    d=drawn.line
                                     fill="none"
                                     stroke="currentColor"
                                     stroke-width="1.5"
@@ -266,7 +266,7 @@ pub fn trade(_: &Address, answers: &Answers) -> Option<Drawn> {
                     )}
                     <div class="min-w-0">
                         <dt class="t-meta text-site-text-muted">{t.s("share.held", "Held")}</dt>
-                        <dd class="t-body tabular-nums text-site-text">{hold((card.exit_at - card.entry_at) as i64)}</dd>
+                        <dd class="t-body tabular-nums text-site-text">{held((card.exit_at - card.entry_at) as i64)}</dd>
                         {card
                             .qty
                             .map(|qty| {

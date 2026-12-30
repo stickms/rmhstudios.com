@@ -125,6 +125,7 @@ pub enum Icon {
     MailOpen,
     Map,
     MapPin,
+    Medal,
     Megaphone,
     Merge,
     MessageCircle,
@@ -138,6 +139,7 @@ pub enum Icon {
     Minus,
     Moon,
     MoreHorizontal,
+    Music,
     Music2,
     Newspaper,
     NotebookPen,
@@ -726,6 +728,10 @@ impl Icon {
                 r#"lucide lucide-map-pin"#,
                 r#"<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle>"#,
             ),
+            Icon::Medal => (
+                r#"lucide lucide-medal"#,
+                r#"<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"></path><path d="M11 12 5.12 2.2"></path><path d="m13 12 5.88-9.8"></path><path d="M8 7h8"></path><circle cx="12" cy="17" r="5"></circle><path d="M12 18v-2h-.5"></path>"#,
+            ),
             Icon::Megaphone => (
                 r#"lucide lucide-megaphone"#,
                 r#"<path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"></path><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"></path><path d="M8 6v8"></path>"#,
@@ -777,6 +783,10 @@ impl Icon {
             Icon::MoreHorizontal => (
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
                 r#"<circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle>"#,
+            ),
+            Icon::Music => (
+                r#"lucide lucide-eighth-notes lucide-music"#,
+                r#"<path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"></path><circle cx="18" cy="16" r="3"></circle><circle cx="6" cy="19" r="3"></circle>"#,
             ),
             Icon::Music2 => (
                 r#"lucide lucide-eighth-note lucide-music-2"#,

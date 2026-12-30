@@ -562,8 +562,8 @@ fn stamp_top(mine: &[Stamp], wall: &[Stamp]) -> impl IntoView + use<> {
     let quota =
         t.with("stamp-quota", "{{used}} of {{max}} made", &[("used", &mine.len()), ("max", &MOST_MADE)]).into_owned();
     let title = t
-        .with("stamp-wall-title", "Your wall ({{count}}/{{max}})", &[("count", &wall.len()), ("max", &WALL)])
-        .into_owned();
+        .count("stamp-wall-title", "Your wall ({{count}}/{{max}})", "Your wall ({{count}}/{{max}})", wall.len())
+        .replace("{{max}}", &WALL.to_string());
     view! {
         <div data-stamp-top="" data-made=mine.len()>
             <p class="desk-item__meta desk-item">{quota}</p>

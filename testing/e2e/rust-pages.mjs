@@ -105,11 +105,16 @@ const PARENT = {
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',
   '/c/:slug': '/communities',
+  '/jams/:slug': '/jams',
+  '/lights-out/b/:id': '/lights-out/boards',
+  '/wager/:id': '/compete?tab=wagers',
+  '/tournaments/:id': '/compete?tab=tournaments',
   '/store/:userid': '/store?tab=market',
   '/lists/:id': '/feeds?tab=lists',
   '/connections/u/:id': '/connections/mine',
   '/spaces/:id': '/communities?tab=spaces',
   '/builds/:slug': '/create/builds',
+  '/rmexchange/trade/:id': '/',
 };
 
 /**

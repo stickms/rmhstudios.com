@@ -53,6 +53,9 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='home']{--set-turn:8}
 [data-set='blog']{--set-glow:var(--site-glow-1);--set-turn:-28}
 [data-set='admin']{--set-turn:22;--set-c:.05}
+[data-set='compete']{--set-glow:var(--site-glow-1);--set-turn:24}
+[data-set='wager']{--set-glow:var(--site-glow-2);--set-turn:21}
+[data-set='jams']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='games']{--set-glow:var(--site-glow-2);--set-turn:-30}
 [data-set='news']{--set-glow:var(--site-glow-4);--set-turn:-5}
 [data-set='explore']{--set-glow:var(--site-glow-4);--set-turn:15}
@@ -60,11 +63,18 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='communities']{--set-glow:var(--site-glow-2);--set-turn:-12}
 [data-set='store']{--set-turn:-16}
 [data-set='predictions']{--set-glow:var(--site-glow-4);--set-turn:-25}
+[data-set='tournament']{--set-glow:var(--site-glow-2);--set-turn:-20}
 [data-set='create']{--set-glow:var(--site-glow-1);--set-turn:-14}
 [data-set='inbox']{--set-glow:var(--site-glow-3);--set-turn:-10}
 [data-set='tools']{--set-glow:var(--site-glow-1);--set-turn:10}
+[data-set='lights-out']{--set-glow:var(--site-glow-1);--set-turn:-28}
+[data-set='canvas']{--set-glow:var(--site-glow-2);--set-turn:14}
+[data-set='marathon']{--set-glow:var(--site-glow-4);--set-turn:-15}
+[data-set='hunt']{--set-glow:var(--site-glow-3);--set-turn:-20}
 [data-set='services']{--set-glow:var(--site-glow-3);--set-turn:17}
 [data-set='ventures']{--set-glow:var(--site-glow-3);--set-turn:-30}
+[data-set='wallet']{--set-glow:var(--site-glow-1);--set-turn:-4}
+[data-set='progress']{--set-glow:var(--site-glow-3);--set-turn:13}
 [data-set='developer']{--set-glow:var(--site-glow-4);--set-turn:22}
 [data-set='post']{--set-glow:var(--site-glow-3);--set-turn:5}
 [data-set='profile']{--set-glow:var(--site-glow-4);--set-turn:28}
@@ -97,6 +107,10 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='feeds']{--set-glow:var(--site-glow-4);--set-turn:-28}
 [data-set='connections']{--set-glow:var(--site-glow-2);--set-turn:22}
 [data-set='spaces']{--set-glow:var(--site-glow-2);--set-turn:-28;--set-c:.14}
+[data-set='advent']{--set-glow:var(--site-glow-2);--set-turn:14}
+[data-set='exchange']{--set-glow:var(--site-glow-2);--set-turn:-18}
+[data-set='packs']{--set-glow:var(--site-glow-3);--set-turn:24}
+[data-set='trade']{--set-glow:var(--site-glow-4);--set-turn:-28}
 
 html[data-set] body{
   position:relative;
