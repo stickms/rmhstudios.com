@@ -282,6 +282,20 @@ pub fn profile() -> Loaded<()> {
     Ok(())
 }
 
+/// The profile's editor, which its owner alone opens.
+#[wasm_split(profile_edit, fallible)]
+pub fn profile_edit(person: super::profile::Person) -> Loaded<()> {
+    super::profile_edit::open(person);
+    Ok(())
+}
+
+/// The showcase's editor, in the same part.
+#[wasm_split(profile_edit, fallible)]
+pub fn showcase_edit(person: super::profile::Person) -> Loaded<()> {
+    super::profile_showcase::open(person);
+    Ok(())
+}
+
 #[wasm_split(calls, fallible)]
 pub fn call(person: super::call::Person) -> Loaded<Answer<()>> {
     Ok(Box::pin(super::call::start(person, None)))
@@ -290,6 +304,13 @@ pub fn call(person: super::call::Person) -> Loaded<Answer<()>> {
 #[wasm_split(calls, fallible)]
 pub fn group_call(user: String) -> Loaded<()> {
     super::call::group_with(user);
+    Ok(())
+}
+
+/// A post's poll, code snippet, vibe and trade card.
+#[wasm_split(post_extras, fallible)]
+pub fn post_extras() -> Loaded<()> {
+    super::post_extras::attach();
     Ok(())
 }
 
@@ -339,6 +360,20 @@ pub fn rum() -> Loaded<()> {
 #[wasm_split(reading, fallible)]
 pub fn reading() -> Loaded<()> {
     super::reading::attach();
+    Ok(())
+}
+
+/// A community's other tabs, and the directory's events and spaces.
+#[wasm_split(community_tabs, fallible)]
+pub fn community_tabs() -> Loaded<()> {
+    super::community_tabs::attach();
+    Ok(())
+}
+
+/// The reading tools of a news article written for the site.
+#[wasm_split(story, fallible)]
+pub fn story() -> Loaded<()> {
+    super::story::attach();
     Ok(())
 }
 
@@ -591,6 +626,8 @@ pub enum PostAsk {
     History(String),
     /// The reactions to start a card's with, at a point of the window.
     React(web_sys::Element, (i32, i32)),
+    /// A site admin's dialog for a reply, or for a removed post: what, the words it says, and what follows.
+    Moderate(super::post_menu::Subject, String, Box<dyn Fn(&str)>),
 }
 
 #[wasm_split(post_menu, fallible)]
@@ -598,6 +635,7 @@ pub fn post_ask(ask: PostAsk) -> Loaded<()> {
     match ask {
         PostAsk::History(id) => super::post_menu::history(id),
         PostAsk::React(card, at) => super::post_menu::reactions(card, Some(at)),
+        PostAsk::Moderate(subject, words, done) => super::post_menu::moderate(subject, &words, done),
     }
     Ok(())
 }
@@ -629,5 +667,52 @@ pub fn pile_on() -> Loaded<()> {
 #[wasm_split(translate, fallible)]
 pub fn translate() -> Loaded<()> {
     super::translate::attach();
+    Ok(())
+}
+
+/// A community's page for a member.
+#[wasm_split(community, fallible)]
+pub fn community() -> Loaded<()> {
+    super::community::attach();
+    Ok(())
+}
+
+/// A community's mod tools.
+#[wasm_split(community_mod, fallible)]
+pub fn community_mod() -> Loaded<()> {
+    super::community_mod::attach();
+    Ok(())
+}
+
+/// The dialog that times a community's member out (`"timeout"`) or bans them (`"ban"`). `done` hears which was done.
+#[wasm_split(community_mod, fallible)]
+pub fn community_sanction(
+    kind: &'static str,
+    slug: String,
+    member: String,
+    name: String,
+    done: Rc<dyn Fn(&'static str)>,
+) -> Loaded<()> {
+    super::community_mod::sanction::open(kind, &slug, &member, &name, done);
+    Ok(())
+}
+
+/// The menu a moderator has on a member, under `trigger`: "Time out…" and "Ban…", each opening its dialog.
+#[wasm_split(community_mod, fallible)]
+pub fn community_sanction_menu(
+    trigger: Element,
+    slug: String,
+    member: String,
+    name: String,
+    done: Rc<dyn Fn(&'static str)>,
+) -> Loaded<()> {
+    super::community_mod::sanction::menu(&trigger, &slug, &member, &name, done);
+    Ok(())
+}
+
+/// The moderators' notes about a member. `changed` hears how many there are, when read and after each change.
+#[wasm_split(community_mod, fallible)]
+pub fn community_notes(slug: String, member: String, name: String, changed: Box<dyn Fn(usize)>) -> Loaded<()> {
+    super::community_mod::notes::open(&slug, &member, &name, changed);
     Ok(())
 }

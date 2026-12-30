@@ -657,11 +657,10 @@ fn now() -> Moment {
 /// Posts as cards; one that only React draws is a way to its own page.
 fn cards(items: &[Post]) -> Vec<AnyView> {
     let now = now();
-    let reader = use_user().map(|user| user.id);
     items
         .iter()
         .map(|post| {
-            let card = match (post.can_draw(reader.as_deref(), now), &post.user) {
+            let card = match (post.can_draw(), &post.user) {
                 (true, _) => view! { <PostCard post=post now=now /> }.into_any(),
                 (false, user) => {
                     let who =

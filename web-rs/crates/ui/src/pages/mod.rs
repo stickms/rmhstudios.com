@@ -7,7 +7,11 @@ mod announcement_related;
 mod blog;
 mod calendar;
 mod communities;
+mod communities_tabs;
 mod community;
+mod community_member;
+mod community_mod;
+mod community_tabs;
 mod connections;
 mod cookies;
 mod copyright;
@@ -37,6 +41,7 @@ mod hubs;
 mod inbox;
 mod legal;
 mod library;
+mod library_playlist;
 mod meet;
 mod messages;
 mod museum;
@@ -44,6 +49,7 @@ mod news;
 mod news_article;
 mod news_picture;
 mod news_stories;
+mod news_story;
 mod office;
 mod out;
 mod page;
@@ -51,9 +57,13 @@ mod photo;
 mod pile_on;
 mod post;
 mod post_history;
+mod post_widgets;
 mod predictions;
+mod predictions_more;
 mod privacy;
 mod profile;
+mod profile_guestbook;
+mod profile_show;
 mod qotd;
 mod quotes;
 mod requests;
@@ -177,7 +187,6 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/blog.css")),
         // A member's page has highlights, notes, follows and the composer.
         visitors_only: true,
-        full_pictures: true,
         draw: blog::page,
         ..PAGE
     },
@@ -205,7 +214,6 @@ pub static PAGES: &[Page] = &[
         kept: Kept::Shortly,
         script: true,
         parts: &["posts"],
-        full_pictures: true,
         data: Some("feed"),
         draw: home::page,
         early: true,
@@ -390,7 +398,7 @@ pub static PAGES: &[Page] = &[
         asks: Some(profile::asks),
         script: true,
         parts: &["posts", "profile"],
-        data: Some("post-badges"),
+        data: Some("profile"),
         sheet: Some(include_str!("../../sheets/profile.css")),
         draw: profile::page,
         ..PAGE
@@ -431,7 +439,6 @@ pub static PAGES: &[Page] = &[
         draw: news_stories::story,
         ..PAGE
     },
-    // Wire articles only: an editorial body has the reading tools, which are React's.
     Page {
         path: "/news/:slug",
         route: "/_site/news/$slug",
@@ -439,7 +446,11 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["reading"],
         asks: Some(news_article::asks),
-        sheet: Some(include_str!("../../sheets/news.css")),
+        data: Some("news-reading"),
+        sheet: Some(concat!(
+            include_str!("../../sheets/news.css"),
+            include_str!("../../../../../components/reading/reading.css"),
+        )),
         draw: news_article::article,
         ..PAGE
     },
@@ -454,7 +465,6 @@ pub static PAGES: &[Page] = &[
         kept: Kept::Shortly,
         script: true,
         parts: &["games"],
-        full_pictures: true,
         // Drawn for each request: the address's filters change it.
         asks: Some(|_| Vec::new()),
         member_asks: Some(|_| vec!["/api/games/library".to_owned()]),
@@ -1290,8 +1300,12 @@ pub static PAGES: &[Page] = &[
         // Its search and its dialogs.
         script: true,
         parts: &["communities"],
-        sheet: Some(include_str!("../../sheets/communities.css")),
+        sheet: Some(concat!(
+            include_str!("../../sheets/communities.css"),
+            include_str!("../../sheets/community_tabs.css")
+        )),
         asks: Some(communities::asks),
+        member_asks: Some(communities_tabs::member_asks),
         draw: communities::communities,
         early: true,
         ..PAGE
@@ -1304,10 +1318,14 @@ pub static PAGES: &[Page] = &[
         // Its post cards work in the browser.
         script: true,
         parts: &["posts"],
-        sheet: Some(include_str!("../../sheets/communities.css")),
+        sheet: Some(concat!(
+            include_str!("../../sheets/communities.css"),
+            include_str!("../../sheets/community_mod.css"),
+            include_str!("../../sheets/community_tabs.css")
+        )),
         asks: Some(community::asks),
+        member_asks: Some(community::member_asks),
         data: Some("post-badges"),
-        visitors_only: true,
         draw: community::community,
         ..PAGE
     },
@@ -1519,7 +1537,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/predictions.css")),
         script: true,
         parts: &["predictions"],
-        asks: Some(predictions::asks),
+        asks: Some(predictions::page_asks),
         member_asks: Some(predictions::member_asks),
         draw: predictions::page,
         early: true,
@@ -1947,6 +1965,12 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/study-decks", asks: Some(study::asks), draw: study::part, ..PAGE },
     Page { path: "/api/rs/study-market", asks: Some(study::market_asks), draw: study::market, ..PAGE },
     Page { path: "/api/rs/study-stats", member_asks: Some(study::stats_asks), draw: study::stats_part, ..PAGE },
+    Page {
+        path: "/api/rs/library-playlist/:id",
+        asks: Some(library_playlist::asks),
+        draw: library_playlist::part,
+        ..PAGE
+    },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
@@ -1964,6 +1988,15 @@ pub static PARTS: &[Page] = &[
         ..PAGE
     },
     Page { path: "/api/rs/post-history", asks: Some(post_history::asks), draw: post_history::draw, ..PAGE },
+    Page { path: "/api/rs/post-poll", asks: Some(post_widgets::poll_asks), draw: post_widgets::poll, ..PAGE },
+    Page {
+        path: "/api/rs/post-vibe",
+        asks: Some(post_widgets::vibe_asks),
+        data: Some("vibe-feed"),
+        draw: post_widgets::vibe,
+        ..PAGE
+    },
+    Page { path: "/api/rs/post-trade", asks: Some(post_widgets::trade_asks), draw: post_widgets::trade, ..PAGE },
     Page { path: "/api/rs/post-unlocked", asks: Some(post::unlocked_asks), draw: post::unlocked, ..PAGE },
     Page { path: "/api/rs/post-replies", asks: Some(post::replies_asks), draw: post::replies, ..PAGE },
     Page {
@@ -1993,6 +2026,19 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/follows-rows", asks: Some(follows::part_asks), draw: follows::part, ..PAGE },
     Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
     Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },
+    Page {
+        path: "/api/rs/profile-guestbook",
+        asks: Some(profile_guestbook::asks),
+        draw: profile_guestbook::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-showcase",
+        asks: Some(profile_show::asks),
+        data: Some("profile"),
+        draw: profile_show::part,
+        ..PAGE
+    },
     Page { path: "/api/rs/post-author", asks: Some(post::author_asks), draw: post::author, ..PAGE },
     Page {
         path: "/api/rs/store",
@@ -2028,6 +2074,19 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         }
         // Lists moved to /feeds; an old `/saves?tab=lists` link lands there.
         "/saves" if tab().as_deref() == Some("lists") => to(307, "/feeds?tab=lists"),
+        // The Arcade's sub-tab, from when it lived on the games page (app/routes/games/_library/index.tsx).
+        path if path == "/games"
+            || path
+                .strip_suffix("/games")
+                .is_some_and(|code| URL_LOCALES.iter().any(|known| code.strip_prefix('/') == Some(*known))) =>
+        {
+            let address = Address::matched("/", "/", query)?;
+            match address.query("sub")? {
+                "leaderboard" => to(307, "/compete?tab=leaderboard"),
+                "challenges" => to(307, "/arcade"),
+                _ => None,
+            }
+        }
         "/psychology" => to(307, "/rmh-research/psychology"),
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {

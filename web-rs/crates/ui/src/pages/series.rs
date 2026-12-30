@@ -351,7 +351,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                     .map(|(i, post)| {
                         let k = (i + 1).to_string();
                         let id = post.actual_id.clone().unwrap_or_else(|| post.id.clone());
-                        let card = match (post.can_draw(reader.as_deref(), now), &post.user) {
+                        let card = match (post.can_draw(), &post.user) {
                             (true, _) => view! { <PostCard post=post now=now /> }.into_any(),
                             (false, user) => {
                                 let who = user

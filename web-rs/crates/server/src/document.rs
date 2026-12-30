@@ -52,6 +52,8 @@ pub struct Asked {
     pub named: Option<&'static str>,
     /// The browser holds the current stylesheets (`lib/critical-css/transform.ts`).
     pub has_css: bool,
+    /// The reader saves data: smaller pictures (`pictures.rs`).
+    pub saving: bool,
 }
 
 impl Documents {
@@ -137,7 +139,10 @@ impl Documents {
         let answers = with_data(self.bridge, asked.page, answers);
         let reader = Reader { locale, address: asked.named, year, viewer };
         let drawn = catch_unwind(AssertUnwindSafe(|| asked.page.part(&asked.address, &answers, reader)));
-        let Body { html, status, .. } = drawn.ok()??;
+        let Body { mut html, status, .. } = drawn.ok()??;
+        if asked.saving {
+            html = crate::pictures::smaller(&html);
+        }
         Some((StatusCode::from_u16(status).unwrap_or(StatusCode::OK), html.into()))
     }
 
@@ -155,7 +160,9 @@ impl Documents {
         {
             return Some(document.clone());
         }
-        let document = Arc::new(self.draw(asked, &Answers::default(), None)?);
+        // It is everybody's, whatever this reader saves.
+        let asked = Asked { saving: false, address: asked.address.clone(), ..*asked };
+        let document = Arc::new(self.draw(&asked, &Answers::default(), None)?);
         self.drawn.write().unwrap_or_else(|e| e.into_inner()).insert(key, document.clone());
         Some(document)
     }
@@ -209,10 +216,13 @@ fn draw(
     let member = viewer.user.is_some();
     let scripted = page.script || member;
     let reader = Reader { locale, address, year, viewer };
-    let Body { html: body, head: own_head, status } = match answers {
+    let Body { html: mut body, head: own_head, status } = match answers {
         Some(answers) => page.body(&asked.address, &with_data(bridge, page, answers), reader),
         None => page.early(&asked.address, reader),
     }?;
+    if asked.saving {
+        body = crate::pictures::smaller(&body);
+    }
     // An address that names no language has one head, in English, whatever language its reader gets.
     let said = own_head.unwrap_or_else(|| page.head(&asked.address, address.map_or(Locale::ENGLISH, |_| locale)));
     let client = client.filter(|_| scripted);
@@ -589,7 +599,7 @@ mod tests {
 
     fn asked(path: &str, language: &'static str) -> Asked {
         let (page, address, named) = find(path, None).unwrap();
-        Asked { page, address, language, named, has_css: true }
+        Asked { page, address, language, named, has_css: true, saving: false }
     }
 
     fn html(path: &str, language: &'static str) -> String {

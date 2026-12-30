@@ -1165,6 +1165,7 @@
   "playlist-item-count_one": "{{n}} item",
   "playlist-item-count_other": "{{n}} items",
   "playlist-item-remove-failed": "Could not remove item.",
+  "playlist-load-failed": "Could not open the playlist. Try again.",
   "playlist-new-label": "New playlist name",
   "playlist-new-placeholder": "New playlist name…",
   "playlist-no-items": "Nothing here yet.",

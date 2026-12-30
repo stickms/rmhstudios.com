@@ -1,11 +1,11 @@
-//! The communities directory (`app/routes/_site/communities.tsx`, `CommunitiesColumn.tsx`, `LockedCommunity.tsx`):
-//! its first tab. Events and spaces are React's. `browser/communities.rs` searches, starts a community and asks to
-//! join one.
+//! The communities directory (`app/routes/_site/communities.tsx`, `CommunitiesColumn.tsx`, `LockedCommunity.tsx`)
+//! and its tabs; events and spaces are drawn by `communities_tabs.rs`. `browser/communities.rs` searches, starts a
+//! community and asks to join one.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, drawn};
+use super::{Answers, Drawn, communities_tabs, drawn};
 use crate::address::Address;
 use crate::calc::patch;
 use crate::i18n::{T, use_t};
@@ -16,7 +16,20 @@ use crate::ui::button::{Button, Size, Variant};
 use crate::ui::{EmptyState, PageTabs, Tab};
 use crate::viewer::use_user;
 
+/// `?tab=`.
+fn tab(address: &Address) -> &'static str {
+    match address.query("tab") {
+        Some("events") => "events",
+        Some("spaces") => "spaces",
+        _ => "communities",
+    }
+}
+
 pub fn asks(address: &Address) -> Vec<String> {
+    let tab = tab(address);
+    if tab != "communities" {
+        return communities_tabs::asks(tab, address);
+    }
     let q = address.query("q").map(str::trim).unwrap_or_default();
     if q.is_empty() {
         return vec!["/api/communities".to_owned()];
@@ -48,12 +61,45 @@ struct Community {
 }
 
 pub fn communities(address: &Address, answers: &Answers) -> Option<Drawn> {
-    if matches!(address.query("tab"), Some("events" | "spaces")) {
-        return None;
+    match tab(address) {
+        "events" => return drawn(page("events", communities_tabs::events(address, answers)?)),
+        "spaces" => return drawn(page("spaces", communities_tabs::spaces(answers)?)),
+        _ => {}
     }
     let found = if early() { Found { communities: Vec::new() } } else { answers.found(0)? };
     let searched = address.query("q").is_some_and(|q| !q.trim().is_empty());
-    drawn(view(found.communities, searched))
+    drawn(page("communities", view(found.communities, searched).into_any()))
+}
+
+/// The page around a tab's panel: the title and the three tabs.
+fn page(current: &'static str, panel: AnyView) -> impl IntoView {
+    let site = use_t("site");
+    let tabs = [
+        ("communities-tab-communities", "Communities", "communities"),
+        ("communities-tab-events", "Events", "events"),
+        ("communities-tab-spaces", "Spaces", "spaces"),
+    ]
+    .map(|(key, english, id)| Tab {
+        label: site.s(key, english).to_owned(),
+        to: match id {
+            "communities" => "/communities".to_owned(),
+            _ => ["/communities?tab=", id].concat(),
+        },
+        current: id == current,
+    });
+    view! {
+        <div data-slot="site-main-column" class="cm-page w-full min-w-0 pb-dock">
+            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
+            <header data-slot="page-header" class="cm-head">
+                <h1 class="cm-title" style=crate::layout::poster(site.s("communities-title", "Communities"))>{site.s("communities-title", "Communities")}</h1>
+                <PageTabs
+                    label=site.s("communities-sections", "Community sections")
+                    tabs=tabs.into_iter().collect()
+                />
+            </header>
+            {panel}
+        </div>
+    }
 }
 
 const DIALOG_INPUT: &str = "surface-field w-full rounded-site-sm px-3 py-2 text-sm text-site-text placeholder:text-site-text-muted focus:border-site-accent focus:outline-none";
@@ -62,20 +108,9 @@ const DIALOG_INPUT: &str = "surface-field w-full rounded-site-sm px-3 py-2 text-
 const TEXTAREA: &str = "flex min-h-28 w-full rounded-site border border-site-border bg-site-surface px-3 py-2.5 text-base sm:text-sm leading-relaxed text-site-text transition-[border-color] duration-(--m1) ease-[ease] placeholder:text-site-text-muted aria-invalid:border-site-danger disabled:cursor-not-allowed disabled:opacity-50";
 
 fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
-    let site = use_t("site");
     let t = use_t("feed");
     let locked = use_t("f-communities-plus");
     let member = use_user().is_some();
-    let tabs = [
-        ("communities-tab-communities", "Communities", "/communities"),
-        ("communities-tab-events", "Events", "/communities?tab=events"),
-        ("communities-tab-spaces", "Spaces", "/communities?tab=spaces"),
-    ]
-    .map(|(key, english, to)| Tab {
-        label: site.s(key, english).to_owned(),
-        to: to.to_owned(),
-        current: to == "/communities",
-    });
     let search = t.s("search-communities", "Search communities");
     let new = member.then(|| {
         view! {
@@ -94,15 +129,6 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
         }
     });
     view! {
-        <div data-slot="site-main-column" class="cm-page w-full min-w-0 pb-dock">
-            <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
-            <header data-slot="page-header" class="cm-head">
-                <h1 class="cm-title" style=crate::layout::poster(site.s("communities-title", "Communities"))>{site.s("communities-title", "Communities")}</h1>
-                <PageTabs
-                    label=site.s("communities-sections", "Community sections")
-                    tabs=tabs.into_iter().collect()
-                />
-            </header>
             <div
                 id="communities-panel-communities"
                 data-communities
@@ -144,7 +170,6 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
                 </div>
                 {member.then(|| (create_form(t), request_form(locked)))}
             </div>
-        </div>
     }
 }
 

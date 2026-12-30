@@ -18,6 +18,10 @@ mod bedtime;
 mod blog;
 pub mod call;
 mod communities;
+mod community;
+mod community_mod;
+mod community_tabs;
+mod community_tabs_events;
 pub mod compose;
 mod connections;
 pub mod cookie;
@@ -60,6 +64,7 @@ mod palette;
 mod pile_on;
 mod poll;
 mod post;
+mod post_extras;
 mod post_gif;
 mod post_kinds;
 mod post_links;
@@ -69,7 +74,12 @@ mod post_polls;
 mod post_unlock;
 mod predictions;
 mod profile;
+mod profile_crop;
 mod profile_dialogs;
+mod profile_edit;
+mod profile_guestbook;
+mod profile_show;
+mod profile_showcase;
 mod reading;
 mod referral;
 mod report;
@@ -96,6 +106,7 @@ mod spotlight;
 pub mod stay;
 pub mod storage;
 mod store;
+mod story;
 mod studio;
 mod study;
 mod surfaces;
@@ -221,6 +232,9 @@ fn parts() {
     if has("[data-desk]") {
         fetch(lazy::admin());
     }
+    if has("[data-rf-tools]") {
+        fetch(lazy::story());
+    }
     if has(post::CARD) {
         fetch(lazy::posts());
     }
@@ -235,6 +249,12 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-community-page]") {
+        fetch(lazy::community());
+    }
+    if has("[data-ctabs], .ct-reading") {
+        fetch(lazy::community_tabs());
     }
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
@@ -262,6 +282,9 @@ fn parts() {
         Some("tool_data") => fetch(lazy::tool_data()),
         Some("tool_colour") => fetch(lazy::tool_colour()),
         _ => {}
+    }
+    if has("[data-community-mod]") {
+        fetch(lazy::community_mod());
     }
     if has(".credits[data-slot=credits]") {
         fetch(lazy::credits());

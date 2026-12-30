@@ -518,13 +518,12 @@ fn cards(hub: &Hub, found: &Discovery, sidebar: &Sidebar, catalog: &HashSet<&str
             let now = Moment::from_ms(
                 std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
             );
-            let reader = use_user().map(|user| user.id);
             let posts = found
                 .hot_posts
                 .iter()
                 .take(if all { usize::MAX } else { SAMPLE_POSTS })
                 .map(|post| {
-                    let card = match (post.can_draw(reader.as_deref(), now), &post.user) {
+                    let card = match (post.can_draw(), &post.user) {
                         (true, _) => view! { <PostCard post=post now=now /> }.into_any(),
                         (false, user) => {
                             let who = user.as_ref().map(|u| u.handle.clone().unwrap_or_else(|| u.id.clone()));
