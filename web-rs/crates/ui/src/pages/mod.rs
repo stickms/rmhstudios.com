@@ -6,6 +6,7 @@ mod analytics;
 mod announcement_related;
 mod communities;
 mod community;
+mod connections;
 mod cookies;
 mod copyright;
 mod create;
@@ -302,6 +303,36 @@ pub static PAGES: &[Page] = &[
         asks: Some(feeds::list_asks),
         parts: &["feeds"],
         draw: feeds::list,
+        ..PAGE
+    },
+    Page {
+        path: "/connections/mine",
+        route: "/_site/connections/mine",
+        script: true,
+        parts: &["connections"],
+        sheet: Some(include_str!("../../sheets/connections.css")),
+        asks: Some(connections::mine_asks),
+        early: true,
+        draw: connections::mine,
+        ..PAGE
+    },
+    Page {
+        path: "/connections/new",
+        route: "/_site/connections/new",
+        script: true,
+        parts: &["connections"],
+        sheet: Some(include_str!("../../sheets/connections.css")),
+        draw: connections::new,
+        ..PAGE
+    },
+    Page {
+        path: "/connections/u/:id",
+        route: "/_site/connections/u/$id",
+        script: true,
+        parts: &["connections"],
+        sheet: Some(include_str!("../../sheets/connections.css")),
+        asks: Some(connections::asks),
+        draw: connections::page,
         ..PAGE
     },
     Page {
@@ -1611,6 +1642,7 @@ pub static PARTS: &[Page] = &[
         ..PAGE
     },
     Page { path: "/api/rs/list-more", asks: Some(feeds::list_more_asks), draw: feeds::list_more, ..PAGE },
+    Page { path: "/api/rs/connections-board", asks: Some(connections::part_asks), draw: connections::part, ..PAGE },
     Page { path: "/api/rs/follows-rows", asks: Some(follows::part_asks), draw: follows::part, ..PAGE },
     Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
     Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },

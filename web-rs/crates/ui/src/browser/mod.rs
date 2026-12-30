@@ -12,6 +12,7 @@ pub mod avatar;
 mod bedtime;
 pub mod call;
 mod communities;
+mod connections;
 pub mod compose;
 pub mod cookie;
 mod create;
@@ -289,6 +290,9 @@ fn parts() {
     }
     if has("[data-feeds]") {
         fetch(lazy::feeds());
+    }
+    if has("[data-connections]") {
+        fetch(lazy::connections());
     }
     if has(".store-body") {
         fetch(lazy::store());

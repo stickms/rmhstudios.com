@@ -32,7 +32,6 @@ const STILL_OLD: Record<string, string> = {
   calendar: '.',
   canvas: '.',
   compete: '.',
-  connections: '/mine /new /u/$',
   developer: '/explorer /webhooks',
   'emoji-packs': '.',
   exchange: '/$ .',

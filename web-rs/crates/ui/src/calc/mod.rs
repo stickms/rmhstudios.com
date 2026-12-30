@@ -14,6 +14,7 @@ pub mod chat_commands;
 pub mod chips;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;
+pub mod connections;
 pub mod count;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
