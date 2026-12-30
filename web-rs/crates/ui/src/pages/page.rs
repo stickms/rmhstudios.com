@@ -38,6 +38,8 @@ pub struct Page {
     /// It can be sent before its answers are in: [`Page::draw`] draws it from none of them, its lists as
     /// [`crate::layout::Waiting`]. None for an address whose head or frame the answers decide.
     pub early: bool,
+    /// Its `<body>` says where the realtime hub is for a visitor too, not only for a member: a room anyone may watch.
+    pub hub: bool,
     /// None hands the page to React.
     pub draw: fn(&Address, &Answers) -> Option<Drawn>,
 }
@@ -70,6 +72,7 @@ pub const PAGE: Page = Page {
     visitors_only: false,
     data: None,
     early: false,
+    hub: false,
     draw: |_, _| None,
 };
 

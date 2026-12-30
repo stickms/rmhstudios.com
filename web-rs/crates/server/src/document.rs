@@ -236,8 +236,8 @@ fn draw(
         let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
     html.push_str(r#"</head><body class="font-body antialiased""#);
-    // Calls reach a member on every page they have open.
-    if member && let Some(hub) = &bridge.hub {
+    // Calls reach a member on every page they have open. A page that is live for everyone asks for it too.
+    if (member || page.hub) && let Some(hub) = &bridge.hub {
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
