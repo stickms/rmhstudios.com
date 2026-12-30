@@ -10,7 +10,41 @@ publish.workspace = true
 source-formats = { path = "../source-formats" }
 source-render = { path = "../source-render" }
 source-sim = { path = "../source-sim" }
+libm = "0.2"
+serde_json.workspace = true
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "AddEventListenerOptions",
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioListener",
+    "AudioNode",
+    "AudioParam",
+    "AudioScheduledSourceNode",
+    "BaseAudioContext",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "DistanceModelType",
+    "Document",
+    "DynamicsCompressorNode",
+    "EventTarget",
+    "GainNode",
+    "PannerNode",
+    "PanningModelType",
+    "Response",
+    "VisibilityState",
+    "Window",
+]
 
 [lints]
 workspace = true
