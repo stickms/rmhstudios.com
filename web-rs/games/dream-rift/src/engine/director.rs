@@ -447,7 +447,7 @@ impl Run {
 
     fn sync(&mut self) {
         if let Some(p) = self.world.players.get(self.local_slot)
-            && self.net_tick % 3 == 0
+            && self.net_tick.is_multiple_of(3)
             && self.coop
         {
             let ship = Ship {
@@ -466,7 +466,7 @@ impl Run {
         }
         if self.is_host
             && self.coop
-            && self.net_tick % 6 == 0
+            && self.net_tick.is_multiple_of(6)
             && let Some(b) = &self.world.boss
         {
             let snapshot = Snapshot {
@@ -744,7 +744,7 @@ impl Run {
         for i in 0..def.count.unwrap_or(1) {
             let delay = def.delay_step.unwrap_or(0.0) * f64::from(i);
             let x = def.x + def.x_step.unwrap_or(0.0) * f64::from(i);
-            let x = x.min(PLAYFIELD_W - 16.0).max(16.0);
+            let x = x.clamp(16.0, PLAYFIELD_W - 16.0);
             let id = self.enemy_id;
             self.enemy_id += 1;
             let hp = round(def.hp * self.world.diff.enemy_hp);

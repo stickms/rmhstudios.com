@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use super::{Msg, Rift, Screen};
 use crate::engine::data::{CharId, Difficulty};
+use crate::engine::keys::upper;
 use crate::engine::lobby::{Browse, Failed, Heard, Joined, Lobby, PeerLeft, PublicLobby, Relay, Start as Begin};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -189,7 +190,7 @@ impl Rift {
         self.intend(Intent::Create(self.net.public, self.prefs.difficulty), cx);
     }
     pub fn join(&mut self, code: &str, cx: &mut Cx<Msg>) {
-        self.intend(Intent::Join(code.to_uppercase()), cx);
+        self.intend(Intent::Join(upper(code)), cx);
     }
     pub fn pick_in_lobby(&mut self, id: CharId, cx: &mut Cx<Msg>) {
         self.intend(Intent::Char(id), cx);
@@ -268,7 +269,7 @@ impl Rift {
                 if self.screen == Screen::Browser {
                     cx.emit("dr:browse", &Nothing {});
                     if let Some(code) = self.net.invite.take() {
-                        cx.emit("dr:join", &Code { code: &code.to_uppercase() });
+                        cx.emit("dr:join", &Code { code: &upper(&code) });
                     }
                 }
                 if self.net.pad_open {

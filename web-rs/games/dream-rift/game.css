@@ -1,0 +1,270 @@
+/* The React page's own sheets, and Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../app/fonts/dream-rift.css';
+@import '../../../features/dream-rift/ui/menus.css';
+@source './src';
+
+/* The game's skin of frames and plaques, which the site keeps in `app/globals/page-motion.css`: change both. */
+:root {
+  --dr-gold: #e7cd8c;
+  --dr-gold-soft: #d8b768;
+  --dr-cream: #f3ead2;
+  --dr-cream-dim: rgba(243, 234, 210, 0.58);
+  --dr-cream-faint: rgba(243, 234, 210, 0.45);
+  --dr-crimson: #d4405a;
+  --dr-serif: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --dr-serif-body: 'Playfair Display', Georgia, serif;
+}
+.dr-frame {
+  position: relative;
+  background: linear-gradient(180deg, rgba(29, 20, 48, 0.94), rgba(11, 7, 18, 0.96));
+  border: 1px solid rgba(231, 205, 140, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(11, 7, 18, 0.9),
+    inset 0 0 0 4px rgba(231, 205, 140, 0.1),
+    inset 0 1px 0 rgba(231, 205, 140, 0.18),
+    0 14px 48px rgba(0, 0, 0, 0.55);
+}
+.dr-frame::before,
+.dr-frame::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(231, 205, 140, 0.55);
+  pointer-events: none;
+}
+.dr-frame::before {
+  top: 5px;
+  left: 5px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.dr-frame::after {
+  bottom: 5px;
+  right: 5px;
+  border-left: 0;
+  border-top: 0;
+}
+.dr-inset {
+  background: linear-gradient(180deg, rgba(11, 7, 18, 0.66), rgba(11, 7, 18, 0.4));
+  border: 1px solid rgba(231, 205, 140, 0.16);
+  box-shadow: inset 0 1px 0 rgba(231, 205, 140, 0.08);
+}
+.dr-plaque {
+  position: relative;
+  min-height: 44px;
+  font-family: var(--dr-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dr-cream);
+  background: linear-gradient(180deg, rgba(29, 20, 48, 0.85), rgba(13, 8, 22, 0.9));
+  border: 1px solid rgba(231, 205, 140, 0.3);
+  box-shadow: inset 0 1px 0 rgba(231, 205, 140, 0.12);
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+.dr-plaque:hover:not(:disabled),
+.dr-plaque:focus-visible {
+  color: #fff7e6;
+  border-color: rgba(231, 205, 140, 0.85);
+  background: linear-gradient(180deg, rgba(140, 36, 56, 0.5), rgba(13, 8, 22, 0.92));
+  transform: translateY(-1px);
+}
+.dr-plaque:disabled {
+  opacity: 0.4;
+}
+.dr-plaque::before {
+  content: '❖';
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%) scale(0.5);
+  color: var(--dr-crimson);
+  font-size: 0.7em;
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+.dr-plaque:hover:not(:disabled)::before,
+.dr-plaque:focus-visible::before {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+.dr-plaque-primary {
+  color: #fff4e0;
+  background: linear-gradient(180deg, #c5364e, #8c2438);
+  border-color: rgba(231, 205, 140, 0.65);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 222, 196, 0.28),
+    0 6px 18px rgba(140, 36, 56, 0.35);
+}
+.dr-plaque-primary:hover:not(:disabled),
+.dr-plaque-primary:focus-visible {
+  background: linear-gradient(180deg, #df4660, #a02b42);
+  border-color: var(--dr-gold);
+}
+.dr-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(231, 205, 140, 0.55), transparent);
+}
+.dr-serif {
+  font-family: var(--dr-serif);
+}
+.dr-serif-body {
+  font-family: var(--dr-serif-body);
+}
+@keyframes dr-title-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 18px rgba(212, 64, 90, 0.5)) drop-shadow(0 0 6px rgba(231, 205, 140, 0.55));
+  }
+  50% {
+    filter: drop-shadow(0 0 30px rgba(231, 205, 140, 0.6)) drop-shadow(0 0 10px rgba(212, 64, 90, 0.5));
+  }
+}
+.dr-title-glow {
+  animation: dr-title-glow 5s ease-in-out infinite;
+}
+@keyframes dr-appear {
+  from {
+    opacity: 0;
+  }
+}
+.dr-banner {
+  animation: dr-appear 0.4s ease;
+}
+
+/* The page: one screen, which scrolls inside. */
+.dr-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+.dr-scroll {
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+}
+.dr-stage,
+.dr-canvas {
+  touch-action: none;
+  user-select: none;
+}
+.dr-canvas {
+  transform: translateZ(0);
+}
+.app-safe-pad {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.app-hud {
+  position: absolute;
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.dr-stick {
+  -webkit-touch-callout: none;
+}
+.dr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow: auto;
+  padding: 16px;
+}
+.dr-shade {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.8);
+}
+.dr-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+}
+.dr-toast {
+  position: fixed;
+  z-index: 60;
+  top: calc(12px + var(--safe-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  background: #1e0c45;
+  border: 1px solid rgba(231, 205, 140, 0.6);
+  color: #fff0fb;
+  font-size: 14px;
+}
+.dr-switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: #3a2a55;
+  border: 1px solid rgba(231, 205, 140, 0.5);
+  cursor: pointer;
+}
+.dr-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dr-cream);
+}
+.dr-switch:checked {
+  background: #c5364e;
+}
+.dr-switch:checked::after {
+  inset-inline-start: 23px;
+}
+.dr-rebind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(231, 205, 140, 0.2);
+  color: var(--dr-cream);
+  font-size: 12px;
+  font-weight: 700;
+}
+.dr-capture {
+  border-color: var(--dr-crimson);
+  background: rgba(212, 64, 90, 0.15);
+  color: var(--dr-crimson);
+}
+.dr-page button,
+.dr-page a {
+  touch-action: manipulation;
+  user-select: none;
+}
+.dr-page :focus-visible {
+  outline: 2px solid var(--dr-gold);
+  outline-offset: 2px;
+}
+.drm-chip,
+.drm-btn {
+  min-height: 44px;
+}
+html[data-jelly-motion='still'] .dr-page *,
+html[data-jelly-motion='still'] .dr-page *::before,
+html[data-jelly-motion='still'] .dr-page *::after {
+  animation: none !important;
+  transition: none !important;
+}

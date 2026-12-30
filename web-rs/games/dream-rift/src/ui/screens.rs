@@ -369,7 +369,7 @@ impl Rift {
             }
         };
         let mut squad: Vec<_> = r.players.iter().collect();
-        squad.sort_by(|a, b| b.score.total_cmp(&a.score));
+        kit::js::sort_few(&mut squad, |p| -(p.score as i64));
         let plaque = "dr-plaque flex-1 rounded-sm py-3 text-sm font-semibold";
         html! {
             div class="flex min-h-full flex-col items-center justify-center bg-gradient-to-b from-[#0a0612] to-[#120a20] p-6 text-center" {
@@ -493,7 +493,7 @@ fn avatar(account: Option<&Account>, name: &str) -> Html {
         .trim()
         .chars()
         .next()
-        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+        .map_or_else(|| "?".to_owned(), |c| keys::upper(c.encode_utf8(&mut [0; 4])));
     html! {
         @if let Some(image) = account.and_then(|a| a.image.as_deref()).filter(|i| !i.is_empty()) {
             img src=(image) alt="" width="22" height="22" class="shrink-0 rounded-full object-cover ring-1 ring-white/15" style="width: 22px; height: 22px";

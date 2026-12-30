@@ -11,10 +11,10 @@ use super::super::manifest::{Manifest, Sheet};
 use super::art::{self, Background, Bullet, Surface, circle, fill, hex_a, linear, radial, star, stroke};
 use crate::engine::data::{self, CharId, Color, Shape, Variant};
 use crate::engine::director::Run;
+use crate::engine::math::{atan2, cos, sin};
 use crate::engine::world::{EffectKind, ItemKind, Player, ShotKind};
 use crate::engine::{CANVAS_H, CANVAS_W, PLAYFIELD_H, PLAYFIELD_W, POWER_MAX, SIDEBAR_W};
 
-const TAU: f64 = PI * 2.0;
 /// The strip of figures under the field on a tall screen.
 const STATS_H: f64 = 74.0;
 
@@ -350,7 +350,7 @@ impl Renderer {
             ctx.save();
             ctx.set_global_alpha(0.8);
             let _ = ctx.translate(lerp(s.prev_x, s.x), lerp(s.prev_y, s.y));
-            let _ = ctx.rotate(s.vy.atan2(s.vx));
+            let _ = ctx.rotate(atan2(s.vy, s.vx));
             let len = match s.kind {
                 ShotKind::Lance => 16.0,
                 ShotKind::Star => 11.0,
@@ -496,7 +496,7 @@ impl Renderer {
             stroke(ctx, "#ff5577");
             ctx.set_line_width(1.4);
             let points: Vec<(f64, f64)> =
-                (0..8).map(|i| (PI / 4.0) * f64::from(i)).map(|a| (a.cos() * 8.0, a.sin() * 8.0)).collect();
+                (0..8).map(|i| (PI / 4.0) * f64::from(i)).map(|a| (cos(a) * 8.0, a.sin() * 8.0)).collect();
             art::polygon(ctx, &points);
             ctx.stroke();
             ctx.restore();

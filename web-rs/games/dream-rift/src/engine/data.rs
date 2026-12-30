@@ -6,6 +6,8 @@ use kit::table;
 
 pub use super::tables::*;
 
+// An angle of the TypeScript that is a quarter turn is written out as its number.
+#[allow(clippy::approx_constant)]
 pub static GAME: Game = table!("game");
 pub static ART: Art = table!("art");
 

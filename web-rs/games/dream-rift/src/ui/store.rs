@@ -31,7 +31,7 @@ impl Prefs {
     pub fn read(start: &Start) -> Self {
         let flag = |key: &str, otherwise: bool| start.read(key).map_or(otherwise, |v| v == "1");
         let volume = |key: &str, otherwise: f64| {
-            start.read(key).and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(otherwise)
+            start.read(key).and_then(|v| json::read::<f64>(v.trim())).unwrap_or(otherwise)
         };
         Self {
             difficulty: word(start.read("dr.difficulty")).unwrap_or(Difficulty::Normal),

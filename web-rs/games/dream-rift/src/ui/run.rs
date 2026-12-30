@@ -156,8 +156,8 @@ impl Rift {
     pub fn read_bests(start: &kit::Start) -> std::collections::BTreeMap<String, f64> {
         let keys = CHAR_IDS.iter().flat_map(|&c| DIFFICULTIES.map(|d| store::best_key(c, d)));
         keys.filter_map(|key| {
-            let value: f64 = start.read(&key)?.trim().parse().ok()?;
-            value.is_finite().then_some((key, value))
+            let value: f64 = json::read(start.read(&key)?.trim())?;
+            Some((key, value))
         })
         .collect()
     }

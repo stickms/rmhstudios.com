@@ -8,7 +8,7 @@ use kit::browser::wasm_bindgen::JsCast;
 use kit::browser::wasm_bindgen::prelude::Closure;
 use web_sys::{Element, Event, KeyboardEvent, PointerEvent};
 
-use crate::engine::keys::{Virtual, normalize};
+use crate::engine::keys::{Virtual, lower, normalize};
 
 const RADIUS: f64 = 56.0;
 
@@ -42,7 +42,7 @@ fn control(event: &Event) -> Option<(Element, String)> {
 fn drag(state: &mut State, at: &PointerEvent) {
     let mut dx = f64::from(at.client_x()) - state.center.0;
     let mut dy = f64::from(at.client_y()) - state.center.1;
-    let far = dx.hypot(dy);
+    let far = crate::engine::math::hypot(dx, dy);
     if far > RADIUS {
         dx = dx / far * RADIUS;
         dy = dy / far * RADIUS;
@@ -76,7 +76,7 @@ impl Input {
         listen(&state, "keyup", |state, event| {
             let key = normalize(&event.unchecked_ref::<KeyboardEvent>().key());
             // A letter let go with Shift now up, or down, is the same letter.
-            state.keys.retain(|held| held.to_lowercase() != key.to_lowercase());
+            state.keys.retain(|held| lower(held) != lower(&key));
         });
         listen(&state, "blur", |state, _| {
             state.keys.clear();

@@ -7,6 +7,7 @@ use kit::browser::wasm_bindgen::{JsCast, JsValue};
 use kit::js::mulberry32;
 use web_sys::{CanvasRenderingContext2d as Ctx, HtmlCanvasElement};
 
+use crate::engine::math::{cos, sin};
 use crate::engine::data::{self, ART, CharConfig, Color, HairStyle, Headpiece, Hsl, Shape, StageTheme, Variant, Wings};
 
 const TAU: f64 = PI * 2.0;
@@ -63,7 +64,7 @@ pub fn star(ctx: &Ctx, x: f64, y: f64, outer: f64, inner: f64, spikes: u32) {
         .map(|k| {
             let r = if k % 2 == 0 { outer } else { inner };
             let a = (PI / f64::from(spikes)) * f64::from(k) - PI / 2.0;
-            (x + a.cos() * r, y + a.sin() * r)
+            (x + cos(a) * r, y + sin(a) * r)
         })
         .collect();
     polygon(ctx, &points);
@@ -318,14 +319,14 @@ impl Background {
         }
         for s in &self.stars {
             let y = (s.y - scroll * s.speed).rem_euclid(h * 1.1);
-            let twinkle = 0.55 + 0.45 * (time * 0.004 * s.speed + s.phase).sin();
+            let twinkle = 0.55 + 0.45 * sin(time * 0.004 * s.speed + s.phase);
             fill(ctx, &hex_a(&t.star, twinkle * (0.5 + s.r * 0.3)));
             circle(ctx, s.x, y, s.r);
             ctx.fill();
         }
         let _ = ctx.set_global_composite_operation("source-over");
 
-        let base = h - 18.0 + (scroll * 0.002).sin() * 4.0;
+        let base = h - 18.0 + sin(scroll * 0.002) * 4.0;
         fill(ctx, &t.silhouette);
         ctx.set_global_alpha(0.85);
         ctx.begin_path();
@@ -438,7 +439,7 @@ fn wings(ctx: &Ctx, t: &data::BossTheme, cx: f64, cy: f64, phase: f64) {
                 fill(ctx, &hex_a(&t.accent, 0.5));
                 for i in 0..6 {
                     let a = -1.0 + f64::from(i) * 0.25;
-                    circle(ctx, 2.0 + a.cos() * 18.0, a.sin() * 18.0, 1.6);
+                    circle(ctx, 2.0 + cos(a) * 18.0, sin(a) * 18.0, 1.6);
                     ctx.fill();
                 }
             }

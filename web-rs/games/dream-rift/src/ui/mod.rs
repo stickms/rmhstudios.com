@@ -15,7 +15,7 @@ use kit::cx::{Cx, Key, Live, Start, User};
 use kit::{Game, Html, html};
 use serde::{Deserialize, Serialize};
 
-pub use arcade::{Kind, Plan};
+pub use arcade::{Kind, Pending, Plan};
 pub use boards::{Boards, Level, Metric, Mine, Tab};
 pub use net::{Net, Online};
 pub use run::{Note, Playing, Results, Submit, utc_day};
@@ -358,14 +358,14 @@ impl Game for Rift {
                 self.fx.levels(&self.prefs);
             }
             Msg::MusicVolume(v) => {
-                if let Ok(v) = v.parse::<f64>() {
+                if let Some(v) = kit::json::read::<f64>(&v) {
                     self.prefs.music_vol = v.clamp(0.0, 1.0);
                     store::store_volume(cx, "dr.musicVol", self.prefs.music_vol);
                     self.fx.levels(&self.prefs);
                 }
             }
             Msg::SfxVolume(v) => {
-                if let Ok(v) = v.parse::<f64>() {
+                if let Some(v) = kit::json::read::<f64>(&v) {
                     self.prefs.sfx_vol = v.clamp(0.0, 1.0);
                     store::store_volume(cx, "dr.sfxVol", self.prefs.sfx_vol);
                     self.fx.levels(&self.prefs);
@@ -392,7 +392,7 @@ impl Game for Rift {
             Msg::Poll(at) => self.poll_lobbies(at, cx),
             Msg::Quickplay => self.quickplay(cx),
             Msg::Public(v) => self.net.public = v == "true",
-            Msg::Code(v) => self.net.code = v.to_uppercase().chars().take(6).collect(),
+            Msg::Code(v) => self.net.code = keys::upper(&v).chars().take(6).collect(),
             Msg::Create => self.create(cx),
             Msg::JoinCode => {
                 let code = self.net.code.clone();

@@ -356,8 +356,8 @@ impl Rift {
                         }
                         div class="drm-head__end" {
                             div class="drm-label justify-end" { (t.s("menu-difficulty", "Difficulty")) }
-                            div class="drm-row__name" style={ "color: " (color_of(level)) } {
-                                (level_name(level).to_uppercase())
+                            div class="drm-row__name" style={ "color: " (color_of(level)) "; text-transform: uppercase" } {
+                                (level_name(level))
                             }
                         }
                     }

@@ -84,8 +84,26 @@ impl Bindings {
     }
 }
 
+/// `toLowerCase`, by script in the browser: the library's tables of letters are large.
+#[cfg(target_arch = "wasm32")]
+pub fn lower(word: &str) -> String {
+    js_sys::JsString::from(word).to_lower_case().into()
+}
+#[cfg(target_arch = "wasm32")]
+pub fn upper(word: &str) -> String {
+    js_sys::JsString::from(word).to_upper_case().into()
+}
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lower(word: &str) -> String {
+    word.to_lowercase()
+}
+#[cfg(not(target_arch = "wasm32"))]
+pub fn upper(word: &str) -> String {
+    word.to_uppercase()
+}
+
 pub fn normalize(key: &str) -> String {
-    if key.encode_utf16().count() == 1 { key.to_lowercase() } else { key.to_owned() }
+    if key.encode_utf16().count() == 1 { lower(key) } else { key.to_owned() }
 }
 
 pub fn label(key: &str) -> String {
@@ -97,7 +115,7 @@ pub fn label(key: &str) -> String {
         "ArrowRight" => "→",
         "Escape" => "Esc",
         "Control" => "Ctrl",
-        _ if key.encode_utf16().count() == 1 => return key.to_uppercase(),
+        _ if key.encode_utf16().count() == 1 => return upper(key),
         _ => key,
     }
     .to_owned()
