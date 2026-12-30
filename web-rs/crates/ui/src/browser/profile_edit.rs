@@ -402,7 +402,8 @@ fn show(initial: Initial) {
     let (cancel, reset_flag, done) = owner.with(|| {
         (StoredValue::new_local(ask.clone()), StoredValue::new_local(reset), StoredValue::new_local(held.clone()))
     });
-    let look = Look { described: false, ..Look::new(LOOK) };
+    // Focus on the dialog itself: on a control it scrolled the heading out of sight as the editor opened.
+    let look = Look { described: false, focus_self: true, ..Look::new(LOOK) };
     let dialog = Dialog::view(look, move || editor(form, was, stored, cancel, done, reset_flag), || {});
     let Some(dialog) = dialog else { return };
     named(&dialog);
