@@ -20,6 +20,7 @@ import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -34,6 +35,15 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
+  /** For an app that is not under `features/` yet: what its `feature.ts` would say. */
+  app?: { path: string; namespaces: string[] };
+  /** Only members are drawn it; anybody else gets React's, which sends them to sign in. */
+  members?: boolean;
+  /**
+   * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
+   * title of a page kept out of the index, as its React route says it; without it the page has the catalog's head.
+   */
+  pages?: { path: string; noindex?: string; fonts?: boolean }[];
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -106,9 +116,11 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
 
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
-  const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
-    default: FeatureManifest;
-  };
+  const feature = own.app
+    ? { basePath: own.app.path, namespaces: own.app.namespaces, kind: 'app' as const }
+    : (
+        (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as { default: FeatureManifest }
+      ).default;
   const root: HeadInput = {
     meta: ROOT_META,
     links: [...ROOT_LINKS],
@@ -116,10 +128,16 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
+  const listed = feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    head: renderHead([root, listed]),
+    members: own.members ?? false,
+    pages: (own.pages ?? []).map(({ path, noindex }) => ({
+      path,
+      head: renderHead([root, noindex ? noindexHead(noindex) : listed]),
+    })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
