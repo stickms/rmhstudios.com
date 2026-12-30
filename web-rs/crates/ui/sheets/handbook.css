@@ -36,7 +36,7 @@
 .hb-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
 .hb-actions--end{justify-content:flex-end}
 .hb-note{color:var(--site-text-muted);font-size:15px;line-height:1.5;max-width:68ch}
-.hb-none{display:grid;justify-items:start;gap:.5rem;padding-block:1.5rem}
+.hb-none{display:grid;justify-items:center;text-align:center;gap:.5rem;padding-block:1.5rem}
 .hb-none p{max-width:52ch}
 .hb-link{display:inline-flex;align-items:center;min-height:44px;color:var(--site-text);text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .hb-pick{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;min-height:44px;padding-block:.5rem;border-block-end:1px solid var(--lq-rule,var(--site-border))}
@@ -45,7 +45,7 @@
 /* ── The contents ── */
 .hb-contents li{border-block-end:1px solid var(--lq-rule,var(--site-border))}
 .hb-entry{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:0 clamp(.75rem,3cqi,2rem);padding-block:clamp(.75rem,2.5cqi,1.5rem);color:var(--site-text)}
-.hb-entry__no{grid-row:span 2;align-self:start;font:620 clamp(2rem,7cqi,4.5rem)/1 var(--site-font-display);color:var(--patch-ink);font-variant-numeric:tabular-nums}
+.hb-entry__no{grid-row:span 2;align-self:start;font:620 clamp(2rem,7cqi,4.5rem)/1 var(--site-font-display);color:var(--patch-ink)}
 .hb-entry__title{font:620 clamp(1.35rem,4cqi,2.4rem)/1.2 var(--site-font-display);overflow-wrap:anywhere}
 .hb-entry:hover .hb-entry__title bdi{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .hb-entry__when{font-size:14px;color:var(--site-text-muted)}
