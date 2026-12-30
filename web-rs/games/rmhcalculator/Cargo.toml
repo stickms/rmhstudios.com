@@ -13,6 +13,13 @@ kit = { path = "../kit" }
 maud.workspace = true
 serde.workspace = true
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
 [dev-dependencies]
 serde_json.workspace = true
 
