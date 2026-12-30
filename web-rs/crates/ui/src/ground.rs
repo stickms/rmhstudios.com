@@ -27,6 +27,7 @@ pub fn of(path: &str) -> Option<Ground> {
     let first = path.split('/').nth(1).unwrap_or_default();
     let set = match (first, path) {
         ("", _) => "home",
+        ("admin", _) => "admin",
         ("games", _) => "games",
         ("news", _) => "news",
         ("blog", _) => "blog",

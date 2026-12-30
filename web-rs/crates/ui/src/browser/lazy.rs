@@ -18,6 +18,13 @@ use crate::islands::dialogs;
 type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
 type Loaded<T> = Result<T, SplitLoaderError>;
 
+/// The admin desk: what its buttons and forms send, its queues, tables and index.
+#[wasm_split(admin, fallible)]
+pub fn admin() -> Loaded<()> {
+    super::admin::attach();
+    Ok(())
+}
+
 /// The home feed's composer.
 #[wasm_split(compose, fallible)]
 pub fn composer_row() -> Loaded<()> {
