@@ -223,12 +223,16 @@ export function startSpace(): void {
     return wide.matches ? (side ? -1 : 1) * 5 : -9;
   };
   const main = () => document.querySelector<HTMLElement>('main');
+  /** Explore's sky is in the page and as wide as the window. What is turned holds what is placed in it: the sky shrank to
+   * the page's column, with an edge down the sidebar. That page only fades. */
+  const skied = (el: HTMLElement) => Boolean(el.querySelector('.xn-canvas'));
   /** What stands beside the page and goes with it, in its own place. */
   const beside = () => [...document.querySelectorAll<HTMLElement>('.site-margin, .altimeter')];
 
   /** No page came: this one is still here. */
   function stay(): void {
     waiting = false;
+    document.querySelector('.site-shell')?.removeAttribute('data-sky');
     for (const { move } of leaving) move.cancel();
     leaving = [];
     rest(mine);
@@ -244,9 +248,14 @@ export function startSpace(): void {
     inks = inksOf();
     // A place whose colour is known opens at once, under the hand: the page that leaves goes away over it. One that comes
     // back scrolled (`top`) has its space elsewhere.
-    const set = setOf(new URL(url).pathname);
-    const next = set && inksOf(set);
-    if (next && next.ground !== (drops.at(-1) ?? inks).ground) pour(next, top ? undefined : set);
+    const path = new URL(url).pathname;
+    const set = setOf(path);
+    // Explore opens on its sky, which has a colour of its own, and words in another ink (site-shell.css): in the page's
+    // pale ground first, the whole window flashed.
+    const sky = path === '/explore' && !new URL(url).search && !top;
+    const next = set && { ...inksOf(set), ...(sky && { ground: 'var(--nebula-deep-3)' }) };
+    if (next && next.ground !== (drops.at(-1) ?? inks).ground) pour(next, top || sky ? undefined : set);
+    document.querySelector('.site-shell')?.toggleAttribute('data-sky', sky);
     // The drop is the answer to the press. The page follows in the next frame, when the browser has made it a layer.
     requestAnimationFrame(() => {
       if (waiting && next?.ground !== inks.ground && !turned.has(mine)) turn(mine, false);
@@ -274,7 +283,8 @@ export function startSpace(): void {
     const from = Number(getComputedStyle(el).opacity);
     if (from <= DIM) return;
     const deg = arm(el) * way * -0.7;
-    const turning = (opacity: number) => ({ transform: `rotate(${deg * (1 - opacity)}deg)`, opacity });
+    const turning = (opacity: number) =>
+      skied(el) ? { opacity } : { transform: `rotate(${deg * (1 - opacity)}deg)`, opacity };
     for (const [one, seen] of [
       [el, turning] as const,
       ...beside().map((side) => [side, (opacity: number) => ({ opacity })] as const),
@@ -339,6 +349,7 @@ export function startSpace(): void {
     for (const { move } of leaving) move.cancel();
     leaving = [];
     waiting = false;
+    document.querySelector('.site-shell')?.removeAttribute('data-sky');
     // A page's own space comes before what lingers.
     let now = spaces()[0];
     if (!now) return letPast();
@@ -381,9 +392,11 @@ export function startSpace(): void {
     if (!el) return moves.forEach((move) => move.play());
     const deg = arm(el) * way;
     const how = { duration: IN, easing: REST, fill: 'backwards' } as const;
-    const swing = el.animate([{ transform: `rotate(${deg}deg)` }, { transform: 'none' }], how);
-    swing.onfinish = () => el.style.removeProperty('transform-origin');
-    moves.push(swing);
+    if (!skied(el)) {
+      const swing = el.animate([{ transform: `rotate(${deg}deg)` }, { transform: 'none' }], how);
+      swing.onfinish = () => el.style.removeProperty('transform-origin');
+      moves.push(swing);
+    }
     for (const side of [el, ...beside()])
       moves.push(
         side.animate([{ opacity: 0 }, { opacity: 1 }], {

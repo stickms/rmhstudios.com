@@ -620,10 +620,12 @@
   [dir='rtl'] .globe-nav__water--rest {
     inset-inline: calc(var(--globe-r) - var(--globe-x)) auto;
   }
-  /* Explore's sky fills the window, and the globe stands in it. */
+  /* Explore's sky fills the window, and the globe stands in it; in the dusk that goes over it too (lib/orbit-dusk.ts). */
+  .site-shell[data-dusk] .globe-nav,
   .site-shell__frame:has(.xn) .globe-nav {
     z-index: 1;
   }
+  .site-shell[data-dusk] .site-sidebar__inner,
   .site-shell__frame:has(.xn) .site-sidebar__inner {
     z-index: 2;
   }

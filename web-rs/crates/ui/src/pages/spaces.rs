@@ -234,7 +234,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         let group = use_t("c-groupcall");
         let words = serde_json::json!({
             "empty": group.s("voice-room-empty", "No one is talking yet"),
-            "one": group.s("participants", "{{count}} person"),
+            "one": group.s("participants_one", "{{count}} person"),
             "many": group.s("participants_other", "{{count}} people"),
             "in": group.s("voice-room-joined", "You're in"),
             "join": group.s("join-voice", "Join voice"),

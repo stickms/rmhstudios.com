@@ -226,8 +226,9 @@
   .site-sidebar__inner > * {
     pointer-events: auto;
   }
-  /* On Explore's sky, and while its dusk stands over a page (lib/orbit-dusk.ts), the words take the sky's ink. */
-  .site-shell[data-dusk] .site-sidebar__inner,
+  /* On Explore's sky, as it opens (lib/planet/space/space.ts), and while its dusk stands over a page (lib/orbit-dusk.ts),
+     the words take the sky's ink. */
+  .site-shell:is([data-sky], [data-dusk]) .site-sidebar__inner,
   .site-shell__frame:has(.xn) .site-sidebar__inner {
     --site-text: var(--nebula-ink-strong);
     --site-text-muted: var(--nebula-ink-soft);
