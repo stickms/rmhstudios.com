@@ -19,7 +19,7 @@ pub mod sound;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Start};
+pub use cx::{Answer, Cx, Edit, Effect, Hands, Key, Live, Piece, Start};
 pub use maud::{Html, html};
 pub use words::{T, number, use_t};
 

@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
+use crate::cx::{Answer, Cx, Edit, Effect, Hands, Hear, Hub, Key, Line, Live, Piece, Start, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::{Game, act};
@@ -33,6 +33,8 @@ pub struct Stage<G: Game> {
     pub gone: Option<String>,
     /// What the game last put on the clipboard.
     pub copied: Option<String>,
+    /// Answers still coming, by slot: the path, what was sent and who hears.
+    pub streams: std::collections::BTreeMap<u8, (String, String, Hear<G::Msg, Piece>)>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
     /// Events that went out, with their data as JSON.
@@ -56,6 +58,7 @@ impl<G: Game> Stage<G> {
             stored: start.kept,
             gone: None,
             copied: None,
+            streams: Default::default(),
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
@@ -82,7 +85,22 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
-                Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Stream { slot, path, body, hear } => drop(self.streams.insert(slot, (path, body, hear))),
+                Effect::Stop(slot) => drop(self.streams.remove(&slot)),
+                Effect::Edit { holds, edit, then, .. } => {
+                    let now = match edit {
+                        Edit::Insert(text) => holds + &text,
+                        Edit::Backspace => {
+                            let mut now = holds;
+                            now.pop();
+                            now
+                        }
+                        Edit::Clear => String::new(),
+                        Edit::End(text) => text,
+                    };
+                    self.waits.push((self.now, then(now)));
+                }
+                Effect::Focus(_) | Effect::Vibrate(_) | Effect::Reveal(_) => {}
             }
         }
         self.html = self.game.view().into_string();
@@ -107,6 +125,17 @@ impl<G: Game> Stage<G> {
         let mut cx = self.cx();
         self.game.update(msg, &mut cx);
         self.after(cx);
+    }
+
+    /// A piece of the answer in `slot` arrives. False if nothing is coming there.
+    pub fn piece(&mut self, slot: u8, piece: Piece) -> bool {
+        let Some((_, _, hear)) = self.streams.get(&slot) else { return false };
+        let msg = hear(piece.clone());
+        if !matches!(piece, Piece::Text(_)) {
+            self.streams.remove(&slot);
+        }
+        self.send(msg);
+        true
     }
 
     /// Lets time pass: what waited for it comes in order.

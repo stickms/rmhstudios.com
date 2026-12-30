@@ -3,6 +3,7 @@
 mod audio;
 mod canvas;
 mod dom;
+mod field;
 pub(crate) mod hub;
 mod net;
 mod report;
@@ -55,6 +56,7 @@ struct Stage<G: Game> {
     hands: RefCell<Hands>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
+    field: field::Kept,
 }
 
 fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
@@ -91,6 +93,7 @@ pub fn run<G: Game>() {
         hands: RefCell::default(),
         hub,
         line: RefCell::default(),
+        field: field::Kept::default(),
     });
     stage.carry(cx);
     stage.show();
@@ -165,6 +168,14 @@ impl<G: Game> Stage<G> {
                 }
                 Effect::Leave => self.leave(),
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
+                Effect::Stream { slot, path, body, hear } => field::stream(self, slot, path, body, hear),
+                Effect::Stop(slot) => self.field.stop(slot),
+                Effect::Edit { into, edit, focus, then, .. } => {
+                    if let Some(now) = field::edit(into, &edit, focus) {
+                        self.send(then(now));
+                    }
+                }
+                Effect::Reveal(selector) => field::reveal(selector),
             }
         }
     }
@@ -188,12 +199,15 @@ impl<G: Game> Stage<G> {
             let game = self.game.borrow();
             (game.view().into_string(), game.moving(), game.playing())
         };
+        let stuck = field::stuck(&self.root);
         diff::update(&Real, &self.root, &self.html.borrow(), &html);
+        field::stick(&stuck);
         let dialog = html.contains("aria-modal=\"true\"");
         self.html.replace(html);
         self.mind(dialog);
         self.wake.set(playing);
         self.draw();
+        field::measure(self);
         if moving && !self.running.replace(true) {
             self.next_frame();
         }
@@ -314,6 +328,7 @@ impl<G: Game> Stage<G> {
     }
 
     fn listen(self: &Rc<Self>) {
+        field::listen(self);
         // First, so that a message knows the press it comes from.
         if G::CANVAS {
             self.mind_hands();
@@ -375,6 +390,9 @@ impl<G: Game> Stage<G> {
     }
 
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
+        if field::key(self, event) {
+            return;
+        }
         if event.default_prevented() || event.meta_key() || event.ctrl_key() || event.alt_key() {
             return;
         }

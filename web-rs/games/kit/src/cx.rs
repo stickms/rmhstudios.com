@@ -28,7 +28,28 @@ pub enum Live {
 }
 
 /// What a `Live` becomes in the game.
-pub type Hear<M> = Box<dyn Fn(Live) -> M>;
+pub type Hear<M, Of = Live> = Box<dyn Fn(Of) -> M>;
+
+/// A piece of an answer that comes in pieces ([`Cx::stream`]).
+#[derive(Clone, Debug)]
+pub enum Piece {
+    Text(String),
+    /// All of it has come.
+    End,
+    /// It was no answer (the status and what was said), or broke off (status 0).
+    Refused(Answer),
+}
+
+/// What is written into a `textarea`, at its caret ([`Cx::edit`]).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Edit {
+    Insert(String),
+    Backspace,
+    /// Empties it, so that undo brings the text back.
+    Clear,
+    /// Sets the whole text, with the caret at its end.
+    End(String),
+}
 /// A connection that events go out on.
 pub trait Line {
     fn emit(&self, name: &str, data: &str);
@@ -149,6 +170,23 @@ pub enum Effect<M> {
     Join(String, Hear<M>, Open),
     Emit(String, String),
     Leave,
+    Stream {
+        slot: u8,
+        path: String,
+        body: String,
+        hear: Hear<M, Piece>,
+    },
+    Stop(u8),
+    Edit {
+        /// The field, by a selector.
+        into: &'static str,
+        /// What it holds, for a test, which has no caret.
+        holds: String,
+        edit: Edit,
+        focus: bool,
+        then: Box<dyn FnOnce(String) -> M>,
+    },
+    Reveal(&'static str),
 }
 
 pub struct Cx<M> {
@@ -248,6 +286,35 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// `POST` whose answer is heard as it comes. Each `slot` has one at a time.
+    pub fn stream(&mut self, slot: u8, path: &str, body: &impl Serialize, hear: impl Fn(Piece) -> M + 'static) {
+        if let Some(body) = json::write(body) {
+            self.effects.push(Effect::Stream { slot, path: path.into(), body, hear: Box::new(hear) });
+        }
+    }
+
+    /// Nothing more is heard of the slot's stream.
+    pub fn stop(&mut self, slot: u8) {
+        self.effects.push(Effect::Stop(slot));
+    }
+
+    /// Writes into the `textarea` a selector finds, which `holds` this, and says what it holds then.
+    pub fn edit(
+        &mut self,
+        into: &'static str,
+        holds: &str,
+        edit: Edit,
+        focus: bool,
+        then: impl FnOnce(String) -> M + 'static,
+    ) {
+        self.effects.push(Effect::Edit { into, holds: holds.into(), edit, focus, then: Box::new(then) });
+    }
+
+    /// Scrolls the element a selector finds into view, if it is not.
+    pub fn reveal(&mut self, selector: &'static str) {
+        self.effects.push(Effect::Reveal(selector));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

@@ -72,6 +72,15 @@ impl Page for Real {
         let on: &Element = on.unchecked_ref();
         let _ = on.set_attribute(name, value);
         // A field shows what it holds, which its attribute only began.
+        if name == "data-value" {
+            if let Some(field) = on.dyn_ref::<web_sys::HtmlTextAreaElement>() {
+                if field.value() != value {
+                    field.set_value(value);
+                }
+            } else if let Some(field) = on.dyn_ref::<web_sys::HtmlSelectElement>() {
+                field.set_value(value);
+            }
+        }
         if let Some(field) = on.dyn_ref::<HtmlInputElement>() {
             match name {
                 "value" if field.value() != value => field.set_value(value),
