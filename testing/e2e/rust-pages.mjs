@@ -373,6 +373,8 @@ const STORIES = {
       await page.goto(`${BASE}/library`, { waitUntil: 'commit' });
       await page.waitForSelector('h1');
       await story('on the next page', true);
+      // Its script is let in before it is left: Firefox reports one that is cut off as an error.
+      await page.waitForTimeout(1500);
       // Day by hand is Day, and as we drew it.
       await page.evaluate(() => localStorage.setItem('rmh-appearance-night', String(-Date.now() - 6e4)));
       await page.goto(`${BASE}/library`);
