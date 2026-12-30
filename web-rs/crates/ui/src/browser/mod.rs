@@ -37,6 +37,7 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deck;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -446,6 +447,9 @@ fn parts() {
     }
     if has("[data-practice]") {
         fetch(lazy::practice());
+    }
+    if has("[data-deck-page], [data-deck-editor]") {
+        fetch(lazy::deck());
     }
     if has("[data-review]") {
         fetch(lazy::review());

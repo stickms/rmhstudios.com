@@ -67,7 +67,7 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 ### What React still draws
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
-path is in neither, React answers. That is every other full-screen game and app, a study deck's page and editor,
+path is in neither, React answers. That is every other full-screen game and app,
 `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
@@ -83,6 +83,7 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | `/wager/:id`            | A member who shut themselves out of money games                                                                                                                   | `wager.rs`           |
 | `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                  | `trade.rs`           |
 | `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                  | `news_article.rs`    |
+| `/study/:deckId/edit`     | A reader who may not edit (React's 404), `?tool=` (the way to the mask editor and the sound recorder), and a deck that has a picture-occlusion card or a card with a sound | `deck.rs`                       |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.

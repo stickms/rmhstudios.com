@@ -52,6 +52,7 @@ pub enum Icon {
     CircleQuestionMark,
     CircleStop,
     Clapperboard,
+    ClipboardCheck,
     ClipboardPaste,
     Clock,
     CloudOff,
@@ -157,6 +158,7 @@ pub enum Icon {
     Merge,
     MessageCircle,
     MessageSquare,
+    MessageSquarePlus,
     MessageSquareQuote,
     MessageSquareText,
     MessageSquareWarning,
@@ -475,6 +477,10 @@ impl Icon {
             Icon::Clapperboard => (
                 r#"lucide lucide-clapperboard"#,
                 r#"<path d="m12.296 3.464 3.02 3.956"></path><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"></path><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="m6.18 5.276 3.1 3.899"></path>"#,
+            ),
+            Icon::ClipboardCheck => (
+                r#"lucide lucide-clipboard-check"#,
+                r#"<rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path>"#,
             ),
             Icon::ClipboardPaste => (
                 r#"lucide lucide-clipboard-paste"#,
@@ -895,6 +901,10 @@ impl Icon {
             Icon::MessageSquare => (
                 r#"lucide lucide-message-square"#,
                 r#"<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path>"#,
+            ),
+            Icon::MessageSquarePlus => (
+                r#"lucide lucide-message-square-plus"#,
+                r#"<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path><path d="M12 8v6"></path><path d="M9 11h6"></path>"#,
             ),
             Icon::MessageSquareQuote => (
                 r#"lucide lucide-message-square-quote"#,

@@ -87,6 +87,9 @@ const MEMBER = [
   ['/study/review', '/study'],
   ['/account/connect', '/reset-password'],
   ['/reset-password', '/oauth/consent'],
+  // A deck that is not there is drawn like any deck: the move to it and back is what is proven.
+  ['/study', '/study/none'],
+  ['/study/none', '/study'],
   ['/follows', '/rings'],
   ['/rings', '/series'],
   ['/series', '/saves'],

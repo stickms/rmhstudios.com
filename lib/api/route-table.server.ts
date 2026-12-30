@@ -1263,6 +1263,7 @@ import { route as r_lib_study_api_study_decks_id_updates } from '@/lib/study/api
 import { route as r_lib_study_api_study_folders } from '@/lib/study/api/study.folders.server';
 import { route as r_lib_study_api_study_folders_id } from '@/lib/study/api/study.folders.$id.server';
 import { route as r_lib_study_api_study_highlight_cards } from '@/lib/study/api/study.highlight-cards.server';
+import { route as r_lib_study_api_study_import_preview } from '@/lib/study/api/study.import-preview.server';
 import { route as r_lib_study_api_study_marketplace } from '@/lib/study/api/study.marketplace.server';
 import { route as r_lib_study_api_study_reminders } from '@/lib/study/api/study.reminders.server';
 import { route as r_lib_study_api_study_review } from '@/lib/study/api/study.review.server';
@@ -2711,6 +2712,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_study_api_study_folders, // /api/study/folders
   r_lib_study_api_study_folders_id, // /api/study/folders/$id
   r_lib_study_api_study_highlight_cards, // /api/study/highlight-cards
+  r_lib_study_api_study_import_preview, // /api/study/import-preview
   r_lib_study_api_study_marketplace, // /api/study/marketplace
   r_lib_study_api_study_reminders, // /api/study/reminders
   r_lib_study_api_study_review, // /api/study/review

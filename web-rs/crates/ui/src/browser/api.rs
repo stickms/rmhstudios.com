@@ -150,7 +150,7 @@ async fn in_words(said: &Value) -> Option<String> {
 }
 
 /// A moment as the reader writes it, where the reader is (`formatDateTime`).
-fn moment(at: &str, lang: &str) -> Option<String> {
+pub(super) fn moment(at: &str, lang: &str) -> Option<String> {
     let at = js_sys::Date::new(&at.into());
     if at.get_time().is_nan() {
         return None;

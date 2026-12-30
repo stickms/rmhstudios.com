@@ -20,6 +20,8 @@ pub mod community_mod;
 pub mod compose;
 pub mod connections;
 pub mod count;
+pub mod deck;
+pub mod deck_form;
 pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;

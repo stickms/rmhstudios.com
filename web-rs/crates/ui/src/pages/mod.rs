@@ -27,6 +27,7 @@ mod create_manage;
 mod create_personas;
 mod create_submit;
 mod credits;
+mod deck;
 mod developer;
 mod developer_explorer;
 mod developer_webhooks;
@@ -1715,6 +1716,35 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/study/:deckId",
+        route: "/_site/study/$deckId",
+        sheet: Some(concat!(
+            include_str!("../../sheets/study.css"),
+            include_str!("../../sheets/review.css"),
+            include_str!("../../sheets/deck.css")
+        )),
+        title: "Deck | RMHStudy",
+        description: "A flashcard deck on RMHStudy that only its owner can open.",
+        script: true,
+        parts: &["deck"],
+        asks: Some(deck::asks),
+        member_asks: Some(deck::member_asks),
+        then: Some(deck::then),
+        draw: deck::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId/edit",
+        route: "/_site/study/$deckId_/edit",
+        sheet: Some(concat!(include_str!("../../sheets/study.css"), include_str!("../../sheets/deck.css"))),
+        title: "Edit deck | RMHStudy",
+        parts: &["deck"],
+        member_asks: Some(deck::asks),
+        then: Some(deck::then),
+        draw: deck::draw_editor,
+        ..PAGE
+    },
+    Page {
         path: "/communities",
         route: "/_site/communities",
         title: "Communities | RMH Studios",
@@ -3197,6 +3227,7 @@ pub static PARTS: &[Page] = &[
         draw: library_playlist::part,
         ..PAGE
     },
+    Page { path: "/api/rs/study-deck", asks: Some(deck::asks), then: Some(deck::then), draw: deck::again, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
