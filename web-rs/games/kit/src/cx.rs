@@ -128,7 +128,14 @@ impl Answer {
 
 pub type Then<M> = Box<dyn FnOnce(Answer) -> M>;
 
+/// Sends the game a message, whenever a job has something to say.
+pub type Send<M> = std::rc::Rc<dyn Fn(M)>;
+/// What a game does in the browser with its own hands ([`Cx::run`]).
+pub type Job<M> = Box<dyn FnOnce(Send<M>)>;
+
 pub enum Effect<M> {
+    /// Browser work the kit has no name for.
+    Run(Job<M>),
     /// A message after so many milliseconds.
     Later(f64, M),
     Ask {
@@ -242,6 +249,12 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// Does what the kit has no effect for (a file, an audio graph, storage of the app's own, a drag), after the
+    /// message. The job keeps `send` for as long as it likes. A headless test does not run it.
+    pub fn run(&mut self, job: impl FnOnce(Send<M>) + 'static) {
+        self.effects.push(Effect::Run(Box::new(job)));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

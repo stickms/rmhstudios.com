@@ -156,6 +156,15 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Run(job) => {
+                    let stage = self.clone();
+                    // A message sent from inside the job waits for the one that began it.
+                    let send: Rc<dyn Fn(G::Msg)> = Rc::new(move |msg| {
+                        let stage = stage.clone();
+                        after(0.0, move || stage.send(msg));
+                    });
+                    job(send);
+                }
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }

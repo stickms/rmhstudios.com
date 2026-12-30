@@ -75,7 +75,7 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
-                Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Focus(_) | Effect::Vibrate(_) | Effect::Run(_) => {}
             }
         }
         self.html = self.game.view().into_string();
