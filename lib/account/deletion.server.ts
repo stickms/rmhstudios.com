@@ -26,6 +26,7 @@
  * tries unprompted. See {@link cancelDeletion} for the call site.
  */
 
+import { deleteSaves, saveKeysOf } from '@/lib/worlds/saves.server';
 import { deckFolderErasureOps } from '@/lib/study/folders.server';
 import { cardSoundErasureOps, deleteMemberCardSoundObjects } from '@/lib/study/card-sound.server';
 import { groupMentionErasureOps } from '@/lib/group-chat/mentions.server';
@@ -434,6 +435,9 @@ export async function anonymizeAccount(userId: string): Promise<void> {
   const accountRow = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   const accountEmail = accountRow && typeof accountRow.email === 'string' ? accountRow.email : null;
 
+  // Hosted worlds: the stored saves of the member's own worlds, read before the rows that name them go.
+  const worldSaveKeys = await saveKeysOf(userId);
+
   await db.$transaction([
     // 1. Destroy every way to authenticate as this account. Re-run safe: by the
     //    time the sweep fires these are usually already gone (the schedule step
@@ -443,6 +447,19 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     db.passkey.deleteMany({ where: { userId } }),
     //    Two-step verification: the encrypted authenticator secret and backup codes.
     db.twoFactor.deleteMany({ where: { userId } }),
+    //    Sign in with RMH Studios: every app the account is signed in to, and what it allowed them.
+    db.oauthAccessToken.deleteMany({ where: { userId } }),
+    db.oauthRefreshToken.deleteMany({ where: { userId } }),
+    db.oauthConsent.deleteMany({ where: { userId } }),
+    // Hosted worlds: their own go with everybody's place in them (members and saves cascade). In the worlds of others
+    // they are no longer a member, and a save they wrote as host no longer names them.
+    db.hostedWorld.deleteMany({ where: { ownerId: userId } }),
+    db.hostedWorldMember.deleteMany({ where: { userId } }),
+    db.hostedWorldSave.updateMany({ where: { byId: userId }, data: { byId: null } }),
+    db.hostedWorld.updateMany({
+      where: { hostId: userId },
+      data: { hostId: null, hostKey: null, leaseUntil: null, playerIds: [], direct: [] },
+    }),
     db.pushSubscription.deleteMany({ where: { userId } }),
     // 1b. Credentials and outbound access that live in their own tables. The user row is anonymised,
     //     not removed, so their `onDelete: Cascade` never fires and each of these would otherwise stay
@@ -971,6 +988,8 @@ export async function anonymizeAccount(userId: string): Promise<void> {
   await deleteMemberCardSoundObjects(userId).catch(() => {});
   // s10-19 erasure-follows (listing photo objects, after the transaction)
   await deleteMemberListingImageObjects(userId, listingImageUrls).catch(() => {});
+
+  await deleteSaves(worldSaveKeys);
 
   // Sprint 15 after the transaction (docs/autonomous/sprint-15/plan.md §Anchors)
   // s15-18 s13-gaps

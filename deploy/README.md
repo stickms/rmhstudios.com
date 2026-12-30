@@ -580,6 +580,24 @@ Horizontal scaling of the realtime hubs would need sticky sessions plus a shared
 backplane first — see the scalability audit in
 [`../docs/archive/2026/scalability-audit-2026-07-17.md`](../docs/archive/2026/scalability-audit-2026-07-17.md).
 
+## Enabling the crossing (hosted worlds)
+
+Worlds of a game that players host in turn ([contract](../docs/hosted-worlds.md)) need a small UDP service, so that
+players behind home routers reach each other. Without it the site works, and a world can be joined only where the host's
+router opens a port by itself (UPnP) or on one network.
+
+1. Open UDP 24600 to 24728 to the internet, in the firewall of the machine and of the provider.
+2. Make a DNS name that points at the machine itself, for example `play.rmhstudios.com`, with Cloudflare's proxy **off**
+   ("DNS only"). Cloudflare carries no UDP. Whoever looks that name up learns the machine's own address, which the
+   proxied names hide, so let the firewall take web traffic from Cloudflare only, or give the crossing a machine of its
+   own (it needs nothing but its secret).
+3. Set `CROSSING_SECRET` (`openssl rand -hex 32`) and `CROSSING_HOST` in `.env.production` and deploy, so web reads them.
+4. `docker compose -p rmhstudios-prod --env-file .env.production --profile crossing up -d --no-build crossing`
+
+A deploy does not restart it, so games on it go on. After a change under `server/crossing/` run step 4 again: whoever plays
+through it is back in the world within half a minute. `curl http://127.0.0.1:24600/health` on the machine says how many hosts
+and lines there are.
+
 ## Enabling RMexcHange (rmx-server)
 
 The exchange has one switch: a non-empty `RMX_INTERNAL_SECRET=<a long random string>` in `.env.production`. Web and

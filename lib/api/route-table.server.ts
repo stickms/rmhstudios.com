@@ -8,6 +8,8 @@
  * letter of their path: adding an endpoint changes only its own lines.
  */
 import type { ApiRoute } from '@/lib/api/route.server';
+import { route as r_lib_auth_api_account_apps } from '@/lib/auth/api/account.apps.server';
+import { route as r_lib_auth_api_account_apps_clientId } from '@/lib/auth/api/account.apps.$clientId.server';
 import { route as r_lib_account_api_account_delete } from '@/lib/account/api/account.delete.server';
 import { route as r_lib_account_api_account_delete_preview } from '@/lib/account/api/account.delete.preview.server';
 import { route as r_lib_account_api_account_export } from '@/lib/account/api/account.export.server';
@@ -1366,9 +1368,26 @@ import { route as r_lib_calendar_api_when_id_lock } from '@/lib/calendar/api/whe
 import { route as r_lib_calendar_api_when_id_respond } from '@/lib/calendar/api/when.$id.respond.server';
 import { route as r_lib_wiki_api_wiki_sso } from '@/lib/wiki/api/wiki.sso.server';
 import { route as r_lib_wishlist_api_wishlist } from '@/lib/wishlist/api/wishlist.server';
+import { route as r_lib_worlds_api_worlds } from '@/lib/worlds/api/worlds.server';
+import { route as r_lib_worlds_api_worlds_id } from '@/lib/worlds/api/worlds.$id.server';
+import { route as r_lib_worlds_api_worlds_id_ban } from '@/lib/worlds/api/worlds.$id.ban.server';
+import { route as r_lib_worlds_api_worlds_id_beat } from '@/lib/worlds/api/worlds.$id.beat.server';
+import { route as r_lib_worlds_api_worlds_id_leave } from '@/lib/worlds/api/worlds.$id.leave.server';
+import { route as r_lib_worlds_api_worlds_id_pass } from '@/lib/worlds/api/worlds.$id.pass.server';
+import { route as r_lib_worlds_api_worlds_id_rest } from '@/lib/worlds/api/worlds.$id.rest.server';
+import { route as r_lib_worlds_api_worlds_id_restore } from '@/lib/worlds/api/worlds.$id.restore.server';
+import { route as r_lib_worlds_api_worlds_id_save } from '@/lib/worlds/api/worlds.$id.save.server';
+import { route as r_lib_worlds_api_worlds_id_saves } from '@/lib/worlds/api/worlds.$id.saves.server';
+import { route as r_lib_worlds_api_worlds_code_code } from '@/lib/worlds/api/worlds.code.$code.server';
+import { route as r_lib_worlds_api_worlds_enter } from '@/lib/worlds/api/worlds.enter.server';
+import { route as r_lib_worlds_api_worlds_join } from '@/lib/worlds/api/worlds.join.server';
+import { route as r_lib_worlds_api_worlds_me } from '@/lib/worlds/api/worlds.me.server';
+import { route as r_lib_worlds_api_worlds_mine } from '@/lib/worlds/api/worlds.mine.server';
 import { route as r_lib_wrapped_api_wrapped } from '@/lib/wrapped/api/wrapped.server';
 
 const API_ROUTES_A: readonly ApiRoute[] = [
+  r_lib_auth_api_account_apps, // /api/account/apps
+  r_lib_auth_api_account_apps_clientId, // /api/account/apps/$clientId
   r_lib_account_api_account_delete, // /api/account/delete
   r_lib_account_api_account_delete_preview, // /api/account/delete/preview
   r_lib_account_api_account_export, // /api/account/export
@@ -2793,6 +2812,21 @@ const API_ROUTES_W: readonly ApiRoute[] = [
   r_lib_calendar_api_when_id_respond, // /api/when/$id/respond
   r_lib_wiki_api_wiki_sso, // /api/wiki/sso
   r_lib_wishlist_api_wishlist, // /api/wishlist
+  r_lib_worlds_api_worlds, // /api/worlds
+  r_lib_worlds_api_worlds_id, // /api/worlds/$id
+  r_lib_worlds_api_worlds_id_ban, // /api/worlds/$id/ban
+  r_lib_worlds_api_worlds_id_beat, // /api/worlds/$id/beat
+  r_lib_worlds_api_worlds_id_leave, // /api/worlds/$id/leave
+  r_lib_worlds_api_worlds_id_pass, // /api/worlds/$id/pass
+  r_lib_worlds_api_worlds_id_rest, // /api/worlds/$id/rest
+  r_lib_worlds_api_worlds_id_restore, // /api/worlds/$id/restore
+  r_lib_worlds_api_worlds_id_save, // /api/worlds/$id/save
+  r_lib_worlds_api_worlds_id_saves, // /api/worlds/$id/saves
+  r_lib_worlds_api_worlds_code_code, // /api/worlds/code/$code
+  r_lib_worlds_api_worlds_enter, // /api/worlds/enter
+  r_lib_worlds_api_worlds_join, // /api/worlds/join
+  r_lib_worlds_api_worlds_me, // /api/worlds/me
+  r_lib_worlds_api_worlds_mine, // /api/worlds/mine
   r_lib_wrapped_api_wrapped, // /api/wrapped
 ];
 

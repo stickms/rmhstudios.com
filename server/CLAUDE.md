@@ -21,6 +21,7 @@ Current production (Docker Compose on the VPS):
 | `ladder-worker` (job cron)                     | **Node** | —                             | `dist-server/server/ladder-worker/index.cjs`           |
 | `medschools-worker` (CycleTrack + Admit + SDN) | **Node** | —                             | `dist-server/server/medschools-worker/index.cjs`       |
 | `jobs` (pg-boss async backbone)                | **Node** | —                             | `dist-server/server/jobs/index.cjs`                    |
+| `crossing` (hosted worlds, own profile)        | **Node** | UDP 24600 to 24728            | `dist-server/server/crossing/index.cjs`                |
 | `status`                                       | **Go**   | 7008                          | `/app/bin/status`                                      |
 | `assets`                                       | **Go**   | 7007                          | `/app/bin/assets`                                      |
 | `minio`                                        | infra    | 9000/9001                     | S3-compatible store                                    |
@@ -427,8 +428,8 @@ the old Node source from git history if a rollback ever needs it.
   bot-worker crons run in `jobs` (D3), so they do (the bot-worker idles without `DEEPSEEK_API_KEY`).
 - **Build order is load-bearing:** `pnpm build`
   =
-  build-vibe-packages → `vite build` → `scripts/build-servers.mjs`, which bundles exactly **7 entrypoints** (socket-server,
-  rmhbox, rmhtube, ladder-worker, medschools-worker, jobs and the `stft.worker` that jobs spawns) into
+  build-vibe-packages → `vite build` → `scripts/build-servers.mjs`, which bundles exactly **8 entrypoints** (socket-server,
+  rmhbox, rmhtube, ladder-worker, medschools-worker, jobs, crossing and the `stft.worker` that jobs spawns) into
   `dist-server/**/*.cjs` with external packages. The image build runs the same script.
 - **Every process has the whole database schema** (`lib/db/schema`, about 60 MB of RSS with the query layer): nothing is
   generated or sliced per service.

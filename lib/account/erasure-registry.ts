@@ -806,6 +806,18 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     decision: 'erase',
     reason: "The member's saved home searches.",
   },
+  HostedWorld: {
+    decision: 'erase',
+    reason: 'Worlds the member owns, with their members and saves (cascade); the stored saves go after the transaction. Where they only hosted, the lease and address are cleared.',
+  },
+  HostedWorldMember: {
+    decision: 'erase',
+    reason: "The member's place in other people's worlds.",
+  },
+  HostedWorldSave: {
+    decision: 'deidentify',
+    reason: "Saves of other people's worlds stay with the world; who hosted when they were written is nulled.",
+  },
   HuntProgress: {
     decision: 'erase',
     reason: "The hunt's finish board orders `durationMs` at read; the row going takes the member off it.",
@@ -1078,6 +1090,22 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     scope: 'rows addressed to the member (userId)',
   },
   NotificationPreference: { decision: 'erase', reason: 'Rule 1: settings only the member sees.' },
+  OauthAccessToken: {
+    decision: 'erase',
+    reason: 'Sign in with RMH Studios: a token an app holds is a way to act as the account.',
+  },
+  OauthClient: {
+    decision: 'keep',
+    reason: 'The apps that offer Sign in with RMH Studios, written from code; no member owns one.',
+  },
+  OauthConsent: {
+    decision: 'erase',
+    reason: 'Which apps the member let sign them in.',
+  },
+  OauthRefreshToken: {
+    decision: 'erase',
+    reason: 'Sign in with RMH Studios: a token an app holds is a way to act as the account.',
+  },
   OfficeHoursConfig: {
     decision: 'erase',
     reason: 'Availability settings (windows go by cascade); bookings others made have their own entry.',

@@ -378,6 +378,7 @@ or just `pnpm check:consistency`, which runs the changed-file subset of all thre
 | 7001      | socket-server (games)                              | Node    | Apache `/socket/`                   |
 | 7676      | rmhbox                                             | Node    | Apache `/rmhbox-ws/`                |
 | 7003      | rmhtube                                            | Node    | Apache `/rmhtube-ws/`               |
+| UDP 24600 to 24728 | crossing, for [hosted worlds](./hosted-worlds.md) (`crossing` profile) | Node | open to the internet, no Apache |
 | 7007      | assets                                             | Go      | internal (Apache off-disk CDN path) |
 | 7008      | status                                             | Go      | dashboard                           |
 | 6379      | redis (LRU cache) · redis-state (durable, dormant) | infra   | internal                            |

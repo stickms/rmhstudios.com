@@ -12,6 +12,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Db } from '@/lib/db';
 import { db } from '@/lib/db.server';
+import { endGrantsOf } from '@/lib/auth/oauth-grants.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
 import { generateWebhookSecret } from '@/lib/webhooks/signature';
@@ -210,6 +211,8 @@ export async function deleteSessionsOf(tx: Db.Tx, userId: string): Promise<numbe
       userId,
     },
   });
+  // Games and other apps signed in with this account hold tokens of their own.
+  await endGrantsOf(tx, userId);
   return count;
 }
 

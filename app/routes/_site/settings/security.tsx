@@ -15,6 +15,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { PasskeyManager } from '@/components/site/PasskeyManager';
 import { SignInMethodsPanel } from '@/components/settings/SignInMethodsPanel';
 import { TwoFactorPanel } from '@/components/settings/TwoFactorPanel';
+import { ConnectedAppsPanel } from '@/components/settings/ConnectedAppsPanel';
 import { SessionManager } from '@/components/site/SessionManager';
 import { SecurityActivityPanel } from '@/components/settings/SecurityActivityPanel';
 import { AccountStandingPanel } from '@/components/moderation/AccountStandingPanel';
@@ -77,6 +78,7 @@ function SecuritySettingsPage() {
             <TwoFactorPanel />
             <PasskeyManager />
             <SessionManager />
+            <ConnectedAppsPanel />
             <SecurityActivityPanel />
             <AccountStandingPanel />
             <RemovalsPanel />

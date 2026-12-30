@@ -133,6 +133,9 @@ vi.mock('@/lib/db.server', () => {
         return { count: 1 };
       }),
     },
+    oauthAccessToken: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    oauthRefreshToken: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    oauthConsent: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     developerApiKey: { findMany: vi.fn(async () => []), updateMany: vi.fn(async () => ({ count: 0 })) },
     scheduledPost: { count: vi.fn(async () => 0) },
     user: { findUnique: vi.fn(async (a: Row) => h.users.get((a.where as Row).id as string) ?? null) },

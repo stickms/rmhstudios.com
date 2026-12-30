@@ -13,6 +13,8 @@ import { db } from '@/lib/db.server';
 import { generateHandle } from '@/lib/handle.server';
 import { getStripeClient } from '@/lib/billing/stripe-client.server';
 import { stripe } from '@better-auth/stripe';
+import { endAllGrants } from '@/lib/auth/oauth-grants.server';
+import { OAUTH_DISABLED_PATHS, oauthPlugins } from '@/lib/auth/oauth-provider.server';
 import { captcha, customSession, emailOTP, twoFactor } from 'better-auth/plugins';
 import { passkey } from '@better-auth/passkey';
 import { getUserTier, invalidateUserTier } from '@/lib/entitlements';
@@ -164,6 +166,7 @@ export const auth = betterAuth({
     '/email-otp/change-email',
     '/email-otp/check-verification-otp',
     ...TWO_FACTOR_DISABLED_PATHS,
+    ...OAUTH_DISABLED_PATHS,
   ],
   baseURL: process.env.BETTER_AUTH_URL,
   // Password-reset tokens are stored hashed (lib/auth/password-reset.server.ts), so a leaked database or backup holds
@@ -273,6 +276,8 @@ export const auth = betterAuth({
       // held behind someone else's wrong passwords.
       await revokeResetLinks(user.id);
       void clearSignInFailures(user.email);
+      // Whoever knew the old password may have signed in to a game with it.
+      await endAllGrants(user.id).catch((err) => console.error('[auth] could not end app sign-ins:', err));
       await startRecoveryHold(user.id, 'password reset by email').catch((err) =>
         console.error('[auth] recovery hold failed:', err),
       );
@@ -582,6 +587,8 @@ export const auth = betterAuth({
           invalidateUserTier(subscription.referenceId),
       },
     }),
+    // Sign in with RMH Studios, for our games and other apps (lib/auth/oauth-provider.server.ts).
+    ...oauthPlugins(),
     customSession(async ({ user, session }) => {
       const tier = await getUserTier(user.id);
       return { user: { ...user, tier }, session };

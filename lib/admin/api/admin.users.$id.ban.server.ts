@@ -1,3 +1,4 @@
+import { endAllGrants } from '@/lib/auth/oauth-grants.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
@@ -81,6 +82,7 @@ export const route = apiRoute('/api/admin/users/$id/ban', {
       }
       // End active sessions so the ban takes effect immediately.
       await db.session.deleteMany({ where: { userId: params.id } }).catch(() => {});
+      await endAllGrants(params.id).catch(() => {});
       // Off the RMH Music Daily boards now, not when their cached lists expire.
       await dropLearnerBoardCaches(params.id, Date.now());
       await logAdminAction(session.user.id, 'user.ban', {

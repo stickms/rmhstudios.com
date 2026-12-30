@@ -12,6 +12,8 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
+| `/api/account/apps` | `GET` | `lib/auth/api/account.apps.server.ts` |
+| `/api/account/apps/:clientId` | `DELETE` | `lib/auth/api/account.apps.$clientId.server.ts` |
 | `/api/account/delete` | `POST` | `lib/account/api/account.delete.server.ts` |
 | `/api/account/delete/preview` | `GET` | `lib/account/api/account.delete.preview.server.ts` |
 | `/api/account/export` | `GET` | `lib/account/api/account.export.server.ts` |

@@ -57,6 +57,26 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/wishlist` | `DELETE` `GET` `POST` | `lib/wishlist/api/wishlist.server.ts` |
 
+## `/api/worlds`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/worlds` | `GET` `POST` | `lib/worlds/api/worlds.server.ts` |
+| `/api/worlds/:id` | `DELETE` `PATCH` | `lib/worlds/api/worlds.$id.server.ts` |
+| `/api/worlds/:id/ban` | `POST` | `lib/worlds/api/worlds.$id.ban.server.ts` |
+| `/api/worlds/:id/beat` | `POST` | `lib/worlds/api/worlds.$id.beat.server.ts` |
+| `/api/worlds/:id/leave` | `POST` | `lib/worlds/api/worlds.$id.leave.server.ts` |
+| `/api/worlds/:id/pass` | `POST` | `lib/worlds/api/worlds.$id.pass.server.ts` |
+| `/api/worlds/:id/rest` | `POST` | `lib/worlds/api/worlds.$id.rest.server.ts` |
+| `/api/worlds/:id/restore` | `POST` | `lib/worlds/api/worlds.$id.restore.server.ts` |
+| `/api/worlds/:id/save` | `GET` `PUT` | `lib/worlds/api/worlds.$id.save.server.ts` |
+| `/api/worlds/:id/saves` | `GET` | `lib/worlds/api/worlds.$id.saves.server.ts` |
+| `/api/worlds/code/:code` | `GET` | `lib/worlds/api/worlds.code.$code.server.ts` |
+| `/api/worlds/enter` | `POST` | `lib/worlds/api/worlds.enter.server.ts` |
+| `/api/worlds/join` | `POST` | `lib/worlds/api/worlds.join.server.ts` |
+| `/api/worlds/me` | `GET` | `lib/worlds/api/worlds.me.server.ts` |
+| `/api/worlds/mine` | `GET` | `lib/worlds/api/worlds.mine.server.ts` |
+
 ## `/api/wrapped`
 
 | Route | Methods | Source |

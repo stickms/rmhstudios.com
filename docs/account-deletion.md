@@ -141,6 +141,9 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `HomeListing` | erase | The member's listings (inquiries and favourites cascade from the listing). |
 | `HomeRoommateProfile` | erase | The member's roommate profile. |
 | `HomeWatch` | erase | The member's saved home searches. |
+| `HostedWorld` | erase | Worlds the member owns, with their members and saves (cascade); the stored saves go after the transaction. Where they only hosted, the lease and address are cleared. |
+| `HostedWorldMember` | erase | The member's place in other people's worlds. |
+| `HostedWorldSave` | deidentify | Saves of other people's worlds stay with the world; who hosted when they were written is nulled. |
 | `HuntProgress` | erase | The hunt's finish board orders `durationMs` at read; the row going takes the member off it. |
 | `KeyboardPreference` | erase | Rule 1: settings only the member sees. |
 | `KeywordAlertHit` | erase | Rule 1: the member's own keyword-alert hits. |
@@ -202,6 +205,9 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `NightrailPlayer` | erase | Per-game player tables and the shared GameStat, erased so a chosen username does not stay on a board (sprint 05 leaderboard-privacy). |
 | `Notification` | erase | Rule 1: notifications addressed to the member (userId); notifications about them sent to others (actorId, onDelete SetNull) stay and render "Deleted user". Scope: rows addressed to the member (userId). |
 | `NotificationPreference` | erase | Rule 1: settings only the member sees. |
+| `OauthAccessToken` | erase | Sign in with RMH Studios: a token an app holds is a way to act as the account. |
+| `OauthConsent` | erase | Which apps the member let sign them in. |
+| `OauthRefreshToken` | erase | Sign in with RMH Studios: a token an app holds is a way to act as the account. |
 | `OfficeHoursConfig` | erase | Availability settings (windows go by cascade); bookings others made have their own entry. |
 | `Passkey` | erase | Every way to authenticate as the account is destroyed first, so a tombstone can never sign in. |
 | `Player` | erase | Per-game player tables and the shared GameStat, erased so a chosen username does not stay on a board (sprint 05 leaderboard-privacy). |
@@ -388,6 +394,7 @@ Kept for a stated reason: a ledger, an audit trail, another member's record, or 
 | `NewsStory` | keep | Rules 2 and 3: published or shared content that other members see stays under "Deleted user" (as posts do); another member's record on it is not ours to remove. |
 | `NightrailTrick` | keep | Rule 3: published content others use stays under "Deleted user". |
 | `NightrailTrickVote` | keep | Rule 2: the member's interaction with someone else's thing, shown to others only as an aggregate (counts go through quiet counts); the row is needed for the aggregate's integrity. |
+| `OauthClient` | keep | The apps that offer Sign in with RMH Studios, written from code; no member owns one. |
 | `PhotoNomination` | keep | Rules 2 and 3: published or shared content that other members see stays under "Deleted user" (as posts do); another member's record on it is not ours to remove. |
 | `PhotoVote` | keep | Rule 2: the member's interaction with someone else's thing, shown to others only as an aggregate (counts go through quiet counts); the row is needed for the aggregate's integrity. |
 | `PileOnGuard` | keep | Rule 4: abuse-prevention guard record, not shown to anyone. |

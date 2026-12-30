@@ -17,6 +17,7 @@
     "server/socket-server/**/*.ts",
     "server/rmhbox/**/*.ts",
     "server/rmhtube/**/*.ts",
+    "server/crossing/**/*.ts",
     "lib/rmhbox/**/*.ts",
     "features/casino/engine/blackjack/logic.ts",
     "lib/lights-out/**/*.ts",

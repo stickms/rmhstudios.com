@@ -213,6 +213,13 @@ export const relations = defineRelations(tables, (r) => ({
     media: r.many.media({ from: r.user.id, to: r.media.userId }),
     passkeys: r.many.passkey({ from: r.user.id, to: r.passkey.userId }),
     twoFactor: r.one.twoFactor({ from: r.user.id, to: r.twoFactor.userId }),
+    oauthClients: r.many.oauthClient({ from: r.user.id, to: r.oauthClient.userId }),
+    oauthRefreshTokens: r.many.oauthRefreshToken({ from: r.user.id, to: r.oauthRefreshToken.userId }),
+    oauthAccessTokens: r.many.oauthAccessToken({ from: r.user.id, to: r.oauthAccessToken.userId }),
+    oauthConsents: r.many.oauthConsent({ from: r.user.id, to: r.oauthConsent.userId }),
+    hostedWorlds: r.many.hostedWorld({ from: r.user.id, to: r.hostedWorld.ownerId }),
+    hostedWorldMembers: r.many.hostedWorldMember({ from: r.user.id, to: r.hostedWorldMember.userId }),
+    hostedWorldSaves: r.many.hostedWorldSave({ from: r.user.id, to: r.hostedWorldSave.byId }),
     pushSubscriptions: r.many.pushSubscription({ from: r.user.id, to: r.pushSubscription.userId }),
     discordWatchAlerts: r.many.discordWatchAlert({ from: r.user.id, to: r.discordWatchAlert.userId }),
     referralsMade: r.many.referral({ from: r.user.id, to: r.referral.referrerId }),
@@ -520,6 +527,33 @@ export const relations = defineRelations(tables, (r) => ({
   },
   twoFactor: {
     user: r.one.user({ from: r.twoFactor.userId, to: r.user.id, optional: false }),
+  },
+  oauthClient: {
+    user: r.one.user({ from: r.oauthClient.userId, to: r.user.id }),
+    consents: r.many.oauthConsent({ from: r.oauthClient.clientId, to: r.oauthConsent.clientId }),
+  },
+  oauthRefreshToken: {
+    user: r.one.user({ from: r.oauthRefreshToken.userId, to: r.user.id, optional: false }),
+  },
+  oauthAccessToken: {
+    user: r.one.user({ from: r.oauthAccessToken.userId, to: r.user.id }),
+  },
+  oauthConsent: {
+    user: r.one.user({ from: r.oauthConsent.userId, to: r.user.id }),
+    client: r.one.oauthClient({ from: r.oauthConsent.clientId, to: r.oauthClient.clientId, optional: false }),
+  },
+  hostedWorld: {
+    owner: r.one.user({ from: r.hostedWorld.ownerId, to: r.user.id, optional: false }),
+    members: r.many.hostedWorldMember({ from: r.hostedWorld.id, to: r.hostedWorldMember.worldId }),
+    saves: r.many.hostedWorldSave({ from: r.hostedWorld.id, to: r.hostedWorldSave.worldId }),
+  },
+  hostedWorldMember: {
+    world: r.one.hostedWorld({ from: r.hostedWorldMember.worldId, to: r.hostedWorld.id, optional: false }),
+    user: r.one.user({ from: r.hostedWorldMember.userId, to: r.user.id, optional: false }),
+  },
+  hostedWorldSave: {
+    world: r.one.hostedWorld({ from: r.hostedWorldSave.worldId, to: r.hostedWorld.id, optional: false }),
+    by: r.one.user({ from: r.hostedWorldSave.byId, to: r.user.id }),
   },
   userStrike: {
     user: r.one.user({ from: r.userStrike.userId, to: r.user.id, optional: false }),
