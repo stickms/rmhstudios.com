@@ -11,6 +11,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CREDIT_KINDS, licencePage } from '@/components/credits/credit-types';
 import { CREDIT_RECORDS, CREDIT_ROWS } from '@/components/credits/credits.gen';
 import { SERVICES, VENTURES } from '@/components/hubs/identities';
+import archive from '@/components/site-history/archive-versions.json';
+import { historyEntries, REPO_URL } from '@/components/site-history/entries';
 import { Scene } from '@/components/hubs/scenes';
 import { Thing } from '@/components/hubs/things';
 import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
@@ -23,6 +25,8 @@ import { RARITY_COLORS, RARITY_ORDER, SHOP_ITEMS } from '@/lib/shop/catalog';
 import { OFFICIAL_ID_PREFIX, OFFICIAL_SITE_THEMES } from '@/lib/themes/official';
 import { getPremiumTheme } from '@/lib/shop/themes';
 import { deriveAppliedTheme } from '@/lib/themes/tokens';
+import { roadmap } from '@/components/roadmap/roadmap-data';
+import { eraKindFor } from '@/components/roadmap/roadmap-model';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
@@ -229,6 +233,29 @@ function store() {
   };
 }
 
+/**
+ * /site-history: the entries of `components/site-history/entries.ts`, each title and line as its key and English, and
+ * where an old version's recording plays (the CDN's player, never this origin).
+ */
+function history() {
+  const origin = (process.env.VITE_CDN_BASE_URL || 'https://cdn.rmhstudios.com').replace(/\/+$/, '');
+  const recorded = new Map(archive.versions.map((v) => [v.id, v]));
+  const heard = ((key: string, options: { defaultValue: string }) => [
+    key,
+    options.defaultValue,
+  ]) as unknown as Parameters<typeof historyEntries>[0];
+  return {
+    repo: REPO_URL,
+    entries: historyEntries(heard).map((entry) => {
+      const old = recorded.get(entry.id);
+      const src = old
+        ? `${origin}/site-archive/play.html?v=${encodeURIComponent(old.id)}&path=${encodeURIComponent(old.path)}`
+        : undefined;
+      return { ...entry, ...(old ? { archive: { src, commit: old.commit } } : {}) };
+    }),
+  };
+}
+
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
 export function pageData(sheets: Record<string, string>) {
   return {
@@ -238,6 +265,9 @@ export function pageData(sheets: Record<string, string>) {
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
+    // /roadmap's line map.
+    roadmap: roadmap.map((era) => ({ ...era, committed: eraKindFor(era.year) === 'committed' })),
+    history: history(),
     store: store(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },

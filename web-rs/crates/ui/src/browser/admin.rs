@@ -1,0 +1,506 @@
+//! The admin desk in the browser (`pages/admin/desk.rs` says what each attribute does): sends what a button or a form
+//! says, asks first where it says to, draws the page again, and keeps queues, tables and the index of pages quick. It
+//! has no words of its own: the server writes them into `[data-dk-words]`, so no other page carries them.
+
+use std::time::Duration;
+
+use leptos::prelude::*;
+use leptos::task::spawn_local;
+use serde_json::{Map, Value};
+use wasm_bindgen::{JsCast, JsValue};
+use web_sys::{Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent};
+
+use super::dom::{all, find, focus, set_attr};
+use super::{api, document, lazy, listen, page_locale, stay, visible, window};
+use crate::address::segment;
+use crate::islands::dialogs::{Confirm, Prompt};
+use crate::islands::toast;
+
+pub fn attach() {
+    let Ok(Some(desk)) = document().query_selector("[data-desk]") else { return };
+    local_times(&desk);
+    let heard = desk.clone();
+    listen(&desk, "click", false, move |event| click(&heard, &event));
+    let heard = desk.clone();
+    listen(&desk, "submit", false, move |event| submit(&heard, &event));
+    let heard = desk.clone();
+    listen(&desk, "input", false, move |event| input(&heard, &event));
+    let heard = desk.clone();
+    listen(&desk, "change", false, move |event| change(&heard, &event));
+    let heard = desk.clone();
+    listen(&document(), "keydown", false, move |event| key(&heard, event.unchecked_ref()));
+    // A page that must stay current draws itself again while it is looked at.
+    if let Some(every) = find::<Element>(&desk, "[data-dk-every]") {
+        let seconds = every.get_attribute("data-dk-every").and_then(|s| s.parse::<u64>().ok()).unwrap_or(10);
+        let heard = desk.clone();
+        let _ = set_interval_with_handle(
+            move || {
+                let wanted = find::<HtmlInputElement>(&heard, "[data-dk-every]").is_none_or(|c| c.checked());
+                if wanted && visible() && find::<Element>(&heard, "[data-busy]").is_none() && !typing() {
+                    draw_again(heard.clone());
+                }
+            },
+            Duration::from_secs(seconds.max(5)),
+        );
+    }
+}
+
+fn typing() -> bool {
+    document()
+        .active_element()
+        .is_some_and(|at| at.matches("input:not([type=checkbox]),textarea,select").unwrap_or(false))
+}
+
+/// What the server wrote for the script to say.
+fn word(desk: &Element, key: &str) -> String {
+    find::<Element>(desk, "[data-dk-words]")
+        .and_then(|words| words.get_attribute(&["data-", key].concat()))
+        .unwrap_or_default()
+}
+
+fn target(event: &Event) -> Option<Element> {
+    event.target()?.dyn_into::<Element>().ok()
+}
+
+fn near(of: &Element, selector: &str) -> Option<Element> {
+    of.closest(selector).ok().flatten()
+}
+
+fn click(desk: &Element, event: &Event) {
+    let Some(at) = target(event) else { return };
+    if let Some(button) = near(&at, "[data-act-send]") {
+        event.prevent_default();
+        press(desk.clone(), button);
+    } else if let Some(head) = near(&at, "[data-sort]") {
+        sort(&head);
+    } else if let Some(button) = near(&at, "[data-copy]") {
+        let text = button.get_attribute("data-copy").unwrap_or_default();
+        let _ = window().navigator().clipboard().write_text(&text);
+        toast::success(word(desk, "copied"));
+    }
+}
+
+/// A question's answer: whether to go on.
+async fn agreed(desk: &Element, asked: &Element) -> bool {
+    let Some(question) = asked.get_attribute("data-ask") else { return true };
+    let about = asked.get_attribute("data-about").filter(|s| !s.is_empty());
+    let yes = asked.get_attribute("data-yes").unwrap_or_else(|| word(desk, "yes"));
+    let danger = asked.has_attribute("data-danger");
+    match asked.get_attribute("data-word") {
+        Some(wanted) => {
+            let label = word(desk, "type").replace("{{word}}", &wanted);
+            let title = [question.as_str(), " ", about.as_deref().unwrap_or_default()].concat();
+            let prompt = Prompt {
+                title: title.trim().to_owned(),
+                label: Some(label.clone()),
+                confirm_label: Some(yes),
+                validate: Some(Box::new(move |typed| (typed.trim() != wanted).then(|| label.clone()))),
+                ..Prompt::default()
+            };
+            match lazy::prompt(prompt).await {
+                Ok(answer) => answer.await.is_some(),
+                Err(_) => false,
+            }
+        }
+        None => {
+            let confirm =
+                Confirm { title: question, description: about, confirm_label: Some(yes), danger, ..Confirm::default() };
+            match lazy::confirm(confirm).await {
+                Ok(answer) => answer.await,
+                Err(_) => false,
+            }
+        }
+    }
+}
+
+async fn request(method: &str, path: &str, body: Option<&str>) -> Result<Value, Option<String>> {
+    let body = body.map(JsValue::from_str);
+    let headers: &[(&str, &str)] = if body.is_some() { &[("content-type", "application/json")] } else { &[] };
+    // A sweep or a send can take a while.
+    match api::raw(method, path, body, headers, Some(60_000)).await {
+        Ok(answer) if answer.ok() => Ok(answer.body),
+        Ok(answer) => Err(answer.body["error"].as_str().map(str::to_owned)),
+        Err(_) => Err(None),
+    }
+}
+
+/// Every picked row's id, in the queue this button is in.
+fn picked(button: &Element) -> Vec<String> {
+    near(button, "[data-bulk]").map_or_else(Vec::new, |queue| {
+        all::<HtmlInputElement>(&queue, "input[data-pick]:checked").iter().map(HtmlInputElement::value).collect()
+    })
+}
+
+fn press(desk: Element, button: Element) {
+    if button.has_attribute("data-busy") {
+        return;
+    }
+    let attr = |name: &str| button.get_attribute(name);
+    let method = attr("data-act-send").unwrap_or_default();
+    let to = attr("data-to").unwrap_or_default();
+    let mut body = attr("data-body");
+    // Fields beside the button (a decision's note) go with what it says, which has the last word.
+    if let Some(beside) = near(&button, "[data-fields]") {
+        let Ok(mut fields) = gather(&beside) else {
+            toast::error(word(&desk, "bad-json"));
+            return;
+        };
+        if let Some(own) = body.as_deref().and_then(|b| serde_json::from_str::<Map<String, Value>>(b).ok()) {
+            fields.extend(own);
+        }
+        body = Some(Value::Object(fields).to_string());
+    }
+    let each = button.has_attribute("data-each");
+    let ids = attr("data-ids");
+    let rows = picked(&button);
+    spawn_local(async move {
+        if !agreed(&desk, &button).await {
+            return;
+        }
+        let _ = button.set_attribute("data-busy", "");
+        let outcome = if each {
+            let mut failed = 0;
+            let mut said = None;
+            for id in &rows {
+                let path = to.replace("{id}", &segment(id));
+                let body = body.as_deref().map(|b| b.replace("{id}", id));
+                if let Err(message) = request(&method, &path, body.as_deref()).await {
+                    failed += 1;
+                    said = message.or(said);
+                }
+            }
+            match failed {
+                0 => Ok(Value::Null),
+                n => Err(Some(said.unwrap_or_else(|| word(&desk, "some-failed").replace("{{count}}", &n.to_string())))),
+            }
+        } else {
+            let body = match ids {
+                Some(field) => {
+                    let mut body =
+                        body.and_then(|b| serde_json::from_str::<Map<String, Value>>(&b).ok()).unwrap_or_default();
+                    body.insert(field, rows.into());
+                    Some(Value::Object(body).to_string())
+                }
+                None => body,
+            };
+            request(&method, &to, body.as_deref()).await
+        };
+        let _ = button.remove_attribute("data-busy");
+        // A queue worked in part shows what is left.
+        finish(desk, &button, outcome, each).await;
+    });
+}
+
+/// Says how it went, and does what the button or form asked for next.
+async fn finish(desk: Element, asked: &Element, outcome: Result<Value, Option<String>>, partly: bool) {
+    match outcome {
+        Ok(answer) => {
+            let said = asked.get_attribute("data-said").unwrap_or_else(|| word(&desk, "done"));
+            toast::success(said);
+            if let Some(out) = asked.get_attribute("data-out").and_then(|s| find::<Element>(&desk, &s)) {
+                out.set_text_content(Some(&serde_json::to_string_pretty(&answer).unwrap_or_default()));
+                let _ = out.remove_attribute("hidden");
+            }
+            match asked.get_attribute("data-then").as_deref() {
+                Some("none") => {}
+                Some("remove") => {
+                    if let Some(row) = near(asked, "li,tr") {
+                        row.remove();
+                    }
+                }
+                Some(then) if then.starts_with("go:") => stay::go(&then[3..]),
+                _ => draw_again(desk),
+            }
+        }
+        Err(message) => {
+            toast::error(message.unwrap_or_else(|| word(&desk, "failed")));
+            if partly {
+                draw_again(desk);
+            }
+        }
+    }
+}
+
+/// The page as the server draws it now, put in place of this one's work side. The scroll and the index stay.
+fn draw_again(desk: Element) {
+    spawn_local(async move {
+        let location = window().location();
+        let path = [location.pathname().unwrap_or_default(), location.search().unwrap_or_default()].concat();
+        let Some(fresh) = super::dom::served(&path).await else { return };
+        let Ok(Some(new)) = fresh.query_selector(".dk-main") else { return };
+        let Some(old) = find::<Element>(&desk, ".dk-main") else { return };
+        old.set_inner_html(&new.inner_html());
+        if let (Some(old), Ok(Some(new))) = (find::<Element>(&desk, ".dk-groups"), fresh.query_selector(".dk-groups")) {
+            old.set_inner_html(&new.inner_html());
+        }
+        local_times(&desk);
+        super::ago::tell();
+    });
+}
+
+/// The server writes days in UTC and does not know the reader's zone.
+fn local_times(desk: &Element) {
+    let options = js_sys::Object::new();
+    for (key, value) in [("month", "short"), ("day", "numeric"), ("hour", "2-digit"), ("minute", "2-digit")] {
+        let _ = js_sys::Reflect::set(&options, &key.into(), &value.into());
+    }
+    for time in all::<Element>(desk, "time[data-local]") {
+        let Some(at) = time.get_attribute("datetime") else { continue };
+        let date = js_sys::Date::new(&JsValue::from_str(&at));
+        if date.get_time().is_nan() {
+            continue;
+        }
+        let said: String = date.to_locale_string(page_locale().code, &options).into();
+        time.set_text_content(Some(&said));
+        let _ = time.set_attribute("title", &at);
+    }
+}
+
+/// The lookup box: one id, handle or link goes in the address, to be shared between admins; an e-mail address or a
+/// list is handed over in this tab's storage and never goes in an address.
+fn look_up(form: &Element) {
+    let typed = find::<HtmlInputElement>(form, "input").map(|i| i.value()).unwrap_or_default();
+    let typed = typed.trim();
+    if typed.is_empty() {
+        return;
+    }
+    let to = form.get_attribute("action").unwrap_or_default();
+    let many = typed.contains(|c: char| c.is_whitespace() || c == ',');
+    let email = typed.find('@').is_some_and(|at| at > 0) && !typed.contains('/');
+    if many || email {
+        if let Ok(Some(store)) = window().session_storage() {
+            let _ = store.set_item("rmh:lookup", typed);
+        }
+        stay::go(&to);
+    } else {
+        let asked: String = js_sys::encode_uri_component(typed).into();
+        stay::go(&[&to, "?q=", &asked].concat());
+    }
+}
+
+fn submit(desk: &Element, event: &Event) {
+    let Some(form) = target(event) else { return };
+    if form.has_attribute("data-lookup") {
+        event.prevent_default();
+        look_up(&form);
+        return;
+    }
+    let Some(method) = form.get_attribute("data-send") else { return };
+    event.prevent_default();
+    if form.has_attribute("data-busy") {
+        return;
+    }
+    let Some(mut to) = form.get_attribute("data-to") else { return };
+    let body = match gather(&form) {
+        Ok(body) => body,
+        Err(()) => {
+            toast::error(word(desk, "bad-json"));
+            return;
+        }
+    };
+    // `{name}` in the address is that field, taken out of the body.
+    let mut body = body;
+    let named: Vec<String> = body.keys().filter(|k| to.contains(&["{", k, "}"].concat())).cloned().collect();
+    for name in named {
+        if let Some(value) = body.remove(&name) {
+            let value = value.as_str().map_or_else(|| value.to_string(), str::to_owned);
+            to = to.replace(&["{", &name, "}"].concat(), &segment(&value));
+        }
+    }
+    let desk = desk.clone();
+    spawn_local(async move {
+        if !agreed(&desk, &form).await {
+            return;
+        }
+        let _ = form.set_attribute("data-busy", "");
+        let text = (method != "GET").then(|| Value::Object(body).to_string());
+        let outcome = request(&method, &to, text.as_deref()).await;
+        let _ = form.remove_attribute("data-busy");
+        finish(desk, &form, outcome, false).await;
+    });
+}
+
+/// The form's named fields as JSON.
+fn gather(form: &Element) -> Result<Map<String, Value>, ()> {
+    let mut body = Map::new();
+    for field in all::<Element>(form, "[name]") {
+        let name = field.get_attribute("name").unwrap_or_default();
+        let value = if let Some(input) = field.dyn_ref::<HtmlInputElement>() {
+            match input.type_().as_str() {
+                "checkbox" if field.has_attribute("data-list") => {
+                    if !input.checked() {
+                        continue;
+                    }
+                    let mut list = body.get(&name).and_then(Value::as_array).cloned().unwrap_or_default();
+                    list.push(input.value().into());
+                    body.insert(name, list.into());
+                    continue;
+                }
+                "checkbox" => Some(Value::Bool(input.checked())),
+                "radio" if !input.checked() => continue,
+                "number" => number(&input.value())?,
+                _ => text(&field, &input.value())?,
+            }
+        } else if let Some(area) = field.dyn_ref::<HtmlTextAreaElement>() {
+            text(&field, &area.value())?
+        } else if let Some(select) = field.dyn_ref::<HtmlSelectElement>() {
+            text(&field, &select.value())?
+        } else {
+            continue;
+        };
+        match value {
+            Some(value) => put(&mut body, &name, value),
+            None if field.has_attribute("data-null") => put(&mut body, &name, Value::Null),
+            None => {}
+        }
+    }
+    Ok(body)
+}
+
+fn number(text: &str) -> Result<Option<Value>, ()> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    serde_json::from_str::<serde_json::Number>(text).map(|n| Some(Value::Number(n))).map_err(drop)
+}
+
+fn text(field: &Element, value: &str) -> Result<Option<Value>, ()> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() && !field.has_attribute("data-empty") {
+        return Ok(None);
+    }
+    let parts = |at: char| -> Value {
+        trimmed.split(at).map(str::trim).filter(|s| !s.is_empty()).map(Value::from).collect::<Vec<_>>().into()
+    };
+    Ok(Some(match field.get_attribute("data-as").as_deref() {
+        Some("lines") => parts('\n'),
+        Some("csv") => parts(','),
+        Some("json") => serde_json::from_str(trimmed).map_err(drop)?,
+        Some("number") => return number(trimmed),
+        Some("bool") => Value::Bool(trimmed == "true"),
+        // A `datetime-local` field is in the reader's zone.
+        Some("time") => {
+            let date = js_sys::Date::new(&JsValue::from_str(trimmed));
+            if date.get_time().is_nan() {
+                return Err(());
+            }
+            Value::String(date.to_iso_string().into())
+        }
+        _ => Value::String(value.to_owned()),
+    }))
+}
+
+/// `a.b` is `b` inside `a`.
+fn put(body: &mut Map<String, Value>, name: &str, value: Value) {
+    match name.split_once('.') {
+        Some((first, rest)) => {
+            let inner = body.entry(first).or_insert_with(|| Value::Object(Map::new()));
+            if let Value::Object(inner) = inner {
+                put(inner, rest, value);
+            }
+        }
+        None => {
+            body.insert(name.to_owned(), value);
+        }
+    }
+}
+
+/// Hides the `data-find` rows the words do not find, and a group with none left.
+fn sift(within: &Element, words: &str) {
+    let words = String::from(js_sys::JsString::from(words.trim()).to_lower_case());
+    for row in all::<Element>(within, "[data-find]") {
+        let found = row.get_attribute("data-find").is_some_and(|text| text.contains(&words));
+        set_attr(&row, "hidden", (!found).then_some(""));
+    }
+    for group in all::<Element>(within, "[data-sift-group]") {
+        let left = find::<Element>(&group, "[data-find]:not([hidden])").is_some();
+        set_attr(&group, "hidden", (!left).then_some(""));
+    }
+}
+
+fn input(_desk: &Element, event: &Event) {
+    let Some(field) = target(event).and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) else { return };
+    if field.has_attribute("data-sift")
+        && let Some(within) = near(&field, "[data-sift-in]")
+    {
+        sift(&within, &field.value());
+    }
+}
+
+fn change(desk: &Element, event: &Event) {
+    let Some(field) = target(event).and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) else { return };
+    let Some(queue) = near(&field, "[data-bulk]") else { return };
+    if field.has_attribute("data-pick-all") {
+        for tick in all::<HtmlInputElement>(&queue, "input[data-pick]") {
+            tick.set_checked(field.checked());
+        }
+    }
+    let n = all::<Element>(&queue, "input[data-pick]:checked").len();
+    if let Some(said) = find::<Element>(&queue, "[data-picked]") {
+        let text = if n == 0 { String::new() } else { word(desk, "picked").replace("{{count}}", &n.to_string()) };
+        said.set_text_content(Some(&text));
+    }
+    for button in all::<Element>(&queue, "[data-each],[data-ids]") {
+        set_attr(&button, "disabled", (n == 0).then_some(""));
+    }
+}
+
+/// A press on a column's head sorts by it, and again turns it round.
+fn sort(head: &Element) {
+    let (Some(th), Some(table)) = (near(head, "th"), near(head, "table")) else { return };
+    let Some(row) = th.parent_element() else { return };
+    let cells = row.children();
+    let Some(at) = (0..cells.length()).find(|i| cells.item(*i).is_some_and(|c| c == th)) else { return };
+    let up = th.get_attribute("aria-sort").as_deref() != Some("ascending");
+    for other in all::<Element>(&row, "th[aria-sort]") {
+        let _ = other.remove_attribute("aria-sort");
+    }
+    set_attr(&th, "aria-sort", Some(if up { "ascending" } else { "descending" }));
+    let numeric = head.get_attribute("data-sort").as_deref() == Some("n");
+    let Some(body) = find::<Element>(&table, "tbody") else { return };
+    let mut rows: Vec<(f64, String, Element)> = all::<Element>(&body, "tr")
+        .into_iter()
+        .map(|row| {
+            let cell = row.children().item(at);
+            let value =
+                cell.as_ref().and_then(|c| c.get_attribute("data-v").or_else(|| c.text_content())).unwrap_or_default();
+            let n = if numeric { super::dom::parsed(&value) } else { 0.0 };
+            (n, String::from(js_sys::JsString::from(value.trim()).to_lower_case()), row)
+        })
+        .collect();
+    rows.sort_by(|a, b| {
+        let order = a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1));
+        if up { order } else { order.reverse() }
+    });
+    for (_, _, row) in rows {
+        let _ = body.append_child(&row);
+    }
+}
+
+/// `.` finds a page from anywhere (`/` is the site's own search), and Enter in that field opens the first one found.
+fn key(desk: &Element, event: &KeyboardEvent) {
+    if event.default_prevented() || event.ctrl_key() || event.meta_key() || event.alt_key() {
+        return;
+    }
+    let Some(field) = find::<HtmlElement>(desk, "[data-dk-index]") else { return };
+    let in_field = document().active_element().is_some_and(|at| field.is_same_node(Some(&at)));
+    match event.key().as_str() {
+        "." if !typing() => {
+            event.prevent_default();
+            if let Some(more) = near(&field, "details") {
+                set_attr(&more, "open", Some(""));
+            }
+            focus(&field);
+        }
+        "Enter" if in_field => {
+            event.prevent_default();
+            if let Some(first) = find::<Element>(desk, ".dk-groups li:not([hidden]) a")
+                && let Some(to) = first.get_attribute("href")
+            {
+                stay::go(&to);
+            }
+        }
+        _ => {}
+    }
+}

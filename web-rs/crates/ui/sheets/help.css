@@ -1,0 +1,59 @@
+/* /help, a front desk: the bell stands as large as the desk, the questions hang as keys, the talk is the ledger.
+   References (SR1; ideas only, SR2): the front desk of a hotel as sites draw it.
+   - The Hoxton (thehoxton.com): one object of the desk at a great size beside plain, readable controls.
+   - Basement Studio (basement.studio): a large flat shape that answers a press with a short, exact swing.
+   - Gov.uk service pages (gov.uk): the field and its button stay where the hand is, under the conversation. */
+.hp-page{container-type:inline-size;display:flex;flex-direction:column;min-height:calc(100svh - 56px - 2rem)}
+.hp-head{display:flex;align-items:center;gap:.75rem;padding-block-end:.5rem}
+.hp-title{flex:1;min-width:0;margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(2.2rem,8cqi,4.5rem);line-height:1}
+.hp-back{display:grid;place-items:center;width:44px;height:44px;color:var(--site-text)}
+@media (min-width:1024px){.hp-back{display:none}}
+.hp-feedback{min-width:44px;min-height:44px}
+.hp-front{flex:1;display:grid;grid-template-rows:auto 1fr;gap:1rem;min-height:0}
+.hp-side{display:grid;gap:1rem;align-content:start;min-width:0}
+.hp-bell{justify-self:center;display:grid;justify-items:center;gap:.5rem;width:min(100%,15rem);padding:0;border:0;background:none;color:var(--site-text);font:inherit;font-weight:650;cursor:pointer}
+.hp-bell svg{width:100%;height:auto;overflow:visible;transform-origin:50% 100%}
+.hp-bell__dome{fill:var(--set-hue,var(--site-accent))}
+.hp-bell__knob,.hp-bell__base{fill:var(--site-text)}
+.hp-bell__shine{fill:none;stroke:var(--site-bg);stroke-width:6;stroke-linecap:round;opacity:.7}
+.hp-bell:focus-visible{outline:3px solid var(--site-text);outline-offset:4px;border-radius:var(--site-radius)}
+.hp-bell[data-rung] svg{animation:hp-ring .5s ease-out}
+@keyframes hp-ring{15%{transform:rotate(-7deg)}35%{transform:rotate(6deg)}55%{transform:rotate(-4deg)}75%{transform:rotate(2deg)}}
+.hp-rack{display:flex;gap:.6rem;overflow-x:auto;scrollbar-width:thin;margin:0;padding:.75rem .25rem .25rem;list-style:none;border-block-start:6px solid var(--site-text)}
+.hp-rack li{flex:0 0 auto;position:relative}
+.hp-rack li::before{content:"";position:absolute;inset-inline-start:50%;inset-block-start:-.75rem;width:2px;height:.9rem;background:var(--site-text)}
+.hp-key{display:flex;align-items:center;max-width:14rem;min-height:56px;padding:.6rem 1rem;border:2px solid var(--site-text);border-radius:var(--site-radius-pill) var(--site-radius-pill) var(--site-radius) var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text);font:inherit;font-size:15px;line-height:1.3;text-align:center;cursor:pointer;transform-origin:50% 0;transition:transform .2s ease}
+.hp-key:hover{transform:rotate(-3deg)}
+.hp-key:disabled{opacity:.55;cursor:default;transform:none}
+.hp-key:focus-visible{outline:3px solid var(--site-text);outline-offset:2px}
+.hp-desk{display:flex;flex-direction:column;min-width:0;min-height:0}
+.hp-ledger{flex:1;display:flex;flex-direction:column;gap:1rem;padding-block:.5rem}
+.hp-slip{display:flex;flex-direction:column;gap:.5rem;align-items:flex-start;max-width:min(38rem,88%)}
+.hp-slip p{margin:0;padding:.75rem 1rem;border-radius:var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.hp-slip[data-mine]{align-self:flex-end;align-items:flex-end}
+.hp-slip[data-mine] p{background:var(--site-text);color:var(--site-bg)}
+.hp-slip[data-error] p{border:2px dashed var(--site-danger)}
+.hp-links{display:flex;flex-wrap:wrap;gap:.5rem}
+.hp-links a{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 1rem;border:2px solid var(--site-text);border-radius:var(--site-radius-pill);color:var(--site-text);font-weight:600;text-decoration:none}
+.hp-wait{display:flex;align-items:center;gap:.6rem;margin:0;padding-block:.5rem;color:var(--site-text-muted)}
+.hp-wait[hidden]{display:none}
+.hp-dots{display:inline-flex;gap:3px}
+.hp-dots i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:hp-dot 1s infinite}
+.hp-dots i:nth-child(2){animation-delay:.15s}
+.hp-dots i:nth-child(3){animation-delay:.3s}
+@keyframes hp-dot{40%{transform:translateY(-4px)}}
+.hp-counter{position:sticky;inset-block-end:0;display:flex;align-items:flex-end;gap:.5rem;padding-block:.75rem calc(.75rem + env(safe-area-inset-bottom,0px));background:var(--ground,var(--site-bg));border-block-start:3px solid var(--site-text)}
+.hp-counter textarea{flex:1;min-width:0;min-height:48px;max-height:9rem;resize:none;padding:.7rem 1rem;border:1px solid var(--site-text-muted);border-radius:var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text);font:inherit;font-size:16px;line-height:1.45}
+.hp-counter textarea:focus-visible{outline:3px solid var(--site-text);outline-offset:2px}
+.hp-counter button{min-width:48px;min-height:48px}
+@container (min-width:760px){
+  .hp-front{grid-template-columns:minmax(16rem,34%) minmax(0,1fr);grid-template-rows:1fr;gap:2.5rem}
+  .hp-side{position:sticky;inset-block-start:1rem;align-self:start;gap:2rem}
+  .hp-bell{width:100%;font-size:1.25rem}
+  .hp-rack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem .75rem;overflow:visible;border:0;padding:0}
+  .hp-rack li{border-block-start:6px solid var(--site-text);padding-block-start:.75rem}
+  .hp-rack li::before{inset-block-start:0;height:.75rem}
+  .hp-key{width:100%;max-width:none;height:100%}
+}
+:where([data-motion=still]) .hp-page *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.hp-page *{animation:none!important;transition:none!important}}

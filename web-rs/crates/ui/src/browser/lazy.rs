@@ -18,6 +18,13 @@ use crate::islands::dialogs;
 type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
 type Loaded<T> = Result<T, SplitLoaderError>;
 
+/// The admin desk: what its buttons and forms send, its queues, tables and index.
+#[wasm_split(admin, fallible)]
+pub fn admin() -> Loaded<()> {
+    super::admin::attach();
+    Ok(())
+}
+
 /// The home feed's composer.
 #[wasm_split(compose, fallible)]
 pub fn composer_row() -> Loaded<()> {
@@ -45,10 +52,24 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The reading tools of a Log.
+#[wasm_split(blog, fallible)]
+pub fn blog() -> Loaded<()> {
+    super::blog::attach();
+    Ok(())
+}
+
 /// The notifications tape of /messages.
 #[wasm_split(notices, fallible)]
 pub fn notices() -> Loaded<()> {
     super::notices::attach();
+    Ok(())
+}
+
+/// The request board of /roadmap.
+#[wasm_split(roadmap, fallible)]
+pub fn roadmap() -> Loaded<()> {
+    super::roadmap::attach();
     Ok(())
 }
 
@@ -173,6 +194,20 @@ pub fn predictions() -> Loaded<()> {
     Ok(())
 }
 
+/// The week, the polls and the office hours.
+#[wasm_split(time, fallible)]
+pub fn time() -> Loaded<()> {
+    super::time::attach();
+    Ok(())
+}
+
+/// The piles, the ranking and the year of /study.
+#[wasm_split(study, fallible)]
+pub fn study() -> Loaded<()> {
+    super::study::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {
@@ -185,6 +220,41 @@ pub fn store() -> Loaded<()> {
 pub fn posts() -> Loaded<()> {
     super::post::attach();
     super::feed_rows::attach();
+    Ok(())
+}
+
+/// /rings: starting, joining, leaving and closing a webring.
+#[wasm_split(rings, fallible)]
+pub fn rings() -> Loaded<()> {
+    super::rings::attach();
+    Ok(())
+}
+
+/// /series: starting one, following, and the author's tools.
+#[wasm_split(series, fallible)]
+pub fn series() -> Loaded<()> {
+    super::series::attach();
+    Ok(())
+}
+
+/// /saves: folders, notes and reminders.
+#[wasm_split(saves, fallible)]
+pub fn saves() -> Loaded<()> {
+    super::saves::attach();
+    Ok(())
+}
+
+/// /feeds, /feeds/$id and /lists/$id.
+#[wasm_split(feeds, fallible)]
+pub fn feeds() -> Loaded<()> {
+    super::feeds::attach();
+    Ok(())
+}
+
+/// The Connections pages: the board and the form.
+#[wasm_split(connections, fallible)]
+pub fn connections() -> Loaded<()> {
+    super::connections::attach();
     Ok(())
 }
 
@@ -355,6 +425,13 @@ pub fn credits() -> Loaded<()> {
     Ok(())
 }
 
+/// The site history's filter, views and frames.
+#[wasm_split(site_history, fallible)]
+pub fn site_history() -> Loaded<()> {
+    super::site_history::attach();
+    Ok(())
+}
+
 /// The history's filters and removals.
 #[wasm_split(history, fallible)]
 pub fn history() -> Loaded<()> {
@@ -521,5 +598,26 @@ pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     if let Some(trigger) = trigger {
         super::post_menu::toggle(trigger);
     }
+    Ok(())
+}
+
+/// The front desk of /help.
+#[wasm_split(help, fallible)]
+pub fn help() -> Loaded<()> {
+    super::help::attach();
+    Ok(())
+}
+
+/// The rope of /safety/pile-on.
+#[wasm_split(pile_on, fallible)]
+pub fn pile_on() -> Loaded<()> {
+    super::pile_on::attach();
+    Ok(())
+}
+
+/// The stones of /translate.
+#[wasm_split(translate, fallible)]
+pub fn translate() -> Loaded<()> {
+    super::translate::attach();
     Ok(())
 }
