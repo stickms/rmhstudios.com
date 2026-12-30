@@ -235,7 +235,7 @@ impl Alibi {
                         @let open = self.phase == Phase::Reading && !over && !guessed;
                         button type="button" data-do=(shell::own(&Msg::Accuse(i))) disabled[!open]
                             class={ "surface-card relative flex flex-col gap-2 rounded-site border px-4 py-3 text-start transition-colors duration-site-fast disabled:cursor-default "
-                                (if cleared { "border-site-border opacity-60" }
+                                (if cleared { "border-site-border" }
                                  else if accused { "border-site-danger/50 bg-site-danger/10" }
                                  else if open { "surface-press cursor-pointer border-transparent" }
                                  else { "border-transparent" }) } {

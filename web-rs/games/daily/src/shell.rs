@@ -458,6 +458,7 @@ pub trait Puzzle: Sized + 'static {
 
 /// What a message to a puzzle may do.
 pub struct On<'a, M> {
+    /// For the clock and what else a message does.
     pub cx: &'a mut Cx<Msg<M>>,
     pub date: &'a str,
     signed_in: bool,
@@ -646,7 +647,9 @@ impl<P: Puzzle> Daily<P> {
 
     /// After every message: a run that is finished opens the board and asks for the streak.
     fn settle(&mut self, cx: &mut Cx<Msg<P::Msg>>) {
-        let Some(run) = self.puzzle.as_ref().and_then(Puzzle::run) else { return };
+        let Some(mut run) = self.puzzle.as_ref().and_then(Puzzle::run) else { return };
+        run.mode = P::MODE.to_owned();
+        run.date.clone_from(&self.date);
         if self.day == self.today {
             self.board.open(cx, board_wrap, run);
         }
@@ -823,7 +826,25 @@ impl<P: Puzzle> Game for Daily<P> {
     }
 }
 
-/// A run as the board takes it: the parts every mode fills the same way.
-pub fn run(mode: &str, date: &str, score: f64, result: Option<Raw>, time: Option<Option<f64>>) -> Run {
-    Run { mode: mode.to_owned(), date: date.to_owned(), score: Some(score), result, time, ..Run::default() }
+/// A run as the board takes it, for [`Puzzle::run`]: the page says which mode and day.
+pub fn run(score: f64, result: Option<Raw>, time: Option<Option<f64>>) -> Run {
+    Run { score: Some(score), result, time, ..Run::default() }
+}
+
+// ── A tag (`components/ui/badge.tsx`) ───────────────────────────────────────────────────────────────────────────────
+
+/// `tone` Success, Warning and Danger carry their glyph unless `plain`; any other is a label.
+pub fn badge(tone: Tone, plain: bool, text: &str) -> Html {
+    let (class, icon) = match tone {
+        Tone::Success => ("border-site-success text-site-success", Some(Icon::Check)),
+        Tone::Warning => ("border-site-warning text-site-warning", Some(Icon::Alert)),
+        Tone::Danger => ("border-site-danger text-site-danger", Some(Icon::X)),
+        Tone::Accent | Tone::Neutral => ("border-site-border text-site-text-muted", None),
+    };
+    html! {
+        span data-slot="badge" class={ "inline-flex shrink-0 items-center gap-1 rounded-site-sm border px-1.5 py-px text-caption font-medium whitespace-nowrap " (class) } {
+            @if let Some(icon) = icon.filter(|_| !plain) { (icon.draw("size-3")) }
+            (text)
+        }
+    }
 }

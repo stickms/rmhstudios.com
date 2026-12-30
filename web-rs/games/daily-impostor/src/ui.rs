@@ -127,9 +127,9 @@ impl Puzzle for Impostor {
                             _ => "border-site-success/40".to_owned(),
                         }
                     } else if found {
-                        [Tone::Danger.tint(), " opacity-70 cursor-not-allowed"].concat()
+                        [Tone::Danger.tint(), " cursor-not-allowed"].concat()
                     } else if real {
-                        "border-site-border opacity-50 cursor-not-allowed".to_owned()
+                        "border-site-border cursor-not-allowed".to_owned()
                     } else if selected {
                         "border-site-accent bg-site-bg-subtle".to_owned()
                     } else {
