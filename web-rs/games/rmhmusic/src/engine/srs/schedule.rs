@@ -68,7 +68,9 @@ fn sanitize(s: &CardState) -> CardState {
 fn effective_due(s: &CardState, now: f64) -> f64 {
     let c = sanitize(s);
     match c.last {
-        Some(last) if c.reps != 0.0 && last - now <= CLOCK_SKEW_TOLERANCE_MS => c.due.min(last + MAX_INTERVAL_DAYS * DAY_MS),
+        Some(last) if c.reps != 0.0 && last - now <= CLOCK_SKEW_TOLERANCE_MS => {
+            c.due.min(last + MAX_INTERVAL_DAYS * DAY_MS)
+        }
         _ => now,
     }
 }
@@ -121,11 +123,8 @@ pub fn due_cards<T>(cards: Vec<T>, state: impl Fn(&T) -> &CardState, now: f64, l
     if limit == 0 {
         return Vec::new();
     }
-    let mut due: Vec<(f64, T)> = cards
-        .into_iter()
-        .map(|card| (effective_due(state(&card), now), card))
-        .filter(|(due, _)| *due <= now)
-        .collect();
+    let mut due: Vec<(f64, T)> =
+        cards.into_iter().map(|card| (effective_due(state(&card), now), card)).filter(|(due, _)| *due <= now).collect();
     due.sort_by(|a, b| a.0.total_cmp(&b.0));
     due.into_iter().take(limit).map(|(_, card)| card).collect()
 }

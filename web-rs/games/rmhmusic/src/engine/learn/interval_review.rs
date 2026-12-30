@@ -60,13 +60,17 @@ fn items_of(lesson: &StaffIntervalLesson) -> Vec<Item> {
         .pool
         .iter()
         .flat_map(|&name| {
-            lesson.directions.iter().map(move |&direction| Item { name, direction, id: interval_item_id(direction, name) })
+            lesson.directions.iter().map(move |&direction| Item {
+                name,
+                direction,
+                id: interval_item_id(direction, name),
+            })
         })
         .collect()
 }
 
 fn index(n: usize, rand: &mut dyn FnMut() -> f64) -> usize {
-    ((rand().min(0.999_999).max(0.0) * n as f64).floor() as usize).min(n - 1)
+    ((rand().clamp(0.0, 0.999_999) * n as f64).floor() as usize).min(n - 1)
 }
 
 /// One question for an item, other than `avoid` when there is another way to write it.
@@ -94,7 +98,8 @@ pub fn make_interval_question(
         })
     };
     let fresh: Vec<&(Clef, Spelling)> = all.iter().filter(|c| !same(c)).collect();
-    let (clef, spelling) = if fresh.is_empty() { all[index(all.len(), rand)] } else { *fresh[index(fresh.len(), rand)] };
+    let (clef, spelling) =
+        if fresh.is_empty() { all[index(all.len(), rand)] } else { *fresh[index(fresh.len(), rand)] };
     Some(IntervalQuestion { clef, first: spelling.first, second: spelling.second, direction, answer: name })
 }
 
@@ -175,9 +180,7 @@ pub fn build_interval_session(
             }
         })
         .collect();
-    ranked.sort_by(|a, b| {
-        a.1.cmp(&b.1).then_with(|| if a.1 == 0 { a.2.total_cmp(&b.2) } else { a.3.total_cmp(&b.3) })
-    });
+    ranked.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| if a.1 == 0 { a.2.total_cmp(&b.2) } else { a.3.total_cmp(&b.3) }));
     let dealt: Vec<Item> = (0..count).map(|i| ranked[i % ranked.len()].0.clone()).collect();
     let picks = arrange(&dealt, |i| &i.id, rand);
     let mut out: Vec<IntervalQuestion> = Vec::new();

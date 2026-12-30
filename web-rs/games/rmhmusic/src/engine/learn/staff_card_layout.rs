@@ -79,7 +79,7 @@ pub fn ruled_line(i: i32, x0: f64, x1: f64) -> String {
 
 /// A ledger line at `y`, centred on the note at `x`.
 pub fn ledger_line(y: f64, n: usize, x: f64) -> String {
-    let t = if n % 2 == 0 { 0.35 } else { -0.3 };
+    let t = if n.is_multiple_of(2) { 0.35 } else { -0.3 };
     format!("M {} {} L {} {}", short(x - 12.0), f(y + t), short(x + 12.0), f(y - t))
 }
 
@@ -98,7 +98,10 @@ fn spline(pts: &[Pt], per: usize) -> Vec<Pt> {
             let t2 = t * t;
             let t3 = t2 * t;
             let cr = |a: f64, b: f64, c: f64, d: f64| {
-                0.5 * (2.0 * b + (-a + c) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t2 + (-a + 3.0 * b - 3.0 * c + d) * t3)
+                0.5 * (2.0 * b
+                    + (-a + c) * t
+                    + (2.0 * a - 5.0 * b + 4.0 * c - d) * t2
+                    + (-a + 3.0 * b - 3.0 * c + d) * t3)
             };
             let e = t * t * (3.0 - 2.0 * t);
             out.push([cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1]), p1[2] + (p2[2] - p1[2]) * e]);
@@ -193,7 +196,9 @@ fn glyph(clef: Clef) -> ClefGlyph {
     let s = CARD_GAP;
     let at = |dx: f64, dy: f64, r: f64| Dot { cx: fixed(x + dx * s), cy: fixed(CARD_TOP + dy * s), r: fixed(r * s) };
     match clef {
-        Clef::Treble => ClefGlyph { path: ribbon(&TREBLE_STROKE, 24, x, CARD_TOP, s), dots: vec![at(-0.5, 5.18, 0.36)] },
+        Clef::Treble => {
+            ClefGlyph { path: ribbon(&TREBLE_STROKE, 24, x, CARD_TOP, s), dots: vec![at(-0.5, 5.18, 0.36)] }
+        }
         Clef::Bass => ClefGlyph {
             path: ribbon(&BASS_STROKE, 24, x, CARD_TOP, s),
             dots: vec![at(0.18, 1.0, 0.36), at(2.6, 0.5, 0.17), at(2.6, 1.5, 0.17)],
@@ -286,10 +291,12 @@ fn place_accidentals(notes: &[Placed], x: f64) -> Vec<SheetAccidental> {
     let mut marked: Vec<&Placed> = notes.iter().filter(|n| n.accidental != 0).collect();
     marked.sort_by_key(|n| -n.step);
     for nt in marked {
-        let col = columns.iter().position(|c| c.iter().all(|s| (s - nt.step).abs() >= ACC_CLEAR_STEPS)).unwrap_or_else(|| {
-            columns.push(Vec::new());
-            columns.len() - 1
-        });
+        let col = columns.iter().position(|c| c.iter().all(|s| (s - nt.step).abs() >= ACC_CLEAR_STEPS)).unwrap_or_else(
+            || {
+                columns.push(Vec::new());
+                columns.len() - 1
+            },
+        );
         columns[col].push(nt.step);
         let kind = if nt.accidental > 0 { Accidental::Sharp } else { Accidental::Flat };
         out.push(SheetAccidental { x: x - col as f64 * ACC_COLUMN, y: nt.y, kind });
@@ -297,7 +304,13 @@ fn place_accidentals(notes: &[Placed], x: f64) -> Vec<SheetAccidental> {
     out
 }
 
-pub fn sheet_layout(clef: Clef, notes: &[SheetNote], arrangement: Arrangement, now: Option<usize>, min_step: i32) -> SheetLayout {
+pub fn sheet_layout(
+    clef: Clef,
+    notes: &[SheetNote],
+    arrangement: Arrangement,
+    now: Option<usize>,
+    min_step: i32,
+) -> SheetLayout {
     let placed: Vec<Placed> = notes
         .iter()
         .map(|nt| {
@@ -321,9 +334,11 @@ pub fn sheet_layout(clef: Clef, notes: &[SheetNote], arrangement: Arrangement, n
             ledgers: heads
                 .iter()
                 .flat_map(|h| {
-                    ledger_steps(h.step)
-                        .into_iter()
-                        .map(|s| SheetLedger { y: card_y(s), x0: h.x - LEDGER_HALF + 1.0, x1: h.x + LEDGER_HALF - 1.0 })
+                    ledger_steps(h.step).into_iter().map(|s| SheetLedger {
+                        y: card_y(s),
+                        x0: h.x - LEDGER_HALF + 1.0,
+                        x1: h.x + LEDGER_HALF - 1.0,
+                    })
                 })
                 .collect(),
             stems: heads.iter().map(|h| stem_for(h.x, &[h.step])).collect(),
@@ -374,7 +389,7 @@ pub fn sheet_layout(clef: Clef, notes: &[SheetNote], arrangement: Arrangement, n
 
 /// A sheet's ledger line, tilted like a card's.
 pub fn sheet_ledger_line(l: SheetLedger, n: usize) -> String {
-    let t = if n % 2 == 0 { 0.35 } else { -0.3 };
+    let t = if n.is_multiple_of(2) { 0.35 } else { -0.3 };
     format!("M {} {} L {} {}", f(l.x0), f(l.y + t), f(l.x1), f(l.y - t))
 }
 

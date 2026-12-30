@@ -137,5 +137,8 @@ pub fn roots_for(quality: ChordQuality) -> Vec<SpelledNote> {
 
 /// Every triad of these qualities, in the qualities' order.
 pub fn triads_of(qualities: &[ChordQuality]) -> Vec<Triad> {
-    qualities.iter().flat_map(|&quality| roots_for(quality).into_iter().map(move |root| Triad { root, quality })).collect()
+    qualities
+        .iter()
+        .flat_map(|&quality| roots_for(quality).into_iter().map(move |root| Triad { root, quality }))
+        .collect()
 }

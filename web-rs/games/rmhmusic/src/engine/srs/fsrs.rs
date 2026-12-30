@@ -25,8 +25,8 @@ pub const S_MIN: f64 = 0.001;
 pub const S_MAX: f64 = 36_500.0;
 
 pub const WEIGHTS: [f64; 21] = [
-    0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483,
-    0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542,
+    0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629,
+    1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542,
 ];
 const W: [f64; 21] = WEIGHTS;
 const DECAY: f64 = -W[20];
@@ -76,7 +76,9 @@ pub fn next_difficulty(d: f64, g: Rating) -> f64 {
 pub fn next_recall_stability(d: f64, s: f64, r: f64, g: Rating) -> f64 {
     let hard_penalty = if g == HARD { W[15] } else { 1.0 };
     let easy_bonus = if g == EASY { W[16] } else { 1.0 };
-    let out = s * (1.0 + W[8].exp() * (11.0 - d) * s.powf(-W[9]) * (((1.0 - r) * W[10]).exp() - 1.0) * hard_penalty * easy_bonus);
+    let out = s
+        * (1.0
+            + W[8].exp() * (11.0 - d) * s.powf(-W[9]) * (((1.0 - r) * W[10]).exp() - 1.0) * hard_penalty * easy_bonus);
     clamp(out, S_MIN, S_MAX, s)
 }
 

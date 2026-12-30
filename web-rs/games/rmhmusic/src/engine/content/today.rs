@@ -67,11 +67,8 @@ pub fn build_today(rows: &[CardRow], now: f64, new_per_day: f64, instrument: Ins
         *reviewed.get_mut(f) = insights.families.get(f).reviewed;
         total_due += insights.families.get(f).due_now;
     }
-    let due_ids: std::collections::HashSet<&str> = rows
-        .iter()
-        .filter(|r| r.reps > 0.0 && is_due(&state_from_row(r), now))
-        .map(|r| r.card_id.as_str())
-        .collect();
+    let due_ids: std::collections::HashSet<&str> =
+        rows.iter().filter(|r| r.reps > 0.0 && is_due(&state_from_row(r), now)).map(|r| r.card_id.as_str()).collect();
 
     let ear = most(instrument, |lesson| {
         let kind = match lesson.mode {
@@ -79,7 +76,9 @@ pub fn build_today(rows: &[CardRow], now: f64, new_per_day: f64, instrument: Ins
             LessonMode::EarChord => "chord",
             _ => return 0,
         };
-        lesson.pool.map_or(0, |pool| pool.iter().filter(|name| due_ids.contains(ear_item_id(kind, name.0).as_str())).count())
+        lesson
+            .pool
+            .map_or(0, |pool| pool.iter().filter(|name| due_ids.contains(ear_item_id(kind, name.0).as_str())).count())
     });
     let interval = most(instrument, |lesson| {
         if lesson.mode != LessonMode::StaffIntervals {

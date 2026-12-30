@@ -118,12 +118,18 @@ pub fn relative_major(minor_tonic: SpelledNote) -> SpelledNote {
 
 /// The 15 major keys, by the circle of fifths.
 pub fn major_tonics() -> Vec<SpelledNote> {
-    ["C", "G", "D", "A", "E", "B", "F#", "C#", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"].iter().filter_map(|id| parse_note(id)).collect()
+    ["C", "G", "D", "A", "E", "B", "F#", "C#", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"]
+        .iter()
+        .filter_map(|id| parse_note(id))
+        .collect()
 }
 
 /// The 15 minor keys, by the circle of fifths.
 pub fn minor_tonics() -> Vec<SpelledNote> {
-    ["A", "E", "B", "F#", "C#", "G#", "D#", "A#", "D", "G", "C", "F", "Bb", "Eb", "Ab"].iter().filter_map(|id| parse_note(id)).collect()
+    ["A", "E", "B", "F#", "C#", "G#", "D#", "A#", "D", "G", "C", "F", "Bb", "Eb", "Ab"]
+        .iter()
+        .filter_map(|id| parse_note(id))
+        .collect()
 }
 
 pub fn same_note(a: SpelledNote, b: SpelledNote) -> bool {

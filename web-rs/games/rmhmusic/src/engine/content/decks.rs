@@ -143,7 +143,7 @@ pub fn parse_card_id(id: &str) -> Option<Card> {
 pub fn shuffle<T>(items: &mut [T], rand: &mut dyn FnMut() -> f64) {
     for i in (1..items.len()).rev() {
         let r = rand();
-        let unit = if r.is_finite() { r.max(0.0).min(1.0 - f64::EPSILON) } else { 0.0 };
+        let unit = if r.is_finite() { r.clamp(0.0, 1.0 - f64::EPSILON) } else { 0.0 };
         let j = (unit * (i + 1) as f64).floor() as usize;
         items.swap(i, j);
     }

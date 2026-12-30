@@ -132,7 +132,13 @@ fn spelled(written_midi: i32, accidental: i32) -> String {
     let natural = midi_to_name(f64::from(written_midi), false);
     let letter = &natural[..1];
     let octave = &natural[natural.find(|c: char| c == '-' || c.is_ascii_digit()).unwrap_or(1)..];
-    let mark = if accidental > 0 { "\u{266F}" } else if accidental < 0 { "\u{266D}" } else { "" };
+    let mark = if accidental > 0 {
+        "\u{266F}"
+    } else if accidental < 0 {
+        "\u{266D}"
+    } else {
+        ""
+    };
     format!("{letter}{mark}{octave}")
 }
 

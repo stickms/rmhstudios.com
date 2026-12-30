@@ -10,7 +10,7 @@ pub fn resolve_mode(stored: Option<&str>, prefers_dark: bool) -> Mode {
     struct Stored {
         dark: bool,
     }
-    let dark = stored.and_then(|text| kit::json::read::<Stored>(text)).map_or(prefers_dark, |s| s.dark);
+    let dark = stored.and_then(kit::json::read::<Stored>).map_or(prefers_dark, |s| s.dark);
     if dark { Mode::Dark } else { Mode::Light }
 }
 

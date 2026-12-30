@@ -69,7 +69,11 @@ pub fn staff_spot(step: i32) -> StaffSpot {
     }
     let side = if s < 0 { Side::Below } else { Side::Above };
     let out = if s < 0 { -s } else { s - 8 };
-    if out % 2 == 0 { StaffSpot::LedgerLine { side, n: out / 2 } } else { StaffSpot::LedgerSpace { side, n: (out + 1) / 2 } }
+    if out % 2 == 0 {
+        StaffSpot::LedgerLine { side, n: out / 2 }
+    } else {
+        StaffSpot::LedgerSpace { side, n: (out + 1) / 2 }
+    }
 }
 
 const BRACE_POINTS: [[f64; 3]; 13] = [

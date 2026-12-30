@@ -14,7 +14,7 @@ impl ActivityClock {
     }
 
     pub fn activity_duration_ms(&self, now: f64) -> Option<f64> {
-        self.started_at.map(|at| (now - at + 0.5).floor().max(0.0).min(MAX_DURATION_MS))
+        self.started_at.map(|at| (now - at + 0.5).floor().clamp(0.0, MAX_DURATION_MS))
     }
 
     pub fn end_activity(&mut self) {

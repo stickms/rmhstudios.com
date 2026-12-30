@@ -120,9 +120,7 @@ pub fn practice_decks(instrument: Instrument, range: Option<VoiceRange>, complet
             }
         }
     }
-    ids.into_iter()
-        .filter_map(|id| if id == VOICE_RANGE_DECK { range.map(voice_deck) } else { deck(id) })
-        .collect()
+    ids.into_iter().filter_map(|id| if id == VOICE_RANGE_DECK { range.map(voice_deck) } else { deck(id) }).collect()
 }
 
 /// A card as the scheduler knows it.
@@ -174,7 +172,7 @@ pub fn new_cards_introduced(rows: &[CardRow], now: f64) -> usize {
         .filter(|r| {
             let Some(last) = r.last_review_at.as_deref() else { return false };
             let age = now - date_parse(last);
-            r.reps == 1.0 && parse_card_id(&r.card_id).is_some() && age >= 0.0 && age < NEW_CARD_WINDOW_MS
+            r.reps == 1.0 && parse_card_id(&r.card_id).is_some() && (0.0..NEW_CARD_WINDOW_MS).contains(&age)
         })
         .count()
 }

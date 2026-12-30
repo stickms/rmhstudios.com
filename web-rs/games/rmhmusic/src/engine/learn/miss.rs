@@ -68,7 +68,13 @@ pub struct MissOptions {
 /// "E4", "F♯4", "B♭3".
 pub fn spelled_note_name(written: i32, accidental: i32) -> String {
     let octave = written.div_euclid(12) - 1;
-    let mark = if accidental > 0 { "\u{266F}" } else if accidental < 0 { "\u{266D}" } else { "" };
+    let mark = if accidental > 0 {
+        "\u{266F}"
+    } else if accidental < 0 {
+        "\u{266D}"
+    } else {
+        ""
+    };
     format!("{}{mark}{octave}", note_letter(written))
 }
 

@@ -189,7 +189,12 @@ pub struct Spelling {
 }
 
 /// Every way to write `name` going `direction` on `clef`, from any natural start.
-pub fn spellings(clef: Clef, name: StaffIntervalName, direction: IntervalDirection, accidentals: bool) -> Vec<Spelling> {
+pub fn spellings(
+    clef: Clef,
+    name: StaffIntervalName,
+    direction: IntervalDirection,
+    accidentals: bool,
+) -> Vec<Spelling> {
     let mut out = Vec::new();
     for first in starting_notes(clef) {
         let at = IntervalNote { written: first, accidental: 0 };
@@ -201,7 +206,9 @@ pub fn spellings(clef: Clef, name: StaffIntervalName, direction: IntervalDirecti
             }
             StaffIntervalName::Quality(q) => {
                 for &size in sizes_of_quality(q) {
-                    if let Some(second) = spell_second(clef, first, direction, size, Some(semitones_of(q)), accidentals, true) {
+                    if let Some(second) =
+                        spell_second(clef, first, direction, size, Some(semitones_of(q)), accidentals, true)
+                    {
                         out.push(Spelling { first: at, second });
                     }
                 }
@@ -289,7 +296,8 @@ pub fn staff_interval_lesson(lesson_id: &str) -> Option<StaffIntervalLesson> {
     let at = STAFF_INTERVAL_LESSON_IDS.iter().position(|&id| id == lesson_id)?;
     let sizes = |names: &[SizeName]| names.iter().map(|&s| StaffIntervalName::Size(s)).collect();
     let qualities = |names: &[QualityName]| names.iter().map(|&q| StaffIntervalName::Quality(q)).collect();
-    let lesson = |tier, pool, directions, clefs, accidentals| StaffIntervalLesson { tier, pool, directions, clefs, accidentals };
+    let lesson =
+        |tier, pool, directions, clefs, accidentals| StaffIntervalLesson { tier, pool, directions, clefs, accidentals };
     Some(match at {
         0 => lesson(Tier::Size, sizes(&SIZE_NAMES[..2]), &[Up][..], &[Clef::Treble][..], false),
         1 => lesson(

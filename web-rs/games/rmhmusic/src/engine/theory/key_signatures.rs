@@ -2,7 +2,8 @@
 
 use super::clef::Clef;
 use super::scales::{
-    Letter, ScaleKind, SpelledNote, major_tonics, minor_tonics, note_glyphs, note_id, relative_major, relative_minor, scale_notes,
+    Letter, ScaleKind, SpelledNote, major_tonics, minor_tonics, note_glyphs, note_id, relative_major, relative_minor,
+    scale_notes,
 };
 
 kit::names!(KeyMode { Major = "major", Minor = "minor" });

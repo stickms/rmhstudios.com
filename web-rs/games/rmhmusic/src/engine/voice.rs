@@ -19,7 +19,14 @@ pub struct VoiceRangeSpec {
 
 /// `VOICE_RANGE[range]`.
 pub fn voice_range(range: VoiceRange) -> VoiceRangeSpec {
-    let spec = |low, high, clef, octave_clef, written_shift| VoiceRangeSpec { id: range, low, high, clef, octave_clef, written_shift };
+    let spec = |low, high, clef, octave_clef, written_shift| VoiceRangeSpec {
+        id: range,
+        low,
+        high,
+        clef,
+        octave_clef,
+        written_shift,
+    };
     match range {
         VoiceRange::Soprano => spec(60, 79, Clef::Treble, false, 0),
         VoiceRange::Alto => spec(55, 74, Clef::Treble, false, 0),

@@ -18,9 +18,21 @@ const LESSONS: [(&str, [&str; 8]); 5] = [
     ("rhythm-read-quarters-halves", ["q q q q", "h q q", "q q h", "h h", "q h q", "w", "h q q", "q q q q"]),
     (
         "rhythm-read-eighths",
-        ["q q e e q", "e e e e q q", "q e e q q", "e e q e e q", "q q e e e e", "e e e e e e e e", "h e e q", "e e q h"],
+        [
+            "q q e e q",
+            "e e e e q q",
+            "q e e q q",
+            "e e q e e q",
+            "q q e e e e",
+            "e e e e e e e e",
+            "h e e q",
+            "e e q h",
+        ],
     ),
-    ("rhythm-read-rests", ["q q qr q", "q qr q q", "qr q q q", "q q hr", "hr q q", "q hr q", "e e qr e e q", "qr e e q qr"]),
+    (
+        "rhythm-read-rests",
+        ["q q qr q", "q qr q q", "qr q q q", "q q hr", "hr q q", "q hr q", "e e qr e e q", "qr e e q qr"],
+    ),
     ("rhythm-read-dotted", ["dh q", "q dh", "dq e q q", "q dq e q", "dq e dq e", "q q dq e", "h dq e", "dq e h"]),
     (
         "rhythm-read-ties-34",
@@ -45,13 +57,21 @@ fn bar(said: &str) -> RhythmPattern {
         } else {
             RhythmValue::Eighth
         };
-        notes.push(RhythmNote { value, dotted: word.starts_with('d'), rest: word.contains('r'), tie_to_next: word.ends_with('~') });
+        notes.push(RhythmNote {
+            value,
+            dotted: word.starts_with('d'),
+            rest: word.contains('r'),
+            tie_to_next: word.ends_with('~'),
+        });
     }
     RhythmPattern { meter, notes }
 }
 
 pub static RHYTHM_READING_LESSONS: LazyLock<Vec<RhythmReadingLesson>> = LazyLock::new(|| {
-    LESSONS.iter().map(|(id, bars)| RhythmReadingLesson { id, patterns: bars.iter().map(|b| bar(b)).collect() }).collect()
+    LESSONS
+        .iter()
+        .map(|(id, bars)| RhythmReadingLesson { id, patterns: bars.iter().map(|b| bar(b)).collect() })
+        .collect()
 });
 
 /// The lesson ids of the unit, in order.

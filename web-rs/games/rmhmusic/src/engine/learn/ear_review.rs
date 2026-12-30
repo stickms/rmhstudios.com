@@ -49,7 +49,7 @@ const RANGE_MAX: i32 = 84;
 
 fn pick(n: usize, rand: &mut dyn FnMut() -> f64) -> usize {
     let r = rand();
-    let unit = if r.is_finite() { r.max(0.0).min(1.0 - f64::EPSILON) } else { 0.0 };
+    let unit = if r.is_finite() { r.clamp(0.0, 1.0 - f64::EPSILON) } else { 0.0 };
     (unit * n as f64).floor() as usize
 }
 
@@ -106,7 +106,10 @@ pub fn ear_reviews(questions: &[Question], answered: &[EarAnswered], ms_by_index
         .filter_map(|a| {
             let q = questions.get(a.index)?;
             let ms = ms_by_index.get(a.index).copied().flatten();
-            Some(ReviewInput { card_id: ear_item_of(q), grade: grade_attempt(Attempt { right: a.right, ms }, EAR_TIMES) })
+            Some(ReviewInput {
+                card_id: ear_item_of(q),
+                grade: grade_attempt(Attempt { right: a.right, ms }, EAR_TIMES),
+            })
         })
         .collect()
 }
@@ -149,9 +152,7 @@ pub fn build_ear_session(
             }
         })
         .collect();
-    ranked.sort_by(|a, b| {
-        a.1.cmp(&b.1).then_with(|| if a.1 == 0 { a.2.total_cmp(&b.2) } else { a.3.total_cmp(&b.3) })
-    });
+    ranked.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| if a.1 == 0 { a.2.total_cmp(&b.2) } else { a.3.total_cmp(&b.3) }));
     let mut names: Vec<EarName> = (0..count).map(|i| ranked[i % ranked.len()].0).collect();
     shuffle(&mut names, rand);
     names.into_iter().map(|name| make_question(kind, &[name], rand, None)).collect()

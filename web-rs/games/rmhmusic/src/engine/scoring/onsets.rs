@@ -52,7 +52,13 @@ pub fn onset_score(expected_ms: &[f64], taps_ms: &[f64], latency_ms: f64, window
         answered[nearest] = true;
         let on = distance <= PERFECT_MS;
         notes[nearest] = OnsetNote {
-            state: if on { OnsetState::OnTime } else if off < 0.0 { OnsetState::Early } else { OnsetState::Late },
+            state: if on {
+                OnsetState::OnTime
+            } else if off < 0.0 {
+                OnsetState::Early
+            } else {
+                OnsetState::Late
+            },
             offset_ms: Some(off),
             points: if on { 100.0 } else { 100.0 * (ZERO_MS - distance) / (ZERO_MS - PERFECT_MS) },
         };
