@@ -168,6 +168,8 @@ handful, no pull request, nothing personal sent anywhere. Beside them:
   nothing.
 - What two domains need (how a post is mapped, who may see it, a notification) is a file beside `endpoints/`, written once
   by the machine that owns it. Ask before you write a second one.
+- A second working tree on the same machine: `MACHINE=1` before every `machine.sh` command gives it ports, a database, a
+  Redis and a Node app of its own. Its environment is `~/.rmh1/env`.
 - One heavy build at a time. `cargo check -p site-api` answers in seconds and is enough until you compare.
 
 `node scripts/web-rs/api-left.mjs` says what is left of each batch:
