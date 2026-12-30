@@ -4,10 +4,10 @@
 use js_sys::{Array, Object, Reflect};
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{Blob, DragEvent, Element};
+use web_sys::{Blob, DragEvent, Element, File};
 
 use super::super::kit::{Tool, call, construct, get, global};
-use super::{Done, Item, canvas, copy_of, object_url, resolved};
+use super::{Item, canvas, copy_of, object_url, resolved};
 use crate::browser::dom::{find, set_attr};
 use crate::browser::listen;
 use crate::calc::tool::pictures::formats::{self, Kind, Output};
@@ -52,22 +52,22 @@ fn route(mime: &str, still: bool) -> &'static str {
     if redrawn || (still && mime == "image/gif") { "png" } else { "none" }
 }
 
-fn file_of(done: &Done) -> Option<JsValue> {
-    let parts = Array::of1(&done.blob);
+fn file_of(blob: &Blob, name: &str) -> Option<JsValue> {
+    let parts = Array::of1(blob);
     let options = Object::new();
-    Reflect::set(&options, &"type".into(), &done.blob.type_().into()).ok()?;
-    construct(&global("File")?, &[parts.into(), done.name.as_str().into(), options.into()])
+    Reflect::set(&options, &"type".into(), &blob.type_().into()).ok()?;
+    construct(&global("File")?, &[parts.into(), name.into(), options.into()])
 }
 
-fn share_data(done: &Done) -> Option<JsValue> {
+fn share_data(blob: &Blob, name: &str) -> Option<JsValue> {
     let data = Object::new();
-    Reflect::set(&data, &"files".into(), &Array::of1(&file_of(done)?)).ok()?;
+    Reflect::set(&data, &"files".into(), &Array::of1(&file_of(blob, name)?)).ok()?;
     Some(data.into())
 }
 
-fn can_share(done: &Done) -> bool {
+fn can_share(blob: &Blob, name: &str) -> bool {
     let navigator: JsValue = window().navigator().into();
-    share_data(done)
+    share_data(blob, name)
         .and_then(|data| call(&navigator, "canShare", &[data]))
         .and_then(|v| v.as_bool())
         .unwrap_or_default()
@@ -79,11 +79,11 @@ fn drags_out() -> bool {
 }
 
 /// Copies or shares. The write starts inside the press: Safari refuses one that starts after a wait.
-pub(super) fn give(tool: &Tool, act: &str, done: Done, still: bool) {
+pub fn give(tool: &Tool, act: &str, blob: Blob, name: String, still: bool) {
     let tool = tool.clone();
     if act == "share" {
         let navigator: JsValue = window().navigator().into();
-        let promise = share_data(&done).and_then(|data| call(&navigator, "share", &[data]));
+        let promise = share_data(&blob, &name).and_then(|data| call(&navigator, "share", &[data]));
         leptos::task::spawn_local(async move {
             let Some(promise) = promise.and_then(|p| p.dyn_into::<js_sys::Promise>().ok()) else {
                 toast::error(tool.say("share-failed"));
@@ -97,13 +97,13 @@ pub(super) fn give(tool: &Tool, act: &str, done: Done, still: bool) {
         });
         return;
     }
-    let mime = mime_of(&done.blob);
+    let mime = mime_of(&blob);
     let way = route(&mime, still);
     let clipboard = clipboard();
     let item = match way {
-        "file" => canvas::clipboard_item(&mime, &done.blob),
+        "file" => canvas::clipboard_item(&mime, &blob),
         "png" => {
-            let blob = done.blob.clone();
+            let blob = blob.clone();
             let png = wasm_bindgen_futures::future_to_promise(async move {
                 canvas::as_png(&blob).await.map(JsValue::from).ok_or(JsValue::NULL)
             });
@@ -114,7 +114,7 @@ pub(super) fn give(tool: &Tool, act: &str, done: Done, still: bool) {
     let written = item.and_then(|item| call(&clipboard, "write", &[Array::of1(&item).into()]));
     leptos::task::spawn_local(async move {
         let ok = if way == "text" {
-            match resolved(Some(done.blob.text().into())).await.and_then(|t| t.as_string()) {
+            match resolved(Some(blob.text().into())).await.and_then(|t| t.as_string()) {
                 Some(text) => resolved(call(&clipboard, "writeText", &[text.into()])).await.is_some(),
                 None => false,
             }
@@ -141,15 +141,27 @@ fn words(within: &Element, selector: &str, text: &str) {
     }
 }
 
-fn build(tool: &Tool, item: &Item, done: &Done) -> Option<Element> {
+/// A finished file to show, and what it was made of.
+pub struct Shown<'a> {
+    pub file: &'a File,
+    pub kind: Kind,
+    /// Made of that one file, so the two can be compared.
+    pub alone: bool,
+    pub target: &'a str,
+    pub blob: &'a Blob,
+    pub url: &'a str,
+    pub name: &'a str,
+}
+
+pub fn build(tool: &Tool, item: &Shown) -> Option<Element> {
     let root = copy_of(tool, "preview")?;
-    set_attr(&root, "data-url", Some(&done.url));
+    set_attr(&root, "data-url", Some(item.url));
     let output = formats::target(item.target).output;
-    let visual = matches!(item.kind, Kind::Image | Kind::Animation) && item.sources.is_empty();
+    let visual = matches!(item.kind, Kind::Image | Kind::Animation) && item.alone;
     let compared = visual && matches!(output, Output::Image | Output::Animation);
     if compared && let Some(figure) = show(&root, "[data-p=before]") {
         // The original, to check what was lost.
-        let url = object_url(&item.file);
+        let url = object_url(item.file);
         set_attr(&figure, "data-url", Some(&url));
         if let Some(img) = find::<Element>(&figure, "img") {
             set_attr(&img, "src", Some(&url));
@@ -157,7 +169,7 @@ fn build(tool: &Tool, item: &Item, done: &Done) -> Option<Element> {
         let size = format_bytes(item.file.size());
         words(&figure, "figcaption", &tool.fill("before", &[("size", &size)]));
     }
-    let after = if compared { tool.fill("after", &[("size", &format_bytes(done.blob.size()))]) } else { String::new() };
+    let after = if compared { tool.fill("after", &[("size", &format_bytes(item.blob.size()))]) } else { String::new() };
     if !after.is_empty() {
         words(&root, "[data-p=caption]", &after);
     }
@@ -169,7 +181,7 @@ fn build(tool: &Tool, item: &Item, done: &Done) -> Option<Element> {
     };
     let shown = show(&root, tag)?;
     if output == Output::Data {
-        let (pre, blob) = (shown.clone(), done.blob.clone());
+        let (pre, blob) = (shown.clone(), item.blob.clone());
         leptos::task::spawn_local(async move {
             let Some(mut text) = resolved(Some(blob.text().into())).await.and_then(|t| t.as_string()) else { return };
             if let Some((at, _)) = text.char_indices().nth(TEXT_CHARS) {
@@ -194,30 +206,30 @@ fn build(tool: &Tool, item: &Item, done: &Done) -> Option<Element> {
                 words(&root, "[data-p=caption]", &both);
             });
         }
-        set_attr(&shown, "src", Some(&done.url));
+        set_attr(&shown, "src", Some(item.url));
     }
     if drags_out()
         && let Some(drag) = find::<Element>(&root, "[data-p=drag]")
     {
         set_attr(&drag, "draggable", Some("true"));
-        let kind = match done.blob.type_() {
+        let kind = match item.blob.type_() {
             kind if kind.is_empty() => "application/octet-stream".to_owned(),
             kind => kind,
         };
-        let data = format!("{kind}:{}:{}", done.name, done.url);
+        let data = format!("{kind}:{}:{}", item.name, item.url);
         listen(&drag, "dragstart", false, move |event| {
             if let Some(transfer) = event.unchecked_ref::<DragEvent>().data_transfer() {
                 let _ = transfer.set_data("DownloadURL", &data);
             }
         });
     }
-    let way = route(&mime_of(&done.blob), output == Output::Image);
+    let way = route(&mime_of(item.blob), output == Output::Image);
     if way != "none"
         && let Some(button) = show(&root, "[data-act=copy-result]")
     {
         words(&button, "span", &tool.say(&format!("copy-{way}")));
     }
-    let share = can_share(done);
+    let share = can_share(item.blob, item.name);
     if share {
         show(&root, "[data-act=share]");
     }
@@ -236,7 +248,7 @@ fn build(tool: &Tool, item: &Item, done: &Done) -> Option<Element> {
 }
 
 /// Takes a preview away, with the address it made for the original.
-pub(super) fn remove(host: &Element) {
+pub fn remove(host: &Element) {
     if let Some(figure) = find::<Element>(host, "[data-p=before]")
         && let Some(url) = figure.get_attribute("data-url")
     {
@@ -255,7 +267,15 @@ pub(super) fn sync(tool: &Tool, item: &Item) {
     }
     remove(&host);
     if let Some(done) = wanted
-        && let Some(preview) = build(tool, item, done)
+        && let Some(preview) = build(tool, &Shown {
+            file: &item.file,
+            kind: item.kind,
+            alone: item.sources.is_empty(),
+            target: item.target,
+            blob: &done.blob,
+            url: &done.url,
+            name: &done.name,
+        })
     {
         let _ = host.append_child(&preview);
     }

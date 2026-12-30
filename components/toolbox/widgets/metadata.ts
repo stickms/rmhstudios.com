@@ -20,7 +20,7 @@ import {
 } from '@/components/toolbox/metadata/intake';
 import { reportClientError } from '@/lib/client-errors';
 import { blobSource, imageSize } from '@/lib/toolbox/metadata/bytes';
-import { detectFormat, type Format } from '@/lib/toolbox/metadata/formats';
+import type { Format } from '@/lib/toolbox/metadata/formats';
 import type { Family, Picture, TagEdit, Tags, WriteOptions } from '@/lib/toolbox/metadata/types';
 import { register } from './register';
 
@@ -105,6 +105,7 @@ async function read(id: number) {
   const { file } = held.picked;
   try {
     const source = blobSource(file);
+    const { detectFormat } = await import('@/lib/toolbox/metadata/formats');
     const format = await detectFormat(source, file.name);
     if (!format) return { unknown: true };
     const { tags, info, family, preview } = await format.engine.read(source);

@@ -121,7 +121,7 @@ fn send(message: &str) {
 
 /// A failure with no known cause is a bug to mend. The report names the formats and nothing else: never the file's
 /// name, contents or the converter's log, because the tool promises that files stay on the device.
-pub(super) fn report(failure: &run::Failed, spec: &run::Spec) {
+pub fn report(failure: &run::Failed, spec: &run::Spec) {
     match failure.reason.as_str() {
         "unknown" => {
             let kind = if spec.sources.is_empty() { spec.kind.name() } else { "combine" };

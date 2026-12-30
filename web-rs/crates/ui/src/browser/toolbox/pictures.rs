@@ -4,13 +4,13 @@
 //! canvas (`canvas`), timed media by ffmpeg.wasm (`run`), and data files are read and written here in Rust.
 
 mod archive;
-mod canvas;
-mod editors;
+pub(super) mod canvas;
+pub(super) mod editors;
 mod example;
-mod extras;
+pub(super) mod extras;
 mod paint;
-mod preview;
-mod run;
+pub(super) mod preview;
+pub(super) mod run;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -498,7 +498,7 @@ impl App {
                 };
                 let Some((id, spec)) = next else { break };
                 app.paint();
-                let ran = run::job(&app, id, &spec).await;
+                let ran = run::job(Rc::new(app.clone()), id, &spec).await;
                 app.state.borrow_mut().load = None;
                 app.finish(id, &spec, ran);
                 app.paint();
@@ -849,7 +849,7 @@ impl App {
                     })
                     .flatten()
                 {
-                    preview::give(&self.tool, act, done, still);
+                    preview::give(&self.tool, act, done.blob, done.name, still);
                 }
             }
             "clip" | "crop" => self.open_editor(id, act),
@@ -928,15 +928,92 @@ impl App {
 
     /// A setting's field, named `<group>-<field>` as the stored copy names them.
     fn set_setting(&self, name: &str) {
-        let tool = &self.tool;
+        if !apply_setting(&self.tool, name, &mut self.state.borrow_mut().settings) {
+            return;
+        }
+        self.save_settings();
+        self.paint();
+    }
+
+    /// Writes the stored settings into the fields the server drew with their defaults.
+    fn show_settings(&self) {
+        let s = self.state.borrow().settings.clone();
+        show_settings(&self.tool, &s);
+    }
+}
+
+/// [`App::show_settings`] for any tool that draws the settings.
+pub(super) fn show_settings(tool: &Tool, settings: &Settings) {
+    let s = settings.clone();
+    let number = |n: f64| n.to_string();
+    let flag = |b: bool| b.to_string();
+    let fields: Vec<(&str, String)> = vec![
+        ("video-quality", s.video.quality),
+        ("video-resolution", number(s.video.resolution)),
+        ("video-codec", s.video.codec),
+        ("video-speed", s.video.speed),
+        ("video-crf", s.video.crf.map(number).unwrap_or_default()),
+        ("video-fps", number(s.video.fps)),
+        ("video-audioBitrate", number(s.video.audio_bitrate)),
+        ("video-removeAudio", flag(s.video.remove_audio)),
+        ("video-removeHdr", flag(s.video.remove_hdr)),
+        ("video-stripMetadata", flag(s.video.strip_metadata)),
+        ("audio-quality", s.audio.quality),
+        ("audio-bitrate", s.audio.bitrate.map_or_else(|| "auto".to_owned(), number)),
+        ("audio-sampleRate", number(s.audio.sample_rate)),
+        ("audio-channels", s.audio.channels),
+        ("audio-bitDepth", number(s.audio.bit_depth)),
+        ("audio-normalize", flag(s.audio.normalize)),
+        ("audio-stripMetadata", flag(s.audio.strip_metadata)),
+        ("animation-fps", number(s.animation.fps)),
+        ("animation-width", number(s.animation.width)),
+        ("animation-colors", number(s.animation.colors)),
+        ("animation-dither", s.animation.dither),
+        ("animation-quality", number(s.animation.quality)),
+        ("animation-secondsPerImage", number(s.animation.seconds_per_image)),
+        ("animation-loop", flag(s.animation.loops)),
+        ("frames-fps", number(s.frames.fps)),
+        ("frames-width", number(s.frames.width)),
+        ("frames-maxFrames", number(s.frames.max_frames)),
+        ("frames-at", if s.frames.at > 0.0 { settings::clock(s.frames.at) } else { String::new() }),
+        ("image-quality", number(s.image.quality)),
+        ("image-maxSide", number(s.image.max_side)),
+        ("image-width", number(s.image.width)),
+        ("image-height", number(s.image.height)),
+        ("image-background", s.image.background),
+        ("data-indent", s.data.indent.to_string()),
+        ("data-csvDelimiter", s.data.csv_delimiter),
+        ("data-csvHeader", flag(s.data.csv_header)),
+        ("data-csvInfer", flag(s.data.csv_infer)),
+        ("data-csvGuard", flag(s.data.csv_guard)),
+    ];
+    for (name, value) in fields {
+        set_field(tool, &["s-", name].concat(), &value);
+    }
+    for size in all::<HtmlInputElement>(&tool.root, "[data-k=ico]") {
+        let on = size.value().parse::<u32>().is_ok_and(|n| settings.image.ico_sizes.contains(&n));
+        size.set_checked(on);
+    }
+}
+
+impl Item {
+    /// React takes the editors away while their file is being made.
+    fn close_editors_while_running(&mut self) {
+        if let Some(host) = find::<Element>(&self.row, "[data-p=editor]")
+            && (self.clip.is_some() || self.cropper.is_some())
+        {
+            set_attr(&host, "hidden", Some(""));
+        }
+    }
+}
+
+/// Writes what the setting's field `s-<name>` now holds into `s`; false where it holds nothing that can be kept.
+pub(super) fn apply_setting(tool: &Tool, name: &str, s: &mut Settings) -> bool {
         let full = ["s-", name].concat();
         let text = tool.text(&full);
         let on = text == "true";
         let n = kit::to_number(&text);
         let or = |n: f64, other: f64| if n.is_nan() || n == 0.0 { other } else { n };
-        {
-            let mut state = self.state.borrow_mut();
-            let s = &mut state.settings;
             match name {
                 "video-quality" => s.video.quality = text,
                 "video-resolution" => s.video.resolution = n,
@@ -971,7 +1048,7 @@ impl App {
                     let at = settings::parse_time(&text);
                     tool.invalid(&full, at.is_some_and(f64::is_nan));
                     if at.is_some_and(f64::is_nan) {
-                        return;
+                        return false;
                     }
                     s.frames.at = at.unwrap_or(0.0);
                 }
@@ -993,81 +1070,13 @@ impl App {
                 "data-csvHeader" => s.data.csv_header = on,
                 "data-csvInfer" => s.data.csv_infer = on,
                 "data-csvGuard" => s.data.csv_guard = on,
-                _ => return,
+                _ => return false,
             }
-        }
-        self.save_settings();
-        self.paint();
-    }
-
-    /// Writes the stored settings into the fields the server drew with their defaults.
-    fn show_settings(&self) {
-        let s = self.state.borrow().settings.clone();
-        let number = |n: f64| n.to_string();
-        let flag = |b: bool| b.to_string();
-        let fields: Vec<(&str, String)> = vec![
-            ("video-quality", s.video.quality),
-            ("video-resolution", number(s.video.resolution)),
-            ("video-codec", s.video.codec),
-            ("video-speed", s.video.speed),
-            ("video-crf", s.video.crf.map(number).unwrap_or_default()),
-            ("video-fps", number(s.video.fps)),
-            ("video-audioBitrate", number(s.video.audio_bitrate)),
-            ("video-removeAudio", flag(s.video.remove_audio)),
-            ("video-removeHdr", flag(s.video.remove_hdr)),
-            ("video-stripMetadata", flag(s.video.strip_metadata)),
-            ("audio-quality", s.audio.quality),
-            ("audio-bitrate", s.audio.bitrate.map_or_else(|| "auto".to_owned(), number)),
-            ("audio-sampleRate", number(s.audio.sample_rate)),
-            ("audio-channels", s.audio.channels),
-            ("audio-bitDepth", number(s.audio.bit_depth)),
-            ("audio-normalize", flag(s.audio.normalize)),
-            ("audio-stripMetadata", flag(s.audio.strip_metadata)),
-            ("animation-fps", number(s.animation.fps)),
-            ("animation-width", number(s.animation.width)),
-            ("animation-colors", number(s.animation.colors)),
-            ("animation-dither", s.animation.dither),
-            ("animation-quality", number(s.animation.quality)),
-            ("animation-secondsPerImage", number(s.animation.seconds_per_image)),
-            ("animation-loop", flag(s.animation.loops)),
-            ("frames-fps", number(s.frames.fps)),
-            ("frames-width", number(s.frames.width)),
-            ("frames-maxFrames", number(s.frames.max_frames)),
-            ("frames-at", if s.frames.at > 0.0 { settings::clock(s.frames.at) } else { String::new() }),
-            ("image-quality", number(s.image.quality)),
-            ("image-maxSide", number(s.image.max_side)),
-            ("image-width", number(s.image.width)),
-            ("image-height", number(s.image.height)),
-            ("image-background", s.image.background),
-            ("data-indent", s.data.indent.to_string()),
-            ("data-csvDelimiter", s.data.csv_delimiter),
-            ("data-csvHeader", flag(s.data.csv_header)),
-            ("data-csvInfer", flag(s.data.csv_infer)),
-            ("data-csvGuard", flag(s.data.csv_guard)),
-        ];
-        for (name, value) in fields {
-            set_field(&self.tool, &["s-", name].concat(), &value);
-        }
-        for size in all::<HtmlInputElement>(&self.tool.root, "[data-k=ico]") {
-            let on = size.value().parse::<u32>().is_ok_and(|n| s.image.ico_sizes.contains(&n));
-            size.set_checked(on);
-        }
-    }
-}
-
-impl Item {
-    /// React takes the editors away while their file is being made.
-    fn close_editors_while_running(&mut self) {
-        if let Some(host) = find::<Element>(&self.row, "[data-p=editor]")
-            && (self.clip.is_some() || self.cropper.is_some())
-        {
-            set_attr(&host, "hidden", Some(""));
-        }
-    }
+    true
 }
 
 /// Writes into a field, a switch or a list the server drew.
-fn set_field(tool: &Tool, name: &str, value: &str) {
+pub(super) fn set_field(tool: &Tool, name: &str, value: &str) {
     let Some(element) = tool.get::<Element>(&["[data-f='", name, "']"].concat()) else { return };
     if element.get_attribute("role").as_deref() == Some("switch") {
         tool.check(&element, value == "true");

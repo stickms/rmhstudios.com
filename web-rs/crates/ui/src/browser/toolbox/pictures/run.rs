@@ -1,13 +1,14 @@
 //! One file through the tools (`run-job.ts`): converted, clipped and fitted under a size, in one pass where it can be.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use js_sys::{Array, Function, JSON, Uint8Array};
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Blob, File};
 
-use super::super::kit::{self, call, get, string};
+use super::super::kit::{self, Tool, call, get, string};
 use super::{App, Item, archive, canvas, new_blob, resolved};
 use crate::calc::tool::pictures::args::{self, Plan};
 use crate::calc::tool::pictures::crop::{self, Crop};
@@ -85,18 +86,45 @@ fn made(blob: Blob, name: String) -> Made {
     Made { blob, name, over: false, kept: false, hdr_removed: false }
 }
 
+/// What a job reports to and is stopped by: the converter's queue, or another tool's.
+pub trait Host: 'static {
+    fn tool(&self) -> &Tool;
+    fn stopped(&self, id: u32) -> bool;
+    fn loading(&self, loaded: f64, total: f64);
+    fn progress(&self, id: u32, fraction: f64);
+    fn stage(&self, id: u32, stage: &'static str, attempt: u32);
+}
+
+impl Host for App {
+    fn tool(&self) -> &Tool {
+        &self.tool
+    }
+    fn stopped(&self, id: u32) -> bool {
+        App::stopped(self, id)
+    }
+    fn loading(&self, loaded: f64, total: f64) {
+        App::loading(self, loaded, total);
+    }
+    fn progress(&self, id: u32, fraction: f64) {
+        App::progress(self, id, fraction);
+    }
+    fn stage(&self, id: u32, stage: &'static str, attempt: u32) {
+        App::stage(self, id, stage, attempt);
+    }
+}
+
 /// The converter's job in hand: whose it is, for its progress.
-struct Runner<'a> {
-    app: &'a App,
+struct Runner {
+    app: Rc<dyn Host>,
     id: u32,
 }
 
-impl Runner<'_> {
+impl Runner {
     async fn library(&self) -> Result<JsValue, Failed> {
         let library = match LIBRARY.with_borrow(Clone::clone) {
             Some(library) => library,
             None => {
-                let library = self.app.tool.library("ffmpeg").await.ok_or_else(|| failed("load-failed"))?;
+                let library = self.app.tool().library("ffmpeg").await.ok_or_else(|| failed("load-failed"))?;
                 LIBRARY.set(Some(library.clone()));
                 library
             }
@@ -213,7 +241,7 @@ fn bytes_blob(data: &Uint8Array, mime: &str) -> Result<Blob, Failed> {
 }
 
 /// A picture in `file`, decoded by the browser or, failing that, by the converter.
-async fn decode(engine: &Runner<'_>, file: &File) -> Result<canvas::Picture, Failed> {
+async fn decode(engine: &Runner, file: &File) -> Result<canvas::Picture, Failed> {
     let picture = match canvas::browser_decode(file).await {
         Some(picture) => picture,
         None => {
@@ -235,7 +263,7 @@ async fn decode(engine: &Runner<'_>, file: &File) -> Result<canvas::Picture, Fai
     canvas::bounded(picture).map_err(failed)
 }
 
-async fn picture(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
+async fn picture(engine: &Runner, spec: &Spec) -> Result<Made, Failed> {
     let name = output_file_name(&spec.file.name(), spec.target);
     let image = &spec.settings.image;
     engine.app.stage(engine.id, "reading", 0);
@@ -258,7 +286,7 @@ async fn picture(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
     Ok(made(blob, name))
 }
 
-async fn text_job(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
+async fn text_job(engine: &Runner, spec: &Spec) -> Result<Made, Failed> {
     engine.app.stage(engine.id, "working", 0);
     if spec.file.size() > formats::MAX_DATA_BYTES {
         return Err(failed("data-too-large"));
@@ -277,7 +305,7 @@ async fn text_job(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
 }
 
 async fn encode(
-    engine: &Runner<'_>,
+    engine: &Runner,
     spec: &Spec,
     settings: &Settings,
     job: &args::Job,
@@ -304,7 +332,7 @@ fn smaller(held: Option<Blob>, blob: Blob) -> Option<Blob> {
     }
 }
 
-async fn timed(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
+async fn timed(engine: &Runner, spec: &Spec) -> Result<Made, Failed> {
     let mut remove_hdr = None;
     let mut probed = None;
     let ext = extension_of(&spec.file.name());
@@ -424,7 +452,7 @@ async fn timed(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
 }
 
 /// Pictures played in order as an animation or a slideshow video.
-async fn combine(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
+async fn combine(engine: &Runner, spec: &Spec) -> Result<Made, Failed> {
     engine.app.stage(engine.id, "reading", 0);
     let to = formats::target(spec.target);
     let width = if to.output == Output::Animation { spec.settings.animation.width } else { 1920.0 };
@@ -442,7 +470,7 @@ async fn combine(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
 }
 
 /// Runs one job to its result.
-pub(super) async fn job(app: &App, id: u32, spec: &Spec) -> Result<Made, Failed> {
+pub async fn job(app: Rc<dyn Host>, id: u32, spec: &Spec) -> Result<Made, Failed> {
     let engine = Runner { app, id };
     if !spec.sources.is_empty() {
         return combine(&engine, spec).await;
@@ -466,4 +494,60 @@ pub(super) async fn job(app: &App, id: u32, spec: &Spec) -> Result<Made, Failed>
         return Ok(kept);
     }
     Ok(result)
+}
+
+/// The part of a sound that plays over pictures.
+pub struct Music {
+    pub sound: File,
+    pub cut: args::SoundCut,
+}
+
+/// Pictures shown in order over part of a sound, as a video the length of that part (`runSoundtrack`).
+pub async fn soundtrack(
+    app: Rc<dyn Host>,
+    id: u32,
+    files: &[File],
+    music: &Music,
+    target: &str,
+    settings: &Settings,
+    max_bytes: Option<f64>,
+) -> Result<Made, Failed> {
+    let engine = Runner { app, id };
+    engine.app.stage(id, "reading", 0);
+    let mut pictures = Vec::new();
+    for file in files {
+        pictures.push(decode(&engine, file).await?);
+    }
+    let mut inputs = canvas::frames(pictures, 1920.0).await.map_err(failed)?;
+    inputs.push(music.sound.clone().into());
+    let to = formats::target(target);
+    let first = files.first().map(File::name).unwrap_or_else(|| "pictures".to_owned());
+    let name = format!("{}-music.{}", formats::stem_of(&first), to.ext);
+    let ext = extension_of(&music.sound.name());
+    let mut kbps: Option<(f64, f64)> = None;
+    if let Some(max) = max_bytes {
+        let fit = sizes::fit_video(max, music.cut.seconds, settings.video.audio_bitrate, true);
+        kbps = Some(fit.ok_or_else(|| failed("too-small"))?);
+    }
+    let mut smallest = None;
+    for attempt in 0..sizes::MAX_FIT_ATTEMPTS {
+        engine.app.stage(id, if attempt == 0 { "working" } else { "fitting" }, attempt);
+        let job = args::Job { video_kbps: kbps.map(|k| k.0), audio_kbps: kbps.map(|k| k.1), ..args::Job::default() };
+        let plan = args::soundtrack(files.len(), &ext, &music.cut, target, settings, &job);
+        let out = engine.run(&plan, &inputs, Some(music.cut.seconds)).await?;
+        let blob = bytes_blob(&out.first().ok_or_else(|| failed("unknown"))?.1, to.mime)?;
+        let Some(max) = max_bytes else { return Ok(made(blob, name)) };
+        if blob.size() <= max {
+            return Ok(made(blob, name));
+        }
+        let video = (kbps.map_or(0.0, |k| k.0) * sizes::retry_factor(blob.size(), max)).floor();
+        smallest = smaller(smallest, blob);
+        if video < sizes::MIN_VIDEO_KBPS {
+            break;
+        }
+        kbps = kbps.map(|k| (video, k.1));
+    }
+    let mut out = made(smallest.ok_or_else(|| failed("unknown"))?, name);
+    out.over = true;
+    Ok(out)
 }

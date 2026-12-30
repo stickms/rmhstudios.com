@@ -450,6 +450,12 @@ async fn resolved(value: Option<JsValue>) -> Option<JsValue> {
     wasm_bindgen_futures::JsFuture::from(promise).await.ok()
 }
 
+/// The pictures on the clipboard, as named files; None where it could not be read. For a tool with a Paste button
+/// of its own beside the drop zone's.
+pub async fn clipboard_pictures() -> Option<Vec<File>> {
+    pictures_on(&window().navigator().clipboard().into()).await
+}
+
 /// The pictures on the clipboard, as named files; None where it could not be read.
 async fn pictures_on(clipboard: &JsValue) -> Option<Vec<File>> {
     let items: Array = resolved(call(clipboard, "read", &[])).await?.dyn_into().ok()?;

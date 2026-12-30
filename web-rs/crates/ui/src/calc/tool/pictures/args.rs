@@ -44,6 +44,8 @@ pub struct Job {
     pub audio_kbps: Option<f64>,
     pub crop: Option<Crop>,
     pub remove_hdr: Option<hdr::Info>,
+    /// The sound comes from the second input, not the picture's own file ([`soundtrack`]), through this filter.
+    pub music: Option<Option<String>>,
 }
 
 /// A safe extension for the name the input is written under.
@@ -126,7 +128,9 @@ fn video_args(out: &mut Vec<String>, id: &str, settings: &Settings, keep_audio: 
     let codec = if job.fast_cut { "copy" } else { video_codec(id, &v.codec) };
     let audio_kbps = whole_kbps(job.audio_kbps, 0.0).unwrap_or(v.audio_bitrate);
     push!(out, "-map", "0:v:0");
-    if keep_audio && !v.remove_audio {
+    if job.music.is_some() {
+        push!(out, "-map", "1:a:0");
+    } else if keep_audio && !v.remove_audio {
         push!(out, "-map", "0:a:0?");
     }
     if codec == "copy" {
@@ -188,13 +192,18 @@ fn video_args(out: &mut Vec<String>, id: &str, settings: &Settings, keep_audio: 
             }
         }
         push!(out, "-pix_fmt", "yuv420p");
+        let sound = job.music.clone().flatten();
         if !keep_audio || v.remove_audio {
             push!(out, "-an");
         } else if id == "webm" {
             out.extend(OPUS.map(String::from));
-            push!(out, "-b:a", format!("{audio_kbps}k"), "-ar", "48000", "-af", OPUS_LAYOUTS);
+            let filters = sound.map_or_else(|| OPUS_LAYOUTS.to_owned(), |sound| format!("{sound},{OPUS_LAYOUTS}"));
+            push!(out, "-b:a", format!("{audio_kbps}k"), "-ar", "48000", "-af", filters);
         } else {
             push!(out, "-c:a", if id == "avi" { "libmp3lame" } else { "aac" }, "-b:a", format!("{audio_kbps}k"));
+            if let Some(sound) = sound {
+                push!(out, "-af", sound);
+            }
         }
     }
     if codec == "copy" && v.remove_audio {
@@ -437,6 +446,43 @@ pub fn combine(count: usize, id: &str, settings: &Settings) -> Plan {
     }
     args.push(name.clone());
     Plan { inputs: frame_names(count), extra: None, args, output: file(&name), span: None }
+}
+
+/// The part of a sound that plays over pictures, and how it ends.
+#[derive(Clone, Copy)]
+pub struct SoundCut {
+    pub start: f64,
+    /// The length of the video too: the pictures share it equally.
+    pub seconds: f64,
+    pub fade_out: bool,
+}
+
+/// `count` pictures, drawn to one size, shown in order over part of a sound (`sound.<ext>`, the last input).
+pub fn soundtrack(count: usize, sound_ext: &str, cut: &SoundCut, id: &str, settings: &Settings, job: &Job) -> Plan {
+    let to = target(id);
+    let mut inputs = frame_names(count);
+    let sound = input_name(sound_ext).replacen("input", "sound", 1);
+    inputs.push(sound.clone());
+    let length = secs(cut.seconds);
+    // A second and a half, or half of a clip too short for that.
+    let fade = 1.5f64.min(cut.seconds / 2.0);
+    let name = format!("output.{}", to.ext);
+    let mut video = settings.clone();
+    video.video.codec = "auto".into();
+    video.video.remove_audio = false;
+    video.video.fps = 30.0;
+    let mut args: Vec<String> = Vec::new();
+    // A rate written as a fraction, so three pictures over ten seconds do not drift from the sound.
+    push!(args, "-framerate", format!("{}/{}", count * 1000, (cut.seconds * 1000.0).round()), "-i", "frame_%05d.png");
+    if cut.start > 0.0 {
+        push!(args, "-ss", secs(cut.start));
+    }
+    push!(args, "-t", length.clone(), "-i", sound);
+    let filter = cut.fade_out.then(|| format!("afade=t=out:st={}:d={}", secs(cut.seconds - fade), secs(fade)));
+    let job = Job { music: Some(filter), ..job.clone() };
+    video_args(&mut args, id, &video, true, &job);
+    push!(args, "-t", length, name.clone());
+    Plan { inputs, extra: None, args, output: file(&name), span: Some(cut.seconds) }
 }
 
 /// The decode-only plan for a picture the browser cannot open itself: to PNG.

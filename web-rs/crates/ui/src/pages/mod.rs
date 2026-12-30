@@ -310,6 +310,17 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tools/metadata",
+        route: "/_site/tools/",
+        title: "Metadata Editor for Music, Books and Photos | RMH Studios",
+        description: "Edit the tags, covers and track numbers of whole albums, book covers, photo dates and locations, and video, PDF and Word details in your browser. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_metadata.css"))),
+        script: true,
+        parts: &["tool_metadata"],
+        draw: |_, _| tool::frame("metadata", "tool_metadata", tool_forms::metadata::metadata),
+        ..PAGE
+    },
+    Page {
         path: "/tools/cron",
         route: "/_site/tools/",
         title: "Cron Expression Helper | RMH Studios",

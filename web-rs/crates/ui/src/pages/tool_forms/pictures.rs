@@ -16,7 +16,7 @@ use crate::ui::button::{DEFAULT_SM, GHOST_ICON_SM, GHOST_SM};
 type Words = &'static [(&'static str, &'static str, &'static str)];
 
 /// The words the browser fills in: the name it asks by, the catalog key and the English.
-const WORDS: Words = &[
+pub(super) const WORDS: Words = &[
     ("status-ready", "fc-status-ready", "Ready"),
     ("status-waiting", "fc-status-waiting", "Waiting"),
     ("status-cancelled", "fc-status-cancelled", "Cancelled"),
@@ -281,7 +281,7 @@ fn preview_template(f: &mut Form) -> String {
 }
 
 /// The part of a video, sound or GIF to keep.
-fn clip_template(f: &mut Form) -> String {
+pub(super) fn clip_template(f: &mut Form) -> String {
     say_all(
         f,
         &[
@@ -323,7 +323,7 @@ fn clip_template(f: &mut Form) -> String {
 }
 
 /// The box over the picture, and the same box as four numbers.
-fn crop_template(f: &mut Form) -> String {
+pub(super) fn crop_template(f: &mut Form) -> String {
     say_all(
         f,
         &[
@@ -462,7 +462,7 @@ fn group(f: &mut Form, name: &str, title: &str, simple: String, advanced: String
 }
 
 /// The settings for every kind of output, one group each; the browser shows the groups the files call for.
-fn settings(f: &mut Form) -> String {
+pub(super) fn settings(f: &mut Form) -> String {
     f.say(
         "hdr-hint",
         f.t.s(
@@ -754,7 +754,7 @@ fn settings(f: &mut Form) -> String {
 }
 
 /// What every queue needs, once.
-fn queue_parts(f: &mut Form) -> String {
+pub(super) fn queue_parts(f: &mut Form) -> String {
     say_all(f, WORDS);
     [row_template(f), preview_template(f)].concat()
 }

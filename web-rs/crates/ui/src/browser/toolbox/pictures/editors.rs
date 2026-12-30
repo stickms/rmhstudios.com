@@ -46,6 +46,26 @@ pub fn pressed_words(button: &Element, on: bool) {
 
 type Times = (Option<f64>, Option<f64>);
 
+/// What an editor tells: the converter's queue, or another tool's.
+pub trait Editing: Clone + 'static {
+    fn tool(&self) -> &Tool;
+    fn repaint(&self);
+    /// The box over the picture of the file `id` was moved.
+    fn crop_to(&self, id: u32, crop: Option<Crop>);
+}
+
+impl Editing for App {
+    fn tool(&self) -> &Tool {
+        &self.tool
+    }
+    fn repaint(&self) {
+        self.paint();
+    }
+    fn crop_to(&self, id: u32, crop: Option<Crop>) {
+        self.update(id, |item| item.crop = crop);
+    }
+}
+
 pub struct Clip {
     tool: Tool,
     root: Element,
@@ -60,8 +80,8 @@ pub struct Clip {
 }
 
 impl Clip {
-    pub(super) fn open(app: &App, host: &Element, file: &web_sys::File, kind: Kind) -> Option<Rc<Clip>> {
-        let root = copy_of(&app.tool, "clip")?;
+    pub fn open(app: &impl Editing, host: &Element, file: &web_sys::File, kind: Kind) -> Option<Rc<Clip>> {
+        let root = copy_of(app.tool(), "clip")?;
         host.append_child(&root).ok()?;
         let url = object_url(file);
         let tag = match kind {
@@ -80,7 +100,7 @@ impl Clip {
             set_attr(&switch, "aria-label", label.as_deref());
         }
         let clip = Rc::new(Clip {
-            tool: app.tool.clone(),
+            tool: app.tool().clone(),
             root,
             url,
             kind,
@@ -110,7 +130,7 @@ impl Clip {
                             return;
                         }
                     }
-                    app.paint();
+                    app.repaint();
                 });
             }
         }
@@ -121,7 +141,7 @@ impl Clip {
                 let Some(bytes) = kit::bytes(&file).await else { return };
                 let Some(clip) = clip.upgrade() else { return };
                 clip.duration.set(gif_duration(&bytes));
-                app.paint();
+                app.repaint();
             });
         }
         Some(clip)
@@ -296,13 +316,13 @@ fn kept(next: Crop) -> Option<Crop> {
 }
 
 impl CropEditor {
-    pub(super) fn open(app: &App, host: &Element, id: u32, file: &web_sys::File, kind: Kind) -> Option<Rc<CropEditor>> {
-        let root = copy_of(&app.tool, "crop")?;
+    pub fn open(app: &impl Editing, host: &Element, id: u32, file: &web_sys::File, kind: Kind) -> Option<Rc<CropEditor>> {
+        let root = copy_of(app.tool(), "crop")?;
         host.append_child(&root).ok()?;
         let url = object_url(file);
         let media: Element = find(&root, if kind == Kind::Video { ".tlp-frame video" } else { ".tlp-frame img" })?;
         let editor = Rc::new(CropEditor {
-            tool: app.tool.clone(),
+            tool: app.tool().clone(),
             root: root.clone(),
             url: url.clone(),
             kind,
@@ -333,7 +353,7 @@ impl CropEditor {
                         kit::set(&held, "currentTime", &JsValue::from_f64((duration / 2.0).min(1.0)));
                     }
                 }
-                app.paint();
+                app.repaint();
             });
         }
         set_attr(&media, "src", Some(&url));
@@ -373,7 +393,7 @@ impl CropEditor {
                             let (dx, dy) = ((x - d.x) / frame.width(), (y - d.y) / frame.height());
                             crop::drag(d.start, d.handle, dx, dy, editor.ratio(), editor.shape())
                         };
-                        app.update(id, |item| item.crop = kept(next));
+                        app.crop_to(id, kept(next));
                     }
                     _ => {
                         editor.drag.borrow_mut().take();
@@ -385,7 +405,7 @@ impl CropEditor {
         // A number left half typed is written back once its field is left.
         for field in all::<Element>(&root, "[data-p=fields] input") {
             let app = app.clone();
-            listen(&field, "blur", false, move |_| app.paint());
+            listen(&field, "blur", false, move |_| app.repaint());
         }
         Some(editor)
     }
