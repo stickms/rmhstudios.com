@@ -77,7 +77,8 @@ describe.each(games)('%s in Rust', (id) => {
     if (!trace) return;
     const kept = read(GAMES, id, 'tests/traces.jsonl').split('\n');
     expect(kept).toHaveLength(KEPT + 1);
-    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter((seed) => `${kept[seed - 1]}\n` !== line(trace, seed));
+    const stale: number[] = [];
+    for (let seed = 1; seed <= KEPT; seed++) if (`${kept[seed - 1]}\n` !== (await line(trace, seed))) stale.push(seed);
     expect(stale).toEqual([]);
   }, 30_000);
 });

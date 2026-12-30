@@ -20,7 +20,7 @@ if (!id) throw new Error('which game? pnpm games:traces <id> [count]');
 
 async function write(to: NodeJS.WritableStream, first: number, step: number, last: number) {
   const { trace } = (await import(pathToFileURL(join(ROOT, 'web-rs/games', id!, 'trace.ts')).href)) as { trace: Trace };
-  for (let seed = first; seed <= last; seed += step) to.write(line(trace, seed));
+  for (let seed = first; seed <= last; seed += step) to.write(await line(trace, seed));
 }
 
 const cargo = (env: Record<string, string>) =>

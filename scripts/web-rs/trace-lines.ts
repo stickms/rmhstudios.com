@@ -1,6 +1,8 @@
 /** The games of `web-rs/games/<id>/trace.ts` as `kit::trace` reads them. `traces.ts` says what for. */
 
-export type Trace = (seed: number) => Generator<[act: unknown, state: unknown] | [start: unknown]>;
+type Step = [act: unknown, state: unknown] | [start: unknown];
+/** A game whose engine waits for answers yields them asynchronously. */
+export type Trace = (seed: number) => Generator<Step> | AsyncGenerator<Step>;
 
 /** As serde_json writes a value: keys in order, nothing that is undefined. */
 function canonical(value: unknown): string {
@@ -19,12 +21,12 @@ function hash(text: string): number {
 }
 
 /** One game on one line. */
-export function line(trace: Trace, seed: number): string {
+export async function line(trace: Trace, seed: number): Promise<string> {
   const played = trace(seed);
-  let state = (played.next().value as [unknown])[0];
+  let state = ((await played.next()).value as [unknown])[0];
   const start = canonical(state);
   const acts: string[] = [];
-  for (const [act, after] of played as Generator<[unknown, unknown]>) {
+  for await (const [act, after] of played as AsyncGenerator<[unknown, unknown]>) {
     if (after) state = after;
     acts.push(`[${canonical(act)},${after ? hash(canonical(after)) : 0}]`);
   }

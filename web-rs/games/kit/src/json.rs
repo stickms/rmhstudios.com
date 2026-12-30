@@ -46,6 +46,13 @@ impl<'de> Deserialize<'de> for Raw {
     }
 }
 
+/// Written back as it was read, so that what a type does not know stays in a save.
+impl Serialize for Raw {
+    fn serialize<S: ser::Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        to.serialize_newtype_struct(RAW, &self.0)
+    }
+}
+
 /// A number or a flag where something else may stand, which then reads as neither.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Loose {
@@ -529,8 +536,16 @@ impl<'w> ser::Serializer for &'w mut Writer {
     fn serialize_unit_variant(self, _: &'static str, _: u32, variant: &'static str) -> Done<()> {
         self.serialize_str(variant)
     }
-    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, value: &T) -> Done<()> {
-        value.serialize(self)
+    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, name: &'static str, value: &T) -> Done<()> {
+        if name != RAW {
+            return value.serialize(self);
+        }
+        // A `Raw` comes as its text in quotes, which are taken off again.
+        let mut quoted = Writer(String::new());
+        value.serialize(&mut quoted)?;
+        let text: String = read(&quoted.0).ok_or(Wrong)?;
+        self.0.push_str(&text);
+        Ok(())
     }
     fn serialize_newtype_variant<T: Serialize + ?Sized>(
         self,
@@ -694,6 +709,12 @@ mod tests {
         assert_eq!(serde_json::from_str::<serde_json::Value>(&text).unwrap(), serde_json::to_value(all()).unwrap());
         assert_eq!(read::<All>(&text).unwrap(), all());
         assert_eq!(read::<All>(&serde_json::to_string_pretty(&all()).unwrap()).unwrap(), all());
+    }
+
+    #[test]
+    fn a_raw_value_is_written_as_it_was_read() {
+        let text = r#"[{"a":[1,"\n\""]},2.50,null]"#;
+        assert_eq!(write(&read::<Vec<Raw>>(text).unwrap()).unwrap(), text);
     }
 
     #[test]
