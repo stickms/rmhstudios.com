@@ -136,6 +136,22 @@ impl Start {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
     }
 
+    /// What the site left under a name in the history's state, as JSON. In a test, `history:<name>`.
+    pub fn history(&self, name: &str) -> Option<String> {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::history_state(name);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.kept.get(&["history:", name].concat()).cloned()
+    }
+
+    /// A path of this site as a whole address.
+    pub fn address_of(path: &str) -> String {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::address_of(path);
+        #[cfg(not(target_arch = "wasm32"))]
+        ["https://rmh.test", path].concat()
+    }
+
     /// Whether there is a hub to join. Without one a game offers nothing that needs others.
     pub fn has_hub(&self) -> bool {
         self.hub.is_some()
@@ -201,6 +217,10 @@ pub enum Effect<M> {
     /// An event the hub answers.
     Call(String, String),
     Leave,
+    /// Puts text on the clipboard, and says whether it could.
+    Copy(String, Box<dyn FnOnce(bool) -> M>),
+    /// Writes the address bar anew.
+    Address(String),
 }
 
 pub struct Cx<M> {
@@ -325,6 +345,14 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
+        self.effects.push(Effect::Copy(text.into(), Box::new(then)));
+    }
+
+    pub fn address(&mut self, url: &str) {
+        self.effects.push(Effect::Address(url.into()));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

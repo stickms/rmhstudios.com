@@ -1,0 +1,6 @@
+/* The React page's own sheet: one source while both are drawn. */
+@import '../../../features/keelsong/ui/keelsong.css';
+
+.ks button {
+  touch-action: manipulation;
+}

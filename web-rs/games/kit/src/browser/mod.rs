@@ -5,6 +5,7 @@ mod canvas;
 mod dom;
 pub(crate) mod hub;
 mod net;
+pub mod page;
 mod report;
 mod site;
 mod tape;
@@ -210,6 +211,14 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Copy(text, then) => {
+                    let stage = self.clone();
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let done = page::copy(&text).await;
+                        stage.send(then(done));
+                    });
+                }
+                Effect::Address(url) => page::replace_address(&url),
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
@@ -537,9 +546,18 @@ impl<G: Game> Stage<G> {
                 let Some(value) = event.target().and_then(|target| typed(&target)) else { return };
                 if let Some(msg) = stage.message(&event, &["data-", kind].concat(), Some(&value)) {
                     stage.send(msg);
+                    rewritten(&event);
                 }
             });
         }
+        // Enter in a field, or its form's button: the page is not sent anywhere.
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            event.prevent_default();
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                stage.send(msg);
+            }
+        });
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
@@ -608,6 +626,18 @@ impl<G: Game> Stage<G> {
             event.prevent_default();
             self.send_at(msg, Some(event.time_stamp()));
         }
+    }
+}
+
+/// A field with `data-controlled` shows what the game says, also where the game did not take what was typed: the markup
+/// is then the same as before, and nothing else would put it back.
+fn rewritten(event: &Event) {
+    let Some(field) = event.target().and_then(|target| target.dyn_into::<HtmlInputElement>().ok()) else { return };
+    if field.has_attribute("data-controlled")
+        && let Some(value) = field.get_attribute("value")
+        && field.value() != value
+    {
+        field.set_value(&value);
     }
 }
 

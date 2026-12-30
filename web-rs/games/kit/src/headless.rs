@@ -32,6 +32,10 @@ pub struct Stage<G: Game> {
     pub sounds: Vec<Sound>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
+    /// What was put on the clipboard.
+    pub copied: Vec<String>,
+    /// The address the game last wrote.
+    pub address: Option<String>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
     /// Events that went out, with their data as JSON.
@@ -58,6 +62,8 @@ impl<G: Game> Stage<G> {
             sounds: Vec::new(),
             stored: start.kept,
             gone: None,
+            copied: Vec::new(),
+            address: None,
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
@@ -82,6 +88,11 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) | Effect::Call(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
+                Effect::Copy(text, then) => {
+                    self.copied.push(text);
+                    self.waits.push((self.now, then(true)));
+                }
+                Effect::Address(url) => self.address = Some(url),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
                 Effect::Tape(command) => self.tape.push(command),
                 Effect::Submit { method, path, form: _, then } => {
@@ -213,4 +224,18 @@ pub fn cover<G: Game>(file: &Path) {
     }
     let had = std::fs::read_to_string(file).unwrap_or_default();
     assert!(had == now, "{} is not what the game draws: UPDATE=1 cargo test", file.display());
+}
+
+impl Start {
+    /// The same start on a site that has a hub, in a test.
+    pub fn on_hub(mut self) -> Self {
+        self.hub = Some(Hub::default());
+        self
+    }
+
+    /// The same start with what follows the address's `?`.
+    pub fn asked(mut self, query: &str) -> Self {
+        self.query = query.to_owned();
+        self
+    }
 }
