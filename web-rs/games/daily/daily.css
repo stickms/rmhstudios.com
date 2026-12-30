@@ -1,0 +1,5 @@
+/* What every daily puzzle's sheet starts from, after Tailwind: the site's own sheet, so that the reader's theme, faces
+   and comfort settings hold here as on the React page. */
+@import '../../../app/globals.css';
+
+@source './src';

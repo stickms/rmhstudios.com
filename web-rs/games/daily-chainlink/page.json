@@ -1,0 +1,11 @@
+{
+  "ground": "var(--site-bg)",
+  "ink": "var(--site-text)",
+  "path": "/daily/chainlink",
+  "feature": "daily-puzzles",
+  "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "puzzle-reports", "fix-notices", "errors", "c-ui"],
+  "head": {
+    "title": "Chainlink | Daily Puzzles | RMH Studios",
+    "description": "Link the words together in today's daily Chainlink puzzle."
+  }
+}
