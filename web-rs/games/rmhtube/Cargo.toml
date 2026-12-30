@@ -18,3 +18,6 @@ serde_json = { workspace = true, features = ["float_roundtrip"] }
 
 [lints]
 workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"

@@ -22,6 +22,7 @@ import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
+import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 
 const ROOT = join(import.meta.dirname, '../..');
 const GAMES = join(ROOT, 'web-rs/games');
@@ -44,6 +45,8 @@ interface PageFile {
   pages?: [string, string][];
   /** The title of every page one segment under the address that is none of those. */
   under?: string;
+  /** A hub of the page's own origin: the variable its React client reads (`VITE_RMHTUBE_SOCKET_URL`). */
+  hub?: string;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -90,7 +93,7 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     legalComments: 'none',
     assetNames: '[name]-[hash]',
     publicPath: FILES,
-    external: ['/images/*'],
+    external: ['/images/*', '/textures/*'],
     loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
     plugins: [
       {
@@ -134,6 +137,8 @@ async function page(id: string, files: Map<string, Buffer>) {
     path: feature.basePath,
     head: renderHead([root, main]),
     member: own.member ?? false,
+    // Unset, React's client dials the page's own origin; so does this.
+    hub: own.hub ? { url: process.env[own.hub] ?? '', protocol: PROTOCOL_VERSION } : null,
     pages: (own.pages ?? []).map(([path, title]) => ({ path, head: head(title) })),
     under: own.under === undefined ? null : head(own.under),
     title: matchCatalogRoute(feature.basePath),

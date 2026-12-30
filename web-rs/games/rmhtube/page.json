@@ -1,0 +1,17 @@
+{
+  "ground": "#fdf8f9",
+  "ink": "#2a1a24",
+  "fonts": ["fraunces-latin-opsz-normal"],
+  "path": "/rmhtube",
+  "namespaces": [
+    "c-rmhtube",
+    "watch-parties",
+    "tube-subscriptions",
+    "rmhtube-stats",
+    "errors",
+    "c-ui",
+    "shared"
+  ],
+  "member": true,
+  "hub": "VITE_RMHTUBE_SOCKET_URL"
+}

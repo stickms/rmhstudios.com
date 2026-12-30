@@ -63,13 +63,11 @@ describe.each(games)('%s in Rust', (id) => {
 
   it('says what the English catalog says, under the same key', async () => {
     const { namespaces } = await manifest(id);
-    const english = Object.assign(
-      {},
-      ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
-    ) as Record<string, string>;
+    // A page of several namespaces may have one key in two of them: either sentence is the catalog's.
+    const english = namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>);
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);
-    expect(all.filter(([key, text]) => english[key] !== text)).toEqual([]);
+    expect(all.filter(([key, text]) => !english.some((words) => words[key] === text))).toEqual([]);
   });
 
   it('includes the tables the TypeScript has (pnpm games:tables)', async () => {

@@ -39,6 +39,9 @@ pub struct Game {
     /// A head for every address one segment under `path` that is none of the above (a room's).
     #[serde(default)]
     under: Option<String>,
+    /// The hub the game plays on, when it is not the site's.
+    #[serde(default)]
+    hub: Option<Value>,
     css: String,
     cover: String,
     #[serde(skip)]
@@ -212,7 +215,10 @@ impl Games {
                 r#"<script type="application/json" id="play-seed">{seed}</script>"#,
                 r#"<script type="module" src="{base}{js}"></script></body></html>"#,
             ),
-            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub })),
+            seed = block(&match &game.hub {
+                Some(hub) => json!({ "user": user, "title": game.title, "hub": hub }),
+                None => json!({ "user": user, "title": game.title, "hub": bridge.hub }),
+            }),
             base = BASE,
             js = js,
         );
