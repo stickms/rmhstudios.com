@@ -8,6 +8,9 @@ use super::{Msg, Shared};
 pub const PRIMARY: &str = "inline-flex min-h-11 items-center justify-center gap-2 rounded-app-sm bg-app-accent px-5 text-sm font-semibold text-app-accent-fg transition-colors hover:bg-app-accent-hover disabled:opacity-50";
 pub const SECONDARY: &str = "inline-flex min-h-11 items-center justify-center gap-2 rounded-app-sm border border-app-border px-4 text-sm font-medium text-app-text transition-colors hover:bg-app-surface-hover disabled:opacity-50";
 
+/// [`SECONDARY`] without its side padding and its edge's colour, for a button that has its own.
+pub const BARE: &str = "inline-flex min-h-11 items-center justify-center gap-2 rounded-app-sm border text-sm font-medium text-app-text transition-colors hover:bg-app-surface-hover disabled:opacity-50";
+
 pub fn t() -> T {
     use_t("c-rmhmusic")
 }
@@ -27,6 +30,12 @@ pub fn icon(name: Icon, class: &str) -> Html {
         }
         Icon::Piano => {
             r#"<path d="M10 13v4"/><path d="M14 13v4"/><path d="M18 13v4"/><path d="M2 13h20"/><path d="M22 11.5A3.5 3.5 0 0 0 18.5 8a3.52 3.52 0 0 1-3.173-2A7 7 0 0 0 2 9v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2z"/><path d="M6 13v4"/>"#
+        }
+        Icon::Guitar => {
+            r#"<path d="m11.9 12.1 4.514-4.514"/><path d="M20.1 2.3a1 1 0 0 0-1.4 0l-1.114 1.114A2 2 0 0 0 17 4.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 17.828 7h1.344a2 2 0 0 0 1.414-.586L21.7 5.3a1 1 0 0 0 0-1.4z"/><path d="m6 16 2 2"/><path d="M8.2 9.9C8.7 8.8 9.8 8 11 8c2.8 0 5 2.2 5 5 0 1.2-.8 2.3-1.9 2.8l-.9.4A2 2 0 0 0 12 18a4 4 0 0 1-4 4c-3.3 0-6-2.7-6-6a4 4 0 0 1 4-4 2 2 0 0 0 1.8-1.2z"/><circle cx="11.5" cy="12.5" r=".5" fill="currentColor"/>"#
+        }
+        Icon::MicVocal => {
+            r#"<path d="m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12"/><path d="M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2-2.072-.356-2.775-3.369-1.5-4.5"/><circle cx="16" cy="7" r="5"/>"#
         }
         Icon::Keyboard => {
             r#"<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>"#
@@ -63,6 +72,8 @@ pub enum Icon {
     Sun,
     Sliders,
     Piano,
+    Guitar,
+    MicVocal,
     Keyboard,
     Usb,
     Mic,
@@ -75,7 +86,7 @@ pub enum Icon {
     Close,
 }
 
-fn mode_toggle(dark: bool) -> Html {
+pub(crate) fn mode_toggle(dark: bool) -> Html {
     let label = t().s("mode-dark-toggle", "Dark mode");
     html! {
         button type="button" aria-pressed=(if dark { "true" } else { "false" }) aria-label=(label) title=(label)

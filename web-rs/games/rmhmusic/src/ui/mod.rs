@@ -20,6 +20,9 @@ pub mod keyboard;
 pub mod learner;
 pub mod lessons;
 pub mod shell;
+pub mod social;
+pub mod songs;
+pub mod sprint;
 pub mod staff;
 pub mod tuner;
 
@@ -42,6 +45,11 @@ pub enum Msg {
     Tuner(tuner::Msg),
     Home(home::Msg),
     Lessons(lessons::Msg),
+    Sprint(sprint::Msg),
+    Daily(social::daily::Msg),
+    Friends(social::friends::Msg),
+    Songs(songs::library::Msg),
+    Song(songs::play::Msg),
 }
 
 /// The screen of an address.
@@ -49,10 +57,15 @@ fn open(path: &str) -> Box<dyn Screen> {
     if let Some(id) = path.strip_prefix("/rmhmusic/lesson/") {
         return Box::new(lessons::Lessons::lesson(id));
     }
+    // `page.json` leaves import, transcribe and the editor to React, so what else is here is a song's id.
+    if let Some(id) = path.strip_prefix("/rmhmusic/songs/") {
+        return Box::new(songs::play::Play::new(id));
+    }
     match path {
         "/rmhmusic" | "/rmhmusic/" => Box::<home::landing::Landing>::default(),
         "/rmhmusic/today" => Box::<home::today::Today>::default(),
         "/rmhmusic/insights" => Box::<home::insights::InsightsPage>::default(),
+        "/rmhmusic/songs" => Box::<songs::library::Library>::default(),
         "/rmhmusic/credits" => Box::new(home::credits::Credits),
         _ => Box::<tuner::Tuner>::default(),
     }
@@ -149,9 +162,12 @@ impl Game for App {
         let stored: Option<Mode> = start.read_json(MODE_KEY);
         let mut shared = Shared { dark: stored.map_or_else(env::system_dark, |m| m.dark), ..Shared::default() };
         let weak = matches!(start.query("weak"), Some("true" | "1"));
-        let mut screen = match start.path() {
+        let mut screen: Box<dyn Screen> = match start.path() {
             "/rmhmusic/practice" => Box::new(lessons::Lessons::practice(weak)),
             "/rmhmusic/history" => Box::new(home::history::History::new(start.query("song").map(str::to_owned))),
+            "/rmhmusic/sprint" => Box::new(sprint::Sprint::new(start)),
+            "/rmhmusic/daily" => Box::new(social::daily::Daily::new(start.query("day") == Some("yesterday"))),
+            "/rmhmusic/friends" => Box::<social::friends::Friends>::default(),
             path => open(path),
         };
         cx.attach(device::open, Msg::Device);
