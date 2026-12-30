@@ -40,6 +40,8 @@
   justify-content: space-between;
   font-size: min(100cqi / var(--w), 27cqi, 25dvh);
   white-space: nowrap;
+  /* Each letter is a box, and only scripts that run this way are taken apart: "RMH Studios" on an Arabic page too. */
+  direction: ltr;
 }
 /* A word too short to fill it, or in one piece, stands in the middle. */
 .home-title__line:not(:has(> :nth-child(5))) {
