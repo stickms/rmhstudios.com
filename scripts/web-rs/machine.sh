@@ -61,11 +61,12 @@ ENV
 
 packages() {
   pnpm install --frozen-lockfile
-  # The checks under testing/e2e import Playwright, which the machine has and the repository does not install.
+  # The checks under testing/e2e import Playwright. Where the repository installed none, the machine's own is linked.
   local own
   own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
   [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
-  [ -d "$HOME_DIR/browsers" ] || PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node "$own/cli.js" install firefox
+  # The browsers of the Playwright the checks import, which need not be the machine's version.
+  PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install chromium firefox
 }
 
 services() {
@@ -184,6 +185,7 @@ case "${1:-}" in
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
+    export PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers"
     if [ "$browser" = firefox ]; then
       xvfb-run -a -s '-screen 0 1800x1100x24' node "testing/e2e/$file" --browser firefox "$@"
     else
