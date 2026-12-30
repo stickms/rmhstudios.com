@@ -20,6 +20,7 @@ import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -34,6 +35,39 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
+  /**
+   * For a page with no `features/<id>/feature.ts`, or one of several pages of one feature: its address, its words, and
+   * what its React route says in the head (`feature` names the catalog entry whose head the layout route gives it).
+   */
+  path?: string;
+  namespaces?: string[];
+  feature?: string;
+  head?: { title: string; description: string; canonical?: boolean };
+  /** React draws it for a visitor: its route sends them to sign in. */
+  members?: boolean;
+}
+
+async function manifest(id: string): Promise<FeatureManifest> {
+  const file = join(ROOT, 'features', id, 'feature.ts');
+  return ((await import(pathToFileURL(file).href)) as { default: FeatureManifest }).default;
+}
+
+/** The heads a page's React routes give it, and its address and words. */
+async function described(id: string, own: PageFile) {
+  if (!own.path) {
+    const feature = await manifest(id);
+    const head = feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
+    return { path: feature.basePath, namespaces: feature.namespaces, heads: [head] };
+  }
+  const heads: HeadInput[] = own.feature ? [gameRouteHead(own.feature)] : [];
+  if (own.head) {
+    const { title, description, canonical = true } = own.head;
+    heads.push({
+      meta: buildMeta({ title, description, path: own.path }),
+      links: canonical ? [buildCanonical(own.path)] : [],
+    });
+  }
+  return { path: own.path, namespaces: own.namespaces ?? [], heads };
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -64,7 +98,7 @@ async function tailwind(file: string): Promise<string> {
 export async function sheet(id: string, files: Map<string, Buffer>): Promise<string> {
   const own = join(GAMES, id, 'game.css');
   const text = readFileSync(own, 'utf8');
-  const css = /@import ['"]tailwindcss/.test(text) ? await tailwind(own) : text;
+  const css = /@import ['"](?:tailwindcss|[./]*app\/globals\.css)/.test(text) ? await tailwind(own) : text;
   const built = await build({
     stdin: {
       // In a layer: a game's own rules, and Tailwind's utilities, go before the kit's whatever their selectors.
@@ -106,9 +140,7 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
 
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
-  const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
-    default: FeatureManifest;
-  };
+  const { path, namespaces, heads } = await described(id, own);
   const root: HeadInput = {
     meta: ROOT_META,
     links: [...ROOT_LINKS],
@@ -118,11 +150,12 @@ async function page(id: string, files: Map<string, Buffer>) {
   const cover = join(GAMES, id, 'cover.html');
   return {
     id,
-    path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
-    title: matchCatalogRoute(feature.basePath),
+    path,
+    members: own.members ?? false,
+    head: renderHead([root, ...heads]),
+    title: matchCatalogRoute(path),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
-    namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
+    namespaces: [...new Set([...namespaces, 'shared', 'games-hub'])],
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {

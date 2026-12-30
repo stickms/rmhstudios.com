@@ -105,7 +105,8 @@ impl Site {
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
         }
-        if let Some(game) = self.documents.games.find(request.uri().path()) {
+        let game = self.documents.games.find(request.uri().path()).filter(|game| visitor.session || !game.members);
+        if let Some(game) = game {
             return self.game(request, game, &visitor).await;
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
@@ -127,6 +128,10 @@ impl Site {
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
+        // A session that is no longer good is a visitor's.
+        if game.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
+            return None;
+        }
         let mut response = Response::new(Either::Left(Full::default()));
         whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);

@@ -21,7 +21,10 @@ use crate::document::{Document, Escaped, headers};
 #[derive(Deserialize)]
 pub struct Game {
     id: String,
-    path: String,
+    pub path: String,
+    /// React draws it for a visitor.
+    #[serde(default)]
+    pub members: bool,
     /// The head's tags, the same as on its React page.
     head: String,
     /// What the recents keep of it.
