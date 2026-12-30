@@ -12,4 +12,5 @@ pub fn start() {
 #[wasm_bindgen]
 pub fn attach() {
     site_ui::browser::attach();
+    site_med::browser::attach();
 }

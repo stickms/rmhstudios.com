@@ -4,8 +4,8 @@
 # `games/kit` what they share (docs/rust-games.md); nothing else depends on them.
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof"]
-default-members = ["crates/live", "crates/ui", "crates/server", "crates/crossing"]
+members = ["crates/live", "crates/ui", "crates/med", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof"]
+default-members = ["crates/live", "crates/ui", "crates/med", "crates/med", "crates/server", "crates/crossing"]
 
 [workspace.package]
 version = "0.1.0"

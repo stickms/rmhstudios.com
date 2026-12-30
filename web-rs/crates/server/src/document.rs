@@ -254,7 +254,7 @@ fn draw(
     }
     let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
     // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| page.route != site_med::pages::SHEETS) {
         let _ = write!(html, r#"<script type="module" async data-rmh-planet src="{planet}"></script>"#);
     }
     if let Some(ground) = ground {
@@ -488,7 +488,7 @@ fn head(
         }
         alternate("x-default", &said.path);
     }
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| page.route != site_med::pages::SHEETS) {
         let _ = write!(out, r#"<link rel="modulepreload" href="{planet}">"#);
     }
     let _ = write!(

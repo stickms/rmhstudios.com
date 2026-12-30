@@ -330,7 +330,7 @@ fn localized(path: &str) -> String {
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
-fn fetch(part: impl Future + 'static) {
+pub fn fetch(part: impl Future + 'static) {
     leptos::task::spawn_local(async move {
         let _ = part.await;
     });

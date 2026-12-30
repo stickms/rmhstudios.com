@@ -109,6 +109,14 @@ impl Locale {
         serde_json::to_string(&words).ok()
     }
 
+    /// [`Self::island_words`] and the whole of one namespace, for a page whose own browser code says it.
+    #[cfg(feature = "ssr")]
+    pub fn words_with(self, namespace: &str) -> Option<String> {
+        let mut words: serde_json::Value = serde_json::from_str(&self.island_words()?).ok()?;
+        words[namespace] = serde_json::to_value(self.catalog?.get(namespace)?).ok()?;
+        serde_json::to_string(&words).ok()
+    }
+
     pub fn t(self, namespace: &str) -> T {
         T { code: self.code, strings: self.catalog.and_then(|c| c.get(namespace)) }
     }

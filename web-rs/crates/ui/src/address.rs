@@ -133,3 +133,10 @@ mod tests {
         assert_eq!(segment("a b/c"), "a%20b%2Fc");
     }
 }
+
+impl Address {
+    /// The query as it came, name and value, for a page that writes it anew.
+    pub fn pairs(&self) -> &[(String, String)] {
+        &self.query
+    }
+}

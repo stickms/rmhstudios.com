@@ -108,7 +108,11 @@ impl Site {
         if let Some(game) = self.documents.games.find(request.uri().path()) {
             return self.game(request, game, &visitor).await;
         }
-        let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
+        let med = site_med::pages::find(request.uri().path(), request.uri().query());
+        let (page, address, named) = match med {
+            Some((page, address)) => (page, address, None),
+            None => site_ui::find(request.uri().path(), request.uri().query())?,
+        };
         if page.full_pictures && visitor.data_saver || page.visitors_only && visitor.session {
             return None;
         }

@@ -16,7 +16,10 @@ const ROOT = join(import.meta.dirname, '../../..');
 const UI = join(ROOT, 'web-rs/crates/ui/src');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 
-const sources = readdirSync(UI, { recursive: true, encoding: 'utf8' })
+// The med pages are a crate of their own (web-rs/crates/med); their files are named from the UI crate's folder.
+const MED = '../../med/src';
+const sources = [UI, join(UI, MED)]
+  .flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((file) => (dir === UI ? file : join(MED, file))))
   .filter((file) => file.endsWith('.rs'))
   // Unit tests make up words of their own, and comments give examples.
   .map((file) => ({

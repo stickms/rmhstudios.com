@@ -611,6 +611,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY lib/planet/space/views.json /src/lib/planet/space/
+COPY data/medschools/crests.json /src/data/medschools/
 
 FROM rust-chef AS rust-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
@@ -637,6 +638,7 @@ COPY web-rs/crates ./web-rs/crates
 COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/components ./components
 COPY --from=rust-planner /src/lib ./lib
+COPY --from=rust-planner /src/data ./data
 COPY scripts/web-rs/client.mjs scripts/web-rs/games.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-client/app/web-rs/client/games \
@@ -650,6 +652,7 @@ COPY web-rs/crates ./crates
 COPY web-rs/games ./games
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
+COPY --from=rust-planner /src/data /src/data
 RUN cargo build --release --locked -p site-server -p site-crossing \
     && mkdir -p /layers/web-rs/app/web-rs \
     && cp target/release/rmh-web target/release/rmh-crossing /layers/web-rs/app/web-rs/ \
