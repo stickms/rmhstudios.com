@@ -106,7 +106,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   'industrial-messiah': {
-    note: 'Start by gathering manna by hand, then earn your first harvester. Bring a friend early: any world can be opened to others with a code, and whoever stays keeps it running when you go.',
+    note: 'Start by gathering manna by hand, then earn your first harvester. Bring a friend early. You can open your world to others with a code, and whoever stays keeps it running when you go.',
     features: [
       'Play alone, or with up to eight in a world that passes from host to host',
       'Invite friends with a link or a code, and add a password if you like',
