@@ -55,6 +55,7 @@ pub mod tab_title;
 pub mod theme;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
+pub mod tool;
 pub mod toolbox;
 pub mod tools;
 pub mod twemoji;
