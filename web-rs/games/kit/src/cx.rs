@@ -124,6 +124,13 @@ impl Start {
         let kept = kept.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
         Self { user, kept, ..Self::default() }
     }
+
+    /// The same, at an address with this after its `?`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn asked(mut self, query: &str) -> Self {
+        query.clone_into(&mut self.query);
+        self
+    }
 }
 
 // What goes out and comes in is text, and is read into the type that wants it.
