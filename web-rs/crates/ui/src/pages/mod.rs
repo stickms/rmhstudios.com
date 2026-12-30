@@ -50,6 +50,8 @@ mod predictions;
 mod predictions_more;
 mod privacy;
 mod profile;
+mod profile_guestbook;
+mod profile_show;
 mod quotes;
 mod requests;
 mod sections;
@@ -232,7 +234,7 @@ pub static PAGES: &[Page] = &[
         asks: Some(profile::asks),
         script: true,
         parts: &["posts", "profile"],
-        data: Some("post-badges"),
+        data: Some("profile"),
         sheet: Some(include_str!("../../sheets/profile.css")),
         draw: profile::page,
         ..PAGE
@@ -1459,6 +1461,19 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/follows-rows", asks: Some(follows::part_asks), draw: follows::part, ..PAGE },
     Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
     Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },
+    Page {
+        path: "/api/rs/profile-guestbook",
+        asks: Some(profile_guestbook::asks),
+        draw: profile_guestbook::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-showcase",
+        asks: Some(profile_show::asks),
+        data: Some("profile"),
+        draw: profile_show::part,
+        ..PAGE
+    },
     Page { path: "/api/rs/post-author", asks: Some(post::author_asks), draw: post::author, ..PAGE },
     Page {
         path: "/api/rs/store",

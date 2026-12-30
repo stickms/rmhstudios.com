@@ -19,7 +19,7 @@ use web_sys::{
 use super::dom::{self, all, find, set_attr};
 use super::menu::{self, Options};
 use super::post_menu::refused;
-use super::{ahead, api, lazy, listen, profile_dialogs as dialogs, stay};
+use super::{ahead, api, lazy, listen, profile_dialogs as dialogs, profile_guestbook, profile_show, stay};
 use crate::calc::html::esc;
 use crate::calc::placement::{Align, Side};
 use crate::i18n::use_t;
@@ -51,11 +51,11 @@ fn here(person: &Person, selector: &str) -> Option<Element> {
 
 pub fn attach() {
     let Some(person) = person() else { return };
-    // An old link to the guestbook, which is on React's page.
+    // The guestbook's own link from a notification names it in the hash alone.
     if window().location().hash().as_deref() == Ok("#guestbook")
         && !window().location().search().unwrap_or_default().contains("tab=")
     {
-        let _ = window().location().replace("?tab=guestbook#guestbook");
+        let _ = window().location().replace("?tab=guestbook#profile-tabs");
     }
     local_time(&person);
     let held = person.clone();
@@ -66,6 +66,12 @@ pub fn attach() {
             if let Ok(history) = window().history() {
                 let _ = history.back();
             }
+        } else if closest("[data-profile-edit]").is_some() {
+            event.prevent_default();
+            edit(&held, false);
+        } else if closest("[data-showcase-edit]").is_some() {
+            event.prevent_default();
+            edit(&held, true);
         } else if let Some(button) = closest("[data-pass-menu]") {
             open_menu(&held, button);
         } else if let Some(button) = closest("[data-follow]") {
@@ -103,10 +109,44 @@ pub fn attach() {
         event.prevent_default();
         give(&held);
     });
+    asked_for(&person);
+    profile_show::attach(&person);
+    profile_guestbook::attach(&person);
     back(&person);
     rows(&person);
     if here(&person, "[data-panel='kudos']").is_some() {
         kudos(&person, None);
+    }
+}
+
+// The editors, which are a part of their own.
+
+/// The profile's editor, or the showcase's.
+fn edit(person: &Person, showcase: bool) {
+    let person = person.clone();
+    spawn_local(async move {
+        let _ = if showcase { lazy::showcase_edit(person).await } else { lazy::profile_edit(person).await };
+    });
+}
+
+/// `?edit=1` and `?showcase=1` open an editor on one's own profile, once: the address loses them.
+fn asked_for(person: &Person) {
+    if !person.page.has_attribute("data-own") {
+        return;
+    }
+    let Ok(url) = web_sys::Url::new(&window().location().href().unwrap_or_default()) else { return };
+    let asked = url.search_params();
+    for (name, showcase) in [("edit", false), ("showcase", true)] {
+        if asked.get(name).as_deref() != Some("1") {
+            continue;
+        }
+        asked.delete(name);
+        if let Ok(history) = window().history() {
+            let state = history.state().unwrap_or(JsValue::NULL);
+            let at = [url.pathname(), url.search(), url.hash()].concat();
+            let _ = history.replace_state_with_url(&state, "", Some(&at));
+        }
+        edit(person, showcase);
     }
 }
 

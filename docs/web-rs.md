@@ -76,7 +76,6 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | `/library`     | An admin, `?add`, `?view=reading`                                                                                                                                                                               | `library.rs`                    |
 | `/news/:slug`  | A story written for the site (not from the wire): its Markdown body, with footnotes, glossary, outline, highlights, notes, passage links and the reading ruler                                                  | `news_article.rs`               |
 | `/predictions` | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                                                                                       | `predictions.rs`                |
-| `/u/:userid`   | `?edit`, `?showcase`, the guestbook, a profile with a showcase or a pet                                                                                                                                         | `profile.rs`                    |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.

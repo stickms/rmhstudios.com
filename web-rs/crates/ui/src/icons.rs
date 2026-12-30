@@ -29,6 +29,7 @@ pub enum Icon {
     CalendarCheck,
     CalendarClock,
     CalendarDays,
+    Camera,
     Car,
     ChartColumn,
     Check,
@@ -51,6 +52,7 @@ pub enum Icon {
     Cookie,
     Copy,
     CornerDownLeft,
+    Crop,
     Crown,
     Dices,
     Disc3,
@@ -62,6 +64,8 @@ pub enum Icon {
     Flag,
     Flame,
     FlaskConical,
+    FlipHorizontal,
+    FlipVertical,
     FolderCog,
     Forward,
     Gamepad2,
@@ -118,6 +122,7 @@ pub enum Icon {
     Minus,
     Moon,
     MoreHorizontal,
+    Music2,
     Newspaper,
     Package,
     Paintbrush,
@@ -143,6 +148,7 @@ pub enum Icon {
     Repeat2,
     Reply,
     Rocket,
+    RotateCcw,
     RotateCw,
     Rss,
     Save,
@@ -200,6 +206,8 @@ pub enum Icon {
     Wrench,
     X,
     Zap,
+    ZoomIn,
+    ZoomOut,
 }
 
 impl Icon {
@@ -310,6 +318,10 @@ impl Icon {
                 r#"lucide lucide-calendar-days"#,
                 r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path>"#,
             ),
+            Icon::Camera => (
+                r#"lucide lucide-camera"#,
+                r#"<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle>"#,
+            ),
             Icon::Car => (
                 r#"lucide lucide-car"#,
                 r#"<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle>"#,
@@ -398,6 +410,10 @@ impl Icon {
                 r#"lucide lucide-corner-down-left"#,
                 r#"<path d="M20 4v7a4 4 0 0 1-4 4H4"></path><path d="m9 10-5 5 5 5"></path>"#,
             ),
+            Icon::Crop => (
+                r#"lucide lucide-crop"#,
+                r#"<path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path>"#,
+            ),
             Icon::Crown => (
                 r#"lucide lucide-crown"#,
                 r#"<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path>"#,
@@ -441,6 +457,14 @@ impl Icon {
             Icon::FlaskConical => (
                 r#"lucide lucide-flask-conical"#,
                 r#"<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path>"#,
+            ),
+            Icon::FlipHorizontal => (
+                r#"lucide lucide-square-axis-dashed-vertical lucide-flip-horizontal lucide-square-centerline-dashed-horizontal"#,
+                r#"<path d="M12 14v2"></path><path d="M12 20v2"></path><path d="M12 2v2"></path><path d="M12 8v2"></path><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"></path><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"></path>"#,
+            ),
+            Icon::FlipVertical => (
+                r#"lucide lucide-square-axis-dashed-horizontal lucide-flip-vertical lucide-square-centerline-dashed-vertical"#,
+                r#"<path d="M10 12H8"></path><path d="M16 12h-2"></path><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"></path><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3"></path><path d="M22 12h-2"></path><path d="M4 12H2"></path>"#,
             ),
             Icon::FolderCog => (
                 r#"lucide lucide-folder-cog lucide-folder-cog-2"#,
@@ -666,6 +690,10 @@ impl Icon {
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
                 r#"<circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle>"#,
             ),
+            Icon::Music2 => (
+                r#"lucide lucide-eighth-note lucide-music-2"#,
+                r#"<path d="m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18"></path><circle cx="9" cy="18" r="4"></circle>"#,
+            ),
             Icon::Newspaper => (
                 r#"lucide lucide-newspaper"#,
                 r#"<path d="M15 18h-5"></path><path d="M18 14h-8"></path><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"></path><rect width="8" height="4" x="10" y="6" rx="1"></rect>"#,
@@ -765,6 +793,10 @@ impl Icon {
             Icon::Rocket => (
                 r#"lucide lucide-rocket"#,
                 r#"<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"></path><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"></path>"#,
+            ),
+            Icon::RotateCcw => (
+                r#"lucide lucide-rotate-ccw"#,
+                r#"<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>"#,
             ),
             Icon::RotateCw => (
                 r#"lucide lucide-rotate-cw"#,
@@ -993,6 +1025,14 @@ impl Icon {
             Icon::Zap => (
                 r#"lucide lucide-zap"#,
                 r#"<path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"></path>"#,
+            ),
+            Icon::ZoomIn => (
+                r#"lucide lucide-zoom-in"#,
+                r#"<circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line><line x1="11" x2="11" y1="8" y2="14"></line><line x1="8" x2="14" y1="11" y2="11"></line>"#,
+            ),
+            Icon::ZoomOut => (
+                r#"lucide lucide-zoom-out"#,
+                r#"<circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line><line x1="8" x2="14" y1="11" y2="11"></line>"#,
             ),
         }
     }

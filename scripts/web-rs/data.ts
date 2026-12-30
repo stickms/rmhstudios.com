@@ -16,6 +16,8 @@ import { Thing } from '@/components/hubs/things';
 import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
 import { SecurityBody } from '@/components/security/SecurityPage';
 import { BADGE_ART_IDS, BadgeArt } from '@/components/shop/art/BadgeArt';
+import { PET_ART_IDS, PetArt } from '@/components/shop/art/PetArt';
+import { topFourChoices } from '@/lib/profile/top-four';
 import { ItemPicture } from '@/components/shop/ItemPicture';
 import { isTradable, MAX_PRICE, minPriceFor } from '@/lib/market/tradable';
 import { ThemeMiniShell } from '@/components/themes/ThemeMiniShell';
@@ -121,6 +123,23 @@ function badges() {
       ];
     }),
   );
+}
+
+/**
+ * A profile: the badges of its posts, the equipped pet's picture, and what a Top four pick can name (the games and
+ * apps as `resolveTopFour` reads them, by `kind:id`).
+ */
+function profile() {
+  return {
+    badges: badges(),
+    pets: Object.fromEntries(PET_ART_IDS.map((id) => [id, draw(createElement(PetArt, { id, size: 28 }))])),
+    picks: Object.fromEntries(
+      topFourChoices().map(({ kind, id, title, href, imagePath }) => [
+        `${kind}:${id}`,
+        { title, href, image: imagePath },
+      ]),
+    ),
+  };
 }
 
 /**
@@ -235,6 +254,7 @@ export function pageData(sheets: Record<string, string>) {
     shell: { ...shell(), sheets },
     emoji: emoji(),
     'post-badges': badges(),
+    profile: profile(),
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),

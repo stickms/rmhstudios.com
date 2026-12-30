@@ -202,6 +202,20 @@ pub fn profile() -> Loaded<()> {
     Ok(())
 }
 
+/// The profile's editor, which its owner alone opens.
+#[wasm_split(profile_edit, fallible)]
+pub fn profile_edit(person: super::profile::Person) -> Loaded<()> {
+    super::profile_edit::open(person);
+    Ok(())
+}
+
+/// The showcase's editor, in the same part.
+#[wasm_split(profile_edit, fallible)]
+pub fn showcase_edit(person: super::profile::Person) -> Loaded<()> {
+    super::profile_showcase::open(person);
+    Ok(())
+}
+
 #[wasm_split(calls, fallible)]
 pub fn call(person: super::call::Person) -> Loaded<Answer<()>> {
     Ok(Box::pin(super::call::start(person, None)))
