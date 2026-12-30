@@ -4,6 +4,7 @@
 
 pub mod cache;
 pub mod catalog;
+pub mod chats;
 pub mod client_ip;
 pub mod cursor;
 pub mod db;
@@ -12,6 +13,7 @@ pub mod endpoints;
 pub mod entitle;
 pub mod explore_map;
 pub mod fail;
+pub mod fuzzy;
 pub mod id;
 pub mod idempotency;
 pub mod js;
@@ -104,6 +106,10 @@ pub struct Build {
     pub themes: catalog::Themes,
     /// The games and apps, by their ids.
     pub titles: HashMap<String, catalog::Title>,
+    /// The places that `Intl` knows by three letters.
+    pub zones: HashMap<String, String>,
+    /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
+    pub diacritics: Vec<(u32, u32)>,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]

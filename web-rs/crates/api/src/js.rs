@@ -422,6 +422,12 @@ pub fn is_letter(c: char) -> bool {
     c.general_category_group() == GeneralCategoryGroup::Letter
 }
 
+/// `\p{N}`.
+pub fn is_number(c: char) -> bool {
+    use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
+    c.general_category_group() == GeneralCategoryGroup::Number
+}
+
 /// `pageSize(text, fallback, most)` (`lib/pagination.ts`): a whole number and nothing else, between 1 and `most`.
 pub fn page_size(text: Option<&str>, fallback: i64, most: i64) -> i64 {
     let text = text.map(trim).unwrap_or_default();

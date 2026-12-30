@@ -27,7 +27,13 @@ const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
 const rust = (file: string) => readFileSync(join(API, file), "utf8");
 const sources = readdirSync(API, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".rs"))
-  .map((file) => ({ file, code: rust(file).split(/#\[cfg\(test\)\]/)[0]! }));
+  .map((file) => ({
+    file,
+    // Without its comments, whose "from here" names no table.
+    code: rust(file)
+      .split(/#\[cfg\(test\)\]/)[0]!
+      .replace(/^\s*\/\/.*$/gm, ""),
+  }));
 
 /** The strings of `const NAME: [&str; n] = [ … ];`. */
 const list = (file: string, name: string) => {

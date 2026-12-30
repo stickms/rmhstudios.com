@@ -316,6 +316,35 @@ function catalogue() {
   };
 }
 
+/** `\p{Diacritic}` as this Node knows it, by the first and last character of each run. */
+function diacritics(): [number, number][] {
+  const runs: [number, number][] = [];
+  for (let c = 0; c <= 0x10ffff; c += 1) {
+    if (!/\p{Diacritic}/u.test(String.fromCodePoint(c))) continue;
+    const last = runs.at(-1);
+    if (last?.[1] === c - 1) last[1] = c;
+    else runs.push([c, c]);
+  }
+  return runs;
+}
+
+/** The time zones `Intl` knows by three letters, which Postgres would take for abbreviations: each as its place. */
+function zones(): Record<string, string> {
+  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const names = letters.flatMap((a) => letters.flatMap((b) => letters.map((c) => a + b + c)));
+  const place = (timeZone: string) => {
+    try {
+      return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
+    } catch {
+      return null;
+    }
+  };
+  return Object.fromEntries(names.map((name) => [name, place(name)] as const).filter((entry) => entry[1])) as Record<
+    string,
+    string
+  >;
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 /** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
@@ -396,6 +425,8 @@ const bridge = {
     achievements: ACHIEVEMENTS,
     cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
     ...catalogue(),
+    zones: zones(),
+    diacritics: diacritics(),
   },
   catalogs: catalogs(),
   days: days(),

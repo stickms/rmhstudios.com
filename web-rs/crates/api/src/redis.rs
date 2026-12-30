@@ -146,6 +146,17 @@ impl Redis {
         self.state.ask(redis::cmd("SMISMEMBER").arg(key).arg(members)).await
     }
 
+    /// `filterOnlineUsers([member])`: whether a member was here in these two minutes. None when Redis does not say.
+    pub async fn is_online(&self, member: &str) -> Option<bool> {
+        let minute = crate::js::At::now().0.div_euclid(60_000);
+        for minute in [minute, minute - 1] {
+            if self.are_members(&format!("presence:min:{minute}"), &[member]).await?.contains(&true) {
+                return Some(true);
+            }
+        }
+        Some(false)
+    }
+
     /// Counts one more under `key`: how many there are now, and how long until they are forgotten.
     pub async fn count(&self, key: &str, window: Duration) -> Option<(i64, i64)> {
         let mut connection = self.state.connection()?;

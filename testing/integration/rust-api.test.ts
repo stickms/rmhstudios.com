@@ -141,6 +141,10 @@ async function send(
 }
 type Sent = Awaited<ReturnType<typeof send>>;
 
+/** When the rows of all domains were there. What is older is the same in every answer. */
+let begun = Infinity;
+/** Whether a moment came during the tests, and is of one request alone. */
+const isNew = (at: number) => at >= begun && at < Date.now() + 30_000;
 /** What differs between two calls to the same server: ids just made, and the moment. */
 function settled(text: string, unstable: string[] = []): string {
   for (const name of unstable)
@@ -148,28 +152,52 @@ function settled(text: string, unstable: string[] = []): string {
       new RegExp(`"${name}":("(?:[^"\\\\]|\\\\.)*"|[^,}\\]]+)`, "g"),
       `"${name}":"…"`,
     );
-  const now = Date.now();
   return text.replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (time) =>
-    Math.abs(now - Date.parse(time)) < 30_000 ? "<now>" : time,
+    isNew(Date.parse(time)) ? "<now>" : time,
   );
 }
 /** A row's own id, if it was made during this test. */
 const newIds = (text: string) =>
   text
     .replace(/\bc[0-9a-z]{24}\b/g, (id) =>
-      Date.now() - parseInt(id.slice(1, 9), 36) < 30_000 ? "<new id>" : id,
+      isNew(parseInt(id.slice(1, 9), 36)) ? "<new id>" : id,
     )
     .replace(
       /\b[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/g,
       (id) =>
-        Date.now() - parseInt(id.replace("-", "").slice(0, 12), 16) < 30_000
+        isNew(parseInt(id.replace("-", "").slice(0, 12), 16))
           ? "<new id>"
           : id,
     );
 
+/**
+ * The text with these lists, and what somebody wears, in order, and every other byte as it was. Node asks for them in no
+ * order, so the database gives them as it likes: that depends on its plan, and changes with every write to a row.
+ */
+function inOrder(text: string, lists: string[] = []): string {
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    for (const [name, inside] of Object.entries(value)) {
+      if (inside && (lists.includes(name) || name === "cosmetics")) {
+        const [before, after] = Array.isArray(inside)
+          ? [inside, inside.toSorted((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))]
+          : [inside, Object.fromEntries(Object.entries(inside).toSorted())];
+        text = text.replaceAll(
+          `"${name}":${JSON.stringify(before)}`,
+          () => `"${name}":${JSON.stringify(after)}`,
+        );
+      }
+      visit(inside);
+    }
+  };
+  if (text.startsWith("{") && (lists.length || text.includes('"cosmetics"')))
+    visit(JSON.parse(text));
+  return text;
+}
+
 const seen = ({ status, headers, body }: Sent, one?: Case) => {
   const { "retry-after": wait, ...rest } = headers;
-  const said = settled(newIds(body), one?.unstable);
+  const said = inOrder(settled(newIds(body), one?.unstable), one?.anyOrder);
   // The body's tag is as unstable as the body.
   if (rest.etag && (said !== body || (one?.unstable && !body)))
     rest.etag = "<of its body>";
@@ -257,6 +285,7 @@ beforeAll(async () => {
   for (const domain of domains)
     Object.assign(world.seeded, await domain.seed?.(world));
   await forget(true);
+  begun = Date.now();
 }, 60_000);
 
 afterAll(async () => {
@@ -545,7 +574,8 @@ describe.skipIf(!has)("the API in Rust", () => {
           await send(BASE_URL, ask, address),
         ];
         expect(seen(rust, one)).toEqual(seen(node, one));
-        if (Object.keys(first).length) expect(rust.status).toBe(429);
+        if (Object.keys(first).length)
+          expect(rust.status).toBe(one.softLimit ? 200 : 429);
         await clear();
       });
     },

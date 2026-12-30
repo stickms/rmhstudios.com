@@ -119,6 +119,7 @@ mod tests {
             "/api/x/../viewer",
             "/api/%2e%2E/viewer",
             "/api/rmharks/%zz",
+            "/api/rmharks/%20%20",
             "/api/rmharks/a\\b",
             "/api/rmharks/a%20",
             "/api/nothing-of-the-kind",
