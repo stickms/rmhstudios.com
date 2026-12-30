@@ -33,6 +33,8 @@ import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } fr
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { ASSIST_CAPABLE } from '@/lib/game/assist';
+import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
@@ -245,6 +247,13 @@ function widget(source: string): string | null {
   return `/islands/${entry.file}`;
 }
 
+/** `ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== ''` (lib/ads/adsense.ts, which only Vite can load). */
+function sellsArticleEnd(): boolean {
+  const slots = (process.env.VITE_ADSENSE_SLOTS ?? '').split(',').map((entry) => entry.split('='));
+  const isSold = slots.some(([place, ...id]) => place!.trim() === 'article-end' && id.join('=').trim());
+  return Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()) && isSold;
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 const bridge = {
@@ -293,6 +302,10 @@ const bridge = {
     faces: faces(),
     cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),
     tools: TOOLS.map((tool) => tool.slug),
+    shortcuts: SITE_SHORTCUTS.map((shortcut) => shortcut.id),
+    assistedGames: [...ASSIST_CAPABLE].sort(),
+    storyCard: cardVersionFor('story'),
+    articleAds: sellsArticleEnd(),
   },
   catalogs: catalogs(),
   days: days(),

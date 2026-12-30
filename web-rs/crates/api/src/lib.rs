@@ -55,6 +55,7 @@ pub struct App {
 
 /// What the Vite build knows and an endpoint needs (`scripts/web-rs/bridge.ts`).
 #[derive(Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Build {
     /// The `#rmh-prepaint` block of a reader who has chosen nothing.
     #[serde(skip)]
@@ -63,6 +64,14 @@ pub struct Build {
     pub cosmetics: HashMap<String, js::Json>,
     /// The Toolbox's tools, by their slugs.
     pub tools: Vec<String>,
+    /// The keyboard shortcuts of the site, by their ids.
+    pub shortcuts: Vec<String>,
+    /// The games that heed a member's assists, in order.
+    pub assisted_games: Vec<String>,
+    /// The version of the pictures that stories are shared with.
+    pub story_card: String,
+    /// The build sells the space below an article.
+    pub article_ads: bool,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
 }
