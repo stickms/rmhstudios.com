@@ -131,13 +131,8 @@ struct NewPrefs {
 impl Input for NewPrefs {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?.only(&[
-            "programs",
-            "programFilter",
-            "degree",
-            "homeState",
-            "chartCategories",
-        ])?;
+        let fields =
+            object(given.body)?.only(&["programs", "programFilter", "degree", "homeState", "chartCategories"])?;
         let program = |value: &Json| one_of(&PROGRAMS)(value);
         let category = |value: &Json| one_of(&CHARTED)(value);
         Ok(NewPrefs {
@@ -462,14 +457,8 @@ fn gpa_value(value: &Json) -> Result<f64, No> {
 }
 
 fn gpa(value: &Json) -> Result<NewGpa, No> {
-    let fields = object(value)?.only(&[
-        "cumulative",
-        "science",
-        "postbacc",
-        "postbaccType",
-        "graduate",
-        "graduateType",
-    ])?;
+    let fields =
+        object(value)?.only(&["cumulative", "science", "postbacc", "postbaccType", "graduate", "graduateType"])?;
     let number = |name| fields.nullable(name, gpa_value).map(Option::flatten);
     Ok(NewGpa {
         cumulative: number("cumulative")?,
@@ -723,14 +712,7 @@ async fn limit_state(ctx: &Ctx, now: At) -> Result<LimitState, Fail> {
         admin_note = row.try_get(5)?;
     }
     let request = |state, reapply_on| {
-        Ok(LimitState::Request(Request {
-            tier,
-            requested_at,
-            decided_at,
-            admin_note,
-            state,
-            reapply_on,
-        }))
+        Ok(LimitState::Request(Request { tier, requested_at, decided_at, admin_note, state, reapply_on }))
     };
     match status.as_str() {
         "PENDING" => request("pending", None),

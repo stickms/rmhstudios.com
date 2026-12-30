@@ -469,7 +469,8 @@ async fn save_item(ctx: Ctx, new: SaveItem) -> Result<Reply, Fail> {
     let (tx, member) = locked(&ctx).await?;
     let sql = r#"select id, active from med_school where slug = $1"#;
     let school = tx.one("medSchool.bySlug", sql, &[&new.school]).await?;
-    let school: Option<(String, bool)> = school.map(|row| Ok::<_, Fail>((row.try_get(0)?, row.try_get(1)?))).transpose()?;
+    let school: Option<(String, bool)> =
+        school.map(|row| Ok::<_, Fail>((row.try_get(0)?, row.try_get(1)?))).transpose()?;
     let Some((school, true)) = school else { return done(tx, not_found()).await };
     let lists = list_rows(On::Tx(&tx), &member).await?;
 
