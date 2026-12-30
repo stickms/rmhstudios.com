@@ -1,0 +1,32 @@
+{
+  "ground": "#f7f4ee",
+  "ink": "#1c1b19",
+  "fonts": [],
+  "path": "/rmhtype",
+  "namespaces": [
+    "c-rmhtype",
+    "rmhtype-daily",
+    "rmhtype-lessons",
+    "rmhtype-progress",
+    "type-challenges",
+    "type-ghost",
+    "type-layouts",
+    "type-scoring",
+    "type-texts",
+    "weak-keys",
+    "f-tools",
+    "c-ui",
+    "shared"
+  ],
+  "member": true,
+  "pages": [
+    ["/rmhtype/solo", "Typing Practice"],
+    ["/rmhtype/multiplayer", "Typing Multiplayer"],
+    ["/rmhtype/texts", "Your Typing Texts"],
+    ["/rmhtype/progress", "Typing Progress"],
+    ["/rmhtype/challenges", "Typing Challenges"],
+    ["/rmhtype/daily", "Daily Typing Challenge"],
+    ["/rmhtype/lessons", "Touch-typing Lessons"]
+  ],
+  "under": "Typing Room"
+}
