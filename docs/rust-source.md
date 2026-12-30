@@ -80,19 +80,32 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 | `game::{entity,io,world,text}`, `game::entities`                                | the entity list and tick, I/O, the logic entities    |
 | `game::physics`                                                                 | toss physics, the projectile base, brush movers      |
 | `game::{hitboxes,lagcomp}`                                                      | hitscan boxes, lag compensation                      |
+| `game::{player,damage,weapon,spawn}`                                              | players with stock loadouts, the damage pipeline, the weapon base, spawn points |
+| `game::items::attributes`, `game::pickups`                                      | the attribute hooks; the dropped ammo pack as it falls |
 | `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                              |
 | `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)           |
 | `events`, `net::clock`                                                          | every simulation event                               |
 
-Not yet written: players; weapons and the damage pipeline; projectile kinds; items and loadouts; buildings; doors,
-triggers (and the world's touch pass), pickups, spawn points, objectives, game modes; hitscan in the world;
-prediction; the match host and runner, checkpoints, the server binary. Until they are, matches run on the TypeScript
-and nothing switches to Rust.
+Not yet written: the real weapons (every weapon is the TypeScript's `StubWeapon`) and hitscan in the world (shots are
+kept in `World::shots` and hit nothing); projectile kinds; items (the schema, loadouts other than stock, and what
+items do beyond attribute hooks: stuns, including the one that ends a phase, bleeds, rage, on-hit and on-kill
+effects, item meters); buildings; doors, triggers (and the world's touch pass), pickups, objectives, game modes;
+prediction; the match host and runner, checkpoints, the server binary. Lag compensation exists but no world tick
+records it. Until these are written, matches run on the TypeScript and nothing switches to Rust.
+
+`traces/players.ts` compares only what is written: it takes the TypeScript's `fireBullets`, `touchTriggers` and
+`updateTouches` away, registers no weapons, and gives nobody `TF_COND_PHASE`.
 
 How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class`
 (its own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back
 into the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind.
 The round rules are taken out of the world while entities run, and handed to them.
+
+Players are the exception: a player's class is never taken out. `game::player` and `game::damage` are functions of
+(world, rules, id) that borrow the player only briefly, so damage, death and spawning can reach any player, the one
+being run included. `World::apply_damage` and the rules' spawn go to them directly. Weapons stay in their owner's
+slot for the same reason. Movement is the one place a copy is made: `MoveState` is taken for the move and written
+back around each callback that reads the player.
 
 The recordings are made by `crates/source-sim/traces/*.ts`. After a change to the TypeScript they cover, record again
 (`crates/source-sim/traces/run.sh <name>`; `gen-schema` and `gen-data` write generated Rust and JSON) and mend the

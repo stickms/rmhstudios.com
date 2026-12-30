@@ -1,0 +1,271 @@
+/**
+ * Records the TypeScript `GameWorld` running players with stock loadouts (movement, the weapon base,
+ * damage, death, healing, afterburn, respawning) for `tests/players_traces.rs`. Weapons are the
+ * unregistered `StubWeapon`s, bullets are only noted and triggers are not touched: neither is in Rust
+ * yet. Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
+ */
+import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
+import {
+  boxBrush,
+  BoxWorld,
+} from "../../../../lib/tf2-game/sim/__fixtures__/box-world";
+import {
+  createDamageInfo,
+  createRadiusDamageInfo,
+} from "../../../../lib/tf2-game/sim/damage";
+import { NET_PLAYER, NET_WEAPON } from "../../../../lib/tf2-game/sim/net-schema";
+import type { Player } from "../../../../lib/tf2-game/sim/player";
+import { GameWorld } from "../../../../lib/tf2-game/sim/world";
+import { hashNumbers, hashString, rng, writeFixture } from "./record";
+
+const num = (v: unknown): number =>
+  typeof v === "string" ? hashString(v) : v === undefined ? 0 : Number(v);
+
+function valueHash(v: unknown): number {
+  if (typeof v === "boolean") return hashNumbers([1, +v]);
+  if (typeof v === "number") return hashNumbers([2, v]);
+  if (typeof v === "string") return hashNumbers([3, hashString(v)]);
+  if (Array.isArray(v)) return hashNumbers([5, v.length, ...v.map(valueHash)]);
+  const o = v as Record<string, unknown>;
+  if (Object.keys(o).length === 3 && typeof o.x === "number")
+    return hashNumbers([4, o.x, o.y as number, o.z as number]);
+  return hashNumbers([
+    6,
+    ...Object.keys(o)
+      .filter((k) => o[k] !== undefined)
+      .sort()
+      .flatMap((k) => [hashString(k), valueHash(o[k])]),
+  ]);
+}
+
+const DMG = [0, 2, 8, 64, 128, 1 << 29, 2 | (1 << 21), 64 | (1 << 21), 8 | (1 << 24), 2 | (1 << 20), 64 | (1 << 18), 1 << 11];
+const WEAPON_IDS = [0, 16, 17, 18, 22, 23, 24, 41, 61];
+const CONDS = [27, 29, 123, 5, 7, 11, 16, 19, 20, 22, 24, 26, 30, 32, 33, 46, 48, 52, 56, 58, 60, 61, 81, 123, 125];
+const BUTTONS = [1, 2, 4, 8, 16, 512, 1024, 2048, 8192];
+
+const debug = (process.env.DEBUG ?? "").split(",").map(Number);
+
+function run(seed: number) {
+  const r = rng(seed * 977 + 3);
+  const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+  const pick = <T>(a: readonly T[]): T => a[int(0, a.length - 1)]!;
+  const arena = 384 + 64 * (seed % 3);
+  const boxes = [
+    [-arena, -arena, -64, arena, arena, 0],
+    [-arena - 64, -arena, 0, -arena, arena, 512],
+    [arena, -arena, 0, arena + 64, arena, 512],
+    [-arena, -arena - 64, 0, arena, -arena, 512],
+    [-arena, arena, 0, arena, arena + 64, 512],
+    [-64, -64, 0, 64, 64, 40],
+    [96, 96, 0, 200, 200, 160],
+  ];
+  const spawns: number[][] = [];
+  for (let i = 0; i < 8; i++)
+    spawns.push([
+      (i % 2 ? 1 : -1) * int(120, arena - 40),
+      int(-arena + 40, arena - 40),
+      int(1, 400),
+      int(-180, 180),
+      i % 2 ? 3 : 2,
+    ]);
+  const world = new GameWorld({
+    collision: new BoxWorld(
+      boxes.map(([a, b, c, d, e, f]) =>
+        boxBrush({ x: a!, y: b!, z: c! }, { x: d!, y: e!, z: f! }),
+      ),
+    ),
+    entities: [
+      new BspEntity([["classname", "worldspawn"]]),
+      ...spawns.map(
+        ([x, y, z, yaw, team]) =>
+          new BspEntity([
+            ["classname", "info_player_teamspawn"],
+            ["origin", `${x} ${y} ${z}`],
+            ["angles", `0 ${yaw} 0`],
+            ["TeamNum", `${team}`],
+          ]),
+      ),
+    ],
+    options: {
+      seed: seed * 131,
+      friendlyFire: seed % 4 === 0,
+      rules: { preroundTime: 1, respawnWaveTime: 2, instantRespawn: seed % 2 === 0 },
+    },
+  });
+  const shots: unknown[] = [];
+  Object.assign(world, {
+    touchTriggers: () => {},
+    updateTouches: () => {},
+    fireBullets: (p: Record<string, any>) =>
+      shots.push([
+        p.attacker.id, p.weapon.defindex, p.src.x, p.src.y, p.src.z, p.angles.x, p.angles.y, p.spread,
+        p.bulletsPerShot, p.damage, p.damageType, p.seed, p.range, p.lastFireTime, p.cmdTick,
+      ]),
+  });
+
+  const count = 6;
+  const joins: number[][] = [];
+  const players: Player[] = [];
+  for (let i = 0; i < count; i++) {
+    const team = i % 2 ? 3 : 2;
+    const cls = seed <= 2 ? ((i + (seed - 1) * 3) % 9) + 1 : int(1, 9);
+    const bot = r() < 0.3;
+    joins.push([team, cls, +bot]);
+    const p = world.addPlayer(`p${i}`, { bot });
+    p.requestTeam(team);
+    p.requestClass(cls);
+    players.push(p);
+  }
+
+  const held = players.map(() => ({ buttons: 0, fwd: 0, side: 0, yaw: 0, pitch: 0 }));
+  const ticks: unknown[] = [];
+  const hashes: number[] = [];
+  for (let t = 0; t < 1400; t++) {
+    const pokes: number[][] = [];
+    while (r() < 0.12) {
+      const a = int(0, count - 1);
+      const b = int(0, count - 1);
+      const kind = int(0, 12);
+      let poke: number[];
+      if (kind <= 4) {
+        const self = r() < 0.2;
+        poke = [
+          0, a, self ? a : b, pick(DMG), int(1, 90), pick(WEAPON_IDS),
+          pick([0, 0, 0, 1, 2, 8]), r() < 0.08 ? 2 : r() < 0.08 ? 1 : 0,
+        ];
+        const i = createDamageInfo();
+        i.attacker = players[poke[2]!]!.id;
+        i.inflictor = i.attacker;
+        i.damageType = poke[3]!;
+        i.damage = poke[4]!;
+        i.weaponId = poke[5]!;
+        i.customKill = poke[6]!;
+        i.critType = poke[7] as 0;
+        const o = players[poke[2]!]!.origin;
+        i.position.x = o.x;
+        i.position.y = o.y;
+        i.position.z = o.z;
+        const w = players[poke[2]!]!.activeWeapon();
+        poke.push(w && r() < 0.6 ? w.defindex : -1);
+        i.weaponDefIndex = poke[8]!;
+        world.applyDamage(players[a]!, i);
+      } else if (kind === 5) {
+        poke = [1, a, pick(CONDS), pick([1, 2, 5, -1]), b];
+        players[a]!.cond.add(poke[2]!, poke[3]!, players[b]!.id);
+      } else if (kind === 6) {
+        poke = [2, a, b, int(6, 40), +(r() < 0.3), +(r() < 0.3)];
+        if (poke[5]) players[a]!.removeHealer(players[b]!.id);
+        else players[a]!.addHealer(players[b]!.id, poke[3]!, 1.5, !!poke[4]);
+        players[b]!.healTarget = poke[5] ? 0 : players[a]!.id;
+      } else if (kind === 7) {
+        poke = [3, a, int(1, 9)];
+        players[a]!.requestClass(poke[2]!);
+      } else if (kind === 8) {
+        if (r() < 0.6) continue;
+        poke = [4, a, r() < 0.1 ? 1 : pick([2, 3]), +(r() < 0.5)];
+        if (poke[3]) players[a]!.commitSuicide(r() < 0.5 && false);
+        else players[a]!.requestTeam(poke[2]!);
+      } else if (kind === 9) {
+        poke = [5, a, +(r() < 0.5)];
+        players[a]!.regenerate(!!poke[2]);
+      } else if (kind === 10) {
+        const o = players[a]!.origin;
+        poke = [6, b, o.x + int(-60, 60), o.y + int(-60, 60), o.z + int(-10, 40), int(20, 120), int(60, 180), pick([0, 100]), pick([64, 64 | (1 << 21), 64 | (1 << 18)])];
+        const i = createDamageInfo();
+        i.attacker = players[b]!.id;
+        i.inflictor = i.attacker;
+        i.damage = poke[5]!;
+        i.damageType = poke[8]!;
+        i.weaponId = 22;
+        const rd = createRadiusDamageInfo(i, { x: poke[2]!, y: poke[3]!, z: poke[4]! }, poke[6]!);
+        rd.rjRadius = poke[7]!;
+        world.radiusDamage(rd);
+      } else if (kind === 11) {
+        poke = [7, a, int(-300, 300), int(-300, 300), int(100, 900)];
+        players[a]!.velocity.x = poke[2]!;
+        players[a]!.velocity.y = poke[3]!;
+        players[a]!.velocity.z = poke[4]!;
+      } else {
+        poke = [8, a, int(0, 1)];
+        players[a]!.buddha = !!poke[2];
+      }
+      pokes.push(poke);
+    }
+
+    const cmds: number[][] = [];
+    players.forEach((p, i) => {
+      const h = held[i]!;
+      if (r() < 0.08) {
+        h.buttons = 0;
+        for (const bit of BUTTONS) if (r() < 0.12) h.buttons |= bit;
+        if (r() < 0.45) h.buttons |= 1;
+        h.fwd = pick([-450, 0, 450, 450]);
+        h.side = pick([-450, 0, 0, 450]);
+      }
+      if (r() < 0.1) {
+        h.yaw = int(-180, 180);
+        h.pitch = int(-80, 80);
+      }
+      // Now and then none, or a burst.
+      const n = r() < 0.03 ? 0 : r() < 0.02 ? 3 : 1;
+      for (let k = 0; k < n; k++) {
+        const c = [
+          i, h.pitch, h.yaw, h.fwd, h.side, h.buttons,
+          r() < 0.015 ? int(1, 4) : 0, int(0, 1 << 30), t - int(0, 5),
+        ];
+        cmds.push(c);
+        world.queueCommand(p.id, {
+          commandNumber: t,
+          tickCount: c[8]!,
+          viewAngles: { x: c[1]!, y: c[2]!, z: 0 },
+          forwardMove: c[3]!,
+          sideMove: c[4]!,
+          upMove: 0,
+          buttons: c[5]!,
+          weaponSelect: c[6]!,
+          randomSeed: c[7]!,
+        });
+      }
+    });
+    world.step();
+
+    const state: [string, number][] = [];
+    for (const p of players) {
+      const rec: Record<string, unknown> = {};
+      p.writeNet(rec as never);
+      for (const f of NET_PLAYER.fields) state.push([`${p.id}.${f.name}`, num(rec[f.name])]);
+      state.push(
+        [`${p.id}.core.health`, p.health],
+        [`${p.id}.core.max`, p.maxHealth],
+        [`${p.id}.core.solid`, p.solid],
+        [`${p.id}.core.flags`, p.flags],
+        [`${p.id}.stats`, hashNumbers(Object.values(p.stats))],
+        [`${p.id}.burn`, p.afterburnDuration],
+      );
+      for (const w of p.weapons) {
+        if (!w) continue;
+        const wr: Record<string, unknown> = {};
+        w.writeNet(wr as never);
+        for (const f of NET_WEAPON.fields) state.push([`${p.id}.w${w.slot}.${f.name}`, num(wr[f.name])]);
+      }
+    }
+    state.push(["rules", world.rules.state]);
+    for (const [k, e] of world.drainEvents().entries()) {
+      const ev = e as unknown as Record<string, unknown>;
+      state.push([
+        `event${k}.${e.type}`,
+        e.type === "sound"
+          ? valueHash({ name: ev.name, entity: ev.entity ?? 0, pos: ev.pos, volume: ev.volume, notTo: ev.notTo })
+          : valueHash(ev),
+      ]);
+    }
+    shots.splice(0).forEach((s, k) => state.push([`shot${k}`, hashNumbers((s as number[]).map(num))]));
+    if (debug[0] === seed && debug[1] === t)
+      console.error(JSON.stringify(state));
+    ticks.push([pokes, cmds]);
+    hashes.push(hashNumbers(state.map((s) => s[1])));
+  }
+  return { seed: seed * 131, friendlyFire: seed % 4 === 0, instant: seed % 2 === 0, boxes, spawns, joins, ticks, hashes };
+}
+
+writeFixture(process.argv[2]!, { runs: Array.from({ length: 8 }, (_, i) => run(i + 1)) });

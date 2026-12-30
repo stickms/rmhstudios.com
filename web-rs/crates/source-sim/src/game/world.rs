@@ -1,12 +1,13 @@
 //! `sim/world.ts`: the entity list, the server's tick and the composite collision world. Entity thinks
-//! and parents, toss physics, the round rules and the I/O queue run here in Source's order. Players,
-//! triggers' touches, hitscan and lag compensation are not written yet.
+//! and parents, toss physics, the round rules and the I/O queue run here in Source's order. Triggers'
+//! touches, hitscan and lag compensation are not written yet.
 
 use super::damage_info::{DMG_GENERIC, DamageInfo};
 use super::entity::*;
 use super::io::{EventQueue, MAX_EVENTS_PER_SERVICE, QueuedEvent, Target, parse_add_output, parse_output_action};
 use super::physics::{is_toss_move_type, physics_toss};
-use super::rules::{GameRules, RoundEvent, RulesOptions, RulesPlayer, RulesWorld};
+use super::player::{self, Player};
+use super::rules::{GameRules, LIFE_DEAD, LIFE_DYING, RoundEvent, RulesOptions, RulesPlayer, RulesWorld};
 use super::text::atoi;
 use super::v::js;
 use crate::collision::{CollisionWorld, MapWorld, TraceFilter};
@@ -17,7 +18,7 @@ use crate::net::snapshot::{
     ALWAYS_CLASSNAMES, CaptureOptions, CapturedFrame, NetValue, Pvs, RULES_KEY, WEAPON_KEY_BASE, capture_record,
 };
 use crate::random::UniformRandomStream;
-use crate::types::{NO_ENTITY, TraceResult, WORLD_ENTITY};
+use crate::types::{NO_ENTITY, TraceResult, UserCmd, WORLD_ENTITY};
 use crate::{QAngle, Vec3};
 use source_formats::keyvalues::BspEntity;
 use std::collections::HashMap;
@@ -273,6 +274,10 @@ pub struct World {
     pub map: Map,
     slots: Vec<Option<Slot>>,
     pub events: Vec<SimEvent>,
+    /// Shots weapons asked for. Hitscan in the world is not written, so they are only kept.
+    pub shots: Vec<super::weapon::Shot>,
+    /// The spawn point each team used last.
+    pub last_spawn: HashMap<i32, i32>,
     pub queue: EventQueue,
     /// Taken out while it runs; code it calls is handed it.
     rules: Option<GameRules>,
@@ -307,6 +312,8 @@ impl World {
             Map::Brushes(b) => (0..b.model_count()).map(|i| i > 0 && b.is_model_solid(i)).collect(),
         };
         let mut all: HashMap<String, Factory> = super::entities::factories().collect();
+        all.insert("info_player_teamspawn".into(), || Box::<super::spawn::TeamSpawn>::default());
+        all.insert("tf_ammo_pack".into(), || Box::<super::pickups::DroppedAmmoPack>::default());
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
         let mut world = Self {
@@ -314,6 +321,8 @@ impl World {
             map,
             slots: Vec::new(),
             events: Vec::new(),
+            shots: Vec::new(),
+            last_spawn: HashMap::new(),
             queue: EventQueue::default(),
             rules: Some(GameRules::new(rules)),
             random: UniformRandomStream::new(options.seed),
@@ -380,6 +389,120 @@ impl World {
 
     pub fn class_mut<T: Class>(&mut self, id: i32) -> Option<&mut T> {
         self.slot_mut(id)?.class.as_mut()?.as_any_mut().downcast_mut()
+    }
+
+    // ── Players ──────────────────────────────────────────────────────────
+
+    /// The live TF2 player with this id.
+    pub fn tf_player(&self, id: i32) -> Option<&Player> {
+        self.slot(id).filter(|s| !s.core.removed)?.class.as_ref()?.as_any().downcast_ref()
+    }
+
+    pub fn tf_player_mut(&mut self, id: i32) -> Option<&mut Player> {
+        self.slot_mut(id).filter(|s| !s.core.removed)?.class.as_mut()?.as_any_mut().downcast_mut()
+    }
+
+    pub fn is_base_object(&self, id: i32) -> bool {
+        self.slot(id).is_some_and(|s| s.class.as_ref().is_some_and(|c| c.is_base_object()))
+    }
+
+    /// Adds a player in the first free player slot; `None` when the server is full.
+    pub fn add_player(&mut self, name: &str, bot: bool) -> Option<i32> {
+        let id = (1..=MAX_PLAYERS as i32).find(|&i| self.entity(i).is_none())?;
+        let mut core = EntityCore::new("player");
+        core.preserved = true;
+        core.flags |= FL_CLIENT;
+        core.contents = CONTENTS_SOLID | CONTENTS_MONSTER;
+        core.collision_group = collision_group::PLAYER;
+        core.mins = VEC_HULL_MIN;
+        core.maxs = VEC_HULL_MAX;
+        if bot {
+            core.flags |= FL_FAKECLIENT;
+        }
+        let mut player = Player::new(name);
+        player.is_bot = bot;
+        self.add_at(core, Box::new(player), id);
+        if !self.bbox.contains(&id) {
+            self.bbox.push(id);
+        }
+        Some(id)
+    }
+
+    /// Queues a command for the player's next tick.
+    pub fn queue_command(&mut self, id: i32, cmd: UserCmd) {
+        if let Some(p) = self.tf_player_mut(id) {
+            p.pending_cmds.push(cmd);
+        }
+    }
+
+    fn run_players(&mut self, rules: &mut GameRules) {
+        for id in 1..=MAX_PLAYERS as i32 {
+            let Some(p) = self.tf_player_mut(id) else { continue };
+            let mut cmds = std::mem::take(&mut p.pending_cmds);
+            if cmds.is_empty() {
+                let mut repeat = p.last_cmd;
+                repeat.weapon_select = 0;
+                cmds.push(repeat);
+            }
+            // The newest, when a burst arrives.
+            let start = cmds.len().saturating_sub(player::MAX_CMDS_PER_TICK);
+            for cmd in &cmds[start..] {
+                if self.entity(id).is_none() {
+                    break;
+                }
+                player::run_command(self, rules, id, cmd);
+            }
+            if let Some(e) = self.entity_mut(id) {
+                e.flags &= !FL_BASEVELOCITY;
+                e.base_velocity = Vec3::ZERO;
+            } else {
+                continue;
+            }
+            player::server_think(self, rules, id);
+            let now = self.curtime;
+            if let Some(p) = self.tf_player_mut(id)
+                && p.life_state == LIFE_DYING
+                && now >= p.death_time + player::TF_DEATH_ANIMATION_TIME
+            {
+                p.life_state = LIFE_DEAD;
+            }
+        }
+    }
+
+    /// A line against the map and brush entities only (a blast's line of sight).
+    pub fn trace_line_world_only(&self, start: Vec3, end: Vec3, mask: u32, out: &mut TraceResult) {
+        let filter = |id: i32, _: u32| self.entity(id).is_none_or(|_| !self.is_player(id));
+        self.map.collision().trace_line(start, end, mask, Some(&filter), out);
+    }
+
+    /// What can take damage with a box within `radius` of `center`.
+    pub fn entities_in_sphere(&self, center: Vec3, radius: f64) -> Vec<i32> {
+        let near = |e: &EntityCore| {
+            (0..3).all(|a| {
+                let c = center.get(a);
+                c >= e.origin.get(a) + e.mins.get(a) - radius && c <= e.origin.get(a) + e.maxs.get(a) + radius
+            })
+        };
+        self.slots
+            .iter()
+            .flatten()
+            .map(|s| &s.core)
+            .filter(|e| !e.removed && e.take_damage != DAMAGE_NO && e.id != WORLD_ENTITY)
+            .filter(|e| !(self.is_player(e.id) && !self.is_alive(e.id)))
+            .filter(|e| near(e))
+            .map(|e| e.id)
+            .collect()
+    }
+
+    /// Whether a living player other than `ignore` overlaps the box.
+    pub fn any_player_in_box(&self, mins: Vec3, maxs: Vec3, ignore: i32) -> bool {
+        (1..=MAX_PLAYERS as i32).filter(|&i| i != ignore && self.is_alive(i) && self.is_player(i)).any(|i| {
+            self.entity(i).is_some_and(|e| {
+                (0..3).all(|a| {
+                    mins.get(a) < e.origin.get(a) + e.maxs.get(a) && maxs.get(a) > e.origin.get(a) + e.mins.get(a)
+                })
+            })
+        })
     }
 
     /// The ids of every live entity, ascending.
@@ -791,6 +914,9 @@ impl World {
         if !self.options.is_server || self.entity(id).is_none() {
             return 0.0;
         }
+        if self.tf_player(id).is_some() {
+            return player::on_take_damage(self, rules, id, info);
+        }
         self.call(id, |c, w| c.on_take_damage(w, rules, id, info)).unwrap_or(0.0)
     }
 
@@ -880,6 +1006,7 @@ impl World {
         self.curtime = self.tick_count as f64 * TICK_INTERVAL;
         self.rebuild_bbox();
         self.with_rules(|w, rules| {
+            w.run_players(rules);
             // Thinks and physics. Entities made on the way think this tick too, as the list grows.
             let mut i = MAX_PLAYERS + 1;
             while i < w.slots.len() {
@@ -967,7 +1094,12 @@ impl World {
             .slots
             .iter()
             .flatten()
-            .filter(|s| !s.core.removed && s.core.id > 0 && s.core.bsp_model <= 0 && s.core.solid != SOLID_NONE)
+            .filter(|s| {
+                !s.core.removed
+                    && s.core.id > 0
+                    && s.core.bsp_model <= 0
+                    && (s.core.solid != SOLID_NONE || s.core.classname == "player")
+            })
             .map(|s| s.core.id)
             .collect();
     }
@@ -1024,6 +1156,7 @@ impl World {
         }
         should_collide_groups(filter.group, e.collision_group)
             && slot.class.as_ref().is_none_or(|c| c.should_collide(filter.group, mask))
+            && (!is_player || player::should_collide(e.team, filter.group, mask))
     }
 
     // ── Brush entities ───────────────────────────────────────────────────
@@ -1212,7 +1345,10 @@ impl RulesWorld for World {
     }
 
     fn spawn_player(&mut self, rules: &mut GameRules, id: i32) -> bool {
-        // A player class answers the input the rules' spawn is.
+        if self.tf_player(id).is_some() {
+            return player::spawn_player(self, rules, id);
+        }
+        // Another player class answers the input the rules' spawn is.
         self.accept_input(rules, id, "ForceRespawn", "", None, None)
     }
 

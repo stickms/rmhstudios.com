@@ -3,6 +3,7 @@
 //! [`GameMode`], which call [`GameRules::set_winning_team`].
 
 use crate::constants::*;
+use crate::game::damage_info::DamageInfo;
 use crate::game::v::{js, remap_clamped};
 use crate::net::snapshot::NetValue;
 use std::sync::Arc;
@@ -119,6 +120,17 @@ pub trait RulesWorld {
 /// `&self`, because a hook may end the round, which calls the mode again.
 pub trait GameMode: Send + Sync {
     fn name(&self) -> &str;
+    fn on_player_killed(
+        &self,
+        _rules: &mut GameRules,
+        _world: &mut dyn RulesWorld,
+        _victim: i32,
+        _info: &DamageInfo,
+        _scorer: Option<i32>,
+        _assister: Option<i32>,
+    ) {
+    }
+    fn on_player_spawned(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld, _player: i32) {}
     fn on_round_start(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
     fn on_round_active(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
     fn think(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
@@ -406,6 +418,25 @@ impl GameRules {
     }
 
     /// Frozen during the preround.
+    pub fn on_player_killed(
+        &mut self,
+        world: &mut dyn RulesWorld,
+        victim: i32,
+        info: &DamageInfo,
+        scorer: Option<i32>,
+        assister: Option<i32>,
+    ) {
+        if let Some(mode) = self.mode.clone() {
+            mode.on_player_killed(self, world, victim, info, scorer, assister);
+        }
+    }
+
+    pub fn on_player_spawned(&mut self, world: &mut dyn RulesWorld, player: i32) {
+        if let Some(mode) = self.mode.clone() {
+            mode.on_player_spawned(self, world, player);
+        }
+    }
+
     pub fn can_player_move(&self) -> bool {
         self.state != GR_STATE_PREROUND
     }

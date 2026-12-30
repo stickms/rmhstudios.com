@@ -5,6 +5,7 @@
 //! What is and is not written is listed in docs/rust-source.md.
 
 pub mod conditions;
+pub mod damage;
 pub mod damage_info;
 pub mod damage_push;
 pub mod data;
@@ -12,11 +13,16 @@ pub mod entities;
 pub mod entity;
 pub mod hitboxes;
 pub mod io;
+pub mod items;
 pub mod lagcomp;
 pub mod movement;
 pub mod physics;
+pub mod pickups;
+pub mod player;
 pub mod rules;
+pub mod spawn;
 pub mod testworld;
 pub mod text;
 pub mod v;
+pub mod weapon;
 pub mod world;
