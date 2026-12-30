@@ -119,6 +119,14 @@ impl Start {
         self.hub.is_some()
     }
 
+    /// For a test of a game that is played with others.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[must_use]
+    pub fn with_hub(mut self) -> Self {
+        self.hub = Some(Hub::default());
+        self
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with(user: Option<User>, kept: &[(&str, &str)]) -> Self {
         let kept = kept.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
