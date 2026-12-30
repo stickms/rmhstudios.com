@@ -21,6 +21,8 @@ pub mod catalog;
 pub mod load;
 pub mod timing;
 pub mod voices;
+#[cfg(target_arch = "wasm32")]
+mod web;
 pub mod zones;
 
 pub use crate::engine::input::events::{NoteEvent, Source};
@@ -50,7 +52,10 @@ pub enum Command {
     Press(i32),
     Release(i32),
     /// Whether the learner's own `Screen` and `Keys` notes are sounded, and with what (`None`: the plain tone).
-    Echo { on: bool, instrument: Option<InstrumentId> },
+    Echo {
+        on: bool,
+        instrument: Option<InstrumentId>,
+    },
     /// Wakes the audio context; send while handling a press.
     Wake,
     /// A lesson will sound this instrument: its samples are fetched, and until they are there (or are given up on
@@ -59,18 +64,42 @@ pub enum Command {
     /// Fetch an instrument's samples ahead (not with Data Saver on).
     Prefetch(InstrumentId),
     /// One held note (a preview, a drone), until `NoteOff` or `Cancel` of its id.
-    NoteOn { id: u32, midi: i32, velocity: f64, instrument: Option<InstrumentId> },
+    NoteOn {
+        id: u32,
+        midi: i32,
+        velocity: f64,
+        instrument: Option<InstrumentId>,
+    },
     NoteOff(u32),
     /// Notes one after another or together.
     Play(Sequence),
-    Metronome { id: u32, bpm: f64, beats_per_bar: u32, count: Option<u32> },
+    Metronome {
+        id: u32,
+        bpm: f64,
+        beats_per_bar: u32,
+        count: Option<u32>,
+    },
     /// Two bars of `beats_per_bar` clicks and a closing downbeat (the 4/4 or 3/4 lesson). `Heard` when it has.
-    Pattern { id: u32, bpm: f64, beats_per_bar: u32 },
+    Pattern {
+        id: u32,
+        bpm: f64,
+        beats_per_bar: u32,
+    },
     /// A written rhythm once: a click per sound, `(beats from the start, written note)`. `RhythmNote` as each sounds,
     /// then `Heard`.
-    Rhythm { id: u32, bpm: f64, clicks: Vec<(f64, u32)> },
+    Rhythm {
+        id: u32,
+        bpm: f64,
+        clicks: Vec<(f64, u32)>,
+    },
     /// The timing check's beeps: `Clicks` says when each is, `Done` when the last is over.
-    Clicks { id: u32, count: u32, beat_s: f64, lead_s: f64, click_s: f64 },
+    Clicks {
+        id: u32,
+        count: u32,
+        beat_s: f64,
+        lead_s: f64,
+        click_s: f64,
+    },
     /// Stops whatever has this id. It reports nothing more.
     Cancel(u32),
     /// Stops every sound and click.
@@ -166,26 +195,46 @@ pub enum Away {
 pub enum Event {
     Note(NoteEvent),
     /// An input's phase changed.
-    Input { source: Source, phase: Phase },
+    Input {
+        source: Source,
+        phase: Phase,
+    },
     /// The names of the MIDI inputs there are now.
     Midi(Vec<String>),
     Frame(Frame),
     /// The sound status changed. `fallback`: the session plays the plain tone because these samples did not come.
-    Sound { status: SoundStatus, fallback: Option<InstrumentId> },
+    Sound {
+        status: SoundStatus,
+        fallback: Option<InstrumentId>,
+    },
     /// A `Play`, `Metronome`, `Pattern`, `Rhythm` or `Clicks` could not start (sound is not ready).
     Refused(u32),
     /// Note `index` of a sequence has started to sound.
-    NoteStarted { id: u32, index: u32 },
+    NoteStarted {
+        id: u32,
+        index: u32,
+    },
     /// Every note of a sequence has started, or a pattern or rhythm has been heard to its end.
     Heard(u32),
     /// A metronome click was scheduled: it sounds at `at` (up to 100 ms from now).
-    Beat { id: u32, beat: u32, bar: u32, at: f64 },
+    Beat {
+        id: u32,
+        beat: u32,
+        bar: u32,
+        at: f64,
+    },
     /// A metronome's timer stalled and clicks were left out.
     Skipped(u32),
     /// The written note sounding now; `None` at the end.
-    RhythmNote { id: u32, note: Option<u32> },
+    RhythmNote {
+        id: u32,
+        note: Option<u32>,
+    },
     /// When each of the timing check's clicks is.
-    Clicks { id: u32, times: Vec<f64> },
+    Clicks {
+        id: u32,
+        times: Vec<f64>,
+    },
     Done(u32),
     /// The reader looked away. The device has already stopped the mic if the tab was hidden.
     Away(Away),
@@ -217,17 +266,11 @@ impl Event {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-pub fn open(_hear: Box<dyn Fn(Live)>) -> Box<dyn kit::cx::Line> {
-    struct Nothing;
-    impl kit::cx::Line for Nothing {
-        fn emit(&self, _name: &str, _data: &str) {}
-        fn leave(&self) {}
-    }
-    Box::new(Nothing)
-}
-
+/// The device itself, for `cx.attach`. Outside the browser it does nothing.
 #[cfg(target_arch = "wasm32")]
+pub use web::open;
+
+#[cfg(not(target_arch = "wasm32"))]
 pub fn open(_hear: Box<dyn Fn(Live)>) -> Box<dyn kit::cx::Line> {
     struct Nothing;
     impl kit::cx::Line for Nothing {
@@ -243,7 +286,8 @@ mod tests {
 
     #[test]
     fn goes_there_and_back() {
-        let command = Command::Play(Sequence { id: 3, notes: vec![60, 64], gaps_ms: vec![750.0], ..Default::default() });
+        let command =
+            Command::Play(Sequence { id: 3, notes: vec![60, 64], gaps_ms: vec![750.0], ..Default::default() });
         let data = kit::json::write(&command).unwrap();
         assert_eq!(Command::of(&("do".into(), data)), Some(command));
         for command in [

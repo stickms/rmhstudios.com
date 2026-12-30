@@ -18,7 +18,11 @@ pub enum Load {
     },
     Ready,
     /// `network`: it may be tried again by itself.
-    Failed { network: bool, attempts: u32, at: f64 },
+    Failed {
+        network: bool,
+        attempts: u32,
+        at: f64,
+    },
 }
 
 impl Load {

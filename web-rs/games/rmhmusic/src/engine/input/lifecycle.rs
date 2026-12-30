@@ -10,7 +10,10 @@ pub enum State {
     Idle,
     Starting(u32),
     /// A stop arrived while `run` was starting; `restart`: a start is queued behind it.
-    Cancelling { run: u32, restart: Option<u32> },
+    Cancelling {
+        run: u32,
+        restart: Option<u32>,
+    },
     Active,
 }
 

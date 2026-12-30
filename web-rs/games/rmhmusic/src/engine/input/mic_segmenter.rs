@@ -78,7 +78,10 @@ impl Segmenter {
             (self.candidate, self.candidate_count) = (None, 0);
             if let Some(rms) = frame.rms.filter(|r| reattack && r.is_finite()) {
                 let low = self.recent_low(time);
-                if time - self.started_at >= REATTACK_MIN_MS && rms >= REATTACK_RISE * low && low <= self.peak / REATTACK_RISE {
+                if time - self.started_at >= REATTACK_MIN_MS
+                    && rms >= REATTACK_RISE * low
+                    && low <= self.peak / REATTACK_RISE
+                {
                     self.begin(time, Some(rms));
                     return vec![off(frame.midi, time), on(frame.midi, time, frame.cents)];
                 }

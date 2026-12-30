@@ -36,7 +36,12 @@ fn clamp_gain(g: f64) -> f64 {
 
 impl AutoLevel {
     pub fn new(initial_gain: f64) -> Self {
-        Self { gain: clamp_gain(clamp_mic_gain(initial_gain)), gate: AUTO_GATE_MIN * 2.0, floor: FLOOR_START, previous: 0.0 }
+        Self {
+            gain: clamp_gain(clamp_mic_gain(initial_gain)),
+            gate: AUTO_GATE_MIN * 2.0,
+            floor: FLOOR_START,
+            previous: 0.0,
+        }
     }
 
     /// Feeds one frame: `gain` and `gate` are what to use from now on.

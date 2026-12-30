@@ -33,7 +33,9 @@ mod tests {
 
     #[test]
     fn everything_else_is_nothing() {
-        for data in [&[0xb0, 64, 127][..], &[0xe0, 0, 64], &[0xf8], &[0xf0, 0x7e, 0x7f, 0xf7], &[], &[0x90], &[0x90, 60]] {
+        for data in
+            [&[0xb0, 64, 127][..], &[0xe0, 0, 64], &[0xf8], &[0xf0, 0x7e, 0x7f, 0xf7], &[], &[0x90], &[0x90, 60]]
+        {
             assert_eq!(parse_midi_message(data, 0.0), None);
         }
     }

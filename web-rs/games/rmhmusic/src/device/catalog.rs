@@ -20,7 +20,8 @@ pub enum InstrumentId {
 use InstrumentId::*;
 
 impl InstrumentId {
-    pub const ALL: [InstrumentId; 10] = [Piano, Guitar, Violin, Flute, Cello, Clarinet, Oboe, GuitarNylon, Ukulele, Organ];
+    pub const ALL: [InstrumentId; 10] =
+        [Piano, Guitar, Violin, Flute, Cello, Clarinet, Oboe, GuitarNylon, Ukulele, Organ];
 
     pub fn as_str(self) -> &'static str {
         match self {
