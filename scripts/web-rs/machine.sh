@@ -65,7 +65,8 @@ packages() {
   local own
   own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
   [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
-  [ -d "$HOME_DIR/browsers" ] || PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node "$own/cli.js" install firefox
+  # The Firefox of the Playwright the checks import, which is not always the machine's own. Quick when it is there.
+  PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
 }
 
 services() {
