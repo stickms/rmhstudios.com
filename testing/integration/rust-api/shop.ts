@@ -126,7 +126,14 @@ export const shop: Domain = {
         [id(world, "tx3"), member, banned, "9900000000", "TIP", "2 days"],
         [id(world, "tx4"), member, null, "9900000000", "TIP", "2 days"],
         [id(world, "tx6"), member, admin, "9900000000", "PURCHASE", "2 days"],
-        [id(world, "tx7"), other, id(world, "tipped9"), "9007199254740993", "TIP", "2 days"],
+        [
+          id(world, "tx7"),
+          other,
+          id(world, "tipped9"),
+          "9007199254740993",
+          "TIP",
+          "2 days",
+        ],
       ],
     );
     await db.query(
@@ -142,7 +149,11 @@ export const shop: Domain = {
       paths: ["/api/store/membership"],
     },
     { endpoint: "GET /api/shop", paths: ["/api/shop"], before: purses },
-    { endpoint: "GET /api/shop/daily", paths: ["/api/shop/daily"], before: purses },
+    {
+      endpoint: "GET /api/shop/daily",
+      paths: ["/api/shop/daily"],
+      before: purses,
+    },
     { endpoint: "GET /api/shop/loadouts", paths: ["/api/shop/loadouts"] },
     { endpoint: "GET /api/wishlist", paths: ["/api/wishlist"] },
     {

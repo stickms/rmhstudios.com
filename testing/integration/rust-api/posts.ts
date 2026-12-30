@@ -469,7 +469,16 @@ export const posts: Domain = {
         await db.query(
           `update rmheet set audience = 'PUBLIC', "deletedAt" = null, "communityId" = null, "isSensitive" = false, "contentWarning" = null, "imageAlts" = '{}'
            where id = any($1)`,
-          [["muted-word", "poll-open", "poll-over", "poll-timed", "quote-warned", "quote-bought"].map(at)],
+          [
+            [
+              "muted-word",
+              "poll-open",
+              "poll-over",
+              "poll-timed",
+              "quote-warned",
+              "quote-bought",
+            ].map(at),
+          ],
         );
         await db.query(
           `update rmheet set audience = 'PUBLIC', "imageAlts" = array['one'], "gifAlt" = 'moves' where id = $1`,
@@ -496,7 +505,10 @@ export const posts: Domain = {
         await set("poll-over", `"deletedAt" = now()`);
         await set("poll-timed", `audience = 'FOLLOWERS'`);
         await set("muted-word", `"communityId" = '${at("open")}'`);
-        await set("quote-warned", `"isSensitive" = true, "contentWarning" = 'new'`);
+        await set(
+          "quote-warned",
+          `"isSensitive" = true, "contentWarning" = 'new'`,
+        );
         await set("media", `"imageAlts" = array['', 'two'], "gifAlt" = null`);
         await world.db.query(
           `update user_profile set "hideCountsOnMine" = ("userId" <> $1) where "userId" = any($2)`,

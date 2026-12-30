@@ -165,9 +165,7 @@ const newIds = (text: string) =>
     .replace(
       /\b[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/g,
       (id) =>
-        isNew(parseInt(id.replace("-", "").slice(0, 12), 16))
-          ? "<new id>"
-          : id,
+        isNew(parseInt(id.replace("-", "").slice(0, 12), 16)) ? "<new id>" : id,
     );
 
 /**
@@ -180,7 +178,12 @@ function inOrder(text: string, lists: string[] = []): string {
     for (const [name, inside] of Object.entries(value)) {
       if (inside && (lists.includes(name) || name === "cosmetics")) {
         const [before, after] = Array.isArray(inside)
-          ? [inside, inside.toSorted((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))]
+          ? [
+              inside,
+              inside.toSorted((a, b) =>
+                JSON.stringify(a) < JSON.stringify(b) ? -1 : 1,
+              ),
+            ]
           : [inside, Object.fromEntries(Object.entries(inside).toSorted())];
         text = text.replaceAll(
           `"${name}":${JSON.stringify(before)}`,
@@ -464,18 +467,21 @@ describe.skipIf(!has)("the API in Rust", () => {
           },
         );
 
-        it.runIf(one.nodes)("leaves to Node what only Node can do", async () => {
-          for (const path of one.nodes!(world))
-            for (const method of ["GET", "HEAD"]) {
-              const ask = { method, path, cookie: cookies.other };
-              const [node, left] = [
-                await send(NODE_URL, ask),
-                await send(BASE_URL, ask),
-              ];
-              expect(left.isRust, path).toBe(false);
-              expect(seen(left, one), path).toEqual(seen(node, one));
-            }
-        });
+        it.runIf(one.nodes)(
+          "leaves to Node what only Node can do",
+          async () => {
+            for (const path of one.nodes!(world))
+              for (const method of ["GET", "HEAD"]) {
+                const ask = { method, path, cookie: cookies.other };
+                const [node, left] = [
+                  await send(NODE_URL, ask),
+                  await send(BASE_URL, ask),
+                ];
+                expect(left.isRust, path).toBe(false);
+                expect(seen(left, one), path).toEqual(seen(node, one));
+              }
+          },
+        );
 
         it("says when nothing has changed", async () => {
           for (const cookie of [cookies.nobody, cookies.member]) {

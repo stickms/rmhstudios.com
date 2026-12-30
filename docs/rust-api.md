@@ -191,6 +191,43 @@ Chosen for how long they take to build, what they hold in memory, and whether so
 - No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis are
   on the container's own network, and an address that asks for TLS turns the API off.
 
+## What it brings
+
+Measured on 2026-12-30 on one machine of four cores (Postgres, Redis, both servers and `wrk` on it), the release build
+against one Node worker, on one database, with a signed-in member unless it says otherwise. Requests a second, and the
+time in which half were answered.
+
+| Endpoint                   | Node, one at a time | Rust, one at a time | Node, 16 at once | Rust, 16 at once |
+| -------------------------- | ------------------- | ------------------- | ---------------- | ---------------- |
+| `/api/viewer`              | 506, 1.8 ms         | 5,996, 0.14 ms      | 701, 21 ms       | 26,805, 0.56 ms  |
+| `/api/rmharks`, first page | 388, 2.4 ms         | 1,030, 0.92 ms      | 539, 28 ms       | 4,067, 3.9 ms    |
+| `/api/rmharks`, next page  | 211, 4.6 ms         | 509, 1.9 ms         | 320, 48 ms       | 1,948, 8.1 ms    |
+| `/api/rmharks`, signed out | 1,279, 0.74 ms      | 12,942, 0.07 ms     | 1,447, 10 ms     | 39,240, 0.40 ms  |
+| `/api/rmharks/$id`         | 443, 2.2 ms         | 639, 1.5 ms         | 726, 21 ms       | 3,302, 4.8 ms    |
+| `/api/rmharks/$id/comment` | 96, 10 ms           | 111, 8.8 ms         | 236, 66 ms       | 652, 24 ms       |
+| `/api/explore`             | 89, 11 ms           | 345, 2.7 ms         | 235, 65 ms       | 1,680, 9.4 ms    |
+| `/api/messages`            | 417, 2.2 ms         | 1,283, 0.73 ms      | 699, 22 ms       | 5,971, 2.6 ms    |
+| `/api/notifications`       | 455, 2.1 ms         | 2,837, 0.32 ms      | 794, 19 ms       | 25,548, 0.58 ms  |
+
+A Node worker is one thread and Rust uses every core, so the columns for 16 at once also compare one core with four. What
+the database does takes as long as before: a long thread asks it some twenty questions one after another.
+
+Pages that Rust draws, with these endpoints in Node (`WEB_RS_API=0`) and in Rust:
+
+| Page, for a member | Node, one at a time | Rust, one at a time | Node, 16 at once | Rust, 16 at once |
+| ------------------ | ------------------- | ------------------- | ---------------- | ---------------- |
+| `/`                | 35, 26 ms           | 192, 4.6 ms         | 55, 239 ms       | 526, 30 ms       |
+| a post             | 44, 21 ms           | 84, 12 ms           | 109, 139 ms      | 381, 41 ms       |
+| `/explore`         | 26, 35 ms           | 126, 7.6 ms         | 31, 355 ms       | 290, 53 ms       |
+| `/messages`        | 57, 14 ms           | 397, 2.3 ms         | 76, 186 ms       | 1,121, 14 ms     |
+| `/library`         | 97, 9.7 ms          | 187, 5.2 ms         | 164, 93 ms       | 515, 31 ms       |
+
+A page is as slow as the slowest thing it asks, so it gains when the last of its asks has moved. Signed out, `/` hardly
+changes (2.4 ms), since its answers are kept.
+
+**Memory.** The Rust server holds 72 MB at start, 93 MB after the endpoints above and 114 MB after the pages. The Node
+worker went from 366 to 892 MB under the same requests. It stays while it has endpoints to answer.
+
 ## Several machines at once
 
 [The ways of working](rust-port.md#several-machines-at-once) hold here too: a branch of your own, commit and push each
