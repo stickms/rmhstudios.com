@@ -233,7 +233,7 @@ const withoutCopy = (cookie: string) =>
     .join("; ");
 
 beforeAll(async () => {
-  if (process.env.WEB_RS === "0") return;
+  if (!has) return;
   world.db = db();
   for (const key of (await redis?.keys("rl:*:198.18.*")) ?? [])
     await redis!.del(key);
@@ -263,8 +263,12 @@ afterAll(async () => {
   await closeDb();
 });
 
-// `WEB_RS=0`: this run has no Rust server (server/web-cluster.mjs).
-describe.skipIf(process.env.WEB_RS === "0")("the API in Rust", () => {
+/**
+ * `WEB_RS=0`: this run has no Rust server (server/web-cluster.mjs). Without Redis nothing can empty Node's memory, and
+ * what it still knows is not what Rust, which then keeps nothing, finds.
+ */
+const has = process.env.WEB_RS !== "0" && Boolean(process.env.REDIS_URL);
+describe.skipIf(!has)("the API in Rust", () => {
   it("has a case here for each of its endpoints", () => {
     const covered = new Set(
       domains.flatMap((domain) => domain.cases).map((one) => one.endpoint),

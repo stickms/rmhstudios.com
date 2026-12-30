@@ -52,6 +52,8 @@ export STRIPE_PRO_PRICE_ID=price_ci_pro
 
 pg=integration-pg
 web=integration-web
+redis=integration-redis
+compared=integration-web-redis
 prepare_migrate=integration-prepare-migrate
 
 run_postgres() {
@@ -132,7 +134,9 @@ cleanup() {
   if [ "$status" != 0 ]; then
     echo "--- web container log (last 200 lines) ---"
     docker logs "$web" 2>&1 | tail -200 || true
+    docker logs "$compared" 2>&1 | tail -50 || true
   fi
+  docker rm -f "$compared" "$redis" >/dev/null 2>&1 || true
   docker rm -f "$web" "$pg" "$prepare_migrate" >/dev/null 2>&1 || true
   rm -f "$state" "$state.pid"
   exit "$status"
@@ -186,3 +190,17 @@ done
 [ "$ready" = true ] || { echo "server did not become ready" >&2; exit 1; }
 
 pnpm test:integration 2>&1 | tee "$log_dir/integration-against-image.log"
+
+# What Rust answers of the API is compared with Node's (testing/integration/rust-api.test.ts, docs/rust-api.md). The two
+# share a Redis in production, and only there can the test empty what they keep, so this run has one, and an app of its
+# own beside it: the suite above was written for an app without. Node listens 10,000 above the app's port.
+docker rm -f "$compared" "$redis" >/dev/null 2>&1 || true
+docker run -d --name "$redis" -p 127.0.0.1:6379:6379 redis:7.4-alpine >/dev/null
+wait_for redis docker exec "$redis" redis-cli ping
+export REDIS_URL=redis://127.0.0.1:6379 PORT=7006 BETTER_AUTH_URL=http://localhost:7006
+export INTEGRATION_BASE_URL=http://localhost:7006
+docker rm -f "$web" >/dev/null 2>&1 || true
+docker run -d --name "$compared" --network host "${app_env[@]}" -e REDIS_URL -e NITRO_CLUSTER_WORKERS=1 \
+  "$WEB_REF" >/dev/null
+wait_for "the app with a Redis" curl -fs -o /dev/null --max-time 3 "$INTEGRATION_BASE_URL/api/ready"
+pnpm test:integration testing/integration/rust-api.test.ts 2>&1 | tee "$log_dir/rust-api-against-image.log"

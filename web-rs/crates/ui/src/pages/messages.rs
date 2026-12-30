@@ -181,13 +181,13 @@ pub fn asks(address: &Address) -> Vec<String> {
         return super::groups::asks(address);
     }
     if let Some(q) = address.query("q") {
-        return vec!["/api/auth/get-session".into(), format!("/api/messages/search?q={}", segment(q))];
+        return vec!["/api/viewer".into(), format!("/api/messages/search?q={}", segment(q))];
     }
     if let Some(q) = address.query("people") {
         return vec![format!("/api/users/search?q={}", segment(q))];
     }
     let mut asks = vec![
-        "/api/auth/get-session".into(),
+        "/api/viewer".into(),
         list_path(address),
         "/api/messages/away".into(),
         "/api/messages/scheduled".into(),
