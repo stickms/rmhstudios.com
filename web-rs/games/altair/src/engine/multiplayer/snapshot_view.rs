@@ -13,9 +13,7 @@ use crate::engine::animation::{
 };
 use crate::engine::data::{self, BOSSES, CLASSES, SPRITES};
 use crate::engine::game_loop::create_game_world;
-use crate::engine::types::{
-    BossWarning, EnemyEntity, GameWorld, PickupEntity, ProjectileEntity,
-};
+use crate::engine::types::{BossWarning, EnemyEntity, GameWorld, PickupEntity, ProjectileEntity};
 
 const PLAYER_RADIUS: f64 = 12.0;
 const CORPSE_SECONDS: f64 = 1.5;
@@ -158,10 +156,8 @@ impl SnapshotView {
             let is_local = p.player_id == self.local_player_id;
 
             // Walk or idle from how far the body moved since the last frame.
-            let moving = self
-                .prev_pos
-                .get(&p.player_id)
-                .is_some_and(|&(x, y)| dt > 0.0 && (p.x - x).hypot(p.y - y) / dt > 8.0);
+            let moving =
+                self.prev_pos.get(&p.player_id).is_some_and(|&(x, y)| dt > 0.0 && (p.x - x).hypot(p.y - y) / dt > 8.0);
             self.prev_pos.insert(p.player_id.clone(), (p.x, p.y));
             let anim_state = animate(anim, class_id, p.facing_x, p.facing_y, moving, dt);
 

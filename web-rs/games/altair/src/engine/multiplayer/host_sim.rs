@@ -4,6 +4,8 @@
 //!
 //! In the TypeScript `world.player` is another name for one player's entity. Here the entity is moved there and back
 //! ([`HostSim::with_slots`]); between calls every entity is in `world.players`, and the lists are in the `PlayerSim`s.
+// NaN goes the way it goes in the TypeScript.
+#![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use kit::data::Text;
 
@@ -482,6 +484,9 @@ impl HostSim {
     }
 
     fn apply_intent(&mut self, at: usize, qx: f64, qy: f64) {
+        // Never -0: the log is JSON, so the server's replay reads +0, and the two point a shot to different sides of
+        // straight left. The TypeScript host keeps the -0 that `Math.round` gives; its server does not.
+        let (qx, qy) = (qx + 0.0, qy + 0.0);
         let p = &mut self.players[at];
         p.intent_x = qx / 100.0;
         p.intent_y = qy / 100.0;
@@ -857,7 +862,8 @@ impl HostSim {
 
     fn process_deaths(&mut self, act: &[usize], focus: usize) {
         // A kill of someone who is no longer standing, or of nobody, falls to the focus player.
-        let standing: Vec<String> = self.world.players.iter().filter(|e| !down(e)).map(|e| e.player_id.clone()).collect();
+        let standing: Vec<String> =
+            self.world.players.iter().filter(|e| !down(e)).map(|e| e.player_id.clone()).collect();
         let focus_id = self.players[focus].id.clone();
         for e in &mut self.world.base.enemies {
             if e.hp <= 0.0 && !e.is_dead && !e.last_hit_by.as_ref().is_some_and(|k| standing.contains(k)) {
@@ -1035,10 +1041,10 @@ impl HostSim {
                 }
             }
             UpgradeChoice::UpgradeWeapon { weapon_id, .. } => {
-                if let Some(w) = sim.weapons.iter_mut().find(|w| w.weapon_id == weapon_id) {
-                    if w.level < 8.0 {
-                        w.level += 1.0;
-                    }
+                if let Some(w) = sim.weapons.iter_mut().find(|w| w.weapon_id == weapon_id)
+                    && w.level < 8.0
+                {
+                    w.level += 1.0;
                 }
             }
             UpgradeChoice::NewPassive { passive_id } => {
@@ -1047,10 +1053,10 @@ impl HostSim {
                 }
             }
             UpgradeChoice::UpgradePassive { passive_id, .. } => {
-                if let Some(x) = sim.passives.iter_mut().find(|x| x.passive_id == passive_id) {
-                    if x.level < 5.0 {
-                        x.level += 1.0;
-                    }
+                if let Some(x) = sim.passives.iter_mut().find(|x| x.passive_id == passive_id)
+                    && x.level < 5.0
+                {
+                    x.level += 1.0;
                 }
             }
             UpgradeChoice::NewCatalyst { catalyst_id } => {
@@ -1059,10 +1065,10 @@ impl HostSim {
                 }
             }
             UpgradeChoice::UpgradeCatalyst { catalyst_id, .. } => {
-                if let Some(x) = sim.catalysts.iter_mut().find(|x| x.catalyst_id == catalyst_id) {
-                    if x.level < 3.0 {
-                        x.level += 1.0;
-                    }
+                if let Some(x) = sim.catalysts.iter_mut().find(|x| x.catalyst_id == catalyst_id)
+                    && x.level < 3.0
+                {
+                    x.level += 1.0;
                 }
             }
             UpgradeChoice::Gold { amount } => p.coins += amount,

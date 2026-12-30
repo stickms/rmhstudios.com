@@ -219,6 +219,7 @@ fn pressed_sound(msg: &Msg) -> Option<Sfx> {
         }
         M::Board(_) | M::RunsTab(_) | M::More | M::Retry | M::Note(_) | M::DoubleTime => Some(Sfx::UiClick),
         M::Volume(..) | M::Zoom(_) | M::ScreenShake => Some(Sfx::Toggle),
+        M::Coop(msg) if msg.is_press() => Some(Sfx::UiClick),
         _ => None,
     }
 }
@@ -659,7 +660,9 @@ impl Altair {
             Screen::Run => match self.phase() {
                 Some(GamePhase::Paused) => [Msg::Pause, Msg::PauseSettings, Msg::Abandon].into_iter().nth(at),
                 Some(GamePhase::Upgrading) => Some(Msg::Pick(at)),
-                Some(GamePhase::Dead | GamePhase::Victory) => [Msg::Again, Msg::ToShop, Msg::ToMenu].into_iter().nth(at),
+                Some(GamePhase::Dead | GamePhase::Victory) => {
+                    [Msg::Again, Msg::ToShop, Msg::ToMenu].into_iter().nth(at)
+                }
                 _ => None,
             },
             Screen::Shop => None,
@@ -695,6 +698,12 @@ impl Altair {
 
     fn backdrop_shows(&self) -> bool {
         self.screen == Screen::Menu && self.runs.is_none() && !self.bestiary_open && !self.settings_open
+    }
+
+    /// The run under way, for a test to bring to an end.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn run_mut(&mut self) -> Option<&mut crate::engine::solo_run::SoloRun> {
+        self.play.as_mut()?.run.as_deref_mut()
     }
 
     // ── Sounds and notes ────────────────────────────────────────────────────────────────────────────────────────

@@ -166,7 +166,15 @@ fn clamp_cell(v: f64) -> i32 {
     v.clamp(0.0, f64::from(NAV_GRID_SIZE - 1)) as i32
 }
 
-fn segment_intersects_aabb(ax: f64, ay: f64, bx: f64, by: f64, boxed: &ObstacleBox, inflate_x: f64, inflate_y: f64) -> bool {
+fn segment_intersects_aabb(
+    ax: f64,
+    ay: f64,
+    bx: f64,
+    by: f64,
+    boxed: &ObstacleBox,
+    inflate_x: f64,
+    inflate_y: f64,
+) -> bool {
     let min_x = boxed.min_x - inflate_x;
     let max_x = boxed.max_x + inflate_x;
     let min_y = boxed.min_y - inflate_y;
@@ -225,12 +233,7 @@ fn has_line_of_sight(from: (f64, f64), to: (f64, f64), boxes: &[ObstacleBox], in
     !boxes.iter().any(|b| segment_intersects_aabb(from.0, from.1, to.0, to.1, b, inflate_x, inflate_y))
 }
 
-fn collect_obstacle_boxes(
-    prop_hash: &SpatialHash<DestructibleProp>,
-    x: f64,
-    y: f64,
-    radius: f64,
-) -> Vec<ObstacleBox> {
+fn collect_obstacle_boxes(prop_hash: &SpatialHash<DestructibleProp>, x: f64, y: f64, radius: f64) -> Vec<ObstacleBox> {
     prop_hash
         .query(x, y, radius)
         .iter()
@@ -353,10 +356,9 @@ pub fn build_local_path(
     let goal_gx = clamp_cell((target.0 / NAV_CELL_SIZE).floor() - origin.0);
     let goal_gy = clamp_cell((target.1 / NAV_CELL_SIZE).floor() - origin.1);
 
-    let (Some(start_idx), Some(goal_idx)) = (
-        find_nearest_open_cell(start_gx, start_gy, &s.blocked),
-        find_nearest_open_cell(goal_gx, goal_gy, &s.blocked),
-    ) else {
+    let (Some(start_idx), Some(goal_idx)) =
+        (find_nearest_open_cell(start_gx, start_gy, &s.blocked), find_nearest_open_cell(goal_gx, goal_gy, &s.blocked))
+    else {
         return Vec::new();
     };
 

@@ -40,10 +40,11 @@ fn lobby(state: &str, host: &str, players: Vec<Value>) -> Value {
 }
 
 fn playing(host: &str) -> Value {
-    lobby("PLAYING", host, vec![
-        player("me", host == "me", Some("knight"), true),
-        player("you", host == "you", Some("ranger"), true),
-    ])
+    lobby(
+        "PLAYING",
+        host,
+        vec![player("me", host == "me", Some("knight"), true), player("you", host == "you", Some("ranger"), true)],
+    )
 }
 
 #[test]
@@ -61,22 +62,32 @@ fn the_list_browses_creates_and_joins() {
     stage.wait(10_000.0);
     assert_eq!(sent(&mut stage).len(), 1, "again after ten seconds");
 
-    hear(&mut stage, "altair:lobby:browse_result", json!({ "lobbies": [
+    hear(
+        &mut stage,
+        "altair:lobby:browse_result",
+        json!({ "lobbies": [
         { "lobbyId": "QWERTY", "hostName": "Bo", "playerCount": 1, "maxPlayers": 4, "doubleTime": true,
-          "dropInAllowed": true, "state": "PLAYING" }] }));
+          "dropInAllowed": true, "state": "PLAYING" }] }),
+    );
     assert!(stage.html.contains("QWERTY") && stage.html.contains("Host: Bo") && stage.html.contains("Drop-in"));
 
     press(&mut stage, Co::MaxPlayers(2));
     press(&mut stage, Co::Public(true));
     press(&mut stage, Co::Create);
-    assert_eq!(sent(&mut stage), [("altair:lobby:create".to_owned(), json!({ "settings": { "maxPlayers": 2,
-        "visibility": "public", "doubleTime": false, "dropInAllowed": true, "dropInWindow": "first_10min" } }))]);
+    assert_eq!(
+        sent(&mut stage),
+        [(
+            "altair:lobby:create".to_owned(),
+            json!({ "settings": { "maxPlayers": 2,
+        "visibility": "public", "doubleTime": false, "dropInAllowed": true, "dropInWindow": "first_10min" } })
+        )]
+    );
 
     stage.send(Msg::Coop(Co::Code("abc".into())));
     stage.send(Msg::Coop(Co::Join));
     assert!(sent(&mut stage).is_empty() && stage.html.contains("Room code must be 6 characters"));
     stage.send(Msg::Coop(Co::Code("abcdefgh".into())));
-    press(&mut stage, Co::Join);
+    stage.send(Msg::Coop(Co::Join));
     assert_eq!(sent(&mut stage), [("altair:lobby:join".to_owned(), json!({ "lobbyId": "ABCDEF" }))]);
 
     hear(&mut stage, "altair:lobby:created", json!({ "lobbyId": "ABCDEF" }));
@@ -96,8 +107,10 @@ fn a_lobby_is_waited_in() {
 
     press(&mut stage, Co::Picker);
     press(&mut stage, Co::Class("knight".into()));
-    assert_eq!(sent(&mut stage), [("altair:class:select".to_owned(),
-        json!({ "lobbyId": "ABCDEF", "classId": "knight" }))]);
+    assert_eq!(
+        sent(&mut stage),
+        [("altair:class:select".to_owned(), json!({ "lobbyId": "ABCDEF", "classId": "knight" }))]
+    );
 
     let both = vec![player("me", true, Some("knight"), false), player("you", false, Some("ranger"), true)];
     hear(&mut stage, "altair:lobby:state_snapshot", lobby("WAITING", "me", both));
@@ -107,7 +120,7 @@ fn a_lobby_is_waited_in() {
     press(&mut stage, Co::Edit);
     press(&mut stage, Co::SetMax(3));
     stage.send(Msg::Coop(Co::Chat("  hello ".into())));
-    press(&mut stage, Co::SendChat);
+    stage.send(Msg::Coop(Co::SendChat));
     let said = sent(&mut stage);
     assert_eq!(said[0].1, json!({ "lobbyId": "ABCDEF", "ready": true }));
     assert_eq!(said[1].1, json!({ "lobbyId": "ABCDEF", "targetUserId": "you" }));
@@ -157,8 +170,12 @@ fn a_guest_sends_intent_draws_snapshots_and_picks() {
     stage.frame();
     assert!(stage.html.contains("1:05") && stage.html.contains("Choosing...") && stage.html.contains("You are down."));
 
-    hear(&mut stage, "altair:game:level_up_offer", json!({ "level": 2, "remaining": 10, "choices": [
-        { "type": "new_weapon", "weaponId": "broad_sword" }, { "type": "gold", "amount": 25 }] }));
+    hear(
+        &mut stage,
+        "altair:game:level_up_offer",
+        json!({ "level": 2, "remaining": 10, "choices": [
+        { "type": "new_weapon", "weaponId": "broad_sword" }, { "type": "gold", "amount": 25 }] }),
+    );
     assert!(stage.html.contains("LEVEL 2") && stage.html.contains("+25 Gold"));
     stage.key("2");
     assert_eq!(sent(&mut stage), [("altair:game:level_up_choice".to_owned(), json!({ "choiceIndex": 1 }))]);
@@ -174,11 +191,15 @@ fn a_guest_sends_intent_draws_snapshots_and_picks() {
     stage.hear(Live::Connected { again: true });
     assert_eq!(sent(&mut stage), [("altair:lobby:join".to_owned(), json!({ "lobbyId": "ABCDEF" }))]);
 
-    hear(&mut stage, "altair:game:results", json!({ "lobbyId": "ABCDEF", "victory": false, "sharedKills": 4,
+    hear(
+        &mut stage,
+        "altair:game:results",
+        json!({ "lobbyId": "ABCDEF", "victory": false, "sharedKills": 4,
         "timeSurvived": 65, "bossesDefeated": [], "doubleTime": false, "endedReason": "host_left", "players": [
         { "userId": "me", "userName": "ME", "classId": "knight", "slot": 1, "level": 2, "kills": 4,
           "coinsEarned": 0, "timeSurvived": 65, "revivesGiven": 0, "revivesReceived": 0, "wasDowned": true,
-          "wasAliveAtEnd": false, "coinBreakdown": {} }] }));
+          "wasAliveAtEnd": false, "coinBreakdown": {} }] }),
+    );
     hear(&mut stage, "altair:lobby:state_snapshot", lobby("RESULTS", "me", vec![player("me", true, None, false)]));
     assert!(stage.html.contains("RUN ENDED") && stage.html.contains("4 kills | 1:05 survived"));
     assert!(stage.metronome.is_none());

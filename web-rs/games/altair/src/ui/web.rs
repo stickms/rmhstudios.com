@@ -241,10 +241,11 @@ mod browser {
                     let Ok(player) = HtmlAudioElement::new_with_src(&src) else { return };
                     listen(&player, "ended", false, |_| {
                         // After this event is done with the element.
-                        kit::browser::window().set_timeout_with_callback(
-                            Closure::once_into_js(|| MUSIC.with_borrow_mut(Music::next)).unchecked_ref(),
-                        )
-                        .ok();
+                        kit::browser::window()
+                            .set_timeout_with_callback(
+                                Closure::once_into_js(|| MUSIC.with_borrow_mut(Music::next)).unchecked_ref(),
+                            )
+                            .ok();
                     });
                     self.player = Some(player.clone());
                     player

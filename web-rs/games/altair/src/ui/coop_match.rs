@@ -438,7 +438,10 @@ impl Match {
 
     /// Which way the thumb and the keys say to go.
     fn movement(&mut self, hands: &Hands) -> (f64, f64) {
-        if self.held && hands.down && let Some((x, y)) = hands.at {
+        if self.held
+            && hands.down
+            && let Some((x, y)) = hands.at
+        {
             let (cx, cy, half) = web::stick_centre(self.right, render::window_size());
             let (dx, dy) = ((x - cx) / half, (y - cy) / half);
             let len = dx.hypot(dy);
@@ -580,8 +583,7 @@ impl Match {
                 .iter()
                 .map(|p| Row {
                     id: p.player_id.clone(),
-                    name: entry(&p.player_id)
-                        .map_or_else(|| p.player_id.chars().take(6).collect(), |e| e.name.clone()),
+                    name: entry(&p.player_id).map_or_else(|| p.player_id.chars().take(6).collect(), |e| e.name.clone()),
                     color: entry(&p.player_id).map_or_else(|| "#ffffff".into(), |e| e.color.clone()),
                     level: p.level,
                     hp: p.hp,

@@ -1,4 +1,6 @@
 //! `multiplayer/host-driver.ts`. Its callbacks are returned: what `advance` and the rest produce is taken with `drain`.
+// NaN goes the way it goes in the TypeScript.
+#![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use super::host_sim::{FIXED_DT, HostPlayerInit, HostPlayerStats, HostSim, HostSimOptions, HostStatus, PendingLevelUp};
 use super::types::{GameEvent, GameStateSnapshot};

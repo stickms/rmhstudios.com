@@ -136,7 +136,7 @@ function score(choice: UpgradeChoice, held: { weaponId: string }[], roll: number
     case 'new_catalyst':
       return evolves(choice.catalystId) ? 70 : 20;
     case 'new_weapon':
-      return held.length < 3 && WEAPONS.find((w) => w.id === choice.weaponId)?.evolvedWeaponId ? 60 : 10 + roll * 20;
+      return held.length < 2 && WEAPONS.find((w) => w.id === choice.weaponId)?.evolvedWeaponId ? 60 : 1 + roll * 8;
     case 'upgrade_passive':
       return 30 + roll * 20;
     case 'new_passive':
@@ -183,7 +183,7 @@ export function line(seed: number): string {
   const every = Number(process.env.ALTAIR_EVERY ?? 60);
   const [dumpSeed, dumpStep] = (process.env.ALTAIR_DUMP ?? '').split(':').map(Number);
   // The crate's own runs are shorter: its tests also run without optimisation.
-  const limit = Number(process.env.ALTAIR_STEPS ?? (seed <= 12 ? (seed % 6 === 1 ? 40_000 : 9_000) : 40_000));
+  const limit = Number(process.env.ALTAIR_STEPS ?? (seed <= 12 ? (seed === 1 || seed === 7 ? 40_000 : 9_000) : 40_000));
 
   const random = createSeededRng(Math.imul(seed, 2654435761) >>> 0);
   const upTo = (n: number) => Math.floor(random() * n);
@@ -266,9 +266,14 @@ export function line(seed: number): string {
           near = p;
         }
       }
+      const boss = enemies.find((e) => e.isBoss && !e.isDead);
       if (random() < 0.05) turn = -turn;
       heading += turn * (0.3 + random() * 0.6);
-      if (x || y) heading = Math.atan2(y, x) + turn * 0.9;
+      // A strong player goes round a boss closely, so that its weapons reach.
+      if (seed % 3 === 1 && boss && random() < 0.9) {
+        const to = Math.atan2(boss.y - player.y, boss.x - player.x);
+        heading = Math.hypot(boss.x - player.x, boss.y - player.y) > 90 ? to : to + turn * 1.4;
+      } else if (x || y) heading = Math.atan2(y, x) + turn * 0.9;
       else if (near && random() < 0.8) heading = Math.atan2(near.y - player.y, near.x - player.x);
       live.keys.clear();
       live.dx = 0;

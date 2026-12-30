@@ -18,10 +18,10 @@
 //!
 //! `coop_lobby.rs` has the screens before and after a match, `coop_match.rs` the match itself.
 
-#[path = "coop_lobby.rs"]
-mod lobby;
 #[path = "coop_match.rs"]
 mod game;
+#[path = "coop_lobby.rs"]
+mod lobby;
 
 use kit::{Cx, Html, Key, Live, Start, T, html, json, use_t};
 use serde::{Deserialize, Serialize};
@@ -130,6 +130,31 @@ pub enum Msg {
     Hidden,
     #[serde(skip)]
     Packed(Packed, Option<String>),
+}
+
+impl Msg {
+    /// A button or a box of co-op's was pressed: `AltairShell` clicks for those.
+    pub fn is_press(&self) -> bool {
+        !matches!(
+            self,
+            Self::Heard(_)
+                | Self::At(_)
+                | Self::MetaLoaded(_)
+                | Self::Code(_)
+                | Self::Chat(_)
+                | Self::Browse(_)
+                | Self::Refreshed(_)
+                | Self::Copied(_)
+                | Self::CopyOver(_)
+                | Self::Expire(_)
+                | Self::Reopen(_)
+                | Self::Focus(_)
+                | Self::StickDown
+                | Self::StickUp
+                | Self::Hidden
+                | Self::Packed(..)
+        )
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -581,9 +606,7 @@ impl Coop {
                     "NOT_READY" => r
                         .s("error-not-ready", "Everyone needs a class and to be ready before the match can start.")
                         .to_owned(),
-                    "NEED_MORE_PLAYERS" => {
-                        r.s("error-need-more-players", "Co-op needs at least 2 players.").to_owned()
-                    }
+                    "NEED_MORE_PLAYERS" => r.s("error-need-more-players", "Co-op needs at least 2 players.").to_owned(),
                     "WRONG_STATE" => {
                         r.s("error-wrong-state", "That is not possible while the match is starting.").to_owned()
                     }

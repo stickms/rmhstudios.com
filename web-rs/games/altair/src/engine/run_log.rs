@@ -221,9 +221,8 @@ pub fn check_run_log(raw: &str) -> Result<(RunLog, Vec<DecodedEvent>), &'static 
     };
     let seed = int(&log.seed).filter(|v| *v >= 0.0 && *v < 4_294_967_296.0).ok_or("bad seed")?;
     let double_time: bool = read(&log.double_time).ok_or("bad doubleTime")?;
-    let steps = int(&log.steps)
-        .filter(|v| *v >= 1.0 && *v <= f64::from(MAX_RUN_STEPS))
-        .ok_or("run length out of bounds")?;
+    let steps =
+        int(&log.steps).filter(|v| *v >= 1.0 && *v <= f64::from(MAX_RUN_STEPS)).ok_or("run length out of bounds")?;
     let roster = players(&log.roster, MAX_LOG_PLAYERS).filter(|r| !r.is_empty()).ok_or("bad roster")?;
     let joins = players(&log.joins, MAX_JOINS).ok_or("bad joins")?;
     let items: Vec<json::Raw> =

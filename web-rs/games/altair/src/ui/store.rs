@@ -273,9 +273,9 @@ impl Meta {
         let mut any = false;
         for (id, what) in ids {
             any = true;
-            let mut entry: Obj = all.get(id).unwrap_or_else(|| {
-                Obj::parse(r#"{"encountered":0,"killed":0,"killedBy":0}"#).unwrap_or_default()
-            });
+            let mut entry: Obj = all
+                .get(id)
+                .unwrap_or_else(|| Obj::parse(r#"{"encountered":0,"killed":0,"killedBy":0}"#).unwrap_or_default());
             match what {
                 Seen::Encounter => entry.set("encountered", &(entry.num("encountered") + 1.0)),
                 Seen::Kill => {

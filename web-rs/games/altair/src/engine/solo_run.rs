@@ -110,8 +110,7 @@ pub fn sync_store_to_world(store: &RunStore, world: &mut GameWorld) {
             }
         })
         .collect();
-    world.passives =
-        store.passives.iter().map(|p| PassiveState { passive_id: p.passive_id, level: p.level }).collect();
+    world.passives = store.passives.iter().map(|p| PassiveState { passive_id: p.passive_id, level: p.level }).collect();
     world.catalysts =
         store.catalysts.iter().map(|c| CatalystState { catalyst_id: c.catalyst_id, level: c.level }).collect();
 }

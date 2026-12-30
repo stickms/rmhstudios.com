@@ -197,9 +197,7 @@ pub fn encode_snapshot(src: &SnapshotSource<'_>, near: &[(f64, f64)]) -> GameSta
         time: jround(src.time * 100.0) / 100.0,
         shared_kills: src.shared_kills,
         boss_active: src.boss_active,
-        boss_warning: src
-            .boss_warning
-            .map(|w| SnapshotBossWarning { boss_id: w.boss_id.to_string(), timer: w.timer }),
+        boss_warning: src.boss_warning.map(|w| SnapshotBossWarning { boss_id: w.boss_id.to_string(), timer: w.timer }),
         players: src.players.clone(),
         enemies,
         projectiles,
@@ -215,9 +213,9 @@ fn at<T: Copy>(table: &[T], index: f64) -> Option<T> {
 /// Takes what `kit::json::read` made of the hub's message; None where the TypeScript refuses it. Where the TypeScript
 /// tests the shape (`unknown`), that reading has done part of it.
 pub fn decode_snapshot(s: &GameStateSnapshot) -> Option<DecodedSnapshot> {
-    if s.enemies.len() % ENEMY_STRIDE != 0
-        || s.projectiles.len() % PROJECTILE_STRIDE != 0
-        || s.pickups.len() % PICKUP_STRIDE != 0
+    if !s.enemies.len().is_multiple_of(ENEMY_STRIDE)
+        || !s.projectiles.len().is_multiple_of(PROJECTILE_STRIDE)
+        || !s.pickups.len().is_multiple_of(PICKUP_STRIDE)
     {
         return None;
     }
@@ -249,7 +247,9 @@ pub fn decode_snapshot(s: &GameStateSnapshot) -> Option<DecodedSnapshot> {
     let ids = def_ids();
     let enemies = s
         .enemies
-        .chunks_exact(ENEMY_STRIDE)
+        .as_chunks::<ENEMY_STRIDE>()
+        .0
+        .iter()
         .filter_map(|e| {
             let flags = e[5] as i64 as u32;
             Some(DecodedEnemy {
@@ -266,7 +266,9 @@ pub fn decode_snapshot(s: &GameStateSnapshot) -> Option<DecodedSnapshot> {
 
     let projectiles = s
         .projectiles
-        .chunks_exact(PROJECTILE_STRIDE)
+        .as_chunks::<PROJECTILE_STRIDE>()
+        .0
+        .iter()
         .map(|p| {
             let rgb = (p[5] / 512.0).floor();
             let low = p[5] - rgb * 512.0;
@@ -285,7 +287,9 @@ pub fn decode_snapshot(s: &GameStateSnapshot) -> Option<DecodedSnapshot> {
 
     let pickups = s
         .pickups
-        .chunks_exact(PICKUP_STRIDE)
+        .as_chunks::<PICKUP_STRIDE>()
+        .0
+        .iter()
         .filter_map(|p| {
             Some(DecodedPickup {
                 id: p[0] as u32,

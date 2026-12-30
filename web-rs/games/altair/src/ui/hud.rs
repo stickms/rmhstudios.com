@@ -97,7 +97,8 @@ fn choice(of: &UpgradeChoice) -> Choice {
                 _ => None,
             };
             let base = data::weapon(weapon_id).map(|w| (w.name.0, w.description.0, w.color.0, w.icon_frame));
-            let evolved = || data::evolved_weapon(weapon_id).map(|w| (w.name.0, w.description.0, w.color.0, w.icon_frame));
+            let evolved =
+                || data::evolved_weapon(weapon_id).map(|w| (w.name.0, w.description.0, w.color.0, w.icon_frame));
             let (name, words, color, frame) =
                 base.or_else(|| upgrade.and_then(|_| evolved())).unwrap_or((weapon_id.0, "", "#888", 0));
             Choice {
@@ -259,12 +260,11 @@ impl Altair {
         } else {
             "danger"
         };
-        let tip = self.play.as_ref().and_then(|play| play.tip.map(|(slot, _)| (slot, play.tip_at))).and_then(
-            |(slot, at)| {
+        let tip =
+            self.play.as_ref().and_then(|play| play.tip.map(|(slot, _)| (slot, play.tip_at))).and_then(|(slot, at)| {
                 let held = if slot < 6 { weapon(run, slot) } else { kept(run, slot - 6).map(|(_, held)| held) };
                 held.map(|held| (held, at))
-            },
-        );
+            });
         html! {
             div class="absolute inset-0 z-30 pointer-events-none" data-key="hud" {
                 div class="flex items-center gap-3 px-3 py-2 bg-(--altair-hud-scrim)/40 pointer-events-auto"

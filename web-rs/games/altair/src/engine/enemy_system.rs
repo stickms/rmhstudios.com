@@ -601,18 +601,8 @@ fn update_bone_golem(enemy: &mut EnemyEntity, cx: &mut Ctx) {
         }
         "slam" => {
             // The shockwave, with a smaller collision radius than what is seen.
-            let mut wave = spawn_enemy_projectile(
-                cx.world,
-                enemy.x,
-                enemy.y,
-                0.0,
-                0.0,
-                slam_damage,
-                40.0,
-                0.3,
-                999.0,
-                "#F5F5DC",
-            );
+            let mut wave =
+                spawn_enemy_projectile(cx.world, enemy.x, enemy.y, 0.0, 0.0, slam_damage, 40.0, 0.3, 999.0, "#F5F5DC");
             wave.aoe_radius = Some(slam_radius);
             cx.events.enemy_projectiles.push(wave);
 
@@ -857,7 +847,14 @@ fn update_arcane_construct(enemy: &mut EnemyEntity, cx: &mut Ctx) {
 }
 
 /// A poison pool that stands still.
-fn spawn_pool(world: &mut GameWorld, x: f64, y: f64, radius: f64, duration: f64, color: &'static str) -> ProjectileEntity {
+fn spawn_pool(
+    world: &mut GameWorld,
+    x: f64,
+    y: f64,
+    radius: f64,
+    duration: f64,
+    color: &'static str,
+) -> ProjectileEntity {
     let trail_damage_per_tick = 4.0;
     let trail_ticks_per_second = 2.0;
     let mut pool = spawn_enemy_projectile(world, x, y, 0.0, 0.0, 0.0, radius, duration, 999.0, color);
@@ -1066,18 +1063,8 @@ fn update_lich(enemy: &mut EnemyEntity, cx: &mut Ctx) {
             let vx = dcos(angle) * volley_projectile_speed;
             let vy = dsin(angle) * volley_projectile_speed;
 
-            let bolt = spawn_enemy_projectile(
-                cx.world,
-                enemy.x,
-                enemy.y,
-                vx,
-                vy,
-                volley_damage,
-                10.0,
-                3.0,
-                1.0,
-                "#483D8B",
-            );
+            let bolt =
+                spawn_enemy_projectile(cx.world, enemy.x, enemy.y, vx, vy, volley_damage, 10.0, 3.0, 1.0, "#483D8B");
             cx.events.enemy_projectiles.push(bolt);
         }
     }

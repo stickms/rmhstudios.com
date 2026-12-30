@@ -1,4 +1,6 @@
 //! `multiplayer/snapshot-buffer.ts`, and the interpolation of `multiplayer/snapshot.ts`.
+// NaN goes the way it goes in the TypeScript.
+#![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -52,14 +54,7 @@ pub fn interpolate_snapshots(a: Option<&DecodedSnapshot>, b: &DecodedSnapshot, a
     let mut out = b.clone();
     let Some(a) = a else { return out };
     let alpha = if !(alpha >= 0.0) { 0.0 } else { alpha.min(MAX_ALPHA) };
-    glide(
-        &a.players,
-        &mut out.players,
-        alpha,
-        |p| p.player_id.clone(),
-        |p| (p.x, p.y),
-        |p, x, y| (p.x, p.y) = (x, y),
-    );
+    glide(&a.players, &mut out.players, alpha, |p| p.player_id.clone(), |p| (p.x, p.y), |p, x, y| (p.x, p.y) = (x, y));
     glide(&a.enemies, &mut out.enemies, alpha, |e| e.id, |e| (e.x, e.y), |e, x, y| (e.x, e.y) = (x, y));
     glide(&a.projectiles, &mut out.projectiles, alpha, |p| p.id, |p| (p.x, p.y), |p, x, y| (p.x, p.y) = (x, y));
     glide(&a.pickups, &mut out.pickups, alpha, |p| p.id, |p| (p.x, p.y), |p, x, y| (p.x, p.y) = (x, y));

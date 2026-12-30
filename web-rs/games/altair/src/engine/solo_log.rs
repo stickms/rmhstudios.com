@@ -252,10 +252,8 @@ pub fn check_solo_log(raw: &str) -> Result<(SoloLog, Vec<SoloEvent>), &'static s
     let loadout = log.get::<Object>("loadout").and_then(|l| check_loadout(&l)).ok_or("bad loadout")?;
     let side = |name: &str| log.int(name).filter(|v| *v >= MIN_VIEWPORT && *v <= MAX_VIEWPORT);
     let (vw, vh) = side("vw").zip(side("vh")).ok_or("bad viewport")?;
-    let steps = log
-        .int("steps")
-        .filter(|v| *v >= 1.0 && *v <= f64::from(MAX_RUN_STEPS))
-        .ok_or("run length out of bounds")?;
+    let steps =
+        log.int("steps").filter(|v| *v >= 1.0 && *v <= f64::from(MAX_RUN_STEPS)).ok_or("run length out of bounds")?;
     let end: SoloEnd = log.get("end").ok_or("bad end")?;
     let items: Vec<Raw> =
         log.get::<Vec<Raw>>("ev").filter(|ev| ev.len() <= MAX_LOG_NUMBERS).ok_or("event log too long")?;
@@ -303,7 +301,6 @@ pub fn check_solo_log(raw: &str) -> Result<(SoloLog, Vec<SoloEvent>), &'static s
         return Err("truncated event");
     }
     let ev = ev.into_iter().map(|v| v.unwrap_or(0.0)).collect();
-    let log =
-        SoloLog { v: SOLO_LOG_VERSION, sim, seed, class_id, double_time, loadout, vw, vh, steps, end, ev };
+    let log = SoloLog { v: SOLO_LOG_VERSION, sim, seed, class_id, double_time, loadout, vw, vh, steps, end, ev };
     Ok((log, events))
 }

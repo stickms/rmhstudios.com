@@ -4,7 +4,9 @@ use std::f64::consts::PI;
 
 use kit::data::Text;
 
-use super::data::{self, EnemyDef, WAVES, get_damage_scale, get_hp_scale, get_speed_scale, get_xp_scale, heat_modifiers};
+use super::data::{
+    self, EnemyDef, WAVES, get_damage_scale, get_hp_scale, get_speed_scale, get_xp_scale, heat_modifiers,
+};
 use super::dmath::{dcos, dsin, jround};
 use super::tables::{Behavior, WaveSpecial};
 use super::types::{EnemyEntity, GameWorld, Rec};
@@ -124,7 +126,8 @@ fn spawn_enemy(world: &mut GameWorld, def_id: &str, x: f64, y: f64, hp_multiplie
         Behavior::Phaser => enemy.ai_timer = or(param(def, "phaseCooldown"), 4.0),
         Behavior::Pouncer => enemy.ai_timer = 2.0,
         Behavior::RangedKiter | Behavior::SupportCaster | Behavior::EliteRanged | Behavior::NecroCaster => {
-            let first = or(param(def, "fireCooldown"), or(param(def, "laserCooldown"), or(param(def, "volleyCooldown"), 3.0)));
+            let first =
+                or(param(def, "fireCooldown"), or(param(def, "laserCooldown"), or(param(def, "volleyCooldown"), 3.0)));
             let second = or(param(def, "empowerCooldown"), or(param(def, "resurrectCooldown"), 10.0));
             enemy.ai_timer = first * 0.5;
             enemy.ai_timer2 = second * 0.5;

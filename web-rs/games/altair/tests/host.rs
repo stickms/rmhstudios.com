@@ -130,15 +130,13 @@ fn probe(sim: &HostSim) -> [u32; 6] {
 }
 
 fn decoded(s: &DecodedSnapshot) -> u32 {
-    let players =
-        s.players.iter().flat_map(|p| [p.x, p.y, p.hp, p.facing_x, p.facing_y, p.revive, f64::from(p.state)]);
-    let enemies = s
-        .enemies
+    let players = s.players.iter().flat_map(|p| [p.x, p.y, p.hp, p.facing_x, p.facing_y, p.revive, f64::from(p.state)]);
+    let enemies =
+        s.enemies.iter().flat_map(|e| [f64::from(e.id), e.x, e.y, e.hp_frac, flag(e.is_boss), flag(e.is_dead)]);
+    let projectiles = s
+        .projectiles
         .iter()
-        .flat_map(|e| [f64::from(e.id), e.x, e.y, e.hp_frac, flag(e.is_boss), flag(e.is_dead)]);
-    let projectiles = s.projectiles.iter().flat_map(|p| {
-        [f64::from(p.id), p.x, p.y, p.vx, p.vy, p.radius, flag(p.is_enemy), f64::from(p.color)]
-    });
+        .flat_map(|p| [f64::from(p.id), p.x, p.y, p.vx, p.vy, p.radius, flag(p.is_enemy), f64::from(p.color)]);
     let pickups = s.pickups.iter().flat_map(|p| [f64::from(p.id), p.x, p.y, p.value]);
     numbers(
         [s.tick, s.time, s.shared_kills].into_iter().chain(players).chain(enemies).chain(projectiles).chain(pickups),
@@ -274,12 +272,14 @@ fn view(run: &Run) {
         let raw: String = read(&v[0]);
         let at: f64 = read(&v[1]);
         let snap: GameStateSnapshot = json::read(&raw).expect("a TypeScript snapshot reads");
-        assert_eq!(value(&json::write(&snap).unwrap()).to_string().replace(".0", ""), value(&raw).to_string().replace(".0", ""));
+        assert_eq!(
+            value(&json::write(&snap).unwrap()).to_string().replace(".0", ""),
+            value(&raw).to_string().replace(".0", "")
+        );
         let d = decode_snapshot(&snap).expect("it decodes");
         assert_eq!(decoded(&d), read::<u32>(&v[3]), "seed {}: decoded", run.seed);
         assert_eq!(buffer.push(d, at), read::<bool>(&v[2]), "seed {}: pushed", run.seed);
-        let samples: Vec<u32> =
-            [-60.0, -10.0, 10.0, 100.0].map(|o| decoded(&buffer.sample(at + o).unwrap())).to_vec();
+        let samples: Vec<u32> = [-60.0, -10.0, 10.0, 100.0].map(|o| decoded(&buffer.sample(at + o).unwrap())).to_vec();
         assert_eq!(samples, read::<Vec<u32>>(&v[4]), "seed {}: sampled", run.seed);
     }
 }
@@ -288,10 +288,12 @@ fn view(run: &Run) {
 fn the_same_runs_as_script() {
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/host.jsonl");
     let lines = std::fs::read_to_string(file).unwrap();
-    assert!(lines.lines().count() >= 4);
+    assert!(lines.lines().count() >= 5);
     for line in lines.lines() {
         let run: Run = json::read(line).expect("a recorded run");
         play(&run);
+        // A run that ends is among them.
+        assert!(run.ended || run.seed != 9.0);
         replay(&run);
         view(&run);
     }

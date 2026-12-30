@@ -1,0 +1,46 @@
+/* The React page's own sheet, and Tailwind's classes as this game's Rust names them. */
+@import "tailwindcss" source(none);
+@import "../../../features/altair/ui/altair.css";
+@source './src';
+
+/* What the site's theme adds to Tailwind, of which these screens use one. */
+@theme {
+  --breakpoint-xs: 480px;
+}
+
+/* The site's own rules for classes these screens share with it (app/globals). */
+.app-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-bottom: var(--safe-bottom);
+}
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.arrive {
+  animation: arrive 160ms ease backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive,
+  .altair-overlay,
+  .altair-modal,
+  .altair-glitch::before,
+  .altair-glitch::after {
+    animation: none;
+  }
+}
+
+/* A tap is not held back for a second one, and a press that is held selects nothing. */
+.altair-theme button,
+.altair-theme a,
+.altair-theme label {
+  touch-action: manipulation;
+  user-select: none;
+}

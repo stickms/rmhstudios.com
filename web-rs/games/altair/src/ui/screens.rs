@@ -376,7 +376,12 @@ impl Altair {
         };
         let volume = |label: &str, which: &str| {
             let percent = (settings.volume(which) * 100.0).round();
-            slider(label, ("0", "100", percent), Msg::Volume(which.into(), "$value".into()), format!("{}%", percent as i64))
+            slider(
+                label,
+                ("0", "100", percent),
+                Msg::Volume(which.into(), "$value".into()),
+                format!("{}%", percent as i64),
+            )
         };
         let check = |label: &str, on: bool, msg: Msg| {
             html! {

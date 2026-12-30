@@ -89,8 +89,20 @@ fn parts(run: &SoloRun) -> Vec<(&'static str, Value)> {
     let mut world = value(w);
     let object = world.as_object_mut().unwrap_or_else(|| panic!("the world is no object"));
     for key in [
-        "player", "enemies", "projectiles", "pickups", "particles", "meleeHitboxes", "auras", "summons", "pools",
-        "camera", "inputState", "weapons", "passives", "catalysts",
+        "player",
+        "enemies",
+        "projectiles",
+        "pickups",
+        "particles",
+        "meleeHitboxes",
+        "auras",
+        "summons",
+        "pools",
+        "camera",
+        "inputState",
+        "weapons",
+        "passives",
+        "catalysts",
     ] {
         object.remove(key);
     }
@@ -183,7 +195,9 @@ fn differences(at: &str, rust: &Value, script: &Value, out: &mut Vec<String>) {
         (Value::Number(n), Value::String(s))
             if s.strip_prefix('#').and_then(|s| s.parse::<f64>().ok()).map(f64::to_bits)
                 == n.as_f64().map(f64::to_bits) => {}
-        (Value::Array(a), Value::Array(b)) => out.push(format!("  {at}: {} in Rust, {} in TypeScript", a.len(), b.len())),
+        (Value::Array(a), Value::Array(b)) => {
+            out.push(format!("  {at}: {} in Rust, {} in TypeScript", a.len(), b.len()))
+        }
         _ if rust != script && !(absent(rust) && absent(script)) => {
             out.push(format!("  {at}: Rust {rust}, TypeScript {script}"));
         }
@@ -224,7 +238,8 @@ fn replay(line: &str, tally: &mut Tally) {
     let mut apply_due = |run: &mut SoloRun, tally: &mut Tally| {
         while events.get(event).is_some_and(|e| e.tick <= run.tick) {
             assert!(run.apply(events[event]), "seed {seed}: event {event} is refused at step {}", run.tick);
-            tally.picks += usize::from(matches!(events[event].kind, altair::engine::solo_log::SoloEventKind::Pick { .. }));
+            tally.picks +=
+                usize::from(matches!(events[event].kind, altair::engine::solo_log::SoloEventKind::Pick { .. }));
             event += 1;
         }
         run.hooks.clear();

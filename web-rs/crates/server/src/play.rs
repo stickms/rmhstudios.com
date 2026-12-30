@@ -280,7 +280,9 @@ mod tests {
             assert!(html(games.draw(for_tests(), &at, "en", None)).contains(&format!(r#"href="{path}""#)));
         }
         assert!(games.find("/a-game/flat").is_some_and(|at| !at.members));
-        for path in ["/a-game/", "/a-game/other", "/a-game/within", "/a-game/with/", "/a-game/with/a/b", "/a-game/flat/x"] {
+        for path in
+            ["/a-game/", "/a-game/other", "/a-game/within", "/a-game/with/", "/a-game/with/a/b", "/a-game/flat/x"]
+        {
             assert!(games.find(path).is_none(), "{path}");
         }
     }

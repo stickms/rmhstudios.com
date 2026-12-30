@@ -134,23 +134,26 @@ impl Coop {
             }
             Msg::ToList => self.list(true, cx),
             Msg::Edit => self.editing = !self.editing,
-            Msg::SetMax(n) => cx.emit(c2s::SETTINGS, &Changed {
-                lobby_id,
-                settings: Change { max_players: Some(n), ..Change::default() },
-            }),
-            Msg::SetPublic(public) => cx.emit(c2s::SETTINGS, &Changed {
-                lobby_id,
-                settings: Change {
-                    visibility: Some(if public { "public" } else { "private" }),
-                    ..Change::default()
+            Msg::SetMax(n) => cx.emit(
+                c2s::SETTINGS,
+                &Changed { lobby_id, settings: Change { max_players: Some(n), ..Change::default() } },
+            ),
+            Msg::SetPublic(public) => cx.emit(
+                c2s::SETTINGS,
+                &Changed {
+                    lobby_id,
+                    settings: Change {
+                        visibility: Some(if public { "public" } else { "private" }),
+                        ..Change::default()
+                    },
                 },
-            }),
+            ),
             Msg::ToggleDouble => {
                 if let Some(now) = self.lobby.as_ref().map(|l| l.settings.double_time) {
-                    cx.emit(c2s::SETTINGS, &Changed {
-                        lobby_id,
-                        settings: Change { double_time: Some(!now), ..Change::default() },
-                    });
+                    cx.emit(
+                        c2s::SETTINGS,
+                        &Changed { lobby_id, settings: Change { double_time: Some(!now), ..Change::default() } },
+                    );
                 }
             }
             Msg::Ready => {
@@ -163,7 +166,7 @@ impl Coop {
             Msg::Transfer(target) => cx.emit(c2s::TRANSFER, &Target { lobby_id, target_user_id: &target }),
             Msg::Picker => self.picking = !self.picking,
             Msg::Class(class) => {
-                if self.unlocked.iter().any(|had| *had == class) {
+                if self.unlocked.contains(&class) {
                     cx.emit(c2s::CLASS, &Chosen { lobby_id, class_id: &class });
                     self.picking = false;
                 }
@@ -240,10 +243,14 @@ impl Coop {
                 (waiting(&joining, r))
             };
         };
-        if lobby.state == "RESULTS" && let Some(results) = &self.results {
+        if lobby.state == "RESULTS"
+            && let Some(results) = &self.results
+        {
             return self.results_view(results);
         }
-        if lobby.state == "COUNTDOWN" && let Some(seconds) = self.countdown {
+        if lobby.state == "COUNTDOWN"
+            && let Some(seconds) = self.countdown
+        {
             return html! {
                 (self.header(title, None))
                 div class="flex flex-1 items-center-safe justify-center-safe p-4" data-key="countdown" {
@@ -893,4 +900,3 @@ fn stat_card(c: T, player: &ResultPlayer) -> Html {
         }
     }
 }
-

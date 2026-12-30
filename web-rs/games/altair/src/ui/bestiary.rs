@@ -184,7 +184,12 @@ impl Altair {
         let bosses = BOSSES.iter().filter(|b| met(&all, &b.id)).count();
         let total = ENEMIES.len() + BOSSES.len();
         let discovered = t
-            .count("creatures-discovered", "{{discovered}}/{{total}} creature discovered", "{{discovered}}/{{total}} creatures discovered", total as i64)
+            .count(
+                "creatures-discovered",
+                "{{discovered}}/{{total}} creature discovered",
+                "{{discovered}}/{{total}} creatures discovered",
+                total as i64,
+            )
             .replace("{{discovered}}", &(enemies + bosses).to_string())
             .replace("{{total}}", &total.to_string());
         let tab = |tab: Tab, name: &str, found: usize, of: usize| {
@@ -317,7 +322,12 @@ impl Altair {
         let (found, total) = self.codex_progress();
         let pct = (found * 100 + total / 2).checked_div(total).unwrap_or(0);
         let progress = t
-            .count("codex-progress", "{{found}}/{{total}} entry - {{pct}}% complete", "{{found}}/{{total}} entries - {{pct}}% complete", total as i64)
+            .count(
+                "codex-progress",
+                "{{found}}/{{total}} entry - {{pct}}% complete",
+                "{{found}}/{{total}} entries - {{pct}}% complete",
+                total as i64,
+            )
             .replace("{{found}}", &found.to_string())
             .replace("{{total}}", &total.to_string())
             .replace("{{pct}}", &pct.to_string());

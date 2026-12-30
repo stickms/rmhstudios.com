@@ -1,0 +1,7 @@
+{
+  "ground": "#04080f",
+  "ink": "#e6fbff",
+  "most": 400,
+  "fonts": ["Michroma-Regular", "Jost-Variable"],
+  "under": [{ "path": "multiplayer", "noindex": "Altair Multiplayer", "below": "Altair Lobby", "members": true }]
+}
