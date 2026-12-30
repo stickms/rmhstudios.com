@@ -52,8 +52,9 @@ Found with the Awwwards MCP (`search_sites`, tag `data-visualization`) on 2026-1
 | Pointing     | An arm lights and the centre says what the mark is                                                | 60 ms; old words leave before the new ones come |
 | Another page | This page fades and the next opens (a cross-document view transition)                             | 160 ms, then 420 ms                             |
 
-Still (`html[data-motion='still']`, the Display menu's "Still motion" or `m`, stored as `rmh-status:motion`, and settable from rmhstudios.com with `?motion=still`) turns every one of these off, and
-the page is complete without them. "Listen" is sound and is only ever started by its button.
+Still (`html[data-motion='still']`, the Display menu's "Still motion" or `m`, stored as `rmh-status:motion`, and
+settable from rmhstudios.com with `?motion=still`) turns every one of these off, and the page is complete without them.
+"Listen" is sound and is only ever started by its button or `l`.
 
 ## Cost, measured 2026-12-30
 

@@ -45,6 +45,19 @@ export function hasStrayScript(locale: string, english: string, text: string): b
   return SCRIPTS.some(([script, locales]) => !locales.includes(locale) && script.test(text) && !script.test(english));
 }
 
+/**
+ * One language's corrections (`lib/i18n/corrections/<locale>.json`): under the English, or under `namespace:key` where only
+ * that place is wrong, what the model wrote and what it should be.
+ */
+export type Corrections = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/** The translation as an editor left it: a lone word is often given its other sense ("Close" as "near"). */
+export function corrected(corrections: Corrections, place: string, english: string, text: string): string {
+  const own = (by: string) => (Object.hasOwn(corrections, by) ? corrections[by] : undefined);
+  for (const by of [own(place), own(english)]) if (by && Object.hasOwn(by, text)) return by[text]!;
+  return text;
+}
+
 /** Whether an answer is no translation of `english` into `locale`: it is not saved, and is asked for again. */
 function isNoTranslation(locale: string, english: string, text: string): boolean {
   return isModelTalking(english, text) || hasStrayScript(locale, english, text);
@@ -240,6 +253,9 @@ export function planCatalogTranslations(args: {
   sources: Catalog;
   pendingTarget?: Catalog;
   pendingSources?: Catalog;
+  /** What an editor corrected, and the namespace this is, for the places named there. */
+  corrections?: Corrections;
+  ns?: string;
 }): {
   target: Catalog;
   sources: Catalog;
@@ -252,6 +268,14 @@ export function planCatalogTranslations(args: {
   const sources = {
     ...args.sources,
   };
+  // First of all, so that a wrong word is not copied on, and one left in English is not paid for.
+  for (const [key, text] of Object.entries(target)) {
+    if (!args.corrections || typeof text !== 'string' || !isCurrent(key, source, target, sources)) continue;
+    const right = corrected(args.corrections, `${args.ns}:${key}`, String(source[key]), text);
+    if (right === text) continue;
+    target[key] = right;
+    sources[key] = source[key]!;
+  }
   // What the model once said instead of translating, or wrote in another language's letters, is no translation, and
   // neither is a copy of the English: ask for it, and show English until then.
   for (const [key, text] of Object.entries(target)) {

@@ -1,7 +1,7 @@
 # The Rust web server
 
 The site is moving from React to Rust, one section at a time (owner, 2026-12-28). `web-rs/` holds the result: a web
-server, and the pages drawn with [Leptos](https://leptos.dev).
+server, and the pages drawn with [Leptos](https://leptos.dev). How to move a page: [the port](rust-port.md).
 
 | Crate                    | What it is                                                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -17,20 +17,19 @@ loopback only. If `rmh-web` dies it is started again, like a worker.
 
 1. A `GET` or `HEAD` for a page in `PAGES` (`crates/ui/src/pages/mod.rs`) is drawn by Rust, signed in or not.
 2. `/assets/rs/…`, what those pages load, is answered by Rust from memory.
-3. Anything else goes to Node, unchanged: other pages, the API, other assets.
+3. `/api/rs/…`, what they ask for once they are open, is Rust's too: a part of a page (`PARTS`, in the same file as
+   `PAGES`) or [the words of a refusal](#what-a-refused-request-says).
+4. An address that has moved is sent on (`redirect`, same file).
+5. Anything else goes to Node, unchanged: other pages, the API, other assets.
 
 A page that has moved still has its React version, for two uses: `WEB_RS_MEMBERS=0` and `WEB_RS=0` fall back to it, and
-it answers what the Rust page leaves to it (`unfinished()`, an address with `?full=1`, a request Node is too slow to
-name the reader of). The parity test below fails when the two differ. A page with a sheet of its own is the exception:
-it is drawn new in Rust, and its React version is only kept working.
-
-A page that is not ready is in `PAGES` with `unfinished()` in its answer: `WEB_RS_UNFINISHED=1` shows it, and everywhere
-else React answers.
+it answers [what the Rust page leaves to it](#what-react-still-draws). The parity test below fails when the two differ.
+A page with a sheet of its own is the exception: it is drawn new in Rust, and its React version is only kept working.
 
 A Rust page has no nonce. Its inline scripts are the same for everybody, and the security header names them by hash
-(`hashes` in `lib/csp/policy.server.ts`). One document therefore answers every request for a page in a language: it is
-drawn once, kept in memory, and sent with an `ETag`. It is drawn again when the year changes. If drawing a page panics,
-React answers instead.
+(`hashes` in `lib/csp/policy.server.ts`). One document therefore answers every visitor to a page that asks for nothing
+(`asks`), in each language: it is drawn once, kept in memory, and sent with an `ETag`. It is drawn again when the year
+changes. If drawing a page panics, React answers instead.
 
 A page for one reader is drawn on each request and never kept. `rmh-web` first asks Node who they are and what they
 chose (`GET /api/viewer`), and leaves the page to React if the answer takes longer than 800 ms. That is every signed-in
@@ -60,11 +59,35 @@ What a page fetches of itself later (the next rows of a feed, another tab) is dr
 The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island
 build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
 
-A page drawn by Rust carries `server-timing: rust`.
+### What React still draws
+
+`PAGES` is the whole list of what Rust draws: if a path is not in it, React answers. That is every full-screen game and
+app, `/admin`, `/study`, `/search`, the blog, and the rest of `app/routes/_site/`. They have not moved yet.
+
+A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
+`server-timing: rust`.
+
+| Page                      | Left to React                                                                                                                                                                                                   | Decided in                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Any                       | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
+| `/`, `/games`             | A reader saving data: React asks for smaller pictures                                                                                                                                                           | `Page::full_pictures`           |
+| `/c/:slug`                | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |
+| `/communities`            | `?tab=events`, `?tab=spaces`                                                                                                                                                                                    | `communities.rs`                |
+| `/developer`              | A member, whose keys are there                                                                                                                                                                                  | `developer.rs`                  |
+| `/games`                  | `?sub=`, an old address React sends on                                                                                                                                                                          | `games.rs`                      |
+| `/library`                | An admin, `?add`, `?view=reading`, a member's `?view=playlists` and `music`                                                                                                                                     | `library.rs`                    |
+| `/news/:slug`             | Anything but a wire story, and every story in a build with an `article-end` ad unit                                                                                                                             | `news_article.rs`               |
+| `/predictions`            | `?tab=games`, `?tab=forecasting`, and a member who shut themselves out of money games                                                                                                                           | `predictions.rs`                |
+| `/u/:userid`              | `?edit`, `?showcase`, the guestbook, a profile with a showcase or a pet                                                                                                                                         | `profile.rs`                    |
+| `/u/:userid/post/:postid` | A site admin, and a post with an embed, a vibe page, a trade, or a poll whose ballot only React has; a reply that links to a GIF's page                                                                         | `post.rs`, `Post::can_draw`     |
+
+`draw` answers `None` to leave a request to React. In a list, a post that cannot be drawn is left out (Home, the posts
+like this one) or is a link to its own page (a tag, a profile, Explore), so the list stays Rust's. A community is the
+exception: one such post in it leaves the whole page to React.
 
 ### What a refused request says
 
-The site's API refuses in English beside a code (`lib/errors/codes.ts`), and React carries all 290 sentences to the
+The site's API refuses in English beside a code (`lib/errors/codes.ts`), and React carries every sentence to the
 browser. Here `browser::api` asks `rmh-web` for the one it needs, `/api/rs/refusal`, and the error a caller gets already
 reads in the page's language, a day in the reader's own time zone included. In English the server's words are the
 sentence and nothing is asked. A caller shows `ApiError::message` as it is and never compares it with English words.
@@ -94,8 +117,8 @@ globe, the pictures in the first screen, and last, at low priority, the WebAssem
 
 Every page is a whole document on the server, and a link moves to the next one without loading it
 ([page moves](#page-moves)). What a reader operates on a page is an island (`#[island]`, in `crates/ui/src/islands/`):
-the server draws it with the rest, and the same code takes it over in the browser. A page with no island on it loads no
-script.
+the server draws it with the rest, and the same code takes it over in the browser. A page without `script: true` loads
+this code for a member only, whose frame needs it.
 
 Most of the frame is not an island. A behaviour (`crates/ui/src/browser/`) finds the server's markup and moves, measures
 or marks it: the bar beside the globe, the margin's rows, the altimeter, the reports of errors and speed. It costs no
@@ -104,6 +127,8 @@ them. Arithmetic goes to `crates/ui/src/calc/`, where `cargo test` reaches it.
 
 [The globe](design/navigation.md) is the exception: one TypeScript script (`lib/planet/`) that React and Rust pages both
 run, built as a widget and loaded on every page, one with no other script included. It moves to Rust when React goes.
+The names and the still tree are in the document already, from the same sums in Rust (`crates/ui/src/shell/tree.rs`,
+`still.rs`).
 
 Explore's sky is the other: the nebula's painter (`components/explore/nebula/`) stays TypeScript. The server draws the
 stage and its links, and the `explore` part asks for the widget when the browser is idle, never under Still motion,
@@ -147,12 +172,23 @@ canvases stay. `crates/client/` holds the source and `web-rs/client/` the built 
   [as far as it is](#a-page-before-its-lists) after 120 ms without a byte.
 - **It writes first and measures once.** The swap touches the document in one go; whatever asks where something is
   (scroll, focus) comes after it. A second restyle of the new page was a third of the time in Firefox.
+- **From a page React draws, none of this runs.** Its router takes every link within the site, also to an address in
+  `PAGES`, so the reader gets the React version of that page until a document is loaded.
 - **A document is loaded as ever** for anything not in `PAGES`, another language, a sign-in or sign-out, another build
   of the site, an answer that did not come from Rust, and during a call (`browser/stay.rs`).
 
-A script that runs beside the pages (the globe, ads, the idle screen) listens on `document`: `rmh:leave` before a page
-goes, `rmh:page` when the next is in place, `rmh:gone` when a held one is dropped, with its nodes. From such a script
-follow a link with `window.__rmhGo?.(url)`.
+A script that runs beside the pages (the globe, the space behind them, ads, the idle screen) listens on `document`:
+
+| Event       | When                                                    | `detail`                                                     |
+| ----------- | ------------------------------------------------------- | ------------------------------------------------------------ |
+| `rmh:go`    | A move begins, before the next page is here             | `url`, `back`, and `top`, where a page that comes back stood |
+| `rmh:out`   | The next page is here and this one is about to go       | `wait`: push a promise to finish a movement first            |
+| `rmh:leave` | This page goes now                                      |                                                              |
+| `rmh:page`  | The next page is in place, and again when its lists are | `filled`, the second time                                    |
+| `rmh:gone`  | A page that went is not kept, or no longer              | Its nodes                                                    |
+
+What such a script adds to `<body>` goes with the page, unless it has `data-rmh-stays`. From such a script follow a link
+with `window.__rmhGo?.(url)`.
 
 ## What the build hands over
 
@@ -166,8 +202,12 @@ React.
 1. `node scripts/web-rs/tsx-to-leptos.mjs <file.tsx>` writes a first draft. Finish it by hand.
 2. Add it to `PAGES`, and its namespace to `namespaces.json`. `pages/news.rs` is an example with data, tabs, a search
    and a head of its own.
-3. New icons: write `Icon::Name`, then `pnpm web-rs:icons`.
-4. Run `cargo fmt`, `cargo clippy --all-targets`, `cargo clippy -p site-client --target wasm32-unknown-unknown` and
+3. Give it [a ground](design/epoch.md): its set in `crates/ui/src/ground.rs`, that set's view in
+   `lib/planet/space/views.json` and its colour in `crates/ui/sheets/ground.css`. `cargo test` names a page without one.
+4. New icons: write `Icon::Name`, then `pnpm web-rs:icons`.
+5. `testing/e2e/rust-pages.mjs` opens a path with `:param` through a link on the page above it. If no link is there,
+   name the page that has one in its `PARENT`.
+6. Run `cargo fmt`, `cargo clippy --all-targets`, `cargo clippy -p site-client --target wasm32-unknown-unknown` and
    `cargo test` in `web-rs/`, and `pnpm test scripts/web-rs/__tests__/web-rs.test.ts`.
 
 ## Run it
@@ -188,13 +228,14 @@ WEB_RS_BIN=web-rs/target/release/rmh-web NODE_ENV=production node server/web-clu
 (binaryen).
 
 `WEB_RS=0` turns Rust off: the workers answer on the port themselves and React draws every page. It is also the way back
-in production: set it in the environment file and deploy again.
+in production: set it in the environment file and deploy again. `crates/server/src/main.rs` lists the other variables
+`rmh-web` reads.
 
 ## Tests
 
-- `testing/integration/web-rs-parity.test.ts` fetches every page in every language from Rust and from React and compares
+- `testing/integration/web-rs-parity.test.ts` fetches the pages in every language from Rust and from React and compares
   head, body and headers. It runs against the candidate image on every pull request. A page with a sheet of its own is
-  left out: it is not meant to look like React's.
+  left out, since it is not meant to look like React's, and so is one with a `:param` in its path.
 - `testing/e2e/rust-pages.mjs` opens every page of `PAGES` in Chromium and Firefox, in Night and Day, at desktop and
   phone width: no errors, nothing wider than the window, and the page's script answers ([testing](testing.md)). Run it
   before a pull request that changes `web-rs/`.

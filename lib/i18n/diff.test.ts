@@ -1,8 +1,11 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LOCALES } from './config';
 import {
   adoptPaidTranslations,
   applyTranslationMemory,
   batchKeys,
+  corrected,
   dedupeTodo,
   localeSource,
   parseModelJson,
@@ -589,5 +592,71 @@ describe('talking to the model', () => {
     });
     expect(() => parseModelJson('no json')).toThrow();
     expect(() => parseModelJson('{"a":"x"')).toThrow();
+  });
+});
+
+describe("an editor's corrections", () => {
+  const corrections = { Close: { قريب: 'إغلاق', Close: 'إغلاق' }, 'feed:post': { بريد: 'نشر' } };
+  const plan = (target: Record<string, string>, sources: Record<string, string> = {}) =>
+    planCatalogTranslations({
+      locale: 'ar',
+      ns: 'feed',
+      source: { close: 'Close', shut: 'Close', post: 'Post', kind: 'Post' },
+      target,
+      sources,
+      corrections,
+    });
+
+  it('are put over the wrong word wherever it stands, or only in the place they name', () => {
+    const { target, sources, todo } = plan({ close: 'قريب', shut: 'Close', post: 'بريد', kind: 'بريد' });
+    expect(target).toEqual({ close: 'إغلاق', shut: 'إغلاق', post: 'نشر', kind: 'بريد' });
+    expect(sources.close).toBe('Close');
+    expect(todo).toEqual([]);
+  });
+
+  it('leave a right word and one of an older English alone', () => {
+    const { target, todo } = plan({ close: 'إغلاق', shut: 'قريب', post: 'نشر', kind: 'نشر' }, { shut: 'Shut' });
+    expect(target.close).toBe('إغلاق');
+    expect(target.shut).toBe('قريب');
+    expect(todo).toEqual(['shut']);
+  });
+
+  it("are put over the model's next answer too", () => {
+    expect(corrected(corrections, 'feed:shut', 'Close', 'قريب')).toBe('إغلاق');
+    expect(corrected(corrections, 'site:post', 'Post', 'بريد')).toBe('بريد');
+    expect(corrected(corrections, 'site:constructor', 'constructor', 'x')).toBe('x');
+  });
+
+  it('are written for shipped languages, change something, and keep every placeholder', () => {
+    const holes = (text: string) => (text.match(/\{\{[^}]*\}\}/g) ?? []).sort().join();
+    const english = (by: string) => {
+      const [, ns, key] = /^([\w-]+):(.+)$/.exec(by) ?? [];
+      const file = `locales/en/${ns}.json`;
+      const said = ns && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+      // Another language's plural forms are translated from English's `_other`.
+      return String(said[key!] ?? said[`${key?.replace(/_[a-z]+$/, '')}_other`] ?? by);
+    };
+    const files = readdirSync('lib/i18n/corrections');
+    expect(files.sort()).toEqual(
+      LOCALES.filter((l) => l !== 'en')
+        .map((l) => `${l}.json`)
+        .sort(),
+    );
+    for (const file of files) {
+      const all: Record<string, Record<string, string>> = JSON.parse(
+        readFileSync(`lib/i18n/corrections/${file}`, 'utf8'),
+      );
+      for (const [by, words] of Object.entries(all))
+        for (const [wrong, right] of Object.entries(words)) {
+          const where = `${file}: ${by}: ${wrong}`;
+          expect(right.trim(), where).not.toBe('');
+          expect(right, where).not.toBe(wrong);
+          expect(words[right], `${where}: its correction is corrected again`).toBeUndefined();
+          expect(holes(right), where).toBe(holes(english(by)));
+          expect(validateTranslationBatch(file.slice(0, -5), { a: 'x'.repeat(30) }, { a: right }), where).toEqual({
+            a: right,
+          });
+        }
+    }
   });
 });

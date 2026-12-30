@@ -6,9 +6,9 @@ thing, from the cloud, with no device.
 
 **Use it for:** anything that touches what iOS tints its bars from. That is the root, `body` and page ground colour or
 background-image, `theme-color`, a `position: fixed` layer at a screen edge, the globe, a theme's gradient wash. The
-static contract is `lib/__tests__/ios-edge-contract.test.ts` (CLAUDE.md "iOS Safari bars"); the contract says what must
-hold, the screenshots show whether it looks right. **Do not call an iOS-bars change done on the contract test alone**:
-it passed while the strips were white.
+static contract is `lib/__tests__/ios-edge-contract.test.ts`; the contract says what must hold, the screenshots show
+whether it looks right. **Do not call an iOS-bars change done on the contract test alone**: it passed while the strips
+were white.
 
 ## Run it
 
@@ -25,6 +25,7 @@ Inputs:
 - `open_globe` (default on): tap the globe and shoot it open, needs `idb`, best effort
 - `theme` (default `paper`; `none` skips): also shoot with that official bought theme applied, so its gradient wash is
   on the page. Any key of `OFFICIAL_SITE_THEMES` in `lib/themes/official.ts`
+- `probes`, `only_probes`: see [Probes](#probes-what-colours-the-strips)
 - `runner`, `device`
 
 A run takes roughly 20 to 40 minutes (a full build on a macOS runner, billed at the macOS rate), so batch the questions
@@ -40,9 +41,9 @@ route and uploads the PNGs as the artifact `ios-safari-screenshots`:
 - `theme-<id>-<route>-light.png` (and `-globe-open`): the bought theme
 
 To run it by hand on a Mac: build, start the server on 7005, then
-`scripts/ios-sim/capture.sh http://localhost:7005 ./shots` (`ROUTES`, `APPEARANCES`, `DEVICE`, `OPEN_GLOBE`, `SETTLE`,
-`NAME_PREFIX` are documented in the script). For the themed run also start
-`node scripts/ios-sim/theme-proxy.mjs 7005 7006 <theme.json>` (the JSON comes from
+`scripts/ios-sim/capture.sh http://localhost:7005 ./shots` (`ROUTES`, `APPEARANCES`, `DEVICE`, `OPEN_GLOBE`,
+`SCROLL_BOTTOM`, `SWIPES`, `MID_SWIPES`, `SETTLE`, `NAME_PREFIX` are documented in the script). For the themed run also
+start `node scripts/ios-sim/theme-proxy.mjs 7005 7006 <theme.json>` (the JSON comes from
 `pnpm exec tsx scripts/ios-sim/theme-json.ts <id>`) and shoot `http://localhost:7006`: a simulator cannot set another
 origin's localStorage, so the proxy writes `rmh-user-theme` into every HTML page before the pre-paint script runs.
 
@@ -50,11 +51,11 @@ origin's localStorage, so the proxy writes `rmh-user-theme` into every HTML page
 
 The strips are Safari's, so the way to learn what drives them is to paint candidates a loud colour and look. Run the
 workflow with `probes` set (and `only_probes` on to skip the rest): each name in `scripts/ios-sim/probes/` is a
-stylesheet injected into the page through the proxy, shot at the top and at the bottom of `/terms` as
-`probe-<name>-terms-light.png` and `-bottom.png`. `html-red`, `body-blue` and `root-red-body-clear` show whether Safari
-reads the root's or body's background colour; `fixed-edge-gradient` shows whether a thin fixed layer at an edge makes
-Safari extend its pixels (so a gradient could continue into the strip) or reduce it to one flat colour. Add a probe by
-adding a stylesheet.
+stylesheet injected into the page through the proxy, shot at the top, mid-scroll and at the bottom of `/terms` as
+`probe-<name>-terms-light.png`, `-mid.png` and `-bottom.png`. `html-red`, `body-blue` and `root-red-body-clear` show
+whether Safari reads the root's or body's background colour; `fixed-edge-gradient` shows whether a thin fixed layer at
+an edge makes Safari extend its pixels (so a gradient could continue into the strip) or reduce it to one flat colour.
+Add a probe by adding a stylesheet.
 
 **What they showed (iOS 26.5 simulator, 2026-11-22):**
 
@@ -97,8 +98,10 @@ simulator shots: a ground as an image layer under the ramps painted only inside 
 
 - It is a simulator: the same Safari engine and bar logic as a phone, not a guarantee of a pixel match on hardware.
   Report what a real phone shows over what the simulator shows, if they ever disagree.
-- Each run is a screenshot at the top of the page. The simulator has no scripted scroll; only the taps (through `idb`:
-  Safari's first-run popup and the globe) interact. The log says `idb: NOT FOUND` when they are skipped.
+- The workflow serves `node .output/server/index.mjs`, which has no Rust, so the pictures are of the pages React draws.
+  For the pages visitors get, start [the Rust server](web-rs.md#run-it) on a Mac and run the script by hand.
+- Everything but the shot at the top of the page needs `idb`: the swipes to the middle and the bottom, the globe, and
+  closing Safari's first-run popup. The log says `idb: NOT FOUND` when they are skipped.
 - The themed run loads the theme from localStorage as a signed-out visitor; a page that re-derives or clears it after
   hydration can change the picture after the first paint.
 - Nothing here gates a PR. It is on demand.

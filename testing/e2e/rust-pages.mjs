@@ -261,7 +261,16 @@ async function check(browser, path, view) {
     const press = () => (always ? null : wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
     const isOpen = async () =>
       always
-        ? (await page.locator('html[data-globe]').count()) > 0
+        ? await page.evaluate(() => {
+            const globe = document.querySelector('.site-sidebar .globe-nav, .globe-nav');
+            if (document.documentElement.hasAttribute('data-globe')) return true;
+            // Where frames are too dear the light gives up for good and takes its canvases with it: the still tree stands.
+            return Boolean(
+              globe?.hasAttribute('data-live') &&
+              !document.querySelector('.site-sidebar canvas, .globe-nav canvas') &&
+              document.querySelector('.globe-nav__still svg')?.checkVisibility(),
+            );
+          })
         : wide
           ? palette.isVisible()
           : (await globe.getAttribute('aria-expanded')) === 'true';

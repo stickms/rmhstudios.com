@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { LogIn, LogOut, Search, Settings } from 'lucide-react';
+import { HelpCircle, LogIn, LogOut, Search, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useResolvedUser, useSession } from '@/components/Providers';
 import { openCommandPalette } from '@/components/site/command-palette-bus';
@@ -9,7 +9,7 @@ import { viewerPathFor } from './sections';
 
 /**
  * The account's row at the foot of the open globe (docs/design/navigation.md): the profile, or Sign in; Search; Settings;
- * Sign out, on either side of the way back. It comes after the places in the tab order; Escape closes from it as from
+ * Sign out, or a visitor's Help: two on either side of the way back. It comes after the places in the tab order; Escape closes from it as from
  * anywhere, and lib/planet takes `inert` off it while the globe is open. Every item closes the globe, and then does its
  * own thing.
  */
@@ -155,7 +155,12 @@ export function GlobeBar() {
               })}
             </span>
           </button>
-        ) : null}
+        ) : sessionUnknown ? null : (
+          <Link to="/help" {...item} title={t('shell-foot-help', { defaultValue: 'Help and feedback' })}>
+            <HelpCircle aria-hidden />
+            <span className="globe-nav__bar-label">{t('shell-foot-help', { defaultValue: 'Help and feedback' })}</span>
+          </Link>
+        )}
       </div>
     </>
   );

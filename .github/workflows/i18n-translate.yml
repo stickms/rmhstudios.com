@@ -29,6 +29,7 @@ on:
       # The namespaces and the shipped locales; which strings are due, and what is no translation.
       - lib/i18n/config.ts
       - lib/i18n/diff.ts
+      - 'lib/i18n/corrections/**'
       - scripts/translate-locales.ts
       - .github/workflows/i18n-translate.yml
   workflow_dispatch:

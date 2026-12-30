@@ -8,23 +8,29 @@
 This is a **TanStack Start** app (file-based routing) on Vite 8 + React 19 +
 Nitro SSR. It is **not Next.js** — ignore any Next.js idioms you know.
 
+**In production many `_site` pages are drawn by Rust**, not from here. If a page is in `PAGES`
+(`web-rs/crates/ui/src/pages/mod.rs`), its route here answers only what Rust leaves to it, and `pnpm dev`. Change both:
+[the Rust web server](../docs/web-rs.md#what-react-still-draws).
+
 ## Contents
 
 ```
 app/
-  routes/            all page + API routes (~205 .tsx pages, ~340 .ts API files)
+  routes/            all page + API routes (counts: docs/_generated/facts/routes.json)
     __root.tsx       root document (see below)
-    _site.tsx        pathless layout: sidebar/nav shell for standard pages
+    _site.tsx        pathless layout: the shell of standard pages (globe, page column, margin)
     _site/           standard site pages (feed, profiles, wallet, admin, …)
-    api/             server routes that are files, and `$.ts`, the dispatcher for the registered ones (counts: docs/_generated/facts/routes.json)
+    api/             server routes that are files, and `$.ts`, the dispatcher for the registered ones
     <game>.tsx       full-screen games/apps (top level, no shell)
     sitemap[.]xml.ts /sitemap.xml ([.]= escaped literal dot)
-  globals.css        theme tokens: base + curated themes as .style-* classes (see design.md)
+  globals.css        what every page shares; imports globals/ (tokens-themes.css: the themes as .style-* classes)
   styles/            Site sheets: steel-surfaces (surface role names), steel-type, steel-chrome, steel-overlay (file names kept)
   site-tier.css      entry sheet for _site pages: Tailwind + globals.css, minus game/app-only sources
   app-tier.css       entry sheet for full-screen routes: the superset (lib/style-tier.ts picks)
   router.tsx         router config: intent preloading, pending component timings
   routeTree.gen.ts   GENERATED — never edit by hand
+  client.tsx         browser entry
+  server.ts          server entry (critical CSS around Start's own)
   icon.svg
 ```
 
@@ -45,20 +51,22 @@ the feature-sliced games in `features/`; a feature's route file stays here and s
 | trailing `_`   | opt out of parent layout nesting                                             | `$gameId_.guides.$guideId.tsx` → `/games/$gameId/guides/$guideId`, not nested under the `$gameId` route |
 | `[.]`          | escaped literal character                                                    | `sitemap[.]xml.ts`                                                      |
 
-**Placement decides chrome:** files under `_site/` get the sidebar shell;
+**Placement decides chrome:** files under `_site/` get the site shell;
 top-level files render full-screen. Games, `/login` and `discord/*`
 are intentionally top-level — don't move them. The legal pages (`terms`, `privacy`,
 `cookies`, `copyright`, `security`) live under `_site/` and render through `LegalLayout`.
 
-After adding/renaming a route file, run the dev server or a build once —
-the TanStack Router Vite plugin regenerates `routeTree.gen.ts`. There is no
-standalone CLI for it.
+After adding/renaming a route file, run `pnpm gen:routes`. It writes `routeTree.gen.ts`, as the dev server and a build
+do.
 
 ## Adding a page route
 
 ```tsx
 export const Route = createFileRoute('/_site/example')({
-  head: () => ({ meta: [{ title: 'Example | RMH Studios' }] }),
+  head: () => ({
+    meta: buildMeta({ title: 'Example | RMH Studios', description: 'What the page is.', path: '/example' }),
+    links: [buildCanonical('/example')],
+  }),
   loader: ({ params }) => getExample({ data: params.id }), // optional
   component: ExamplePage,
 });
@@ -66,8 +74,8 @@ export const Route = createFileRoute('/_site/example')({
 
 - **head/SEO:** static/marketing pages use `buildMeta({title, description,
 path, image})` + `buildCanonical(path)` from `@/lib/seo` (see
-  `rmh-capital/*`, `adaptive-intelligence.tsx`). Dynamic pages build meta
-  arrays from `loaderData` (see `blog.$slug.tsx`). JSON-LD goes in
+  `_site/museum.tsx`). Dynamic pages build it
+  from `loaderData` (see `_site/blog/$slug.tsx`). JSON-LD goes in
   `head().scripts` via `jsonLdScript(articleSchema({...}))` from
   `@/lib/schema` — never hand-serialize a JSON-LD `<script>`
   (`jsonLdScript` escapes `<`). Site-wide Organization/WebSite JSON-LD is
@@ -106,13 +114,11 @@ route tree change, nothing added to the client entry. A feature's handlers go in
 `features/<id>/api/`; an endpoint no domain owns uses `lib/api/routes/`.
 
 A registered handler may also be a bare `defineHandler(options, handler)` with no
-contract. Just over half of the table is: 453 route files moved that way in AR3 part 2, body
-and options unchanged, because writing their contracts is first-audit C1 work. Such a
-module sits in the `api/` folder of the feature or `lib/` domain its path names or
-its code calls. Do not add new ones; give a new endpoint a contract. A wrapped
-handler that reads a multipart body, or answers with a file, an image or a redirect,
-is registered like any other: the dispatcher passes the same `Request` and returns
-the handler's `Response` untouched.
+contract. About a third of the handlers still are. Such a module sits in the `api/`
+folder of the feature or `lib/` domain its path names or its code calls. Do not add
+new ones; give a new endpoint a contract. A wrapped handler that reads a multipart
+body, or answers with a file, an image or a redirect, is registered like any other:
+the dispatcher passes the same `Request` and returns the handler's `Response` untouched.
 
 It **stays a route file** when a handler is written without the wrapper (a webhook
 that verifies a raw body, an internal hook, an image or file route with its own
@@ -161,8 +167,7 @@ bespoke bucket), `body` / `query` (zod schemas → 400 on failure), `label` (the
 name used in the 500-path log). The handler receives `{ request, params,
 session, user, userId, isAdmin, body, query }`.
 
-Do **not** re-implement the preamble by hand. It was previously copied into 439
-handlers, which is 439 chances to invert the order, drop the `Retry-After`
+Do **not** re-implement the preamble by hand: each copy is a chance to invert the order, drop the `Retry-After`
 header, or let a database error message reach the client. Handlers that throw
 become a bare `{ error: 'Internal Server Error' }` 500 — never echo the caught
 error to the caller.
@@ -179,8 +184,7 @@ Conventions:
   `Content-Type`/`Cache-Control`.
 - **Admin gating:** `defineHandler({ auth: 'admin' }, …)` — anonymous gets 401,
   a signed-in non-admin gets 403. (`isAdmin` is a Better Auth custom user
-  field; the cast that used to be repeated at 54 call sites now lives in
-  `ApiUser`.)
+  field, typed by `ApiUser`.)
 - **Rate limiting:** pass `rateLimit` to `defineHandler`. Under the hood it is
   `withRateLimit(request, policy)` from `@/lib/rate-limit`, which derives the
   key via `getClientIp` internally so no route can key on the wrong request
@@ -191,7 +195,7 @@ Conventions:
   and every limit is multiplied by `RATE_LIMIT_MULTIPLIER` (default 4). It
   neither survives restarts nor spans instances.
 - **User-supplied URLs:** fetch through `safeFetch` from
-  `@/lib/ssrf-guard.server` (see `api/oembed.ts`), never bare `fetch`.
+  `@/lib/ssrf-guard.server` (see `lib/api/routes/oembed.server.ts`), never bare `fetch`.
 - **Server-to-server:** internal endpoints authorize via
   `authorizeInternalRequest` (`@/lib/internal-auth`).
 - **Auth endpoint:** `/api/auth/$` is a single splat delegating everything to
@@ -203,28 +207,29 @@ Conventions:
 paint), emits the ONE generated pre-paint script (`lib/prepaint/`: theme, locale,
 access, delight, platform, consent, media-reveal — plus its `rmh-prepaint` JSON
 data block; never hand-edit `lib/prepaint/generated.ts`, run `pnpm prepaint:build`;
-see `docs/fouc.md`), deferred font
-loading, site-wide JSON-LD, error/404 boundaries, client-error reporting
+see `docs/fouc.md`), the faces of the reader's fonts, site-wide JSON-LD, error/404 boundaries, client-error reporting
 (`lib/client-errors.ts` → `/api/client-error`), Core Web Vitals RUM
 (`lib/rum.ts` → `/api/rum`), and service-worker registration. It special-cases
-`/discord/*` routes with a **minimal head** (no external fonts or preconnects, no JSON-LD; it still carries the
+`/discord/*` routes with a **minimal head** (no preconnects, no JSON-LD; it still carries the
 pre-paint script with `discord: true`) — replicate that if adding Discord Activity routes.
 
-`_site.tsx`: left sidebar, mobile nav, skip link, `<main id="main-content">`
-landmark, `.page-root` enter animation, and its own error/404 components so
-failures keep the shell.
+`_site.tsx`: the shell (`components/shell/SiteShell.tsx`: skip link, the globe, the ground behind the page,
+`<main id="main-content">`, the margin), the site's overlays, and its own error/404 components so failures keep the
+shell.
 
 `router.tsx`: `defaultPreload: "intent"` (50ms delay, 30s preload stale
 time), `scrollRestoration`, `RoutePending` as the default pending component
-(400ms delay / 200ms min display — under 400ms the old page stays and the new
+(400ms delay, no minimum display — under 400ms the old page stays and the new
 one replaces it directly; see `docs/archive/2026/performance-audit-2026-10-21.md` §Instant
 navigation). A page whose main content is fetched by a component after mount
 can start that GET from its route's `beforeLoad` with `lib/route/intent-fetch`
 (see the post and profile routes) instead of waiting a round trip after mount.
+A move between the site and a game or app, or between two of those, is a page load (`lib/worlds.ts`,
+[FOUC](../docs/fouc.md)).
 
 ## Before you commit a route
 
-`pnpm check:consistency` is the gate (repo `CLAUDE.md` → "The commit gate"); it
+`pnpm check:consistency` is the gate (repo `CLAUDE.md` → "Verify the edit"); it
 runs automatically before `git commit` through `.claude/hooks/commit-gate.sh`
 and `.githooks/pre-commit`. For routes it checks the mechanical part — an API
 route that never mentions `defineHandler`, a page with no `head()`, a stale
@@ -234,10 +239,13 @@ rest yourself:
 - [ ] **Placement decides chrome.** `_site/` for a standard page (the site shell,
       `PageLayout`), top level for a full-screen experience. Games, `/login`,
       and `discord/*` are intentionally top-level.
-- [ ] **`head()` on every page** — at minimum `meta: [{ title: "X | RMH
-      Studios" }]`; public pages use `buildMeta()` + `buildCanonical()` and let
-      `buildMeta` own the whole `og:*` block; content pages add JSON-LD via
-      `jsonLdScript()`.
+- [ ] **`head()` on every page**, with a title, a description and a picture no
+      other page has: `buildMeta()` + `buildCanonical()`, or `noindexHead()` for
+      a page kept out of the index
+      ([rule](../docs/open-graph.md#0-the-rule-every-page-has-its-own-title-description-and-picture)).
+      Content pages add JSON-LD via `jsonLdScript()`.
+- [ ] **A page Rust draws too was changed in both**, and
+      [its checks](../docs/web-rs.md#tests) were run.
 - [ ] **A contract-only endpoint is a registered module**, not a new file under
       `app/routes/api` (see "Adding an API route"), and `pnpm api:routes` was run.
 - [ ] **Every handler is a `defineHandler`** with the right `auth` and a
@@ -250,14 +258,13 @@ rest yourself:
       `<EmptyState>` / `notFound()` / sign-in prompt.
 - [ ] **Strings through `t()`** (namespace `site` for standard pages) with
       `pnpm i18n:extract` run afterwards.
-- [ ] **Ran the dev server or a build once** so `routeTree.gen.ts` regenerated
-      — and did not hand-edit it.
+- [ ] **`pnpm gen:routes` was run** after adding or renaming a route file.
 - [ ] Walked [`docs/page-consistency.md`](../docs/page-consistency.md) §3
       against the finished diff.
 
 ## Gotchas
 
-1. **Never edit `routeTree.gen.ts`** — regenerate via dev/build.
+1. **Never edit `routeTree.gen.ts`.** `pnpm gen:routes` writes it.
 2. `robots.txt` / `manifest.webmanifest` are static files in `public/`, not routes.
 3. API routes are `.ts` + `server.handlers`; pages are `.tsx` + `component`.
    Don't mix.
@@ -268,5 +275,5 @@ rest yourself:
    will ask you to add it to `site-tier.css`'s skip list (one line), so its
    utilities stay off every site page. Importing game code into a site page
    fails the same test — that page would be missing its utilities.
-6. `globals.css` is the single theme source — new UI must use the `--site-*`
+6. `globals/tokens-themes.css` is the single theme source — new UI must use the `--site-*`
    token utilities, not hardcoded colors (see `docs/design-language.md`).

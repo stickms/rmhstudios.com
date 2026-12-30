@@ -1,23 +1,25 @@
 # rmhstudios.com
 
-A single web platform: a social feed (RMHarks), ~20 browser games (several
+A single web platform: a social feed (RMHarks), 25 browser games (several
 multiplayer/3D), full apps (RMHTube, RMHMusic, RMHType, RMHStudy, RMHCode,
 RMHLadder), a blog/news/library system, a coin economy with Stripe
 memberships, and a scoped developer API — served by a Rust web server in front
-of a React SSR tier, with Node realtime hubs and workers and two Go services.
+of a React SSR tier, with Node realtime hubs and workers, two Go services and
+two Rust ones.
 
 This site is the rendered form of the repository's `docs/` tree. The Markdown
 files are the source of truth and are written for both humans and coding
-agents; nothing here is generated from code.
+agents. The inventories in {doc}`site-reference/index` and the endpoint pages of
+{doc}`developer-api/index` are generated from code.
 
 ## Stack of record
 
-**Leptos + axum for the pages that have moved to Rust, TanStack Start + Vite 8 +
+**Leptos + hyper for the pages that have moved to Rust, TanStack Start + Vite 8 +
 React 19 + Nitro SSR for the rest** ({doc}`web-rs`). This is **not** Next.js —
 some older design docs say otherwise and are flagged as stale below.
 TypeScript strict, Tailwind CSS v4, framer-motion, Zustand + React Query,
-PostgreSQL + Drizzle, Better Auth (Discord/Google/GitHub + passkeys +
-Stripe), Socket.io Node hubs, two Go services built with Bazel, i18next
+PostgreSQL + Drizzle, Better Auth (email, Discord, GitHub and others,
+passkeys, Stripe), Socket.io Node hubs, two Go services built with Bazel, i18next
 (9 locales, RTL for `ar`).
 
 ## Start here
@@ -30,15 +32,16 @@ Stripe), Socket.io Node hubs, two Go services built with Bazel, i18next
   layout, conventions, and where to look first.
 - {doc}`architecture` — runtime topology and the deploy pipeline: what runs
   where in production, images, CI, ports, auth across tiers.
-- {doc}`web-rs` — the Rust web server: how a request reaches Rust or Node, how
-  a page moves to Rust, and what was measured.
+- {doc}`web-rs` — the Rust web server: how a request reaches Rust or Node, what
+  React still draws, how a page moves to Rust, and what was measured.
 - {doc}`design/sets` — the redesign of the main pages: what makes one bold and
-  useful, what stays the same on all of them, and which page is what.
+  useful, what stays the same on all of them, and which page is what. The globe
+  is {doc}`design/navigation`, the space behind every page {doc}`design/epoch`,
+  the shared controls {doc}`design/kit`.
 - {doc}`design-language` — the working reference for design: the definition of
   done for a UI change, the `--site-*` tokens, surfaces, the spine, motion,
   accessibility and the gates that enforce them.
-- {doc}`testing` — the test suites (Vitest main + epic, Go Bazel) and which
-  CI workflows gate them.
+- {doc}`testing` — the test suites and which CI workflows gate them.
 - {doc}`README` — the full annotated map of `docs/`, including freshness
   flags for every directory.
 
@@ -60,21 +63,31 @@ site-reference/index
 developer-api/index
 codebase-overview
 architecture
+hosted-worlds
 csp
 testing
-hearthworks-multiplayer
+ios-safari-screenshots
 performance-slo
 status-page
 web-rs
+rust-port
 rust-wasm
 critical-css
+static-articles
 fouc
 open-graph
 design-language
 design/sets
+design/navigation
+design/epoch
+design/kit
 design-sources
 page-consistency
 explore-modal
+search
+elections
+wiki
+email-brand
 people
 adsense
 albums-storage
@@ -102,6 +115,8 @@ opti/**
 :hidden:
 
 mobile-friendliness-audit
+3d-performance-audit
+article-islands-spike
 ```
 
 ```{toctree}
@@ -126,6 +141,13 @@ autonomous/**
 rmhbox/**
 rmhmusic/**
 altair/**
+altair-multiplayer
+hearthworks-*
+slice-it*
+tf2-*
+cursed-logic/**
+vega/**
+game-art-credits
 rmhtube/**
 rmhvibe/**
 signal-forge/**

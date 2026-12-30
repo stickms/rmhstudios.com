@@ -1,0 +1,1031 @@
+{
+  "AI-seeded market": {
+    "AIシード市場": "AI生成マーケット"
+  },
+  "Alert under": {
+    "アラートの対象": "この価格以下で通知"
+  },
+  "Alt": {
+    "代替": "ALT"
+  },
+  "Blocked by": {
+    "ブロックした相手": "ブロックされている相手"
+  },
+  "Blog": {
+    "Blog": "ブログ"
+  },
+  "Builds": {
+    "Builds": "ビルド"
+  },
+  "Company": {
+    "カンパニー": "会社"
+  },
+  "Content type": {
+    "Filter feed content": "コンテンツの種類"
+  },
+  "Deck editors": {
+    "デッキエディター": "デッキの編集者"
+  },
+  "Event filters": {
+    "Filter events": "イベントのフィルター"
+  },
+  "Everything": {
+    "All": "すべて"
+  },
+  "Everything in Pro": {
+    "Everything in HARD-R": "Pro の全機能"
+  },
+  "Feed on": {
+    "フィードオン": "フィード有効"
+  },
+  "File request": {
+    "ファイルリクエスト": "リクエストを送信"
+  },
+  "Health alerts": {
+    "ヘルスアラート": "稼働状況アラート"
+  },
+  "Internal Affairs": {
+    "内部事情": "内務"
+  },
+  "Looks": {
+    "ルックス": "ルック"
+  },
+  "Market fair": {
+    "市場の市": "交易市"
+  },
+  "Markets": {
+    "マーケッツ": "マーケット"
+  },
+  "Matching roles…": {
+    "役割をマッチング中…": "職種をマッチング中…"
+  },
+  "Max": {
+    "Pro": "Max"
+  },
+  "Mentioned": {
+    "メンション済み": "メンションした相手"
+  },
+  "Mine": {
+    "マイ": "自分の"
+  },
+  "Missed": {
+    "見逃し": "ミス"
+  },
+  "Muted text": {
+    "ミュートテキスト": "控えめなテキスト"
+  },
+  "No one": {
+    "誰も": "誰も許可しない"
+  },
+  "Nobody": {
+    "誰も不可": "誰も許可しない"
+  },
+  "Number": {
+    "番号": "数値"
+  },
+  "Open goal": {
+    "オープンな目標": "目標を開始"
+  },
+  "Operators": {
+    "オペレーター": "検索演算子"
+  },
+  "Overturned": {
+    "異議申し立てが覆されました": "処分は取り消されました"
+  },
+  "Page {{page}}": {
+    "": "{{page}}ページ"
+  },
+  "Part of": {
+    "一部": "関連ストーリー"
+  },
+  "Pay": {
+    "支払う": "給与"
+  },
+  "People": {
+    "People": "ユーザー"
+  },
+  "Pledge": {
+    "誓約する": "支援する"
+  },
+  "Posts": {
+    "Posts": "投稿"
+  },
+  "Practice": {
+    "プラクティス": "練習"
+  },
+  "Pro": {
+    "HARD-R": "Pro"
+  },
+  "Resume subsystem": {
+    "サブシステムを再開": "履歴書サブシステム"
+  },
+  "Role relevance": {
+    "役割の関連度": "職種の関連度"
+  },
+  "Seal": {
+    "シール": "封印"
+  },
+  "Shipped": {
+    "出荷済み": "リリース済み"
+  },
+  "Studio+": {
+    "スタジオ+": "ワンルーム以上"
+  },
+  "Top opportunities": {
+    "トップオポチュニティ": "注目の求人"
+  },
+  "Unignore job": {
+    "ジョブの無視を解除": "求人の無視を解除"
+  },
+  "Unlisted": {
+    "非公開": "限定公開"
+  },
+  "Unsave job": {
+    "ジョブの保存を解除": "求人の保存を解除"
+  },
+  "Views": {
+    "ビュー": "表示回数"
+  },
+  "Wager Match": {
+    "ウェイジャーマッチ": "賭けマッチ"
+  },
+  "Yearly": {
+    "年額": "毎年"
+  },
+  "Young": {
+    "若い": "未熟"
+  },
+  "Your time": {
+    "あなたの時間": "現地時間"
+  },
+  "a month": {
+    "1か月": "/月"
+  },
+  "admin-lookup:kind-build": {
+    "体型": "ビルド"
+  },
+  "admin-lookup:state-admin": {
+    "管理": "管理者"
+  },
+  "admin-spam-sweep:status-running": {
+    "実行": "実行中"
+  },
+  "admin:email-subject": {
+    "科目": "件名"
+  },
+  "audience:chart-table-day": {
+    "曜日": "日付"
+  },
+  "audience:lost": {
+    "負け": "減少"
+  },
+  "audience:net": {
+    "ネット": "純増減"
+  },
+  "audience:weekly-net": {
+    "ネット": "純増減"
+  },
+  "augmented": {
+    "augmented": "オーギュメント"
+  },
+  "bracket-list:status-live": {
+    "公開中": "開催中"
+  },
+  "build-releases:write": {
+    "記述": "書く"
+  },
+  "c-creator:rejected": {
+    "辞退済み": "却下"
+  },
+  "c-deeplink:atlas.view-list": {
+    "出品": "リスト"
+  },
+  "c-deeplink:caps.view-list": {
+    "出品": "リスト"
+  },
+  "c-elections:site.nav.races": {
+    "レース": "選挙戦"
+  },
+  "c-elections:watch.liveTag": {
+    "公開中": "ライブ"
+  },
+  "c-history:kind-library_doc": {
+    "読解": "読書"
+  },
+  "c-homes:foot-terms": {
+    "用語": "利用規約"
+  },
+  "c-kaikai-debt:stats.category.rent": {
+    "賃貸": "家賃"
+  },
+  "c-kaikai-debt:stats.category.transit": {
+    "トランジット": "交通"
+  },
+  "c-kaikai-debt:stats.measure.time": {
+    "条件": "時期"
+  },
+  "c-library:length": {
+    "全長": "長さ"
+  },
+  "c-library:published": {
+    "出版済み": "公開済み"
+  },
+  "c-library:quality-high": {
+    "高値": "高"
+  },
+  "c-library:quality-low": {
+    "安値": "低"
+  },
+  "c-news:cat-health": {
+    "体力": "健康"
+  },
+  "c-news:cat-science": {
+    "理科": "科学"
+  },
+  "c-news:cat-space": {
+    "容量": "宇宙"
+  },
+  "c-predictions:filter-open": {
+    "開く": "受付中"
+  },
+  "c-predictions:gate-closed": {
+    "閉鎖": "受付終了"
+  },
+  "c-profile-modules:guestbook-mode-off": {
+    "閉鎖": "受付停止"
+  },
+  "c-rmh-capital:ax-careers-apply": {
+    "適用": "応募"
+  },
+  "c-rmh-capital:ax-careers-step-application": {
+    "アプリケーション": "応募"
+  },
+  "c-rmh-cars:dim-height": {
+    "身長": "全高"
+  },
+  "c-rmh-datacenter:campus-d2": {
+    "パワー": "電力"
+  },
+  "c-rmh-datacenter:footer-terms": {
+    "用語": "利用規約"
+  },
+  "c-rmh-datacenter:head-page-power": {
+    "パワー": "電力"
+  },
+  "c-rmh-datacenter:pow-title-power": {
+    "パワー": "電力"
+  },
+  "c-rmh-research:pp-lib-view-list": {
+    "出品": "リスト"
+  },
+  "c-rmhcharacters:tab.build": {
+    "体型": "ビルド"
+  },
+  "c-rmhcoins:col-net": {
+    "ネット": "収支"
+  },
+  "c-rmhcoins:net": {
+    "ネット": "収支"
+  },
+  "c-rmhfashion:nav.studio": {
+    "ワンルーム": "スタジオ"
+  },
+  "c-rmhmusic:filter-instrument": {
+    "計測器": "楽器"
+  },
+  "c-rmhmusic:instrument-label": {
+    "計測器": "楽器"
+  },
+  "c-rmhmusic:new-field-composer": {
+    "コンポーザー": "作曲者"
+  },
+  "c-rmhmusic:new-field-instrument": {
+    "計測器": "楽器"
+  },
+  "c-rmhmusic:spot-pickup": {
+    "乗車": "弱起"
+  },
+  "c-rmhmusic:tr-length": {
+    "全長": "長さ"
+  },
+  "c-rmhtech:dir.compute": {
+    "計算量": "計算資源"
+  },
+  "c-rmhtech:nav.compute": {
+    "計算量": "計算資源"
+  },
+  "c-rmhtube:live": {
+    "公開中": "ライブ"
+  },
+  "c-signal-forge:enemy.pressure_press.move.release": {
+    "リリース": "解放"
+  },
+  "c-signal-forge:event.pawn_terminal.leave": {
+    "退出": "立ち去る"
+  },
+  "c-signal-forge:event.smelter.leave": {
+    "退出": "立ち去る"
+  },
+  "c-signal-forge:event.spool_room.leave": {
+    "退出": "立ち去る"
+  },
+  "c-signal-forge:judge.late": {
+    "遅延": "遅め"
+  },
+  "c-tf2-game:opt_detail_high": {
+    "高値": "高"
+  },
+  "c-tf2-game:opt_detail_low": {
+    "安値": "低"
+  },
+  "c-tf2-game:q_high": {
+    "高値": "高"
+  },
+  "c-tf2-game:q_low": {
+    "安値": "低"
+  },
+  "c-tournaments:host-tournaments-index": {
+    "ホスト": "主催する"
+  },
+  "c-tournaments:live": {
+    "公開中": "開催中"
+  },
+  "c-tournaments:speedrun-status-rejected": {
+    "不採用": "却下"
+  },
+  "c-tournaments:tab-live": {
+    "公開中": "開催中"
+  },
+  "c-tournaments:tab-open": {
+    "開く": "受付中"
+  },
+  "c-ui:doc-write": {
+    "記述": "書く"
+  },
+  "c-ui:schedule-button": {
+    "スケジュール": "予約"
+  },
+  "c-vega:key-space": {
+    "容量": "スペース"
+  },
+  "c-wager:status-open": {
+    "開く": "受付中"
+  },
+  "card-history:grade-easy": {
+    "イージー": "簡単"
+  },
+  "card-history:grade-good": {
+    "グッド": "良い"
+  },
+  "card-history:grade-hard": {
+    "ハード": "難しい"
+  },
+  "card-history:reviews": {
+    "レビュー": "復習"
+  },
+  "card-history:state-review": {
+    "確認": "復習"
+  },
+  "chart-history:kind-publish": {
+    "出版済み": "公開済み"
+  },
+  "common:bulk-status-running": {
+    "実行": "実行中"
+  },
+  "common:credit.band.good": {
+    "グッド": "良好"
+  },
+  "common:ear-interval-second": {
+    "秒": "二度"
+  },
+  "common:enemy.pressure_press.move.release": {
+    "リリース": "解放"
+  },
+  "common:event.pawn_terminal.leave": {
+    "退出": "立ち去る"
+  },
+  "common:event.smelter.leave": {
+    "退出": "立ち去る"
+  },
+  "common:event.spool_room.leave": {
+    "退出": "立ち去る"
+  },
+  "common:fb-late": {
+    "遅延": "遅め"
+  },
+  "common:plan-pro-name": {
+    "最大": "Max"
+  },
+  "common:spot-pickup": {
+    "乗車": "弱起"
+  },
+  "common:stats.category.food": {
+    "餌": "食べ物"
+  },
+  "common:stats.category.rent": {
+    "賃貸": "家賃"
+  },
+  "common:stats.category.transit": {
+    "トランジット": "交通"
+  },
+  "common:stats.measure.time": {
+    "条件": "時期"
+  },
+  "community-bans:duration-label": {
+    "全長": "期間"
+  },
+  "deadlock:col-items": {
+    "体型": "ビルド"
+  },
+  "deadlock:col-length": {
+    "全長": "長さ"
+  },
+  "deadlock:mode-ranked": {
+    "ランク付け済み": "ランクマッチ"
+  },
+  "deck-folders:review-folder": {
+    "確認": "復習"
+  },
+  "diminished": {
+    "diminished": "ディミニッシュ"
+  },
+  "dotted {{value}}": {
+    "{{value}}を継続": "付点{{value}}"
+  },
+  "f-calendar:oh-to": {
+    "宛先": "終了"
+  },
+  "f-communities-plus:tab-census": {
+    "国勢調査": "アンケート"
+  },
+  "f-messaging:accent-mono": {
+    "モノ": "モノクロ"
+  },
+  "feed:activity-legend-less": {
+    "閉じる": "少ない"
+  },
+  "feed:activity-legend-more": {
+    "もっと見る": "多い"
+  },
+  "feed:call-decline": {
+    "辞退": "拒否"
+  },
+  "feed:call-start": {
+    "コール": "通話"
+  },
+  "feed:connect-confirm-action": {
+    "つながる": "連携する"
+  },
+  "feed:connect-continue": {
+    "コンティニュー": "続ける"
+  },
+  "feed:contacts-add": {
+    "ノミネート": "指名する"
+  },
+  "feed:grade-1": {
+    "ハード": "難しい"
+  },
+  "feed:grade-2": {
+    "グッド": "良い"
+  },
+  "feed:grade-3": {
+    "イージー": "簡単"
+  },
+  "feed:kind-build": {
+    "体型": "ビルド"
+  },
+  "feed:kind-library": {
+    "板": "本"
+  },
+  "feed:live-now": {
+    "公開中": "ライブ"
+  },
+  "feed:menu-audience": {
+    "視認性": "公開範囲"
+  },
+  "feed:palette-section-people": {
+    "人": "ユーザー"
+  },
+  "feed:pass-turn": {
+    "ターンオーバー": "裏返す"
+  },
+  "feed:people": {
+    "人": "ユーザー"
+  },
+  "feed:ranked": {
+    "ランク付け済み": "ランクマッチ"
+  },
+  "feed:release-read": {
+    "読了": "読む"
+  },
+  "feed:settings-edition-day": {
+    "曜日": "デイ"
+  },
+  "feed:shell-edition-day": {
+    "日": "デイ"
+  },
+  "feed:shell-foot-terms": {
+    "用語": "利用規約"
+  },
+  "feed:signin-methods-connect": {
+    "つながる": "連携する"
+  },
+  "feed:signin-methods-merge-continue": {
+    "コンティニュー": "続ける"
+  },
+  "feed:tab-writing": {
+    "作文": "文章"
+  },
+  "feed:two-factor-continue": {
+    "コンティニュー": "続ける"
+  },
+  "feedback-inbox:status-closed": {
+    "閉鎖": "終了"
+  },
+  "foil": {
+    "foil": "キラ"
+  },
+  "game-access:filter-play-touch": {
+    "触覚": "タッチ操作"
+  },
+  "games-hub:marquee-play-title": {
+    "{{title}}を再生": "{{title}}をプレイ"
+  },
+  "games-hub:published": {
+    "出版済み": "公開済み"
+  },
+  "games-hub:steam-buy-play": {
+    "{{title}}を再生": "{{title}}をプレイ"
+  },
+  "group-admins:marker-admin": {
+    "管理": "管理者"
+  },
+  "highlights:filter-visibility": {
+    "視認性": "公開範囲"
+  },
+  "ladder-offers:period.hour": {
+    "時刻": "時間"
+  },
+  "ladder-own-jobs:period.hour": {
+    "時刻": "時間"
+  },
+  "log-drafts:filter-published": {
+    "出版済み": "公開済み"
+  },
+  "log-drafts:status-published": {
+    "出版済み": "公開済み"
+  },
+  "major": {
+    "major": "メジャー"
+  },
+  "media-sweep:flags-link": {
+    "旗": "フラグ"
+  },
+  "minor": {
+    "短調": "マイナー"
+  },
+  "music-rhythms:fb-late": {
+    "遅延": "遅め"
+  },
+  "my-reports:filter-closed": {
+    "閉鎖": "終了"
+  },
+  "my-reports:kind-build": {
+    "体型": "ビルド"
+  },
+  "notifications-inbox:tape-new": {
+    "新月": "新着"
+  },
+  "poll-lifecycle:winner": {
+    "受賞者": "最多得票"
+  },
+  "profile-made:kind-build": {
+    "体型": "ビルド"
+  },
+  "r-slice-it:mp-watch": {
+    "監視": "観戦"
+  },
+  "r-sohumtracker:cal-legend-less": {
+    "閉じる": "少ない"
+  },
+  "read-alongs:start-day": {
+    "入社日": "開始日"
+  },
+  "rmexchange:chart.ind.volume": {
+    "音量": "出来高"
+  },
+  "rmexchange:col.last": {
+    "最後": "現在値"
+  },
+  "rmexchange:col.time": {
+    "時間": "時刻"
+  },
+  "rmexchange:leaderboard.return": {
+    "戻る": "収益率"
+  },
+  "rmexchange:positions.close": {
+    "閉じる": "決済"
+  },
+  "rmexchange:positions.cover": {
+    "カバー": "買い戻し"
+  },
+  "rmexchange:sector.auto": {
+    "自動": "自動車"
+  },
+  "rmexchange:share.held": {
+    "保留中": "保有中"
+  },
+  "rmexchange:share.status-closed": {
+    "閉鎖": "決済済み"
+  },
+  "rmexchange:share.status-open": {
+    "開く": "保有中"
+  },
+  "rmexchange:street.firm": {
+    "会社概要": "会社"
+  },
+  "rmexchange:street.quotes": {
+    "引用": "気配値"
+  },
+  "rmexchange:tape.time": {
+    "時間": "時刻"
+  },
+  "rmexchange:ticket.cover": {
+    "カバー": "買い戻し"
+  },
+  "rmexchange:ticket.day": {
+    "曜日": "当日"
+  },
+  "rmhtype-progress:col-length": {
+    "全長": "長さ"
+  },
+  "rmhtype-progress:range-label": {
+    "射程": "範囲"
+  },
+  "settings-content:bulk-status-running": {
+    "実行": "実行中"
+  },
+  "settings-notifications:channel-email": {
+    "メールアドレス": "メール"
+  },
+  "settings-notifications:email-title": {
+    "メールアドレス": "メール"
+  },
+  "settings-notifications:from": {
+    "起点": "開始"
+  },
+  "settings-notifications:to": {
+    "宛先": "終了"
+  },
+  "site-history:view.mobile": {
+    "電話": "スマートフォン"
+  },
+  "site:calendar-tab-yours": {
+    "あなたの出品": "あなたの予定"
+  },
+  "site:call-privacy-title": {
+    "呼び出し": "通話"
+  },
+  "site:compete-tab-ranked": {
+    "ランク付け済み": "ランクマッチ"
+  },
+  "site:explore-index-people": {
+    "人": "ユーザー"
+  },
+  "site:explore-index-writing": {
+    "作文": "文章"
+  },
+  "site:homes-alert-on-word": {
+    "視聴中": "通知オン"
+  },
+  "site:homes-view-list": {
+    "出品": "リスト"
+  },
+  "site:homes.distanceLabel": {
+    "予測する": "呼び名"
+  },
+  "site:hub-menu-adaptive-compute": {
+    "計算量": "計算資源"
+  },
+  "site:hub-menu-datacenter-power": {
+    "パワー": "電力"
+  },
+  "site:hub-menu-elections-races": {
+    "レース": "選挙戦"
+  },
+  "site:hub-menu-fashion-studio": {
+    "ワンルーム": "スタジオ"
+  },
+  "site:ladder.apply": {
+    "適用": "応募"
+  },
+  "site:ladder.health.duration": {
+    "期間": "所要時間"
+  },
+  "site:ladder.nav.health": {
+    "体力": "稼働状況"
+  },
+  "site:ladder.nav.resume": {
+    "再開": "履歴書"
+  },
+  "site:ladder.pipeline.application": {
+    "アプリケーション": "応募"
+  },
+  "site:ladder.settings.channelEmail": {
+    "メールアドレス": "メール"
+  },
+  "site:presence-context-tube_room": {
+    "監視": "視聴する"
+  },
+  "site:replay-move": {
+    "移動": "手数"
+  },
+  "site:replay-play": {
+    "プレイ": "再生"
+  },
+  "site:space-fallback-host": {
+    "容量": "スペース"
+  },
+  "site:space-live-tag": {
+    "公開中": "ライブ"
+  },
+  "site:space-status-live": {
+    "公開中": "ライブ"
+  },
+  "site:store-tab-market": {
+    "成行": "マーケット"
+  },
+  "speedrun-queue:decided-rejected": {
+    "不採用": "却下"
+  },
+  "studio-export:range-label": {
+    "射程": "範囲"
+  },
+  "study-queue:grade-easy": {
+    "イージー": "簡単"
+  },
+  "study-queue:grade-good": {
+    "グッド": "良い"
+  },
+  "study-queue:grade-hard": {
+    "ハード": "難しい"
+  },
+  "study-stats:reviews-heading": {
+    "レビュー": "復習"
+  },
+  "study-stats:table-day": {
+    "曜日": "日付"
+  },
+  "study-tests:kind-multiple-choice": {
+    "複数選択": "選択問題"
+  },
+  "subscriptions:channel-email": {
+    "メールアドレス": "メール"
+  },
+  "to reply.": {
+    "返信するには。": "して返信。"
+  },
+  "toolbox:age-next-in": {
+    "収入": "あと"
+  },
+  "toolbox:base-from": {
+    "記述言語": "元の基数"
+  },
+  "toolbox:bingo-board": {
+    "取締役会": "ボード"
+  },
+  "toolbox:bingo-free-default": {
+    "無料": "フリー"
+  },
+  "toolbox:category-text": {
+    "本文": "テキスト"
+  },
+  "toolbox:clean-lines": {
+    "ライン": "行"
+  },
+  "toolbox:clean-sort-reverse": {
+    "取り消す": "逆順"
+  },
+  "toolbox:contrast-pass": {
+    "パス": "合格"
+  },
+  "toolbox:cron-field-hour": {
+    "時刻": "時"
+  },
+  "toolbox:cronb-from": {
+    "起点": "開始"
+  },
+  "toolbox:cronb-hour": {
+    "時刻": "時"
+  },
+  "toolbox:cronb-to": {
+    "宛先": "終了"
+  },
+  "toolbox:date-start": {
+    "入社日": "開始日"
+  },
+  "toolbox:fake-fields": {
+    "分野": "項目"
+  },
+  "toolbox:fc-crop-aspect-free": {
+    "無料": "自由"
+  },
+  "toolbox:fc-mono": {
+    "モノ": "モノラル"
+  },
+  "toolbox:hash-tab-text": {
+    "本文": "テキスト"
+  },
+  "toolbox:ids-size": {
+    "全長": "長さ"
+  },
+  "toolbox:json-stats-objects": {
+    "物": "オブジェクト"
+  },
+  "toolbox:lf-list": {
+    "出品": "リスト"
+  },
+  "toolbox:lf-time": {
+    "時間": "時刻"
+  },
+  "toolbox:md-f-author": {
+    "投稿者": "著者"
+  },
+  "toolbox:md-f-composer": {
+    "コンポーザー": "作曲者"
+  },
+  "toolbox:md-f-issue": {
+    "問題": "号"
+  },
+  "toolbox:md-f-label": {
+    "ラベル": "レーベル"
+  },
+  "toolbox:md-f-published": {
+    "出版済み": "出版日"
+  },
+  "toolbox:md-f-season": {
+    "季節": "シーズン"
+  },
+  "toolbox:md-f-show": {
+    "表示": "番組名"
+  },
+  "toolbox:md-f-subject": {
+    "科目": "主題"
+  },
+  "toolbox:md-f-volume": {
+    "音量": "巻"
+  },
+  "toolbox:md-text-where": {
+    "収入": "対象"
+  },
+  "toolbox:num-draw": {
+    "引き分け": "抽選"
+  },
+  "toolbox:num-min": {
+    "起点": "最小"
+  },
+  "toolbox:paper-height": {
+    "身長": "高さ"
+  },
+  "toolbox:pdf-sign-draw": {
+    "引き分け": "手書き"
+  },
+  "toolbox:pdf-sign-type": {
+    "種類": "入力"
+  },
+  "toolbox:pdf-text": {
+    "本文": "テキスト"
+  },
+  "toolbox:pdf-tool-draw": {
+    "引き分け": "描画"
+  },
+  "toolbox:pdf-tool-text": {
+    "本文": "テキスト"
+  },
+  "toolbox:percent-from": {
+    "起点": "変更前"
+  },
+  "toolbox:percent-number": {
+    "単位": "元の数"
+  },
+  "toolbox:percent-to": {
+    "宛先": "変更後"
+  },
+  "toolbox:picker-draw": {
+    "引き分け": "抽選"
+  },
+  "toolbox:picker-winners": {
+    "勝者": "当選者"
+  },
+  "toolbox:pw-length": {
+    "全長": "長さ"
+  },
+  "toolbox:pw-sep-space": {
+    "容量": "スペース"
+  },
+  "toolbox:qr-contact": {
+    "お問い合わせ": "連絡先"
+  },
+  "toolbox:qr-email": {
+    "メールアドレス": "メール"
+  },
+  "toolbox:qr-subject": {
+    "科目": "件名"
+  },
+  "toolbox:regex-flags": {
+    "旗": "フラグ"
+  },
+  "toolbox:semver-build": {
+    "体型": "ビルド"
+  },
+  "toolbox:semver-other": {
+    "対戦相手": "比較対象"
+  },
+  "toolbox:semver-range-input": {
+    "射程": "範囲"
+  },
+  "toolbox:text-stats-characters": {
+    "キャラクター": "文字数"
+  },
+  "toolbox:text-stats-lines": {
+    "ライン": "行数"
+  },
+  "toolbox:trip-round": {
+    "往復時間": "往復"
+  },
+  "toolbox:tz-time": {
+    "時間": "時刻"
+  },
+  "toolbox:ua-mobile": {
+    "電話": "スマートフォン"
+  },
+  "toolbox:uni-col-char": {
+    "キャラクター": "文字"
+  },
+  "toolbox:uni-form": {
+    "調子": "正規化形式"
+  },
+  "toolbox:uni-found": {
+    "キャラクター": "文字"
+  },
+  "toolbox:uni-separator": {
+    "容量": "空白"
+  },
+  "toolbox:uni-symbol": {
+    "銘柄": "記号"
+  },
+  "toolbox:units-cat-length": {
+    "全長": "長さ"
+  },
+  "toolbox:units-from": {
+    "起点": "変換元"
+  },
+  "toolbox:units-to": {
+    "宛先": "変換先"
+  },
+  "toolbox:url-fragment": {
+    "断片": "フラグメント"
+  },
+  "toolbox:url-protocol": {
+    "配色スキーム": "スキーム"
+  },
+  "{{count}} Quotes": {
+    "{{count}} 件の名言": "{{count}} 件の引用"
+  },
+  "{{count}} homes": {
+    "{{count}}件のホーム": "{{count}}件の物件"
+  },
+  "{{count}} maybe": {
+    "{{count}}人が参加予定": "{{count}}人が検討中"
+  },
+  "{{count}} saves": {
+    "{{count}}件のセーブ": "{{count}}件の保存"
+  },
+  "{{count}} sections": {
+    "": "{{count}}セクション"
+  },
+  "{{count}} views": {
+    "{{count}} 回視聴": "{{count}} 回閲覧"
+  },
+  "{{done}} compressed.": {
+    "{{done}} を圧縮しました。": "{{done}} 件圧縮しました。"
+  },
+  "{{n}} pledgers": {
+    "{{n}} 人の誓約者": "{{n}} 人の支援者"
+  },
+  "{{n}} prize": {
+    "{{n}} 賞金": "賞金 {{n}}"
+  },
+  "{{n}} vol": {
+    "{{n}} 出来高": "出来高 {{n}}"
+  },
+  "{{n}}% smaller": {
+    "{{n}}% 小さく": "{{n}}% 小さい"
+  },
+  "{{n}}+ beds": {
+    "{{n}}+ 寝室": "寝室 {{n}}+"
+  },
+  "{{value}} rest": {
+    "{{value}}残り": "{{value}}休符"
+  }
+}

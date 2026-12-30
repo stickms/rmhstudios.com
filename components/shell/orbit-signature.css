@@ -102,6 +102,9 @@ html.style-graphite:not([data-set]) .site-shell::before {
 /* What floats over the page floats over its turn too. A named group paints above the root, so the column's snapshot
    would cover the docked globe, the cookie notice and the FAB lane mid-turn; each takes its own name, later in the
    document than <main>, and shows its new state at once. */
+.site-shell .globe-nav__ball {
+  view-transition-name: orbit-ball;
+}
 .site-shell .globe-nav__dock {
   view-transition-name: orbit-dock;
 }
@@ -114,16 +117,19 @@ html.style-graphite:not([data-set]) .site-shell::before {
 .site-shell [data-floating='notice'] {
   view-transition-name: orbit-notice;
 }
+::view-transition-group(orbit-ball),
 ::view-transition-group(orbit-dock),
 ::view-transition-group(orbit-cookie),
 ::view-transition-group(orbit-fab),
 ::view-transition-group(orbit-notice),
+::view-transition-new(orbit-ball),
 ::view-transition-new(orbit-dock),
 ::view-transition-new(orbit-cookie),
 ::view-transition-new(orbit-fab),
 ::view-transition-new(orbit-notice) {
   animation: none;
 }
+::view-transition-old(orbit-ball),
 ::view-transition-old(orbit-dock),
 ::view-transition-old(orbit-cookie),
 ::view-transition-old(orbit-fab),

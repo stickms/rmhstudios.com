@@ -156,7 +156,8 @@ const state = () => {
   const { fontFamily, backgroundColor, color } = getComputedStyle(document.body);
   return {
     // `data-moved` says that a page took another's place (lib/planet/space/space.ts), which is the point here.
-    html: attributes(document.documentElement, ['style', 'data-moved']),
+    // `data-globe`: the light has taken over from the still tree, when it is ready or not at all.
+    html: attributes(document.documentElement, ['style', 'data-moved', 'data-globe']),
     ground: ['--own-h', '--own-c'].map((name) => document.documentElement.style.getPropertyValue(name)).join(),
     body: attributes(document.body, ['style']),
     look: { fontFamily, backgroundColor, color, root: getComputedStyle(document.documentElement).backgroundColor },

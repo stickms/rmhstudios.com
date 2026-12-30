@@ -192,23 +192,17 @@ html {
      reader splits them. */
   --site-font-body: var(--font-default-sans), system-ui, sans-serif;
   --site-font-reading: var(--site-font-body);
-  /* The planet the site is navigated by (components/shell/globe-nav.css): dark water in every theme, with a breath of the
-     theme's own ground in it, and what stands on it (17:1). */
+  /* Dark water in every theme, with a breath of the theme's own ground in it (components/ui/liquid.css), and what stands on
+     it (17:1), as do the names on the globe (components/shell/globe-nav.css). */
   --planet-ink: oklch(from var(--site-bg) 0.155 min(c, 0.035) h);
   --planet-on: #f4f2ee;
   /* THE THEME'S COLOURS (design.md section 2, "Colour follows the theme"): gold, rose, sea and night blue, in Day and
      in Night. A bought theme writes its own four here (`themeCssVars`: its three glows and its accent). Page grounds,
-     their large shapes and the planet's glass are all mixed from these and the accent, never from a hue of their own. */
+     their large shapes and the globe's light are all mixed from these and the accent, never from a hue of their own. */
   --site-glow-1: #ffcc6b;
   --site-glow-2: #ed3d66;
   --site-glow-3: #149e9e;
   --site-glow-4: #2e4deb;
-  /* The planet's four stained glasses, the theme's colours made clear enough for glass (lib/planet/shader.ts). */
-  --planet-dye-1: oklch(from var(--site-glow-1) clamp(0.49, l, 0.87) clamp(min(c * 3, 0.09), c, 0.25) h);
-  --planet-dye-2: oklch(from var(--site-glow-2) clamp(0.49, l, 0.87) clamp(min(c * 3, 0.09), c, 0.25) h);
-  --planet-dye-3: oklch(from var(--site-glow-3) clamp(0.49, l, 0.87) clamp(min(c * 3, 0.09), c, 0.25) h);
-  --planet-dye-4: oklch(from var(--site-glow-4) clamp(0.49, l, 0.87) clamp(min(c * 3, 0.09), c, 0.25) h);
-  --planet-dyes: var(--planet-dye-1), var(--planet-dye-2), var(--planet-dye-4), var(--planet-dye-3), var(--planet-dye-1);
   /* What burns, warns and confirms on dark water (components/ui/liquid.css): the reader's accent, light enough for it. */
   --planet-ember: oklch(from var(--site-accent) max(l, 0.7) c h);
   --planet-danger: #ff8a85;

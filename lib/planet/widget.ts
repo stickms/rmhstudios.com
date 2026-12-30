@@ -1,5 +1,5 @@
 /** The globe and the space on a page drawn by Rust (web-rs/): built as a widget (vite.islands.config.ts) and named by the bridge. */
-import { carry, mountPlanet, type Hand } from './planet';
+import { mountPlanet, type Hand } from './planet';
 import { startSpace } from './space/space';
 import { watchOverpaint } from '@/lib/appearance/overpaint';
 
@@ -14,15 +14,13 @@ function mount(): void {
 }
 mount();
 
-// Another page took this one's place in the same document (web-rs/crates/client/pages.js). The canvas goes along.
+// Another page took this one's place in the same document (web-rs/crates/client/pages.js). The light goes along.
 document.addEventListener('rmh:leave', () => {
   hand = stop?.(true);
   stop = undefined;
 });
 document.addEventListener('rmh:page', () => {
-  if (stop) return;
-  if (hand) carry(hand);
-  mount();
+  if (!stop) mount();
 });
 
 // The space behind it, once the page is there and quiet.
