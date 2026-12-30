@@ -3,6 +3,7 @@
 use crate::endpoint::Endpoint;
 
 mod builds;
+mod calc;
 mod communities;
 mod creations;
 mod creator;
@@ -17,10 +18,13 @@ mod market;
 mod messages;
 mod news;
 mod notifications;
+mod planner;
 mod post;
 mod predictions;
 mod preferences;
 mod profile;
+mod research;
+mod recipes;
 mod saves;
 mod search;
 mod settings;
@@ -52,6 +56,7 @@ pub fn all() -> Vec<Endpoint> {
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        research::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         settings::endpoints(),
@@ -60,6 +65,9 @@ pub fn all() -> Vec<Endpoint> {
         timeline::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
+        recipes::endpoints(),
+        planner::endpoints(),
+        calc::endpoints(),
     ]
     .into_iter()
     .flatten()
