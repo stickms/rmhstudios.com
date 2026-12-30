@@ -115,8 +115,9 @@ mod page {
 
     /// Whether the browser's own question was answered yes: leaving with changes unsaved.
     pub fn guard_leaving(on: bool) {
+        type Guard = RefCell<Option<Closure<dyn FnMut(JsValue)>>>;
         thread_local! {
-            static GUARD: RefCell<Option<Closure<dyn FnMut(JsValue)>>> = const { RefCell::new(None) };
+            static GUARD: Guard = const { RefCell::new(None) };
         }
         GUARD.with(|guard| {
             let mut guard = guard.borrow_mut();

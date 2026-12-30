@@ -72,6 +72,8 @@ fn raw_diff(buf: &[f32], tau: usize, window: usize) -> f64 {
         .fold(0.0, |sum, square| sum + square)
 }
 
+// The TypeScript's loops over the lag, which is the index and a distance into the frame both.
+#[allow(clippy::needless_range_loop)]
 fn yin_lag(x: &[f32], d: &mut [f32], tau_min: usize, tau_max: usize, threshold: f64) -> Option<usize> {
     let window = x.len() - tau_max;
     for tau in 1..=tau_max {
@@ -113,6 +115,8 @@ fn found(rate: f64, period: f64, clarity: f64) -> Option<Pitch> {
 }
 
 impl Detector {
+    // `!(a > b)` turns away NaN, which `a <= b` would let through.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     pub fn detect(&mut self, buf: &[f32], sample_rate: f64, options: &Options) -> Option<Pitch> {
         let &Options { min_freq, max_freq, threshold, min_rms } = options;
         if !sample_rate.is_finite() || sample_rate <= 0.0 || !(min_freq > 0.0) || !(max_freq > min_freq) {
