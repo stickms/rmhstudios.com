@@ -106,11 +106,7 @@ async fn databases() -> Vec<String> {
     let list = Reflect::get(&factory, &"databases".into()).ok().and_then(|f| f.dyn_into::<Function>().ok());
     let Some(Ok(promise)) = list.map(|f| f.call0(&factory)) else { return Vec::new() };
     let Ok(found) = JsFuture::from(promise.unchecked_into::<Promise>()).await else { return Vec::new() };
-    found
-        .unchecked_into::<Array>()
-        .iter()
-        .filter_map(|d| Reflect::get(&d, &"name".into()).ok()?.as_string())
-        .collect()
+    found.unchecked_into::<Array>().iter().filter_map(|d| Reflect::get(&d, &"name".into()).ok()?.as_string()).collect()
 }
 
 /// A rough size of a stored value (`approxBytes`).
@@ -392,7 +388,11 @@ fn told(root: &Element, what: &str, blocked: bool, failed: bool) {
     let t = use_t("device-data");
     let name: &[(&str, &dyn std::fmt::Display)] = &[("name", &what)];
     let message = if blocked {
-        t.with("announce-blocked", "Could not finish clearing {{name}}. Close other tabs of this site and try again.", name)
+        t.with(
+            "announce-blocked",
+            "Could not finish clearing {{name}}. Close other tabs of this site and try again.",
+            name,
+        )
     } else if failed {
         t.with("announce-failed", "Could not clear {{name}}.", name)
     } else {

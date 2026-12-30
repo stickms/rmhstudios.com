@@ -60,11 +60,14 @@ fn draft(title: &str, text: &str, url: &str) -> String {
     }
     let whole = parts.join("\n\n");
     let mut units = 0;
-    whole.trim().chars().take_while(|c| {
-        units += c.len_utf16();
-        units <= 500
-    })
-    .collect()
+    whole
+        .trim()
+        .chars()
+        .take_while(|c| {
+            units += c.len_utf16();
+            units <= 500
+        })
+        .collect()
 }
 
 struct Shared {

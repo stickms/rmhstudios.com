@@ -321,10 +321,8 @@ async fn redraw(root: &Element, selector: &str) {
     let Ok(html) = api::part(PART).await else { return };
     let Some(next) = super::dom::build(&["<div>", &html, "</div>"].concat()) else { return };
     let (Some(old), Some(new)) = (find::<Element>(root, selector), find::<Element>(&next, selector)) else { return };
-    let key = document()
-        .active_element()
-        .filter(|at| old.contains(Some(at)))
-        .and_then(|at| at.get_attribute("data-key"));
+    let key =
+        document().active_element().filter(|at| old.contains(Some(at))).and_then(|at| at.get_attribute("data-key"));
     let lasts = find::<HtmlSelectElement>(&old, "[data-lasts]").map(|s| s.value());
     old.set_inner_html(&new.inner_html());
     if let Some(state) = new.get_attribute("data-muted") {

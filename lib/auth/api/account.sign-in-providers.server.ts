@@ -5,7 +5,7 @@ import { listSignInProvidersApi } from '@/lib/auth/sign-in-providers.contract';
 import { enabledSignInProviders } from '@/lib/auth/provider-config.server';
 
 export const route = apiRoute('/api/account/sign-in-providers', {
-  GET: implement(listSignInProvidersApi, { auth: 'optional', rateLimit: 'read' }, () => ({
+  GET: implement(listSignInProvidersApi, { auth: 'none', rateLimit: 'read' }, () => ({
     providers: enabledSignInProviders(),
   })),
 });

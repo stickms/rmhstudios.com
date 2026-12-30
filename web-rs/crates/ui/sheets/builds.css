@@ -8,7 +8,7 @@
 .bd-head{display:grid;gap:.5rem;padding:.5rem 0 1.25rem}
 .bd-back{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:var(--site-text);font-weight:600;justify-self:start}
 .bd-back svg{width:1rem;height:1rem}
-.bd-title{margin:0;font:620 clamp(2.2rem,calc(100cqi / var(--n,10) * 1.6),7rem)/1.05 var(--site-font-display);overflow-wrap:anywhere}
+.bd-title{margin:0;font:620 clamp(2.2rem,calc(180cqi / var(--w,10)),6.5rem)/1.05 var(--site-font-display);overflow-wrap:anywhere}
 .bd-said{margin:0;max-width:68ch;font-size:clamp(1rem,1.6cqi,1.25rem);line-height:1.5;color:var(--site-text-muted)}
 .bd-page [data-slot=button]{min-height:44px;cursor:pointer}
 .bd-page [data-slot=button]:disabled{cursor:not-allowed;opacity:.55}
@@ -47,7 +47,9 @@
 .bd-badge[data-variant=warning]{border-color:var(--site-warning);border-style:dashed}
 .bd-danger{color:var(--on-danger,var(--site-danger))}
 .bd-award{display:inline-flex;align-items:center;gap:.25rem;min-height:2rem;padding:0 .5rem;border:1px solid var(--site-border);border-radius:2rem}
-.bd-watch{display:inline-flex;align-items:center;gap:.4rem}
+.bd-watch{display:inline-flex;align-items:center;gap:.6rem}
+.bd-watch>svg{flex:none}
+.bd-watch select{min-height:44px;width:auto;margin:0}
 .bd-rss{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;color:var(--site-text);text-decoration:underline}
 
 .bd-shots{display:grid;gap:.75rem}

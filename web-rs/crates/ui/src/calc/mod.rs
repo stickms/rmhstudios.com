@@ -15,7 +15,6 @@ pub mod chips;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;
 pub mod count;
-pub mod privacy;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
 #[cfg(any(feature = "hydrate", test))]
@@ -41,6 +40,7 @@ pub mod mentions;
 pub mod notices;
 pub mod patch;
 pub mod placement;
+pub mod privacy;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod readability;

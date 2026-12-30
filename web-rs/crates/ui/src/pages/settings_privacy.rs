@@ -156,7 +156,14 @@ fn why_of(options: &[(&'static str, &'static str, &'static str)], chosen: &str) 
 }
 
 /// A switch named by its row. `ready`: false when its value could not be read, or another setting holds it.
-fn switch(key: &'static str, save: &'static str, field: &'static str, on: bool, ready: bool, inverted: bool) -> AnyView {
+fn switch(
+    key: &'static str,
+    save: &'static str,
+    field: &'static str,
+    on: bool,
+    ready: bool,
+    inverted: bool,
+) -> AnyView {
     let t = use_t("feed");
     let (word_on, word_off) = (t.s("settings-switch-on", "On"), t.s("settings-switch-off", "Off"));
     if ready && !inverted {
@@ -393,7 +400,10 @@ fn answering(answers: &Answers) -> impl IntoView + use<> {
         (
             "ring_reply",
             t.s("call-answer-ring-reply", "Ring me, then reply if I can’t answer"),
-            t.s("call-answer-ring-reply-hint", "If you are on another call or miss it, the caller gets a short automatic message."),
+            t.s(
+                "call-answer-ring-reply-hint",
+                "If you are on another call or miss it, the caller gets a short automatic message.",
+            ),
         ),
         (
             "reply_only",
@@ -795,9 +805,8 @@ fn budget(t: T, budget: Budget) -> impl IntoView + use<> {
     let text = cap.map(|c| c.to_string()).unwrap_or_default();
     let meter = cap.filter(|&c| c > 0).map(|cap| {
         let used = budget.spent_this_month.min(cap);
-        let month = Moment::read(&[&budget.month, "-01T00:00:00Z"].concat())
-            .map(|m| m.day(Day::Month))
-            .unwrap_or_default();
+        let month =
+            Moment::read(&[&budget.month, "-01T00:00:00Z"].concat()).map(|m| m.day(Day::Month)).unwrap_or_default();
         let words = t.with(
             "spent-of-cap",
             "{{spent}} of {{cap}} coins spent in {{month}}",
@@ -825,7 +834,8 @@ fn budget(t: T, budget: Budget) -> impl IntoView + use<> {
         let line = match budget.pending_spend_cap {
             None => with_time(t.s("pending-remove", "Your budget is removed on {{when}}."), "when", &at).into_any(),
             Some(rises) => {
-                let words = t.s("pending-raise", "Rises to {{cap}} on {{when}}.").replace("{{cap}}", &coins(code, rises));
+                let words =
+                    t.s("pending-raise", "Rises to {{cap}} on {{when}}.").replace("{{cap}}", &coins(code, rises));
                 with_time(&words, "when", &at).into_any()
             }
         };
@@ -842,9 +852,7 @@ fn budget(t: T, budget: Budget) -> impl IntoView + use<> {
         "Shop, unlocks, tips, gifts, memberships and market buys, per calendar month (UTC). Leave blank for no budget. Allowed: {{min}} to {{max}} coins.",
         SPEND_MOST as usize,
     );
-    let allowed = allowed
-        .replace("{{min}}", &coins(code, SPEND_LEAST))
-        .replace("{{max}}", &coins(code, SPEND_MOST));
+    let allowed = allowed.replace("{{min}}", &coins(code, SPEND_LEAST)).replace("{{max}}", &coins(code, SPEND_MOST));
     view! {
         <div class="desk-row desk-row--field" data-row="budget">
             <label class="desk-row__name" for="spend-budget-cap">{t.s("label", "Monthly spending budget")}</label>
@@ -938,8 +946,9 @@ fn limits(answers: &Answers) -> Option<impl IntoView + use<>> {
         )
         .replace("{{days}}", &days.to_string())
     };
-    let breaks = [1, 7, 30]
-        .map(|n| view! { <button type="button" class=button::DEFAULT_SM data-limit="break" data-days=n>{days(n)}</button> });
+    let breaks = [1, 7, 30].map(
+        |n| view! { <button type="button" class=button::DEFAULT_SM data-limit="break" data-days=n>{days(n)}</button> },
+    );
     let excludes = [30, 90, 365].map(|n| {
         view! {
             <button type="button" class=button::DEFAULT_SM data-limit="exclude" data-days=n data-ask=asked(n)>

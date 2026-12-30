@@ -196,6 +196,11 @@ fn safe(url: &str) -> Option<&str> {
     (lower.starts_with("https://") || lower.starts_with("http://")).then_some(url)
 }
 
+/// The site's own pictures are served as they are; another's goes through the proxy, at the column's width.
+fn picture(src: &str) -> String {
+    if src.starts_with('/') && !src.starts_with("//") { src.to_owned() } else { crate::avatar::proxied(src, 1280) }
+}
+
 fn day(at: &str) -> String {
     Moment::read(at).map(|at| at.day(Day::Long)).unwrap_or_default()
 }
@@ -310,7 +315,7 @@ fn official(build: Official) -> impl IntoView {
                     view! {
                         <img
                             class="bd-hero"
-                            src=crate::avatar::proxied(&src, 1280)
+                            src=picture(&src)
                             alt=build.title.clone()
                             fetchpriority="high"
                         />
@@ -337,7 +342,7 @@ fn member(data: Member) -> impl IntoView {
                         view! {
                             <img
                                 class="bd-hero"
-                                src=crate::avatar::proxied(src, 1280)
+                                src=picture(src)
                                 alt=build.thumbnail_alt.clone().filter(|a| !a.is_empty()).unwrap_or(build.title.clone())
                                 fetchpriority="high"
                             />
@@ -432,7 +437,7 @@ fn programme(
                     type="button"
                     data-slot="button"
                     class=press(Variant::Ghost, "bd-danger")
-                    data-bd="delete"
+                    data-bd="delete-build"
                     data-ask=t.with("delete-confirm", "Delete \"{{title}}\"? This cannot be undone.", &[("title", &build.title)])
                 >
                     {icon(Icon::Trash2, "")}
@@ -936,7 +941,7 @@ fn comment(c: &Comment, depth: u8, can_reply: bool) -> AnyView {
                         if hidden { item("unhide", t.s("unhide", "Unhide"), "") } else { item("hide", t.s("hide", "Hide"), "") }
                     })}
                     {c.can_report.then(|| item("report", t.s("report", "Report"), ""))}
-                    {c.can_delete.then(|| item("delete", t.s("delete", "Delete"), "bd-danger"))}
+                    {c.can_delete.then(|| item("remove", t.s("delete", "Delete"), "bd-danger"))}
                 </div>
             </details>
         }

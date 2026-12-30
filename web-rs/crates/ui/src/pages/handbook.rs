@@ -913,7 +913,9 @@ pub fn read_along(address: &Address, answers: &Answers) -> Option<Drawn> {
             view! { <ul class="hb-readers">{rows}</ul> }.into_any()
         }
     };
-    let heading = t.with("readers-heading", "Readers ({{count}})", &[("count", &data.reader_count)]).into_owned();
+    let heading = t
+        .count("readers-heading", "Readers ({{count}})", "Readers ({{count}})", data.reader_count)
+        .replace("{{count}}", &data.reader_count.to_string());
     let view = view! {
         <div
             data-api=format!("/api/communities/{}/read-alongs/{}", segment(&slug), segment(address.param("id")))

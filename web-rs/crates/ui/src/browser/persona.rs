@@ -123,16 +123,15 @@ fn say(root: &Element, thread: &Element, id: &str, field: &HtmlTextAreaElement, 
 
 fn delete(id: String, title: String) {
     spawn_local(async move {
-        let agreed = lazy::confirm(Confirm {
-            title,
-            description: None,
-            confirm_label: None,
-            cancel_label: None,
-            danger: true,
-        });
+        let agreed =
+            lazy::confirm(Confirm { title, description: None, confirm_label: None, cancel_label: None, danger: true });
         let Ok(asking) = agreed.await else { return };
         // Not deleted: the reader stays on the persona.
-        if asking.await && api::act::<serde_json::Value>("DELETE", &["/api/personas/", &crate::address::segment(&id)].concat()).await.is_ok() {
+        if asking.await
+            && api::act::<serde_json::Value>("DELETE", &["/api/personas/", &crate::address::segment(&id)].concat())
+                .await
+                .is_ok()
+        {
             stay::go("/personas");
         }
     });

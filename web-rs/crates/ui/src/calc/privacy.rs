@@ -89,7 +89,10 @@ mod tests {
     #[test]
     fn a_file_adds_what_is_new_as_the_server_keeps_it() {
         let had = vec!["spoiler".to_owned()];
-        assert_eq!(merged(&had, " Spoiler;Ending,\nplot "), (vec!["spoiler".into(), "ending".into(), "plot".into()], 2));
+        assert_eq!(
+            merged(&had, " Spoiler;Ending,\nplot "),
+            (vec!["spoiler".into(), "ending".into(), "plot".into()], 2)
+        );
         assert_eq!(merged(&had, r#"["A", 1, "b"]"#).1, 2);
         assert_eq!(merged(&had, "  "), (had.clone(), 0));
         assert_eq!(word(&"é".repeat(60)).chars().count(), 50);

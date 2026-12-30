@@ -1,10 +1,10 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
-mod build_issues;
-mod builds;
 mod analytics;
 mod announcement_related;
+mod build_issues;
+mod builds;
 mod communities;
 mod community;
 mod cookies;
@@ -34,6 +34,7 @@ mod inbox;
 mod legal;
 mod library;
 mod messages;
+mod moment;
 mod museum;
 mod news;
 mod news_article;
@@ -42,6 +43,7 @@ mod news_stories;
 mod office;
 mod out;
 mod page;
+mod persona;
 mod post;
 mod post_history;
 mod predictions;
@@ -51,9 +53,7 @@ mod quotes;
 mod requests;
 mod sections;
 mod security;
-mod persona;
 mod settings;
-mod share;
 mod settings_acts;
 mod settings_appearance;
 mod settings_content;
@@ -61,8 +61,8 @@ mod settings_device;
 mod settings_keys;
 mod settings_lists;
 mod settings_people;
-mod settings_profile;
 mod settings_privacy;
+mod settings_profile;
 mod settings_saves;
 mod settings_security;
 mod settings_security_brands;
@@ -72,6 +72,7 @@ mod settings_sidebar;
 mod settings_tell;
 mod settings_themes;
 mod settings_trash;
+mod share;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -82,7 +83,6 @@ mod tag;
 mod talk;
 mod talk_rich;
 mod terms;
-mod moment;
 mod thread;
 mod tool;
 mod tool_forms;
@@ -1590,12 +1590,44 @@ pub static PARTS: &[Page] = &[
     },
     Page { path: "/api/rs/desk-privacy", asks: Some(settings_privacy::asks), draw: settings_privacy::part, ..PAGE },
     Page { path: "/api/rs/desk-security", asks: Some(settings_security::asks), draw: settings_security::part, ..PAGE },
-    Page { path: "/api/rs/desk-lists", asks: Some(settings_lists::lists_asks), draw: settings_lists::lists_part, ..PAGE },
-    Page { path: "/api/rs/profile-owned", asks: Some(settings_profile::owned_asks), data: Some("profile-settings"), draw: settings_profile::owned_part, ..PAGE },
-    Page { path: "/api/rs/profile-links", asks: Some(settings_profile::links_asks), draw: settings_profile::links_part, ..PAGE },
-    Page { path: "/api/rs/profile-top-four", asks: Some(settings_profile::top_asks), data: Some("profile-settings"), draw: settings_profile::top_part, ..PAGE },
-    Page { path: "/api/rs/profile-stamps", asks: Some(settings_profile::stamps_asks), draw: settings_profile::stamps, ..PAGE },
-    Page { path: "/api/rs/profile-stamps-more", asks: Some(settings_profile::gallery_asks), draw: settings_profile::stamps_more, ..PAGE },
+    Page {
+        path: "/api/rs/desk-lists",
+        asks: Some(settings_lists::lists_asks),
+        draw: settings_lists::lists_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-owned",
+        asks: Some(settings_profile::owned_asks),
+        data: Some("profile-settings"),
+        draw: settings_profile::owned_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-links",
+        asks: Some(settings_profile::links_asks),
+        draw: settings_profile::links_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-top-four",
+        asks: Some(settings_profile::top_asks),
+        data: Some("profile-settings"),
+        draw: settings_profile::top_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-stamps",
+        asks: Some(settings_profile::stamps_asks),
+        draw: settings_profile::stamps,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/profile-stamps-more",
+        asks: Some(settings_profile::gallery_asks),
+        draw: settings_profile::stamps_more,
+        ..PAGE
+    },
     Page { path: "/api/rs/desk-saves", asks: Some(settings_saves::asks), draw: settings_saves::part, ..PAGE },
     Page { path: "/api/rs/desk-trash", asks: Some(settings_trash::asks), draw: settings_trash::part, ..PAGE },
     Page { path: "/api/rs/desk-notifications", asks: Some(settings_tell::asks), draw: settings_tell::part, ..PAGE },
@@ -1970,6 +2002,7 @@ mod tests {
             assert_eq!(html.matches("<h1").count(), 1, "{}", page.path);
             assert!(!html.contains("{{"), "{} has an unfilled placeholder", page.path);
         }
-        assert!(html(&PAGES[3]).contains("© 2027"));
+        let dated = PAGES.iter().find(|page| page.path == "/copyright").unwrap();
+        assert!(html(dated).contains("© 2027"));
     }
 }

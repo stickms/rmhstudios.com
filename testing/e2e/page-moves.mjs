@@ -52,6 +52,7 @@ const MEMBER = [
   ['/settings', '/store'],
   ['/settings', '/settings/profile'],
   ['/settings', '/settings/security'],
+  ['/settings', '/settings/privacy'],
   ['/store', '/library'],
   ['/library', '/create'],
   ['/create', '/history'],

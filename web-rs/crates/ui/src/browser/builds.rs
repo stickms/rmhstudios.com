@@ -139,7 +139,7 @@ fn press(root: &Element, button: Element) {
     let id = attr(root, "data-build");
     match attr(&button, "data-bd").as_str() {
         "like" => like(id, button),
-        "delete" => delete(id, button),
+        "delete-build" => delete(id, button),
         "unlock" => unlock(id, button),
         "award" => award(root.clone(), id, button),
         "shot" => shot(&button),
@@ -356,7 +356,7 @@ fn shot(button: &Element) {
     let many = shots.len() > 1;
     let step = |act: &str, words: String| {
         [
-            r#"<button type="button" data-slot="button" class="bd-step" data-act=""#,
+            r#"<button type="button" class="bd-step" data-act=""#,
             act,
             "\">",
             &super::dom::esc(&words),
@@ -808,7 +808,7 @@ fn on_comment(root: Element, id: String, act: String, button: Element) {
                 }
             });
         }
-        "delete" => {
+        "remove" => {
             let question = Confirm {
                 title: t.s("delete-title", "Delete this comment?").to_owned(),
                 description: Some(t.s("delete-description", "This cannot be undone.").to_owned()),
@@ -845,9 +845,9 @@ fn editor(item: &Element, base: &str) {
         &[
             r#"<input data-slot="input" name="content" maxlength="2000" dir="auto" aria-label=""#,
             &esc(t.s("edit-comment", "Edit your comment")),
-            r#""><div><button type="submit" data-slot="button" class="bd-step">"#,
+            r#""><div><button type="submit" class="bd-step">"#,
             &esc(t.s("save", "Save")),
-            r#"</button><button type="button" data-slot="button" class="bd-step" data-bd="cancel-edit">"#,
+            r#"</button><button type="button" class="bd-step" data-bd="cancel-edit">"#,
             &esc(t.s("cancel", "Cancel")),
             "</button></div>",
         ]

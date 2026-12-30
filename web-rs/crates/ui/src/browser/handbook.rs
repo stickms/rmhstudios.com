@@ -256,7 +256,7 @@ fn meter(form: &Element) {
             .replace("{{n}}", &at.to_string());
         html += &["<p>", &esc(&head), "</p><ul>"].concat();
         for (words, sentence) in read.long.iter().take(6) {
-            let count = t.count("n-words", "{{count}} word", "{{count}} words", *words);
+            let count = t.count("n-words", "{{n}} word", "{{n}} words", *words);
             let count = count.replace("{{n}}", &words.to_string());
             html += &["<li><b>", &esc(&count), "</b> ", &esc(sentence), "</li>"].concat();
         }

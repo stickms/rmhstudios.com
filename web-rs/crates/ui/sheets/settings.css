@@ -581,3 +581,4 @@ html[data-motion='still'] .prof .desk-item { transition: none; }
 .prof-pin { display: grid; justify-items: center; gap: 0.25rem; }
 .prof-card { display: block; width: 100%; max-width: 36rem; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: var(--site-radius-sm, 6px); background: var(--site-bg); }
 @media (prefers-reduced-motion: reduce) { .prof .desk-item, .prof .desk-row { transition: none; } }
+.prof-field .desk-input { padding-inline: 0.8rem; }

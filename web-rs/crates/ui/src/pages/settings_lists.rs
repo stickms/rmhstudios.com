@@ -62,8 +62,11 @@ fn list_row(row: ListOn) -> impl IntoView {
         ask: Some((
             t.with("confirm-title", "Leave {{name}}?", &[("name", &row.name)]).into_owned(),
             Some(
-                t.s("confirm-description", "You come off the list and stay off it: the owner cannot add you again, and is not told.")
-                    .to_owned(),
+                t.s(
+                    "confirm-description",
+                    "You come off the list and stay off it: the owner cannot add you again, and is not told.",
+                )
+                .to_owned(),
             ),
             t.s("confirm-action", "Leave this list"),
         )),
@@ -294,9 +297,7 @@ fn head_block(header: &Header) -> impl IntoView + use<> {
         .enumerate()
         .map(|(at, part)| view! { <bdi>{(at > 0).then_some(" · ")}{part.clone()}</bdi> })
         .collect_view();
-    let count = |key: &str, english: &'static str, n: u64| {
-        t.with(key, english, &[("value", &n)]).into_owned()
-    };
+    let count = |key: &str, english: &'static str, n: u64| t.with(key, english, &[("value", &n)]).into_owned();
     let counts = [
         count("count-followers", "{{value}} followers", header.follower_count),
         count("count-following", "{{value}} following", header.following_count),
@@ -441,12 +442,15 @@ pub fn preview(_: &Address, answers: &Answers) -> Option<Drawn> {
         .map(|(value, label)| {
             view! {
                 <label class="desk-choice">
-                    <input type="radio" name="audience" value=value checked=(value == "signed-out") />
+                    <input type="radio" name="audience" value=value checked={value == "signed-out"} />
                     <span>{label}</span>
                 </label>
             }
         });
-        let hint = t.s("described-hint", "Stated from your settings. A follower is not previewed, because that would need a real account.");
+        let hint = t.s(
+            "described-hint",
+            "Stated from your settings. A follower is not previewed, because that would need a real account.",
+        );
         let described = |id: &'static str, title: &'static str, list: &[Row]| {
             module(
                 id,

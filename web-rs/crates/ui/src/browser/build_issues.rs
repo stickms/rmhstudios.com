@@ -99,7 +99,7 @@ fn redraw(root: Element) {
                 &[
                     r#"<p role="alert" class="bd-error">"#,
                     &esc(&attr(&said, "data-load-failed")),
-                    r#"</p><button type="button" data-slot="button" class="bd-step" data-bi="retry">"#,
+                    r#"</p><button type="button" class="bd-step" data-bi="retry">"#,
                     &esc(&attr(&said, "data-retry")),
                     "</button>",
                 ]

@@ -307,7 +307,10 @@ fn verify(root: Element, button: Element) {
                         toast::error(t.s("links-verify-unreachable", "That page did not respond.").to_owned());
                     }
                     _ => {
-                        toast::error(t.s("links-verify-no-match", "No matching rel=\"me\" link found on that page yet.").to_owned());
+                        toast::error(
+                            t.s("links-verify-no-match", "No matching rel=\"me\" link found on that page yet.")
+                                .to_owned(),
+                        );
                     }
                 }
                 links_again(&root).await;
@@ -330,7 +333,9 @@ fn unlink(root: Element, button: Element) {
         let t = use_t("feed");
         let agreed = confirm(Confirm {
             title: t.s("links-remove-title", "Remove this link?").to_owned(),
-            description: Some(t.s("links-remove-confirm", "It disappears from your profile, along with any verification.").to_owned()),
+            description: Some(
+                t.s("links-remove-confirm", "It disappears from your profile, along with any verification.").to_owned(),
+            ),
             confirm_label: Some(t.s("links-remove", "Remove link").to_owned()),
             cancel_label: None,
             danger: true,
@@ -415,7 +420,16 @@ fn zones(root: &Element) {
     let mut html = String::new();
     for zone in found.unchecked_into::<Array>().iter().filter_map(|z| z.as_string()) {
         if zone != chosen {
-            html.push_str(&["<option value=\"", &super::dom::esc(&zone), "\">", &super::dom::esc(&zone.replace('_', " ")), "</option>"].concat());
+            html.push_str(
+                &[
+                    "<option value=\"",
+                    &super::dom::esc(&zone),
+                    "\">",
+                    &super::dom::esc(&zone.replace('_', " ")),
+                    "</option>",
+                ]
+                .concat(),
+            );
         }
     }
     let _ = select.insert_adjacent_html("beforeend", &html);
@@ -455,7 +469,14 @@ fn here(root: Element) {
     let Some(select) = find::<HtmlSelectElement>(&root, "[data-plus=timezone]") else { return };
     select.set_value(&zone);
     if select.value() != zone {
-        let option = ["<option value=\"", &super::dom::esc(&zone), "\">", &super::dom::esc(&zone.replace('_', " ")), "</option>"].concat();
+        let option = [
+            "<option value=\"",
+            &super::dom::esc(&zone),
+            "\">",
+            &super::dom::esc(&zone.replace('_', " ")),
+            "</option>",
+        ]
+        .concat();
         let _ = select.insert_adjacent_html("beforeend", &option);
         select.set_value(&zone);
     }
@@ -663,7 +684,11 @@ fn wall(root: Element, id: String, on: bool) {
         stamps_again(&root, &["[data-stamp-top]"]).await;
         if let Some(button) = find::<Element>(&root, &["button[data-wall=\"", &id, "\"]"].concat()) {
             set_attr(&button, "aria-pressed", Some(if on { "true" } else { "false" }));
-            set_attr(&button, "class", Some(if on { crate::ui::button::PRIMARY_SM } else { crate::ui::button::DEFAULT_SM }));
+            set_attr(
+                &button,
+                "class",
+                Some(if on { crate::ui::button::PRIMARY_SM } else { crate::ui::button::DEFAULT_SM }),
+            );
             button.set_text_content(Some(if on {
                 t.s("stamp-on-wall", "On your wall")
             } else {
@@ -700,7 +725,9 @@ fn stamp_ready(root: &Element) {
     let made = find::<Element>(root, "[data-stamp-top]")
         .and_then(|t| t.get_attribute("data-made"))
         .map_or(0.0, |m| super::dom::parsed(&m));
-    let off = chosen_file(root).is_none() || field(root, "[data-make-stamp] [name=name]").trim().is_empty() || made >= MOST_MADE;
+    let off = chosen_file(root).is_none()
+        || field(root, "[data-make-stamp] [name=name]").trim().is_empty()
+        || made >= MOST_MADE;
     set_attr(&button, "disabled", off.then_some(""));
 }
 
@@ -709,7 +736,11 @@ fn picked(root: &Element, input: &Element) {
         && file.size() > STAMP_BYTES
     {
         let kb = (STAMP_BYTES / 1024.0) as u32;
-        let words = use_t("f-profile-plus").with("stamp-too-large", "That file is too large. Stamps can be up to {{kb}} KB.", &[("kb", &kb)]);
+        let words = use_t("f-profile-plus").with(
+            "stamp-too-large",
+            "That file is too large. Stamps can be up to {{kb}} KB.",
+            &[("kb", &kb)],
+        );
         toast::error(words.into_owned());
         set_value(input, "");
     }

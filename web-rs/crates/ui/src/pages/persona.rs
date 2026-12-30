@@ -121,9 +121,8 @@ fn view(chat: Chat, signed_in: bool) -> impl IntoView {
     let t = use_t("feed");
     let reports = use_t("member-reports");
     let p = chat.persona;
-    let greeting = filled(&p.greeting)
-        .filter(|_| chat.messages.is_empty())
-        .map(|g| bubble(&p, "assistant", g.to_owned()));
+    let greeting =
+        filled(&p.greeting).filter(|_| chat.messages.is_empty()).map(|g| bubble(&p, "assistant", g.to_owned()));
     let said = chat.messages.into_iter().map(|m| bubble(&p, &m.role, m.content)).collect_view();
     let message = t.with("message-placeholder", "Message {{name}}…", &[("name", &p.name)]).into_owned();
     let id = p.id.clone();

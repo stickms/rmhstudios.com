@@ -117,6 +117,8 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/versecraft/world': 'raw handler; GET also writes',
   '/api/feed/post-head/$id':
     'the words of a post in its page head; an edit, a deletion or a move to a smaller audience must not be stale',
+  '/api/moments/$id': 'a shared moment its owner can delete; the page must not show it after',
+  '/api/account/sign-in-providers': 'follows the deploy configuration; asked only on the security page',
   '/api/awards': 'the giver must see the award immediately after paying coins for it',
   '/api/ai/takeaways':
     "returns 200 [] when the AI call fails; an HTTP cache would pin that failure (the handler's own memo deliberately never does)",

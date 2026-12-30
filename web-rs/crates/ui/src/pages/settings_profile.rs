@@ -48,11 +48,7 @@ fn gallery_ask(address: &Address) -> String {
 /// The stamps: mine, the wall (`id` is the reader's own, which the API would tell anyone) and everyone's.
 pub fn stamps_asks(address: &Address) -> Vec<String> {
     let id = address.query("id").unwrap_or_default();
-    vec![
-        gallery_ask(address),
-        "/api/stamps/mine".to_owned(),
-        ["/api/profile/", &encoded(id), "/stamps"].concat(),
-    ]
+    vec![gallery_ask(address), "/api/stamps/mine".to_owned(), ["/api/profile/", &encoded(id), "/stamps"].concat()]
 }
 
 pub fn gallery_asks(address: &Address) -> Vec<String> {
@@ -346,7 +342,12 @@ fn about(plus: Plus) -> impl IntoView {
     ]
     .concat();
     let stale = t
-        .count("now-hint", "It greys out if you don’t update it for {{days}} day.", "It greys out if you don’t update it for {{days}} days.", STALE_DAYS)
+        .count(
+            "now-hint",
+            "It greys out if you don’t update it for {{days}} day.",
+            "It greys out if you don’t update it for {{days}} days.",
+            STALE_DAYS,
+        )
         .replace("{{days}}", &STALE_DAYS.to_string());
     let length = now.encode_utf16().count();
     let record = if clip.is_some() { t.s("pron-rerecord", "Record again") } else { t.s("pron-record", "Record (5 s)") };
@@ -558,8 +559,11 @@ fn stamp_top(mine: &[Stamp], wall: &[Stamp]) -> impl IntoView + use<> {
             }
         })
         .collect_view();
-    let quota = t.with("stamp-quota", "{{used}} of {{max}} made", &[("used", &mine.len()), ("max", &MOST_MADE)]).into_owned();
-    let title = t.with("stamp-wall-title", "Your wall ({{count}}/{{max}})", &[("count", &wall.len()), ("max", &WALL)]).into_owned();
+    let quota =
+        t.with("stamp-quota", "{{used}} of {{max}} made", &[("used", &mine.len()), ("max", &MOST_MADE)]).into_owned();
+    let title = t
+        .with("stamp-wall-title", "Your wall ({{count}}/{{max}})", &[("count", &wall.len()), ("max", &WALL)])
+        .into_owned();
     view! {
         <div data-stamp-top="" data-made=mine.len()>
             <p class="desk-item__meta desk-item">{quota}</p>
@@ -583,16 +587,25 @@ pub fn stamps(address: &Address, answers: &Answers) -> Option<Drawn> {
     let wall: Stamps = answers.found(2).unwrap_or_default();
     let popular = address.query("sort") == Some("popular");
     let (list, cursor) = gallery.map(|g| (g.stamps, g.next_cursor)).unwrap_or_default();
-    let hint = t.with("stamp-make-hint", "PNG, GIF or WebP, up to {{edge}}×{{edge}} pixels. Think tiny badge or 88×31 button.", &[("edge", &EDGE)]).into_owned();
-    let sorts = [("new", t.s("stamp-sort-new", "Newest"), !popular), ("popular", t.s("stamp-sort-popular", "Popular"), popular)]
-        .map(|(value, label, on)| {
-            view! {
-                <label class="desk-choice">
-                    <input type="radio" name="stamp-sort" value=value checked=on />
-                    <span>{label}</span>
-                </label>
-            }
-        });
+    let hint = t
+        .with(
+            "stamp-make-hint",
+            "PNG, GIF or WebP, up to {{edge}}×{{edge}} pixels. Think tiny badge or 88×31 button.",
+            &[("edge", &EDGE)],
+        )
+        .into_owned();
+    let sorts = [
+        ("new", t.s("stamp-sort-new", "Newest"), !popular),
+        ("popular", t.s("stamp-sort-popular", "Popular"), popular),
+    ]
+    .map(|(value, label, on)| {
+        view! {
+            <label class="desk-choice">
+                <input type="radio" name="stamp-sort" value=value checked=on />
+                <span>{label}</span>
+            </label>
+        }
+    });
     drawn(view! {
         <h3 class="desk-item prof-sub">{t.s("stamp-make", "Make a stamp")}</h3>
         <p class="desk-item__meta desk-item">{hint}</p>
@@ -656,7 +669,13 @@ fn share(who: &str) -> impl IntoView + use<> {
     }
 }
 
-fn more_about(plus: Plus, picks: Picks, choices: &[(String, String, String)], id: &str, who: &str) -> impl IntoView + use<> {
+fn more_about(
+    plus: Plus,
+    picks: Picks,
+    choices: &[(String, String, String)],
+    id: &str,
+    who: &str,
+) -> impl IntoView + use<> {
     let t = use_t("f-profile-plus");
     let tabs = [
         ("about", t.s("tab-about", "About you")),
@@ -718,11 +737,15 @@ fn birthday(said: Birthday, months: &[String]) -> impl IntoView + use<> {
     let mut month_options = ["<option value=\"\">", &esc(t.s("birthday-month", "Month")), "</option>"].concat();
     for (at, name) in months.iter().enumerate() {
         let n = at as u32 + 1;
-        month_options.push_str(&["<option value=\"", &n.to_string(), "\"", chosen(n == month), ">", &esc(name), "</option>"].concat());
+        month_options.push_str(
+            &["<option value=\"", &n.to_string(), "\"", chosen(n == month), ">", &esc(name), "</option>"].concat(),
+        );
     }
     let mut day_options = ["<option value=\"\">", &esc(t.s("birthday-day", "Day")), "</option>"].concat();
     for n in 1..=31 {
-        day_options.push_str(&["<option value=\"", &n.to_string(), "\"", chosen(n == day), ">", &n.to_string(), "</option>"].concat());
+        day_options.push_str(
+            &["<option value=\"", &n.to_string(), "\"", chosen(n == day), ">", &n.to_string(), "</option>"].concat(),
+        );
     }
     let saved = said.birthday.is_some();
     module(
@@ -749,7 +772,10 @@ pub fn draw(_: &Address, answers: &Answers) -> Option<Drawn> {
     let user = use_user();
     let title = t.s("profile-cosmetics-title", "Profile customization");
     let body = match user {
-        None => signed_out(t.s("profile-cosmetics-signed-out", "Sign in to customize your profile."), "/settings/profile").into_any(),
+        None => {
+            signed_out(t.s("profile-cosmetics-signed-out", "Sign in to customize your profile."), "/settings/profile")
+                .into_any()
+        }
         // Still blocks stand here until the answers are in (`settings::page`).
         Some(_) if early() => ().into_any(),
         Some(user) => {

@@ -45,11 +45,8 @@ fn head(root: &Post) -> Head {
     let user = root.user.as_ref();
     let author = user.and_then(|u| u.name.as_deref()).filter(|n| !n.is_empty()).unwrap_or("Someone");
     let body = if root.locked { "" } else { root.content.as_deref().unwrap_or_default().trim() };
-    let snippet = if body.chars().count() > 120 {
-        body.chars().take(119).chain(['…']).collect()
-    } else {
-        body.to_owned()
-    };
+    let snippet =
+        if body.chars().count() > 120 { body.chars().take(119).chain(['…']).collect() } else { body.to_owned() };
     let title = if snippet.is_empty() {
         "Thread | RMH Studios".to_owned()
     } else {
@@ -81,9 +78,7 @@ fn head(root: &Post) -> Head {
 fn view(items: &[Post], now: Moment) -> impl IntoView + use<> {
     let t = use_t("feed");
     let count = items.len();
-    let said = t
-        .count("thread-count", "{{n}} post", "{{n}} posts", count)
-        .replace("{{n}}", &count.to_string());
+    let said = t.count("thread-count", "{{n}} post", "{{n}} posts", count).replace("{{n}}", &count.to_string());
     let posts = items
         .iter()
         .enumerate()

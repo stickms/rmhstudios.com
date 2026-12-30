@@ -67,14 +67,20 @@ pub fn attach(root: &Element) {
 
 fn shown(holder: &Element, recording: bool) {
     let has = holder.get_attribute("data-url").is_some_and(|u| !u.is_empty());
-    for (act, hidden) in [("record", recording), ("stop", !recording), ("play", recording || !has), ("remove", recording || !has)] {
+    for (act, hidden) in
+        [("record", recording), ("stop", !recording), ("play", recording || !has), ("remove", recording || !has)]
+    {
         if let Some(button) = find::<Element>(holder, &["[data-voice-act=", act, "]"].concat()) {
             set_attr(&button, "hidden", hidden.then_some(""));
         }
     }
     let t = use_t("f-profile-plus");
     if let Some(word) = find::<Element>(holder, "[data-record-word]") {
-        word.set_text_content(Some(if has { t.s("pron-rerecord", "Record again") } else { t.s("pron-record", "Record (5 s)") }));
+        word.set_text_content(Some(if has {
+            t.s("pron-rerecord", "Record again")
+        } else {
+            t.s("pron-record", "Record (5 s)")
+        }));
     }
 }
 
@@ -91,7 +97,11 @@ fn elapsed(holder: &Element, ms: f64) {
     let tenths = (ms / 100.0).floor() as u32;
     let seconds = [(tenths / 10).to_string(), ".".to_owned(), (tenths % 10).to_string()].concat();
     let max = (MOST_MS / 1000.0) as u32;
-    let words = use_t("f-profile-plus").with("pron-stop", "Stop ({{seconds}} / {{max}} s)", &[("seconds", &seconds), ("max", &max)]);
+    let words = use_t("f-profile-plus").with(
+        "pron-stop",
+        "Stop ({{seconds}} / {{max}} s)",
+        &[("seconds", &seconds), ("max", &max)],
+    );
     word.set_text_content(Some(&words));
 }
 
