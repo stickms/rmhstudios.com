@@ -63,6 +63,8 @@ pub enum Icon {
     Flame,
     FlaskConical,
     FolderCog,
+    FolderInput,
+    FolderPlus,
     Forward,
     Gamepad2,
     Gem,
@@ -440,6 +442,14 @@ impl Icon {
             Icon::FolderCog => (
                 r#"lucide lucide-folder-cog lucide-folder-cog-2"#,
                 r#"<path d="M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3"></path><path d="m14.305 19.53.923-.382"></path><path d="m15.228 16.852-.923-.383"></path><path d="m16.852 15.228-.383-.923"></path><path d="m16.852 20.772-.383.924"></path><path d="m19.148 15.228.383-.923"></path><path d="m19.53 21.696-.382-.924"></path><path d="m20.772 16.852.924-.383"></path><path d="m20.772 19.148.924.383"></path><circle cx="18" cy="18" r="3"></circle>"#,
+            ),
+            Icon::FolderInput => (
+                r#"lucide lucide-folder-input"#,
+                r#"<path d="M2 13h8"></path><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"></path><path d="m7 16 3-3-3-3"></path>"#,
+            ),
+            Icon::FolderPlus => (
+                r#"lucide lucide-folder-plus"#,
+                r#"<path d="M12 10v6"></path><path d="M9 13h6"></path><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>"#,
             ),
             Icon::Forward => (
                 r#"lucide lucide-forward"#,

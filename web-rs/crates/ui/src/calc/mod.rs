@@ -50,6 +50,7 @@ pub mod shortcode;
 #[cfg(any(feature = "hydrate", test))]
 pub mod socketio;
 pub mod store;
+pub mod study;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
 pub mod theme;

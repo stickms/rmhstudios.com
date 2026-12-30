@@ -23,7 +23,7 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   ],
   news: ['blog', 'photo-of-the-day'],
   explore: ['connections', 'feeds', 'search'],
-  library: ['reading', 'saves', 'lists', 'study'],
+  library: ['reading', 'saves', 'lists'],
   communities: ['c', 'rings', 'spaces'],
   store: ['advent', 'emoji-packs', 'exchange', 'rmexchange', 'wallet'],
   create: ['analytics', 'builds', 'canvas', 'create_', 'drafts', 'personas', 'user-builds'],
@@ -41,12 +41,16 @@ const NAMED = Object.fromEntries(
   Object.entries(NEAR).flatMap(([set, firsts]) => firsts.map((first) => [first, set])),
 ) as Record<string, Set>;
 
-const firstOf = (path: string) => path.replace(/^\/[a-z]{2}(?=\/|$)/, '').split('/')[1] ?? '';
+const partsOf = (path: string) => path.replace(/^\/[a-z]{2}(?=\/|$)/, '').split('/');
+const firstOf = (path: string) => partsOf(path)[1] ?? '';
 
 /** The set of the page at `path`. None for one whose colour is its own (a member's, a tag's) or that has no ground. */
 export function setOf(path: string): Set | undefined {
   const first = firstOf(path);
   if (['u', 'tag', 'profile', 'post', 'inbox', 'home', 'paper'].includes(first)) return undefined;
+  // The two study pages with a look of their own; a deck's pages have /study's.
+  const second = partsOf(path)[2];
+  if (first === 'study' && (second === 'browse' || second === 'stats')) return `study-${second}`;
   return NAMED[first] ?? (first in views ? (first as Set) : undefined);
 }
 

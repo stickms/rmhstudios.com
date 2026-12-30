@@ -173,6 +173,13 @@ pub fn predictions() -> Loaded<()> {
     Ok(())
 }
 
+/// The piles, the ranking and the year of /study.
+#[wasm_split(study, fallible)]
+pub fn study() -> Loaded<()> {
+    super::study::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {

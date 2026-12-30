@@ -61,7 +61,7 @@ const STILL_OLD: Record<string, string> = {
   share: '.',
   'site-history': '.',
   spaces: '/$',
-  study: '/$ /$/edit /$/practice /browse . /review /stats',
+  study: '/$ /$/edit /$/practice /review',
   thread: '/$',
   tools: [
     '/bingo /bingo/$ /calc /clip /codeformat /colorblind /compress /convert /cron-builder /cron /crop',

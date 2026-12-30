@@ -65,6 +65,7 @@ mod store_lists;
 mod store_market;
 mod store_member;
 mod store_seller;
+mod study;
 mod tag;
 mod talk;
 mod talk_rich;
@@ -997,6 +998,46 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/study",
+        route: "/_site/study/",
+        sheet: Some(include_str!("../../sheets/study.css")),
+        title: "Flashcards | RMH Studios",
+        description: "Build and drill flashcard decks with spaced repetition on RMHStudy.",
+        script: true,
+        parts: &["study"],
+        asks: Some(study::asks),
+        member_asks: Some(study::member_asks),
+        draw: study::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/study/browse",
+        route: "/_site/study/browse",
+        sheet: Some(include_str!("../../sheets/study.css")),
+        title: "Browse decks | RMH Studios",
+        description: "Browse public flashcard decks and clone any of them into your library.",
+        script: true,
+        parts: &["study"],
+        asks: Some(study::browse_asks),
+        draw: study::browse,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/study/stats",
+        route: "/_site/study/stats",
+        sheet: Some(include_str!("../../sheets/study.css")),
+        title: "Study statistics | RMH Studios",
+        description: "Your study statistics, with reviews a day for the last year and the cards due next month.",
+        script: true,
+        parts: &["study"],
+        member_asks: Some(study::stats_asks),
+        draw: study::stats,
+        early: true,
+        ..PAGE
+    },
+    Page {
         path: "/communities",
         route: "/_site/communities",
         title: "Communities | RMH Studios",
@@ -1400,6 +1441,9 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/talk", asks: Some(talk::asks), draw: talk::part, ..PAGE },
     Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
+    Page { path: "/api/rs/study-decks", asks: Some(study::asks), draw: study::part, ..PAGE },
+    Page { path: "/api/rs/study-market", asks: Some(study::market_asks), draw: study::market, ..PAGE },
+    Page { path: "/api/rs/study-stats", member_asks: Some(study::stats_asks), draw: study::stats_part, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {

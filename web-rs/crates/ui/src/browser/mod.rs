@@ -79,6 +79,7 @@ pub mod stay;
 pub mod storage;
 mod store;
 mod studio;
+mod study;
 mod surfaces;
 mod sw;
 mod swap_reveal;
@@ -265,6 +266,9 @@ fn parts() {
     }
     if has("[data-door] .door-list") {
         fetch(lazy::follows());
+    }
+    if has("[data-study]") {
+        fetch(lazy::study());
     }
     if has(".store-body") {
         fetch(lazy::store());

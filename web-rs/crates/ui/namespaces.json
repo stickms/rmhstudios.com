@@ -114,5 +114,11 @@
   "group-chat-admin",
   "group-admins",
   "group-mentions",
-  "group-invites"
+  "group-invites",
+  "deck-coeditors",
+  "deck-folders",
+  "deck-ratings",
+  "study-queue",
+  "study-reminders",
+  "study-stats"
 ]
