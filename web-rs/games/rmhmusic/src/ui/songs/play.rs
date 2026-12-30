@@ -9,8 +9,8 @@ use super::{TEXT_BUTTON, composer_name, score_view, title_pending, web};
 use crate::device::{Command, Event, InstrumentId, Sequence, SoundStatus, Source};
 use crate::engine::learn::activity_clock::ActivityClock;
 use crate::engine::learn::schemas::{Instrument, VoiceRange};
-use crate::engine::scoring::timing::effective_latency_ms;
 use crate::engine::score::melody::score_to_song;
+use crate::engine::scoring::timing::effective_latency_ms;
 use crate::engine::songs::hear_gate::{Hearing, input_blocked_until, takes_note};
 use crate::engine::songs::layout::{UNIT_PX, score_layout};
 use crate::engine::songs::library::{Bests, SongBest, SongFull, Visibility};
@@ -477,9 +477,9 @@ fn web_width(selector: &str) -> Option<f64> {
 }
 
 fn singer_range(profile: Option<&Profile>) -> Option<VoiceRange> {
-    profile.filter(|p| p.instrument == learner::Instrument::Voice).map(|p| {
-        crate::engine::voice::resolve_voice_range(p.voice_range.as_ref().and_then(|v| v.as_deref()))
-    })
+    profile
+        .filter(|p| p.instrument == learner::Instrument::Voice)
+        .map(|p| crate::engine::voice::resolve_voice_range(p.voice_range.as_ref().and_then(|v| v.as_deref())))
 }
 
 fn version_of(p: &Profile) -> Version {
@@ -674,10 +674,11 @@ fn save_line(state: &State, best: Option<Option<u32>>) -> String {
         Phase::Done { after: After::Saved, .. } => match best.flatten() {
             None => t.with("song-saved", "Saved. Score {{score}}.", &[("score", &score)]).into_owned(),
             Some(best) => t
-                .with("song-saved-best", "Saved. Score {{score}}, your best {{best}}.", &[
-                    ("score", &score),
-                    ("best", &best),
-                ])
+                .with(
+                    "song-saved-best",
+                    "Saved. Score {{score}}, your best {{best}}.",
+                    &[("score", &score), ("best", &best)],
+                )
                 .into_owned(),
         },
         Phase::Failed { .. } => t.s("song-save-failed", "Couldn't save this run.").to_owned(),
@@ -738,10 +739,15 @@ impl Play {
     fn mode_tabs(&self, locked: bool) -> Html {
         let t = t();
         let chosen = self.mode.name();
-        let html = tabs(t.s("song-modes", "How to play"), "rmm-song", chosen, &[
-            ("wait", t.s("song-mode-wait", "Wait for me"), msg(Msg::Mode(Mode::Wait))),
-            ("play", t.s("song-mode-play", "Play along"), msg(Msg::Mode(Mode::Play))),
-        ]);
+        let html = tabs(
+            t.s("song-modes", "How to play"),
+            "rmm-song",
+            chosen,
+            &[
+                ("wait", t.s("song-mode-wait", "Wait for me"), msg(Msg::Mode(Mode::Wait))),
+                ("play", t.s("song-mode-play", "Play along"), msg(Msg::Mode(Mode::Play))),
+            ],
+        );
         if !locked {
             return html;
         }
@@ -758,9 +764,11 @@ impl Play {
         let finished = state.record().is_some();
         let cursor = state.cursor();
         let marks = state.marks();
-        let best = self.bests.as_ref().filter(|_| spot.is_none()).map(|bests| {
-            bests.iter().find(|b| b.song_id == self.id && b.mode == state.mode).map(|b| b.best_score)
-        });
+        let best = self
+            .bests
+            .as_ref()
+            .filter(|_| spot.is_none())
+            .map(|bests| bests.iter().find(|b| b.song_id == self.id && b.mode == state.mode).map(|b| b.best_score));
         let pickup = run.song.pickup > 0.0;
         let base = seg.map_or(usize::from(!pickup), |seg| seg.from_number);
         let bar_of = |i: usize| notes.get(i).map_or(0, |n| n.bar) + base;
@@ -774,17 +782,19 @@ impl Play {
             _ => (None, None),
         };
         let current = usize::try_from(cursor).ok().and_then(|c| notes.get(c));
-        let (mut line, mut said) = describe(state, &At {
-            current: current.map(spelled_name).unwrap_or_default(),
-            index: cursor,
-            total: notes.len(),
-            bar: usize::try_from(cursor).map_or(0, bar_of),
-            bars: total_bars,
-            wrong_name: last_wrong.map_or("", pitch_name),
-            octave_off: last_wrong.zip(want).is_some_and(|(a, b)| pitch_name(a) == pitch_name(b)),
-            guitar_written: run.key.1 == Version::Guitar
-                && last_wrong.zip(want).is_some_and(|(a, b)| a == b + 12),
-        });
+        let (mut line, mut said) = describe(
+            state,
+            &At {
+                current: current.map(spelled_name).unwrap_or_default(),
+                index: cursor,
+                total: notes.len(),
+                bar: usize::try_from(cursor).map_or(0, bar_of),
+                bars: total_bars,
+                wrong_name: last_wrong.map_or("", pitch_name),
+                octave_off: last_wrong.zip(want).is_some_and(|(a, b)| pitch_name(a) == pitch_name(b)),
+                guitar_written: run.key.1 == Version::Guitar && last_wrong.zip(want).is_some_and(|(a, b)| a == b + 12),
+            },
+        );
         if let (Some(spot), Some(seg)) = (spot, seg) {
             if matches!(state.phase, Phase::Ready { stopped: None }) {
                 line = spot_intro(spot.mode, &segment_name(seg));
@@ -810,7 +820,11 @@ impl Play {
         let label = t.with(
             "song-score-label",
             "The score of {{title}}: {{bars}} bars, {{beats}} beats to a bar.",
-            &[("title", &run.song.title), ("bars", &bars), ("beats", &kit::js::short(run.song.beats_per_bar).to_string())],
+            &[
+                ("title", &run.song.title),
+                ("bars", &bars),
+                ("beats", &kit::js::short(run.song.beats_per_bar).to_string()),
+            ],
         );
         let layout = (self.score_width > 0.0).then(|| score_layout(&run.song, run.key.1, self.score_width));
         let score = score_view::view(layout.as_ref(), cursor, &marks, &label);
@@ -1145,10 +1159,7 @@ impl Screen for Play {
     fn heard(&mut self, event: &Event, s: &mut Shared, cx: &mut Cx<App>) {
         match event {
             Event::Note(note) => {
-                let taken = self
-                    .run
-                    .as_ref()
-                    .is_some_and(|r| takes_note(r.heard.as_ref(), note.time, note.source));
+                let taken = self.run.as_ref().is_some_and(|r| takes_note(r.heard.as_ref(), note.time, note.source));
                 if !s.setup.open && taken {
                     self.step(machine::Event::Note(*note), s, cx);
                 }

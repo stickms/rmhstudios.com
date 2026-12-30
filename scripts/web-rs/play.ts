@@ -44,8 +44,9 @@ interface PageFile {
   /**
    * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
    * title of a page kept out of the index, as its React route says it; without it the page has the catalog's head.
+   * `react` leaves an address to React that a `$` one after it would take.
    */
-  pages?: { path: string; noindex?: string; fonts?: boolean }[];
+  pages?: { path: string; noindex?: string; fonts?: boolean; react?: boolean }[];
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -148,8 +149,9 @@ async function page(id: string, files: Map<string, Buffer>) {
     path: feature.basePath,
     head: renderHead([root, listed]) + assets,
     members: own.members ?? false,
-    pages: (own.pages ?? []).map(({ path, noindex }) => ({
+    pages: (own.pages ?? []).map(({ path, noindex, react }) => ({
       path,
+      react,
       head: renderHead([root, noindex ? noindexHead(noindex) : listed]) + assets,
     })),
     title: matchCatalogRoute(feature.basePath),

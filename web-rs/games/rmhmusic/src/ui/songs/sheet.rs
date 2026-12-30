@@ -112,14 +112,12 @@ fn place<'a>(doc: &'a ScoreDoc, layout: &ScoreLayout, measure: usize, top: f64) 
                 .map(|h| {
                     let p = h.pitch;
                     let step = step_of(p.letter, p.octave, clef);
-                    let current = held
-                        .iter()
-                        .rev()
-                        .find(|x| x.0 == p.letter && x.1 == p.octave)
-                        .map(|x| x.2)
-                        .unwrap_or_else(|| {
-                            if key.iter().any(|k| k.0 == p.letter) { if sharp { 1 } else { -1 } } else { 0 }
-                        });
+                    let current =
+                        held.iter().rev().find(|x| x.0 == p.letter && x.1 == p.octave).map(|x| x.2).unwrap_or_else(
+                            || {
+                                if key.iter().any(|k| k.0 == p.letter) { if sharp { 1 } else { -1 } } else { 0 }
+                            },
+                        );
                     let sign = (p.alter != current).then_some(p.alter);
                     held.push((p.letter, p.octave, p.alter));
                     (y_of(step), step, sign)
@@ -536,9 +534,7 @@ impl Playback {
                 }
                 Command::Wake.send(cx);
                 self.blocked = false;
-                let start = from
-                    .and_then(|c| index_of_event(&self.player.timeline, c.measure, c.event))
-                    .unwrap_or(0);
+                let start = from.and_then(|c| index_of_event(&self.player.timeline, c.measure, c.event)).unwrap_or(0);
                 let range = from.filter(|_| self.repeat).and_then(|c| measure_range(&self.player.timeline, c.measure));
                 self.player.set_loop(range);
                 let wait = self.player.play(Some(range.map_or(start, |r| r.0)), cx.now);

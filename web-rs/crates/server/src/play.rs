@@ -47,6 +47,14 @@ pub struct Game {
 struct SubPage {
     path: String,
     head: String,
+    /// React's after all: an address a later `$` one would take (`songs/import` before `songs/$songId`).
+    #[serde(default)]
+    react: bool,
+}
+
+/// The first that fits: a fixed address goes before a `$` one.
+fn address<'a>(pages: &'a [SubPage], path: &str) -> Option<&'a SubPage> {
+    pages.iter().find(|page| fits(&page.path, path)).filter(|page| !page.react)
 }
 
 fn fits(pattern: &str, path: &str) -> bool {
@@ -105,8 +113,7 @@ impl Games {
             if game.pages.is_empty() {
                 return (game.path == path).then_some((game, game.head.as_str()));
             }
-            // The first that fits: a fixed address goes before a `$` one.
-            game.pages.iter().find(|page| fits(&page.path, path)).map(|page| (game, page.head.as_str()))
+            address(&game.pages, path).map(|page| (game, page.head.as_str()))
         })
     }
 
@@ -281,6 +288,14 @@ mod tests {
         let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "/a-game", "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
+    }
+
+    #[test]
+    fn an_address_left_to_react_is_not_taken_by_a_later_pattern() {
+        let page = |path: &str, react| SubPage { path: path.into(), head: String::new(), react };
+        let pages = [page("/a/import", true), page("/a/$id", false)];
+        assert!(address(&pages, "/a/import").is_none());
+        assert!(address(&pages, "/a/x1").is_some_and(|p| p.path == "/a/$id"));
     }
 
     #[test]

@@ -46,15 +46,7 @@ pub fn flag_path(x: f64, y: f64, up: bool) -> String {
 fn mark_path(x: f64, y: f64, right: bool) -> String {
     let f = |n: f64| short((n * 100.0).round() / 100.0).to_string();
     if right {
-        format!(
-            "M {} {} L {} {} L {} {}",
-            f(x - 4.0),
-            f(y),
-            f(x - 1.0),
-            f(y + 3.5),
-            f(x + 4.5),
-            f(y - 4.0)
-        )
+        format!("M {} {} L {} {} L {} {}", f(x - 4.0), f(y), f(x - 1.0), f(y + 3.5), f(x + 4.5), f(y - 4.0))
     } else {
         format!(
             "M {} {} L {} {} M {} {} L {} {}",
