@@ -189,6 +189,7 @@ pub enum Icon {
     UserX,
     Users,
     UsersRound,
+    Video,
     Volume2,
     VolumeX,
     Wallet,
@@ -946,6 +947,10 @@ impl Icon {
             Icon::UsersRound => (
                 r#"lucide lucide-users-round lucide-users-2"#,
                 r#"<path d="M18 21a8 8 0 0 0-16 0"></path><circle cx="10" cy="8" r="5"></circle><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"></path>"#,
+            ),
+            Icon::Video => (
+                r#"lucide lucide-video"#,
+                r#"<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect>"#,
             ),
             Icon::Volume2 => (
                 r#"lucide lucide-volume-2"#,

@@ -33,6 +33,7 @@ mod hubs;
 mod inbox;
 mod legal;
 mod library;
+mod library_playlist;
 mod messages;
 mod museum;
 mod news;
@@ -1407,6 +1408,12 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/talk", asks: Some(talk::asks), draw: talk::part, ..PAGE },
     Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
+    Page {
+        path: "/api/rs/library-playlist/:id",
+        asks: Some(library_playlist::asks),
+        draw: library_playlist::part,
+        ..PAGE
+    },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
