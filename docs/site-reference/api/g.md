@@ -139,7 +139,7 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
-| `/api/group-invites/:code/join` | `POST` | `lib/group-chat/api/group-invites.$code.join.server.ts` |
+| `/api/group-invites/:code/join` | `GET` `POST` | `lib/group-chat/api/group-invites.$code.join.server.ts` |
 
 ## `/api/groupcalls`
 
