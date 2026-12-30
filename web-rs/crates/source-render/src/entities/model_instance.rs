@@ -38,6 +38,7 @@ pub struct ModelInstance {
     pub shares_look: bool,
     pub visible: bool,
     skin: usize,
+    hidden_bones: Vec<usize>,
     groups: HashMap<String, u32>,
     /// Whether the festivizer's parts are shown.
     pub show_festive: bool,
@@ -65,6 +66,7 @@ impl ModelInstance {
             shares_look: false,
             visible: true,
             skin: 0,
+            hidden_bones: Vec::new(),
             groups: HashMap::new(),
             show_festive: true,
             children: Vec::new(),
@@ -144,10 +146,18 @@ impl ModelInstance {
         }
     }
 
+    /// Shrinks a bone to nothing (a decapitated head).
+    pub fn hide_bone(&mut self, bone: usize) {
+        self.hidden_bones.push(bone);
+    }
+
     /// Bone matrices of this model and everything it holds.
     pub fn update_matrices(&mut self) {
         let base = mul(&self.root, &self.frame);
         pose_matrices(&self.asset.order, &self.asset.parents, &self.pos, &self.quat, &base, &mut self.world);
+        for &b in &self.hidden_bones {
+            self.world[b] = super::math::compose(position(&self.world[b]), super::math::QUAT_IDENTITY, [0.001; 3]);
+        }
         self.place_children();
     }
 
