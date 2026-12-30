@@ -213,6 +213,13 @@ pub fn group_call(user: String) -> Loaded<()> {
     Ok(())
 }
 
+/// A post's poll, code snippet, vibe and trade card.
+#[wasm_split(post_extras, fallible)]
+pub fn post_extras() -> Loaded<()> {
+    super::post_extras::attach();
+    Ok(())
+}
+
 /// One post's page: its replies, the reply fields, what is fetched after it.
 #[wasm_split(post_page, fallible)]
 pub fn post_page() -> Loaded<()> {
@@ -504,6 +511,8 @@ pub enum PostAsk {
     History(String),
     /// The reactions to start a card's with, at a point of the window.
     React(web_sys::Element, (i32, i32)),
+    /// A site admin's dialog for a reply, or for a removed post: what, the words it says, and what follows.
+    Moderate(super::post_menu::Subject, String, Box<dyn Fn(&str)>),
 }
 
 #[wasm_split(post_menu, fallible)]
@@ -511,6 +520,7 @@ pub fn post_ask(ask: PostAsk) -> Loaded<()> {
     match ask {
         PostAsk::History(id) => super::post_menu::history(id),
         PostAsk::React(card, at) => super::post_menu::reactions(card, Some(at)),
+        PostAsk::Moderate(subject, words, done) => super::post_menu::moderate(subject, &words, done),
     }
     Ok(())
 }

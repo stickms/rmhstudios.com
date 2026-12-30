@@ -384,7 +384,7 @@ fn view(
             </div>
             {menu(profile, reader)}
             {tabs(profile, tab, &address)}
-            <div class="pass-body">{body(tab, list, achievements, reader, now)}</div>
+            <div class="pass-body">{body(tab, list, achievements, now)}</div>
         </div>
     }
 }
@@ -883,7 +883,7 @@ fn tabs(profile: &Profile, current: Tab, address: &str) -> AnyView {
     .into_any()
 }
 
-fn body(tab: Tab, list: &List, achievements: &Achievements, reader: Option<&str>, now: Moment) -> AnyView {
+fn body(tab: Tab, list: &List, achievements: &Achievements, now: Moment) -> AnyView {
     let t = use_t("feed");
     match tab {
         Tab::Posts | Tab::Likes => {
@@ -903,7 +903,7 @@ fn body(tab: Tab, list: &List, achievements: &Achievements, reader: Option<&str>
                 .into_any(),
                 None => view! { <p class="pass-end">{t.s("reached-the-end", "You've reached the end")}</p> }.into_any(),
             };
-            view! { <div data-rows>{rows(&list.items, reader, now, None)}</div> {end} }.into_any()
+            view! { <div data-rows>{rows(&list.items, now, None)}</div> {end} }.into_any()
         }
         Tab::Achievements => medals(achievements),
         // Filled in by the script, from the part that knows the person's id.
@@ -925,7 +925,7 @@ fn period(at: Moment, now: Moment) -> String {
 }
 
 /// The posts under their headings. `under` is the heading already on the page.
-fn rows(items: &[Post], reader: Option<&str>, now: Moment, under: Option<&str>) -> AnyView {
+fn rows(items: &[Post], now: Moment, under: Option<&str>) -> AnyView {
     let mut heading = under.map(str::to_owned);
     items
         .iter()
@@ -936,10 +936,10 @@ fn rows(items: &[Post], reader: Option<&str>, now: Moment, under: Option<&str>) 
                 heading.clone_from(&said);
             }
             let title = said.filter(|_| new).map(|words| view! { <h2 class="pass-period">{words}</h2> });
-            let card = if post.can_draw(reader, now) {
+            let card = if post.can_draw() {
                 view! { <PostCard post=post now=now /> }.into_any()
             } else {
-                // A widget or a ballot is on the post's own page.
+                // Not a post: it is on a page of its own.
                 let author = post.user.as_ref().map(crate::ui::post::path_of).unwrap_or_default();
                 let to = [&author, "/post/", &segment(&post.id)].concat();
                 view! {
@@ -1003,10 +1003,9 @@ pub fn more(address: &Address, answers: &Answers) -> Option<Drawn> {
     let list: List = answers.found(0)?;
     let badges: Badges = answers.found(1).unwrap_or_default();
     provide_context(Arc::new(badges));
-    let reader = use_user().map(|user| user.id);
     let next = list.next_cursor.clone().filter(|_| list.has_more);
     let view = view! {
-        <div data-rows>{rows(&list.items, reader.as_deref(), now(), address.query("heading"))}</div>
+        <div data-rows>{rows(&list.items, now(), address.query("heading"))}</div>
         {next.map(|cursor| view! { <div data-next=cursor></div> })}
     };
     super::drawn(view)

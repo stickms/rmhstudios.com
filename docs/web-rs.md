@@ -67,21 +67,24 @@ app, `/admin`, `/study`, `/search`, the blog, and the rest of `app/routes/_site/
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
-| Page                      | Left to React                                                                                                                                                                                                   | Decided in                      |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Any                       | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
-| `/c/:slug`                | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |
-| `/communities`            | `?tab=events`, `?tab=spaces`                                                                                                                                                                                    | `communities.rs`                |
-| `/developer`              | A member, whose keys are there                                                                                                                                                                                  | `developer.rs`                  |
-| `/library`                | An admin, `?add`, `?view=reading`                                                                                                                                                                            | `library.rs`                    |
-| `/news/:slug`             | A story written for the site (not from the wire): its Markdown body, with footnotes, glossary, outline, highlights, notes, passage links and the reading ruler                                                    | `news_article.rs`               |
-| `/predictions`            | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                                                                                       | `predictions.rs`                |
-| `/u/:userid`              | `?edit`, `?showcase`, the guestbook, a profile with a showcase or a pet                                                                                                                                         | `profile.rs`                    |
-| `/u/:userid/post/:postid` | A site admin, and a post with an embed, a vibe page, a trade, or a poll whose ballot only React has; a reply that links to a GIF's page                                                                         | `post.rs`, `Post::can_draw`     |
+| Page           | Left to React                                                                                                                                                                                                   | Decided in                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Any            | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
+| `/c/:slug`     | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |
+| `/communities` | `?tab=events`, `?tab=spaces`                                                                                                                                                                                    | `communities.rs`                |
+| `/developer`   | A member, whose keys are there                                                                                                                                                                                  | `developer.rs`                  |
+| `/library`     | An admin, `?add`, `?view=reading`                                                                                                                                                                               | `library.rs`                    |
+| `/news/:slug`  | A story written for the site (not from the wire): its Markdown body, with footnotes, glossary, outline, highlights, notes, passage links and the reading ruler                                                  | `news_article.rs`               |
+| `/predictions` | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                                                                                       | `predictions.rs`                |
+| `/u/:userid`   | `?edit`, `?showcase`, the guestbook, a profile with a showcase or a pet                                                                                                                                         | `profile.rs`                    |
 
-`draw` answers `None` to leave a request to React. In a list, a post that cannot be drawn is left out (Home, the posts
-like this one) or is a link to its own page (a tag, a profile, Explore), so the list stays Rust's. A community is the
-exception: one such post in it leaves the whole page to React.
+`draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
+post): in a list such an item is left out or is a link to its own page, and a community with one is React's.
+
+A post's own page is Rust's for every reader. What a post carries besides its words is asked for and worked on by a part
+of its own (`browser/post_extras.rs`): a vote, a ranked ballot, a code snippet, a vibe and a trade card. A running vibe
+talks to the site through the TypeScript bridge (`components/rmhvibe/feed-widget.ts`, a widget of the island build), and
+a build without its islands shows the vibe's card with a Run that does nothing.
 
 ### What a refused request says
 

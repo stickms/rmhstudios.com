@@ -115,5 +115,7 @@
   "group-chat-admin",
   "group-admins",
   "group-mentions",
-  "group-invites"
+  "group-invites",
+  "rmexchange",
+  "shared"
 ]

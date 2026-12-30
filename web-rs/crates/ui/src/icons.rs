@@ -94,6 +94,7 @@ pub enum Icon {
     Leaf,
     Library,
     Lightbulb,
+    Link,
     Link2,
     ListChecks,
     ListPlus,
@@ -165,6 +166,7 @@ pub enum Icon {
     SlidersHorizontal,
     Smile,
     Sparkles,
+    Square,
     SquarePen,
     Star,
     Sticker,
@@ -568,6 +570,10 @@ impl Icon {
                 r#"lucide lucide-lightbulb"#,
                 r#"<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path>"#,
             ),
+            Icon::Link => (
+                r#"lucide lucide-link"#,
+                r#"<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"></path><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"></path><path d="m9 15 6-6"></path>"#,
+            ),
             Icon::Link2 => (
                 r#"lucide lucide-link-horizontal lucide-link-2"#,
                 r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line>"#,
@@ -851,6 +857,10 @@ impl Icon {
             Icon::Sparkles => (
                 r#"lucide lucide-sparkles lucide-stars"#,
                 r#"<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle>"#,
+            ),
+            Icon::Square => (
+                r#"lucide lucide-square"#,
+                r#"<rect width="18" height="18" x="3" y="3" rx="2"></rect>"#,
             ),
             Icon::SquarePen => (
                 r#"lucide lucide-square-pen lucide-pen-box lucide-edit lucide-pen-square"#,

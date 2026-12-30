@@ -140,8 +140,7 @@ pub(super) fn posts(items: &[Post], now: Moment) -> Option<AnyView> {
 }
 
 fn posts_of(items: &[&Post], now: Moment) -> Option<AnyView> {
-    let reader = use_user().map(|user| user.id);
-    if !items.iter().all(|post| post.can_draw(reader.as_deref(), now)) {
+    if !items.iter().all(|post| post.can_draw()) {
         return None;
     }
     let cards = items.iter().map(|post| view! { <div class="feed-card-cv"><PostCard post=post now=now /></div> });

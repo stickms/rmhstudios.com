@@ -49,6 +49,7 @@ mod out;
 mod overlays;
 mod palette;
 mod post;
+mod post_extras;
 mod post_gif;
 mod post_kinds;
 mod post_links;

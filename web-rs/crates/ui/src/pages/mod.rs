@@ -45,6 +45,7 @@ mod out;
 mod page;
 mod post;
 mod post_history;
+mod post_widgets;
 mod predictions;
 mod predictions_more;
 mod privacy;
@@ -1430,6 +1431,15 @@ pub static PARTS: &[Page] = &[
         ..PAGE
     },
     Page { path: "/api/rs/post-history", asks: Some(post_history::asks), draw: post_history::draw, ..PAGE },
+    Page { path: "/api/rs/post-poll", asks: Some(post_widgets::poll_asks), draw: post_widgets::poll, ..PAGE },
+    Page {
+        path: "/api/rs/post-vibe",
+        asks: Some(post_widgets::vibe_asks),
+        data: Some("vibe-feed"),
+        draw: post_widgets::vibe,
+        ..PAGE
+    },
+    Page { path: "/api/rs/post-trade", asks: Some(post_widgets::trade_asks), draw: post_widgets::trade, ..PAGE },
     Page { path: "/api/rs/post-unlocked", asks: Some(post::unlocked_asks), draw: post::unlocked, ..PAGE },
     Page { path: "/api/rs/post-replies", asks: Some(post::replies_asks), draw: post::replies, ..PAGE },
     Page {
