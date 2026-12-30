@@ -29,8 +29,7 @@ pub fn deal_run(
     rows: &[CardRow],
     now: f64,
 ) -> Vec<Prompt> {
-    let sprint: Vec<&CardRow> =
-        rows.iter().filter(|r| item_family(&r.card_id) == Some(ItemFamily::Sprint)).collect();
+    let sprint: Vec<&CardRow> = rows.iter().filter(|r| item_family(&r.card_id) == Some(ItemFamily::Sprint)).collect();
     if sprint.is_empty() || count == 0 {
         return make_run(level, count, rand, instrument, range);
     }
@@ -58,8 +57,7 @@ pub fn deal_run(
         return base.to_vec();
     }
     let room = count.min((count as f64 * BIAS_SHARE).floor() as usize);
-    let mut chosen: Vec<Prompt> =
-        due_cards(seen, |e| &e.1, now, room).into_iter().map(|(prompt, _)| prompt).collect();
+    let mut chosen: Vec<Prompt> = due_cards(seen, |e| &e.1, now, room).into_iter().map(|(prompt, _)| prompt).collect();
     for p in fresh {
         if chosen.len() >= room {
             break;

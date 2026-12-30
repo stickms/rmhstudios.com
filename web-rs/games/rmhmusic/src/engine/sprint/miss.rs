@@ -4,9 +4,9 @@ use serde::Serialize;
 
 use super::generate::{Note, Prompt};
 use super::levels::Kind;
+use crate::engine::learn::schemas::Instrument;
 use crate::engine::learn::staff::staff_step;
 use crate::engine::learn::staff_card_layout::{BAR_X, CARD_NOTE_X};
-use crate::engine::learn::schemas::Instrument;
 
 const NAMES: [&str; 12] = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 
@@ -89,18 +89,8 @@ pub enum Direction {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum Facts {
-    Note {
-        played: String,
-        wanted: String,
-        steps: i32,
-        direction: Direction,
-        octaves: bool,
-        exact: bool,
-    },
-    Chord {
-        played: Vec<String>,
-        wanted: Vec<String>,
-    },
+    Note { played: String, wanted: String, steps: i32, direction: Direction, octaves: bool, exact: bool },
+    Chord { played: Vec<String>, wanted: Vec<String> },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

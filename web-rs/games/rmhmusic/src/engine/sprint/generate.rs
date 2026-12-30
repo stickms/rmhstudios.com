@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use super::levels::{BAR_NOTES, DAILY_LEVELS, DAILY_PROMPTS_PER_LEVEL, Kind, LevelId, MAX_STEP, MIN_STEP};
 use crate::engine::history::{days_of, key_of};
-use crate::engine::theory::clef::{Clef, clef_step};
 use crate::engine::learn::schemas::{Instrument, VoiceRange};
+use crate::engine::theory::clef::{Clef, clef_step};
 use crate::engine::voice::{voice_reading, written_range};
 
 /// A natural on a line or space (`written`, MIDI) and the accidental printed beside it (-1 flat, +1 sharp).

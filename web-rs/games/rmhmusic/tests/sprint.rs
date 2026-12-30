@@ -76,8 +76,7 @@ fn every_case_is_the_typescripts() {
                 let rows: Vec<CardRow> = read(&c["rows"]);
                 let count = c["count"].as_u64().unwrap() as usize;
                 let now = c["now"].as_f64().unwrap();
-                let prompts =
-                    deal_run(level, count, &mut rand, read(&c["instrument"]), read(&c["range"]), &rows, now);
+                let prompts = deal_run(level, count, &mut rand, read(&c["instrument"]), read(&c["range"]), &rows, now);
                 same(prompts, &c["prompts"], &at);
             }
             "game" => {

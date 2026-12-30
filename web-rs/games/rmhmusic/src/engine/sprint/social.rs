@@ -36,9 +36,9 @@ pub struct SocialBody {
     pub friends: Option<bool>,
 }
 
-/// The viewer's own line (`BoardMe`).
+/// The viewer's own line (`BoardMe`). Read through a flat record: the kit's JSON reads no tagged enum.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(tag = "state", rename_all = "kebab-case")]
+#[serde(tag = "state", rename_all = "kebab-case", try_from = "RawMe")]
 pub enum BoardMe {
     NotPlayed,
     Started,
@@ -46,6 +46,36 @@ pub enum BoardMe {
     Private { rank: u32, total: u32, score: f64 },
     Unranked { reason: Option<String>, score: f64 },
     Hidden { score: f64 },
+}
+
+#[derive(Deserialize)]
+struct RawMe {
+    state: String,
+    #[serde(default)]
+    rank: u32,
+    #[serde(default)]
+    total: u32,
+    #[serde(default)]
+    score: f64,
+    #[serde(default)]
+    reason: Option<String>,
+}
+
+impl TryFrom<RawMe> for BoardMe {
+    type Error = &'static str;
+
+    fn try_from(me: RawMe) -> Result<Self, Self::Error> {
+        let RawMe { state, rank, total, score, reason } = me;
+        Ok(match state.as_str() {
+            "not-played" => BoardMe::NotPlayed,
+            "started" => BoardMe::Started,
+            "ranked" => BoardMe::Ranked { rank, total, score },
+            "private" => BoardMe::Private { rank, total, score },
+            "unranked" => BoardMe::Unranked { reason, score },
+            "hidden" => BoardMe::Hidden { score },
+            _ => return Err("an unknown state"),
+        })
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
@@ -128,7 +158,7 @@ pub struct Friends {
 
 /// The snapshot a link shows (`SharePayload`), version 1.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "lowercase", try_from = "RawPayload")]
 pub enum Payload {
     #[serde(rename_all = "camelCase")]
     Daily {
@@ -154,6 +184,67 @@ pub enum Payload {
         score: f64,
         stars: u8,
     },
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawPayload {
+    v: u32,
+    kind: String,
+    score: f64,
+    stars: u8,
+    #[serde(default)]
+    date: Option<String>,
+    #[serde(default)]
+    right: Option<u32>,
+    #[serde(default)]
+    played: Option<u32>,
+    #[serde(default)]
+    skipped: Option<u32>,
+    #[serde(default)]
+    avg_ms: Option<f64>,
+    #[serde(default)]
+    song_id: Option<String>,
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    composer: Option<String>,
+    #[serde(default)]
+    mode: Option<SongMode>,
+    #[serde(default)]
+    version: Option<String>,
+}
+
+impl TryFrom<RawPayload> for Payload {
+    type Error = &'static str;
+
+    fn try_from(p: RawPayload) -> Result<Self, Self::Error> {
+        let RawPayload { v, score, stars, .. } = p;
+        let missing = "a field is missing";
+        match p.kind.as_str() {
+            "daily" => Ok(Payload::Daily {
+                v,
+                score,
+                stars,
+                date: p.date.ok_or(missing)?,
+                right: p.right,
+                played: p.played.ok_or(missing)?,
+                skipped: p.skipped.ok_or(missing)?,
+                avg_ms: p.avg_ms,
+            }),
+            "song" => Ok(Payload::Song {
+                v,
+                score,
+                stars,
+                song_id: p.song_id.ok_or(missing)?,
+                title: p.title,
+                composer: p.composer,
+                mode: p.mode.ok_or(missing)?,
+                version: p.version.ok_or(missing)?,
+            }),
+            _ => Err("an unknown kind"),
+        }
+    }
 }
 
 /// `dailyPayload` of a run just saved: what the Share dialog previews.

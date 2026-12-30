@@ -7,8 +7,8 @@ use super::generate::{Prompt, prompt_midis};
 use super::levels::{Kind, LevelId, mic_allowed};
 use super::scoring::{PromptResult, Summary, prompt_points, summarize};
 use crate::engine::input::events::{NoteEvent, Source};
-use crate::engine::theory::chords::{is_chord_attempt, pitch_classes};
 use crate::engine::learn::schemas::Instrument;
+use crate::engine::theory::chords::{is_chord_attempt, pitch_classes};
 
 /// `input/chord-window.ts`: from the first note, the time the others have to arrive.
 pub const CHORD_WINDOW_MS: f64 = 600.0;
@@ -342,8 +342,7 @@ impl State {
             // A retry: the prompt's result stays its first attempt's.
             let Some(result) = self.run.results.last().cloned() else { return };
             let misses = Some(misses + u32::from(!correct));
-            self.stage =
-                Stage::Feedback(Feedback { index, result, played, octave_off, right: Some(correct), misses });
+            self.stage = Stage::Feedback(Feedback { index, result, played, octave_off, right: Some(correct), misses });
             return;
         }
         let ms = (at - shown_at).max(0.0);
