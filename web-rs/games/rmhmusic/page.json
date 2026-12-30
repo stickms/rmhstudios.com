@@ -1,0 +1,8 @@
+{
+  "app": { "path": "/rmhmusic", "namespaces": ["c-rmhmusic", "c-ui"] },
+  "members": true,
+  "pages": [{ "path": "/rmhmusic/tuner", "noindex": "RMHMusic Tuner" }],
+  "ground": "var(--play-ground, #f6f0e1)",
+  "ink": "var(--play-ink, #1a2747)",
+  "fonts": ["IMFellEnglish-Regular", "neue-montreal-latin-400-normal"]
+}

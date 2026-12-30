@@ -6,3 +6,5 @@
 pub mod device;
 pub mod engine;
 pub mod ui;
+
+kit::page!(ui::App);
