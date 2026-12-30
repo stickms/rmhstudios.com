@@ -1,6 +1,5 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { ADSENSE_CLIENT_ID, slotIdFor } from '@/lib/ads/adsense';
 import { getNewsArticlePageApi } from '@/lib/news-wire/news-wire.contract';
 import { loadNewsArticle } from '@/lib/news-wire/article-page.server';
 
@@ -28,8 +27,6 @@ export const route = apiRoute('/api/news/article/$slug', {
         story,
         related: article.related,
         discussion: article.discussion,
-        // The ad unit needs the app, so a build that sells the space leaves the page to React.
-        ads: ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== '',
       };
     },
   ),

@@ -22,8 +22,6 @@ export interface NewsArticlePage {
   story: StoryRef | null;
   related: NewsFrontItem[];
   discussion: NewsDiscussionState;
-  /** The page has an ad unit to draw. */
-  ads: boolean;
 }
 
 /**

@@ -26,7 +26,6 @@ struct Article {
     story: Option<StoryRef>,
     related: Vec<Story>,
     discussion: Discussion,
-    ads: bool,
 }
 
 #[derive(Deserialize)]
@@ -57,11 +56,8 @@ pub fn asks(address: &Address) -> Vec<String> {
 }
 
 pub fn article(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // A 404 (no such story, or one React draws) and a build with an ad unit both go to React.
+    // A 404 (no such story, or one written for the site, whose body and reading tools are React's) goes to React.
     let article: Article = answers.found(0)?;
-    if article.ads {
-        return None;
-    }
     let slug = address.param("slug");
     let described = article
         .summary
