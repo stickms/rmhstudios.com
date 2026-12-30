@@ -51,6 +51,7 @@ mod photo;
 mod pile_on;
 mod post;
 mod post_history;
+mod practice;
 mod predictions;
 mod privacy;
 mod profile;
@@ -1269,6 +1270,18 @@ pub static PAGES: &[Page] = &[
         member_asks: Some(study::stats_asks),
         draw: study::stats,
         early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId/practice",
+        route: "/_site/study/$deckId_/practice",
+        sheet: Some(include_str!("../../sheets/practice.css")),
+        title: "Practice test | RMH Studios",
+        description: "A practice test made from one of your flashcard decks.",
+        script: true,
+        parts: &["practice"],
+        asks: Some(practice::asks),
+        draw: practice::draw,
         ..PAGE
     },
     Page {

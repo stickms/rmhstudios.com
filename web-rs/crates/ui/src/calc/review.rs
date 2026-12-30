@@ -248,7 +248,7 @@ fn words(class: &str, text: &str, sized: &str, inner: &str) -> String {
     [r#"<p class=""#, class, r#"" dir="auto" data-size=""#, size(sized), r#"">"#, inner, "</p>"].concat()
 }
 
-fn picture(picture: Option<&Picture>) -> String {
+pub fn picture(picture: Option<&Picture>) -> String {
     let Some(picture) = picture else { return String::new() };
     let alt = esc(picture.alt.as_deref().unwrap_or_default());
     [
@@ -261,7 +261,7 @@ fn picture(picture: Option<&Picture>) -> String {
     .concat()
 }
 
-fn sound(sound: Option<&Sound>, back: bool) -> String {
+pub fn sound(sound: Option<&Sound>, back: bool) -> String {
     let Some(sound) = sound else { return String::new() };
     let t = use_t("card-sound");
     let (play, stop, side) = if back {
@@ -354,12 +354,9 @@ pub fn face(card: &Card) -> String {
     .concat()
 }
 
-fn occlusion(card: &Card, hidden: &Occlusion, image: &Picture) -> (String, String) {
+/// A picture with its masks, the one asked for marked, and which part is covered for a screen reader.
+pub fn masked(hidden: &Occlusion, image: &Picture) -> String {
     let t = use_t("occlusion-cards");
-    let prompt = match card.front.trim() {
-        "" => t.s("default-prompt", "Name the covered part"),
-        _ => &card.front,
-    };
     let at = hidden.masks.iter().position(|m| m.id == hidden.target_id);
     let mut masks = String::new();
     for mask in &hidden.masks {
@@ -390,21 +387,28 @@ fn occlusion(card: &Card, hidden: &Occlusion, image: &Picture) -> (String, Strin
         "Covered part {{n}} of {{of}}",
         &[("n", &at.map_or(0, |i| i + 1)), ("of", &hidden.masks.len())],
     );
-    let front = [
-        words("rv-words", prompt, prompt, &esc(prompt)),
-        [
-            r#"<div class="rv-occlusion"><img src=""#,
-            &esc(&image.url),
-            r#"" alt=""#,
-            &esc(image.alt.as_deref().unwrap_or_default()),
-            r#"" decoding="async">"#,
-            &masks,
-            "</div>",
-        ]
-        .concat(),
-        [r#"<p class="sr-only">"#, &esc(&place), "</p>"].concat(),
+    [
+        r#"<div class="rv-occlusion"><img src=""#,
+        &esc(&image.url),
+        r#"" alt=""#,
+        &esc(image.alt.as_deref().unwrap_or_default()),
+        r#"" decoding="async">"#,
+        &masks,
+        r#"</div><p class="sr-only">"#,
+        &esc(&place),
+        "</p>",
     ]
-    .concat();
+    .concat()
+}
+
+fn occlusion(card: &Card, hidden: &Occlusion, image: &Picture) -> (String, String) {
+    let t = use_t("occlusion-cards");
+    let prompt = match card.front.trim() {
+        "" => t.s("default-prompt", "Name the covered part"),
+        _ => &card.front,
+    };
+    let at = hidden.masks.iter().position(|m| m.id == hidden.target_id);
+    let front = [words("rv-words", prompt, prompt, &esc(prompt)), masked(hidden, image)].concat();
     let mut back = String::new();
     if let Some(label) = at.and_then(|i| hidden.masks[i].label.as_deref()) {
         let said =

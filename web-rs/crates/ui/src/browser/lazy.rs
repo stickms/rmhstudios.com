@@ -628,3 +628,10 @@ pub fn review() -> Loaded<()> {
     super::review::attach();
     Ok(())
 }
+
+/// The practice test of a deck.
+#[wasm_split(practice, fallible)]
+pub fn practice() -> Loaded<()> {
+    super::practice::attach();
+    Ok(())
+}

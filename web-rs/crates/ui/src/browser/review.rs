@@ -852,7 +852,7 @@ fn speak(page: &Rc<Page>) {
 
 // ─── Dialogs ────────────────────────────────────────────────────────────
 
-fn zoom(button: &Element) {
+pub(super) fn zoom(button: &Element) {
     let Some(image) = find::<Element>(button, "img") else { return };
     let (src, alt) = (attr(&image, "src"), attr(&image, "alt"));
     let body = [

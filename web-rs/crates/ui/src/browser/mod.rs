@@ -63,6 +63,7 @@ mod post_menu;
 mod post_page;
 mod post_polls;
 mod post_unlock;
+mod practice;
 mod predictions;
 mod profile;
 mod profile_dialogs;
@@ -291,6 +292,9 @@ fn parts() {
     }
     if has("[data-study]") {
         fetch(lazy::study());
+    }
+    if has("[data-practice]") {
+        fetch(lazy::practice());
     }
     if has("[data-review]") {
         fetch(lazy::review());
