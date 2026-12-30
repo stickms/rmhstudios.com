@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use serde::Deserialize;
+use site_api::{Api, Build, Security};
 use site_ui::dates::DayWords;
 use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
 use site_ui::pages::Answer;
@@ -52,6 +53,9 @@ pub struct Bridge {
     /// What the API's codes say (`lib/errors/codes.ts`).
     #[serde(default)]
     pub refusals: HashMap<String, crate::refusal::Refusal>,
+    /// What the API needs of the build. Taken once.
+    #[serde(default)]
+    api: Option<Build>,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
@@ -178,6 +182,16 @@ impl Bridge {
         Ok(Box::leak(Box::new(bridge)))
     }
 
+    pub fn open_api(&self) -> Result<Api, String> {
+        let build = self.api.clone().ok_or("the build says nothing for it")?;
+        let security = Security {
+            enforced: self.csp.enforced.clone(),
+            report_only: self.csp.report_only.clone(),
+            reporting_endpoints: self.csp.reporting_endpoints.clone(),
+        };
+        Api::open(Build { prepaint: self.prepaint.config.clone(), ..build }, &security)
+    }
+
     pub fn sheet(&self, css: &'static str) -> &str {
         self.sheets.get(css).map_or(css, String::as_str)
     }
@@ -249,6 +263,7 @@ pub fn for_tests() -> &'static Bridge {
             reporting_endpoints: "csp=\"/api/csp-report\"".into(),
         },
         ads: false,
+        api: None,
         hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
         idle: Some("/islands/idle.js".into()),
         planet: Some("/islands/planet.js".into()),

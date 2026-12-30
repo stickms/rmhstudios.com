@@ -10,6 +10,7 @@ name = "rmh-web"
 path = "src/main.rs"
 
 [dependencies]
+site-api = { path = "../api" }
 site-ui = { path = "../ui" }
 site-ladder = { path = "../ladder" }
 site-homes = { path = "../homes" }
