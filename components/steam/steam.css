@@ -832,6 +832,10 @@ html[dir='rtl'] .stm-shelf-head::after {
   width: 18px;
   height: 18px;
 }
+/* The box on the store page says it in its heading. It still names the three for a screen reader. */
+.stm-buy .stm-downloads-word {
+  display: none;
+}
 .stm-btn-get {
   min-height: 46px;
   padding: 0 24px;
@@ -849,8 +853,8 @@ html[dir='rtl'] .stm-shelf-head::after {
     width: 100%;
     margin: 0;
   }
-  .stm-btn-get {
-    flex: 1;
+  .stm-downloads .stm-btn-get {
+    flex: 1 1 0;
     padding: 0 8px;
   }
 }
