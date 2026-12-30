@@ -57,6 +57,37 @@ mod page {
         let _ = Reflect::set(&outer, &"scrollTop".into(), &(to - 8.0).min(most).max(0.0).into());
     }
 
+    /// Whether the keyboard is on a tab.
+    pub fn on_tab() -> bool {
+        get(&document(), "activeElement").is_object()
+            && call(&get(&document(), "activeElement"), "getAttribute", &[&"role".into()]).as_string().as_deref()
+                == Some("tab")
+    }
+
+    /// Moves the keyboard from its tab by an arrow, Home or End. Says what a press of the tab it arrived on does.
+    pub fn move_tab(key: &str) -> Option<String> {
+        let here = get(&document(), "activeElement");
+        let list = call(&here, "closest", &[&"[role=tablist]".into()]);
+        if list.is_null() || list.is_undefined() {
+            return None;
+        }
+        let tabs = call(&list, "querySelectorAll", &[&"[role=tab]:not([disabled])".into()]);
+        let count = get(&tabs, "length").as_f64().unwrap_or(0.0) as u32;
+        let tab = |i: u32| Reflect::get_u32(&tabs, i).unwrap_or(JsValue::UNDEFINED);
+        let at = (0..count).find(|&i| tab(i) == here)?;
+        let next = match key {
+            "ArrowRight" | "ArrowDown" => (at + 1) % count,
+            "ArrowLeft" | "ArrowUp" => (at + count - 1) % count,
+            "Home" => 0,
+            _ => count - 1,
+        };
+        if next == at {
+            return None;
+        }
+        call(&tab(next), "focus", &[]);
+        call(&tab(next), "getAttribute", &[&"data-do".into()]).as_string()
+    }
+
     pub fn width(selector: &str) -> Option<f64> {
         get(&find(selector), "clientWidth").as_f64()
     }
@@ -71,6 +102,12 @@ mod page {
         true
     }
     pub fn paint(_: bool) {}
+    pub fn on_tab() -> bool {
+        false
+    }
+    pub fn move_tab(_: &str) -> Option<String> {
+        None
+    }
     pub fn scroll_to(_: &str, _: &str) {}
     pub fn width(_: &str) -> Option<f64> {
         None

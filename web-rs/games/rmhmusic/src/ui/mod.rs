@@ -20,6 +20,7 @@ pub mod keyboard;
 pub mod learner;
 pub mod lessons;
 pub mod shell;
+pub mod sound;
 pub mod social;
 pub mod songs;
 pub mod sprint;
@@ -40,8 +41,11 @@ pub enum Msg {
     Device(Live),
     Learner(learner::Msg),
     Input(input::Msg),
+    Sound(sound::Msg),
     Keys(keyboard::Msg),
     Mode,
+    /// An arrow, Home or End pressed on a tab.
+    Arrow(String),
     Tuner(tuner::Msg),
     Home(home::Msg),
     Lessons(lessons::Msg),
@@ -103,6 +107,7 @@ pub struct Shared {
     pub learner: learner::Learner,
     pub devices: devices::Devices,
     pub setup: input::Setup,
+    pub sound: sound::Choosing,
     pub keys: keyboard::Keys,
     pub dark: bool,
 }
@@ -140,6 +145,7 @@ impl App {
         let Some(event) = Event::of(live) else { return };
         self.shared.devices.heard(&event);
         input::heard(&mut self.shared, &event, cx);
+        sound::heard(&mut self.shared, &event, cx);
         self.screen.heard(&event, &mut self.shared, cx);
     }
 
@@ -195,7 +201,13 @@ impl Game for App {
                 }
             }
             Msg::Input(msg) => input::update(&mut self.shared, msg, cx),
+            Msg::Sound(msg) => sound::update(&mut self.shared, msg, cx),
             Msg::Keys(msg) => self.shared.keys.update(msg, cx),
+            Msg::Arrow(key) => {
+                if let Some(picked) = env::move_tab(&key).and_then(|msg| kit::json::read::<Msg>(&msg)) {
+                    self.update(picked, cx);
+                }
+            }
             Msg::Mode => {
                 self.shared.dark = !self.shared.dark;
                 cx.store_json(MODE_KEY, &Mode { dark: self.shared.dark });
@@ -211,9 +223,16 @@ impl Game for App {
     }
 
     fn key(&self, key: &Key) -> Option<Msg> {
+        if self.shared.sound.open {
+            return sound::key(key);
+        }
         if key.dialog && key.key == "Escape" {
             // A screen's own dialog first; else the setup dialog.
             return self.screen.key(key).or(Some(Msg::Input(input::Msg::Close)));
+        }
+        let moves = matches!(key.key.as_str(), "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End");
+        if moves && env::on_tab() {
+            return Some(Msg::Arrow(key.key.clone()));
         }
         self.screen.key(key)
     }
