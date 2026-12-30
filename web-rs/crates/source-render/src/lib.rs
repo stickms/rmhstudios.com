@@ -3,8 +3,13 @@
 
 pub mod camera;
 pub mod coords;
+pub mod geometry;
+pub mod lighting;
+pub mod lightmap;
+pub mod manifest;
 pub mod matrix;
 pub mod model_axes;
+pub mod entities;
 pub mod particles;
 pub mod scene;
 
