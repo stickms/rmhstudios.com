@@ -1,7 +1,9 @@
 {
   "back-to-groups": "Tus grupos",
   "code-name": "Enlace de invitación que termina en {{tail}}",
+  "copied": "Enlace copiado",
   "copy": "Copiar",
+  "copy-name": "Copiar enlace que termina en {{tail}}",
   "could-not-create": "No se pudo crear el enlace",
   "could-not-revoke": "No se pudo revocar el enlace",
   "create-heading": "Crear enlace",
@@ -30,6 +32,8 @@
   "never-expires": "Nunca caduca",
   "open-group": "Abrir el grupo",
   "open-invite-links": "Enlaces de invitación",
+  "page-description": "Una invitación a un chat grupal en RMH Studios.",
+  "page-title": "Invitación a grupo",
   "revoke": "Revocar",
   "revoke-confirm": "¿Revocar este enlace?",
   "revoke-confirm-description": "Nadie nuevo podrá unirse con él. Las personas que ya se unieron permanecen en el grupo.",

@@ -24,6 +24,7 @@
   "sidebar-group-name": "Name of {{group}}",
   "sidebar-group-remove": "Remove {{group}} (its places move to the group beside it)",
   "sidebar-group-untitled": "Group {{n}}",
+  "sidebar-kept": "Saved on this device.",
   "sidebar-out-empty": "Everything is in the sidebar. Drag a place here to take it out.",
   "sidebar-out-heading": "Not in the sidebar",
   "sidebar-places-desc": "The places listed under Feed, Explore, Games and Inbox in the sidebar on wide screens. Put them in your order, or hide the ones you don’t use.",
@@ -32,7 +33,10 @@
   "sidebar-said-group": "{{group}} is group {{n}}.",
   "sidebar-said-out": "{{name}} is out of the sidebar.",
   "sidebar-said-place": "{{name}} is in {{group}}, place {{n}}.",
+  "sidebar-save-failed": "Could not save your sidebar, so it was put back.",
+  "sidebar-saved": "Saved.",
   "sidebar-wide-only": "Used on wide screens only.",
   "unpin": "Unpin {{name}}",
+  "unpin-word": "Unpin",
   "your-widgets": "Your widgets"
 }

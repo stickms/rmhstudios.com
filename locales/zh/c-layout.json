@@ -24,6 +24,7 @@
   "sidebar-group-name": "{{group}} 的名称",
   "sidebar-group-remove": "移除 {{group}}（其中的地点会移到相邻分组）",
   "sidebar-group-untitled": "分组 {{n}}",
+  "sidebar-kept": "已保存在此设备上。",
   "sidebar-out-empty": "所有内容都在侧边栏中。将地点拖到这里即可移出。",
   "sidebar-out-heading": "不在侧边栏中",
   "sidebar-places-desc": "宽屏下侧边栏中列在 Feed、Explore、Games 和 Inbox 下的地点。按你的顺序排列，或隐藏不用的地点。",
@@ -32,7 +33,10 @@
   "sidebar-said-group": "{{group}} 是分组 {{n}}。",
   "sidebar-said-out": "{{name}} 已移出侧边栏。",
   "sidebar-said-place": "{{name}} 位于 {{group}}，第 {{n}} 个地点。",
+  "sidebar-save-failed": "无法保存你的侧边栏，因此已恢复原状。",
+  "sidebar-saved": "已保存。",
   "sidebar-wide-only": "仅在宽屏上使用。",
   "unpin": "取消固定 {{name}}",
+  "unpin-word": "取消置顶",
   "your-widgets": "你的小组件"
 }

@@ -24,6 +24,7 @@
   "sidebar-group-name": "Nome de {{group}}",
   "sidebar-group-remove": "Remover {{group}} (seus lugares vão para o grupo ao lado)",
   "sidebar-group-untitled": "Grupo {{n}}",
+  "sidebar-kept": "Salvo neste dispositivo.",
   "sidebar-out-empty": "Tudo está na barra lateral. Arraste um lugar para cá para tirá-lo.",
   "sidebar-out-heading": "Fora da barra lateral",
   "sidebar-places-desc": "Os lugares listados em Feed, Explorar, Jogos e Caixa de entrada na barra lateral em telas largas. Coloque-os na sua ordem ou oculte os que você não usa.",
@@ -32,7 +33,10 @@
   "sidebar-said-group": "{{group}} é o grupo {{n}}.",
   "sidebar-said-out": "{{name}} está fora da barra lateral.",
   "sidebar-said-place": "{{name}} está em {{group}}, lugar {{n}}.",
+  "sidebar-save-failed": "Não foi possível salvar sua barra lateral, então ela foi restaurada.",
+  "sidebar-saved": "Salvo.",
   "sidebar-wide-only": "Usado apenas em telas largas.",
   "unpin": "Desafixar {{name}}",
+  "unpin-word": "Desafixar",
   "your-widgets": "Seus widgets"
 }

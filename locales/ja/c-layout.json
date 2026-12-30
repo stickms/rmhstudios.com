@@ -24,6 +24,7 @@
   "sidebar-group-name": "{{group}}の名前",
   "sidebar-group-remove": "{{group}}を削除（その場所は隣のグループに移動します）",
   "sidebar-group-untitled": "グループ{{n}}",
+  "sidebar-kept": "このデバイスに保存されました。",
   "sidebar-out-empty": "すべてサイドバーにあります。場所をここにドラッグすると外せます。",
   "sidebar-out-heading": "サイドバーにないもの",
   "sidebar-places-desc": "ワイド画面のサイドバーで、フィード、探索、ゲーム、受信箱の下に表示される場所です。お好みの順に並べたり、使わないものを非表示にしたりできます。",
@@ -32,7 +33,10 @@
   "sidebar-said-group": "{{group}}はグループ{{n}}です。",
   "sidebar-said-out": "{{name}}はサイドバーから外れました。",
   "sidebar-said-place": "{{name}}は{{group}}の場所{{n}}にあります。",
+  "sidebar-save-failed": "サイドバーを保存できなかったため、元に戻しました。",
+  "sidebar-saved": "保存しました。",
   "sidebar-wide-only": "ワイド画面でのみ使用されます。",
   "unpin": "{{name}}のピンを外す",
+  "unpin-word": "ピン留めを解除",
   "your-widgets": "あなたのウィジェット"
 }

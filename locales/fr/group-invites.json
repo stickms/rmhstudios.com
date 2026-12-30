@@ -1,7 +1,9 @@
 {
   "back-to-groups": "Vos groupes",
   "code-name": "Lien d'invitation se terminant par {{tail}}",
+  "copied": "Lien copié",
   "copy": "Copier",
+  "copy-name": "Copier le lien se terminant par {{tail}}",
   "could-not-create": "Impossible de créer le lien",
   "could-not-revoke": "Impossible de révoquer le lien",
   "create-heading": "Créer un lien",
@@ -30,6 +32,8 @@
   "never-expires": "N'expire jamais",
   "open-group": "Ouvrir le groupe",
   "open-invite-links": "Liens d'invitation",
+  "page-description": "Une invitation à un groupe de discussion sur RMH Studios.",
+  "page-title": "Invitation de groupe",
   "revoke": "Révoquer",
   "revoke-confirm": "Révoquer ce lien ?",
   "revoke-confirm-description": "Personne de nouveau ne pourra rejoindre le groupe avec ce lien. Les personnes déjà membres restent dans le groupe.",

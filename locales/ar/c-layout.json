@@ -24,6 +24,7 @@
   "sidebar-group-name": "اسم {{group}}",
   "sidebar-group-remove": "إزالة {{group}} (تنتقل أماكنها إلى المجموعة المجاورة)",
   "sidebar-group-untitled": "المجموعة {{n}}",
+  "sidebar-kept": "تم الحفظ على هذا الجهاز.",
   "sidebar-out-empty": "كل شيء في الشريط الجانبي. اسحب مكانًا إلى هنا لإخراجه.",
   "sidebar-out-heading": "ليس في الشريط الجانبي",
   "sidebar-places-desc": "الأماكن المدرجة تحت التغذية والاستكشاف والألعاب والبريد الوارد في الشريط الجانبي على الشاشات العريضة. رتّبها كما تريد، أو أخفِ ما لا تستخدمه.",
@@ -32,7 +33,10 @@
   "sidebar-said-group": "{{group}} هي المجموعة {{n}}.",
   "sidebar-said-out": "{{name}} خارج الشريط الجانبي.",
   "sidebar-said-place": "{{name}} في {{group}}، المكان {{n}}.",
+  "sidebar-save-failed": "تعذّر حفظ الشريط الجانبي، لذا تمت إعادته.",
+  "sidebar-saved": "تم الحفظ.",
   "sidebar-wide-only": "يُستخدم على الشاشات العريضة فقط.",
   "unpin": "إلغاء تثبيت {{name}}",
+  "unpin-word": "إلغاء التثبيت",
   "your-widgets": "عناصر واجهتك"
 }

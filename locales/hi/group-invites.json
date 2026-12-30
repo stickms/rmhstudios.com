@@ -1,7 +1,9 @@
 {
   "back-to-groups": "आपके समूह",
   "code-name": "आमंत्रण लिंक जिसका अंत {{tail}} है",
+  "copied": "लिंक कॉपी किया गया",
   "copy": "कॉपी करें",
+  "copy-name": "लिंक कॉपी करें जो {{tail}} पर खत्म होता है",
   "could-not-create": "लिंक नहीं बनाया जा सका",
   "could-not-revoke": "लिंक रद्द नहीं किया जा सका",
   "create-heading": "लिंक बनाएँ",
@@ -27,6 +29,8 @@
   "never-expires": "कभी समाप्त नहीं होता",
   "open-group": "समूह खोलें",
   "open-invite-links": "आमंत्रण लिंक",
+  "page-description": "RMH Studios पर एक ग्रुप चैट का निमंत्रण।",
+  "page-title": "ग्रुप आमंत्रण",
   "revoke": "रद्द करें",
   "revoke-confirm": "यह लिंक रद्द करें?",
   "revoke-confirm-description": "इससे कोई नया व्यक्ति शामिल नहीं हो सकेगा। जो लोग पहले से शामिल हैं, वे समूह में बने रहेंगे।",

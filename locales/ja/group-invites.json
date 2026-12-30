@@ -1,7 +1,9 @@
 {
   "back-to-groups": "あなたのグループ",
   "code-name": "末尾が{{tail}}の招待リンク",
+  "copied": "リンクをコピーしました",
   "copy": "コピー",
+  "copy-name": "{{tail}}で終わるリンクをコピー",
   "could-not-create": "リンクを作成できませんでした",
   "could-not-revoke": "リンクを取り消せませんでした",
   "create-heading": "リンクを作成",
@@ -24,6 +26,8 @@
   "never-expires": "無期限",
   "open-group": "グループを開く",
   "open-invite-links": "招待リンク",
+  "page-description": "RMH Studiosのグループチャットへの招待です。",
+  "page-title": "グループ招待",
   "revoke": "取り消す",
   "revoke-confirm": "このリンクを取り消しますか？",
   "revoke-confirm-description": "このリンクでは新しい人は参加できなくなります。すでに参加した人はグループに残ります。",

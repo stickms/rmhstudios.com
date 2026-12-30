@@ -1,7 +1,9 @@
 {
   "back-to-groups": "Your groups",
   "code-name": "Invite link ending {{tail}}",
+  "copied": "Link copied",
   "copy": "Copy",
+  "copy-name": "Copy link ending {{tail}}",
   "could-not-create": "Could not create the link",
   "could-not-revoke": "Could not revoke the link",
   "create-heading": "Create link",
@@ -30,6 +32,8 @@
   "never-expires": "Never expires",
   "open-group": "Open the group",
   "open-invite-links": "Invite links",
+  "page-description": "An invitation to a group chat on RMH Studios.",
+  "page-title": "Group invite",
   "revoke": "Revoke",
   "revoke-confirm": "Revoke this link?",
   "revoke-confirm-description": "Nobody new can join with it. People who already joined stay in the group.",

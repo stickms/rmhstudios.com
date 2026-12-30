@@ -1,7 +1,9 @@
 {
   "back-to-groups": "你的群组",
   "code-name": "邀请链接结尾为 {{tail}}",
+  "copied": "链接已复制",
   "copy": "复制",
+  "copy-name": "复制以 {{tail}} 结尾的链接",
   "could-not-create": "无法创建链接",
   "could-not-revoke": "无法撤销链接",
   "create-heading": "创建链接",
@@ -24,6 +26,8 @@
   "never-expires": "永不过期",
   "open-group": "打开群组",
   "open-invite-links": "邀请链接",
+  "page-description": "RMH Studios 上的群聊邀请。",
+  "page-title": "群组邀请",
   "revoke": "撤销",
   "revoke-confirm": "撤销此链接？",
   "revoke-confirm-description": "其他人将无法再通过它加入。已加入的人仍留在群组中。",

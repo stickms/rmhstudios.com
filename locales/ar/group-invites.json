@@ -1,7 +1,9 @@
 {
   "back-to-groups": "مجموعاتك",
   "code-name": "رابط الدعوة المنتهي بـ {{tail}}",
+  "copied": "تم نسخ الرابط",
   "copy": "نسخ",
+  "copy-name": "نسخ الرابط المنتهي بـ {{tail}}",
   "could-not-create": "تعذّر إنشاء الرابط",
   "could-not-revoke": "تعذّر إلغاء الرابط",
   "create-heading": "إنشاء رابط",
@@ -39,6 +41,8 @@
   "never-expires": "لا تنتهي أبدًا",
   "open-group": "افتح المجموعة",
   "open-invite-links": "روابط الدعوة",
+  "page-description": "دعوة إلى محادثة جماعية على RMH Studios.",
+  "page-title": "دعوة جماعية",
   "revoke": "إلغاء",
   "revoke-confirm": "هل تريد إلغاء هذا الرابط؟",
   "revoke-confirm-description": "لن يتمكن أي شخص جديد من الانضمام عبره. يبقى الأشخاص الذين انضموا بالفعل في المجموعة.",

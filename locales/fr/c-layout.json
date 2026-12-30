@@ -24,6 +24,7 @@
   "sidebar-group-name": "Nom de {{group}}",
   "sidebar-group-remove": "Supprimer {{group}} (ses lieux passent dans le groupe voisin)",
   "sidebar-group-untitled": "Groupe {{n}}",
+  "sidebar-kept": "Enregistré sur cet appareil.",
   "sidebar-out-empty": "Tout est dans la barre latérale. Faites glisser un lieu ici pour l’en retirer.",
   "sidebar-out-heading": "Hors de la barre latérale",
   "sidebar-places-desc": "Les lieux listés sous Feed, Explore, Games et Inbox dans la barre latérale sur les grands écrans. Classez-les dans l’ordre de votre choix ou masquez ceux que vous n’utilisez pas.",
@@ -32,7 +33,10 @@
   "sidebar-said-group": "{{group}} est le groupe {{n}}.",
   "sidebar-said-out": "{{name}} est hors de la barre latérale.",
   "sidebar-said-place": "{{name}} est dans {{group}}, lieu {{n}}.",
+  "sidebar-save-failed": "Impossible d'enregistrer votre barre latérale, elle a donc été rétablie.",
+  "sidebar-saved": "Enregistré.",
   "sidebar-wide-only": "Utilisé uniquement sur les grands écrans.",
   "unpin": "Désépingler {{name}}",
+  "unpin-word": "Désépingler",
   "your-widgets": "Vos widgets"
 }
