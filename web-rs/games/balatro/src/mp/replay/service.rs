@@ -391,11 +391,8 @@ impl ReplayService {
                     service.bridge.send(&J2L::Toast { key: key.to_owned(), vars: None });
                 };
                 let Some(rec) = rec else { return toast("rmh_mp_replay_missing") };
-                let who = if rec.logs.contains_key(&rec.me) {
-                    Some(rec.me.clone())
-                } else {
-                    rec.logs.keys().next().cloned()
-                };
+                let who =
+                    if rec.logs.contains_key(&rec.me) { Some(rec.me.clone()) } else { rec.logs.keys().next().cloned() };
                 let Some(who) = who else { return };
                 let rec = Rc::new(rec);
                 service.feed_open(rec.clone(), &who);

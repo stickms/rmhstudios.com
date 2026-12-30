@@ -1,6 +1,9 @@
 //! Keeps the session's hub emits in the order the player acted (`lobby/hub-gate.ts`): a host's deliberate leave is sent
 //! late, so what the player does meanwhile waits for it.
 
+// Callbacks are spelled out where they are taken.
+#![allow(clippy::type_complexity)]
+
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::{Rc, Weak};

@@ -12,6 +12,7 @@ pub mod rng;
 pub mod schema;
 mod schema_gen;
 pub mod seams;
+pub mod session;
 pub mod types;
 pub mod value;
 pub mod wire;

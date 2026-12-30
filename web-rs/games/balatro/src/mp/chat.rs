@@ -59,8 +59,7 @@ impl Chat {
         self_id: Option<&str>,
         bits: Option<&[u8]>,
     ) -> Option<ChatLine> {
-        if !system
-            && (Some(from) == self_id || !self.enabled || self.is_muted(from) || !self.incoming.take(from, 1.0))
+        if !system && (Some(from) == self_id || !self.enabled || self.is_muted(from) || !self.incoming.take(from, 1.0))
         {
             return None;
         }

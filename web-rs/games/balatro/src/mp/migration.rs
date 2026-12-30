@@ -40,6 +40,7 @@ pub fn takeover_checkpoint(
         team_lives: cache.team_lives,
         pairing: cache.pairing,
         forfeited: cache.forfeited,
+        ..Default::default()
     };
     (ref_rebuild(match_, info), true)
 }

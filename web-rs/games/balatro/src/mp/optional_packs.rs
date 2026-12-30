@@ -1,5 +1,8 @@
 //! Art a ruleset needs beyond the multiplayer pack (`mp/optional-packs.ts`); the fetch and the mount are injected.
 
+// Callbacks are spelled out where they are taken.
+#![allow(clippy::type_complexity)]
+
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 

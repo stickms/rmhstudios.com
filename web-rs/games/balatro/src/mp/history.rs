@@ -73,8 +73,7 @@ fn non_neg(v: Option<&Value>) -> u64 {
 }
 
 fn is_day(d: &str) -> bool {
-    d.len() == 10
-        && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() })
+    d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() })
 }
 
 fn load(kv: Option<&dyn KeyValue>) -> Stored {

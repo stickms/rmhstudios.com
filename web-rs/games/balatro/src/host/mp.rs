@@ -1,5 +1,4 @@
-//! What the page needs of multiplayer's session and mailbox. [`open`] is where `crate::mp` is joined on: until then
-//! there is none, and the game says nothing of it beyond its own menu.
+//! What the page needs of multiplayer's session and mailbox. [`open`] joins `crate::mp` on (`super::mp_session`).
 
 use std::rc::Rc;
 
@@ -54,6 +53,5 @@ pub trait Link {
 /// Makes the mailbox (`crate::mp::bridge`, over `host.fs`, `host.on_move` and `host.on_delete`, or polling when
 /// `!host.tracking`) from what the stub hands over, and hears it.
 pub fn open(host: Rc<MpHost>, handover: Handover, seen: Rc<dyn Fn(Seen)>) -> Option<Rc<dyn Link>> {
-    let _ = (host, handover, seen);
-    None
+    super::mp_session::open(host, handover, seen)
 }

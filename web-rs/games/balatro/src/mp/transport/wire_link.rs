@@ -1,6 +1,9 @@
 //! One host and member link speaking the wire (`transport/wire-link.ts`): envelopes as control frames on a
 //! [`ReliableLink`], checked and rate limited on the way in. The channels can be swapped (direct to hub relay).
 
+// Callbacks are spelled out where they are taken.
+#![allow(clippy::type_complexity)]
+
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 

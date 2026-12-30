@@ -129,9 +129,10 @@ pub fn record_from_value(v: &Value) -> Option<ReplayRecord> {
         Some("draw") => Some(MatchOutcome::Draw),
         _ => None,
     };
-    let truncated = o.get("truncated").and_then(Value::as_object).map(|t| {
-        t.iter().map(|(k, v)| (k.clone(), v.as_bool().unwrap_or(false))).collect::<Record<bool>>()
-    });
+    let truncated = o
+        .get("truncated")
+        .and_then(Value::as_object)
+        .map(|t| t.iter().map(|(k, v)| (k.clone(), v.as_bool().unwrap_or(false))).collect::<Record<bool>>());
     let kind = text("kind").unwrap_or_else(|| "match".to_owned());
     Some(ReplayRecord { id, at, saved_at, kind, me, queue_mode, ruleset, players, result, logs, truncated })
 }
