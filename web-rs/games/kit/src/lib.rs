@@ -20,7 +20,7 @@ pub mod tape;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Start, Touch};
+pub use cx::{Answer, Cx, Effect, Finger, Hands, Key, Live, Start, Touch, Turned};
 pub use maud::{Html, html};
 pub use words::{T, number, use_t};
 

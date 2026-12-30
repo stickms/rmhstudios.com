@@ -80,7 +80,7 @@ impl<G: Game> Stage<G> {
                 Effect::Sound(sounds) => self.sounds.extend(sounds),
                 Effect::Go(url) => self.gone = Some(url),
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
-                Effect::Emit(name, data) => self.emitted.push((name, data)),
+                Effect::Emit(name, data) | Effect::Call(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
                 Effect::Tape(command) => self.tape.push(command),

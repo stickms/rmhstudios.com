@@ -25,7 +25,7 @@ use web_sys::{
     Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
 };
 
-use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, Touch, User};
+use crate::cx::{Cx, Effect, Finger, Hands, Hub, Key, Line, Start, Touch, Turned, User};
 use crate::{Game, diff, words};
 use dom::{Real, after, on};
 
@@ -49,6 +49,8 @@ struct Stage<G: Game> {
     tape: tape::Tape,
     /// The fingers on `data-touch`, and what each is on.
     touches: RefCell<Vec<(i32, String)>>,
+    /// And the element it began on.
+    touched: RefCell<Vec<(i32, Element)>>,
     wake: wake::Wake,
     running: Cell<bool>,
     /// The finger, or the mouse, whose lifting `data-up` waits for.
@@ -89,6 +91,7 @@ pub fn run<G: Game>() {
         audio: audio::Audio::default(),
         tape: tape::Tape::default(),
         touches: RefCell::default(),
+        touched: RefCell::default(),
         wake: wake::Wake::default(),
         running: Cell::new(false),
         held: Cell::new(None),
@@ -109,6 +112,13 @@ pub fn run<G: Game>() {
     site::attach(seed.title, G::ID, signed_in);
     // It lives as long as the page.
     std::mem::forget(stage);
+}
+
+/// Where a finger is, from the middle of an element.
+fn from_middle(finger: &PointerEvent, el: &Element) -> (f64, f64) {
+    let at = el.get_bounding_client_rect();
+    let (x, y) = (f64::from(finger.client_x()), f64::from(finger.client_y()));
+    (x - at.left() - at.width() / 2.0, y - at.top() - at.height() / 2.0)
 }
 
 fn cx<M>(hands: Hands) -> Cx<M> {
@@ -189,6 +199,11 @@ impl<G: Game> Stage<G> {
                     let line = open(hub, &path, Box::new(move |what| stage.send(hear(what))));
                     self.line.replace(Some(line));
                 }
+                Effect::Call(name, data) => {
+                    if let Some(line) = &*self.line.borrow() {
+                        line.ask(&name, &data);
+                    }
+                }
                 Effect::Emit(name, data) => {
                     if let Some(line) = &*self.line.borrow() {
                         line.emit(&name, &data);
@@ -235,6 +250,10 @@ impl<G: Game> Stage<G> {
         };
         diff::update(&Real, &self.root, &self.html.borrow(), &html);
         let dialog = html.contains("aria-modal=\"true\"");
+        // A view that is no longer to be turned gives the mouse back.
+        if G::CANVAS && !html.contains("data-look") && document().pointer_lock_element().is_some() {
+            document().exit_pointer_lock();
+        }
         self.html.replace(html);
         self.mind(dialog);
         self.wake.set(playing);
@@ -298,6 +317,10 @@ impl<G: Game> Stage<G> {
                 }
                 stage.read_pads();
                 let mut cx = stage.cx();
+                {
+                    let turned = &mut stage.hands.borrow_mut().turned;
+                    (turned.x, turned.y) = (0.0, 0.0);
+                }
                 stage.game.borrow_mut().frame(&mut cx);
                 stage.carry(cx);
                 stage.show();
@@ -373,8 +396,64 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        self.mind_look();
         let stage = self.clone();
         on(&window(), "resize", move |_| stage.draw());
+    }
+
+    /// Turning a view: a press of the mouse on `data-look` locks it, and a finger turns it by being drawn along.
+    fn mind_look(self: &Rc<Self>) {
+        let drawn = Rc::new(Cell::new(None::<(i32, f64, f64)>));
+        let (stage, from) = (self.clone(), drawn.clone());
+        on(&self.root, "pointerdown", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let Some(on) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
+            if !on.has_attribute("data-look") {
+                return;
+            }
+            if finger.pointer_type() == "mouse" {
+                if document().pointer_lock_element().is_some() {
+                    stage.hands.borrow_mut().turned.down |= finger.button() == 0;
+                    return;
+                }
+                // Refused inside some frames: drawing it along still turns.
+                on.request_pointer_lock();
+            }
+            from.set(Some((finger.pointer_id(), f64::from(finger.client_x()), f64::from(finger.client_y()))));
+        });
+        let (stage, from) = (self.clone(), drawn.clone());
+        on(&window(), "pointermove", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let locked = document().pointer_lock_element().is_some();
+            let (x, y) = (f64::from(finger.client_x()), f64::from(finger.client_y()));
+            let way = match from.get() {
+                _ if locked && finger.pointer_type() == "mouse" => {
+                    (f64::from(finger.movement_x()), f64::from(finger.movement_y()))
+                }
+                Some((id, ..)) if id != finger.pointer_id() => return,
+                Some((id, was_x, was_y)) => {
+                    from.set(Some((id, x, y)));
+                    (x - was_x, y - was_y)
+                }
+                None => return,
+            };
+            let turned = &mut stage.hands.borrow_mut().turned;
+            (turned.x, turned.y) = (turned.x + way.0, turned.y + way.1);
+            turned.finger = finger.pointer_type() != "mouse";
+        });
+        for kind in ["pointerup", "pointercancel"] {
+            let (stage, from) = (self.clone(), drawn.clone());
+            on(&window(), kind, move |event| {
+                let id = event.unchecked_ref::<PointerEvent>().pointer_id();
+                from.set(from.get().filter(|held| held.0 != id));
+                stage.hands.borrow_mut().turned.down = false;
+            });
+        }
+        let stage = self.clone();
+        on(&document(), "pointerlockchange", move |_| {
+            let turned = &mut stage.hands.borrow_mut().turned;
+            *turned = Turned { locked: document().pointer_lock_element().is_some(), ..Turned::default() };
+        });
     }
 
     fn listen(self: &Rc<Self>) {
@@ -397,10 +476,14 @@ impl<G: Game> Stage<G> {
         on(&self.root, "pointerdown", move |event| {
             let finger: &PointerEvent = event.unchecked_ref();
             let from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
-            let Some(on) = from.and_then(|el| el.closest("[data-touch]").ok()??.get_attribute("data-touch")) else {
-                return;
-            };
+            let held = from.and_then(|el| el.closest("[data-touch]").ok()?);
+            let Some(on) = held.as_ref().and_then(|el| el.get_attribute("data-touch")) else { return };
             stage.touches.borrow_mut().push((finger.pointer_id(), on.clone()));
+            if let Some(el) = held {
+                let finger_at = Finger { on: on.clone(), id: finger.pointer_id(), at: from_middle(finger, &el) };
+                stage.hands.borrow_mut().fingers.push(finger_at);
+                stage.touched.borrow_mut().push((finger.pointer_id(), el));
+            }
             let touch = Touch { on, id: finger.pointer_id(), up: false };
             let msg = stage.game.borrow().touch(&touch);
             if let Some(msg) = msg {
@@ -408,10 +491,22 @@ impl<G: Game> Stage<G> {
                 stage.send_at(msg, Some(event.time_stamp()));
             }
         });
+        let stage = self.clone();
+        on(&window(), "pointermove", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let touched = stage.touched.borrow();
+            let Some((id, el)) = touched.iter().find(|(id, _)| *id == finger.pointer_id()) else { return };
+            let mut hands = stage.hands.borrow_mut();
+            if let Some(held) = hands.fingers.iter_mut().find(|held| held.id == *id) {
+                held.at = from_middle(finger, el);
+            }
+        });
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
             on(&window(), kind, move |event| {
                 let id = event.unchecked_ref::<PointerEvent>().pointer_id();
+                stage.hands.borrow_mut().fingers.retain(|finger| finger.id != id);
+                stage.touched.borrow_mut().retain(|touched| touched.0 != id);
                 let held = {
                     let mut touches = stage.touches.borrow_mut();
                     touches.iter().position(|(held, _)| *held == id).map(|i| touches.remove(i))

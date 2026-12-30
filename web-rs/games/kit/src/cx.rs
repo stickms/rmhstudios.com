@@ -33,6 +33,10 @@ pub type Hear<M> = Box<dyn Fn(Live) -> M>;
 /// A connection that events go out on.
 pub trait Line {
     fn emit(&self, name: &str, data: &str);
+    /// The same, for an event the hub answers: the answer is a [`Live::Event`] of the same name.
+    fn ask(&self, name: &str, data: &str) {
+        self.emit(name, data);
+    }
     fn leave(&self);
 }
 /// Connects to the hub. A function's address, so that only a game that joins has the client in it.
@@ -46,11 +50,41 @@ pub struct Hands {
     /// From the canvas's corner, in CSS pixels. None until there was one.
     pub at: Option<(f64, f64)>,
     pub down: bool,
+    /// The fingers (and pens, and the mouse's button) that are down on an element with `data-touch`.
+    pub fingers: Vec<Finger>,
+    /// How far the view was turned on an element with `data-look` since the last frame, in CSS pixels: by the mouse,
+    /// which a press there locks, or by a finger that is drawn over it.
+    pub turned: Turned,
     /// The buttons held on each controller, by the standard mapping's numbers: for a game that reads them.
     pub pads: Vec<Vec<u32>>,
 }
 
+/// One finger that is held down.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Finger {
+    /// What `data-touch` says.
+    pub on: String,
+    pub id: i32,
+    /// From the middle of that element, in CSS pixels, wherever the finger has gone since.
+    pub at: (f64, f64),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Turned {
+    pub x: f64,
+    pub y: f64,
+    /// The mouse is locked: it has no place, only a way.
+    pub locked: bool,
+    /// Its button is held, pressed since it was locked.
+    pub down: bool,
+    /// It was a finger that turned.
+    pub finger: bool,
+}
+
 impl Hands {
+    pub fn finger(&self, on: &str) -> Option<&Finger> {
+        self.fingers.iter().find(|finger| finger.on == on)
+    }
     pub fn holds(&self, code: &str) -> bool {
         self.keys.iter().any(|key| key == code)
     }
@@ -164,6 +198,8 @@ pub enum Effect<M> {
         then: Then<M>,
     },
     Emit(String, String),
+    /// An event the hub answers.
+    Call(String, String),
     Leave,
 }
 
@@ -276,6 +312,14 @@ impl<M> Cx<M> {
     pub fn emit(&mut self, name: &str, data: &impl Serialize) {
         if let Some(data) = json::write(data) {
             self.effects.push(Effect::Emit(name.into(), data));
+        }
+    }
+
+    /// Sends an event that the hub answers (Socket.IO's acknowledgement). The answer comes as a `Live::Event` with the
+    /// name of what was asked. None comes when the connection goes meanwhile: `Live::Connected` says when to ask again.
+    pub fn call(&mut self, name: &str, data: &impl Serialize) {
+        if let Some(data) = json::write(data) {
+            self.effects.push(Effect::Call(name.into(), data));
         }
     }
 
