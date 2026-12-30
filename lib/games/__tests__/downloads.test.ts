@@ -41,13 +41,18 @@ const PIXEL =
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
+const ASKED = 'games:release:rmhstudios/industrial-messiah';
 const fetched = vi.fn();
 beforeEach(async () => {
-  await invalidateCached('games:release:rmhstudios/industrial-messiah');
+  await invalidateCached(ASKED);
+  await invalidateCached('games:release:last:rmhstudios/industrial-messiah');
   fetched.mockReset().mockImplementation(async () => Response.json({ assets: NOW.map((name) => file(name)) }));
   vi.stubGlobal('fetch', fetched);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 async function press(path: string, userAgent: string) {
   const id = path.split('/')[3];
@@ -105,6 +110,18 @@ describe('GET /api/games/$id/download', () => {
   it('knows no other game', async () => {
     expect((await press('/api/games/keelsong/download', WINDOWS))[0]).toBe(404);
     expect((await press('/api/games/constructor/download', WINDOWS))[0]).toBe(404);
+  });
+  it('offers a new version from the first visitor on, and the last one known while GitHub is away', async () => {
+    fetched.mockImplementation(async () => Response.json({ assets: BEFORE.map((name) => file(name, 'v0.5.5')) }));
+    const old = [302, `${REPO}/releases/download/v0.5.5/IndustrialMessiah-v0.5.5-windows.exe`];
+    expect(await press(PATH, WINDOWS)).toEqual(old);
+    vi.useFakeTimers({ now: Date.now() + 6 * 60_000, toFake: ['Date'] });
+    fetched.mockImplementation(async () => new Response('', { status: 500 }));
+    expect(await press(PATH, WINDOWS)).toEqual(old);
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    fetched.mockImplementation(async () => Response.json({ assets: NOW.map((name) => file(name)) }));
+    expect(await press(PATH, WINDOWS)).toEqual(at('IndustrialMessiah-0.5.6.exe'));
+    expect(fetched).toHaveBeenCalledTimes(3);
   });
   it('falls back to the page of the release when GitHub does not answer', async () => {
     fetched.mockImplementation(async () => new Response('', { status: 500 }));
