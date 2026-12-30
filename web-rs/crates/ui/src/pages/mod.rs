@@ -46,8 +46,10 @@ mod privacy;
 mod profile;
 mod quotes;
 mod requests;
+mod rings;
 mod sections;
 mod security;
+mod series;
 mod settings;
 mod settings_acts;
 mod settings_appearance;
@@ -208,6 +210,51 @@ pub static PAGES: &[Page] = &[
         data: Some("explore-nebula"),
         early: true,
         draw: explore::page,
+        ..PAGE
+    },
+    Page {
+        path: "/rings",
+        route: "/_site/rings/",
+        title: "Webrings | RMH Studios",
+        description: "Member-run webrings: small circles of people sharing a thing, with prev and next on each profile.",
+        script: true,
+        parts: &["rings"],
+        sheet: Some(include_str!("../../sheets/rings.css")),
+        asks: Some(rings::directory_asks),
+        early: true,
+        draw: rings::directory,
+        ..PAGE
+    },
+    Page {
+        path: "/rings/:slug",
+        route: "/_site/rings/$slug",
+        script: true,
+        parts: &["rings"],
+        sheet: Some(include_str!("../../sheets/rings.css")),
+        asks: Some(rings::ring_asks),
+        draw: rings::ring,
+        ..PAGE
+    },
+    Page {
+        path: "/series",
+        route: "/_site/series/",
+        script: true,
+        parts: &["series"],
+        sheet: Some(include_str!("../../sheets/series.css")),
+        asks: Some(series::index_asks),
+        early: true,
+        draw: series::index,
+        ..PAGE
+    },
+    Page {
+        path: "/series/:id",
+        route: "/_site/series/$id",
+        script: true,
+        parts: &["posts", "series"],
+        data: Some("post-badges"),
+        sheet: Some(include_str!("../../sheets/series.css")),
+        asks: Some(series::asks),
+        draw: series::page,
         ..PAGE
     },
     Page {

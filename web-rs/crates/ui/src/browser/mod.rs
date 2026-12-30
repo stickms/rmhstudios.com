@@ -62,12 +62,14 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod rings;
 mod rum;
 mod scrollbars;
 mod scrolled;
 mod scrolled_to;
 mod security;
 mod select;
+mod series;
 pub mod session;
 mod settings;
 mod shake;
@@ -265,6 +267,12 @@ fn parts() {
     }
     if has("[data-door] .door-list") {
         fetch(lazy::follows());
+    }
+    if has("[data-rings], [data-ring]") {
+        fetch(lazy::rings());
+    }
+    if has("[data-series-index], [data-series]") {
+        fetch(lazy::series());
     }
     if has(".store-body") {
         fetch(lazy::store());
