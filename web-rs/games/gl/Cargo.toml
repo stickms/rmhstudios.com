@@ -38,6 +38,7 @@ features = [
     "WebGlTexture",
     "WebGlUniformLocation",
     "WebGlVertexArrayObject",
+    "MediaQueryList",
     "Window",
 ]
 

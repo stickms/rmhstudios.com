@@ -181,8 +181,10 @@ impl Node {
     }
 }
 
-#[derive(Default)]
 pub struct Scene {
+    /// What a sprite is drawn on.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    pub(crate) square: Id<Geometry>,
     pub(crate) nodes: Pool<Node>,
     pub(crate) geometries: Pool<Geometry>,
     pub(crate) materials: Pool<Material>,
@@ -248,9 +250,27 @@ impl IndexMut<Id<Node>> for Scene {
     }
 }
 
+impl Default for Scene {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Scene {
     pub fn new() -> Self {
-        Self::default()
+        let mut geometries = Pool::default();
+        Self {
+            square: geometries.add(crate::shape::plane(1.0, 1.0, 1, 1)),
+            nodes: Pool::default(),
+            geometries,
+            materials: Pool::default(),
+            textures: Pool::default(),
+            shaders: Pool::default(),
+            instances: Pool::default(),
+            skins: Pool::default(),
+            shares: Pool::default(),
+            uniforms: Uniforms::default(),
+        }
     }
 
     /// Puts a node into a parent, or beside all others as a root of its own.
