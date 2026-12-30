@@ -14,9 +14,11 @@
 
 pub mod devices;
 pub mod env;
+pub mod home;
 pub mod input;
 pub mod keyboard;
 pub mod learner;
+pub mod lessons;
 pub mod shell;
 pub mod staff;
 pub mod tuner;
@@ -38,11 +40,20 @@ pub enum Msg {
     Keys(keyboard::Msg),
     Mode,
     Tuner(tuner::Msg),
+    Home(home::Msg),
+    Lessons(lessons::Msg),
 }
 
 /// The screen of an address.
 fn open(path: &str) -> Box<dyn Screen> {
+    if let Some(id) = path.strip_prefix("/rmhmusic/lesson/") {
+        return Box::new(lessons::Lessons::lesson(id));
+    }
     match path {
+        "/rmhmusic" | "/rmhmusic/" => Box::<home::landing::Landing>::default(),
+        "/rmhmusic/today" => Box::<home::today::Today>::default(),
+        "/rmhmusic/insights" => Box::<home::insights::InsightsPage>::default(),
+        "/rmhmusic/credits" => Box::new(home::credits::Credits),
         _ => Box::<tuner::Tuner>::default(),
     }
 }
@@ -137,7 +148,12 @@ impl Game for App {
     fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
         let stored: Option<Mode> = start.read_json(MODE_KEY);
         let mut shared = Shared { dark: stored.map_or_else(env::system_dark, |m| m.dark), ..Shared::default() };
-        let mut screen = open(start.path());
+        let weak = matches!(start.query("weak"), Some("true" | "1"));
+        let mut screen = match start.path() {
+            "/rmhmusic/practice" => Box::new(lessons::Lessons::practice(weak)),
+            "/rmhmusic/history" => Box::new(home::history::History::new(start.query("song").map(str::to_owned))),
+            path => open(path),
+        };
         cx.attach(device::open, Msg::Device);
         shared.learner.load(cx, Msg::Learner);
         screen.enter(&mut shared, cx);
@@ -172,7 +188,8 @@ impl Game for App {
 
     fn key(&self, key: &Key) -> Option<Msg> {
         if key.dialog && key.key == "Escape" {
-            return Some(Msg::Input(input::Msg::Close));
+            // A screen's own dialog first; else the setup dialog.
+            return self.screen.key(key).or(Some(Msg::Input(input::Msg::Close)));
         }
         self.screen.key(key)
     }

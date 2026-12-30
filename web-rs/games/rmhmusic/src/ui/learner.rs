@@ -9,6 +9,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::device::{Command, InstrumentId, MicHum, MicSettings, Source};
 use crate::engine::input::mic_gain::{clamp_mic_gain, clamp_mic_gate};
+use crate::engine::srs::practice_settings::{clamp_new_per_day, clamp_retention};
 
 pub const URL: &str = "/api/rmhmusic/learn/profile";
 
@@ -115,6 +116,10 @@ pub enum Field {
     MicAuto,
     MicGate,
     MicHum,
+    Instrument,
+    Retention,
+    NewPerDay,
+    PracticeMode,
 }
 
 /// A change the learner asked for.
@@ -127,6 +132,10 @@ pub enum Change {
     MicAuto(bool),
     MicGate(f64),
     MicHum(MicHum),
+    Instrument(Instrument),
+    Retention(f64),
+    NewPerDay(i64),
+    PracticeMode(String),
 }
 
 impl Change {
@@ -139,6 +148,10 @@ impl Change {
             Change::MicAuto(_) => Field::MicAuto,
             Change::MicGate(_) => Field::MicGate,
             Change::MicHum(_) => Field::MicHum,
+            Change::Instrument(_) => Field::Instrument,
+            Change::Retention(_) => Field::Retention,
+            Change::NewPerDay(_) => Field::NewPerDay,
+            Change::PracticeMode(_) => Field::PracticeMode,
         }
     }
 
@@ -151,6 +164,10 @@ impl Change {
             Change::MicAuto(v) => p.mic_auto = Some(*v),
             Change::MicGate(v) => p.mic_gate = Some(clamp_mic_gate(*v)),
             Change::MicHum(v) => p.mic_hum = Some(*v),
+            Change::Instrument(v) => p.instrument = *v,
+            Change::Retention(v) => p.retention = Some(clamp_retention(*v)),
+            Change::NewPerDay(v) => p.new_per_day = Some(clamp_new_per_day(*v as f64) as i64),
+            Change::PracticeMode(v) => p.practice_mode = Some(v.clone()),
         }
     }
 }
