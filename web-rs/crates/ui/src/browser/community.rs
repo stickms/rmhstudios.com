@@ -16,6 +16,8 @@ use web_sys::{Element, Event, HtmlInputElement};
 
 use super::compose::popover::{Menu, Popover};
 use super::dom::{all, esc, find, set_attr};
+use super::lazy::PostAsk;
+use super::post_menu::Subject;
 use super::{api, lazy, listen, stay};
 use crate::address::segment;
 use crate::calc::placement::{Align, Side};
@@ -95,7 +97,7 @@ fn click(page: &Page, event: &Event) {
         "join" => join(page, button),
         "members" => members(page),
         "more" => more(page, &button),
-        "moderate" => lazy_moderate(page),
+        "moderate" => moderate(page),
         "announce" => announce(page),
         "unannounce" => unannounce(page, button, id),
         "pick-flair" => pick_flair(&page.root, &button, &id),
@@ -107,10 +109,20 @@ fn click(page: &Page, event: &Event) {
     }
 }
 
-fn lazy_moderate(page: &Page) {
-    let id = page.id.clone();
+/// A site admin's remove or edit. A community that is gone leaves for the directory.
+fn moderate(page: &Page) {
+    let subject = Subject { kind: "community", id: page.id.clone(), removed: false };
+    let about = page.root.get_attribute("data-about").unwrap_or_default();
+    let words = [&page.name, "\n", &about].concat();
+    let done: Box<dyn Fn(&str)> = Box::new(|action| {
+        if action == "remove" {
+            stay::go(&super::localized("/communities"));
+        } else {
+            reload();
+        }
+    });
     spawn_local(async move {
-        let _ = lazy::moderate("community", id).await;
+        let _ = lazy::post_ask(PostAsk::Moderate(subject, words, done)).await;
     });
 }
 
@@ -803,14 +815,14 @@ fn members(page: &Page) {
                 let id = pressed.get_attribute("data-id").unwrap_or_default();
                 let Some(person) = held.borrow().members.iter().find(|m| m.id == id).cloned() else { return };
                 let act = pressed.get_attribute("data-act").unwrap_or_default();
-                member_act(&page, &own, &held, person, act);
+                member_act(&page, &own, &held, person, act, pressed);
             }),
         )
         .await;
     });
 }
 
-fn member_act(page: &Page, dialog: &Dialog, held: &Rc<RefCell<Held>>, person: Person, act: String) {
+fn member_act(page: &Page, dialog: &Dialog, held: &Rc<RefCell<Held>>, person: Person, act: String, pressed: Element) {
     let (page, dialog, held) = (page.clone(), dialog.clone(), held.clone());
     spawn_local(async move {
         let t = use_t("feed");
@@ -848,7 +860,7 @@ fn member_act(page: &Page, dialog: &Dialog, held: &Rc<RefCell<Held>>, person: Pe
                 let (slug, id, gone) = (page.slug.clone(), person.id.clone(), person.id.clone());
                 let (shown, roster) = (dialog.clone(), held.clone());
                 let again = page.clone();
-                let done: Box<dyn Fn(String)> = Box::new(move |kind| {
+                let done: Rc<dyn Fn(&'static str)> = Rc::new(move |kind| {
                     if kind == "ban" {
                         roster.borrow_mut().members.retain(|m| m.id != gone);
                         draw_roster(&shown, &roster.borrow());
@@ -860,16 +872,16 @@ fn member_act(page: &Page, dialog: &Dialog, held: &Rc<RefCell<Held>>, person: Pe
                         });
                     }
                 });
-                let _ = lazy::sanction(slug, id, person.called(), done).await;
+                let _ = lazy::community_sanction_menu(pressed, slug, id, person.called(), done).await;
             }
             "notes" => {
                 let (slug, id, counted) = (page.slug.clone(), person.id.clone(), person.id.clone());
                 let (shown, roster) = (dialog.clone(), held.clone());
-                let done: Box<dyn Fn(u64)> = Box::new(move |count| {
-                    roster.borrow_mut().notes.insert(counted.clone(), count);
+                let done: Box<dyn Fn(usize)> = Box::new(move |count| {
+                    roster.borrow_mut().notes.insert(counted.clone(), count as u64);
                     draw_roster(&shown, &roster.borrow());
                 });
-                let _ = lazy::member_notes(slug, id, person.called(), done).await;
+                let _ = lazy::community_notes(slug, id, person.called(), done).await;
             }
             _ => {}
         }

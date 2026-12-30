@@ -237,9 +237,35 @@ fn area(id: &str, rows: &str, max: &str, more: &str, holder: &str, text: &str) -
     .concat()
 }
 
+/// The fields an edit offers (`EDITABLE_FIELDS`, `lib/moderation/content.ts`).
+fn fields(kind: &str, text: &str) -> String {
+    let t = use_t("c-moderation");
+    let field = |id: &str, label: &str, rows: &str, max: &str, text: &str| {
+        [
+            r#"<label for=""#,
+            id,
+            r#"" class="t-label block">"#,
+            &esc(label),
+            "</label>",
+            &area(id, rows, max, "", "", text),
+        ]
+        .concat()
+    };
+    if kind == "community" {
+        let (name, about) = text.split_once('\n').unwrap_or((text, ""));
+        return [
+            field("mod-text", t.s("moderate-field-name", "Name"), "1", "60", name),
+            field("mod-desc", t.s("moderate-field-description", "Description"), "3", "500", about),
+        ]
+        .concat();
+    }
+    let max = if kind == "comment" { "2000" } else { "5000" };
+    field("mod-text", t.s("moderate-field-content", "Text"), "4", max, text)
+}
+
 /// What is being moderated.
 pub struct Subject {
-    /// `rmhark` or `comment`.
+    /// `rmhark`, `comment` or `community`, whose words are its name and then, on the next lines, its description.
     pub kind: &'static str,
     pub id: String,
     /// Already removed by moderation: restoring is all there is to do.
@@ -310,10 +336,8 @@ pub fn show(subject: Subject, text: &str, done: Done) {
         "</legend>",
         &choice("remove", t.s("moderate-action-remove", "Remove"), " checked"),
         &choice("edit", t.s("moderate-action-edit", "Edit"), ""),
-        r#"</fieldset><div data-text hidden class="space-y-1.5"><label for="mod-text" class="t-label block">"#,
-        &esc(t.s("moderate-field-content", "Text")),
-        "</label>",
-        &area("mod-text", "4", if kind == "comment" { "2000" } else { "5000" }, "", "", text),
+        r#"</fieldset><div data-text hidden class="space-y-1.5">"#,
+        &fields(kind, text),
         "</div>",
     ]
     .concat();
@@ -402,7 +426,11 @@ fn send(open: &Dialog, content: &Element, kind: &str, id: &str, then: Rc<Done>) 
     }
     let mut body = json!({ "entityType": kind, "entityId": id, "action": chosen, "reason": why });
     if chosen == "edit" {
-        body["fields"] = json!({ "content": written("#mod-text") });
+        body["fields"] = if kind == "community" {
+            json!({ "name": written("#mod-text"), "description": written("#mod-desc") })
+        } else {
+            json!({ "content": written("#mod-text") })
+        };
     }
     if on("strike") {
         let days = value("strike").parse::<u32>().ok();

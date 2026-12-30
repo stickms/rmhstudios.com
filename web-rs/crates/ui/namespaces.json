@@ -125,5 +125,12 @@
   "group-mentions",
   "group-invites",
   "rmexchange",
-  "shared"
+  "shared",
+  "community-modlog",
+  "community-notes",
+  "community-insights",
+  "community-handover",
+  "community-alt-text",
+  "recurring-threads",
+  "read-alongs"
 ]

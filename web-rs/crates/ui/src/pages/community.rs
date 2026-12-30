@@ -396,6 +396,7 @@ fn view(
         label: use_t(namespace).s(key, english).to_owned(),
         to: match id {
             "posts" => base.clone(),
+            "mod" => [&base, "?tab=mod&sub=queue#mod"].concat(),
             _ => [&base, "?tab=", id].concat(),
         },
         current: id == tab,
@@ -553,6 +554,7 @@ fn view(
             data-community-page=c.slug.clone()
             data-community-id=c.id.clone()
             data-name=c.name.clone()
+            data-about=c.description.clone()
             data-rss=(!c.is_private).then(|| [&base, "/rss.xml"].concat())
             data-joined=c.joined.then_some("")
         >
@@ -565,6 +567,7 @@ fn view(
                     <p class="cp-meta">{counts(t, c.member_count, Some(c.post_count))} {game}</p>
                     {c
                         .description
+                        .clone()
                         .filter(|d| !d.is_empty())
                         .map(|d| view! { <p class="cp-about" dir="auto">{d}</p> })}
                     <div class="cp-act">{act}</div>

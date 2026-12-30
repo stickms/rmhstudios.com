@@ -562,17 +562,42 @@ pub fn community() -> Loaded<()> {
     Ok(())
 }
 
-#[wasm_split(community, fallible)]
-pub fn moderate(_kind: &'static str, _id: String) -> Loaded<()> {
+/// A community's mod tools.
+#[wasm_split(community_mod, fallible)]
+pub fn community_mod() -> Loaded<()> {
+    super::community_mod::attach();
     Ok(())
 }
 
-#[wasm_split(community, fallible)]
-pub fn sanction(_slug: String, _id: String, _name: String, _done: Box<dyn Fn(String)>) -> Loaded<()> {
+/// The dialog that times a community's member out (`"timeout"`) or bans them (`"ban"`). `done` hears which was done.
+#[wasm_split(community_mod, fallible)]
+pub fn community_sanction(
+    kind: &'static str,
+    slug: String,
+    member: String,
+    name: String,
+    done: Rc<dyn Fn(&'static str)>,
+) -> Loaded<()> {
+    super::community_mod::sanction::open(kind, &slug, &member, &name, done);
     Ok(())
 }
 
-#[wasm_split(community, fallible)]
-pub fn member_notes(_slug: String, _id: String, _name: String, _done: Box<dyn Fn(u64)>) -> Loaded<()> {
+/// The menu a moderator has on a member, under `trigger`: "Time out…" and "Ban…", each opening its dialog.
+#[wasm_split(community_mod, fallible)]
+pub fn community_sanction_menu(
+    trigger: Element,
+    slug: String,
+    member: String,
+    name: String,
+    done: Rc<dyn Fn(&'static str)>,
+) -> Loaded<()> {
+    super::community_mod::sanction::menu(&trigger, &slug, &member, &name, done);
+    Ok(())
+}
+
+/// The moderators' notes about a member. `changed` hears how many there are, when read and after each change.
+#[wasm_split(community_mod, fallible)]
+pub fn community_notes(slug: String, member: String, name: String, changed: Box<dyn Fn(usize)>) -> Loaded<()> {
+    super::community_mod::notes::open(&slug, &member, &name, changed);
     Ok(())
 }

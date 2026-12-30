@@ -12,6 +12,7 @@ mod bedtime;
 pub mod call;
 mod communities;
 mod community;
+mod community_mod;
 mod community_tabs;
 mod community_tabs_events;
 pub mod compose;
@@ -253,6 +254,9 @@ fn parts() {
         Some("tool_data") => fetch(lazy::tool_data()),
         Some("tool_colour") => fetch(lazy::tool_colour()),
         _ => {}
+    }
+    if has("[data-community-mod]") {
+        fetch(lazy::community_mod());
     }
     if has(".credits[data-slot=credits]") {
         fetch(lazy::credits());

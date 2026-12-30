@@ -70,7 +70,6 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | Page           | Left to React                                                                                                                                                  | Decided in           |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | Any            | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics            | `crates/server/src/` |
-| `/c/:slug`     | A moderator’s `?tab=mod`                                                                                                                                       | `community.rs`       |
 | `/developer`   | A member, whose keys are there                                                                                                                                 | `developer.rs`       |
 | `/library`     | An admin, `?add`, `?view=reading`                                                                                                                              | `library.rs`         |
 | `/news/:slug`  | A story written for the site (not from the wire): its Markdown body, with footnotes, glossary, outline, highlights, notes, passage links and the reading ruler | `news_article.rs`    |
