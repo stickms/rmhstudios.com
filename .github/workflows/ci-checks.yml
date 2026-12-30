@@ -332,6 +332,14 @@ jobs:
       - name: Tests
         working-directory: web-rs
         run: cargo test --locked
+      # Each game is a crate of its own that nothing else depends on (docs/rust-games.md).
+      - name: Games
+        working-directory: web-rs
+        run: |
+          games=$(for game in games/*/; do echo "-p $(basename "$game")"; done)
+          cargo clippy --all-targets --locked $games -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown --locked $games -- -D warnings
+          cargo test --locked $games
       - name: Save the Rust build
         if: success() && github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

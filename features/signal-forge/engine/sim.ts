@@ -49,7 +49,7 @@ function pickValue(id: string): number {
   return cardPower(d) / Math.max(1, cardBudget(d)) + (d.rarity === 'rare' ? 0.15 : d.rarity === 'uncommon' ? 0.07 : 0);
 }
 
-function randomAgent(run: RunState, r: Rng, o: SimOptions): Action {
+export function randomAgent(run: RunState, r: Rng, o: SimOptions): Action {
   const choose = <T>(xs: T[]): T => xs[Math.floor(next(r) * xs.length)] as T;
   switch (run.phase) {
     case 'combat': {
@@ -96,7 +96,7 @@ function randomAgent(run: RunState, r: Rng, o: SimOptions): Action {
   }
 }
 
-function greedyAgent(run: RunState, r: Rng, o: SimOptions): Action {
+export function greedyAgent(run: RunState, r: Rng, o: SimOptions): Action {
   switch (run.phase) {
     case 'combat': {
       const c = run.combat!;

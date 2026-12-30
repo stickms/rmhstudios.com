@@ -1,0 +1,144 @@
+//! A game without a browser, for `cargo test`: its page is text, a press is a message found in it, and waits and
+//! answers come when the test says so.
+
+use std::path::Path;
+
+use crate::cx::{Answer, Cx, Effect, Key, Start, Then};
+use crate::diff::{check, unescape};
+use crate::sound::Sound;
+use crate::{Game, act};
+
+pub struct Asked<M> {
+    pub method: &'static str,
+    pub path: String,
+    pub body: Option<String>,
+    then: Option<Then<M>>,
+}
+
+impl<M> Asked<M> {
+    /// What was sent, or `null`.
+    pub fn sent(&self) -> serde_json::Value {
+        self.body.as_deref().and_then(|body| serde_json::from_str(body).ok()).unwrap_or_default()
+    }
+}
+
+pub struct Stage<G: Game> {
+    pub game: G,
+    pub html: String,
+    pub now: f64,
+    /// Requests under way, oldest first.
+    pub asked: Vec<Asked<G::Msg>>,
+    pub sounds: Vec<Sound>,
+    pub stored: std::collections::BTreeMap<String, String>,
+    pub gone: Option<String>,
+    waits: Vec<(f64, G::Msg)>,
+}
+
+impl<G: Game> Stage<G> {
+    pub fn new(start: Start) -> Self {
+        let mut cx = Cx::new(0.0, 1_800_000_000_000.0, 7);
+        let game = G::new(&start, &mut cx);
+        let mut stage = Self {
+            game,
+            html: String::new(),
+            now: 0.0,
+            asked: Vec::new(),
+            sounds: Vec::new(),
+            stored: start.kept,
+            gone: None,
+            waits: Vec::new(),
+        };
+        stage.after(cx);
+        stage
+    }
+
+    fn after(&mut self, cx: Cx<G::Msg>) {
+        for effect in cx.effects {
+            match effect {
+                Effect::Later(ms, msg) => self.waits.push((self.now + ms, msg)),
+                Effect::Ask { method, path, body, then } => self.asked.push(Asked { method, path, body, then }),
+                Effect::Store(key, Some(value)) => drop(self.stored.insert(key, value)),
+                Effect::Store(key, None) => drop(self.stored.remove(&key)),
+                Effect::Sound(sounds) => self.sounds.extend(sounds),
+                Effect::Go(url) => self.gone = Some(url),
+                Effect::Focus(_) | Effect::Vibrate(_) => {}
+            }
+        }
+        self.html = self.game.view().into_string();
+        if let Err(error) = check(&self.html) {
+            panic!("{}: {error}", G::ID);
+        }
+    }
+
+    pub fn send(&mut self, msg: G::Msg) {
+        let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
+        self.game.update(msg, &mut cx);
+        self.after(cx);
+    }
+
+    /// Lets time pass: what waited for it comes in order.
+    pub fn wait(&mut self, ms: f64) {
+        let until = self.now + ms;
+        while let Some(i) = (0..self.waits.len())
+            .filter(|&i| self.waits[i].0 <= until)
+            .min_by(|&a, &b| self.waits[a].0.total_cmp(&self.waits[b].0))
+        {
+            let (at, msg) = self.waits.remove(i);
+            self.now = self.now.max(at);
+            self.send(msg);
+        }
+        self.now = until;
+    }
+
+    /// The site answers the oldest request for `path`. False if there is none.
+    pub fn answer(&mut self, path: &str, status: u16, body: serde_json::Value) -> bool {
+        let Some(i) = self.asked.iter().position(|asked| asked.path == path) else { return false };
+        if let Some(then) = self.asked.remove(i).then {
+            self.send(then(Answer { status, text: body.to_string() }));
+        }
+        true
+    }
+
+    /// Every press the page offers, as the message it sends: of buttons that are not disabled.
+    pub fn presses(&self) -> Vec<String> {
+        self.html
+            .split('<')
+            .filter_map(|tag| tag.split_once('>').map(|(tag, _)| tag))
+            .filter(|tag| !tag.contains(" disabled") && !tag.contains("aria-disabled=\"true\""))
+            .filter_map(|tag| Some(unescape(tag.split_once(" data-do=\"")?.1.split('"').next()?)))
+            .collect()
+    }
+
+    /// Presses the button that does `msg`, which must be on the page.
+    pub fn press(&mut self, msg: &G::Msg) {
+        let wanted = act(msg);
+        assert!(self.presses().contains(&wanted), "nothing on the page does {wanted}");
+        self.press_text(&wanted);
+    }
+
+    pub fn press_text(&mut self, msg: &str) {
+        match crate::json::read(msg) {
+            Some(msg) => self.send(msg),
+            None => panic!("a press sends what is no message: {msg}"),
+        }
+    }
+
+    pub fn key(&mut self, key: &str) {
+        let dialog = self.html.contains("aria-modal=\"true\"");
+        let key = Key { key: key.into(), code: String::new(), repeat: false, dialog };
+        if let Some(msg) = self.game.key(&key) {
+            self.send(msg);
+        }
+    }
+}
+
+/// Holds `file` (the game's `cover.html`) to what the game draws, and writes it when `UPDATE` is set.
+pub fn cover<G: Game>(file: &Path) {
+    let now = G::cover().into_string();
+    check(&now).unwrap_or_else(|error| panic!("{error}"));
+    if std::env::var_os("UPDATE").is_some() {
+        std::fs::write(file, &now).unwrap_or_else(|error| panic!("{error}"));
+    }
+    let had = std::fs::read_to_string(file).unwrap_or_default();
+    assert!(had == now, "{} is not what the game draws: UPDATE=1 cargo test", file.display());
+}

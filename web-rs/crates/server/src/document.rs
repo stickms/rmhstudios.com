@@ -21,6 +21,7 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
+use crate::play::{Game, Games};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
 
@@ -30,7 +31,7 @@ pub struct Document {
     pub html: Bytes,
     pub headers: HeaderMap,
     pub status: StatusCode,
-    year: i32,
+    pub year: i32,
 }
 
 /// Draws pages, and keeps those that are the same for every reader who gets them.
@@ -38,6 +39,7 @@ pub struct Documents {
     bridge: &'static Bridge,
     client: Option<Entry>,
     drawn: RwLock<HashMap<Key, Arc<Document>>>,
+    pub games: Games,
 }
 
 type Key = (&'static str, &'static str, Option<&'static str>, bool);
@@ -71,7 +73,16 @@ impl Documents {
     }
 
     pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {
-        Self { bridge, client, drawn: RwLock::default() }
+        Self { bridge, client, drawn: RwLock::default(), games: Games::default() }
+    }
+
+    pub fn with_games(self, games: Games) -> Self {
+        Self { games, ..self }
+    }
+
+    /// The page of a game, for one reader.
+    pub fn game(&self, game: &Game, language: &'static str, viewer: Option<&Viewer>) -> Document {
+        self.games.draw(self.bridge, game, language, viewer.and_then(|viewer| viewer.user.as_ref()))
     }
 
     /// The cookie of a browser that holds the current stylesheets.
@@ -265,13 +276,8 @@ fn draw(
     }
     html.push_str("</body></html>");
 
-    let mut headers = HeaderMap::new();
-    let mut set = |name: &'static str, value: &str| match HeaderValue::from_str(value) {
-        Ok(value) => drop(headers.insert(name, value)),
-        Err(_) => eprintln!("[rmh-web] not a header value for {name}: {value}"),
-    };
-    set("content-type", "text/html; charset=utf-8");
-    set("content-language", locale.code);
+    let mut headers = headers(bridge, locale.code);
+    let mut set = |name, value: &str| set(&mut headers, name, value);
     if own.is_none() {
         let digest = Sha256::digest(html.as_bytes());
         set("etag", &format!("\"{}\"", BASE64_URL_SAFE_NO_PAD.encode(&digest[..12])));
@@ -288,14 +294,33 @@ fn draw(
     if address.is_none() {
         set("vary", "Accept-Language");
     }
-    set("x-content-type-options", "nosniff");
-    set("referrer-policy", "strict-origin-when-cross-origin");
-    set("x-permitted-cross-domain-policies", "none");
-    set("content-security-policy", &bridge.csp.enforced);
-    set("content-security-policy-report-only", &bridge.csp.report_only);
-    set("reporting-endpoints", &bridge.csp.reporting_endpoints);
     let status = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
     Some(Document { html: html.into(), headers, status, year })
+}
+
+fn set(headers: &mut HeaderMap, name: &'static str, value: &str) {
+    match HeaderValue::from_str(value) {
+        Ok(value) => drop(headers.insert(name, value)),
+        Err(_) => eprintln!("[rmh-web] not a header value for {name}: {value}"),
+    }
+}
+
+/// What every document is sent with.
+pub fn headers(bridge: &Bridge, language: &str) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    for (name, value) in [
+        ("content-type", "text/html; charset=utf-8"),
+        ("content-language", language),
+        ("x-content-type-options", "nosniff"),
+        ("referrer-policy", "strict-origin-when-cross-origin"),
+        ("x-permitted-cross-domain-policies", "none"),
+        ("content-security-policy", &bridge.csp.enforced),
+        ("content-security-policy-report-only", &bridge.csp.report_only),
+        ("reporting-endpoints", &bridge.csp.reporting_endpoints),
+    ] {
+        set(&mut headers, name, value);
+    }
+    headers
 }
 
 /// Whether the reader already has this document. Apache adds `-gzip` (or `-br`) to the tag of one it compressed.
@@ -529,7 +554,7 @@ fn og_locale(code: &str) -> &'static str {
 }
 
 /// Text made safe inside an element or a double-quoted attribute.
-struct Escaped<'a>(&'a str);
+pub struct Escaped<'a>(pub &'a str);
 
 impl std::fmt::Display for Escaped<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

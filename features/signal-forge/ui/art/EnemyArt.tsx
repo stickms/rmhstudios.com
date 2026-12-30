@@ -7,7 +7,7 @@
 import { useId } from 'react';
 import type { EnemyDef } from '@features/signal-forge/engine/types';
 
-interface ActInk {
+export interface ActInk {
   plate: string;
   plateDark: string;
   trim: string;
@@ -15,7 +15,7 @@ interface ActInk {
   core: string;
 }
 
-const ACT_INK: Record<1 | 2 | 3, ActInk> = {
+export const ACT_INK: Record<1 | 2 | 3, ActInk> = {
   1: { plate: '#4A3326', plateDark: '#24170F', trim: '#B8743A', glow: '#FF8A2A', core: '#FFC15A' },
   2: { plate: '#2B3A44', plateDark: '#121B22', trim: '#5FA7B8', glow: '#3FD6F0', core: '#B5F4FF' },
   3: { plate: '#4A1E1E', plateDark: '#220C0C', trim: '#E0894A', glow: '#FF4D3D', core: '#FFE7B0' },
@@ -32,7 +32,7 @@ function Rivets({ pts, color }: { pts: Array<[number, number]>; color: string })
 }
 
 /** The silhouette bodies; each gets the act's plate, trim and a glowing core. */
-function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: ActInk; coreId: string }) {
+export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: ActInk; coreId: string }) {
   const core = `url(#${coreId})`;
   const P = { fill: ink.plate, stroke: ink.trim, strokeWidth: 2, strokeLinejoin: 'round' as const };
   const D = { fill: ink.plateDark, stroke: ink.trim, strokeWidth: 1.5, strokeLinejoin: 'round' as const };

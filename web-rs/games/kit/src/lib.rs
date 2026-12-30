@@ -1,0 +1,84 @@
+//! What every game and full-screen app in Rust stands on (docs/rust-games.md).
+//!
+//! A game is a state, the messages that change it and a view of it: [`Game`]. The view is markup, written with
+//! `maud::html!` from the state alone, so it can be drawn and pressed in a plain `cargo test` ([`headless`]). What a
+//! message does besides changing the state (a sound, a request, a wait) it leaves in [`Cx`]. In the browser
+//! `browser::run` carries those out and brings the page to the new markup ([`diff`]).
+
+#[cfg(target_arch = "wasm32")]
+pub mod browser;
+pub mod cx;
+pub mod data;
+pub mod diff;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod headless;
+pub mod js;
+pub mod json;
+pub mod sound;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod trace;
+pub mod words;
+
+pub use cx::{Answer, Cx, Effect, Key, Start};
+pub use maud::{Html, html};
+pub use words::{T, number, use_t};
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+pub trait Game: Sized + 'static {
+    /// The catalog's id: its page, its playtime, its errors.
+    const ID: &'static str;
+    /// The game's name, as its error screen says it.
+    const NAME: &'static str;
+    /// What happens to the game. Those a view names (`data-do`) are written into the page as JSON; one that never is
+    /// can be `#[serde(skip)]`.
+    type Msg: Serialize + DeserializeOwned + 'static;
+
+    /// What stands on the page before the script runs, in `cover.html` ([`headless::cover`]): the first things the
+    /// view draws, so that they stay. No words: it is the same in every language.
+    fn cover() -> Html {
+        html! {}
+    }
+    fn new(start: &Start, cx: &mut Cx<Self::Msg>) -> Self;
+    fn update(&mut self, msg: Self::Msg, cx: &mut Cx<Self::Msg>);
+    fn view(&self) -> Html;
+
+    /// A key pressed outside a text field.
+    fn key(&self, _key: &Key) -> Option<Self::Msg> {
+        None
+    }
+    /// Whether something moves by itself: [`Game::frame`] is then called before each frame.
+    fn moving(&self) -> bool {
+        false
+    }
+    fn frame(&mut self, _cx: &mut Cx<Self::Msg>) {}
+    /// The reader looks away: another tab, another app, a locked phone.
+    fn away(&self) -> Option<Self::Msg> {
+        None
+    }
+    /// A run is on: the screen stays lit.
+    fn playing(&self) -> bool {
+        false
+    }
+}
+
+/// The value of `data-do`: what a press on the element does.
+pub fn act<M: Serialize>(msg: &M) -> String {
+    json::write(msg).unwrap_or_default()
+}
+
+/// `play` as a whole page: what the browser calls, and what `scripts/web-rs/games.mjs` looks for.
+#[macro_export]
+macro_rules! page {
+    ($game:ty) => {
+        #[cfg(target_arch = "wasm32")]
+        const _: () = {
+            use $crate::browser::wasm_bindgen;
+            #[wasm_bindgen::prelude::wasm_bindgen(start, wasm_bindgen = wasm_bindgen)]
+            pub fn start() {
+                $crate::browser::run::<$game>();
+            }
+        };
+    };
+}

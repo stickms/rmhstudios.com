@@ -1,0 +1,74 @@
+[package]
+name = "kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+maud.workspace = true
+serde.workspace = true
+
+# To build the tables and to test. In the browser it is `json`.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+serde_json.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "AbortSignal",
+    "AddEventListenerOptions",
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "AudioScheduledSourceNode",
+    "BaseAudioContext",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "Blob",
+    "BlobPropertyBag",
+    "CssStyleDeclaration",
+    "CustomEvent",
+    "Document",
+    "DocumentFragment",
+    "Element",
+    "ErrorEvent",
+    "Event",
+    "EventTarget",
+    "FocusOptions",
+    "GainNode",
+    "Headers",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlTextAreaElement",
+    "HtmlSelectElement",
+    "KeyboardEvent",
+    "Location",
+    "Navigator",
+    "Node",
+    "NodeList",
+    "OscillatorNode",
+    "OscillatorType",
+    "Performance",
+    "PointerEvent",
+    "PromiseRejectionEvent",
+    "Range",
+    "RequestInit",
+    "Response",
+    "Storage",
+    "VisibilityState",
+    "Window",
+]
+
+[lints]
+workspace = true

@@ -13,7 +13,7 @@ export const WAVE_COLOR: Record<Waveform | 'any', string> = {
   any: '#F6E7D2',
 };
 
-const WAVE_PATH: Record<Waveform, string> = {
+export const WAVE_PATH: Record<Waveform, string> = {
   pulse: 'M1 17 H6 V7 H12 V17 H18 V7 H23',
   sine: 'M1 12 C4 3 8 3 10 12 S16 21 19 12 S22 6 23 8',
   saw: 'M1 17 L8 6 V17 L15 6 V17 L22 6 V12',
@@ -69,7 +69,7 @@ type IconName =
   | 'frail'
   | 'jam';
 
-const ICON: Record<IconName, string> = {
+export const ICON: Record<IconName, string> = {
   heat: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z',
   static: 'M13 2 4 14h7l-1 8 9-12h-7z',
   block: 'M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z',
@@ -100,7 +100,7 @@ const ICON: Record<IconName, string> = {
   jam: 'M4 4l16 16M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z',
 };
 
-const STROKED = new Set<IconName>(['sound', 'mute', 'flag', 'close', 'strength', 'weak', 'jam', 'frail']);
+export const STROKED = new Set<IconName>(['sound', 'mute', 'flag', 'close', 'strength', 'weak', 'jam', 'frail']);
 
 export function Icon({ name, size = 18, color = 'currentColor', title }: { name: IconName; size?: number; color?: string; title?: string }) {
   const stroked = STROKED.has(name);
