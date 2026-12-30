@@ -33,6 +33,8 @@ const NOTIONS: [(f64, u32, f32, f32, f32); 6] = [
 ];
 
 const VERTEX: &str = "
+// The fragment shader reads u_cam too: its precision has to be the same.
+precision highp float;
 attribute vec3 a_pos; attribute vec3 a_normal;
 uniform mat4 u_proj; uniform vec4 u_q; uniform vec3 u_at; uniform float u_r; uniform float u_cam;
 varying vec3 v_n; varying vec3 v_p;
@@ -44,7 +46,7 @@ void main() {
 }";
 
 const FRAGMENT: &str = "
-precision mediump float;
+precision highp float;
 uniform vec3 u_colour; uniform vec3 u_look; uniform float u_cam;
 varying vec3 v_n; varying vec3 v_p;
 const float PI = 3.14159265;
