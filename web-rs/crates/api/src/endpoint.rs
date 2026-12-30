@@ -102,6 +102,11 @@ impl Query {
         self.0.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
     }
 
+    /// `.strict()` on a `query` schema: nothing but these.
+    pub fn only(&self, names: &[&str]) -> Result<(), Invalid> {
+        if self.0.iter().all(|(known, _)| names.contains(&known.as_str())) { Ok(()) } else { Err(Invalid::Query) }
+    }
+
     /// What a `query` schema sees, the last of several.
     pub fn last(&self, name: &str) -> Option<&str> {
         self.0.iter().rev().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
