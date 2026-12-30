@@ -1,6 +1,10 @@
 //! What is drawn (lib/tf2-game/render). The scene and the trait are here and need no browser; the drawing goes on
 //! `web-rs/games/gl`, and only for wasm32. See docs/rust-source.md.
 
+pub mod camera;
+pub mod coords;
+pub mod matrix;
+pub mod model_axes;
 pub mod particles;
 pub mod scene;
 
