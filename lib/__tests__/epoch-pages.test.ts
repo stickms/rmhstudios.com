@@ -63,10 +63,7 @@ const STILL_OLD: Record<string, string> = {
   spaces: '/$',
   study: '/$ /$/edit /$/practice /browse . /review /stats',
   thread: '/$',
-  tools: [
-    '/bingo /bingo/$ /clip /compress /convert /crop',
-    '/downloader /metadata /ocr /pdf',
-  ].join(' '),
+  tools: ['/bingo /bingo/$ /clip /compress /convert /crop', '/downloader /metadata /ocr /pdf'].join(' '),
   tournaments: '/$',
   translate: '.',
   wager: '/$',

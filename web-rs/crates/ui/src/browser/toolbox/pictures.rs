@@ -19,7 +19,7 @@ use js_sys::Reflect;
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{Blob, Element, File, HtmlInputElement};
+use web_sys::{Blob, Element, File, HtmlInputElement, HtmlSelectElement};
 
 use super::kit::{self, Did, Tool, call, construct, get, global};
 use crate::browser::dom::{all, find, set_attr};
@@ -735,7 +735,8 @@ impl App {
 
     /// A field of a row or of its editors was written in.
     fn row_field(&self, id: u32, name: &str, on: &Element) {
-        let value = kit::value_of(on);
+        // `kit::value_of` reads the drawn lists; a row's are the browser's own.
+        let value = on.dyn_ref::<HtmlSelectElement>().map_or_else(|| kit::value_of(on), HtmlSelectElement::value);
         match name {
             "target" => {
                 let Some(target) = formats::find(&value).map(|t| t.id) else { return };
