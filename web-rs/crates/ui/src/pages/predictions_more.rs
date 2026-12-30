@@ -266,7 +266,7 @@ fn new_season(markets: &[Choice]) -> String {
     }
     out + &[
         r#"</ul><button type="submit" data-slot="button" data-variant="default" class=""#,
-        &Variant::Default.class(Size::Sm),
+        Variant::Default.class(Size::Sm),
         r#"">"#,
         &esc(t.s("create-season", "Create season")),
         "</button></form></details>",
