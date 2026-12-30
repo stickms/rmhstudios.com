@@ -5,6 +5,7 @@ mod ai_practices;
 mod analytics;
 mod announcement_related;
 mod blog;
+mod calendar;
 mod communities;
 mod community;
 mod connections;
@@ -31,10 +32,12 @@ mod help;
 mod history;
 mod home;
 mod home_mine;
+mod hours;
 mod hubs;
 mod inbox;
 mod legal;
 mod library;
+mod meet;
 mod messages;
 mod museum;
 mod news;
@@ -45,11 +48,13 @@ mod office;
 mod out;
 mod page;
 mod pile_on;
+mod photo;
 mod post;
 mod post_history;
 mod predictions;
 mod privacy;
 mod profile;
+mod qotd;
 mod quotes;
 mod requests;
 mod rings;
@@ -1143,6 +1148,89 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/calendar",
+        route: "/_site/calendar",
+        sheet: Some(include_str!("../../sheets/calendar.css")),
+        title: "Calendar | RMH Studios",
+        description: "Puzzle drops, game nights, tournaments, premieres and community events: everything on this week.",
+        script: true,
+        parts: &["time"],
+        asks: Some(calendar::asks),
+        member_asks: Some(calendar::member_asks),
+        draw: calendar::page,
+        ..PAGE
+    },
+    Page {
+        path: "/when",
+        route: "/_site/when/",
+        sheet: Some(include_str!("../../sheets/meet.css")),
+        title: "Find a time | RMH Studios",
+        description: "Availability polls: everyone paints the times they are free, in their own timezone.",
+        script: true,
+        parts: &["time"],
+        member_asks: Some(meet::when_member_asks),
+        draw: meet::when,
+        ..PAGE
+    },
+    Page {
+        path: "/when/:id",
+        route: "/_site/when/$id",
+        sheet: Some(include_str!("../../sheets/meet.css")),
+        script: true,
+        parts: &["time"],
+        asks: Some(meet::poll_asks),
+        draw: meet::poll_page,
+        ..PAGE
+    },
+    Page {
+        path: "/office-hours",
+        route: "/_site/office-hours/",
+        sheet: Some(include_str!("../../sheets/meet.css")),
+        title: "Office hours | RMH Studios",
+        description: "Offer office hours on RMH Studios, choose what people can book you for and see your bookings.",
+        script: true,
+        parts: &["time"],
+        member_asks: Some(hours::member_asks),
+        draw: hours::manage,
+        ..PAGE
+    },
+    Page {
+        path: "/office-hours/:userId",
+        route: "/_site/office-hours/$userId",
+        sheet: Some(include_str!("../../sheets/meet.css")),
+        script: true,
+        parts: &["time"],
+        asks: Some(hours::book_asks),
+        draw: hours::book,
+        ..PAGE
+    },
+    Page {
+        path: "/qotd",
+        route: "/_site/qotd",
+        sheet: Some(concat!(include_str!("../../sheets/post.css"), include_str!("../../sheets/qotd.css"))),
+        title: "Question of the Day | RMH Studios",
+        description: "One question a day for the RMH Studios community - read everyone’s answers or add your own.",
+        script: true,
+        parts: &["posts"],
+        asks: Some(qotd::asks),
+        then: Some(qotd::then),
+        data: Some("post-badges"),
+        draw: qotd::page,
+        ..PAGE
+    },
+    Page {
+        path: "/photo-of-the-day",
+        route: "/_site/photo-of-the-day",
+        sheet: Some(include_str!("../../sheets/photo.css")),
+        title: "Photo of the day | RMH Studios",
+        description: "Members nominate one image a day and vote. The winner is featured the next day.",
+        script: true,
+        parts: &["time"],
+        asks: Some(photo::asks),
+        draw: photo::page,
+        ..PAGE
+    },
+    Page {
         path: "/study",
         route: "/_site/study/",
         sheet: Some(include_str!("../../sheets/study.css")),
@@ -1681,6 +1769,8 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/talk", asks: Some(talk::asks), draw: talk::part, ..PAGE },
     Page { path: "/api/rs/messages", asks: Some(messages::asks), draw: messages::part, ..PAGE },
     Page { path: "/api/rs/library-collections", asks: Some(library::asks), draw: library::collections_part, ..PAGE },
+    Page { path: "/api/rs/photo", asks: Some(photo::asks), draw: photo::redraw, ..PAGE },
+    Page { path: "/api/rs/calendar-nights", asks: Some(calendar::nights_asks), draw: calendar::nights_part, ..PAGE },
     Page { path: "/api/rs/study-decks", asks: Some(study::asks), draw: study::part, ..PAGE },
     Page { path: "/api/rs/study-market", asks: Some(study::market_asks), draw: study::market, ..PAGE },
     Page { path: "/api/rs/study-stats", member_asks: Some(study::stats_asks), draw: study::stats_part, ..PAGE },

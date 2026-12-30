@@ -43,6 +43,7 @@ pub mod notices;
 pub mod passage;
 pub mod patch;
 pub mod placement;
+pub mod poll;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
@@ -60,6 +61,7 @@ pub mod tab_title;
 pub mod theme;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
+pub mod time;
 pub mod toolbox;
 pub mod tools;
 pub mod twemoji;

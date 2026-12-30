@@ -42,6 +42,8 @@ pub struct Page {
     /// [`crate::layout::Waiting`]. None for an address whose head or frame the answers decide.
     pub early: bool,
     /// None hands the page to React.
+    /// Asked once the others are answered, and added after them: what only an answer can name.
+    pub then: Option<fn(&Address, &Answers) -> Vec<String>>,
     pub draw: fn(&Address, &Answers) -> Option<Drawn>,
 }
 
@@ -74,6 +76,7 @@ pub const PAGE: Page = Page {
     admin: false,
     data: None,
     early: false,
+    then: None,
     draw: |_, _| None,
 };
 

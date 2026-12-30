@@ -194,6 +194,13 @@ pub fn predictions() -> Loaded<()> {
     Ok(())
 }
 
+/// The week, the polls and the office hours.
+#[wasm_split(time, fallible)]
+pub fn time() -> Loaded<()> {
+    super::time::attach();
+    Ok(())
+}
+
 /// The piles, the ranking and the year of /study.
 #[wasm_split(study, fallible)]
 pub fn study() -> Loaded<()> {

@@ -85,6 +85,11 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='help']{--set-glow:var(--site-glow-1);--set-turn:-4}
 [data-set='rope']{--set-glow:var(--site-glow-2);--set-turn:12}
 [data-set='stones']{--set-glow:var(--site-glow-4);--set-turn:-16;--set-c:.11}
+[data-set='calendar']{--set-glow:var(--site-glow-1);--set-turn:30}
+[data-set='when']{--set-glow:var(--site-glow-2);--set-turn:30}
+[data-set='office-hours']{--set-glow:var(--site-glow-3);--set-turn:-18}
+[data-set='qotd']{--set-glow:var(--site-glow-1);--set-turn:-28}
+[data-set='photo-of-the-day']{--set-glow:var(--site-glow-2);--set-turn:5}
 [data-set='settings']{--set-glow:var(--site-glow-2);--set-turn:-8;--set-c:.14}
 [data-set='rings']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='series']{--set-glow:var(--site-glow-1);--set-turn:-28}

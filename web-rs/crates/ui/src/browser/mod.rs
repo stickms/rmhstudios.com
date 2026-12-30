@@ -53,6 +53,7 @@ mod out;
 mod overlays;
 mod palette;
 mod pile_on;
+mod poll;
 mod post;
 mod post_gif;
 mod post_kinds;
@@ -99,6 +100,7 @@ mod talk;
 mod talk_group;
 mod talk_sheets;
 mod theme_studio;
+mod time;
 mod toolbox;
 mod tools;
 mod translate;
@@ -281,6 +283,9 @@ fn parts() {
     }
     if has("[data-door] .door-list") {
         fetch(lazy::follows());
+    }
+    if has("[data-time]") {
+        fetch(lazy::time());
     }
     if has("[data-study]") {
         fetch(lazy::study());

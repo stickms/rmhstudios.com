@@ -30,6 +30,7 @@ pub enum Icon {
     CalendarCheck,
     CalendarClock,
     CalendarDays,
+    Camera,
     Car,
     ChartColumn,
     Check,
@@ -55,6 +56,7 @@ pub enum Icon {
     Crown,
     Dices,
     Disc3,
+    Download,
     Ellipsis,
     ExternalLink,
     Eye,
@@ -99,6 +101,7 @@ pub enum Icon {
     Leaf,
     Library,
     Lightbulb,
+    Link,
     Link2,
     ListChecks,
     ListPlus,
@@ -323,6 +326,10 @@ impl Icon {
                 r#"lucide lucide-calendar-days"#,
                 r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path>"#,
             ),
+            Icon::Camera => (
+                r#"lucide lucide-camera"#,
+                r#"<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle>"#,
+            ),
             Icon::Car => (
                 r#"lucide lucide-car"#,
                 r#"<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle>"#,
@@ -422,6 +429,10 @@ impl Icon {
             Icon::Disc3 => (
                 r#"lucide lucide-disc-3"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="M6 12c0-1.7.7-3.2 1.8-4.2"></path><circle cx="12" cy="12" r="2"></circle><path d="M18 12c0 1.7-.7 3.2-1.8 4.2"></path>"#,
+            ),
+            Icon::Download => (
+                r#"lucide lucide-download"#,
+                r#"<path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path>"#,
             ),
             Icon::Ellipsis => (
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
@@ -598,6 +609,10 @@ impl Icon {
             Icon::Lightbulb => (
                 r#"lucide lucide-lightbulb"#,
                 r#"<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path>"#,
+            ),
+            Icon::Link => (
+                r#"lucide lucide-link"#,
+                r#"<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"></path><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"></path><path d="m9 15 6-6"></path>"#,
             ),
             Icon::Link2 => (
                 r#"lucide lucide-link-horizontal lucide-link-2"#,

@@ -39,5 +39,10 @@
   "series",
   "saves",
   "feeds",
-  "connections"
+  "connections",
+  "calendar",
+  "when",
+  "office-hours",
+  "qotd",
+  "photo-of-the-day"
 ]

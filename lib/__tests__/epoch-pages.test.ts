@@ -28,7 +28,6 @@ const STILL_OLD: Record<string, string> = {
   advent: '.',
   builds: '/$ /$/issues',
   c: '/$/invite/$ /$/read/$ /$/wiki/$ /$/wiki',
-  calendar: '.',
   canvas: '.',
   compete: '.',
   developer: '/explorer /webhooks',
@@ -40,11 +39,8 @@ const STILL_OLD: Record<string, string> = {
   marathon: '/$ .',
   mjify: '.',
   moments: '/$',
-  'office-hours': '/$ .',
   personas: '/$',
-  'photo-of-the-day': '.',
   progress: '. /compare',
-  qotd: '.',
   rmexchange: '/trade/$',
   'rmhbox-packs': '.',
   settings: '/device /lists /preview /privacy /profile /security',
@@ -60,7 +56,6 @@ const STILL_OLD: Record<string, string> = {
   tournaments: '/$',
   wager: '/$',
   wallet: '.',
-  when: '/$ .',
 };
 
 /** An address without the names of its parts, as the router and Rust's list both have it. */
