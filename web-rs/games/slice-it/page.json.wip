@@ -1,0 +1,6 @@
+{
+  "ground": "#0b1241",
+  "ink": "#f0f1f6",
+  "fonts": ["Archivo-wdth-wght", "IBMPlexMono-Medium"],
+  "assets": "music"
+}
