@@ -27,9 +27,13 @@ const GAMES = new URL('../../web-rs/games/', import.meta.url);
 const games = readdirSync(GAMES)
   .filter((id) => existsSync(new URL(`${id}/page.json`, GAMES)) && (!args.game || args.game === id))
   .map((id) => {
-    const manifest = readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
-    const { ground } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
-    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground };
+    const own = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
+    const manifest = () => readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
+    const path = own.path ?? /basePath: '([^']+)'/.exec(manifest())[1];
+    // The way back: the page above for one under another, else the library. A ground the theme gives has no colour
+    // to hold the frames to.
+    const home = path.lastIndexOf('/') > 0 ? path.slice(0, path.lastIndexOf('/')) : '/games';
+    return { id, path, home, ground: own.ground.startsWith('var(') ? null : own.ground };
   });
 const SIZES = [
   { width: 1280, height: 800 },
@@ -103,7 +107,7 @@ async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } 
 }
 
 const started = (page) => page.waitForSelector('#play[data-started]', { state: 'attached', timeout: 8000 });
-const rgb = (hex) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
+const rgb = (hex) => hex && `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
 async function page(browser, game, size, who, cookies) {
   const { context, page, wrong } = await open(browser, { size, cookies });
@@ -113,12 +117,12 @@ async function page(browser, game, size, who, cookies) {
     await started(page);
     await page.waitForLoadState('networkidle');
     wrong.push(
-      ...(await page.evaluate((ground) => {
+      ...(await page.evaluate(([ground, home]) => {
         const out = [];
         if (document.getElementById('play-wait')) out.push('the loading frame is still there');
         if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
           out.push('something of the site is on the page');
-        const other = window.__frames.find((frame) => frame.ground !== ground);
+        const other = ground && window.__frames.find((frame) => frame.ground !== ground);
         if (other) out.push(`a frame at ${other.at.toFixed(0)} ms had the ground ${other.ground}`);
         const over = document.documentElement.scrollWidth - innerWidth;
         if (over > 0) out.push(`${over}px wider than the window`);
@@ -126,10 +130,10 @@ async function page(browser, game, size, who, cookies) {
           const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
           if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
         }
-        if (!document.querySelector('#play a[href="/games"]')) out.push('no way back to /games');
+        if (!document.querySelector(`#play a[href="${home}"]`)) out.push(`no way back to ${home}`);
         for (const img of document.images) if (img.complete && !img.naturalWidth) out.push(`broken: ${img.src}`);
         return out;
-      }, rgb(game.ground))),
+      }, [rgb(game.ground), game.home])),
     );
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
@@ -171,13 +175,22 @@ async function moves(browser, game) {
     }, game.path);
     await started(page);
     await page.waitForTimeout(400);
-    const other = await page.evaluate((ground) => window.__frames.find((f) => f.ground !== ground), rgb(game.ground));
+    const other = await page.evaluate(
+      (ground) => ground && window.__frames.find((f) => f.ground !== ground),
+      rgb(game.ground),
+    );
     if (other) wrong.push(`on the way in, a frame had the ground ${other.ground}`);
     await page.goBack();
     await page.waitForSelector('main h1');
     if (await page.$('#play')) wrong.push('back shows the game');
     await page.goForward();
     await started(page);
+    // A page under another game's page leads back there, which the checks of that one cover.
+    if (game.home !== '/games') {
+      await context.close();
+      say(`${game.id}, to it and back`, wrong);
+      return;
+    }
     await page.click('#play a[href="/games"]');
     await page.waitForURL('**/games');
     await page.waitForSelector('main h1');
