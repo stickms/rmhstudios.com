@@ -17,11 +17,12 @@
   --planet-moon: 72px;
   --globe-dish-clear: calc(14px + var(--planet-moon) + 16px);
   /* The one at the window's start edge: half its width, half its height, and its middle from that edge and from the top.
-     It ends where the page begins, and stands taller than wide where that leaves it narrow, to give every name a row. */
+     Half of it is in the window, so that its core burns at the edge itself. It ends where the page begins, and stands
+     taller than wide where that leaves it narrow, to give every name a row. */
   --globe-end: calc(var(--frame-start, 16px) + var(--shell-nav, 208px) + 4px);
-  --globe-r: min(var(--globe-end) - 16px, 42dvh);
+  --globe-r: min((var(--globe-end) - 6px) / 1.03, 50dvh);
   --globe-ry: min(42dvh, max(var(--globe-r), 340px), 1.45 * var(--globe-r));
-  --globe-x: min(var(--globe-end) - var(--globe-r), 0.4 * var(--globe-r));
+  --globe-x: calc(0.03 * var(--globe-r));
   --globe-y: calc(50dvh + 14px);
   /* The one that fills a phone: near the thumb, as far over the way home as its light reaches. */
   --globe-big: min(50vw - 8px, 226px);
@@ -103,11 +104,11 @@
   background: radial-gradient(var(--round, circle) at var(--c), var(--p-hot) var(--heart), transparent var(--heart-end));
 }
 .globe-nav__still {
-  --c: 87.2% 51.5%;
-  --k: calc(var(--globe-r) * 0.115);
+  --c: 51.5% 50%;
+  --k: calc(var(--globe-r) * 0.16);
   --heart: calc(var(--k) * 0.45);
   --heart-end: calc(var(--k) * 1.25);
-  --thread: max(1.15px, var(--globe-r) * 0.00426);
+  --thread: max(1.15px, min(var(--globe-r), var(--globe-ry)) * 0.00456);
 }
 .globe-nav__still > svg,
 .globe-nav__moon > svg {
@@ -602,8 +603,11 @@
   }
   /* The light's box, and the still picture's, which the sidebar has under its names. */
   .globe-nav__ball,
+  .globe-nav .globe-nav__dock,
   .site-sidebar .globe-nav__still {
     position: absolute;
+    pointer-events: none;
+    translate: none;
     inset-inline-start: calc(var(--globe-x) - var(--globe-r) - var(--frame-start));
     inset-block: calc(var(--globe-y) - var(--globe-ry) - 16px) auto;
     inline-size: calc(2 * var(--globe-r));
@@ -614,7 +618,7 @@
   /* What of it is in the window, and its light on the page. */
   .globe-nav__water--rest {
     inset: -4.2dvh auto auto calc(var(--globe-r) - var(--globe-x));
-    inline-size: calc(var(--globe-r) * 1.2 + var(--globe-x));
+    inline-size: calc(var(--globe-r) * 1.17 + var(--globe-x));
     block-size: calc(100% + 8.4dvh);
   }
   [dir='rtl'] .globe-nav__water--rest {
@@ -627,9 +631,53 @@
   .site-shell__frame:has(.xn) .site-sidebar__inner {
     z-index: 2;
   }
-  /* It is all there: nothing to open. */
-  .globe-nav :is(.globe-nav__dock, .globe-nav__pins, .globe-nav__bar, .globe-nav__veil, .globe-nav__water--wide) {
+  /* Every name is there. What there is to open is the whole site on the globe as large as the window (lib/planet/great): the
+     glass itself is the button, or without the script the link to the page of sections, with the menu's strokes on the
+     core. Its edge is round for a hand too. */
+  .globe-nav :is(.globe-nav__dock > :not(button, a), .globe-nav__pins, .globe-nav__bar, .globe-nav__veil) {
     display: none;
+  }
+  .globe-nav .globe-nav__dock {
+    z-index: 1;
+  }
+  .globe-nav :is(.globe-nav__globe, .globe-nav__fallback) {
+    pointer-events: auto;
+    touch-action: auto;
+  }
+  .globe-nav__globe::before,
+  .globe-nav__globe::after {
+    inset-inline-start: calc(51.5% - 9px);
+    inline-size: 20px;
+    block-size: 2.6px;
+  }
+  .globe-nav__globe::before {
+    transform: translateY(-4px);
+  }
+  .globe-nav__globe::after {
+    transform: translateY(4px) scaleX(0.66);
+  }
+  /* The same two on the still picture, which lies over them until there is light. */
+  .site-sidebar .globe-nav__still::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(50% - 5.3px);
+    inset-inline-start: calc(51.5% - 9px);
+    inline-size: 20px;
+    block-size: 10.6px;
+    background:
+      linear-gradient(var(--p-deep) 0 0) top / 100% 2.6px no-repeat,
+      linear-gradient(var(--p-deep) 0 0) bottom / 66% 2.6px no-repeat;
+  }
+  .globe-nav__globe:is(:hover, :focus-visible)::before {
+    transform: translateY(-7px) scaleX(1.2);
+  }
+  .globe-nav__globe:is(:hover, :focus-visible)::after {
+    transform: translateY(7px) scaleX(1.2);
+  }
+  .globe-nav .globe-nav__globe:focus-visible {
+    outline: 2.5px solid var(--planet-on);
+    outline-offset: -7px;
   }
 }
 
