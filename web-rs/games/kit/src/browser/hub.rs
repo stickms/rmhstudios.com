@@ -29,6 +29,9 @@ impl Line for Socket {
     fn emit(&self, name: &str, data: &str) {
         Socket::emit(self, name, data);
     }
+    fn ask(&self, name: &str, data: &str) {
+        Socket::ask(self, name, data);
+    }
     fn leave(&self) {
         self.stop();
     }

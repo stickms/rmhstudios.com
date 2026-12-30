@@ -336,7 +336,7 @@ jobs:
       - name: Games
         working-directory: web-rs
         run: |
-          games=$(for game in games/*/; do echo "-p $(basename "$game")"; done; echo "-p kit-proof -p live")
+          games=$(for game in games/*/; do echo "-p $(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live")
           cargo clippy --all-targets --locked $games -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --locked $games -- -D warnings
           cargo test --locked $games
