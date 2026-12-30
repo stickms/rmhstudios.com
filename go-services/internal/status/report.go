@@ -37,8 +37,8 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 	daysInMonth := int((end - start) / dayMs)
 
 	var sb strings.Builder
-	fmt.Fprintf(&sb, `<header class="rp__head"><p class="kicker">%s</p><h1 class="pg__h1">%s</h1><p class="pg__lede">%s</p>`,
-		esc(T("rep.kicker")), month.Format("January 2006"), esc(T("rep.lede", target)))
+	fmt.Fprintf(&sb, `<header class="rp__head"><p class="kicker">%s</p><p class="pg__lede">%s</p>`,
+		esc(T("rep.kicker")), esc(T("rep.lede", target)))
 	if notice != "" {
 		sb.WriteString(`<p class="pg__notice" role="status">` + esc(notice) + `</p>`)
 	}
@@ -54,6 +54,8 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 		fmt.Fprintf(&sb, `<a href="/report?month=%s" rel="next">%s</a>`, next.Format("2006-01"), esc(T("rep.next", next.Format("January"))))
 	}
 	fmt.Fprintf(&sb, `<a href="/api/history.csv?range=daily">%s</a><button type="button" class="linkish" data-js data-print>%s</button></nav>`, esc(T("rep.csv")), esc(T("rep.print")))
+
+	first := eye{f: monthField(v, month), centre: centreHTML(month.Format("January 2006"), "", esc(T("rep.line")))}
 
 	var platform Bucket
 	met, measured := 0, 0
@@ -112,7 +114,7 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 	}
 	if measured == 0 {
 		sb.WriteString(`<div class="blank">` + sym("unknown") + `<p>` + esc(T("rep.empty", month.Format("January 2006"))) + `</p></div>`)
-		return renderPage(v, T("rep.title", month.Format("Jan 2006")), T("rep.desc"), "report", v.Display, "", sb.String())
+		return renderPage(v, T("rep.title", month.Format("Jan 2006")), T("rep.desc"), "report", v.Display, first, sb.String())
 	}
 	pu := "—"
 	if platform.Total() > 0 {
@@ -122,7 +124,7 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 	sb.WriteString(rows.String())
 	fmt.Fprintf(&sb, `</tbody><tfoot><tr><td colspan="7" class="rp__sum">%s</td></tr></tfoot></table>%s</div>`,
 		esc(T("rep.sum", pu, fmtCount(platform.Total()), met, measured)), reportKey)
-	return renderPage(v, T("rep.title", month.Format("Jan 2006")), T("rep.desc"), "report", v.Display, "", sb.String())
+	return renderPage(v, T("rep.title", month.Format("Jan 2006")), T("rep.desc"), "report", v.Display, first, sb.String())
 }
 
 // dayAxis is the strip's ruler: a tick and the day number under days 1, 8, 15,

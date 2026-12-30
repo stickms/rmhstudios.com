@@ -22,6 +22,10 @@ var (
 	rcbETag  = `"` + shortHash(rcbFont) + `"`
 	rcbFace  = fontFaceCSS()
 	assetMap = map[string]staticAsset{}
+
+	// The page's script is a file of its own, not inline: the live page asks for
+	// itself every half minute and need not carry the script each time.
+	pageJSPath = "/_/page-" + shortHash([]byte(pageJS)) + ".js"
 )
 
 type staticAsset struct {
@@ -32,6 +36,7 @@ type staticAsset struct {
 
 func init() {
 	assetMap[rcbFile] = staticAsset{body: rcbFont, typ: "font/woff2", etag: rcbETag}
+	assetMap[pageJSPath[len("/_/"):]] = staticAsset{body: []byte(pageJS), typ: "text/javascript; charset=utf-8", etag: `"` + shortHash([]byte(pageJS)) + `"`}
 }
 
 func shortHash(b []byte) string {

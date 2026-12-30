@@ -690,8 +690,9 @@ func probe(ctx context.Context, client *http.Client, t Target) (ServiceStatus, P
 	// large or hung response can't balloon the prober's memory. Always drain a
 	// little and close so the connection can be reused.
 	var body []byte
+	var whole bool
 	if t.expects() {
-		body, _ = io.ReadAll(io.LimitReader(resp.Body, maxProbeBodyBytes))
+		body, whole = t.readUntilMatch(resp.Body)
 	}
 	phases.Total = float64(time.Since(start).Microseconds()) / 1000
 	pd.Phases = phases
@@ -705,7 +706,7 @@ func probe(ctx context.Context, client *http.Client, t Target) (ServiceStatus, P
 	switch {
 	case resp.ContentLength >= 0:
 		pd.Bytes = resp.ContentLength
-	case body != nil && len(body) < maxProbeBodyBytes:
+	case whole:
 		pd.Bytes = int64(len(body))
 	}
 	if resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {
@@ -780,8 +781,30 @@ const (
 )
 
 // maxProbeBodyBytes caps how much of a response body a content-asserting probe
-// reads. Markers live in the head of a document, so 64 KiB is generous.
-const maxProbeBodyBytes = 64 << 10
+// reads before it calls the marker missing. It is far more than a page is: a
+// first visit's HTML carries its stylesheet, and 64 KiB of that once stopped
+// short of the marker and called a healthy site degraded for a month.
+const (
+	maxProbeBodyBytes = 4 << 20
+	probeReadStep     = 64 << 10
+)
+
+// readUntilMatch reads a response body a step at a time and stops at the first
+// step that holds what the target expects, so a healthy page costs only the
+// bytes up to its marker. whole is true when the body ended first.
+func (t Target) readUntilMatch(r io.Reader) (body []byte, whole bool) {
+	var buf bytes.Buffer
+	for buf.Len() < maxProbeBodyBytes {
+		n, err := io.CopyN(&buf, r, probeReadStep)
+		if n < probeReadStep || err != nil {
+			return buf.Bytes(), err == io.EOF
+		}
+		if t.MatchesBody(buf.Bytes()) {
+			break
+		}
+	}
+	return buf.Bytes(), false
+}
 
 // customProbe runs a Target's injected Probe (e.g. the Database SELECT 1 check)
 // and maps the ProbeResult onto a ServiceStatus.

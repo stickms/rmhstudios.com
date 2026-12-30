@@ -288,7 +288,7 @@ func (d *dashboard) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 	sort.Sort(sort.Reverse(sort.StringSlice(keys)))
 
 	var sb strings.Builder
-	sb.WriteString(`<header class="hx__head"><p class="kicker">` + esc(T("hist.kicker")) + `</p><h1 class="pg__h1">` + esc(T("hist.h1b")) + `</h1>`)
+	sb.WriteString(`<header class="hx__head"><p class="kicker">` + esc(T("hist.kicker")) + `</p>`)
 	fmt.Fprintf(&sb, `<p class="pg__lede">%s · <a href="/feed.rss">RSS</a> · <a href="/feed.atom">Atom</a> · <a href="/api/incidents">JSON</a></p>`, esc(T("hist.count", len(incidents))))
 	if notice != "" {
 		sb.WriteString(`<p class="pg__notice" role="status" dir="auto">` + esc(notice) + `</p>`)
@@ -340,5 +340,10 @@ func (d *dashboard) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 		}
 		sb.WriteString(`</ol></div></section>`)
 	}
-	writeHTML(w, http.StatusOK, withDir(renderPage(v, T("hist.title"), T("hist.desc"), "history", v.Display, "", sb.String()), r))
+	line := esc(T("hist.line", v.MaxDays))
+	if svc != nil {
+		line = esc(T("hist.linefor", v.MaxDays, svc.Name))
+	}
+	first := eye{f: daysField(v, svc, incidents), centre: centreHTML(T("hist.h1b"), "", line)}
+	writeHTML(w, http.StatusOK, withDir(renderPage(v, T("hist.title"), T("hist.desc"), "history", v.Display, first, sb.String()), r))
 }

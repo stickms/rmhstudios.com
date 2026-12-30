@@ -5,32 +5,45 @@ The standalone Go service in `go-services/internal/status` (binary `go-services/
 incident and maintenance record, and a set of machine-readable APIs. It is its own process on purpose: it has to be up
 when everything else isn't.
 
-## The design: one bulletin
+## The design: the field
 
-Every HTML surface (`/`, `/services/{slug}`, `/history`, `/incidents/{id}`, `/report`, the not-found page), the embed
-and the badge share one scheme, because the owner asked on 2026-12-07 that each site have "a consistent design scheme
-overall but distinct from the others". The per-page grounds it replaced (chart paper, green, archive stock, white) made
-the pages read as different products.
+The owner asked on 2026-12-30 for a page "beyond any type of design", "ingrained into the human brain as much as it is
+an interface". Every HTML surface (`/`, `/services/{slug}`, `/history`, `/incidents/{id}`, `/report`, the not-found
+page), the embed, the badge and the favicon are made from one figure, the field, drawn the way the eye hands a picture
+to the brain. Sources, timings and measured cost are in
+[`go-services/internal/status/REFERENCES.md`](../go-services/internal/status/REFERENCES.md).
 
-- **Colour.** One declaration in `style.go` `styleCore`: Day is the blue bulletin paper `#E3ECF6` with white panels,
-  Night `#0C171E` with `#13222B` panels, slate ink, one blue `--accent` for links and focus. State colours appear only
-  beside a state symbol and its word. `body[data-surface]` selects layout and never sets a colour
-  (`TestSurfaceGrounds`); `TestContrastTokens` holds every text pair at 4.5:1 and control edges at 3:1.
-- **Type.** Radio Canada Big, one embedded variable file, for everything; figures use `tabular-nums`. One H1 recipe
-  (`--h1`, `clamp(2.75rem, 1.2rem + 6vw, 5.25rem)`) on every page, with `.pg__h1--long` only for incident titles over 38
-  characters.
-- **What a page may vary.** Its layout grammar and its one figure (the sky row, the 30-day uptime, the record rail, the
-  duration ruler, the report strips). Not the ground, surface, accent, face, topbar, head recipe or not-found page.
-- **Motion.** The re-issue, a clip-path wipe in reading order: the head prints in on arrival, a symbol re-prints under
-  the pointer, strips and plots print in on scroll, and the next page wipes over this one (a cross-document view
-  transition). The reader's Still setting (Display, "Still motion", key `m`, `rmh-status:motion`, defaulted from
-  `prefers-reduced-motion`, settable with `?motion=still`) stops all of it. Timings, sources and the measured cost are
-  in [`go-services/internal/status/REFERENCES.md`](../go-services/internal/status/REFERENCES.md).
+- **One eye.** The page opens on a disc of words in a field of marks. The centre is now, and the only place with words.
+  Outward is the past, coarser as it goes: the last 60 checks, then 90 hours, then 90 days. Each service is one arm,
+  named on the rim. The other pages point the same eye at something else: one service through time, a year of days, one
+  incident's minutes, one month.
+- **Marks.** Shape carries the state and colour repeats it. A dot is well; a dot with a pinhole is well but for a stray
+  failure; an open ring is trouble; a slit is down; a bar lying across is planned work; a speck is nothing recorded. The
+  same six are used in the field, the strips, the symbols beside words, the badge and the favicon (`symbols.go`). Down
+  also turns the centre inside out, light on dark for dark on light.
+- **Reading it.** Scrolling moves through time and never takes the scroll away from the page. Pointing at a mark, or
+  walking there with the arrow keys, puts its words in the centre. "Read it in words" goes to the same facts as text and
+  tables, which is also what a screen reader is given. "Listen" (or `l`) plays one chord, a voice for each service.
+- **Alive only when it is.** The field breathes while the page is live, sends out a ripple when a check arrives, and
+  holds its breath when it is paused or offline.
+- **Colour.** One declaration in `style.go` `styleCore`: Night is `#16161D`, Day `#ECEEF4`, well is blue, trouble
+  yellow. `TestContrastTokens` holds text at 4.5:1 and marks and control edges at 3:1.
+- **Type.** Radio Canada Big, one embedded variable file.
+- **Still.** The Display menu's "Still motion" (`m`, `rmh-status:motion`, settable with `?motion=still`) stops all
+  movement; the page is complete without it. As on the main site, the system's own reduced-motion setting is not read.
 - **Right to left.** `?dir=rtl` mirrors the layout; text and figures take their direction from their own content
   (`unicode-bidi: plaintext`), so an English time or "237 ms" stays readable in a mirrored page.
 - **Known gap: languages.** The service is English only. Page text goes through `T()` in `copy.go`, the stand-in for a
-  catalogue, but there is no Arabic or other catalogue, and the script's toasts ("Copied", "Copy failed", "Showing UTC")
-  and the page titles' "— RMH Studios status" suffix are still literal English in `script.go` and `home.go`.
+  catalogue, but there is no Arabic or other catalogue, and the words the script writes at the centre and in its toasts
+  are literal English in `assets/page.js`.
+
+### How it is drawn
+
+`field.go` builds the field (`timeField`, `daysField`, `monthField`, `incidentField`) and draws it as a still SVG, which
+is all a reader without a script or WebGL gets. `assets/field.js` draws the same data in one WebGL triangle; the two
+share one geometry, which `TestFieldGeometry` holds together. `assets/page.js` is everything else the page does. Both
+are embedded, joined and served as one file at `/_/page-<hash>.js`, cached for good, so the 30-second refresh asks for
+the document alone.
 
 ## How the numbers are computed
 
@@ -41,11 +54,11 @@ the pages read as different products.
 - **Windows**: 1h comes from the raw ring of recent checks (exact); 24h from the hourly buckets; 7d/30d/90d from the
   daily rollups. The number under each strip is the whole retained hourly window (90h by default) — the same number
   `/api/status` serves as `uptimePct`.
-- **Bars** are classified by the _share_ of their checks that failed (`BarSeverity` in `view.go`): none → green; under
-  2% → green with a warning cap (a _blip_ — at most 4 of the 240 checks in an hour); 10% or more hard-down → red
-  (_major_); anything else → amber (_partial_). Before this, a bar went red if a single check in it failed, so a service
-  at 99.4% uptime — one stray timeout an hour — rendered as a wall of red. The strip and the percentage now say the same
-  thing.
+- **Bars** are classified by the _share_ of their checks that failed (`BarSeverity` in `view.go`): none → a dot; under
+  2% → a dot with a pinhole (a _blip_ — at most 4 of the 240 checks in an hour); 10% or more hard-down → a slit
+  (_major_); anything else → an open ring (_partial_). Before this, a bar went red if a single check in it failed, so a
+  service at 99.4% uptime — one stray timeout an hour — rendered as a wall of red. The strip and the percentage now say
+  the same thing.
 - **Strips are aligned to the wall clock**: slot _n_ is always "n hours ago", so a gap in the prober's own history shows
   as an empty slot rather than quietly compressing time.
 - **Incidents** open automatically when a failure streak reaches `STATUS_INCIDENT_OPEN_AFTER` checks (default 4, i.e.
@@ -60,6 +73,13 @@ the pages read as different products.
 `<urlset>`, but the probe kept asserting `<urlset`. Every check failed the content assertion, so the tile sat at
 "Degraded" with 0.00% uptime while the sitemap was served correctly. The target now uses
 `ExpectAny: ["<sitemapindex", "<urlset"]`, and `TestSitemapProbeAcceptsTheIndex` pins it.
+
+### The degraded Website
+
+From 1 December 2026 the Website read "Degraded" while it was well. The probe looks for a marker in the page and read
+only its first 64 KB; the home page had grown past that before the marker appeared. A probe now reads on until it has
+found what it expects, up to 4 MB (`readUntilMatch` in `probe.go`), and stops there, so a page is not read whole for
+nothing. `TestExpectContentFarDownThePage` pins it.
 
 ### Short sitemap timeout bursts
 

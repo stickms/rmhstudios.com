@@ -57,81 +57,41 @@ func firstScreenStates(t *testing.T) map[string]string {
 	}
 }
 
-// TestFirstScreen is the two-second read as a test: in every state the H1
-// verdict, then the lede (with the warnings sentence), then the sky row, in
-// that order, with nothing between them. The headless bounding-box check lives
-// in the build step; this holds the DOM order the check depends on.
+// TestFirstScreen is the two-second read as a test: in every state the eye comes
+// first, with the verdict (the page's one H1) and its line at the centre, a name
+// round it for every service, and then the words, which begin with the lede.
 func TestFirstScreen(t *testing.T) {
 	for name, out := range firstScreenStates(t) {
-		h1 := strings.Index(out, `<h1 class="verdict__h1">`)
-		lede := strings.Index(out, `<p class="lede">`)
-		if h1 < 0 || lede < h1 {
-			t.Errorf("%s: the lede does not follow the H1 (h1=%d lede=%d)", name, h1, lede)
-			continue
+		at := -1
+		for _, mark := range []string{`<main id="main-content">`, ` class="eye eye--`, ` data-field role=`, `<div class="fovea`, `<h1 class="verdict__h1">`, `<p class="fovea__line">`, `<div class="eye__names"`, `<div class="words" id="words">`, `<p class="lede">`} {
+			i := strings.Index(out, mark)
+			if i < at || i < 0 {
+				t.Errorf("%s: %s is not in its place (%d after %d)", name, mark, i, at)
+				break
+			}
+			at = i
 		}
 		if strings.Count(out, "<h1") != 1 {
 			t.Errorf("%s: want exactly one H1", name)
 		}
-		ledeEnd := lede + strings.Index(out[lede:], `</p>`)
-		sky := strings.Index(out, `<ol class="sky`) // "sky" or "sky sky--flat"
 		if name == "no services" {
-			if sky >= 0 {
-				t.Errorf("%s: drew a sky row for no services", name)
+			if strings.Contains(out, `class="name"`) {
+				t.Errorf("%s: drew a name for no services", name)
 			}
 			continue
 		}
-		if sky < ledeEnd {
-			t.Errorf("%s: the sky row (%d) is not after the lede (%d)", name, sky, ledeEnd)
-			continue
-		}
-		between := out[ledeEnd:sky]
-		for _, forbidden := range []string{"<h", "<p", "<ul", "<ol", "<a ", "<section", "<table", "<button", "<img"} {
-			if strings.Contains(between, forbidden) {
-				t.Errorf("%s: %q sits between the lede and the sky row", name, forbidden)
-			}
+		if got, want := strings.Count(out, `<a class="name"`), strings.Count(out, `<li class="svc"`); got != want || want == 0 {
+			t.Errorf("%s: %d names round the centre for %d services", name, got, want)
 		}
 	}
-	// The warnings sentence names what is wrong and since when, or says nothing is.
+	// The lede's second sentence names what is wrong and since when, or says nothing is.
 	up := stateFixture(t, nil)
-	if !strings.Contains(up, "There are no warnings in force.") {
-		t.Error("all operational: the lede does not say there are no warnings in force")
+	if !strings.Contains(up, "Nothing is wrong.") {
+		t.Error("all operational: the lede does not say that nothing is wrong")
 	}
 	down := stateFixture(t, map[string]Status{"RMHtube": StatusDown})
-	if !strings.Contains(down, "Warning in force: ") || !strings.Contains(down, "RMHtube</span>, down since") {
-		t.Error("a down service is not named, with its state and start, in the warnings sentence")
-	}
-}
-
-// TestSkyRowDips asserts the signature moment: a symbol that is not up drops
-// below the row's line, a down one further, so state reads by position as well
-// as by shape. Counts follow the snapshot, not a constant.
-func TestSkyRowDips(t *testing.T) {
-	p, _ := fixtureProber(t)
-	out := renderFixture(p)
-	now := time.Now()
-	var down, other int
-	for _, s := range BuildView(p, nil, SLOConfig{}, now, now).Services {
-		switch s.Display {
-		case StatusDown:
-			down++
-		case StatusUp:
-		default:
-			other++
-		}
-	}
-	if got := strings.Count(out, `<li class="sky__item sky__item--dip`); got != down+other {
-		t.Errorf("%d dipped symbols, want %d (every service that is not up)", got, down+other)
-	}
-	if got := strings.Count(out, `sky__item--dip sky__item--deep"`); got != down {
-		t.Errorf("%d deep dips, want %d (every service that is down)", got, down)
-	}
-	for _, m := range regexp.MustCompile(`<li class="(sky__item[^"]*)" data-status="(\w+)"`).FindAllStringSubmatch(out, -1) {
-		if m[2] == "up" && strings.Contains(m[1], "dip") {
-			t.Errorf("an operational symbol dips: %q", m[1])
-		}
-		if m[2] != "up" && !strings.Contains(m[1], "dip") {
-			t.Errorf("a %s symbol does not dip: %q", m[2], m[1])
-		}
+	if !strings.Contains(down, "In trouble: ") || !strings.Contains(down, "RMHtube</span>, down since") {
+		t.Error("a down service is not named, with its state and start, in the lede")
 	}
 }
 
@@ -179,6 +139,9 @@ func TestNoColourOnly(t *testing.T) {
 				continue
 			}
 			text := elementText(out, m[0])
+			if al := regexp.MustCompile(`aria-label="([^"]*)"`).FindStringSubmatch(out[m[0] : m[0]+strings.IndexByte(out[m[0]:], '>')]); al != nil {
+				text += " " + al[1]
+			}
 			if !words.MatchString(text) {
 				t.Errorf("%s: <%s data-status=%q> has no state word in %q", name, tagName, out[m[4]:m[5]], text)
 			}
@@ -196,19 +159,26 @@ func TestNoColourOnly(t *testing.T) {
 			}
 		}
 	}
-	// Strips carry state by height and pattern as well as colour: the class
-	// rules must set a block-size for every severity that is not a full bar.
-	for _, sev := range []string{"degraded", "down", "empty"} {
-		if !regexp.MustCompile(`\[data-b='` + sev + `'\][^{]*\{[^}]*block-size`).MatchString(dashboardStyle) {
-			t.Errorf("bar severity %q has no height of its own: it would be told apart by colour alone", sev)
+	// A strip's marks carry state by shape as well as colour: every severity that
+	// is not a plain dot sets a hollow, a proportion or a size of its own.
+	shapes := map[string]bool{}
+	for _, sev := range []string{"blip", "degraded", "down", "maint", "empty", "missed"} {
+		rule := regexp.MustCompile(`\[data-b='` + sev + `'\][^{]*\{([^}]*)\}`).FindStringSubmatch(dashboardStyle)
+		if rule == nil {
+			t.Fatalf("no rule for bar severity %q", sev)
 		}
+		shape := regexp.MustCompile(`var\(--\w+\)`).ReplaceAllString(rule[1], "")
+		if !regexp.MustCompile(`radial-gradient|aspect-ratio|inline-size|border:`).MatchString(shape) || shapes[shape] {
+			t.Errorf("bar severity %q has no shape of its own: it would be told apart by colour alone", sev)
+		}
+		shapes[shape] = true
 	}
 }
 
-// TestSymbols: five state symbols and four impact symbols in the sprite, each
+// TestSymbols: the state and impact symbols in the sprite, each
 // used with its word, geometry only (no colour, so print and forced-colors work).
 func TestSymbols(t *testing.T) {
-	for _, id := range []string{"up", "degraded", "down", "maintenance", "unknown", "minor", "major", "critical"} {
+	for _, id := range []string{"up", "blip", "degraded", "down", "maintenance", "unknown", "minor", "major", "critical"} {
 		if !strings.Contains(symbolSprite, `id="s-`+id+`"`) {
 			t.Errorf("sprite has no symbol %q", id)
 		}
@@ -285,9 +255,9 @@ func TestContrastTokens(t *testing.T) {
 	if len(root) < 15 {
 		t.Fatalf("could not read the palette: %d root tokens", len(root))
 	}
-	// The site scheme: one ground for every surface (Day is the blue bulletin paper).
-	if root["bg"][0] != "#E3ECF6" || root["bg"][1] != "#0C171E" || root["surface"][0] != "#FFFFFF" || root["accent"][0] != "#0B5A91" {
-		t.Errorf("palette drifted from the scheme: bg %v surface %v accent %v", root["bg"], root["surface"], root["accent"])
+	// Night is eigengrau, and Day the even field of a clear sky.
+	if root["bg"][0] != "#ECEEF4" || root["bg"][1] != "#16161D" {
+		t.Errorf("the grounds drifted: %v", root["bg"])
 	}
 	for scheme := 0; scheme < 2; scheme++ {
 		label := []string{"day", "night"}[scheme]
@@ -302,16 +272,20 @@ func TestContrastTokens(t *testing.T) {
 			}
 		}
 	}
-	for _, p := range []struct{ bg, ink string }{{"band-down", "band-down-ink"}, {"band-maint", "band-maint-ink"}} {
-		for scheme := 0; scheme < 2; scheme++ {
-			if c := contrast(root[p.bg][scheme], root[p.ink][scheme]); c < 4.5 {
-				t.Errorf("%s text on %s (scheme %d) is %.2f:1", p.ink, p.bg, scheme, c)
+	// The field's marks are graphics, 3:1 on the ground; a speck says nothing is
+	// known and may recede. Well and trouble also differ in hue: one is bluer than
+	// it is red, the other redder than it is blue, which every eye can tell.
+	for scheme := 0; scheme < 2; scheme++ {
+		for _, mark := range []string{"f-near", "f-far", "f-warn"} {
+			if c := contrast(root[mark][scheme], root["bg"][scheme]); c < 3 {
+				t.Errorf("%s (scheme %d) is %.2f:1 on the ground, need 3", mark, scheme, c)
 			}
 		}
-	}
-	for scheme := 0; scheme < 2; scheme++ {
-		if c := contrast(root["band-warn"][scheme], "#13202A"); c < 4.5 {
-			t.Errorf("ink on the warning band (scheme %d) is %.2f:1", scheme, c)
+		for mark, blue := range map[string]bool{"ok": true, "f-near": true, "f-far": true, "warn": false, "f-warn": false} {
+			v := root[mark][scheme]
+			if (v[5:7] > v[1:3]) != blue {
+				t.Errorf("%s (scheme %d) is %s: well is blue and trouble is yellow", mark, scheme, v)
+			}
 		}
 	}
 }
@@ -407,8 +381,8 @@ func stressView(t *testing.T, n int) (*Prober, *View) {
 }
 
 // TestBudgetBytes: the weight of `/` is measured, not estimated. First load is
-// the HTML (CSS and script inline) gzipped at the service's own level plus the
-// font, capped at 120 KB with HTML alone under 40 KB; the strips are the cost
+// the HTML (CSS inline) gzipped at the service's own level plus the script and
+// the font, capped at 120 KB with HTML alone under 40 KB; the strips are the cost
 // and must not grow; no up bar carries a title; and the live-refresh payload,
 // which is re-fetched forever, is capped.
 func TestBudgetBytes(t *testing.T) {
@@ -424,10 +398,10 @@ func TestBudgetBytes(t *testing.T) {
 	}{{"fixture (9 services)", fixture}, {"rich fixture (8 services)", rich}, {"stress (20 services)", stress}} {
 		out := renderHTML(c.v)
 		gz := gzSize([]byte(out))
-		total := gz + len(rcbFont)
-		css, js := gzSize([]byte(dashboardCSS)), gzSize([]byte(enhanceJS))
+		css, js := gzSize([]byte(dashboardCSS)), gzSize([]byte(pageJS))
+		total := gz + js + len(rcbFont)
 		t.Logf("%s: html %d B raw, %d B gzip (css %d B gz / %d raw, js %d B gz / %d raw); font %d B; first load %d B; live refresh re-fetches the document: %d B gzip",
-			c.name, len(out), gz, css, len(dashboardCSS), js, len(enhanceJS), len(rcbFont), total, gz)
+			c.name, len(out), gz, css, len(dashboardCSS), js, len(pageJS), len(rcbFont), total, gz)
 		if total > 120<<10 {
 			t.Errorf("%s: first load is %d B, cap is 120 KB", c.name, total)
 		}
@@ -435,7 +409,7 @@ func TestBudgetBytes(t *testing.T) {
 			t.Errorf("%s: gzipped HTML is %d B, cap is 40 KB", c.name, gz)
 		}
 		// The design doc asked for 150 KB raw for 8 services. The strips alone
-		// are 1,440 required spans (about 53 KB raw, 2 KB gzipped), plus the
+		// are 720 required spans, plus the field, drawn once and once as data, the
 		// calendar and the latency heat table; raw size is not what a reader
 		// pays, so the raw guard sits just above what is measured and the
 		// gzip caps above are the ones that hold the line.
@@ -445,17 +419,19 @@ func TestBudgetBytes(t *testing.T) {
 		if css > 10<<10 {
 			t.Errorf("inline stylesheet is %d B gzipped, cap is 10 KB", css)
 		}
-		if js > 10<<10 {
-			t.Errorf("inline script is %d B gzipped, cap is 10 KB", js)
+		// The script is a cached file; the field's drawing and its reading by
+		// hand, keys and ear are in it.
+		if js > 14<<10 {
+			t.Errorf("the script is %d B gzipped, cap is 14 KB", js)
 		}
 		if len(dashboardCSS) > 40<<10 {
 			t.Errorf("inline stylesheet grew to %d B raw", len(dashboardCSS))
 		}
-		if len(enhanceJS) > 22<<10 {
-			t.Errorf("inline script grew to %d B raw", len(enhanceJS))
+		if strings.Contains(out, "requestAnimationFrame") || !strings.Contains(out, `<script src="`+pageJSPath+`" defer>`) {
+			t.Error("the script is inline: every live refresh would carry it")
 		}
-		// Both strips of every service: the hourly and the daily.
-		if wantBars := (c.v.MaxBuckets + c.v.MaxDays) * len(c.v.Services); strings.Count(out, `<span class="bar"`) != wantBars {
+		// One strip a service, its days: its checks and hours are in the field.
+		if wantBars := c.v.MaxDays * len(c.v.Services); strings.Count(out, `<span class="bar"`) != wantBars {
 			t.Errorf("%s: %d strip bars, want %d (the strips are the cost: they must not change)", c.name, strings.Count(out, `<span class="bar"`), wantBars)
 		}
 		if strings.Contains(out, `data-b="up" title`) {
@@ -667,25 +643,30 @@ func TestVerdictHeadline(t *testing.T) {
 	}
 }
 
-// TestIncidentRuleReadsImpact: the thin severity rule under the topbar follows
-// the incident's impact, not the state of its last update, so a resolved minor
-// incident still draws the warning colour.
-func TestIncidentRuleReadsImpact(t *testing.T) {
-	svc := richService(t)
+// TestIncidentFieldReadsImpact: an incident's field and ruler follow its impact,
+// not the state of its last update, so a resolved minor incident is still drawn
+// as trouble and a major one as down.
+func TestIncidentFieldReadsImpact(t *testing.T) {
 	now := time.Now()
-	title, body, impact, state := "Slow sign-in", "Sign-in was slow.", ImpactMinor, StateResolved
-	comps := []string{"Website"}
-	inc, err := svc.store.CreateIncident(IncidentInput{Title: &title, Body: &body, Impact: &impact, State: &state, Components: &comps}, now.Add(-time.Hour))
-	if err != nil {
-		t.Fatal(err)
+	for impact, mark := range map[string]byte{ImpactMinor: markBad, ImpactMajor: markDown} {
+		svc := richService(t)
+		title, body, state := "Slow sign-in", "Sign-in was slow.", StateResolved
+		comps := []string{"Website"}
+		inc, err := svc.store.CreateIncident(IncidentInput{Title: &title, Body: &body, Impact: &impact, State: &state, Components: &comps}, now.Add(-time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		f, _ := incidentField(inc, now)
+		if f.Rows[0][0] != mark {
+			t.Errorf("a resolved %s incident starts with mark %c, want %c", impact, f.Rows[0][0], mark)
+		}
+		_, out := get(t, svc.Handler(), "/incidents/"+inc.ID)
+		if !strings.Contains(out, `<div class="rl2" data-impact="`+impact+`"`) {
+			t.Errorf("the ruler of a %s incident does not carry its impact", impact)
+		}
 	}
-	rec := httptest.NewRecorder()
-	svc.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/incidents/"+inc.ID, nil))
-	if !strings.Contains(rec.Body.String(), `<div class="ib" data-impact="minor"`) {
-		t.Error("a resolved minor incident does not draw the minor severity rule")
-	}
-	if !strings.Contains(dashboardStyle, ".ib[data-impact='minor'] { block-size: 4px; background: var(--warn); }") {
-		t.Error("the minor severity rule is not drawn in --warn")
+	if !regexp.MustCompile(`\.rl2\[data-impact='minor'\] \.rl2__span \{ background: var\(--warn\); \}`).MatchString(dashboardStyle) {
+		t.Error("a minor incident's ruler is not drawn in --warn")
 	}
 }
 
@@ -693,7 +674,7 @@ func TestIncidentRuleReadsImpact(t *testing.T) {
 // page needs live in the core sheet, the help lists only what works on the
 // page, the H1 has one recipe, Still is wired, and no em dash reaches a body.
 func TestReviewFixes(t *testing.T) {
-	for _, rule := range []string{".legend .keybar {", ".btn {", ".pg__lede a, a.svc__flag, .errpage .more a {", "--h1: clamp(2.75rem, 1.2rem + 6vw, 5.25rem);"} {
+	for _, rule := range []string{".legend .keybar {", ".tbtn, .btn, ", ".pg__lede a, a.svc__flag, .errpage .more a {", ".verdict__h1, .pg__h1 {"} {
 		if !strings.Contains(styleCore, rule) {
 			t.Errorf("styleCore lacks %q (every page needs it)", rule)
 		}

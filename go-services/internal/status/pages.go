@@ -25,15 +25,15 @@ func writeHTML(w http.ResponseWriter, code int, doc string) {
 func symInner(st Status) string {
 	switch st {
 	case StatusUp:
-		return `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/>`
+		return `<circle cx="12" cy="12" r="8" fill="currentColor"/>`
 	case StatusDegraded:
-		return `<path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/>`
+		return `<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="3.6"/>`
 	case StatusDown:
-		return `<circle cx="12" cy="12" r="10" fill="currentColor"/>`
+		return `<path d="M12 4v16" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`
 	case StatusMaintenance:
-		return `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M2 12h20" stroke="currentColor" stroke-width="3"/>`
+		return `<path d="M4.5 12h15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`
 	}
-	return `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.6 2.6"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="2.4"/>`
+	return `<circle cx="12" cy="12" r="2.4" fill="currentColor"/>`
 }
 
 // handleEmbed serves a compact iframe widget: the symbol, the verdict, one line,
@@ -78,8 +78,8 @@ func (d *dashboard) handleManifest(w http.ResponseWriter, r *http.Request) {
 		"start_url":        "/",
 		"scope":            "/",
 		"display":          "standalone",
-		"background_color": "#0C171E",
-		"theme_color":      "#0C171E",
+		"background_color": "#16161D",
+		"theme_color":      "#16161D",
 		"icons":            []map[string]string{{"src": faviconDataURI, "sizes": "any", "type": "image/svg+xml"}},
 	})
 }
@@ -90,10 +90,10 @@ func (d *dashboard) handleRobots(w http.ResponseWriter, r *http.Request) {
 }
 
 // embedCSS is the widget's own tiny stylesheet: two grounds, one ink, system type.
-const embedCSS = `:root{color-scheme:light dark;--bg:#E3ECF6;--ink:#13202A;--mut:#46535D;--edge:#6B7780;--ring:#0B5A91}
-@media (prefers-color-scheme:dark){:root{--bg:#0C171E;--ink:#E8EEF1;--mut:#A3B1BA;--edge:#6F8591;--ring:#6CB6F0}}
+const embedCSS = `:root{color-scheme:light dark;--bg:#ECEEF4;--ink:#14141C;--mut:#4C4E60;--edge:#71748A;--ring:#1B2FB0}
+@media (prefers-color-scheme:dark){:root{--bg:#16161D;--ink:#F2F3F8;--mut:#A9ABC0;--edge:#77798F;--ring:#A9BBFF}}
 body{margin:0;font:14px/1.3 system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:transparent}
-.w{display:flex;align-items:center;gap:.7rem;box-sizing:border-box;min-height:44px;padding:.35rem .9rem;color:var(--ink);text-decoration:none;background:var(--bg);border:1px solid var(--edge)}
+.w{display:flex;align-items:center;gap:.7rem;box-sizing:border-box;min-height:44px;padding:.35rem .9rem;color:var(--ink);text-decoration:none;background:var(--bg);border:1px solid var(--edge);border-radius:22px}
 .w:focus-visible{outline:3px solid var(--ring);outline-offset:-3px}
 svg{flex:none}.t{display:flex;flex-direction:column;min-width:0}b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:219px){small{display:none}}`
@@ -107,16 +107,16 @@ const embedJS = `(function () {
   var me = document.currentScript;
   var origin = me ? new URL(me.src).origin : 'https://status.rmhstudios.com';
   var G = {
-    up: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/>',
-    degraded: '<path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/>',
-    down: '<circle cx="12" cy="12" r="10" fill="currentColor"/>',
-    maintenance: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M2 12h20" stroke="currentColor" stroke-width="3"/>',
-    unknown: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.6 2.6"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="2.4"/>'
+    up: '<circle cx="12" cy="12" r="8" fill="currentColor"/>',
+    degraded: '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="3.6"/>',
+    down: '<path d="M12 4v16" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+    maintenance: '<path d="M4.5 12h15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+    unknown: '<circle cx="12" cy="12" r="2.4" fill="currentColor"/>'
   };
   var STATE = { none: 'up', minor: 'degraded', major: 'down', critical: 'down', maintenance: 'maintenance' };
   var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  var css = 'display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-height:44px;padding:6px 14px;font:600 13px/1.3 system-ui,sans-serif;text-decoration:none;border:1px solid ' +
-    (dark ? '#6F8591;background:#0C171E;color:#E8EEF1' : '#6B7780;background:#E3ECF6;color:#13202A');
+  var css = 'display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-height:44px;padding:6px 14px;font:600 13px/1.3 system-ui,sans-serif;text-decoration:none;border-radius:22px;border:1px solid ' +
+    (dark ? '#77798F;background:#16161D;color:#F2F3F8' : '#71748A;background:#ECEEF4;color:#14141C');
   function render(targets, data) {
     var st = STATE[data.status.indicator] || 'unknown';
     targets.forEach(function (el) {

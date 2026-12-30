@@ -145,6 +145,32 @@ func TestExpectContentPassesWhenBodyMatches(t *testing.T) {
 	}
 }
 
+// TestExpectContentFarDownThePage: the marker counts wherever the page holds it,
+// across a read's edge too, and a page that never ends is given up on.
+func TestExpectContentFarDownThePage(t *testing.T) {
+	const marker = `id="main-content"`
+	for _, at := range []int{0, probeReadStep - 5, 406 << 10, 3 << 20} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(strings.Repeat("s", at) + marker + strings.Repeat("t", 200<<10)))
+		}))
+		p := NewProber([]Target{{Name: "web", URL: srv.URL, Expect: marker}})
+		p.ProbeOnce(context.Background())
+		snap := p.Snapshot()
+		if got := snap.Service("web"); got.Status != StatusUp {
+			t.Errorf("marker %d bytes in: %s (%s)", at, got.Status, got.Detail)
+		}
+		srv.Close()
+	}
+	body, whole := Target{Expect: marker}.readUntilMatch(neverEnds{})
+	if len(body) != maxProbeBodyBytes || whole {
+		t.Errorf("an endless page was read to %d bytes, whole=%v", len(body), whole)
+	}
+}
+
+type neverEnds struct{}
+
+func (neverEnds) Read(p []byte) (int, error) { return len(p), nil }
+
 // TestDegradedAfterBudget asserts a response that arrives but blows its latency
 // budget is reported degraded — a status page calling an 8-second page
 // "Operational" is the one disagreeing with every user looking at it.

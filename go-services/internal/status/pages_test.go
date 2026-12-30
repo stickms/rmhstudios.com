@@ -103,7 +103,7 @@ func TestIncidentRuler(t *testing.T) {
 	if got := strings.Count(r, `class="rl2__t"`); got < 2 {
 		t.Errorf("%d ticks on a resolved ruler, want start, end and the updates", got)
 	}
-	for _, want := range []string{`class="ib" data-impact=`, `class="dur"`, "Reissued", "Report", "white-space"} {
+	for _, want := range []string{`data-field`, `class="dur"`, "Updated", "Report", "white-space"} {
 		if want == "white-space" {
 			if !strings.Contains(dashboardStyle, "white-space: pre-wrap") {
 				t.Error("the report text does not keep its line breaks")
@@ -226,7 +226,7 @@ func TestWarningSentence(t *testing.T) {
 		t.Error("nine services down are not counted in one sentence")
 	}
 	mixed := stateFixture(t, map[string]Status{"RMHtube": StatusDown, "Content feed": StatusDegraded, "Website": StatusDegraded})
-	if !strings.Contains(mixed, "3 services with a warning in force:") {
+	if !strings.Contains(mixed, "3 services in trouble:") {
 		t.Error("a mixed set of three is not counted")
 	}
 	// A service with no recorded start: no "since", no empty slot, no stray separator.
@@ -245,11 +245,12 @@ func TestWarningSentence(t *testing.T) {
 			t.Errorf("an empty slot or stray separator reached the page: %q", bad)
 		}
 	}
-	// Stress: "and N more operational" is one line under the row, not a list item.
+	// Too many to name round the centre: only those in trouble are, and every one
+	// is still a row in the words.
 	_, stress := stressView(t, 20)
 	o3 := renderHTML(stress)
-	if !strings.Contains(o3, `</ol><p class="sky__more">`) {
-		t.Error("the overflow count does not sit on its own line under the sky row")
+	if n, want := strings.Count(o3, `<a class="name"`), len(affected(stress)); n != want || want == 0 {
+		t.Errorf("%d names round a centre of 20 services, want the %d in trouble", n, want)
 	}
 }
 
@@ -276,9 +277,14 @@ const files = JSON.parse(process.argv[2]);
     const p = await b.newPage({ viewport: { width: f.w, height: f.h } });
     await p.goto('file://' + f.file, { waitUntil: 'load' });
     await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(400);
     const r = await p.evaluate(() => {
-      const bottom = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().bottom : -1; };
-      return { h1: bottom('h1'), lede: bottom('.lede'), sky: bottom('.sky'), sw: document.documentElement.scrollWidth, iw: innerWidth };
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const eye = box('.fovea'), cx = eye.x + eye.width / 2, cy = eye.y + eye.height / 2;
+      /* How far the words reach from the centre, against the pupil's own radius. */
+      const reach = s => { const b = box(s); return Math.max(...[[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].map(q => Math.hypot(q[0] - cx, q[1] - cy))) / (eye.width / 2); };
+      const text = s => { const n = document.createRange(); n.selectNodeContents(document.querySelector(s)); const b = n.getBoundingClientRect(); return Math.max(Math.hypot(b.left - cx, b.top - cy), Math.hypot(b.right - cx, b.bottom - cy)) / (eye.width / 2); };
+      return { h1: text('h1'), line: text('.fovea__line'), names: reach('.names') / Math.SQRT2, eye: eye.bottom, foot: box('.eye__down').bottom, live: document.querySelector('.field').classList.contains('is-live') ? 1 : 0, sw: document.documentElement.scrollWidth, iw: innerWidth };
     });
     out.push(Object.assign({ name: f.name, w: f.w, h: f.h }, r));
     await p.close();
@@ -289,10 +295,11 @@ const files = JSON.parse(process.argv[2]);
 `
 
 // TestFirstScreenFits is the headless bounding-box check: in each state, at
-// 390x844 and 1280x720, the H1, the lede and the whole sky row end above the
-// fold and nothing scrolls sideways. It needs Node and Playwright (set
+// 390x844, 844x390 and 1280x720, the verdict and its line sit inside the ring of
+// names, the whole eye and the way down sit inside the window, the field draws,
+// and nothing scrolls sideways. It needs Node and Playwright (set
 // STATUS_PLAYWRIGHT_DIR) and is skipped where they are absent; the page is
-// written to a file with the real font inlined, so the real metrics apply.
+// written to a file with its real font and script inlined.
 func TestFirstScreenFits(t *testing.T) {
 	dir := playwrightDir()
 	node, err := exec.LookPath("node")
@@ -311,12 +318,14 @@ func TestFirstScreenFits(t *testing.T) {
 			continue
 		}
 		doc := strings.ReplaceAll(out, rcbPath, font)
+		doc = strings.Replace(doc, `<script src="`+pageJSPath+`" defer></script>`, "", 1)
+		doc = strings.Replace(doc, "</body>", "<script>"+pageJS+"</script></body>", 1)
 		doc = strings.Replace(doc, `<noscript><meta http-equiv="refresh" content="30" /></noscript>`, "", 1)
 		file := tmp + "/" + strings.ReplaceAll(name, " ", "-") + ".html"
 		if err := os.WriteFile(file, []byte(doc), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		for _, vp := range []struct{ w, h int }{{390, 844}, {1280, 720}} {
+		for _, vp := range []struct{ w, h int }{{390, 844}, {844, 390}, {1280, 720}} {
 			jobs = append(jobs, job{name, file, vp.w, vp.h})
 		}
 	}
@@ -326,21 +335,22 @@ func TestFirstScreenFits(t *testing.T) {
 		t.Skipf("the headless browser would not run: %v", err)
 	}
 	var res []struct {
-		Name                  string
-		W, H                  int
-		H1, Lede, Sky, Sw, Iw float64
+		Name                                     string
+		W, H                                     int
+		H1, Line, Names, Eye, Foot, Live, Sw, Iw float64
 	}
 	if err := json.Unmarshal(outb, &res); err != nil {
 		t.Fatalf("unreadable probe output: %v", err)
 	}
 	for _, r := range res {
 		vh := float64(r.H)
-		t.Logf("%s %dx%d: h1 %.0f, lede %.0f, sky %.0f of %.0f", r.Name, r.W, r.H, r.H1, r.Lede, r.Sky, vh)
-		if r.H1 < 0 || r.H1 > vh || r.Lede > vh {
-			t.Errorf("%s %dx%d: the H1 (%.0f) or the lede (%.0f) is below the fold (%.0f)", r.Name, r.W, r.H, r.H1, r.Lede, vh)
+		t.Logf("%s %dx%d: verdict reaches %.2f of the way out, its line %.2f; eye %.0f, foot %.0f of %.0f; live %.0f", r.Name, r.W, r.H, r.H1, r.Line, r.Eye, r.Foot, vh, r.Live)
+		// The names' ring starts at 0.8 of the radius.
+		if r.H1 > 0.8 || r.Line > 0.8 {
+			t.Errorf("%s %dx%d: the verdict (%.2f) or its line (%.2f) runs into the names", r.Name, r.W, r.H, r.H1, r.Line)
 		}
-		if r.Sky > vh {
-			t.Errorf("%s %dx%d: the sky row ends at %.0f, below the fold (%.0f)", r.Name, r.W, r.H, r.Sky, vh)
+		if min := vh + 1; r.Eye > min || r.Foot > min {
+			t.Errorf("%s %dx%d: the eye (%.0f) or the way down (%.0f) ends below the first screen (%.0f)", r.Name, r.W, r.H, r.Eye, r.Foot, vh)
 		}
 		if r.Sw > r.Iw+1 {
 			t.Errorf("%s %dx%d: the page scrolls sideways (%.0f > %.0f)", r.Name, r.W, r.H, r.Sw, r.Iw)
