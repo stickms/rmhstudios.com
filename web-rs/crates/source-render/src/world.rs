@@ -194,9 +194,9 @@ fn set_fog(scene: &mut Scene, shared: Id<Uniforms>, fog: Option<FogParams>) {
     let range = fog.map_or(gl::vec2(1.0, 0.0), |f| gl::vec2(f.start as f32, f.end as f32));
     if let Some(f) = fog {
         let [r, g, b] = f.color.map(|v| v as f32);
-        u.set("uFogColor", gl::vec4(r, g, b, f.max_density as f32));
+        u.set("uMapFog", gl::vec4(r, g, b, f.max_density as f32));
     }
-    u.set("uFogRange", range);
+    u.set("uMapFogRange", range);
 }
 
 fn gl_vec(v: [f64; 3]) -> gl::Vec3 {
@@ -290,14 +290,14 @@ impl WorldRenderer {
             let mut u = Uniforms::default()
                 .with("uLightmap", lightmap)
                 .with("uTime", 0.0)
-                .with("uFogColor", gl::Vec4::ZERO)
-                .with("uFogRange", gl::vec2(1.0, 0.0))
-                .with("uSunDir", gl::Vec3::Y)
-                .with("uSunColor", gl::Vec3::ZERO);
+                .with("uMapFog", gl::Vec4::ZERO)
+                .with("uMapFogRange", gl::vec2(1.0, 0.0))
+                .with("uPropSunDir", gl::Vec3::Y)
+                .with("uPropSunColor", gl::Vec3::ZERO);
             if let Some(sun) = sun {
                 let [x, y, z] = sun.dir;
-                u.set("uSunDir", gl_vec([y, z, x]));
-                u.set("uSunColor", gl_vec(sun.color));
+                u.set("uPropSunDir", gl_vec([y, z, x]));
+                u.set("uPropSunColor", gl_vec(sun.color));
             }
             scene.share(u)
         };
@@ -476,10 +476,10 @@ impl WorldRenderer {
             }
         }
         m.uniforms.set("uHas", gl::Vec4::from(has));
-        m.uniforms.set("uColor", gl_vec(s.color));
-        m.uniforms.set("uColor2", gl_vec(s.color));
+        m.uniforms.set("uFlat", gl_vec(s.color));
+        m.uniforms.set("uFlat2", gl_vec(s.color));
         m.uniforms.set("uAlpha", s.alpha as f32);
-        m.uniforms.set("uCutoff", s.cutoff as f32);
+        m.uniforms.set("uAlphaCut", s.cutoff as f32);
         m.uniforms.set("uScroll", gl::vec2(s.scroll[0] as f32, s.scroll[1] as f32));
         if s.transparent {
             m.blend = if s.additive { Blend::Add } else { Blend::Alpha };
@@ -530,13 +530,13 @@ impl WorldRenderer {
             ));
             self.geometries.push(geometry);
             let mut m = Material::custom(shader);
-            m.uniforms.set("uColor", gl_vec(SKY_COLOR));
+            m.uniforms.set("uFlat", gl_vec(SKY_COLOR));
             m.uniforms.set("uHasMap", 0.0);
             m.uniforms.set("uHalfTexel", gl::Vec2::ZERO);
             m.uniforms.set("uHalfHeight", 0.0);
             let id = faces.as_ref().and_then(|f| f[face].clone());
             if let Some((texture, w, h)) = id.and_then(|id| self.texture(scene, assets, &id)) {
-                m.uniforms.set("uMap", texture);
+                m.uniforms.set("uSkin", texture);
                 m.uniforms.set("uHasMap", 1.0);
                 m.uniforms.set("uHalfTexel", gl::vec2(0.5 / w as f32, 0.5 / h as f32));
                 m.uniforms.set("uHalfHeight", if half_height(face, w, h) { 1.0 } else { 0.0 });
