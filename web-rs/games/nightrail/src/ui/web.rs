@@ -47,6 +47,8 @@ pub(super) struct Web {
     file: Option<JsValue>,
     address: Option<String>,
     missing: Cell<bool>,
+    /// A picture has been drawn: nothing drawn after that means the graphics were taken away.
+    drawn: bool,
     scale: f64,
     low: bool,
 }
@@ -65,6 +67,7 @@ impl Default for Web {
             file: None,
             address: None,
             missing: Cell::new(false),
+            drawn: false,
             scale: 2.0,
             low: false,
         }
@@ -383,10 +386,12 @@ pub(super) fn draw(game: &mut Nightrail, on: &Canvas) {
         return;
     }
     if renderer.draw(on, &mut world.scene, &frame) {
+        game.web.drawn = true;
         game.pads.borrow_mut().lost = false;
     } else if renderer.missing() {
         game.web.missing.set(true);
-    } else {
+    } else if game.web.drawn {
+        // It was there and is gone: the run waits until it is back.
         game.pads.borrow_mut().lost = true;
     }
 }
