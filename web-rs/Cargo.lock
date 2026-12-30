@@ -1869,7 +1869,6 @@ dependencies = [
 name = "source-render"
 version = "0.1.0"
 dependencies = [
- "gl",
  "libm",
  "serde",
  "serde_json",
