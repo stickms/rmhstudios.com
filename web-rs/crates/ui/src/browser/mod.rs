@@ -64,6 +64,7 @@ mod report;
 mod requests_desk;
 mod rings;
 mod rum;
+mod saves;
 mod scrollbars;
 mod scrolled;
 mod scrolled_to;
@@ -273,6 +274,9 @@ fn parts() {
     }
     if has("[data-series-index], [data-series]") {
         fetch(lazy::series());
+    }
+    if has("[data-saves]") {
+        fetch(lazy::saves());
     }
     if has(".store-body") {
         fetch(lazy::store());

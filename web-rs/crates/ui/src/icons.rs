@@ -60,10 +60,12 @@ pub enum Icon {
     Eye,
     EyeOff,
     FileText,
+    FileX,
     Flag,
     Flame,
     FlaskConical,
     FolderCog,
+    FolderPlus,
     Forward,
     Gamepad2,
     Gem,
@@ -118,6 +120,7 @@ pub enum Icon {
     Moon,
     MoreHorizontal,
     Newspaper,
+    NotebookPen,
     Package,
     Paintbrush,
     Palette,
@@ -430,6 +433,10 @@ impl Icon {
                 r#"lucide lucide-file-text"#,
                 r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path>"#,
             ),
+            Icon::FileX => (
+                r#"lucide lucide-file-x"#,
+                r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m14.5 12.5-5 5"></path><path d="m9.5 12.5 5 5"></path>"#,
+            ),
             Icon::Flag => (
                 r#"lucide lucide-flag"#,
                 r#"<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"></path>"#,
@@ -445,6 +452,10 @@ impl Icon {
             Icon::FolderCog => (
                 r#"lucide lucide-folder-cog lucide-folder-cog-2"#,
                 r#"<path d="M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3"></path><path d="m14.305 19.53.923-.382"></path><path d="m15.228 16.852-.923-.383"></path><path d="m16.852 15.228-.383-.923"></path><path d="m16.852 20.772-.383.924"></path><path d="m19.148 15.228.383-.923"></path><path d="m19.53 21.696-.382-.924"></path><path d="m20.772 16.852.924-.383"></path><path d="m20.772 19.148.924.383"></path><circle cx="18" cy="18" r="3"></circle>"#,
+            ),
+            Icon::FolderPlus => (
+                r#"lucide lucide-folder-plus"#,
+                r#"<path d="M12 10v6"></path><path d="M9 13h6"></path><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>"#,
             ),
             Icon::Forward => (
                 r#"lucide lucide-forward"#,
@@ -661,6 +672,10 @@ impl Icon {
             Icon::Newspaper => (
                 r#"lucide lucide-newspaper"#,
                 r#"<path d="M15 18h-5"></path><path d="M18 14h-8"></path><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"></path><rect width="8" height="4" x="10" y="6" rx="1"></rect>"#,
+            ),
+            Icon::NotebookPen => (
+                r#"lucide lucide-notebook-pen"#,
+                r#"<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"></path><path d="M2 6h4"></path><path d="M2 10h4"></path><path d="M2 14h4"></path><path d="M2 18h4"></path><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path>"#,
             ),
             Icon::Package => (
                 r#"lucide lucide-package"#,

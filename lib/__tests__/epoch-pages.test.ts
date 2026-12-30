@@ -54,7 +54,6 @@ const STILL_OLD: Record<string, string> = {
   'rmhbox-packs': '.',
   roadmap: '.',
   safety: '/pile-on',
-  saves: '.',
   settings: '/device /lists /preview /privacy /profile /security',
   share: '.',
   'site-history': '.',

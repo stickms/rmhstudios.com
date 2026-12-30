@@ -202,6 +202,13 @@ pub fn series() -> Loaded<()> {
     Ok(())
 }
 
+/// /saves: folders, notes and reminders.
+#[wasm_split(saves, fallible)]
+pub fn saves() -> Loaded<()> {
+    super::saves::attach();
+    Ok(())
+}
+
 /// /follows: its search, rows and bulk bar.
 #[wasm_split(follows, fallible)]
 pub fn follows() -> Loaded<()> {

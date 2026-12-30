@@ -57,6 +57,7 @@ const MEMBER = [
   ['/predictions', '/follows'],
   ['/follows', '/rings'],
   ['/rings', '/series'],
+  ['/series', '/saves'],
 ];
 const PAGES = member ? MEMBER : VISITOR;
 

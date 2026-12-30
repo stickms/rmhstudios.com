@@ -47,6 +47,7 @@ mod profile;
 mod quotes;
 mod requests;
 mod rings;
+mod saves;
 mod sections;
 mod security;
 mod series;
@@ -255,6 +256,17 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/series.css")),
         asks: Some(series::asks),
         draw: series::page,
+        ..PAGE
+    },
+    Page {
+        path: "/saves",
+        route: "/_site/saves/",
+        script: true,
+        parts: &["saves"],
+        sheet: Some(include_str!("../../sheets/saves.css")),
+        asks: Some(saves::asks),
+        early: true,
+        draw: saves::page,
         ..PAGE
     },
     Page {
@@ -1480,6 +1492,7 @@ pub static PARTS: &[Page] = &[
         draw: profile::more,
         ..PAGE
     },
+    Page { path: "/api/rs/saves-rows", asks: Some(saves::part_asks), draw: saves::part, ..PAGE },
     Page { path: "/api/rs/follows-rows", asks: Some(follows::part_asks), draw: follows::part, ..PAGE },
     Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
     Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },
@@ -1516,6 +1529,8 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             let had = query.filter(|query| !query.is_empty()).map(|query| [query, "&"].concat()).unwrap_or_default();
             Some((307, ["/out?", &had, "url="].concat()))
         }
+        // Lists moved to /feeds; an old `/saves?tab=lists` link lands there.
+        "/saves" if tab().as_deref() == Some("lists") => to(307, "/feeds?tab=lists"),
         "/psychology" => to(307, "/rmh-research/psychology"),
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
