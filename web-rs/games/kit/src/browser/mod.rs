@@ -167,7 +167,13 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
-                Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
+                // Desktop Firefox and Safari have none, and a call would throw.
+                Effect::Vibrate(ms) => {
+                    let navigator = window().navigator();
+                    if js_sys::Reflect::has(&navigator, &"vibrate".into()).unwrap_or(false) {
+                        let _ = navigator.vibrate_with_duration(ms);
+                    }
+                }
                 Effect::Stream { slot, path, body, hear } => field::stream(self, slot, path, body, hear),
                 Effect::Stop(slot) => self.field.stop(slot),
                 Effect::Edit { into, edit, focus, then, .. } => {
