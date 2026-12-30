@@ -33,6 +33,8 @@ import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } fr
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
@@ -206,6 +208,16 @@ const sheets = (mono: boolean) =>
     ]),
   );
 
+/** Each typeface's sheet and Latin file, as built. `font-assets.gen.ts` imports them as Vite does, so it is read. */
+function faces() {
+  const source = readFileSync('lib/appearance/font-assets.gen.ts', 'utf8');
+  const paths = source.matchAll(/^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm);
+  const sheet = { ...sheets(false), ...sheets(true) };
+  const all = Object.fromEntries([...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]));
+  if (Object.keys(all).length !== FONT_CATALOGUE.length) throw new Error('font-assets.gen.ts does not list every face');
+  return all;
+}
+
 const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
 const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
@@ -276,6 +288,12 @@ const bridge = {
       { i18n, text, withDate },
     ]),
   ),
+  // What the API's endpoints in Rust need of the build (`Build` in crates/api/src/lib.rs).
+  api: {
+    faces: faces(),
+    cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),
+    tools: TOOLS.map((tool) => tool.slug),
+  },
   catalogs: catalogs(),
   days: days(),
   games: await games(),

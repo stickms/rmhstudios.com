@@ -6,6 +6,7 @@
 //! WEB_RS_BUILD    the file the Vite build left for it (.output/server/web-rs.json)
 //! WEB_RS_CLIENT   the folder with what the browser runs (web-rs/client)
 //! WEB_RS_MEMBERS  0 to leave signed-in readers to React, should their pages need to be taken back
+//! WEB_RS_API      0 to leave the whole API to Node, and WEB_RS_API_OFF for single endpoints (docs/rust-api.md)
 
 mod asks;
 mod bridge;
@@ -67,6 +68,11 @@ struct Site {
 
 impl Site {
     async fn answer(self: &Arc<Self>, request: Request<Incoming>) -> Response<Body> {
+        if let Some(api) = &self.app.api
+            && let Some(found) = api.find(request.method(), request.uri().path())
+        {
+            return api.answer(found, request).await.map(|body| Either::Left(Full::new(body)));
+        }
         match self.own(&request).await {
             Some(own) => own,
             None => self.app.send(request).await,
@@ -297,9 +303,21 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let build = std::env::var_os("WEB_RS_BUILD").map_or_else(|| ".output/server/web-rs.json".into(), PathBuf::from);
     let client = std::env::var_os("WEB_RS_CLIENT").map_or_else(|| "web-rs/client".into(), PathBuf::from);
     let client = Client::load(&client)?;
-    let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?));
+    let bridge = Bridge::load(&build)?;
+    let api = match bridge.open_api() {
+        Ok(api) => {
+            api.start();
+            println!("[rmh-web] {} endpoints of the API are Rust's", api.len());
+            Some(Arc::new(api))
+        }
+        Err(why) => {
+            eprintln!("[rmh-web] the API is Node's alone: {why}");
+            None
+        }
+    };
+    let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?, api));
     let site = Site {
-        documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())),
+        documents: Documents::new(bridge, Some(client.entry.clone())),
         client: Some(client),
         members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
         asks: Asks::new(app.clone()),

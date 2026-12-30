@@ -6,6 +6,8 @@
 #   bash scripts/web-rs/machine.sh up              # after an edit under web-rs/: builds quickly and serves on 7431
 #   bash scripts/web-rs/machine.sh app             # after an edit to TypeScript or the site's CSS: builds the Node app too
 #   bash scripts/web-rs/machine.sh check           # fmt, clippy for the server and the browser, tests
+#   bash scripts/web-rs/machine.sh api [part of an endpoint's name]   # the API: builds, serves, compares it with Node's
+#   bash scripts/web-rs/machine.sh sql <method> <path> [cookie] [body]  # the SQL that Node's endpoint runs
 #   bash scripts/web-rs/machine.sh e2e chromium|firefox <file under testing/e2e> [its options]
 #
 # `. ~/.rmh/env` gives a shell the same Node, Rust, database and secrets.
@@ -14,6 +16,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HOME_DIR="$HOME/.rmh"
 LOGS="$HOME_DIR/logs"
 PORT=7431
+# The API alone. A second working tree on this machine takes another.
+API_PORT=${API_PORT:-7441}
 mkdir -p "$LOGS"
 cd "$ROOT"
 
@@ -134,6 +138,14 @@ rust_server() { (cd web-rs && quick cargo build --locked -p site-server); }
 rust_client() {
   quick env CARGO_TARGET_DIR="$ROOT/web-rs/target/quick-browser" node scripts/web-rs/client.mjs --quick "$HOME_DIR/client"
 }
+rust_api() { (cd web-rs && cargo build --locked -p site-api --example serve); }
+serve_api() {
+  stop "api-$API_PORT"
+  APP_PORT=1$PORT PORT=$API_PORT WEB_RS_BUILD=.output/server/web-rs.json \
+    setsid nohup "${CARGO_TARGET_DIR:-web-rs/target}/debug/examples/serve" > "$LOGS/api-$API_PORT.log" 2>&1 < /dev/null &
+  echo $! > "$HOME_DIR/api-$API_PORT.pid"
+  ready "http://127.0.0.1:$API_PORT/api/viewer" "api-$API_PORT"
+}
 # Both at once. Two builds in one folder would wait for each other.
 rust_both() {
   step server rust_server &
@@ -144,6 +156,24 @@ rust_both() {
 clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnings); }
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
 rust_tests() { (cd web-rs && cargo test --locked); }
+
+# What Postgres is asked while Node answers one request. Statements it has kept in a cache do not show, so Redis and
+# the workers' memory are emptied first.
+sql_of() {
+  local log
+  log=$(ls /var/log/postgresql/postgresql-*-main.log | tail -1)
+  redis-cli -p 6390 flushall > /dev/null
+  step serve-app serve_app > /dev/null
+  psql -q "$DATABASE_URL" -c "alter system set log_statement = 'all'" -c 'select pg_reload_conf()' > /dev/null
+  sleep 1
+  local from
+  from=$(wc -c < "$log")
+  curl -s -X "$1" -H "x-forwarded-for: 198.18.255.1" ${3:+-H "cookie: $3"} ${4:+-H 'content-type: application/json' -d "$4"} \
+    -w '\n%{http_code}\n' "http://127.0.0.1:1$PORT$2"
+  sleep 0.5
+  psql -q "$DATABASE_URL" -c 'alter system reset log_statement' -c 'select pg_reload_conf()' > /dev/null
+  tail -c +"$((from + 1))" "$log" | grep -v 'log_statement\|pg_reload_conf\|configuration file\|pgboss' | cut -d: -f4-
+}
 
 [ -f "$HOME_DIR/env" ] || environment
 . "$HOME_DIR/env"
@@ -181,6 +211,17 @@ case "${1:-}" in
     step clippy-server clippy_server
     step rust-tests rust_tests
     ;;
+  api)
+    services
+    curl -sf -o /dev/null "http://127.0.0.1:1$PORT/api/ready" || step serve-app serve_app
+    step api rust_api
+    serve_api
+    WEB_RS=1 INTEGRATION_BASE_URL="http://127.0.0.1:$API_PORT" RUST_API_NODE="http://127.0.0.1:1$PORT" RUST_API="${2:-}" \
+      pnpm exec vitest run --config vitest.integration.config.ts testing/integration/rust-api.test.ts
+    ;;
+  sql)
+    sql_of "${2:?a method}" "${3:?a path}" "${4:-}" "${5:-}"
+    ;;
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
@@ -191,7 +232,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    sed -n '2,13p' "${BASH_SOURCE[0]}"
+    sed -n '2,15p' "${BASH_SOURCE[0]}"
     exit 1
     ;;
 esac

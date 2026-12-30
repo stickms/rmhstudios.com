@@ -1,0 +1,186 @@
+# Moving an endpoint to Rust
+
+How an endpoint of the site's API goes from Node to `web-rs/crates/api`, by several machines at once. For pages there is
+[its own guide](rust-port.md); how the web server works is in [the Rust web server](web-rs.md).
+
+**The rule above all others: an endpoint that checks less than Node's does is a failure of the whole.** One that answers
+differently is a bug. When you cannot make one exactly as strict, leave it with Node and say why.
+
+## How a request is answered
+
+`rmh-web` looks at every request under `/api/` first. If the endpoint is in `endpoints::all`
+(`crates/api/src/endpoints/mod.rs`), Rust answers. Everything else goes to Node, unchanged, and Node keeps every
+endpoint until the last has moved: it is what Rust is compared with, and the way back.
+
+- A page Rust draws asks through the same door. `asks`, `member_asks` and `/api/viewer` are answered in the process, with
+  no HTTP, by the same code with the same checks, the rate limit included.
+- `paths.txt` holds the paths of **all** endpoints, Node's too, so `/api/things/new` is never taken for
+  `/api/things/$id`. `pnpm api:routes` writes it. A path spelled in a way Node would tidy first (another case, `//`, `..`,
+  a slash at the end) goes to Node.
+- A write runs to its end even if the reader leaves. A panic is a 500 for that request alone.
+
+**Turning it off.** `WEB_RS_API=0` in the environment gives the whole API back to Node. `WEB_RS_API_OFF` gives back single
+endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. A name that nothing
+has is reported when the server starts.
+
+Rust also leaves all of it to Node, and says so at start, when it could not be as strict: a database or Redis that asks
+for TLS, an address it cannot read, `BETTER_AUTH_SECRETS`, or no secret.
+
+## Move one
+
+1. **Read Node's.** The module (`lib/**/api/*.server.ts`), its contract, its schema, and every function it calls down to
+   the database. `bash scripts/web-rs/machine.sh sql GET '/api/things?x=1' '<cookie>'` prints the SQL Node really runs,
+   with its parameters. Take that and not what you think the query builder does.
+2. **Write it** in `crates/api/src/endpoints/<domain>.rs`. Look first whether what it calls is there already
+   (`rg 'fn ' crates/api/src`). `endpoints/settings.rs` has reads and writes, `news.rs` a query, a filter and a cache,
+   `viewer.rs` several things at once with a limit on their time.
+3. **Name it** in `endpoints/mod.rs`, a line for each file.
+4. **Write its cases** in `testing/integration/rust-api/<domain>.ts`, and the domain in `all.ts`.
+5. `bash scripts/web-rs/machine.sh api things` builds, serves and compares. A test fails for an endpoint without cases.
+6. `machine.sh check`, `pnpm check:consistency` on the staged files, commit, push.
+
+Leave Node's module where it is. A later change to either is a change to both.
+
+### The options
+
+| `defineHandler`, `implement`            | Rust                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| `auth: 'required'` or none              | nothing: members only is what an endpoint is                           |
+| `auth: 'admin'`, `'optional'`, `'none'` | `.for_whom(Who::Admin)`, `Who::Anybody`, `Who::Unasked`                |
+| `rateLimit: 'read'`                     | `.limit(READ)`                                                         |
+| `{ limit, windowMs, prefix, message }`  | `.limit(Limit::new(prefix, limit, window_ms).saying(message))`         |
+| `{ policy: 'write', scope: 'user' }`    | `.limit(WRITE.by_member())`. With no `policy` and no `prefix`: `write` |
+| `rateLimitExemptAdmin`, `allowBanned`   | `.admins_unlimited()`, `.banned_too()`                                 |
+| `feature: 'bulk-content'`               | `.feature(entitle::BULK_CONTENT)`                                      |
+| `body`, `query`                         | the endpoint's second argument, a type with `Input`                    |
+| `maxBodyBytes`, `allowEmptyBody`        | `.most_body(n)`, `.empty_body()`                                       |
+| `verboseValidationErrors`, `invalid`    | `Invalid::Saying(reply)` out of `Input::read`                          |
+| `idempotent`                            | `.idempotent()`                                                        |
+| `cache: CACHE_POLICY.liveList`, `etag`  | `.cached(LIVE_LIST)`, `.etag(true)`                                    |
+| `microCache: false`                     | `.not_micro()`. **Easy to miss**: without it a change shows late       |
+
+`trustedOrigins`, `alternateAuth` and `withDeveloperApi` have no counterpart yet. An endpoint with one of them stays
+until somebody writes it, in a commit of its own.
+
+The checks and their order are in `endpoint::answer` and nowhere else. An endpoint cannot skip one, so do not write any
+of them by hand. What a handler checks **itself** is yours to carry over, line by line: whose row it is, who may see it,
+who is blocked, what a community allows, `withRateLimit` or `checkRateLimit` inside the handler
+(`ctx.limiter.check(&limit, who)`), `isAdmin` (`ctx.is_admin()`).
+
+### What it says
+
+- `Json(value)` is `Response.json(value)`. `Reply::json(&value)?.header(…)` has a status or headers of its own.
+- `return Err(Reply::error(404, "Not found").into())` is Node's `return Response.json({ error }, { status })`.
+  `Fail::thrown(status, code, text)` is `throw new AppError(code)`. They differ under `Idempotency-Key`.
+- `?` on a query is Node's exception: a 500 that says nothing, and a line in the log. Where Node catches it and answers
+  something, so must you.
+
+### The same bytes
+
+The body is compared byte for byte.
+
+- Fields come in the order Node writes them, which is the order of the object literal, or of `select` for a row passed
+  through. A field that is `undefined` in JavaScript is not there (`skip_serializing_if`); one that is `null` is.
+- Times are `js::At`, `BIGINT` is `js::Big`, a `jsonb` column is `js::Json`, `DECIMAL` is text (`::text` in the query).
+- A division, an average or a score is an `f64`, written as JavaScript writes it. `Math.round` rounds a half up:
+  `(x + 0.5).floor()`.
+- `text.length` and `.max(80)` count UTF-16 units: `js::len`, `js::head`. `\s` and `trim()` are `js::is_space`,
+  `js::trim`. `Number(text)` is `js::number`. `new Date(text)` is `At::parse`.
+- `localeCompare` sorts as ICU does. Let the database sort: `order by title collate "en-x-icu"`.
+- What the code takes from a TypeScript catalogue (shop items, games, badges) comes with the build: a field of `api` in
+  `scripts/web-rs/bridge.ts` and of `Build` in `crates/api/src/lib.rs`. Do not copy a catalogue into Rust. A short list
+  that is copied gets a line in `scripts/web-rs/__tests__/rust-api.test.ts`.
+
+### The database
+
+- `ctx.db.one("thing.byId", sql, &[&id])` and `.all(…)`. The name is for the metrics. `ctx.read` where Node says
+  `dbRead`. A statement that varies is a `db::Sql`: a value goes in through `arg`, **never into the text**.
+- Cast an enum: `status::text` in what you select, `$1::text::"Status"` in what you give.
+- The query builder does things that a table does not say. An insert needs its id (`id::cuid()`) and every column with
+  `$defaultFn`. An insert **and** an update set `updatedAt` where the schema has `$onUpdate`. `findMany` with
+  `include` is several queries; one with a join is fine if the rows and their order are the same.
+- Several writes that belong together: `let tx = ctx.db.begin().await?; … tx.commit().await?`. Without `commit` it is
+  rolled back. Take the locks Node takes, in its order.
+- Independent reads go at once: `tokio::try_join!`. Never one query for each row.
+
+### The cache
+
+`ctx.cache.get(key, Keep::ms(60_000), load)` is `cached()`, `.maybe` is `cachedNullable`, `.many` is `cachedMany`,
+`.aging` is `cachedSWR`. `Keep::ms(…).here()` is `l2: false`, `.tagged(&["x"])` is `tags`.
+
+**Both servers use one cache.** Use Node's key, and make the value's JSON what Node stores, all of it, or give yours a key
+of its own and drop both wherever Node drops the first. What a write drops in Node it drops here: `drop_key`,
+`drop_prefix`, `drop_tag` reach both.
+
+### Its cases
+
+One case for each endpoint (`testing/integration/rust-api/cases.ts` explains the fields). `paths` holds the plain
+address, every filter and page, one that finds nothing, a thing that is not the reader's, and every way to be wrong.
+`bodies` the same for a write, `before` puts the rows back, `rows` lists **every** table it writes: also the ledger, the
+notification, the counter. `seed` makes rows that tell answers apart: two at one moment, a deleted one, a private one, a
+blocked author, quotes and emoji in a text.
+
+You need not write what every endpoint gets by itself: five readers (nobody, a member, somebody else, an admin, a banned
+one), cookies that are forged, swapped, over or ended, requests from other sites, bodies that are no JSON or too long,
+`If-None-Match`, `HEAD`, a used-up limit counted across both servers, and values read out of the other server's cache.
+
+An `unstable` field is not compared. Name one only with the reason beside it.
+
+## What is there
+
+| File (`crates/api/src/`)       | What it is                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `endpoint.rs`                  | `Endpoint`, its options, `Ctx`, `Input`, and `answer`: every check in its order              |
+| `session.rs`                   | Better Auth's cookies and session: signature, the copy in the cookie, expiry, extension      |
+| `entitle.rs`, `limit.rs`       | Plans and what they open. Rate limits, counted in Redis under Node's keys                    |
+| `client_ip.rs`, `paths.rs`     | Whose request it is. Which endpoint a path is                                                |
+| `db.rs`, `redis.rs`            | Postgres and Redis under the limits of `lib/db.server.ts` and `lib/redis.server.ts`          |
+| `cache.rs`, `idempotency.rs`   | `cached()` and its channel. `Idempotency-Key`                                                |
+| `valid.rs`, `js.rs`            | Reading a body and a query as Zod does. JSON, dates, numbers and text as JavaScript has them |
+| `reply.rs`, `fail.rs`, `id.rs` | Answers, refusals, ids                                                                       |
+| `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
+
+Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,
+jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
+a commit of its own, and tells the others.
+
+### The crates
+
+Chosen for how long they take to build, what they hold in memory, and whether somebody looks after them.
+
+- **`tokio-postgres`** with **`deadpool-postgres`**. The driver speaks the protocol on the runtime that is there already.
+  `sqlx` brings its own macros and three databases, `diesel` a query language and a thread for each query.
+- **`redis`**, without its default features. What happens on a lost connection is ours (`redis.rs`): fail at once, as
+  Node's does.
+- **`hmac`**, **`sha2`**, **`sha1`**, **`base64`**: plain Rust, no OpenSSL to link for musl.
+- **`ryu-js`** writes a number as JavaScript does. **`getrandom`** is the system's randomness.
+- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis are
+  on the container's own network, and an address that asks for TLS turns the API off.
+
+## Several machines at once
+
+[The ways of working](rust-port.md#several-machines-at-once) hold here too: a branch of your own, commit and push each
+handful, no pull request, nothing personal sent anywhere. Beside them:
+
+- Take a batch, `node scripts/web-rs/api-left.mjs <batch>`, and in it one domain at a time, reads before writes. A
+  domain's reads and writes belong on one machine: they share the keys they drop.
+- A file for each domain. Batches meet only in `endpoints/mod.rs`, `rust-api/all.ts` and `Build`: add a line, sort
+  nothing.
+- What two domains need (how a post is mapped, who may see it, a notification) is a file beside `endpoints/`, written once
+  by the machine that owns it. Ask before you write a second one.
+- One heavy build at a time. `cargo check -p site-api` answers in seconds and is enough until you compare.
+
+`node scripts/web-rs/api-left.mjs` says what is left of each batch:
+
+| Batch         | What it is                                                                     |
+| ------------- | ------------------------------------------------------------------------------ |
+| `feed`        | Posts, comments, notifications, search, discovery, settings, creations, news   |
+| `communities` | Communities, profiles, follows, events, jams, gifts of attention               |
+| `messages`    | Messages, group chats, calls, Discord, RMHTube, music, saves                   |
+| `study`       | Med Schools, study, research, the library, reading, the toolbox, Doctrine      |
+| `arcade`      | Games, scores, tournaments, achievements                                       |
+| `economy`     | Coins, shop, market, gifts, predictions, elections, worlds, RMHLadder          |
+| `admin`       | The admin desk, moderation, reports, share pictures, health                    |
+| `developer`   | `/api/v1` behind `withDeveloperApi`, keys, connections, AI. That wrapper first |
+
+`feed` goes first: it owns how a post and a person are shown, which four of the others need.
