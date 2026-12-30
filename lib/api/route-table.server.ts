@@ -267,6 +267,10 @@ import { route as r_lib_chat_plus_api_chats_kind_id_thread_messageId } from '@/l
 import { route as r_lib_chat_plus_api_chats_kind_id_vote } from '@/lib/chat-plus/api/chats.$kind.$id.vote.server';
 import { route as r_lib_chat_plus_api_chats_forward } from '@/lib/chat-plus/api/chats.forward.server';
 import { route as r_lib_api_routes_circle } from '@/lib/api/routes/circle.server';
+import { route as r_lib_cloud_saves_api_cloud_saves } from '@/lib/cloud-saves/api/cloud-saves.server';
+import { route as r_lib_cloud_saves_api_cloud_saves_id } from '@/lib/cloud-saves/api/cloud-saves.$id.server';
+import { route as r_lib_cloud_saves_api_cloud_saves_id_data } from '@/lib/cloud-saves/api/cloud-saves.$id.data.server';
+import { route as r_lib_cloud_saves_api_cloud_saves_id_versions } from '@/lib/cloud-saves/api/cloud-saves.$id.versions.server';
 import { route as r_lib_api_routes_coins } from '@/lib/api/routes/coins.server';
 import { route as r_lib_api_routes_coins_bet } from '@/lib/api/routes/coins.bet.server';
 import { route as r_lib_api_routes_coins_claim } from '@/lib/api/routes/coins.claim.server';
@@ -1653,6 +1657,10 @@ const API_ROUTES_C: readonly ApiRoute[] = [
   r_lib_chat_plus_api_chats_kind_id_vote, // /api/chats/$kind/$id/vote
   r_lib_chat_plus_api_chats_forward, // /api/chats/forward
   r_lib_api_routes_circle, // /api/circle
+  r_lib_cloud_saves_api_cloud_saves, // /api/cloud-saves
+  r_lib_cloud_saves_api_cloud_saves_id, // /api/cloud-saves/$id
+  r_lib_cloud_saves_api_cloud_saves_id_data, // /api/cloud-saves/$id/data
+  r_lib_cloud_saves_api_cloud_saves_id_versions, // /api/cloud-saves/$id/versions
   r_lib_api_routes_coins, // /api/coins
   r_lib_api_routes_coins_bet, // /api/coins/bet
   r_lib_api_routes_coins_claim, // /api/coins/claim

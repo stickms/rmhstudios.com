@@ -7,17 +7,19 @@ export const MAX_WORLDS = 3;
 export const MAX_SAVE_BYTES = 16 * 1024 * 1024;
 
 /** One line, no control or invisible characters, no runs of spaces. */
-const name = z
-  .string()
-  .max(200)
-  .transform((text) =>
-    text
-      .normalize('NFC')
-      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
-      .replace(/\s+/g, ' ')
-      .trim(),
-  )
-  .pipe(z.string().min(1).max(40));
+export const oneLine = (most: number) =>
+  z
+    .string()
+    .max(200)
+    .transform((text) =>
+      text
+        .normalize('NFC')
+        .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .pipe(z.string().min(1).max(most));
+const name = oneLine(40);
 const password = z.string().min(1).max(64);
 const visibility = z.enum(['public', 'unlisted']);
 const id = z.string().min(1).max(64);
