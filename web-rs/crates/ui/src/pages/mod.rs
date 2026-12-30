@@ -5,6 +5,8 @@ mod analytics;
 mod announcement_related;
 mod communities;
 mod community;
+mod community_mod;
+mod community_tabs;
 mod cookies;
 mod copyright;
 mod create;
@@ -1018,7 +1020,11 @@ pub static PAGES: &[Page] = &[
         // Its post cards work in the browser.
         script: true,
         parts: &["posts"],
-        sheet: Some(include_str!("../../sheets/communities.css")),
+        sheet: Some(concat!(
+            include_str!("../../sheets/communities.css"),
+            include_str!("../../sheets/community_mod.css"),
+            include_str!("../../sheets/community_tabs.css")
+        )),
         asks: Some(community::asks),
         data: Some("post-badges"),
         visitors_only: true,
