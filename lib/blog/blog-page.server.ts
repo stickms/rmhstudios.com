@@ -41,9 +41,7 @@ export async function loadBlogPage(slug: string): Promise<BlogPage | null> {
     minutes: readingTimeMinutes(content),
     tags: Array.isArray(post.tags) ? post.tags : [],
     announcement,
-    businessName: announcement
-      ? getBusiness(typeof post.business === 'string' ? post.business : null).name
-      : null,
+    businessName: announcement ? getBusiness(typeof post.business === 'string' ? post.business : null).name : null,
     cover: image,
     image: { url: image ?? ogCardPath('blog', slug), card: !image },
     jsonLd: articleSchema({

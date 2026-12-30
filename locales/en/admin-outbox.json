@@ -55,5 +55,6 @@
   "topics-empty": "The outbox is empty.",
   "topics-error": "The request failed. Refresh to try again.",
   "topics-error-title": "Topics could not be loaded",
-  "topics-loading": "Loading topics"
+  "topics-loading": "Loading topics",
+  "desk-newest": "Back to the first page"
 }

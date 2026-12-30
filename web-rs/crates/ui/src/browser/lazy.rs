@@ -572,3 +572,38 @@ pub fn translate() -> Loaded<()> {
     super::translate::attach();
     Ok(())
 }
+
+/// The admin pages whose work the desk's script cannot do.
+#[wasm_split(admin_ops, fallible)]
+pub fn admin_ops() -> Loaded<()> {
+    super::admin_ops::attach();
+    Ok(())
+}
+
+/// What the admin publishing pages do besides the desk: release drafts, cap grants, album uploads and order.
+#[wasm_split(admin_publish, fallible)]
+pub fn admin_publish() -> Loaded<()> {
+    super::admin_publish::attach();
+    Ok(())
+}
+
+/// The desk a Log is written at.
+#[wasm_split(admin_blog, fallible)]
+pub fn admin_blog() -> Loaded<()> {
+    super::admin_blog::attach();
+    Ok(())
+}
+
+/// The composing table of /admin/email.
+#[wasm_split(admin_email, fallible)]
+pub fn admin_email() -> Loaded<()> {
+    super::admin_email::attach();
+    Ok(())
+}
+
+/// What a few admin pages do besides the desk's own acts.
+#[wasm_split(admin_more, fallible)]
+pub fn admin_more() -> Loaded<()> {
+    super::admin_more::attach();
+    Ok(())
+}

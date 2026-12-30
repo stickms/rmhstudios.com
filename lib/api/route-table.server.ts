@@ -135,6 +135,7 @@ import { route as r_lib_admin_api_admin_perf_profile } from '@/lib/admin/api/adm
 import { route as r_lib_predictions_api_admin_predictions } from '@/lib/predictions/api/admin.predictions.server';
 import { route as r_lib_predictions_api_admin_predictions_id_moderate } from '@/lib/predictions/api/admin.predictions.$id.moderate.server';
 import { route as r_lib_predictions_api_admin_predictions_id_resolve } from '@/lib/predictions/api/admin.predictions.$id.resolve.server';
+import { route as r_lib_admin_api_admin_publishing } from '@/lib/admin/api/admin.publishing.server';
 import { route as r_lib_admin_api_admin_qotd } from '@/lib/admin/api/admin.qotd.server';
 import { route as r_lib_admin_api_admin_qotd_id } from '@/lib/admin/api/admin.qotd.$id.server';
 import { route as r_lib_reading_api_admin_reading_glossary } from '@/lib/reading/api/admin.reading.glossary.server';
@@ -159,6 +160,7 @@ import { route as r_lib_moderation_api_admin_restrictions_id } from '@/lib/moder
 import { route as r_lib_admin_api_admin_review_counts } from '@/lib/admin/api/admin.review-counts.server';
 import { route as r_lib_rideshare_api_admin_rideshare_applications } from '@/lib/rideshare/api/admin.rideshare.applications.server';
 import { route as r_lib_rideshare_api_admin_rideshare_rides } from '@/lib/rideshare/api/admin.rideshare.rides.server';
+import { route as r_lib_admin_api_admin_security_reports } from '@/lib/admin/api/admin.security-reports.server';
 import { route as r_lib_creator_api_admin_studio_challenges } from '@/lib/creator/api/admin.studio-challenges.server';
 import { route as r_lib_creator_api_admin_studio_challenges_upload } from '@/lib/creator/api/admin.studio-challenges.upload.server';
 import { route as r_lib_admin_api_admin_sweeps } from '@/lib/admin/api/admin.sweeps.server';
@@ -1514,6 +1516,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_predictions_api_admin_predictions, // /api/admin/predictions
   r_lib_predictions_api_admin_predictions_id_moderate, // /api/admin/predictions/$id/moderate
   r_lib_predictions_api_admin_predictions_id_resolve, // /api/admin/predictions/$id/resolve
+  r_lib_admin_api_admin_publishing, // /api/admin/publishing
   r_lib_admin_api_admin_qotd, // /api/admin/qotd
   r_lib_admin_api_admin_qotd_id, // /api/admin/qotd/$id
   r_lib_reading_api_admin_reading_glossary, // /api/admin/reading/glossary
@@ -1538,6 +1541,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_review_counts, // /api/admin/review-counts
   r_lib_rideshare_api_admin_rideshare_applications, // /api/admin/rideshare/applications
   r_lib_rideshare_api_admin_rideshare_rides, // /api/admin/rideshare/rides
+  r_lib_admin_api_admin_security_reports, // /api/admin/security-reports
   r_lib_creator_api_admin_studio_challenges, // /api/admin/studio-challenges
   r_lib_creator_api_admin_studio_challenges_upload, // /api/admin/studio-challenges/upload
   r_lib_admin_api_admin_sweeps, // /api/admin/sweeps

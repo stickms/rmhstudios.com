@@ -84,6 +84,7 @@ pub enum Icon {
     Image,
     ImageOff,
     ImagePlus,
+    Images,
     Inbox,
     Info,
     KeyRound,
@@ -187,6 +188,7 @@ pub enum Icon {
     Trophy,
     Type,
     Undo2,
+    Upload,
     User,
     UserCircle,
     UserMinus,
@@ -196,6 +198,7 @@ pub enum Icon {
     UserX,
     Users,
     UsersRound,
+    Video,
     Volume2,
     VolumeX,
     Wallet,
@@ -533,6 +536,10 @@ impl Icon {
             Icon::ImagePlus => (
                 r#"lucide lucide-image-plus"#,
                 r#"<path d="M16 5h6"></path><path d="M19 2v6"></path><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"></path><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path><circle cx="9" cy="9" r="2"></circle>"#,
+            ),
+            Icon::Images => (
+                r#"lucide lucide-images"#,
+                r#"<path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"></path><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"></path><circle cx="13" cy="7" r="1" fill="currentColor"></circle><rect x="8" y="2" width="14" height="14" rx="2"></rect>"#,
             ),
             Icon::Inbox => (
                 r#"lucide lucide-inbox"#,
@@ -946,6 +953,10 @@ impl Icon {
                 r#"lucide lucide-undo-2"#,
                 r#"<path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"></path>"#,
             ),
+            Icon::Upload => (
+                r#"lucide lucide-upload"#,
+                r#"<path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>"#,
+            ),
             Icon::User => (
                 r#"lucide lucide-user"#,
                 r#"<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>"#,
@@ -981,6 +992,10 @@ impl Icon {
             Icon::UsersRound => (
                 r#"lucide lucide-users-round lucide-users-2"#,
                 r#"<path d="M18 21a8 8 0 0 0-16 0"></path><circle cx="10" cy="8" r="5"></circle><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"></path>"#,
+            ),
+            Icon::Video => (
+                r#"lucide lucide-video"#,
+                r#"<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect>"#,
             ),
             Icon::Volume2 => (
                 r#"lucide lucide-volume-2"#,

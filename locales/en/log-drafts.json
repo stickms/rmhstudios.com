@@ -40,5 +40,7 @@
   "status-scheduled-for-long": "Scheduled for {{time}} UTC",
   "status-unsaved": "Not saved yet",
   "unpublish": "Unpublish",
-  "update": "Update"
+  "update": "Update",
+  "schedule-label": "Publish at (your time)",
+  "schedule-cancel": "Cancel"
 }
