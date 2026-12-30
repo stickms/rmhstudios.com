@@ -23,6 +23,7 @@ import { RARITY_COLORS, RARITY_ORDER, SHOP_ITEMS } from '@/lib/shop/catalog';
 import { OFFICIAL_ID_PREFIX, OFFICIAL_SITE_THEMES } from '@/lib/themes/official';
 import { getPremiumTheme } from '@/lib/shop/themes';
 import { deriveAppliedTheme } from '@/lib/themes/tokens';
+import { PASSPHRASE_WORDS } from '@/lib/toolbox/password-words';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
@@ -234,6 +235,8 @@ export function pageData(sheets: Record<string, string>) {
   return {
     shell: { ...shell(), sheets },
     emoji: emoji(),
+    // What the passphrase maker draws from, asked for by the browser.
+    'password-words': PASSPHRASE_WORDS,
     'post-badges': badges(),
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },

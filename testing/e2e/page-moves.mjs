@@ -36,6 +36,7 @@ const VISITOR = [
   ['/', '/tools'],
   ['/tools', '/tools/percent'],
   ['/tools/percent', '/predictions'],
+  ['/tools/calc', '/tools/cron'],
   ['/predictions', '/store'],
   ['/store', '/developer'],
   ['/developer', '/credits'],

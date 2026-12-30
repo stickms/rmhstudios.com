@@ -1,1 +1,557 @@
-/* Pictures, sound and video cut, packed and turned into other kinds. Beside tool.css. */
+/* The pictures tools: the cropper, the clipper, the compressor and the converter. Beside tool.css.
+   Each has one stage as wide as the window, read from a figure several times the text's size.
+   References (docs/design-sources.md SR1; ideas only, SR2), studied on their live pages:
+   - Squoosh (https://squoosh.app/): the way in is the page's one large surface, and a file's weight before and after
+     is what the work is judged by. Taken: the compressor's two lengths, drawn to one scale.
+   - CloudConvert (https://cloudconvert.com/): a conversion written as one pair, this to that. Taken: the converter's
+     large FROM to TO.
+   - ezgif crop (https://ezgif.com/crop): the box on the picture and the same box as left, top, width and height.
+     Taken: the cropper's kept size as its large figure, the four numbers under the box.
+   - teenage engineering TP-7 (https://teenage.engineering/products/tp-7): a recording is a tape with a length.
+     Taken: the clipper's tape, the kept part lit between its two ends.
+   Motion: bars and the playhead move by transform alone, only while a job or the player runs. Nothing runs at rest. */
+.tlp-stage {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 1rem clamp(0.875rem, 2vw, 1.5rem) 1.25rem;
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+/* The cutting mat: a ruled ground under the cropper's work. */
+.tlp-stage[data-stage='crop'] {
+  background-image: linear-gradient(var(--site-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--site-border) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+}
+.tlp-stage[data-stage='crop'] :is(.tlp-read, .tlp-crop [data-p='fields'], .tl-drop) {
+  background-color: var(--site-surface);
+}
+.tlp-read {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.tlp-figure {
+  margin: 0;
+  min-height: 1.05em;
+  font: 620 clamp(3.5rem, 15cqi, 10rem) / 1.05 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+[dir='rtl'] .tlp-figure {
+  text-align: right;
+}
+.tlp-cross {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.25em;
+  font-size: clamp(3rem, 12cqi, 9rem);
+}
+[dir='rtl'] .tlp-cross {
+  justify-content: flex-end;
+}
+.tlp-cross > [aria-hidden] {
+  color: var(--site-text-muted);
+}
+.tlp-sub {
+  min-height: 1.5em;
+  color: var(--site-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* How far the whole queue has got. */
+.tlp-rail,
+.tlp-bar {
+  height: 0.5rem;
+  flex: none;
+  overflow: hidden;
+  background: var(--site-bg-subtle);
+  border: 1px solid var(--site-border);
+  border-radius: 999px;
+}
+.tlp-rail i,
+.tlp-bar i,
+.tlp-weight i {
+  display: block;
+  height: 100%;
+  background: var(--site-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+[dir='rtl'] :is(.tlp-rail, .tlp-bar, .tlp-weight) i {
+  transform-origin: right;
+}
+html[data-jelly-motion='still'] :is(.tlp-rail, .tlp-bar, .tlp-weight) i {
+  transition: none;
+}
+
+/* The way in, inside its stage. */
+.tlp-stage .tl-drop {
+  background: transparent;
+  min-height: 16rem;
+  justify-content: center;
+}
+.tlp-stage[data-filled] .tl-drop {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0.75rem;
+  text-align: start;
+}
+.tlp-stage[data-filled] .tl-drop :is(.tl-drop-icon, .tl-drop-label, .tl-drop-label + .t-meta) {
+  display: none;
+}
+.tlp-refused {
+  padding-block: 0.625rem;
+  border-block: 2px solid var(--site-danger);
+}
+
+/* The compressor's limit and its two lengths. */
+.tlp-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tlp-limit-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+.tlp-weights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.tlp-weight {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.tlp-weight i {
+  height: clamp(1.25rem, 4cqi, 2.5rem);
+  border-radius: var(--site-radius);
+}
+.tlp-weight[data-w='before'] i {
+  background: var(--site-text-muted);
+}
+
+/* Fields of our own. */
+.tlp-f {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.tlp-native {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  color: var(--site-text);
+  font-size: 1rem;
+  font-weight: 400;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+.tlp-native:disabled {
+  opacity: 0.5;
+}
+.tlp-native[aria-invalid='true'] {
+  border-color: var(--site-danger);
+}
+.tlp-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.tlp-slider {
+  width: 100%;
+  min-height: 2.75rem;
+  accent-color: var(--site-accent);
+}
+.tlp-controls,
+.tlp-pixels,
+.tlp-times,
+.tlp-settings {
+  display: grid;
+  gap: 0.75rem;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.tlp-settings {
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.tlp-controls > button {
+  justify-self: start;
+}
+.tlp-icons {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.tlp-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+.tlp-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--site-accent);
+}
+[data-act='advanced'][aria-expanded='true'] .tlp-chevron {
+  transform: rotate(180deg);
+}
+.tlp-switches {
+  display: flex;
+  flex-direction: column;
+}
+.tlp-sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+/* The queue: rows on rules. */
+.tlp-rows,
+.tlp-list {
+  display: flex;
+  flex-direction: column;
+}
+.tlp-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--site-border);
+}
+.tlp-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.tlp-kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--site-text-muted);
+}
+.tlp-kind svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.tlp-kind img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+.tlp-row-names {
+  flex: 1;
+  min-width: 0;
+}
+.tlp-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.tlp-status[data-state='done'] {
+  color: var(--site-text);
+  font-weight: 600;
+}
+.tlp-status[data-state='failed'] {
+  color: color-mix(in oklab, var(--site-danger) 70%, var(--site-text));
+}
+.tlp-row-acts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+.tlp-row-acts [data-slot='button'],
+.tlp-item button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+@container (max-width: 34rem) {
+  .tlp-wide {
+    display: none;
+  }
+}
+.tlp-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name act' 'value act';
+  align-items: center;
+  column-gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--site-border);
+}
+.tlp-item .tlp-name {
+  grid-area: name;
+}
+.tlp-item [data-p='value'] {
+  grid-area: value;
+}
+.tlp-item button {
+  grid-area: act;
+}
+.tlp-detail summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tlp-detail [data-when],
+.tlp-detail[open] [data-when='off'] {
+  display: none;
+}
+.tlp-detail:not([open]) [data-when='off'],
+.tlp-detail[open] [data-when='on'] {
+  display: inline !important;
+}
+.tlp-detail pre,
+.tlp-preview pre {
+  max-height: 18rem;
+  overflow: auto;
+  padding-block: 0.5rem;
+  font: 0.75rem / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  text-align: left;
+  border-block: 1px solid var(--site-border);
+}
+
+/* The clipper's tape. The two ranges lie over it; only their thumbs take the pointer. */
+.tlp-clip,
+.tlp-crop,
+.tlp-preview,
+[data-p='fields'],
+[data-p='editor'] > [data-ed] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+}
+.tlp-clip video {
+  width: 100%;
+  max-height: 50vh;
+  background: #000;
+  border-radius: var(--site-radius);
+}
+.tlp-clip audio,
+.tlp-preview audio {
+  width: 100%;
+}
+.tlp-clip img {
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: 40vh;
+}
+.tlp-tape {
+  position: relative;
+  height: clamp(5rem, 12cqi, 8rem);
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--site-border) 0 1px, transparent 1px 5%) var(--site-bg-subtle);
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius);
+}
+.tlp-kept,
+.tlp-head {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tlp-kept {
+  background: color-mix(in oklab, var(--site-accent) 45%, transparent);
+  transform-origin: left;
+}
+.tlp-head {
+  border-inline-start: 2px solid var(--site-text);
+}
+.tlp-tape input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.tlp-tape input::-webkit-slider-thumb {
+  appearance: none;
+  width: 2.75rem;
+  height: clamp(5rem, 12cqi, 8rem);
+  pointer-events: auto;
+  cursor: ew-resize;
+  background: linear-gradient(var(--site-text), var(--site-text)) center / 0.375rem 100% no-repeat;
+}
+.tlp-tape input::-moz-range-thumb {
+  width: 2.75rem;
+  height: clamp(5rem, 12cqi, 8rem);
+  pointer-events: auto;
+  cursor: ew-resize;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--site-text), var(--site-text)) center / 0.375rem 100% no-repeat;
+}
+.tlp-tape input:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: -4px;
+}
+.tlp-tape input:focus-visible::-webkit-slider-thumb {
+  background-color: color-mix(in oklab, var(--site-text) 25%, transparent);
+}
+.tlp-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.tlp-clip-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+[data-when] svg {
+  display: inline;
+  width: 1rem;
+  height: 1rem;
+  margin-inline-end: 0.375rem;
+  vertical-align: -0.125rem;
+}
+
+/* The box on the picture. Its colours are fixed, not themed: a white edge with a dark hairline and a dark veil read on
+   any photograph. */
+.tlp-frame {
+  position: relative;
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+}
+.tlp-frame :is(img, video) {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+}
+.tlp-stage .tlp-frame img,
+.tlp-stage .tlp-frame video {
+  min-height: min(12rem, 30vh);
+}
+.tlp-over {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+}
+.tlp-box {
+  position: absolute;
+  inset: 0;
+  cursor: move;
+  outline: 2px solid #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 0 0 9999px rgb(0 0 0 / 0.55);
+}
+.tlp-corner {
+  position: absolute;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem;
+  display: grid;
+  place-items: center;
+}
+.tlp-corner::after {
+  content: '';
+  width: 0.875rem;
+  height: 0.875rem;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.7);
+}
+.tlp-corner[data-handle='nw'] {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.tlp-corner[data-handle='ne'] {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.tlp-corner[data-handle='sw'] {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.tlp-corner[data-handle='se'] {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+
+/* A finished file. */
+.tlp-pair {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+.tlp-preview figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+}
+.tlp-preview :is(img, video) {
+  max-width: 100%;
+  max-height: 50vh;
+  align-self: flex-start;
+}
+.tlp-preview video {
+  width: 100%;
+}
+.tlp-icons input:focus-visible,
+.tlp-native:focus-visible,
+.tlp-slider:focus-visible,
+.tlp-detail summary:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .tlp-stage,
+  .tlp-kept,
+  .tlp-weight i,
+  .tlp-rail i,
+  .tlp-bar i {
+    border: 1px solid CanvasText;
+  }
+}

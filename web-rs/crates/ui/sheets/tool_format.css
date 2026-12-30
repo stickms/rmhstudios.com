@@ -1,1 +1,359 @@
-/* JSON, CSV, data, Markdown, SQL and code. Beside tool.css. */
+/* The format tools: each has one wide instrument that does or reads its work.
+   References (docs/design-sources.md SR1; ideas only, SR2):
+   - Regex101 (https://regex101.com/): the verdict and the exact spot of a fault stand above what is typed. Taken: JSON
+     says line and column in figures the size of a heading, over the line itself with the spot marked.
+   - Bundlephobia (https://bundlephobia.com/): a size is the page's largest thing, compared as bars. Taken: the code
+     scale, two bars against the longer and the change between them.
+   - Transform (https://transform.tools/): two panes and the direction between them. Taken: the data bridge names both
+     formats large, with an arrow that turns to point away from the side last written in.
+   - Markdownlivepreview (https://markdownlivepreview.com/): the sheet that is read is larger than the source. Taken:
+     the proof takes two thirds.
+   Nothing here moves on its own; the bars and the arrow change by transform, and not at all under Still.
+   Colour is the theme's; a fault is also named in words, marked with its own shape and its line and column. */
+
+.tf-gauge {
+  min-width: 0;
+}
+.tf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.5rem;
+}
+.tf-bar > .tl-field {
+  width: min(100%, 14rem);
+}
+.tf-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.5rem;
+}
+.tf-switches > .tl-field {
+  min-width: 9rem;
+}
+
+/* JSON: the verdict, and under it the document's shape or the line that broke it. */
+.tf-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 2rem;
+  min-height: 7rem;
+}
+.tf-huge {
+  margin: 0;
+  min-width: 4ch;
+  font: 700 clamp(3rem, 9cqi, 7rem) / 1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.tf-says {
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tf-say {
+  font: 620 clamp(1.125rem, 2.5cqi, 1.75rem) / 1.3 var(--site-font-display);
+}
+.tf-says [role='alert'] {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.tf-plate {
+  position: relative;
+  height: 8rem;
+  overflow: hidden;
+  background: var(--site-bg-subtle);
+  border-block-end: 2px solid var(--site-text);
+}
+.tf-skyline {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--site-text-muted);
+}
+.tf-json[data-state='error'] .tf-plate {
+  border-block-end-style: dashed;
+}
+.tf-spot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  margin: 0;
+  padding-inline: 1rem;
+  overflow-x: auto;
+  font: clamp(1rem, 2.4cqi, 1.5rem) / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre;
+}
+.tf-spot mark {
+  color: inherit;
+  background: none;
+  outline: 2px solid var(--site-danger);
+  text-decoration: underline wavy var(--site-danger);
+  text-underline-offset: 0.3em;
+}
+.tf-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.tf-stats dd {
+  margin: 0;
+  font: 620 1.75rem / 1.2 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* CSV: the sheet. */
+.tf-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+.tf-shape {
+  margin: 0;
+  font: 700 clamp(2.5rem, 7cqi, 5rem) / 1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.tf-table {
+  height: 26rem;
+  overflow: auto;
+  border-block: 2px solid var(--site-text);
+}
+.tf-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+.tf-table th,
+.tf-table td {
+  max-width: 18rem;
+  height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-block-end: 1px solid var(--site-border);
+  border-inline-end: 1px solid var(--site-border);
+}
+.tf-table th {
+  position: sticky;
+  top: 0;
+  background: var(--site-surface);
+  border-block-end: 2px solid var(--site-text);
+  font: 620 1.125rem / 1.3 var(--site-font-display);
+}
+.tf-table td {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+}
+.tf-blank td {
+  width: 16.66%;
+}
+
+/* Data: the bridge between the two formats. */
+.tf-bridge {
+  display: grid;
+  gap: 0.875rem 1.5rem;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.tf-way {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  font: 700 clamp(2.25rem, 10cqi, 8rem) / 1.1 var(--site-font-display);
+}
+.tf-arrow {
+  flex: 1;
+  text-align: center;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tf-way[data-from='b'] .tf-arrow {
+  transform: scaleX(-1);
+}
+/* What cannot be carried over is struck through; its pane says why. */
+.tf-way[data-broken] .tf-arrow {
+  text-decoration: line-through;
+  color: var(--site-text-muted);
+}
+html[data-jelly-motion='still'] .tf-arrow,
+html[data-jelly-motion='still'] .tf-fill {
+  transition: none;
+}
+
+/* Markdown: the source, and the proof at twice its width. */
+.tf-press {
+  display: grid;
+  gap: 1rem;
+  align-items: stretch;
+}
+@container (min-width: 52rem) {
+  .tf-press {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+.tf-press textarea {
+  min-height: 34rem;
+}
+.tf-proof {
+  height: 34rem;
+  overflow: auto;
+  font-size: 1.125rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  padding-inline-end: 0.5rem;
+}
+.tf-proof > * {
+  max-width: 68ch;
+}
+.tf-proof > * + * {
+  margin-top: 0.875rem;
+}
+.tf-proof h1,
+.tf-proof h2,
+.tf-proof h3,
+.tf-proof h4 {
+  font-family: var(--site-font-display);
+  font-weight: 650;
+  line-height: 1.15;
+}
+.tf-proof h1 {
+  font-size: clamp(2rem, 5cqi, 3.5rem);
+}
+.tf-proof h2 {
+  font-size: 1.75rem;
+}
+.tf-proof h3 {
+  font-size: 1.375rem;
+}
+.tf-proof a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.tf-proof ul {
+  list-style: disc;
+  padding-inline-start: 1.5rem;
+}
+.tf-proof ol {
+  list-style: decimal;
+  padding-inline-start: 1.5rem;
+}
+.tf-proof .contains-task-list {
+  list-style: none;
+  padding-inline-start: 0.25rem;
+}
+.tf-proof blockquote {
+  border-inline-start: 4px solid var(--site-border);
+  padding-inline-start: 1rem;
+  color: var(--site-text-muted);
+}
+.tf-proof code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+}
+.tf-proof pre {
+  overflow-x: auto;
+  padding: 0.875rem 1rem;
+  background: var(--site-bg-subtle);
+  border-radius: var(--site-radius-card);
+  direction: ltr;
+  text-align: left;
+}
+.tf-proof img {
+  max-width: 100%;
+  height: auto;
+}
+.tf-proof hr {
+  border-color: var(--site-border);
+}
+.tf-proof table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+}
+.tf-proof th,
+.tf-proof td {
+  padding: 0.375rem 0.625rem;
+  border-block-end: 1px solid var(--site-border);
+  text-align: start;
+}
+
+/* SQL: the query's clauses in the order they stand. */
+.tf-rail ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.5rem;
+  height: 9.5rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.tf-rail li {
+  display: flex;
+  align-items: center;
+  height: 4rem;
+  padding-inline: 1rem;
+  font: 700 clamp(1.125rem, 3cqi, 2.25rem) / 1 var(--site-font-display);
+}
+.tf-clause {
+  background: var(--site-bg-subtle);
+  border-block-end: 4px solid var(--site-text);
+}
+.tf-clause-end,
+.tf-clause-none {
+  color: var(--site-text-muted);
+}
+
+/* Code: what went in against what came out. */
+.tf-weigh-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tf-change {
+  margin: 0;
+  font: 700 clamp(3rem, 9cqi, 7rem) / 1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.tf-scale {
+  display: grid;
+  grid-template-columns: minmax(5rem, 8rem) minmax(0, 1fr) minmax(5.5rem, auto);
+  align-items: center;
+  gap: 0.75rem;
+}
+.tf-track {
+  height: 2.75rem;
+  background: var(--site-bg-subtle);
+}
+.tf-fill {
+  display: block;
+  height: 100%;
+  background: var(--site-text);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tf-fill-out {
+  background: var(--site-accent);
+}
+[dir='rtl'] .tf-fill {
+  transform-origin: right;
+}
+.tf-bytes {
+  font: 620 1.25rem / 1.2 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
