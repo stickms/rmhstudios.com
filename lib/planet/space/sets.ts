@@ -1,8 +1,10 @@
 /**
  * Which look a page has at the space, known before the page is here. `web-rs/crates/ui/src/ground.rs` has the same list for
- * the pages Rust draws. One that React still draws takes the look of the set it is nearest to (`NEAR`), until it has its own.
+ * the pages Rust draws. Every page React draws loads this file first, so it has the names alone: the numbers are
+ * `drawing.ts`'s. One that React still draws takes the look of the set it is nearest to (`NEAR`), until it has its own.
  */
-import views from './views.json';
+import type views from './views.json';
+import names from './names.json';
 
 export type Set = keyof typeof views;
 
@@ -51,18 +53,13 @@ export function setOf(path: string): Set | undefined {
   // The two study pages with a look of their own; a deck's pages have /study's.
   const second = partsOf(path)[2];
   if (first === 'study' && (second === 'browse' || second === 'stats')) return `study-${second}`;
-  return first in views ? (first as Set) : NAMED[first];
+  return names.includes(first) ? (first as Set) : NAMED[first];
 }
-
-export const viewOf = (set: Set): number[] => views[set];
-
-/** Where the middle of a set's space stands on the page of 1600 by 1000, for the stylesheet. */
-export const middleOf = (set: Set) => ({ '--x': String(views[set][8]), '--y': String(views[set][9]) });
 
 /** The set of a page of the site that React draws, whatever its address: one with no set has Out's, the page that is not there. */
 export function groundOf(path: string): Set {
   const first = firstOf(path);
   if (first === 'u') return /\/post\//.test(path) ? 'post' : 'profile';
   if (['moments', 'thread'].includes(first)) return 'post';
-  return setOf(path) ?? (first in views ? (first as Set) : 'out');
+  return setOf(path) ?? (names.includes(first) ? (first as Set) : 'out');
 }

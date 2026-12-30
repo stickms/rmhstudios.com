@@ -9,9 +9,9 @@
  * No easing here is a `linear()` with points: Safari runs those on the page's thread, at 60 frames of a screen's 120.
  */
 import { motionStill } from '@/lib/appearance/prefs';
-import { drawing } from './drawing';
+import { drawing, middleOf } from './drawing';
 import { inksOf, type Inks } from '../inks';
-import { middleOf, setOf, type Set as Look } from './sets';
+import { setOf, type Set as Look } from './sets';
 
 const root = document.documentElement;
 /**

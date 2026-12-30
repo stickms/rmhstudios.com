@@ -52,8 +52,9 @@ frame gives every page the globe, its space, the glass and the kit. What a page 
 - One idea that does the page's work, as bold as it can be and usable first. One thing three to six times the scale of
   the rest. The window's whole width. Not a column of cards, and no decoration that says nothing. If a plain table does
   the task fastest, it is a plain table, large and well set.
-- A space of its own: a view in `lib/planet/space/views.json`, a line in `sheets/ground.css`, a name in
-  `lib/planet/space/sets.ts`. Colours follow the reader's theme. Headings are in the site's heading face.
+- A space of its own: a view in `lib/planet/space/views.json` and its name in `names.json` beside it, a line in
+  `sheets/ground.css`, a name in `lib/planet/space/sets.ts`. Colours follow the reader's theme. Headings are in the
+  site's heading face.
 - The first paint has everything. Nothing pops in, fades in or shifts. A place that is still loading has the size of
   what comes. Movement is `transform` and `opacity` on the compositor, begun from the first paint, and off under Still.
 - Everything the React page does: every control, menu, refusal, toast, key and state, signed out and signed in; one
@@ -99,9 +100,9 @@ Each has a batch of pages and a branch of its own, `claude/port-<batch>`, begun 
 push a page as soon as it is finished; nothing that is only on a machine is safe. One person joins the branches into one
 pull request, so nobody else opens one.
 
-Batches meet in the lists: `PAGES`, `views.json`, `sets.ts`, `ground.css`, `sets.md`, `lazy.rs`, `parts()`. Add to them,
-in one place, and do not sort or reformat what is there. Whoever needs a change to a shared piece (the kit, the frame,
-the page moves, the globe) makes it small, in a commit of its own, and says so.
+Batches meet in the lists: `PAGES`, `views.json`, `names.json`, `sets.ts`, `ground.css`, `sets.md`, `lazy.rs`,
+`parts()`. Add to them, in one place, and do not sort or reformat what is there. Whoever needs a change to a shared
+piece (the kit, the frame, the page moves, the globe) makes it small, in a commit of its own, and says so.
 
 - Work and push only on your own branch. No merge into `main`, no change to another's branch or to the repository's
   settings. No model names in files, comments or commits.
