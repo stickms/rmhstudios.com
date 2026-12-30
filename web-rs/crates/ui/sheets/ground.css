@@ -51,6 +51,7 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n+3){--theme-dye:var(--site
 html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-glow-4)}
 
 [data-set='home']{--set-turn:8}
+[data-set='admin']{--set-turn:22;--set-c:.05}
 [data-set='games']{--set-glow:var(--site-glow-2);--set-turn:-30}
 [data-set='news']{--set-glow:var(--site-glow-4);--set-turn:-5}
 [data-set='explore']{--set-glow:var(--site-glow-4);--set-turn:15}

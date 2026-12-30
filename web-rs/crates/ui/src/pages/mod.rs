@@ -1,5 +1,6 @@
 //! Every page the Rust server draws.
 
+mod admin;
 mod ai_practices;
 mod analytics;
 mod announcement_related;
@@ -1357,6 +1358,38 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    Page {
+        path: "/admin",
+        route: "/_site/admin/",
+        title: "Admin Dashboard | RMH Studios",
+        member_asks: Some(admin::front::member_asks),
+        draw: admin::front::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/analytics",
+        route: "/_site/admin/analytics",
+        title: "Analytics | RMH Studios",
+        member_asks: Some(admin::numbers::analytics_asks),
+        draw: admin::numbers::analytics,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/appeals",
+        route: "/_site/admin/appeals",
+        title: "Strike Appeals | RMH Studios",
+        member_asks: Some(admin::appeals::member_asks),
+        draw: admin::appeals::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/audit",
+        route: "/_site/admin/audit",
+        title: "Audit Log | RMH Studios",
+        member_asks: Some(admin::records::member_asks),
+        draw: admin::records::draw,
+        ..admin::ADMIN
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -1598,6 +1631,9 @@ impl Page {
 
     fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool, early: bool) -> Option<Body> {
         let Reader { locale, address: language, year, viewer } = reader;
+        if self.admin && !viewer.user.as_ref().is_some_and(|user| user.is_admin) {
+            return None;
+        }
         let owner = Owner::new();
         let body = owner.with(|| {
             provide_context(locale);
@@ -1693,6 +1729,49 @@ mod tests {
         assert_eq!(at("/"), Some(("/", None)));
     }
 
+    /// Nothing of the admin area is drawn for, or told to, somebody who is not an admin: every admin page and part is
+    /// locked (`Page::admin`), asks only with the reader's own session, and is kept for nobody.
+    #[test]
+    fn the_admin_area_is_drawn_for_admins_alone() {
+        let admin_address = |path: &str| path == "/admin" || path.starts_with("/admin/");
+        let mut pages = 0;
+        for page in PAGES.iter().chain(PARTS) {
+            let of_admin = admin_address(page.path) || page.path.starts_with("/api/rs/admin");
+            // An admin's page and only an admin's page is locked, and nothing else asks the admin API.
+            assert_eq!(page.admin, of_admin, "{}", page.path);
+            let address = Address::matched(page.path, &page.path.replace(':', ""), None).expect(page.path);
+            let asked: Vec<_> = page.asks.into_iter().chain(page.member_asks).flat_map(|asks| asks(&address)).collect();
+            if !of_admin {
+                assert!(!asked.iter().any(|path| path.starts_with("/api/admin")), "{}", page.path);
+                continue;
+            }
+            pages += 1;
+            assert!(page.asks.is_none() && page.data.is_none() && !page.early, "{}", page.path);
+            assert!(page.kept == Kept::No && page.seo.is_none(), "{}", page.path);
+            // The lock holds whatever the page draws.
+            let locked = Page { draw: |_, _| drawn(view! { <p>"for admins"</p> }), bare: true, admin: true, ..PAGE };
+            for (who, is_admin, gets) in
+                [("nobody", None, false), ("a member", Some(false), false), ("an admin", Some(true), true)]
+            {
+                let user =
+                    is_admin.map(|is_admin| crate::viewer::User { id: "u".into(), is_admin, ..Default::default() });
+                let reader = || Reader {
+                    locale: Locale::ENGLISH,
+                    address: None,
+                    year: 2026,
+                    viewer: Viewer { user: user.clone(), ..Viewer::default() },
+                };
+                let body = locked.body(&address, &Answers::default(), reader());
+                assert_eq!(body.is_some(), gets, "{} for {who}", page.path);
+                if !gets {
+                    assert!(page.body(&address, &Answers::default(), reader()).is_none(), "{} for {who}", page.path);
+                    assert!(page.part(&address, &Answers::default(), reader()).is_none(), "{} for {who}", page.path);
+                }
+            }
+        }
+        assert!(pages > 1, "no admin page was looked at");
+    }
+
     #[test]
     fn a_page_starts_with_parts_that_exist() {
         let lazy = include_str!("../browser/lazy.rs");
@@ -1735,7 +1814,7 @@ mod tests {
             .map(|slug| serde_json::json!({ "slug": slug, "category": "", "name": [slug, slug], "description": [slug, slug], "keywords": "", "icon": "" }))
             .collect();
         tools::provide(serde_json::from_value(serde_json::json!({ "categories": [], "items": tools })).unwrap());
-        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none()) {
+        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin) {
             let html = html(page);
             assert_eq!(html.matches("<h1").count(), 1, "{}", page.path);
             assert!(!html.contains("{{"), "{} has an unfilled placeholder", page.path);

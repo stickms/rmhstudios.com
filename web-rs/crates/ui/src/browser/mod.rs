@@ -1,6 +1,7 @@
 //! What islands share in the browser. Timers and window listeners are Leptos' own (`set_interval_with_handle`,
 //! `window_event_listener`).
 
+mod admin;
 pub mod ago;
 mod ahead;
 mod altimeter;
@@ -197,6 +198,9 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-desk]") {
+        fetch(lazy::admin());
+    }
     if has(post::CARD) {
         fetch(lazy::posts());
     }
