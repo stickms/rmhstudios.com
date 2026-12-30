@@ -118,13 +118,29 @@ serve_rust() {
   stop rust
   WEB_RS_MEMBERS=1 WEB_RS_UNFINISHED=1 PORT=$PORT APP_PORT=1$PORT WEB_RS_CLIENT="$HOME_DIR/client" \
     WEB_RS_BUILD=.output/server/web-rs.json \
-    setsid nohup web-rs/target/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null &
+    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null &
   echo $! > "$HOME_DIR/rust.pid"
   ready "http://127.0.0.1:$PORT/privacy" rust
 }
 
-rust_server() { (cd web-rs && cargo build --locked -p site-server); }
-rust_client() { node scripts/web-rs/client.mjs --quick "$HOME_DIR/client"; }
+# The compiler works on one thread and spends most of its time on Leptos's types, a new one for every element of every
+# page. `erase_components` gives them all one type, and `-Zthreads` (which a stable compiler takes only with
+# RUSTC_BOOTSTRAP) uses the other cores: 20 s after an edit in place of 158. For looking only. What ships has neither.
+quick() {
+  RUSTC_BOOTSTRAP=1 RUSTFLAGS='--cfg erase_components -Zthreads=4' CARGO_PROFILE_DEV_DEBUG=0 \
+    CARGO_TARGET_DIR="$ROOT/web-rs/target/quick" "$@"
+}
+rust_server() { (cd web-rs && quick cargo build --locked -p site-server); }
+rust_client() {
+  quick env CARGO_TARGET_DIR="$ROOT/web-rs/target/quick-browser" node scripts/web-rs/client.mjs --quick "$HOME_DIR/client"
+}
+# Both at once. Two builds in one folder would wait for each other.
+rust_both() {
+  step server rust_server &
+  local server=$!
+  step client rust_client
+  wait "$server"
+}
 clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnings); }
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
 rust_tests() { (cd web-rs && cargo test --locked); }
@@ -142,16 +158,14 @@ case "${1:-}" in
     step database database
     step node-app node_app
     step serve-app serve_app
-    step server rust_server
-    step client rust_client
+    rust_both
     serve_rust
     echo "http://127.0.0.1:$PORT is up"
     ;;
   up)
     services
     curl -sf -o /dev/null "http://127.0.0.1:1$PORT/api/ready" || step serve-app serve_app
-    step server rust_server
-    step client rust_client
+    rust_both
     serve_rust
     echo "http://127.0.0.1:$PORT is up"
     ;;
