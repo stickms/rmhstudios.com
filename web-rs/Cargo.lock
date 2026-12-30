@@ -320,6 +320,115 @@ dependencies = [
 ]
 
 [[package]]
+name = "daily"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-alibi"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-chainlink"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-globeset"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-hub"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-impostor"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-lights-out"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-outcast"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-spectrum"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-stats"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1471,6 +1580,16 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "rmhcalculator"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "rstml"
