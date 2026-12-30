@@ -92,6 +92,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "balatro"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "live",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "base16"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

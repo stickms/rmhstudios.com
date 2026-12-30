@@ -1,0 +1,10 @@
+{
+  "ground": "#1a1b1e",
+  "ink": "#e8e8ec",
+  "fonts": ["neue-montreal-latin-400-normal"],
+  "most": 800,
+  "signedIn": true,
+  "title": "Balatro | RMH Studios",
+  "robots": "noindex, nofollow",
+  "namespaces": ["c-ui"]
+}
