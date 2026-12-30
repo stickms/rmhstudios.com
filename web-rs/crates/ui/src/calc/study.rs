@@ -74,7 +74,7 @@ impl Heat {
 
 /// The month `day` (`YYYY-MM-DD`) is in, cut from how the language writes a day of it. The 28th, because no month has
 /// that number in its name.
-fn month(day: &str) -> String {
+pub fn month(day: &str) -> String {
     let said = Moment::read(&[&day[..8], "28T12:00:00Z"].concat()).map_or_else(String::new, |m| m.day(Day::Short));
     let said = said.replacen("28", "", 1).replace(['日', '일'], "");
     let said = said.trim_matches(|c: char| c.is_whitespace() || c == '.' || c == ',');

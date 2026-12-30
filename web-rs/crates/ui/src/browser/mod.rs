@@ -452,3 +452,23 @@ pub fn listen(target: &EventTarget, name: &str, capture: bool, heard: impl FnMut
 pub fn field(object: &JsValue, name: &str) -> JsValue {
     js_sys::Reflect::get(object, &name.into()).unwrap_or(JsValue::UNDEFINED)
 }
+
+/// The page that is being left is not kept for Back: what it shows is no longer so.
+pub fn leave_behind() {
+    if let Some(body) = dom::body() {
+        let _ = body.set_attribute("data-no-keep", "");
+    }
+}
+
+/// This address again, in place of this entry: nothing stale is left behind it.
+pub fn replaced() {
+    leave_behind();
+    let href = window().location().href().unwrap_or_default();
+    let go = field(&window(), "__rmhGo").dyn_into::<js_sys::Function>().ok();
+    let options = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&options, &"replace".into(), &true.into());
+    let moved = go.is_some_and(|go| go.call2(&JsValue::NULL, &href.as_str().into(), &options).is_ok());
+    if !moved {
+        let _ = window().location().replace(&href);
+    }
+}
