@@ -91,6 +91,10 @@ html[data-jelly-motion='still'] :is(.tlp-rail, .tlp-bar, .tlp-weight) i {
   transition: none;
 }
 
+.tlp-stage:not([data-filled]) > .tlp-rail {
+  visibility: hidden;
+}
+
 /* The way in, inside its stage: the large thing before a file is in. */
 .tlp-way {
   display: flex;

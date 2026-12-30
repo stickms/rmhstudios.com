@@ -129,7 +129,9 @@ pub(super) fn report(failure: &run::Failed, spec: &run::Spec) {
             send(&format!("File tool failed: {kind} .{ext} to {}", spec.target));
         }
         // The browser's own words about the converter, which has not been given the file yet.
-        "start-failed" => send(&format!("Converter did not start: {}", failure.detail.chars().take(300).collect::<String>())),
+        "start-failed" => {
+            send(&format!("Converter did not start: {}", failure.detail.chars().take(300).collect::<String>()))
+        }
         _ => {}
     }
 }

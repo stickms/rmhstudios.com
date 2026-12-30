@@ -155,7 +155,10 @@ fn draw(app: &App) {
     let sub = match after {
         Some(after) if after < total => {
             let percent = ((1.0 - after / total.max(1.0)) * 100.0).round().to_string();
-            tool.fill("saved", &[("before", &format_bytes(total)), ("after", &format_bytes(after)), ("percent", &percent)])
+            tool.fill(
+                "saved",
+                &[("before", &format_bytes(total)), ("after", &format_bytes(after)), ("percent", &percent)],
+            )
         }
         Some(after) => tool.fill("grew", &[("before", &format_bytes(total)), ("after", &format_bytes(after))]),
         None => String::new(),

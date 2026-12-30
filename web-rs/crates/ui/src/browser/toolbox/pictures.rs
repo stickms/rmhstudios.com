@@ -623,7 +623,12 @@ impl App {
     fn combine(&self) {
         let sources: Vec<File> = {
             let state = self.state.borrow();
-            state.items.iter().filter(|i| i.kind == Kind::Image && i.sources.is_empty()).map(|i| i.file.clone()).collect()
+            state
+                .items
+                .iter()
+                .filter(|i| i.kind == Kind::Image && i.sources.is_empty())
+                .map(|i| i.file.clone())
+                .collect()
         };
         if sources.len() < 2 {
             return;
@@ -838,10 +843,11 @@ impl App {
                 self.paint();
             }
             "copy-result" | "share" => {
-                if let Some((done, still)) = self.with(id, |i| {
-                    i.result.clone().map(|d| (d, formats::target(i.target).output == formats::Output::Image))
-                })
-                .flatten()
+                if let Some((done, still)) = self
+                    .with(id, |i| {
+                        i.result.clone().map(|d| (d, formats::target(i.target).output == formats::Output::Image))
+                    })
+                    .flatten()
                 {
                     preview::give(&self.tool, act, done, still);
                 }
@@ -974,7 +980,15 @@ impl App {
                 "image-width" => s.image.width = or(n.round(), 0.0).max(0.0),
                 "image-height" => s.image.height = or(n.round(), 0.0).max(0.0),
                 "image-background" => s.image.background = text,
-                "data-indent" => s.data.indent = if n == 4.0 { 4 } else if n == 0.0 { 0 } else { 2 },
+                "data-indent" => {
+                    s.data.indent = if n == 4.0 {
+                        4
+                    } else if n == 0.0 {
+                        0
+                    } else {
+                        2
+                    }
+                }
                 "data-csvDelimiter" => s.data.csv_delimiter = text,
                 "data-csvHeader" => s.data.csv_header = on,
                 "data-csvInfer" => s.data.csv_infer = on,

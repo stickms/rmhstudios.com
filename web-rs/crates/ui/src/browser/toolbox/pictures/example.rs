@@ -32,9 +32,10 @@ async fn picture() -> Option<File> {
     let _ = call(&ctx, "arc", &[1120.into(), 420.into(), 150.into(), 0.into(), std::f64::consts::TAU.into()]);
     kit::set(&ctx, "fillStyle", &"#fff1c9".into());
     let _ = call(&ctx, "fill", &[]);
-    for (colour, peaks, base) in
-        [("#3d2b56", [(0, 760), (420, 520), (900, 790), (1600, 600)], 1000), ("#191528", [(0, 900), (600, 700), (1100, 930), (1600, 800)], 1000)]
-    {
+    for (colour, peaks, base) in [
+        ("#3d2b56", [(0, 760), (420, 520), (900, 790), (1600, 600)], 1000),
+        ("#191528", [(0, 900), (600, 700), (1100, 930), (1600, 800)], 1000),
+    ] {
         let _ = call(&ctx, "beginPath", &[]);
         let _ = call(&ctx, "moveTo", &[0.into(), base.into()]);
         for (x, y) in peaks {

@@ -1071,6 +1071,17 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tools/ocr",
+        route: "/_site/tools/",
+        title: "Image to Text (OCR) | RMH Studios",
+        description: "Copy the text out of a photo, scan, screenshot or PDF, in 12 languages. It is read in your browser and nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_ocr.css"))),
+        script: true,
+        parts: &["tool_ocr"],
+        draw: |_, _| tool::frame("ocr", "tool_ocr", tool_forms::ocr::ocr),
+        ..PAGE
+    },
+    Page {
         path: "/settings",
         route: "/_site/settings/",
         sheet: Some(include_str!("../../sheets/settings.css")),

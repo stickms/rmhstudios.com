@@ -31,7 +31,8 @@ fn route(mime: &str, still: bool) -> &'static str {
     if !clipboard.is_object() {
         return "none";
     }
-    let text = ["text/", "application/json", "application/yaml", "application/x-yaml", "application/toml", "application/xml"];
+    let text =
+        ["text/", "application/json", "application/yaml", "application/x-yaml", "application/toml", "application/xml"];
     if text.iter().any(|t| mime.starts_with(t)) {
         return "text";
     }
@@ -187,14 +188,17 @@ fn build(tool: &Tool, item: &Item, done: &Done) -> Option<Element> {
             let (img, root, tool) = (shown.clone(), root.clone(), tool.clone());
             listen(&shown, "load", false, move |_| {
                 let number = |key: &str| get(&img, key).as_f64().unwrap_or_default().to_string();
-                let size = tool.fill("preview-size", &[("width", &number("naturalWidth")), ("height", &number("naturalHeight"))]);
+                let size = tool
+                    .fill("preview-size", &[("width", &number("naturalWidth")), ("height", &number("naturalHeight"))]);
                 let both = if after.is_empty() { size } else { format!("{after} · {size}") };
                 words(&root, "[data-p=caption]", &both);
             });
         }
         set_attr(&shown, "src", Some(&done.url));
     }
-    if drags_out() && let Some(drag) = find::<Element>(&root, "[data-p=drag]") {
+    if drags_out()
+        && let Some(drag) = find::<Element>(&root, "[data-p=drag]")
+    {
         set_attr(&drag, "draggable", Some("true"));
         let kind = match done.blob.type_() {
             kind if kind.is_empty() => "application/octet-stream".to_owned(),
@@ -208,7 +212,9 @@ fn build(tool: &Tool, item: &Item, done: &Done) -> Option<Element> {
         });
     }
     let way = route(&mime_of(&done.blob), output == Output::Image);
-    if way != "none" && let Some(button) = show(&root, "[data-act=copy-result]") {
+    if way != "none"
+        && let Some(button) = show(&root, "[data-act=copy-result]")
+    {
         words(&button, "span", &tool.say(&format!("copy-{way}")));
     }
     let share = can_share(done);
@@ -242,10 +248,7 @@ pub(super) fn remove(host: &Element) {
 /// The preview of an item as it should be now: built once for a result, taken away with it.
 pub(super) fn sync(tool: &Tool, item: &Item) {
     let Some(host) = find::<Element>(&item.row, "[data-p=preview]") else { return };
-    let wanted = item
-        .result
-        .as_ref()
-        .filter(|_| item.preview && formats::target(item.target).output != Output::Frames);
+    let wanted = item.result.as_ref().filter(|_| item.preview && formats::target(item.target).output != Output::Frames);
     let held = host.first_element_child().and_then(|c| c.get_attribute("data-url"));
     if held.as_deref() == wanted.map(|d| d.url.as_str()) {
         return;

@@ -148,7 +148,14 @@ fn video_args(out: &mut Vec<String>, id: &str, settings: &Settings, keep_audio: 
         let crf = |fallback: u8| v.crf.unwrap_or(f64::from(fallback)).to_string();
         // A size to fit sets an average bitrate with a ceiling, in place of constant quality.
         let rate = whole_kbps(job.video_kbps, 1.0).map(|k| {
-            ["-b:v".to_owned(), format!("{k}k"), "-maxrate".into(), format!("{k}k"), "-bufsize".into(), format!("{}k", k * 2.0)]
+            [
+                "-b:v".to_owned(),
+                format!("{k}k"),
+                "-maxrate".into(),
+                format!("{k}k"),
+                "-bufsize".into(),
+                format!("{}k", k * 2.0),
+            ]
         });
         match codec {
             "h264" => {
@@ -296,8 +303,18 @@ fn animation_args(out: &mut Vec<String>, id: &str, settings: &Settings, with_fps
             push!(out, "-filter_complex", filter, "-loop", forever("-1"));
         }
         "webp-anim" => push!(
-            out, "-vf", chain, "-c:v", "libwebp_anim", "-lossless", "0", "-q:v", n.quality.to_string(), "-loop",
-            forever("1"), "-an"
+            out,
+            "-vf",
+            chain,
+            "-c:v",
+            "libwebp_anim",
+            "-lossless",
+            "0",
+            "-q:v",
+            n.quality.to_string(),
+            "-loop",
+            forever("1"),
+            "-an"
         ),
         _ => push!(out, "-vf", chain, "-c:v", "apng", "-plays", forever("1"), "-f", "apng", "-an"),
     }
@@ -344,7 +361,8 @@ pub fn plan(kind: Kind, ext: &str, id: &str, settings: &Settings, job: &Job) -> 
 fn plan_for(kind: Kind, ext: &str, id: &str, settings: &Settings, job: &Job) -> Plan {
     let input = input_name(ext);
     let to = target(id);
-    let done = |args: Vec<String>, output: Leaves, span| Plan { inputs: vec![input.clone()], extra: None, args, output, span };
+    let done =
+        |args: Vec<String>, output: Leaves, span| Plan { inputs: vec![input.clone()], extra: None, args, output, span };
     let mut args: Vec<String> = Vec::new();
     if id == "frame" {
         if settings.frames.at > 0.0 {

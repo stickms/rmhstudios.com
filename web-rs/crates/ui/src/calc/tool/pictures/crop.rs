@@ -137,11 +137,5 @@ pub fn filter(crop: Option<Crop>) -> Option<String> {
     }
     let c = clamp(crop?);
     let side = |dim: &str, f: f64| format!("max(2\\,trunc({dim}*{}/2)*2)", round(f));
-    Some(format!(
-        "crop={}:{}:trunc(iw*{}):trunc(ih*{})",
-        side("iw", c.w),
-        side("ih", c.h),
-        round(c.x),
-        round(c.y)
-    ))
+    Some(format!("crop={}:{}:trunc(iw*{}):trunc(ih*{})", side("iw", c.w), side("ih", c.h), round(c.x), round(c.y)))
 }

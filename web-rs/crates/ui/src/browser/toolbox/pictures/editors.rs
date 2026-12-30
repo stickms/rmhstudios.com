@@ -468,9 +468,12 @@ impl CropEditor {
             list.set_value(self.aspect.get());
         }
         let px = crop::pixels(c, width, height);
-        for (key, value, max) in
-            [("width", px.width, width), ("height", px.height, height), ("x", px.x, width - 1.0), ("y", px.y, height - 1.0)]
-        {
+        for (key, value, max) in [
+            ("width", px.width, width),
+            ("height", px.height, height),
+            ("x", px.x, width - 1.0),
+            ("y", px.y, height - 1.0),
+        ] {
             let Some(field) = input(&self.root, key) else { continue };
             field.set_max(&max.to_string());
             set_attr(&field, "min", Some(if matches!(key, "width" | "height") { "1" } else { "0" }));

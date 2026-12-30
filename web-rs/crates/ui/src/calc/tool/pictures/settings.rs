@@ -140,13 +140,7 @@ impl Default for Settings {
                 background: "#ffffff".into(),
                 ico_sizes: vec![16, 32, 48, 256],
             },
-            data: Data {
-                indent: 2,
-                csv_delimiter: ",".into(),
-                csv_header: true,
-                csv_infer: true,
-                csv_guard: true,
-            },
+            data: Data { indent: 2, csv_delimiter: ",".into(), csv_header: true, csv_infer: true, csv_guard: true },
         }
     }
 }
@@ -265,8 +259,11 @@ pub fn parse_time(text: &str) -> Option<f64> {
     let n = parts.len();
     let ok = n <= 3
         && parts.iter().enumerate().all(|(i, part)| {
-            let (whole, fraction) =
-                if i + 1 == n { part.split_once('.').map_or((*part, None), |(a, b)| (a, Some(b))) } else { (*part, None) };
+            let (whole, fraction) = if i + 1 == n {
+                part.split_once('.').map_or((*part, None), |(a, b)| (a, Some(b)))
+            } else {
+                (*part, None)
+            };
             digits(whole) && fraction.is_none_or(digits) && (i == 0 || whole.len() <= 2)
         });
     if !ok {

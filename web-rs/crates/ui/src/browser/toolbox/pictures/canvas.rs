@@ -192,7 +192,13 @@ async fn ico(picture: &Picture, sides: &[u32]) -> Result<Blob, Refused> {
 }
 
 /// `picture` written as `target` at `size`.
-pub async fn encode(picture: &Picture, target: &str, settings: &Image, size: Size, quality: f64) -> Result<Blob, Refused> {
+pub async fn encode(
+    picture: &Picture,
+    target: &str,
+    settings: &Image,
+    size: Size,
+    quality: f64,
+) -> Result<Blob, Refused> {
     match target {
         "bmp" => {
             let canvas = draw(picture, size, None)?;
@@ -200,7 +206,8 @@ pub async fn encode(picture: &Picture, target: &str, settings: &Image, size: Siz
             let args = [0.into(), 0.into(), width.into(), height.into()];
             let data = call(&canvas.context, "getImageData", &args).ok_or("too-large")?;
             let rgba = Uint8Array::new(&get(&data, "data")).to_vec();
-            let bytes = image::encode_bmp(&rgba, width as usize, height as usize, image::hex_to_rgb(&settings.background));
+            let bytes =
+                image::encode_bmp(&rgba, width as usize, height as usize, image::hex_to_rgb(&settings.background));
             kit::blob(&bytes, "image/bmp").ok_or("too-large")
         }
         "ico" => ico(picture, &settings.ico_sizes).await,

@@ -34,20 +34,64 @@ const WORDS: Words = &[
     ("over-size", "fc-over-size", "Could not get under {{size}}. This is the smallest it made."),
     ("err-no-audio", "fc-err-no-audio", "This file has no sound to keep. Choose a video or picture format."),
     ("err-no-video", "fc-err-no-video", "This file has no picture. Choose an audio format."),
-    ("err-unreadable", "fc-err-unreadable", "This file could not be read. It may be damaged, or in a format the browser cannot open."),
+    (
+        "err-unreadable",
+        "fc-err-unreadable",
+        "This file could not be read. It may be damaged, or in a format the browser cannot open.",
+    ),
     ("err-memory", "fc-err-memory", "The browser ran out of memory. Try a shorter clip or a smaller size."),
-    ("err-copy-unsupported", "fc-err-copy", "These streams cannot be copied into that format. Turn off the fast cut or copying, or pick another format."),
+    (
+        "err-copy-unsupported",
+        "fc-err-copy",
+        "These streams cannot be copied into that format. Turn off the fast cut or copying, or pick another format.",
+    ),
     ("err-load-failed", "fc-err-load", "The converter could not be downloaded. Check the connection and try again."),
-    ("err-outdated", "fc-err-outdated", "The site was updated while this page was open. Reload the page and add your files again."),
-    ("err-start-failed", "fc-err-start", "The converter could not start in this browser. Update the browser, or try another one."),
-    ("err-encode-unsupported", "fc-err-encode", "This browser cannot write that picture format. Choose PNG, JPEG or another format."),
-    ("err-too-large", "fc-err-too-large", "This picture is too large for the browser to draw. Set a smaller width or height under More settings."),
-    ("err-data-too-large", "fc-err-data-too-large", "Data files up to 20 MB can be converted here, and this one is larger."),
-    ("err-too-small", "fc-err-too-small", "That size is too small for this file. Allow a larger size or clip it shorter."),
-    ("err-size-lossless", "fc-err-lossless", "WAV and FLAC keep every detail, so their size cannot be chosen. Pick MP3, M4A, OGG or Opus."),
-    ("err-no-length", "fc-err-no-length", "The length of this file could not be read, so a size cannot be aimed for. Convert it without a size limit."),
+    (
+        "err-outdated",
+        "fc-err-outdated",
+        "The site was updated while this page was open. Reload the page and add your files again.",
+    ),
+    (
+        "err-start-failed",
+        "fc-err-start",
+        "The converter could not start in this browser. Update the browser, or try another one.",
+    ),
+    (
+        "err-encode-unsupported",
+        "fc-err-encode",
+        "This browser cannot write that picture format. Choose PNG, JPEG or another format.",
+    ),
+    (
+        "err-too-large",
+        "fc-err-too-large",
+        "This picture is too large for the browser to draw. Set a smaller width or height under More settings.",
+    ),
+    (
+        "err-data-too-large",
+        "fc-err-data-too-large",
+        "Data files up to 20 MB can be converted here, and this one is larger.",
+    ),
+    (
+        "err-too-small",
+        "fc-err-too-small",
+        "That size is too small for this file. Allow a larger size or clip it shorter.",
+    ),
+    (
+        "err-size-lossless",
+        "fc-err-lossless",
+        "WAV and FLAC keep every detail, so their size cannot be chosen. Pick MP3, M4A, OGG or Opus.",
+    ),
+    (
+        "err-no-length",
+        "fc-err-no-length",
+        "The length of this file could not be read, so a size cannot be aimed for. Convert it without a size limit.",
+    ),
     ("err-data-parse", "fc-err-data", "This data file could not be read in its format. Check it for a syntax error."),
-    ("err-toml-root", "fc-err-toml", "TOML needs a table at the top level, and this file holds a list or a single value."),
+    (
+        "err-toml-root",
+        "fc-err-toml",
+        "TOML needs a table at the top level, and this file holds a list or a single value.",
+    ),
     ("err-csv-shape", "fc-err-csv", "CSV needs a list of rows. This file holds something else at the top level."),
     ("err-unknown", "fc-err-unknown", "The conversion failed. Try another format or other settings."),
     ("kind-video", "fc-kind-video", "Video"),
@@ -70,8 +114,16 @@ const WORDS: Words = &[
     ("combined-name", "fc-combined-name", "{{n}} pictures in one animation"),
     ("remove", "fc-remove", "Remove {{name}}"),
     ("download-name", "fc-download-name", "Download {{name}}"),
-    ("loading", "fc-loading-engine", "Downloading the converter once ({{loaded}} of {{total}}). Later files start straight away."),
-    ("loading-unknown", "fc-loading-engine-unknown", "Downloading the converter once ({{loaded}}). Later files start straight away."),
+    (
+        "loading",
+        "fc-loading-engine",
+        "Downloading the converter once ({{loaded}} of {{total}}). Later files start straight away.",
+    ),
+    (
+        "loading-unknown",
+        "fc-loading-engine-unknown",
+        "Downloading the converter once ({{loaded}}). Later files start straight away.",
+    ),
     ("drop-compact", "fc-drop-compact", "or drop or paste them here"),
 ];
 
@@ -84,7 +136,9 @@ fn say_all(f: &mut Form, words: Words) {
 
 /// A native list: the rows' lists are copied from a template, so they are the browser's own.
 fn native(label: &str, key: &str, options: &str) -> String {
-    format!(r#"<label class="tlp-f"><span>{label}</span><select class="tlp-native" data-k="{key}">{options}</select></label>"#)
+    format!(
+        r#"<label class="tlp-f"><span>{label}</span><select class="tlp-native" data-k="{key}">{options}</select></label>"#
+    )
 }
 
 fn icon_button(act: &str, icon: Icon, label: &str, attrs: &str) -> String {
@@ -155,10 +209,7 @@ fn row_template(f: &mut Form) -> String {
     );
     let detail = format!(
         r#"<details class="tlp-detail" data-p="detail" hidden><summary class="t-meta">{}</summary><pre dir="ltr" data-p="log"></pre><div class="tl-buttons"><button type="button" data-slot="button" data-variant="ghost" class="{GHOST_SM}" data-copy="log" data-done="{}">{}<span>{}</span></button><span class="t-meta">{}</span></div></details>"#,
-        two(
-            &f.s("fc-detail-show", "Show the technical details"),
-            &f.s("fc-detail-hide", "Hide the technical details")
-        ),
+        two(&f.s("fc-detail-show", "Show the technical details"), &f.s("fc-detail-hide", "Hide the technical details")),
         crate::calc::html::esc(crate::i18n::use_t("c-ui").s("copied", "Copied")),
         markup(Icon::Copy, ""),
         f.s("fc-detail-copy", "Copy the details"),
@@ -193,10 +244,22 @@ fn preview_template(f: &mut Form) -> String {
             ("copy-png", "fc-copy-png", "Copy as PNG"),
             ("copy-text", "fc-copy-text", "Copy the text"),
             ("copy-file", "fc-copy-file", "Copy"),
-            ("none-share", "fc-copy-none-share", "Browsers cannot put a video, GIF or sound on the clipboard, so share it or download it."),
-            ("none-drag", "fc-copy-none-drag", "Browsers cannot put a video, GIF or sound on the clipboard. Drag it out of the page to save it, or download it."),
+            (
+                "none-share",
+                "fc-copy-none-share",
+                "Browsers cannot put a video, GIF or sound on the clipboard, so share it or download it.",
+            ),
+            (
+                "none-drag",
+                "fc-copy-none-drag",
+                "Browsers cannot put a video, GIF or sound on the clipboard. Drag it out of the page to save it, or download it.",
+            ),
             ("none", "fc-copy-none", "Browsers cannot put a video, GIF or sound on the clipboard, so download it."),
-            ("png-hint", "fc-copy-png-hint", "The clipboard takes pictures as PNG, so the copy is a PNG of the same picture."),
+            (
+                "png-hint",
+                "fc-copy-png-hint",
+                "The clipboard takes pictures as PNG, so the copy is a PNG of the same picture.",
+            ),
             ("before", "fc-preview-before", "Before · {{size}}"),
             ("after", "fc-preview-after", "After · {{size}}"),
             ("preview-size", "fc-preview-size", "{{width}} × {{height}} px"),
@@ -207,7 +270,10 @@ fn preview_template(f: &mut Form) -> String {
         before_alt = f.s("fc-preview-before-alt", "The original file"),
         after_alt = f.s("fc-preview-after-alt", "The finished file"),
         text_label = f.s("fc-preview-text", "The converted text"),
-        unplayable = f.s("fc-preview-unplayable", "This browser cannot play this format, but the file is fine. Download it to open it elsewhere."),
+        unplayable = f.s(
+            "fc-preview-unplayable",
+            "This browser cannot play this format, but the file is fine. Download it to open it elsewhere."
+        ),
         copy_icon = markup(Icon::Copy, ""),
         share_icon = markup(Icon::Share2, ""),
         share = f.s("fc-share", "Share"),
@@ -219,7 +285,11 @@ fn clip_template(f: &mut Form) -> String {
     say_all(
         f,
         &[
-            ("gif-range", "fc-clip-gif-hint-range", "The preview plays the whole GIF. Drag the range or type the times."),
+            (
+                "gif-range",
+                "fc-clip-gif-hint-range",
+                "The preview plays the whole GIF. Drag the range or type the times.",
+            ),
             ("gif-typed", "fc-clip-gif-hint", "Type the start and end in seconds. A GIF plays from its first frame."),
             ("clip-length", "fc-clip-length", "Clip length {{len}}"),
             ("clip-open", "fc-clip-length-open", "From {{start}} to the end"),
@@ -257,7 +327,11 @@ fn crop_template(f: &mut Form) -> String {
     say_all(
         f,
         &[
-            ("crop-none", "fc-crop-none", "Keeps the whole frame, {{w}} × {{h}} pixels. Drag the box or its corners to crop."),
+            (
+                "crop-none",
+                "fc-crop-none",
+                "Keeps the whole frame, {{w}} × {{h}} pixels. Drag the box or its corners to crop.",
+            ),
             ("crop-keeps", "fc-crop-keeps", "Keeps {{w}} × {{h}} pixels of {{fw}} × {{fh}}."),
             ("crop-whole", "fc-crop-whole", "The crop holds for the whole clip."),
         ],
@@ -278,12 +352,18 @@ fn crop_template(f: &mut Form) -> String {
             r#"<label class="tlp-f"><span>{label}</span><input class="tlp-native" type="number" inputmode="numeric" dir="ltr" step="1" data-k="{key}"></label>"#
         )
     };
-    let corners: String = ["nw", "ne", "sw", "se"].iter().map(|c| format!(r#"<span class="tlp-corner" data-handle="{c}"></span>"#)).collect();
+    let corners: String = ["nw", "ne", "sw", "se"]
+        .iter()
+        .map(|c| format!(r#"<span class="tlp-corner" data-handle="{c}"></span>"#))
+        .collect();
     format!(
         r#"<template data-tpl="crop"><div class="tlp-crop"><div class="tlp-frame" dir="ltr"><video muted playsinline preload="auto" aria-label="{video_label}" hidden></video><img alt="{image_label}" draggable="false" hidden><div class="tlp-over" data-p="over" hidden><div class="tlp-box" data-handle="move">{corners}</div></div></div><p class="t-body" data-p="unreadable" hidden>{unreadable}</p><div data-p="fields" hidden><div class="tlp-controls">{shape}<button type="button" data-slot="button" data-variant="ghost" class="{GHOST_SM}" data-act="crop-reset">{reset_icon}<span>{reset}</span></button></div><div class="tlp-pixels">{w}{h}{x}{y}</div><p class="t-body" data-p="keeps" aria-live="polite"></p></div></div></template>"#,
         video_label = f.s("fc-crop-preview-video", "A frame of the video being cropped"),
         image_label = f.s("fc-crop-preview", "The picture being cropped"),
-        unreadable = f.s("fc-crop-unreadable", "This browser cannot show this file, so it cannot be cropped here. Convert it to MP4 first, then crop that."),
+        unreadable = f.s(
+            "fc-crop-unreadable",
+            "This browser cannot show this file, so it cannot be cropped here. Convert it to MP4 first, then crop that."
+        ),
         shape = native(&f.s("fc-crop-aspect", "Shape"), "aspect", &aspects),
         reset_icon = markup(Icon::RotateCcw, ""),
         reset = f.s("fc-crop-reset", "Keep the whole frame"),
@@ -330,7 +410,10 @@ fn comforts(f: &mut Form, auto_start: bool) -> String {
         switch("pref-sound", &f.s("fc-pref-sound", "Play a soft sound when everything is done"), true, ""),
         button("hear", &f.s("fc-pref-sound-test", "Hear it"), None, Look::Ghost, ""),
         switch("pref-notify", &f.s("fc-pref-notify", "Notify me when done while I am in another tab"), false, ""),
-        f.s("fc-pref-notify-blocked", "This browser has notifications turned off for this site. Allow them in the site settings to use this."),
+        f.s(
+            "fc-pref-notify-blocked",
+            "This browser has notifications turned off for this site. Allow them in the site settings to use this."
+        ),
     );
     section(&f.s("fc-when-done", "When it is done"), "", &body)
 }
@@ -380,7 +463,13 @@ fn group(f: &mut Form, name: &str, title: &str, simple: String, advanced: String
 
 /// The settings for every kind of output, one group each; the browser shows the groups the files call for.
 fn settings(f: &mut Form) -> String {
-    f.say("hdr-hint", f.t.s("fc-remove-hdr-hint", "Gives standard colours that look right on every screen. HDR left in can look grey and washed out."));
+    f.say(
+        "hdr-hint",
+        f.t.s(
+            "fc-remove-hdr-hint",
+            "Gives standard colours that look right on every screen. HDR left in can look grey and washed out.",
+        ),
+    );
     f.say("hdr-maybe", f.t.s("fc-remove-hdr-maybe", "A video here does not say if it is HDR. It is checked as it converts, and standard video keeps its colours."));
     let quality = named(&[
         ("small", f.s("fc-q-small", "Smaller file")),
@@ -459,7 +548,15 @@ fn settings(f: &mut Form) -> String {
                     if r == 0.0 { original.clone() } else { format!("{r} fps") }
                 }),
             ),
-            only("free", choose("s-video-audioBitrate", &f.s("fc-audio-bitrate", "Sound bitrate"), "128", &options(st::AUDIO_BITRATES, kbps))),
+            only(
+                "free",
+                choose(
+                    "s-video-audioBitrate",
+                    &f.s("fc-audio-bitrate", "Sound bitrate"),
+                    "128",
+                    &options(st::AUDIO_BITRATES, kbps),
+                ),
+            ),
             format!(
                 "<div>{}{}</div>",
                 switch("s-video-removeAudio", &f.s("fc-remove-audio", "Remove the sound"), false, ""),
@@ -499,7 +596,12 @@ fn settings(f: &mut Form) -> String {
         [
             only("free", choose("s-audio-bitrate", &f.s("fc-bitrate", "Bitrate (lossy formats)"), "auto", &bitrates)),
             choose("s-audio-sampleRate", &f.s("fc-sample-rate", "Sample rate"), "0", &rates),
-            choose("s-audio-bitDepth", &f.s("fc-bit-depth", "Bit depth (WAV and FLAC)"), "16", &named(&[("16", "16-bit".into()), ("24", "24-bit".into())])),
+            choose(
+                "s-audio-bitDepth",
+                &f.s("fc-bit-depth", "Bit depth (WAV and FLAC)"),
+                "16",
+                &named(&[("16", "16-bit".into()), ("24", "24-bit".into())]),
+            ),
             format!(
                 "<div>{}{}</div>",
                 switch("s-audio-normalize", &f.s("fc-normalize", "Even out the loudness"), false, ""),
@@ -509,7 +611,8 @@ fn settings(f: &mut Form) -> String {
         .concat(),
     );
 
-    let colours: Vec<(String, String)> = [256, 128, 64, 32, 16].iter().map(|c| (c.to_string(), c.to_string())).collect();
+    let colours: Vec<(String, String)> =
+        [256, 128, 64, 32, 16].iter().map(|c| (c.to_string(), c.to_string())).collect();
     let dithers = named(&[
         ("sierra2_4a", f.s("fc-dither-smooth", "Smooth (Sierra)")),
         ("floyd_steinberg", "Floyd–Steinberg".to_owned()),
@@ -530,7 +633,12 @@ fn settings(f: &mut Form) -> String {
             choose("s-animation-colors", &f.s("fc-colors", "Colours (GIF)"), "256", &colours),
             choose("s-animation-dither", &f.s("fc-dither", "Dithering (GIF)"), "sierra2_4a", &dithers),
             webp,
-            number("s-animation-secondsPerImage", &f.s("fc-seconds-per-image", "Seconds per picture (when combining)"), "0.5", r#"min="0.05" max="10" step="0.05""#),
+            number(
+                "s-animation-secondsPerImage",
+                &f.s("fc-seconds-per-image", "Seconds per picture (when combining)"),
+                "0.5",
+                r#"min="0.05" max="10" step="0.05""#,
+            ),
             switch("s-animation-loop", &f.s("fc-loop", "Loop forever"), true, ""),
         ]
         .concat(),
@@ -563,7 +671,11 @@ fn settings(f: &mut Form) -> String {
     let quality_slider = slider(f, "s-image-quality", "image-quality", "fc-image-quality", "Quality: {{q}}", 10, 85);
     let icons: String = st::ICO_SIZES
         .iter()
-        .map(|size| format!(r#"<label class="tlp-check t-body"><input type="checkbox" data-k="ico" value="{size}">{size}</label>"#))
+        .map(|size| {
+            format!(
+                r#"<label class="tlp-check t-body"><input type="checkbox" data-k="ico" value="{size}">{size}</label>"#
+            )
+        })
         .collect();
     let image = group(
         f,
@@ -581,9 +693,23 @@ fn settings(f: &mut Form) -> String {
         .concat(),
         [
             number("s-image-width", &f.s("fc-exact-width", "Exact width (px, 0 for auto)"), "0", r#"min="0" step="1""#),
-            number("s-image-height", &f.s("fc-exact-height", "Exact height (px, 0 for auto)"), "0", r#"min="0" step="1""#),
+            number(
+                "s-image-height",
+                &f.s("fc-exact-height", "Exact height (px, 0 for auto)"),
+                "0",
+                r#"min="0" step="1""#,
+            ),
             input("s-image-background", &f.s("fc-background", "Background for JPEG and BMP"), "color", "#ffffff", ""),
-            only("frame", input("s-frames-at", &f.s("fc-frame-at", "One frame: time to take it at"), "text", "", r#"placeholder="0:00""#)),
+            only(
+                "frame",
+                input(
+                    "s-frames-at",
+                    &f.s("fc-frame-at", "One frame: time to take it at"),
+                    "text",
+                    "",
+                    r#"placeholder="0:00""#,
+                ),
+            ),
             format!(
                 r#"<fieldset class="tlp-icons"><legend class="t-label">{}</legend>{icons}</fieldset>"#,
                 f.s("fc-ico-sizes", "Icon sizes (ICO)")
@@ -614,7 +740,12 @@ fn settings(f: &mut Form) -> String {
                 "<div>{}{}{}</div>",
                 switch("s-data-csvHeader", &f.s("fc-csv-header", "First CSV row names the columns"), true, ""),
                 switch("s-data-csvInfer", &f.s("fc-csv-infer", "Read numbers and true or false"), true, ""),
-                switch("s-data-csvGuard", &f.s("fc-csv-guard", "Keep spreadsheets from running formulas in the CSV"), true, ""),
+                switch(
+                    "s-data-csvGuard",
+                    &f.s("fc-csv-guard", "Keep spreadsheets from running formulas in the CSV"),
+                    true,
+                    ""
+                ),
             ),
         ]
         .concat(),
@@ -807,7 +938,11 @@ fn archive(f: &mut Form) -> String {
         &[
             ("level", "fz-level", "Compression level {{level}}"),
             ("saved", "fz-before-after-saved", "{{before}} to {{after}}, {{percent}}% smaller"),
-            ("grew", "fz-before-after-larger", "{{before}} to {{after}}. These files were compressed already, so they did not get smaller."),
+            (
+                "grew",
+                "fz-before-after-larger",
+                "{{before}} to {{after}}. These files were compressed already, so they did not get smaller.",
+            ),
             ("download-file", "fz-download-name", "Download {{name}}"),
         ],
     );
@@ -851,7 +986,8 @@ fn archive(f: &mut Form) -> String {
             failed = error("pack-failed", &f.s("fz-pack-failed", "The archive could not be made. The files may be too large for the browser to hold at once.")),
         ),
     );
-    let result = when("packed", &section(&f.s("fz-result", "Result"), "", r#"<ul class="tlp-list" data-p="packed-list"></ul>"#));
+    let result =
+        when("packed", &section(&f.s("fz-result", "Result"), "", r#"<ul class="tlp-list" data-p="packed-list"></ul>"#));
     let item = |act: &str, icon: Icon| {
         format!(
             r#"<template data-tpl="{act}"><li class="tlp-item"><span class="tlp-name" dir="auto"></span><span class="t-meta" data-p="value"></span>{}</li></template>"#,
@@ -885,7 +1021,11 @@ pub fn convert(f: &mut Form) -> String {
             ("notify-failed", "fc-notify-body-failed", "{{done}} converted, {{failed}} could not be."),
             ("working-title", "fc-title-working", "{{percent}}% converting"),
             ("add-more", "fc-add-more", "Add more files"),
-            ("combine-hint", "fc-combine-hint", "Play the {{n}} pictures in the list, in order, as one GIF or video. Set how long each one shows under Animation settings."),
+            (
+                "combine-hint",
+                "fc-combine-hint",
+                "Play the {{n}} pictures in the list, in order, as one GIF or video. Set how long each one shows under Animation settings.",
+            ),
         ],
     );
     let drop = drop_zone(
@@ -900,7 +1040,10 @@ pub fn convert(f: &mut Form) -> String {
     let refused = refused(&f.s("fc-refused", "These files are not a kind this tool can convert."));
     let large = format!(
         r#"<p class="t-meta" role="status" data-if="large" hidden>{}</p>"#,
-        f.s("fc-large", "Files over 1 GB may be more than the browser can hold in memory. Clip them shorter if one fails.")
+        f.s(
+            "fc-large",
+            "Files over 1 GB may be more than the browser can hold in memory. Clip them shorter if one fails."
+        )
     );
     let combined: Vec<(String, String)> =
         COMBINE_TARGETS.iter().map(|id| ((*id).to_owned(), target(id).label.to_owned())).collect();
@@ -928,7 +1071,12 @@ pub fn convert(f: &mut Form) -> String {
     );
     [
         crossing,
-        files(f, &f.s("fc-files", "Files"), &f.s("fc-start-convert", "Convert"), &f.s("fc-start-again", "Convert again")),
+        files(
+            f,
+            &f.s("fc-files", "Files"),
+            &f.s("fc-start-convert", "Convert"),
+            &f.s("fc-start-again", "Convert again"),
+        ),
         combine,
         settings(f),
         comforts(f, true),

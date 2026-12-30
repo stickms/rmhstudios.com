@@ -122,22 +122,23 @@ impl Runner<'_> {
     }
 
     /// Runs `plan` on `inputs` and reads back what it wrote.
-    async fn run(&self, plan: &Plan, inputs: &[Blob], duration: Option<f64>) -> Result<Vec<(String, Uint8Array)>, Failed> {
+    async fn run(
+        &self,
+        plan: &Plan,
+        inputs: &[Blob],
+        duration: Option<f64>,
+    ) -> Result<Vec<(String, Uint8Array)>, Failed> {
         let library = self.library().await?;
-        let plan = serde_json::to_string(plan).ok().and_then(|p| JSON::parse(&p).ok()).ok_or_else(|| failed("unknown"))?;
+        let plan =
+            serde_json::to_string(plan).ok().and_then(|p| JSON::parse(&p).ok()).ok_or_else(|| failed("unknown"))?;
         let inputs: Array = inputs.iter().map(JsValue::from).collect();
         let (app, id) = (self.app.clone(), self.id);
         let progress = Closure::<dyn FnMut(f64)>::new(move |fraction| app.progress(id, fraction));
         let loads = self.loads();
         // `run` takes five, so it is called with them as a list.
         let run: Function = get(&library, "run").dyn_into().map_err(|_| failed("load-failed"))?;
-        let args = Array::of5(
-            &plan,
-            &inputs,
-            &duration.map_or(JsValue::NULL, Into::into),
-            progress.as_ref(),
-            loads.as_ref(),
-        );
+        let args =
+            Array::of5(&plan, &inputs, &duration.map_or(JsValue::NULL, Into::into), progress.as_ref(), loads.as_ref());
         let answer = self.answer(run.apply(&library, &args).ok()).await?;
         let files: Array = get(&answer, "files").dyn_into().map_err(|_| failed("unknown"))?;
         files
@@ -275,7 +276,13 @@ async fn text_job(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
     Ok(made(blob, output_file_name(&spec.file.name(), spec.target)))
 }
 
-async fn encode(engine: &Runner<'_>, spec: &Spec, settings: &Settings, job: &args::Job, duration: Option<f64>) -> Result<Blob, Failed> {
+async fn encode(
+    engine: &Runner<'_>,
+    spec: &Spec,
+    settings: &Settings,
+    job: &args::Job,
+    duration: Option<f64>,
+) -> Result<Blob, Failed> {
     let to = formats::target(spec.target);
     let plan = args::plan(spec.kind, &extension_of(&spec.file.name()), spec.target, settings, job);
     let out = engine.run(&plan, &[spec.file.clone().into()], duration).await?;
@@ -328,9 +335,7 @@ async fn timed(engine: &Runner<'_>, spec: &Spec) -> Result<Made, Failed> {
     let done = |blob, over| Ok(Made { blob, name: name.clone(), over, kept: false, hdr_removed: removed });
     let settings = &spec.settings;
 
-    let limit = spec
-        .max_bytes
-        .filter(|_| !spec.fast && to.output != Output::Frames && spec.target != "frame");
+    let limit = spec.max_bytes.filter(|_| !spec.fast && to.output != Output::Frames && spec.target != "frame");
     let Some(limit) = limit else {
         engine.app.stage(engine.id, "working", 0);
         return done(encode(engine, spec, settings, &options, None).await?, false);

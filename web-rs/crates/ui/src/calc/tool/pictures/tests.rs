@@ -101,7 +101,12 @@ fn trim_size_rate_and_codec() {
     let p = args::plan(Kind::Video, "mkv", "mp4", &s, &Job { start: Some(5.0), end: Some(15.0), ..Job::default() });
     assert_eq!(p.args[..6], ["-ss", "5", "-i", "input.mkv", "-t", "10"].map(String::from));
     assert_eq!(p.span, Some(10.0));
-    assert!(has(&p.args, &["fps=30,scale='if(gt(iw,ih),-2,min(720,iw))':'if(gt(iw,ih),min(720,ih),-2)',scale=trunc(iw/2)*2:trunc(ih/2)*2"]));
+    assert!(has(
+        &p.args,
+        &[
+            "fps=30,scale='if(gt(iw,ih),-2,min(720,iw))':'if(gt(iw,ih),min(720,ih),-2)',scale=trunc(iw/2)*2:trunc(ih/2)*2"
+        ]
+    ));
     assert!(has(&p.args, &["-c:v", "libx264", "-crf", "18", "-an"]));
     assert!(!has(&p.args, &["0:a:0?"]) && !has(&p.args, &["-map_metadata"]));
 }
@@ -180,7 +185,9 @@ fn a_fast_cut_and_bitrates_for_a_size() {
         s.animation.width = 320.0;
         s.animation.fps = 8.0;
     });
-    assert!(args::plan(Kind::Video, "mp4", "gif", &s, &Job::default()).args.join(" ").contains("fps=8,scale='min(320,iw)'"));
+    assert!(
+        args::plan(Kind::Video, "mp4", "gif", &s, &Job::default()).args.join(" ").contains("fps=8,scale='min(320,iw)'")
+    );
     let s = with(|s| s.frames.at = 2.5);
     let one = args::plan(Kind::Video, "mp4", "frame", &s, &Job::default()).args;
     assert_eq!(one.join(" "), "-ss 2.5 -i input.mp4 -frames:v 1 output.png");
@@ -312,7 +319,15 @@ fn data_to_and_from_csv() {
     assert_eq!(data::convert(r#"{"a":1}"#, "p.json", "csv", &d), Err(data::Failure::CsvShape));
     let line = settings::Data { indent: 0, ..d.clone() };
     assert_eq!(data::convert(r#"{"a":1}"#, "p.json", "json", &line), ok(r#"{"a":1}"#));
-    for (cell, kept) in [("=HYPERLINK(\"x\")", false), ("@SUM(A1)", false), ("+cmd", false), ("\t=1", false), ("-5", true), ("+1.5e3", true), ("plain", true)] {
+    for (cell, kept) in [
+        ("=HYPERLINK(\"x\")", false),
+        ("@SUM(A1)", false),
+        ("+cmd", false),
+        ("\t=1", false),
+        ("-5", true),
+        ("+1.5e3", true),
+        ("plain", true),
+    ] {
         assert_eq!(data::guard_cell(cell) == cell, kept, "{cell:?}");
     }
     let json = r#"[{"a":"=1+1","b":-2}]"#;
@@ -473,7 +488,8 @@ fn hdr_follows_the_published_curves() {
 
 #[test]
 fn an_hdr_plan() {
-    let vf = |args: &[String]| args[args.iter().position(|a| a == "-vf" || a == "-filter_complex").unwrap() + 1].clone();
+    let vf =
+        |args: &[String]| args[args.iter().position(|a| a == "-vf" || a == "-filter_complex").unwrap() + 1].clone();
     let job = |info| Job { remove_hdr: Some(info), ..Job::default() };
     let s = with(|s| s.video.resolution = 720.0);
     let p = args::plan(Kind::Video, "mov", "mp4", &s, &job(HLG));
@@ -519,7 +535,14 @@ fn hdr_is_found_in_the_header() {
     assert_eq!(moov(&[&hvcc(2)]), Check::Unknown);
     let mkv = |parts: &[&[u8]]| {
         let inner = bytes(parts);
-        let file = bytes(&[&[0x1a, 0x45, 0xdf, 0xa3], &[0; 12], &inner, &[0; 24], &[0x1f, 0x43, 0xb6, 0x75], &[0x55, 0xba, 0x81, 16]]);
+        let file = bytes(&[
+            &[0x1a, 0x45, 0xdf, 0xa3],
+            &[0; 12],
+            &inner,
+            &[0; 24],
+            &[0x1f, 0x43, 0xb6, 0x75],
+            &[0x55, 0xba, 0x81, 16],
+        ]);
         hdr_detect::from_matroska(&file)
     };
     assert_eq!(mkv(&[&[0x55, 0xba, 0x81, 16], &[0x55, 0xbc, 0x82, 0x03, 0xe8]]), hdr(Transfer::Pq, Some(1000.0)));
@@ -527,5 +550,8 @@ fn hdr_is_found_in_the_header() {
     assert_eq!(mkv(&[b"V_VP8"]), Check::Sdr);
     assert_eq!(mkv(&[b"V_MPEG4/ISO/AVC", &[0x63, 0xa2, 0xa0, 1, 100]]), Check::Sdr);
     assert_eq!(mkv(&[b"V_MPEGH/ISO/HEVC", &[0x63, 0xa2, 0x40, 0x70], &[0; 17], &[0xfa]]), Check::Unknown);
-    assert_eq!(hdr_detect::mp4_box(&[0, 0, 0, 16, b'm', b'o', b'o', b'v', 0, 0, 0, 0, 0, 0, 0, 0], 100.0), Some((16.0, true)));
+    assert_eq!(
+        hdr_detect::mp4_box(&[0, 0, 0, 16, b'm', b'o', b'o', b'v', 0, 0, 0, 0, 0, 0, 0, 0], 100.0),
+        Some((16.0, true))
+    );
 }

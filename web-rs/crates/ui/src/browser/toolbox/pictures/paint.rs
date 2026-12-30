@@ -13,8 +13,8 @@ use crate::calc::tool::pictures::args::redraws_picture;
 use crate::calc::tool::pictures::crop;
 use crate::calc::tool::pictures::formats::{self, Kind, LARGE_FILE_BYTES, Output};
 use crate::calc::tool::pictures::hdr_detect::Check;
-use crate::calc::tool::pictures::sizes::{self, format_bytes};
 use crate::calc::tool::pictures::settings::clock;
+use crate::calc::tool::pictures::sizes::{self, format_bytes};
 
 thread_local! {
     /// The picture formats this browser's canvas cannot write, once that is known; the lists leave them out.
@@ -86,7 +86,8 @@ pub(super) fn weigh(tool: &Tool, stage: &str, before: Option<f64>, after: Option
             if let Some(row) = find::<Element>(&weights, &["[data-w=", name, "]"].concat()) {
                 set_style(&row, "visibility", None);
                 if let Some(words) = find::<Element>(&row, "span") {
-                    let size = if name == "after" && stage == "compress" { tool.say("after-limit") } else { "—".to_owned() };
+                    let size =
+                        if name == "after" && stage == "compress" { tool.say("after-limit") } else { "—".to_owned() };
                     text(&words, &tool.fill(&format!("weigh-{name}"), &[("size", &size)]));
                 }
                 if let Some(bar) = find::<Element>(&row, "i") {
@@ -149,7 +150,9 @@ impl App {
                 let Some(done) = &item.result else { return (String::new(), over) };
                 let size = format_bytes(done.blob.size());
                 let change = percent(1.0 - done.blob.size() / item.size().max(1.0));
-                if done.over && let Some(max) = item.max_bytes {
+                if done.over
+                    && let Some(max) = item.max_bytes
+                {
                     over = t.fill("over-size", &[("size", &format_bytes(max))]);
                 }
                 if done.kept {
@@ -242,11 +245,15 @@ impl App {
         let (words, over) = self.status_words(item);
         if let Some(status) = part(row, "status") {
             text(&status, &words);
-            set_attr(&status, "data-state", Some(match item.status {
-                Status::Done => "done",
-                Status::Failed => "failed",
-                _ => "",
-            }));
+            set_attr(
+                &status,
+                "data-state",
+                Some(match item.status {
+                    Status::Done => "done",
+                    Status::Failed => "failed",
+                    _ => "",
+                }),
+            );
         }
         if let Some(element) = part(row, "over") {
             text(&element, &over);

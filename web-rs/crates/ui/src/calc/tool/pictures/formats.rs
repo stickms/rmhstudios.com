@@ -56,13 +56,7 @@ pub struct Target {
     pub mime: &'static str,
 }
 
-const fn t(
-    id: &'static str,
-    label: &'static str,
-    output: Output,
-    ext: &'static str,
-    mime: &'static str,
-) -> Target {
+const fn t(id: &'static str, label: &'static str, output: Output, ext: &'static str, mime: &'static str) -> Target {
     Target { id, label, output, ext, mime }
 }
 
