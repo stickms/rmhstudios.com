@@ -51,8 +51,18 @@ pub fn cn(drop: &str, add: &str) -> String {
 
 /// A `<button>`: `act` is what a press is told by, `inside` is markup.
 pub fn button(act: &str, class: &str, extra: &str, inside: &str) -> String {
-    [r#"<button type="button" data-press=""#, &esc(act), r#"" class=""#, class, r#"" "#, extra, ">", inside, "</button>"]
-        .concat()
+    [
+        r#"<button type="button" data-press=""#,
+        &esc(act),
+        r#"" class=""#,
+        class,
+        r#"" "#,
+        extra,
+        ">",
+        inside,
+        "</button>",
+    ]
+    .concat()
 }
 
 /// The `Button` of the kit around a plain label.
@@ -164,7 +174,8 @@ pub fn countdown(time: &Time) -> String {
 /// A session table's two signed columns and its toggle (`*SessionStats`).
 pub fn stats(table: &Table, title: &str, head: [&str; 5], rows: &str) -> String {
     let open = table.ui.stats;
-    let chevron = lucide(if open { crate::icons::Icon::ChevronUp } else { crate::icons::Icon::ChevronDown }, "w-3.5 h-3.5");
+    let chevron =
+        lucide(if open { crate::icons::Icon::ChevronUp } else { crate::icons::Icon::ChevronDown }, "w-3.5 h-3.5");
     let mut out = [
         r#"<div class="overflow-hidden">"#,
         &button(
@@ -187,7 +198,10 @@ pub fn stats(table: &Table, title: &str, head: [&str; 5], rows: &str) -> String 
 }
 
 pub fn coins_cell(n: i64) -> String {
-    format!(r#"<td class="text-end py-1"><span class="inline-flex items-center gap-0.5">{n}{}</span></td>"#, coin("w-2.5 h-2.5"))
+    format!(
+        r#"<td class="text-end py-1"><span class="inline-flex items-center gap-0.5">{n}{}</span></td>"#,
+        coin("w-2.5 h-2.5")
+    )
 }
 
 pub fn net_cell(net: i64) -> String {
@@ -222,7 +236,10 @@ pub fn game(table: &Table, coins: i64, time: &Time) -> String {
     let said = if status == "connected" {
         String::new()
     } else {
-        format!(r#"<span data-said class="text-micro text-site-text-muted">{}</span>"#, esc(t.s("connecting", "Connecting...")))
+        format!(
+            r#"<span data-said class="text-micro text-site-text-muted">{}</span>"#,
+            esc(t.s("connecting", "Connecting..."))
+        )
     };
     let dot = |extra: &str| lucide(crate::icons::Icon::Circle, &format!("h-3 w-3 fill-current{extra} {tone}"));
 
@@ -250,7 +267,8 @@ pub fn game(table: &Table, coins: i64, time: &Time) -> String {
 
     let room = table.store.get("roomInfo");
     let seats = format!("{}/{}", table.store.list("players").len(), num(room, "maxPlayers"));
-    let count = |text: &str| format!(r#"<span class="text-micro sm:text-xs text-site-text-muted" dir="ltr">{text}</span>"#);
+    let count =
+        |text: &str| format!(r#"<span class="text-micro sm:text-xs text-site-text-muted" dir="ltr">{text}</span>"#);
     let mut right = String::new();
     let code = str(room, "joinCode");
     if !code.is_empty() {
@@ -382,7 +400,8 @@ fn lobby(table: &Table, coins: i64) -> String {
             Game::Baccarat => (t.s("public", "Public"), t.s("unlisted", "Unlisted")),
             _ => (t.s("privacy-public", "Public"), t.s("privacy-unlisted", "Unlisted")),
         };
-        let privacy = [option(0, i64::from(form.unlisted), public), option(1, i64::from(form.unlisted), unlisted)].concat();
+        let privacy =
+            [option(0, i64::from(form.unlisted), public), option(1, i64::from(form.unlisted), unlisted)].concat();
         let mut fields = select("max", &esc(t.s("max-players", "Max players")), &players);
         if holdem {
             let blinds: String =
@@ -391,7 +410,7 @@ fn lobby(table: &Table, coins: i64) -> String {
             let buy_in = esc(t.s("buy-in", "Buy-in"));
             let _ = write!(
                 fields,
-                r#"<div class="flex flex-col gap-1"><label class="text-xs text-site-text-muted" for="cas-buyin">{buy_in}</label><input id="cas-buyin" data-field="buyin" type="number" inputmode="numeric" min="{}" value="{}" class="{FIELD} min-h-11"></div>"#,
+                r#"<div class="flex flex-col gap-1"><label class="text-xs text-site-text-muted" for="cas-buyin">{buy_in}</label><input id="cas-buyin" data-field="buyin" type="number" dir="ltr" inputmode="numeric" min="{}" value="{}" class="{FIELD} min-h-11"></div>"#,
                 form.small_blind * 2,
                 form.buy_in,
             );
@@ -465,15 +484,10 @@ fn row(game: Game, room: &Value) -> String {
     let full = players >= max;
     let owner = str(room, "ownerName");
     let host = match game {
-        Game::Holdem => format!(
-            "{}: {}/{}",
-            esc(t.s("blinds", "Blinds")),
-            num(room, "smallBlind"),
-            num(room, "bigBlind")
-        ),
-        Game::Baccarat => {
-            esc(&t.with("hosted-by-baccarat-lobby", "hosted by {{name}}", &[("name", &owner)]))
+        Game::Holdem => {
+            format!("{}: {}/{}", esc(t.s("blinds", "Blinds")), num(room, "smallBlind"), num(room, "bigBlind"))
         }
+        Game::Baccarat => esc(&t.with("hosted-by-baccarat-lobby", "hosted by {{name}}", &[("name", &owner)])),
         _ => esc(&t.with("hosted-by", "hosted by {{ownerName}}", &[("ownerName", &owner)])),
     };
     let progress = if room["inProgress"] == true {

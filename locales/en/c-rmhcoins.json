@@ -140,6 +140,7 @@
   "raise": "Raise",
   "rebuy-coins_one": "Rebuy ({{count}} coin)",
   "rebuy-coins_other": "Rebuy ({{count}} coins)",
+  "refresh": "Refresh",
   "result-blackjack": "BLACKJACK!",
   "result-blackjack-blackjack-controls": "Blackjack! (3:2)",
   "result-lose": "LOSE",

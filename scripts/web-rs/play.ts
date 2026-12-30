@@ -37,6 +37,20 @@ interface PageFile {
   fonts?: string[];
   /** An app's other addresses, which its one page script answers too, each with its React route's head. */
   pages?: { path: string; title: string; description: string; noIndex?: boolean }[];
+  /**
+   * Sounds and music the game fetches by name, as `public/` has them. The head says where each one is (the CDN, where
+   * the site has one): a `meta name="play-media"` the game reads.
+   */
+  media?: string[];
+}
+
+/** `lib/storage/asset.ts` with what Vite would have compiled into it (`vite.shared.ts`). */
+async function addresses(): Promise<(path: string) => string> {
+  Object.assign(globalThis, {
+    __CDN_BASE__: process.env.VITE_CDN_BASE_URL ?? '',
+    __STATIC_ASSET_VERSIONS__: JSON.parse(process.env.STATIC_ASSET_VERSIONS || '{}') as Record<string, string>,
+  });
+  return (await import('@/lib/storage/asset')).asset;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -119,10 +133,14 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
+  const asset = await addresses();
+  const media = (own.media ?? [])
+    .map((path) => `<meta name="play-media" data-path="${path}" content="${asset(path).replaceAll('"', '&quot;')}">`)
+    .join('');
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]) + media,
     pages: (own.pages ?? []).map((sub) => ({
       path: sub.path,
       head: renderHead([root, definePage(sub)({ params: {} })]),

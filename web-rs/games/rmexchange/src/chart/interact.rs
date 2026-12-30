@@ -58,7 +58,7 @@ impl Chart {
         if scene.count == 0 {
             return None;
         }
-        let logical = scene.logical(x);
+        let logical = scene.bar_at(x);
         let p = scene.main.value(y);
         if self.magnet
             && let Some(at) = snap(candles, logical, p)
@@ -128,7 +128,7 @@ impl Chart {
                         id,
                         handle,
                         pointer: p.id,
-                        logical: scene.logical(p.x),
+                        logical: scene.bar_at(p.x),
                         p: scene.main.value(p.y),
                         original: d.points.clone(),
                         moved: false,
@@ -153,7 +153,7 @@ impl Chart {
                 if let Some(mut grab) = self.hands.grab.take() {
                     if grab.pointer == p.id {
                         let anchor = self.anchor_at(&scene, candles, p.x, p.y);
-                        let moved = (scene.logical(p.x) - grab.logical, scene.main.value(p.y) - grab.p);
+                        let moved = (scene.bar_at(p.x) - grab.logical, scene.main.value(p.y) - grab.p);
                         if let Some(d) = self.drawings.iter_mut().find(|d| d.id == grab.id) {
                             match grab.handle {
                                 Some(h) => {

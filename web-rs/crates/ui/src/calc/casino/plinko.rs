@@ -209,11 +209,14 @@ pub fn view(state: &State, coins: i64) -> String {
     );
     for i in 0..BINS {
         let on = state.bin == Some(i);
-        let look = if on { "ring-2 ring-site-accent text-casino-ink scale-105" } else { "text-site-text-muted hover:text-site-text" };
+        // Light on every bin in every theme: the bins are dark by Day too.
+        let look = if on { "ring-2 ring-site-accent text-casino-ink scale-105" } else { "text-casino-ink" };
         let colour = if on { COLOURS[i] } else { DIM[i] };
         out += &button(
             &format!("bin:{i}"),
-            &format!("flex-1 min-h-11 py-2 rounded-site text-sm font-semibold transition active:scale-95 {look} disabled:opacity-50"),
+            &format!(
+                "flex-1 min-h-11 py-2 rounded-site text-sm font-semibold transition active:scale-95 {look} disabled:opacity-50"
+            ),
             &format!(r#"style="background-color:{colour}" aria-pressed="{on}" {}"#, off(!idle)),
             &(i + 1).to_string(),
         );
@@ -221,7 +224,7 @@ pub fn view(state: &State, coins: i64) -> String {
     let field = esc(t.s("field-bet-amount", "Bet amount"));
     let _ = write!(
         out,
-        r#"</div></div><div class="w-full"><p class="text-sm text-site-text-muted mb-2">{}</p><div class="flex flex-col gap-2"><div class="relative"><input aria-label="{field}" type="number" inputmode="numeric" min="1" max="{coins}" value="{}" data-field="stake" {} class="surface-field border w-full px-3 py-2.5 text-site-text text-sm focus:outline-none focus:ring-2 focus:ring-site-accent/40 disabled:opacity-50">{}</div><div class="grid grid-cols-4 gap-1.5">"#,
+        r#"</div></div><div class="w-full"><p class="text-sm text-site-text-muted mb-2">{}</p><div class="flex flex-col gap-2"><div class="relative"><input aria-label="{field}" type="number" dir="ltr" inputmode="numeric" min="1" max="{coins}" value="{}" data-field="stake" {} class="surface-field border w-full px-3 py-2.5 text-site-text text-sm focus:outline-none focus:ring-2 focus:ring-site-accent/40 disabled:opacity-50">{}</div><div class="grid grid-cols-4 gap-1.5">"#,
         esc(t.s("bet-amount", "Bet amount:")),
         esc(&state.typed),
         off(!idle),

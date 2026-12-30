@@ -399,6 +399,12 @@ impl Scene {
         right - (self.plot_w - self.bar_w / 2.0 - x) / self.bar_w
     }
 
+    /// The bar under `x`. An anchor is put on a bar, as the React chart puts it: its library reads a press so, and
+    /// draws only such an anchor where it was put.
+    pub fn bar_at(&self, x: f64) -> f64 {
+        (self.logical(x) + 0.5).floor()
+    }
+
     /// Where an anchor is, with bars to place it by.
     pub fn point(&self, a: Anchor) -> Option<Pt> {
         let logical = time_to_logical(&self.times, a.t, self.step);

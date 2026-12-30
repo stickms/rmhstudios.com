@@ -26,7 +26,10 @@ pub struct Rect {
 
 impl Rect {
     pub fn hits(self, other: Rect) -> bool {
-        self.x < other.x + other.w && self.x + self.w > other.x && self.y < other.y + other.h && self.y + self.h > other.y
+        self.x < other.x + other.w
+            && self.x + self.w > other.x
+            && self.y < other.y + other.h
+            && self.y + self.h > other.y
     }
 
     pub fn pad(self, by: f64) -> Rect {
@@ -128,14 +131,14 @@ impl Events {
     fn push(&mut self, k: &str, t: Option<&str>, c: Option<&str>, n: Option<Vec<f64>>) {
         self.0.push(Event { k: k.to_owned(), t: t.map(str::to_owned), c: c.map(str::to_owned), n });
     }
-    pub fn say(&mut self, k: &str, t: &str) {
+    pub fn note(&mut self, k: &str, t: &str) {
         self.push(k, Some(t), None, None);
     }
     pub fn mark(&mut self, k: &str) {
         self.push(k, None, None, None);
     }
     pub fn sfx(&mut self, name: &str) {
-        self.say("sfx", name);
+        self.note("sfx", name);
     }
     pub fn toast(&mut self, text: &str, color: &str) {
         self.push("toast", Some(text), Some(color), None);

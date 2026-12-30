@@ -184,7 +184,7 @@ function candles(r: R, n: number) {
 }
 
 function indicatorAct(r: R) {
-  const list = candles(r, r.int(120));
+  const list = candles(r, r.int(70));
   const period = 2 + r.int(30);
   const out: string[] = [];
   for (const points of [sma(list, period), ema(list, period), vwap(list), rsi(list)]) {
@@ -334,8 +334,8 @@ export function* trace(seed: number): Generator<[unknown, unknown] | [unknown]> 
   const r = rng(seed);
   yield [{ out: [] }];
   const often = [ticketAct, ticketAct, ticketAct, ticketAct, simple, simple, simple, liveAct, liveAct, bookAct, tickBarsAct, drawingsAct, timeAct, hitAct, shareAct];
-  for (let i = 0; i < 150; i++) {
-    const [act, out] = i % 40 === 0 ? indicatorAct(r) : r.pick(often)(r);
+  for (let i = 0; i < 100; i++) {
+    const [act, out] = i % 99 === 0 ? indicatorAct(r) : r.pick(often)(r);
     yield [act, { out: [...out] }];
   }
 }

@@ -92,7 +92,8 @@ impl Player {
 
     pub fn reset(&mut self, x: f64, y: f64, facing: f64) {
         // What the TypeScript's `reset` does not touch stays: the way of the last dash, frozen and the time.
-        let (dash_dir_x, dash_dir_y, frozen, anim_time) = (self.dash_dir_x, self.dash_dir_y, self.frozen, self.anim_time);
+        let (dash_dir_x, dash_dir_y, frozen, anim_time) =
+            (self.dash_dir_x, self.dash_dir_y, self.frozen, self.anim_time);
         *self = Self { x, y, facing, dash_dir_x, dash_dir_y, frozen, anim_time, ..Self::default() };
     }
 

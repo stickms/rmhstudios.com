@@ -62,8 +62,10 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
         "betting" => {
             let chip = table.ui.chip;
             let cannot = off(coins - spent < chip);
-            let mut out =
-                format!(r#"<div data-key="betting" class="flex flex-col gap-3">{}<div class="grid grid-cols-3 gap-2">"#, countdown(time));
+            let mut out = format!(
+                r#"<div data-key="betting" class="flex flex-col gap-3">{}<div class="grid grid-cols-3 gap-2">"#,
+                countdown(time)
+            );
             for (kind, name, pays, colour, hover) in [
                 ("player", "Player", "1:1", "bg-casino-red", "hover:bg-casino-red"),
                 ("banker", "Banker", "1:1*", "bg-casino-seat-1", "hover:bg-casino-seat-1"),
@@ -105,11 +107,12 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
             for amount in [5, 25, 100, 500] {
                 let on = chip == amount;
                 let extra = if on { "" } else { "text-site-text-muted hover:text-site-text" };
-                let drop = if on { "shrink-0 h-9 px-4 text-sm font-medium" } else { "shrink-0 h-9 px-4 text-sm font-medium text-site-text" };
-                let class = cn(
-                    drop,
-                    &format!("h-auto min-h-10 flex-1 px-0 text-xs font-bold {extra}"),
-                );
+                let drop = if on {
+                    "shrink-0 h-9 px-4 text-sm font-medium"
+                } else {
+                    "shrink-0 h-9 px-4 text-sm font-medium text-site-text"
+                };
+                let class = cn(drop, &format!("h-auto min-h-10 flex-1 px-0 text-xs font-bold {extra}"));
                 let pressed = if on { r#"aria-pressed="true""# } else { r#"aria-pressed="false""# };
                 out += &button(&format!("chip:{amount}"), &class, pressed, &label(&amount.to_string()));
             }
@@ -156,7 +159,8 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
             }
             if payout > 0 {
                 let words = t.with("payout-positive", "+{{payout}} coins", &[("payout", &payout)]);
-                let _ = write!(out, r#"<p class="text-sm text-site-text-muted mt-1 animate-bounce">{}</p>"#, esc(&words));
+                let _ =
+                    write!(out, r#"<p class="text-sm text-site-text-muted mt-1 animate-bounce">{}</p>"#, esc(&words));
             }
             if spent > 0 && payout == 0 {
                 let words = t.with("payout-negative", "-{{totalBet}} coins", &[("totalBet", &spent)]);
@@ -238,7 +242,9 @@ fn road(table: &Table) -> String {
     let last = &history[history.len() - 1];
     let streak = history.iter().rev().take_while(|r| *r == last).count();
     let shown = &history[history.len().saturating_sub(30)..];
-    let mut out = String::from(r#"<div data-key="road" class="flex flex-col gap-2"><div class="flex flex-wrap gap-1 justify-center" dir="ltr">"#);
+    let mut out = String::from(
+        r#"<div data-key="road" class="flex flex-col gap-2"><div class="flex flex-wrap gap-1 justify-center" dir="ltr">"#,
+    );
     for (i, result) in shown.iter().enumerate() {
         let result = result.as_str().unwrap_or_default();
         let colour = match result {
@@ -268,7 +274,7 @@ fn road(table: &Table) -> String {
         let _ = write!(out, r#"<span class="{colour} font-bold">{letter}: {count}</span>"#);
     }
     if streak > 1 {
-        let words = t.with("streak", "Streak: {{count}}", &[("count", &streak)]);
+        let words = t.count("streak", "Streak: {{count}}", "Streak: {{count}}", streak);
         let _ = write!(out, r#"<span class="text-site-text-muted">{}</span>"#, esc(&words));
     }
     out + "</div></div>"

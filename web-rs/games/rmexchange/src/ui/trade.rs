@@ -321,9 +321,9 @@ fn side_button(app: &App, side: Side, label: &str) -> Html {
     let class = match (on, side) {
         (true, Side::Buy) => "border-site-success text-site-success",
         (true, Side::Sell) => "border-site-danger text-site-danger",
-        _ => "text-site-text-muted",
+        _ => "border-site-border text-site-text-muted",
     };
-    let base = button!("border-site-border bg-site-surface hover:bg-site-bg-subtle", "h-9 px-4 pointer-coarse:h-11");
+    let base = button!("bg-site-surface hover:bg-site-bg-subtle", "h-9 px-4 pointer-coarse:h-11");
     html! { button type="button" aria-pressed=(if on { "true" } else { "false" }) data-do=(act(&Msg::Side(side))) class={ (base) " " (class) } { (label) } }
 }
 
@@ -535,7 +535,7 @@ fn positions(app: &App) -> Html {
                             }
                         }
                         td class={ (TD_END) " whitespace-nowrap" } {
-                            button type="button" class=(XS_GHOST) data-do=(act(&Msg::Share(TradeRef { symbol: p.symbol.clone(), order: None }))) { (t.s("share.action", "Share")) }
+                            button type="button" class=(XS_GHOST) data-slot="button" data-variant="ghost" data-size="xs" data-do=(act(&Msg::Share(TradeRef { symbol: p.symbol.clone(), order: None }))) { (t.s("share.action", "Share")) }
                             " "
                             button type="button" class=(XS) data-do=(act(&Msg::Close(p.symbol.clone()))) disabled[app.closing.contains_key(&p.symbol)] {
                                 (if short { t.s("positions.cover", "Cover") } else { t.s("positions.close", "Close") })
@@ -647,7 +647,7 @@ fn fills(app: &App) -> Html {
                         td class=(TD) { (if f.liquidity == "maker" { t.s("ticket.maker", "maker") } else { t.s("ticket.taker", "taker") }) }
                         td class=(TD_END) {
                             @if share.contains(f.id.0.as_str()) {
-                                button type="button" class=(XS_GHOST) data-do=(act(&Msg::Share(TradeRef { symbol: f.symbol.clone(), order: Some(f.order_id.0.clone()) }))) { (t.s("share.action", "Share")) }
+                                button type="button" class=(XS_GHOST) data-slot="button" data-variant="ghost" data-size="xs" data-do=(act(&Msg::Share(TradeRef { symbol: f.symbol.clone(), order: Some(f.order_id.0.clone()) }))) { (t.s("share.action", "Share")) }
                             }
                         }
                     }
@@ -685,7 +685,7 @@ fn news(app: &App) -> Html {
                     span class="t-meta tabular-nums text-site-text-muted" { (when::time(n.ts.0)) }
                     span class="t-body flex-1" { (n.headline) }
                     @for s in &n.symbols {
-                        button type="button" class=(XS_GHOST) data-do=(act(&Msg::Symbol(s.clone()))) { (s) }
+                        button type="button" class=(XS_GHOST) data-slot="button" data-variant="ghost" data-size="xs" data-do=(act(&Msg::Symbol(s.clone()))) { (s) }
                     }
                 }
             }
@@ -949,12 +949,15 @@ fn chart(app: &App) -> Html {
     let held = app.chart.tool != Tool::Select || app.chart.selected.is_some();
     html! {
         section aria-label=(name) class="flex min-h-0 min-w-0 flex-1 flex-col" {
-            div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5" {
-                div role="group" aria-label=(t.s("chart.interval", "Interval")) class="-mx-1 flex max-w-full min-w-0 gap-1 overflow-x-auto px-1 [scrollbar-width:none] pointer-coarse:gap-0" {
+            div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 pointer-coarse:gap-y-4 pointer-coarse:py-3" {
+                div role="group" aria-label=(t.s("chart.interval", "Interval")) class="-mx-1 flex max-w-full min-w-0 gap-1 overflow-x-auto px-1 [scrollbar-width:none] pointer-coarse:-my-3.5 pointer-coarse:gap-0 pointer-coarse:py-3.5" {
                     @for iv in INTERVALS {
-                        button type="button" aria-pressed=(if interval == iv { "true" } else { "false" }) data-do=(act(&Msg::Interval(iv.into())))
-                            class={ "inline-flex h-7 shrink-0 items-center justify-center rounded-site px-2 text-xs hover:bg-site-bg-subtle pointer-coarse:h-11 pointer-coarse:min-w-11 " (if interval == iv { "font-semibold text-site-text" } else { "text-site-text-muted" }) } {
-                            (if iv == "tick" { t.s("chart.tick", "Tick") } else if iv == "1d" { "1D" } else { iv })
+                        // A 44px slot a chip on touch, so that neighbouring targets do not overlap.
+                        span class="flex shrink-0 justify-center pointer-coarse:w-11" {
+                            button type="button" data-slot="button" data-variant="ghost" data-affordance="none" data-size="xs" aria-pressed=(if interval == iv { "true" } else { "false" }) data-do=(act(&Msg::Interval(iv.into())))
+                                class={ (XS_GHOST) " px-2 no-underline " (if interval == iv { "font-semibold text-site-text" } else { "text-site-text-muted" }) } {
+                                (if iv == "tick" { t.s("chart.tick", "Tick") } else if iv == "1d" { "1D" } else { iv })
+                            }
                         }
                     }
                 }
@@ -1013,7 +1016,7 @@ fn phone(app: &App) -> Html {
         div data-key="phone" class="flex flex-col" {
             div class="flex min-h-80 flex-col" { (chart(app)) }
             div class="grid grid-cols-2 gap-2 border-y border-site-border px-3 py-2" {
-                button type="button" data-do=(act(&Msg::Sheet(Some(Side::Buy)))) class={ (button!("border-site-success bg-site-surface text-site-success", "h-9 px-4 pointer-coarse:h-11")) } { (t.s("ticket.buy", "Buy")) }
+                button type="button" data-do=(act(&Msg::Sheet(Some(Side::Buy)))) class={ (button!("border-site-success bg-site-surface text-site-success hover:bg-site-bg-subtle", "h-9 px-4 pointer-coarse:h-11")) } { (t.s("ticket.buy", "Buy")) }
                 button type="button" data-do=(act(&Msg::Sheet(Some(Side::Sell)))) class={ (button!("border-site-danger bg-site-surface text-site-danger", "h-9 px-4 pointer-coarse:h-11")) } { (t.s("ticket.sell", "Sell")) }
             }
             (tabs("rmx-phone", t.s("phone.tabs", "Trade panels"), &items, shown, Msg::Phone))
@@ -1039,7 +1042,7 @@ fn phone(app: &App) -> Html {
                 (dialog("sheet", t.s("ticket.title", "Order ticket"), &Msg::SheetClose, "max-w-xl rounded-t-site pb-[env(safe-area-inset-bottom)]", "items-end", html! {
                     div class="flex items-center justify-between px-3 pt-3" {
                         h2 class="t-heading" { (t.s("ticket.title", "Order ticket")) }
-                        button type="button" class="flex size-11 items-center justify-center" aria-label=(use_t("common").s("close", "Close")) data-do=(act(&Msg::SheetClose)) { (icon(X_ICON)) }
+                        button type="button" class="flex size-11 items-center justify-center" aria-label=(use_t("rmexchange").s("dialog.close", "Close")) data-do=(act(&Msg::SheetClose)) { (icon(X_ICON)) }
                     }
                     div class="min-h-0 flex-1 overflow-y-auto" { (ticket(app)) }
                 }))

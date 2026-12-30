@@ -50,14 +50,16 @@ describe.each(games)('%s in Rust', (id) => {
     const feature = await features[`/features/${id}/feature.ts`]!();
     expect(feature.basePath).toMatch(/^\/[\w-]+$/);
     const page = JSON.parse(read(GAMES, id, 'page.json')) as { ground: string; ink: string };
-    expect([page.ground, page.ink].filter((color) => !/^#[\da-f]{6}$/.test(color))).toEqual([]);
+    // A colour, or for an app drawn in the site's themes the token the reader's theme fills.
+    expect([page.ground, page.ink].filter((color) => !/^(#[\da-f]{6}|var\(--site-[\w-]+\))$/.test(color))).toEqual([]);
   });
 
   it('says what the English catalog says, under the same key', async () => {
     const { namespaces } = await features[`/features/${id}/feature.ts`]!();
     const english = Object.assign(
       {},
-      ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
+      // `shared` is on every game's page too (`play.ts`).
+      ...[...namespaces, 'shared'].map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
     ) as Record<string, string>;
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);

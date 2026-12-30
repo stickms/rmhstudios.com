@@ -16,8 +16,8 @@ const RED: [i64; 18] = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 3
 const BLACK: [i64; 18] = [2, 4, 6, 8, 10, 11, 13, 15, 17, 20, 22, 24, 26, 28, 29, 31, 33, 35];
 /// The American wheel.
 pub const WHEEL: [i64; 38] = [
-    0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, ZEROES, 27, 10, 25, 29, 12, 8, 19, 31, 18,
-    6, 21, 33, 16, 4, 23, 35, 14, 2,
+    0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, ZEROES, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6,
+    21, 33, 16, 4, 23, 35, 14, 2,
 ];
 pub const REPEATS: usize = 10;
 pub const CELL: usize = 64;
@@ -180,7 +180,8 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
             esc(t.s("no-more-bets-spinning", "No more bets! Spinning..."))
         ),
         "results" => {
-            let mut out = String::from(r#"<div data-key="results" role="status" class="flex flex-col items-center gap-3 py-4">"#);
+            let mut out =
+                String::from(r#"<div data-key="results" role="status" class="flex flex-col items-center gap-3 py-4">"#);
             let spin = table.store.get("spinResult");
             if !spin.is_null() {
                 let n = int(spin);
@@ -211,7 +212,11 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
                         esc(t.s("coins", "coins")),
                     );
                 } else if net == 0 {
-                    let _ = write!(out, r#"<p class="text-lg font-bold text-casino-seat-1">{}</p>"#, esc(t.s("push", "Push")));
+                    let _ = write!(
+                        out,
+                        r#"<p class="text-lg font-bold text-casino-seat-1">{}</p>"#,
+                        esc(t.s("push", "Push"))
+                    );
                 } else {
                     let _ = write!(
                         out,
@@ -285,11 +290,7 @@ struct Laid(Vec<((String, Vec<i64>), i64)>);
 
 impl Laid {
     fn of(table: &Table) -> Self {
-        let bets = if table.phase() == "betting" {
-            table.store.list("stagedBets")
-        } else {
-            list(table.mine(), "bets")
-        };
+        let bets = if table.phase() == "betting" { table.store.list("stagedBets") } else { list(table.mine(), "bets") };
         let mut laid: Vec<((String, Vec<i64>), i64)> = Vec::new();
         for bet in bets {
             let numbers: Vec<i64> = list(bet, "numbers").iter().map(int).collect();
@@ -378,7 +379,9 @@ pub fn felt(table: &Table) -> String {
         };
         out += &button(
             &format!("bet:straight:{n}"),
-            &format!("relative min-h-10 sm:h-10 rounded-t-lg text-casino-ink font-bold text-sm transition-transform active:scale-95 {ground} {cursor}"),
+            &format!(
+                "relative min-h-10 sm:h-10 rounded-t-lg text-casino-ink font-bold text-sm transition-transform active:scale-95 {ground} {cursor}"
+            ),
             off(!betting),
             &[label_of(n), laid.chip("straight", &[n])].concat(),
         );
@@ -412,7 +415,9 @@ pub fn felt(table: &Table) -> String {
             let _ = write!(out, r#"<div data-key="n{n}" class="relative" style="overflow:visible">"#);
             out += &button(
                 &format!("bet:straight:{n}"),
-                &format!("relative w-full min-h-9 sm:h-9 text-casino-ink font-bold text-xs rounded transition-transform active:scale-95 {ground} {cursor}"),
+                &format!(
+                    "relative w-full min-h-9 sm:h-9 text-casino-ink font-bold text-xs rounded transition-transform active:scale-95 {ground} {cursor}"
+                ),
                 off(!betting),
                 &[n.to_string(), laid.chip("straight", &[n])].concat(),
             );
@@ -447,7 +452,9 @@ pub fn felt(table: &Table) -> String {
 
     let outside = cn(
         "h-9 px-4 has-[>svg]:px-3 text-sm font-medium whitespace-nowrap",
-        &format!("has-[>svg]:px-3 h-auto min-h-9 whitespace-normal px-2 text-micro sm:text-caption font-bold rounded {cursor}"),
+        &format!(
+            "has-[>svg]:px-3 h-auto min-h-9 whitespace-normal px-2 text-micro sm:text-caption font-bold rounded {cursor}"
+        ),
     );
     for (group, kinds) in [("column", ["column1", "column2", "column3"]), ("dozen", ["dozen1", "dozen2", "dozen3"])] {
         let _ = write!(out, r#"<div data-key="{group}" class="grid grid-cols-3 gap-0.5">"#);
@@ -484,7 +491,9 @@ pub fn felt(table: &Table) -> String {
         };
         out += &button(
             &format!("bet:{kind}"),
-            &format!("relative min-h-9 text-caption font-bold rounded transition-transform active:scale-95 {cursor} {look}"),
+            &format!(
+                "relative min-h-9 text-caption font-bold rounded transition-transform active:scale-95 {cursor} {look}"
+            ),
             off(!betting),
             &[esc(words), laid.chip(kind, &covered(kind))].concat(),
         );
@@ -541,9 +550,14 @@ pub fn felt(table: &Table) -> String {
             if let Some(payout) = payout.filter(|_| phase == "results") {
                 let net = num(payout, "netGain");
                 if net > 0 {
-                    let _ = write!(out, r#"<span class="text-micro text-site-success font-bold animate-bounce">+{}</span>"#, num(payout, "payout"));
+                    let _ = write!(
+                        out,
+                        r#"<span class="text-micro text-site-success font-bold animate-bounce">+{}</span>"#,
+                        num(payout, "payout")
+                    );
                 } else if net < 0 {
-                    let _ = write!(out, r#"<span class="text-micro text-site-danger font-bold" dir="ltr">{net}</span>"#);
+                    let _ =
+                        write!(out, r#"<span class="text-micro text-site-danger font-bold" dir="ltr">{net}</span>"#);
                 }
             }
             out += "</div>";

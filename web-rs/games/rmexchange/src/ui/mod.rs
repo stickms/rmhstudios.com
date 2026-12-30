@@ -13,7 +13,7 @@ use crate::app::{App, Msg, Page, Tone};
 macro_rules! button {
     ($variant:literal, $size:literal) => {
         concat!(
-            "relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-site border border-transparent text-sm font-medium transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-site-danger ",
+            "relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-site border text-sm font-medium transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-site-danger ",
             $variant,
             " ",
             $size
@@ -27,7 +27,7 @@ pub const DEFAULT: &str = button!(
     "h-9 px-4 pointer-coarse:h-11"
 );
 pub const PRIMARY: &str =
-    button!("bg-site-accent text-site-accent-fg hover:opacity-88", "h-9 px-4 pointer-coarse:h-11");
+    button!("border-transparent bg-site-accent text-site-accent-fg hover:opacity-88", "h-9 px-4 pointer-coarse:h-11");
 pub const DANGER: &str = button!(
     "border-site-danger bg-site-surface text-site-danger hover:bg-site-bg-subtle",
     "h-9 px-4 pointer-coarse:h-11"
@@ -37,7 +37,7 @@ pub const XS: &str = button!(
     "h-7 gap-1 px-3 text-xs pointer-coarse:h-11"
 );
 pub const XS_GHOST: &str =
-    button!("text-site-text hover:bg-site-bg-subtle", "h-7 gap-1 px-3 text-xs pointer-coarse:h-11");
+    button!("border-transparent text-site-text hover:bg-site-bg-subtle", "h-7 gap-1 px-3 text-xs pointer-coarse:h-11");
 pub const INPUT: &str = "flex h-10 w-full rounded-site border border-site-border bg-site-surface px-3 text-base sm:text-sm text-site-text transition-[border-color] duration-(--m1) ease-[ease] placeholder:text-site-text-muted aria-invalid:border-site-danger disabled:cursor-not-allowed disabled:opacity-50";
 pub const SELECT: &str = "h-9 w-full rounded-site border border-site-border bg-site-surface px-2 text-base sm:text-sm text-site-text disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 *:bg-site-surface";
 pub const CHECKBOX: &str = "size-4 shrink-0 cursor-pointer rounded-site-sm disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-5";
@@ -114,13 +114,14 @@ fn header_strip(page: Page) -> Html {
     html! {
         div class="surface-chrome flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-site-border px-3 pt-[env(safe-area-inset-top)]" {
             span class="t-heading py-2" { "RMexcHange" }
-            nav aria-label=(t.s("nav.label", "RMexcHange views")) class="flex max-w-full min-w-0 gap-[18px] overflow-x-auto" {
+            nav aria-label=(t.s("nav.label", "RMexcHange views")) class="order-last flex w-full max-w-full min-w-0 gap-[18px] overflow-x-auto sm:order-none sm:w-auto" {
                 @for (to, key, english) in PAGE_TABS {
                     a href=(to.path()) data-stay="" data-do=(act(&Msg::Nav(to)))
                         aria-current=[(to == page).then_some("page")]
                         class={ (TAB) " no-underline " (if to == page { TAB_ON } else { TAB_OFF }) } { (t.s(key, english)) }
                 }
             }
+            a href="/games" class="t-meta ms-auto sm:order-last inline-flex min-h-9 items-center text-site-text-muted hover:text-site-text pointer-coarse:min-h-11" { (use_t("shared").s("back-to-games", "Back to games")) }
         }
     }
 }
@@ -184,7 +185,7 @@ fn toasts(app: &App) -> Html {
                 div data-key=(toast.id) role=(if toast.tone == Tone::Error { "alert" } else { "status" })
                     class={ "surface-overlay pointer-events-auto flex max-w-md items-center gap-3 rounded-site border bg-site-surface py-1 ps-4 text-sm text-site-text " (match toast.tone { Tone::Error => "border-site-danger", Tone::Success => "border-site-success", Tone::Plain => "border-site-border" }) } {
                     span class="py-2" { (toast.text) }
-                    button type="button" class="flex size-11 shrink-0 items-center justify-center text-site-text-muted" aria-label=(use_t("common").s("close", "Close")) data-do=(act(&Msg::Untoast(toast.id))) { (icon(X_ICON)) }
+                    button type="button" class="flex size-11 shrink-0 items-center justify-center text-site-text-muted" aria-label=(use_t("rmexchange").s("dialog.close", "Close")) data-do=(act(&Msg::Untoast(toast.id))) { (icon(X_ICON)) }
                 }
             }
         }

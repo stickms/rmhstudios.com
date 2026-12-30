@@ -93,16 +93,16 @@ impl Sim {
         match scene {
             Scene::Intro => {
                 self.intro = Intro::default();
-                self.events.say("music", "intro");
-                self.events.say("area", "");
-                self.events.say("music", "intro");
+                self.events.note("music", "intro");
+                self.events.note("area", "");
+                self.events.note("music", "intro");
             }
             Scene::World => {
                 let mut out = Out { save: &mut self.save, meta: &self.meta, events: &mut self.events, input };
                 self.world.enter(&mut out);
                 let name = room(&self.world.room_id).map_or("The Lobby", |room| room.name.0);
-                self.events.say("area", name);
-                self.events.say("music", "lobby");
+                self.events.note("area", name);
+                self.events.note("music", "lobby");
             }
         }
     }

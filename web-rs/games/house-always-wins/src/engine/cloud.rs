@@ -190,7 +190,13 @@ pub struct Figures {
 /// What the conflict dialog says about a run.
 pub fn figures(save: &Save) -> Figures {
     let on_ng = save.meta.is_some_and(|m| m.slot == Slot::NgPlus) && save.ngplus.is_some();
-    let state = if on_ng { &save.ngplus } else if save.main.is_some() { &save.main } else { &save.ngplus };
+    let state = if on_ng {
+        &save.ngplus
+    } else if save.main.is_some() {
+        &save.main
+    } else {
+        &save.ngplus
+    };
     let state = state.as_ref().map(|envelope| &envelope.state);
     Figures {
         slot: if on_ng { Slot::NgPlus } else { Slot::Main },

@@ -3,6 +3,7 @@
 mod ai_practices;
 mod analytics;
 mod announcement_related;
+mod casino;
 mod communities;
 mod community;
 mod cookies;
@@ -42,7 +43,6 @@ mod page;
 mod post;
 mod post_history;
 mod predictions;
-mod casino;
 mod privacy;
 mod profile;
 mod quotes;

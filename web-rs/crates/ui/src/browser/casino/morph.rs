@@ -18,7 +18,8 @@ fn alike(old: &Node, new: &Node) -> bool {
 
 /// Gives `host` the content `html` describes.
 pub fn morph(host: &Element, html: &str) {
-    let Some(wanted) = document().create_element_ns(host.namespace_uri().as_deref(), &host.tag_name().to_lowercase()).ok()
+    let Some(wanted) =
+        document().create_element_ns(host.namespace_uri().as_deref(), &host.tag_name().to_lowercase()).ok()
     else {
         return;
     };

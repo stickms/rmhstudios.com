@@ -253,11 +253,9 @@ pub fn controls(table: &Table, time: &Time) -> String {
                 let showing = table.ui.showing;
                 let toggle = |act: &str, on: bool, text: &str| {
                     let extra = if on { "" } else { "text-site-text-muted hover:border-site-accent" };
-                    let drop = if on { "h-9 px-4 text-sm font-medium" } else { "h-9 px-4 text-sm font-medium text-site-text" };
-                    let class = cn(
-                        drop,
-                        &format!("h-auto min-h-10 px-3 py-1.5 text-xs font-semibold {extra}"),
-                    );
+                    let drop =
+                        if on { "h-9 px-4 text-sm font-medium" } else { "h-9 px-4 text-sm font-medium text-site-text" };
+                    let class = cn(drop, &format!("h-auto min-h-10 px-3 py-1.5 text-xs font-semibold {extra}"));
                     let pressed = if on { r#"aria-pressed="true""# } else { r#"aria-pressed="false""# };
                     button(act, &class, pressed, &label(text))
                 };
@@ -283,7 +281,8 @@ pub fn controls(table: &Table, time: &Time) -> String {
             out += &out_of_chips(keep);
             out += &rebuy;
         } else {
-            let _ = write!(out, r#"<p class="text-sm">{}</p>"#, esc(t.s("you-are-sitting-out", "You are sitting out.")));
+            let _ =
+                write!(out, r#"<p class="text-sm">{}</p>"#, esc(t.s("you-are-sitting-out", "You are sitting out.")));
             out += &sit;
         }
         return out + "</div>";
@@ -329,7 +328,8 @@ pub fn controls(table: &Table, time: &Time) -> String {
         t.s("fold", "Fold"),
     );
     if to_call <= 0 {
-        out += &action("check", "min-h-12 bg-casino-seat-1 hover:bg-casino-seat-1 text-casino-ink", t.s("check", "Check"));
+        out +=
+            &action("check", "min-h-12 bg-casino-seat-1 hover:bg-casino-seat-1 text-casino-ink", t.s("check", "Check"));
     } else {
         let drop = "bg-site-surface text-site-text hover:bg-site-bg-subtle font-medium";
         let class = cn(
@@ -365,7 +365,7 @@ pub fn controls(table: &Table, time: &Time) -> String {
         let raise = cn("shrink-0 font-medium", "shrink-0 min-h-11 font-bold rounded-site-sm");
         let _ = write!(
             out,
-            r#"</div><div class="flex gap-2"><div class="relative flex-1"><input aria-label="{}" type="number" inputmode="numeric" min="{minimum}" max="{}" placeholder="{}" value="{}" data-field="raise" class="surface-field border w-full rounded-site-sm px-3 py-2.5 text-site-text text-sm focus:outline-none focus:ring-2 focus:ring-site-accent/40">{}</div>{}</div></div>"#,
+            r#"</div><div class="flex gap-2"><div class="relative flex-1"><input aria-label="{}" type="number" dir="ltr" inputmode="numeric" min="{minimum}" max="{}" placeholder="{}" value="{}" data-field="raise" class="surface-field border w-full rounded-site-sm px-3 py-2.5 text-site-text text-sm focus:outline-none focus:ring-2 focus:ring-site-accent/40">{}</div>{}</div></div>"#,
             esc(t.s("field-raise-amount", "Raise amount")),
             chips + num(mine, "currentBet"),
             esc(&hint),
@@ -406,8 +406,15 @@ fn seat(table: &Table, player: &Value, time: &Time) -> String {
         }
     }
     if let Some(left) = time.turn.filter(|_| turn) {
-        let tone = if left <= 5 { "bg-site-danger/30 text-site-danger animate-pulse" } else { "bg-site-bg-subtle text-site-accent" };
-        let _ = write!(out, r#"<span class="text-nano sm:text-tiny font-bold tabular-nums px-1 rounded {tone}">{left}s</span>"#);
+        let tone = if left <= 5 {
+            "bg-site-danger/30 text-site-danger animate-pulse"
+        } else {
+            "bg-site-bg-subtle text-site-accent"
+        };
+        let _ = write!(
+            out,
+            r#"<span class="text-nano sm:text-tiny font-bold tabular-nums px-1 rounded {tone}">{left}s</span>"#
+        );
     }
     out += r#"</div><div class="flex gap-0.5">"#;
     if let Some(cards) = player["holeCards"].as_array() {
@@ -432,7 +439,11 @@ fn seat(table: &Table, player: &Value, time: &Time) -> String {
     let bet = num(player, "currentBet");
     if bet > 0 {
         let words = t.with("bet-amount-holdem-table", "Bet: {{amount}}", &[("amount", &bet)]);
-        let _ = write!(out, r#"<span data-key="bet" class="text-micro text-site-warning font-bold">{}</span>"#, esc(&words));
+        let _ = write!(
+            out,
+            r#"<span data-key="bet" class="text-micro text-site-warning font-bold">{}</span>"#,
+            esc(&words)
+        );
     }
     let last = str(player, "lastAction");
     if !last.is_empty() && !folded {
@@ -454,7 +465,11 @@ fn seat(table: &Table, player: &Value, time: &Time) -> String {
         );
     }
     if folded && !sitting {
-        let _ = write!(out, r#"<span class="text-micro text-site-text-muted font-bold">{}</span>"#, esc(t.s("folded", "Folded")));
+        let _ = write!(
+            out,
+            r#"<span class="text-micro text-site-text-muted font-bold">{}</span>"#,
+            esc(t.s("folded", "Folded"))
+        );
     }
     if player["allIn"] == true {
         let _ = write!(
@@ -513,7 +528,11 @@ pub fn felt(table: &Table, time: &Time) -> String {
             let _ = match net {
                 1.. => write!(out, r#"<span class="font-bold text-site-success"> +{net}</span>"#),
                 ..=-1 => write!(out, r#"<span class="font-bold text-site-danger"> {net}</span>"#),
-                0 => write!(out, r#"<span class="text-site-text-muted"> {}</span>"#, esc(t.s("broke-even", "broke even"))),
+                0 => write!(
+                    out,
+                    r#"<span class="text-site-text-muted"> {}</span>"#,
+                    esc(t.s("broke-even", "broke even"))
+                ),
             };
             if let Some(i) = RANKS.iter().position(|rank| result["handRank"] == *rank) {
                 let _ = write!(out, r#"<span class="text-site-text-muted"> — {}</span>"#, NAMES[i]);

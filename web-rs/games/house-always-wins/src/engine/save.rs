@@ -109,12 +109,12 @@ impl Run {
         if !self.visited_rooms.get(room).copied().unwrap_or(false) {
             self.visited_rooms.insert(room.to_owned(), true);
         }
-        events.say("save", "room");
+        events.note("save", "room");
     }
 
     pub fn set_checkpoint(&mut self, room: &str, id: &str, events: &mut Events) {
         room.clone_into(&mut self.checkpoint_room);
         id.clone_into(&mut self.checkpoint_id);
-        events.say("save", "point");
+        events.note("save", "point");
     }
 }

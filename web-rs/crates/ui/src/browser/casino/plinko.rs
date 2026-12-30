@@ -18,6 +18,9 @@ use crate::browser::motion::motion_still;
 use crate::calc::casino::plinko::{self, BALL, BINS, Ball, COLOURS, DIM, DT, GROUND, HEIGHT, PEG, State, WIDTH};
 use crate::i18n::use_t;
 
+/// What asks for the next frame holds itself until the ball is down.
+type Frame = Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>>;
+
 struct Inner {
     host: Element,
     state: RefCell<State>,
@@ -227,7 +230,7 @@ impl Plinko {
         let (first, last, waiting) = (Cell::new(None), Cell::new(0.0), Cell::new(0.0));
         let before = Cell::new((ball.borrow().x, ball.borrow().y));
         let this = self.clone();
-        let frame: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Rc::default();
+        let frame = Frame::default();
         let again = frame.clone();
         *frame.borrow_mut() = Some(Closure::new(move |time: f64| {
             let finish = || {

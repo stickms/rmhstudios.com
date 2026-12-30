@@ -134,7 +134,7 @@ pub fn dialog_body(app: &App) -> Option<(Html, String)> {
                 h2 class="t-heading" { (title) }
                 p class="text-sm text-site-text-muted" { (t.s("share.description", "The card is a snapshot of this trade now. It does not change after you post it.")) }
             }
-            button type="button" class="flex size-11 shrink-0 items-center justify-center" aria-label=(use_t("common").s("close", "Close")) data-do=(act(&Msg::ShareClose)) { (icon(X_ICON)) }
+            button type="button" class="flex size-11 shrink-0 items-center justify-center" aria-label=(use_t("rmexchange").s("dialog.close", "Close")) data-do=(act(&Msg::ShareClose)) { (icon(X_ICON)) }
         }
         @if matches!(share.phase, Phase::Loading) {
             p class="t-body text-site-text-muted" { (t.s("share.loading", "Pricing your trade…")) }

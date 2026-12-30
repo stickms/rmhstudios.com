@@ -120,7 +120,12 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
             if mine["status"] == "betting" {
                 let bet = num(mine, "bet");
                 let words = t
-                    .count("bet-placed", "Bet placed: {{coins}} coin", "Bet placed: {{coins}} coins", bet.max(0) as usize)
+                    .count(
+                        "bet-placed",
+                        "Bet placed: {{coins}} coin",
+                        "Bet placed: {{coins}} coins",
+                        bet.max(0) as usize,
+                    )
                     .replace("{{coins}}", &bet.to_string());
                 let _ = write!(
                     out,
@@ -131,7 +136,7 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
             } else {
                 let _ = write!(
                     out,
-                    r#"<div class="flex flex-col gap-2"><div class="relative"><input aria-label="{}" type="number" inputmode="numeric" min="1" max="{coins}" value="{}" data-field="bet" class="surface-field border w-full rounded-site-sm px-3 py-2.5 text-site-text text-sm focus:outline-none focus:ring-2 focus:ring-site-accent/40">{}</div><div class="grid grid-cols-4 gap-1.5">"#,
+                    r#"<div class="flex flex-col gap-2"><div class="relative"><input aria-label="{}" type="number" dir="ltr" inputmode="numeric" min="1" max="{coins}" value="{}" data-field="bet" class="surface-field border w-full rounded-site-sm px-3 py-2.5 text-site-text text-sm focus:outline-none focus:ring-2 focus:ring-site-accent/40">{}</div><div class="grid grid-cols-4 gap-1.5">"#,
                     esc(t.s("field-bet-amount", "Bet amount")),
                     esc(&table.ui.bet),
                     coin("absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"),
@@ -143,10 +148,8 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
                 for amount in [5, 25, 100, 500] {
                     out += &button(&format!("quick:{amount}"), &quick, "", &label(&amount.to_string()));
                 }
-                let place = cn(
-                    "shrink-0 text-sm font-medium",
-                    "shrink-0 w-full min-h-11 font-bold rounded-site-sm text-base",
-                );
+                let place =
+                    cn("shrink-0 text-sm font-medium", "shrink-0 w-full min-h-11 font-bold rounded-site-sm text-base");
                 let _ = write!(
                     out,
                     "</div></div>{}",
@@ -180,7 +183,8 @@ pub fn controls(table: &Table, coins: i64, time: &Time) -> String {
                 );
             }
             if split {
-                out += &action("split", "bg-casino-seat-1 hover:bg-casino-seat-1 text-casino-ink", t.s("split", "Split"));
+                out +=
+                    &action("split", "bg-casino-seat-1 hover:bg-casino-seat-1 text-casino-ink", t.s("split", "Split"));
             }
             out + "</div>" + &error_line(table) + "</div>"
         }
@@ -239,7 +243,9 @@ fn insurance(table: &Table, coins: i64, time: &Time) -> String {
     let decided = num(mine, "insuranceBet") > 0;
     let in_round = mine.is_object() && mine["status"] != "waiting" && bet > 0;
     if !in_round || mine["status"] == "blackjack" {
-        let left = time.insurance.map_or_else(String::new, |left| format!(r#"<span class="text-xs text-site-accent">{left}s</span>"#));
+        let left = time
+            .insurance
+            .map_or_else(String::new, |left| format!(r#"<span class="text-xs text-site-accent">{left}s</span>"#));
         return format!(
             r#"<div data-key="others" class="text-center text-site-text-muted py-4"><p class="text-sm">{}</p>{left}</div>"#,
             esc(t.s("dealer-ace-insurance-others", "Dealer showing Ace — Insurance offered to other players..."))
@@ -254,7 +260,7 @@ fn insurance(table: &Table, coins: i64, time: &Time) -> String {
         )
         .replace("{{cost}}", &cost.to_string());
     let left = time.insurance.map_or_else(String::new, |left| {
-        let words = t.with("seconds-remaining", "{{count}}s remaining", &[("count", &left)]);
+        let words = t.count("seconds-remaining", "{{count}}s remaining", "{{count}}s remaining", left.max(0) as usize);
         format!(r#"<span class="text-xs text-site-text-muted mt-1 block">{}</span>"#, esc(&words))
     });
     let mut out = format!(
@@ -321,9 +327,9 @@ fn split_hand(split: &Value, index: usize, active: bool, time: &Time) -> String 
             "push" => "bg-casino-seat-1/30 text-casino-seat-1",
             _ => "bg-site-danger/25 text-site-danger",
         };
-        let words =
-            if result == "blackjack" { t.s("bj-short", "BJ!").to_owned() } else { result.to_uppercase() };
-        let _ = write!(out, r#"<span class="text-tiny font-bold px-1 py-0.5 rounded-full {tone}">{}</span>"#, esc(&words));
+        let words = if result == "blackjack" { t.s("bj-short", "BJ!").to_owned() } else { result.to_uppercase() };
+        let _ =
+            write!(out, r#"<span class="text-tiny font-bold px-1 py-0.5 rounded-full {tone}">{}</span>"#, esc(&words));
     }
     let payout = num(split, "payout");
     if payout > 0 {
@@ -362,8 +368,15 @@ fn seat(table: &Table, player: &Value, time: &Time) -> String {
         esc(name),
     );
     if let Some(left) = time.turn.filter(|_| turn) {
-        let tone = if left <= 5 { "bg-site-danger/30 text-site-danger animate-pulse" } else { "bg-site-bg-subtle text-site-accent" };
-        let _ = write!(out, r#"<span class="text-micro font-bold tabular-nums px-1.5 py-0.5 rounded-full {tone}">{left}s</span>"#);
+        let tone = if left <= 5 {
+            "bg-site-danger/30 text-site-danger animate-pulse"
+        } else {
+            "bg-site-bg-subtle text-site-accent"
+        };
+        let _ = write!(
+            out,
+            r#"<span class="text-micro font-bold tabular-nums px-1.5 py-0.5 rounded-full {tone}">{left}s</span>"#
+        );
     }
     out += "</div>";
 
@@ -374,7 +387,11 @@ fn seat(table: &Table, player: &Value, time: &Time) -> String {
         let ring = if split && index == -1 && turn { " ring-1 ring-site-accent rounded p-0.5" } else { "" };
         let _ = write!(out, r#"<div data-key="main" class="flex flex-col items-center gap-0.5{ring}">"#);
         if split {
-            let _ = write!(out, r#"<span class="text-nano text-site-text-muted uppercase">{}</span>"#, esc(t.s("hand-1", "Hand 1")));
+            let _ = write!(
+                out,
+                r#"<span class="text-nano text-site-text-muted uppercase">{}</span>"#,
+                esc(t.s("hand-1", "Hand 1"))
+            );
         }
         out += r#"<div class="flex gap-0.5">"#;
         for (i, card) in cards.iter().enumerate() {
@@ -415,11 +432,18 @@ fn seat(table: &Table, player: &Value, time: &Time) -> String {
         );
     }
     if let Some((text, colour)) = badge {
-        let _ = write!(out, r#"<span data-key="badge" class="text-micro font-bold px-1.5 py-0.5 rounded-full {colour}">{}</span>"#, esc(text));
+        let _ = write!(
+            out,
+            r#"<span data-key="badge" class="text-micro font-bold px-1.5 py-0.5 rounded-full {colour}">{}</span>"#,
+            esc(text)
+        );
     }
     let payout = num(player, "payout");
     if !str(player, "result").is_empty() && payout > 0 {
-        let _ = write!(out, r#"<span data-key="payout" class="text-micro text-site-success font-bold animate-bounce">+{payout}</span>"#);
+        let _ = write!(
+            out,
+            r#"<span data-key="payout" class="text-micro text-site-success font-bold animate-bounce">+{payout}</span>"#
+        );
     }
     out + "</div>"
 }

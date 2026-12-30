@@ -846,7 +846,7 @@ impl App {
             }
             Msg::CopyLink(url) => {
                 cx.copy(&url);
-                let text = use_t("shared").s("copied", "Copied").to_owned();
+                let text = use_t("rmexchange").s("share.copied", "Copied").to_owned();
                 self.toast(Tone::Success, text, cx);
             }
             Msg::Untoast(id) => self.toasts.retain(|t| t.id != id),

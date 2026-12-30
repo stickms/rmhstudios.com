@@ -22,8 +22,19 @@ fn unescape(text: &str) -> String {
 }
 
 const KEPT: [&str; 13] = [
-    "class", "disabled", "type", "value", "placeholder", "min", "max", "maxLength", "maxlength", "aria-label",
-    "aria-pressed", "title", "selected",
+    "class",
+    "disabled",
+    "type",
+    "value",
+    "placeholder",
+    "min",
+    "max",
+    "maxLength",
+    "maxlength",
+    "aria-label",
+    "aria-pressed",
+    "title",
+    "selected",
 ];
 
 /// The `canonical` of the Vitest file. What only Rust says is marked: `data-said` an element, `data-own-words` the

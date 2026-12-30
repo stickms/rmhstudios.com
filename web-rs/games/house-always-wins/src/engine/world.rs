@@ -218,8 +218,8 @@ impl World {
         self.player.reset(spawn.x, spawn.y, spawn.facing);
         self.snap_camera();
         out.save.mark_visited(&room.id, out.events);
-        out.events.say("area", &room.name);
-        out.events.say("music", &room.music);
+        out.events.note("area", &room.name);
+        out.events.note("music", &room.music);
         if instant {
             self.fade = 0.0;
             self.fade_dir = 0.0;
@@ -236,9 +236,7 @@ impl World {
             .enumerate()
             .map(|(row, line)| {
                 line.char_indices()
-                    .map(|(col, c)| {
-                        if c == '%' && save.flag(&format!("chipwall:{id}:{col}:{row}")) { '.' } else { c }
-                    })
+                    .map(|(col, c)| if c == '%' && save.flag(&format!("chipwall:{id}:{col}:{row}")) { '.' } else { c })
                     .collect()
             })
             .collect();
@@ -565,12 +563,8 @@ impl World {
                     b'v' => 0.0,
                     _ => continue,
                 };
-                let spikes = Rect {
-                    x: f64::from(col) * TILE + 2.0,
-                    y: f64::from(row) * TILE + top,
-                    w: TILE - 4.0,
-                    h: 8.0,
-                };
+                let spikes =
+                    Rect { x: f64::from(col) * TILE + 2.0, y: f64::from(row) * TILE + top, w: TILE - 4.0, h: 8.0 };
                 if player.hits(spikes) {
                     return self.die(8.0, "The spikes find you.", out);
                 }
@@ -660,9 +654,10 @@ impl World {
     fn solve(&mut self, group: &str, out: &mut Out) {
         out.save.set_flag(&format!("puzzle:{group}"), true);
         out.events.toast("A cage unlocks. The key is free.", color::GOLD_BRIGHT);
-        let key = self.ents.iter().find(|e| {
-            self.spec(e).is_some_and(|s| &*s.kind == "key" && s.group.is_some_and(|g| &*g == group))
-        });
+        let key = self
+            .ents
+            .iter()
+            .find(|e| self.spec(e).is_some_and(|s| &*s.kind == "key" && s.group.is_some_and(|g| &*g == group)));
         if let Some(key) = key {
             let rect = self.rect_of(key);
             out.events.burst(color::GOLD_BRIGHT, [rect.x + 8.0, rect.y + 8.0, 18.0, 120.0, 200.0, 0.5, 2.0]);
@@ -680,8 +675,8 @@ impl World {
         out.events.sfx("lever");
         let group = self.spec(&self.ents[at]).and_then(|s| s.group).map_or("", |g| g.0);
         if group.starts_with("reel") {
-            let reel = (0..self.ents.len())
-                .find(|&i| self.kind(&self.ents[i]) == "slotReel" && self.ents[i].id == group);
+            let reel =
+                (0..self.ents.len()).find(|&i| self.kind(&self.ents[i]) == "slotReel" && self.ents[i].id == group);
             if let Some(reel) = reel {
                 self.ents[reel].sym = (self.ents[reel].sym + 1.0) % SLOT_SYMBOLS as f64;
                 self.check_slots(out);
@@ -712,12 +707,7 @@ impl World {
         let room = self.room();
 
         for (i, spec) in room.npcs.0.iter().enumerate() {
-            let near = Rect {
-                x: spec.col * TILE - 6.0,
-                y: spec.row * TILE - 8.0,
-                w: TILE + 12.0,
-                h: TILE * 2.0 + 8.0,
-            };
+            let near = Rect { x: spec.col * TILE - 6.0, y: spec.row * TILE - 8.0, w: TILE + 12.0, h: TILE * 2.0 + 8.0 };
             if !reach.hits(near) {
                 continue;
             }
@@ -833,11 +823,8 @@ impl World {
             let cost = toll_of(cost, meta);
             let can = save.chips >= cost;
             let cost = kit::js::short(cost);
-            let label = if can {
-                format!("Press E — pay {cost} chips → {to}")
-            } else {
-                format!("Toll: {cost} chips")
-            };
+            let label =
+                if can { format!("Press E — pay {cost} chips → {to}") } else { format!("Toll: {cost} chips") };
             return Lock { locked: !can, label, toll: true };
         }
         Lock { locked: false, label: ["Press E — enter ", to].concat(), toll: false }
@@ -924,7 +911,7 @@ impl World {
         self.ended = true;
         self.player.frozen = true;
         out.events.burst(color::NEON_PURPLE, [self.player.x + 5.0, self.player.y, 30.0, 120.0, -20.0, 1.2, 2.0]);
-        out.events.say("ending", id);
+        out.events.note("ending", id);
     }
 
     fn camera_at(&self) -> (f64, f64) {
@@ -955,7 +942,6 @@ impl World {
         }
         self.prompt.as_deref()
     }
-
 }
 
 pub struct Lock {

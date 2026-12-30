@@ -1,12 +1,16 @@
 /* /predictions?tab=games. The tables wear React's classes; this is the choice of game, the felt's room and what moves. */
 .cas{margin:0 var(--site-page-gutter)}
 @media (max-width:639.98px){.cas{margin-inline:0}}
-.cas-games{display:flex;overflow-x:auto;border-bottom:1px solid var(--site-border)}
+.cas-games{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--site-border)}
 .cas-games>div{flex:1 0 auto}
+/* Five names fit a phone in two rows. */
+@media (max-width:639.98px){.cas .cas-games button[role=tab]{padding-inline:.6rem;min-width:44px;font-size:.8125rem}}
 .cas [hidden]{display:none!important}
 .cas [data-table]{min-height:24rem}
 /* A split, street or corner is laid on a dot that shows under the pointer; from the keyboard it shows when reached. */
 .cas [data-dot]:focus-visible{opacity:1}
+/* Under a finger everything is 44px. The dots between numbers stay small: any larger and they would cover them. */
+@media (pointer:coarse){.cas :is(button:not([data-dot]),input,select){min-height:44px}}
 /* A card turns once, when it is dealt, and its total follows it. */
 .cas-flip{animation:cas-flip var(--t,500ms) ease-out var(--d,0ms) backwards}
 @keyframes cas-flip{from{transform:rotateY(0deg)}}

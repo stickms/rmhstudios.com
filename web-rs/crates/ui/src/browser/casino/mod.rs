@@ -207,7 +207,8 @@ impl Floor {
     /// `casinoTablePath` with the code: the tab, the game and the table.
     fn copy_invite(&self, code: &str) {
         let Playing::Table(_) = &*self.playing.borrow() else { return };
-        let game = find::<Element>(&self.root, "[role=tab][aria-selected=true]").and_then(|t| t.get_attribute("data-game"));
+        let game =
+            find::<Element>(&self.root, "[role=tab][aria-selected=true]").and_then(|t| t.get_attribute("data-game"));
         let origin = window().location().origin().unwrap_or_default();
         let code = String::from(js_sys::encode_uri_component(code));
         super::post::copy(

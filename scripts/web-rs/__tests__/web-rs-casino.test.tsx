@@ -9,7 +9,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createElement } from 'react';
+import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
@@ -270,9 +270,17 @@ const common = (prefix: string) =>
 
 type Vocabulary = readonly (readonly [number, string, (r: Rng) => unknown])[];
 
-const GAMES: Record<string, { store: any; game: any; events: Vocabulary }> = {
+/** What the harness asks of a store: each event is one of its calls. */
+interface Held {
+  getState: () => Record<string, unknown>;
+  setState: (state: Record<string, unknown>) => void;
+}
+type Call = (data?: unknown) => void;
+type Screen = ComponentType<{ coins: number; setCoins: (coins: number) => void }>;
+
+const GAMES: Record<string, { store: Held; game: Screen; events: Vocabulary }> = {
   blackjack: {
-    store: useBlackjackStore,
+    store: useBlackjackStore as unknown as Held,
     game: BlackjackGame,
     events: [
       ...common('bj'),
@@ -300,7 +308,7 @@ const GAMES: Record<string, { store: any; game: any; events: Vocabulary }> = {
     ],
   },
   holdem: {
-    store: useHoldemStore,
+    store: useHoldemStore as unknown as Held,
     game: HoldemGame,
     events: [
       ...common('holdem'),
@@ -342,7 +350,7 @@ const GAMES: Record<string, { store: any; game: any; events: Vocabulary }> = {
     ],
   },
   baccarat: {
-    store: useBaccaratStore,
+    store: useBaccaratStore as unknown as Held,
     game: BaccaratGame,
     events: [
       ...common('bacc'),
@@ -377,7 +385,7 @@ const GAMES: Record<string, { store: any; game: any; events: Vocabulary }> = {
     ],
   },
   roulette: {
-    store: useRouletteStore,
+    store: useRouletteStore as unknown as Held,
     game: RouletteGame,
     events: [
       ...common('rl'),
@@ -410,18 +418,19 @@ const GAMES: Record<string, { store: any; game: any; events: Vocabulary }> = {
 };
 
 /** `bindTable` and each game's `bind` (`features/casino/engine/`): which store call an event becomes. */
-function hear(store: any, event: string, data: any) {
-  const s = store.getState();
+function hear(store: Held, event: string, data: unknown) {
+  const s = store.getState() as Record<string, Call>;
+  const fields = data as { rooms?: unknown; message?: string };
   const name = event.split(':')[1];
   const calls: Record<string, () => void> = {
-    room_list: () => s.setRoomList(data.rooms),
+    room_list: () => s.setRoomList(fields.rooms),
     room_joined: () => s.setRoomJoined(data),
     room_left: () => s.setRoomLeft(),
     room_updated: () => s.setRoomUpdated(data),
     table_state: () => s.setTableState(data),
     player_joined: () => s.handlePlayerJoined(data),
     player_left: () => s.handlePlayerLeft(data),
-    error: () => s.setError(data.message),
+    error: () => s.setError(fields.message),
     betting_phase: () => s.handleBettingPhase(data),
     turn: () => s.handleTurn(data),
     card_dealt: () => s.handleCardDealt(data),
@@ -513,9 +522,10 @@ const FILE = join(import.meta.dirname, '../../../web-rs/crates/ui/src/calc/casin
 function run(name: string, seed: number, folder?: string) {
   const { store, game, events } = GAMES[name];
   const r = random(seed * 7919 + name.length);
-  store.getState().reset();
-  store.getState().setConnectionStatus(seed % 8 === 7 ? 'reconnecting' : 'connected');
-  store.getState().setMyUserId('me');
+  const call = (name: string, value?: unknown) => (store.getState()[name] as Call)(value);
+  call('reset');
+  call('setConnectionStatus', seed % 8 === 7 ? 'reconnecting' : 'connected');
+  call('setMyUserId', 'me');
   const weights = events.reduce((sum, [w]) => sum + w, 0);
   const steps = [];
   for (let step = 0; step < STEPS; step++) {
@@ -531,7 +541,7 @@ function run(name: string, seed: number, folder?: string) {
     // A table is mostly seen from a seat: sit down early.
     if (step === 1) found = events[1];
     const event = found[1];
-    const data = found[2](r) as any;
+    const data = found[2](r);
     const coins = one(r, [0, 3, 30, 5000]);
     hear(store, event, structuredClone(data));
 

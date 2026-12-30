@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use kit::data::Text;
 use super::tables::Entity;
+use kit::data::Text;
 
 kit::names!(Slot { Main = "main", NgPlus = "ngplus" });
 kit::names!(Rule { FastLasers = "fastLasers", HighStakes = "highStakes" });
@@ -51,7 +51,10 @@ impl Meta {
             cleared,
             slot: if word(&raw.slot).as_deref() == Some("ngplus") && cleared { Slot::NgPlus } else { Slot::Main },
             seed: integer(raw.seed).unwrap_or(1.0),
-            rule: RULES.into_iter().find(|rule| word(&raw.rule).as_deref() == Some(rule.word())).unwrap_or(Rule::FastLasers),
+            rule: RULES
+                .into_iter()
+                .find(|rule| word(&raw.rule).as_deref() == Some(rule.word()))
+                .unwrap_or(Rule::FastLasers),
             cycles: integer(raw.cycles).unwrap_or(0.0),
         }
     }
