@@ -66,7 +66,7 @@ pub fn watch() {
         },
     );
     let options = IntersectionObserverInit::new();
-    options.set_root_margin("400px 0px");
+    options.set_root_margin(super::ahead::ROW);
     let Ok(observer) = IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options) else {
         return;
     };

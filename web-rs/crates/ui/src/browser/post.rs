@@ -81,13 +81,27 @@ pub fn attach() {
     }
     // Rows added later (the next page, another tab, a live post).
     listen(&document(), "rmh:rows", false, |event| {
+        thread_local!(static NEW: RefCell<Vec<Element>> = const { RefCell::new(Vec::new()) });
         let Some(rows) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
-        super::feed_rows::added(&rows);
-        count_views(&rows);
-        post_links::added(&rows);
-        post_kinds::watch();
-        super::post_polls::attach();
-        super::post_gif::added(&rows);
+        let first = NEW.with_borrow_mut(|new| {
+            new.push(rows);
+            new.len() == 1
+        });
+        if !first {
+            return;
+        }
+        // Before the next paint, for all that came together: the page is laid out for them once, not row by row.
+        spawn_local(async {
+            let new = NEW.take();
+            super::feed_rows::added(&new);
+            for rows in &new {
+                count_views(rows);
+                post_links::added(rows);
+                super::post_gif::added(rows);
+            }
+            post_kinds::watch();
+            super::post_polls::attach();
+        });
     });
     if let Some(page) = document().document_element() {
         count_views(&page);
@@ -502,6 +516,10 @@ pub fn react_with(card: &Element, emoji: &str) {
 /// A post is seen when its card comes near the window, once a page.
 fn count_views(root: &Element) {
     thread_local!(static SEEN: RefCell<HashSet<String>> = RefCell::default());
+    let cards = all::<Element>(root, "article[data-feed-post]:not(.lq-post)");
+    if cards.is_empty() {
+        return;
+    }
     let seen = Closure::<dyn FnMut(js_sys::Array, IntersectionObserver)>::new(
         |entries: js_sys::Array, observer: IntersectionObserver| {
             for entry in entries.iter() {
@@ -526,7 +544,7 @@ fn count_views(root: &Element) {
     let Ok(observer) = IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options) else {
         return;
     };
-    for card in all::<Element>(root, "article[data-feed-post]:not(.lq-post)") {
+    for card in cards {
         observer.observe(&card);
     }
 }

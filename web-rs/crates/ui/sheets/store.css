@@ -228,7 +228,7 @@ html:not([data-jelly-motion=still]) .store-front__item>:not(.store-actions),html
 html:not([data-jelly-motion=still]) .store-front::before{animation:store-turn 650ms var(--ease-orbit) backwards}
 html:not([data-jelly-motion=still]) .store-front[data-vend] .store-front__item{animation:store-fall 700ms var(--ease-exit-in) forwards}
 html:not([data-jelly-motion=still]) .store-got[data-fresh]{animation:store-drop 420ms var(--ease-overshoot) backwards}
-@keyframes store-drop{from{transform:translateY(-1.5rem);opacity:0}}
+@keyframes store-drop{from{transform:translateY(-1.5rem)}}
 @keyframes store-turn{from{transform:rotate(-60deg)}}
 @keyframes store-fall{to{transform:translateY(55vh) scale(.6);opacity:0}}
 

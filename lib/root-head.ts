@@ -17,6 +17,16 @@ export const ROOT_META = [
     name: 'viewport',
     content: 'width=device-width, initial-scale=1, viewport-fit=cover',
   },
+  // The site has a dark theme of its own. What darkens light pages by itself (Safari's Adaptive Dark Mode, Dark Reader)
+  // leaves a page alone that says so before it is drawn; otherwise it recolours boxes and words and not what is drawn.
+  {
+    name: 'color-scheme',
+    content: 'light dark',
+  },
+  {
+    name: 'darkreader-lock',
+    content: '',
+  },
   {
     title: 'RMH Studios — The community for making, playing, and sharing.',
   },

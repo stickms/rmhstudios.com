@@ -15,6 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { Check, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HorizontalScroller } from '@/components/ui/horizontal-scroller';
+import { useNight } from '@/lib/appearance/use-night';
 import { editionForBackground, useThemeStore, type SiteStyle } from '@/stores/themeStore';
 import { deriveAppliedTheme, themeCssVars, type ThemeTokens, type UserThemeView } from '@/lib/themes/tokens';
 import { cn } from '@/lib/utils';
@@ -27,7 +28,11 @@ import { cn } from '@/lib/utils';
 function ThemeDrop({ tokens, edition }: { tokens?: ThemeTokens; edition?: SiteStyle }) {
   const vars = useMemo(() => (tokens ? themeCssVars(tokens) : undefined), [tokens]);
   return (
-    <span aria-hidden style={vars as React.CSSProperties} className={cn('theme-drop', !tokens && edition && `style-${edition}`)}>
+    <span
+      aria-hidden
+      style={vars as React.CSSProperties}
+      className={cn('theme-drop', !tokens && edition && `style-${edition}`)}
+    >
       <span className="theme-drop__stem">
         <span className="theme-drop__bulb" />
       </span>
@@ -95,7 +100,9 @@ export function ThemePicker({ owned = [] }: { owned?: UserThemeView[] }) {
     })),
   ];
   // A theme applied on this device but not in the owned list (signed out, or no longer owned) selects no card.
-  const selected = applied ? applied.id : style;
+  // What is shown, not what is saved, while something else darkens the page: Day can then be picked again.
+  const night = useNight();
+  const selected = night ? 'graphite' : applied ? applied.id : style;
 
   const choose = (c: Choice) => {
     if (c.kind === 'edition') {
@@ -175,12 +182,7 @@ export function ThemePicker({ owned = [] }: { owned?: UserThemeView[] }) {
           </Button>
         )}
       </div>
-      <div
-        id={listId}
-        role="radiogroup"
-        aria-labelledby={labelId}
-        className="theme-picker__list"
-      >
+      <div id={listId} role="radiogroup" aria-labelledby={labelId} className="theme-picker__list">
         {expanded ? (
           <div className="theme-picker__grid">{cards}</div>
         ) : (

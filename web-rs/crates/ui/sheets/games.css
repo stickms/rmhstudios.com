@@ -200,9 +200,13 @@
 .mq-off .mq-tile {
   animation: mq-off 0.14s var(--ease-exit-in) calc(var(--i) * 30ms / var(--all)) forwards;
 }
+/* The first board is up when the page is; only one that follows another hides until its tiles are laid. */
+.mq-off ~ .mq-set {
+  --unlaid: 0;
+}
 @keyframes mq-set {
   from {
-    opacity: 0;
+    opacity: var(--unlaid, 1);
     translate: 45% -40%;
   }
 }

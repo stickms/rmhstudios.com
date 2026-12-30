@@ -205,11 +205,14 @@ a.home-composer__prompt:hover {
   pointer-events: none;
 }
 /* No hairline above the first post, nor after a pool or the ripple, which are boundaries of their own. A row that has
-   just arrived is wrapped (`arrive-group`), hence the second form of each. */
+   just arrived is wrapped (`arrive-group`), hence the second form of each (named, never `+ *`: app/styles/steel-rules.css says why). */
 .lq-stream > .lq-post:first-child::after,
 .lq-stream > :first-child > .lq-post::after,
 .lq-stream > :is(.lq-caught, .lq-release, .lq-qotd, :has(> :is(.lq-caught, .lq-release, .lq-qotd))) + .lq-post::after,
-.lq-stream > :is(.lq-caught, .lq-release, .lq-qotd, :has(> :is(.lq-caught, .lq-release, .lq-qotd))) + * > .lq-post::after {
+.lq-stream
+  > :is(.lq-caught, .lq-release, .lq-qotd, :has(> :is(.lq-caught, .lq-release, .lq-qotd)))
+  + .arrive-group
+  > .lq-post::after {
   display: none;
 }
 .lq-post__link {
@@ -427,12 +430,23 @@ a.home-composer__prompt:hover {
     color 90ms ease,
     transform 320ms var(--lq-spring);
 }
-.site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link):active,
+.site-shell
+  :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link):active,
 .site-shell .home-composer__tools [data-variant='primary']:active {
   transform: scale(0.97);
   transition-duration: 90ms;
 }
-html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link, .home-composer__tools [data-variant='primary']):active {
+html[data-jelly-motion='still']
+  .site-shell
+  :is(
+    .feed-actions .feed-action,
+    .lq-release__pool,
+    .lq-shelf__tile,
+    .lq-chip,
+    .lq-qotd__pool,
+    .lq-link,
+    .home-composer__tools [data-variant='primary']
+  ):active {
   transform: none;
 }
 
@@ -786,4 +800,3 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
   border: 0;
   border-radius: var(--lq-media-radius);
 }
-

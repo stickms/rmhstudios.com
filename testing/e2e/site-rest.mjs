@@ -8,18 +8,19 @@
 //
 // For `/`, `/terms` and `/settings`, under the Motion setting Still (stored as a returning visitor's choice),
 // with the window sampled over 1.5 s once the page has settled:
-//   still    no requestAnimationFrame callback is pending and none is requested. This is what every motion owes a
+//   still    no requestAnimationFrame callback is pending, none is requested and no animation runs. This is what every motion owes a
 //            reader who asked for stillness (design.md section 1, docs/design-sources.md SR3). It is not a rule that
 //            nothing moves: Steel R5 said that, and the owner retired it on 2026-12-06.
 //   report   WebGL contexts created and Workers constructed are printed, not asserted. Steel B3 capped them at one
 //            and none; a design may use more and states their cost in its pull request (SR3).
 // Then with motion allowed, on `/`:
-//   rest     the globe settles and stops too: nothing on Home asks for a frame once its opening is over
+//   rest     the globe settles and stops too: nothing on Home asks for a frame once its opening is over. The space behind
+//            the page goes on turning on the compositor (owner, 2026-12-30: pages are alive), and that is all that does
 // Then at 390 x 844, on `/`, under Still:
 //   globe    it is a button with aria-expanded=false that controls a nav; a tap opens it
 //            (aria-expanded flips, data-open is set, every place is in view, one under the other);
 //            Escape closes it and focus returns to the button; then frames stop (nothing pending or requested)
-// Then the scroll budget, on `/` (the space turns with every scroll):
+// Then the scroll budget, on `/` (the space moves with every scroll):
 //   budget   a scripted scroll, always asserted: at most 2% of frames dropped (a delta over 25 ms, i.e. a missed 60 Hz
 //            vsync and then some) and p95 <= 18 ms at 1280 x 800; at 390 x 844 under 4x CPU throttling, at most 5%
 //            dropped and p95 <= 22 ms. p95 alone at 16.7 ms is the vsync quantum itself, which ordinary rAF jitter
@@ -157,6 +158,7 @@ try {
     const stats = await page.evaluate(() => ({
       contexts: [...window.__rest.contexts],
       workers: window.__rest.workers,
+      running: document.getAnimations().filter((a) => a.playState === 'running').map((a) => a.animationName ?? a.id),
     }));
     log(
       `${route.padEnd(10)} rAF requested ${rest.requested}, max pending ${rest.maxPending}, ` +
@@ -164,6 +166,7 @@ try {
     );
     assert.equal(rest.requested, 0, `${route}: ${rest.requested} requestAnimationFrame calls at rest under Still`);
     assert.equal(rest.maxPending, 0, `${route}: a requestAnimationFrame callback was pending at rest under Still`);
+    assert.deepEqual(stats.running, [], `${route}: animations run under Still`);
     await context.close();
   }
 
@@ -179,11 +182,18 @@ try {
     for (let i = 0; i < 5 && rest.requested > 0; i += 1) rest = await sampleRest(page, WINDOW_MS);
     log(`settled    ${rest.requested} requestAnimationFrame calls at rest with motion allowed`);
     assert.equal(rest.requested, 0, `${rest.requested} requestAnimationFrame calls at rest with motion allowed`);
+    const others = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && !/^space-/.test(a.animationName ?? ''))
+        .map((a) => a.animationName ?? a.id),
+    );
+    assert.deepEqual(others, [], 'only the space moves at rest');
     await context.close();
   }
 
   // ── The scroll budget ──────────────────────────────────────────────────────
-  // Restored 2026-12-08 (it went with the flyover pass): the space and the globe turn
+  // Restored 2026-12-08 (it went with the flyover pass): the space and the globe move
   // with every scroll, so a frame budget for scrolling the feed is held here.
   {
     const slack = Math.max(1, Number(process.env.SITE_REST_FRAME_SLACK) || 1);
@@ -192,6 +202,7 @@ try {
         (ms) =>
           new Promise((resolve) => {
             const deltas = [];
+            let far = 0;
             const start = performance.now();
             let last = start;
             let dir = 8;
@@ -199,14 +210,17 @@ try {
               deltas.push(t - last);
               last = t;
               const y = window.scrollY;
-              window.scrollBy(0, dir);
+              // Under the site's smooth scrolling a plain scrollBy has not moved yet when it returns, and turned round for ever.
+              window.scrollBy({ top: dir, behavior: 'instant' });
               if (window.scrollY === y) dir = -dir;
+              far = Math.max(far, window.scrollY);
               if (t - start < ms) requestAnimationFrame(step);
               else {
                 const sorted = deltas.slice(1).sort((a, b) => a - b);
                 const dropped = sorted.filter((d) => d > 25).length;
                 resolve({
                   n: sorted.length,
+                  far,
                   p50: sorted[Math.floor(sorted.length * 0.5)] ?? 0,
                   p95: sorted[Math.floor(sorted.length * 0.95)] ?? 0,
                   dropped: sorted.length ? dropped / sorted.length : 0,
@@ -244,6 +258,7 @@ try {
         `scroll     ${c.name}: p50 ${ft.p50.toFixed(1)} ms, p95 ${ft.p95.toFixed(1)} ms, ${(ft.dropped * 100).toFixed(1)}% dropped over ${ft.n} frames (limits ${p95Limit.toFixed(1)} ms, ${(dropLimit * 100).toFixed(0)}%)`,
       );
       assert.ok(ft.n > 0, `scroll ${c.name}: no frame was measured`);
+      assert.ok(ft.far > 500, `scroll ${c.name}: the page went ${ft.far}px, which is no scroll`);
       assert.ok(ft.p95 <= p95Limit, `scroll ${c.name}: p95 ${ft.p95.toFixed(1)} ms over ${p95Limit.toFixed(1)}`);
       assert.ok(ft.dropped <= dropLimit, `scroll ${c.name}: ${(ft.dropped * 100).toFixed(1)}% of frames dropped, over ${(dropLimit * 100).toFixed(0)}%`);
       await context.close();

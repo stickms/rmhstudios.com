@@ -21,14 +21,15 @@
 //             4.5:1 on each of its tones (not in a full-screen app, which has its own). In bought themes too
 //   alive     Ctrl+K opens the palette (at 390 a tap opens the globe) and Escape closes it: the page's
 //             WebAssembly runs. On a page with no WebAssembly the globe is what opens, at both widths
-// Then once per browser: the cookie notice stays answered on the next page, the report form names what is missing, and a
-// link followed and the back button bring both pages back whole.
+// Then once per browser: an extension that darkens pages leaves the page whole, the cookie notice stays answered on the
+// next page, the report form names what is missing, and a link followed and the back button bring both pages back whole.
 //
 // Exits 1 if anything failed, after running everything.
 // ─────────────────────────────────────────────────────────────────────────────
 import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import playwright from 'playwright';
+import { darken } from './darken.mjs';
 
 const { values: args } = parseArgs({
   options: { browser: { type: 'string' }, page: { type: 'string' }, member: { type: 'boolean' } },
@@ -339,6 +340,44 @@ const STORIES = {
       if (!lines.length) wrong.push('there is no title');
       for (const { written, seen } of lines)
         if (written.join('') !== seen.join('')) wrong.push(`"${written.join('')}" reads "${seen.join('')}"`);
+      return wrong;
+    } finally {
+      await context.close();
+    }
+  },
+
+  async 'a reader with an extension that darkens pages gets our Night, whole'(browser) {
+    const { context, page, wrong } = await open(browser, VIEWS[1]);
+    try {
+      await context.addInitScript(darken);
+      const now = () =>
+        page.evaluate(() => {
+          const html = document.documentElement;
+          const [root, body] = [html, document.body].map((el) => getComputedStyle(el).backgroundColor);
+          return {
+            night: html.classList.contains('style-graphite'),
+            whole: root === body && ![...document.querySelectorAll('.an-extension')].some((el) => !el.sheet.disabled),
+            saved: localStorage.getItem('rmh-style'),
+          };
+        });
+      const story = async (when, night) => {
+        const seen = await now();
+        if (seen.night !== night) wrong.push(`${when}: ${seen.night ? 'Night' : 'Day'}`);
+        if (!seen.whole) wrong.push(`${when}: the extension's colours are still in the page`);
+        if (seen.saved === 'graphite') wrong.push(`${when}: Night was saved as the reader's choice`);
+      };
+      await page.goto(`${BASE}/predictions`);
+      await page.waitForFunction(() => document.documentElement.classList.contains('style-graphite')).catch(() => {});
+      await story('after it came', true);
+      // From the first paint on the next page, so there is nothing left to darken.
+      await page.goto(`${BASE}/library`, { waitUntil: 'commit' });
+      await page.waitForSelector('h1');
+      await story('on the next page', true);
+      // Day by hand is Day, and as we drew it.
+      await page.evaluate(() => localStorage.setItem('rmh-appearance-night', String(-Date.now() - 6e4)));
+      await page.goto(`${BASE}/library`);
+      await page.waitForTimeout(1500);
+      await story('once Day is picked by hand', false);
       return wrong;
     } finally {
       await context.close();

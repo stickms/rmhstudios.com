@@ -257,10 +257,7 @@
 
 /* The patches piece themselves together: each quarter turns into its place. */
 @keyframes cm-turn {
-  from {
-    transform: rotate(-90deg) scale(0.4);
-    opacity: 0;
-  }
+  from { transform: rotate(-90deg) scale(0.7); }
 }
 .patch-q {
   transform-box: view-box;
@@ -276,7 +273,7 @@
 .cm-patch:nth-child(n + 4) .patch-q {
   animation-delay: 0.12s;
 }
-html[data-jelly-motion='still'] .patch-q {
+html[data-jelly-motion='still'] .cm-patch:nth-child(n) .patch-q {
   animation: none;
 }
 html[data-jelly-motion='still'] .cm-art svg,

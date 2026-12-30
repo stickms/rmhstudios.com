@@ -662,7 +662,7 @@ html.readable-font body {
   /* While the globe is open its bottom bar sits over this lane on a phone, so the pill fades and slides down out of
      the way, and comes back the same way when the globe closes. `visibility` flips after the fade so the hidden
      pill takes no taps and no focus. */
-  body:has(.globe-nav[data-open]) .fab-lane {
+  html[data-globe-out] .fab-lane {
     opacity: 0;
     transform: translateY(0.75rem);
     visibility: hidden;

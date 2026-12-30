@@ -49,7 +49,7 @@ pub fn draw(_: &Address, answers: &Answers) -> Option<Drawn> {
                         {era
                             .image_url
                             .filter(|url| !url.is_empty())
-                            .map(|url| view! { <img src=url alt=shot loading="lazy" class="w-full rounded-site" /> })}
+                            .map(|url| view! { <img src=url alt=shot loading="lazy" decoding="async" class="w-full rounded-site" style="aspect-ratio:auto 16/9" /> })}
                         <p class="whitespace-pre-line text-sm leading-relaxed text-site-text-muted">{era.body}</p>
                     </li>
                 }

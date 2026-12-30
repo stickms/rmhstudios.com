@@ -120,6 +120,20 @@
     background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-3)) 0 0 / 100% calc(100svh - 24px) no-repeat;
   }
 }
+/* On a phone the bar over the page stands in the sky too: under it the sky began on a hard line. The sky is placed
+   against the frame, so the frame reaches up under the bar, by the bar's own height (site-shell.css, `.lq-bar`). */
+@media (max-width: 1023px) {
+  .site-shell:has(.xn) > .lq-bar {
+    position: relative;
+    z-index: 1;
+    --site-text: var(--nebula-ink-strong);
+    --site-text-muted: var(--nebula-ink-soft);
+  }
+  .site-shell__frame:has(.xn) {
+    margin-block-start: calc(-56px - env(safe-area-inset-top, 0px));
+    padding-block-start: calc(56px + env(safe-area-inset-top, 0px));
+  }
+}
 /* The site's own ground (orbit-signature.css: the field, and the stars down the page) is behind this sky, where nobody
    sees it, and Firefox painted it again with every change of the page's height, stopping the map for seven frames. So
    the field is off here, and the stars start where the first screen ends. */

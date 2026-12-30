@@ -243,8 +243,9 @@ body {
     --ghost-y: 0px;
   }
   /* The label collapses to an icon, so a second glyph (a Docs button's "opens in a new tab" arrow) would sit flush
-     against the first at `gap: 0`; the sr-only text already says it opens a new tab. */
-  [data-slot='page-header-action']:not(.site-shell *) [data-slot='button']:has(svg) svg ~ svg {
+     against the first at `gap: 0`; the sr-only text already says it opens a new tab.
+     Not `svg ~ svg`: with it Chromium styles every glyph on the page again whenever a list grows. */
+  [data-slot='page-header-action']:not(.site-shell *) [data-slot='button'] svg:not(:first-of-type) {
     display: none;
   }
 }

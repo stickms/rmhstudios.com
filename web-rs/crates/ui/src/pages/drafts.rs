@@ -89,7 +89,7 @@ fn editor(row: &Row) -> impl IntoView + use<> {
                 .into_owned();
             view! {
                 <label class="de-alt">
-                    <img src=url.clone() alt="" loading="lazy" width="72" height="72"/>
+                    <img src=url.clone() alt="" loading="lazy" decoding="async" width="72" height="72"/>
                     <span>{label}</span>
                     <input
                         data-slot="input"

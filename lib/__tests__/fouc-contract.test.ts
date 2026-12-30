@@ -112,7 +112,8 @@ describe('default theme before first paint', () => {
     const { classes, html, stored } = runThemeScript({}, false);
     expect([...classes].some((c) => c.startsWith('style-'))).toBe(false);
     expect(html.style.backgroundColor).toBe('#efeeea');
-    expect(html.style.colorScheme).toBe('light');
+    // `only`, or a browser that darkens light pages by itself does.
+    expect(html.style.colorScheme).toBe('light only');
     expect(stored.has('rmh-style')).toBe(false);
   });
 

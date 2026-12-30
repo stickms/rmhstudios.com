@@ -106,7 +106,7 @@ a.notice-main:hover .notice-said{text-decoration:underline;text-underline-offset
 .tape-desk[data-alone] .tape-note{min-height:18rem;justify-content:center}
 
 @keyframes tape-tear{from{transform:translateX(-1.25rem) rotate(-1.4deg)}}
-@keyframes tape-feed{from{transform:translateY(-1.5rem);opacity:0}}
+@keyframes tape-feed{from{transform:translateY(-1.5rem)}}
 html:not([data-jelly-motion=still]) .notice[data-torn] .notice-tear{animation:tape-tear 420ms var(--ease-overshoot,ease-out)}
 html:not([data-jelly-motion=still]) .tape-roll .tape-day:first-child{animation:tape-feed 420ms var(--ease-overshoot,ease-out) backwards}
 @media (forced-colors:active){

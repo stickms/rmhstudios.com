@@ -10,14 +10,16 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
+use wasm_bindgen_futures::{JsFuture, future_to_promise};
 use web_sys::{
-    CustomEvent, CustomEventInit, Element, EventSource, HtmlElement, HtmlTemplateElement, IntersectionObserver,
+    CustomEvent, Element, EventSource, HtmlElement, HtmlTemplateElement, IntersectionObserver,
     IntersectionObserverEntry, IntersectionObserverInit, KeyboardEvent, MessageEvent, PageTransitionEvent,
 };
 
 mod caught;
 mod mine;
 
+use super::ahead::{self, pour, tell};
 use super::dom::{all, find, set_attr};
 use super::glide::glide;
 use super::{api, listen, visible};
@@ -33,10 +35,26 @@ struct Feed {
     /// Raised by a tab switch: what was asked for before it is dropped.
     turn: Cell<u32>,
     busy: Cell<bool>,
+    /// The page after the one being shown, asked for while its reader scrolls.
+    ready: RefCell<Option<Ready>>,
     near: IntersectionObserver,
     /// Posts asked for and not yet in.
     coming: RefCell<HashSet<String>>,
 }
+
+struct Ready {
+    url: String,
+    asked: f64,
+    /// Its answer is in, so nobody has to be shown that they wait.
+    here: Rc<Cell<bool>>,
+    answer: js_sys::Promise,
+}
+
+/// Rows of the next page that come in together for a reader who stands at the end: more than a window of them.
+const WINDOW: usize = 8;
+
+/// Longer than this and the counts under its posts are old, ms.
+const FRESH: f64 = 120_000.0;
 
 thread_local!(static FEED: RefCell<Option<Rc<Feed>>> = const { RefCell::new(None) });
 
@@ -57,7 +75,7 @@ pub fn attach() {
         }
     });
     let options = IntersectionObserverInit::new();
-    options.set_root_margin("800px 0px");
+    options.set_root_margin(ahead::PAGE);
     let Ok(near) = IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options) else {
         return;
     };
@@ -68,11 +86,19 @@ pub fn attach() {
         following: Cell::new(false),
         turn: Cell::new(0),
         busy: Cell::new(false),
+        ready: RefCell::default(),
         near,
         coming: RefCell::default(),
     });
     FEED.with_borrow_mut(|f| *f = Some(held.clone()));
-    watch(&held);
+    settle(&held);
+    let opened = held.clone();
+    // A tab chosen meanwhile has its own watch, or is still being asked for.
+    ahead::opened(move || {
+        if !opened.busy.get() {
+            watch(&opened);
+        }
+    });
     caught::attach(&held);
     mine::attach(&held);
 
@@ -117,6 +143,18 @@ pub fn attach() {
     live();
 }
 
+/// Once the first posts have come in they are a list like any other: one that moves up as another goes does not come in
+/// again.
+fn settle(feed: &Rc<Feed>) {
+    let feed = feed.clone();
+    let done = move || {
+        for list in all::<Element>(&feed.posts, ".lq-stream.arrive") {
+            let _ = list.class_list().remove_1("arrive");
+        }
+    };
+    set_timeout(done, Duration::from_secs(2));
+}
+
 /// Looks out for the end of what is there.
 fn watch(feed: &Feed) {
     feed.near.disconnect();
@@ -135,18 +173,32 @@ fn copy(name: &str) -> Option<Element> {
     Some(holder)
 }
 
-/// Lets the posts' own code know of rows it has not seen.
-fn tell(rows: &Element) {
-    let init = CustomEventInit::new();
-    init.set_bubbles(true);
-    if let Ok(event) = CustomEvent::new_with_event_init_dict("rmh:rows", &init) {
-        let _ = rows.dispatch_event(&event);
-    }
-}
-
 fn path(following: bool, more: &str) -> String {
     let filter = if following { "friends" } else { "all" };
     ["/api/rs/feed?filter=", filter, more].concat()
+}
+
+/// What the page that follows `more` is asked by.
+fn after(feed: &Feed, more: &Element) -> String {
+    let cursor = String::from(js_sys::encode_uri_component(&more.get_attribute("data-feed-more").unwrap_or_default()));
+    let releases = more.get_attribute("data-releases").unwrap_or_default();
+    path(feed.following.get(), &["&releases=", &releases, "&cursor=", &cursor].concat())
+}
+
+/// Asks for the page after `more` before it is needed, for a reader who is on the way there.
+fn prefetch(feed: &Feed, more: &Element) {
+    if window().scroll_y().unwrap_or_default() < 400.0 {
+        return;
+    }
+    let url = after(feed, more);
+    let here = Rc::new(Cell::new(false));
+    let (from, landed) = (url.clone(), here.clone());
+    let answer = future_to_promise(async move {
+        let html = api::part(&from).await;
+        landed.set(html.is_ok());
+        Ok(html.map_or(JsValue::NULL, |html| JsValue::from_str(&html)))
+    });
+    feed.ready.replace(Some(Ready { url, asked: js_sys::Date::now(), here, answer }));
 }
 
 /// The next page, onto the end.
@@ -155,30 +207,41 @@ fn next(feed: Rc<Feed>) {
     if feed.busy.replace(true) {
         return;
     }
-    let cursor = String::from(js_sys::encode_uri_component(&more.get_attribute("data-feed-more").unwrap_or_default()));
-    let releases = more.get_attribute("data-releases").unwrap_or_default();
-    let url = path(feed.following.get(), &["&releases=", &releases, "&cursor=", &cursor].concat());
-    let waiting = copy("next");
+    let url = after(&feed, &more);
+    let ready = feed.ready.take().filter(|r| r.url == url && js_sys::Date::now() - r.asked < FRESH);
+    // Asked for is not here: on a slow network its reader is at the end long before it.
+    let waiting = if ready.as_ref().is_some_and(|r| r.here.get()) { None } else { copy("next") };
     if let Some(waiting) = &waiting {
         let _ = more.before_with_node_1(waiting);
     }
     let turn = feed.turn.get();
     spawn_local(async move {
-        let answer = api::part(&url).await;
-        if let Some(waiting) = waiting {
-            waiting.remove();
-        }
+        let ready = match ready {
+            Some(ready) => JsFuture::from(ready.answer).await.ok().and_then(|html| html.as_string()),
+            None => None,
+        };
+        let answer = match ready {
+            Some(html) => Ok(html),
+            None => api::part(&url).await,
+        };
         if feed.turn.get() != turn {
             return;
         }
-        feed.busy.set(false);
-        match answer {
-            Ok(html) => {
-                append(&feed, &more, &html);
-                caught::place(&feed);
-                watch(&feed);
+        let failed = answer.is_err();
+        if let Ok(html) = answer {
+            append(&feed, turn, &more, waiting.as_ref(), &html).await;
+            if feed.turn.get() != turn {
+                return;
             }
-            Err(_) => {
+            caught::place(&feed);
+        }
+        if let Some(waiting) = waiting {
+            waiting.remove();
+        }
+        feed.busy.set(false);
+        match failed {
+            false => watch(&feed),
+            true => {
                 // Asked again by the button, not by scrolling.
                 feed.near.disconnect();
                 if let Some(failed) = copy("failed") {
@@ -189,21 +252,34 @@ fn next(feed: Rc<Feed>) {
     });
 }
 
-/// The rows of `html` under the ones there, and what follows them in place of `more`.
-fn append(feed: &Feed, more: &Element, html: &str) {
+/// The rows of `html` under the ones there, and what follows them in place of `more`. They land where nobody is looking
+/// yet, so they are simply there; only a reader who has caught up with the waiting rows sees the first ones come in.
+async fn append(feed: &Feed, turn: u32, more: &Element, waiting: Option<&Element>, html: &str) {
     let Some(holder) = document().create_element("div").ok() else { return };
     holder.set_inner_html(html);
     let Some(list) = find::<Element>(&feed.posts, "[role=feed]") else { return };
     if let Some(new) = find::<Element>(&holder, "[role=feed]") {
-        while let Some(row) = new.first_element_child() {
-            row.remove();
-            if !known(&list, &row) {
-                arrive(&list, &row, false);
-            }
-        }
         new.remove();
+        if let Some(more) = find::<Element>(&holder, "[data-feed-more]") {
+            prefetch(feed, &more);
+        }
+        let id = |row: &Element| row.get_attribute("data-feed-post");
+        let here: HashSet<String> = all::<Element>(&list, "article[data-feed-post]").iter().filter_map(id).collect();
+        let mut rows = ahead::children(&new);
+        rows.retain(|row| id(row).is_none_or(|id| !here.contains(&id)));
+        let window = window().inner_height().ok().and_then(|h| h.as_f64()).unwrap_or_default();
+        let top = waiting.and_then(Element::first_element_child).map(|w| w.get_bounding_client_rect().top());
+        // Gone before the first row is in: rows that push it down would move it under the reader's eyes.
+        waiting.inspect(|waiting| waiting.remove());
+        if top.is_some_and(|top| top < window) {
+            rows.drain(..WINDOW.min(rows.len())).for_each(|row| arrive(&list, &row, false));
+        }
+        pour(&list, &rows, || feed.turn.get() == turn).await;
+        if feed.turn.get() != turn {
+            return;
+        }
     }
-    while let Some(rest) = holder.first_element_child() {
+    for rest in ahead::children(&holder) {
         let _ = more.before_with_node_1(&rest);
     }
     more.remove();
@@ -278,6 +354,7 @@ fn load(feed: Rc<Feed>) {
         match answer {
             Ok(html) => {
                 put(&feed, &html);
+                settle(&feed);
                 tell(&feed.posts);
                 caught::place(&feed);
                 watch(&feed);
@@ -508,11 +585,13 @@ fn said(name: &str, event: &MessageEvent) {
         "rmhark.commented" => count(&feed, id, "reply", said.payload.comment_count),
         "rmhark.reposted" | "rmhark.unreposted" => count(&feed, id, "repost", said.payload.repost_count),
         "rmhark.deleted" => {
+            feed.ready.take();
             for row in rows_of(&feed.posts, "data-feed-post", id) {
                 row.remove();
             }
         }
         "rmhark.edited" => {
+            feed.ready.take();
             for row in rows_of(&feed.posts, "data-feed-post", id) {
                 let (feed, id) = (feed.clone(), id.clone());
                 spawn_local(async move {

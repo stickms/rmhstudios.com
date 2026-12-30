@@ -234,7 +234,8 @@ pub(crate) fn media(post: &Post, pictures: &[String], hero: Option<&str>, row: O
             return Some(place.into_any());
         }
         let src = gif_source(&url)?;
-        let picture = view! { <img src=src alt=alt loading="lazy" class="w-full max-h-72 object-contain" /> };
+        let picture =
+            view! { <img src=src alt=alt loading="lazy" decoding="async" class="w-full max-h-72 object-contain" /> };
         if row.is_some() {
             let class = ["block ", FRAME].concat();
             return Some(view! { <div class=class data-failed=failed>{picture}</div> }.into_any());

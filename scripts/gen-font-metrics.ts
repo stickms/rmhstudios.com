@@ -551,6 +551,15 @@ const SERIF_FALLBACK_CANDIDATES = [
   '/System/Library/Fonts/Supplemental/Times New Roman.ttf',
   'C:/Windows/Fonts/times.ttf',
 ];
+/** The same sans in bold: its letters are wider by more than the site's own bold is, so it has numbers of its own. */
+const BOLD_LOCAL_SOURCES = [
+  'Arial Bold',
+  'Arial-BoldMT',
+  'HelveticaNeue-Bold',
+  'Helvetica-Bold',
+  'Liberation Sans Bold',
+  'Roboto Bold',
+];
 const SERIF_LOCAL_SOURCES = ['Times New Roman', 'Times', 'Liberation Serif', 'Tinos'];
 
 async function writeChoice(): Promise<void> {
@@ -562,8 +571,19 @@ async function writeChoice(): Promise<void> {
   if (!sansPath || !serifPath) throw new Error('Install `fonts-liberation` (Liberation Sans and Serif) first.');
   const sans = readMetrics(sansPath);
   const serif = readMetrics(serifPath);
-  const out: Record<string, { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string }> =
-    {};
+  type Measured = { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string };
+  const measured = (file: string, fb: FontMetrics, local: string[]): Measured => {
+    const real = readMetrics(file);
+    const sizeAdjust = real.xWidthAvg / real.unitsPerEm / (fb.xWidthAvg / fb.unitsPerEm);
+    return {
+      local,
+      sizeAdjust: pct(sizeAdjust),
+      ascent: pct(real.ascent / (real.unitsPerEm * sizeAdjust)),
+      descent: pct(Math.abs(real.descent) / (real.unitsPerEm * sizeAdjust)),
+      lineGap: pct(real.lineGap / (real.unitsPerEm * sizeAdjust)),
+    };
+  };
+  const out: Record<string, Measured & { bold?: Measured }> = {};
   for (const f of FONT_CATALOGUE) {
     if (f.kind === 'mono') continue;
     const pkg = CHOICE_SOURCES[f.id].pkg;
@@ -572,16 +592,16 @@ async function writeChoice(): Promise<void> {
     const files = readdirSync(dir);
     const latin = files.find((n) => /-latin-(wght|400)-normal\.woff2$/.test(n));
     if (!latin) throw new Error(`${pkg}: no Latin woff2`);
-    const real = readMetrics(resolve(dir, latin));
-    const fb = f.kind === 'serif' ? serif : sans;
-    const sizeAdjust = real.xWidthAvg / real.unitsPerEm / (fb.xWidthAvg / fb.unitsPerEm);
-    out[f.id] = {
-      local: f.kind === 'serif' ? SERIF_LOCAL_SOURCES : LOCAL_SOURCES,
-      sizeAdjust: pct(sizeAdjust),
-      ascent: pct(real.ascent / (real.unitsPerEm * sizeAdjust)),
-      descent: pct(Math.abs(real.descent) / (real.unitsPerEm * sizeAdjust)),
-      lineGap: pct(real.lineGap / (real.unitsPerEm * sizeAdjust)),
-    };
+    out[f.id] =
+      f.kind === 'serif'
+        ? measured(resolve(dir, latin), serif, SERIF_LOCAL_SOURCES)
+        : measured(resolve(dir, latin), sans, LOCAL_SOURCES);
+    // A sans with a bold file of its own: headings stand in bold until it is here, on as many lines as after it.
+    const bold = files.find((n) => /-latin-700-normal\.woff2$/.test(n));
+    if (bold && f.kind !== 'serif') {
+      const fb = readMetrics(sansPath.replace('-Regular', '-Bold').replace('Arial.ttf', 'Arial Bold.ttf'));
+      out[f.id].bold = measured(resolve(dir, bold), fb, BOLD_LOCAL_SOURCES);
+    }
   }
   writeFileSync(resolve(process.cwd(), 'app/fonts/choice-fallbacks.json'), JSON.stringify(out, null, 2) + '\n');
   process.stdout.write(`wrote app/fonts/choice-fallbacks.json (${Object.keys(out).length} faces)\n`);

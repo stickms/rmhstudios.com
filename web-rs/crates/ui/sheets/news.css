@@ -140,7 +140,6 @@
   border-radius: var(--site-radius-sm);
   background: var(--np-ink);
   color: var(--np-on);
-  animation: np-print 560ms var(--ease-smooth) both;
 }
 .np-field .t-meta,
 .np-field .np-stand {
@@ -690,7 +689,7 @@
   }
 }
 
-/* The press: the ink is laid from the top down, the roller going with it. */
+/* The press: the roller goes once over what is printed. The words are there before it: a front page is read at first sight. */
 .np-roller {
   position: absolute;
   inset: 0;
@@ -699,14 +698,7 @@
   opacity: 0;
   animation: np-roll 560ms var(--ease-smooth) both;
 }
-@keyframes np-print {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
+
 @keyframes np-roll {
   0% {
     transform: translateY(-100%);
@@ -730,7 +722,6 @@
     background: CanvasText;
   }
 }
-html[data-jelly-motion='still'] .np-field,
 html[data-jelly-motion='still'] .np-roller {
   animation: none;
 }

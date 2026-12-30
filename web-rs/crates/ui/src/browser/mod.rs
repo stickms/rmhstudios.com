@@ -2,6 +2,7 @@
 //! `window_event_listener`).
 
 pub mod ago;
+mod ahead;
 mod altimeter;
 pub mod api;
 mod appearance;
@@ -150,6 +151,7 @@ pub fn attach() {
             }
         });
     }
+    ahead::attach();
     altimeter::attach();
     margin_column();
     scrolled_to::attach();

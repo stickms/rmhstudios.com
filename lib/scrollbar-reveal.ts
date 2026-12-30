@@ -19,6 +19,10 @@
  * - **No layout.** The attribute drives colour, never `scrollbar-width`, so the
  *   gutter is reserved the whole time and nothing reflows (see the CSS note).
  *
+ * Not on a touch screen: its bars come and go by themselves (the CSS leaves them
+ * their colour there), and the start of a flick is the worst moment for a write
+ * to the root.
+ *
  * `passive: true` because the handler never calls `preventDefault` — this must
  * not add latency to the very gesture it is reacting to.
  */
@@ -29,6 +33,7 @@ const ATTR = 'data-scrolling';
 
 export function installScrollbarReveal(): () => void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {};
+  if (window.matchMedia?.('(hover: none)').matches) return () => {};
 
   /**
    * Scrollers with a pending hide. A plain `Map` (not a `WeakMap`) so teardown

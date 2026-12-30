@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // The globe and the space, frame by frame (docs/design/navigation.md, epoch.md), while a hand points, presses and goes
 // from page to page. Every frame is read in the page as it is shown: where each name is, how much of the page is there,
-// and a few points of the two pictures the worker draws.
+// and a point of the picture the worker draws.
 //
 //   BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs           # Chromium
 //   … liquid-frames.mjs --browser firefox                                       # or webkit, Safari's engine
@@ -11,12 +11,14 @@
 //   answer    the frames after the pointer's first move or a press are already different
 //   lens      the name under the pointer comes nearer and stays under it
 //   names     no name jumps, least of all when the next page takes the last one's place
-//   passage   the page goes away and the next one comes, once each and without a cut; the space's colour is on its way
-//             before the page is gone, and the ground behind is never anything but the one colour or the other
-//   canvas    the pictures stay in the document and the globe is in every frame
+//   passage   the page goes away and the next one comes, once each and without a cut; the next colour opens before the
+//             next page is there, and behind the page there is a space in every frame
+//   canvas    the picture stays in the document and the globe is in every frame
 //   phone     the globe opens and closes with its names on it; the page goes and comes back; a pull that goes on to a
 //             name goes there; the small globe stays on its own button while the page is scrolled
-//   rest      a second later nothing moves and nothing is asked for
+//   rest      a second later only the space goes on, on the compositor: no frame is asked for, and nothing moves but its
+//             `space-*` animations of transform, rotate and translate. Until 2026-12-30 nothing at all moved; the owner
+//             asked for pages that are alive (docs/design/epoch.md says what it costs)
 //
 // How long a frame takes says more about the machine than about the page, so times are printed and not judged.
 // Point it at a BUILT server that has the Rust pages. In Firefox give it a screen of its own (xvfb-run).
@@ -80,7 +82,10 @@ function record(pictures) {
       shown: visible(main),
       turned: main ? getComputedStyle(main).transform !== 'none' : false,
       here: document.documentElement.hasAttribute('data-globe'),
-      space: point(document.querySelector('canvas.space'), innerWidth * 0.6, 8),
+      // The next colour, over the last page's space; and how much of a space there is behind the page.
+      drop: Boolean(document.querySelector('.space-drop')),
+      space: Math.max(0, ...[...document.querySelectorAll('.set-ground')].map(visible)),
+      ground: getComputedStyle(document.documentElement).backgroundColor,
       ball: dock && !wide ? point(rest, dock.left + dock.width / 2, dock.top + dock.height / 2) : null,
       dock: dock && [dock.left + dock.width / 2, dock.top + dock.height / 2],
       canvas: rest && !wide ? [rest.getBoundingClientRect().left, rest.getBoundingClientRect().top] : null,
@@ -157,7 +162,6 @@ for (const size of ['desktop', 'phone']) {
   });
   await page.waitForTimeout(900);
   await page.evaluate(() => {
-    globalThis.__kept = document.querySelectorAll('canvas.space, .globe-nav__water--rest').length;
     globalThis.__canvas = document.querySelector('.globe-nav__water--rest');
   });
 
@@ -183,7 +187,7 @@ for (const size of ['desktop', 'phone']) {
       return { x: box.left + 24, y: box.top + box.height / 2, height: box.height };
     });
   /** The page goes and another comes. */
-  const passage = (what, { frames, pressed }, stays) => {
+  const passage = (what, { frames, pressed }) => {
     const swap = frames.findIndex((f, i) => i && f.page !== frames[i - 1].page);
     say(swap > 0, `${what}: the next page takes the last one's place in the document`);
     if (swap < 1) return;
@@ -202,13 +206,15 @@ for (const size of ['desktop', 'phone']) {
       frames.every((f) => f.here),
       `${what}: the globe is drawn in every frame`,
     );
-    const old = frames[0].space;
-    const turns = frames.findIndex((f) => f.at >= pressed && far(f.space, old) > 5);
-    if (stays || !PICTURES) return;
+    // The next one fades in over the last one, and once the colour has filled the window that one goes.
+    const least = Math.min(...frames.map((f) => f.space));
+    say(least > 0.25, `${what}: there is a space behind the page in every frame (at least ${least.toFixed(2)} of it)`);
+    const opens = frames.findIndex((f) => f.at >= pressed && f.drop);
     say(
-      turns >= 0 && turns <= swap + 2,
-      `${what}: the space is on its way before the next page is (${turns < 0 ? 'never' : `${(frames[turns].at - pressed).toFixed(0)} ms, the page ${(first.at - pressed).toFixed(0)}`})`,
+      opens >= 0 && opens < swap,
+      `${what}: the next colour opens before the next page is there (${opens < 0 ? 'never' : `${(frames[opens].at - pressed).toFixed(0)} ms, the page ${(first.at - pressed).toFixed(0)}`})`,
     );
+    say(!last.drop, `${what}: and the drop has gone`);
   };
 
   if (wide) {
@@ -257,7 +263,7 @@ for (const size of ['desktop', 'phone']) {
       open.frames.slice(1).every((f, i) => f.shown <= open.frames[i].shown + 0.02),
       'opening: and goes once',
     );
-    if (PICTURES) say(far(last.space, first.space) < 12, 'opening: its ground stays as it was');
+    say(last.space > 0.99 && last.ground === first.ground, 'opening: its ground stays as it was');
     const places = Object.values(last.names);
     say(
       places.length >= 10 && places.every(([y, high]) => y - high / 2 > 0 && y + high / 2 < 844),
@@ -342,7 +348,7 @@ for (const size of ['desktop', 'phone']) {
   }
   say(
     await page.evaluate(() => globalThis.__canvas === document.querySelector('.globe-nav__water--rest')),
-    'the canvases stayed',
+    'the canvas stayed',
   );
   await page.waitForTimeout(1500);
   const rest = await page.evaluate(async () => {
@@ -351,11 +357,20 @@ for (const size of ['desktop', 'phone']) {
     globalThis.requestAnimationFrame = (run) => ((asked += 1), real.call(globalThis, run));
     await new Promise((done) => setTimeout(done, 700));
     globalThis.requestAnimationFrame = real;
-    return { asked, moving: document.getAnimations().filter((a) => a.playState === 'running').length };
+    const running = document.getAnimations().filter((a) => a.playState === 'running');
+    const alive = running.filter(
+      ({ animationName, effect }) =>
+        /^space-/.test(animationName ?? '') &&
+        effect
+          .getKeyframes()
+          .flatMap(Object.keys)
+          .every((key) => /^(transform|rotate|translate|offset|computedOffset|easing|composite)$/.test(key)),
+    );
+    return { asked, alive: alive.length, moving: running.length - alive.length };
   });
   say(
-    rest.asked === 0 && rest.moving === 0,
-    `at rest nothing moves (${rest.asked} frames asked for, ${rest.moving} animations)`,
+    rest.asked === 0 && rest.moving === 0 && rest.alive > 0,
+    `at rest only the space moves (${rest.asked} frames asked for, ${rest.alive} animations of the space, ${rest.moving} others)`,
   );
   say(errors.length === 0, `no errors ${errors.slice(0, 3).join(' | ')}`);
   await context.close();

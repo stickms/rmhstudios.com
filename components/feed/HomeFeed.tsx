@@ -253,7 +253,7 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
       (hits) => {
         if (hits.some((h) => h.isIntersecting)) onEndReached();
       },
-      { root: null, rootMargin: '800px 0px' },
+      { root: null, rootMargin: '500% 0px' },
     );
     io.observe(sentinel);
     return () => io.disconnect();
