@@ -78,7 +78,7 @@ describe('iOS edge contract: invariants', () => {
   });
 
   // Steel phase 3 (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 9 L1, 8.1 G1): the top bar, the capsule and
-  // the old hub orb are gone. The phone shell has NO fixed header at all (the page title scrolls) and the planet's moon is
+  // the old hub orb are gone. The phone shell has NO fixed header at all (the page title scrolls) and the small globe is
   // the only fixed layer, floated 14px off the bottom edge. These pin that, so none of them quietly comes back.
   const shell = read('components/shell/site-shell.css');
   const globe = read('components/shell/globe-nav.css');
@@ -94,32 +94,30 @@ describe('iOS edge contract: invariants', () => {
     expect(shell).toMatch(/\.site-sidebar__inner \{[^}]*position:\s*sticky;[^}]*inset-block-start:\s*16px/);
   });
 
-  it('the planet\'s moon floats 14px above the bottom plus the inset, and follows Safari\'s toolbar in CSS', () => {
+  it('the small globe floats 14px above the bottom plus the inset, and follows Safari\'s toolbar in CSS', () => {
     expect(globe).toMatch(
       /--globe-bottom:\s*calc\(14px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--vv-follow, 0px\)\)/,
     );
-    expect(globe).toMatch(/\n\.globe-nav__dock \{[^}]*inset-block-end:\s*calc\(var\(--globe-bottom\) \+ \d+px\)/);
-    // The canvas is the whole window while the planet is out; on iOS it too stays off both edges.
-    expect(globe).toMatch(/html\.ios-webkit \[data-planet-wide\] \.globe-nav__water \{\s*inset-block-start: 16px;\s*block-size: calc\(100dvh - 32px\);/);
+    expect(globe).toMatch(/\n\.globe-nav__dock \{[^}]*inset-block-end:\s*var\(--globe-bottom\);/);
+    // The canvas it opens on is the whole window but for a strip at each edge, and so is an iPad's.
+    expect(globe).toMatch(/\n\.globe-nav__water--wide \{[^}]*inset: 16px 0 auto;[^}]*block-size: calc\(100lvh - 32px\);/);
+    expect(globe).toMatch(/html\.ios-webkit \.globe-nav__sky \{\s*mask-image: linear-gradient\(transparent 16px,/);
     expect(cssFindings(globe, hiddenOnIos(globe))).toEqual([]);
   });
 
-  it('there is no page fade under the moon: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
+  it('there is no page fade under the globe: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
     expect(globe).not.toContain('globe-nav__fade');
     expect(read('components/shell/GlobeNav.tsx')).not.toContain('globe-nav__fade');
   });
 
-  it('the veil paints past every edge (negative inset), takes nothing while closed, and is the ground colour', () => {
-    expect(globe).toMatch(/\.globe-nav__veil \{[^}]*inset:\s*-2rem;[^}]*background:\s*var\(--site-bg\);[^}]*visibility:\s*hidden;[^}]*pointer-events:\s*none/);
-  });
-
-  it('while the globe is open the page itself goes dark on iOS: a sheet that scrolls with it, and never a root image', () => {
-    // Not fixed, so Safari takes no strip's colour from it. The strips take the root's own flat colour (`--planet-dim`),
-    // and no rule may bring a root background-image back (it is the band).
-    expect(globe).toMatch(/html\.ios-webkit \.globe-nav__veil \{\s*background: transparent;/);
-    expect(globe).toMatch(/\n\.globe-nav__sheet \{\s*position: absolute;/);
-    for (const css of [shell, globe]) // Root-targeting `:has()` only: a descendant rule like `.globe-nav[data-open] ~ .site-main` tints nothing at an edge.
-    expect(css).not.toMatch(/html\.ios-webkit(\.[\w-]+)*:has\(|--site-canvas/);
+  it('with the globe out the page dissolves into its own ground: nothing is laid over it for Safari to read a colour from', () => {
+    const veil = /\n\.globe-nav__veil \{([^}]*)\}/.exec(globe)![1]!;
+    expect(veil).toMatch(/inset:\s*-2rem;/);
+    expect(veil).toMatch(/visibility:\s*hidden;/);
+    expect(globe).not.toMatch(/\.globe-nav__veil[^{]*\{[^}]*(background|backdrop-filter|box-shadow)/);
+    expect(globe).toMatch(/\[data-globe-out\] :is\(\.site-main, \.lq-bar[^{]*\{\s*opacity: 0;/);
+    // No rule may bring a root background-image back (it is the band).
+    for (const css of [shell, globe]) expect(css).not.toMatch(/html\.ios-webkit(\.[\w-]+)*:has\(|--site-canvas/);
   });
 
   it('the floating FAB pill near the tab bar is the page ground on iOS, so a strip Safari reads from it is the page', () => {

@@ -97,6 +97,7 @@
     "lib/tf2-loadout/particles.server.ts",
     "lib/tf2-loadout/stored-cache.server.ts",
     "lib/emoji/shortcodes.json",
+    "lib/planet/space/views.json",
     "lib/rum-slo-bands.json",
     "data/medschools/crests.json",
     "data/medschools/mcat-percentiles.json",

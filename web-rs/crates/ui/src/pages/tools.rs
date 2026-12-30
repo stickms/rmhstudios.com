@@ -68,43 +68,6 @@ fn pinned(pins: &[String]) -> impl Iterator<Item = &'static Tool> {
     pins.iter().filter_map(|pin| catalogue().items.iter().find(|tool| tool.slug == *pin))
 }
 
-/// Their pinned tools under Toolbox in the sidebar, while a toolbox page is open (`ToolboxSidebarTabs.tsx`).
-pub fn sidebar_pins(path: &str) -> impl IntoView + use<> {
-    let t = use_t("toolbox");
-    let pins = account_pins().unwrap_or_default();
-    let rows = pinned(&pins)
-        .map(|tool| {
-            // The catalogue's drawing is sized for the hub's rows; the sidebar sizes its own.
-            let drawing = tool.icon.replacen(" size-5", "", 1);
-            let inner = [&drawing, "<span>", &escaped(t.s(&tool.name.0, &tool.name.1)), "</span>"].concat();
-            let current = path.strip_prefix("/tools/") == Some(&*tool.slug);
-            view! {
-                <li>
-                    <a
-                        class="site-sidebar__sub-link"
-                        href=localized(&["/tools/", &tool.slug].concat())
-                        aria-current=current.then_some("page")
-                        inner_html=inner
-                    ></a>
-                </li>
-            }
-            .into_any()
-        })
-        .collect_view();
-    view! {
-        <div class="site-sidebar__local" data-label=t.s("hub-pinned", "Pinned")>
-            {(!pins.is_empty())
-                .then(|| {
-                    view! {
-                        <ul class="site-sidebar__sub" aria-label=t.s("hub-pinned", "Pinned")>
-                            {rows}
-                        </ul>
-                    }
-                })}
-        </div>
-    }
-}
-
 /// The drawer seen from above: a tray a category, every tool in its own cutout. A pinned tool is lifted into the tray
 /// at the top, and its cutout below shows the bright layer under the foam.
 fn view(catalogue: &'static Catalogue) -> impl IntoView {

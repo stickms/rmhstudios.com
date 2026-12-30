@@ -225,6 +225,10 @@ fn parts() {
         Some("tool_chance") => fetch(lazy::tool_chance()),
         Some("tool_text") => fetch(lazy::tool_text()),
         Some("tool_dev") => fetch(lazy::tool_dev()),
+        Some("tool_sums") => fetch(lazy::tool_sums()),
+        Some("tool_words") => fetch(lazy::tool_words()),
+        Some("tool_data") => fetch(lazy::tool_data()),
+        Some("tool_colour") => fetch(lazy::tool_colour()),
         _ => {}
     }
     if has(".credits[data-slot=credits]") {

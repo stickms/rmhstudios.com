@@ -603,10 +603,11 @@ FROM rust-chef AS rust-planner
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 RUN cargo chef prepare --recipe-path recipe.json
-# The site's stylesheets the pages compile in, for both builds below. ci-checks.yml's `web-rs` job checks out the same
+# The site's stylesheets the pages compile in and the views of the space, for both builds below. ci-checks.yml's `web-rs` job checks out the same
 # (scripts/web-rs/__tests__/web-rs.test.ts).
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
+COPY lib/planet/space/views.json /src/lib/planet/space/
 
 FROM rust-chef AS rust-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
@@ -629,6 +630,7 @@ WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
 COPY web-rs/crates ./web-rs/crates
 COPY --from=rust-planner /src/components ./components
+COPY --from=rust-planner /src/lib ./lib
 COPY scripts/web-rs/client.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && chown -R 1001:1001 /layers/web-rs-client/app \
@@ -638,6 +640,7 @@ FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
 COPY --from=rust-planner /src/components /src/components
+COPY --from=rust-planner /src/lib /src/lib
 RUN cargo build --release --locked -p site-server \
     && mkdir -p /layers/web-rs/app/web-rs \
     && cp target/release/rmh-web /layers/web-rs/app/web-rs/rmh-web \

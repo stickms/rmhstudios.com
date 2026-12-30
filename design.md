@@ -180,8 +180,8 @@ Sans, and Elections replaces the text face. What holds for every unit, site page
 What exists for every page to build on. Using it is how a page gets theming, mirroring and accessibility without doing
 the work again.
 
-- **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the planet with the sections on it at the
-  window's edge on desktop, its moon alone on a phone, an optional margin; `/sections` is the no-script list. On desktop
+- **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the globe with the places on it at the
+  window's edge on desktop, a small one alone on a phone, an optional margin; `/sections` is the no-script list. On desktop
   every page has the same column, centred on the window between the sidebar and an end track of the same width (the
   margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout` supplies
   the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under them: the
@@ -200,9 +200,10 @@ the work again.
   toast), `surface-field` for a control's fill, `surface-chrome` for a bar, `surface-press` for a pressable host.
 - **The spine** (`components/ui/spine.tsx`). A vertical line with a dot per item and a hollow dot per section heading,
   used by the feed, threads, profiles, articles and settings.
-- **The planet** (`lib/planet/`, `components/shell/globe-nav.css`). The navigation: one ball of glass, with a
-  hypersphere turning in it and every place on it as a drop, the sidebar on a desktop and one globe at the bottom of a
-  phone. [How it works and what it owes](docs/design/navigation.md).
+- **The space and the globe** (`lib/planet/`, `components/shell/globe-nav.css`). Every page is one look at the same
+  sphere of four dimensions, a page change is a turn of it ([the epoch](docs/design/epoch.md)), and the navigation is
+  that sphere from outside: clear glass with the places' names on it
+  ([how it works and what it owes](docs/design/navigation.md)).
 - **Motion tokens** (`lib/motion.ts`). The shared durations and curves. A component names a token; a design that needs
   another adds one there. Content that arrives after the view has painted fades in (`components/ui/arrive.tsx`).
 - **Full-screen tiers.** Games and the `--app-*` apps are outside the site shell and keep their own look

@@ -8,11 +8,10 @@ import { useDeviceSignOut } from '@/components/settings/useDeviceSignOut';
 import { viewerPathFor } from './sections';
 
 /**
- * The account's bar, while the planet is out (docs/design/navigation.md): the profile, or Sign in; Search; Settings; Sign
- * out. Each is an icon with its word as its name and tooltip. A plain row over the ground, floating above the safe area by
- * the moon's own rule, and a column of icons at the inline end on a window too short for it under the orbit
- * (globe-nav.css). It comes after the places in the tab order; Escape closes from it as from anywhere, and lib/planet
- * takes `inert` off it while the menu is open. Every item brings the planet home, and then does its own thing.
+ * The account's row at the foot of the open globe (docs/design/navigation.md): the profile, or Sign in; Search; Settings;
+ * Sign out, on either side of the way back. It comes after the places in the tab order; Escape closes from it as from
+ * anywhere, and lib/planet takes `inert` off it while the globe is open. Every item closes the globe, and then does its
+ * own thing.
  */
 export function GlobeBar() {
   const { t } = useTranslation('feed');

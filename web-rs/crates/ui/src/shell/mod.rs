@@ -6,6 +6,7 @@ mod bar;
 pub mod cookie;
 mod fab;
 mod globe;
+mod lay;
 mod margin;
 mod sidebar;
 

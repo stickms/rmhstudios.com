@@ -133,8 +133,14 @@ describe('the Rust pages', () => {
     );
     expect(files).toContain('components/explore/nebula/nebula.css');
     const [image, ci] = [read('Dockerfile'), read('.github/workflows/ci-checks.yml')];
-    const copies = image.split('\n').filter((line) => line.startsWith('COPY components/'));
+    const copies = image.split('\n').filter((line) => /^COPY (components|lib)\//.test(line));
     expect(files.filter((path) => !copies.some((line) => line.split(' ').includes(path)))).toEqual([]);
     expect(files.filter((path) => !ci.includes(`\n            /${path}\n`))).toEqual([]);
+    // The two stages that compile the pages take them on from the stage that copied them.
+    const folders = [...new Set(files.map((path) => path.split('/')[0]!))];
+    for (const stage of ['rust-client', 'rust-builder']) {
+      const body = image.split(new RegExp(`^FROM \\S+ AS ${stage}$`, 'm'))[1]!.split(/^FROM /m)[0]!;
+      expect(folders.filter((folder) => !body.includes(`COPY --from=rust-planner /src/${folder} `))).toEqual([]);
+    }
   });
 });

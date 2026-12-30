@@ -26,12 +26,18 @@
   padding-bottom: var(--site-page-bottom-space);
 }
 
-/* Page headers (Orbit, 2026-12-14). The title is the page's name, one per page: 32px on a phone growing to 42px, at
-   600 and tight (-0.035em), set on the ground with no band behind it. Its tabs or action sit beside it on desktop and wrap under it on a phone. Above it,
+/* Page headers (the epoch, 2026-12-30). The title is the page's name, one per page, in the heading face at the size of a
+   poster: as large as fits its column on one line, from what lib/title-ems.ts says of its width (`--w`), 112px at most.
+   One too long for that wraps, and is never under 34px. It stands on the space itself, with no line and no band. Its
+   tabs or action sit beside it where there is room and wrap under it where there is not. Above it,
    only when the page has somewhere to go back to, a quiet back pill. Below it, one line of explanation in the muted
    ink. Nothing is boxed and nothing is sticky: the header scrolls with the page. */
 .page-heading {
-  margin: 0 0 28px;
+  /* The title is sized by it. That makes it a layer of its own, so a menu in it says it is over the page. */
+  container-type: inline-size;
+  position: relative;
+  z-index: 1;
+  margin: 0 0 24px;
 }
 
 .page-heading__meta,
@@ -90,10 +96,10 @@
   text-wrap: balance;
 }
 .site-shell .page-heading .t-title {
-  font-size: clamp(34px, 2.4vw + 22px, 52px);
-  line-height: 1.02;
-  font-weight: 600;
-  letter-spacing: -0.042em;
+  font-size: clamp(34px, max(calc(100cqi / var(--w, 14)), min(8cqi, 56px)), 7rem);
+  line-height: 0.96;
+  font-weight: 700;
+  letter-spacing: -0.045em;
 }
 .site-shell .page-heading [data-slot='page-description'] {
   margin-block-start: 8px;

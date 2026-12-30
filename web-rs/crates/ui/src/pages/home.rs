@@ -12,7 +12,7 @@ use crate::address::{Address, href, segment};
 use crate::calc::count::count_of;
 use crate::dates::Moment;
 use crate::i18n::use_t;
-use crate::layout::{Waiting, early};
+use crate::layout::{self, Waiting, early};
 use crate::link::localized;
 use crate::ui::feed::{self, Announcement, Images, Reader};
 use crate::ui::home_updates::{self, Updates};
@@ -180,7 +180,7 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
         .and_then(|said| feed::announcement(&said, now()));
     let tags = answers.found::<Explore>(3).unwrap_or_default().trending_tags;
     let t = use_t("feed");
-    let line = [t.s("home-hero-presents-a", "RMH Studios"), " ", t.s("home-hero-presents-b", "Presents")].concat();
+    let lines = [t.s("home-hero-presents-a", "RMH Studios"), t.s("home-hero-presents-b", "Presents")];
     let user = use_user();
     let member = user.is_some();
     // After the four of everybody's and the two settings.
@@ -193,9 +193,8 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
     drawn(view! {
         <section data-slot="site-main-column" class="home-orbit">
             <h1 class="home-title" data-slot="home-title">
-                <span class="home-title__ink" data-ink=line.clone()>
-                    {line.clone()}
-                </span>
+                <span class="sr-only">{lines.join(" ")}</span>
+                <span class="home-title__art" aria-hidden="true" inner_html=title(&lines)></span>
             </h1>
             <div class="home-scroll">
                 {if early { view! { <Waiting height="19rem" /> }.into_any() } else { home_updates::card(updates).into_any() }}
@@ -232,6 +231,27 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
             {member.then(|| view! { <template data-feed-wait="caught">{feed::caught_up()}</template> })}
         </section>
     })
+}
+
+/// The title's lines, each as wide as the column and a letter at a time (`components/home/home-orbit.css` brings them out
+/// of one point). A script whose letters join (Arabic, Hindi) comes as one piece.
+fn title(lines: &[&str]) -> String {
+    use std::fmt::Write;
+    let mut out = String::new();
+    for (order, text) in lines.iter().enumerate() {
+        let joined = layout::joined(text);
+        let letters: Vec<String> =
+            if joined { vec![(*text).to_owned()] } else { text.chars().map(String::from).collect() };
+        let ems = layout::title_ems(text);
+        let _ =
+            write!(out, r#"<span class="home-title__line" style="--w:{ems:.2};--n:{};--l:{order}">"#, letters.len());
+        for (i, letter) in letters.iter().enumerate() {
+            let letter = if letter == " " { "&nbsp;".to_owned() } else { esc(letter) };
+            let _ = write!(out, r#"<span style="--i:{i}">{letter}</span>"#);
+        }
+        out.push_str("</span>");
+    }
+    out
 }
 
 /// The one line a signed-out reader gets for a composer.

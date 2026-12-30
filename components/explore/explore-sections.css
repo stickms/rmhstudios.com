@@ -4,16 +4,12 @@
    4:5 pool tiles (the releases row), each holding its art as a concentric square: tile 28, art 20 (the tile less its
    8px inset), the name under the art. The other hubs are Explore's rows on the ground, the posts are feed rows. No
    panels, no hairline boxes, no mono and no numbers. Static paints only; the row scrolls natively with an inline-end
-   fade, mirrored in Arabic. From 1024px the views are listed under "Explore" in the site's
-   sidebar. */
+   fade, mirrored in Arabic. */
 
 .xs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin-block: 16px 40px;
-}
-.xs-rail {
-  display: none;
 }
 .xs-body {
   position: relative;
@@ -226,54 +222,6 @@
 .xs-posts {
   display: grid;
   max-inline-size: 640px;
-}
-
-@media (min-width: 1024px) {
-  /* The rail: the hero's index again, under "Explore" in the site's sidebar (Sidebar.tsx's local slot), so the
-     sidebar is the one index beside the page (owner, 2026-12-06). It speaks the stem's language: words in the body face
-     with a dot at the column's end, filled where you are (the word turns ink as well, so the place is never the dot
-     alone). A hairline at its start hangs it from "Explore". No numbers (Meniscus has none). */
-  .site-sidebar__local .xs-rail {
-    display: block;
-    margin-block: 2px 6px;
-    margin-inline-start: 3px;
-    padding-inline-start: 9px;
-    border-inline-start: 1px solid var(--lq-rule);
-  }
-  .site-sidebar__local .xs-rail .xi-index {
-    display: block;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-family: var(--site-font-body);
-    font-size: 13.6px;
-  }
-  .site-sidebar__local .xs-rail .xi-index__row {
-    position: relative;
-    justify-content: flex-start;
-    min-block-size: 28px;
-    margin-inline-start: -8px;
-    padding-block: 4px;
-    padding-inline: 8px;
-    border-radius: var(--site-radius-pill);
-    background: none;
-    font-weight: 400;
-    line-height: 20px;
-    color: var(--site-text-muted);
-  }
-  /* A 44px target on a 28px row, inside the rail's column. */
-  .site-sidebar__local .xs-rail .xi-index__row::before {
-    inset: -8px 0;
-  }
-  .site-sidebar__local .xs-rail .xi-index__row:hover {
-    color: var(--site-text);
-  }
-  /* The view on screen: its word in the ink at 600 on the pool droplet, as the index marks the page you are on. */
-  .xs-rail li[data-current] .xi-index__row {
-    background: var(--lq-pool-2);
-    color: var(--site-text);
-    font-weight: 600;
-  }
 }
 
 .xs-art:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),

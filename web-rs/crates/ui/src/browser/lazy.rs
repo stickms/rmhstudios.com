@@ -292,6 +292,34 @@ pub fn tool_dev() -> Loaded<()> {
     Ok(())
 }
 
+/// Health, home, paper and recipe.
+#[wasm_split(tool_sums, fallible)]
+pub fn tool_sums() -> Loaded<()> {
+    super::toolbox::sums::attach();
+    Ok(())
+}
+
+/// The cleaner, the counters, codes and typing.
+#[wasm_split(tool_words, fallible)]
+pub fn tool_words() -> Loaded<()> {
+    super::toolbox::words::attach();
+    Ok(())
+}
+
+/// Tokens, JSON, User-Agent and one-time codes.
+#[wasm_split(tool_data, fallible)]
+pub fn tool_data() -> Loaded<()> {
+    super::toolbox::data::attach();
+    Ok(())
+}
+
+/// Colours and CSS.
+#[wasm_split(tool_colour, fallible)]
+pub fn tool_colour() -> Loaded<()> {
+    super::toolbox::colour::attach();
+    Ok(())
+}
+
 /// The credits' search and filters.
 #[wasm_split(credits, fallible)]
 pub fn credits() -> Loaded<()> {

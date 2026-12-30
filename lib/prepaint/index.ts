@@ -26,7 +26,6 @@ import { fontsStep } from './fonts';
 import { localeStep } from './locale';
 import { marginListsStep } from './margin-lists';
 import { mediaRevealStep } from './media-reveal';
-import { planetStep } from './planet';
 import { platformStep } from './platform';
 import { themeStep } from './theme';
 import type { PrepaintCtx } from './types';
@@ -49,7 +48,6 @@ export const PREPAINT_STEPS: ReadonlyArray<{ name: string; run: PrepaintStep; di
     { name: 'cookie-consent', run: cookieConsentStep, discord: false },
     // The margin's lists reserve the rows this device last saw (the Discord head has no margin).
     { name: 'margin-lists', run: marginListsStep, discord: false },
-    { name: 'planet', run: planetStep, discord: false },
   ];
 
 export function prepaint(ctx: PrepaintCtx): void {

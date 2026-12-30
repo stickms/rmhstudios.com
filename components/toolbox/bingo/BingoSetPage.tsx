@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { ReportDialog } from '@/components/moderation/ReportDialog';
 import { useSession } from '@/components/Providers';
-import { ToolboxSidebarTabs } from '@/components/toolbox/ToolboxSidebarTabs';
 import { FieldError } from '@/components/toolbox/ToolFrame';
 import { useArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
@@ -114,7 +113,6 @@ export function BingoSetPage({
       backLabel={t('bingo-all-sets', { defaultValue: 'All sets' })}
       headerRight={header}
     >
-      <ToolboxSidebarTabs current="bingo" />
       <div key={status} className={cn('bingo-room flex max-w-5xl flex-col gap-6 pt-2 pb-12', arrival)}>
         {children}
       </div>

@@ -20,6 +20,25 @@ import {
 } from '@/lib/toolbox/date-calc';
 import { average, formatDice, parseDice, range, roll } from '@/lib/toolbox/dice';
 import { salePrice, validateSale } from '@/lib/toolbox/discount';
+import { atbash, caesar, fromMorse, toMorse, toNato, vigenere } from '@/lib/toolbox/ciphers';
+import {
+  hslString,
+  oklchString,
+  parseAnyColor,
+  rgbString,
+  harmony,
+  HARMONIES,
+  shades,
+} from '@/lib/toolbox/color-tools';
+import { contrastRatio, formatRatio, parseColor, suggestForeground, toHex } from '@/lib/toolbox/contrast';
+import { borderRadius, boxShadow, flexCss, fluidClamp, gradient, type FlexOptions } from '@/lib/toolbox/css-gen';
+import { diffLines, splitLines, summarise, unifiedDiff } from '@/lib/toolbox/diff';
+import { bmi, bmiCategory, bmr, healthyRangeKg } from '@/lib/toolbox/health';
+import { affordability, rentVsBuy } from '@/lib/toolbox/home';
+import { aspectRatio, mmToPixels } from '@/lib/toolbox/paper';
+import { formatQuantity, parseQuantity } from '@/lib/toolbox/recipe';
+import { base32Decode, base32Encode } from '@/lib/toolbox/totp';
+import { typingResult } from '@/lib/toolbox/typing';
 import { formatIsoDuration, fromSeconds, parseIsoDuration, totalSeconds } from '@/lib/toolbox/duration';
 import { decode, detectEncoding, encode, ENCODINGS } from '@/lib/toolbox/encode';
 import { escapeText, ESCAPE_KINDS, unescapeText } from '@/lib/toolbox/escape';
@@ -834,6 +853,264 @@ function cases(): Record<string, unknown[]> {
     'best',
     (r: string) => maxSatisfying(against, r),
     ranges.map((r) => [r] as [string]),
+  );
+
+  add(
+    'health',
+    (kg: number, cm: number, age: number) => [
+      bmi(kg, cm),
+      ['underweight', 'normal', 'overweight', 'obese'].indexOf(bmiCategory(bmi(kg, cm))),
+      ...healthyRangeKg(cm),
+      bmr('male', kg, cm, age),
+      bmr('female', kg, cm, age),
+    ],
+    [
+      [70, 175, 30],
+      [50, 180, 15],
+      [130, 160, 80],
+      [56.6, 175, 40],
+    ],
+  );
+  add(
+    'afford',
+    (...v: number[]) => {
+      const r = affordability({
+        annualIncome: v[0]!,
+        monthlyDebts: v[1]!,
+        annualRatePercent: v[2]!,
+        years: v[3]!,
+        downPayment: v[4]!,
+        propertyTaxPercent: v[5]!,
+        insuranceMonthly: v[6]!,
+        frontPercent: 28,
+        backPercent: 36,
+      });
+      return [r.maxPayment, r.maxLoan, r.maxPrice, r.limitedBy === 'front'];
+    },
+    [
+      [120000, 400, 6.5, 30, 60000, 1.2, 150],
+      [50000, 2000, 6.5, 30, 0, 1.2, 150],
+      [90000, 0, 0, 15, 20000, 0, 0],
+    ],
+  );
+  add(
+    'rentbuy',
+    (...v: number[]) => {
+      const r = rentVsBuy({
+        price: v[0]!,
+        downPaymentPercent: v[1]!,
+        annualRatePercent: v[2]!,
+        loanYears: v[3]!,
+        propertyTaxPercent: v[4]!,
+        maintenancePercent: 1,
+        insuranceMonthly: v[5]!,
+        closingPercent: 3,
+        sellingPercent: 6,
+        appreciationPercent: v[6]!,
+        monthlyRent: v[7]!,
+        rentIncreasePercent: 3,
+        investReturnPercent: v[8]!,
+        horizonYears: v[9]!,
+      });
+      return [r.years.map((y) => [y.buyNetWorth, y.rentNetWorth]), r.breakEvenYear, r.monthlyOwnership];
+    },
+    [
+      [400000, 20, 6.5, 30, 1.2, 150, 3, 2200, 5, 10],
+      [300000, 100, 5, 10, 0, 0, 0, 3000, 0, 4],
+      [500000, 5, 7, 5, 2, 200, -1, 1500, 8, 8],
+    ],
+  );
+  add('ratio', (w: number, h: number) => aspectRatio(w, h), [
+    [1920, 1080],
+    [1366, 768],
+    [8, 10],
+    [1.5, 1],
+    [0, 3],
+    [1000, 1],
+    [215.9, 279.4],
+    [4096, 2160],
+  ]);
+  add('pixels', (mm: number, dpi: number) => mmToPixels(mm, dpi), [
+    [210, 300],
+    [215.9, 72],
+    [184.15, 96],
+  ]);
+  add(
+    'quantity',
+    (q: string) => {
+      const n = parseQuantity(q);
+      return n === null ? null : [n, ...[1, 1.5, 3, 0.25, 7 / 3, 12].map((f) => formatQuantity(n * f))];
+    },
+    ['1', '2.5', '1/2', '1 1/2', '3 1/0', '1/0', '½', '1½', '2 ¾', '1.5½', '½½', 'a', '1.', '.5', '', '100/3'].map(
+      (q) => [q] as [string],
+    ),
+  );
+  const ciphered = [
+    'SOS HELP',
+    'Hello, World! 123',
+    'straße  ça',
+    '',
+    '... --- ... / .... . .-.. .--.',
+    '·−   −···',
+    '-.-.   ...---...',
+    '.- / / -...',
+    '  / .',
+    'Zebra_9',
+  ];
+  add(
+    'ciphers',
+    (t: string) => [
+      toMorse(t),
+      toNato(t),
+      fromMorse(t),
+      caesar(t, 13),
+      caesar(t, -29),
+      atbash(t),
+      vigenere(t, 'Lemon 1'),
+      vigenere(t, 'Lemon', true),
+      vigenere(t, '123'),
+    ],
+    ciphered.map((t) => [t] as [string]),
+  );
+  const diffed = [
+    ['', ''],
+    ['a\nb\nc\n', 'a\nb\nc'],
+    ['', 'x\ny'],
+    ['x\ny', ''],
+    ['a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl', 'a\nB\nc\nd\ne\nf\ng\nh\ni\nj\nk\nL\nm'],
+    ['one  two\r\nThree\n\n  four', 'one two\nthree\nfour\nfive'],
+    ['a\nb\na\nb\nc', 'b\nc\na\nb\nb'],
+  ];
+  add(
+    'diff',
+    (a: string, b: string, spaces: boolean, fold: boolean) => {
+      const lines = diffLines(splitLines(a), splitLines(b), { ignoreWhitespace: spaces, ignoreCase: fold });
+      const sum = summarise(lines);
+      return [
+        lines.map((l) => [l.op, l.text, l.oldLine ?? null, l.newLine ?? null]),
+        [sum.added, sum.removed, sum.unchanged],
+        unifiedDiff(lines),
+      ];
+    },
+    diffed.flatMap(
+      ([a, b]) =>
+        [
+          [a!, b!, false, false],
+          [a!, b!, true, true],
+        ] as [string, string, boolean, boolean][],
+    ),
+  );
+  add(
+    'typing',
+    (t: string, typed: string, ms: number) => {
+      const r = typingResult(t, typed, ms);
+      return [r.errors, r.wpm, r.rawWpm, r.accuracy];
+    },
+    [
+      ['the quick fox', 'the quack', 12000],
+      ['abc', '', 0],
+      ['abc', 'abc', 0],
+    ],
+  );
+  add(
+    'base32',
+    (t: string) => {
+      const bytes = base32Decode(t);
+      return bytes ? [[...bytes], base32Encode(bytes)] : null;
+    },
+    ['JBSWY3DPEHPK3PXP', 'jbsw y3dp-ehpk=3pxp', 'MZXW6YQ', 'A', '1', '', ' = '].map((t) => [t] as [string]),
+  );
+  const colours = [
+    '#2563eb',
+    'fff',
+    '#abcd',
+    '#12345678',
+    'rgb(37 99 235)',
+    'rgba(10, 20, 30, 0.5)',
+    'rgb(100% 0% 50% / 20%)',
+    'rgb(300 -4 2.5)',
+    'hsl(221, 83%, 53%)',
+    'hsl(-40deg 50% 40%)',
+    'hsl(1 2 3)',
+    'oklch(55% 0.2 262)',
+    'oklch(0.7 0.1 30deg)',
+    '#222222',
+    '#ffffff',
+    '#777777',
+    '#000000',
+    'red',
+    '',
+  ];
+  add(
+    'colour',
+    (t: string) => {
+      const c = parseAnyColor(t);
+      if (!c) return null;
+      return [
+        parseColor(t) !== null,
+        toHex(c),
+        rgbString(c),
+        hslString(c),
+        oklchString(c),
+        shades(c).map((s) => toHex(s.rgb)),
+        HARMONIES.map((h) => harmony(c, h).map(toHex)),
+      ];
+    },
+    colours.map((t) => [t] as [string]),
+  );
+  add(
+    'contrast',
+    (a: string, b: string) => {
+      const [fg, bg] = [parseColor(a)!, parseColor(b)!];
+      const ratio = contrastRatio(fg, bg);
+      const near = suggestForeground(fg, bg, 4.5);
+      return [formatRatio(ratio), near ? toHex(near) : null];
+    },
+    [
+      ['#222222', '#ffffff'],
+      ['#777777', '#ffffff'],
+      ['#ff5c7a', '#ffffff'],
+      ['#2563eb', '#000000'],
+      ['#808080', '#808080'],
+      ['#ffff00', '#eeeeee'],
+    ],
+  );
+  const stops = [
+    { color: '#ff5c7a', position: 100 },
+    { color: '#2563eb', position: 0 },
+    { color: '#ffffff', position: 33.33 },
+  ];
+  add(
+    'css',
+    (x: number, opacity: number, angle: number, tl: number, br: number) => [
+      boxShadow([{ x, y: 8, blur: 24, spread: -2, color: '#000000', opacity, inset: x < 0 }]),
+      (['linear', 'radial', 'conic'] as const).map((k) => gradient(k, angle, stops)),
+      [
+        borderRadius({ topLeft: tl, topRight: tl, bottomRight: br, bottomLeft: br }, 'px'),
+        borderRadius({ topLeft: tl, topRight: br, bottomRight: tl, bottomLeft: br }, '%'),
+        borderRadius({ topLeft: tl, topRight: br, bottomRight: 0, bottomLeft: br }, 'px'),
+        borderRadius({ topLeft: 1, topRight: 2, bottomRight: tl, bottomLeft: br }, 'px'),
+      ],
+      [
+        fluidClamp({ minPx: tl, maxPx: br, minViewport: 320, maxViewport: 1280, rootPx: 16 }),
+        fluidClamp({ minPx: tl, maxPx: br, minViewport: 320, maxViewport: 320, rootPx: 16 }),
+      ],
+    ],
+    [
+      [0, 20, 135, 24, 4],
+      [-3, 100, 33.35, 4, 4],
+      [2.5, 0, 0, 16, 24],
+    ],
+  );
+  add(
+    'flex',
+    (direction: string, wrap: string, justify: string, align: string, gap: number) =>
+      flexCss({ direction, wrap, justify, align, gap } as FlexOptions),
+    [
+      ['row', 'nowrap', 'space-between', 'center', 8],
+      ['row', 'nowrap', 'flex-start', 'stretch', 0],
+      ['column', 'wrap', 'center', 'baseline', 2.5],
+    ],
   );
 
   out.status = HTTP_STATUS.map((s) => [s.code, s.name, s.meaning]);

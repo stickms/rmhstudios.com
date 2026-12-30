@@ -380,7 +380,7 @@ export function startPages(makePage) {
   said.setAttribute('role', 'status');
   said.setAttribute('aria-live', 'polite');
 
-  const stays = (node) => node === said;
+  const stays = (node) => node === said || node.dataset?.rmhStays !== undefined;
   /** The boxes of this page that were scrolled. Asking each where it stands would lay the page out. */
   let moved = new Set();
   /** Where they stand: taking a box out of the document forgets it. */
@@ -415,9 +415,11 @@ export function startPages(makePage) {
   function show(next) {
     page = next;
     moved = new Set((next.boxes ?? []).map(([el]) => el));
+    // First the old page, then the sheets: taking away what has the keyboard brings the page's styles up to date, and that
+    // would be the old page in the new one's. From its end: what follows a node that goes is styled again.
+    for (const node of [...body.childNodes].reverse()) if (!stays(node)) node.remove();
     putSheets(next.sheets);
     putSaid(next.said);
-    for (const node of [...body.childNodes]) if (!stays(node)) node.remove();
     body.prepend(...next.nodes);
     next.nodes = null;
     next.said = null;
@@ -508,11 +510,19 @@ export function startPages(makePage) {
     void move(url, replace ? 'replace' : 'push');
   }
 
+  /** Whoever draws the way from page to page (lib/planet/space) may take a moment to move this one out. */
+  function gone() {
+    const wait = [];
+    document.dispatchEvent(new CustomEvent('rmh:out', { detail: { wait } }));
+    return Promise.all(wait);
+  }
+
   async function move(url, how, back) {
     going?.abort();
     const mine = (going = new AbortController());
     const late = () => mine.signal.aborted;
     const name = plain(url);
+    document.dispatchEvent(new CustomEvent('rmh:go', { detail: { url: url.href, back: Boolean(back) } }));
     const early = ahead.get(name);
     ahead.clear();
     const asked = early && Date.now() - early.at < FRESH ? early : read(name, mine.signal);
@@ -521,7 +531,7 @@ export function startPages(makePage) {
     const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
 
     const place = async (next, to, partial) => {
-      const sheets = await readSheets(next);
+      const [sheets] = await Promise.all([readSheets(next), gone()]);
       if (late()) return false;
       leave();
       const id = back?.id ?? ++count;
@@ -594,15 +604,20 @@ export function startPages(makePage) {
   }
 
   /** The back button and its fellow: the page as it was left, or the page anew. */
-  function restore(id, url) {
+  async function restore(id, url) {
     going?.abort();
     going = null;
-    const at = kept.findIndex((one) => one.id === id && !one.realm.spoiled);
-    if (at < 0) {
+    const place = () => kept.findIndex((one) => one.id === id && !one.realm.spoiled);
+    if (place() < 0) {
       const old = kept.find((one) => one.id === id) ?? tops.get(id);
-      return void move(url, 'replace', { id, top: old?.top ?? 0, left: old?.left ?? 0 });
+      return move(url, 'replace', { id, top: old?.top ?? 0, left: old?.left ?? 0 });
     }
-    const [next] = kept.splice(at, 1);
+    const mine = (going = new AbortController());
+    document.dispatchEvent(new CustomEvent('rmh:go', { detail: { url: url.href, back: true } }));
+    await gone();
+    if (mine.signal.aborted) return;
+    going = null;
+    const [next] = kept.splice(place(), 1);
     leave();
     show(next);
     page.url = url.href;
@@ -639,12 +654,18 @@ export function startPages(makePage) {
         if (window.__rmhStay) return;
         const url = new URL(location.href);
         const id = event.state?.rmhPage;
+        // Back at this page while it was on its way out: it comes in again.
+        if (id === page.id && going) {
+          going.abort();
+          going = null;
+          return void document.dispatchEvent(new CustomEvent('rmh:page'));
+        }
         // A place on this page, or a step the page made itself.
         if (id === page.id || (id === undefined && url.pathname === new URL(page.url).pathname)) return;
         event.stopImmediatePropagation();
         tops.set(page.id, { top: scrollY, left: scrollX });
         if (id === undefined) return void move(url, 'replace');
-        restore(id, url);
+        void restore(id, url);
       },
       true,
     );

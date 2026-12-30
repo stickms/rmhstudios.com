@@ -97,7 +97,7 @@ fn view(communities: Vec<Community>, searched: bool) -> impl IntoView {
         <div data-slot="site-main-column" class="cm-page w-full min-w-0 pb-dock">
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <header data-slot="page-header" class="cm-head">
-                <h1 class="cm-title">{site.s("communities-title", "Communities")}</h1>
+                <h1 class="cm-title" style=crate::layout::poster(site.s("communities-title", "Communities"))>{site.s("communities-title", "Communities")}</h1>
                 <PageTabs
                     label=site.s("communities-sections", "Community sections")
                     tabs=tabs.into_iter().collect()

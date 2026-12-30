@@ -1,15 +1,15 @@
 /* The site shell: the frame every page of the site is in (docs/design/navigation.md, docs/design/sets.md).
 
    Markup and CSS grid only: it is complete with scripting off, and no hook decides a column. Logical properties
-   throughout, so the sidebar and the planet are on the inline-start side in RTL locales. The shared materials
+   throughout, so the sidebar and the globe are on the inline-start side in RTL locales. The shared materials
    (pool, pearl, droplet, --lq-*) are components/ui/liquid.css; this file places them.
 
    PHONE (< 1024px): one column with 16px gutters. A 56px bar at the top of the page (brand, search, inbox, account)
-   that scrolls away with it, so nothing is fixed at the top edge. The planet's moon (globe-nav.css) floats
+   that scrolls away with it, so nothing is fixed at the top edge. The small globe (globe-nav.css) floats
    bottom-centre, and the page's bottom padding clears it, the safe area and Safari's toolbar.
 
-   DESKTOP (>= 1024px): no top bar and no panel. The planet's limb rises along the window's start edge (globe-nav.css) and
-   the places stand on it, grouped by kind (THE LIMB, below), with its moon under them.
+   DESKTOP (>= 1024px): no top bar and no panel. The globe stands at the window's start edge (globe-nav.css) with the
+   places' names on its curve (THE NAMES, below).
 
    ONE FRAME FOR EVERY PAGE (owner, 2026-12-08: "make sure the content is always centered", "all the main pages have
    that same width"). The frame is three tracks with EQUAL FLANKS: the sidebar, the reading column, and an end track exactly
@@ -48,7 +48,7 @@
   display: block;
 }
 
-/* The bottom padding clears the planet's moon (72px, 14px off the edge) with 44px of air and the safe-area inset, so
+/* The bottom padding clears the small globe (72px, 14px off the edge) with 44px of air and the safe-area inset, so
    nothing is ever under it at rest. No `--vv-follow` here: its percentage is of the window's height only on a fixed box,
    and of the column's width in a padding, which took the whole foot away on iOS. */
 .site-main {
@@ -155,7 +155,7 @@
   padding-inline: 5px;
 }
 
-/* ── The account control (bar, margin, and the stem between 1024 and 1279) ──────────────────────────────────────── */
+/* ── The account control (bar, margin, and the sidebar between 1024 and 1279) ──────────────────────────────────────── */
 
 /* The doubled class: the base sheet rounds every raw button to the control radius with
    `:where(.vibe-app) :is(button, …)` at (0,1,1), which a single class loses to; the avatar is a circle. */
@@ -185,7 +185,7 @@
     --shell-gap: 24px;
     --frame-start: 16px;
     display: grid;
-    /* The end track matches the stem, so the column is centred, unless that would leave the column under 520px: then
+    /* The end track matches the sidebar, so the column is centred, unless that would leave the column under 520px: then
        the end track gives way first (only a 1024px window with a classic scrollbar, by 2px). */
     grid-template-columns:
       var(--shell-nav) minmax(0, 1fr)
@@ -213,14 +213,8 @@
   }
 
   /* THE SIDEBAR. The grid cell; the inner box is what stays in view, 16px off the top edge (iOS edge contract) and one
-     window tall less 32px. It never scrolls: the places give way to the moon (owner, 2026-11-12). It takes no pointer of its
-     own, since the moon (globe-nav.css) is under its foot. */
+     window tall less 32px. It never scrolls: the names are on the globe, however many (owner, 2026-11-12). */
   .site-sidebar__inner {
-    /* What lib/planet/stem.ts fits the rows by: a place, the room over a group, a group's name, the moon and its air. */
-    --stem-row: 36px;
-    --stem-break: 14px;
-    --stem-name: 22px;
-    --stem-moon: 152px;
     --brand-block: 64px;
     position: sticky;
     inset-block-start: 16px;
@@ -231,15 +225,6 @@
   }
   .site-sidebar__inner > * {
     pointer-events: auto;
-  }
-  /* While the planet is out the places are over the night, each name on its own drop: out with it and home with it
-     (lib/planet/planet.ts, `place`; owner, 2026-12-30: "labels on the left pop in after the animation instead of actually
-     following the orbs"). The marks are the ones in orbit until then. */
-  [data-planet-out] .site-sidebar__inner {
-    z-index: calc(var(--z-hub-orb-open) + 1);
-  }
-  [data-planet-out] .site-sidebar__link > svg {
-    opacity: 0;
   }
   /* On Explore's sky, and while its dusk stands over a page (lib/orbit-dusk.ts), the words take the sky's ink. */
   .site-shell[data-dusk] .site-sidebar__inner,
@@ -261,11 +246,11 @@
   }
 }
 
-/* The three-column frame, centred. Its width is the sum of its tracks, so `--frame-start` (the stem's distance from
+/* The three-column frame, centred. Its width is the sum of its tracks, so `--frame-start` (the sidebar's distance from
    the window's edge, which the globe's opening move is computed from) is what the window leaves on either side.
-   `100vw` counts a classic scrollbar (Windows, Linux), which puts this half a scrollbar past the stem's real start. That
+   `100vw` counts a classic scrollbar (Windows, Linux), which puts this half a scrollbar past the sidebar's real start. That
    is left as it is on purpose: the opening move (globe-nav.css `--globe-shift`) is `50vw` less this, so the two halves
-   cancel and the open globe lands on the centre of the visible page. The docked ball is placed in the stem's cell and
+   cancel and the open globe lands on the centre of the visible page. The docked ball is placed in the sidebar's cell and
    does not read it. Every page has this frame: <NoMargin /> only leaves the end track empty, and `wide` changes
    nothing. */
 @media (min-width: 1280px) {
@@ -334,7 +319,7 @@
   .site-sidebar__brand-name {
     display: none;
   }
-  /* The mark stands clear of the limb, which is closer to it here. */
+  /* The mark stands clear of the globe, which is closer to it here. */
   .site-sidebar__brand {
     padding-inline-start: 18px;
   }
@@ -347,118 +332,75 @@
     display: none;
   }
 }
-/* THE LIMB. Every line of the lists starts where the planet ends: a float as tall as the sidebar holds the planet's circle
-   (globe-nav.css has its size and place), and text flows round a float's shape. So the places stand on the curve in the
-   server's HTML, whatever hangs between them, and lib/planet moves them from there. The boxes between the float and the
-   links are plain blocks: one that clips or lays out its children would stand clear of the float's whole box instead. */
-.site-sidebar__sections::before {
-  content: '';
-  float: inline-start;
-  inline-size: calc(var(--planet-reach) + 2px);
-  block-size: calc(100dvh - 32px - var(--brand-block));
-  shape-outside: circle(
-    var(--planet-r) at calc(var(--planet-reach) - var(--planet-r)) calc(var(--planet-y) - 16px - var(--brand-block))
-  );
-}
-[dir='rtl'] .site-sidebar__sections::before {
-  shape-outside: circle(
-    var(--planet-r) at calc(var(--planet-r) + 2px) calc(var(--planet-y) - 16px - var(--brand-block))
-  );
-}
+/* THE NAMES stand on the globe (globe-nav.css has its size and place): each is as far down it as `--y` says, in the globe's
+   own radius, and as large as `--s`. The server writes both (lib/planet/globe/lay.ts and its twin in Rust), so they are on
+   the curve without the script, and lib/planet moves them on the compositor. */
 .site-sidebar__list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .site-sidebar__list > li {
-  line-height: 0;
-}
-/* A place: its icon on a drop, its word beside it. The pointer pulls it and its parts by their own `translate` and `scale`
-   (lib/planet/planet.ts, `place`). The place on screen is a bigger drop in the signal with its word in the ink at 650, so colour
-   is never alone. */
-.site-shell .site-sidebar .site-sidebar__link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 15px;
-  block-size: var(--stem-row, 36px);
-  max-inline-size: 190px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--site-radius);
-  background: none;
-  color: var(--site-text-muted);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 20px;
-  text-decoration: none;
-  vertical-align: top;
-  white-space: nowrap;
-  transition: color 160ms var(--ease-orbit);
-}
-.site-sidebar__link > svg {
-  position: relative;
-  flex: none;
-  box-sizing: content-box;
-  inline-size: 18px;
-  block-size: 18px;
-  padding: 1px;
-  color: var(--planet-on);
-  stroke-width: 1.6;
-}
-/* The drop itself, where no canvas draws it. */
-.site-sidebar__link::before {
-  content: '';
   position: absolute;
-  inset-block-start: calc(50% - var(--drop, 14.5px));
-  inset-inline-start: calc(10px - var(--drop, 14.5px));
-  inline-size: calc(2 * var(--drop, 14.5px));
-  block-size: calc(2 * var(--drop, 14.5px));
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--planet-ink);
-}
-[data-planet-wet] .site-sidebar__link::before {
-  visibility: hidden;
-}
-.site-shell .site-sidebar .site-sidebar__link:is(:hover, :focus-visible, [aria-expanded='true']) {
-  color: var(--site-text);
-}
-.site-shell .site-sidebar .site-sidebar__link[aria-current='page'] {
-  --drop: 21px;
-  gap: 21px;
-  margin-inline-start: 8px;
-  color: var(--site-text);
-  font-weight: 650;
-}
-.site-sidebar__link[aria-current='page']::before {
-  background: var(--site-accent);
-}
-.site-sidebar__link[aria-current='page'] > svg {
-  color: var(--site-accent-fg);
-  stroke-width: 1.8;
-  scale: 1.12;
-}
-.site-shell .site-sidebar .site-sidebar__link:focus-visible {
-  outline: none;
-}
-.site-sidebar__link:focus-visible > .site-sidebar__label {
-  outline: 2px solid var(--site-text);
-  outline-offset: 4px;
-  border-radius: var(--site-radius-sm);
-}
-.site-sidebar__label {
-  min-inline-size: 0;
-  max-inline-size: 136px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  inset-inline-start: calc(max(28px, var(--globe-x) - 0.42 * var(--globe-r)) - var(--frame-start));
+  inset-block-start: calc(var(--globe-y) - 16px);
+  block-size: 1.25em;
+  margin-block-start: -0.625em;
+  font-size: calc(var(--globe-r) * 0.1);
+  line-height: 1.25;
   transform-origin: 0 50%;
+  transform: translateY(calc(var(--y, 0) * var(--globe-r))) scale(var(--s, 1));
+  transition: transform 0.62s var(--spring-names, ease-out);
 }
-[dir='rtl'] .site-sidebar__label {
+[dir='rtl'] .site-sidebar__list > li {
   transform-origin: 100% 50%;
 }
+/* Under a hand they keep up with it. */
+[data-hand] .site-sidebar__list > li {
+  transition: transform 0.13s ease-out;
+}
+.site-shell .site-sidebar .site-sidebar__link {
+  display: flex;
+  align-items: center;
+  block-size: 1.25em;
+  padding: 0;
+  border: 0;
+  border-radius: var(--site-radius-sm);
+  background: none;
+  color: var(--site-text);
+  font-size: inherit;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* The row is the target, as far as the globe goes. */
+.site-sidebar__link::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -0.6em -1.6em;
+}
+.site-shell .site-sidebar .site-sidebar__link[aria-current='page'] {
+  font-weight: 700;
+}
+.site-shell .site-sidebar .site-sidebar__link:focus-visible {
+  outline: 2.5px solid var(--site-text);
+  outline-offset: 0.1em;
+}
 .site-sidebar__count {
-  margin-inline-start: -4px;
+  margin-inline-start: 0.4em;
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
+/* A group the viewer named (Settings → Layout): its name over its places. */
+.site-sidebar__group-name {
+  display: block;
+  font-size: 0.42em;
+  font-weight: 650;
+  line-height: 3;
+  white-space: nowrap;
 }
 /* The brand's rosette turns a petal's width under the pointer, on a spring. */
 .lq-brand .lq-mark::before {
@@ -471,75 +413,6 @@
 html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   transition: none;
   rotate: none;
-}
-/* A group the viewer named (Settings → Layout): its name over its places. */
-.site-sidebar__group-name {
-  display: inline-block;
-  max-inline-size: 150px;
-  overflow: hidden;
-  padding-block: 4px 2px;
-  padding-inline-start: 34px;
-  color: var(--site-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  vertical-align: top;
-  white-space: nowrap;
-}
-/* A group of places starts on a breath of empty limb. */
-.site-sidebar__list > li[data-break] {
-  padding-block-start: var(--stem-break);
-}
-/* FITTING THE LISTS TO THE WINDOW. lib/planet/stem.ts picks what shows: Feed and the place on screen always, with that
-   page's index under it, then the others in order, so they give way from the last one up into "More" (owner, 2026-12-27). A
-   place that gives way closes to nothing. Without the script the rows past the window's foot are simply below it. */
-.site-sidebar__list > li[data-yield] {
-  block-size: 0;
-  padding-block: 0;
-  overflow: hidden;
-  visibility: hidden;
-}
-/* A page's index taller than Feed and its own place leave room for: it scrolls in place, with no scrollbar (owner,
-   2026-11-12), and fades at an end that has more past it. */
-.site-sidebar__local[data-capped] {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  mask-image: linear-gradient(transparent, black var(--fade-start, 0px) calc(100% - var(--fade-end, 0px)), transparent);
-}
-.site-sidebar__local[data-above] {
-  --fade-start: 20px;
-}
-.site-sidebar__local[data-below] {
-  --fade-end: 20px;
-}
-/* "More" (StemMore.tsx) is a button drawn as a place: its row is its target. */
-.site-shell .site-sidebar .site-sidebar__overflow > button {
-  inline-size: auto;
-  font-family: inherit;
-  cursor: pointer;
-}
-.site-shell .site-sidebar .site-sidebar__overflow > button::after {
-  content: none;
-}
-/* A short window: everything closer together, so the thirteen places still stand over the moon at 720px. */
-@media (min-width: 1024px) and (max-height: 760px) {
-  .site-sidebar__inner {
-    --stem-row: 32px;
-    --stem-break: 10px;
-    --stem-moon: 110px;
-    --brand-block: 56px;
-  }
-}
-
-/* Rows touch, so on a fine pointer the 36px row (32 on a short window) is its whole pitch, over WCAG 2.5.8's 24px; that
-   is design.md section 1's desktop-pointer exception. A touch screen wide enough for the stem (a tablet held
-   landscape) gets 44px rows. */
-@media (min-width: 1024px) and (pointer: coarse) {
-  .site-sidebar__inner {
-    --stem-row: 44px;
-  }
 }
 
 /* ── The margin ─────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -556,7 +429,7 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
     --margin-row: 44px;
   }
 }
-/* It sticks 16px off the window's top, as the stem does, and the body 16px off its foot (iOS edge contract). */
+/* It sticks 16px off the window's top, as the sidebar does, and the body 16px off its foot (iOS edge contract). */
 .site-margin__pin {
   position: sticky;
   inset-block-start: 16px;
@@ -604,7 +477,7 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   min-inline-size: 0;
   margin: 0;
 }
-/* The margin is as wide as the stem, so a long placeholder (or query) ends in an ellipsis rather than cut mid-letter. */
+/* The margin is as wide as the sidebar, so a long placeholder (or query) ends in an ellipsis rather than cut mid-letter. */
 .site-shell .site-margin__search .lq-capsule__field {
   text-overflow: ellipsis;
 }
@@ -932,113 +805,11 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 .site-shell .rf-article .spine-station:first-child {
   margin-block-start: 0;
 }
-/* ── A page's own index under its section's word (Explore's sections, sidebar-slot.tsx) ───────────────────────────── */
-
-/* Keyed on the page's marker (`SidebarLocalRoom`, in the server's HTML), not on the portal's contents, which arrive
-   after hydration: the slot is as tall as the index will be (8px and a 28px row per hub: the rail's 2px and 6px margins, and each row's 20px line and 4px padding top and bottom), so the
-   words are where they stay from the first paint. */
-@media (min-width: 1024px) {
-  .site-sidebar__local {
-    display: flow-root;
-  }
-  .site-shell:has([data-shell-sidebar-local='1']) .site-sidebar__local {
-    min-block-size: 36px;
-  }
-  .site-shell:has([data-shell-sidebar-local='2']) .site-sidebar__local {
-    min-block-size: 64px;
-  }
-  .site-shell:has([data-shell-sidebar-local='3']) .site-sidebar__local {
-    min-block-size: 92px;
-  }
-  .site-shell:has([data-shell-sidebar-local='4']) .site-sidebar__local {
-    min-block-size: 120px;
-  }
-  .site-shell:has([data-shell-sidebar-local='5']) .site-sidebar__local {
-    min-block-size: 148px;
-  }
-  .site-shell:has([data-shell-sidebar-local='6']) .site-sidebar__local {
-    min-block-size: 176px;
-  }
-  .site-shell:has([data-shell-sidebar-local='7']) .site-sidebar__local {
-    min-block-size: 204px;
-  }
-  .site-shell:has([data-shell-sidebar-local='8']) .site-sidebar__local {
-    min-block-size: 232px;
-  }
-  .site-shell:has([data-shell-sidebar-local='9']) .site-sidebar__local {
-    min-block-size: 260px;
-  }
-}
-/* A place's own short list under its row (the Toolbox's pinned tools, ToolboxSidebarTabs.tsx), in the same language as
-   Explore's index there (explore-sections.css, "The rail"): body-face words on a hairline hung from the place, the one
-   on screen in the ink at 600 on the pool droplet. A 44px target on each 28px row. */
-@media (min-width: 1024px) {
-  .site-sidebar__sub {
-    margin-block: 2px 6px;
-    margin-inline-start: 3px;
-    padding: 0;
-    padding-inline-start: 9px;
-    border-inline-start: 1px solid var(--lq-rule);
-    list-style: none;
-  }
-  .site-sidebar__sub-link {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-block-size: 28px;
-    margin-inline-start: -8px;
-    padding-block: 4px;
-    padding-inline: 8px;
-    border-radius: var(--site-radius-pill);
-    color: var(--site-text-muted);
-    font-size: 13.6px;
-    line-height: 20px;
-    text-decoration: none;
-  }
-  .site-sidebar__sub-link > span {
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .site-sidebar__sub-link > svg {
-    flex: none;
-    inline-size: 14px;
-    block-size: 14px;
-  }
-  .site-sidebar__sub-link::before {
-    content: '';
-    position: absolute;
-    inset: -8px 0;
-  }
-  .site-sidebar__sub-link:hover {
-    color: var(--site-text);
-  }
-  .site-sidebar__sub-link[aria-current='page'] {
-    background: var(--lq-pool-2);
-    color: var(--site-text);
-    font-weight: 600;
-  }
-  .site-sidebar__sub-link:focus-visible {
-    outline-offset: -2px;
-  }
-}
-/* Without `:has()`: the same room, read from the shell, where the marker writes its row count once the page has
-   hydrated (`SidebarLocalRoom`). */
-@supports not selector(:has(a)) {
-  @media (min-width: 1024px) {
-    .site-shell[data-sidebar-local-rows] .site-sidebar__local {
-      min-block-size: calc(8px + var(--sidebar-local-rows, 0) * 28px);
-    }
-  }
-}
-
-/* A page that renders <NoGlobe /> (components/shell/NoGlobe.tsx), a chat, has no planet on a phone: its column
-   runs to the bottom of the window and ends in its message field. The moon, the veil, the pins and the bar all live
+/* A page that renders <NoGlobe /> (components/shell/NoGlobe.tsx), a chat, has no globe on a phone: its column
+   runs to the bottom of the window and ends in its message field. The globe, the pins and the bar all live
    in .globe-nav, so they all go; `.site-main` keeps only the safe-area inset and 12px, and nothing floats lifted over a
-   moon that is not there. conversation.css subtracts the same padding. */
-/* The cookie notice and any bottom-centre notice ride above the moon (`--globe-dish-clear`, globe-nav.css), less the edge
+   globe that is not there. conversation.css subtracts the same padding. */
+/* The cookie notice and any bottom-centre notice ride above the globe (`--globe-dish-clear`, globe-nav.css), less the edge
    offset each already carries. The write button's lane is beside it, level with its middle. */
 @media (max-width: 1023.98px) {
   .site-shell:has([data-floating='hub']) {
@@ -1067,7 +838,7 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   }
 }
 
-/* The cookie notice and mini-player ride above the moon (comfort-suite.css, data-floating='hub'). It is
+/* The cookie notice and mini-player ride above the globe (comfort-suite.css, data-floating='hub'). It is
    not displayed from 1024px, so the lift would only leave a gap there. Unlayered, so it outranks that rule. */
 @media (min-width: 1024px) {
   .site-shell:has([data-floating='hub']) {

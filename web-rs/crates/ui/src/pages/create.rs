@@ -278,7 +278,7 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         <div data-slot="site-main-column" class="cr-page w-full min-w-0 pb-dock">
             <span hidden data-shell-margin="off" data-shell-wide=""></span>
             <header data-slot="page-header" class="cr-head">
-                <h1 class="cr-title">{use_t("feed").s("create", "Create")}</h1>
+                <h1 class="cr-title" style=crate::layout::poster(use_t("feed").s("create", "Create"))>{use_t("feed").s("create", "Create")}</h1>
             </header>
             {studio_tabs("/create")}
             <div class="cr-body">

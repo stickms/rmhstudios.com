@@ -56,15 +56,14 @@ export const SANCTIONED: Record<string, string> = {
   'ui-dialog-presence': 'no-op presence animation so Radix keeps a Dialog mounted through its exit transition',
 
   // --- feature pages (site tier) ----------------------------------------------------------------
-  'home-ink':
-    "Home's title card: the line is written once in ink on arrival, a mask sliding over one line of text for 1.4s; a transition cannot start a server-rendered element from a hidden state on first paint. Off under Still (components/home/home-orbit.css)",
-  'home-ink-rtl': 'home-ink from the right, for a right-to-left page (components/home/home-orbit.css)',
-  'home-glint':
-    "Home's title card: a light runs once along the line after it is written. Off under Still (components/home/home-orbit.css)",
-  'home-rod':
-    "Home's arrival: the rod the page unrolls from draws itself under the title and runs down the page once, 1.5s, transform and opacity. Off under Still (components/home/home-orbit.css)",
+  'home-out':
+    "Home's title: each letter comes out of the point the space behind the page opens from, once on arrival, translate and scale; a transition cannot start a server-rendered element from a hidden state on first paint. Off under Still (components/home/home-orbit.css)",
+  'home-round':
+    "Home's title: the letter's turn round the globe on that way, once, transform only. Off under Still (components/home/home-orbit.css)",
+  'home-point':
+    "Home's title: the point itself flares as the letters leave it, once, transform and opacity. Off under Still (components/home/home-orbit.css)",
   'home-unroll':
-    "Home's arrival: the updates and the first posts swing down from their top edges one after another as the rod passes, 720ms each, once, transform and opacity. Off under Still (components/home/home-orbit.css)",
+    "Home's arrival: the updates and the first posts swing down from their top edges one after another under the title, 720ms each, once, transform and opacity. Off under Still (components/home/home-orbit.css)",
   'home-wait':
     "Home's loading rows stay unseen for 260ms, so a page that has its posts at once never shows them (components/home/home-orbit.css)",
   'xn-shove':

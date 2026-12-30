@@ -1,84 +1,80 @@
-/* Home (owner, 2026-12-29): the studio's title card, then the updates and the feed, which unroll under it like a scroll.
+/* Home (owner, 2026-12-29 and 2026-12-30): the studio's name as large as the column, then the updates and the feed.
    Loaded with Home's own route chunk only.
+
+   THE BIRTH (docs/design/epoch.md). A visit that begins here begins with one point of light in the middle of the title.
+   The space behind every page opens out of it (web-rs/crates/ui/sheets/ground.css), and so do the title's letters, each
+   round its own arc, and then the page unrolls under them.
 
    References (docs/design-sources.md SR1; ideas only, SR2):
    - Monument (https://monument.tv, Awwwards SOTD): a production company's name set as a film's opening title.
    - Danik Bartolini (https://www.danikbartolini.com, Awwwards): one line of type carries the first screen by itself.
    - FORMAT by Obys (https://format.obys.agency, Awwwards SOTD): the page itself is an object, and its shape is the motion.
-   Here: a title written in ink, whose rule then becomes the rod the page unrolls from.
 
    Tokens only. The title is set as every other heading is (owner, 2026-12-29), in the reader's own face.
 
-   Cost: everything below runs once, on arrival. The rod and the unrolling are transform and opacity, on the compositor;
-   the ink is a mask over one line of text, painted for 1.4s. At rest there is no animation, no mask and no layer. Under
-   Still the page is simply there. */
+   Cost: everything below runs once, on arrival, in transform and opacity, on the compositor. At rest there is no
+   animation and no layer. Under Still the page is simply there. */
 
 .home-orbit {
   --home-gap: 20px;
 }
 
-/* ── The title card ─────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── The title ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
 .home-title {
   position: relative;
   container-type: inline-size;
   margin: 0;
   color: var(--site-text);
-  text-align: center;
 }
-.home-title__ink {
-  position: relative;
-  display: inline-block;
-  padding: 0.18em 0.06em 0.26em;
+.home-title__art {
+  display: block;
+  padding-block: 6px 22px;
   font-family: var(--site-font-display);
-  font-size: min(8.6cqi, 56px);
-  font-weight: 620;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
+  font-weight: 640;
+  line-height: 0.9;
+}
+/* As large as makes the line fill the column: `--w` is its width in ems, a little over, and the letters share the rest. */
+.home-title__line {
+  display: flex;
+  justify-content: space-between;
+  font-size: min(100cqi / var(--w), 27cqi, 25dvh);
   white-space: nowrap;
-  animation: home-ink 1.4s ease backwards;
+  /* Each letter is a box, and only scripts that run this way are taken apart: "RMH Studios" on an Arabic page too. */
+  direction: ltr;
 }
-[dir='rtl'] .home-title__ink {
-  animation-name: home-ink-rtl;
+/* A word too short to fill it, or in one piece, stands in the middle. */
+.home-title__line:not(:has(> :nth-child(5))) {
+  justify-content: center;
+  line-height: 1.2;
 }
-/* A light that runs along the wet ink once it is written. */
-.home-title__ink::after {
-  content: attr(data-ink) / '';
-  position: absolute;
-  inset: 0;
-  padding: inherit;
-  color: transparent;
-  background: linear-gradient(105deg, transparent 42%, var(--site-accent) 50%, transparent 58%) 100% 0 / 300% 100%
-    no-repeat;
-  background-clip: text;
-  pointer-events: none;
-  animation: home-glint 1.6s 1.15s var(--ease-orbit) backwards;
+/* Out of the point in the title's middle: --x and --y are the way there from the letter's own place. */
+.home-title__line > span {
+  --x: calc((0.5 - (var(--i) + 0.5) / var(--n)) * 100cqi);
+  --y: calc((0.5 - var(--l)) * 0.9em);
+  --late: calc(var(--l) * 110ms + var(--i) * 26ms);
+  animation:
+    home-out 1.15s var(--late) var(--home-spring) backwards,
+    home-round 1.15s var(--late) var(--ease-smooth) backwards;
+  --home-spring: var(--ease-out-expo);
 }
-
-/* ── The scroll ─────────────────────────────────────────────────────────────────────────────────────────────── */
-
-.home-scroll {
-  position: relative;
-}
-/* The rod: drawn as the title's rule, then it runs down the page ahead of what it lets out, thinner as it goes. */
-.home-scroll::before {
+/* The point itself: it flares as they leave it. */
+.home-title::before {
   content: '';
   position: absolute;
-  z-index: 3;
-  inset: -7px -10px auto;
-  block-size: 14px;
-  border-radius: var(--site-radius-pill);
-  background: linear-gradient(
-    color-mix(in oklab, var(--site-text) 34%, var(--site-surface)),
-    color-mix(in oklab, var(--site-surface) 70%, white) 28%,
-    var(--site-surface) 55%,
-    color-mix(in oklab, var(--site-text) 46%, var(--site-surface))
-  );
-  box-shadow: 0 10px 22px rgb(0 0 0 / 0.28);
+  inset: calc(50% - 90px) auto auto calc(50% - 90px);
+  inline-size: 180px;
+  block-size: 180px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: radial-gradient(var(--ground-lit, var(--site-accent)) 8%, transparent 68%);
   opacity: 0;
   pointer-events: none;
-  animation: home-rod 1.4s backwards;
+  animation: home-point 1.1s ease-out;
 }
+
+/* ── The page under it ─────────────────────────────────────────────────────────────────────────────────────── */
+
 /* Each sheet hangs from its top edge and swings flat as the rod passes it. */
 .home-scroll > .home-updates,
 .home-scroll > .home-notice,
@@ -86,7 +82,7 @@
 .home-feed .home-composer,
 .home-scroll .home-feed .lq-stream > :nth-child(n) {
   transform-origin: 50% 0;
-  animation: home-unroll 720ms calc(130ms + var(--sheet, 0) * 105ms) var(--ease-orbit) backwards;
+  animation: home-unroll 720ms calc(260ms + var(--sheet, 0) * 90ms) var(--ease-orbit) backwards;
 }
 .home-feed__head {
   --sheet: 1;
@@ -139,7 +135,7 @@
   line-height: 1.1;
   letter-spacing: -0.028em;
 }
-:is(:lang(ar), :lang(ur), :lang(fa)) :is(.home-h2, .home-title__ink) {
+:is(:lang(ar), :lang(ur), :lang(fa)) :is(.home-h2, .home-title__art) {
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -233,57 +229,27 @@ html[data-resume-off] .home-resume {
 
 /* ── Motion ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-@keyframes home-ink {
-  from,
-  to {
-    mask: linear-gradient(105deg, black 46%, transparent 52%) no-repeat;
-    mask-size: 220% 100%;
-  }
+@keyframes home-out {
   from {
-    mask-position: 100% 0;
-  }
-  to {
-    mask-position: 0 0;
+    translate: var(--x) var(--y);
+    scale: 0.02;
   }
 }
-@keyframes home-ink-rtl {
-  from,
-  to {
-    mask: linear-gradient(-105deg, black 46%, transparent 52%) no-repeat;
-    mask-size: 220% 100%;
-  }
+/* Round the globe on the way: edge on at first, and turned to the reader as it lands. */
+@keyframes home-round {
   from {
-    mask-position: 0 0;
-  }
-  to {
-    mask-position: 100% 0;
+    transform: perspective(700px) rotateY(calc((var(--i) + 0.5 - var(--n) / 2) * -30deg))
+      rotate(calc((var(--l) - 0.5) * -90deg));
   }
 }
-@keyframes home-glint {
-  to {
-    background-position: 0 0;
-  }
-}
-@keyframes home-rod {
-  0% {
-    opacity: 0;
-    transform: scale(0, 0.14);
-  }
-  9% {
-    opacity: 1;
-    transform: scale(1, 0.14);
-    animation-timing-function: ease-in;
-  }
-  15% {
-    transform: none;
-    animation-timing-function: ease-out;
-  }
-  88% {
+@keyframes home-point {
+  from {
+    transform: scale(0.05);
     opacity: 1;
   }
-  100% {
+  to {
+    transform: scale(5);
     opacity: 0;
-    transform: translateY(96vh) scaleY(0.3);
   }
 }
 @keyframes home-unroll {

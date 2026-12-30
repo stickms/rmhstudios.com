@@ -114,6 +114,11 @@
     block-size: calc(100dvh - 32px);
     z-index: 2;
     pointer-events: none;
+    /* It is measured from the page, so it comes a moment after it. */
+    transition: opacity 0.3s;
+    @starting-style {
+      opacity: 0;
+    }
   }
   .altimeter__track {
     position: absolute;

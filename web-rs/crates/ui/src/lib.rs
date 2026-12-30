@@ -16,6 +16,7 @@ pub mod avatar;
 pub mod browser;
 pub mod calc;
 pub mod dates;
+pub mod fibres;
 pub mod ground;
 pub mod i18n;
 #[rustfmt::skip] // generated

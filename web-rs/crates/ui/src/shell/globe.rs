@@ -1,10 +1,11 @@
 //! The planet the site is navigated by, as plain markup (`components/shell/GlobeNav.tsx`, `GlobeBar.tsx`;
-//! docs/design/navigation.md): the still body, the moon that opens it (all a phone has at rest), every place as a link in
-//! orbit, and the account's bar. `lib/planet` moves it, on pages that load no other script too, and owns every
-//! attribute it writes. Where no script runs at all the moon is a link to the page of sections.
+//! docs/design/navigation.md): the still ball, the button on it (all a phone has at rest), every place as a name on its
+//! curve, and the account's bar. `lib/planet` moves it, on pages that load no other script too, and owns every
+//! attribute it writes. Where no script runs at all the small globe is a link to the page of sections.
 
 use leptos::prelude::*;
 
+use super::lay::{Item, lay};
 use crate::avatar::UserAvatar;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
@@ -59,6 +60,9 @@ pub fn GlobeNav() -> impl IntoView {
     });
     let member = user.is_some();
     let section = Section::of(path);
+    let places = pins(user.as_ref(), risk_hidden, toolbox);
+    let items: Vec<Item> = places.iter().map(|place| Item::place(place.globe_word(t))).collect();
+    let stands = lay(&items, places.iter().position(|place| place.is_current(path)), true);
     let open = t.s("shell-globe-open", "Open navigation");
     let sections = t.s("shell-sections-label", "Sections");
     // The sections either side of this page's, which a swipe on the moon steps to.
@@ -108,27 +112,27 @@ pub fn GlobeNav() -> impl IntoView {
                 </a>
             </div>
             <nav id="globe-pins" class="globe-nav__pins" inert="" aria-label=sections>
-                {pins(user.as_ref(), risk_hidden, toolbox)
+                {places
                     .into_iter()
-                    .map(|place| {
+                    .zip(stands)
+                    .map(|(place, stand)| {
                         let (class, status) = link_state(place.href, "globe-nav__pin");
                         view! {
                             <a
                                 class=class
                                 data-status=status
                                 data-place=place.id
+                                style=stand.style()
                                 draggable="false"
                                 aria-current=place.is_current(path).then_some("page")
                                 href=localized(place.href)
                             >
-                                <span class="globe-nav__pin-dot">{icon(place.icon, "")}</span>
                                 <span class="globe-nav__pin-name">{place.globe_word(t)}</span>
                             </a>
                         }
                     })
                     .collect_view()}
             </nav>
-            <div class="globe-nav__word" aria-hidden="true"></div>
             <GlobeBar />
         </div>
     }

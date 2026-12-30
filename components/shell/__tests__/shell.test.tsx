@@ -52,6 +52,7 @@ vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
 const { SiteShell } = await import('../SiteShell');
 const { SECTIONS, SIDEBAR_SECTIONS, currentSection, isViewerPath, pageOwnsPrimary } = await import('../sections');
 const { globeKeyAction } = await import('@/lib/planet/keys');
+const { lay } = await import('@/lib/planet/globe/lay');
 
 const ROOT = join(__dirname, '../../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -106,7 +107,7 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
   });
 });
 
-describe('the sidebar never scrolls: the places give way to the moon (owner, 2026-11-12)', () => {
+describe('the sidebar never scrolls: its places are on the globe, however many (owner, 2026-11-12)', () => {
   const shell = read('components/shell/site-shell.css');
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const inner = /\n  \.site-sidebar__inner \{([^}]*)\}/.exec(shell)![1]!;
@@ -124,28 +125,36 @@ describe('the sidebar never scrolls: the places give way to the moon (owner, 202
     expect(inner).not.toContain('overflow');
   });
 
-  it('has a row for what does not fit, which opens the planet with every place on it, and is shut in the server\'s HTML', () => {
-    expect(html()).toMatch(
-      /<li data-place="more" class="site-sidebar__overflow" data-yield="" inert=""><button type="button" class="site-sidebar__link" data-planet-open="">/,
-    );
-    expect(read('lib/planet/planet.ts')).toContain("closest('[data-planet-open]')) setOpen(true)");
+  it('says in the document itself where each name stands on the globe, from its top to its foot', () => {
+    const sidebar = /<aside class="site-sidebar">[\s\S]*?<\/aside>/.exec(html('/library'))![0];
+    const rows = [...sidebar.matchAll(/<li ([^>]*)>/g)].map((m) => m[1]!);
+    const at = rows.map((row) => Number(/--y:(-?[\d.]+)/.exec(row)![1]));
+    expect(at.length).toBeGreaterThan(12);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(Math.min(...at)).toBeGreaterThan(-0.85);
+    expect(Math.max(...at)).toBeLessThan(0.85);
+    // The place on screen is the largest.
+    const size = (row: string) => Number(/--s:([\d.]+)/.exec(row)![1]);
+    const largest = rows.reduce((a, b) => (size(b) > size(a) ? b : a));
+    expect(largest).toContain('data-place="/library"');
   });
 
-  it('stands its places on the planet\'s own circle, in the stylesheet', () => {
-    for (const name of ['--planet-r', '--planet-reach', '--planet-y']) {
+  it('stands them on the globe the glass is drawn at, in the stylesheet', () => {
+    const row = /\n\.site-sidebar__list > li \{([^}]*)\}/.exec(shell)![1]!;
+    for (const name of ['--globe-r', '--globe-x', '--globe-y']) {
       expect(css, name).toContain(`${name}:`);
-      expect(/\.site-sidebar__sections::before \{([^}]*)\}/.exec(shell)![1], name).toContain(`var(${name})`);
+      expect(row, name).toContain(`var(${name})`);
       expect(/\n  \.globe-nav__planet \{([^}]*)\}/.exec(css)![1], name).toContain(`var(${name})`);
     }
-    expect(shell).toMatch(/\[dir='rtl'\] \.site-sidebar__sections::before \{\s*shape-outside: circle\(/);
+    expect(row).toContain('translateY(calc(var(--y, 0) * var(--globe-r))) scale(var(--s, 1))');
   });
 
-  it('shares its sticky box with the planet, so a page that rubber-bands carries both together', () => {
+  it('shares its sticky box with the globe, so a page that rubber-bands carries both together', () => {
     for (const rule of ['position: sticky', 'inset-block-start: 16px', 'margin-block-start: 16px', 'block-size: calc(100dvh - 32px)']) {
       expect(inner, rule).toContain(rule);
       expect(desktop, rule).toContain(rule);
     }
-    // The planet is under the words and takes no pointer but on its moon.
+    // The globe is under the names and takes no pointer.
     for (const rule of ['grid-column: 1', 'grid-row: 1', 'z-index: 0', 'pointer-events: none']) expect(desktop).toContain(rule);
     expect(inner).toContain('z-index: 1');
     expect(shell).toMatch(/\.site-sidebar \{\s*grid-column: 1;\s*grid-row: 1;/);
@@ -160,13 +169,13 @@ describe('the sidebar never scrolls: the places give way to the moon (owner, 202
     expect(read('components/shell/SiteShell.tsx')).toMatch(/<GlobeNav \/>\s*<main [\s\S]*?<MarginColumn \/>\s*<\/div>/);
   });
 
-  it('floats on a phone, and is a top layer only while the planet is out', () => {
+  it('floats on a phone, and is a top layer only while the globe is out', () => {
     for (const layer of ['dock', 'sky']) {
       const rest = new RegExp(`\\n\\.globe-nav__${layer} \\{([^}]*)\\}`).exec(css)![1]!;
       expect(rest, layer).toContain('position: fixed');
       expect(rest, layer).toContain('z-index: var(--z-floating)');
     }
-    expect(css).toMatch(/\[data-planet-out\] \.globe-nav__sky \{\s*z-index: var\(--z-hub-orb-open\);/);
+    expect(css).toMatch(/\[data-globe-wide\] \.globe-nav__sky \{[^}]*z-index: var\(--z-hub-orb-open\);/);
   });
 });
 
@@ -222,13 +231,11 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     expect(/href="\/explore"[^>]*aria-current="page"/.test(nav)).toBe(true);
   });
 
-  // Meniscus (owner, 2026-12-08): each row has a line icon (decorative, so aria-hidden), and the one top bar is the
-  // phone bar (`lq-bar`), hidden from 1024px where the stem carries the brand.
-  it('gives each row a hidden line icon, no sidebar button (it moved to the margin), and only the phone bar on top', () => {
+  // The one top bar is the phone bar (`lq-bar`), hidden from 1024px where the sidebar carries the brand.
+  it('is names alone, no sidebar button (it moved to the margin), and only the phone bar on top', () => {
     const out = html();
     const nav = /<nav class="site-sidebar__sections" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(out)![1]!;
-    expect(nav.match(/<svg/g)).toHaveLength(4);
-    expect(nav.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(4);
+    expect(nav).not.toContain('<svg');
     expect(out).toContain('site-margin__actions');
     expect(out).not.toMatch(/<a [^>]*data-variant="\w+"[^>]*>Write a post/);
     expect(out.match(/<header/g) ?? []).toHaveLength(1);
@@ -254,7 +261,7 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
   });
 });
 
-describe('the planet (docs/design/navigation.md)', () => {
+describe('the globe (docs/design/navigation.md)', () => {
   it('opens by a button with aria-expanded and aria-controls naming the places, labelled Open navigation', () => {
     const out = html();
     const button = /<button[^>]*globe-nav__globe[^>]*>/.exec(out)![0];
@@ -264,7 +271,7 @@ describe('the planet (docs/design/navigation.md)', () => {
     const controls = /aria-controls="([^"]+)"/.exec(button)![1];
     expect(out).toMatch(new RegExp(`<nav id="${controls}" class="globe-nav__pins" inert=""`));
     // Its states are the script's attributes, absent in the server's HTML.
-    expect(out).not.toMatch(/data-open|data-live|data-planet-(wet|out)/);
+    expect(out).not.toMatch(/data-open|data-live|data-globe(-out|-wide)?[=\s>]/);
   });
 
   it('is a link to /sections until the script is here, and without it (G7)', () => {
@@ -278,7 +285,7 @@ describe('the planet (docs/design/navigation.md)', () => {
     expect(read('web-rs/crates/ui/src/shell/globe.rs')).not.toContain('globe-nav__tab');
   });
 
-  it('carries every destination as a real link with an icon and a name, and marks the current one', () => {
+  it('carries every destination as a real link by its name, where it stands, and marks the current one', () => {
     const out = html('/games');
     const pins = /<nav id="[^"]+" class="globe-nav__pins"[^>]*>([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const links = [...pins.matchAll(/<a [^>]*class="globe-nav__pin"[^>]*>/g)].map((m) => m[0]);
@@ -292,7 +299,7 @@ describe('the planet (docs/design/navigation.md)', () => {
     const current = links.filter((l) => l.includes('aria-current="page"'));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/games"');
-    expect(pins.match(/globe-nav__pin-dot/g)!.length).toBe(links.length);
+    for (const link of links) expect(link).toMatch(/style="--y:-?[\d.]+;--s:[\d.]+"/);
     expect(pins.match(/globe-nav__pin-name/g)!.length).toBe(links.length);
     // The front page is named by the section word.
     expect(pins).toMatch(/globe-nav__pin-name">Feed</);
@@ -310,17 +317,20 @@ describe('the planet (docs/design/navigation.md)', () => {
     expect(peek).toMatch(/<a href="\/create" data-side="next" tabindex="-1">/i);
   });
 
-  it('keeps the script out of the page\'s own (it is fetched), and draws the water in one canvas of its own', () => {
+  it('keeps the script out of the page\'s own (it is fetched), and draws the glass on canvases of its own', () => {
     const src = read('components/shell/GlobeNav.tsx');
     expect(src).toMatch(/void import\('@\/lib\/planet\/planet'\)/);
-    expect(src).not.toMatch(/from\s+['"]@\/lib\/planet/);
+    // Where the names stand is all the page itself has of it.
+    expect(src.replace("from '@/lib/planet/globe/lay'", '')).not.toMatch(/from\s+['"]@\/lib\/planet/);
     expect(src).not.toMatch(/Worker|getContext|requestAnimationFrame|<canvas/);
-    // The still planet is there without it: the canvas hides it, not the other way round.
-    expect(read('components/shell/globe-nav.css')).toMatch(/\[data-planet-wet\] \.globe-nav__planet \{\s*visibility: hidden;/);
+    // The still globe is there without it: the canvas hides it, not the other way round.
+    expect(read('components/shell/globe-nav.css')).toMatch(
+      /\[data-globe\] \.globe-nav__planet,\n\[data-globe\] \.globe-nav__pins::before \{\s*visibility: hidden;/,
+    );
   });
 });
 
-describe('the account\'s bar while the planet is out (G3a; owner, 2026-11-13)', () => {
+describe('the account\'s bar while the globe is out (G3a; owner, 2026-11-13)', () => {
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const bar = (out: string) => /<div class="globe-nav__bar"[^>]*>([\s\S]*?)<\/div>/.exec(out)!;
 
@@ -355,25 +365,26 @@ describe('the account\'s bar while the planet is out (G3a; owner, 2026-11-13)', 
     const rest = /\n\.globe-nav__bar \{([^}]*)\}/.exec(css)![1]!;
     expect(rest).toContain('opacity: 0');
     expect(rest).toContain('visibility: hidden');
-    expect(rest).toContain('pointer-events: none');
-    expect(css).toMatch(/\.globe-nav\[data-open\] \.globe-nav__bar \{\s*opacity: 1;\s*visibility: visible;\s*pointer-events: auto;/);
+    expect(css).toMatch(/\.globe-nav\[data-open\] \.globe-nav__bar \{\s*opacity: 1;\s*visibility: visible;/);
   });
 
-  it('floats 18px above the safe area, never flush to the edge (iOS)', () => {
+  it('stands level with the way home, off the edge (iOS), with nothing under that', () => {
     const rest = /\n\.globe-nav__bar \{([^}]*)\}/.exec(css)![1]!;
-    expect(rest).toContain('inset-block-end: calc(18px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px))');
-    expect(rest).not.toMatch(/inset-inline: 0|inline-size: 100/);
-    expect(rest).toContain('z-index: calc(var(--z-hub-orb-open) + 2)');
+    expect(rest).toContain('inset-block-end: calc(var(--globe-bottom) + var(--planet-moon) / 2 - 22px)');
+    expect(rest).not.toContain('background');
+    // The way home has the middle, and is over the bar.
+    expect(rest).toContain('grid-template-columns: 1fr 48px 48px 72px 48px 48px 1fr');
+    expect(css).toMatch(/\.globe-nav__bar-item:nth-child\(3\) \{\s*grid-column: 5;/);
+    expect(rest).toContain('z-index: calc(var(--z-hub-orb-open) + 1)');
+    expect(css).toMatch(/\[data-globe-out\] \.globe-nav__dock \{\s*z-index: calc\(var\(--z-hub-orb-open\) \+ 2\);/);
   });
 
-  it('gives every item a 44px target, and stands as a column of icons when the window is too short', () => {
+  it('gives every item a 44px target', () => {
     const item = /\.globe-nav \.globe-nav__bar-item \{([^}]*)\}/.exec(css)![1]!;
-    expect(item).toContain('min-inline-size: 48px');
-    expect(item).toContain('min-block-size: 44px');
+    expect(item).toContain('inline-size: 48px');
+    expect(item).toContain('block-size: 44px');
     // The words are names, not drawn: clipped at every size (owner, 2026-11-13).
     expect(css).toMatch(/\n\.globe-nav__bar-label \{[^}]*clip-path: inset\(50%\)/);
-    const short = /@media \(max-height: 480px\), \(min-width: 1024px\) and \(max-height: 660px\) \{([\s\S]*?)\n\}\n/.exec(css)![1]!;
-    expect(short).toContain('flex-direction: column');
   });
 });
 
@@ -394,16 +405,15 @@ describe('Escape closes and Tab stays inside while open (G4, G7)', () => {
   });
 });
 
-describe('the planet\'s stylesheet', () => {
+describe('the globe\'s stylesheet', () => {
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
-  // Owner, 2026-12-29: "remove the background "flashes" as it opens and closes". Two fades on two clocks showed the
-  // page's light ground between them, so every dark layer has one level, which planet.ts writes in the frame it draws.
-  it('has one night: with the canvas no dark layer keeps a clock of its own or the page\'s colour', () => {
-    expect(css).toMatch(/\[data-planet-wet\] \.globe-nav__veil \{\s*background: var\(--planet-night, transparent\);\s*transition: none;/);
-    expect(css).not.toMatch(/ios-webkit[^{]*(site-main|set-ground|body::before)[^{]*\{/);
-    expect(css).not.toMatch(/data-planet-night[^{]*\{[^}]*(transition|opacity)/);
-    expect(read('lib/planet/planet.ts')).toMatch(/nightfall\(painter \? dusk : 0\);\s*draw\(\);/);
+  // Owner, 2026-12-29: "remove the background "flashes" as it opens and closes". Two dark layers on two clocks showed the
+  // page's light ground between them. Nothing is laid over the page now: it fades, and its ground stays as it is.
+  it('lays nothing over the page: what fades is the page', () => {
+    expect(css).toMatch(/\[data-globe-out\] :is\(\.site-main, \.lq-bar[^{]*\{\s*opacity: 0;\s*pointer-events: none;/);
+    expect(/\n\.globe-nav__veil \{([^}]*)\}/.exec(css)![1]).not.toContain('background');
+    expect(css).not.toMatch(/--planet-night|--planet-dim/);
   });
 
   it('never transitions a layout property, blurs nothing, and does not move under Still', () => {
@@ -415,11 +425,8 @@ describe('the planet\'s stylesheet', () => {
           .split(',')
           .map((part) => part.trim().split(/\s+/)[0]),
       );
-    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate']));
-    // One filter is allowed: it makes a mark white whatever has become of its colour, and reads no neighbouring pixel.
-    expect(css.replace('filter: brightness(0) invert(1);', '').replace('filter: none;', '')).not.toMatch(
-      /backdrop-filter|[^-]filter:|blur\(/,
-    );
+    expect(new Set(props)).toEqual(new Set(['opacity', 'visibility', 'translate', 'transform']));
+    expect(css).not.toMatch(/backdrop-filter|[^-]filter:|blur\(/);
     expect(css).toMatch(/data-jelly-motion='still'[^{]*\{\s*transition: none;/);
   });
 
@@ -427,10 +434,10 @@ describe('the planet\'s stylesheet', () => {
     for (const m of css.matchAll(/font-size: (\d+(?:\.\d+)?)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(12);
   });
 
-  it('colours the place on screen and gives its word weight, so colour is never alone', () => {
+  it('tells the place on screen by its size and weight, not by a colour alone', () => {
     const shell = read('components/shell/site-shell.css');
-    expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\] \{[^}]*font-weight: 650;/);
-    expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\] > svg \{\s*color: var\(--site-accent-fg\);/);
+    expect(shell).toMatch(/\.site-sidebar__link\[aria-current='page'\] \{\s*font-weight: 700;/);
+    expect(css).toMatch(/\.globe-nav__pin\[aria-current='page'\] \{\s*font-weight: 700;/);
   });
 });
 
@@ -444,7 +451,7 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
   });
 
   it('rings the focused place round its word', () => {
-    expect(shell).toMatch(/\.site-sidebar__link:focus-visible > \.site-sidebar__label \{\s*outline: 2px solid var\(--site-text\);/);
+    expect(shell).toMatch(/\.site-sidebar__link:focus-visible \{\s*outline: 2\.5px solid var\(--site-text\);/);
   });
 
   it('writes no text under 12px in the shell, and names the phone inbox by its content so the count is read', () => {
@@ -463,8 +470,14 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
     );
   });
 
-  it('gives stem rows 44px under a coarse pointer (the 36px fine-pointer rows are design.md section 1\'s exception)', () => {
-    expect(shell).toMatch(/\.site-sidebar__link \{[^}]*block-size: var\(--stem-row, 36px\);/);
-    expect(shell).toMatch(/@media \(min-width: 1024px\) and \(pointer: coarse\) \{\s*\.site-sidebar__inner \{\s*--stem-row: 44px;/);
+  // The rows are as many as the reader's places, on one globe. A finger that lands makes the one under it 44px and more.
+  it('brings a name up to the finger that lands on it', () => {
+    expect(read('lib/planet/planet.ts')).toMatch(/on<PointerEvent>\(aside, 'pointerdown'[\s\S]{0,80}'touch'\) point\(/);
+    const items = Array.from({ length: 13 }, () => ({ room: 1, wide: 8 }));
+    for (const { y } of lay(items, { here: 0, middle: false })) {
+      const held = lay(items, { here: 0, hand: y, middle: false }).find((s) => Math.abs(s.y - y) <= s.high / 2)!;
+      // On the shortest iPad: a globe of 300px.
+      expect(held.high * 300).toBeGreaterThanOrEqual(44);
+    }
   });
 });

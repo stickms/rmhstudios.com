@@ -3,9 +3,9 @@ import { ShellLayoutContext } from '@/components/feed/shell-context';
 import { AltimeterSlot } from './AltimeterSlot';
 import { FabLane } from './FabLane';
 import { GlobeNav } from './GlobeNav';
+import { Ground } from './Ground';
 import { MarginColumn } from './MarginColumn';
 import { MarginSlotProvider } from './margin-slot';
-import { SidebarSlotProvider } from './sidebar-slot';
 import { ShellBar } from './ShellBar';
 import { ShellEffects } from './ShellEffects';
 import { Sidebar } from './Sidebar';
@@ -23,11 +23,11 @@ interface SiteShellProps {
 /**
  * The frame every standard route sits in (Meniscus, 2026-12-08; site-shell.css says how it is laid out).
  *
- * Phone: the 56px bar at the top of the page, one column, and the globe floating bottom-centre in its dish; apart from
+ * Phone: the 56px bar at the top of the page, one column, and the globe floating bottom-centre; apart from
  * the globe, the only fixed element is the owner's exception (L1a, 2026-11-20): one floating-actions pill in the
- * bottom-right lane, and the altimeter's grip, which comes up on the edge only during a fast scroll (Altimeter.tsx). Desktop: the stem of places with the globe held in its bulb, the content, and the margin, centred
- * in the window. The globe is in the stem's own sticky box, so it moves with the stem and nothing on a desktop page is
- * fixed.
+ * bottom-right lane, and the altimeter's grip, which comes up on the edge only during a fast scroll (Altimeter.tsx).
+ * Desktop: the globe with the places' names on it, the content, and the margin, centred in the window. The globe is in a
+ * sticky box of the sidebar's own cell, so nothing on a desktop page is fixed but the space behind it.
  *
  * This file is markup: it calls no hook, and which columns show is CSS (grid and media queries), so the shell is
  * complete with scripting off (B1). The pieces that need the client (the signed-in account, the unread count, the
@@ -39,7 +39,7 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
   return (
     <ShellLayoutContext value>
       <MarginSlotProvider>
-        <SidebarSlotProvider>
+          <Ground />
           <div className="vibe-app site-shell">
             <SkipLink />
             <ShellBar />
@@ -59,7 +59,6 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
             <FabLane />
             {overlays}
           </div>
-        </SidebarSlotProvider>
       </MarginSlotProvider>
     </ShellLayoutContext>
   );

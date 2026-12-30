@@ -1,20 +1,20 @@
 # The water set: the shared controls
 
-> Buttons, fields, tabs, switches, lists, menus and toasts, drawn in the language of [the planet](navigation.md) (owner,
+> Buttons, fields, tabs, switches, lists, menus and toasts, drawn in the language of [the globe](navigation.md) (owner,
 > 2026-12-29: "all aspects of the website must be redesigned"). Written in `components/ui/liquid.css`; the ground and
 > the page head are in `components/shell/orbit-signature.css`. The React and the Rust pages read the same sheets, so a
 > change here is a change to both.
 
 ## The idea
 
-The site is navigated by a planet of dark water. Everything you touch is the same water, in one of four states.
+The site is navigated by a globe of liquid glass. Everything you touch is one liquid, in one of four states.
 
-| State      | What it is                                                                       | Where                                                           |
-| ---------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Sheet**  | Still water: a white surface, no box and no shadow round it                      | Posts, settings, lists, cards, dialogs                          |
-| **Vessel** | An outline waiting to be filled                                                  | Every button but the primary                                    |
-| **Basin**  | A sheet with a waterline along its foot                                          | Fields, selects, the search                                     |
-| **Dark**   | The planet's own water, `--planet-ink` in every theme (the ink for a chosen tab) | The chosen tab, a menu, a list to pick from, a tooltip, a toast |
+| State      | What it is                                                                                                    | Where                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Sheet**  | The globe's glass laid flat: the space shows through, light along the top edge, the page's colour at the foot | Posts, settings, lists, cards, dialogs                          |
+| **Vessel** | An outline waiting to be filled                                                                               | Every button but the primary                                    |
+| **Basin**  | A sheet with a waterline along its foot                                                                       | Fields, selects, the search                                     |
+| **Dark**   | The reader's ink, `--planet-ink` in every theme (the ink for a chosen tab)                                    | The chosen tab, a menu, a list to pick from, a tooltip, a toast |
 
 What is dark is what you just touched. What is orange is where you are, or the one thing to do.
 
@@ -32,9 +32,13 @@ What is dark is what you just touched. What is orange is where you are, or the o
   waxes as it crosses, so the state is place, shape and tone.
 - **A radio** is a drop in a ring. **A checkbox** is a small vessel that fills.
 - **An empty state** is a moon coming up over a horizon.
-- **A page's title stands on a horizon**: one line that starts level at an ember and falls away as a circle does.
+- **A page's title is a poster**: its name on the space itself, as large as the column holds on one line (112px at
+  most).
 - **The ground is plain**: the page's colour and one low light above the title. The dots and the stars are gone, because
   small muted text measured 2.3 to 3.3:1 wherever it crossed them.
+
+- **What floats is whole.** Glass is for what lies on the page. A menu, a dialog, a bar that sticks to the window: these
+  have words under them, so they keep the solid surface (`data-solid` asks for it by hand).
 
 ## What it must hold
 
