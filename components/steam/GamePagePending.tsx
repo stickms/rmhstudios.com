@@ -9,6 +9,7 @@ import { getCuratedBuild, hueFromString } from '@/lib/builds/curated';
 import { isOffSite } from '@/lib/games/library';
 import { storeStatus } from '@/lib/games/store';
 import { CommunityNav } from './CommunityNav';
+import { DownloadButtons } from './DownloadButtons';
 import { GameHero, GamePlayBar, PlayLabel } from './GameHero';
 import { StoreFrame } from './StoreFrame';
 import { StoreNav } from './StoreNav';
@@ -93,6 +94,8 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
   const { entry, kind } = found;
   const isGame = kind === 'game';
   const offSite = isOffSite(entry.href);
+  const downloads = getCuratedBuild(entry.id)?.downloads;
+  const away = offSite || !!downloads;
   const signedIn = !!session;
   const timeLabel =
     kind === 'app'
@@ -116,14 +119,18 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
       />
 
       <div className="stm-actionbar">
-        <a
-          className="stm-btn stm-btn-play"
-          href={entry.href}
-          {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        >
-          <Play aria-hidden />
-          <PlayLabel kind={kind} />
-        </a>
+        {downloads ? (
+          <DownloadButtons gameId={entry.id} systems={downloads} />
+        ) : (
+          <a
+            className="stm-btn stm-btn-play"
+            href={entry.href}
+            {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            <Play aria-hidden />
+            <PlayLabel kind={kind} />
+          </a>
+        )}
         {signedIn ? (
           // The collection menu reads the library's collections; until they are here it is the button, inert.
           <span className="stm-btn" aria-disabled="true">
@@ -131,7 +138,7 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
             {t('steam-collections-add', { defaultValue: 'Add to collection' })}
           </span>
         ) : null}
-        {offSite ? null : (
+        {away ? null : (
           <dl className="stm-stats">
             {signedIn ? (
               <>
@@ -161,7 +168,7 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
       </div>
 
       <nav className="stm-hubnav" aria-label={t('steam-hub-nav', { defaultValue: 'On this page' })}>
-        {offSite ? null : <a href="#friends">{t('steam-friends-short', { defaultValue: 'Friends' })}</a>}
+        {away ? null : <a href="#friends">{t('steam-friends-short', { defaultValue: 'Friends' })}</a>}
         {isGame ? <a href="#reviews">{t('reviews', { defaultValue: 'Reviews' })}</a> : null}
         {isGame ? <a href="#guides">{t('guides', { defaultValue: 'Player guides' })}</a> : null}
         <Link to="/games/hub/$gameId" params={{ gameId: entry.id }}>
@@ -172,7 +179,7 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
 
       <div className="stm-hub-cols">
         <div className="stm-hub-main">
-          {offSite ? null : <CardPending rows={4} />}
+          {away ? null : <CardPending rows={4} />}
           {isGame ? (
             <>
               <CardPending title={t('reviews', { defaultValue: 'Reviews' })} rows={3} />
@@ -192,7 +199,7 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
               ))}
             </ul>
           </section>
-          {offSite ? null : (
+          {away ? null : (
             <CardPending
               title={
                 kind === 'app'

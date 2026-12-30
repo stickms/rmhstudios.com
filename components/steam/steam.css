@@ -813,6 +813,48 @@ html[dir='rtl'] .stm-shelf-head::after {
   fill: currentColor;
 }
 
+/* The systems of a game to download, side by side. */
+.stm-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.stm-downloads-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: 8px;
+  color: var(--stm-bright);
+  font-size: 17px;
+}
+.stm-downloads-word svg {
+  width: 18px;
+  height: 18px;
+}
+.stm-btn-get {
+  min-height: 46px;
+  padding: 0 24px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* The word on a line of its own over the three, which share the width. */
+@media (max-width: 767px) {
+  .stm-downloads {
+    width: 100%;
+  }
+  .stm-downloads-word {
+    width: 100%;
+    margin: 0;
+  }
+  .stm-btn-get {
+    flex: 1;
+    padding: 0 8px;
+  }
+}
+
 /* ─── Phones: the list is the page, a title replaces it ───────────────────── */
 
 @media (max-width: 767px) {

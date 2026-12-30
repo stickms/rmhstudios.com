@@ -513,6 +513,7 @@ import { route as r_lib_game_saves_api_game_saves_gameId_snapshots_id } from '@/
 import { route as r_lib_game_api_games_gameId_assist_run } from '@/lib/game/api/games.$gameId.assist-run.server';
 import { route as r_lib_arcade_api_games_gameId_follow } from '@/lib/arcade/api/games.$gameId.follow.server';
 import { route as r_lib_arcade_api_games_gameId_updates } from '@/lib/arcade/api/games.$gameId.updates.server';
+import { route as r_lib_games_api_games_id_download } from '@/lib/games/api/games.$id.download.server';
 import { route as r_lib_games_api_games_id_guides } from '@/lib/games/api/games.$id.guides.server';
 import { route as r_lib_game_api_games_id_leaderboard } from '@/lib/game/api/games.$id.leaderboard.server';
 import { route as r_lib_game_api_games_id_personal_bests } from '@/lib/game/api/games.$id.personal-bests.server';
@@ -1910,6 +1911,7 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_lib_game_api_games_gameId_assist_run, // /api/games/$gameId/assist-run
   r_lib_arcade_api_games_gameId_follow, // /api/games/$gameId/follow
   r_lib_arcade_api_games_gameId_updates, // /api/games/$gameId/updates
+  r_lib_games_api_games_id_download, // /api/games/$id/download
   r_lib_games_api_games_id_guides, // /api/games/$id/guides
   r_lib_game_api_games_id_leaderboard, // /api/games/$id/leaderboard
   r_lib_game_api_games_id_personal_bests, // /api/games/$id/personal-bests

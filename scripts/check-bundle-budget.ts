@@ -656,7 +656,10 @@ const BUDGETS = {
   // 2026-12-29: +2,500 B raw (OPT-01, named in the PR body) for lib/worlds.ts, which makes a move between the site and a
   // game a page load, and for lib/stale-build.ts noticing that the reader is leaving. Both must be in place before the
   // first click. Measured 826.8 KB locally.
-  entryRaw: 847_400,
+  // 2026-12-30: +2,000 B raw (OPT-01, named in the PR body) for Industrial Messiah, a new listed game: its catalog entry,
+  // capabilities row and three image-manifest rows (whose own line rose to 12,300 B). Its download button is a page chunk.
+  // Measured 829.1 KB locally.
+  entryRaw: 849_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -798,7 +801,8 @@ const BUDGETS = {
   // 2026-12-28: LOWERED 1,103,400 -> 1,065,500 B with entryRaw (heads in their page's chunk).
   // 2026-12-29: +1,000 B raw for the same bytes as entryRaw's PDF editor note (OPT-01); CI measured 1041.0 KB.
   // 2026-12-29: +2,500 B raw for the same bytes as entryRaw's note on worlds (OPT-01); measured 1043.3 KB locally.
-  criticalPathRaw: 1_069_000, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // 2026-12-30: +2,000 B raw for the same bytes as entryRaw's note on Industrial Messiah (OPT-01); measured 1045.5 KB.
+  criticalPathRaw: 1_071_000, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -913,7 +917,9 @@ const BUDGETS = {
   // 2026-12-27: +0.3 KB brotli for the /tools/metadata route record (OPT-01, named in the PR body).
   // 2026-12-28: LOWERED 283,000 -> 252,400 B with entryRaw; measured 251,494 B locally, and CI reads up to 300 B higher.
   // 2026-12-29: +600 B brotli for the same bytes as entryRaw's note on worlds (OPT-01); measured 246.7 KB locally.
-  criticalPathBrotli: 253_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // 2026-12-30: +500 B brotli for the same bytes as entryRaw's note on Industrial Messiah (OPT-01); measured 247.0 KB
+  // locally, and CI reads up to 300 B higher.
+  criticalPathBrotli: 253_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
