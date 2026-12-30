@@ -107,7 +107,7 @@ export function modelCopy(t: T, slug: ModelSlug): ModelCopy {
         epithet: tt('model-xl-epithet', { defaultValue: 'The charabanc' }),
         tagline: tt('model-xl-tagline', { defaultValue: 'Room for the crew' }),
         blurb: tt('model-xl-blurb', {
-          defaultValue: 'A three-row people carrier with a squared-off tail: the tallest, widest body on the road fleet.',
+          defaultValue: 'A three-row people carrier with a squared-off tail, the tallest, widest body on the road fleet.',
         }),
         drivetrain: tt('model-xl-drivetrain', { defaultValue: 'Hybrid, all-wheel drive' }),
         ancestor: tt('model-xl-ancestor', { defaultValue: 'The char-à-bancs' }),
