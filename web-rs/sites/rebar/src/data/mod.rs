@@ -5,6 +5,7 @@
 pub mod booking;
 pub mod cellar_strata;
 pub mod chrome_facts;
+pub mod chrome_pics;
 pub mod course_field;
 pub mod course_ids;
 pub mod dining;

@@ -25,7 +25,44 @@ js-sys = { version = "0.3", optional = true }
 [dependencies.web-sys]
 version = "0.3"
 optional = true
-features = ["Document", "Element", "Window"]
+features = [
+    "AddEventListenerOptions",
+    "CssStyleDeclaration",
+    "Document",
+    "DomRect",
+    "DomTokenList",
+    "Element",
+    "Event",
+    "EventTarget",
+    "FormData",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlFormElement",
+    "HtmlInputElement",
+    "HtmlSelectElement",
+    "KeyboardEvent",
+    "Location",
+    "MutationObserver",
+    "MutationObserverInit",
+    "Node",
+    "Performance",
+    "PointerEvent",
+    "ResizeObserver",
+    "ScrollBehavior",
+    "ScrollIntoViewOptions",
+    "ScrollLogicalPosition",
+    "ScrollToOptions",
+    "SvgElement",
+    "Touch",
+    "TouchEvent",
+    "TouchList",
+    "WebGlBuffer",
+    "WebGlProgram",
+    "WebGlRenderingContext",
+    "WebGlShader",
+    "WebGlUniformLocation",
+    "Window",
+]
 
 [lints]
 workspace = true

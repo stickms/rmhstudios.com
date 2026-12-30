@@ -51,6 +51,17 @@ pub fn one_decimal(code: &str, value: f64) -> String {
     out
 }
 
+/// `day_name` as `Intl` writes it for the bare language tag: American order for `en`.
+pub fn day_name_plain(code: &str, dow: u32, day: u32, month: u32) -> String {
+    if code != "en" {
+        return day_name(code, dow, day, month);
+    }
+    let british = day_name(code, dow, day, month);
+    let mut parts = british.split(' ');
+    let (weekday, date, month) = (parts.next(), parts.next(), parts.next());
+    format!("{}, {} {}", weekday.unwrap_or_default(), month.unwrap_or_default(), date.unwrap_or_default())
+}
+
 /// Weekday, day and month of a date (weekday long, day numeric, month long; British order for English).
 /// `dow` is 0 for Sunday, `month` 1 to 12.
 pub fn day_name(code: &str, dow: u32, day: u32, month: u32) -> String {
@@ -131,6 +142,7 @@ mod tests {
         assert_eq!(one_decimal("en", 90.1), "90.1");
         assert_eq!(one_decimal("fr", 12_345.6), "12\u{202f}345,6");
         assert_eq!(day_name("en", 3, 13, 1), "Wednesday 13 January");
+        assert_eq!(day_name_plain("en", 3, 13, 1), "Wednesday, January 13");
         assert_eq!(day_name("zh", 3, 13, 1), "1月13日星期三");
         assert_eq!(day_name("es", 3, 13, 1), "miércoles, 13 de enero");
     }

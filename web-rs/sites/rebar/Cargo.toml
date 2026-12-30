@@ -12,7 +12,7 @@ crate-type = ["rlib"]
 
 [features]
 default = ["ssr"]
-ssr = ["dep:leptos", "dep:site-ui"]
+ssr = ["dep:leptos", "dep:site-ui", "dep:serde_json"]
 browser = ["dep:brand", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:web-sys", "dep:serde", "dep:serde_json"]
 
 [dependencies]
@@ -29,13 +29,15 @@ serde_json = { workspace = true, optional = true }
 version = "0.3"
 optional = true
 features = [
-    "AbortController", "AddEventListenerOptions", "CssStyleDeclaration", "Document", "DomRect", "DomTokenList",
+    "HtmlCollection",
+    "Blob", "ImageBitmap", "Navigator", "Url", "WebGl2RenderingContext", "WebGlProgram", "WebGlShader", "WebGlTexture", "WebGlUniformLocation", "WebGlVertexArrayObject",
+    "AbortController", "AbortSignal", "AddEventListenerOptions", "CssStyleDeclaration", "Document", "DomRect", "DomTokenList",
     "Element", "Event", "EventTarget", "FocusOptions", "FormData", "Headers", "History", "HtmlButtonElement",
     "HtmlCanvasElement", "HtmlElement", "HtmlFormElement", "HtmlImageElement", "HtmlInputElement",
     "HtmlSelectElement", "HtmlTextAreaElement", "IntersectionObserver", "IntersectionObserverEntry",
     "IntersectionObserverInit", "KeyboardEvent", "Location", "MediaQueryList", "MouseEvent", "Node", "NodeList",
-    "PointerEvent", "Request", "RequestInit", "RequestCredentials", "Response", "ScrollBehavior",
-    "ScrollIntoViewOptions", "ScrollToOptions", "Storage", "Window",
+    "MutationObserver", "MutationObserverInit", "PointerEvent", "ResizeObserver", "Request", "RequestInit", "RequestCredentials", "Response", "ScrollBehavior",
+    "ScrollIntoViewOptions", "ScrollToOptions", "Storage", "Window", "css", "Performance",
 ]
 
 [lints]
