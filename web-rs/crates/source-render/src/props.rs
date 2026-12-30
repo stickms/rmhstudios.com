@@ -70,8 +70,8 @@ pub fn texture_file(uri: &str) -> Option<&str> {
 
 pub const PROP_VERT_BODY: &str = r"
 uniform sampler2D uCubes;
-uniform vec3 uSunDir;
-uniform vec3 uSunColor;
+uniform vec3 uPropSunDir;
+uniform vec3 uPropSunColor;
 out vec2 vUv;
 out vec3 vLight;
 out float vFade;
@@ -82,7 +82,7 @@ void main() {
   vec4 wp = model() * vec4(aPosition, 1.0);
   vec3 n = normalize(mat3(model()) * aNormal);
   vLight = tf2AmbientCube(n, cubeAt(0), cubeAt(1), cubeAt(2), cubeAt(3), cubeAt(4), cubeAt(5))
-    + uSunColor * aData.z * max(dot(n, uSunDir), 0.0);
+    + uPropSunColor * aData.z * max(dot(n, uPropSunDir), 0.0);
   float d = distance(wp.xyz, uEye);
   vFade = 1.0;
   if (aData.y > 0.0) vFade = clamp((aData.y - d) / max(aData.y - aData.x, 1e-3), 0.0, 1.0);
@@ -93,12 +93,12 @@ void main() {
 ";
 
 pub const PROP_FRAG: &str = r"
-uniform sampler2D uMap;
+uniform sampler2D uSkin;
 uniform float uHasMap;
-uniform vec3 uColor;
-uniform float uCutoff;
-uniform vec4 uFogColor;
-uniform vec2 uFogRange;
+uniform vec3 uFlat;
+uniform float uAlphaCut;
+uniform vec4 uMapFog;
+uniform vec2 uMapFogRange;
 in vec2 vUv;
 in vec3 vLight;
 in float vFade;
@@ -111,9 +111,9 @@ float bayer4(vec2 p) {
 }
 void main() {
   if (vFade < 1.0 && vFade < bayer4(gl_FragCoord.xy)) discard;
-  vec4 albedo = uHasMap > 0.5 ? texture(uMap, vUv) : vec4(uColor, 1.0);
+  vec4 albedo = uHasMap > 0.5 ? texture(uSkin, vUv) : vec4(uFlat, 1.0);
 #ifdef ALPHATEST
-  if (albedo.a < uCutoff) discard;
+  if (albedo.a < uAlphaCut) discard;
   albedo.a = 1.0;
 #endif
 #ifdef UNLIT
@@ -128,9 +128,9 @@ void main() {
 #ifndef TRANSLUCENT
   albedo.a = 1.0;
 #endif
-  if (uFogRange.y > uFogRange.x) {
-    float f = clamp((vDepth - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, uFogColor.a);
-    c = mix(c, uFogColor.rgb, f);
+  if (uMapFogRange.y > uMapFogRange.x) {
+    float f = clamp((vDepth - uMapFogRange.x) / (uMapFogRange.y - uMapFogRange.x), 0.0, uMapFog.a);
+    c = mix(c, uMapFog.rgb, f);
   }
   outColor = vec4(toneAndEncode(c), albedo.a);
 }
@@ -392,10 +392,10 @@ impl StaticProps {
         });
         m.uniforms.set("uHasMap", if map.is_some() { 1.0 } else { 0.0 });
         if let Some(map) = map {
-            m.uniforms.set("uMap", map);
+            m.uniforms.set("uSkin", map);
         }
-        m.uniforms.set("uColor", if map.is_some() { gl::Vec3::ONE } else { gl::Vec3::from(def.color) });
-        m.uniforms.set("uCutoff", def.cutoff);
+        m.uniforms.set("uFlat", if map.is_some() { gl::Vec3::ONE } else { gl::Vec3::from(def.color) });
+        m.uniforms.set("uAlphaCut", def.cutoff);
         if translucent {
             m.blend = if def.additive { Blend::Add } else { Blend::Alpha };
             m.writes_depth = Some(false);

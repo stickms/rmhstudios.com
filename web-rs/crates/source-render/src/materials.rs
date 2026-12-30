@@ -113,6 +113,8 @@ pub fn fallback_material(name: &str, reflectivity: Vec3) -> MapMaterial {
     m
 }
 
+// The names stay clear of the renderer's own (`uColor`, `uMap`, `uFogColor`, `uSunColor`, ...), which it sets or
+// declares itself.
 pub const WORLD_VERT: &str = r"
 in vec2 aLmUv;
 uniform float uTime;
@@ -137,20 +139,20 @@ uniform sampler2D uBase;
 uniform sampler2D uBase2;
 uniform sampler2D uBlendMod;
 uniform vec4 uHas; // base, base2, blendmod, -
-uniform vec3 uColor;
-uniform vec3 uColor2;
+uniform vec3 uFlat;
+uniform vec3 uFlat2;
 uniform float uAlpha;
-uniform float uCutoff;
-uniform vec4 uFogColor; // rgb, max density
-uniform vec2 uFogRange; // start, end (metres); start >= end is no fog
+uniform float uAlphaCut;
+uniform vec4 uMapFog; // rgb, max density
+uniform vec2 uMapFogRange; // start, end (metres); start >= end is no fog
 in vec2 vUv;
 in vec2 vLm;
 in float vBlend;
 in float vDepth;
 void main() {
-  vec4 albedo = uHas.x > 0.5 ? texture(uBase, vUv) : vec4(uColor, 1.0);
+  vec4 albedo = uHas.x > 0.5 ? texture(uBase, vUv) : vec4(uFlat, 1.0);
 #ifdef WVT
-  vec4 albedo2 = uHas.y > 0.5 ? texture(uBase2, vUv) : vec4(uColor2, 1.0);
+  vec4 albedo2 = uHas.y > 0.5 ? texture(uBase2, vUv) : vec4(uFlat2, 1.0);
   float blend = vBlend;
 #ifdef BLENDMOD
   if (uHas.z > 0.5) {
@@ -175,19 +177,19 @@ void main() {
 #endif
   float a = albedo.a * uAlpha;
 #ifdef ALPHATEST
-  if (a < uCutoff) discard;
+  if (a < uAlphaCut) discard;
   a = 1.0;
 #endif
 #ifdef WATER
-  c = uColor;
+  c = uFlat;
   a = uAlpha;
 #endif
-  if (uFogRange.y > uFogRange.x) {
-    float f = clamp((vDepth - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, uFogColor.a);
+  if (uMapFogRange.y > uMapFogRange.x) {
+    float f = clamp((vDepth - uMapFogRange.x) / (uMapFogRange.y - uMapFogRange.x), 0.0, uMapFog.a);
 #ifdef ADDITIVE
     c *= 1.0 - f;
 #else
-    c = mix(c, uFogColor.rgb, f);
+    c = mix(c, uMapFog.rgb, f);
 #endif
   }
 #ifdef DEBUG_LIGHTMAP

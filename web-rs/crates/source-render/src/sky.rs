@@ -49,9 +49,9 @@ void main() {
 ";
 
 pub const SKY_FRAG: &str = r"
-uniform sampler2D uMap;
+uniform sampler2D uSkin;
 uniform float uHasMap;
-uniform vec3 uColor;
+uniform vec3 uFlat;
 uniform vec2 uHalfTexel;
 uniform float uHalfHeight;
 in vec2 vUv;
@@ -59,7 +59,7 @@ void main() {
   vec2 uv = vUv;
   if (uHalfHeight > 0.5) uv.y = uv.y * 2.0;
   uv = clamp(uv, uHalfTexel, 1.0 - uHalfTexel);
-  vec3 c = uHasMap > 0.5 ? texture(uMap, uv).rgb : uColor;
+  vec3 c = uHasMap > 0.5 ? texture(uSkin, uv).rgb : uFlat;
   outColor = vec4(toneAndEncode(c), 1.0);
 }
 ";
