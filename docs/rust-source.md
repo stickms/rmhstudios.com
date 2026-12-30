@@ -56,10 +56,9 @@ Drawing goes on `web-rs/games/gl` once its branch (`claude/port-g-gl`) has it, a
 
 - Call `math::js` for `sin`, `cos`, `tan`, `atan2`, `round`, `min`, `max`, `sign`, `hypot`, `| 0` and `fround`, never
   the `f64` methods. Keep the order of the operations.
-- `atan2`, `hypot` and the random streams give the TypeScript's bits. **`sin` and `cos` do not always**: V8 has
-  fdlibm's, the crate `libm` has musl's, and about one angle in a hundred comes out one unit in the last place apart.
-  Rust server and Rust client agree with each other exactly. A replay compared with a recording from Node allows for
-  this (a tolerance of 1e-9 units, say) wherever an angle went through them.
+- `sin`, `cos`, `atan2`, `hypot` and the random streams give the TypeScript's bits. `sin` and `cos` are fdlibm's, as
+  V8's are (`source-formats/src/math/fdlibm.rs`; `tests/trig.rs` compares 200,000 arguments with Node); the crate
+  `libm`'s are not the same, so do not call them.
 - Tests compare with numbers recorded from the TypeScript under Node (`crates/source-*/tests/`).
 
 ```bash
