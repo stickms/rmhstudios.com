@@ -159,6 +159,9 @@ pub struct Store {
     awaiting: Option<Awaiting>,
     #[serde(skip)]
     starting: Option<Starting>,
+    /// The chapters whose rest is being asked for, as they were then.
+    #[serde(skip)]
+    streaming: Vec<(String, GenChapter)>,
 }
 
 fn default_settings() -> Settings {
@@ -650,6 +653,8 @@ impl Store {
         if self.flying.contains(&key) {
             return;
         }
+        let chapter = chapter.clone();
+        self.streaming.push((key.clone(), chapter));
         self.flying.push(key);
         self.request_chapter(index as f64, opening);
     }
@@ -691,6 +696,7 @@ impl Store {
         };
         let Some(flown) = self.flying.iter().position(|k| *k == key) else { return };
         self.flying.remove(flown);
+        let asked_with = self.streaming.iter().position(|(k, _)| *k == key).map(|at| self.streaming.remove(at).1);
         // An answer for a story that has been left is dropped.
         if asked.seed != self.state.seed {
             return;
@@ -702,7 +708,7 @@ impl Store {
                 Some((chapter, entry)) => (Some(chapter), entry),
                 None => (None, None),
             };
-            let Some(mut merged) = full.or_else(|| self.state.generated_chapters.get(&slot).cloned()) else { return };
+            let Some(mut merged) = full.or(asked_with) else { return };
             merged.partial = Some(false);
             self.state.generated_chapters.insert(&slot, merged);
             if let Some(entry) = entry {
