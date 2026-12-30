@@ -1,0 +1,127 @@
+/* What the React island's sheet is made of (`features/void-breaker/island.css`), with Tailwind's classes as this game's
+   Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../app/globals.css';
+@source './src';
+
+/* The page's frame: the island's `main`. */
+.vb-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #050508;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vb-canvas {
+  touch-action: none;
+}
+.vb-page button,
+.vb-page a {
+  touch-action: manipulation;
+}
+/* A finger held on a control selects nothing and calls no menu. */
+.vb-page [data-pad] {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* The volume sliders: the site's (`components/ui/slider.tsx`) as a range field. */
+.vb-range {
+  height: 2.75rem;
+  accent-color: var(--site-accent);
+}
+
+@keyframes vb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes vb-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes vb-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes vb-banner-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(12px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.12) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes vb-boss-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes vb-gold-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 22px rgba(255, 215, 0, 0.35),
+      inset 0 0 18px rgba(255, 215, 0, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 40px rgba(255, 215, 0, 0.65),
+      inset 0 0 26px rgba(255, 215, 0, 0.22);
+  }
+}
+@keyframes vb-combo-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes vb-sheen {
+  0% {
+    transform: translateX(-130%) skewX(-12deg);
+  }
+  100% {
+    transform: translateX(160%) skewX(-12deg);
+  }
+}
