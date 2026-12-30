@@ -19,7 +19,7 @@ export interface ImpostorPuzzle {
   _solution: ImpostorStatement[];
 }
 
-interface ImpostorTemplate {
+export interface ImpostorTemplate {
   topic: string;
   topicEmoji: string;
   category: string;
@@ -32,7 +32,7 @@ interface ImpostorTemplate {
 //            3 with isFake: false   and   2 with isFake: true
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const IMPOSTOR_POOL: ImpostorTemplate[] = [
+export const IMPOSTOR_POOL: ImpostorTemplate[] = [
   // ── 1. SCIENCE / BIOLOGY: The Human Heart ────────────────────────────
   {
     topic: 'The Human Heart',

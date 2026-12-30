@@ -22,7 +22,7 @@ export interface SpectrumPuzzle {
   _funFact: string;
 }
 
-interface SpectrumSet {
+export interface SpectrumSet {
   label: string;
   category: string;
   tags: string[];
@@ -30,7 +30,7 @@ interface SpectrumSet {
   funFact: string;
 }
 
-const SPECTRUM_POOL: SpectrumSet[] = [
+export const SPECTRUM_POOL: SpectrumSet[] = [
   // ─── FOOD & DRINK ────────────────────────────────────────────────
   {
     label: 'Calories per serving: lowest → highest',

@@ -14,7 +14,7 @@ export interface ChainlinkPuzzle {
   _connectionExplanations: string[];
 }
 
-interface ChainlinkTemplate {
+export interface ChainlinkTemplate {
   startWord: string;
   endWord: string;
   parLinks: number;
@@ -28,7 +28,7 @@ interface ChainlinkTemplate {
 //  CHAIN TEMPLATES — 30 total (10 short / 12 medium / 8 long)
 // ───────────────────────────────────────────────────────────────────────────
 
-const CHAINLINK_POOL: ChainlinkTemplate[] = [
+export const CHAINLINK_POOL: ChainlinkTemplate[] = [
   // ── SHORT (parLinks: 4, 5-word chains) ── 10 templates ──
 
   {
@@ -355,7 +355,7 @@ const CHAINLINK_POOL: ChainlinkTemplate[] = [
 //  ASSOCIATION MAP — comprehensive word-association graph for validation
 // ───────────────────────────────────────────────────────────────────────────
 
-const ASSOCIATION_MAP: Record<string, string[]> = {
+export const ASSOCIATION_MAP: Record<string, string[]> = {
   // ── A ──
   air: [
     'plane',

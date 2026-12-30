@@ -27,7 +27,7 @@ export interface OutcastPuzzle {
   rounds: OutcastRound[];
 }
 
-interface OutcastTemplate {
+export interface OutcastTemplate {
   items: OutcastItem[];
   trait: string;
   redHerring: string;
@@ -1583,7 +1583,7 @@ const NIGHTMARE_POOL: OutcastTemplate[] = [
   },
 ];
 
-const OUTCAST_POOL: OutcastTemplate[][] = [EASY_POOL, MEDIUM_POOL, HARD_POOL, EXPERT_POOL, NIGHTMARE_POOL];
+export const OUTCAST_POOL: OutcastTemplate[][] = [EASY_POOL, MEDIUM_POOL, HARD_POOL, EXPERT_POOL, NIGHTMARE_POOL];
 
 export function generateOutcastPuzzle(date: Date): OutcastPuzzle {
   const seed = getDateSeed(date);

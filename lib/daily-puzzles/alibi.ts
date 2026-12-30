@@ -32,7 +32,7 @@ export interface AlibiPuzzle {
   };
 }
 
-interface AlibiTemplate {
+export interface AlibiTemplate {
   scenario: string;
   suspects: AlibiSuspect[];
   contradiction: AlibiContradiction;
@@ -40,7 +40,7 @@ interface AlibiTemplate {
   tags: string[];
 }
 
-const ALIBI_POOL: AlibiTemplate[] = [
+export const ALIBI_POOL: AlibiTemplate[] = [
   // ──────────────────────────────────────────────
   //  SIMPLE (1–10)
   // ──────────────────────────────────────────────
