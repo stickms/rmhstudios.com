@@ -370,7 +370,14 @@ impl Race {
             json::read(data).unwrap_or_default()
         }
         match name {
-            "globeset:lobby" => self.lobby = json::read(data),
+            "globeset:lobby" => {
+                self.lobby = json::read(data);
+                // A rematch puts the room back to waiting: the last round's screens go with it.
+                if self.lobby.as_ref().is_some_and(|l| l.phase == "waiting") {
+                    (self.start, self.dealt, self.results) = (None, None, None);
+                    (self.standings, self.selected, self.pending) = (Vec::new(), Vec::new(), Vec::new());
+                }
+            }
             "globeset:browseResult" => (self.browse, self.browsing) = (read::<Browsed>(data).lobbies, false),
             "globeset:joined" => self.me = read::<Joined>(data).socket_id,
             "globeset:countdown" => {

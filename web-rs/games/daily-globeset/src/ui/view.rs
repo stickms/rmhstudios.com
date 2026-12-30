@@ -75,8 +75,8 @@ fn toolbar(game: &Globeset, done: bool) -> Html {
         let on = game.race_tab == race;
         html! {
             button type="button" role="tab" aria-selected=(if on { "true" } else { "false" }) data-do=(act(&Msg::Tab(race)))
-                class={ "relative flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap py-2.5 text-sm font-medium pointer-coarse:min-h-11 after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:content-[''] "
-                    (if on { "text-site-text after:opacity-100" } else { "text-site-text-muted hover:text-site-text after:opacity-0" }) } {
+                class={ "flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-site-sm px-3 text-xs font-medium pointer-coarse:min-h-11 "
+                    (if on { "bg-site-border text-site-text" } else { "text-site-text-muted hover:text-site-text" }) } {
                 @if let Some(mark) = mark { (icon(mark, "size-4 shrink-0")) }
                 (label)
             }
@@ -86,7 +86,7 @@ fn toolbar(game: &Globeset, done: bool) -> Html {
     html! {
         div class="flex flex-wrap items-center justify-between gap-3" {
             div class="w-full max-w-[16rem]" {
-                div role="tablist" aria-label=(t.s("globeset-tabs-label", "GlobeSet mode")) class="flex gap-5.5 border-b border-site-border" {
+                div role="tablist" aria-label=(t.s("globeset-tabs-label", "GlobeSet mode")) class="flex gap-1 rounded-site-sm border border-site-border p-1" {
                     (tab(false, t.s("globeset-tab-daily", "Daily"), None))
                     (tab(true, t.s("globeset-tab-race", "Race"), Some(icons::SWORDS)))
                 }
@@ -213,16 +213,23 @@ impl Cards<'_> {
     }
 }
 
-fn ledger(cards: &Cards) -> Html {
+fn ledger(cards: &Cards, on_globe: bool) -> Html {
     let t = use_t("c-daily-puzzles");
     let (odd, picked) = cards.parity();
     let odd_count = i64::from(odd.count_ones());
     html! {
         div class="mt-4 flex flex-wrap items-center justify-center gap-3" {
-            (button(&Msg::Clear, GHOST, "", picked == 0, None, html! {
-                (Icon::X.draw("size-3 shrink-0"))
-                (t.s("globeset-clear", "Clear"))
-            }))
+            @if on_globe {
+                button type="button" data-do=(act(&Msg::Clear)) disabled[picked == 0]
+                    class="rounded-full px-3 py-1 text-xs font-medium text-site-text-muted transition-colors hover:text-site-text disabled:opacity-40 pointer-coarse:min-h-11" {
+                    (t.s("globeset-clear", "Clear"))
+                }
+            } @else {
+                (button(&Msg::Clear, GHOST, "", picked == 0, None, html! {
+                    (Icon::X.draw("size-3 shrink-0"))
+                    (t.s("globeset-clear", "Clear"))
+                }))
+            }
             span class="text-xs font-medium uppercase tracking-wide text-site-text-muted" {
                 (t.s("globeset-ledger-label", "Odd colours"))
             }
@@ -265,7 +272,7 @@ pub fn flat_board(cards: &Cards, shapes: bool) -> Html {
                     li data-key=(c) class="gs-in list-none" { (card::card(c, &cards.looks(at, shapes, None))) }
                 }
             }
-            (ledger(cards))
+            (ledger(cards, false))
         }
     }
 }
@@ -310,7 +317,7 @@ pub fn globe(cards: &Cards, game: &Globeset) -> Html {
                     }
                 }
             }
-            (ledger(cards))
+            (ledger(cards, true))
         }
     }
 }
