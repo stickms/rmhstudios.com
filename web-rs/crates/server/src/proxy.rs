@@ -11,7 +11,6 @@ use std::time::Duration;
 use http::uri::{Authority, PathAndQuery, Scheme};
 use http::{HeaderMap, HeaderName, Request, Response, StatusCode, Uri, Version, header};
 use http_body_util::{BodyExt, Either, Full};
-use hyper::body::Incoming;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
@@ -46,7 +45,7 @@ impl Upstream {
         Self { client, authority, api }
     }
 
-    pub async fn send(&self, request: Request<Incoming>) -> Response<Body> {
+    pub async fn send(&self, request: Request<Body>) -> Response<Body> {
         let (mut parts, body) = request.into_parts();
         let path = parts.uri.path_and_query().cloned().unwrap_or(PathAndQuery::from_static("/"));
         let mut uri = http::uri::Parts::default();
@@ -59,7 +58,7 @@ impl Upstream {
         strip_hop_headers(&mut parts.headers);
         parts.headers.remove(header::EXPECT);
 
-        match self.client.request(Request::from_parts(parts, Body::Right(Either::Left(body)))).await {
+        match self.client.request(Request::from_parts(parts, body)).await {
             Ok(response) => {
                 let (mut parts, body) = response.into_parts();
                 strip_hop_headers(&mut parts.headers);

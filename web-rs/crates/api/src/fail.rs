@@ -15,6 +15,9 @@ pub enum Fail {
     /// where a `Refused` is told once more what it was told.
     Thrown(Box<Reply>),
     Broke(Arc<Broke>),
+    /// This one is Node's to answer: a case of a `GET` that Rust does not have. The request goes on as if Rust had no such
+    /// endpoint, so say it before anything is counted or written. A write has been read by then and gets a 500.
+    Node,
 }
 
 #[derive(Debug)]

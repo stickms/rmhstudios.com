@@ -27,6 +27,12 @@ export interface Case {
   before?: (world: World) => Promise<void>;
   /** For a write: queries for all rows it may have touched, in a fixed order. Both sides must leave the same. */
   rows?: (world: World) => { text: string; values?: unknown[] }[];
+  /** Forget what both servers keep before each request: a kept answer is brought up to date and differs from a new one. */
+  fresh?: boolean;
+  /** Addresses that Rust leaves to Node (`Fail::Node`). */
+  nodes?: (world: World) => string[];
+  /** Changes what a kept answer was made of, without telling either server. Both must then say the same of it. */
+  meanwhile?: (world: World) => Promise<void>;
   /** Only these readers, for an endpoint that is slow to ask or where others say nothing new. */
   readers?: ReaderName[];
   /** Fields of the answer that differ between two calls to one server, such as a clock. Say why beside it. */

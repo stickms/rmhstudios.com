@@ -51,14 +51,18 @@ async fn main() -> Result<(), Error> {
     loop {
         let (stream, _) = listener.accept().await?;
         let (api, client) = (api.clone(), client.clone());
-        let service = service_fn(move |mut request: Request<Incoming>| {
+        let service = service_fn(move |request: Request<Incoming>| {
             let (api, client) = (api.clone(), client.clone());
             async move {
-                if let Some(found) = api.find(request.method(), request.uri().path()) {
-                    return Ok::<_, Infallible>(
-                        api.answer(found, request).await.map(|body| Either::Left(Full::new(body))),
-                    );
-                }
+                let mut request = match api.find(request.method(), request.uri().path()) {
+                    Some(found) => match api.answer(found, request).await {
+                        Ok(response) => {
+                            return Ok::<_, Infallible>(response.map(|body| Either::Left(Full::new(body))));
+                        }
+                        Err(nodes) => nodes.map(|()| Either::Right(Full::default())),
+                    },
+                    None => request.map(Either::Left),
+                };
                 let path = request.uri().path_and_query().map_or("/", |path| path.as_str());
                 if let Ok(uri) = format!("http://127.0.0.1:{app}{path}").parse() {
                     *request.uri_mut() = uri;
@@ -69,7 +73,7 @@ async fn main() -> Result<(), Error> {
                 {
                     request.headers_mut().insert(http::header::ORIGIN, site);
                 }
-                Ok(match client.request(request.map(Either::Left)).await {
+                Ok(match client.request(request).await {
                     Ok(response) => response.map(|body| Either::Right(body.boxed())),
                     Err(error) => {
                         let mut response = Response::new(Either::Left(Full::new(error.to_string().into())));

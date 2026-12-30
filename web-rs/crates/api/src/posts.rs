@@ -1,11 +1,11 @@
 //! A post as a card draws it (`lib/feed/map-feed-item.server.ts`, `quoted-original.ts`, `quiet-counts.ts`, `quiz-poll.ts`,
 //! `ranked-poll.ts`, `poll-lifecycle.ts`). What a viewer has not paid for, may not read or has not earned is taken out
-//! here, for every endpoint alike.
+//! here, for every endpoint alike. A feed's cards are those of `lib/feed/timeline.ts`, which differ in a few fields.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio_postgres::Row;
 
 use crate::App;
@@ -15,14 +15,24 @@ use crate::js::{At, DAY, Json};
 use crate::people::{self, Person};
 use crate::visible;
 
-/// `FeedItem` of a post. The order of the fields is that of `mapRmharkToFeedItem`.
-#[derive(Clone, Debug, Serialize)]
+/// `"type":"rmhark"`, which nothing else that a feed holds is.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum Kind {
+    #[serde(rename = "rmhark")]
+    Post,
+}
+
+/// `FeedItem` of a post. The order of the fields is that of `mapRmharkToFeedItem`, and of `mapOwn` and `mapRepost`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Card {
     pub id: String,
     #[serde(rename = "type")]
-    pub kind: &'static str,
+    pub kind: Kind,
     pub created_at: At,
+    /// The post, where the card is of somebody's repost of it and has that one's id and time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actual_id: Option<String>,
     pub content: String,
     pub user: Arc<Person>,
     #[serde(flatten)]
@@ -30,7 +40,10 @@ pub struct Card {
     pub liked: bool,
     pub reposted: bool,
     pub bookmarked: bool,
-    pub edited: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reposted_by: Option<Arc<Person>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edited: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub original: Option<Quote>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -47,30 +60,48 @@ pub struct Card {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content_warning: Option<String>,
     pub reply_control: String,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_take: bool,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub has_note: bool,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub has_embed: bool,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub has_vibe: bool,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub has_trade: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub series_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<At>,
     pub reactions: Vec<Reaction>,
-    pub thread_reply_count: i32,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thread_reply_count: Option<i32>,
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub deleted: Option<Deleted>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub locked: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unlock_price: Option<i32>,
 }
 
+impl Card {
+    /// The id of the post itself.
+    pub fn post(&self) -> &str {
+        self.actual_id.as_deref().unwrap_or(&self.id)
+    }
+}
+
+/// What a feed says of every post, though it shows none that was deleted.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Deleted {
+    pub deleted_at: Option<At>,
+    pub deleted_by_admin: bool,
+}
+
 /// `null` where the author hides them.
-#[derive(Clone, Copy, Debug, Default, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Counts {
     pub like_count: Option<i32>,
@@ -80,11 +111,11 @@ pub struct Counts {
 }
 
 impl Counts {
-    const NOTHING: Counts =
+    pub const NOTHING: Counts =
         Counts { like_count: Some(0), comment_count: Some(0), repost_count: Some(0), view_count: Some(0) };
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Reaction {
     pub emoji: String,
@@ -93,12 +124,12 @@ pub struct Reaction {
 }
 
 /// The post that another one quotes.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Quote {
     pub id: String,
     #[serde(rename = "type")]
-    pub kind: &'static str,
+    pub kind: Kind,
     pub created_at: At,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user: Option<Arc<Person>>,
@@ -123,7 +154,7 @@ pub struct Quote {
     pub deleted_by_admin: Option<bool>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Poll {
     id: String,
@@ -133,13 +164,13 @@ pub struct Poll {
     ended: bool,
     extended: bool,
     extend_days: Vec<i64>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     ranked: bool,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     my_ranking: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     result: Option<Json>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     quiz: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     correct_option_id: Option<String>,
@@ -150,13 +181,41 @@ pub struct Poll {
     my_votes: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Choice {
     id: String,
     text: String,
     vote_count: i64,
 }
+
+impl Poll {
+    /// `restampQuizReveal`: a kept card tells the answer only to who has earned it by now.
+    pub fn told_to(&mut self, viewer: Option<&str>, author: &str) {
+        let earned = viewer == Some(author) || !self.my_votes.is_empty() || self.ended;
+        if self.quiz && self.correct_option_id.is_some() && !earned {
+            (self.correct_option_id, self.explanation) = (None, None);
+        }
+    }
+}
+
+impl Quote {
+    /// `withholdQuotedOriginal`: names neither who wrote it nor when.
+    pub fn withhold(&mut self, deleted: bool) {
+        self.user = None;
+        self.created_at = At(0);
+        self.content = if deleted { DELETED } else { UNAVAILABLE }.to_owned();
+        self.counts = Counts::NOTHING;
+        (self.gif_url, self.gif_alt, self.image_urls, self.image_alts) = (None, None, None, None);
+        if deleted {
+            self.deleted_at = self.deleted_at.or(Some(At::now()));
+        }
+    }
+}
+
+pub const DELETED: &str = "[This RMHark was deleted by the user]";
+pub const REMOVED: &str = "[This post was removed by site moderation]";
+const UNAVAILABLE: &str = "[This RMHark is not available]";
 
 /// A row of `rmheet`, with what the viewer has done to it.
 pub struct Post {
@@ -191,7 +250,7 @@ pub struct Post {
 }
 
 /// The columns `Post::read` wants of `rmheet p`, for one viewer.
-fn columns(sql: &mut Sql, viewer: Option<&str>) {
+pub fn columns(sql: &mut Sql, viewer: Option<&str>) {
     sql.push(
         r#"p.id, p."userId", p.content, p."gifUrl", p."gifAlt", p."createdAt", p."deletedAt", p."deletedByAdmin",
         p."likeCount", p."commentCount", p."repostCount", p."viewCount", p."imageUrls", p."imageAlts",
@@ -213,8 +272,11 @@ fn columns(sql: &mut Sql, viewer: Option<&str>) {
     }
 }
 
+/// How many columns that is.
+pub const WIDTH: usize = 34;
+
 impl Post {
-    fn read(row: &Row) -> Result<Post, Fail> {
+    pub fn read(row: &Row) -> Result<Post, Fail> {
         Ok(Post {
             id: row.try_get(0)?,
             user_id: row.try_get(1)?,
@@ -251,6 +313,23 @@ impl Post {
         self.unlock_price.is_some_and(|price| price > 0) && viewer != Some(&self.user_id) && !self.unlocked
     }
 
+    /// A community that could not be read counts as private.
+    fn is_public(&self) -> bool {
+        let is_private = self.community_id.is_some() && self.in_private_community != Some(false);
+        self.audience == "PUBLIC" && !is_private
+    }
+
+    pub fn is_in_private_community(&self) -> bool {
+        self.in_private_community == Some(true)
+    }
+
+    /// `quotedOriginalVisibleTo`: whether a post that quotes it may show it to the viewer.
+    pub fn is_quotable(&self, viewer: Option<&str>, blocked: &[String]) -> bool {
+        let is_free = self.unlock_price.unwrap_or(0) <= 0;
+        let is_open = self.is_public() && is_free && !self.is_sensitive;
+        self.deleted_at.is_none() && (viewer == Some(&self.user_id) || !blocked.contains(&self.user_id) && is_open)
+    }
+
     fn counts_for(&self, author: &Person, viewer: Option<&str>) -> Counts {
         if author.hides_counts_from(viewer) {
             return Counts::default();
@@ -282,6 +361,16 @@ fn distinct<'a>(ids: impl Iterator<Item = &'a String>) -> Vec<String> {
 
 /// `mapRmharksWithBoundedReactions`: the cards of these posts, in their order.
 pub async fn cards(app: &App, posts: &[Post], viewer: Option<&str>) -> Result<Vec<Card>, Fail> {
+    drawn(app, &posts.iter().collect::<Vec<_>>(), viewer, false).await
+}
+
+/// The same as a feed has them (`mapOwn`): of authors as they were a minute ago at most, with the counts a poll keeps of
+/// itself, and without how a poll was ranked. A post may be there twice.
+pub async fn feed_cards(app: &App, posts: &[&Post], viewer: Option<&str>) -> Result<Vec<Card>, Fail> {
+    drawn(app, posts, viewer, true).await
+}
+
+async fn drawn(app: &App, posts: &[&Post], viewer: Option<&str>, feed: bool) -> Result<Vec<Card>, Fail> {
     if posts.is_empty() {
         return Ok(Vec::new());
     }
@@ -303,23 +392,24 @@ pub async fn cards(app: &App, posts: &[Post], viewer: Option<&str>) -> Result<Ve
         originals,
         reactions(app, &ids, viewer),
         bookmarked(app, &ids, viewer),
-        polls(app, &ids, viewer),
+        polls(app, &ids, viewer, feed),
         visible::blocked(app, viewer),
     )?;
-    let authors = distinct(posts.iter().chain(originals.values()).map(|post| &post.user_id));
-    let people = people::fresh(app, &authors).await?;
-    let person = |id: &String| {
-        people.get(id).cloned().ok_or_else(|| Fail::broke(format_args!("a post's author {id} is not there")))
+    let authors = distinct(posts.iter().copied().chain(originals.values()).map(|post| &post.user_id));
+    let people = if feed { people::known(app, &authors).await? } else { people::fresh(app, &authors).await? };
+    let person = |id: &String| match people.get(id) {
+        Some(person) => Ok(person.clone()),
+        None if feed => Ok(Arc::new(Person::nameless(id))),
+        None => Err(Fail::broke(format_args!("a post's author {id} is not there"))),
     };
-    let mut polls = polls;
     posts
         .iter()
         .map(|post| {
             let author = person(&post.user_id)?;
             let original = post.original_id.as_ref().and_then(|id| originals.get(id));
             let quote = original.map(|post| Ok::<_, Fail>(quote(post, person(&post.user_id)?, viewer, &blocked)));
-            let poll = polls.remove(&post.id).map(|poll| poll.shown(&author, viewer));
-            Ok(card(
+            let poll = polls.get(&post.id).cloned().map(|poll| poll.shown(&author, viewer));
+            let mut card = card(
                 post,
                 author,
                 viewer,
@@ -327,7 +417,9 @@ pub async fn cards(app: &App, posts: &[Post], viewer: Option<&str>) -> Result<Ve
                 poll,
                 reactions.get(&post.id).cloned().unwrap_or_default(),
                 bookmarked.contains(&post.id),
-            ))
+            );
+            card.deleted = feed.then_some(Deleted { deleted_at: None, deleted_by_admin: post.deleted_by_admin });
+            Ok(card)
         })
         .collect()
 }
@@ -348,15 +440,18 @@ fn card(
     let [is_take, has_note, has_embed, has_vibe, has_trade] = post.has;
     Card {
         id: post.id.clone(),
-        kind: "rmhark",
+        kind: Kind::Post,
         created_at: post.created_at,
+        actual_id: None,
+        reposted_by: None,
+        deleted: None,
         content: if locked { String::new() } else { post.content.clone() },
         counts: post.counts_for(&author, viewer),
         user: author,
         liked: post.liked,
         reposted: post.reposted,
         bookmarked,
-        edited: post.edited,
+        edited: Some(post.edited),
         original,
         poll: poll.filter(|_| !locked),
         gif_url: open(&post.gif_url),
@@ -374,7 +469,7 @@ fn card(
         series_id: post.series_id.clone(),
         expires_at: post.expires_at,
         reactions,
-        thread_reply_count: post.thread_reply_count,
+        thread_reply_count: Some(post.thread_reply_count),
         locked,
         unlock_price: post.unlock_price.filter(|_| locked),
     }
@@ -382,14 +477,9 @@ fn card(
 
 /// `mapQuotedOriginal`. A card that may not be shown says neither who wrote it nor when.
 fn quote(post: &Post, author: Arc<Person>, viewer: Option<&str>, blocked: &[String]) -> Quote {
-    // A community that could not be read counts as private.
-    let is_private = post.community_id.is_some() && post.in_private_community != Some(false);
-    let is_public = post.audience == "PUBLIC" && !is_private;
-    let is_own = viewer == Some(&post.user_id);
-    let is_free = post.unlock_price.unwrap_or(0) <= 0;
     let empty = |known: bool, content: &str| Quote {
         id: post.id.clone(),
-        kind: "rmhark",
+        kind: Kind::Post,
         created_at: if known { post.created_at } else { At(0) },
         user: known.then(|| author.clone()),
         content: content.to_owned(),
@@ -404,20 +494,15 @@ fn quote(post: &Post, author: Arc<Person>, viewer: Option<&str>, blocked: &[Stri
         deleted_by_admin: None,
     };
     if post.deleted_at.is_some() {
-        let why = if post.deleted_by_admin {
-            "[This post was removed by site moderation]"
-        } else {
-            "[This RMHark was deleted by the user]"
-        };
+        let why = if post.deleted_by_admin { REMOVED } else { DELETED };
         return Quote {
             deleted_at: post.deleted_at,
             deleted_by_admin: Some(post.deleted_by_admin),
-            ..empty(is_public, why)
+            ..empty(post.is_public(), why)
         };
     }
-    let is_seen = is_own || !blocked.contains(&post.user_id) && is_public && is_free && !post.is_sensitive;
-    if !is_seen {
-        return empty(false, "[This RMHark is not available]");
+    if !post.is_quotable(viewer, blocked) {
+        return empty(false, UNAVAILABLE);
     }
     let with_media = post.unlock_price.unwrap_or(0) == 0 && post.audience == "PUBLIC";
     Quote {
@@ -470,6 +555,7 @@ async fn bookmarked(app: &App, ids: &Vec<String>, viewer: Option<&str>) -> Resul
     app.db.all("savedItem.posts", sql, &[&viewer, ids]).await?.iter().map(|row| Ok(row.try_get(0)?)).collect()
 }
 
+#[derive(Clone)]
 struct PollRow {
     id: String,
     question: String,
@@ -485,22 +571,29 @@ struct PollRow {
     options: Vec<OptionRow>,
 }
 
+#[derive(Clone)]
 struct OptionRow {
     choice: Choice,
     /// The viewer's own votes for it, by rank.
     own: Vec<i32>,
 }
 
-async fn polls(app: &App, ids: &Vec<String>, viewer: Option<&str>) -> Result<HashMap<String, PollRow>, Fail> {
+/// `kept`: with the counts the options keep, and as if none was ranked.
+async fn polls(
+    app: &App,
+    ids: &Vec<String>,
+    viewer: Option<&str>,
+    kept: bool,
+) -> Result<HashMap<String, PollRow>, Fail> {
     let sql = r#"select l."rmheetId", l.id, l.question, l."multiSelect", l."createdAt", l."closesAt", l."closedAt",
             l."extendedAt" is not null, l.ranked, l."resultJson", l."correctOptionId", l.explanation, o.id, o.text,
-            case when l.ranked then o."voteCount"
+            case when l.ranked or $3 then o."voteCount"
                 else (select count(*) from rmheet_poll_vote v where v."optionId" = o.id)::int end,
             array(select coalesce(v.rank, 1) from rmheet_poll_vote v where v."optionId" = o.id and v."userId" = $2)
         from rmheet_poll l left join rmheet_poll_option o on o."pollId" = l.id
         where l."rmheetId" = any($1) order by l.id, o.position"#;
     let mut all: HashMap<String, PollRow> = HashMap::new();
-    for row in &app.db.all("rmheetPoll.ofPosts", sql, &[ids, &viewer.map(str::to_owned)]).await? {
+    for row in &app.db.all("rmheetPoll.ofPosts", sql, &[ids, &viewer.map(str::to_owned), &kept]).await? {
         let post: String = row.try_get(0)?;
         if !all.contains_key(&post) {
             let poll = PollRow {
@@ -511,7 +604,7 @@ async fn polls(app: &App, ids: &Vec<String>, viewer: Option<&str>) -> Result<Has
                 closes_at: row.try_get(5)?,
                 closed_at: row.try_get(6)?,
                 extended: row.try_get(7)?,
-                ranked: row.try_get(8)?,
+                ranked: row.try_get::<_, bool>(8)? && !kept,
                 result: row.try_get(9)?,
                 correct: row.try_get::<_, Option<String>>(10)?.filter(|id| !id.is_empty()),
                 explanation: row.try_get::<_, Option<String>>(11)?.filter(|text| !text.is_empty()),

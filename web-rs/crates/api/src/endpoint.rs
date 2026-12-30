@@ -415,18 +415,22 @@ fn declared_length(headers: &HeaderMap) -> f64 {
 }
 
 /// The answer to one request, every check first.
-pub async fn answer<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>) -> Reply
+/// None when the endpoint left it to Node (`Fail::Node`).
+pub async fn answer<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>) -> Option<Reply>
 where
     B: Body<Data = Bytes> + Send,
 {
     let label = format!("{} {}", endpoint.method, endpoint.path);
+    let broke = |why: &str| {
+        crate::metrics::error(&label, why, None);
+        Some(Reply::error(500, "Internal Server Error"))
+    };
     match checked(app, endpoint, asked).await {
-        Ok(reply) => reply,
-        Err(Fail::Refused(reply) | Fail::Thrown(reply)) => *reply,
-        Err(Fail::Broke(broke)) => {
-            crate::metrics::error(&label, &broke.why, None);
-            Reply::error(500, "Internal Server Error")
-        }
+        Ok(reply) => Some(reply),
+        Err(Fail::Refused(reply) | Fail::Thrown(reply)) => Some(*reply),
+        Err(Fail::Broke(fail)) => broke(&fail.why),
+        Err(Fail::Node) if endpoint.method == Method::GET => None,
+        Err(Fail::Node) => broke("a write was left to Node"),
     }
 }
 

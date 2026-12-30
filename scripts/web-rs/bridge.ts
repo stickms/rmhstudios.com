@@ -25,6 +25,9 @@ import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
 import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
+import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { catalogIconPath } from '@/lib/catalog/icons';
+import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
@@ -247,6 +250,21 @@ function widget(source: string): string | null {
 
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
+/** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
+function announcements() {
+  const card = (type: string) => (entry: (typeof catalogGames)[number] | (typeof catalogApps)[number]) => {
+    const icon = catalogIconPath(entry);
+    const { id, title, description, href, imagePath, bannerPath, tags, gradient, iconName } = entry;
+    const [createdAt, iconPath] = ['2025-01-01T00:00:00.000Z', icon ? iconVariantUrl(icon, 160) : undefined];
+    const what = { title, description, href, imagePath, bannerPath, iconPath, tags, gradient, iconName };
+    return { id: `build:${id}`, type, createdAt, ...what };
+  };
+  return {
+    games: catalogGames.map(card('game_announcement')),
+    apps: catalogApps.filter((app) => !app.hidden).map(card('app_announcement')),
+  };
+}
+
 const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
@@ -292,6 +310,8 @@ const bridge = {
   api: {
     faces: faces(),
     cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),
+    announcements: announcements(),
+    postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
   },
   catalogs: catalogs(),

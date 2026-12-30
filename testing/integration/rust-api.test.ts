@@ -191,6 +191,7 @@ async function same(one: Case, ask: Ask, note = "") {
   const results = [];
   for (const base of [NODE_URL, BASE_URL]) {
     await one.before?.(world);
+    if (one.fresh) await forget(true);
     // A member's own limit counts across both.
     if (ask.cookie && redis)
       for (const key of await redis.keys("rl:*:u:*")) await redis.del(key);
@@ -384,15 +385,56 @@ describe.skipIf(process.env.WEB_RS === "0")("the API in Rust", () => {
                 };
                 await one.before?.(world);
                 await forget(true);
-                const cold = await send(first, ask);
+                let kept = await send(first, ask);
                 await forget();
+                if (one.fresh) {
+                  kept = await send(first, ask);
+                  await forget();
+                }
                 expect(
                   seen(await send(second, ask), one),
                   `${path} from ${second}`,
-                ).toEqual(seen(cold, one));
+                ).toEqual(seen(kept, one));
               }
           },
         );
+
+        it.runIf(redis && one.meanwhile)(
+          "says the same of a kept answer after a change",
+          async () => {
+            for (const reader of one.readers ?? READERS)
+              for (const path of pathsOf(one)) {
+                const ask = { method: "GET", path, cookie: cookies[reader] };
+                const told = [];
+                for (const base of [NODE_URL, BASE_URL]) {
+                  await one.before?.(world);
+                  await forget(true);
+                  await send(NODE_URL, ask);
+                  await one.meanwhile!(world);
+                  // Who changes how they are shown has this dropped. Without that, one server may find it and one not.
+                  const shown = await redis!.keys("{user-display}:*");
+                  if (shown.length) await redis!.del(shown);
+                  await forget();
+                  told.push(seen(await send(base, ask), one));
+                }
+                await one.before?.(world);
+                expect(told[1], `${path} as ${reader}`).toEqual(told[0]);
+              }
+          },
+        );
+
+        it.runIf(one.nodes)("leaves to Node what only Node can do", async () => {
+          for (const path of one.nodes!(world))
+            for (const method of ["GET", "HEAD"]) {
+              const ask = { method, path, cookie: cookies.other };
+              const [node, left] = [
+                await send(NODE_URL, ask),
+                await send(BASE_URL, ask),
+              ];
+              expect(left.isRust, path).toBe(false);
+              expect(seen(left, one), path).toEqual(seen(node, one));
+            }
+        });
 
         it("says when nothing has changed", async () => {
           for (const cookie of [cookies.nobody, cookies.member]) {

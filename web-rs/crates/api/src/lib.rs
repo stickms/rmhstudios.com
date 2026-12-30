@@ -4,6 +4,7 @@
 
 pub mod cache;
 pub mod client_ip;
+pub mod cursor;
 pub mod db;
 pub mod endpoint;
 pub mod endpoints;
@@ -61,10 +62,21 @@ pub struct Build {
     pub prepaint: String,
     /// How each item of the shop looks on who wears it, by its id.
     pub cosmetics: HashMap<String, js::Json>,
+    /// The feed's cards of the games and the apps, in the order of the catalog.
+    pub announcements: Announcements,
+    /// The version of the pictures that posts are shared with.
+    #[serde(rename = "postCard")]
+    pub post_card: String,
     /// The Toolbox's tools, by their slugs.
     pub tools: Vec<String>,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
+}
+
+#[derive(Clone, Default, serde::Deserialize)]
+pub struct Announcements {
+    pub games: Vec<js::Json>,
+    pub apps: Vec<js::Json>,
 }
 
 #[derive(Clone, serde::Deserialize)]
@@ -191,18 +203,30 @@ impl Api {
         has(method).then(|| Found { template, method: method.clone(), params })
     }
 
-    /// The answer to a request, whole and with every header it is sent with.
-    pub async fn answer<B>(self: &Arc<Self>, found: Found, request: Request<B>) -> Response<Bytes>
+    /// The answer to a request, whole and with every header it is sent with. The request itself when its endpoint left it
+    /// to Node, without its body: only a `GET` can be left.
+    pub async fn answer<B>(
+        self: &Arc<Self>,
+        found: Found,
+        request: Request<B>,
+    ) -> Result<Response<Bytes>, Box<Request<()>>>
     where
         B: Body<Data = Bytes> + Send + 'static,
     {
         let started = Instant::now();
-        let (parts, body) = request.into_parts();
+        let (mut parts, body) = request.into_parts();
         let trace = trace(&parts.headers);
         let https = client_ip::header(&parts.headers, "x-forwarded-proto")
             .is_some_and(|proto| proto.split(',').next().is_some_and(|proto| proto.trim() == "https"));
         let query = parts.uri.query().unwrap_or_default();
-        let reply = self.run(found, parts.method, parts.uri.path(), query, parts.headers, body).await;
+        let Some(reply) =
+            self.run(found, parts.method.clone(), parts.uri.path(), query, parts.headers.clone(), body).await
+        else {
+            for name in [header::CONTENT_LENGTH, header::TRANSFER_ENCODING] {
+                parts.headers.remove(name);
+            }
+            return Err(Request::from_parts(parts, ()).into());
+        };
         let mut response = Response::new(reply.body);
         *response.status_mut() = reply.status;
         *response.headers_mut() = reply.headers;
@@ -224,7 +248,7 @@ impl Api {
         if let Ok(timing) = HeaderValue::from_str(&format!("rust, trace;desc=\"{trace}\", total;dur={took:.1}")) {
             headers.append("server-timing", timing);
         }
-        response
+        Ok(response)
     }
 
     /// The answer to a `GET` that a page of ours is drawn from, without HTTP. Every check is made as for a request from
@@ -232,7 +256,7 @@ impl Api {
     pub async fn inside(self: &Arc<Self>, address: &str, reader: &HeaderMap) -> Option<Reply> {
         let (path, query) = address.split_once('?').unwrap_or((address, ""));
         let found = self.find(&Method::GET, path)?;
-        Some(self.run(found, Method::GET, path, query, reader.clone(), Empty::<Bytes>::new()).await)
+        self.run(found, Method::GET, path, query, reader.clone(), Empty::<Bytes>::new()).await
     }
 
     /// Runs to its end even if the reader leaves: a write must not stop halfway.
@@ -244,7 +268,7 @@ impl Api {
         query: &str,
         headers: HeaderMap,
         body: B,
-    ) -> Reply
+    ) -> Option<Reply>
     where
         B: Body<Data = Bytes> + Send + 'static,
     {
@@ -262,17 +286,19 @@ impl Api {
         let work = async move {
             let started = Instant::now();
             let Some(endpoint) = api.endpoints.get(&(template, of)) else {
-                return Reply::error(500, "Internal Server Error");
+                return Some(Reply::error(500, "Internal Server Error"));
             };
             let (reply, queries) = metrics::counted(template, endpoint::answer(api.app.clone(), endpoint, asked)).await;
-            metrics::request(name, template, reply.status.as_u16(), started.elapsed(), queries);
+            if let Some(reply) = &reply {
+                metrics::request(name, template, reply.status.as_u16(), started.elapsed(), queries);
+            }
             reply
         };
         match tokio::spawn(work).await {
             Ok(reply) => reply,
             Err(_) => {
                 metrics::error(&format!("{name} {template}"), "it panicked", None);
-                Reply::error(500, "Internal Server Error")
+                Some(Reply::error(500, "Internal Server Error"))
             }
         }
     }

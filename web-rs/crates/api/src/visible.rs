@@ -24,7 +24,7 @@ struct Hidden {
 }
 
 /// The ids in one column.
-async fn ids(app: &App, name: &'static str, sql: &str, of: &str) -> Result<Vec<String>, Fail> {
+pub async fn ids(app: &App, name: &'static str, sql: &str, of: &str) -> Result<Vec<String>, Fail> {
     app.db.all(name, sql, &[&of]).await?.iter().map(|row| Ok(row.try_get(0)?)).collect()
 }
 
@@ -169,11 +169,13 @@ pub async fn muted_words(app: &App, viewer: Option<&str>) -> Result<Vec<String>,
 
 /// `applyMutedWords`: without the cards that say one of them, or quote a post that does.
 pub fn without_muted(cards: Vec<Card>, words: &[String]) -> Vec<Card> {
+    cards.into_iter().filter(|card| !is_muted(card, words)).collect()
+}
+
+pub fn is_muted(card: &Card, words: &[String]) -> bool {
     let says = |text: &str| {
         let text = text.to_lowercase();
         words.iter().any(|word| !word.is_empty() && text.contains(word.as_str()))
     };
-    let is_muted =
-        |card: &Card| says(&card.content) || card.original.as_ref().is_some_and(|quote| says(&quote.content));
-    cards.into_iter().filter(|card| !is_muted(card)).collect()
+    says(&card.content) || card.original.as_ref().is_some_and(|quote| says(&quote.content))
 }

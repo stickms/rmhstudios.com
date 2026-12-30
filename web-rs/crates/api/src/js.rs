@@ -327,6 +327,22 @@ pub fn head(text: &str, most: usize) -> &str {
     text
 }
 
+/// `a.localeCompare(b)` for ids, which are ASCII: signs before digits before letters, whose case counts only between
+/// texts that are otherwise the same.
+pub fn compare_ids(a: &str, b: &str) -> std::cmp::Ordering {
+    // The order of ICU's root collation.
+    const SIGNS: &[u8] = b"_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
+    let place = |c: u8| match SIGNS.iter().position(|sign| *sign == c) {
+        Some(at) => (0, at as u8),
+        None => (1, c.to_ascii_lowercase()),
+    };
+    let small_first = |c: u8| c.is_ascii_uppercase();
+    a.bytes()
+        .map(place)
+        .cmp(b.bytes().map(place))
+        .then_with(|| a.bytes().map(small_first).cmp(b.bytes().map(small_first)))
+}
+
 /// What `trim()` and `\s` call space.
 pub fn is_space(c: char) -> bool {
     matches!(c, '\t'..='\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
@@ -435,6 +451,19 @@ pub fn search_params(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// `encodeURIComponent(text)`.
+pub fn encode_component(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            out.push(byte.into());
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -508,6 +537,14 @@ mod tests {
             (parse_int("12px"), parse_int(" -3.9"), parse_int("x"), parse_int("")),
             (Some(12.0), Some(-3.0), None, None)
         );
+    }
+
+    #[test]
+    fn ids_are_in_the_order_of_locale_compare() {
+        // node -e 'console.log(["b1","B1","a_","a-","a1","ab","aB","Ab","a","_a"].sort((a, b) => a.localeCompare(b)))'
+        let mut ids = ["b1", "B1", "a_", "a-", "a1", "ab", "aB", "Ab", "a", "_a"];
+        ids.sort_by(|a, b| compare_ids(a, b));
+        assert_eq!(ids, ["_a", "a", "a_", "a-", "a1", "ab", "aB", "Ab", "b1", "B1"]);
     }
 
     #[test]

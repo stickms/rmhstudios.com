@@ -40,6 +40,22 @@ pub const FROM: &str = r#""user" u left join user_profile up on up."userId" = u.
 pub const WIDTH: usize = 10;
 
 impl Person {
+    /// For somebody who is not there any more.
+    pub fn nameless(id: &str) -> Person {
+        Person {
+            id: id.to_owned(),
+            name: None,
+            image: None,
+            username: None,
+            handle: None,
+            is_verified: false,
+            is_admin: false,
+            is_bot: None,
+            hide_counts: None,
+            cosmetics: None,
+        }
+    }
+
     pub fn read(app: &App, row: &Row, skip: usize) -> Result<Person, Fail> {
         let items: Vec<String> = row.try_get(skip + 9)?;
         Ok(Person {

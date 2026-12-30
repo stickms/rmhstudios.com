@@ -71,11 +71,14 @@ impl Site {
         if let Some(api) = &self.app.api
             && let Some(found) = api.find(request.method(), request.uri().path())
         {
-            return api.answer(found, request).await.map(|body| Either::Left(Full::new(body)));
+            return match api.answer(found, request).await {
+                Ok(response) => response.map(|body| Either::Left(Full::new(body))),
+                Err(nodes) => self.app.send(nodes.map(|()| Either::Left(Full::default()))).await,
+            };
         }
         match self.own(&request).await {
             Some(own) => own,
-            None => self.app.send(request).await,
+            None => self.app.send(request.map(|body| Either::Right(Either::Left(body)))).await,
         }
     }
 

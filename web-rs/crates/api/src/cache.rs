@@ -347,6 +347,21 @@ impl Cache {
         T: Serialize + DeserializeOwned + Send + Sync + 'static,
         F: Future<Output = Result<T, Fail>> + Send + 'static,
     {
+        Ok(self.aging_or_new(key, keep, stale, load).await?.0)
+    }
+
+    /// The same, and whether this very call made the value: what may have changed since it was made need not be looked at.
+    pub async fn aging_or_new<T, F>(
+        self: &Arc<Self>,
+        key: &str,
+        keep: Keep,
+        stale: Duration,
+        load: impl FnOnce() -> F + Send + 'static,
+    ) -> Result<(Arc<T>, bool), Fail>
+    where
+        T: Serialize + DeserializeOwned + Send + Sync + 'static,
+        F: Future<Output = Result<T, Fail>> + Send + 'static,
+    {
         let whole = Keep { ttl: keep.ttl + stale, ..keep };
         let fresh = keep.ttl.as_millis() as f64;
         let mut load = Some(load);
@@ -364,6 +379,7 @@ impl Cache {
                 },
             )
             .await?;
+        let is_new = load.is_none();
         if js::At::now().0 as f64 >= found.fresh_until
             && let Some(load) = load
         {
@@ -387,7 +403,7 @@ impl Cache {
                 });
             }
         }
-        Ok(found.v.clone())
+        Ok((found.v.clone(), is_new))
     }
 
     /// The same with a time that depends on the value.

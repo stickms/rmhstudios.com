@@ -75,6 +75,13 @@ who is blocked, what a community allows, `withRateLimit` or `checkRateLimit` ins
 - `?` on a query is Node's exception: a 500 that says nothing, and a line in the log. Where Node catches it and answers
   something, so must you.
 
+### One case that stays Node's
+
+`Err(Fail::Node)` in a `GET` sends that one request on to Node, as if Rust had no such endpoint. It is for a rare case
+that would hold up the whole endpoint: the feed of a member whose scheduled post is due, which Node publishes as it
+answers, a cursor that neither server wrote, a date only JavaScript reads. Say it before anything is counted or written.
+A write cannot: its body has been read. The addresses go into the case's `nodes`.
+
 ### The same bytes
 
 The body is compared byte for byte.
@@ -112,6 +119,10 @@ The body is compared byte for byte.
 of its own and drop both wherever Node drops the first. What a write drops in Node it drops here: `drop_key`,
 `drop_prefix`, `drop_tag` reach both.
 
+A kept answer that says who may see what is checked again each time it is served, as `reconcileCachedPage` does for the
+feed: `.aging_or_new` says whether this very request made the value. A value from Redis was perhaps written by the other
+server: read it into a type that refuses what is not whole, and it is made anew.
+
 ### Its cases
 
 One case for each endpoint (`testing/integration/rust-api/cases.ts` explains the fields). `paths` holds the plain
@@ -123,6 +134,9 @@ blocked author, quotes and emoji in a text.
 You need not write what every endpoint gets by itself: five readers (nobody, a member, somebody else, an admin, a banned
 one), cookies that are forged, swapped, over or ended, requests from other sites, bodies that are no JSON or too long,
 `If-None-Match`, `HEAD`, a used-up limit counted across both servers, and values read out of the other server's cache.
+
+For an endpoint that brings a kept answer up to date, set `fresh`, and let `meanwhile` change the rows behind the
+servers' backs: delete, make private, block, unfollow. Both must then say the same of what they had kept.
 
 An `unstable` field is not compared. Name one only with the reason beside it.
 
@@ -138,6 +152,8 @@ An `unstable` field is not compared. Name one only with the reason beside it.
 | `cache.rs`, `idempotency.rs`   | `cached()` and its channel. `Idempotency-Key`                                                |
 | `valid.rs`, `js.rs`            | Reading a body and a query as Zod does. JSON, dates, numbers and text as JavaScript has them |
 | `reply.rs`, `fail.rs`, `id.rs` | Answers, refusals, ids                                                                       |
+| `posts.rs`, `people.rs`        | How a post, a poll, a quote and a member are shown                                           |
+| `visible.rs`, `cursor.rs`      | Who may read a post, whom a viewer has hidden. Where a page of a list ends                   |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
 Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,

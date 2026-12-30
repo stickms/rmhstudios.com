@@ -49,6 +49,7 @@ async fn ask(app: &Arc<App>, endpoint: &Endpoint, headers: &[(&'static str, &str
     let method = endpoint.method.clone();
     answer(app.clone(), endpoint, Asked { method, path, query, params: Vec::new(), headers: headers.into(), body })
         .await
+        .unwrap()
 }
 
 fn said(reply: &Reply) -> (u16, &str) {
