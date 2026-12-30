@@ -19,6 +19,7 @@ mod developer;
 mod drafts;
 mod explore;
 mod explore_map;
+mod feeds;
 mod follows;
 pub mod games;
 mod games_member;
@@ -46,8 +47,11 @@ mod privacy;
 mod profile;
 mod quotes;
 mod requests;
+mod rings;
+mod saves;
 mod sections;
 mod security;
+mod series;
 mod settings;
 mod settings_acts;
 mod settings_appearance;
@@ -209,6 +213,94 @@ pub static PAGES: &[Page] = &[
         data: Some("explore-nebula"),
         early: true,
         draw: explore::page,
+        ..PAGE
+    },
+    Page {
+        path: "/rings",
+        route: "/_site/rings/",
+        title: "Webrings | RMH Studios",
+        description: "Member-run webrings: small circles of people sharing a thing, with prev and next on each profile.",
+        script: true,
+        parts: &["rings"],
+        sheet: Some(include_str!("../../sheets/rings.css")),
+        asks: Some(rings::directory_asks),
+        early: true,
+        draw: rings::directory,
+        ..PAGE
+    },
+    Page {
+        path: "/rings/:slug",
+        route: "/_site/rings/$slug",
+        script: true,
+        parts: &["rings"],
+        sheet: Some(include_str!("../../sheets/rings.css")),
+        asks: Some(rings::ring_asks),
+        draw: rings::ring,
+        ..PAGE
+    },
+    Page {
+        path: "/series",
+        route: "/_site/series/",
+        script: true,
+        parts: &["series"],
+        sheet: Some(include_str!("../../sheets/series.css")),
+        asks: Some(series::index_asks),
+        early: true,
+        draw: series::index,
+        ..PAGE
+    },
+    Page {
+        path: "/series/:id",
+        route: "/_site/series/$id",
+        script: true,
+        parts: &["posts", "series"],
+        data: Some("post-badges"),
+        sheet: Some(include_str!("../../sheets/series.css")),
+        asks: Some(series::asks),
+        draw: series::page,
+        ..PAGE
+    },
+    Page {
+        path: "/saves",
+        route: "/_site/saves/",
+        script: true,
+        parts: &["saves"],
+        sheet: Some(include_str!("../../sheets/saves.css")),
+        asks: Some(saves::asks),
+        early: true,
+        draw: saves::page,
+        ..PAGE
+    },
+    Page {
+        path: "/feeds",
+        route: "/_site/feeds/",
+        script: true,
+        sheet: Some(include_str!("../../sheets/feeds.css")),
+        asks: Some(feeds::index_asks),
+        parts: &["feeds"],
+        early: true,
+        draw: feeds::index,
+        ..PAGE
+    },
+    Page {
+        path: "/feeds/:id",
+        route: "/_site/feeds/$id",
+        script: true,
+        sheet: Some(include_str!("../../sheets/feeds.css")),
+        asks: Some(feeds::asks),
+        parts: &["posts", "feeds"],
+        data: Some("post-badges"),
+        draw: feeds::page,
+        ..PAGE
+    },
+    Page {
+        path: "/lists/:id",
+        route: "/_site/lists/$id",
+        script: true,
+        sheet: Some(include_str!("../../sheets/feeds.css")),
+        asks: Some(feeds::list_asks),
+        parts: &["feeds"],
+        draw: feeds::list,
         ..PAGE
     },
     Page {
@@ -1477,6 +1569,15 @@ pub static PARTS: &[Page] = &[
         draw: profile::more,
         ..PAGE
     },
+    Page { path: "/api/rs/saves-rows", asks: Some(saves::part_asks), draw: saves::part, ..PAGE },
+    Page {
+        path: "/api/rs/feed-more",
+        asks: Some(feeds::more_asks),
+        data: Some("post-badges"),
+        draw: feeds::more,
+        ..PAGE
+    },
+    Page { path: "/api/rs/list-more", asks: Some(feeds::list_more_asks), draw: feeds::list_more, ..PAGE },
     Page { path: "/api/rs/follows-rows", asks: Some(follows::part_asks), draw: follows::part, ..PAGE },
     Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
     Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },
@@ -1513,6 +1614,8 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             let had = query.filter(|query| !query.is_empty()).map(|query| [query, "&"].concat()).unwrap_or_default();
             Some((307, ["/out?", &had, "url="].concat()))
         }
+        // Lists moved to /feeds; an old `/saves?tab=lists` link lands there.
+        "/saves" if tab().as_deref() == Some("lists") => to(307, "/feeds?tab=lists"),
         "/psychology" => to(307, "/rmh-research/psychology"),
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {

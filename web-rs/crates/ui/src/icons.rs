@@ -20,6 +20,7 @@ pub enum Icon {
     BarChart3,
     Bell,
     BellOff,
+    BellPlus,
     BellRing,
     BookOpen,
     Bookmark,
@@ -59,6 +60,7 @@ pub enum Icon {
     Eye,
     EyeOff,
     FileText,
+    FileX,
     Flag,
     Flame,
     FlaskConical,
@@ -119,6 +121,7 @@ pub enum Icon {
     Moon,
     MoreHorizontal,
     Newspaper,
+    NotebookPen,
     Package,
     Paintbrush,
     Palette,
@@ -270,6 +273,10 @@ impl Icon {
             Icon::BellOff => (
                 r#"lucide lucide-bell-off"#,
                 r#"<path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742"></path><path d="m2 2 20 20"></path><path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05"></path>"#,
+            ),
+            Icon::BellPlus => (
+                r#"lucide lucide-bell-plus"#,
+                r#"<path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M15 8h6"></path><path d="M18 5v6"></path><path d="M20.002 14.464a9 9 0 0 0 .738.863A1 1 0 0 1 20 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 8.75-5.332"></path>"#,
             ),
             Icon::BellRing => (
                 r#"lucide lucide-bell-ring"#,
@@ -426,6 +433,10 @@ impl Icon {
             Icon::FileText => (
                 r#"lucide lucide-file-text"#,
                 r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path>"#,
+            ),
+            Icon::FileX => (
+                r#"lucide lucide-file-x"#,
+                r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m14.5 12.5-5 5"></path><path d="m9.5 12.5 5 5"></path>"#,
             ),
             Icon::Flag => (
                 r#"lucide lucide-flag"#,
@@ -666,6 +677,10 @@ impl Icon {
             Icon::Newspaper => (
                 r#"lucide lucide-newspaper"#,
                 r#"<path d="M15 18h-5"></path><path d="M18 14h-8"></path><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"></path><rect width="8" height="4" x="10" y="6" rx="1"></rect>"#,
+            ),
+            Icon::NotebookPen => (
+                r#"lucide lucide-notebook-pen"#,
+                r#"<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"></path><path d="M2 6h4"></path><path d="M2 10h4"></path><path d="M2 14h4"></path><path d="M2 18h4"></path><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path>"#,
             ),
             Icon::Package => (
                 r#"lucide lucide-package"#,

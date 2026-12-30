@@ -45,6 +45,8 @@ const VISITOR = [
   ['/study/browse', '/games'],
   ['/es/games', '/es/library'],
   ['/ar/library', '/ar/games'],
+  ['/library', '/rings'],
+  ['/rings', '/series'],
 ];
 const MEMBER = [
   ['/', '/messages'],
@@ -57,6 +59,11 @@ const MEMBER = [
   ['/predictions', '/follows'],
   ['/study', '/study/stats'],
   ['/study/stats', '/study'],
+  ['/follows', '/rings'],
+  ['/rings', '/series'],
+  ['/series', '/saves'],
+  ['/saves', '/feeds'],
+  ['/feeds', '/feeds?tab=lists'],
 ];
 const PAGES = member ? MEMBER : VISITOR;
 

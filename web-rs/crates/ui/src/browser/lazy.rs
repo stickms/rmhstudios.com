@@ -195,6 +195,34 @@ pub fn posts() -> Loaded<()> {
     Ok(())
 }
 
+/// /rings: starting, joining, leaving and closing a webring.
+#[wasm_split(rings, fallible)]
+pub fn rings() -> Loaded<()> {
+    super::rings::attach();
+    Ok(())
+}
+
+/// /series: starting one, following, and the author's tools.
+#[wasm_split(series, fallible)]
+pub fn series() -> Loaded<()> {
+    super::series::attach();
+    Ok(())
+}
+
+/// /saves: folders, notes and reminders.
+#[wasm_split(saves, fallible)]
+pub fn saves() -> Loaded<()> {
+    super::saves::attach();
+    Ok(())
+}
+
+/// /feeds, /feeds/$id and /lists/$id.
+#[wasm_split(feeds, fallible)]
+pub fn feeds() -> Loaded<()> {
+    super::feeds::attach();
+    Ok(())
+}
+
 /// /follows: its search, rows and bulk bar.
 #[wasm_split(follows, fallible)]
 pub fn follows() -> Loaded<()> {
