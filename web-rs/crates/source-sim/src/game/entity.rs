@@ -10,7 +10,7 @@ use super::world::World;
 use crate::constants::MOVETYPE_NONE;
 use crate::net::schema::{NET_BRUSH, NET_ENTITY};
 use crate::net::snapshot::NetValue;
-use crate::types::NO_ENTITY;
+use crate::types::{NO_ENTITY, TraceResult};
 use crate::{QAngle, Vec3};
 use source_formats::keyvalues::BspEntity;
 use std::any::Any;
@@ -288,6 +288,37 @@ pub trait Class: Any + Send {
     fn as_any(&self) -> &dyn Any;
     fn as_any_mut(&mut self) -> &mut dyn Any;
 
+    /// What the class's constructor sets on a new entity.
+    fn init(&mut self, _core: &mut EntityCore) {}
+
+    /// What the entity's own movement traces against.
+    fn solid_mask(&self, _core: &EntityCore) -> u32 {
+        crate::constants::MASK_SOLID
+    }
+
+    /// The entity is about to be touched because its movement hit something: the trace, and the other
+    /// entity when it is a player.
+    fn impact(&mut self, _trace: &TraceResult, _player: Option<i32>) {}
+
+    fn touch(&mut self, _world: &mut World, _rules: &mut GameRules, _id: i32, _other: i32) {}
+
+    /// The MOVECOLLIDE_FLY_CUSTOM answer to an impact that did not remove the entity.
+    fn resolve_fly_collision(
+        &mut self,
+        world: &mut World,
+        rules: &mut GameRules,
+        id: i32,
+        trace: &TraceResult,
+        dt: f64,
+    ) {
+        super::physics::resolve_fly_collision_bounce(world, rules, id, trace, dt);
+    }
+
+    /// Whether it counts as alive (IsAlive): every entity but a dead player.
+    fn alive(&self) -> bool {
+        true
+    }
+
     /// One key of the lump, lower-case.
     fn key_value(&mut self, core: &mut EntityCore, key: &str, value: &str) -> bool {
         base_key_value(core, key, value)
@@ -323,6 +354,9 @@ pub trait Class: Any + Send {
     fn rules_player(&self, _core: &EntityCore) -> Option<RulesPlayer> {
         None
     }
+
+    /// A mover shoved this player (`move.gameMoved`).
+    fn pushed(&mut self) {}
 
     /// The rules set a player's life state around a respawn.
     fn set_life_state(&mut self, _life_state: i32) {}

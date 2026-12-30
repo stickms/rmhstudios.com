@@ -1,9 +1,10 @@
 //! `sim/world.ts`: the entity list, the server's tick and the composite collision world. Entity thinks
-//! and parents, the round rules and the I/O queue run here in Source's order. Players, triggers' touches,
-//! toss physics, hitscan and lag compensation are not written yet.
+//! and parents, toss physics, the round rules and the I/O queue run here in Source's order. Players,
+//! triggers' touches, hitscan and lag compensation are not written yet.
 
 use super::damage_info::{DMG_GENERIC, DamageInfo};
 use super::entity::*;
+use super::physics::{is_toss_move_type, physics_toss};
 use super::io::{EventQueue, MAX_EVENTS_PER_SERVICE, QueuedEvent, Target, parse_add_output, parse_output_action};
 use super::rules::{GameRules, RoundEvent, RulesOptions, RulesPlayer, RulesWorld};
 use super::text::atoi;
@@ -410,8 +411,80 @@ impl World {
     pub fn add(&mut self, classname: &str) -> i32 {
         let classname = classname.to_lowercase();
         let class = self.create(&classname);
+        self.add_class(&classname, class)
+    }
+
+    /// Adds an entity with a class of the caller's.
+    pub fn add_class(&mut self, classname: &str, mut class: Box<dyn Class>) -> i32 {
+        let mut core = EntityCore::new(classname);
+        class.init(&mut core);
         let id = self.allocate_id();
-        self.add_at(EntityCore::new(&classname), class, id)
+        self.add_at(core, class, id)
+    }
+
+    /// Spawns and activates an added entity.
+    pub fn dispatch_spawn(&mut self, rules: &mut GameRules, id: i32) {
+        self.spawn_call(rules, id);
+        if self.entity(id).is_some() {
+            self.activate_call(rules, id);
+        }
+    }
+
+    // ── Physics ──────────────────────────────────────────────────────────
+
+    pub fn solid_mask(&self, id: i32) -> u32 {
+        self.slot(id)
+            .and_then(|s| Some(s.class.as_ref()?.solid_mask(&s.core)))
+            .unwrap_or(MASK_SOLID)
+    }
+
+    pub fn is_player(&self, id: i32) -> bool {
+        self.player(id).is_some()
+    }
+
+    pub fn is_alive(&self, id: i32) -> bool {
+        self.slot(id).is_some_and(|s| !s.core.removed && s.class.as_ref().is_none_or(|c| c.alive()))
+    }
+
+    pub fn resolve_fly_custom(&mut self, rules: &mut GameRules, id: i32, trace: &TraceResult, dt: f64) {
+        self.call(id, |c, w| c.resolve_fly_collision(w, rules, id, trace, dt));
+    }
+
+    /// PhysicsImpact: both entities' touch.
+    pub fn physics_impact(&mut self, rules: &mut GameRules, mover: i32, other: i32, trace: &TraceResult) {
+        let player = self.is_player(other).then_some(other);
+        if let Some(slot) = self.slot_mut(mover)
+            && let Some(class) = &mut slot.class
+        {
+            class.impact(trace, player);
+        }
+        self.call(mover, |c, w| c.touch(w, rules, mover, other));
+        if self.entity(other).is_some() && self.entity(mover).is_some() && other != WORLD_ENTITY {
+            self.call(other, |c, w| c.touch(w, rules, other, mover));
+        }
+    }
+
+    pub fn on_player_pushed(&mut self, id: i32) {
+        if let Some(slot) = self.slot_mut(id)
+            && let Some(class) = &mut slot.class
+        {
+            class.pushed();
+        }
+    }
+
+    pub fn box_touches_brush_entity(&self, id: i32, mins: Vec3, maxs: Vec3) -> bool {
+        let Some(e) = self.entity(id) else { return false };
+        if let Map::Brushes(b) = &self.map
+            && e.bsp_model > 0
+        {
+            return b.box_touches_model(e.bsp_model as usize, mins, maxs);
+        }
+        mins.x < e.origin.x + e.maxs.x
+            && maxs.x > e.origin.x + e.mins.x
+            && mins.y < e.origin.y + e.maxs.y
+            && maxs.y > e.origin.y + e.mins.y
+            && mins.z < e.origin.z + e.maxs.z
+            && maxs.z > e.origin.z + e.mins.z
     }
 
     /// Runs one of an entity's methods with its class taken out. `None` when there is no such class.
@@ -803,8 +876,17 @@ impl World {
                     }
                     w.call(id, |c, w| c.think(w, rules, id));
                 }
-                if w.entity(id).is_some_and(|e| e.parent != NO_ENTITY) {
+                let Some(e) = w.entity(id) else { continue };
+                if e.parent != NO_ENTITY {
                     w.follow_parent(id);
+                } else if is_toss_move_type(e.move_type) {
+                    if let Some(e) = w.entity_mut(id) {
+                        e.flags &= !FL_BASEVELOCITY;
+                    }
+                    physics_toss(w, rules, id, TICK_INTERVAL);
+                    if let Some(e) = w.entity_mut(id) {
+                        e.base_velocity = Vec3::ZERO;
+                    }
                 }
             }
             rules.think(w);

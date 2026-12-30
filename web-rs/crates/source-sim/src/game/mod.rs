@@ -13,6 +13,7 @@ pub mod entities;
 pub mod entity;
 pub mod io;
 pub mod movement;
+pub mod physics;
 pub mod rules;
 pub mod testworld;
 pub mod text;
