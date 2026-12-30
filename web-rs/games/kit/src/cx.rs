@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::json;
 use crate::sound::Sound;
+use crate::tape::{Command, Music};
 
 /// The hub the site's games play each other on (`VITE_SOCKET_URL`), and the version of the events it expects.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -45,6 +46,8 @@ pub struct Hands {
     /// From the canvas's corner, in CSS pixels. None until there was one.
     pub at: Option<(f64, f64)>,
     pub down: bool,
+    /// The buttons held on each controller, by the standard mapping's numbers: for a game that reads them.
+    pub pads: Vec<Vec<u32>>,
 }
 
 impl Hands {
@@ -145,6 +148,15 @@ pub enum Effect<M> {
     Focus(&'static str),
     Vibrate(u32),
     Join(String, Hear<M>, Open),
+    /// The recorded sound.
+    Tape(Command),
+    /// Sends the form a selector finds, files and all, as the browser would.
+    Submit {
+        method: &'static str,
+        path: String,
+        form: &'static str,
+        then: Then<M>,
+    },
     Emit(String, String),
     Leave,
 }
@@ -157,11 +169,17 @@ pub struct Cx<M> {
     pub(crate) effects: Vec<Effect<M>>,
     dice: i32,
     pub hands: Hands,
+    /// Where the recorded sound is, as this message or frame begins.
+    pub music: Music,
+    /// When the press or release that sent this message happened, on `now`'s clock (`event.timeStamp`). None for any
+    /// other message. It is earlier than `now` by however long the page took to hear of it.
+    pub pressed: Option<f64>,
 }
 
 impl<M> Cx<M> {
     pub fn new(now: f64, clock: f64, dice: i32) -> Self {
-        Self { now, clock, effects: Vec::new(), dice, hands: Hands::default() }
+        let (hands, music) = (Hands::default(), Music::default());
+        Self { now, clock, effects: Vec::new(), dice, hands, music, pressed: None }
     }
 
     /// `Math.random()`, for what no save has to repeat.
@@ -214,6 +232,21 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Sound(sounds));
     }
 
+    pub fn tape(&mut self, command: Command) {
+        self.effects.push(Effect::Tape(command));
+    }
+
+    /// Sends the form `form` selects, with the files the reader chose in it, as `multipart/form-data`.
+    pub fn submit(
+        &mut self,
+        method: &'static str,
+        path: &str,
+        form: &'static str,
+        then: impl FnOnce(Answer) -> M + 'static,
+    ) {
+        self.effects.push(Effect::Submit { method, path: path.into(), form, then: Box::new(then) });
+    }
+
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
     }
@@ -247,6 +280,17 @@ impl<M> Cx<M> {
     pub fn vibrate(&mut self, ms: u32) {
         self.effects.push(Effect::Vibrate(ms));
     }
+}
+
+/// A finger, a pen or the mouse's button, on an element that carries `data-touch`. Each is followed on its own, so
+/// that two hands play at once.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Touch {
+    /// What `data-touch` says.
+    pub on: String,
+    pub id: i32,
+    /// Lifted, or taken away by the browser; wherever the finger is by then.
+    pub up: bool,
 }
 
 /// A key that went down, with no Ctrl, Alt or Meta held.

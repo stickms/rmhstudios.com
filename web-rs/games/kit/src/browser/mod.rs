@@ -7,6 +7,7 @@ pub(crate) mod hub;
 mod net;
 mod report;
 mod site;
+mod tape;
 mod wake;
 
 pub use canvas::Canvas;
@@ -24,7 +25,7 @@ use web_sys::{
     Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
 };
 
-use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, User};
+use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, Touch, User};
 use crate::{Game, diff, words};
 use dom::{Real, after, on};
 
@@ -44,6 +45,9 @@ struct Stage<G: Game> {
     html: RefCell<String>,
     root: Element,
     audio: audio::Audio,
+    tape: tape::Tape,
+    /// The fingers on `data-touch`, and what each is on.
+    touches: RefCell<Vec<(i32, String)>>,
     wake: wake::Wake,
     running: Cell<bool>,
     /// The finger, or the mouse, whose lifting `data-up` waits for.
@@ -82,6 +86,8 @@ pub fn run<G: Game>() {
         html: RefCell::new(G::cover().into_string()),
         root,
         audio: audio::Audio::default(),
+        tape: tape::Tape::default(),
+        touches: RefCell::default(),
         wake: wake::Wake::default(),
         running: Cell::new(false),
         held: Cell::new(None),
@@ -111,8 +117,20 @@ fn cx<M>(hands: Hands) -> Cx<M> {
 }
 
 impl<G: Game> Stage<G> {
-    fn send(self: &Rc<Self>, msg: G::Msg) {
+    fn cx(&self) -> Cx<G::Msg> {
         let mut cx = cx(self.hands.borrow().clone());
+        cx.music = self.tape.music(&self.audio);
+        cx
+    }
+
+    fn send(self: &Rc<Self>, msg: G::Msg) {
+        self.send_at(msg, None);
+    }
+
+    /// A message from a press or a release, which says when it happened.
+    fn send_at(self: &Rc<Self>, msg: G::Msg, pressed: Option<f64>) {
+        let mut cx = self.cx();
+        cx.pressed = pressed;
         self.game.borrow_mut().update(msg, &mut cx);
         self.carry(cx);
         self.show();
@@ -136,6 +154,26 @@ impl<G: Game> Stage<G> {
                 }
                 Effect::Store(key, value) => dom::keep(&key, value.as_deref()),
                 Effect::Sound(sounds) => self.audio.play(&sounds),
+                Effect::Tape(command) => {
+                    let stage = self.clone();
+                    // The view may say what became of a load, and nothing else would redraw it.
+                    self.tape.carry(&self.audio, command, move || stage.woke());
+                }
+                Effect::Submit { method, path, form, then } => {
+                    let stage = self.clone();
+                    let data = document()
+                        .query_selector(form)
+                        .ok()
+                        .flatten()
+                        .and_then(|form| web_sys::FormData::new_with_form(form.dyn_ref()?).ok());
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let answer = match data {
+                            Some(data) => net::submit(method, &path, &data).await,
+                            None => net::nobody(),
+                        };
+                        stage.send(then(answer));
+                    });
+                }
                 Effect::Go(url) => drop(window().location().assign(&url)),
                 // Once the page shows it.
                 Effect::Focus(selector) => after(0.0, move || {
@@ -161,6 +199,17 @@ impl<G: Game> Stage<G> {
         }
     }
 
+    /// A track was decoded, or could not be: the game hears it through a frame.
+    fn woke(self: &Rc<Self>) {
+        let stage = self.clone();
+        after(0.0, move || {
+            let mut cx = stage.cx();
+            stage.game.borrow_mut().loaded(&mut cx);
+            stage.carry(cx);
+            stage.show();
+        });
+    }
+
     fn leave(&self) {
         if let Some(line) = self.line.take() {
             line.leave();
@@ -172,7 +221,8 @@ impl<G: Game> Stage<G> {
             return;
         }
         let most = self.game.borrow().sharpness();
-        if let Some(canvas) = self.canvas.find(&self.root, most) {
+        if let Some(mut canvas) = self.canvas.find(&self.root, most) {
+            canvas.tape = Some(self.tape.clone());
             self.game.borrow_mut().draw(&canvas);
         }
     }
@@ -219,6 +269,24 @@ impl<G: Game> Stage<G> {
         (0..found.length()).filter_map(|i| found.item(i)?.dyn_into().ok()).collect()
     }
 
+    /// What is held on the controllers, for a game with a canvas: they send no events.
+    fn read_pads(&self) {
+        if !G::CANVAS {
+            return;
+        }
+        let Ok(pads) = window().navigator().get_gamepads() else { return };
+        self.hands.borrow_mut().pads = pads
+            .iter()
+            .filter_map(|pad| pad.dyn_into::<web_sys::Gamepad>().ok())
+            .map(|pad| {
+                let buttons = pad.buttons();
+                (0..buttons.length())
+                    .filter(|&i| buttons.get(i).unchecked_into::<web_sys::GamepadButton>().pressed())
+                    .collect()
+            })
+            .collect();
+    }
+
     fn next_frame(self: &Rc<Self>) {
         if self.frame.borrow().is_none() {
             let stage = self.clone();
@@ -227,7 +295,8 @@ impl<G: Game> Stage<G> {
                     stage.running.set(false);
                     return;
                 }
-                let mut cx = cx(stage.hands.borrow().clone());
+                stage.read_pads();
+                let mut cx = stage.cx();
                 stage.game.borrow_mut().frame(&mut cx);
                 stage.carry(cx);
                 stage.show();
@@ -320,9 +389,52 @@ impl<G: Game> Stage<G> {
                 if attribute == "data-down" && stage.waits_for_up().is_none() {
                     stage.held.set(event.dyn_ref().map(PointerEvent::pointer_id));
                 }
-                stage.send(msg);
+                stage.send_at(msg, Some(event.time_stamp()));
             });
         }
+        let stage = self.clone();
+        on(&self.root, "pointerdown", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+            let Some(on) = from.and_then(|el| el.closest("[data-touch]").ok()??.get_attribute("data-touch")) else {
+                return;
+            };
+            stage.touches.borrow_mut().push((finger.pointer_id(), on.clone()));
+            let touch = Touch { on, id: finger.pointer_id(), up: false };
+            let msg = stage.game.borrow().touch(&touch);
+            if let Some(msg) = msg {
+                event.prevent_default();
+                stage.send_at(msg, Some(event.time_stamp()));
+            }
+        });
+        for kind in ["pointerup", "pointercancel"] {
+            let stage = self.clone();
+            on(&window(), kind, move |event| {
+                let id = event.unchecked_ref::<PointerEvent>().pointer_id();
+                let held = {
+                    let mut touches = stage.touches.borrow_mut();
+                    touches.iter().position(|(held, _)| *held == id).map(|i| touches.remove(i))
+                };
+                let Some((id, on)) = held else { return };
+                let msg = stage.game.borrow().touch(&Touch { on, id, up: true });
+                if let Some(msg) = msg {
+                    stage.send_at(msg, Some(event.time_stamp()));
+                }
+            });
+        }
+        let stage = self.clone();
+        on(&window(), "keyup", move |event| {
+            let key: &KeyboardEvent = event.unchecked_ref();
+            if event.target().is_some_and(|target| typed(&target).is_some()) {
+                return;
+            }
+            let dialog = stage.dialog.borrow().is_some();
+            let key = Key { key: key.key(), code: key.code(), repeat: false, dialog };
+            let msg = stage.game.borrow().key_up(&key);
+            if let Some(msg) = msg {
+                stage.send_at(msg, Some(event.time_stamp()));
+            }
+        });
         for kind in ["input", "change"] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
@@ -398,7 +510,7 @@ impl<G: Game> Stage<G> {
         let msg = self.game.borrow().key(&key);
         if let Some(msg) = msg {
             event.prevent_default();
-            self.send(msg);
+            self.send_at(msg, Some(event.time_stamp()));
         }
     }
 }

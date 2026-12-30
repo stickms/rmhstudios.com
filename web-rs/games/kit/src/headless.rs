@@ -6,6 +6,7 @@ use std::path::Path;
 use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
+use crate::tape::{Command, Music};
 use crate::{Game, act};
 
 pub struct Asked<M> {
@@ -37,6 +38,10 @@ pub struct Stage<G: Game> {
     pub emitted: Vec<(String, String)>,
     /// What the player holds, for every message and frame from now on.
     pub hands: Hands,
+    /// Where the recorded sound is, for every message and frame from now on.
+    pub music: Music,
+    /// What was asked of the recorded sound, oldest first.
+    pub tape: Vec<Command>,
     hear: Option<Hear<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
@@ -56,6 +61,8 @@ impl<G: Game> Stage<G> {
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
+            music: Music::default(),
+            tape: Vec::new(),
             hear: None,
             waits: Vec::new(),
         };
@@ -76,6 +83,10 @@ impl<G: Game> Stage<G> {
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Tape(command) => self.tape.push(command),
+                Effect::Submit { method, path, form: _, then } => {
+                    self.asked.push(Asked { method, path, body: None, then: Some(then) });
+                }
             }
         }
         self.html = self.game.view().into_string();
@@ -87,6 +98,7 @@ impl<G: Game> Stage<G> {
     fn cx(&self) -> Cx<G::Msg> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
         cx.hands = self.hands.clone();
+        cx.music = self.music.clone();
         cx
     }
 
@@ -156,6 +168,21 @@ impl<G: Game> Stage<G> {
             Some(msg) => self.send(msg),
             None => panic!("a press sends what is no message: {msg}"),
         }
+    }
+
+    /// A message from a press at `pressed`, which may be earlier than now.
+    pub fn send_pressed(&mut self, msg: G::Msg, pressed: f64) {
+        let mut cx = self.cx();
+        cx.pressed = Some(pressed);
+        self.game.update(msg, &mut cx);
+        self.after(cx);
+    }
+
+    /// The track that was asked for is there.
+    pub fn loaded(&mut self) {
+        let mut cx = self.cx();
+        self.game.loaded(&mut cx);
+        self.after(cx);
     }
 
     pub fn key(&mut self, key: &str) {
