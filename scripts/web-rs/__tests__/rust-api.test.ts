@@ -13,6 +13,7 @@ import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
+import { COMMENT_PAGE_SIZE } from "@/lib/predictions/comment-cursor";
 import {
   BUNDLE_DISCOUNT_PCT,
   BUNDLE_SIZE,
@@ -119,6 +120,24 @@ describe("the API in Rust", () => {
     );
     expect(rust("ranking.rs")).toContain(
       `const MOST_RANKED: i64 = ${RANK_CANDIDATE_CAP};`,
+    );
+    expect(rust("endpoints/predictions.rs")).toContain(
+      `const PAGE_SIZE: usize = ${COMMENT_PAGE_SIZE};`,
+    );
+    const pages = /const GALLERY_PAGE_SIZE = (\d+)/.exec(
+      read("lib/rmhvibe/vibe.server.ts"),
+    )![1];
+    expect(rust("endpoints/creations.rs")).toContain(
+      `const PAGES: usize = ${pages};`,
+    );
+  });
+
+  it("knows the same perks", () => {
+    const perks = /const PERK_KEYS: PerkKey\[\] = \[([^\]]*)\]/.exec(
+      read("lib/creator/tiers.server.ts"),
+    )![1]!;
+    expect(list("endpoints/creator.rs", "PERKS")).toEqual(
+      [...perks.matchAll(/'([^']*)'/g)].map((match) => match[1]),
     );
   });
 

@@ -3,9 +3,12 @@
 use crate::endpoint::Endpoint;
 
 mod builds;
+mod creations;
+mod creator;
 mod explore;
 mod market;
 mod news;
+mod predictions;
 mod settings;
 mod shop;
 mod themes;
@@ -22,6 +25,9 @@ pub fn all() -> Vec<Endpoint> {
         themes::endpoints(),
         market::endpoints(),
         builds::endpoints(),
+        creator::endpoints(),
+        creations::endpoints(),
+        predictions::endpoints(),
     ]
     .into_iter()
     .flatten()

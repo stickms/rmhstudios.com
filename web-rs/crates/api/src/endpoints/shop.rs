@@ -324,9 +324,9 @@ async fn tips(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
 
 async fn leaders(app: &App, range: &str) -> Result<Vec<Leader>, Fail> {
     let hidden = visible::hidden_from_boards(app).await?;
-    // A tip that nobody got is a fee.
+    // A tip that nobody got is a fee. The inner statement is Node's, so that equal totals come in one order.
     let mut sql = Sql::new(
-        r#"select "recipientId", sum(amount)::bigint from coin_transaction
+        r#"select id, total::bigint from (select "recipientId" as id, sum(amount) as total from coin_transaction
             where type = 'TIP' and amount > 0 and "recipientId" is not null"#,
     );
     if !hidden.is_empty() {
@@ -337,7 +337,7 @@ async fn leaders(app: &App, range: &str) -> Result<Vec<Leader>, Fail> {
         let since = sql.arg(At::now().plus(-7 * DAY));
         sql.push(&format!(r#" and "createdAt" >= {since}"#));
     }
-    sql.push(r#" group by "recipientId" order by sum(amount) desc limit 20"#);
+    sql.push(r#" group by "recipientId" order by sum(amount) desc limit 20) t"#);
     let rows = sql.all(&app.db, "coinTransaction.tips").await?;
     let totals =
         rows.iter().map(|row| Ok((row.try_get(0)?, row.try_get(1)?))).collect::<Result<Vec<(String, Big)>, Fail>>()?;

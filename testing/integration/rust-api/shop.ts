@@ -121,7 +121,7 @@ export const shop: Domain = {
         [id(world, "tx3"), member, banned, "9900000000", "TIP", "2 days"],
         [id(world, "tx4"), member, null, "9900000000", "TIP", "2 days"],
         [id(world, "tx6"), member, admin, "9900000000", "PURCHASE", "2 days"],
-        [id(world, "tx7"), other, member, "9007199254740993", "TIP", "2 days"],
+        [id(world, "tx7"), other, id(world, "tipped9"), "9007199254740993", "TIP", "2 days"],
       ],
     );
     await db.query(
