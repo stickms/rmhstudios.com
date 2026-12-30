@@ -11,6 +11,7 @@ pub mod blackjack;
 mod cards;
 pub mod holdem;
 pub mod plinko;
+pub mod roulette;
 pub mod watch;
 
 use std::cell::{Cell, RefCell};
