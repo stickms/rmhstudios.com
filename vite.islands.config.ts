@@ -60,6 +60,13 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   planet: 'lib/planet/widget.ts',
   ads: 'lib/ads/widget.entry.ts',
   nebula: 'components/explore/nebula/widget.ts',
+  // The libraries of the tools Rust draws (components/toolbox/widgets/register.ts). Only those that exist are built.
+  'tool-codeformat': 'components/toolbox/widgets/codeformat.ts',
+  'tool-sql': 'components/toolbox/widgets/sql.ts',
+  'tool-ffmpeg': 'components/toolbox/widgets/ffmpeg.ts',
+  'tool-metadata': 'components/toolbox/widgets/metadata.ts',
+  'tool-ocr': 'components/toolbox/widgets/ocr.ts',
+  'tool-pdf': 'components/toolbox/widgets/pdf.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */

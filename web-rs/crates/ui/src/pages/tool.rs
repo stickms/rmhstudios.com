@@ -235,6 +235,47 @@ pub fn table(name: &str, heads: &[String]) -> String {
     )
 }
 
+/// The libraries a tool may load, by its address (`browser/toolbox/kit.rs`, `library`).
+fn libraries(slug: &str) -> &'static [&'static str] {
+    match slug {
+        "codeformat" => &["codeformat"],
+        "sql" => &["sql"],
+        "clip" | "compress" | "convert" => &["ffmpeg"],
+        "metadata" => &["metadata"],
+        "ocr" => &["ocr"],
+        "pdf" => &["pdf"],
+        _ => &[],
+    }
+}
+
+/// Where files come in (`FileDrop`): a button over the native field, the whole area as a drop target, pasting anywhere
+/// on the page and, on a phone, a Paste button. `browser/toolbox/kit.rs` (`files`) works it.
+pub fn drop_zone(
+    f: &mut Form,
+    name: &str,
+    label: &str,
+    hint: &str,
+    button: &str,
+    accept: &str,
+    multiple: bool,
+) -> String {
+    let t = f.t;
+    f.say(
+        "paste-blocked",
+        t.s("paste-blocked", "The clipboard could not be read. Allow pasting when the browser asks, or choose a file."),
+    );
+    f.say("paste-empty", t.s("paste-empty", "There is no picture on the clipboard. Copy one and try again."));
+    let many = if multiple { " multiple" } else { "" };
+    format!(
+        r#"<div class="tl-drop" data-drop="{name}">{upload}<p class="tl-drop-label">{label}</p><p class="t-meta">{hint}</p><div class="tl-buttons"><button type="button" data-slot="button" data-variant="primary" class="{PRIMARY}" data-choose="{name}">{button}</button><button type="button" data-slot="button" data-variant="default" class="{DEFAULT_SM}" data-paste="{name}" hidden>{paste_icon}<span>{paste}</span></button></div><p class="t-meta tl-drop-idle">{also}</p><p class="t-meta tl-drop-over" aria-live="polite" data-release="{release}"></p><input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-file="{name}" accept="{accept}"{many}></div>"#,
+        upload = markup(Icon::Upload, "tl-drop-icon"),
+        paste_icon = markup(Icon::ClipboardPaste, ""),
+        paste = f.s("sd-paste", "Paste"),
+        also = f.s("fc-drop-paste", "You can also drop files here or paste them."),
+        release = f.s("fc-drop-release", "Drop to add"),
+    )
+}
+
 fn drawing(tool: &Tool, class: &str) -> String {
     tool.icon.replacen(" size-5", class, 1)
 }
@@ -245,6 +286,11 @@ pub fn frame(slug: &'static str, part: &'static str, form: fn(&mut Form) -> Stri
     let tool = catalogue().items.iter().find(|tool| tool.slug == slug)?;
     let mut f = Form { t, says: String::new() };
     let work = form(&mut f);
+    for name in libraries(slug) {
+        if let Some(src) = catalogue().widgets.get(*name) {
+            let _ = write!(f.says, r#" data-lib-{name}="{}""#, esc(src));
+        }
+    }
     let name = esc(t.s(&tool.name.0, &tool.name.1));
     let description = esc(t.s(&tool.description.0, &tool.description.1));
     // The tools beside it in the drawer.

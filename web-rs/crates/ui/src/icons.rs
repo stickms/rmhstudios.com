@@ -42,6 +42,7 @@ pub enum Icon {
     CirclePlay,
     CircleStop,
     Clapperboard,
+    ClipboardPaste,
     Clock,
     CloudUpload,
     Code2,
@@ -178,6 +179,7 @@ pub enum Icon {
     Trophy,
     Type,
     Undo2,
+    Upload,
     User,
     UserCircle,
     UserMinus,
@@ -356,6 +358,10 @@ impl Icon {
             Icon::Clapperboard => (
                 r#"lucide lucide-clapperboard"#,
                 r#"<path d="m12.296 3.464 3.02 3.956"></path><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"></path><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="m6.18 5.276 3.1 3.899"></path>"#,
+            ),
+            Icon::ClipboardPaste => (
+                r#"lucide lucide-clipboard-paste"#,
+                r#"<path d="M12 14h8"></path><path d="M16 4h2a2 2 0 0 1 2 2v2.37"></path><path d="m17 17 3-3-3-3"></path><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect>"#,
             ),
             Icon::Clock => (
                 r#"lucide lucide-clock"#,
@@ -900,6 +906,10 @@ impl Icon {
             Icon::Undo2 => (
                 r#"lucide lucide-undo-2"#,
                 r#"<path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"></path>"#,
+            ),
+            Icon::Upload => (
+                r#"lucide lucide-upload"#,
+                r#"<path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>"#,
             ),
             Icon::User => (
                 r#"lucide lucide-user"#,

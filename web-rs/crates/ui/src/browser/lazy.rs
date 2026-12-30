@@ -341,6 +341,76 @@ pub fn tool_data() -> Loaded<()> {
     Ok(())
 }
 
+/// JSON, CSV, data, Markdown, SQL and code.
+#[wasm_split(tool_format, fallible)]
+pub fn tool_format() -> Loaded<()> {
+    super::toolbox::format::attach();
+    Ok(())
+}
+
+/// Hashes, passwords, data addresses and QR codes.
+#[wasm_split(tool_secrets, fallible)]
+pub fn tool_secrets() -> Loaded<()> {
+    super::toolbox::secrets::attach();
+    Ok(())
+}
+
+/// Schedules, time zones, locales and the calculator.
+#[wasm_split(tool_clock, fallible)]
+pub fn tool_clock() -> Loaded<()> {
+    super::toolbox::clock::attach();
+    Ok(())
+}
+
+/// Regular expressions and colour vision.
+#[wasm_split(tool_inspect, fallible)]
+pub fn tool_inspect() -> Loaded<()> {
+    super::toolbox::inspect::attach();
+    Ok(())
+}
+
+/// Pictures, sound and video cut, packed and turned into other kinds.
+#[wasm_split(tool_pictures, fallible)]
+pub fn tool_pictures() -> Loaded<()> {
+    super::toolbox::pictures::attach();
+    Ok(())
+}
+
+/// Bingo sets and cards.
+#[wasm_split(tool_bingo, fallible)]
+pub fn tool_bingo() -> Loaded<()> {
+    super::toolbox::bingo::attach();
+    Ok(())
+}
+
+/// What a file says about itself.
+#[wasm_split(tool_metadata, fallible)]
+pub fn tool_metadata() -> Loaded<()> {
+    super::toolbox::metadata::attach();
+    Ok(())
+}
+
+/// Words read out of pictures.
+#[wasm_split(tool_ocr, fallible)]
+pub fn tool_ocr() -> Loaded<()> {
+    super::toolbox::ocr::attach();
+    Ok(())
+}
+
+/// Media fetched from a post.
+#[wasm_split(tool_downloader, fallible)]
+pub fn tool_downloader() -> Loaded<()> {
+    super::toolbox::downloader::attach();
+    Ok(())
+}
+
+/// The PDF editor.
+#[wasm_split(tool_pdf, fallible)]
+pub fn tool_pdf() -> Loaded<()> {
+    super::toolbox::pdf::attach();
+    Ok(())
+}
+
 /// Colours and CSS.
 #[wasm_split(tool_colour, fallible)]
 pub fn tool_colour() -> Loaded<()> {
