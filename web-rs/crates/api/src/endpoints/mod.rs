@@ -18,6 +18,7 @@ mod messages;
 mod news;
 mod notifications;
 mod post;
+mod post_actions;
 mod predictions;
 mod preferences;
 mod profile;
@@ -49,6 +50,7 @@ pub fn all() -> Vec<Endpoint> {
         news::endpoints(),
         notifications::endpoints(),
         post::endpoints(),
+        post_actions::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
