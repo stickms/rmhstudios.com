@@ -29,6 +29,14 @@ export function guestTicket(
   );
 }
 
+/** The label the crossing's key is derived under. Same string as in deploy.sh, which gives the crossing its key. */
+const CROSSING_LABEL = 'rmhstudios crossing v1';
+
+function crossingKey(): string | null {
+  const { CROSSING_SECRET: own, BETTER_AUTH_SECRET: secret } = process.env;
+  return own || (secret ? createHmac('sha256', secret).update(CROSSING_LABEL).digest('hex') : null);
+}
+
 /** Where the crossing is, with the note that opens it. Null where none is set up. */
 export function crossingFor(
   world: { id: string; epoch: number },
@@ -36,7 +44,7 @@ export function crossingFor(
   role: 'host' | 'guest',
   now: number,
 ): Crossing | null {
-  const secret = process.env.CROSSING_SECRET;
+  const secret = crossingKey();
   const host = process.env.CROSSING_HOST;
   if (!secret || !host) return null;
   const x = Math.floor(now / 1000) + (role === 'host' ? HOST_SECONDS : GUEST_SECONDS);

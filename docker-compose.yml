@@ -414,8 +414,9 @@ services:
   # It needs UDP 24600 to 25000 open to the internet and a DNS name that points at this machine itself, since
   # Cloudflare's proxy carries no UDP.
   #
-  # Behind the `crossing` profile: deploy.sh starts it once CROSSING_SECRET and CROSSING_HOST are in the env file, and
-  # afterwards leaves it running until the service or its settings here change, which keeps the games on it alive.
+  # Behind the `crossing` profile: deploy.sh starts it once CROSSING_HOST is in the env file, with a key derived from
+  # BETTER_AUTH_SECRET, and afterwards leaves it running until the service or its settings here change, which keeps the
+  # games on it alive.
   crossing:
     <<: *common
     profiles: ['crossing']

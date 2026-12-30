@@ -242,8 +242,11 @@ case "$*" in
   *'config-hash"}} rmhstudios-prod-crossing'*) echo "\${MOCK_CROSSING%% *}"; exit 0 ;;
   *'exec rmhstudios-prod-crossing sha256sum '*) echo "\${MOCK_CROSSING##* }  /app/web-rs/rmh-crossing"; exit 0 ;;
   *'config --hash crossing'*) echo 'crossing new'; exit 0 ;;
+  *'ps -aq --filter name=^/rmhstudios-prod-crossing$'*) [ -z "\${MOCK_CROSSING:-}" ] || echo fixture-crossing; exit 0 ;;
   *'--entrypoint sha256sum '*rmh-crossing*) echo 'new  /app/web-rs/rmh-crossing'; exit 0 ;;
+  *'rmh-crossing health'*) exit "\${MOCK_CROSSING_HEALTH:-0}" ;;
   *'--profile crossing up'*)
+    echo "\${CROSSING_SECRET:-}" > "$MOCK_ROOT/crossing-key"
     if [ "\${MOCK_CROSSING_UP_FAIL:-0}" = 1 ]; then echo 'port is already allocated' >&2; exit 1; fi; exit 0 ;;
 esac
 # An image by digest is on disk once pulled, or when MOCK_ON_DISK names it ('all': every one).

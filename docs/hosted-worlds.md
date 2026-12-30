@@ -132,7 +132,7 @@ After both `B` the crossing passes everything else on that port from one side to
 
 A guest sends `G` and `B` from a plain UDP socket, closes it and gives its game socket the **same local port**, so the
 router keeps the address. A line closes after 60 s without a packet. Tokens are `base64url(payload).base64url(mac)` as
-above, payload `{ w, e, u, r: 'host' | 'guest', x }`, signed with `CROSSING_SECRET`, which only the site and the
+above, payload `{ w, e, u, r: 'host' | 'guest', x }`, signed with the key `CROSSING_SECRET`, which only the site and the
 crossing know.
 
 ## Limits

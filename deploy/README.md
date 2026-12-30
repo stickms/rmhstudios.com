@@ -591,17 +591,17 @@ address. Without it the site works and everybody can open their own world, but n
    ("DNS only"), since Cloudflare carries no UDP. Whoever looks that name up learns the machine's own address, which the
    proxied names hide. So let the firewall take web traffic (TCP 80 and 443) from
    [Cloudflare's addresses](https://www.cloudflare.com/ips/) only.
-3. Add both to `.env.production`, then deploy. The deploy starts the service and gives web the same settings:
+3. Add `CROSSING_HOST=play.rmhstudios.com` to `.env.production` and run `./deploy.sh production`, or let the next release
+   do it.
 
-   ```bash
-   echo "CROSSING_SECRET=$(openssl rand -hex 32)" >> .env.production
-   echo "CROSSING_HOST=play.rmhstudios.com" >> .env.production
-   ```
+Everything after that is `deploy.sh`'s, whether CI or a person runs it: it derives the service's key from
+`BETTER_AUTH_SECRET`, starts it, checks that it answers, and warns while the name has no address. It restarts the service
+only when that or its settings changed. Whoever plays through it then is back in their world within half a minute.
+Without `CROSSING_HOST` it removes the container.
 
 `curl http://127.0.0.1:24600/health` on the machine says how many hosts and lines there are and what was carried.
 
-A deploy restarts it only when the service or its settings changed. Whoever plays through it then is back in their world
-within half a minute. `CROSSING_LINES` (400) is how many guests can play at once, over all worlds, and
+`CROSSING_LINES` (400) is how many guests can play at once, over all worlds, and
 `CROSSING_TOTAL_BYTES` (25000000, 200 Mbit/s in and as much out) is what it may take of the machine's line.
 
 ## Enabling RMexcHange (rmx-server)
