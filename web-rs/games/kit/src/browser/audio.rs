@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use web_sys::{
     AudioBuffer, AudioContext, AudioContextState, AudioNode, AudioParam, AudioScheduledSourceNode, BiquadFilterType,
-    OscillatorType,
+    HtmlAudioElement, OscillatorType,
 };
 
 use crate::sound::{Filter, Sound, Step, To, Wave};
@@ -40,6 +40,13 @@ impl Audio {
         for sound in sounds {
             let _ = self.one(context, sound);
         }
+    }
+
+    /// A recorded sound, anew each time.
+    pub fn file(&self, url: &str, volume: f64) {
+        let Ok(audio) = HtmlAudioElement::new_with_src(url) else { return };
+        audio.set_volume(volume.clamp(0.0, 1.0));
+        let _ = audio.play();
     }
 
     fn one(&self, context: &AudioContext, sound: &Sound) -> Result<(), wasm_bindgen::JsValue> {

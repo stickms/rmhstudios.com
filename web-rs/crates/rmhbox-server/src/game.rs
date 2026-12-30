@@ -77,6 +77,8 @@ pub enum To {
 pub enum Request {
     /// A community pack's prompts by its share code (`pack-loader.ts`): a list of strings, or null.
     Pack { code: String, game: &'static str, checked: bool },
+    /// Whether a moderator has timed this member out of messages (`restrictions.ts`): a bool; a failed read is false.
+    Restricted { user_id: String },
     /// A GET of an address the game has built itself: `{ "status": n, "text": "…" }`, or null.
     Fetch { url: String },
 }
@@ -113,6 +115,8 @@ pub struct Results {
 
 struct Timer {
     id: u64,
+    /// Among those due at once. A tracked timeout that is resumed goes to the back, as its new `setTimeout` does.
+    order: u64,
     due: u64,
     /// Some for an interval, which pausing does not stop.
     every: Option<u64>,
@@ -168,7 +172,7 @@ impl Cx<'_> {
         self.core.next += 1;
         let id = self.core.next;
         let left = (self.core.paused && every.is_none()).then_some(ms);
-        self.core.timers.push(Timer { id, due: self.now + ms, every, left, tag });
+        self.core.timers.push(Timer { id, order: id, due: self.now + ms, every, left, tag });
         TimerId(id)
     }
 
@@ -341,6 +345,8 @@ pub trait Minigame: Send {
     fn player_disconnect(&mut self, _user_id: &str, _cx: &mut Cx) {}
     fn player_reconnect(&mut self, _user_id: &str, _cx: &mut Cx) {}
     fn audience_vote(&mut self, _user_id: &str, _data: &Value, _cx: &mut Cx) {}
+    /// What a handler that overrides `pausePhaseTimer` or `resumePhaseTimer` does of its own, before the word goes out.
+    fn pause_changed(&mut self, _paused: bool, _cx: &mut Cx) {}
 
     /// `handleHostSkip`.
     fn host_skip(&mut self, cx: &mut Cx) {
@@ -406,7 +412,7 @@ impl Host {
     /// Runs the one timer that is due first, if it is due by `until`; false if none was.
     pub fn step(&mut self, env: &Env, until: u64, out: &mut Vec<Out>) -> bool {
         let due = self.core.timers.iter().enumerate().filter(|(_, t)| t.left.is_none() && t.due <= until);
-        let Some((at, _)) = due.min_by_key(|(_, t)| (t.due, t.id)) else {
+        let Some((at, _)) = due.min_by_key(|(_, t)| (t.due, t.order)) else {
             return false;
         };
         let timer = &mut self.core.timers[at];
@@ -455,7 +461,8 @@ impl Host {
         for timer in self.core.timers.iter_mut().filter(|t| t.every.is_none() && t.left.is_none()) {
             timer.left = Some(timer.due.saturating_sub(now));
         }
-        self.with(env, |_, cx| {
+        self.with(env, |game, cx| {
+            game.pause_changed(true, cx);
             let shown = cx.shown();
             cx.broadcast_action("TIMER_PAUSED", json!({ "timeRemaining": shown }));
         })
@@ -471,9 +478,12 @@ impl Host {
         for timer in &mut self.core.timers {
             if let Some(left) = timer.left.take() {
                 timer.due = self.now + left;
+                self.core.next += 1;
+                timer.order = self.core.next;
             }
         }
-        self.with(env, |_, cx| {
+        self.with(env, |game, cx| {
+            game.pause_changed(false, cx);
             let shown = cx.shown();
             cx.broadcast_action("TIMER_RESUMED", json!({ "timeRemaining": shown }));
         })

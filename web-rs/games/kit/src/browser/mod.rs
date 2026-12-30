@@ -21,7 +21,8 @@ use serde::Deserialize;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
+    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, MouseEvent,
+    PointerEvent,
 };
 
 use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, User};
@@ -72,7 +73,8 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query, hub: seed.hub };
+    let path = window().location().pathname().unwrap_or_default();
+    let start = Start { user: seed.user, query, path, hub: seed.hub };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -143,6 +145,17 @@ impl<G: Game> Stage<G> {
                         let _ = found.unchecked_into::<HtmlElement>().focus();
                     }
                 }),
+                Effect::Address { path, push } => {
+                    if let Ok(history) = window().history() {
+                        let _ = if push {
+                            history.push_state_with_url(&JsValue::NULL, "", Some(&path))
+                        } else {
+                            history.replace_state_with_url(&JsValue::NULL, "", Some(&path))
+                        };
+                    }
+                }
+                Effect::Copy(text) => drop(window().navigator().clipboard().write_text(&text)),
+                Effect::File(url, volume) => self.audio.file(&url, volume),
                 Effect::Join(path, hear, open) => {
                     self.leave();
                     let Some(hub) = &self.hub else { continue };
@@ -313,7 +326,15 @@ impl<G: Game> Stage<G> {
         for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
+                let link = kind == "click" && follows_link(&event);
                 let Some(msg) = stage.message(&event, attribute, None) else { return };
+                // A link the app answers itself; with a modifier it opens as any link does.
+                if link {
+                    if event.dyn_ref::<MouseEvent>().is_some_and(|e| e.ctrl_key() || e.meta_key() || e.shift_key()) {
+                        return;
+                    }
+                    event.prevent_default();
+                }
                 // The press that begins a hold, and not a second finger's while it lasts.
                 if attribute == "data-down" && stage.waits_for_up().is_none() {
                     stage.held.set(event.dyn_ref().map(PointerEvent::pointer_id));
@@ -330,6 +351,38 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        // Each finger lets go of its own control (`data-release`): the control keeps the pointer until then.
+        on(&self.root, "pointerdown", |event| {
+            let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+            let held = target.and_then(|el| el.closest("[data-release]").ok().flatten());
+            if let (Some(held), Some(finger)) = (held, event.dyn_ref::<PointerEvent>()) {
+                let _ = held.set_pointer_capture(finger.pointer_id());
+            }
+        });
+        for kind in ["pointerup", "pointercancel"] {
+            let stage = self.clone();
+            on(&self.root, kind, move |event| {
+                if let Some(msg) = stage.message(&event, "data-release", None) {
+                    stage.send(msg);
+                }
+            });
+        }
+        // A form is answered here, and never sent.
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                event.prevent_default();
+                stage.send(msg);
+            }
+        });
+        let stage = self.clone();
+        on(&window(), "popstate", move |_| {
+            let path = window().location().pathname().unwrap_or_default();
+            let msg = stage.game.borrow().moved(&path);
+            if let Some(msg) = msg {
+                stage.send(msg);
+            }
+        });
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
@@ -359,8 +412,27 @@ impl<G: Game> Stage<G> {
         on(&window(), "pagehide", move |_| gone());
     }
 
+    /// What an element says for itself about a key: `data-enter` for Enter in a field, `data-alt-up` and
+    /// `data-alt-down` for Alt and an arrow, which is how what is dragged is moved by keyboard.
+    fn its_own(self: &Rc<Self>, event: &KeyboardEvent) -> bool {
+        let attribute = match event.key().as_str() {
+            "Enter" if !event.alt_key() && !event.shift_key() && !event.is_composing() => "data-enter",
+            "ArrowUp" if event.alt_key() => "data-alt-up",
+            "ArrowDown" if event.alt_key() => "data-alt-down",
+            _ => return false,
+        };
+        let value = event.target().and_then(|target| typed(&target));
+        let Some(msg) = self.message(event, attribute, value.as_deref()) else { return false };
+        event.prevent_default();
+        self.send(msg);
+        true
+    }
+
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
-        if event.default_prevented() || event.meta_key() || event.ctrl_key() || event.alt_key() {
+        if event.default_prevented() || event.meta_key() || event.ctrl_key() {
+            return;
+        }
+        if self.its_own(event) || event.alt_key() {
             return;
         }
         let dialog = self.dialog.borrow().is_some();
@@ -399,6 +471,12 @@ impl<G: Game> Stage<G> {
             self.send(msg);
         }
     }
+}
+
+/// Whether the press is on a link that carries a message of its own.
+fn follows_link(event: &Event) -> bool {
+    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    target.is_some_and(|el| el.closest("a[data-do]").ok().flatten().is_some())
 }
 
 /// Whether a press of the space bar here is a control's own.

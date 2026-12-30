@@ -31,6 +31,11 @@ pub struct Stage<G: Game> {
     pub sounds: Vec<Sound>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
+    /// The last address the app went to by itself.
+    pub address: Option<String>,
+    pub copied: Option<String>,
+    /// The recorded sounds asked for.
+    pub files: Vec<String>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
     /// Events that went out, with their data as JSON.
@@ -53,6 +58,9 @@ impl<G: Game> Stage<G> {
             sounds: Vec::new(),
             stored: start.kept,
             gone: None,
+            address: None,
+            copied: None,
+            files: Vec::new(),
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
@@ -75,6 +83,9 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
+                Effect::Address { path, .. } => self.address = Some(path),
+                Effect::Copy(text) => self.copied = Some(text),
+                Effect::File(url, _) => self.files.push(url),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
             }
         }

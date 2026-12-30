@@ -14,6 +14,12 @@ maud.workspace = true
 rmhbox-rules = { path = "../../crates/rmhbox-rules" }
 serde.workspace = true
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+
+[build-dependencies]
+kit = { path = "../kit" }
+
 [dev-dependencies]
 serde_json.workspace = true
 

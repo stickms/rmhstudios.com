@@ -34,6 +34,50 @@ pub struct Game {
     cover: String,
     #[serde(skip)]
     script: Script,
+    /// Other addresses the same page answers.
+    #[serde(default)]
+    pages: Vec<Page>,
+    /// A hub of the game's own, in place of the site's.
+    #[serde(default)]
+    hub: Option<Value>,
+    /// Where sign-in leads back to, where a signed-out reader is sent away.
+    #[serde(default, rename = "signIn")]
+    sign_in: Option<String>,
+}
+
+/// Another address of a game's page, with a head of its own.
+#[derive(Deserialize)]
+struct Page {
+    /// `*` stands for one part of the path.
+    at: String,
+    head: String,
+    /// Nobody is asked to sign in.
+    #[serde(default)]
+    open: bool,
+    /// The site's hub, whatever the game's own is.
+    #[serde(default, rename = "siteHub")]
+    site_hub: bool,
+}
+
+fn matches(pattern: &str, path: &str) -> bool {
+    let mut parts = path.split('/');
+    let every = pattern
+        .split('/')
+        .all(|want| parts.next().is_some_and(|part| if want == "*" { !part.is_empty() } else { part == want }));
+    every && parts.next().is_none()
+}
+
+impl Game {
+    /// The other address `path` is, if it is not the game's first. The patterns are tried in the order they are written.
+    fn page(&self, path: &str) -> Option<&Page> {
+        if path == self.path { None } else { self.pages.iter().find(|page| matches(&page.at, path)) }
+    }
+
+    /// Where a signed-out reader of `path` is sent.
+    pub fn sign_in(&self, path: &str) -> Option<String> {
+        let back = self.sign_in.as_deref().filter(|_| !self.page(path).is_some_and(|page| page.open))?;
+        Some(["/login?callbackURL=", &back.replace('/', "%2F")].concat())
+    }
 }
 
 /// Its files under `/assets/rs/`.
@@ -70,7 +114,7 @@ impl Games {
     }
 
     pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+        self.games.iter().find(|game| game.path == path || game.page(path).is_some())
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -100,7 +144,14 @@ impl Games {
     }
 
     /// The page for one reader, in their language. It is never kept.
-    pub fn draw(&self, bridge: &'static Bridge, game: &Game, language: &'static str, user: Option<&User>) -> Document {
+    pub fn draw(
+        &self,
+        bridge: &'static Bridge,
+        game: &Game,
+        path: &str,
+        language: &'static str,
+        user: Option<&User>,
+    ) -> Document {
         let words: serde_json::Map<String, Value> = game
             .namespaces
             .iter()
@@ -115,7 +166,13 @@ impl Games {
         let block = |value: &Value| value.to_string().replace('<', "\\u003c");
         let locale = bridge.locale(language);
         let Script { js, wasm } = &game.script;
-        let Game { head, css, cover, ground, ink, .. } = game;
+        let Game { css, cover, ground, ink, .. } = game;
+        let other = game.page(path);
+        let head = other.map_or(&game.head, |page| &page.head);
+        let hub = match &game.hub {
+            Some(own) if !other.is_some_and(|page| page.site_hub) => own.clone(),
+            _ => json!(bridge.hub),
+        };
         let mut html = String::with_capacity(head.len() + css.len() + cover.len() + 16 * 1024);
         let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>{head}"#, locale.code, locale.dir());
         for font in &game.preload {
@@ -146,7 +203,7 @@ impl Games {
         );
         let ways = format!(
             r#"<p class="play-ways"><a href="{}">{}</a><a href="/games">{}</a></p>"#,
-            game.path,
+            Escaped(path),
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
@@ -173,7 +230,7 @@ impl Games {
                 r#"<script type="application/json" id="play-seed">{seed}</script>"#,
                 r#"<script type="module" src="{base}{js}"></script></body></html>"#,
             ),
-            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub })),
+            seed = block(&json!({ "user": user, "title": game.title, "hub": hub })),
             base = BASE,
             js = js,
         );
@@ -214,7 +271,7 @@ mod tests {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
-        let page = html(games.draw(for_tests(), game, "en", None));
+        let page = html(games.draw(for_tests(), game, "/a-game", "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
             r#"<div id="play"><i></i></div>"#,
@@ -231,10 +288,28 @@ mod tests {
     }
 
     #[test]
+    fn one_page_answers_several_addresses() {
+        let page = |at: &str, open: bool| Page { at: at.into(), head: String::new(), open, site_hub: open };
+        let mut game = games("addresses").games.remove(0);
+        game.sign_in = Some("/a-game".into());
+        game.pages = vec![page("/a-game/*", false), page("/pad/*", true)];
+        let games = Games { games: vec![game], ..Games::default() };
+        for path in ["/a-game", "/a-game/ABC", "/pad/x"] {
+            assert!(games.find(path).is_some(), "{path}");
+        }
+        for path in ["/a-game/", "/a-game/a/b", "/pad", "/other"] {
+            assert!(games.find(path).is_none(), "{path}");
+        }
+        let game = games.find("/a-game").unwrap();
+        assert_eq!(game.sign_in("/a-game/ABC").as_deref(), Some("/login?callbackURL=%2Fa-game"));
+        assert_eq!(game.sign_in("/pad/x"), None);
+    }
+
+    #[test]
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "es", Some(&user)));
+        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "/a-game", "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
     }

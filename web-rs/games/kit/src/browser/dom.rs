@@ -2,7 +2,9 @@
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
-use web_sys::{AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, Node, Window};
+use web_sys::{
+    AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, HtmlOptionElement, Node, Window,
+};
 
 use crate::diff::Page;
 
@@ -78,6 +80,12 @@ impl Page for Real {
                 "checked" => field.set_checked(true),
                 _ => {}
             }
+        }
+        // What the reader picked is the list's own; a new pick from the app has to be set on it.
+        if name == "selected"
+            && let Some(option) = on.dyn_ref::<HtmlOptionElement>()
+        {
+            option.set_selected(true);
         }
     }
 

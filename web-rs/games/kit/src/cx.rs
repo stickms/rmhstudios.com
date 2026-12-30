@@ -72,6 +72,7 @@ pub struct Start {
     pub(crate) kept: BTreeMap<String, String>,
     /// What follows the address's `?`.
     pub(crate) query: String,
+    pub(crate) path: String,
     pub(crate) hub: Option<Hub>,
 }
 
@@ -93,6 +94,11 @@ impl Start {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
     }
 
+    /// The address's path, for an app with several.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
     /// Whether there is a hub to join. Without one a game offers nothing that needs others.
     pub fn has_hub(&self) -> bool {
         self.hub.is_some()
@@ -102,6 +108,14 @@ impl Start {
     pub fn with(user: Option<User>, kept: &[(&str, &str)]) -> Self {
         let kept = kept.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
         Self { user, kept, ..Self::default() }
+    }
+
+    /// As if the page had been asked for at `path`, on a build with a hub.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn at(mut self, path: &str) -> Self {
+        self.path = path.to_owned();
+        self.hub = Some(Hub::default());
+        self
     }
 }
 
@@ -144,6 +158,15 @@ pub enum Effect<M> {
     /// Puts the keyboard on the first element a selector finds.
     Focus(&'static str),
     Vibrate(u32),
+    /// The address bar says `path`, without a new page: `push` leaves a way back.
+    Address {
+        path: String,
+        push: bool,
+    },
+    /// Puts a text on the clipboard.
+    Copy(String),
+    /// Plays a recorded sound at a volume of 0 to 1.
+    File(String, f64),
     Join(String, Hear<M>, Open),
     Emit(String, String),
     Leave,
@@ -216,6 +239,20 @@ impl<M> Cx<M> {
 
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
+    }
+
+    /// Goes to another address of the same app: [`crate::Game::moved`] hears when the reader goes back from it.
+    pub fn address(&mut self, path: &str, push: bool) {
+        self.effects.push(Effect::Address { path: path.into(), push });
+    }
+
+    pub fn copy(&mut self, text: &str) {
+        self.effects.push(Effect::Copy(text.into()));
+    }
+
+    /// A recorded sound from the site's files. A browser that will not play it stays quiet.
+    pub fn file(&mut self, url: &str, volume: f64) {
+        self.effects.push(Effect::File(url.into(), volume));
     }
 
     pub fn focus(&mut self, selector: &'static str) {

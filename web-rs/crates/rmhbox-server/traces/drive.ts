@@ -37,6 +37,9 @@ Object.assign(globalThis, {
   clearInterval: clear,
 });
 
+/** Lets a script's stub say something at the moment the handler calls it (a request). */
+export let note: (entry: Record<string, unknown>) => void = () => {};
+
 /** Lets promises the handler left run. */
 const settle = async () => {
   for (let i = 0; i < 50; i++) await Promise.resolve();
@@ -57,6 +60,8 @@ export interface Game {
   op: (op: 'skip' | 'pause' | 'resume' | 'forceEnd', after?: number) => Promise<void>;
   member: (op: 'disconnect' | 'reconnect' | 'join', user: string, after?: number) => Promise<void>;
   state: (user: string | null) => Promise<void>;
+  /** What the oldest request not yet answered was told; `resolve` hands the TypeScript its answer. */
+  answer: (data: unknown, resolve: () => void, after?: number) => Promise<void>;
   results: () => Promise<void>;
   /** A pick for the script itself, apart from the handler's draws. */
   pick: <T>(list: T[]) => T;
@@ -98,6 +103,7 @@ async function one(plan: Plan): Promise<string[]> {
     said.push(copy);
     all.push(copy);
   };
+  note = say;
   const member = (id: string) => ({
     userId: id,
     userName: id.toUpperCase(),
@@ -134,6 +140,8 @@ async function one(plan: Plan): Promise<string[]> {
     broadcastAction: (action: { type: string; payload?: unknown }) =>
       say({ action: action.type, payload: action.payload ?? null }),
     sendToPlayer: (user: string, event: string, data: unknown) => say({ to: `player:${user}`, event, data }),
+    /** For a script that stands in for a read the handler makes: Rust's `Cx::request` is in the trace too. */
+    recordRequest: (request: string) => say({ request }),
     sendToSpectators: send('spectators'),
     sendToSpectatorFollowers: (user: string, event: string, data: unknown) =>
       say({ to: `followers:${user}`, event, data }),
@@ -168,6 +176,8 @@ async function one(plan: Plan): Promise<string[]> {
     await advance(at);
     run();
     await settle();
+    // An answered fetch is taken apart behind zero-length waits.
+    if (body.op === 'answer') await advance(at);
     flush({ ...body, at });
   };
   const game: Game = {
@@ -199,6 +209,7 @@ async function one(plan: Plan): Promise<string[]> {
           else handler.handlePlayerReconnect(user);
         }
       }),
+    answer: (data, resolve, after = 10) => step({ op: 'answer', data }, after, resolve),
     state: (user) =>
       step({ op: 'state', user }, 0, () =>
         say({ to: 'lobby', event: 'state', data: user ? handler.getStateForPlayer(user) : handler.getStateForSpectator() }),

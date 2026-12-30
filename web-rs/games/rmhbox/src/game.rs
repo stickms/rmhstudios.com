@@ -55,6 +55,8 @@ pub struct Out<'a, 'b> {
     pub(crate) lobby_id: &'b str,
     /// The footer's score, while the game counts its own (`liveMinigameScore`).
     pub(crate) score: &'a mut Option<f64>,
+    /// Master times effects, 0 for silence.
+    pub(crate) volume: f64,
 }
 
 impl Out<'_, '_> {
@@ -81,7 +83,20 @@ impl Out<'_, '_> {
         self.cx.random()
     }
     pub fn play(&mut self, sounds: Vec<Sound>) {
-        self.cx.play(sounds);
+        if self.volume > 0.0 {
+            self.cx.play(sounds);
+        }
+    }
+    /// `playSound(name)`: one of the recorded effects (`chime`, `click`, `countdownBeep`, `goFanfare`, `scoreDing`,
+    /// `buzzer`, `victoryFanfare`, `swoosh`), at the reader's volume.
+    pub fn sfx(&mut self, name: &str) {
+        if self.volume > 0.0 {
+            self.cx.file(&["/music/rmhbox/sfx/", name, ".mp3"].concat(), self.volume);
+        }
+    }
+    /// How loud a sound of the game's own is to be, 0 to 1.
+    pub fn volume(&self) -> f64 {
+        self.volume
     }
     pub fn focus(&mut self, selector: &'static str) {
         self.cx.focus(selector);
@@ -122,7 +137,8 @@ pub trait Screen: Default {
     fn hear(&mut self, heard: Heard, seen: &Seen, out: &mut Out);
     fn update(&mut self, msg: Self::Msg, seen: &Seen, out: &mut Out);
     fn view(&self, seen: &Seen) -> Html;
-    /// The game's past round as `*HistoryDetail.tsx` draws it, from its `gameSpecificData`.
+    /// A past match as `*HistoryDetail.tsx` draws it. `data` is the match's `gameLog` (`actions`, `initialState`,
+    /// `finalResults`, `players`); `seen.lobby.players` are the match's players, and `seen.me` is the reader.
     fn history(_data: &Raw, _seen: &Seen) -> Html {
         html! {}
     }
@@ -130,6 +146,11 @@ pub trait Screen: Default {
     fn key(&self, _key: &kit::Key) -> Option<Self::Msg> {
         None
     }
+    /// Whether the pointer is being followed: [`Screen::frame`] then runs before each frame, and after it `draw`.
+    fn moving(&self) -> bool {
+        false
+    }
+    fn frame(&mut self, _out: &mut Out) {}
     /// Draws on the view's `canvas data-canvas`.
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, _on: &kit::browser::Canvas) {}

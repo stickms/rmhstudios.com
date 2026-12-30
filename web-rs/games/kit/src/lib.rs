@@ -44,6 +44,10 @@ pub trait Game: Sized + 'static {
     fn update(&mut self, msg: Self::Msg, cx: &mut Cx<Self::Msg>);
     fn view(&self) -> Html;
 
+    /// The reader went back or forward between this app's addresses ([`Cx::address`]).
+    fn moved(&self, _path: &str) -> Option<Self::Msg> {
+        None
+    }
     /// A key pressed outside a text field.
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
         None

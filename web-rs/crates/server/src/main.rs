@@ -127,8 +127,16 @@ impl Site {
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
+        let path = request.uri().path();
+        if viewer.as_ref().is_none_or(|viewer| viewer.user.is_none())
+            && let Some(to) = game.sign_in(path)
+        {
+            let mut response = text(StatusCode::TEMPORARY_REDIRECT, "");
+            response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
+            return Some(response);
+        }
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        whole(&mut response, self.documents.game(game, path, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }

@@ -13,6 +13,8 @@ pub mod human_keyboard;
 pub mod identity_crisis;
 pub mod minimalist_masterpiece;
 pub mod ranking_file;
+#[cfg(test)]
+mod replayed;
 pub mod rhyme_time;
 pub mod sequence_sam;
 pub mod undercover_agent;
@@ -71,6 +73,16 @@ macro_rules! games {
             pub fn key(&self, key: &kit::Key) -> Option<GameMsg> {
                 match self {
                     $(Active::$name(state) => state.key(key).map(Into::into),)*
+                }
+            }
+            pub fn moving(&self) -> bool {
+                match self {
+                    $(Active::$name(state) => state.moving(),)*
+                }
+            }
+            pub fn frame(&mut self, out: &mut Out) {
+                match self {
+                    $(Active::$name(state) => state.frame(out),)*
                 }
             }
             #[cfg(target_arch = "wasm32")]
