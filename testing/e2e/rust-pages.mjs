@@ -323,6 +323,28 @@ const STORIES = {
       await context.close();
     }
   },
+  async 'the title of an Arabic Home is not back to front'(browser) {
+    const { context, page, wrong } = await open(browser, VIEWS[0]);
+    try {
+      await page.goto(`${BASE}/ar`);
+      const lines = await page.locator('.home-title__line').evaluateAll((all) =>
+        all.map((line) => {
+          const letters = [...line.children].map((el) => [el.offsetLeft, el.textContent]);
+          return {
+            written: letters.map(([, text]) => text),
+            seen: letters.sort((a, b) => a[0] - b[0]).map(([, text]) => text),
+          };
+        }),
+      );
+      if (!lines.length) wrong.push('there is no title');
+      for (const { written, seen } of lines)
+        if (written.join('') !== seen.join('')) wrong.push(`"${written.join('')}" reads "${seen.join('')}"`);
+      return wrong;
+    } finally {
+      await context.close();
+    }
+  },
+
   async 'a link followed, then back'(browser) {
     const { context, page, wrong } = await open(browser, VIEWS[0]);
     try {
