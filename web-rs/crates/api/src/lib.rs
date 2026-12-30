@@ -26,6 +26,7 @@ pub mod ranking;
 pub mod redis;
 pub mod reply;
 pub mod session;
+pub mod upsert;
 pub mod valid;
 pub mod visible;
 
@@ -76,6 +77,12 @@ pub struct Build {
     pub tools: Vec<String>,
     /// The keyboard shortcuts of the site, by their ids.
     pub shortcuts: Vec<String>,
+    /// The same with the keys each has and where it is heard, to find two that meet.
+    pub keymap: Vec<Shortcut>,
+    /// The questions of the day for a day that none was written for.
+    pub qotd_prompts: Vec<String>,
+    /// The quests of a day, by their ids.
+    pub daily_quests: Vec<String>,
     /// The games that heed a member's assists, in order.
     pub assisted_games: Vec<String>,
     /// The version of the pictures that stories are shared with.
@@ -110,6 +117,13 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Shortcut {
+    pub id: String,
+    pub keys: Vec<String>,
+    pub scope: String,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]

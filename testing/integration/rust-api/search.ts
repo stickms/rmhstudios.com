@@ -1,5 +1,28 @@
-import type { Domain } from "./cases";
+import type { Domain, World } from "./cases";
 import { ago, people, put } from "./rows";
+
+/** The saved searches that a write adds, changes or drops, put back. */
+const savedWrite = {
+  fresh: true,
+  async before({ db, ids }: World) {
+    await db.query(
+      `delete from custom_feed where "ownerId" = any($1) and kind = 'search' and name not like 'Search %'`,
+      [Object.values(ids)],
+    );
+    await db.query(
+      `insert into custom_feed (id, "ownerId", kind, name, query, "updatedAt") values ($1, $2, 'search', 'Search 1', 'q', now())
+       on conflict (id) do update set notify = false`,
+      [`${ids.member}-s1`, ids.member],
+    );
+  },
+  rows: ({ ids }: World) => [
+    {
+      text: `select "ownerId", kind, name, query, types, notify, tags, keywords, "isPublic", visibility::text, pinned,
+             "subscriberCount" from custom_feed where "ownerId" = any($1) and kind in ('search', 'feed') order by 1, 2, 3, 4`,
+      values: [Object.values(ids)],
+    },
+  ],
+};
 
 export const search: Domain = {
   name: "search",
@@ -91,6 +114,40 @@ export const search: Domain = {
   },
   cases: [
     { endpoint: "GET /api/search/saved", paths: ["/api/search/saved"] },
+    {
+      endpoint: "POST /api/search/saved",
+      ...savedWrite,
+      paths: ["/api/search/saved"],
+      bodies: [
+        { query: "  new one  " },
+        { query: `${"é".repeat(61)}`, types: ["people"], alerts: true },
+        { query: "q", types: [] },
+        { query: "" },
+        { query: "x".repeat(201) },
+        { query: "q", types: ["x".repeat(25)] },
+        { query: "q", types: Array(13).fill("a") },
+        { query: "q", alerts: "yes" },
+        {},
+        "no",
+      ],
+    },
+    {
+      endpoint: "PATCH /api/search/saved/$id",
+      ...savedWrite,
+      paths: ({ ids }) =>
+        ["s1", "s90", "s91", "none"].map(
+          (name) => `/api/search/saved/${ids.member}-${name}`,
+        ),
+      bodies: [{ alerts: true }, { alerts: false }, {}, { alerts: 1 }, "no"],
+    },
+    {
+      endpoint: "DELETE /api/search/saved/$id",
+      ...savedWrite,
+      paths: ({ ids }) =>
+        ["s1", "s90", "s91", "none"].map(
+          (name) => `/api/search/saved/${ids.member}-${name}`,
+        ),
+    },
     {
       endpoint: "GET /api/users/search",
       softLimit: true,

@@ -1,4 +1,4 @@
-import type { Domain, World } from "./cases";
+import type { Case, Domain, World } from "./cases";
 import { ago, people, put } from "./rows";
 
 const id = ({ ids }: World, name: string | number) => `${ids.member}-n-${name}`;
@@ -10,6 +10,80 @@ const KINDS = [
   "MENTION",
   "REPOST",
   "SYSTEM",
+];
+
+/** Two unread and one read of the member, and one of somebody else. */
+const inbox: Case["before"] = async ({ db, ids }) => {
+  await db.query(`delete from notification where id like 'nw-%'`);
+  for (const [id, userId, type, read] of [
+    ["nw-1", ids.member, "LIKE", false],
+    ["nw-2", ids.member, "FOLLOW", false],
+    ["nw-3", ids.member, "SYSTEM", true],
+    ["nw-4", ids.other, "LIKE", false],
+  ])
+    await db.query(
+      `insert into notification (id, "userId", type, read, "createdAt") values ($1, $2, $3::text::"NotificationType", $4, '2001-01-01')`,
+      [id, userId, type, read],
+    );
+};
+const marked: Case["rows"] = () => [
+  {
+    text: `select id, "userId", read from notification where id like 'nw-%' order by id`,
+  },
+];
+const one = ["nw-1", "nw-3", "nw-4", "none"].map(
+  (id) => `/api/notifications/${id}`,
+);
+
+const writes: Case[] = [
+  {
+    endpoint: "PATCH /api/notifications/$id",
+    paths: one,
+    bodies: [{ read: true }, { read: false }, { read: "true" }, {}],
+    before: inbox,
+    rows: marked,
+  },
+  {
+    endpoint: "DELETE /api/notifications/$id",
+    paths: one,
+    before: inbox,
+    rows: marked,
+  },
+  {
+    endpoint: "POST /api/notifications/dismiss",
+    paths: ["/api/notifications/dismiss"],
+    bodies: [
+      { ids: ["nw-1", "nw-3", "nw-4"] },
+      { ids: ["nw-4"] },
+      { ids: ["nw-1", "nw-1"] },
+      { ids: [] },
+      { ids: [""] },
+      { ids: Array.from({ length: 101 }, () => "a") },
+      {},
+    ],
+    before: inbox,
+    rows: marked,
+  },
+  {
+    endpoint: "POST /api/notifications/read",
+    paths: ["/api/notifications/read"],
+    bodies: [
+      "",
+      {},
+      { ids: ["nw-1", "nw-3", "nw-4"] },
+      { ids: ["nw-3"], read: false },
+      { ids: ["nw-1", "nw-1"] },
+      { ids: [] },
+      { all: false, ids: ["nw-2"] },
+      { ids: ["x".repeat(65)] },
+      { ids: Array.from({ length: 201 }, () => "a") },
+      { filter: "x" },
+      // Marks the seeded ones too, so last and by few.
+      { all: true, filter: "follows" },
+    ],
+    before: inbox,
+    rows: marked,
+  },
 ];
 
 export const notifications: Domain = {
@@ -98,5 +172,7 @@ export const notifications: Domain = {
         ];
       },
     },
+
+    ...writes,
   ],
 };

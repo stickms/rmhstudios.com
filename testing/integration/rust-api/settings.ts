@@ -21,6 +21,53 @@ const start: Case["before"] = async ({ db, ids }) => {
   );
 };
 
+/** A save of one row of a table that has one for each member. The admin starts without. */
+const put_ = (
+  endpoint: string,
+  table: string,
+  columns: string,
+  bodies: unknown[],
+): Case => ({
+  endpoint,
+  paths: [endpoint.split(" ")[1]!],
+  bodies,
+  async before({ db, ids }) {
+    await db.query(`delete from ${table} where "userId" = $1`, [ids.admin]);
+  },
+  rows: ({ ids }) => [
+    {
+      text: `select "userId", ${columns} from ${table} where "userId" = any($1) order by 1`,
+      values: [Object.values(ids)],
+    },
+  ],
+});
+
+const noNotice: Case["before"] = async ({ db, ids }) => {
+  await db.query(
+    `update "user" set "playtimePrivacy" = 'public', "playtimeNoticeDismissedAt" = null, "updatedAt" = '2020-01-01' where id = any($1)`,
+    [[ids.member, ids.other]],
+  );
+};
+
+/** The member has a loosening that came due, the other one that waits, the admin none at all. */
+const limits: Case["before"] = async ({ db, ids }) => {
+  await db.query('delete from user_play_limits where "userId" = any($1)', [
+    Object.values(ids),
+  ]);
+  await db.query(
+    `insert into user_play_limits ("userId", "dailyCoinCap", "pendingCap", "pendingCapAt", "monthlySpendCap", "pendingSpendCap", "pendingSpendCapAt", "updatedAt")
+     values ($1, 100, 200, '2020-01-01', 1000, null, '2020-01-01', '2020-01-01'),
+            ($2, 100, 200, '2099-01-01', 1000, 2000, '2099-01-01', '2020-01-01')`,
+    [ids.member, ids.other],
+  );
+};
+const limitRows: Case["rows"] = ({ ids }) => [
+  {
+    text: `select "userId", "dailyCoinCap", "pendingCap", date_trunc('hour', "pendingCapAt") as daily_at, "monthlySpendCap", "pendingSpendCap", date_trunc('hour', "pendingSpendCapAt") as spend_at, date_trunc('hour', "selfExcludedUntil") as excluded, date_trunc('hour', "coolOffUntil") as cool from user_play_limits where "userId" = any($1) order by 1`,
+    values: [Object.values(ids)],
+  },
+];
+
 export const settings: Domain = {
   name: "settings",
   async seed(world) {
@@ -184,6 +231,58 @@ export const settings: Domain = {
         ["other", "x"],
       ].map(([kind, targetId]) => ({ userId: member, kind, targetId })),
     );
+    await put(world, "user_block", [
+      { id: at("bl1"), blockerId: member, blockedId: other, createdAt: ago(3) },
+      { id: at("bl2"), blockerId: member, blockedId: admin, createdAt: ago(3) },
+      {
+        id: at("bl3"),
+        blockerId: member,
+        blockedId: banned,
+        createdAt: ago(1),
+      },
+    ]);
+    await put(world, "user_mute", [
+      { id: at("mu1"), muterId: member, mutedId: other, createdAt: ago(3) },
+      {
+        id: at("mu2"),
+        muterId: member,
+        mutedId: admin,
+        createdAt: ago(2),
+        expiresAt: ago(1),
+      },
+      {
+        id: at("mu3"),
+        muterId: member,
+        mutedId: banned,
+        createdAt: ago(1),
+        expiresAt: ago(-9),
+      },
+    ]);
+    await put(
+      world,
+      "security_event",
+      Array.from({ length: 40 }, (_, n) => ({
+        id: 900000000 + n,
+        userId: member,
+        kind: ["sign_in", "passkey_added", "handle_changed", "gone"][n % 4],
+        device: n % 3 ? "Chrome on macOS" : null,
+        ipHash: n % 5 ? "h" : null,
+        sessionId: n % 7 ? null : "x",
+        detail: JSON.stringify(
+          [
+            { providerId: "discord", token: "no" },
+            {
+              providerIds: ["a", 1, "", "é".repeat(90)],
+              oldHandle: "o",
+              newHandle: `${"x".repeat(79)}\u{1f600}`,
+            },
+            [1],
+            {},
+          ][n % 4],
+        ),
+        createdAt: ago(9, -n),
+      })),
+    );
     return {
       alt: `${ago(900, 30).toISOString()}|${at("alt-o59")}`,
     };
@@ -254,7 +353,6 @@ export const settings: Domain = {
           `?cursor=${"x".repeat(81)}`,
         ].map((query) => `/api/settings/muted-conversations${query}`),
     },
-    { endpoint: "GET /api/feed/signal", paths: ["/api/feed/signal"] },
     {
       endpoint: "GET /api/settings/content-warnings",
       paths: ["/api/settings/content-warnings"],
@@ -309,6 +407,151 @@ export const settings: Domain = {
           values: [Object.values(ids)],
         },
       ],
+    },
+
+    put_(
+      "PUT /api/settings/auto-delete",
+      "post_auto_delete",
+      'months, "lastRunAt", "updatedAt"',
+      [
+        { months: 3 },
+        { months: 24 },
+        { months: null },
+        { months: 4 },
+        { months: "3" },
+        {},
+      ],
+    ),
+    put_(
+      "POST /api/settings/game-assists",
+      "game_assist_preference",
+      '"holdToPress", "speedFloorPerMille", "calmVisuals", "colorSafe", "noTimedInput"',
+      [
+        {},
+        { speedFloor: 0.5005 },
+        { holdToPress: true, colorSafe: false },
+        { speedFloor: 0.4 },
+        { calmVisuals: 1 },
+      ],
+    ),
+    {
+      endpoint: "GET /api/settings/leaderboard-privacy",
+      paths: ["/api/settings/leaderboard-privacy"],
+    },
+    {
+      endpoint: "PUT /api/settings/leaderboard-privacy",
+      paths: ["/api/settings/leaderboard-privacy"],
+      bodies: [{ hidden: true }, { hidden: false }, { hidden: true, x: 1 }, {}],
+      before: start,
+      rows: profile('"hideFromLeaderboards"'),
+    },
+    {
+      endpoint: "GET /api/settings/read-receipts",
+      paths: ["/api/settings/read-receipts"],
+    },
+    {
+      endpoint: "PUT /api/settings/read-receipts",
+      paths: ["/api/settings/read-receipts"],
+      bodies: [
+        { readReceipts: false },
+        { typingIndicators: false, x: 1 },
+        { readReceipts: null },
+        {},
+      ],
+      before: start,
+      rows: profile('"readReceipts", "typingIndicators"'),
+    },
+    {
+      endpoint: "GET /api/settings/playtime-privacy",
+      paths: ["/api/settings/playtime-privacy"],
+    },
+    ...[
+      ["PUT", [{ playtimePrivacy: "private" }, { playtimePrivacy: "all" }, {}]],
+      ["POST", [{ dismissNotice: true }, { dismissNotice: false }, {}]],
+    ].map(([method, bodies]): Case => ({
+      endpoint: `${method as string} /api/settings/playtime-privacy`,
+      paths: ["/api/settings/playtime-privacy"],
+      bodies: bodies as unknown[],
+      before: noNotice,
+      rows: ({ ids }) => [
+        {
+          text: 'select id, "playtimePrivacy", "playtimeNoticeDismissedAt", "updatedAt" from "user" where id = any($1) order by id',
+          values: [Object.values(ids)],
+        },
+      ],
+    })),
+    {
+      endpoint: "GET /api/settings/play-limits",
+      paths: ["/api/settings/play-limits"],
+      before: limits,
+      rows: limitRows,
+    },
+    {
+      endpoint: "POST /api/settings/play-limits",
+      paths: ["/api/settings/play-limits"],
+      bodies: [
+        { dailyCoinCap: 50 },
+        { dailyCoinCap: 5000 },
+        { dailyCoinCap: null },
+        { monthlySpendCap: 100 },
+        { monthlySpendCap: 9000 },
+        { monthlySpendCap: null },
+        { cancelPendingSpendCap: true },
+        { excludeForDays: 1 },
+        { excludeForDays: 365, coolOffForDays: 30, dailyCoinCap: 1 },
+        { monthlySpendCap: 500, cancelPendingSpendCap: true },
+        { dailyCoinCap: 0 },
+        { monthlySpendCap: 99 },
+        { coolOffForDays: 31 },
+        { cancelPendingSpendCap: false },
+        {},
+      ],
+      before: limits,
+      rows: limitRows,
+      // Days from the moment of asking.
+      unstable: [
+        "selfExcludedUntil",
+        "coolOffUntil",
+        "pendingCapAt",
+        "pendingSpendCapAt",
+      ],
+    },
+    {
+      endpoint: "GET /api/settings/play-limits/surfaces",
+      paths: ["/api/settings/play-limits/surfaces"],
+    },
+    {
+      endpoint: "GET /api/settings/blocked",
+      paths: ({ ids }) =>
+        [
+          "",
+          "?tab=blocked",
+          "?tab=muted",
+          "?tab=x",
+          "?q=%40bl",
+          "?q=%25",
+          "?tab=muted&q=%20Bl%20",
+          `?q=${"x".repeat(65)}`,
+          "?after=",
+          "?after=x",
+          `?after=${Buffer.from(JSON.stringify({ t: "2020-01-01T00:00:00.000Z", i: ids.member })).toString("base64url")}`,
+          `?tab=muted&after=${Buffer.from(JSON.stringify({ t: ago(2).toISOString(), i: "x" })).toString("base64url")}`,
+        ].map((query) => `/api/settings/blocked${query}`),
+    },
+    {
+      endpoint: "GET /api/settings/security/activity",
+      paths: [
+        "",
+        "?filter=all",
+        "?filter=sign-ins",
+        "?filter=methods",
+        "?filter=account",
+        "?filter=x",
+        "?cursor=900000040",
+        "?cursor=0",
+        "?cursor=x",
+        `?cursor=${"9".repeat(19)}`,
+      ].map((query) => `/api/settings/security/activity${query}`),
     },
   ],
 };

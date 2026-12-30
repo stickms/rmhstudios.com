@@ -9,7 +9,7 @@ use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, LIVE_LIST, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, Cut};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
 use crate::reply::{Json, Reply};
 
 const CATEGORIES: [&str; 12] = [
@@ -34,6 +34,10 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/news/article/$slug", article).for_whom(Who::Anybody).limit(READ).not_micro(),
         endpoint(Method::GET, "/api/news/stories", stories).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
         endpoint(Method::GET, "/api/news/stories/$slug", story).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
+        endpoint(Method::GET, "/api/news/stories/$slug/follow", is_followed).limit(READ),
+        endpoint(Method::PUT, "/api/news/stories/$slug/follow", follow).limit(WRITE),
+        endpoint(Method::DELETE, "/api/news/stories/$slug/follow", unfollow).limit(WRITE),
+        endpoint(Method::GET, "/api/news/discussion", discussed).for_whom(Who::Anybody).limit(READ).not_micro(),
     ]
 }
 
@@ -378,4 +382,82 @@ async fn story(ctx: Ctx, (): ()) -> Result<Json<StoryPage>, Fail> {
         articles: articles.collect::<Result<_, Fail>>()?,
         card: format!("/api/og/story/{}?v={}", js::encode_component(slug), ctx.build.story_card),
     }))
+}
+
+#[derive(Serialize)]
+struct Following {
+    following: bool,
+}
+
+/// Followed here, or through the older list of subscriptions.
+async fn is_followed(ctx: Ctx, (): ()) -> Result<Json<Following>, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = r#"select exists (select 1 from news_story_follow f join news_story s on s.id = f."storyId"
+            where f."userId" = $1 and s.slug = $2)
+        or exists (select 1 from reading_subscription where "userId" = $1 and kind = 'news_story' and target = $2)"#;
+    let row = ctx.db.one("newsStoryFollow.is", sql, &[me, &ctx.param("slug")]).await?;
+    Ok(Json(Following { following: row.map_or(Ok(false), |row| row.try_get(0))? }))
+}
+
+async fn follow(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = "select id from news_story where slug = $1";
+    let Some(row) = ctx.db.one("newsStory.id", sql, &[&ctx.param("slug")]).await? else {
+        return Ok(Reply::code(404, "NOT_FOUND", "That doesn't exist (or was removed)"));
+    };
+    let story: String = row.try_get(0)?;
+    let tx = ctx.db.begin().await?;
+    let key = format!("news-story-follows:{me}");
+    tx.all("lockKey", "select pg_advisory_xact_lock(hashtext($1))", &[&key]).await?;
+    let sql = r#"select 1 from news_story_follow where "storyId" = $1 and "userId" = $2"#;
+    if tx.one("newsStoryFollow.one", sql, &[&story, me]).await?.is_none() {
+        let sql = r#"select count(*) from news_story_follow where "userId" = $1"#;
+        let row = tx.one("newsStoryFollow.count", sql, &[me]).await?;
+        if row.map_or(Ok(0), |row| row.try_get::<_, i64>(0))? >= 200 {
+            #[derive(Serialize)]
+            struct Full {
+                error: &'static str,
+                code: &'static str,
+                max: i32,
+            }
+            let full = Full {
+                error: "You can follow up to 200 stories. Unfollow one first",
+                code: "NEWS_STORY_FOLLOW_LIMIT",
+                max: 200,
+            };
+            return Ok(Reply::json(&full)?.status(http::StatusCode::CONFLICT));
+        }
+        let sql = r#"insert into news_story_follow ("storyId", "userId", "createdAt") values ($1, $2, $3)"#;
+        tx.all("newsStoryFollow.create", sql, &[&story, me, &At::now()]).await?;
+    }
+    tx.commit().await?;
+    Reply::json(&Following { following: true })
+}
+
+async fn unfollow(ctx: Ctx, (): ()) -> Result<Json<Following>, Fail> {
+    let me = &ctx.me()?.id;
+    let slug = ctx.param("slug");
+    let sql = r#"delete from news_story_follow where "userId" = $1
+        and "storyId" in (select id from news_story where slug = $2)"#;
+    ctx.db.all("newsStoryFollow.delete", sql, &[me, &slug]).await?;
+    let sql = r#"delete from reading_subscription where "userId" = $1 and kind = 'news_story' and target = $2"#;
+    ctx.db.all("readingSubscription.deleteStory", sql, &[me, &slug]).await?;
+    Ok(Json(Following { following: false }))
+}
+
+struct About(String);
+
+impl Input for About {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(About(given.query.text("slug", 1..=200)?.ok_or(Invalid::Query)?.to_owned()))
+    }
+}
+
+/// An article's comments and reposts. Making the post they hang under is Node's.
+async fn discussed(ctx: Ctx, About(slug): About) -> Result<Reply, Fail> {
+    let sql = r#"select "postId" from news_article where slug = $1 and status::text = 'PUBLISHED'"#;
+    let Some(row) = ctx.db.one("newsArticle.postId", sql, &[&slug]).await? else {
+        return Ok(Reply::error(404, "Not found"));
+    };
+    Reply::json(&discussion(&ctx, row.try_get(0)?).await?)
 }

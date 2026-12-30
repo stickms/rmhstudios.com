@@ -17,7 +17,7 @@ use crate::reply::Json;
 /// None of it may hold a page up. What is late is left out, as if it had never been chosen.
 const PATIENCE: Duration = Duration::from_millis(400);
 
-const TEXT_FACES: [&str; 13] = [
+pub(super) const TEXT_FACES: [&str; 13] = [
     "neue-montreal",
     "dm-sans",
     "inter",
@@ -32,14 +32,14 @@ const TEXT_FACES: [&str; 13] = [
     "merriweather",
     "spectral",
 ];
-const MONO_FACES: [&str; 4] = ["dm-mono", "jetbrains-mono", "geist-mono", "ibm-plex-mono"];
+pub(super) const MONO_FACES: [&str; 4] = ["dm-mono", "jetbrains-mono", "geist-mono", "ibm-plex-mono"];
 /// What each place is set in until it is chosen.
 const MAIN: &str = TEXT_FACES[0];
 const READING: &str = "same";
 const MONO: &str = MONO_FACES[0];
 
 /// Where the sidebar can lead (`SIDEBAR_NAV_IDS`), and what can be added to it.
-const PLACES: [&str; 14] = [
+pub(super) const PLACES: [&str; 14] = [
     "/",
     "/search",
     "/messages",

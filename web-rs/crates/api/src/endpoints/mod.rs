@@ -2,12 +2,18 @@
 
 use crate::endpoint::Endpoint;
 
+mod activity;
+mod blog;
+mod build_talk;
 mod builds;
 mod communities;
 mod creations;
 mod creator;
+mod delight;
 mod discovery;
+mod emoji;
 mod explore;
+mod feed_controls;
 mod follows;
 mod groups;
 mod history;
@@ -17,28 +23,51 @@ mod market;
 mod messages;
 mod news;
 mod notifications;
+mod personas;
 mod post;
+mod post_actions;
+mod post_extras;
+mod post_states;
 mod predictions;
 mod preferences;
 mod profile;
+mod push;
+mod qotd;
+mod referrals;
+mod release_notes;
+mod reminders;
+mod rmhcharacters;
 mod saves;
+mod scheduled;
 mod search;
+mod series;
 mod settings;
 mod shop;
+mod sitewide_announcement;
+mod studio;
 mod themes;
 mod timeline;
+mod today;
+mod versecraft;
 mod viewer;
 mod waiting;
+mod wishlist;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
     [
+        build_talk::endpoints(),
+        activity::endpoints(),
+        blog::endpoints(),
         builds::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
+        delight::endpoints(),
         discovery::endpoints(),
+        emoji::endpoints(),
         explore::endpoints(),
+        feed_controls::endpoints(),
         follows::endpoints(),
         groups::endpoints(),
         history::endpoints(),
@@ -48,18 +77,35 @@ pub fn all() -> Vec<Endpoint> {
         messages::endpoints(),
         news::endpoints(),
         notifications::endpoints(),
+        personas::endpoints(),
         post::endpoints(),
+        post_actions::endpoints(),
+        post_extras::endpoints(),
+        post_states::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        push::endpoints(),
+        qotd::endpoints(),
+        referrals::endpoints(),
+        release_notes::endpoints(),
+        reminders::endpoints(),
+        rmhcharacters::endpoints(),
         saves::endpoints(),
+        scheduled::endpoints(),
         search::endpoints(),
+        series::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
+        sitewide_announcement::endpoints(),
+        studio::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
+        versecraft::endpoints(),
+        today::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
+        wishlist::endpoints(),
     ]
     .into_iter()
     .flatten()

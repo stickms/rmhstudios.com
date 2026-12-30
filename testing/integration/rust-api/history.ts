@@ -1,5 +1,67 @@
-import type { Domain } from "./cases";
+import type { Case, Domain } from "./cases";
 import { ago, put } from "./put";
+
+/** One entry of the member, one of the other, and nothing paused. */
+const two: Case["before"] = async ({ db, ids }) => {
+  await db.query(`delete from history_entry where id like 'w-%'`);
+  await db.query(
+    `delete from history_entry where "userId" = $1 and "entityId" like 'w%'`,
+    [ids.member],
+  );
+  await db.query(
+    `insert into history_entry (id, "userId", "entityType", "entityId", position, "updatedAt") values ('w-1', $1, 'news', 'w-seen', 5, '2020-01-01'), ('w-2', $2, 'news', 'w-theirs', 5, '2020-01-01')`,
+    [ids.banned, ids.other],
+  );
+};
+const entries: Case["rows"] = ({ ids }) => [
+  {
+    text: `select "userId", "entityType", "entityId", position, duration, "updatedAt" from history_entry where "userId" = any($1) and "entityId" like 'w%' order by 1, 2, 3`,
+    values: [Object.values(ids)],
+  },
+];
+
+const writes: Case[] = [
+  {
+    endpoint: "DELETE /api/history",
+    paths: ["/api/history"],
+    before: two,
+    rows: entries,
+  },
+  {
+    endpoint: "DELETE /api/history/$id",
+    paths: ["/api/history/w-1", "/api/history/w-2", "/api/history/none"],
+    before: two,
+    rows: entries,
+  },
+  {
+    endpoint: "PUT /api/history",
+    paths: ["/api/history"],
+    bodies: [{ paused: true }, { paused: false }, { paused: 1 }, {}],
+    rows: ({ ids }) => [
+      {
+        text: 'select "userId", "historyPaused" from user_profile where "userId" = any($1) order by 1',
+        values: [[ids.member, ids.admin]],
+      },
+    ],
+  },
+  {
+    endpoint: "POST /api/history/beat",
+    paths: ["/api/history/beat"],
+    bodies: [
+      { entityType: "news", entityId: "w-seen" },
+      { entityType: "news", entityId: "w-new", position: 3, duration: 9 },
+      { entityType: "news", entityId: "w-new", position: 0 },
+      { entityType: "news", entityId: "w-new", position: 10, duration: 9 },
+      { entityType: "news", entityId: "w-new", position: 1.5 },
+      { entityType: "news", entityId: "w-new", duration: 172801 },
+      { entityType: "other", entityId: "w-new" },
+      { entityType: "news", entityId: "" },
+      {},
+    ],
+    before: two,
+    rows: entries,
+  },
+];
 
 export const history: Domain = {
   name: "history",
@@ -189,5 +251,7 @@ export const history: Domain = {
         "limit=x&limit=2",
       ].map((query) => `/api/history/resume?${query}`),
     },
+
+    ...writes,
   ],
 };

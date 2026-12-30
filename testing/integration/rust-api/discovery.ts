@@ -1,5 +1,27 @@
-import type { Domain } from "./cases";
+import type { Domain, World } from "./cases";
 import { ago, put } from "./put";
+
+/** The alerts that a write adds or drops, put back. */
+const alertWrite = {
+  async before({ db, ids }: World) {
+    await db.query(
+      `delete from custom_feed where "ownerId" = any($1) and kind = 'alert' and name <> 'n'`,
+      [Object.values(ids)],
+    );
+    await db.query(
+      `insert into custom_feed (id, "ownerId", name, kind, query, "updatedAt") values ($1, $2, 'n', 'alert', 'word "0"', now())
+       on conflict do nothing`,
+      [`${ids.member}-alert20`, ids.member],
+    );
+  },
+  rows: ({ ids }: World) => [
+    {
+      text: `select "ownerId", kind, name, query, anchor, notify, tags, keywords, types, "isPublic", visibility::text,
+             pinned, "subscriberCount" from custom_feed where "ownerId" = any($1) order by 1, 2, 3, 4`,
+      values: [Object.values(ids)],
+    },
+  ],
+};
 
 export const discovery: Domain = {
   name: "discovery",
@@ -173,6 +195,97 @@ export const discovery: Domain = {
         `kind=build&targetId=${"x".repeat(201)}`,
         "",
       ].map((query) => `/api/discovery/watch?${query}`),
+    },
+    { endpoint: "GET /api/discovery/today", paths: ["/api/discovery/today"] },
+    {
+      endpoint: "POST /api/discovery/alerts",
+      ...alertWrite,
+      paths: ["/api/discovery/alerts"],
+      bodies: [
+        { query: 'slice "it charts" -leak' },
+        { query: "  Café #Tag  " },
+        { query: "-only -these" },
+        { query: "!!! ?" },
+        { query: '"' + "x".repeat(70) + '" y' },
+        { query: 'word "1"' },
+        { query: "a" },
+        { query: "x".repeat(81) },
+        { query: 3 },
+        {},
+        "no",
+      ],
+    },
+    {
+      endpoint: "DELETE /api/discovery/alerts",
+      ...alertWrite,
+      paths: ({ ids }) => [
+        `/api/discovery/alerts?id=${ids.member}-alert20`,
+        `/api/discovery/alerts?id=${ids.member}-theirs`,
+        `/api/discovery/alerts?id=${ids.member}-feed`,
+        "/api/discovery/alerts?id=",
+        "/api/discovery/alerts",
+      ],
+    },
+    {
+      endpoint: "PUT /api/discovery/memories",
+      paths: ["/api/discovery/memories"],
+      bodies: [{ enabled: true }, { enabled: false }, { enabled: 1 }, {}],
+      before: async ({ db, ids }) => {
+        await db.query(`delete from memories_opt_in where "userId" = $1`, [
+          ids.other,
+        ]);
+      },
+      rows: ({ ids }) => [
+        {
+          text: `select "userId", "lastDay" from memories_opt_in where "userId" = any($1) order by 1`,
+          values: [Object.values(ids)],
+        },
+      ],
+    },
+    {
+      endpoint: "PUT /api/discovery/watch",
+      paths: ["/api/discovery/watch"],
+      bodies: ({ ids }) => [
+        { kind: "community", targetId: `${ids.member}-open`, level: "all" },
+        { kind: "community", targetId: `${ids.member}-closed`, level: "all" },
+        { kind: "community", targetId: "none", level: "important" },
+        { kind: "community", targetId: "a b", level: "nothing" },
+        { kind: "build", targetId: "none", level: "all" },
+        { kind: "market", targetId: "badge.star", level: "important" },
+        { kind: "market", targetId: " badge.star ", level: "all" },
+        { kind: "market", targetId: "nothing", level: "all" },
+        { kind: "market", targetId: "a b", level: "nothing" },
+        { kind: "user", targetId: "a", level: "all" },
+        { kind: "build", targetId: "a", level: "some" },
+        {},
+      ],
+      before: async ({ db, ids }) => {
+        await db.query(
+          `delete from watch where "userId" = any($1) and "targetId" <> 'a b'`,
+          [Object.values(ids)],
+        );
+        await db.query(
+          `update watch set level = case kind when 'community' then 'all' else 'important' end
+           where "userId" = $1 and kind <> 'market'`,
+          [ids.member],
+        );
+        await db.query(
+          `insert into watch (id, "userId", kind, "targetId", level) values ($1, $2, 'community', 'a b', 'all')
+           on conflict do nothing`,
+          [`${ids.member}-w1`, ids.member],
+        );
+        await db.query(
+          `insert into watch (id, "userId", kind, "targetId", level) values ($1, $2, 'market', 'a b', 'some')
+           on conflict do nothing`,
+          [`${ids.member}-w3`, ids.member],
+        );
+      },
+      rows: ({ ids }) => [
+        {
+          text: `select "userId", kind, "targetId", level from watch where "userId" = any($1) order by 1, 2, 3`,
+          values: [Object.values(ids)],
+        },
+      ],
     },
   ],
 };
