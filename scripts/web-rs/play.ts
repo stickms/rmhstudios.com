@@ -21,6 +21,7 @@ import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
+import { sharedDefine } from '../../vite.shared';
 
 const ROOT = join(import.meta.dirname, '../..');
 const GAMES = join(ROOT, 'web-rs/games');
@@ -34,6 +35,16 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
+  /** The folder of `public/` its sounds or pictures are in, which a CDN may serve (`lib/storage/asset.ts`). */
+  assets?: string;
+}
+
+/** What goes before a path of `public/<dir>/`: nothing without a CDN, as `asset()` has it. */
+function cdn(dir: string): string {
+  const define = sharedDefine();
+  const base = (JSON.parse(define.__CDN_BASE__!) as string).replace(/\/+$/, '');
+  const version = (JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string>)[dir];
+  return base && version ? `${base}/static/${version}` : base;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -123,6 +134,7 @@ async function page(id: string, files: Map<string, Buffer>) {
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
+    assets: own.assets ? cdn(own.assets) : '',
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {
