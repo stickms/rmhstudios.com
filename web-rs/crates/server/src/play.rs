@@ -32,8 +32,32 @@ pub struct Game {
     preload: Vec<String>,
     css: String,
     cover: String,
+    /// Only a member is drawn this page; anybody else is React's, which sends them to sign in.
+    #[serde(default)]
+    members: bool,
+    /// The addresses drawn, for one that is many pages: each with a head of its own. Empty for one that is `path` alone.
+    #[serde(default)]
+    pages: Vec<SubPage>,
     #[serde(skip)]
     script: Script,
+}
+
+/// One address of a game with several. A `$` segment of `path` stands for any one segment.
+#[derive(Deserialize)]
+struct SubPage {
+    path: String,
+    head: String,
+}
+
+fn fits(pattern: &str, path: &str) -> bool {
+    let (mut pattern, mut path) = (pattern.split('/'), path.split('/'));
+    loop {
+        match (pattern.next(), path.next()) {
+            (None, None) => return true,
+            (Some(a), Some(b)) if a == b || a.starts_with('$') && !b.is_empty() => {}
+            _ => return false,
+        }
+    }
 }
 
 /// Its files under `/assets/rs/`.
@@ -54,6 +78,12 @@ pub struct Games {
     words: RwLock<HashMap<(String, &'static str), Words>>,
 }
 
+impl Game {
+    pub fn members(&self) -> bool {
+        self.members
+    }
+}
+
 impl Games {
     /// The games there are pages for, of those `scripts` names. None at all on a build without them.
     pub fn load(folder: PathBuf, scripts: &HashMap<String, Script>) -> Result<Self, String> {
@@ -69,8 +99,15 @@ impl Games {
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
-    pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+    /// The game drawn at `path`, and the head of that address.
+    pub fn find(&self, path: &str) -> Option<(&Game, &str)> {
+        self.games.iter().find_map(|game| {
+            if game.pages.is_empty() {
+                return (game.path == path).then_some((game, game.head.as_str()));
+            }
+            // The first that fits: a fixed address goes before a `$` one.
+            game.pages.iter().find(|page| fits(&page.path, path)).map(|page| (game, page.head.as_str()))
+        })
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -100,7 +137,14 @@ impl Games {
     }
 
     /// The page for one reader, in their language. It is never kept.
-    pub fn draw(&self, bridge: &'static Bridge, game: &Game, language: &'static str, user: Option<&User>) -> Document {
+    pub fn draw(
+        &self,
+        bridge: &'static Bridge,
+        (game, head): (&Game, &str),
+        path: &str,
+        language: &'static str,
+        user: Option<&User>,
+    ) -> Document {
         let words: serde_json::Map<String, Value> = game
             .namespaces
             .iter()
@@ -115,7 +159,7 @@ impl Games {
         let block = |value: &Value| value.to_string().replace('<', "\\u003c");
         let locale = bridge.locale(language);
         let Script { js, wasm } = &game.script;
-        let Game { head, css, cover, ground, ink, .. } = game;
+        let Game { css, cover, ground, ink, .. } = game;
         let mut html = String::with_capacity(head.len() + css.len() + cover.len() + 16 * 1024);
         let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>{head}"#, locale.code, locale.dir());
         for font in &game.preload {
@@ -146,7 +190,7 @@ impl Games {
         );
         let ways = format!(
             r#"<p class="play-ways"><a href="{}">{}</a><a href="/games">{}</a></p>"#,
-            game.path,
+            Escaped(path),
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
@@ -214,7 +258,7 @@ mod tests {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
-        let page = html(games.draw(for_tests(), game, "en", None));
+        let page = html(games.draw(for_tests(), game, "/a-game", "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
             r#"<div id="play"><i></i></div>"#,
@@ -234,8 +278,17 @@ mod tests {
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "es", Some(&user)));
+        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "/a-game", "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
+    }
+
+    #[test]
+    fn an_address_fits_its_pattern() {
+        assert!(fits("/a/b", "/a/b"));
+        assert!(fits("/a/lesson/$id", "/a/lesson/first"));
+        assert!(!fits("/a/lesson/$id", "/a/lesson/"));
+        assert!(!fits("/a/lesson/$id", "/a/lesson/first/more"));
+        assert!(!fits("/a", "/a/b"));
     }
 }
