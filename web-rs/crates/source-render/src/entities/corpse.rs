@@ -133,7 +133,7 @@ impl Corpse {
         if !self.ragdoll_failed {
             self.place();
             self.inst.update_matrices();
-            self.start_ragdoll(ctx.gravity);
+            self.start_ragdoll(ctx.gravity.unwrap_or(800.0));
             if self.ragdoll.is_some() {
                 return true;
             }

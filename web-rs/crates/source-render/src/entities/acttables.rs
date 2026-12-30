@@ -460,7 +460,20 @@ pub fn player_row(role: &str, activity: &str) -> Option<&'static str> {
     })
 }
 
-pub const PLAYER_ROW_ROLES: &[&str] = &["PRIMARY", "SECONDARY", "PRIMARY2", "SECONDARY2", "MELEE", "ITEM1", "ITEM2", "ITEM3", "ITEM4", "BUILDING", "PDA", "MELEE_ALLCLASS"];
+pub const PLAYER_ROW_ROLES: &[&str] = &[
+    "PRIMARY",
+    "SECONDARY",
+    "PRIMARY2",
+    "SECONDARY2",
+    "MELEE",
+    "ITEM1",
+    "ITEM2",
+    "ITEM3",
+    "ITEM4",
+    "BUILDING",
+    "PDA",
+    "MELEE_ALLCLASS",
+];
 
 /// The viewmodel acttable by weapon role.
 pub fn viewmodel_row(role: &str, activity: &str) -> Option<&'static str> {
@@ -698,7 +711,19 @@ pub fn viewmodel_row(role: &str, activity: &str) -> Option<&'static str> {
     })
 }
 
-pub const VIEWMODEL_ROW_ROLES: &[&str] = &["PRIMARY", "SECONDARY", "MELEE", "PDA", "ITEM1", "ITEM2", "ITEM3", "ITEM4", "MELEE_ALLCLASS", "SECONDARY2", "PRIMARY2"];
+pub const VIEWMODEL_ROW_ROLES: &[&str] = &[
+    "PRIMARY",
+    "SECONDARY",
+    "MELEE",
+    "PDA",
+    "ITEM1",
+    "ITEM2",
+    "ITEM3",
+    "ITEM4",
+    "MELEE_ALLCLASS",
+    "SECONDARY2",
+    "PRIMARY2",
+];
 
 /// A base activity for the held weapon's role: CTFWeaponBase::ActivityList picks the role's table (an unknown role
 /// uses the primary one, as the SDK's `default:` does). No role translates nothing.

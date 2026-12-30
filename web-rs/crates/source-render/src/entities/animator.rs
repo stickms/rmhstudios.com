@@ -272,7 +272,11 @@ pub fn sample_clip(
         quat[b] = match &clip.rot[b] {
             Some(tr) if !tr.times.is_empty() => {
                 let (k, k1, f) = keys(tr, t);
-                if f <= 0.0 || k1 == k { key4(&tr.values, k) } else { slerp(key4(&tr.values, k), key4(&tr.values, k1), f) }
+                if f <= 0.0 || k1 == k {
+                    key4(&tr.values, k)
+                } else {
+                    slerp(key4(&tr.values, k), key4(&tr.values, k1), f)
+                }
             }
             _ if clip.delta => [0.0, 0.0, 0.0, 1.0],
             _ => rest_quat[b],
@@ -354,7 +358,8 @@ pub fn seq_cells<'a>(set: &AnimSet, seq: &'a SequenceDesc, pose: &[f32]) -> (usi
     let (i1, s1) = axis(1);
     let gx = group_size(blend, 0).max(1);
     let gy = group_size(blend, 1).max(1);
-    let cell = |x: usize, y: usize| seq.clips[(seq.clips.len() - 1).min((gy - 1).min(y) * gx + (gx - 1).min(x))].as_str();
+    let cell =
+        |x: usize, y: usize| seq.clips[(seq.clips.len() - 1).min((gy - 1).min(y) * gx + (gx - 1).min(x))].as_str();
     out = [
         (cell(i0, i1), (1.0 - s0) * (1.0 - s1)),
         (cell(i0 + 1, i1), s0 * (1.0 - s1)),

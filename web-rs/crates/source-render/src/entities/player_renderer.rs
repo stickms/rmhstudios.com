@@ -268,10 +268,8 @@ impl PlayerRenderable {
     fn update_item_effects(&mut self, held: Option<&HeldItem>, cls: i32, ctx: &mut Context) {
         let Some(inst) = &self.inst else { return };
         let system = held.and_then(|h| h.unusual.clone());
-        let on_weapon = inst
-            .children
-            .iter()
-            .any(|(_, c)| c.tag == WEAPON_TAG && c.asset.attachments.contains_key("unusual_0"));
+        let on_weapon =
+            inst.children.iter().any(|(_, c)| c.tag == WEAPON_TAG && c.asset.attachments.contains_key("unusual_0"));
         let key = system.as_ref().filter(|_| on_weapon).map_or(String::new(), |s| format!("wfx:{}:{s}", self.id));
         if key != self.weapon_fx {
             if !self.weapon_fx.is_empty() {
@@ -297,8 +295,7 @@ impl PlayerRenderable {
         }
         let Some((system, c)) = streaker else { return };
         // The Demoman has one eye (the other is under his patch).
-        let sides: &[&str] =
-            if cls == TF_CLASS_DEMOMAN { &["eyeglow_r"] } else { &["eyeglow_r", "eyeglow_l"] };
+        let sides: &[&str] = if cls == TF_CLASS_DEMOMAN { &["eyeglow_r"] } else { &["eyeglow_r", "eyeglow_l"] };
         self.eye_fx.clear();
         for side in sides {
             if !inst.asset.attachments.contains_key(*side) {
@@ -329,6 +326,9 @@ impl PlayerRenderable {
 
     fn start_burning(&mut self, team: i32, ctx: &mut Context) {
         let key = format!("burn:{}", self.id);
+        if self.burn_key == key {
+            return;
+        }
         self.burn_key = key;
         let system = if team == TF_TEAM_BLUE { "burningplayer_blue" } else { "burningplayer_red" };
         ctx.fx.loop_(&self.burn_key, system, FxPlacement { entity: Some(self.id), ..Default::default() });
@@ -364,7 +364,11 @@ impl PlayerRenderable {
         let water_level = match s.fields.contains_key("mv_waterLevel") {
             true => s.num("mv_waterLevel") as i32,
             false if flags & FL_INWATER != 0 => {
-                if on_ground { 1 } else { 2 }
+                if on_ground {
+                    1
+                } else {
+                    2
+                }
             }
             false => 0,
         };
@@ -650,7 +654,13 @@ impl EntityRenderable for PlayerRenderable {
         // Cloak fade (InvisibilityThink).
         let blink = s.in_cond(COND_STEALTHED_BLINK);
         let stealthed = s.in_cond(COND_STEALTHED) || blink;
-        let target = if blink { 0.4 } else if stealthed { 1.0 } else { 0.0 };
+        let target = if blink {
+            0.4
+        } else if stealthed {
+            1.0
+        } else {
+            0.0
+        };
         self.invis = if self.invis < target {
             target.min(self.invis + ctx.dt / CLOAK_IN_TIME)
         } else {
@@ -722,11 +732,7 @@ impl EntityRenderable for PlayerRenderable {
 
     fn on_ragdoll(&mut self, ev: &EffectEvent) {
         let Some(force) = ev.force else { return };
-        let force = Vec3 {
-            x: force.x - self.velocity.x,
-            y: force.y - self.velocity.y,
-            z: force.z - self.velocity.z,
-        };
+        let force = Vec3 { x: force.x - self.velocity.x, y: force.y - self.velocity.y, z: force.z - self.velocity.z };
         let push = Push { force, at: ev.start };
         match self.corpses.last_mut().filter(|c| c.corpse.age < 0.5) {
             Some(c) => c.corpse.set_push(push),

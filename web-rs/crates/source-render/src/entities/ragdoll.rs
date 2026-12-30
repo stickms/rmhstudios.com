@@ -10,8 +10,9 @@
 
 use super::common::World;
 use super::math::{
-    Mat4, QUAT_IDENTITY, Quat, SOURCE_UNIT, V3, add, cross, decompose, dot, invert, length, mat_from, mul, position, quat_axis, quat_conj, quat_mul, quat_normalize, quat_slerp, rotate, scale, src_to_three,
-    sub, three_to_src, transform_point,
+    Mat4, QUAT_IDENTITY, Quat, SOURCE_UNIT, V3, add, cross, decompose, dot, invert, length, mat_from, mul, position,
+    quat_axis, quat_conj, quat_mul, quat_normalize, quat_slerp, rotate, scale, src_to_three, sub, three_to_src,
+    transform_point,
 };
 use super::model_asset::{RagdollConstraint, RagdollDesc, RagdollSolid};
 use super::model_instance::ModelInstance;
@@ -144,23 +145,14 @@ fn euler_xyz(q: Quat) -> [f64; 3] {
     let (m22, m23) = (m[5], m[9]);
     let (m32, m33) = (m[6], m[10]);
     let y = m13.clamp(-1.0, 1.0).asin();
-    if m13.abs() < 0.999_999_9 {
-        [(-m23).atan2(m33), y, (-m12).atan2(m11)]
-    } else {
-        [m32.atan2(m22), y, 0.0]
-    }
+    if m13.abs() < 0.999_999_9 { [(-m23).atan2(m33), y, (-m12).atan2(m11)] } else { [m32.atan2(m22), y, 0.0] }
 }
 
 fn from_euler_xyz([x, y, z]: [f64; 3]) -> Quat {
     let (s1, c1) = (x / 2.0).sin_cos();
     let (s2, c2) = (y / 2.0).sin_cos();
     let (s3, c3) = (z / 2.0).sin_cos();
-    [
-        s1 * c2 * c3 + c1 * s2 * s3,
-        c1 * s2 * c3 - s1 * c2 * s3,
-        c1 * c2 * s3 + s1 * s2 * c3,
-        c1 * c2 * c3 - s1 * s2 * s3,
-    ]
+    [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 + s1 * s2 * c3, c1 * c2 * c3 - s1 * s2 * s3]
 }
 
 /// The rotation part of A (Müller et al. 2016), refining `q` from its last value. `a` is row major.
@@ -297,8 +289,8 @@ impl Ragdoll {
             parts.extend((0..n).filter(|&c| parents[c] == Some(i)));
             let b0 = inst.world[bone];
             let o0 = decompose(&b0).1;
-            let bind_rel = parents[i]
-                .map_or(QUAT_IDENTITY, |p| quat_mul(quat_conj(binds[solid_bones[p]]), binds[bone]));
+            let bind_rel =
+                parents[i].map_or(QUAT_IDENTITY, |p| quat_mul(quat_conj(binds[solid_bones[p]]), binds[bone]));
             let mut body = Body {
                 bone,
                 name: desc.solids[i].bone.clone(),
@@ -456,8 +448,7 @@ impl Ragdoll {
             if part.radius <= 0.0 {
                 continue;
             }
-            let Some(tr) =
-                world.trace_box(three_to_src(part.old), three_to_src(part.p), part.radius * TRACE_SHARE)
+            let Some(tr) = world.trace_box(three_to_src(part.old), three_to_src(part.p), part.radius * TRACE_SHARE)
             else {
                 continue;
             };
@@ -466,11 +457,7 @@ impl Ragdoll {
             }
             let n = tr.normal;
             // Back onto the surface, a hair off it.
-            let on = Vec3 {
-                x: tr.end_pos.x + n.x * 0.05,
-                y: tr.end_pos.y + n.y * 0.05,
-                z: tr.end_pos.z + n.z * 0.05,
-            };
+            let on = Vec3 { x: tr.end_pos.x + n.x * 0.05, y: tr.end_pos.y + n.y * 0.05, z: tr.end_pos.z + n.z * 0.05 };
             part.p = src_to_three(on);
             // Drop what goes into the surface, keep some of the slide.
             let normal = [n.y, n.z, n.x];

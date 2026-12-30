@@ -5,7 +5,9 @@
 use super::animator::{AnimData, AnimSet, Animator, Seq, SequenceOptions};
 use super::math::{Mat4, Quat, V3, mat_from, mul, position};
 use super::model_material::{GltfMaterial, MaterialDesc, ModelMaterialExtras, material_desc};
-use crate::model_axes::{Bounds3, animated_frame, check_posed_frame, frame_matrix_for, implied_bind_rotation, model_frame};
+use crate::model_axes::{
+    Bounds3, animated_frame, check_posed_frame, frame_matrix_for, implied_bind_rotation, model_frame,
+};
 use serde::Deserialize;
 use source_formats::math::Vec3;
 pub use source_formats::model::normalize_model_path;
@@ -303,7 +305,8 @@ impl ModelLibrary {
 
     /// The channel's models whose path starts so, in order.
     pub fn paths_with_prefix(&self, prefix: &str) -> Vec<String> {
-        let mut out: Vec<String> = self.index.iter().flatten().map(|(k, _)| k).filter(|k| k.starts_with(prefix)).cloned().collect();
+        let mut out: Vec<String> =
+            self.index.iter().flatten().map(|(k, _)| k).filter(|k| k.starts_with(prefix)).cloned().collect();
         out.sort();
         out
     }

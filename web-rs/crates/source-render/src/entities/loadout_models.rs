@@ -158,15 +158,13 @@ impl PlayerOutfit {
         team: i32,
         ctx: &mut Context,
     ) -> HashMap<String, u32> {
-        let same = self.worn.len() == cosmetics.len()
-            && self.worn.iter().zip(&cosmetics).all(|(w, c)| w.0.part == c.part);
+        let same =
+            self.worn.len() == cosmetics.len() && self.worn.iter().zip(&cosmetics).all(|(w, c)| w.0.part == c.part);
         if !same {
             self.clear(body, ctx);
             self.worn = cosmetics.iter().map(|c| (c.clone(), None)).collect();
         }
-        let near = ctx.camera.is_none_or(|c| {
-            distance(c, position(&body.root)) / SOURCE_UNIT <= COSMETIC_LOD_DISTANCE
-        });
+        let near = ctx.camera.is_none_or(|c| distance(c, position(&body.root)) / SOURCE_UNIT <= COSMETIC_LOD_DISTANCE);
         let mut groups = HashMap::new();
         let mut effects = Vec::new();
         for (i, ((worn, item), now)) in self.worn.iter_mut().zip(cosmetics).enumerate() {
@@ -189,11 +187,8 @@ impl PlayerOutfit {
             item.dress(inst, worn.paint, worn.festive, team);
             if shown && let Some((system, attachment)) = &worn.effect {
                 let key = format!("item:{player}:{i}:{system}");
-                let place = FxPlacement {
-                    entity: Some(player),
-                    attachment: Some(attachment.clone()),
-                    ..Default::default()
-                };
+                let place =
+                    FxPlacement { entity: Some(player), attachment: Some(attachment.clone()), ..Default::default() };
                 ctx.fx.loop_(&key, system, place);
                 effects.push(key);
             }

@@ -1,10 +1,10 @@
 //! The one door to the GPU. The entity renderer works out what is drawn and hands it over here; a WebGL 2 backend on
 //! `web-rs/games/gl` implements [`DrawList`], and a test records the calls.
 
-use crate::particles::EffectDraw;
 use super::math::Mat4;
 use super::model_asset::ModelAsset;
 use super::model_material::InstanceLook;
+use crate::particles::EffectDraw;
 
 /// One drawn copy of a model.
 pub struct ModelDraw<'a> {

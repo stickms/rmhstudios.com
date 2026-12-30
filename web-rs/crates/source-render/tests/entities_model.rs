@@ -1,11 +1,10 @@
 //! A model animated by an anim pack (model-asset.test.ts) and ragdolls (ragdoll.test.ts), on models made by hand.
 
 use source_formats::math::{Vec3, vec3};
-use source_formats::model::{
-    ActivityChoice, Bone, Channel, Clip, Hitbox, HitboxSet, Mesh, Model, SequenceDesc,
-};
+use source_formats::model::{ActivityChoice, Bone, Channel, Clip, Hitbox, HitboxSet, Mesh, Model, SequenceDesc};
 use source_render::entities::animator::SequenceOptions;
 use source_render::entities::common::{TraceResult, World};
+use source_render::entities::loadout_models::{ItemInstance, LoadoutPart};
 use source_render::entities::math::{SOURCE_UNIT, position, quat_between, quat_from_mat, three_to_src};
 use source_render::entities::model_asset::ModelAsset;
 use source_render::entities::model_instance::ModelInstance;
@@ -261,4 +260,42 @@ fn only_so_many_simulate_at_once() {
     limit_awake(list.iter_mut());
     assert_eq!(list.iter().filter(|r| !r.asleep).count(), MAX_AWAKE);
     assert!(list[0].asleep && !list.last().unwrap().asleep);
+}
+
+fn worn(names: &[&str], extras: serde_json::Value) -> Model {
+    Model {
+        bones: names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| bone(n, i.checked_sub(1), [0.0, 0.1, 0.0], [0.0, 0.0, 0.0, 1.0]))
+            .collect(),
+        meshes: vec![Mesh { material: Some(0), ..box_mesh([0.1; 3], |_| 0) }],
+        materials: vec![Default::default()],
+        skinned: true,
+        extras,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_merged_item_follows_the_wearers_bones_and_a_rigid_one_hangs_on_its_bone() {
+    let body = Arc::new(ModelAsset::new("body.mdl", worn(&["pelvis", "foot_l"], serde_json::Value::Null)));
+    let mut body = ModelInstance::new(body, false);
+    body.place(vec3(100.0, 0.0, 0.0), Vec3::default(), 1.0);
+    let boots = LoadoutPart::new("boots", worn(&["pelvis", "foot_l"], serde_json::json!({ "boneMerge": true })));
+    assert!(boots.bone_merge);
+    let boots = ItemInstance::attach_to(Arc::new(boots), &mut body, 16).unwrap();
+    body.pos[1] = [0.0, 0.5, 0.0];
+    body.update_matrices();
+    let foot = position(&body.world[1]);
+    assert_eq!(position(&body.child_mut(boots.tag).unwrap().world[1]), foot);
+
+    let pose: [f64; 16] = Mat4::translation(0.0, 0.2, 0.0).0;
+    let hat = serde_json::json!({ "attach": { "bone": "head", "pose": pose, "fallbacks": [{ "bone": "foot_l", "pose": pose }] } });
+    let hat = ItemInstance::attach_to(Arc::new(LoadoutPart::new("hat", worn(&[], hat))), &mut body, 17).unwrap();
+    body.update_matrices();
+    let at = position(&body.child_mut(hat.tag).unwrap().root);
+    assert!((at[1] - foot[1] - 0.2).abs() < 1e-9, "{at:?} {foot:?}");
+    let lost = serde_json::json!({ "attach": { "bone": "head", "pose": pose } });
+    assert!(ItemInstance::attach_to(Arc::new(LoadoutPart::new("lost", worn(&[], lost))), &mut body, 18).is_none());
 }

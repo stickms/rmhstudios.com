@@ -203,10 +203,7 @@ impl ViewModelRenderer {
                 item.dress(child, held.and_then(|h| h.paint), held.is_some_and(|h| h.festive), input.team);
             }
         } else {
-            let model = look
-                .filter(|w| w.attach_to_hands)
-                .and_then(|w| w.view_model.clone())
-                .unwrap_or_default();
+            let model = look.filter(|w| w.attach_to_hands).and_then(|w| w.view_model.clone()).unwrap_or_default();
             if model != self.weapon_model {
                 let asset = match model.as_str() {
                     "" => None,

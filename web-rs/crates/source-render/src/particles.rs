@@ -9,7 +9,7 @@
 use crate::entities::common::{LightProbe, World};
 use crate::entities::draw::DrawList;
 use crate::entities::math::{
-    Mat4, Quat, QUAT_IDENTITY, Rng, SOURCE_UNIT, V3, add, compose, cross, decompose, length, normalize, position,
+    Mat4, QUAT_IDENTITY, Quat, Rng, SOURCE_UNIT, V3, add, compose, cross, decompose, length, normalize, position,
     quat_axis, quat_between, quat_mul, quat_normalize, scale, src_to_three, sub, three_to_src,
 };
 use crate::entities::model_asset::ModelLibrary;
@@ -108,7 +108,12 @@ pub struct ControlPoint {
 
 impl Default for ControlPoint {
     fn default() -> Self {
-        ControlPoint { position: [0.0; 3], previous: [0.0; 3], rotation: QUAT_IDENTITY, previous_rotation: QUAT_IDENTITY }
+        ControlPoint {
+            position: [0.0; 3],
+            previous: [0.0; 3],
+            rotation: QUAT_IDENTITY,
+            previous_rotation: QUAT_IDENTITY,
+        }
     }
 }
 
@@ -242,7 +247,7 @@ struct GibRequest {
 }
 
 /// The GL-to-Source axis turn: Source (x, y, z) is the renderer's (z, x, y).
-const GL_TO_SOURCE: Quat = [-0.5, -0.5, -0.5, 0.5];
+const GL_TO_SOURCE: Quat = [0.5, 0.5, 0.5, 0.5];
 
 fn gl_to_source(p: V3) -> V3 {
     let v = three_to_src(p);
@@ -326,11 +331,11 @@ impl<P: ParticleSource> EffectSystem<P> {
 
     /// A looping system under `key` until `stop(key)`.
     pub fn loop_(&mut self, key: &str, system: &str, place: FxPlacement, viewmodel: bool, host: &dyn EffectHost) {
-        if let Some(fx) = self.live.iter_mut().find(|f| f.key.as_deref() == Some(key) && !f.stopped) {
-            if fx.system == system {
-                fx.place = place;
-                return;
-            }
+        if let Some(fx) = self.live.iter_mut().find(|f| f.key.as_deref() == Some(key) && !f.stopped)
+            && fx.system == system
+        {
+            fx.place = place;
+            return;
         }
         self.stop(key);
         self.spawn(system, place, Some(key.to_owned()), viewmodel, host);
@@ -362,14 +367,7 @@ impl<P: ParticleSource> EffectSystem<P> {
         }
     }
 
-    fn spawn(
-        &mut self,
-        system: &str,
-        place: FxPlacement,
-        key: Option<String>,
-        viewmodel: bool,
-        host: &dyn EffectHost,
-    ) {
+    fn spawn(&mut self, system: &str, place: FxPlacement, key: Option<String>, viewmodel: bool, host: &dyn EffectHost) {
         if self.particles.is_none() {
             return;
         }
@@ -456,12 +454,8 @@ impl<P: ParticleSource> EffectSystem<P> {
         let sz = size * SOURCE_UNIT;
         let x = scale(add(scale(xa, c), scale(ya, s)), sz);
         let y = scale(add(scale(ya, c), scale(xa, -s)), sz);
-        let instance = DecalInstance {
-            matrix: basis(x, y, n, p),
-            kind,
-            fade: 1.0,
-            seed: (self.rng.next_f64() * 100.0) as f32,
-        };
+        let instance =
+            DecalInstance { matrix: basis(x, y, n, p), kind, fade: 1.0, seed: (self.rng.next_f64() * 100.0) as f32 };
         if self.decal_next < self.decals.len() {
             self.decals[self.decal_next] = instance;
         } else {
@@ -580,7 +574,7 @@ impl<P: ParticleSource> EffectSystem<P> {
                     return;
                 }
                 match (ev.entity, ev.value) {
-                    (Some(e), Some(v)) if v == 1.0 => {
+                    (Some(e), Some(1.0)) => {
                         let place = FxPlacement {
                             entity: Some(e),
                             attachment: ev.attachment.clone(),
@@ -589,7 +583,7 @@ impl<P: ParticleSource> EffectSystem<P> {
                         };
                         self.loop_(&format!("p:{e}:{system}"), system, place, false, host);
                     }
-                    (Some(e), Some(v)) if v == 0.0 => self.stop(&format!("p:{e}:{system}")),
+                    (Some(e), Some(0.0)) => self.stop(&format!("p:{e}:{system}")),
                     _ => {
                         let attached = ev.attachment.as_ref().is_some_and(|a| !a.is_empty());
                         let place = FxPlacement {
@@ -655,11 +649,7 @@ impl<P: ParticleSource> EffectSystem<P> {
                 let normal = ev.normal.unwrap_or(Vec3 { x: 0.0, y: 0.0, z: 1.0 });
                 self.one_shot("impact_metal", at(ev.pos, Some(normal)), false, host);
             }
-            EffectKind::Gibs => {
-                if system.contains("buildables") {
-                    self.building_gibs(system, ev.pos);
-                }
-            }
+            EffectKind::Gibs if system.contains("buildables") => self.building_gibs(system, ev.pos),
             // Crit text, shake, fade and ragdoll are the HUD's, the camera's and the player renderer's.
             _ => {}
         }
@@ -729,9 +719,8 @@ impl<P: ParticleSource> EffectSystem<P> {
                 fx.sim.advance(dt);
             }
             let ended = fx.stopped || fx.key.is_none();
-            let done = ended
-                && fx.age > 0.25
-                && (fx.sim.live_particles() == 0 || fx.age > ONE_SHOT_EMIT_MAX + DRAIN_MAX);
+            let done =
+                ended && fx.age > 0.25 && (fx.sim.live_particles() == 0 || fx.age > ONE_SHOT_EMIT_MAX + DRAIN_MAX);
             if done && (fx.stopped || fx.sim.emitters_finished()) {
                 self.retire(i);
             }
@@ -764,8 +753,7 @@ impl<P: ParticleSource> EffectSystem<P> {
     /// Stops every effect following an entity (it was removed).
     pub fn stop_entity(&mut self, id: i32) {
         let follows = |p: &FxPlacement| p.entity == Some(id) || p.cp1_entity == Some(id);
-        let keys: Vec<String> =
-            self.live.iter().filter(|f| follows(&f.place)).filter_map(|f| f.key.clone()).collect();
+        let keys: Vec<String> = self.live.iter().filter(|f| follows(&f.place)).filter_map(|f| f.key.clone()).collect();
         for key in keys {
             self.stop(&key);
         }

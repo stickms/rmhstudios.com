@@ -6,7 +6,7 @@ use super::context::{Context, FxCommand, FxQueue};
 use super::draw::DrawList;
 use super::game::GameData;
 use super::loadout_models::{ITEM_DRAW_BUDGET, LoadoutLibrary, WEAPON_ATTACHMENT};
-use super::math::{Mat4, V3, distance, mat_from, src_to_three, QUAT_IDENTITY};
+use super::math::{Mat4, QUAT_IDENTITY, V3, distance, mat_from, src_to_three};
 use super::model_asset::ModelLibrary;
 use super::objects::{FxEntityRenderable, ModelKind, ModelRenderable};
 use super::player_renderer::{DeathNotice, PlayerRenderable};
@@ -122,8 +122,8 @@ pub struct EntityRenderer<P: ParticleSource> {
     pub loadout: LoadoutLibrary,
     pub effects: EffectSystem<P>,
     pub view_model: ViewModelRenderer,
-    /// sv_gravity.
-    pub gravity: f64,
+    /// sv_gravity, when replicated.
+    pub gravity: Option<f64>,
     renderables: Renderables,
     states: HashMap<i32, EntityState>,
     /// Kills since each player's last death.
@@ -171,7 +171,7 @@ impl<P: ParticleSource> EntityRenderer<P> {
             loadout: LoadoutLibrary::default(),
             effects: EffectSystem::new(particles),
             view_model: ViewModelRenderer::default(),
-            gravity: 800.0,
+            gravity: None,
             renderables: HashMap::new(),
             states: HashMap::new(),
             streaks: HashMap::new(),
@@ -220,19 +220,20 @@ impl<P: ParticleSource> EntityRenderer<P> {
         let mut budget = ITEM_DRAW_BUDGET;
         for s in &list {
             let mut entry = self.renderables.remove(&s.id);
-            if entry.as_ref().is_some_and(|e| e.0 != s.kind) {
-                if let Some((_, mut old)) = entry.take() {
-                    self.dispose_one(&mut *old, data, &mut fx);
-                }
+            if entry.as_ref().is_some_and(|e| e.0 != s.kind)
+                && let Some((_, mut old)) = entry.take()
+            {
+                self.dispose_one(&mut *old, data, &mut fx);
             }
             let Some((kind, mut r)) = entry.or_else(|| create(s).map(|r| (s.kind.clone(), r))) else { continue };
             {
                 let renderables = &self.renderables;
                 let states = &self.states;
                 let attachment = |id: i32, name: &str| {
-                    renderables.get(&id).and_then(|r| r.1.attachment(name)).or_else(|| {
-                        states.get(&id).map(|s| mat_from(src_to_three(s.origin()), QUAT_IDENTITY))
-                    })
+                    renderables
+                        .get(&id)
+                        .and_then(|r| r.1.attachment(name))
+                        .or_else(|| states.get(&id).map(|s| mat_from(src_to_three(s.origin()), QUAT_IDENTITY)))
                 };
                 let streaks = &self.streaks;
                 let streak = |id: i32| streaks.get(&id).copied().unwrap_or(0);

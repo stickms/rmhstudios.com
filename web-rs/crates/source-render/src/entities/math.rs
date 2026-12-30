@@ -1,7 +1,9 @@
 //! The vector, quaternion and matrix sums the entity renderer does in model and world space (metres, Y up), and the
 //! mapping from Source space (render/coords.ts). Column major, as the GPU and the GLB have them.
 
-pub use crate::coords::{SOURCE_UNIT, gl_to_src as three_to_src, src_dir_to_gl as src_dir_to_three, src_to_gl as src_to_three};
+pub use crate::coords::{
+    SOURCE_UNIT, gl_to_src as three_to_src, src_dir_to_gl as src_dir_to_three, src_to_gl as src_to_three,
+};
 pub use crate::matrix::Mat4;
 
 pub type V3 = [f64; 3];
@@ -79,8 +81,7 @@ pub fn quat_slerp(a: Quat, b: Quat, t: f64) -> Quat {
         let sin = omega.sin();
         (((1.0 - t) * omega).sin() / sin, (t * omega).sin() / sin)
     };
-    let q =
-        [s0 * a[0] + s1 * b[0], s0 * a[1] + s1 * b[1], s0 * a[2] + s1 * b[2], s0 * a[3] + s1 * b[3]];
+    let q = [s0 * a[0] + s1 * b[0], s0 * a[1] + s1 * b[1], s0 * a[2] + s1 * b[2], s0 * a[3] + s1 * b[3]];
     quat_normalize(q)
 }
 
@@ -88,11 +89,7 @@ pub fn quat_slerp(a: Quat, b: Quat, t: f64) -> Quat {
 pub fn quat_between(from: V3, to: V3) -> Quat {
     let r = dot(from, to) + 1.0;
     let q = if r < f64::EPSILON {
-        if from[0].abs() > from[2].abs() {
-            [-from[1], from[0], 0.0, 0.0]
-        } else {
-            [0.0, -from[2], from[1], 0.0]
-        }
+        if from[0].abs() > from[2].abs() { [-from[1], from[0], 0.0, 0.0] } else { [0.0, -from[2], from[1], 0.0] }
     } else {
         let c = cross(from, to);
         [c[0], c[1], c[2], r]
@@ -241,11 +238,7 @@ pub fn quat_from_mat(m: &Mat4) -> Quat {
 
 /// Position, rotation and scale of a matrix.
 pub fn decompose(m: &Mat4) -> (V3, Quat, V3) {
-    let mut s = [
-        length([m.0[0], m.0[1], m.0[2]]),
-        length([m.0[4], m.0[5], m.0[6]]),
-        length([m.0[8], m.0[9], m.0[10]]),
-    ];
+    let mut s = [length([m.0[0], m.0[1], m.0[2]]), length([m.0[4], m.0[5], m.0[6]]), length([m.0[8], m.0[9], m.0[10]])];
     if determinant(m) < 0.0 {
         s[0] = -s[0];
     }

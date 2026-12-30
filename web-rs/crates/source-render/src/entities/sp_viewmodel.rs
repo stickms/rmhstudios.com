@@ -1,10 +1,10 @@
 //! A single-player game's view model (render/entities/sp-viewmodel.ts): one model, told what to play.
 
+use super::animator::SequenceOptions;
 use super::common::LightProbe;
 use super::context::Context;
 use super::draw::DrawList;
 use super::model_instance::ModelInstance;
-use super::animator::SequenceOptions;
 use super::viewmodel::BobState;
 use source_formats::math::{Vec3, js};
 

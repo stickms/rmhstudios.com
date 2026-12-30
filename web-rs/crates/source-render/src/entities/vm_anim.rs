@@ -46,12 +46,7 @@ pub enum VmPlayResult {
 }
 
 /// Plays a base view-model activity on the arms; `restart`: the weapon's counter moved.
-pub fn play_vm_activity(
-    anim: &mut Animator,
-    base: &str,
-    weapon: Option<&WeaponLook>,
-    restart: bool,
-) -> VmPlayResult {
+pub fn play_vm_activity(anim: &mut Animator, base: &str, weapon: Option<&WeaponLook>, restart: bool) -> VmPlayResult {
     if base.is_empty() {
         return VmPlayResult::None;
     }
@@ -59,8 +54,7 @@ pub fn play_vm_activity(
     anim.snap_blend = VM_SNAP_BLEND;
     let again = SequenceOptions { restart: true, ..Default::default() };
     if let Some(main) = &anim.main {
-        let listed =
-            anim.set().activities.get(&activity).is_some_and(|l| l.iter().any(|e| e.seq == main.seq.name));
+        let listed = anim.set().activities.get(&activity).is_some_and(|l| l.iter().any(|e| e.seq == main.seq.name));
         if main.seq.looping && listed {
             return VmPlayResult::Continue;
         }
