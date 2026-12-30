@@ -37,6 +37,10 @@ pub trait Line {
 /// Connects to the hub. A function's address, so that only a game that joins has the client in it.
 pub(crate) type Open = fn(&Hub, &str, Box<dyn Fn(Live)>) -> Box<dyn Line>;
 
+/// A part of the browser that one game drives by code of its own (a microphone, a MIDI keyboard, recorded sound): it
+/// takes commands on a [`Line`] and says what happens as [`Live::Event`].
+pub type Device = fn(Box<dyn Fn(Live)>) -> Box<dyn Line>;
+
 /// The reader's hands: keys held down, and the finger or mouse over the canvas.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Hands {
@@ -70,6 +74,8 @@ pub struct Start {
     /// This device's storage, in a test.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) kept: BTreeMap<String, String>,
+    /// The address's path.
+    pub(crate) path: String,
     /// What follows the address's `?`.
     pub(crate) query: String,
     pub(crate) hub: Option<Hub>,
@@ -86,6 +92,19 @@ impl Start {
     /// A stored value that is not of this shape reads as none.
     pub fn read_json<T: DeserializeOwned>(&self, key: &str) -> Option<T> {
         json::read(&self.read(key)?)
+    }
+
+    /// The address's path, for a game that is more than one page.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// The same start on another address, in a test.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn at(mut self, path: &str) -> Self {
+        let (path, query) = path.split_once('?').unwrap_or((path, ""));
+        (self.path, self.query) = (path.to_owned(), query.to_owned());
+        self
     }
 
     /// `?name=` of the address, as it is written there.
@@ -145,6 +164,8 @@ pub enum Effect<M> {
     Focus(&'static str),
     Vibrate(u32),
     Join(String, Hear<M>, Open),
+    Attach(Hear<M>, Device),
+    Command(String, String),
     Emit(String, String),
     Leave,
 }
@@ -242,6 +263,18 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// Starts the game's own device. It stays as long as the page; a second one takes its place.
+    pub fn attach(&mut self, device: Device, hear: impl Fn(Live) -> M + 'static) {
+        self.effects.push(Effect::Attach(Box::new(hear), device));
+    }
+
+    /// Tells the attached device something.
+    pub fn command(&mut self, name: &str, data: &impl Serialize) {
+        if let Some(data) = json::write(data) {
+            self.effects.push(Effect::Command(name.into(), data));
+        }
     }
 
     pub fn vibrate(&mut self, ms: u32) {
