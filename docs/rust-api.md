@@ -30,12 +30,13 @@ for TLS, an address it cannot read, `BETTER_AUTH_SECRETS`, or no secret.
 
 1. **Read Node's.** The module (`lib/**/api/*.server.ts`), its contract, its schema, and every function it calls down to
    the database. `bash scripts/web-rs/machine.sh sql GET '/api/things?x=1' '<cookie>'` prints the SQL Node really runs,
-   with its parameters. Take that and not what you think the query builder does.
+   with its parameters. Take that and not what you think the query builder does. With several trees on one machine it
+   prints the queries of all.
 2. **Write it** in `crates/api/src/endpoints/<domain>.rs`. Look first whether what it calls is there already
    (`rg 'fn ' crates/api/src`). `endpoints/settings.rs` has reads and writes, `news.rs` a query, a filter and a cache,
    `viewer.rs` several things at once with a limit on their time.
 3. **Name it** in `endpoints/mod.rs`, a line for each file.
-4. **Write its cases** in `testing/integration/rust-api/<domain>.ts`, and the domain in `all.ts`.
+4. **Write its cases** in `testing/integration/rust-api/<domain>.ts`.
 5. `bash scripts/web-rs/machine.sh api things` builds, serves and compares. A test fails for an endpoint without cases.
 6. `machine.sh check`, `pnpm check:consistency` on the staged files, commit, push.
 
@@ -106,6 +107,10 @@ The body is compared byte for byte.
 - The query builder does things that a table does not say. An insert needs its id (`id::cuid()`) and every column with
   `$defaultFn`. An insert **and** an update set `updatedAt` where the schema has `$onUpdate`. `findMany` with
   `include` is several queries; one with a join is fine if the rows and their order are the same.
+- With `take`, `skip` or `cursor` the query builder orders by the primary key last (`, id asc`); without, equal rows come
+  as the planner likes, and only Node's own statement brings them in Node's order. `cursor` with `skip: 1` is the rows
+  from the cursor's place on, less one, even if the cursor's own row no longer matches.
+- A list column that is null in the database is `[]` in Node: `coalesce(tags, '{}')`.
 - Several writes that belong together: `let tx = ctx.db.begin().await?; … tx.commit().await?`. Without `commit` it is
   rolled back. Take the locks Node takes, in its order.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
@@ -183,8 +188,8 @@ handful, no pull request, nothing personal sent anywhere. Beside them:
 
 - Take a batch, `node scripts/web-rs/api-left.mjs <batch>`, and in it one domain at a time, reads before writes. A
   domain's reads and writes belong on one machine: they share the keys they drop.
-- A file for each domain. Batches meet only in `endpoints/mod.rs`, `rust-api/all.ts` and `Build`: add a line, sort
-  nothing.
+- A file for each domain. Batches meet only in `endpoints/mod.rs`, where git keeps both sides of a merge (delete the lines that
+  are then there twice), and in `Build`. After a merge that touches `Build`, run `pnpm web-rs:bridge`.
 - What two domains need (how a post is mapped, who may see it, a notification) is a file beside `endpoints/`, written once
   by the machine that owns it. Ask before you write a second one.
 - A second working tree on the same machine: `MACHINE=1` before every `machine.sh` command gives it ports, a database, a

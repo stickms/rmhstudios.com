@@ -20,6 +20,5 @@ lib/adaptive-intelligence/fly/core/** text eol=lf
 lib/tf2-loadout/wasm/*.wasm binary linguist-generated
 lib/tf2-loadout/paint-core/** text eol=lf
 
-# Lists that every machine adds a line to (docs/rust-api.md): both sides of a merge are kept.
+# Every machine adds a line (docs/rust-api.md): both sides of a merge are kept. Lines that are then there twice go.
 web-rs/crates/api/src/endpoints/mod.rs merge=union
-testing/integration/rust-api/all.ts merge=union

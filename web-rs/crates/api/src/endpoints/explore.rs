@@ -27,18 +27,18 @@ pub fn endpoints() -> Vec<Endpoint> {
 }
 
 /// The viewer's id, or nobody's.
-fn viewer(ctx: &Ctx) -> Option<&str> {
+pub(super) fn viewer(ctx: &Ctx) -> Option<&str> {
     ctx.member().map(|user| user.id.as_str())
 }
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Shelves {
-    trending_tags: Vec<Tag>,
-    hot_posts: Vec<Card>,
-    suggested_users: Vec<Suggested>,
-    communities: Vec<Community>,
-    library_docs: Vec<Book>,
+pub(super) struct Shelves {
+    pub(super) trending_tags: Vec<Tag>,
+    pub(super) hot_posts: Vec<Card>,
+    pub(super) suggested_users: Vec<Suggested>,
+    pub(super) communities: Vec<Community>,
+    pub(super) library_docs: Vec<Book>,
 }
 
 /// What is the same for every viewer, under Node's key and in Node's form.
@@ -52,17 +52,17 @@ struct Base {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-struct Tag {
-    tag: String,
+pub(super) struct Tag {
+    pub(super) tag: String,
     count: i32,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Community {
-    id: String,
-    slug: String,
-    name: String,
+pub(super) struct Community {
+    pub(super) id: String,
+    pub(super) slug: String,
+    pub(super) name: String,
     description: Option<String>,
     icon: Option<String>,
     color: Option<String>,
@@ -70,18 +70,18 @@ struct Community {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-struct Book {
-    id: String,
-    slug: String,
-    title: String,
+pub(super) struct Book {
+    pub(super) id: String,
+    pub(super) slug: String,
+    pub(super) title: String,
     description: String,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Suggested {
+pub(super) struct Suggested {
     #[serde(flatten)]
-    person: Person,
+    pub(super) person: Person,
     follower_count: i32,
     /// Whom the viewer follows that follows them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -178,7 +178,8 @@ async fn hot(app: &App) -> Result<Hot, Fail> {
     if ids.is_empty() { Ok(Hot { ids: find(false).await?, fallback: true }) } else { Ok(Hot { ids, fallback: false }) }
 }
 
-async fn shelves(ctx: &Ctx, viewer: Option<&str>) -> Result<Shelves, Fail> {
+/// `listExplore`.
+pub(super) async fn shelves(ctx: &Ctx, viewer: Option<&str>) -> Result<Shelves, Fail> {
     let (base, hot) = tokio::try_join!(
         ctx.cache.get("explore:list", Keep::ms(120_000), async || base(ctx).await),
         ctx.cache.get("explore:hot-candidates", Keep::ms(60_000), async || hot(ctx).await),

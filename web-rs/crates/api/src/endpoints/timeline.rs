@@ -616,7 +616,7 @@ async fn logs(app: &App) -> Result<Vec<Json>, Fail> {
             ("description", text(row.try_get(3)?)),
             ("href", text(format!("/blog/{slug}"))),
             ("imagePath", image.map_or(Json::Null, text)),
-            ("tags", tags.map_or(Json::Null, |tags| Json::Array(tags.into_iter().map(text).collect()))),
+            ("tags", Json::Array(tags.unwrap_or_default().into_iter().map(text).collect())),
         ];
         Ok(Json::Object(fields.map(|(name, value)| (name.to_owned(), value)).into()))
     };

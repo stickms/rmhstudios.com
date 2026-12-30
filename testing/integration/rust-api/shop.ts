@@ -99,6 +99,11 @@ export const shop: Domain = {
         new Date(Date.UTC(2026, 0, 1, at)),
       ]),
     );
+    // Those of an earlier run come to the same sums, and what is equal is in no order.
+    await db.query(
+      `delete from coin_transaction where id ~ '-(tip|tx)[0-9]+$' and id not like $1`,
+      [`${member}-%`],
+    );
     // Tips to twenty-four, so that the last fall off: one hidden, one banned, one leaving, one of long ago, a fee.
     await db.query(
       `insert into "user" (id, name, email, "updatedAt", "deletionScheduledAt") select $1 || n, 'Tipped ' || n, $1 || n || '@example.test', now(), case when n = 4 then now() + interval '1 day' end from generate_series(1, 24) n on conflict do nothing`,

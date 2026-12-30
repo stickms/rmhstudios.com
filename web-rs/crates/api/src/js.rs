@@ -198,7 +198,7 @@ impl At {
         At(self.0 + ms)
     }
 
-    /// `new Date(text)` for the ISO forms: a day, or a day and a time with or without an offset (the site's servers run
+    /// `new Date(text)` for the ISO forms: a year, a month, a day, or a day and a time with or without an offset (the site's servers run
     /// in UTC). JavaScript reads more than these; what this does not read is refused.
     pub fn parse(text: &str) -> Option<At> {
         let digits = |part: &str| -> Option<i64> {
@@ -209,7 +209,11 @@ impl At {
             None => (text, None),
         };
         let mut parts = day.split('-');
-        let (year, month, date) = (parts.next()?, parts.next()?, parts.next()?);
+        let (year, month, date) = (parts.next()?, parts.next(), parts.next());
+        if time.is_some() && date.is_none() {
+            return None;
+        }
+        let (month, date) = (month.unwrap_or("01"), date.unwrap_or("01"));
         if parts.next().is_some() || year.len() != 4 || month.len() != 2 || date.len() != 2 {
             return None;
         }
@@ -252,6 +256,14 @@ impl At {
             ms += digits(&format!("{fraction:0<3}")[..3])?;
         }
         Some(At(ms - offset))
+    }
+
+    /// `date.setUTCMonth(date.getUTCMonth() + months)`: the 31st of a month without one is in the next.
+    pub fn plus_months(self, months: i64) -> At {
+        let (year, month, day) = self.date();
+        let months = year * 12 + month - 1 + months;
+        let first = days_from_civil(months.div_euclid(12), months.rem_euclid(12) + 1, 1);
+        At((first + day - 1) * DAY + self.0.rem_euclid(DAY))
     }
 
     /// Year, month from 1 and day of the month, in UTC.
@@ -343,6 +355,62 @@ pub fn compare_ids(a: &str, b: &str) -> std::cmp::Ordering {
         .then_with(|| a.bytes().map(small_first).cmp(b.bytes().map(small_first)))
 }
 
+/// `text.slice(0, most)` where JavaScript cuts a character of two units in half and sends the half that is left,
+/// `"\ud83d"`. A Rust text cannot hold one, so this is the JSON, ready to be sent and to be read from the cache.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Cut(Box<serde_json::value::RawValue>);
+
+impl Cut {
+    /// The whole text.
+    pub fn whole(text: &str) -> Result<Cut, serde_json::Error> {
+        Cut::write(text, None, "")
+    }
+
+    /// `text.slice(0, most)`.
+    pub fn at(text: &str, most: usize) -> Result<Cut, serde_json::Error> {
+        let kept = head(text, most);
+        Cut::write(kept, half_after(text, kept, most), "")
+    }
+
+    /// `text.length > most ? text.slice(0, most - 1).trimEnd() + '…' : text`.
+    pub fn shortened(text: &str, most: usize) -> Result<Cut, serde_json::Error> {
+        if len(text) <= most {
+            return Cut::whole(text);
+        }
+        let kept = head(text, most - 1);
+        match half_after(text, kept, most - 1) {
+            None => Cut::write(kept.trim_end_matches(is_space), None, "…"),
+            half => Cut::write(kept, half, "…"),
+        }
+    }
+
+    /// `text.length > most ? text.slice(0, kept) + '…' : text`.
+    pub fn dotted(text: &str, most: usize, kept: usize) -> Result<Cut, serde_json::Error> {
+        if len(text) <= most {
+            return Cut::whole(text);
+        }
+        let head = head(text, kept);
+        Cut::write(head, half_after(text, head, kept), "…")
+    }
+
+    fn write(kept: &str, half: Option<u16>, end: &str) -> Result<Cut, serde_json::Error> {
+        let mut json = serde_json::to_string(kept)?;
+        json.pop();
+        if let Some(half) = half {
+            json.push_str(&format!("\\u{half:04x}"));
+        }
+        json.push_str(end);
+        json.push('"');
+        serde_json::value::RawValue::from_string(json).map(Cut)
+    }
+}
+
+/// The first half of the character after `kept`, when `most` units end inside it.
+fn half_after(text: &str, kept: &str, most: usize) -> Option<u16> {
+    let next = text[kept.len()..].chars().next()?;
+    (len(kept) < most).then(|| next.encode_utf16(&mut [0; 2])[0])
+}
+
 /// What `trim()` and `\s` call space.
 pub fn is_space(c: char) -> bool {
     matches!(c, '\t'..='\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
@@ -409,6 +477,24 @@ pub fn parse_int(text: &str) -> Option<f64> {
     (end > 0).then(|| sign * digits[..end].parse::<f64>().unwrap_or(f64::INFINITY))
 }
 
+/// `text.replace(/\s+/g, ' ').trim()`.
+pub fn one_line(text: &str) -> String {
+    text.split(is_space).filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// `encodeURIComponent(text)`.
+pub fn encode_component(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            out.push(byte.into());
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 /// `decodeURIComponent(text)`. None where JavaScript throws.
 pub fn decode_component(text: &str) -> Option<String> {
     String::from_utf8(percent(text.as_bytes(), true)?).ok()
@@ -451,19 +537,6 @@ pub fn search_params(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// `encodeURIComponent(text)`.
-pub fn encode_component(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
-            out.push(byte.into());
-        } else {
-            out.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -487,6 +560,31 @@ mod tests {
         }
         assert_eq!(text(Big(MAX_SAFE_INTEGER)), "9007199254740991");
         assert_eq!(text(Big(MAX_SAFE_INTEGER + 1)), "\"9007199254740992\"");
+    }
+
+    #[test]
+    fn a_text_is_cut_where_javascript_cuts_it() {
+        let cut = |s: &str, most| text(Cut::at(s, most).unwrap());
+        assert_eq!((cut("a👍b", 2), cut("a👍b", 3)), (r#""a\ud83d""#.to_owned(), r#""a👍""#.to_owned()));
+        assert_eq!((cut("a\"\n", 9), cut("", 0)), (r#""a\"\n""#.to_owned(), r#""""#.to_owned()));
+        let short = |s: &str, most| text(Cut::shortened(s, most).unwrap());
+        assert_eq!((short("abc", 3), short("ab cd", 4)), (r#""abc""#.to_owned(), r#""ab…""#.to_owned()));
+        assert_eq!(short("a👍👍", 3), r#""a\ud83d…""#);
+        assert_eq!(text(Cut::dotted("ab cd", 4, 3).unwrap()), r#""ab …""#);
+        let kept = r#""a\ud83d…""#;
+        assert_eq!(text(serde_json::from_str::<Cut>(kept).unwrap()), kept);
+        assert_eq!(
+            (one_line(" a \n\u{a0}b "), encode_component("é/a-'b' ")),
+            ("a b".into(), "%C3%A9%2Fa-'b'%20".into())
+        );
+    }
+
+    #[test]
+    fn months_go_back_as_a_javascript_date_does() {
+        let back = |day: &str, months: i64| At::parse(day).unwrap().plus_months(-months).to_string();
+        assert_eq!(back("2026-05-31T01:02:03.004Z", 3), "2026-03-03T01:02:03.004Z");
+        assert_eq!(back("2026-01-15", 24), "2024-01-15T00:00:00.000Z");
+        assert_eq!(back("2026-12-31", 12), "2025-12-31T00:00:00.000Z");
     }
 
     #[test]

@@ -10,6 +10,7 @@ pub mod db;
 pub mod endpoint;
 pub mod endpoints;
 pub mod entitle;
+pub mod explore_map;
 pub mod fail;
 pub mod id;
 pub mod idempotency;
@@ -58,6 +59,7 @@ pub struct App {
 
 /// What the Vite build knows and an endpoint needs (`scripts/web-rs/bridge.ts`).
 #[derive(Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Build {
     /// The `#rmh-prepaint` block of a reader who has chosen nothing.
     #[serde(skip)]
@@ -67,10 +69,34 @@ pub struct Build {
     /// The feed's cards of the games and the apps, in the order of the catalog.
     pub announcements: Announcements,
     /// The version of the pictures that posts are shared with.
-    #[serde(rename = "postCard")]
     pub post_card: String,
     /// The Toolbox's tools, by their slugs.
     pub tools: Vec<String>,
+    /// The keyboard shortcuts of the site, by their ids.
+    pub shortcuts: Vec<String>,
+    /// The games that heed a member's assists, in order.
+    pub assisted_games: Vec<String>,
+    /// The version of the pictures that stories are shared with.
+    pub story_card: String,
+    /// The build sells the space below an article.
+    pub article_ads: bool,
+    /// The businesses a Log can be from, the site's own first.
+    pub businesses: Vec<String>,
+    /// Every game, by its id.
+    pub games: HashMap<String, Game>,
+    /// What the site may say of a game or an app that is new, by its id.
+    pub releases: HashMap<String, Release>,
+    /// The games and the apps on Explore's map.
+    pub map_games: Vec<Place>,
+    pub map_apps: Vec<Place>,
+    /// The first games and apps, as Explore's column lists them.
+    pub official_builds: js::Json,
+    /// The games whose saves the site keeps, in the order it lists them.
+    pub saved_games: Vec<String>,
+    /// What can be achieved, in the order of the catalog.
+    pub achievements: Vec<Achievement>,
+    /// Where pictures are served from, or nothing where the site does it itself.
+    pub cdn: String,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
     /// Everything the shop sells.
@@ -90,6 +116,47 @@ pub struct Announcements {
 pub struct Face {
     pub sheet: String,
     pub latin: String,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Achievement {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub icon: String,
+    pub category: String,
+    pub tier: String,
+    pub coin_reward: f64,
+    pub target: f64,
+    #[serde(default)]
+    pub secret: bool,
+    pub group: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Game {
+    pub title: String,
+    pub href: String,
+    pub image: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Release {
+    pub is_game: bool,
+    pub title: String,
+    pub line: String,
+    pub href: String,
+    pub icon: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Place {
+    pub key: String,
+    pub title: String,
+    pub href: String,
+    pub image: Option<String>,
 }
 
 /// The headers every answer carries (`server/nitro/security-headers.ts`).

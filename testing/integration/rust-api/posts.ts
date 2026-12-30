@@ -428,7 +428,7 @@ export const posts: Domain = {
   cases: [
     {
       endpoint: "GET /api/rmharks",
-      paths: (world) => {
+      paths: () => {
         const after = (name: string, id: string) =>
           Buffer.from(JSON.stringify({ t: name, i: id })).toString("base64url");
         const later = after(

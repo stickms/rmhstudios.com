@@ -25,9 +25,6 @@ import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
 import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
-import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
-import { catalogIconPath } from '@/lib/catalog/icons';
-import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
@@ -36,6 +33,15 @@ import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } fr
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { ASSIST_CAPABLE } from '@/lib/game/assist';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
+import { BUSINESS_IDS } from '@/lib/businesses';
+import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { catalogIconPath } from '@/lib/catalog/icons';
+import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
+import { variantUrl } from '@/lib/images/variants.gen';
+import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
@@ -263,6 +269,53 @@ function widget(source: string): string | null {
   return `/islands/${entry.file}`;
 }
 
+/** `ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== ''` (lib/ads/adsense.ts, which only Vite can load). */
+function sellsArticleEnd(): boolean {
+  const slots = (process.env.VITE_ADSENSE_SLOTS ?? '').split(',').map((entry) => entry.split('='));
+  const isSold = slots.some(([place, ...id]) => place!.trim() === 'article-end' && id.join('=').trim());
+  return Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()) && isSold;
+}
+
+/** What the endpoints say of the site's games and apps. An id that both have is the game's. */
+function catalogue() {
+  type Entry = (typeof catalogGames)[number] & { hidden?: boolean };
+  const listed = (entries: readonly Entry[]) =>
+    entries.filter((entry) => !entry.unlisted && !entry.hidden && !entry.service);
+  const leaf = ({ id, title, href, imagePath }: Entry) => ({
+    key: id,
+    title,
+    href,
+    image: imagePath ? (variantUrl(imagePath, 160) ?? imagePath) : null,
+  });
+  // The first of two that share an id, as `find` has it.
+  const byId = (entries: readonly Entry[]) => [...entries].reverse().map((entry) => [entry.id, entry] as const);
+  const all = new Map([...byId(catalogApps), ...byId(catalogGames)]);
+  const gameIds = new Set(catalogGames.map((game) => game.id));
+  return {
+    games: Object.fromEntries(
+      byId(catalogGames).map(([id, { title, href, imagePath }]) => [id, { title, href, image: imagePath ?? null }]),
+    ),
+    // What is new on the site (`releasesFromNotes` in lib/home-updates.server.ts).
+    releases: Object.fromEntries(
+      [...all].flatMap(([id, entry]) => {
+        if (entry.hidden || entry.unlisted || !entry.href.startsWith('/')) return [];
+        const icon = catalogIconPath(entry);
+        const { title, description, href } = entry;
+        return [
+          [id, { isGame: gameIds.has(id), title, line: description, href, icon: icon ? iconVariantUrl(icon, 160) : null }],
+        ];
+      }),
+    ),
+    // Explore's map and its column (lib/explore-index.server.ts, `getOfficialBuilds` in lib/sidebar-data.ts).
+    mapGames: listed(catalogGames).map(leaf),
+    mapApps: listed(catalogApps).map(leaf),
+    officialBuilds: [
+      ...catalogGames.filter((game) => !game.unlisted).slice(0, 2),
+      ...catalogApps.filter((app) => !app.hidden && !app.unlisted).slice(0, 2),
+    ].map(({ id, title, imagePath, href, status }) => ({ id, title, thumbnailUrl: imagePath || null, href, status })),
+  };
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 /** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
@@ -334,6 +387,15 @@ const bridge = {
       fallback: DEFAULT_THEME_TOKENS,
     },
     titles: titles(),
+    shortcuts: SITE_SHORTCUTS.map((shortcut) => shortcut.id),
+    assistedGames: [...ASSIST_CAPABLE].sort(),
+    storyCard: cardVersionFor('story'),
+    articleAds: sellsArticleEnd(),
+    businesses: BUSINESS_IDS,
+    savedGames: SHARED_SAVE_GAMES,
+    achievements: ACHIEVEMENTS,
+    cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
+    ...catalogue(),
   },
   catalogs: catalogs(),
   days: days(),
