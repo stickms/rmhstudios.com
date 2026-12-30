@@ -125,6 +125,12 @@ impl Redis {
         found.filter(|found| found.len() == keys.len()).unwrap_or_else(|| vec![None; keys.len()])
     }
 
+    /// `redisStateMGet`: one place for each key of the side that is not forgotten. None when Redis does not say.
+    pub async fn state_get_many(&self, keys: &[&str]) -> Option<Vec<Option<Vec<u8>>>> {
+        let found: Vec<Option<Vec<u8>>> = self.state.ask(redis::cmd("MGET").arg(keys)).await?;
+        Some(found).filter(|found| found.len() == keys.len())
+    }
+
     pub async fn set(&self, key: &str, value: &[u8], ttl: Duration) {
         let ms = ttl.as_millis() as u64;
         self.cache.ask::<()>(redis::cmd("SET").arg(key).arg(value).arg("PX").arg(ms)).await;

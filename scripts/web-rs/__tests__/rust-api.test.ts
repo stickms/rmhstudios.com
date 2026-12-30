@@ -11,6 +11,8 @@ import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
+import { FIELDS } from "@/lib/rmh-research/scholar/fields";
+import { SOURCE_IDS } from "@/lib/rmh-research/sources";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
 import { COMMENT_PAGE_SIZE } from "@/lib/predictions/comment-cursor";
@@ -145,6 +147,18 @@ describe("the API in Rust", () => {
     expect(list("endpoints/creator.rs", "PERKS")).toEqual(
       [...perks.matchAll(/'([^']*)'/g)].map((match) => match[1]),
     );
+  });
+
+  it("knows the same fields and indexes of research", () => {
+    expect(list("endpoints/research.rs", "FIELDS")).toEqual(
+      [...FIELDS].sort((a, b) => a.id - b.id).map((field) => field.name),
+    );
+    expect(FIELDS.map((field) => field.id).sort()).toEqual(
+      Array.from({ length: FIELDS.length }, (_, n) => n + 11),
+    );
+    expect(list("endpoints/research.rs", "SOURCE_IDS")).toEqual([
+      ...SOURCE_IDS,
+    ]);
   });
 
   it("asks the database for no table or cache key by a name that is not there", () => {
