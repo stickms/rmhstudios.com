@@ -17,6 +17,7 @@ mod market;
 mod messages;
 mod news;
 mod notifications;
+mod playlists;
 mod post;
 mod predictions;
 mod preferences;
@@ -27,6 +28,7 @@ mod settings;
 mod shop;
 mod themes;
 mod timeline;
+mod tube;
 mod viewer;
 mod waiting;
 
@@ -48,6 +50,7 @@ pub fn all() -> Vec<Endpoint> {
         messages::endpoints(),
         news::endpoints(),
         notifications::endpoints(),
+        playlists::endpoints(),
         post::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
@@ -58,6 +61,7 @@ pub fn all() -> Vec<Endpoint> {
         shop::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
+        tube::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
     ]
