@@ -85,7 +85,11 @@ impl Model {
 
     fn changed(&self) -> HashSet<Id> {
         let drafts = &self.doc().drafts;
-        drafts.iter().filter(|(id, d)| self.files.get(id).is_some_and(|f| s::is_changed(f, d))).map(|(id, _)| *id).collect()
+        drafts
+            .iter()
+            .filter(|(id, d)| self.files.get(id).is_some_and(|f| s::is_changed(f, d)))
+            .map(|(id, _)| *id)
+            .collect()
     }
 
     fn unsaved(&self) -> bool {
@@ -158,7 +162,8 @@ impl App {
         self.addresses();
         let m = self.m.borrow();
         let page = draw::page(&self.tool, &m);
-        for (name, html) in [("notes", page.notes), ("groups", page.groups), ("saving", page.saving), ("bar", page.bar)] {
+        for (name, html) in [("notes", page.notes), ("groups", page.groups), ("saving", page.saving), ("bar", page.bar)]
+        {
             if let Some(place) = find::<Element>(root, &["[data-md='", name, "']"].concat()) {
                 morph::morph(&place, &html);
             }
@@ -196,8 +201,14 @@ impl App {
             pictures.extend(draft.tags.pictures.iter().map(|p| p.data));
         }
         pictures.extend(m.files.values().filter_map(|f| f.preview.as_ref().map(|p| p.data)));
-        let previews: HashSet<Id> =
-            m.history.doc.drafts.keys().copied().filter(|id| m.files.get(id).is_some_and(|f| f.family == Family::Image)).collect();
+        let previews: HashSet<Id> = m
+            .history
+            .doc
+            .drafts
+            .keys()
+            .copied()
+            .filter(|id| m.files.get(id).is_some_and(|f| f.family == Family::Image))
+            .collect();
         let address = |method: &str, id: u32| {
             let blob: Blob = call(&lib, method, &[id.into()])?.dyn_into().ok()?;
             web_sys::Url::create_object_url_with_blob(&blob).ok()
@@ -495,7 +506,8 @@ async fn save_all(app: &Shared) {
         let m = app.m.borrow();
         let doc = m.doc().clone();
         let changed = m.changed();
-        let albums: Vec<&s::Group> = doc.groups.iter().filter(|g| g.files.iter().any(|id| changed.contains(id))).collect();
+        let albums: Vec<&s::Group> =
+            doc.groups.iter().filter(|g| g.files.iter().any(|id| changed.contains(id))).collect();
         let album = match albums.as_slice() {
             [g] if g.family == Family::Audio => g.files.first().map_or("", |&id| doc.value(id, "album")),
             _ => "",
@@ -1067,7 +1079,9 @@ fn wire(app: &Shared) {
         // A list and a box say so with `change`.
         let value = kit::value_of(&element);
         let typed = element.tag_name() == "TEXTAREA"
-            || element.dyn_ref::<HtmlInputElement>().is_some_and(|i| !matches!(i.type_().as_str(), "file" | "checkbox"));
+            || element
+                .dyn_ref::<HtmlInputElement>()
+                .is_some_and(|i| !matches!(i.type_().as_str(), "file" | "checkbox"));
         if typed {
             wrote(app, &element, &value);
         }
@@ -1138,7 +1152,8 @@ fn wire(app: &Shared) {
             }
             set_attr(&zone, "data-over", over.then_some(""));
             if let Some(release) = find::<Element>(&zone, "[data-release]") {
-                let words = if over { release.get_attribute("data-release").unwrap_or_default() } else { String::new() };
+                let words =
+                    if over { release.get_attribute("data-release").unwrap_or_default() } else { String::new() };
                 if release.text_content().as_deref() != Some(&words) {
                     release.set_text_content(Some(&words));
                 }

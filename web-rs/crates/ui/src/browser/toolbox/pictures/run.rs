@@ -380,7 +380,7 @@ async fn timed(engine: &Runner, spec: &Spec) -> Result<Made, Failed> {
     let seconds = info.duration.and_then(|duration| {
         let start = spec.start.unwrap_or(0.0);
         let end = spec.end.map_or(duration, |end| end.min(duration));
-        (end > start).then(|| end - start)
+        (end > start).then_some(end - start)
     });
     // A file already under the limit is aimed at its own size, so fitting it never spends more than the source had.
     let same_media = (spec.kind == Kind::Video && to.output == Output::Video)

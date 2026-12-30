@@ -217,8 +217,10 @@ pub enum Case {
 }
 
 /// Words English titles leave small, unless they come first or last.
-const SMALL: &[&str] =
-    &["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "nor", "of", "on", "or", "the", "to", "vs", "via", "with"];
+const SMALL: &[&str] = &[
+    "a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "nor", "of", "on", "or", "the", "to", "vs", "via",
+    "with",
+];
 
 fn capital(word: &str) -> String {
     let mut done = false;

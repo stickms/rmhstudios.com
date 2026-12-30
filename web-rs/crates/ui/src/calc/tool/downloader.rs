@@ -778,4 +778,31 @@ mod tests {
         assert_eq!(media_type(&[0xff, 0xfb, 0x90], true).0, "mp3");
         assert_eq!(media_type(&[0xff, 0xf1, 0x50], true).0, "aac");
     }
+
+    #[test]
+    fn plays_part_of_a_sound_under_the_pictures() {
+        use crate::calc::tool::pictures::args::{Job, SoundCut, soundtrack};
+        use crate::calc::tool::pictures::settings::parse;
+        let mut settings = parse("");
+        settings.video.remove_audio = true;
+        settings.video.codec = "copy".into();
+        let cut = SoundCut { start: 12.5, seconds: 10.0, fade_out: true };
+        let plan = soundtrack(3, "mp3", &cut, "mp4", &settings, &Job::default());
+        assert_eq!(plan.inputs, ["frame_00001.png", "frame_00002.png", "frame_00003.png", "sound.mp3"]);
+        assert_eq!(plan.span, Some(10.0));
+        assert_eq!(
+            plan.args[..10],
+            ["-framerate", "3000/10000", "-i", "frame_%05d.png", "-ss", "12.5", "-t", "10", "-i", "sound.mp3"]
+        );
+        assert!(plan.args.join(" ").contains("-map 0:v:0 -map 1:a:0"));
+        for wanted in ["libx264", "aac", "afade=t=out:st=8.5:d=1.5"] {
+            assert!(plan.args.iter().any(|a| a == wanted), "{wanted}");
+        }
+        assert_eq!(plan.args[plan.args.len() - 3..], ["-t", "10", "output.mp4"]);
+        let short = SoundCut { start: 0.0, seconds: 2.0, fade_out: true };
+        let webm = soundtrack(1, "m4a", &short, "webm", &parse(""), &Job::default()).args;
+        let filter = webm.iter().position(|a| a == "-af").map(|i| webm[i + 1].clone()).unwrap();
+        assert!(filter.starts_with("afade=t=out:st=1:d=1,aformat="));
+        assert!(!webm.iter().any(|a| a == "-ss"));
+    }
 }

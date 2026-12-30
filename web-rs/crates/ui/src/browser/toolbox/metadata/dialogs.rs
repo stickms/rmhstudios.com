@@ -71,9 +71,14 @@ fn outcome(w: &W, rows: &[(String, String)]) -> String {
     }
     let rows: String = rows
         .iter()
-        .map(|(from, to)| format!(r#"<li><span class="md-from" dir="auto">{from}</span><span dir="auto">{to}</span></li>"#))
+        .map(|(from, to)| {
+            format!(r#"<li><span class="md-from" dir="auto">{from}</span><span dir="auto">{to}</span></li>"#)
+        })
         .collect();
-    format!(r#"<div class="md-outcome" data-key="outcome"><h3 class="t-label">{}</h3><ul>{rows}</ul></div>"#, w.s("md-preview"))
+    format!(
+        r#"<div class="md-outcome" data-key="outcome"><h3 class="t-label">{}</h3><ul>{rows}</ul></div>"#,
+        w.s("md-preview")
+    )
 }
 
 fn apply_button(words: &str, ready: bool) -> String {
@@ -84,11 +89,16 @@ fn apply_button(words: &str, ready: bool) -> String {
 }
 
 fn field(id: &str, title: &str, control: &str) -> String {
-    format!(r#"<div class="md-field" data-key="{id}"><span class="md-label"><label for="{id}">{title}</label></span>{control}</div>"#)
+    format!(
+        r#"<div class="md-field" data-key="{id}"><span class="md-label"><label for="{id}">{title}</label></span>{control}</div>"#
+    )
 }
 
 fn text_input(id: &str, value: &str, attrs: &str) -> String {
-    format!(r#"<input class="md-input" type="text" id="{id}" data-d="{id}" value="{}" autocomplete="off" {attrs}>"#, esc(value))
+    format!(
+        r#"<input class="md-input" type="text" id="{id}" data-d="{id}" value="{}" autocomplete="off" {attrs}>"#,
+        esc(value)
+    )
 }
 
 /// The pattern, with its fields as buttons that write themselves in where the caret is.
@@ -133,7 +143,10 @@ fn body(app: &Shared, st: &State) -> (String, Change) {
                 })
                 .collect();
             let status = if !titles.is_empty() && titles.len() != st.targets.len() {
-                w.fill("md-titles-mismatch", &[("titles", &titles.len().to_string()), ("files", &st.targets.len().to_string())])
+                w.fill(
+                    "md-titles-mismatch",
+                    &[("titles", &titles.len().to_string()), ("files", &st.targets.len().to_string())],
+                )
             } else {
                 w.s("md-titles-hint")
             };
@@ -141,7 +154,10 @@ fn body(app: &Shared, st: &State) -> (String, Change) {
                 r#"<textarea class="md-input" id="md-titles" data-d="md-titles" rows="8" spellcheck="false" dir="auto">{}</textarea><p class="t-meta" role="status">{status}</p>"#,
                 esc(&st.text)
             );
-            let html = head + &field("md-titles", &w.s("md-titles-label"), &area) + &outcome(&w, &rows) + &apply_button(&w.s("md-set-titles"), !titles.is_empty());
+            let html = head
+                + &field("md-titles", &w.s("md-titles-label"), &area)
+                + &outcome(&w, &rows)
+                + &apply_button(&w.s("md-set-titles"), !titles.is_empty());
             (html, Change::Fields(pairs.into_iter().map(|(id, t)| (id, s::one_field("title", &t))).collect()))
         }
         "from-names" => {
@@ -155,7 +171,9 @@ fn body(app: &Shared, st: &State) -> (String, Change) {
                     let to = match f {
                         Some(f) => f
                             .iter()
-                            .map(|(k, v)| format!(r#"<span class="md-block">{}: {}</span>"#, w.label(k, st.family), esc(v)))
+                            .map(|(k, v)| {
+                                format!(r#"<span class="md-block">{}: {}</span>"#, w.label(k, st.family), esc(v))
+                            })
                             .collect(),
                         None => w.s("md-pattern-no-fit"),
                     };
@@ -163,7 +181,10 @@ fn body(app: &Shared, st: &State) -> (String, Change) {
                 })
                 .collect();
             drop(m);
-            let html = head + &pattern_field(&w, app, st) + &outcome(&w, &rows) + &apply_button(&w.n("md-fill-in", fits.len()), !fits.is_empty());
+            let html = head
+                + &pattern_field(&w, app, st)
+                + &outcome(&w, &rows)
+                + &apply_button(&w.n("md-fill-in", fits.len()), !fits.is_empty());
             (html, Change::Fields(fits))
         }
         "to-names" => {
@@ -187,7 +208,11 @@ fn body(app: &Shared, st: &State) -> (String, Change) {
             drop(m);
             let ready: Vec<(Id, String)> = named.into_iter().filter_map(|(id, n)| Some((id, n?))).collect();
             let hint = format!(r#"<p class="t-meta" data-key="hint">{}</p>"#, w.s("md-names-hint"));
-            let html = head + &pattern_field(&w, app, st) + &hint + &outcome(&w, &rows) + &apply_button(&w.n("md-rename", ready.len()), !ready.is_empty());
+            let html = head
+                + &pattern_field(&w, app, st)
+                + &hint
+                + &outcome(&w, &rows)
+                + &apply_button(&w.n("md-rename", ready.len()), !ready.is_empty());
             (html, Change::Names(st.text.clone(), ready))
         }
         _ => {
@@ -226,7 +251,8 @@ fn body(app: &Shared, st: &State) -> (String, Change) {
             let mut places = vec![option("all", "md-text-all")];
             places.extend(fields.iter().map(|f| option(f, label_key(f, st.family))));
             let place = select(r#"id="md-where" data-d="md-where""#, &st.place, &places);
-            let mut grid = field("md-what", &w.s("md-text-what"), &what) + &field("md-where", &w.s("md-text-where"), &place);
+            let mut grid =
+                field("md-what", &w.s("md-text-what"), &what) + &field("md-where", &w.s("md-text-where"), &place);
             if st.what == "replace" {
                 grid += &field("md-find", &w.s("md-text-find"), &text_input("md-find", &st.find, r#"dir="auto""#));
                 grid += &field("md-with", &w.s("md-text-with"), &text_input("md-with", &st.with, r#"dir="auto""#));
@@ -243,7 +269,10 @@ fn body(app: &Shared, st: &State) -> (String, Change) {
             }
             let mut html = head + &format!(r#"<div class="md-grid" data-key="grid">{grid}</div>"#);
             if st.what == "replace" {
-                html += &format!(r#"<div data-key="match">{}</div>"#, switch("match", &w.s("md-match-case"), st.matching, "", ""));
+                html += &format!(
+                    r#"<div data-key="match">{}</div>"#,
+                    switch("match", &w.s("md-match-case"), st.matching, "", "")
+                );
             }
             let words = if rows.is_empty() { w.s("md-text-none") } else { w.n("md-text-apply", rows.len()) };
             html += &outcome(&w, &rows);
@@ -377,7 +406,9 @@ pub fn open(app: &Shared, which: &str, group: Id) {
                     // The caret counts in UTF-16.
                     let units: Vec<u16> = value.encode_utf16().collect();
                     let cut = |at: u32| (at as usize).min(units.len());
-                    let next = String::from_utf16_lossy(&units[..cut(from)]) + &token + &String::from_utf16_lossy(&units[cut(to)..]);
+                    let next = String::from_utf16_lossy(&units[..cut(from)])
+                        + &token
+                        + &String::from_utf16_lossy(&units[cut(to)..]);
                     st.borrow_mut().text = next;
                     draw();
                     let at = from + token.len() as u32;

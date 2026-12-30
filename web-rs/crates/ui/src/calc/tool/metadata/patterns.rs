@@ -309,7 +309,8 @@ pub fn to_name(original: &str, pattern: &str, fields: &Fields) -> Option<String>
                 }
                 if value.is_empty() {
                     // A separator before a missing value is dropped; an opening bracket keeps its place.
-                    pending = if out.is_empty() { pending.trim_end_matches(separator).to_owned() } else { String::new() };
+                    pending =
+                        if out.is_empty() { pending.trim_end_matches(separator).to_owned() } else { String::new() };
                     missing = true;
                     continue;
                 }

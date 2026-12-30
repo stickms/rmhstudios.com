@@ -140,9 +140,8 @@ fn control(w: &W, c: Control) -> String {
         )
     };
     let edited = if edited { format!(r#"<span class="md-mark">{}</span>"#, w.s("md-edited")) } else { String::new() };
-    let problem = problem
-        .map(|p| format!(r#"<p id="{key}-problem" class="md-problem">{}</p>"#, w.s(p)))
-        .unwrap_or_default();
+    let problem =
+        problem.map(|p| format!(r#"<p id="{key}-problem" class="md-problem">{}</p>"#, w.s(p))).unwrap_or_default();
     let wide = if kind == Input::Long { " data-wide" } else { "" };
     format!(
         r#"<div class="md-field" data-key="{key}"{wide}><span class="md-label"><label for="{key}">{}</label>{edited}</span>{control}{problem}</div>"#,
@@ -213,7 +212,11 @@ fn still(m: &Model, url: Option<&String>, caption: &str) -> String {
         Some(url) => format!(r#"<img src="{url}" alt="">"#),
         None => markup(Icon::Image, ""),
     };
-    let caption = if caption.is_empty() { String::new() } else { format!(r#"<figcaption class="t-meta">{caption}</figcaption>"#) };
+    let caption = if caption.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<figcaption class="t-meta">{caption}</figcaption>"#)
+    };
     format!(r#"<figure class="md-cover" data-key="cover"><span class="md-face">{face}</span>{caption}</figure>"#)
 }
 
@@ -236,13 +239,25 @@ fn other_pictures(w: &W, m: &Model, id: Id, pictures: &[Picture]) -> String {
                 r#"<div class="md-line" data-key="pic-{at}">{}{}{}{}</div>"#,
                 thumb(m, m.pictures.get(&p.data)),
                 select(&attrs, &kind.to_string(), &kinds),
-                icon_button("picture-save", Icon::Download, &w.s("md-cover-save"), &format!(r#"data-i="{id}" data-at="{at}""#)),
-                icon_button("picture-remove", Icon::Trash2, &w.s("md-picture-remove"), &format!(r#"data-i="{id}" data-at="{at}""#)),
+                icon_button(
+                    "picture-save",
+                    Icon::Download,
+                    &w.s("md-cover-save"),
+                    &format!(r#"data-i="{id}" data-at="{at}""#)
+                ),
+                icon_button(
+                    "picture-remove",
+                    Icon::Trash2,
+                    &w.s("md-picture-remove"),
+                    &format!(r#"data-i="{id}" data-at="{at}""#)
+                ),
             )
         })
         .collect();
-    let paste = if coarse() { ghost("picture-paste", Some(Icon::ClipboardPaste), &w.s("sd-paste"), "") } else { String::new() };
-    let add = button("picture-add", Some(Icon::Plus), &w.s("md-picture-add"), &format!(r#"data-fk="picture-add-{id}""#));
+    let paste =
+        if coarse() { ghost("picture-paste", Some(Icon::ClipboardPaste), &w.s("sd-paste"), "") } else { String::new() };
+    let add =
+        button("picture-add", Some(Icon::Plus), &w.s("md-picture-add"), &format!(r#"data-fk="picture-add-{id}""#));
     let title = w.s("md-other-pictures");
     format!(
         r#"<div role="group" class="md-part" data-key="others" data-others data-scope="f" data-id="{id}" aria-label="{title}"><h3 class="t-label">{title}</h3>{rows}<div class="md-line"><span>{add}<input type="file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true"></span>{paste}</div></div>"#
@@ -271,7 +286,8 @@ fn custom_tags(w: &W, id: Id, draft: &Draft) -> String {
             )
         })
         .collect();
-    let add = button("tag-add", Some(Icon::Plus), &w.s("md-tag-add"), &format!(r#"data-i="{id}" data-fk="tag-add-{id}""#));
+    let add =
+        button("tag-add", Some(Icon::Plus), &w.s("md-tag-add"), &format!(r#"data-i="{id}" data-fk="tag-add-{id}""#));
     let title = w.s("md-other-tags");
     format!(
         r#"<div role="group" class="md-part" data-key="tags" aria-label="{title}"><h3 class="t-label">{title}</h3>{rows}<div>{add}</div></div>"#
@@ -280,7 +296,10 @@ fn custom_tags(w: &W, id: Id, draft: &Draft) -> String {
 
 fn more_button(w: &W, act: &str, open: bool, words: String, attrs: &str) -> String {
     let (icon, words) = if open { (Icon::ChevronUp, w.s("md-less")) } else { (Icon::ChevronDown, words) };
-    format!(r#"<div data-key="more-button">{}</div>"#, ghost(act, Some(icon), &words, &format!(r#"aria-expanded="{open}" {attrs}"#)))
+    format!(
+        r#"<div data-key="more-button">{}</div>"#,
+        ghost(act, Some(icon), &words, &format!(r#"aria-expanded="{open}" {attrs}"#))
+    )
 }
 
 /// Everything one file can hold.
@@ -289,16 +308,19 @@ fn details(w: &W, m: &Model, file: &Loaded, draft: &Draft) -> String {
     let (main, more) = fields::family_fields(file.family, |f| file.format.has(f));
     let edited = s::changed_fields(file, draft);
     let field = |f: &&str| {
-        control(w, Control {
-            scope: 'f',
-            id,
-            field: f,
-            family: file.family,
-            value: draft.tags.fields.get(*f).map_or("", String::as_str),
-            mixed: false,
-            edited: edited.contains(*f),
-            required: file.format.required.iter().any(|r| r == f),
-        })
+        control(
+            w,
+            Control {
+                scope: 'f',
+                id,
+                field: f,
+                family: file.family,
+                value: draft.tags.fields.get(*f).map_or("", String::as_str),
+                mixed: false,
+                edited: edited.contains(*f),
+                required: file.format.required.iter().any(|r| r == f),
+            },
+        )
     };
     let pictures = &draft.tags.pictures;
     let front = s::cover_of(pictures).cloned();
@@ -318,7 +340,8 @@ fn details(w: &W, m: &Model, file: &Loaded, draft: &Draft) -> String {
     let main: String = main.iter().map(field).collect();
     let mut out = format!(r#"<div class="md-top-row" data-key="top">{face}<div class="md-grid">{main}</div></div>"#);
     if open {
-        let _ = write!(out, r#"<div class="md-grid" data-key="more">{}</div>"#, more.iter().map(field).collect::<String>());
+        let _ =
+            write!(out, r#"<div class="md-grid" data-key="more">{}</div>"#, more.iter().map(field).collect::<String>());
         if file.format.pictures == "types" {
             out += &other_pictures(w, m, id, pictures);
         }
@@ -358,7 +381,8 @@ fn row(w: &W, m: &Model, r: Row) -> String {
     let fields = &draft.tags.fields;
     let of = |f: &str| fields.get(f).map_or("", String::as_str);
     let name = if of("title").is_empty() { &file.name } else { of("title") };
-    let stem = file.name.rfind('.').filter(|d| file.name.len() - d <= 9).map_or(file.name.as_str(), |d| &file.name[..d]);
+    let stem =
+        file.name.rfind('.').filter(|d| file.name.len() - d <= 9).map_or(file.name.as_str(), |d| &file.name[..d]);
     let input = |f: &str, holder: &str, class: &str, more: &str| {
         format!(
             r#"<input class="md-input {class}" type="text" data-f="field" data-field="{f}" data-i="{id}" data-fk="md-r{id}-{f}" aria-label="{}" placeholder="{}" value="{}" autocomplete="off" {more}>"#,
@@ -395,7 +419,11 @@ fn row(w: &W, m: &Model, r: Row) -> String {
     out += &input("title", stem, "md-title", r#"dir="auto""#);
     out += r#"</span><span class="md-row-rest">"#;
     if l.row.contains(&"artist") {
-        let holder = if of("albumArtist").is_empty() { w.0.say(label_key("artist", family)) } else { of("albumArtist").to_owned() };
+        let holder = if of("albumArtist").is_empty() {
+            w.0.say(label_key("artist", family))
+        } else {
+            of("albumArtist").to_owned()
+        };
         out += &input("artist", &holder, "md-artist", r#"dir="auto""#);
     } else {
         let _ = write!(out, r#"<span class="t-meta md-file" dir="auto">{}</span>"#, esc(&file.name));
@@ -425,7 +453,11 @@ fn row(w: &W, m: &Model, r: Row) -> String {
         ),
     );
     if let Some(new) = &draft.name {
-        let _ = write!(out, r#"<span class="t-meta md-renamed" dir="auto">{}</span>"#, w.fill("md-renamed", &[("name", new)]));
+        let _ = write!(
+            out,
+            r#"<span class="t-meta md-renamed" dir="auto">{}</span>"#,
+            w.fill("md-renamed", &[("name", new)])
+        );
     }
     out += "</div>";
     if open {
@@ -452,7 +484,11 @@ fn group(w: &W, m: &Model, g: &Group, changed: &std::collections::HashSet<Id>) -
     let l = layout(g.family);
     let single = g.files.len() == 1;
     let title = esc(&group_title(w, m, g));
-    let count = if single { String::new() } else { format!(r#"<p class="t-meta">{}</p>"#, w.n(g.family.counted(), g.files.len())) };
+    let count = if single {
+        String::new()
+    } else {
+        format!(r#"<p class="t-meta">{}</p>"#, w.n(g.family.counted(), g.files.len()))
+    };
     let tools = button(
         "tools",
         Some(Icon::Wrench),
@@ -465,7 +501,12 @@ fn group(w: &W, m: &Model, g: &Group, changed: &std::collections::HashSet<Id>) -
     );
     if single {
         if let Some((file, draft)) = m.files.get(&g.files[0]).zip(doc.drafts.get(&g.files[0])) {
-            let _ = write!(out, r#"<div class="md-single" data-key="single-{}">{}</div>"#, file.id, details(w, m, file, draft));
+            let _ = write!(
+                out,
+                r#"<div class="md-single" data-key="single-{}">{}</div>"#,
+                file.id,
+                details(w, m, file, draft)
+            );
         }
         return out + "</section>";
     }
@@ -475,33 +516,36 @@ fn group(w: &W, m: &Model, g: &Group, changed: &std::collections::HashSet<Id>) -
     let (covers, without) = s::shared_covers(doc, &targets);
     let parts = s::parts_of(doc, g);
     let discs = parts.iter().any(|p| *p != parts[0]);
-    let applies = if selected.is_empty() {
-        w.n("md-applies-all", g.files.len())
-    } else {
-        w.n("md-applies-some", selected.len())
-    };
+    let applies =
+        if selected.is_empty() { w.n("md-applies-all", g.files.len()) } else { w.n("md-applies-some", selected.len()) };
     let clear = if selected.is_empty() {
         String::new()
     } else {
         ghost("unpick", None, &w.s("md-clear-selection"), &format!(r#"data-g="{id}""#))
     };
-    let _ = write!(out, r#"<div class="md-applies" data-key="applies"><p class="t-body" aria-live="polite">{applies}</p>{clear}</div>"#);
+    let _ = write!(
+        out,
+        r#"<div class="md-applies" data-key="applies"><p class="t-body" aria-live="polite">{applies}</p>{clear}</div>"#
+    );
 
     let (main, more) = fields::family_fields(g.family, |f| supported.contains(f));
     let per_file = |f: &str| l.row.contains(&f) || l.order == Some(f) || l.total == Some(f);
     let rest = main.iter().chain(&more).filter(|f| !l.shared.contains(f) && !per_file(f));
     let shared = |field: &&str| {
         let value = s::shared_value(doc, &m.files, &targets, field);
-        control(w, Control {
-            scope: 'g',
-            id,
-            field,
-            family: g.family,
-            value: value.as_deref().unwrap_or_default(),
-            mixed: value.is_none(),
-            edited: false,
-            required: false,
-        })
+        control(
+            w,
+            Control {
+                scope: 'g',
+                id,
+                field,
+                family: g.family,
+                value: value.as_deref().unwrap_or_default(),
+                mixed: value.is_none(),
+                edited: false,
+                required: false,
+            },
+        )
     };
     let open = m.more_groups.contains(&id);
     let has_cover = matches!(g.family, Family::Audio | Family::Video)
@@ -542,7 +586,13 @@ fn group(w: &W, m: &Model, g: &Group, changed: &std::collections::HashSet<Id>) -
         let _ = write!(
             out,
             r#"<div class="md-numbering" data-key="numbering">{}"#,
-            switch("number-by-order", &w.s("md-number-by-order"), numbering.is_some(), &hint, &format!(r#"data-g="{id}" data-fk="order-{id}""#))
+            switch(
+                "number-by-order",
+                &w.s("md-number-by-order"),
+                numbering.is_some(),
+                &hint,
+                &format!(r#"data-g="{id}" data-fk="order-{id}""#)
+            )
         );
         if let Some(n) = numbering {
             let _ = write!(
@@ -552,10 +602,22 @@ fn group(w: &W, m: &Model, g: &Group, changed: &std::collections::HashSet<Id>) -
                 n.start
             );
             if l.total.is_some() {
-                out += &switch("totals", &w.s("md-number-totals"), n.totals, "", &format!(r#"data-g="{id}" data-fk="totals-{id}""#));
+                out += &switch(
+                    "totals",
+                    &w.s("md-number-totals"),
+                    n.totals,
+                    "",
+                    &format!(r#"data-g="{id}" data-fk="totals-{id}""#),
+                );
             }
             if discs {
-                out += &switch("restart", &w.s("md-number-restart"), n.restart, "", &format!(r#"data-g="{id}" data-fk="restart-{id}""#));
+                out += &switch(
+                    "restart",
+                    &w.s("md-number-restart"),
+                    n.restart,
+                    "",
+                    &format!(r#"data-g="{id}" data-fk="restart-{id}""#),
+                );
             }
             out += "</div>";
         }
@@ -578,16 +640,24 @@ fn group(w: &W, m: &Model, g: &Group, changed: &std::collections::HashSet<Id>) -
         let Some((file, draft)) = m.files.get(file).zip(doc.drafts.get(file)) else { continue };
         if discs && (at == 0 || parts[at] != parts[at - 1]) {
             let number = parts[at].to_string();
-            let _ = write!(out, r#"<li class="md-disc t-label" data-key="disc-{at}">{}</li>"#, w.fill("md-disc-heading", &[("number", &number)]));
+            let _ = write!(
+                out,
+                r#"<li class="md-disc t-label" data-key="disc-{at}">{}</li>"#,
+                w.fill("md-disc-heading", &[("number", &number)])
+            );
         }
-        out += &row(w, m, Row {
-            file,
-            draft,
-            at,
-            numbered: g.numbering.is_some(),
-            changed: changed.contains(&file.id),
-            show_thumb: show_thumbs,
-        });
+        out += &row(
+            w,
+            m,
+            Row {
+                file,
+                draft,
+                at,
+                numbered: g.numbering.is_some(),
+                changed: changed.contains(&file.id),
+                show_thumb: show_thumbs,
+            },
+        );
     }
     out + "</ol></div></section>"
 }
@@ -599,15 +669,22 @@ fn problems(w: &W, list: &[Problem], title: &str, key: &str) -> String {
     }
     let rows: String = list
         .iter()
-        .map(|p| format!(r#"<li class="t-meta"><bdi>{}</bdi> {}</li>"#, esc(&p.name), w.s(&["md-fail-", &p.reason].concat())))
+        .map(|p| {
+            format!(r#"<li class="t-meta"><bdi>{}</bdi> {}</li>"#, esc(&p.name), w.s(&["md-fail-", &p.reason].concat()))
+        })
         .collect();
-    format!(r#"<div class="md-notice" role="alert" data-key="{key}">{}<div><p class="t-body">{}</p><ul>{rows}</ul></div></div>"#, markup(Icon::AlertTriangle, ""), w.s(title))
+    format!(
+        r#"<div class="md-notice" role="alert" data-key="{key}">{}<div><p class="t-body">{}</p><ul>{rows}</ul></div></div>"#,
+        markup(Icon::AlertTriangle, ""),
+        w.s(title)
+    )
 }
 
 fn notes(w: &W, m: &Model) -> String {
     let mut out = String::new();
     if m.reading > 0 {
-        let _ = write!(out, r#"<p class="t-meta" role="status" data-key="reading">{}</p>"#, w.n("md-reading", m.reading));
+        let _ =
+            write!(out, r#"<p class="t-meta" role="status" data-key="reading">{}</p>"#, w.n("md-reading", m.reading));
     }
     if !m.refused.is_empty() {
         let names: Vec<String> = m.refused.iter().map(|n| format!("<bdi>{}</bdi>", esc(n))).collect();
@@ -675,7 +752,11 @@ fn saving(w: &W, m: &Model) -> String {
         out += &list("id3", &w.s("md-id3"), &settings.id3, options, String::new());
     }
     if files.iter().any(|f| matches!(f.format.id.as_str(), "mp3" | "aac")) {
-        let options = vec![option("keep", "md-id3v1-keep"), option("always", "md-id3v1-always"), option("never", "md-id3v1-never")];
+        let options = vec![
+            option("keep", "md-id3v1-keep"),
+            option("always", "md-id3v1-always"),
+            option("never", "md-id3v1-never"),
+        ];
         out += &list("id3v1", &w.s("md-id3v1"), &settings.id3v1, options, String::new());
     }
     let failed = m.report.as_ref().map(|r| problems(w, &r.failed, "md-could-not-save", "save")).unwrap_or_default();
@@ -683,7 +764,9 @@ fn saving(w: &W, m: &Model) -> String {
     let section = if out.is_empty() {
         String::new()
     } else {
-        format!(r#"<section class="md-settings" data-key="settings"><h2 class="t-label">{title}</h2><div class="md-grid">{out}</div></section>"#)
+        format!(
+            r#"<section class="md-settings" data-key="settings"><h2 class="t-label">{title}</h2><div class="md-grid">{out}</div></section>"#
+        )
     };
     section + &failed
 }
@@ -694,9 +777,15 @@ fn bar(w: &W, m: &Model, changed: usize) -> String {
         return String::new();
     }
     let status = match (m.saving, &m.report) {
-        (Some((done, total)), _) => w.fill("md-save-progress", &[("done", &done.to_string()), ("total", &total.to_string())]),
-        (None, Some(r)) if r.saved > 0 => w.n(if r.original { "md-saved-original" } else { "md-saved-copies" }, r.saved),
-        _ if changed > 0 => w.fill("md-changed", &[("changed", &changed.to_string()), ("total", &m.files.len().to_string())]),
+        (Some((done, total)), _) => {
+            w.fill("md-save-progress", &[("done", &done.to_string()), ("total", &total.to_string())])
+        }
+        (None, Some(r)) if r.saved > 0 => {
+            w.n(if r.original { "md-saved-original" } else { "md-saved-copies" }, r.saved)
+        }
+        _ if changed > 0 => {
+            w.fill("md-changed", &[("changed", &changed.to_string()), ("total", &m.files.len().to_string())])
+        }
         _ => w.s("md-no-changes"),
     };
     let off = |yes: bool| if yes { "disabled" } else { "" };
@@ -704,8 +793,18 @@ fn bar(w: &W, m: &Model, changed: usize) -> String {
     format!(
         r#"<div class="md-bar" role="toolbar" aria-label="{}" data-key="bar">{}{}<span class="md-status" role="status">{status}</span><button type="button" data-slot="button" data-variant="primary" class="{PRIMARY}" data-act="save" data-fk="save" {}{busy}>{}<span>{}</span></button></div>"#,
         w.s("md-save-bar"),
-        icon_button("undo", Icon::Undo2, &w.s("md-undo"), &[r#"data-fk="undo" "#, off(m.history.past.is_empty())].concat()),
-        icon_button("redo", Icon::Redo2, &w.s("md-redo"), &[r#"data-fk="redo" "#, off(m.history.future.is_empty())].concat()),
+        icon_button(
+            "undo",
+            Icon::Undo2,
+            &w.s("md-undo"),
+            &[r#"data-fk="undo" "#, off(m.history.past.is_empty())].concat()
+        ),
+        icon_button(
+            "redo",
+            Icon::Redo2,
+            &w.s("md-redo"),
+            &[r#"data-fk="redo" "#, off(m.history.future.is_empty())].concat()
+        ),
         off(changed == 0 || m.saving.is_some()),
         markup(Icon::Save, ""),
         w.s("md-save")

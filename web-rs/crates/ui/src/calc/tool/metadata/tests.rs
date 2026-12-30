@@ -31,7 +31,12 @@ fn format(id: &str, family: Family) -> Format {
     let (main, more) = family_fields(family, |_| true);
     Format {
         id: id.into(),
-        fields: main.iter().chain(&more).map(|f| (*f).to_owned()).filter(|f| family != Family::Audio || f != "gps").collect(),
+        fields: main
+            .iter()
+            .chain(&more)
+            .map(|f| (*f).to_owned())
+            .filter(|f| family != Family::Audio || f != "gps")
+            .collect(),
         pictures: if matches!(family, Family::Audio | Family::Video) { "types".into() } else { "none".into() },
         custom: true,
         strip: true,
@@ -174,12 +179,8 @@ fn everything_is_removed_then_only_what_is_typed_after_is_written() {
     let (files, doc) = setup(vec![one]);
     let next = set_fields(&strip_files(&doc, &files, &[0]), &files, &[0], &one_field("title", "New"));
     let edit = edit_of(&files[&0], &next.drafts[&0]);
-    let wanted = Edit {
-        fields: fields(&[("title", "New")]),
-        pictures: Some(Vec::new()),
-        custom: Some(Vec::new()),
-        strip: true,
-    };
+    let wanted =
+        Edit { fields: fields(&[("title", "New")]), pictures: Some(Vec::new()), custom: Some(Vec::new()), strip: true };
     assert_eq!(edit, Some(wanted));
 }
 
@@ -317,7 +318,10 @@ fn files_sort_by_number_disc_first_and_by_name_as_people_count() {
 
 #[test]
 fn titles_come_from_a_pasted_list() {
-    assert_eq!(parse_titles("1. Intro 0:45\n2. 99 Problems 3:54\n\n3. Outro (1:02)"), ["Intro", "99 Problems", "Outro"]);
+    assert_eq!(
+        parse_titles("1. Intro 0:45\n2. 99 Problems 3:54\n\n3. Outro (1:02)"),
+        ["Intro", "99 Problems", "Outro"]
+    );
     assert_eq!(parse_titles("99 Problems\nIntro"), ["99 Problems", "Intro"]);
 }
 

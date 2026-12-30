@@ -21,7 +21,7 @@ import {
 import { reportClientError } from '@/lib/client-errors';
 import { blobSource, imageSize } from '@/lib/toolbox/metadata/bytes';
 import type { Format } from '@/lib/toolbox/metadata/formats';
-import type { Family, Picture, TagEdit, Tags, WriteOptions } from '@/lib/toolbox/metadata/types';
+import type { Family, Picture, Tags, WriteOptions } from '@/lib/toolbox/metadata/types';
 import { register } from './register';
 
 interface Held {

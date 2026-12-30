@@ -460,7 +460,8 @@ pub fn valid_place(text: &str) -> bool {
         let after_side = side(rest, ['N', 'S', 'n', 's']);
         let spaced = after_side.trim_start();
         // A comma, a semicolon or a space has to part the two.
-        let parted = spaced.len() < after_side.len() || rest[..rest.len() - after_side.len()].ends_with(char::is_whitespace);
+        let parted =
+            spaced.len() < after_side.len() || rest[..rest.len() - after_side.len()].ends_with(char::is_whitespace);
         let next = match spaced.strip_prefix([',', ';']) {
             Some(after) => after.trim_start(),
             None if parted => spaced,

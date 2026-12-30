@@ -283,9 +283,7 @@ pub fn set_pictures(doc: &Doc, id: Id, pictures: Vec<Picture>) -> Doc {
 
 pub fn set_name(doc: &Doc, file: &Loaded, name: Option<&str>) -> Doc {
     let name = name.filter(|n| !n.is_empty() && *n != file.name).map(str::to_owned);
-    map_drafts(doc, &[file.id], |d, _| {
-        (d.name != name).then(|| Rc::new(Draft { name: name.clone(), ..(**d).clone() }))
-    })
+    map_drafts(doc, &[file.id], |d, _| (d.name != name).then(|| Rc::new(Draft { name: name.clone(), ..(**d).clone() })))
 }
 
 /// The picture that stands for a file: its front cover, or the only picture it has.
@@ -304,7 +302,8 @@ pub fn set_cover(doc: &Doc, files: &Files, ids: &[Id], cover: Option<&Picture>) 
         if cover.is_none() && old.is_none() {
             return None;
         }
-        let mut pictures: Vec<Picture> = cover.map(|c| Picture { kind: FRONT_COVER, ..c.clone() }).into_iter().collect();
+        let mut pictures: Vec<Picture> =
+            cover.map(|c| Picture { kind: FRONT_COVER, ..c.clone() }).into_iter().collect();
         if format.pictures != "one" {
             pictures.extend(d.tags.pictures.iter().filter(|p| Some(std::ptr::from_ref(*p)) != old).cloned());
         }
@@ -317,7 +316,11 @@ pub fn set_cover(doc: &Doc, files: &Files, ids: &[Id], cover: Option<&Picture>) 
 /// Take every tag out of the files that allow it.
 pub fn strip_files(doc: &Doc, files: &Files, ids: &[Id]) -> Doc {
     map_drafts(doc, ids, |d, id| {
-        files.get(&id)?.format.strip.then(|| Rc::new(Draft { tags: Tags::default(), strip: true, name: d.name.clone() }))
+        files
+            .get(&id)?
+            .format
+            .strip
+            .then(|| Rc::new(Draft { tags: Tags::default(), strip: true, name: d.name.clone() }))
     })
 }
 
@@ -393,7 +396,10 @@ fn part_field(g: &Group) -> Option<&'static str> {
 
 pub fn parts_of(doc: &Doc, g: &Group) -> Vec<u32> {
     let part = part_field(g);
-    g.files.iter().map(|&id| part.and_then(|p| to_int(Some(doc.value(id, p)))).filter(|n| *n > 0).unwrap_or(1)).collect()
+    g.files
+        .iter()
+        .map(|&id| part.and_then(|p| to_int(Some(doc.value(id, p)))).filter(|n| *n > 0).unwrap_or(1))
+        .collect()
 }
 
 /// How a group should be numbered when that is first turned on: from 1 with totals, unless its own numbers say that only

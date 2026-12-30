@@ -197,20 +197,21 @@ impl App {
 
         // The picture itself for a still, else its kind's mark.
         let thumb = item.kind == Kind::Image && item.sources.is_empty();
-        if let Some(img) = part(row, "thumb") {
-            if thumb && img.get_attribute("src").is_none() {
-                set_attr(&img, "src", Some(&object_url(&item.file)));
-                hide(&img, false);
-                let row = row.clone();
-                crate::browser::listen(&img, "error", false, move |event| {
-                    if let Some(img) = event.target().and_then(|t| wasm_bindgen::JsCast::dyn_into::<Element>(t).ok()) {
-                        hide(&img, true);
-                    }
-                    if let Some(mark) = find::<Element>(&row, "[data-kind=image]") {
-                        hide(&mark, false);
-                    }
-                });
-            }
+        if let Some(img) = part(row, "thumb")
+            && thumb
+            && img.get_attribute("src").is_none()
+        {
+            set_attr(&img, "src", Some(&object_url(&item.file)));
+            hide(&img, false);
+            let row = row.clone();
+            crate::browser::listen(&img, "error", false, move |event| {
+                if let Some(img) = event.target().and_then(|t| wasm_bindgen::JsCast::dyn_into::<Element>(t).ok()) {
+                    hide(&img, true);
+                }
+                if let Some(mark) = find::<Element>(&row, "[data-kind=image]") {
+                    hide(&mark, false);
+                }
+            });
         }
         for mark in all::<Element>(row, "[data-kind]") {
             if !thumb {

@@ -120,7 +120,11 @@ pub fn tools(app: &Shared, anchor: &Element, group: Id) {
         }
         for other in m.doc().groups.iter().filter(|o| o.id != group && o.family == g.family).take(5) {
             let name = group_title(&w, &m, other);
-            rows.push(item(format!("merge-{}", other.id), Icon::Combine, app.tool.fill("md-merge", &[("name", &name)])));
+            rows.push(item(
+                format!("merge-{}", other.id),
+                Icon::Combine,
+                app.tool.fill("md-merge", &[("name", &name)]),
+            ));
         }
         rows.push(item("take-off", Icon::ListMinus, say("md-take-off")));
         (rows, say("md-tools"))
