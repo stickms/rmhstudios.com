@@ -679,11 +679,8 @@ pub fn run(root: Element) {
                     }
                     chosen.painted();
                 }),
-                // Enter in the field goes to the next step, as the form's own submit does.
-                submit: Box::new({
-                    let form = form.clone();
-                    move || form.go(1)
-                }),
+                // Enter in the field does nothing, as in React.
+                submit: Box::new(|| {}),
             },
         );
     }

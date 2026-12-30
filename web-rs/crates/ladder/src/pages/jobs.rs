@@ -9,7 +9,6 @@ use site_ui::dates::{Day, Moment};
 use site_ui::i18n::{Locale, use_t};
 use site_ui::icons::{Icon, icon};
 use site_ui::pages::{Head, PAGE, Said};
-use site_ui::viewer::Viewer;
 use site_ui::{Page, pages::drawn};
 
 use super::shell::{frame, now, when};
@@ -914,7 +913,6 @@ fn ledger(filters: &Filters, listed: Listed) -> AnyView {
     let site = use_t("site");
     let at = now();
     let Listed { rows, next_cursor, is_authenticated: member } = listed;
-    let member = member && use_context::<StoredValue<Viewer>>().is_some();
     let more = next_cursor.is_some();
     let shown = rows.len();
     let today = today_line(at);

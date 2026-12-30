@@ -138,14 +138,19 @@ pub fn run(root: Element) {
         Rc::new(move |_, saved| {
             if !saved {
                 gone.dialog.close();
-                gone.redraw();
             }
         }),
     );
     let closed = at.clone();
     on(&dialog, "close", move |_| {
-        if !closed.dialog.has_attribute("data-asking") {
-            closed.hang();
+        if closed.dialog.has_attribute("data-asking") {
+            return;
+        }
+        let saved = closed.open.borrow().starts_with("saved:");
+        closed.hang();
+        // A note or the price switch may have changed on the card: the key and its template are drawn again.
+        if saved {
+            closed.redraw();
         }
     });
     let ticked = at.clone();

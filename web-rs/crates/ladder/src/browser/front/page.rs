@@ -189,7 +189,7 @@ fn shuffle(mut plan: Vec<Turn>, began: f64) {
                 let at = (js_sys::Math::random() * turn.pool.len() as f64) as usize;
                 let glyph = char::from(turn.pool[at.min(turn.pool.len() - 1)]);
                 turn.tile.set_text_content(Some(&glyph.to_string()));
-                let _ = turn.tile.set_attribute("data-turn", if step % 2 == 0 { "0" } else { "1" });
+                let _ = turn.tile.set_attribute("data-turn", if step.is_multiple_of(2) { "0" } else { "1" });
             }
         }
         if left > 0 && visible() {

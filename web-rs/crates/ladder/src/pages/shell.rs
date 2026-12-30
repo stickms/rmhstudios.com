@@ -393,6 +393,8 @@ pub fn frame(body: AnyView) -> AnyView {
             class="lx-root"
             data-surface=if front { "front" } else { "app" }
             data-lx=""
+            data-cancel=t.s("kit.cancel", "Cancel")
+            data-confirm=t.s("kit.confirm", "Confirm")
         >
             <a class="lx-skip" href="#lx-main">{t.s("skip", "Skip to content")}</a>
             {header(&path, &viewer)}

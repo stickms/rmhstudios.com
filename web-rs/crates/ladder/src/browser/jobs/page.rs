@@ -87,6 +87,11 @@ fn set_filter(name: &str, value: Option<Value>) {
         None => filters.remove(name),
     };
     WEEK.set(None);
+    // Said at once, so that a second change made before the new list is in does not undo this one.
+    if let Some(ledger) = one("[data-ledger]") {
+        let _ = ledger.set_attribute("data-ledger", &Value::Object(filters.clone()).to_string());
+        let _ = ledger.set_attribute("data-pages", "1");
+    }
     if let Ok(history) = window().history() {
         let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&address(&filters, 1)));
     }
@@ -315,7 +320,7 @@ fn changed(event: Event) {
             }
             None => chosen.push(json!(kind)),
         }
-        set_filter("programTypes", (!chosen.is_empty()).then(|| Value::Array(chosen)));
+        set_filter("programTypes", (!chosen.is_empty()).then_some(Value::Array(chosen)));
         return;
     }
     let value = value_of(&target);

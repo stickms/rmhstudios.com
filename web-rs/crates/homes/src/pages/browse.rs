@@ -12,6 +12,7 @@ mod submit;
 // The calculator's arithmetic is the behaviour's; its tests run with the server's.
 #[cfg(test)]
 #[path = "../browser/browse/split_math.rs"]
+#[allow(dead_code)] // The behaviour reads the rest.
 mod split_math;
 
 /// `components/ui/input.tsx`, `textarea.tsx` and the trigger of `select.tsx`, as React computes them.

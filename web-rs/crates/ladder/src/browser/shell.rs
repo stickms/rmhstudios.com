@@ -2,6 +2,9 @@
 //! and the ladder's confirmation (`ui/confirm-dialog.tsx`, [`confirm`]).
 #![allow(unsafe_code)] // `wasm_split`'s: it calls a function of another WebAssembly file.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use js_sys::{Array, Object, Reflect};
 use leptos::prelude::*;
 use site_ui::browser::dom::{self, on};
@@ -108,4 +111,77 @@ pub fn tell(root: &Element) {
         let said: String = date.to_locale_date_string(&lang(), &form).into();
         place.set_text_content(Some(&said));
     }
+}
+
+/// What [`confirm`] asks.
+pub struct Question {
+    pub title: String,
+    pub description: Option<String>,
+    /// None takes the frame's "Confirm" and "Cancel".
+    pub confirm: Option<String>,
+    pub cancel: Option<String>,
+    pub danger: bool,
+}
+
+/// The ladder's confirmation (`ui/confirm-dialog.tsx`): true on confirm, false on cancel, Escape or a press on the
+/// backdrop.
+pub async fn confirm(question: Question) -> bool {
+    let Ok(Some(root)) = document().query_selector(".lx-root") else { return false };
+    let word = |own: Option<String>, attr: &str| own.unwrap_or_else(|| root.get_attribute(attr).unwrap_or_default());
+    let button = |answer: &str, variant: &str, label: &str| {
+        [
+            r#"<button type="button" class="lx-btn" data-slot="lx-button" data-variant=""#,
+            variant,
+            r#"" data-size="default" data-answer=""#,
+            answer,
+            r#""><span class="contents">"#,
+            &dom::esc(label),
+            "</span></button>",
+        ]
+        .concat()
+    };
+    let description = question.description.map_or_else(String::new, |text| {
+        [r#"<p id="lx-ask-text" class="lx-dialog__description">"#, &dom::esc(&text), "</p>"].concat()
+    });
+    let html = [
+        r#"<dialog class="lx-dialog" aria-labelledby="lx-ask-title" aria-describedby="lx-ask-text"><div class="lx-dialog__plate"><div class="lx-dialog__header"><h2 id="lx-ask-title" class="lx-dialog__title">"#,
+        &dom::esc(&question.title),
+        "</h2>",
+        &description,
+        r#"</div><div class="lx-dialog__footer">"#,
+        &button("no", "default", &word(question.cancel, "data-cancel")),
+        &button("yes", if question.danger { "danger" } else { "primary" }, &word(question.confirm, "data-confirm")),
+        "</div></div></dialog>",
+    ]
+    .concat();
+    let Some(dialog) = dom::build(&html) else { return false };
+    let dialog: HtmlDialogElement = dialog.unchecked_into();
+    if root.append_child(&dialog).is_err() || dialog.show_modal().is_err() {
+        dialog.remove();
+        return false;
+    }
+    let yes = Rc::new(Cell::new(false));
+    let mut listeners = Vec::new();
+    let answered = js_sys::Promise::new(&mut |resolve, _| {
+        let (yes, done) = (yes.clone(), resolve.clone());
+        let own: Element = dialog.clone().into();
+        listeners.push(on(&dialog, "click", move |event: Event| {
+            let target = event.target().and_then(|t| t.dyn_into::<Element>().ok());
+            let Some(target) = target else { return };
+            let answer = target.closest("[data-answer]").ok().flatten().and_then(|b| b.get_attribute("data-answer"));
+            if answer.is_none() && target != own {
+                return;
+            }
+            yes.set(answer.as_deref() == Some("yes"));
+            let _ = done.call0(&JsValue::NULL);
+        }));
+        listeners.push(on(&dialog, "cancel", move |event: Event| {
+            event.prevent_default();
+            let _ = resolve.call0(&JsValue::NULL);
+        }));
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(answered).await;
+    dialog.close();
+    dialog.remove();
+    yes.get()
 }

@@ -520,13 +520,8 @@ fn confirm(page: &Page, button: &Element, id: String) {
 fn remove(page: &Page, button: &Element, id: String) {
     let (page, button) = (page.clone(), button.clone());
     leptos::task::spawn_local(async move {
-        let question = Question {
-            title: say(&page, "data-say-question"),
-            description: None,
-            confirm: None,
-            cancel: None,
-            danger: true,
-        };
+        let title = say(&page, "data-say-question");
+        let question = Question { title, description: None, confirm: None, cancel: None, danger: true };
         if !shell::confirm(question).await {
             return;
         }
