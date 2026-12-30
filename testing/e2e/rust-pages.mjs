@@ -26,67 +26,98 @@
 //
 // Exits 1 if anything failed, after running everything.
 // ─────────────────────────────────────────────────────────────────────────────
-import { existsSync, readFileSync } from 'node:fs';
-import { parseArgs } from 'node:util';
-import playwright from 'playwright';
-import { darken } from './darken.mjs';
+import { existsSync, readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+import playwright from "playwright";
+import { darken } from "./darken.mjs";
 
 const { values: args } = parseArgs({
-  options: { browser: { type: 'string' }, page: { type: 'string' }, member: { type: 'boolean' } },
+  options: {
+    browser: { type: "string" },
+    page: { type: "string" },
+    member: { type: "boolean" },
+  },
 });
-const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
-const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
+const BASE = (process.env.BASE_URL ?? "http://localhost:7005").replace(
+  /\/$/,
+  "",
+);
+const EXECUTABLE = {
+  chromium: process.env.CHROMIUM_PATH,
+  firefox: process.env.FIREFOX_PATH,
+};
 const VIEWS = [
-  { name: '1280 Night', width: 1280, height: 800, style: 'graphite', dark: true },
-  { name: '390 Day', width: 390, height: 844, style: 'daylight', dark: false },
+  {
+    name: "1280 Night",
+    width: 1280,
+    height: 800,
+    style: "graphite",
+    dark: true,
+  },
+  { name: "390 Day", width: 390, height: 844, style: "daylight", dark: false },
 ];
 /** Bought themes as their owners have them on: a dark one, a light one and one on black. */
 const THEMES = JSON.parse(
-  readFileSync(new URL('../../web-rs/crates/ui/src/calc/theme_cases.json', import.meta.url), 'utf8'),
+  readFileSync(
+    new URL(
+      "../../web-rs/crates/ui/src/calc/theme_cases.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
 )
   .filter(({ issues }) => issues.length === 0)
   .map(({ vars }) => vars);
 /** Pages open at a time in one browser. */
 const LANES = 4;
 
-const [source] = readFileSync(new URL('../../web-rs/crates/ui/src/pages/mod.rs', import.meta.url), 'utf8').split(
-  'pub static PARTS',
-);
-const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].map(
-  ([, page]) => /path: "([^"]+)"/.exec(page)[1],
-);
+const [source] = readFileSync(
+  new URL("../../web-rs/crates/ui/src/pages/mod.rs", import.meta.url),
+  "utf8",
+).split("pub static PARTS");
+// An admin's pages are drawn for an admin alone, which nobody here is: `admin-desk.mjs` opens them.
+const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+  .filter(([, page]) => !page.includes("..admin::ADMIN"))
+  .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]);
 /** Pages still behind WEB_RS_UNFINISHED=1, or for a member not drawn yet: React may answer these. */
 const UNFINISHED = new Set(
   [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
     .filter(([, page]) => {
       const [, module] = /: (\w+)::/.exec(page) ?? [];
-      const file = new URL(`../../web-rs/crates/ui/src/pages/${module}.rs`, import.meta.url);
-      const text = module && existsSync(file) ? readFileSync(file, 'utf8') : '';
+      const file = new URL(
+        `../../web-rs/crates/ui/src/pages/${module}.rs`,
+        import.meta.url,
+      );
+      const text = module && existsSync(file) ? readFileSync(file, "utf8") : "";
       return (
         /if !unfinished\(\)/.test(text) ||
         (args.member && /A member's page is React's/.test(text)) ||
-        (args.member && /if use_user\(\)\.is_some\(\) \{\s*return None/.test(text))
+        (args.member &&
+          /if use_user\(\)\.is_some\(\) \{\s*return None/.test(text))
       );
     })
     .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]),
 );
 /** The current release notes' "seen" mark. */
 const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
-  readFileSync(new URL('../../web-rs/crates/ui/src/browser/mod.rs', import.meta.url), 'utf8'),
+  readFileSync(
+    new URL("../../web-rs/crates/ui/src/browser/mod.rs", import.meta.url),
+    "utf8",
+  ),
 )[1];
 /** A tab that is a page of its own to look at. */
-const TABS = ['/messages?tab=notifications'];
+const TABS = ["/messages?tab=notifications"];
 const paths = args.page ? [args.page] : [...all, ...TABS];
 /** A page that needs a query to be one. */
 const QUERY = {
-  '/out': '?url=https%3A%2F%2Fexample.com%2F',
+  "/out": "?url=https%3A%2F%2Fexample.com%2F",
 };
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
-  '/tag/:tag': '/',
-  '/u/:userid/post/:postid': '/',
-  '/c/:slug': '/communities',
-  '/store/:userid': '/store?tab=market',
+  "/tag/:tag": "/",
+  "/u/:userid/post/:postid": "/",
+  "/c/:slug": "/communities",
+  "/store/:userid": "/store?tab=market",
 };
 
 /**
@@ -98,52 +129,75 @@ const OUTSIDE =
 
 /** A member of this site's own database, made on the first run: one for each edition, since a theme is the account's. */
 async function signIn(who) {
-  const account = { name: `Rust ${who}`, email: `rust-${who}@example.test`, password: 'rust-pages-local-only' };
+  const account = {
+    name: `Rust ${who}`,
+    email: `rust-${who}@example.test`,
+    password: "rust-pages-local-only",
+  };
   // Not `fetch`: Node's says what kind of request it is, and the site then asks for a browser's origin.
   const site = await playwright.request.newContext();
   try {
-    for (const way of ['sign-up', 'sign-in']) {
-      const answer = await site.post(`${BASE}/api/auth/${way}/email`, { data: account });
+    for (const way of ["sign-up", "sign-in"]) {
+      const answer = await site.post(`${BASE}/api/auth/${way}/email`, {
+        data: account,
+      });
       const { cookies } = await site.storageState();
       if (!answer.ok() || !cookies.length) continue;
       // Whatever an earlier visit left on the account, this one is in its own edition.
-      const style = who === 'daylight' ? 'default' : who;
-      await site.put(`${BASE}/api/preferences/appearance`, { data: { style }, headers: { origin: BASE } });
+      const style = who === "daylight" ? "default" : who;
+      await site.put(`${BASE}/api/preferences/appearance`, {
+        data: { style },
+        headers: { origin: BASE },
+      });
       return cookies;
     }
   } finally {
     await site.dispose();
   }
-  throw new Error('could not sign in; the site has to allow sign-up with an email address');
+  throw new Error(
+    "could not sign in; the site has to allow sign-up with an email address",
+  );
 }
 
 const sessions = new Map();
-if (args.member) for (const { style } of VIEWS) sessions.set(style, await signIn(style));
+if (args.member)
+  for (const { style } of VIEWS) sessions.set(style, await signIn(style));
 
 async function open(browser, view, answered = true) {
   const context = await browser.newContext({
     viewport: { width: view.width, height: view.height },
-    serviceWorkers: 'block',
+    serviceWorkers: "block",
   });
-  const cookies = { 'rmh-style': view.style, 'rmh-lang': 'en' };
+  const cookies = { "rmh-style": view.style, "rmh-lang": "en" };
   await context.addCookies([
     ...(sessions.get(view.style) ?? []),
-    ...Object.entries(cookies).map(([name, value]) => ({ name, value, url: BASE })),
+    ...Object.entries(cookies).map(([name, value]) => ({
+      name,
+      value,
+      url: BASE,
+    })),
   ]);
   // A returning visitor: the theme set, the language question, the welcome tour and the release notes seen, and the cookie notice answered.
-  const stored = { 'rmh-style': view.style, 'rmh-lang-picked-v1': '1', 'rmh-welcome-seen-v1': '1', [NOTES_SEEN]: '1' };
-  if (answered) stored['rmh-cookie-consent'] = 'essential';
+  const stored = {
+    "rmh-style": view.style,
+    "rmh-lang-picked-v1": "1",
+    "rmh-welcome-seen-v1": "1",
+    [NOTES_SEEN]: "1",
+  };
+  if (answered) stored["rmh-cookie-consent"] = "essential";
   await context.addInitScript((entries) => {
-    for (const [key, value] of entries) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    for (const [key, value] of entries)
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
   }, Object.entries(stored));
   const page = await context.newPage();
   const wrong = [];
-  page.on('pageerror', (error) => wrong.push(`script error: ${error.message}`));
-  page.on('console', (message) => {
+  page.on("pageerror", (error) => wrong.push(`script error: ${error.message}`));
+  page.on("console", (message) => {
     const text = `${message.text()} ${message.location().url}`;
-    if (message.type() === 'error' && !OUTSIDE.test(text)) wrong.push(`console: ${text.slice(0, 240)}`);
+    if (message.type() === "error" && !OUTSIDE.test(text))
+      wrong.push(`console: ${text.slice(0, 240)}`);
   });
-  page.on('response', (response) => {
+  page.on("response", (response) => {
     const url = response.url();
     if (url.startsWith(BASE) && response.status() >= 400 && !OUTSIDE.test(url))
       wrong.push(`${response.status()} ${url}`);
@@ -155,33 +209,43 @@ async function open(browser, view, answered = true) {
 async function check(browser, path, view) {
   const { context, page, wrong } = await open(browser, view);
   try {
-    const parent = PARENT[path] ?? (path.replace(/\/:.*$/, '') || '/');
-    let answer = await page.goto(BASE + (path.includes(':') ? parent : path) + (QUERY[path] ?? ''));
-    if (path.includes(':')) {
-      const shape = `^${path.replace(/:\w+/g, '[^/]+')}$`;
-      const others = all.filter((other) => !other.includes(':'));
+    const parent = PARENT[path] ?? (path.replace(/\/:.*$/, "") || "/");
+    let answer = await page.goto(
+      BASE + (path.includes(":") ? parent : path) + (QUERY[path] ?? ""),
+    );
+    if (path.includes(":")) {
+      const shape = `^${path.replace(/:\w+/g, "[^/]+")}$`;
+      const others = all.filter((other) => !other.includes(":"));
       const href = await page.evaluate(
         ([shape, not]) =>
-          [...document.querySelectorAll('a[href]')]
+          [...document.querySelectorAll("a[href]")]
             .map((a) => new URL(a.href).pathname)
             .find((to) => new RegExp(shape).test(to) && !not.includes(to)),
         [shape, others],
       );
       if (!href) return null;
-      answer = await page.goto(BASE + href, { waitUntil: 'commit' });
+      answer = await page.goto(BASE + href, { waitUntil: "commit" });
       // The parent has its own check. What it was still fetching is dropped as it is left, which Firefox reports.
       wrong.length = 0;
     }
-    if (!answer.headers()['server-timing']?.startsWith('rust'))
-      return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
+    if (!answer.headers()["server-timing"]?.startsWith("rust"))
+      return UNFINISHED.has(path)
+        ? null
+        : [`${answer.status()}, not drawn by Rust`];
     if (answer.status() !== 200) wrong.push(`answered ${answer.status()}`);
-    await page.waitForLoadState('load');
-    if (args.member && !(await page.locator('.site-shell[data-member]').count())) wrong.push('drawn for a visitor');
+    await page.waitForLoadState("load");
+    if (
+      args.member &&
+      !(await page.locator(".site-shell[data-member]").count())
+    )
+      wrong.push("drawn for a visitor");
 
     const seen = await page.evaluate(async (themes) => {
       await document.fonts.ready;
       const rgba = (color) => {
-        const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const canvas = document
+          .createElement("canvas")
+          .getContext("2d", { willReadFrequently: true });
         canvas.fillStyle = color;
         canvas.fillRect(0, 0, 1, 1);
         return canvas.getImageData(0, 0, 1, 1).data;
@@ -191,7 +255,7 @@ async function check(browser, path, view) {
         return a === 0 ? null : (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
       };
       // Everything that is written straight on the ground, on each of its three tones (sheets/ground.css).
-      const probe = document.body.appendChild(document.createElement('i'));
+      const probe = document.body.appendChild(document.createElement("i"));
       const token = (name) => {
         probe.style.color = `var(${name})`;
         const [r, g, b] = [...rgba(getComputedStyle(probe).color)].map((v) =>
@@ -199,42 +263,67 @@ async function check(browser, path, view) {
         );
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
-      const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const contrast = (a, b) =>
+        (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       const set = document.documentElement.dataset.set;
       const pale = (where) =>
         !set
           ? []
-          : ['text', 'text-muted', 'accent', 'danger', 'success', 'warning'].flatMap((ink) =>
-              ['', '-1', '-2']
-                .map((tone) => [ink, tone, contrast(token(`--site-${ink}`), token(`--ground${tone}`))])
+          : [
+              "text",
+              "text-muted",
+              "accent",
+              "danger",
+              "success",
+              "warning",
+            ].flatMap((ink) =>
+              ["", "-1", "-2"]
+                .map((tone) => [
+                  ink,
+                  tone,
+                  contrast(token(`--site-${ink}`), token(`--ground${tone}`)),
+                ])
                 .filter(([, , ratio]) => ratio < 4.5)
-                .map(([name, tone, ratio]) => `${name} on ground${tone} is ${ratio.toFixed(2)}:1${where}`),
+                .map(
+                  ([name, tone, ratio]) =>
+                    `${name} on ground${tone} is ${ratio.toFixed(2)}:1${where}`,
+                ),
             );
-      const faint = pale('');
-      const ground = [document.body, document.documentElement].map((el) => luma(getComputedStyle(el).backgroundColor));
+      const faint = pale("");
+      const ground = [document.body, document.documentElement].map((el) =>
+        luma(getComputedStyle(el).backgroundColor),
+      );
       const html = document.documentElement;
-      const night = html.classList.contains('style-graphite');
-      const [mine, worn] = [html.getAttribute('style'), html.getAttribute('data-user-theme')];
+      const night = html.classList.contains("style-graphite");
+      const [mine, worn] = [
+        html.getAttribute("style"),
+        html.getAttribute("data-user-theme"),
+      ];
       for (const vars of set ? themes : []) {
-        for (const [name, value] of Object.entries(vars)) html.style.setProperty(name, value);
-        html.dataset.userTheme = 'official';
+        for (const [name, value] of Object.entries(vars))
+          html.style.setProperty(name, value);
+        html.dataset.userTheme = "official";
         // A theme has the edition its own ground is nearer to (lib/prepaint/theme.ts).
-        const [r, g, b] = rgba(vars['--site-bg']);
-        html.classList.toggle('style-graphite', r + g + b < 384);
-        faint.push(...pale(` in the theme on ${vars['--site-bg']}`));
+        const [r, g, b] = rgba(vars["--site-bg"]);
+        html.classList.toggle("style-graphite", r + g + b < 384);
+        faint.push(...pale(` in the theme on ${vars["--site-bg"]}`));
       }
-      html.classList.toggle('style-graphite', night);
-      if (mine === null) html.removeAttribute('style');
-      else html.setAttribute('style', mine);
-      if (worn === null) html.removeAttribute('data-user-theme');
-      else html.setAttribute('data-user-theme', worn);
+      html.classList.toggle("style-graphite", night);
+      if (mine === null) html.removeAttribute("style");
+      else html.setAttribute("style", mine);
+      if (worn === null) html.removeAttribute("data-user-theme");
+      else html.setAttribute("data-user-theme", worn);
       probe.remove();
       return {
-        headings: [...document.querySelectorAll('h1')].filter((h1) => h1.getClientRects().length > 0).length,
-        ownFrame: document.documentElement.classList.contains('app-route'),
+        headings: [...document.querySelectorAll("h1")].filter(
+          (h1) => h1.getClientRects().length > 0,
+        ).length,
+        ownFrame: document.documentElement.classList.contains("app-route"),
         faint,
         set,
-        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        over:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
         ground: ground.find((light) => light !== null) ?? 1,
         broken: [...document.images]
           .filter((img) => img.complete && !img.naturalWidth && img.currentSrc)
@@ -245,35 +334,50 @@ async function check(browser, path, view) {
     if (seen.over > 0) wrong.push(`${seen.over}px wider than the window`);
     if (!seen.ownFrame && view.dark !== seen.ground < 0.5)
       wrong.push(`the ground has a lightness of ${seen.ground.toFixed(2)}`);
-    if (!seen.ownFrame && !seen.set) wrong.push('it has no ground of its own');
+    if (!seen.ownFrame && !seen.set) wrong.push("it has no ground of its own");
     wrong.push(...seen.faint);
-    for (const src of seen.broken) if (!OUTSIDE.test(src)) wrong.push(`broken picture ${src}`);
+    for (const src of seen.broken)
+      if (!OUTSIDE.test(src)) wrong.push(`broken picture ${src}`);
 
     // The planet runs on every page. One with nothing else to operate loads no site script, so it has no palette.
-    const scripted = await page.locator('script[type="module"][src*="/rs/"]').count();
+    const scripted = await page
+      .locator('script[type="module"][src*="/rs/"]')
+      .count();
 
     // The script starts when the page is idle, so the first press can come before it.
     const wide = scripted && (view.width > 1000 || seen.ownFrame);
-    const globe = page.locator('[data-globe-button]').first();
+    const globe = page.locator("[data-globe-button]").first();
     const palette = page.locator('[role="dialog"] input').first();
     // A wide window's globe is always out: it is there once the planet has taken it over.
     const always = !scripted && view.width > 1000 && !seen.ownFrame;
-    const press = () => (always ? null : wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
+    const press = () =>
+      always
+        ? null
+        : wide
+          ? page.keyboard.press("Control+k")
+          : globe.click({ timeout: 1500 });
     const isOpen = async () =>
       always
         ? await page.evaluate(() => {
-            const globe = document.querySelector('.site-sidebar .globe-nav, .globe-nav');
-            if (document.documentElement.hasAttribute('data-globe')) return true;
+            const globe = document.querySelector(
+              ".site-sidebar .globe-nav, .globe-nav",
+            );
+            if (document.documentElement.hasAttribute("data-globe"))
+              return true;
             // Where frames are too dear the light gives up for good and takes its canvases with it: the still tree stands.
             return Boolean(
-              globe?.hasAttribute('data-live') &&
-              !document.querySelector('.site-sidebar canvas, .globe-nav canvas') &&
-              document.querySelector('.globe-nav__still svg')?.checkVisibility(),
+              globe?.hasAttribute("data-live") &&
+              !document.querySelector(
+                ".site-sidebar canvas, .globe-nav canvas",
+              ) &&
+              document
+                .querySelector(".globe-nav__still svg")
+                ?.checkVisibility(),
             );
           })
         : wide
           ? palette.isVisible()
-          : (await globe.getAttribute('aria-expanded')) === 'true';
+          : (await globe.getAttribute("aria-expanded")) === "true";
     const becomes = async (state) => {
       // The key shuts what it opened, so it is not pressed again while the palette's script is still on its way.
       for (let wait = 0; wait < 60; wait++) {
@@ -287,14 +391,17 @@ async function check(browser, path, view) {
       await press()?.catch(() => {});
       on = await becomes(true);
     }
-    if (!on) wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
+    if (!on)
+      wrong.push(
+        `${wide ? "Ctrl+K opened no palette" : "the globe did not open"}: is the page script running?`,
+      );
     else if (!always) {
-      await page.keyboard.press('Escape');
-      if (!(await becomes(false))) wrong.push('Escape did not close it');
+      await page.keyboard.press("Escape");
+      if (!(await becomes(false))) wrong.push("Escape did not close it");
     }
     return wrong;
   } catch (error) {
-    return [...wrong, error.message.split('\n')[0]];
+    return [...wrong, error.message.split("\n")[0]];
   } finally {
     await context.close();
   }
@@ -302,115 +409,141 @@ async function check(browser, path, view) {
 
 /** What a reader does across pages. Each returns what is wrong. */
 const STORIES = {
-  async 'an answered cookie notice stays answered'(browser) {
+  async "an answered cookie notice stays answered"(browser) {
     const { context, page, wrong } = await open(browser, VIEWS[0], false);
     try {
       await page.goto(`${BASE}/news`);
-      const button = page.getByRole('button', { name: 'Essential only' });
+      const button = page.getByRole("button", { name: "Essential only" });
       await button.click();
-      await button.waitFor({ state: 'hidden', timeout: 5000 });
+      await button.waitFor({ state: "hidden", timeout: 5000 });
       await page.goto(`${BASE}/terms`);
       await page.waitForTimeout(1500);
-      if (await button.isVisible()) wrong.push('it came back on the next page');
+      if (await button.isVisible()) wrong.push("it came back on the next page");
       return wrong;
     } finally {
       await context.close();
     }
   },
-  async 'the report form says what is missing'(browser) {
+  async "the report form says what is missing"(browser) {
     const { context, page, wrong } = await open(browser, VIEWS[0]);
     try {
       await page.goto(`${BASE}/security`);
       // The form's own script comes when the page is idle.
-      const said = page.getByText('Please add a title');
+      const said = page.getByText("Please add a title");
       for (let tries = 0; tries < 5 && !(await said.isVisible()); tries++) {
         await page.locator('form button[type="submit"]').first().click();
         await said.waitFor({ timeout: 1500 }).catch(() => {});
       }
-      if (!(await said.isVisible())) wrong.push('it said nothing');
+      if (!(await said.isVisible())) wrong.push("it said nothing");
       return wrong;
     } finally {
       await context.close();
     }
   },
-  async 'the title of an Arabic Home is not back to front'(browser) {
+  async "the title of an Arabic Home is not back to front"(browser) {
     const { context, page, wrong } = await open(browser, VIEWS[0]);
     try {
       await page.goto(`${BASE}/ar`);
-      const lines = await page.locator('.home-title__line').evaluateAll((all) =>
+      const lines = await page.locator(".home-title__line").evaluateAll((all) =>
         all.map((line) => {
-          const letters = [...line.children].map((el) => [el.offsetLeft, el.textContent]);
+          const letters = [...line.children].map((el) => [
+            el.offsetLeft,
+            el.textContent,
+          ]);
           return {
             written: letters.map(([, text]) => text),
             seen: letters.sort((a, b) => a[0] - b[0]).map(([, text]) => text),
           };
         }),
       );
-      if (!lines.length) wrong.push('there is no title');
+      if (!lines.length) wrong.push("there is no title");
       for (const { written, seen } of lines)
-        if (written.join('') !== seen.join('')) wrong.push(`"${written.join('')}" reads "${seen.join('')}"`);
+        if (written.join("") !== seen.join(""))
+          wrong.push(`"${written.join("")}" reads "${seen.join("")}"`);
       return wrong;
     } finally {
       await context.close();
     }
   },
 
-  async 'a reader with an extension that darkens pages gets our Night, whole'(browser) {
+  async "a reader with an extension that darkens pages gets our Night, whole"(
+    browser,
+  ) {
     const { context, page, wrong } = await open(browser, VIEWS[1]);
     try {
       await context.addInitScript(darken);
       const now = () =>
         page.evaluate(() => {
           const html = document.documentElement;
-          const [root, body] = [html, document.body].map((el) => getComputedStyle(el).backgroundColor);
+          const [root, body] = [html, document.body].map(
+            (el) => getComputedStyle(el).backgroundColor,
+          );
           return {
-            night: html.classList.contains('style-graphite'),
-            whole: root === body && ![...document.querySelectorAll('.an-extension')].some((el) => !el.sheet.disabled),
-            saved: localStorage.getItem('rmh-style'),
+            night: html.classList.contains("style-graphite"),
+            whole:
+              root === body &&
+              ![...document.querySelectorAll(".an-extension")].some(
+                (el) => !el.sheet.disabled,
+              ),
+            saved: localStorage.getItem("rmh-style"),
           };
         });
       const story = async (when, night) => {
         const seen = await now();
-        if (seen.night !== night) wrong.push(`${when}: ${seen.night ? 'Night' : 'Day'}`);
-        if (!seen.whole) wrong.push(`${when}: the extension's colours are still in the page`);
-        if (seen.saved === 'graphite') wrong.push(`${when}: Night was saved as the reader's choice`);
+        if (seen.night !== night)
+          wrong.push(`${when}: ${seen.night ? "Night" : "Day"}`);
+        if (!seen.whole)
+          wrong.push(`${when}: the extension's colours are still in the page`);
+        if (seen.saved === "graphite")
+          wrong.push(`${when}: Night was saved as the reader's choice`);
       };
       await page.goto(`${BASE}/predictions`);
-      await page.waitForFunction(() => document.documentElement.classList.contains('style-graphite')).catch(() => {});
-      await story('after it came', true);
+      await page
+        .waitForFunction(() =>
+          document.documentElement.classList.contains("style-graphite"),
+        )
+        .catch(() => {});
+      await story("after it came", true);
       // From the first paint on the next page, so there is nothing left to darken.
-      await page.goto(`${BASE}/library`, { waitUntil: 'commit' });
-      await page.waitForSelector('h1');
-      await story('on the next page', true);
+      await page.goto(`${BASE}/library`, { waitUntil: "commit" });
+      await page.waitForSelector("h1");
+      await story("on the next page", true);
       // Its script is let in before it is left: Firefox reports one that is cut off as an error.
       await page.waitForTimeout(1500);
       // Day by hand is Day, and as we drew it.
-      await page.evaluate(() => localStorage.setItem('rmh-appearance-night', String(-Date.now() - 6e4)));
+      await page.evaluate(() =>
+        localStorage.setItem("rmh-appearance-night", String(-Date.now() - 6e4)),
+      );
       await page.goto(`${BASE}/library`);
       await page.waitForTimeout(1500);
-      await story('once Day is picked by hand', false);
+      await story("once Day is picked by hand", false);
       return wrong;
     } finally {
       await context.close();
     }
   },
 
-  async 'a link followed, then back'(browser) {
+  async "a link followed, then back"(browser) {
     const { context, page, wrong } = await open(browser, VIEWS[0]);
     try {
       await page.goto(`${BASE}/services`);
       // Firefox logs an error for each of the script's parts still on its way when a page is left.
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState("networkidle");
       const title = await page.title();
       await page.locator('a[href="/news"]').first().click();
-      await page.waitForURL('**/news', { waitUntil: 'commit' });
-      await page.locator('h1').first().waitFor();
-      await page.waitForLoadState('networkidle');
-      await page.goBack({ waitUntil: 'commit' });
-      await page.waitForURL('**/services', { waitUntil: 'commit' });
+      await page.waitForURL("**/news", { waitUntil: "commit" });
+      await page.locator("h1").first().waitFor();
+      await page.waitForLoadState("networkidle");
+      await page.goBack({ waitUntil: "commit" });
+      await page.waitForURL("**/services", { waitUntil: "commit" });
       // The page that is left goes first, and the one before it comes then.
-      await page.waitForFunction((was) => document.title === was, title, { timeout: 3000 }).catch(() => {});
-      if ((await page.title()) !== title) wrong.push(`the title is now ${await page.title()}`);
+      await page
+        .waitForFunction((was) => document.title === was, title, {
+          timeout: 3000,
+        })
+        .catch(() => {});
+      if ((await page.title()) !== title)
+        wrong.push(`the title is now ${await page.title()}`);
       return wrong;
     } finally {
       await context.close();
@@ -421,26 +554,36 @@ const STORIES = {
 let failed = 0;
 const say = (name, wrong) => {
   if (wrong?.length) failed++;
-  console.log(`${wrong ? (wrong.length ? '✗' : '✓') : '·'} ${name}${wrong ? '' : ': nothing to open here'}`);
+  console.log(
+    `${wrong ? (wrong.length ? "✗" : "✓") : "·"} ${name}${wrong ? "" : ": nothing to open here"}`,
+  );
   for (const line of new Set(wrong ?? [])) console.log(`    ${line}`);
 };
 
-for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
+for (const name of args.browser ? [args.browser] : ["chromium", "firefox"]) {
   const browser = await playwright[name].launch(
     // The whole browser, not the shell cut down for tests: that one has no app-icon badge, and dies on a member's.
-    name === 'chromium' && !EXECUTABLE[name] ? { channel: 'chromium' } : { executablePath: EXECUTABLE[name] },
+    name === "chromium" && !EXECUTABLE[name]
+      ? { channel: "chromium" }
+      : { executablePath: EXECUTABLE[name] },
   );
   const jobs = paths.flatMap((path) => VIEWS.map((view) => ({ path, view })));
   await Promise.all(
     Array.from({ length: LANES }, async () => {
       for (let job = jobs.shift(); job; job = jobs.shift())
-        say(`${name} ${job.view.name} ${job.path}`, await check(browser, job.path, job.view));
+        say(
+          `${name} ${job.view.name} ${job.path}`,
+          await check(browser, job.path, job.view),
+        );
     }),
   );
   if (!args.page)
     for (const [title, story] of Object.entries(STORIES))
-      say(`${name} ${title}`, await story(browser).catch((error) => [error.message.split('\n')[0]]));
+      say(
+        `${name} ${title}`,
+        await story(browser).catch((error) => [error.message.split("\n")[0]]),
+      );
   await browser.close();
 }
-console.log(failed ? `\n${failed} check(s) failed` : '\nevery check passed');
+console.log(failed ? `\n${failed} check(s) failed` : "\nevery check passed");
 process.exit(failed ? 1 : 0);

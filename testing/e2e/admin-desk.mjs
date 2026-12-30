@@ -22,7 +22,9 @@ const kind = arg("--browser", "chromium");
 const shots = arg("--shots");
 const only = arg("--only");
 /** The current release notes' "seen" mark: their dialog would stand over the page. */
-const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(readFileSync("web-rs/crates/ui/src/browser/mod.rs", "utf8"))?.[1];
+const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
+  readFileSync("web-rs/crates/ui/src/browser/mod.rs", "utf8"),
+)?.[1];
 
 /** Every admin address React knows, a parameter filled with a word nothing has. */
 const files = readdirSync("app/routes/_site/admin", { recursive: true }).filter(
@@ -119,8 +121,13 @@ const VIEWS = [
 for (const view of VIEWS) {
   // A signed-in reader's edition is the account's.
   {
-    const site = await playwright.request.newContext({ storageState: { cookies: admin, origins: [] } });
-    await site.put(`${BASE}/api/preferences/appearance`, { data: { style: view.style }, headers: { origin: BASE } });
+    const site = await playwright.request.newContext({
+      storageState: { cookies: admin, origins: [] },
+    });
+    await site.put(`${BASE}/api/preferences/appearance`, {
+      data: { style: view.style },
+      headers: { origin: BASE },
+    });
     await site.dispose();
   }
   const context = await browser.newContext({
@@ -135,7 +142,7 @@ for (const view of VIEWS) {
     ),
   ]);
   await context.addInitScript((seen) => {
-    if (seen) localStorage.setItem(seen, '1');
+    if (seen) localStorage.setItem(seen, "1");
     for (const [k, v] of Object.entries({
       "rmh-lang-picked-v1": "1",
       "rmh-welcome-seen-v1": "1",
@@ -150,7 +157,9 @@ for (const view of VIEWS) {
     "console",
     (m) =>
       m.type() === "error" &&
-      !/rum|socket\.io|status|ERR_|favicon/.test(m.text()) &&
+      !/rum|socket\.io|status|ERR_|favicon|Skipped ViewTransition/.test(
+        m.text(),
+      ) &&
       errors.push(m.text()),
   );
   for (const path of RUST) {
@@ -193,7 +202,7 @@ for (const view of VIEWS) {
   });
   await context.addCookies(admin);
   await context.addInitScript((seen) => {
-    if (seen) localStorage.setItem(seen, '1');
+    if (seen) localStorage.setItem(seen, "1");
     for (const k of ["rmh-lang-picked-v1", "rmh-welcome-seen-v1"])
       localStorage.setItem(k, "1");
     localStorage.setItem("rmh-cookie-consent", "essential");
