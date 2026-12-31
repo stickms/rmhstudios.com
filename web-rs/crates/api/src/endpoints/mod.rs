@@ -25,6 +25,8 @@ mod saves;
 mod search;
 mod settings;
 mod shop;
+/// Today's featured items, for the wishlist job too.
+pub use shop::featured as daily_featured;
 mod streams;
 mod themes;
 mod timeline;
