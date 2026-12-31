@@ -1,0 +1,174 @@
+/* The React page's own sheet, the site's faces, and Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../features/laundry-sort/ui/laundry.css';
+@source './src';
+
+/* The names the site's controls go by (`app/globals/`). Their colours are the game's: `.laundry-root` gives them. */
+@theme inline {
+  --color-site-bg-subtle: var(--site-bg-subtle);
+  --color-site-surface: var(--site-surface);
+  --color-site-border: var(--site-border);
+  --color-site-text: var(--site-text);
+  --color-site-text-muted: var(--site-text-muted);
+  --color-site-accent: var(--site-accent);
+  --radius-site: var(--site-radius);
+  --radius-site-sm: var(--site-radius-sm);
+  --font-mono: 'DM Mono', ui-monospace, monospace;
+}
+:root {
+  color-scheme: dark;
+  --m1: 90ms;
+  --site-radius: 10px;
+  --site-radius-sm: 6px;
+  --site-control-radius: 10px;
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.3, 0, 0.15, 1);
+}
+body {
+  font-family: 'PP Neue Montreal', system-ui, sans-serif;
+  overflow: hidden;
+}
+@utility duration-site-fast {
+  transition-duration: 120ms;
+}
+/* What the site rounds on its full-screen pages: panels a little squarer, controls plainly. */
+@supports (corner-shape: squircle) {
+  @layer base {
+    .laundry-root *,
+    .laundry-root ::before,
+    .laundry-root ::after {
+      corner-shape: squircle;
+    }
+    .laundry-root :is([data-slot='button'], [data-slot='input'], [role='tab'], [role='tablist'], input) {
+      corner-shape: round;
+    }
+  }
+}
+@utility rounded-full {
+  corner-shape: round;
+}
+
+.laundry-root {
+  color: #0f1012;
+}
+.laundry-root :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid var(--ls-text);
+  outline-offset: 2px;
+}
+.laundry-root ::placeholder {
+  color: var(--site-text-muted);
+  opacity: 1;
+}
+.laundry-root ::selection {
+  background: var(--site-accent);
+  color: var(--site-accent-fg);
+}
+.ls-overlay {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ls-border) transparent;
+}
+
+/* The tab strip (`app/globals/loader-print-access.css`): a track, and a raised thumb under the one that is on. */
+[data-slot='liquid-tabs-sheet'] {
+  background: color-mix(in srgb, var(--site-text) 7%, var(--site-surface));
+  border: 1px solid var(--site-border);
+}
+[data-slot='liquid-tabs'] {
+  --tab-radius: max(0px, calc(var(--site-control-radius) - 0.25rem));
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+[data-slot='liquid-tabs'] > * {
+  flex: 1 0 0%;
+}
+[data-slot='liquid-tabs'] > :focus-visible {
+  outline-offset: -2px;
+}
+[data-tab-thumb] {
+  background: color-mix(in srgb, var(--site-surface) 78%, var(--site-text));
+  border: 1px solid color-mix(in srgb, var(--site-border) 80%, transparent);
+}
+[role='tab']:disabled {
+  cursor: not-allowed;
+}
+
+/* 44 pixels for a finger, and a field's text large enough that iOS does not zoom in on it. */
+@media (pointer: coarse) {
+  .laundry-root :is([data-slot='button'], [role='tab']) {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+}
+@media (width <= 640px), (hover: none) and (pointer: coarse) {
+  .laundry-root input {
+    font-size: 16px;
+  }
+}
+
+/* Under a player's picture that does not come. */
+.ls-avatar {
+  background: url('/images/social/default_avatar.png') center / cover;
+}
+
+/* The hint to turn a phone, on one that is held upright (`RotateHint.tsx`). */
+.ls-rotate {
+  display: none;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .ls-rotate {
+    display: flex;
+  }
+}
+
+/* The connection's strip and the toast (`ConnectionStatus.tsx`, `site-toaster.tsx`). */
+.ls-banner {
+  background: linear-gradient(
+      color-mix(in srgb, currentColor 12%, transparent),
+      color-mix(in srgb, currentColor 12%, transparent)
+    ),
+    var(--ls-panel-strong);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.ls-toasts {
+  position: absolute;
+  z-index: 60;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  inset-inline: 0.75rem;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.ls-toast {
+  max-width: 22rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  color: var(--ls-text);
+  background: var(--ls-panel-strong);
+  border: 1px solid var(--ls-border);
+  border-radius: 0.6rem;
+  animation: arrive 160ms ease backwards;
+}
+.ls-toast[data-bad='true'] {
+  color: var(--ls-danger);
+}
+
+/* What arrives after it was waited for (`components/ui/arrive.tsx`). */
+.arrive {
+  animation: arrive 160ms ease backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+html[data-jelly-motion='still'] :is(.arrive, .ls-toast, .animate-spin) {
+  animation: none;
+}

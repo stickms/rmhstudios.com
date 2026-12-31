@@ -3,7 +3,7 @@ import { TICK_HZ } from '../engine/config';
 import type { Action, PoseInput, Snapshot } from '../engine/types';
 import { World } from '../engine/world';
 
-export type LinkState = 'live' | 'lost' | 'outdated';
+export type LinkState = 'live' | 'lost' | 'outdated' | 'gone';
 
 export interface Driver {
   readonly id: string;

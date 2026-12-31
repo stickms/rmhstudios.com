@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::json;
 use crate::sound::Sound;
+use crate::tape::{Command, Music};
 
 /// The hub the site's games play each other on (`VITE_SOCKET_URL`), and the version of the events it expects.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -32,6 +33,10 @@ pub type Hear<M> = Box<dyn Fn(Live) -> M>;
 /// A connection that events go out on.
 pub trait Line {
     fn emit(&self, name: &str, data: &str);
+    /// The same, for an event the hub answers: the answer is a [`Live::Event`] of the same name.
+    fn ask(&self, name: &str, data: &str) {
+        self.emit(name, data);
+    }
     fn leave(&self);
 }
 /// Connects to the hub. A function's address, so that only a game that joins has the client in it.
@@ -45,9 +50,41 @@ pub struct Hands {
     /// From the canvas's corner, in CSS pixels. None until there was one.
     pub at: Option<(f64, f64)>,
     pub down: bool,
+    /// The fingers (and pens, and the mouse's button) that are down on an element with `data-touch`.
+    pub fingers: Vec<Finger>,
+    /// How far the view was turned on an element with `data-look` since the last frame, in CSS pixels: by the mouse,
+    /// which a press there locks, or by a finger that is drawn over it.
+    pub turned: Turned,
+    /// The buttons held on each controller, by the standard mapping's numbers: for a game that reads them.
+    pub pads: Vec<Vec<u32>>,
+}
+
+/// One finger that is held down.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Finger {
+    /// What `data-touch` says.
+    pub on: String,
+    pub id: i32,
+    /// From the middle of that element, in CSS pixels, wherever the finger has gone since.
+    pub at: (f64, f64),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Turned {
+    pub x: f64,
+    pub y: f64,
+    /// The mouse is locked: it has no place, only a way.
+    pub locked: bool,
+    /// Its button is held, pressed since it was locked.
+    pub down: bool,
+    /// It was a finger that turned.
+    pub finger: bool,
 }
 
 impl Hands {
+    pub fn finger(&self, on: &str) -> Option<&Finger> {
+        self.fingers.iter().find(|finger| finger.on == on)
+    }
     pub fn holds(&self, code: &str) -> bool {
         self.keys.iter().any(|key| key == code)
     }
@@ -73,6 +110,7 @@ pub struct Start {
     /// What follows the address's `?`.
     pub(crate) query: String,
     pub(crate) hub: Option<Hub>,
+    pub(crate) assets: String,
 }
 
 impl Start {
@@ -88,9 +126,30 @@ impl Start {
         json::read(&self.read(key)?)
     }
 
+    /// The address of a file of `public/`, which a CDN may serve: `path` begins with `/`.
+    pub fn asset(&self, path: &str) -> String {
+        [&self.assets, path].concat()
+    }
+
     /// `?name=` of the address, as it is written there.
     pub fn query(&self, name: &str) -> Option<&str> {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
+    }
+
+    /// What the site left under a name in the history's state, as JSON. In a test, `history:<name>`.
+    pub fn history(&self, name: &str) -> Option<String> {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::history_state(name);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.kept.get(&["history:", name].concat()).cloned()
+    }
+
+    /// A path of this site as a whole address.
+    pub fn address_of(path: &str) -> String {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::address_of(path);
+        #[cfg(not(target_arch = "wasm32"))]
+        ["https://rmh.test", path].concat()
     }
 
     /// Whether there is a hub to join. Without one a game offers nothing that needs others.
@@ -147,8 +206,23 @@ pub enum Effect<M> {
     Focus(&'static str),
     Vibrate(u32),
     Join(String, Hear<M>, Open),
+    /// The recorded sound.
+    Tape(Command),
+    /// Sends the form a selector finds, files and all, as the browser would.
+    Submit {
+        method: &'static str,
+        path: String,
+        form: &'static str,
+        then: Then<M>,
+    },
     Emit(String, String),
+    /// An event the hub answers.
+    Call(String, String),
     Leave,
+    /// Puts text on the clipboard, and says whether it could.
+    Copy(String, Box<dyn FnOnce(bool) -> M>),
+    /// Writes the address bar anew.
+    Address(String),
 }
 
 pub struct Cx<M> {
@@ -159,11 +233,17 @@ pub struct Cx<M> {
     pub(crate) effects: Vec<Effect<M>>,
     dice: i32,
     pub hands: Hands,
+    /// Where the recorded sound is, as this message or frame begins.
+    pub music: Music,
+    /// When the press or release that sent this message happened, on `now`'s clock (`event.timeStamp`). None for any
+    /// other message. It is earlier than `now` by however long the page took to hear of it.
+    pub pressed: Option<f64>,
 }
 
 impl<M> Cx<M> {
     pub fn new(now: f64, clock: f64, dice: i32) -> Self {
-        Self { now, clock, effects: Vec::new(), dice, hands: Hands::default() }
+        let (hands, music) = (Hands::default(), Music::default());
+        Self { now, clock, effects: Vec::new(), dice, hands, music, pressed: None }
     }
 
     /// `Math.random()`, for what no save has to repeat.
@@ -222,6 +302,21 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Track(url.into(), volume));
     }
 
+    pub fn tape(&mut self, command: Command) {
+        self.effects.push(Effect::Tape(command));
+    }
+
+    /// Sends the form `form` selects, with the files the reader chose in it, as `multipart/form-data`.
+    pub fn submit(
+        &mut self,
+        method: &'static str,
+        path: &str,
+        form: &'static str,
+        then: impl FnOnce(Answer) -> M + 'static,
+    ) {
+        self.effects.push(Effect::Submit { method, path: path.into(), form, then: Box::new(then) });
+    }
+
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
     }
@@ -248,13 +343,40 @@ impl<M> Cx<M> {
         }
     }
 
+    /// Sends an event that the hub answers (Socket.IO's acknowledgement). The answer comes as a `Live::Event` with the
+    /// name of what was asked. None comes when the connection goes meanwhile: `Live::Connected` says when to ask again.
+    pub fn call(&mut self, name: &str, data: &impl Serialize) {
+        if let Some(data) = json::write(data) {
+            self.effects.push(Effect::Call(name.into(), data));
+        }
+    }
+
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
+        self.effects.push(Effect::Copy(text.into(), Box::new(then)));
+    }
+
+    pub fn address(&mut self, url: &str) {
+        self.effects.push(Effect::Address(url.into()));
     }
 
     pub fn vibrate(&mut self, ms: u32) {
         self.effects.push(Effect::Vibrate(ms));
     }
+}
+
+/// A finger, a pen or the mouse's button, on an element that carries `data-touch`. Each is followed on its own, so
+/// that two hands play at once.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Touch {
+    /// What `data-touch` says.
+    pub on: String,
+    pub id: i32,
+    /// Lifted, or taken away by the browser; wherever the finger is by then.
+    pub up: bool,
 }
 
 /// A key that went down, with no Ctrl, Alt or Meta held.

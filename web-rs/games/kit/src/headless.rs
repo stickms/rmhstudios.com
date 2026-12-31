@@ -6,6 +6,7 @@ use std::path::Path;
 use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
+use crate::tape::{Command, Music};
 use crate::{Game, act};
 
 pub struct Asked<M> {
@@ -33,12 +34,20 @@ pub struct Stage<G: Game> {
     pub track: Option<(String, f64)>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
+    /// What was put on the clipboard.
+    pub copied: Vec<String>,
+    /// The address the game last wrote.
+    pub address: Option<String>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
     /// Events that went out, with their data as JSON.
     pub emitted: Vec<(String, String)>,
     /// What the player holds, for every message and frame from now on.
     pub hands: Hands,
+    /// Where the recorded sound is, for every message and frame from now on.
+    pub music: Music,
+    /// What was asked of the recorded sound, oldest first.
+    pub tape: Vec<Command>,
     hear: Option<Hear<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
@@ -56,9 +65,13 @@ impl<G: Game> Stage<G> {
             track: None,
             stored: start.kept,
             gone: None,
+            copied: Vec::new(),
+            address: None,
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
+            music: Music::default(),
+            tape: Vec::new(),
             hear: None,
             waits: Vec::new(),
         };
@@ -77,9 +90,18 @@ impl<G: Game> Stage<G> {
                 Effect::Track(url, volume) => self.track = Some((url, volume)),
                 Effect::Go(url) => self.gone = Some(url),
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
-                Effect::Emit(name, data) => self.emitted.push((name, data)),
+                Effect::Emit(name, data) | Effect::Call(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
+                Effect::Copy(text, then) => {
+                    self.copied.push(text);
+                    self.waits.push((self.now, then(true)));
+                }
+                Effect::Address(url) => self.address = Some(url),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Tape(command) => self.tape.push(command),
+                Effect::Submit { method, path, form: _, then } => {
+                    self.asked.push(Asked { method, path, body: None, then: Some(then) });
+                }
             }
         }
         self.html = self.game.view().into_string();
@@ -91,6 +113,7 @@ impl<G: Game> Stage<G> {
     fn cx(&self) -> Cx<G::Msg> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
         cx.hands = self.hands.clone();
+        cx.music = self.music.clone();
         cx
     }
 
@@ -162,9 +185,24 @@ impl<G: Game> Stage<G> {
         }
     }
 
+    /// A message from a press at `pressed`, which may be earlier than now.
+    pub fn send_pressed(&mut self, msg: G::Msg, pressed: f64) {
+        let mut cx = self.cx();
+        cx.pressed = Some(pressed);
+        self.game.update(msg, &mut cx);
+        self.after(cx);
+    }
+
+    /// The track that was asked for is there.
+    pub fn loaded(&mut self) {
+        let mut cx = self.cx();
+        self.game.loaded(&mut cx);
+        self.after(cx);
+    }
+
     pub fn key(&mut self, key: &str) {
         let dialog = self.html.contains("aria-modal=\"true\"");
-        let key = Key { key: key.into(), code: String::new(), repeat: false, dialog };
+        let key = Key { key: key.into(), code: key.into(), repeat: false, dialog };
         if let Some(msg) = self.game.key(&key) {
             self.send(msg);
         }
@@ -190,4 +228,18 @@ pub fn cover<G: Game>(file: &Path) {
     }
     let had = std::fs::read_to_string(file).unwrap_or_default();
     assert!(had == now, "{} is not what the game draws: UPDATE=1 cargo test", file.display());
+}
+
+impl Start {
+    /// The same start on a site that has a hub, in a test.
+    pub fn on_hub(mut self) -> Self {
+        self.hub = Some(Hub::default());
+        self
+    }
+
+    /// The same start with what follows the address's `?`.
+    pub fn asked(mut self, query: &str) -> Self {
+        self.query = query.to_owned();
+        self
+    }
 }

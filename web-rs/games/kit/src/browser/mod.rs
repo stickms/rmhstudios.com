@@ -5,8 +5,10 @@ mod canvas;
 mod dom;
 pub(crate) mod hub;
 mod net;
+pub mod page;
 mod report;
 mod site;
+mod tape;
 mod wake;
 
 pub use canvas::Canvas;
@@ -24,7 +26,7 @@ use web_sys::{
     Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
 };
 
-use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, User};
+use crate::cx::{Cx, Effect, Finger, Hands, Hub, Key, Line, Start, Touch, Turned, User};
 use crate::{Game, diff, words};
 use dom::{Real, after, on};
 
@@ -36,6 +38,7 @@ struct Seed {
     /// The catalog's title this page is, for the recents.
     title: Option<site::Title>,
     hub: Option<Hub>,
+    assets: String,
 }
 
 struct Stage<G: Game> {
@@ -44,6 +47,11 @@ struct Stage<G: Game> {
     html: RefCell<String>,
     root: Element,
     audio: audio::Audio,
+    tape: tape::Tape,
+    /// The fingers on `data-touch`, and what each is on.
+    touches: RefCell<Vec<(i32, String)>>,
+    /// And the element it began on.
+    touched: RefCell<Vec<(i32, Element)>>,
     wake: wake::Wake,
     running: Cell<bool>,
     /// The finger, or the mouse, whose lifting `data-up` waits for.
@@ -74,7 +82,7 @@ pub fn run<G: Game>() {
     let seed: Seed = json("play-seed");
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
-    let start = Start { user: seed.user, query, hub: seed.hub };
+    let start = Start { user: seed.user, query, hub: seed.hub, assets: seed.assets };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -84,6 +92,9 @@ pub fn run<G: Game>() {
         html: RefCell::new(G::cover().into_string()),
         root,
         audio: audio::Audio::default(),
+        tape: tape::Tape::default(),
+        touches: RefCell::default(),
+        touched: RefCell::default(),
         wake: wake::Wake::default(),
         running: Cell::new(false),
         held: Cell::new(None),
@@ -107,6 +118,13 @@ pub fn run<G: Game>() {
     std::mem::forget(stage);
 }
 
+/// Where a finger is, from the middle of an element.
+fn from_middle(finger: &PointerEvent, el: &Element) -> (f64, f64) {
+    let at = el.get_bounding_client_rect();
+    let (x, y) = (f64::from(finger.client_x()), f64::from(finger.client_y()));
+    (x - at.left() - at.width() / 2.0, y - at.top() - at.height() / 2.0)
+}
+
 fn cx<M>(hands: Hands) -> Cx<M> {
     let mut cx = Cx::new(now(), js_sys::Date::now(), (js_sys::Math::random() * 4_294_967_296.0) as u32 as i32);
     cx.hands = hands;
@@ -114,8 +132,20 @@ fn cx<M>(hands: Hands) -> Cx<M> {
 }
 
 impl<G: Game> Stage<G> {
-    fn send(self: &Rc<Self>, msg: G::Msg) {
+    fn cx(&self) -> Cx<G::Msg> {
         let mut cx = cx(self.hands.borrow().clone());
+        cx.music = self.tape.music(&self.audio);
+        cx
+    }
+
+    fn send(self: &Rc<Self>, msg: G::Msg) {
+        self.send_at(msg, None);
+    }
+
+    /// A message from a press or a release, which says when it happened.
+    fn send_at(self: &Rc<Self>, msg: G::Msg, pressed: Option<f64>) {
+        let mut cx = self.cx();
+        cx.pressed = pressed;
         self.game.borrow_mut().update(msg, &mut cx);
         self.carry(cx);
         self.show();
@@ -140,6 +170,26 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, value) => dom::keep(&key, value.as_deref()),
                 Effect::Sound(sounds) => self.audio.play(&sounds),
                 Effect::Track(url, volume) => self.audio.track(&url, volume),
+                Effect::Tape(command) => {
+                    let stage = self.clone();
+                    // The view may say what became of a load, and nothing else would redraw it.
+                    self.tape.carry(&self.audio, command, move || stage.woke());
+                }
+                Effect::Submit { method, path, form, then } => {
+                    let stage = self.clone();
+                    let data = document()
+                        .query_selector(form)
+                        .ok()
+                        .flatten()
+                        .and_then(|form| web_sys::FormData::new_with_form(form.dyn_ref()?).ok());
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let answer = match data {
+                            Some(data) => net::submit(method, &path, &data).await,
+                            None => net::nobody(),
+                        };
+                        stage.send(then(answer));
+                    });
+                }
                 Effect::Go(url) => drop(window().location().assign(&url)),
                 // Once the page shows it.
                 Effect::Focus(selector) => after(0.0, move || {
@@ -154,15 +204,39 @@ impl<G: Game> Stage<G> {
                     let line = open(hub, &path, Box::new(move |what| stage.send(hear(what))));
                     self.line.replace(Some(line));
                 }
+                Effect::Call(name, data) => {
+                    if let Some(line) = &*self.line.borrow() {
+                        line.ask(&name, &data);
+                    }
+                }
                 Effect::Emit(name, data) => {
                     if let Some(line) = &*self.line.borrow() {
                         line.emit(&name, &data);
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Copy(text, then) => {
+                    let stage = self.clone();
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let done = page::copy(&text).await;
+                        stage.send(then(done));
+                    });
+                }
+                Effect::Address(url) => page::replace_address(&url),
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
+    }
+
+    /// A track was decoded, or could not be: the game hears it through a frame.
+    fn woke(self: &Rc<Self>) {
+        let stage = self.clone();
+        after(0.0, move || {
+            let mut cx = stage.cx();
+            stage.game.borrow_mut().loaded(&mut cx);
+            stage.carry(cx);
+            stage.show();
+        });
     }
 
     fn leave(&self) {
@@ -175,9 +249,9 @@ impl<G: Game> Stage<G> {
         if !G::CANVAS {
             return;
         }
-        // On its own line: within the `if let` the borrow would last while the game draws.
-        let sharpness = self.game.borrow().sharpness();
-        if let Some(canvas) = self.canvas.find(&self.root, sharpness) {
+        let most = self.game.borrow().sharpness();
+        if let Some(mut canvas) = self.canvas.find(&self.root, most) {
+            canvas.tape = Some(self.tape.clone());
             self.game.borrow_mut().draw(&canvas);
         }
     }
@@ -189,6 +263,10 @@ impl<G: Game> Stage<G> {
         };
         diff::update(&Real, &self.root, &self.html.borrow(), &html);
         let dialog = html.contains("aria-modal=\"true\"");
+        // A view that is no longer to be turned gives the mouse back.
+        if G::CANVAS && !html.contains("data-look") && document().pointer_lock_element().is_some() {
+            document().exit_pointer_lock();
+        }
         self.html.replace(html);
         self.mind(dialog);
         self.wake.set(playing);
@@ -224,6 +302,24 @@ impl<G: Game> Stage<G> {
         (0..found.length()).filter_map(|i| found.item(i)?.dyn_into().ok()).collect()
     }
 
+    /// What is held on the controllers, for a game with a canvas: they send no events.
+    fn read_pads(&self) {
+        if !G::CANVAS {
+            return;
+        }
+        let Ok(pads) = window().navigator().get_gamepads() else { return };
+        self.hands.borrow_mut().pads = pads
+            .iter()
+            .filter_map(|pad| pad.dyn_into::<web_sys::Gamepad>().ok())
+            .map(|pad| {
+                let buttons = pad.buttons();
+                (0..buttons.length())
+                    .filter(|&i| buttons.get(i).unchecked_into::<web_sys::GamepadButton>().pressed())
+                    .collect()
+            })
+            .collect();
+    }
+
     fn next_frame(self: &Rc<Self>) {
         if self.frame.borrow().is_none() {
             let stage = self.clone();
@@ -232,7 +328,12 @@ impl<G: Game> Stage<G> {
                     stage.running.set(false);
                     return;
                 }
-                let mut cx = cx(stage.hands.borrow().clone());
+                stage.read_pads();
+                let mut cx = stage.cx();
+                {
+                    let turned = &mut stage.hands.borrow_mut().turned;
+                    (turned.x, turned.y) = (0.0, 0.0);
+                }
                 stage.game.borrow_mut().frame(&mut cx);
                 stage.carry(cx);
                 stage.show();
@@ -309,8 +410,64 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        self.mind_look();
         let stage = self.clone();
         on(&window(), "resize", move |_| stage.draw());
+    }
+
+    /// Turning a view: a press of the mouse on `data-look` locks it, and a finger turns it by being drawn along.
+    fn mind_look(self: &Rc<Self>) {
+        let drawn = Rc::new(Cell::new(None::<(i32, f64, f64)>));
+        let (stage, from) = (self.clone(), drawn.clone());
+        on(&self.root, "pointerdown", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let Some(on) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
+            if !on.has_attribute("data-look") {
+                return;
+            }
+            if finger.pointer_type() == "mouse" {
+                if document().pointer_lock_element().is_some() {
+                    stage.hands.borrow_mut().turned.down |= finger.button() == 0;
+                    return;
+                }
+                // Refused inside some frames: drawing it along still turns.
+                on.request_pointer_lock();
+            }
+            from.set(Some((finger.pointer_id(), f64::from(finger.client_x()), f64::from(finger.client_y()))));
+        });
+        let (stage, from) = (self.clone(), drawn.clone());
+        on(&window(), "pointermove", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let locked = document().pointer_lock_element().is_some();
+            let (x, y) = (f64::from(finger.client_x()), f64::from(finger.client_y()));
+            let way = match from.get() {
+                _ if locked && finger.pointer_type() == "mouse" => {
+                    (f64::from(finger.movement_x()), f64::from(finger.movement_y()))
+                }
+                Some((id, ..)) if id != finger.pointer_id() => return,
+                Some((id, was_x, was_y)) => {
+                    from.set(Some((id, x, y)));
+                    (x - was_x, y - was_y)
+                }
+                None => return,
+            };
+            let turned = &mut stage.hands.borrow_mut().turned;
+            (turned.x, turned.y) = (turned.x + way.0, turned.y + way.1);
+            turned.finger = finger.pointer_type() != "mouse";
+        });
+        for kind in ["pointerup", "pointercancel"] {
+            let (stage, from) = (self.clone(), drawn.clone());
+            on(&window(), kind, move |event| {
+                let id = event.unchecked_ref::<PointerEvent>().pointer_id();
+                from.set(from.get().filter(|held| held.0 != id));
+                stage.hands.borrow_mut().turned.down = false;
+            });
+        }
+        let stage = self.clone();
+        on(&document(), "pointerlockchange", move |_| {
+            let turned = &mut stage.hands.borrow_mut().turned;
+            *turned = Turned { locked: document().pointer_lock_element().is_some(), ..Turned::default() };
+        });
     }
 
     fn listen(self: &Rc<Self>) {
@@ -326,18 +483,86 @@ impl<G: Game> Stage<G> {
                 if attribute == "data-down" && stage.waits_for_up().is_none() {
                     stage.held.set(event.dyn_ref().map(PointerEvent::pointer_id));
                 }
-                stage.send(msg);
+                stage.send_at(msg, Some(event.time_stamp()));
             });
         }
+        let stage = self.clone();
+        on(&self.root, "pointerdown", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+            let held = from.and_then(|el| el.closest("[data-touch]").ok()?);
+            let Some(on) = held.as_ref().and_then(|el| el.get_attribute("data-touch")) else { return };
+            stage.touches.borrow_mut().push((finger.pointer_id(), on.clone()));
+            if let Some(el) = held {
+                let finger_at = Finger { on: on.clone(), id: finger.pointer_id(), at: from_middle(finger, &el) };
+                stage.hands.borrow_mut().fingers.push(finger_at);
+                stage.touched.borrow_mut().push((finger.pointer_id(), el));
+            }
+            let touch = Touch { on, id: finger.pointer_id(), up: false };
+            let msg = stage.game.borrow().touch(&touch);
+            if let Some(msg) = msg {
+                event.prevent_default();
+                stage.send_at(msg, Some(event.time_stamp()));
+            }
+        });
+        let stage = self.clone();
+        on(&window(), "pointermove", move |event| {
+            let finger: &PointerEvent = event.unchecked_ref();
+            let touched = stage.touched.borrow();
+            let Some((id, el)) = touched.iter().find(|(id, _)| *id == finger.pointer_id()) else { return };
+            let mut hands = stage.hands.borrow_mut();
+            if let Some(held) = hands.fingers.iter_mut().find(|held| held.id == *id) {
+                held.at = from_middle(finger, el);
+            }
+        });
+        for kind in ["pointerup", "pointercancel"] {
+            let stage = self.clone();
+            on(&window(), kind, move |event| {
+                let id = event.unchecked_ref::<PointerEvent>().pointer_id();
+                stage.hands.borrow_mut().fingers.retain(|finger| finger.id != id);
+                stage.touched.borrow_mut().retain(|touched| touched.0 != id);
+                let held = {
+                    let mut touches = stage.touches.borrow_mut();
+                    touches.iter().position(|(held, _)| *held == id).map(|i| touches.remove(i))
+                };
+                let Some((id, on)) = held else { return };
+                let msg = stage.game.borrow().touch(&Touch { on, id, up: true });
+                if let Some(msg) = msg {
+                    stage.send_at(msg, Some(event.time_stamp()));
+                }
+            });
+        }
+        let stage = self.clone();
+        on(&window(), "keyup", move |event| {
+            let key: &KeyboardEvent = event.unchecked_ref();
+            if event.target().is_some_and(|target| typed(&target).is_some()) {
+                return;
+            }
+            let dialog = stage.dialog.borrow().is_some();
+            let key = Key { key: key.key(), code: key.code(), repeat: false, dialog };
+            let msg = stage.game.borrow().key_up(&key);
+            if let Some(msg) = msg {
+                stage.send_at(msg, Some(event.time_stamp()));
+            }
+        });
         for kind in ["input", "change"] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
                 let Some(value) = event.target().and_then(|target| typed(&target)) else { return };
                 if let Some(msg) = stage.message(&event, &["data-", kind].concat(), Some(&value)) {
                     stage.send(msg);
+                    rewritten(&event);
                 }
             });
         }
+        // Enter in a field, or its form's button: the page is not sent anywhere.
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            event.prevent_default();
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                stage.send(msg);
+            }
+        });
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
@@ -406,8 +631,20 @@ impl<G: Game> Stage<G> {
         let msg = self.game.borrow().key(&key);
         if let Some(msg) = msg {
             event.prevent_default();
-            self.send(msg);
+            self.send_at(msg, Some(event.time_stamp()));
         }
+    }
+}
+
+/// A field with `data-controlled` shows what the game says, also where the game did not take what was typed: the markup
+/// is then the same as before, and nothing else would put it back.
+fn rewritten(event: &Event) {
+    let Some(field) = event.target().and_then(|target| target.dyn_into::<HtmlInputElement>().ok()) else { return };
+    if field.has_attribute("data-controlled")
+        && let Some(value) = field.get_attribute("value")
+        && field.value() != value
+    {
+        field.set_value(&value);
     }
 }
 
