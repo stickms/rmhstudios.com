@@ -3,6 +3,46 @@ import { ago, people, put } from "./rows";
 
 const id = ({ ids }: World, name: string) => `${ids.member}-f-${name}`;
 
+/** Three of the crowd follow the member again, with the notices and counts that began. */
+async function restoreFollowers(world: World) {
+  const { db, ids } = world;
+  const crowd = [1, 2, 4].map((i) => id(world, `c${i}`));
+  await put(
+    db,
+    "follow",
+    crowd.map((followerId, i) => ({
+      id: id(world, `e${[1, 2, 4][i]}`),
+      followerId,
+      followingId: ids.member,
+      createdAt: ago([0, 1, 2][i]!, "minute"),
+    })),
+  );
+  await db.query('delete from follow_event where "followingId" = $1', [
+    ids.member,
+  ]);
+  await put(
+    db,
+    "notification",
+    crowd.map((actorId, i) => ({
+      id: id(world, `n${i}`),
+      userId: ids.member,
+      actorId,
+      type: "FOLLOW",
+      entityType: "user",
+      entityId: actorId,
+      read: i === 2,
+      createdAt: ago(1, "hour"),
+    })),
+  );
+  await db.query(
+    'update "user" set "followerCount" = 48, "followingCount" = 35 where id = $1',
+    [ids.member],
+  );
+  await db.query('update "user" set "followingCount" = 1 where id = any($1)', [
+    crowd,
+  ]);
+}
+
 /** Beside whom the posts have follow each other: forty who follow `member`, and some whom `member` follows. */
 export const follows: Domain = {
   name: "follows",
@@ -154,6 +194,50 @@ export const follows: Domain = {
           "/api/follows?cursor=%7B%22k%22%3A1%2C%22id%22%3A%22x%22%7D",
           "/api/follows?cursor=%7B%22k%22%3A%22x%22%2C%22id%22%3A%22x%22%7D",
           `/api/follows?cursor=${"x".repeat(401)}`,
+        ];
+      },
+    },
+    {
+      endpoint: "POST /api/follows/remove",
+      paths: ["/api/follows/remove"],
+      bodies: (world) => [
+        {
+          followerIds: [
+            id(world, "c1"),
+            ` ${id(world, "c2")} `,
+            id(world, "c1"),
+          ],
+        },
+        { followerIds: [id(world, "c4"), "nobody", world.ids.member, "  "] },
+        { followerIds: [] },
+        { followerIds: [""] },
+        { followerIds: Array.from({ length: 201 }, (_, i) => `n${i}`) },
+        {},
+      ],
+      together: true,
+      before: restoreFollowers,
+      rows: (world) => {
+        const who = [
+          world.ids.member,
+          ...[1, 2, 4].map((i) => id(world, `c${i}`)),
+        ];
+        return [
+          {
+            text: 'select "followerId", "followingId" from follow where "followingId" = $1 order by 1',
+            values: [world.ids.member],
+          },
+          {
+            text: 'select id, "followerCount", "followingCount" from "user" where id = any($1) order by 1',
+            values: [who],
+          },
+          {
+            text: 'select "followerId", "followingId", kind from follow_event where "followingId" = $1 order by 1, id',
+            values: [world.ids.member],
+          },
+          {
+            text: "select id, read from notification where \"userId\" = $1 and type = 'FOLLOW' order by 1",
+            values: [world.ids.member],
+          },
         ];
       },
     },

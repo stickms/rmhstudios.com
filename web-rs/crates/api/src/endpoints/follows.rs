@@ -1,4 +1,5 @@
-//! The follow manager: whom a member follows and who follows them (`lib/social/follow-manager.server.ts`).
+//! The follow manager: whom a member follows and who follows them (`lib/social/follow-manager.server.ts`). Following and
+//! unfollowing queue jobs, so they are Node's. Removing a follower queues none.
 
 use http::Method;
 use serde::Serialize;
@@ -8,12 +9,16 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
 use crate::fuzzy::escape_like;
 use crate::js::{self, At, DAY, Json as Any};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
 use crate::people;
 use crate::reply::Json;
+use crate::valid::{self, object};
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![endpoint(Method::GET, "/api/follows", follows).limit(READ)]
+    vec![
+        endpoint(Method::GET, "/api/follows", follows).limit(READ),
+        endpoint(Method::POST, "/api/follows/remove", remove_followers).limit(WRITE),
+    ]
 }
 
 const PAGE_SIZE: usize = 30;
@@ -186,4 +191,84 @@ async fn follows(ctx: Ctx, asked: Asked) -> Result<Json<Page>, Fail> {
             None => Counts::default(),
         },
     }))
+}
+
+const MOST_AT_ONCE: usize = 200;
+
+struct Followers(Vec<String>);
+
+impl Input for Followers {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let read = valid::array(1..=MOST_AT_ONCE, valid::text(1..=64));
+        let ids = object(given.body)?.must("followerIds", read)?;
+        Ok(Followers(ids.into_iter().map(str::to_owned).collect()))
+    }
+}
+
+#[derive(Serialize)]
+struct Removed {
+    done: usize,
+    skipped: usize,
+}
+
+/// `bulkRemoveFollowers`. Ids that do not follow the member are skipped and counted.
+async fn remove_followers(ctx: Ctx, Followers(ids): Followers) -> Result<Json<Removed>, Fail> {
+    let me = &ctx.me()?.id;
+    // `cleanIds`.
+    let mut seen = std::collections::HashSet::new();
+    let wanted: Vec<String> =
+        ids.iter().map(|id| js::trim(id).to_owned()).filter(|id| !id.is_empty() && seen.insert(id.clone())).collect();
+    let sql = r#"select "followerId" from follow where "followingId" = $1 and "followerId" = any($2)"#;
+    let args: [&dyn Arg; 2] = [me, &wanted];
+    let current = ctx.db.all("follow.followersAmong", sql, &args).await?;
+    let current = current.iter().map(|row| Ok(row.try_get(0)?)).collect::<Result<Vec<String>, Fail>>()?;
+    let mut done = 0;
+    for follower in wanted.iter().filter(|follower| current.contains(follower)) {
+        if follower != me && remove_follower(&ctx, me, follower).await? {
+            done += 1;
+        }
+    }
+    Ok(Json(Removed { done, skipped: wanted.len() - done }))
+}
+
+/// `removeFollower`: their follow of the member goes, and nothing else. They are not blocked and not told.
+async fn remove_follower(ctx: &Ctx, me: &str, follower: &str) -> Result<bool, Fail> {
+    let tx = ctx.db.begin().await?;
+    let pair: [&dyn Arg; 2] = [&follower, &me];
+    let sql = r#"delete from follow where "followerId" = $1 and "followingId" = $2 returning id"#;
+    if tx.all("follow.remove", sql, &pair).await?.is_empty() {
+        return Ok(false);
+    }
+    let now = At::now();
+    let sql = r#"update "user" set "followerCount" = "followerCount" - 1, "updatedAt" = $2
+        where id = $1 and "followerCount" > 0"#;
+    tx.all("user.lostFollower", sql, &[&me, &now]).await?;
+    let sql = r#"update "user" set "followingCount" = "followingCount" - 1, "updatedAt" = $2
+        where id = $1 and "followingCount" > 0"#;
+    tx.all("user.lostFollowing", sql, &[&follower, &now]).await?;
+    let sql = r#"insert into follow_event ("followerId", "followingId", kind) values ($1, $2, 'removed')"#;
+    tx.all("followEvent.removed", sql, &pair).await?;
+    tx.commit().await?;
+    ctx.cache.drop_key(&format!("following-ids:{follower}")).await;
+    ctx.cache.drop_key(&format!("leaderboard:friends:{follower}")).await;
+    ctx.cache.drop_tag(&format!("audience:{me}")).await;
+    forget_notice(ctx, me, follower).await;
+    Ok(true)
+}
+
+/// `removeNotification` of the "followed you" one. As in Node, a failure is logged and undoes nothing. The unread
+/// counter is dropped and not counted down: it is then counted again from the rows.
+async fn forget_notice(ctx: &Ctx, me: &str, follower: &str) {
+    let sql = r#"delete from notification where "userId" = $1 and "actorId" = $2 and type = 'FOLLOW'
+        and "entityType" = 'user' and "entityId" = $2 and not read returning id"#;
+    match ctx.db.all("notification.unfollowed", sql, &[&me, &follower]).await {
+        Ok(gone) if !gone.is_empty() => {
+            if let Some(redis) = &ctx.redis {
+                redis.delete(&format!("notif:unread:{me}")).await;
+            }
+        }
+        Ok(_) => {}
+        Err(error) => eprintln!("[api] the notice that {follower} followed {me}: {error:?}"),
+    }
 }

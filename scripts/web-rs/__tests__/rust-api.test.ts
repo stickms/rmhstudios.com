@@ -13,6 +13,9 @@ import {
 } from "@/lib/communities/modlog";
 import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
+import { AWARD_ENTITY_TYPES } from "@/lib/awards/catalog";
+import { ADVENT_COINS, ADVENT_DOORS } from "@/lib/gifting/advent";
+import { HANDICAP_HOOKS, HANDICAP_PARAM } from "@/lib/ranked/handicap";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
@@ -81,6 +84,22 @@ describe("the API in Rust", () => {
         MEMBER_FEATURES.map((feature) => [feature.id, feature.minTier]),
       ),
     );
+  });
+
+  it("takes the same awards, doors and head starts", () => {
+    expect(list("endpoints/awards.rs", "AWARD_ENTITY_TYPES")).toEqual([
+      ...AWARD_ENTITY_TYPES,
+    ]);
+    expect(rust("endpoints/gifting.rs")).toContain(
+      `const ADVENT_DOORS: i64 = ${ADVENT_DOORS};\nconst ADVENT_COINS: i64 = ${ADVENT_COINS};`,
+    );
+    const hooks = Object.entries(HANDICAP_HOOKS).map(
+      ([game, { href }]) => `("${game}", "${href}")`,
+    );
+    expect(rust("endpoints/friendly.rs")).toContain(
+      `[(&str, &str); ${hooks.length}] = [${hooks.join(", ")}];`,
+    );
+    expect(rust("endpoints/friendly.rs")).toContain(`?${HANDICAP_PARAM}=`);
   });
 
   it("counts requests in the same buckets, by the same script", () => {

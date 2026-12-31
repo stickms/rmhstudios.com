@@ -2,7 +2,9 @@
 
 use crate::endpoint::Endpoint;
 
+mod awards;
 mod builds;
+mod circle;
 mod communities;
 mod communities_join;
 mod communities_members;
@@ -13,6 +15,8 @@ mod creator;
 mod discovery;
 mod explore;
 mod follows;
+mod friendly;
+mod gifting;
 mod groups;
 mod history;
 mod home;
@@ -38,7 +42,9 @@ mod waiting;
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
     [
+        awards::endpoints(),
         builds::endpoints(),
+        circle::endpoints(),
         communities::endpoints(),
         communities_join::endpoints(),
         communities_members::endpoints(),
@@ -48,6 +54,8 @@ pub fn all() -> Vec<Endpoint> {
         discovery::endpoints(),
         explore::endpoints(),
         follows::endpoints(),
+        friendly::endpoints(),
+        gifting::endpoints(),
         groups::endpoints(),
         history::endpoints(),
         home::endpoints(),
