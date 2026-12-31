@@ -14,6 +14,7 @@ pub mod entitle;
 pub mod explore_map;
 pub mod fail;
 pub mod fuzzy;
+pub mod guard;
 pub mod id;
 pub mod idempotency;
 pub mod js;
@@ -28,6 +29,7 @@ pub mod reply;
 pub mod session;
 pub mod valid;
 pub mod visible;
+pub mod zod;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};

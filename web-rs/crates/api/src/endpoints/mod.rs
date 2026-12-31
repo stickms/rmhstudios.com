@@ -10,6 +10,10 @@ mod communities_join;
 mod communities_members;
 mod communities_mod;
 mod community_guard;
+mod census;
+mod challenge;
+mod communities;
+mod community_pages;
 mod creations;
 mod creator;
 mod discovery;
@@ -50,6 +54,10 @@ pub fn all() -> Vec<Endpoint> {
         communities_join::endpoints(),
         communities_members::endpoints(),
         communities_mod::endpoints(),
+        census::endpoints(),
+        challenge::endpoints(),
+        communities::endpoints(),
+        community_pages::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
