@@ -89,7 +89,7 @@ async function signIn(who) {
  *  and models among them, are there only after a sync. Firefox also calls it an error that a page it hides makes no
  *  transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
 const OUTSIDE =
-  /\/api\/rum|\/api\/tf2-hud\/base\/manifest\.json|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/vendor\/demucs\/|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850|\/api\/tf2-loadout\/(icons|models)\//;
+  /\/api\/rum|\/api\/tf2-hud\/base\/manifest\.json|\/socket\.io\/|status-ws|\/rmh(box|tube)-ws\/|\/api\/status|ERR_NAME_NOT_RESOLVED|\/vendor\/demucs\/|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850|\/api\/tf2-loadout\/(icons|models)\//;
 
 async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });

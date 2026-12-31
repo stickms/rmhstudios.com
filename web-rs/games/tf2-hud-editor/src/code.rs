@@ -515,6 +515,7 @@ impl Code {
             "typed" => {
                 if let Some(text) = crate::io::take(TYPED).and_then(|text| String::from_utf8(text).ok()) {
                     self.update(Msg::Typed(text), core, cx);
+                    self.heard("at", data, core, cx);
                 }
             }
             "find" => self.update(Msg::Find, core, cx),

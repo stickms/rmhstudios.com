@@ -14,7 +14,10 @@ fn plain(value: Value) -> Value {
     match value {
         Value::Number(n) => match n.as_f64() {
             Some(f) if f.fract() == 0.0 && f.abs() < 9e15 => Value::from(f as i64),
-            Some(f) if f.abs() < 1e-4 => Value::from(vec!["tiny".into(), plain((f * 2f64.powi(80)).into())]),
+            Some(f) if f.abs() < 1e-4 => {
+                let bits = f.to_bits();
+                Value::from(vec!["tiny".into(), Value::from(bits >> 32), Value::from(bits as u32)])
+            }
             _ => Value::Number(n),
         },
         Value::Array(all) => all.into_iter().map(plain).collect(),

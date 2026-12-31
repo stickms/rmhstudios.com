@@ -12,6 +12,7 @@ use source_sim::Vec3;
 use source_sim::constants::TICK_INTERVAL;
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::testworld::{BoxWorld, box_brush, room_brushes};
+use source_sim::game::weapons::Kind;
 use source_sim::game::world::{Map, World, WorldOptions};
 use source_sim::net::snapshot::NetValue;
 use source_sim::types::UserCmd;
@@ -67,7 +68,38 @@ impl Client {
     fn player(&self) -> Value {
         use tf2_net::predict::Predicted;
         let (me, o) = (&self.me, self.me.player.origin());
-        json!([o.x, o.y, o.z, me.last_miss, me.worst_miss, me.last_correction, me.snaps, me.pending()])
+        let (world, id) = (&me.player.world, me.player.id());
+        let (p, v) = (world.tf_player(id).unwrap(), world.entity(id).unwrap().velocity);
+        let held = p.active_weapon().map(|w| {
+            let real = w.kind != Kind::Stub;
+            json!([
+                w.stats.defindex,
+                w.clip,
+                w.next_primary_attack,
+                w.next_secondary_attack,
+                w.time_weapon_idle,
+                w.reload_mode,
+                w.in_reload,
+                real.then_some(w.tf.crit_bucket),
+                real.then_some(w.tf.vm_activity_seq)
+            ])
+        });
+        let m = &p.mv;
+        let state = json!([
+            v.x,
+            v.y,
+            v.z,
+            m.flags,
+            m.duck_time,
+            m.max_speed,
+            p.active_slot,
+            p.last_slot,
+            p.ammo[1],
+            p.ammo[2],
+            p.cond.bits[0],
+            p.life_state
+        ]);
+        json!([o.x, o.y, o.z, me.last_miss, me.worst_miss, me.last_correction, me.snaps, me.pending(), state, held])
     }
 
     fn snap(&mut self, data: &[u8], now: f64) -> Value {

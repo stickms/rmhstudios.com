@@ -83,6 +83,10 @@ frame in a large scene belongs on a canvas.
 | Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                      |
 | Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`    |
 | Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                   |
+| Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types           |
+| A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                              |
+| What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                 |
+| Once it is shown     | `Game::shown(root)`: for what only the browser can measure                                                                     |
 | A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`            |
 | A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                         |
 | Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                             |

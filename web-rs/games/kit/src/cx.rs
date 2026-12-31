@@ -513,7 +513,7 @@ impl<M: 'static> Cx<M> {
         self.effects.push(Effect::Told(Told::Gzip(text, Box::new(then))));
     }
 
-    /// Plays the recording at `url` once, at `volume` from 0 to 1. A fast hand never cuts one off.
+    /// Plays the recording at `url`, or at a path of `public/`, once, at `volume` from 0 to 1. A fast hand never cuts one off.
     pub fn sample(&mut self, url: &str, volume: f64) {
         #[cfg(target_arch = "wasm32")]
         {
@@ -524,7 +524,7 @@ impl<M: 'static> Cx<M> {
         self.effects.push(Effect::Told(Told::Sample(url.into(), volume)));
     }
 
-    /// Plays the recordings at `urls` one after the other, over and over, at `volume` from 0 to 1. At 0 they pause, and
+    /// Plays the recordings at `urls`, or at paths of `public/`, one after the other, over and over, at `volume` from 0 to 1. At 0 they pause, and
     /// go on from there. A browser holds them back until the reader has pressed something: say it again after a press.
     pub fn tracks(&mut self, urls: &[String], volume: f64) {
         #[cfg(target_arch = "wasm32")]

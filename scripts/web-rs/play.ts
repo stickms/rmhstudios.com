@@ -68,6 +68,8 @@ interface PageFile {
   /** The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. */
   pages?: (Head & {
     path: string;
+    /** It stands outside the listed route's `layout`. */
+    alone?: boolean;
     /** Left to React, though a `$` address after it would take it. */
     react?: boolean;
     /** Whether this address alone is for members, when it differs from the game's. */
@@ -149,14 +151,18 @@ async function tailwind(file: string): Promise<string> {
     shouldRewriteUrls: true,
     onDependency: () => {},
   });
-  return compiler.build(new Scanner({ sources: compiler.sources }).scan());
+  // `app/globals.css` keeps the site's own sheets out of the games' folder, and a game that imports it is in there.
+  const sources = (compiler.sources as { pattern: string; negated: boolean }[]).filter(
+    (source) => !(source.negated && source.pattern.endsWith('web-rs/games')),
+  );
+  return compiler.build(new Scanner({ sources }).scan());
 }
 
 /** The game's sheet after the kit's, small, with the files it names beside it. */
 export async function sheet(id: string, files: Map<string, Buffer>): Promise<string> {
   const own = join(GAMES, id, 'game.css');
   const text = readFileSync(own, 'utf8');
-  const css = /@import ['"]tailwindcss/.test(text) ? await tailwind(own) : text;
+  const css = /@import ['"](?:tailwindcss|[./]*app\/globals\.css)/.test(text) ? await tailwind(own) : text;
   const built = await build({
     stdin: {
       // In a layer: a game's own rules, and Tailwind's utilities, go before the kit's whatever their selectors.
@@ -172,7 +178,7 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     legalComments: 'none',
     assetNames: '[name]-[hash]',
     publicPath: FILES,
-    external: ['/images/*', '/tf2-hud/*'],
+    external: ['/images/*', '/textures/*', '/fonts/*', '/tf2-hud/*'],
     loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
     plugins: [
       {
@@ -319,9 +325,9 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
   const main =
     pageHead(own, feature.basePath) ??
     (feature.kind === 'app' ? appRouteHead(own.listed ?? id) : gameRouteHead(own.listed ?? id));
-  const headOf = (page: Head & { path: string }) => {
+  const headOf = (page: Head & { path: string; alone?: boolean }) => {
     const said = pageHead(page, page.path);
-    return renderHead(said ? [root, ...(own.layout ? [main] : []), said] : [root, main]) + assets;
+    return renderHead(said ? [root, ...(own.layout && !page.alone ? [main] : []), said] : [root, main]) + assets;
   };
   return {
     id,

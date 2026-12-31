@@ -654,9 +654,9 @@ COPY web-rs/crates ./crates
 COPY web-rs/games ./games
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
-RUN cargo build --release --locked -p site-server -p site-crossing \
+RUN cargo build --release --locked -p site-server -p site-crossing -p rmhbox-server \
     && mkdir -p /layers/web-rs/app/web-rs \
-    && cp target/release/rmh-web target/release/rmh-crossing /layers/web-rs/app/web-rs/ \
+    && cp target/release/rmh-web target/release/rmh-crossing target/release/rmh-box /layers/web-rs/app/web-rs/ \
     && chown -R 1001:1001 /layers/web-rs/app \
     && find /layers/web-rs -exec touch -h -d @0 {} +
 
@@ -835,7 +835,7 @@ COPY --link --from=vibe-builder /layers/vibe/ /
 # ─── Custom server bundles (from env-agnostic stage) ────────────────────
 COPY --link --from=server-builder /layers/dist/ /
 
-# ─── The Rust web server, and rmh-crossing (the `crossing` service in docker-compose.yml) ───
+# ─── The Rust web server, rmh-crossing (the `crossing` service in docker-compose.yml) and rmh-box (`rmhbox`) ───
 COPY --link --from=rust-builder /layers/web-rs/ /
 COPY --link --from=rust-client /layers/web-rs-client/ /
 

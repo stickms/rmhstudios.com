@@ -77,6 +77,9 @@ pub trait Game: Sized + 'static {
     fn sharpness(&self) -> f64 {
         2.0
     }
+    /// After the page shows the view: for what only the browser can measure.
+    #[cfg(target_arch = "wasm32")]
+    fn shown(&mut self, _root: &browser::web_sys::Element) {}
     /// The beat of [`Cx::metronome`]. The view is not drawn after it, so a game that beats also [`Game::moving`]s.
     fn beat(&mut self, _cx: &mut Cx<Self::Msg>) {}
     /// The reader went back or forward between the game's own pages ([`Cx::push`]).

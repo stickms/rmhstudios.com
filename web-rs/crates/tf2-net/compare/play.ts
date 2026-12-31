@@ -65,7 +65,11 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
 
   const player = () => {
     const o = me.origin;
-    return [o.x, o.y, o.z, me.lastMisprediction, me.maxMisprediction, me.lastCorrection, me.snaps, me.pending];
+    const p = me.player;
+    const w = p.activeWeapon() as unknown as Record<string, number | boolean> | null;
+    const held = w && [w.defindex, w.clip, w.nextPrimaryAttack, w.nextSecondaryAttack, w.timeWeaponIdle, w.reloadMode, w.inReload, w.critBucket ?? null, w.vmActivitySeq ?? null];
+    const state = [p.move.velocity.x, p.move.velocity.y, p.move.velocity.z, p.move.flags, p.move.duckTime, p.move.maxSpeed, p.activeSlot, p.lastSlot, p.ammo[1], p.ammo[2], p.cond.bits[0], p.lifeState];
+    return [o.x, o.y, o.z, me.lastMisprediction, me.maxMisprediction, me.lastCorrection, me.snaps, me.pending, state, held];
   };
   const snap = (data: Uint8Array, now: number): Json => {
     const taken = client.onSnapshot(data);
@@ -155,7 +159,8 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
         };
       }
       const { yaw, pitch, forward, side, buttons } = made;
-      const weapon = number % 20 === 1 ? made.weapon : 0;
+      // The Spy's sapper is a building's weapon, and those are not in Rust yet.
+      const weapon = number % 20 === 1 && !(cls === 'spy' && made.weapon === 2) ? made.weapon : 0;
       const turned = yaw + (number % 20) * 1.5;
       act(['cmd', turned, pitch, forward, side, buttons, weapon], () => {
         const cmd = sender.createCommand(client.ackTick + 7, (c) => {

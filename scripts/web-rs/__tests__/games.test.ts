@@ -15,6 +15,16 @@ const read = (...path: string[]) => readFileSync(join(...path), 'utf8');
 const tables = import.meta.glob<Record<string, unknown>>('/web-rs/games/*/tables.ts', { import: 'default' });
 const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', { import: 'trace' });
 const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', { import: 'default' });
+/** A game that is not under `features/` says what a manifest would say in a `pages.ts` of its own. */
+const own = import.meta.glob<{ path: string; namespaces: string[] }>('/web-rs/games/*/pages.ts', { import: 'default' });
+const manifest = async (id: string) => {
+  const feature = features[`/features/${id}/feature.ts`];
+  if (feature) {
+    const { basePath, namespaces } = await feature();
+    return { path: basePath, namespaces };
+  }
+  return own[`/web-rs/games/${id}/pages.ts`]!();
+};
 
 const games = readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
 

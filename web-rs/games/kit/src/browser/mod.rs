@@ -320,6 +320,7 @@ impl<G: Game> Stage<G> {
         self.html.replace(html);
         self.mind(dialog);
         self.wake.set(playing);
+        self.game.borrow_mut().shown(&self.root);
         self.draw();
         if moving && !self.running.replace(true) {
             self.next_frame();
@@ -420,7 +421,7 @@ impl<G: Game> Stage<G> {
         let stage = self.clone();
         on(&window(), "keydown", move |event| {
             let key: &KeyboardEvent = event.unchecked_ref();
-            let field = event.target().is_some_and(|target| typed(&target).is_some());
+            let field = event.target().is_some_and(|target| is_field(&target));
             if field || key.meta_key() || key.ctrl_key() || key.alt_key() || stage.dialog.borrow().is_some() {
                 return;
             }
@@ -593,7 +594,7 @@ impl<G: Game> Stage<G> {
         let stage = self.clone();
         on(&window(), "keyup", move |event| {
             let key: &KeyboardEvent = event.unchecked_ref();
-            if event.target().is_some_and(|target| typed(&target).is_some()) {
+            if event.target().is_some_and(|target| is_field(&target)) {
                 return;
             }
             let dialog = stage.dialog.borrow().is_some();
@@ -606,8 +607,14 @@ impl<G: Game> Stage<G> {
         for kind in ["input", "change"] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
-                let Some(value) = event.target().and_then(|target| typed(&target)) else { return };
-                if let Some(msg) = stage.message(&event, &["data-", kind].concat(), Some(&value)) {
+                let attribute = ["data-", kind].concat();
+                // A field that the game's own device reads may hold a whole file.
+                let from = event.target().filter(|target| {
+                    let from = target.dyn_ref::<Element>();
+                    from.is_some_and(|el| el.closest(&["[", &attribute, "]"].concat()).is_ok_and(|on| on.is_some()))
+                });
+                let Some(value) = from.and_then(|target| typed(&target)) else { return };
+                if let Some(msg) = stage.message(&event, &attribute, Some(&value)) {
                     stage.send(msg);
                     rewritten(&event);
                 }
@@ -621,6 +628,15 @@ impl<G: Game> Stage<G> {
                 stage.send(msg);
             }
         });
+        // A field whose text has to be typed: nothing is put into it or taken out.
+        for kind in ["paste", "copy", "cut"] {
+            on(&self.root, kind, |event| {
+                let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+                if target.is_some_and(|el| el.has_attribute("data-nopaste")) {
+                    event.prevent_default();
+                }
+            });
+        }
         // A picture that does not load shows what `data-fallback` names. The news of it does not rise, so it is heard
         // on its way down.
         let swap = Closure::<dyn FnMut(Event)>::new(|event: Event| {
@@ -672,7 +688,39 @@ impl<G: Game> Stage<G> {
         on(&window(), "pagehide", move |_| gone());
     }
 
+    /// A key that `data-keys` around the pressed place names (`Enter Alt+ArrowUp`, or `*` for any that types): `data-onkey`
+    /// is sent, with the key's name for `"$value"`. Says whether it was one.
+    fn asked_for(self: &Rc<Self>, event: &KeyboardEvent) -> bool {
+        if event.default_prevented() || event.meta_key() || event.is_composing() {
+            return false;
+        }
+        let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+        let Some(el) = target.and_then(|el| el.closest("[data-keys]").ok()?) else { return false };
+        let mut key = event.key();
+        // It begins a new line.
+        if key == "Enter" && event.shift_key() {
+            return false;
+        }
+        let types = key.chars().count() == 1 && key != " ";
+        for (held, name) in [(event.ctrl_key(), "Ctrl+"), (event.alt_key(), "Alt+")] {
+            if held {
+                key.insert_str(0, name);
+            }
+        }
+        let asked = el.get_attribute("data-keys").unwrap_or_default();
+        if !asked.split(' ').any(|one| one == key || one == "*" && types) {
+            return false;
+        }
+        let Some(msg) = self.message(event, "data-onkey", Some(&key)) else { return false };
+        event.prevent_default();
+        self.send(msg);
+        true
+    }
+
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
+        if self.asked_for(event) {
+            return;
+        }
         // Held back above only so as not to scroll, it is still the game's to hear.
         let handled = event.default_prevented() && !self.held_back.replace(false);
         if handled || event.meta_key() || event.ctrl_key() || event.alt_key() {
@@ -704,7 +752,9 @@ impl<G: Game> Stage<G> {
             return;
         }
         let ticks = target.as_ref().is_some_and(|el| el.matches("[type=checkbox],[type=radio]").unwrap_or(false));
-        let writing = !ticks && target.as_ref().is_some_and(|el| typed(el).is_some());
+        // A field that only listens for keys (`data-typing`) hands every one to the game.
+        let listens = target.as_ref().is_some_and(|el| el.has_attribute("data-typing"));
+        let writing = !ticks && !listens && target.as_ref().is_some_and(|el| is_field(el));
         if writing && key != "Escape" {
             return;
         }
@@ -774,6 +824,12 @@ fn elsewhere(press: &MouseEvent) -> bool {
 fn on_control(event: &Event) -> bool {
     let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
     target.is_some_and(|el| el.closest("button,a[href],input").ok().flatten().is_some())
+}
+
+fn is_field(target: &JsValue) -> bool {
+    target.has_type::<HtmlInputElement>()
+        || target.has_type::<HtmlTextAreaElement>()
+        || target.has_type::<HtmlSelectElement>()
 }
 
 /// What a field holds. None for what is no field.
