@@ -5,6 +5,7 @@ use crate::endpoint::Endpoint;
 mod awards;
 mod builds;
 mod circle;
+mod canvas;
 mod communities;
 mod communities_join;
 mod communities_members;
@@ -48,6 +49,7 @@ mod themes;
 mod timeline;
 mod viewer;
 mod waiting;
+mod webrings;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
@@ -55,6 +57,7 @@ pub fn all() -> Vec<Endpoint> {
         awards::endpoints(),
         builds::endpoints(),
         circle::endpoints(),
+        canvas::endpoints(),
         communities::endpoints(),
         communities_join::endpoints(),
         communities_members::endpoints(),
@@ -97,6 +100,7 @@ pub fn all() -> Vec<Endpoint> {
         timeline::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
+        webrings::endpoints(),
     ]
     .into_iter()
     .flatten()

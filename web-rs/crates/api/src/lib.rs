@@ -23,6 +23,7 @@ pub mod metrics;
 pub mod paths;
 pub mod people;
 pub mod posts;
+pub mod profile_modules;
 pub mod ranking;
 pub mod redis;
 pub mod reply;

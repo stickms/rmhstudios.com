@@ -42,6 +42,11 @@ export interface Case {
   nodes?: (world: World) => string[];
   /** Changes what a kept answer was made of, without telling either server. Both must then say the same of it. */
   meanwhile?: (world: World) => Promise<void>;
+  /**
+   * For a write where one of two at the same moment must lose (a vote, a place): each path and body is also sent twice at
+   * once by a member, and the two answers, in either order, and the rows after both must be as Node's.
+   */
+  atOnce?: true;
   /** Only these readers, for an endpoint that is slow to ask or where others say nothing new. */
   readers?: ReaderName[];
   /** Fields of the answer that differ between two calls to one server, such as a clock. Say why beside it. */

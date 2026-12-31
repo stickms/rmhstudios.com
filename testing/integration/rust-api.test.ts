@@ -587,6 +587,40 @@ describe.skipIf(!has)("the API in Rust", () => {
         });
       }
 
+      it.runIf(one.atOnce)(
+        "lets one of two at the same moment through",
+        async () => {
+          for (const path of pathsOf(one))
+            for (const body of bodiesOf(one)) {
+              const results = [];
+              for (const base of [NODE_URL, BASE_URL]) {
+                await one.before?.(world);
+                const ask = {
+                  method: methodOf(one),
+                  path,
+                  cookie: cookies.other,
+                  body,
+                };
+                const both = await Promise.all([
+                  send(base, ask),
+                  send(base, ask),
+                ]);
+                expect(
+                  both.map((sent) => sent.isRust),
+                  base,
+                ).toEqual([base === BASE_URL, base === BASE_URL]);
+                results.push({
+                  answers: both
+                    .map((sent) => JSON.stringify(seen(sent, one)))
+                    .sort(),
+                  rows: await rowsOf(one),
+                });
+              }
+              expect(results[1], `${path} ${body ?? ""}`).toEqual(results[0]);
+            }
+        },
+      );
+
       it("counts a client once for both servers", async () => {
         const ask = {
           method: methodOf(one),
