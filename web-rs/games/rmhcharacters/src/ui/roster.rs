@@ -201,7 +201,7 @@ fn read(app: &mut App, text: &str, cx: &mut Cx<Msg>) {
         app.schedule(turn, cx);
     }
     const DONE: &str = "Imported {{count}} character(s) from {{source}}.";
-    let said = tc().count("import.done", DONE, DONE, count as i64).replace("{{source}}", &result.source);
+    let said = tc().count("import.done", DONE, DONE, count as i64).replace("{{source}}", result.source);
     app.toast(false, said, cx);
     app.drafts.remove("paste");
     app.import = None;
