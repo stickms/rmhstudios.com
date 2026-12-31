@@ -47,6 +47,8 @@ const WEB_CONTAINERS_AT_PEAK = 2; // old + new during deploy/hotswap-web.sh
 const WEB_PGBOSS_PER_WORKER = 2; // lib/jobs/boss.server.ts producer pool
 /** The Rust web server beside the workers takes no more than this, nor more than one worker (web-rs/crates/api/src/db.rs). */
 const WEB_RS = 10;
+/** `rmh-jobs`, the queue's worker in Rust (docker-compose.yml sets its pool). It connects only when JOBS_RUST names a job. */
+const RUST_JOBS = 2;
 const STATUS_PROBE = 2;
 const SLACK = 2;
 /** The wiki's Apache workers, one connection each at most (deploy/mediawiki/Dockerfile,
@@ -57,7 +59,7 @@ const WIKI = 8;
  *  backups / admin sessions, and the wiki. (The Go supervisor's GO_DB_POOL_SIZE
  *  pool went with it: the Discord bot it ran now uses the jobs worker's
  *  pool, D3.) */
-const FIXED = 8 + 6 + (3 + 1) + STATUS_PROBE + SLACK + 10 + WIKI;
+const FIXED = 8 + 6 + (3 + 1) + STATUS_PROBE + RUST_JOBS + SLACK + 10 + WIKI;
 
 /**
  * @typedef {{ web: number, server: number, auth: number, jobs: number }} Pools

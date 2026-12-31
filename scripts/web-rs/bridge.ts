@@ -168,7 +168,62 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   for (const page of ['methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  brandRoutes(routes, out);
   return out;
+}
+
+/**
+ * The brand sites have a frame, sheets and faces of their own. Their routes link them from `head()`, which the manifest
+ * does not list, so they are read from the route files: the `?url` imports, in the order the links name them.
+ */
+const BRANDS = ['/rmh-capital', '/rmh-datacenter', '/rmh-pmc', '/deeplink', '/adaptive-intelligence'];
+/** The faces each brand route preloads, by route id (`Page::route`). */
+const routeFonts: Record<string, string[]> = {};
+
+function brandRoutes(routes: Record<string, { css?: string[]; children?: string[] }>, out: Record<string, string[]>) {
+  // By the source's path in the repository; Vite names some of them in full and some from the root.
+  const built = Object.fromEntries(
+    Object.entries(
+      JSON.parse(readFileSync(join(output, 'public/brand-assets.json'), 'utf8')) as Record<string, string>,
+    ).map(([source, url]) => [source.replace(`${process.cwd()}/`, ''), url]),
+  );
+  const linked = (id: string) => {
+    const file = [`app/routes${id}.tsx`, `app/routes${id}index.tsx`].find((name) => existsSync(name));
+    const sheets: string[] = [];
+    const fonts: string[] = [];
+    if (!file) return { sheets, fonts };
+    const source = readFileSync(file, 'utf8');
+    const imports = new Map([...source.matchAll(/^import (\w+) from '@\/([^']+)\?url';/gm)].map((m) => [m[1], m[2]]));
+    const url = (name: string) => {
+      const from = imports.get(name);
+      if (!from) return null;
+      const found = built[from];
+      if (!found) throw new Error(`${file} links ${from}, which the client build did not emit`);
+      return found;
+    };
+    for (const [, name] of source.matchAll(/rel: 'stylesheet', href: (\w+)/g)) {
+      const sheet = url(name!);
+      if (sheet && !sheets.includes(sheet)) sheets.push(sheet);
+    }
+    for (const [, name] of source.matchAll(/preloadFont\((\w+)\)/g)) {
+      const font = url(name!);
+      if (font) fonts.push(font);
+    }
+    return { sheets, fonts };
+  };
+  const visit = (id: string, above: { sheets: string[]; fonts: string[] }) => {
+    const own = linked(id);
+    const here = {
+      sheets: [...above.sheets, ...own.sheets, ...(routes[id]?.css ?? [])],
+      fonts: [...above.fonts, ...own.fonts],
+    };
+    out[id] = [...new Set(here.sheets)];
+    routeFonts[id] = [...new Set(here.fonts)];
+    for (const child of routes[id]?.children ?? []) visit(child, here);
+  };
+  const root = { sheets: [asset('app-tier', 'css')], fonts: [] };
+  for (const id of routes['__root__']?.children ?? [])
+    if (BRANDS.some((brand) => id === brand || id.startsWith(`${brand}/`))) visit(id, root);
 }
 
 /** The namespaces the Rust pages read, in every language with an address. A missing one is drawn in English. */
@@ -535,6 +590,7 @@ const bridge = {
   adaptiveFonts: ['inter-latin-wght-normal', 'dm-mono-latin-400-normal', 'dm-mono-latin-500-normal'].map((name) =>
     asset(name, 'woff2'),
   ),
+  routeFonts,
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],
@@ -642,6 +698,8 @@ const bridge = {
   tools: tools(),
   data: {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    // RMH Deeplink's pages, drawn by its React components.
+    ...(await (await import('./deeplink')).deeplinkData()),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.

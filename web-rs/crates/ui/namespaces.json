@@ -237,5 +237,10 @@
   "webhook-activity",
   "highlights",
   "c-library",
-  "deadlock"
+  "deadlock",
+  "c-deeplink",
+  "c-rmh-capital",
+  "c-rmh-datacenter",
+  "c-rmh-pmc",
+  "c-rmhtech"
 ]

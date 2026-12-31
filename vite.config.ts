@@ -111,6 +111,26 @@ export function tierSheetUrlsFromClient(): Plugin {
 }
 
 /**
+ * The brand sites' pages are drawn in Rust too (web-rs/), which links the stylesheets and preloads the faces that their
+ * React routes import with `?url`. `scripts/web-rs/bridge.ts` reads from this file which built file each source became.
+ */
+function brandAssetUrls(): Plugin {
+  return {
+    name: 'rmh:brand-asset-urls',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      if (this.environment.name !== 'client') return;
+      const built: Record<string, string> = {};
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'asset' || !/\.(css|woff2)$/.test(file.fileName)) continue;
+        for (const source of file.originalFileNames) built[source] = `/${file.fileName}`;
+      }
+      this.emitFile({ type: 'asset', fileName: 'brand-assets.json', source: JSON.stringify(built) });
+    },
+  };
+}
+
+/**
  * `tailwindcss()`, applied to the client environment only in a build (see tierSheetUrlsFromClient). The dev server
  * keeps it everywhere: its SSR styles are collected through the server module graph.
  */
@@ -258,6 +278,7 @@ export default defineConfig({
   plugins: [
     stubServerFiles(),
     tierSheetUrlsFromClient(),
+    brandAssetUrls(),
     tailwindClientOnly(),
     tanstackStart({
       srcDirectory: 'app',

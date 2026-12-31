@@ -958,6 +958,8 @@ import { route as r_lib_rideshare_api_rideshare_rides_id_rate } from '@/lib/ride
 import { route as r_lib_rideshare_api_rideshare_rides_id_sync } from '@/lib/rideshare/api/rideshare.rides.$id.sync.server';
 import { route as r_lib_exchange_api_rmexchange_share_preview } from '@/lib/exchange/api/rmexchange.share.preview.server';
 import { route as r_lib_exchange_api_rmexchange_trade_id } from '@/lib/exchange/api/rmexchange.trade.$id.server';
+import { route as r_lib_rmh_pmc_api_rmh_pmc_posts } from '@/lib/rmh-pmc/api/rmh-pmc.posts.server';
+import { route as r_lib_rmh_pmc_api_rmh_pmc_posts_slug } from '@/lib/rmh-pmc/api/rmh-pmc.posts.$slug.server';
 import { route as r_lib_feed_api_rmharks } from '@/lib/feed/api/rmharks.server';
 import { route as r_lib_feed_api_rmharks_id } from '@/lib/feed/api/rmharks.$id.server';
 import { route as r_lib_feed_api_rmharks_id_alt_text } from '@/lib/feed/api/rmharks.$id.alt-text.server';
@@ -2412,6 +2414,8 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rideshare_api_rideshare_rides_id_sync, // /api/rideshare/rides/$id/sync
   r_lib_exchange_api_rmexchange_share_preview, // /api/rmexchange/share/preview
   r_lib_exchange_api_rmexchange_trade_id, // /api/rmexchange/trade/$id
+  r_lib_rmh_pmc_api_rmh_pmc_posts, // /api/rmh-pmc/posts
+  r_lib_rmh_pmc_api_rmh_pmc_posts_slug, // /api/rmh-pmc/posts/$slug
   r_lib_feed_api_rmharks, // /api/rmharks
   r_lib_feed_api_rmharks_id, // /api/rmharks/$id
   r_lib_feed_api_rmharks_id_alt_text, // /api/rmharks/$id/alt-text
