@@ -52,7 +52,7 @@ pub enum Headshot {
     Any,
 }
 
-fn segment_hits_box(start: Vec3, d: Vec3, mins: Vec3, maxs: Vec3, max_t: f64) -> bool {
+pub fn segment_hits_box(start: Vec3, d: Vec3, mins: Vec3, maxs: Vec3, max_t: f64) -> bool {
     let (mut t0, mut t1) = (0.0, max_t);
     for a in 0..3 {
         let (s, d, lo, hi) = (start.get(a), d.get(a), mins.get(a), maxs.get(a));

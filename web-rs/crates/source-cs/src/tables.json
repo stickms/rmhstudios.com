@@ -1,0 +1,683 @@
+{
+ "reloadTimes": {
+  "glock": 2.27,
+  "hkp2000": 2.17,
+  "usp_silencer": 2.17,
+  "p250": 2.17,
+  "elite": 3.77,
+  "fiveseven": 2.17,
+  "tec9": 2.5,
+  "cz75a": 2.7,
+  "deagle": 2.2,
+  "revolver": 2.3,
+  "mac10": 2.6,
+  "mp9": 2.13,
+  "mp7": 3.13,
+  "mp5sd": 2.6,
+  "ump45": 3.5,
+  "p90": 3.37,
+  "bizon": 2.43,
+  "famas": 3.3,
+  "galilar": 3,
+  "ak47": 2.43,
+  "m4a1": 3.07,
+  "m4a1_silencer": 3.07,
+  "aug": 3.8,
+  "sg556": 2.83,
+  "ssg08": 3.7,
+  "awp": 3.67,
+  "scar20": 3.1,
+  "g3sg1": 4.7,
+  "mag7": 2.5,
+  "m249": 5.7,
+  "negev": 5.7
+ },
+ "singlyReloading": [
+  "nova",
+  "xm1014",
+  "sawedoff"
+ ],
+ "grenadeKinds": [
+  "hegrenade",
+  "flashbang",
+  "smokegrenade",
+  "molotov",
+  "incgrenade",
+  "decoy"
+ ],
+ "thrownModels": {
+  "hegrenade": "models/weapons/w_eq_fraggrenade_thrown.mdl",
+  "flashbang": "models/weapons/w_eq_flashbang_thrown.mdl",
+  "smokegrenade": "models/weapons/w_eq_smokegrenade_thrown.mdl",
+  "molotov": "models/weapons/w_eq_molotov_thrown.mdl",
+  "incgrenade": "models/weapons/w_eq_incendiarygrenade_thrown.mdl",
+  "decoy": "models/weapons/w_eq_decoy_thrown.mdl"
+ },
+ "buyAliases": {
+  "vest": "item_kevlar",
+  "kevlar": "item_kevlar",
+  "vesthelm": "item_assaultsuit",
+  "assaultsuit": "item_assaultsuit",
+  "defuser": "item_defuser",
+  "defusekit": "item_defuser",
+  "m4a4": "weapon_m4a1",
+  "usp": "weapon_usp_silencer",
+  "p2000": "weapon_hkp2000",
+  "incendiary": "weapon_incgrenade",
+  "smoke": "weapon_smokegrenade",
+  "flash": "weapon_flashbang",
+  "he": "weapon_hegrenade"
+ },
+ "teamRifle": {
+  "2": [
+   "weapon_ak47"
+  ],
+  "3": [
+   "weapon_m4a1"
+  ]
+ },
+ "teamSmg": {
+  "2": [
+   "weapon_mac10"
+  ],
+  "3": [
+   "weapon_mp9"
+  ]
+ },
+ "teamPistol": {
+  "2": [
+   "weapon_glock"
+  ],
+  "3": [
+   "weapon_hkp2000",
+   "weapon_usp_silencer"
+  ]
+ },
+ "teamKnife": {
+  "2": [
+   "weapon_knife_t",
+   "weapon_knife"
+  ],
+  "3": [
+   "weapon_knife",
+   "weapon_knife_t"
+  ]
+ },
+ "materialPenetration": [
+  [
+   [
+    "glass",
+    "window"
+   ],
+   2
+  ],
+  [
+   [
+    "cardboard",
+    "paper",
+    "cloth",
+    "fabric",
+    "carpet"
+   ],
+   1.6
+  ],
+  [
+   [
+    "plaster",
+    "drywall",
+    "stucco"
+   ],
+   1.2
+  ],
+  [
+   [
+    "wood",
+    "plywood",
+    "crate",
+    "door"
+   ],
+   1
+  ],
+  [
+   [
+    "grate",
+    "chainlink",
+    "fence",
+    "vent"
+   ],
+   1.4
+  ],
+  [
+   [
+    "metal",
+    "steel",
+    "tin",
+    "iron"
+   ],
+   0.6
+  ],
+  [
+   [
+    "dirt",
+    "sand",
+    "mud",
+    "ground",
+    "gravel"
+   ],
+   0.6
+  ],
+  [
+   [
+    "concrete",
+    "brick",
+    "stone",
+    "rock",
+    "tile",
+    "marble",
+    "cobble"
+   ],
+   0.45
+  ]
+ ],
+ "vmActivities": [
+  "ACT_VM_IDLE",
+  "ACT_VM_DRAW",
+  "ACT_VM_PRIMARYATTACK",
+  "ACT_VM_RELOAD",
+  "ACT_VM_SECONDARYATTACK",
+  "ACT_VM_PULLPIN",
+  "ACT_VM_THROW"
+ ],
+ "cvars": [
+  {
+   "name": "sv_cheats",
+   "type": "bool",
+   "default": "0",
+   "access": "host",
+   "flags": 8452,
+   "help": "Allow cheats on server (the listen server host only; always 0 on dedicated servers)."
+  },
+  {
+   "name": "sv_gravity",
+   "type": "float",
+   "default": "800",
+   "min": 0,
+   "max": 4000,
+   "access": "host",
+   "flags": 8452,
+   "help": "World gravity for players (units/s²)."
+  },
+  {
+   "name": "host_timescale",
+   "type": "float",
+   "default": "1",
+   "min": 0.1,
+   "max": 10,
+   "access": "cheat",
+   "flags": 24580,
+   "help": "Prescale the clock by this amount (single-player, or a TF2 listen server's host with sv_cheats 1)."
+  },
+  {
+   "name": "mp_timelimit",
+   "type": "int",
+   "default": "0",
+   "min": 0,
+   "max": 999,
+   "access": "host",
+   "flags": 8452,
+   "help": "Game time per map in minutes (0 = no limit)."
+  },
+  {
+   "name": "mp_friendlyfire",
+   "type": "bool",
+   "default": "0",
+   "access": "host",
+   "flags": 8452,
+   "help": "Allows team members to injure other members of their team."
+  },
+  {
+   "name": "mp_roundtime",
+   "type": "float",
+   "default": "1.92",
+   "min": 1,
+   "max": 60,
+   "access": "host",
+   "flags": 8452,
+   "help": "How many minutes each round takes (1.92 = 1:55)."
+  },
+  {
+   "name": "mp_freezetime",
+   "type": "int",
+   "default": "15",
+   "min": 0,
+   "max": 60,
+   "access": "host",
+   "flags": 8452,
+   "help": "How many seconds to keep players frozen when the round starts."
+  },
+  {
+   "name": "mp_buytime",
+   "type": "int",
+   "default": "20",
+   "min": 0,
+   "max": 600,
+   "access": "host",
+   "flags": 8452,
+   "help": "How many seconds after the freeze time players can buy."
+  },
+  {
+   "name": "mp_maxrounds",
+   "type": "int",
+   "default": "30",
+   "min": 0,
+   "max": 99,
+   "access": "host",
+   "flags": 8452,
+   "help": "Max number of rounds to play before the game ends (teams switch at half)."
+  },
+  {
+   "name": "mp_startmoney",
+   "type": "int",
+   "default": "800",
+   "min": 0,
+   "max": 16000,
+   "access": "host",
+   "flags": 8452,
+   "help": "Amount of money each player gets when they reset."
+  },
+  {
+   "name": "mp_maxmoney",
+   "type": "int",
+   "default": "16000",
+   "min": 0,
+   "max": 65535,
+   "access": "host",
+   "flags": 8452,
+   "help": "Maximum amount of money allowed in a player's account."
+  },
+  {
+   "name": "mp_c4timer",
+   "type": "int",
+   "default": "40",
+   "min": 10,
+   "max": 90,
+   "access": "host",
+   "flags": 8452,
+   "help": "How long from when the C4 is armed until it blows."
+  },
+  {
+   "name": "mp_round_restart_delay",
+   "type": "float",
+   "default": "7",
+   "min": 0,
+   "max": 14,
+   "access": "host",
+   "flags": 260,
+   "help": "Seconds between the end of a round and the next round."
+  },
+  {
+   "name": "mp_buy_anywhere",
+   "type": "bool",
+   "default": "0",
+   "access": "host",
+   "flags": 8452,
+   "help": "When set, players can buy anywhere, not only in buy zones."
+  },
+  {
+   "name": "mp_teammates_are_enemies",
+   "type": "bool",
+   "default": "0",
+   "access": "host",
+   "flags": 8452,
+   "help": "Deathmatch: teammates are enemies (free for all; on by default in deathmatch)."
+  },
+  {
+   "name": "mp_respawn_immunitytime",
+   "type": "float",
+   "default": "2",
+   "min": 0,
+   "max": 10,
+   "access": "host",
+   "flags": 8452,
+   "help": "Deathmatch: seconds a respawned player is immune to damage."
+  },
+  {
+   "name": "bot_quota",
+   "type": "int",
+   "default": "0",
+   "min": 0,
+   "max": 32,
+   "access": "host",
+   "flags": 4,
+   "help": "Determines the total number of bots in the game (fill mode: bots leave room for humans)."
+  },
+  {
+   "name": "bot_difficulty",
+   "type": "int",
+   "default": "1",
+   "min": 0,
+   "max": 3,
+   "access": "host",
+   "flags": 4,
+   "help": "Defines the skill of bots joining the game.  Values are: 0=easy, 1=normal, 2=hard, 3=expert."
+  }
+ ],
+ "commands": [
+  {
+   "name": "kill",
+   "access": "player",
+   "help": "Kills the player with generic damage.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "explode",
+   "access": "player",
+   "help": "Kills the player with explosive damage.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "status",
+   "access": "player",
+   "help": "Display map and connection status.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "ping",
+   "access": "player",
+   "help": "Display ping to the server.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "getpos",
+   "access": "player",
+   "help": "Dump position and angles to the console.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "mp_restartgame",
+   "access": "host",
+   "help": "Restarts the game after <seconds> (scores reset).",
+   "free": false,
+   "args": [
+    {
+     "kind": "int",
+     "name": "seconds",
+     "min": 0,
+     "max": 60
+    }
+   ]
+  },
+  {
+   "name": "noclip",
+   "access": "cheat",
+   "help": "Toggle. Player becomes non-solid and flies.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "god",
+   "access": "cheat",
+   "help": "Toggle. Player becomes invulnerable.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "buddha",
+   "access": "cheat",
+   "help": "Toggle. Player takes damage but won't die.",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "notarget",
+   "access": "cheat",
+   "help": "Toggle. Player becomes hidden to bots and NPCs (and sentries).",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "impulse",
+   "access": "cheat",
+   "help": "impulse 101: full health, ammo and the weapons the game has.",
+   "free": false,
+   "args": [
+    {
+     "kind": "int",
+     "name": "n",
+     "min": 0,
+     "max": 255
+    }
+   ]
+  },
+  {
+   "name": "give",
+   "access": "cheat",
+   "help": "Give item to player: give <item_name> (a weapon of your class or a pickup).",
+   "free": false,
+   "args": [
+    {
+     "kind": "word",
+     "name": "item",
+     "re": "^[a-z0-9_]{1,48}$"
+    }
+   ]
+  },
+  {
+   "name": "setpos",
+   "access": "cheat",
+   "help": "Move player to specified origin (must have sv_cheats).",
+   "free": false,
+   "args": [
+    {
+     "kind": "float",
+     "name": "x",
+     "min": -16384,
+     "max": 16384
+    },
+    {
+     "kind": "float",
+     "name": "y",
+     "min": -16384,
+     "max": 16384
+    },
+    {
+     "kind": "float",
+     "name": "z",
+     "optional": true,
+     "min": -16384,
+     "max": 16384
+    }
+   ]
+  },
+  {
+   "name": "setang",
+   "access": "cheat",
+   "help": "Snap player eyes to specified pitch yaw <roll:optional> (must have sv_cheats).",
+   "free": false,
+   "args": [
+    {
+     "kind": "float",
+     "name": "pitch",
+     "min": -360,
+     "max": 360
+    },
+    {
+     "kind": "float",
+     "name": "yaw",
+     "min": -360,
+     "max": 360
+    },
+    {
+     "kind": "float",
+     "name": "roll",
+     "optional": true,
+     "min": -360,
+     "max": 360
+    }
+   ]
+  },
+  {
+   "name": "hurtme",
+   "access": "cheat",
+   "help": "Hurts the player: hurtme <health to lose>.",
+   "free": false,
+   "args": [
+    {
+     "kind": "int",
+     "name": "health",
+     "optional": true,
+     "min": -1000,
+     "max": 1000
+    }
+   ]
+  },
+  {
+   "name": "ent_fire",
+   "access": "cheat",
+   "help": "Fire an input on entities: ent_fire <target> [input] [value] [delay] (target !picker = what you look at).",
+   "free": false,
+   "args": [
+    {
+     "kind": "word",
+     "name": "target",
+     "re": "^[!*\\w.-]{1,64}$"
+    },
+    {
+     "kind": "word",
+     "name": "input",
+     "optional": true,
+     "re": "^\\w{1,64}$"
+    },
+    {
+     "kind": "text",
+     "name": "value",
+     "optional": true
+    },
+    {
+     "kind": "float",
+     "name": "delay",
+     "optional": true,
+     "min": 0,
+     "max": 600
+    }
+   ]
+  },
+  {
+   "name": "buy",
+   "access": "player",
+   "help": "Buy an item: buy <ak47|m4a1|awp|vest|vesthelm|defuser|hegrenade|…> (in a buy zone, in buy time).",
+   "free": false,
+   "args": [
+    {
+     "kind": "word",
+     "name": "item",
+     "re": "^[a-z0-9_]{1,48}$"
+    }
+   ]
+  },
+  {
+   "name": "drop",
+   "access": "player",
+   "help": "Drop the active weapon (or the bomb).",
+   "free": false,
+   "args": []
+  },
+  {
+   "name": "bot_add",
+   "access": "host",
+   "help": "Add a bot: bot_add [t|ct] [easy|normal|hard|expert].",
+   "free": false,
+   "args": [
+    {
+     "kind": "word",
+     "name": "ct|t",
+     "optional": true,
+     "values": [
+      "t",
+      "ct"
+     ]
+    },
+    {
+     "kind": "word",
+     "name": "difficulty",
+     "optional": true,
+     "values": [
+      "easy",
+      "normal",
+      "hard",
+      "expert"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bot_add_t",
+   "access": "host",
+   "help": "Add a bot to the Terrorists.",
+   "free": false,
+   "args": [
+    {
+     "kind": "word",
+     "name": "difficulty",
+     "optional": true,
+     "values": [
+      "easy",
+      "normal",
+      "hard",
+      "expert"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bot_add_ct",
+   "access": "host",
+   "help": "Add a bot to the Counter-Terrorists.",
+   "free": false,
+   "args": [
+    {
+     "kind": "word",
+     "name": "difficulty",
+     "optional": true,
+     "values": [
+      "easy",
+      "normal",
+      "hard",
+      "expert"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bot_kick",
+   "access": "host",
+   "help": "Kick bots: bot_kick [name|all|t|ct] (all when omitted).",
+   "free": false,
+   "args": [
+    {
+     "kind": "text",
+     "name": "name|all|t|ct",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "name": "bot_kill",
+   "access": "host",
+   "help": "Kill bots: bot_kill [name|all|t|ct].",
+   "free": false,
+   "args": [
+    {
+     "kind": "text",
+     "name": "name|all|t|ct",
+     "optional": true
+    }
+   ]
+  }
+ ]
+}

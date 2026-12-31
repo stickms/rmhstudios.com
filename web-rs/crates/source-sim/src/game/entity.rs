@@ -87,7 +87,7 @@ pub struct Handle {
     pub serial: u32,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct EntityCore {
     pub id: i32,
     pub serial: u32,
@@ -385,6 +385,11 @@ pub trait Class: Any + Send {
 
     /// Set for a player: what the rules read of it.
     fn rules_player(&self, _core: &EntityCore) -> Option<RulesPlayer> {
+        None
+    }
+
+    /// Set for a player: its movement and where it looks, for what moves players about.
+    fn player_body(&mut self) -> Option<(&mut super::movement::MoveState, &mut QAngle)> {
         None
     }
 

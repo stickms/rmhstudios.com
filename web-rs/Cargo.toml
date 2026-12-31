@@ -5,7 +5,7 @@
 # games' engine (docs/rust-source.md).
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/ui", "crates/server", "crates/client", "crates/crossing", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "games/*", "games/kit/proof", "games/gl/proof"]
+members = ["crates/live", "crates/ui", "crates/server", "crates/client", "crates/crossing", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/source-cs", "crates/source-sp", "games/*", "games/kit/proof", "games/gl/proof"]
 default-members = [
     "crates/live",
     "crates/ui",
@@ -15,6 +15,8 @@ default-members = [
     "crates/source-sim",
     "crates/source-render",
     "crates/source-client",
+    "crates/source-cs",
+    "crates/source-sp",
 ]
 
 [workspace.package]

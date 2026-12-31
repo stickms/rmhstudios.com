@@ -114,6 +114,10 @@ pub trait RulesWorld {
     /// may read and change the rules: the world is handed them.
     fn input_all(&mut self, rules: &mut GameRules, name: &str);
     fn round_event(&mut self, event: RoundEvent);
+    /// The game's world, for a mode that needs more of it than this.
+    fn as_world(&mut self) -> Option<&mut super::world::World> {
+        None
+    }
 }
 
 /// The plug-in of a game mode (CTF, CP, KOTH, payload, arena). Every hook is optional. The methods take
@@ -143,6 +147,10 @@ pub trait GameMode: Send + Sync {
     }
     fn force_map_reset_next_round(&self, _rules: &GameRules) -> Option<bool> {
         None
+    }
+    /// Whether a new round spawns the living again too (Counter-Strike's does).
+    fn respawns_the_living(&self) -> bool {
+        false
     }
 }
 
@@ -503,6 +511,7 @@ impl GameRules {
     /// `team` 0 is both.
     pub fn respawn_players(&mut self, world: &mut dyn RulesWorld, force: bool, team: i32) {
         let ids: Vec<i32> = world.players().iter().map(|p| p.id).collect();
+        let living = force && self.mode.as_ref().is_some_and(|m| m.respawns_the_living());
         for id in ids {
             let Some(p) = world.player(id) else { continue };
             if (team != 0 && p.team != team)
@@ -527,7 +536,7 @@ impl GameRules {
             if self.mode.as_ref().is_some_and(|m| !m.allows_respawn(self, &p)) {
                 continue;
             }
-            self.respawn_now(world, id, false);
+            self.respawn_now(world, id, living);
         }
     }
 

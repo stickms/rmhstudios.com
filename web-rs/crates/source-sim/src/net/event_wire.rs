@@ -161,6 +161,7 @@ impl From<&SimEvent> for WireEvent {
             SimEvent::Cvar { name, value } => {
                 Build::new("cvar").put("name", name.as_str()).put("value", value.as_str())
             }
+            SimEvent::Other(e) => return (**e).clone(),
         };
         b.0
     }

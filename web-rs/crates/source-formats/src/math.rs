@@ -25,7 +25,19 @@ pub mod js {
     pub fn tan(x: f64) -> f64 {
         libm::tan(x)
     }
+    /// `Math.atan2`. V8's fdlibm takes one side as nothing from a ratio of 2^60, the crate's only from 2^64.
     pub fn atan2(y: f64, x: f64) -> f64 {
+        use std::f64::consts::{FRAC_PI_2, PI};
+        let exponent = |v: f64| ((v.to_bits() >> 32) & 0x7fff_ffff) as i32;
+        if x != 0.0 && y != 0.0 && x.is_finite() && y.is_finite() {
+            let k = (exponent(y) - exponent(x)) >> 20;
+            if k > 60 {
+                return FRAC_PI_2.copysign(y);
+            }
+            if x < 0.0 && k < -60 {
+                return PI.copysign(y);
+            }
+        }
         libm::atan2(y, x)
     }
     /// `Math.round`: halves go up (-2.5 to -2).

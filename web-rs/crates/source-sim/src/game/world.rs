@@ -116,6 +116,15 @@ struct Slot {
 /// Makes a class for a classname.
 pub type Factory = fn() -> Box<dyn Class>;
 
+/// What another game on this world does with its players (Counter-Strike). TF2's own are built in.
+pub trait PlayerGame: Send + Sync {
+    /// One player's tick: the queued commands, then what the player does each tick.
+    fn run_player(&self, world: &mut World, rules: &mut GameRules, id: i32);
+    /// The rules' spawn; false when it could not.
+    fn spawn_player(&self, world: &mut World, rules: &mut GameRules, id: i32) -> bool;
+    fn take_damage(&self, world: &mut World, rules: &mut GameRules, id: i32, info: &DamageInfo) -> f64;
+}
+
 /// What to trace through, besides the map.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct EntityFilter {
@@ -305,6 +314,9 @@ pub struct World {
     /// The rules' state, as their last event said.
     round_state: i32,
     initial_model_solid: Vec<bool>,
+    /// Another game's players, and what that game keeps on the world.
+    pub game: Option<Arc<dyn PlayerGame>>,
+    pub game_state: Option<Box<dyn std::any::Any + Send>>,
 }
 
 impl World {
@@ -350,6 +362,8 @@ impl World {
             touches: Default::default(),
             round_state: 0,
             initial_model_solid,
+            game: None,
+            game_state: None,
         };
         world.lagcomp.enabled = options.lag_compensation;
         let mut worldspawn = EntityCore::new("worldspawn");
@@ -476,6 +490,28 @@ impl World {
         Some(id)
     }
 
+    /// Adds another game's player in the first free player slot; its class sets the body (`Class::init`).
+    pub fn add_player_class(&mut self, mut class: Box<dyn Class>, bot: bool) -> Option<i32> {
+        let id = (1..=MAX_PLAYERS as i32).find(|&i| self.entity(i).is_none())?;
+        let mut core = EntityCore::new("player");
+        core.preserved = true;
+        core.flags |= FL_CLIENT | if bot { FL_FAKECLIENT } else { 0 };
+        core.contents = CONTENTS_SOLID | CONTENTS_MONSTER;
+        core.collision_group = collision_group::PLAYER;
+        class.init(&mut core);
+        self.add_at(core, class, id);
+        self.lagcomp.reset(id as usize);
+        if !self.bbox.contains(&id) {
+            self.bbox.push(id);
+        }
+        Some(id)
+    }
+
+    /// Any game's player: its movement and where it looks.
+    pub fn player_body(&mut self, id: i32) -> Option<(&mut super::movement::MoveState, &mut QAngle)> {
+        self.slot_mut(id).filter(|s| !s.core.removed)?.class.as_mut()?.player_body()
+    }
+
     /// Queues a command for the player's next tick.
     pub fn queue_command(&mut self, id: i32, cmd: UserCmd) {
         if let Some(p) = self.tf_player_mut(id) {
@@ -485,6 +521,12 @@ impl World {
 
     fn run_players(&mut self, rules: &mut GameRules) {
         for id in 1..=MAX_PLAYERS as i32 {
+            if self.tf_player(id).is_none()
+                && self.entity(id).is_some()
+                && let Some(game) = self.game.clone()
+            {
+                game.run_player(self, rules, id);
+            }
             let Some(p) = self.tf_player_mut(id) else { continue };
             let mut cmds = std::mem::take(&mut p.pending_cmds);
             if cmds.is_empty() {
@@ -833,6 +875,8 @@ impl World {
             }
         }
         self.queue.clear();
+        // Which spawn each team used last is forgotten with the map (SpawnSystem.reset).
+        self.last_spawn.clear();
         for s in &mut self.free_slots {
             s.1 = self.curtime;
         }
@@ -915,6 +959,10 @@ impl World {
     ) -> bool {
         let name = input.to_lowercase();
         let input = Input { name: &name, value, activator, caller };
+        // A player has no inputs of its own, and stays in its slot: SetHealth hurts it.
+        if self.tf_player(id).is_some() || (self.game.is_some() && self.is_player(id)) {
+            return self.base_accept_input(rules, id, input);
+        }
         match self.call(id, |c, w| c.accept_input(w, rules, id, input)) {
             Some(handled) => handled,
             // The entity is inside one of its own methods.
@@ -1003,6 +1051,11 @@ impl World {
         }
         if self.tf_player(id).is_some() {
             return player::on_take_damage(self, rules, id, info);
+        }
+        if self.is_player(id)
+            && let Some(game) = self.game.clone()
+        {
+            return game.take_damage(self, rules, id, info);
         }
         self.call(id, |c, w| c.on_take_damage(w, rules, id, info)).unwrap_or(0.0)
     }
@@ -1416,6 +1469,10 @@ impl CollisionWorld for World {
 }
 
 impl RulesWorld for World {
+    fn as_world(&mut self) -> Option<&mut World> {
+        Some(self)
+    }
+
     fn curtime(&self) -> f64 {
         self.curtime
     }
@@ -1440,6 +1497,9 @@ impl RulesWorld for World {
     fn spawn_player(&mut self, rules: &mut GameRules, id: i32) -> bool {
         if self.tf_player(id).is_some() {
             return player::spawn_player(self, rules, id);
+        }
+        if let Some(game) = self.game.clone() {
+            return game.spawn_player(self, rules, id);
         }
         // Another player class answers the input the rules' spawn is.
         self.accept_input(rules, id, "ForceRespawn", "", None, None)
