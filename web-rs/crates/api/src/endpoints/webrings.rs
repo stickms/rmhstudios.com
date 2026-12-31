@@ -31,7 +31,6 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/webrings/$slug", detail).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::DELETE, "/api/webrings/$slug", close).limit(WRITE),
         endpoint(Method::GET, "/api/webrings/$slug/hop", hop).for_whom(Who::Anybody).limit(READ),
-        endpoint(Method::POST, "/api/webrings/$slug/membership", join).limit(MEMBERSHIP),
         endpoint(Method::DELETE, "/api/webrings/$slug/membership", leave).limit(MEMBERSHIP),
     ]
 }
@@ -266,6 +265,7 @@ async fn create(ctx: Ctx, new: NewRing) -> Result<Reply, Fail> {
     Ok(Reply::json(&made)?.status(StatusCode::CREATED))
 }
 
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn join(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
     let found = ring(&ctx, ctx.param("slug")).await?.filter(|ring| !ring.removed);

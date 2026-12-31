@@ -9,16 +9,13 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
 use crate::fuzzy::escape_like;
 use crate::js::{self, At, DAY, Json as Any};
-use crate::limit::{READ, WRITE};
+use crate::limit::READ;
 use crate::people;
 use crate::reply::Json;
 use crate::valid::{self, object};
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![
-        endpoint(Method::GET, "/api/follows", follows).limit(READ),
-        endpoint(Method::POST, "/api/follows/remove", remove_followers).limit(WRITE),
-    ]
+    vec![endpoint(Method::GET, "/api/follows", follows).limit(READ)]
 }
 
 const PAGE_SIZE: usize = 30;
@@ -213,6 +210,7 @@ struct Removed {
 }
 
 /// `bulkRemoveFollowers`. Ids that do not follow the member are skipped and counted.
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn remove_followers(ctx: Ctx, Followers(ids): Followers) -> Result<Json<Removed>, Fail> {
     let me = &ctx.me()?.id;
     // `cleanIds`.

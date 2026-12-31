@@ -31,7 +31,6 @@ const PAGE_SIZE: i64 = 30;
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/news/front", front).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
-        endpoint(Method::GET, "/api/news/article/$slug", article).for_whom(Who::Anybody).limit(READ).not_micro(),
         endpoint(Method::GET, "/api/news/stories", stories).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
         endpoint(Method::GET, "/api/news/stories/$slug", story).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
     ]
@@ -205,6 +204,7 @@ impl Summary {
 
 /// A published article off the wire. An editorial one, and an admin's look at one that is not published, are React's to
 /// draw, and not found here.
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
     let slug = ctx.param("slug");
     let sql = r#"select title, description, category, image, "sourceUrl", "sourcePublisher", "publishedAt", summary, "postId"

@@ -20,7 +20,6 @@ use crate::reply::{Json, Reply};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        endpoint(Method::GET, "/api/library/front", front).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/games/library", games).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/reading/subscriptions", subscriptions).limit(READ),
     ]
@@ -246,6 +245,7 @@ struct Goal {
     done: i64,
 }
 
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn front(ctx: Ctx, (): ()) -> Result<Json<Front>, Fail> {
     let viewer = ctx.member().map(|user| user.id.as_str());
     let (books, posts, collections, albums, playlists, reading) = tokio::try_join!(

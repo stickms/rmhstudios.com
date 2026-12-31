@@ -5,14 +5,13 @@ use http::Method;
 use serde::Serialize;
 
 use crate::db::Arg;
-use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
 use crate::limit::Limit;
 use crate::reply::{Json, Reply};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        endpoint(Method::GET, "/api/awards", awards).for_whom(Who::Unasked),
         endpoint(Method::POST, "/api/awards/$id/hide", hide)
             .limit(Limit::new("mutation:awards/:id.hide", 30.0, 60_000).by_member()),
     ]
@@ -49,6 +48,7 @@ struct Awards {
     total: i64,
 }
 
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn awards(ctx: Ctx, of: Of) -> Result<Json<Awards>, Fail> {
     let sql = r#"select "awardId", count("awardId") from content_award
         where "entityType" = $1 and "entityId" = $2 and not hidden group by "awardId""#;

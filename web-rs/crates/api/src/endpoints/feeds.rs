@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::App;
 use crate::db::{Arg, Sql};
-use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, DAY, Json as Any};
@@ -26,7 +26,6 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/feeds", list).limit(READ),
         endpoint(Method::POST, "/api/feeds", create).limit(WRITE),
-        endpoint(Method::GET, "/api/feeds/$id", view).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::PATCH, "/api/feeds/$id", update).limit(WRITE),
         endpoint(Method::DELETE, "/api/feeds/$id", remove).limit(WRITE),
         endpoint(Method::POST, "/api/feeds/$id/subscribe", subscribe).limit(WRITE),
@@ -445,6 +444,7 @@ async fn feed_page(
     Ok((ordered.into_iter().map(|(id, _)| id).collect(), next))
 }
 
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn view(ctx: Ctx, After(asked): After) -> Result<Reply, Fail> {
     let viewer = ctx.member().map(|member| member.id.as_str());
     let id = ctx.param("id");
