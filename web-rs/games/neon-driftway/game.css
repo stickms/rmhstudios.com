@@ -1,0 +1,16 @@
+/* The site's own sheet, for the theme's variables and the reader's comforts, without its `@source` lines, which leave
+   this folder out: the classes here are the crate's own. */
+@import 'tailwindcss' source(none);
+@import '../../../app/globals/tokens-themes.css';
+@import '../../../app/globals/comfort-suite.css';
+@import '../../../app/globals/base-interaction.css';
+@import '../../../app/globals/loader-print-access.css';
+
+@source './src';
+
+canvas[data-canvas] {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
