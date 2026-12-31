@@ -1,25 +1,44 @@
 //! Coins, items, XP and money. Compared row by row, with two runs at the same moment (docs/rust-wave.md).
 //!
-//! The group's queues, all Node's until they are in `JOBS`:
-//! engagement.progression, economy.community-goals, economy.scheduled-gifts, economy.wishlist-alerts,
-//! gifting.birthdays, gifting.exchange-draws, arcade.rivals, communities.challenge-finalize, exchange.archive,
-//! exchange-bots.run, exchange-bots.plan, exchange-bots.post, account.billing-sync, account.billing-reconcile,
-//! altair.verify-coop, altair.verify-solo, speedrun.reverify.
+//! In `JOBS`: economy.community-goals, economy.scheduled-gifts, economy.wishlist-alerts, gifting.birthdays,
+//! gifting.exchange-draws, communities.challenge-finalize.
+//!
+//! Node's still: engagement.progression (the achievement, XP and quest engines), arcade.rivals (each game's
+//! leaderboard adapter), exchange.archive and exchange-bots.run/plan/post (the exchange's engines),
+//! account.billing-sync and account.billing-reconcile (Stripe), altair.verify-coop, altair.verify-solo and
+//! speedrun.reverify (they run the TypeScript game engines again).
 //!
 //! A queue moved here: a `job(..)` line in `JOBS`, an arm of one name in `run`, and the same name in
 //! `server/jobs/rust-names/economy.ts`. Its comparison test: `scripts/web-rs/__tests__/rust-jobs-economy.test.ts`.
+
+mod events;
+mod gifts;
+mod goals;
+mod wishlist;
 
 use serde_json::Value;
 use site_api::fail::Fail;
 use tokio::task::JoinSet;
 
-use crate::{Ctx, Job, unknown};
+use crate::{Ctx, Job, job, unknown};
 
-pub const JOBS: &[Job] = &[];
+pub const JOBS: &[Job] = &[
+    job("economy.community-goals", 10),
+    job("economy.scheduled-gifts", 5),
+    job("economy.wishlist-alerts", 30),
+    job("gifting.birthdays", 30),
+    job("gifting.exchange-draws", 10),
+    job("communities.challenge-finalize", 10),
+];
 
-#[allow(clippy::match_single_binding)]
-pub async fn run(_ctx: &Ctx, name: &str, _data: &Value) -> Result<(), Fail> {
+pub async fn run(ctx: &Ctx, name: &str, _data: &Value) -> Result<(), Fail> {
     match name {
+        "economy.community-goals" => goals::sweep(ctx).await,
+        "economy.scheduled-gifts" => gifts::deliver_due(ctx).await,
+        "economy.wishlist-alerts" => wishlist::alerts(ctx).await,
+        "gifting.birthdays" => events::birthdays(ctx).await,
+        "gifting.exchange-draws" => events::exchange_draws(ctx).await,
+        "communities.challenge-finalize" => events::challenges(ctx).await,
         other => Err(unknown(other)),
     }
 }
