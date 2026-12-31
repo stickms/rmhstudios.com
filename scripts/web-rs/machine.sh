@@ -64,8 +64,9 @@ export DATABASE_URL=postgres://rmh:rmh@127.0.0.1:5432/$DATABASE REDIS_URL=redis:
 export BETTER_AUTH_SECRET=0123456789abcdef0123456789abcdef BETTER_AUTH_URL=http://127.0.0.1:$PORT
 export BASE_URL=http://127.0.0.1:$PORT LIBGL_ALWAYS_SOFTWARE=1
 export REACT_URL=http://127.0.0.1:1$PORT
-export CHROMIUM_PATH="\$(ls -d /opt/pw-browsers/chromium 2> /dev/null)"
 export FIREFOX_PATH="\$(ls -d $HOME_DIR/browsers/firefox-*/firefox/firefox 2> /dev/null | sort -V | tail -1)"
+# A machine that came with a Chromium has it here, whichever build Playwright would look for.
+export CHROMIUM_PATH="\${CHROMIUM_PATH:-\$(ls /opt/pw-browsers/chromium 2> /dev/null)}"
 ENV
   mkdir -p "$HOME_DIR/bin"
   ln -sf "$HOME_DIR/node/node_modules/node/bin/node" "$HOME_DIR/bin/node"
@@ -73,9 +74,13 @@ ENV
 
 packages() {
   pnpm install --frozen-lockfile
-  # The checks under testing/e2e import the repository's Playwright, which drives only the Firefox made for it. A browser
-  # that is there already is not fetched again.
-  PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
+  # The checks under testing/e2e import Playwright, which the machine has and the repository does not install.
+  local own
+  own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
+  [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
+  # The Firefox of the Playwright that the checks import, which may be a newer one than the machine's. It is there
+  # already after the first time.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
 }
 
 services() {

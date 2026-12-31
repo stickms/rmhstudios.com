@@ -76,11 +76,20 @@ impl Limiter {
 
     /// Counts one request of `who`. The refusal, if it is one too many.
     pub async fn check(&self, limit: &Limit, who: &str) -> Option<Reply> {
+        let counted = self.count(&format!("{}:{who}", limit.name), limit.window).await;
+        self.judge(limit, counted)
+    }
+
+    /// `withRateLimit` of `lib/rate-limit.ts`, which a handler asks itself: each process counts for itself.
+    pub fn check_here(&self, limit: &Limit, who: &str) -> Option<Reply> {
+        let counted = self.count_here(&format!("{}:{who}", limit.name), limit.window);
+        self.judge(limit, counted)
+    }
+
+    fn judge(&self, limit: &Limit, (count, left): (i64, i64)) -> Option<Reply> {
         let generosity = if limit.exact { 1.0 } else { self.generosity };
         let most = (limit.most * generosity).ceil() as i64;
         let window = limit.window.as_millis() as i64;
-        let key = format!("{}:{who}", limit.name);
-        let (count, left) = self.count(&key, limit.window).await;
         if count <= most {
             return None;
         }
@@ -100,6 +109,10 @@ impl Limiter {
         {
             return counted;
         }
+        self.count_here(key, window)
+    }
+
+    fn count_here(&self, key: &str, window: Duration) -> (i64, i64) {
         let now = At::now().0;
         let mut own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
         if !own.contains_key(key) && own.len() >= MOST_KEPT {
