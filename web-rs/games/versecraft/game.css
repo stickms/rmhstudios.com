@@ -1,20 +1,21 @@
 /* The React page's own sheets, and Tailwind's classes as this game's Rust names them. */
-@import 'tailwindcss' source(none);
+@import "tailwindcss" source(none);
 /* The site's face, which the story's speech asks for by `--site-font-body`. */
-@import '../../../app/fonts/choice/neue-montreal.css';
+@import "../../../app/fonts/choice/neue-montreal.css";
 /* EB Garamond, Cinzel, Playfair Display and Patrick Hand: the story's lettering. */
-@import '../../../app/fonts/eb-garamond.css';
-@import '../../../components/versecraft/VersecraftMenu.css';
+@import "../../../app/fonts/eb-garamond.css";
+@import "../../../components/versecraft/VersecraftMenu.css";
 @source './src';
 
 /* What the React route sets on its wrapper (app/routes/versecraft.tsx), and what the gallery and its dialogs read of
    the site's (app/globals/tokens-themes.css): the light edition, as a game's page has it on the React side. */
 :root {
-  --font-eb-garamond: 'EB Garamond', serif;
-  --font-cinzel: 'Cinzel', serif;
-  --font-playfair: 'Playfair Display', serif;
-  --font-patrick-hand: 'Patrick Hand', cursive;
-  --site-font-body: 'PP Neue Montreal', 'PP Neue Montreal Fallback', system-ui, sans-serif;
+  --font-eb-garamond: "EB Garamond", serif;
+  --font-cinzel: "Cinzel", serif;
+  --font-playfair: "Playfair Display", serif;
+  --font-patrick-hand: "Patrick Hand", cursive;
+  --site-font-body:
+    "PP Neue Montreal", "PP Neue Montreal Fallback", system-ui, sans-serif;
   --site-bg: #efeeea;
   --site-bg-subtle: #e6e4df;
   --site-surface: #ffffff;
@@ -50,7 +51,9 @@ body {
     position: relative;
   }
   .surface-overlay {
-    max-inline-size: calc(100dvw - var(--safe-left, 0px) - var(--safe-right, 0px) - 1rem);
+    max-inline-size: calc(
+      100dvw - var(--safe-left, 0px) - var(--safe-right, 0px) - 1rem
+    );
     background: var(--site-surface);
     border: 1px solid var(--site-border);
     border-radius: var(--site-radius);
@@ -129,8 +132,8 @@ body {
   border-color: rgba(196, 163, 90, 0.4);
   translate: 5px 0;
 }
-[dir='rtl'] .vc-choice:hover,
-[dir='rtl'] .vc-choice:focus-visible {
+[dir="rtl"] .vc-choice:hover,
+[dir="rtl"] .vc-choice:focus-visible {
   translate: -5px 0;
 }
 .vc-continue {
@@ -299,12 +302,62 @@ body {
 }
 
 /* Still: by the game's own setting, the site's, or the device's. */
-.vc-game[data-reduced-motion] :is(.vc-sprite, .vc-bob, .vc-box, .vc-choices, .vc-choice, .vc-continue, .vc-quill, .vc-bar, .vc-pop, .vc-tick, .vc-turn, .vc-stamp, .vc-slide, .vc-fill, .animate-pulse),
-html[data-jelly-motion='still'] :is(.vc-sprite, .vc-bob, .vc-box, .vc-choices, .vc-choice, .vc-continue, .vc-quill, .vc-bar, .vc-pop, .vc-tick, .vc-turn, .vc-stamp, .vc-slide, .vc-fill, .animate-pulse) {
+.vc-game[data-reduced-motion]
+  :is(
+    .vc-sprite,
+    .vc-bob,
+    .vc-box,
+    .vc-choices,
+    .vc-choice,
+    .vc-continue,
+    .vc-quill,
+    .vc-bar,
+    .vc-pop,
+    .vc-tick,
+    .vc-turn,
+    .vc-stamp,
+    .vc-slide,
+    .vc-fill,
+    .animate-pulse
+  ),
+html[data-jelly-motion="still"]
+  :is(
+    .vc-sprite,
+    .vc-bob,
+    .vc-box,
+    .vc-choices,
+    .vc-choice,
+    .vc-continue,
+    .vc-quill,
+    .vc-bar,
+    .vc-pop,
+    .vc-tick,
+    .vc-turn,
+    .vc-stamp,
+    .vc-slide,
+    .vc-fill,
+    .animate-pulse
+  ) {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.vc-sprite, .vc-bob, .vc-box, .vc-choices, .vc-choice, .vc-continue, .vc-quill, .vc-bar, .vc-pop, .vc-tick, .vc-turn, .vc-stamp, .vc-slide, .vc-fill, .animate-pulse) {
+  :is(
+    .vc-sprite,
+    .vc-bob,
+    .vc-box,
+    .vc-choices,
+    .vc-choice,
+    .vc-continue,
+    .vc-quill,
+    .vc-bar,
+    .vc-pop,
+    .vc-tick,
+    .vc-turn,
+    .vc-stamp,
+    .vc-slide,
+    .vc-fill,
+    .animate-pulse
+  ) {
     animation: none;
   }
 }
