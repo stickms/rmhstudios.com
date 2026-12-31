@@ -78,7 +78,8 @@ pub fn view(desk: &Desk, start_open: bool, month: Option<i64>) -> Html {
                             })
                             style={ "--glow:" (glow(app)) }
                             aria-label=(if count > 0 {
-                                t.with("tb-running", "{{name}} ({{count}} open)", &[("name", &label), ("count", &count)])
+                                t.count("tb-running", "{{name}} ({{count}} open)", "{{name}} ({{count}} open)", count as i64)
+                                    .replace("{{name}}", label).into()
                             } else {
                                 label.into()
                             })

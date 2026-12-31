@@ -15,7 +15,8 @@ export default defineFeature({
     'lib/dunesday/api/dunesday.sync.$feedId.server.ts',
     'lib/dunesday/api/dunesday.sync.server.ts',
   ],
-  namespaces: ['c-dunesday', 'f-tools'],
+  // `common` holds the programs' and file types' names, which the desktop says as it always has.
+  namespaces: ['c-dunesday', 'f-tools', 'common'],
   catalog: 'features/dunesday/catalog.ts',
   listed: true,
 });

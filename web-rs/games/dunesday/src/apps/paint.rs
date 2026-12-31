@@ -267,7 +267,11 @@ impl App for Paint {
             }
             Msg::Zoom => self.zoom = if self.zoom == 1 { 2 } else { 1 },
             Msg::Draw(stroke) => self.draw(&stroke),
-            Msg::Hover(Hover(at)) => self.at = self.point(&at).map(|(x, y)| (x.floor() as i64, y.floor() as i64)),
+            Msg::Hover(Hover(at)) => {
+                // x, y, then the canvas's box.
+                let point = at.get(..2).zip(at.get(2..6)).and_then(|(p, canvas)| self.point(p, canvas));
+                self.at = point.map(|(x, y)| (x.floor() as i64, y.floor() as i64));
+            }
             Msg::Select(id) => self.dialog = Some(Dialog::Open(Some(id))),
             Msg::Chosen(id) => {
                 self.dialog = None;
@@ -670,10 +674,9 @@ impl Paint {
         }
     }
 
-    /// Where on the picture the pointer is: `at` ends with the canvas's left, top, right and bottom.
-    fn point(&self, at: &[f64]) -> Option<Point> {
-        // `data-drag`'s own order: the time stands third, and the window's size last.
-        let [x, y, _, left, top, right, bottom, ..] = *at else { return None };
+    /// Where on the picture the pointer is: `xy` in the window, `on` the canvas's left, top, right and bottom.
+    fn point(&self, xy: &[f64], on: &[f64]) -> Option<Point> {
+        let (&[x, y], &[left, top, right, bottom]) = (xy, on) else { return None };
         let wide = if right > left { right - left } else { 1.0 };
         let tall = if bottom > top { bottom - top } else { 1.0 };
         let (w, h) = (f64::from(self.picture.width), f64::from(self.picture.height));
@@ -681,7 +684,9 @@ impl Paint {
     }
 
     fn draw(&mut self, stroke: &Stroke) {
-        let Some(p) = self.point(&stroke.at) else { return };
+        // `data-drag`'s own order: the pointer, the time, the box, the window's size.
+        let at = stroke.at.get(..2).zip(stroke.at.get(3..7));
+        let Some(p) = at.and_then(|(p, canvas)| self.point(p, canvas)) else { return };
         self.at = Some((p.0.floor() as i64, p.1.floor() as i64));
         match stroke.phase.as_str() {
             "down" => self.press(p, stroke.button == 2),

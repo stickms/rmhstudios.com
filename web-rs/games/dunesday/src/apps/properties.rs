@@ -5,6 +5,7 @@ use kit::words::number;
 use maud::html;
 use serde::{Deserialize, Serialize};
 
+use crate::ui::titles::common;
 use crate::engine::apps::AppId;
 use crate::engine::os::params;
 use crate::engine::schedule::minutes;
@@ -197,15 +198,15 @@ fn type_of(at: &At<Msg>, node: &Node) -> String {
     let t = at.t;
     match node.kind {
         Kind::Folder => return t.s("type-folder", "File folder").to_owned(),
-        Kind::Shortcut => return t.s("type-shortcut", "Shortcut").to_owned(),
+        Kind::Shortcut => return common().s("type-shortcut", "Shortcut").to_owned(),
         Kind::File => {}
     }
     match vfs::ext(&node.name).as_str() {
-        "txt" => t.s("type-txt", "Text Document").to_owned(),
-        "png" => t.s("type-png", "PNG image").to_owned(),
-        "svg" => t.s("type-svg", "SVG image").to_owned(),
-        "" => t.s("type-file", "File").to_owned(),
-        ext => format!("{} {}", ext.to_uppercase(), t.s("type-file", "File")),
+        "txt" => common().s("type-txt", "Text Document").to_owned(),
+        "png" => common().s("type-png", "PNG image").to_owned(),
+        "svg" => common().s("type-svg", "SVG image").to_owned(),
+        "" => common().s("type-file", "File").to_owned(),
+        ext => format!("{} {}", ext.to_uppercase(), common().s("type-file", "File")),
     }
 }
 

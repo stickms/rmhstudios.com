@@ -9,6 +9,7 @@ use maud::html;
 use serde::{Deserialize, Serialize};
 
 use super::field::{self, glyph};
+use crate::ui::titles::common;
 use crate::engine::apps::AppId;
 use crate::engine::date;
 use crate::engine::os::{Clipboard, params};
@@ -189,13 +190,13 @@ fn folder_label(desk: &Desk, path: &str) -> String {
 fn type_label(t: T, node: &Node) -> String {
     match node.kind {
         Kind::Folder => t.s("type-folder", "File folder").to_owned(),
-        Kind::Shortcut => t.s("type-shortcut", "Shortcut").to_owned(),
+        Kind::Shortcut => common().s("type-shortcut", "Shortcut").to_owned(),
         Kind::File => match vfs::ext(&node.name).as_str() {
-            "txt" => t.s("type-txt", "Text Document").to_owned(),
-            "png" => t.s("type-png", "PNG image").to_owned(),
-            "svg" => t.s("type-svg", "SVG image").to_owned(),
-            "" => t.s("type-file", "File").to_owned(),
-            ext => format!("{} {}", ext.to_uppercase(), t.s("type-file", "File")),
+            "txt" => common().s("type-txt", "Text Document").to_owned(),
+            "png" => common().s("type-png", "PNG image").to_owned(),
+            "svg" => common().s("type-svg", "SVG image").to_owned(),
+            "" => common().s("type-file", "File").to_owned(),
+            ext => format!("{} {}", ext.to_uppercase(), common().s("type-file", "File")),
         },
     }
 }
