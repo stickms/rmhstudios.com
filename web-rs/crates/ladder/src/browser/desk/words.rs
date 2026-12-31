@@ -6,6 +6,9 @@ use site_ui::i18n::Locale;
 use wasm_bindgen::JsValue;
 use web_sys::Element;
 
+/// An attribute that holds a number, the limits it is written with, and whether it is a percentage.
+type Kind = (&'static str, &'static [(&'static str, i32)], bool);
+
 fn options(of: &[(&str, JsValue)]) -> Object {
     let options = Object::new();
     for (key, value) in of {
@@ -47,7 +50,7 @@ pub fn localize(root: &Element) {
             element.set_text_content(Some(&text));
         }
     }
-    let kinds: [(&str, &[(&str, i32)], bool); 3] = [
+    let kinds: [Kind; 3] = [
         ("data-number", &[], false),
         ("data-percent", &[("maximumFractionDigits", 0)], true),
         ("data-decimal", &[("maximumFractionDigits", 1)], false),

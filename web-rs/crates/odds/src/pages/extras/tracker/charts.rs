@@ -301,7 +301,7 @@ pub fn punch(card: &Value) -> String {
     let busiest = &card["busiest"];
     let hint = if busiest.is_object() {
         let day = num(busiest, "weekday") as usize;
-        esc(&t
+        let said = esc(&t
             .count(
                 "punch-hint",
                 "Busiest hour of his week: {{weekday}} at {{hour}}. Folded from {{count}} day.",
@@ -309,7 +309,9 @@ pub fn punch(card: &Value) -> String {
                 num(card, "sampledDays") as usize,
             )
             .replace("{{hour}}", &hour(num(busiest, "hour") as usize)))
-        .replace("{{weekday}}", &weekday(day, true))
+        .replace("{{weekday}}", &weekday(day, true));
+        // One box: the line is a flex row, and the day's own span would stand apart from the words.
+        format!("<span>{said}</span>")
     } else {
         esc(t.s("punch-empty", "Not enough recorded hours yet to fold into a week."))
     };

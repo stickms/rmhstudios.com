@@ -74,10 +74,8 @@ impl Player {
             } else {
                 (Icon::Play, t.s("replay-play", "Play"))
             };
-            button.set_inner_html(
-                &[r#"<span class="contents">"#, &markup(icon, ""), "</span><span>", &dom::esc(label), "</span>"]
-                    .concat(),
-            );
+            // The mark is the button's own child: its padding is less with one (`has-[>svg]`).
+            button.set_inner_html(&[&markup(icon, ""), "<span>", &dom::esc(label), "</span>"].concat());
         }
     }
 }
@@ -185,9 +183,11 @@ fn shown(root: &Element, public: bool) {
     let Some(switch) = dom::find::<Element>(root, "[data-slot=switch]") else { return };
     set_attr(&switch, "aria-checked", Some(if public { "true" } else { "false" }));
     let classes = switch.class_list();
+    // One ground at a time, as `cn` leaves it: with both, the off one wins.
     for class in ["bg-site-accent", "in-[.site-shell]:bg-site-text"] {
         let _ = classes.toggle_with_force(class, public);
     }
+    let _ = classes.toggle_with_force("bg-site-border", !public);
     if let Some(Ok(thumb)) = switch.first_element_child().map(Ok::<_, ()>) {
         let classes = thumb.class_list();
         let _ = classes.toggle_with_force("translate-x-6", public);

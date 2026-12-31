@@ -251,7 +251,7 @@ fn clicked(event: Event) {
         set_hidden(&overlay, true);
     } else if let Some(button) = closest(&target, "[data-react]") {
         react(&button);
-    } else if let Some(button) = closest(&target, "[data-mode]") {
+    } else if let Some(button) = closest(&target, "button[data-mode]") {
         board(&button);
     } else if let Some(button) = closest(&target, "[data-choice]") {
         play::choose(&button);
@@ -332,7 +332,7 @@ fn board(button: &Element) {
     if button.get_attribute("aria-pressed").as_deref() == Some("true") {
         return;
     }
-    for other in every("[data-mode]") {
+    for other in every("button[data-mode]") {
         let chosen = other == *button;
         let _ = other.set_attribute("aria-pressed", if chosen { "true" } else { "false" });
         let classes = other.class_list();
@@ -499,7 +499,12 @@ fn zones() {
         .map(|z| ["<option value=\"", &dom::esc(&z), "\">", &dom::esc(&z), "</option>"].concat())
         .collect();
     select.set_inner_html(&options);
-    select.unchecked_into::<HtmlSelectElement>().set_value(&zone());
+    let select = select.unchecked_into::<HtmlSelectElement>();
+    select.set_value(&zone());
+    // A zone the list does not name (`UTC`) leaves the first one picked, as React's select does.
+    if select.selected_index() < 0 {
+        select.set_selected_index(0);
+    }
 }
 
 fn changed(event: Event) {

@@ -120,6 +120,8 @@ pub fn player(replay: &Replay, board: Option<&Board>) -> impl IntoView + use<> {
         })
         .collect_view();
     let square = Variant::Default.class(Size::IconSm);
+    let word = if total == 0 { t.s("replay-replay", "Replay") } else { t.s("replay-play", "Play") };
+    let play = [&markup(Icon::Play, ""), "<span>", &site_ui::calc::html::esc(word), "</span>"].concat();
     view! {
         <div class="flex w-full flex-col items-center gap-6" data-odds-player=held>
             {(!replay.version_match)
@@ -177,10 +179,9 @@ pub fn player(replay: &Replay, board: Option<&Board>) -> impl IntoView + use<> {
                     class=Variant::Default.class(Size::Default)
                     data-act="play"
                     disabled=total == 0
-                >
-                    <span class="contents" inner_html=markup(Icon::Play, "")></span>
-                    <span>{if total == 0 { t.s("replay-replay", "Replay") } else { t.s("replay-play", "Play") }}</span>
-                </button>
+                    // The mark is the button's own child: its padding is less with one (`has-[>svg]`).
+                    inner_html=play
+                ></button>
                 <button
                     type="button"
                     data-slot="button"
@@ -231,8 +232,9 @@ fn owner(replay: &Replay, mine: &Mine, name: &str) -> impl IntoView + use<> {
         }
     };
     let switch = [
-        "relative block h-5 w-11 shrink-0 rounded-full bg-site-border transition-[background-color] duration-(--m1) ease-[ease] after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']",
-        if public { " bg-site-accent in-[.site-shell]:bg-site-text" } else { "" },
+        "relative block h-5 w-11 shrink-0 rounded-full transition-[background-color] duration-(--m1) ease-[ease] after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']",
+        // One ground at a time, as `cn` leaves it: with both, the off one wins.
+        if public { " bg-site-accent in-[.site-shell]:bg-site-text" } else { " bg-site-border" },
         if switches { " cursor-pointer" } else { " cursor-not-allowed opacity-50" },
     ]
     .concat();
@@ -275,10 +277,8 @@ fn owner(replay: &Replay, mine: &Mine, name: &str) -> impl IntoView + use<> {
                         data-act="delete"
                         disabled=!deletes
                         aria-label=t.with("delete-aria", "Delete replay of {{name}}", &[("name", &said)]).into_owned()
-                    >
-                        <span class="contents" inner_html=markup(Icon::Trash2, "")></span>
-                        {t.s("delete", "Delete")}
-                    </button>
+                        inner_html=format!("{}{}", markup(Icon::Trash2, ""), site_ui::calc::html::esc(t.s("delete", "Delete")))
+                    ></button>
                 </div>
                 {(mine.kind == "speedrun")
                     .then(|| {
