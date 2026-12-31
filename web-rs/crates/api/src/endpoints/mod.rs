@@ -2,6 +2,7 @@
 
 use crate::endpoint::Endpoint;
 
+mod achievement_tips;
 mod achievement_tracks;
 mod builds;
 mod communities;
@@ -11,6 +12,8 @@ mod discovery;
 mod explore;
 mod follows;
 mod game_boards;
+mod game_pages;
+mod game_reviews;
 mod game_saves;
 mod groups;
 mod history;
@@ -41,6 +44,9 @@ pub fn all() -> Vec<Endpoint> {
         game_boards::endpoints(),
         game_saves::endpoints(),
         marathon::endpoints(),
+        achievement_tips::endpoints(),
+        game_pages::endpoints(),
+        game_reviews::endpoints(),
         builds::endpoints(),
         communities::endpoints(),
         creations::endpoints(),

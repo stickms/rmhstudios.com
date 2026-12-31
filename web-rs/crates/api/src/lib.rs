@@ -25,6 +25,7 @@ pub mod posts;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
+mod restrictions;
 pub mod session;
 pub mod valid;
 pub mod visible;
