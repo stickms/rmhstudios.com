@@ -65,10 +65,16 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 path is in neither, React answers. That is every other full-screen game and app, `/admin`, `/study`, `/search`, the
 blog, and the rest of `app/routes/_site/`. They have not moved yet.
 
-Of RMHTube (`web-rs/games/rmhtube`) only the landing, `/rmhtube`, is Rust's, and only for a member (Node sends anyone
-else to sign in). The watch room (`/rmhtube/<code>`) and the party pages (`/rmhtube/party/<id>`) are React's: the
-crate's `page.json` names no `under`. The room's engine (sync, drift planner, link rules, reducer) is in the crate, the
-first two held to the TypeScript by traces. A change to the landing is made in both.
+Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a scheduled party's page, `/rmhtube/party/<code>`, are
+Rust's, for a member only (Node sends anyone else to sign in, and back to the party after). The party page is left to
+React only as every game is: Rust turned off, or the game not built. Its head is named in the crate's `page.json`
+(`folders`), and it dials no hub, as React's does. The watch party inside a room (predictions, bingo, watch later, timed
+comments, commentary tracks) is `ui/party.rs`, which the Rust room holds; bingo's card and lines, the notes' key and
+when Join opens are held to the TypeScript by traces. Three things differ from React: a toast for "Party scheduled" or
+"Party cancelled" is shown by the page arrived at, a tab strip's marker does not glide, and "RMH Tube" in the bar is a
+link to the landing and not a step back in history. A change to any of these pages is made in both.
+
+The watch room (`/rmhtube/<code>`): see `page.json` (`under`) for whether it is Rust's.
 
 RMHType (`web-rs/games/rmhtype`) is Rust's on every address under `/rmhtype`, for a member. React keeps a visitor and
 anyone whose session is gone (Node sends them to sign in; `member` in the crate's `page.json`), a lesson id the course

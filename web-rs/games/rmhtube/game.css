@@ -9,6 +9,9 @@
 @import '../../../app/globals/comfort-suite.css';
 @import '../../../app/globals/base-interaction.css';
 @import '../../../app/globals/page-motion.css';
+/* The watch party's tab strip and what fades in as it arrives. */
+@import '../../../app/globals/components-reveal.css';
+@import '../../../app/globals/loader-print-access.css';
 @import '../../../app/styles/steel-surfaces.css';
 @import '../../../app/styles/steel-type.css';
 @import '../../../app/styles/steel-overlay.css';

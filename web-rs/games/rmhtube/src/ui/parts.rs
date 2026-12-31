@@ -21,7 +21,13 @@ pub fn button_class(variant: &str, size: &str) -> String {
         "sm" => "h-9 gap-1.5 px-4 text-sm pointer-coarse:h-11 has-[>svg]:px-3",
         _ => "h-9 px-4 text-sm pointer-coarse:h-11 has-[>svg]:px-3",
     };
-    [BUTTON_BASE, variant, size].join(" ")
+    // `cn` drops the base's icon size where the size has its own.
+    let base = if size.contains("]:size-3") {
+        BUTTON_BASE.replace("[&_svg:not([class*='size-'])]:size-4 ", "")
+    } else {
+        BUTTON_BASE.to_owned()
+    };
+    [&base, variant, size].join(" ")
 }
 
 pub fn skeleton(class: &str) -> Html {

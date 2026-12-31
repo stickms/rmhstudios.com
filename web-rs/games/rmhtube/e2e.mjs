@@ -1,4 +1,4 @@
-/** What only a browser can say of the RMHTube landing (`testing/e2e/rust-games.mjs`). The hub has to be running. */
+/** What only a browser can say of the RMHTube landing and a party's page (`testing/e2e/rust-games.mjs`). The hub has to be running. */
 
 const KEPT = 'rmhtube-settings';
 
@@ -54,6 +54,34 @@ export default {
       // Five a day is all the site takes, and a machine that has run this often has had them.
       page.getByRole('alert').waitFor(),
     ]);
+    theirs(wrong);
+  },
+
+  /** A party's page is Rust's: opened by its address, answered and its link copied. */
+  async "a party's page is answered"({ page, started, base, game, wrong }) {
+    const startsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
+    const made = await page.request.post(`${base}/api/rmhtube/parties`, {
+      headers: { origin: new URL(base).origin },
+      data: { name: 'Rust check night', startsAt, isPublic: true, maxMembers: 20 },
+    });
+    // Five a day is all the site takes: one of those there already is as good.
+    const listed = made.ok() ? null : await (await page.request.get(`${base}/api/rmhtube/parties`)).json();
+    const id = made.ok() ? (await made.json()).party.roomId : listed.parties.find((p) => p.viewerIsHost)?.roomId;
+    if (!id) return;
+    const answer = await page.goto(`${base}${game.path}/party/${id}`);
+    if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered the party page');
+    await started(page);
+    const going = page.getByRole('button', { name: 'Going', exact: true });
+    const before = await going.getAttribute('aria-pressed');
+    await going.click();
+    await page.waitForFunction(
+      (was) => [...document.querySelectorAll('article button')].some((el) => el.textContent.trim() === 'Going' && el.getAttribute('aria-pressed') !== was),
+      before,
+    );
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await page.getByRole('heading', { name: 'Edit party' }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
     theirs(wrong);
   },
 };
