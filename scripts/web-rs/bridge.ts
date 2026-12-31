@@ -35,6 +35,7 @@ import { THEME_IDS } from '@/features/medschools/engine/secondaries/theme-ids';
 import { HOME_STATE_CODES } from '@/features/medschools/engine/tracker';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
+import { downloadPath } from '@/lib/games/downloads';
 import { ACCESS_OPTIONS, matchesAccess, PLAY_OPTIONS } from '@/lib/games/access-filter';
 import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
@@ -189,7 +190,9 @@ async function games() {
         access: met(build.id, ACCESS_OPTIONS, (option) => [[], [option]]),
         capsule: art(build, { width: 240, height: 360, sizes: CAPSULE_SIZES }),
         // What the marquee says under the name, and where its Play leads.
-        href: build.href,
+        href: build.downloads ? downloadPath(build.id) : build.href,
+        // Its button downloads it.
+        get: !!build.downloads,
         about: build.description,
         status: build.status ?? '',
         genre: build.tags.slice(0, 2),

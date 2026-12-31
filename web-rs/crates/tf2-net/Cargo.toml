@@ -1,0 +1,22 @@
+# TF2's connections as state machines: prediction, interpolation, the peer-to-peer link, its host and its members, the
+# listen server's clock, the hub's events. No page, no socket and no renderer (docs/rust-source.md).
+[package]
+name = "tf2-net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+source-formats = { path = "../source-formats" }
+source-sim = { path = "../source-sim" }
+tf2-loadout = { path = "../tf2-loadout" }
+# What `source_sim::net::lobby` reads a command from.
+serde_json.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

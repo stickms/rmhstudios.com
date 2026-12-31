@@ -1,0 +1,19 @@
+# TF2's bots: where they can walk, how they get there, and what they do (docs/rust-source.md)
+[package]
+name = "source-bots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+source-formats = { path = "../source-formats" }
+source-sim = { path = "../source-sim" }
+libm = "0.2"
+
+[dev-dependencies]
+# The recorded TypeScript numbers must be read back to the bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true
