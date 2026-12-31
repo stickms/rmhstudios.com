@@ -208,7 +208,7 @@ pub async fn confirm(title: String, description: Option<String>, confirm_label: 
     #[cfg(feature = "hydrate")]
     {
         use site_ui::islands::dialogs::{Confirm, confirm};
-        return confirm(Confirm { title, description, confirm_label, danger, ..Confirm::default() }).await;
+        confirm(Confirm { title, description, confirm_label, danger, ..Confirm::default() }).await
     }
     #[cfg(not(feature = "hydrate"))]
     {
@@ -222,7 +222,7 @@ pub async fn prompt(title: String, label: Option<String>, initial: String) -> Op
     #[cfg(feature = "hydrate")]
     {
         use site_ui::islands::dialogs::{Prompt, prompt};
-        return prompt(Prompt { title, label, initial_value: initial, ..Prompt::default() }).await;
+        prompt(Prompt { title, label, initial_value: initial, ..Prompt::default() }).await
     }
     #[cfg(not(feature = "hydrate"))]
     {

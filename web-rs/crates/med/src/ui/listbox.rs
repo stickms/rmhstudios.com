@@ -45,7 +45,7 @@ pub fn Listbox(
             return true;
         }
         let Some(button) = button.get() else { return false };
-        site_ui::browser::select_list((*button).clone().into(), move || {
+        site_ui::browser::select_list((*button).clone(), move || {
             let mut list = Vec::new();
             for group in groups.try_get_untracked().unwrap_or_default() {
                 if !group.label.is_empty() {

@@ -53,7 +53,7 @@ async fn ask_name(title: &'static str, initial: String, confirm: &'static str) -
     {
         use site_ui::islands::dialogs::{Prompt, prompt};
         let empty = t.s("lists-name-empty", "Give the list a name.");
-        return prompt(Prompt {
+        prompt(Prompt {
             title: title.to_owned(),
             label: Some(label.to_owned()),
             initial_value: initial,
@@ -61,7 +61,7 @@ async fn ask_name(title: &'static str, initial: String, confirm: &'static str) -
             validate: Some(Box::new(move |v| v.trim().is_empty().then(|| empty.to_owned()))),
             ..Prompt::default()
         })
-        .await;
+        .await
     }
     #[cfg(not(feature = "hydrate"))]
     {

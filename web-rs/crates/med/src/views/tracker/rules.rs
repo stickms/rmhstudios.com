@@ -43,7 +43,7 @@ pub fn day_at(day: &str) -> Option<Moment> {
 /// A day as the page's language writes it, `Nov 20` or (with the year) `Nov 20, 2026`.
 pub fn day_words(day: &str, year: bool) -> String {
     let at = day.get(..10).and_then(day_at);
-    at.map_or_else(|| day.to_owned(), |at| at.day(if year { Day::Medium } else { Day::Short }))
+    at.map_or_else(|| day.to_owned(), |at| crate::ui::when::written(at, if year { Day::Medium } else { Day::Short }))
 }
 
 /// `(year, month 1..12)` of a moment in UTC.

@@ -36,14 +36,14 @@ async fn name_list() -> Option<String> {
         use site_ui::islands::dialogs::{Prompt, prompt};
         let t = use_t("medschools");
         let empty = t.s("save-new-list-empty", "Give the list a name.");
-        return prompt(Prompt {
+        prompt(Prompt {
             title: t.s("save-new-list-title", "New list").to_owned(),
             label: Some(t.s("save-new-list-label", "List name").to_owned()),
             confirm_label: Some(t.s("save-new-list-confirm", "Create list").to_owned()),
             validate: Some(Box::new(move |v: &str| v.trim().is_empty().then(|| empty.to_owned()))),
             ..Prompt::default()
         })
-        .await;
+        .await
     }
     #[cfg(not(feature = "hydrate"))]
     None

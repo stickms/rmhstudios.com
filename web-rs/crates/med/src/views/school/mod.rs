@@ -22,6 +22,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use site_ui::address::{Address, href};
 use site_ui::i18n::use_t;
+use site_ui::icons::{Icon, icon};
 
 use crate::app::{Med, use_med};
 use crate::engine::listing;
@@ -436,6 +437,8 @@ fn Pills(state: State) -> impl IntoView {
 fn not_found() -> AnyView {
     use site_ui::ui::button::{DEFAULT, PRIMARY};
     let t = use_t("common");
+    // Both radii, as React has them: the sheet's order makes it `rounded-site` that shows.
+    let pill = |button: &str| format!("{button} rounded-(--site-radius-pill)");
     view! {
         <div class="error-page flex min-h-dvh w-full flex-col items-center justify-center bg-site-bg px-6 py-16 text-center">
             <div class="flex w-full max-w-2xl flex-col items-center gap-8 py-8 sm:py-12">
@@ -458,10 +461,12 @@ fn not_found() -> AnyView {
                     </p>
                 </div>
                 <div class="flex w-full max-w-xs flex-col gap-3 sm:max-w-xl sm:flex-row sm:justify-center">
-                    <a href="/" class=format!("{PRIMARY} rounded-(--site-radius-pill)")>
+                    <a href="/" data-slot="button" class=pill(PRIMARY)>
+                        {icon(Icon::House, "")}
                         {t.s("notFound.home", "Go home")}
                     </a>
-                    <a href="/explore?q=&tab=top" class=format!("{DEFAULT} rounded-(--site-radius-pill)")>
+                    <a href="/explore?q=&tab=top" data-slot="button" class=pill(DEFAULT)>
+                        {icon(Icon::Compass, "")}
                         {t.s("notFound.explore-search", "Explore & search")}
                     </a>
                 </div>

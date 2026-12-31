@@ -86,7 +86,7 @@ pub fn day(text: &str, form: Day) -> String {
         10 => Moment::read(&format!("{text}T00:00:00Z")),
         _ => Moment::read(text),
     };
-    moment.map_or_else(|| text.to_owned(), |m| m.day(form))
+    moment.map_or_else(|| text.to_owned(), |m| crate::ui::when::written(m, form))
 }
 
 /// `2026–2027` in a left-to-right isolate (`cycleLabelIsolated`).

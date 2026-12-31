@@ -4,7 +4,6 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use leptos::prelude::*;
-#[cfg(not(feature = "hydrate"))]
 use site_ui::dates::Day;
 use site_ui::dates::Moment;
 #[cfg(feature = "hydrate")]
@@ -39,17 +38,25 @@ fn tick() {
 
 /// `Dec 28`, of the UTC day of `iso` (a moment or a bare day).
 pub fn utc_day(iso: &str) -> String {
+    let full = if iso.len() == 10 { format!("{iso}T00:00:00Z") } else { iso.to_owned() };
+    Moment::read(&full).map_or_else(|| iso.to_owned(), |m| written(m, Day::Short))
+}
+
+/// The UTC day of `moment` as the page's language writes it: `Intl`'s in the browser, as React asks it.
+pub fn written(moment: Moment, form: Day) -> String {
     #[cfg(feature = "hydrate")]
     {
-        let options = options(&[("month", "short"), ("day", "numeric"), ("timeZone", "UTC")]);
-        let date = js_sys::Date::new(&iso.into());
-        date.to_locale_date_string(Locale::current().code, &options).into()
+        let pairs: &[(&str, &str)] = match form {
+            Day::Short => &[("month", "short"), ("day", "numeric"), ("timeZone", "UTC")],
+            Day::Medium => &[("year", "numeric"), ("month", "short"), ("day", "numeric"), ("timeZone", "UTC")],
+            Day::Long => &[("year", "numeric"), ("month", "long"), ("day", "numeric"), ("timeZone", "UTC")],
+            Day::Month => &[("year", "numeric"), ("month", "long"), ("timeZone", "UTC")],
+        };
+        let date = js_sys::Date::new(&(moment.ms() as f64).into());
+        date.to_locale_date_string(Locale::current().code, &options(pairs)).into()
     }
     #[cfg(not(feature = "hydrate"))]
-    {
-        let full = if iso.len() == 10 { format!("{iso}T00:00:00Z") } else { iso.to_owned() };
-        Moment::read(&full).map_or_else(|| iso.to_owned(), |m| m.day(Day::Short))
-    }
+    moment.day(form)
 }
 
 #[cfg(feature = "hydrate")]
