@@ -63,6 +63,21 @@ fn a_private_lobby_forms_mirrors_versioned_state_and_starts() {
 }
 
 #[test]
+fn a_join_asked_before_the_socket_is_up_goes_out_on_the_first_connect() {
+    let w = World::new();
+    let all = lobby_with(&w, &[], &[]);
+    let bob = w.peer("bob", PeerOptions::default());
+    bob.hub.start_connecting();
+    bob.lua.emit(L2J::UiJoin { code: "ABCDEF".to_owned() });
+    w.step(1_000.0);
+    assert!(bob.lua.lobby().is_none());
+    bob.hub.connect_first();
+    w.until("admitted", 30_000.0, || all[0].lua.lobby().is_some_and(|l| l.players.len() == 2));
+    w.until("mirrored", 5_000.0, || bob.lua.lobby().is_some_and(|l| l.players.len() == 2));
+    w.close();
+}
+
+#[test]
 fn a_1v1_is_played_to_the_end_and_returns_to_the_lobby() {
     let w = World::new();
     let all = lobby_with(&w, &["bob"], &[]);
