@@ -157,39 +157,45 @@ says which lamps a place can see (`cluster_visible`) and falls back to the LDR l
 ## CS:GO page
 
 `web-rs/games/csgo` and `web-rs/crates/cs-client`, against `components/csgo-game`, `lib/csgo-game/{client,bots}` and what
-of `lib/tf2-game/client/tf2-client.ts` an offline match runs through. The bots are held to the TypeScript bit by bit on 8
-matches of 6,000 ticks (`cs-client/traces/run.sh bots`).
-
-Not written. The first has to be there before the page is on for everybody:
-
-- Rooms: "Host a game", "Join" and `?lobby=CODE` end in an error for a member. `CsClient` has to join
-  `tf2_net::{host,join}` and a WebRTC transport, which no crate has for the games yet. With it come kicks, handing a room
-  on, the list of players and the notices about the connection.
-- A room could not go from a host in one edition to a host in the other: the two cannot read each other's checkpoint.
-- The developer's console, chat, and a change of map (the game has one map).
-- The figures that stand in for a player whose model is not published: nothing is drawn.
-- The words of the menu's panels from the game's own files.
+of `lib/tf2-game/client/tf2-client.ts` CS:GO runs through. The bots are held to the TypeScript bit by bit on 8 matches of
+6,000 ticks (`cs-client/traces/run.sh bots`). The offline match was played once in Chromium on the real Dust II: loading,
+buying, walking, shooting, reloading and the knife.
 
 Unproven:
 
-- No real de_dust2 has run: this machine has none. In Chromium a match was played on a made-up map without walls or
-  models, and React's page over the same files showed the same HUD, buy wheel and scoreboard.
-- Models, arms, corpses, smoke, fire and the bomb's light were only run with made-up models in `cargo test`; nobody has
-  seen them. Sounds were not heard.
+- Rooms (host, join by code, `?lobby=CODE`, kick, a match that goes on when its host leaves) ran only in `cargo test`, two
+  pages with a hub and a browser made up between them. No real hub, no `RTCPeerConnection` (`cs-client/src/rtc.rs`) and no
+  second player have been tried.
+- On the real map: a death, corpses and the next round, grenades, smoke, fire, the bomb, the scope, a deathmatch. The
+  sounds were not heard.
 - The bots' recordings have one plant, no defusal and no explosion.
-- Frame rate and memory with nine bots, and Firefox, Safari, touch in play and controllers.
-- The size: only the quick build was made, 2,103 KB. `most` is 2400, a guess until the real build.
-- `rust-games.mjs` in Chromium: the match passes; six other checks fail here on `menu/index.json` alone, which is a 404
-  without the game's files.
+- Frame rate on a graphics card (7 a second in software at 640 by 400), memory, Firefox, Safari, touch in play and
+  controllers.
+- The size: only the quick build was made, 2,369 KB with the rooms. `most` is 2400, a guess until the real build.
+- `rust-games.mjs` in Chromium, before the rooms: the match passes; six other checks fail here on `menu/index.json` alone,
+  a 404 without the game's files.
+
+Not written:
+
+- The hub's relay for a player who has no path to the host, direct or by TURN: `crates/live` has no binary events. Such a
+  player gets an error after a while, where React's plays on.
+- Between the editions: a member in one cannot take over from a host in the other, since neither reads the other's
+  checkpoint. The match ends with "the host left", as without a checkpoint.
+- The notices about the connection, the list of players with their pings, and the console, with which a host kicks, locks
+  or hands a room over. The kick itself is there (`tf2_net::host::Host::kick`), and only a host has it.
+- Chat, and a change of map (the game has one).
+- The figures that stand in for a player whose model is not published.
+- The words of the menu's panels from the game's own files.
 
 Different from React:
 
-- The match runs on the page's own thread, not in a worker, so a hidden tab slows it. That matters once rooms are there.
+- The match runs on the page's own thread, not in a worker. A host's page in the background goes on by a timer of 100 ms,
+  which browsers slow down to one a second: the others will feel it.
+- Models are white for the first moments, until their pictures are there.
 - A death is played to its end before the body goes limp, where React's lets go after 0.2 seconds, and a headshot pushes
   the whole body and not the head: `Corpse` has neither.
 - The prediction uses `run_player`, which also clears the push of what one stands on.
-- "Quit" is a link to `/games`.
-- The slices of the buy wheel light up a little otherwise as the pointer and the keyboard take turns.
+- "Quit" is a link to `/games`. The buy wheel's slices light up a little otherwise as pointer and keyboard take turns.
 - Far props are not left out (`prop_distance`), as on the other pages.
 
 Faults of the TypeScript that are kept:
@@ -200,5 +206,5 @@ Faults of the TypeScript that are kept:
 
 For others to change:
 
-- The catalog's card is still in `lib/catalog/games/csgo.ts`.
+- The catalog's card is still in `lib/catalog/games/csgo.ts`, and `page.json` still says `unfinished`.
 - `cargo clippy -D warnings` stops in `crates/tf2-client`; with `--no-deps` both of these crates pass.

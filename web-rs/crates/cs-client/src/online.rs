@@ -11,7 +11,7 @@ use tf2_net::host::{self, Host, Net};
 use tf2_net::hub::Hub;
 use tf2_net::join::{self, Joining};
 use tf2_net::listen::Beats;
-use tf2_net::signal::Emit;
+use tf2_net::signal::{Emit, event};
 
 pub const GAME: &str = "csgo";
 /// The heartbeat of a room, and how often the match is written down for whoever goes on with it.
@@ -37,13 +37,16 @@ pub struct Wire {
 }
 
 impl Wire {
-    pub fn hear(&mut self, what: Heard) {
+    /// `kept` while there is a room to hear it.
+    pub fn hear(&mut self, what: Heard, kept: bool) {
         match what {
             Heard::Up => self.up = true,
             Heard::Lost => self.up = false,
             Heard::Event(..) => {}
         }
-        self.heard.push_back(what);
+        if kept {
+            self.heard.push_back(what);
+        }
     }
 }
 
@@ -70,12 +73,8 @@ pub enum Out {
 impl Online {
     pub fn new(role: Role, wire: Rc<RefCell<Wire>>) -> Self {
         let mut hub = Hub::default();
-        {
-            let mut wire = wire.borrow_mut();
-            wire.heard.clear();
-            if wire.up {
-                hub.connected(true);
-            }
+        if wire.borrow().up {
+            hub.connected(true);
         }
         Self { role, rtc: Rtc::default(), account: None, wire, hub }
     }
@@ -105,8 +104,8 @@ impl Online {
     /// What the hub and the paths have said, and what is due.
     pub fn listen(&mut self, now: f64) -> Out {
         let (mut host, mut member) = (Vec::new(), Vec::new());
-        let heard = std::mem::take(&mut self.wire.borrow_mut().heard);
-        for what in heard {
+        let mut heard = std::mem::take(&mut self.wire.borrow_mut().heard);
+        while let Some(what) = heard.pop_front() {
             match what {
                 Heard::Up => {
                     // What waited goes out before anybody asks for a room again.
@@ -124,9 +123,14 @@ impl Online {
                         Role::Host(it) => it.on_hub(&name, &data, now, &mut host),
                         Role::Member(it) => it.on_hub(&name, &data, now, &mut member),
                     }
+                    if name == event::PROMOTED {
+                        // What comes after it is for the host that this page becomes.
+                        break;
+                    }
                 }
             }
         }
+        self.wire.borrow_mut().heard = heard;
         for (conn, event) in self.rtc.heard() {
             match &mut self.role {
                 Role::Host(it) => it.on_event(conn, event, now, &mut host),
@@ -187,7 +191,8 @@ impl Online {
     }
 }
 
-const MAGIC: &[u8] = b"CSR1";
+/// As every match on the wire begins, and a version that the TypeScript has not: it refuses what it cannot read.
+const MAGIC: &[u8] = b"TF2M\xc8";
 
 /// A match written down, with whose its seats are.
 pub fn pack(seats: &[HeldSeat], game: &[u8]) -> Vec<u8> {
