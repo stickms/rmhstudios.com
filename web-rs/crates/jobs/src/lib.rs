@@ -1,65 +1,107 @@
-//! The jobs that may run in Rust instead of the `jobs` worker (docs/rust-jobs.md).
+//! The jobs that may run in Rust instead of the Node workers (docs/rust-jobs.md).
 //!
 //! A job is moved by its queue's name, in `JOBS_RUST`. Node reads the same variable and does not attach a worker to a
-//! name that is there and in its copy of `NAMES` (`server/jobs/rust-jobs.ts`); a test keeps the two lists equal. Node
-//! goes on creating the queues and firing the schedules, and supervising: a job whose worker died expires there.
+//! name that is there and in its copy of the lists (`server/jobs/rust-jobs.ts`); a test keeps the two equal. Node goes
+//! on creating the queues and firing the schedules, and supervising: a job whose worker died expires there.
+//!
+//! One module for each group of queues, with its own list and its own `run`.
 
+pub mod base;
 pub mod boss;
+pub mod ctx;
 pub mod tasks;
 
-use site_api::db::Db;
-use site_api::fail::Fail;
-use site_api::js::At;
+pub mod bots;
+pub mod content;
+pub mod delivery;
+pub mod economy;
+pub mod ladder;
+pub mod medschools;
+pub mod notices;
+pub mod upkeep;
 
-/// A queue, and how long to wait before asking it again: what `server/jobs/queue-policy.ts` gives its cron.
+pub use ctx::Ctx;
+
+use serde_json::Value;
+use site_api::fail::Fail;
+use tokio::task::JoinSet;
+
+/// A queue, how long to wait before asking it again (what `server/jobs/queue-policy.ts` gives its cron; 2 s for one
+/// with no schedule), and how many of its jobs run at once (`localConcurrency`).
 #[derive(Clone, Copy)]
 pub struct Job {
     pub name: &'static str,
     pub poll_seconds: u64,
+    pub workers: usize,
 }
 
-const fn job(name: &'static str, poll_seconds: u64) -> Job {
-    Job { name, poll_seconds }
+pub const fn job(name: &'static str, poll_seconds: u64) -> Job {
+    Job { name, poll_seconds, workers: 1 }
 }
+
+impl Job {
+    pub const fn workers(self, workers: usize) -> Job {
+        Job { workers, ..self }
+    }
+}
+
+/// Every group's list, in the order of `run`'s and `serve`'s.
+const GROUPS: [&[Job]; 9] = [
+    base::JOBS,
+    notices::JOBS,
+    economy::JOBS,
+    delivery::JOBS,
+    content::JOBS,
+    upkeep::JOBS,
+    ladder::JOBS,
+    medschools::JOBS,
+    bots::JOBS,
+];
 
 /// Every job this process can run.
-pub const JOBS: [Job; 12] = [
-    job("achievements.rarity", 30),
-    job("security-log.prune", 30),
-    job("moderation.mutes.expire", 30),
-    job("account.handle-changes.erase", 30),
-    job("sync.tombstones.prune", 30),
-    job("messages.edit-prune", 30),
-    job("rmhtube.chat-prune", 30),
-    job("slice-it.revision-prune", 30),
-    job("dream-rift.coop-prune", 30),
-    job("profile.visit-sweep", 30),
-    job("chat.expire-messages", 10),
-    job("ops.data-cleanup", 30),
-];
+pub fn jobs() -> impl Iterator<Item = &'static Job> {
+    GROUPS.into_iter().flatten()
+}
 
 /// The names in `JOBS_RUST`: between commas, with no spaces around them.
 pub fn names_in(value: &str) -> Vec<&str> {
     value.split(',').map(site_api::js::trim).filter(|name| !name.is_empty()).collect()
 }
 
-/// Runs a job once, as of `now`.
-pub async fn run(db: &Db, name: &str, now: At) -> Result<(), Fail> {
-    match name {
-        "achievements.rarity" => tasks::rarity(db).await,
-        "security-log.prune" => tasks::security_log(db, now).await,
-        "moderation.mutes.expire" => tasks::mutes(db, now).await,
-        "account.handle-changes.erase" => tasks::handle_changes(db, now).await,
-        "sync.tombstones.prune" => tasks::tombstones(db, now).await,
-        "messages.edit-prune" => tasks::message_edits(db, now).await,
-        "rmhtube.chat-prune" => tasks::tube_chat(db, now).await,
-        "slice-it.revision-prune" => tasks::revisions(db, now).await,
-        "dream-rift.coop-prune" => tasks::coop_runs(db, now).await,
-        "profile.visit-sweep" => tasks::profile_visits(db, now).await,
-        "chat.expire-messages" => tasks::expired_messages(db, now).await,
-        "ops.data-cleanup" => tasks::cleanup(db, now, &tasks::Cleanup::from_env()).await,
-        other => Err(Fail::broke(format_args!("no job is called {other}"))),
+pub fn unknown(name: &str) -> Fail {
+    Fail::broke(format_args!("no job is called {name}"))
+}
+
+/// Runs a job once, with the data it was sent with.
+pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
+    let has = |group: &[Job]| group.iter().any(|job| job.name == name);
+    match () {
+        () if has(base::JOBS) => base::run(ctx, name, data).await,
+        () if has(notices::JOBS) => notices::run(ctx, name, data).await,
+        () if has(economy::JOBS) => economy::run(ctx, name, data).await,
+        () if has(delivery::JOBS) => delivery::run(ctx, name, data).await,
+        () if has(content::JOBS) => content::run(ctx, name, data).await,
+        () if has(upkeep::JOBS) => upkeep::run(ctx, name, data).await,
+        () if has(ladder::JOBS) => ladder::run(ctx, name, data).await,
+        () if has(medschools::JOBS) => medschools::run(ctx, name, data).await,
+        () if has(bots::JOBS) => bots::run(ctx, name, data).await,
+        () => Err(unknown(name)),
     }
+}
+
+/// Starts what each group runs beside its queues. `taken` are the names this process takes.
+pub fn serve(ctx: &Ctx, taken: &[&str], tasks: &mut JoinSet<()>) {
+    let of = |group: &[Job]| -> Vec<&str> {
+        taken.iter().copied().filter(|name| group.iter().any(|job| job.name == *name)).collect()
+    };
+    notices::serve(ctx, &of(notices::JOBS), tasks);
+    economy::serve(ctx, &of(economy::JOBS), tasks);
+    delivery::serve(ctx, &of(delivery::JOBS), tasks);
+    content::serve(ctx, &of(content::JOBS), tasks);
+    upkeep::serve(ctx, &of(upkeep::JOBS), tasks);
+    ladder::serve(ctx, &of(ladder::JOBS), tasks);
+    medschools::serve(ctx, &of(medschools::JOBS), tasks);
+    bots::serve(ctx, &of(bots::JOBS), tasks);
 }
 
 #[cfg(test)]
@@ -70,5 +112,14 @@ mod tests {
     fn names_are_read_as_node_reads_them() {
         assert_eq!(names_in(" a.b, ,c ,"), ["a.b", "c"]);
         assert!(names_in("").is_empty());
+    }
+
+    #[test]
+    fn a_queue_belongs_to_one_group() {
+        let mut names: Vec<&str> = jobs().map(|job| job.name).collect();
+        let count = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), count);
     }
 }

@@ -1,9 +1,11 @@
 //! A consumer of pg-boss's tables (12.x): take a job as its own `work()` does, and settle it.
 
-use site_api::db::Db;
+use serde_json::Value;
+use site_api::db::{Args, Db};
 use site_api::fail::Fail;
 
 pub struct Queue {
+    send: String,
     fetch: String,
     complete: String,
     fail: String,
@@ -13,6 +15,18 @@ pub struct Taken {
     pub id: String,
     /// Which attempt this is. A job that expired and was taken again is not settled by the one that had it before.
     pub attempt: i32,
+    /// How often it may be tried again.
+    pub retry_limit: i32,
+    /// What it was sent with; `{}` for a cron's.
+    pub data: Value,
+}
+
+/// What `send` may say of a job, as the options of pg-boss's `send`. The rest is the queue's own.
+#[derive(Default)]
+pub struct Send<'a> {
+    pub singleton_key: Option<&'a str>,
+    pub singleton_seconds: Option<i64>,
+    pub start_after_seconds: i64,
 }
 
 impl Queue {
@@ -34,7 +48,7 @@ impl Queue {
                     heartbeat_on = {schema}.job_now(),
                     retry_count = case when started_on is not null then retry_count + 1 else retry_count end
                from next where j.name = $1 and j.id = next.id
-             returning j.id::text, j.retry_count"
+             returning j.id::text, j.retry_count, j.retry_limit, j.data::text"
         );
         let complete = format!(
             "update {schema}.job set completed_on = {schema}.job_now(), state = 'completed', output = null
@@ -55,13 +69,43 @@ impl Queue {
                     output = $4::text::jsonb
               where name = $1 and id = $2::text::uuid and state = 'active' and retry_count = $3"
         );
-        Ok(Queue { fetch, complete, fail })
+        // `insertJobs` in pg-boss's plans.js, for one job with no group, priority or dependency.
+        let send = format!(
+            "insert into {schema}.job (id, name, data, priority, start_after, created_on, singleton_key, singleton_on,
+                    expire_seconds, deletion_seconds, keep_until, retry_limit, retry_delay, retry_backoff,
+                    retry_delay_max, policy, dead_letter, heartbeat_seconds)
+             select gen_random_uuid(), q.name, $2::text::jsonb, 0, t.at, {schema}.job_now(), $3::text,
+                    case when $4::int8 is not null then 'epoch'::timestamp + interval '1s'
+                      * ($4::int8 * floor(date_part('epoch', {schema}.job_now()) / $4::int8)) end,
+                    q.expire_seconds, q.deletion_seconds, t.at + q.retention_seconds * interval '1s', q.retry_limit,
+                    q.retry_delay, q.retry_backoff, q.retry_delay_max, q.policy, q.dead_letter, q.heartbeat_seconds
+               from {schema}.queue q, (select {schema}.job_now() + $5::int8 * interval '1s' as at) t
+              where q.name = $1
+             on conflict do nothing returning id::text"
+        );
+        Ok(Queue { send, fetch, complete, fail })
+    }
+
+    /// Puts a job in a queue that the Node worker made. None where the queue's policy or a singleton refuses it (or
+    /// there is no such queue), as pg-boss's `send`.
+    pub async fn send(&self, db: &Db, name: &str, data: &Value, options: Send<'_>) -> Result<Option<String>, Fail> {
+        let (name, data) = (name.to_owned(), data.to_string());
+        let key = options.singleton_key.map(str::to_owned);
+        let args: Args<'_> = &[&name, &data, &key, &options.singleton_seconds, &options.start_after_seconds];
+        let row = db.one("jobs.send", &self.send, args).await?;
+        row.map(|row| Ok(row.try_get(0)?)).transpose()
     }
 
     pub async fn take(&self, db: &Db, name: &str) -> Result<Option<Taken>, Fail> {
         let name = name.to_owned();
         let row = db.one("jobs.fetch", &self.fetch, &[&name]).await?;
-        row.map(|row| Ok(Taken { id: row.try_get(0)?, attempt: row.try_get(1)? })).transpose()
+        row.map(|row| {
+            let data: Option<String> = row.try_get(3)?;
+            let data = data.and_then(|text| serde_json::from_str(&text).ok()).filter(|data: &Value| !data.is_null());
+            let data = data.unwrap_or_else(|| Value::Object(Default::default()));
+            Ok(Taken { id: row.try_get(0)?, attempt: row.try_get(1)?, retry_limit: row.try_get(2)?, data })
+        })
+        .transpose()
     }
 
     pub async fn complete(&self, db: &Db, name: &str, job: &Taken) -> Result<(), Fail> {

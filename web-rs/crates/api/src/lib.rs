@@ -248,6 +248,53 @@ fn set(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
 }
 
+impl App {
+    /// An `App` for a process that answers no request (`rmh-jobs`): the same database, Redis, files and cache, and
+    /// nothing that signs a member in. `BETTER_AUTH_SECRET` is what signs a link in a mail. Call it on the runtime.
+    pub fn for_worker(db: db::Db, build: Build) -> Result<Arc<App>, String> {
+        let redis = redis_from_env()?;
+        let secret = set("BETTER_AUTH_SECRET").or_else(|| set("AUTH_SECRET")).unwrap_or_default();
+        let site = set("BETTER_AUTH_URL");
+        let read = replica(&db)?;
+        let app = Arc::new(App {
+            cache: cache::Cache::new(redis.clone()),
+            limiter: limit::Limiter::new(redis.clone(), std::env::var("RATE_LIMIT_MULTIPLIER").ok().as_deref()),
+            keys: session::Keys::new(&secret, site.as_ref().is_some_and(|site| site.starts_with("https"))),
+            origins: origins(&[site, set("SITE_URL")]),
+            trusted_hops: 1,
+            micro: Micro::new(None),
+            db,
+            read,
+            bus: bus::Bus::new(redis.clone()),
+            redis,
+            build,
+            storage: storage::Storage::from_env(),
+        });
+        if let Some(redis) = &app.redis {
+            redis.start();
+        }
+        app.cache.start();
+        app.bus.start();
+        Ok(app)
+    }
+}
+
+fn redis_from_env() -> Result<Option<Arc<redis::Redis>>, String> {
+    let Some(url) = set("REDIS_URL").or_else(|| set("REDIS_CONNECTION_STRING")) else { return Ok(None) };
+    let redis = redis::Redis::open(&url, set("REDIS_STATE_URL").as_deref());
+    Ok(Some(Arc::new(redis.map_err(|why| format!("REDIS_URL {why}"))?)))
+}
+
+/// The replica, where there is one, else the database itself.
+fn replica(db: &db::Db) -> Result<db::Db, String> {
+    Ok(match set("DATABASE_REPLICA_URL") {
+        Some(url) => {
+            db::Db::open(&url, "DATABASE_REPLICA_POOL_SIZE").map_err(|why| format!("DATABASE_REPLICA_URL {why}"))?
+        }
+        None => db.clone(),
+    })
+}
+
 impl Api {
     /// The API as the environment says, or why there is none, which leaves all of it to Node:
     ///
@@ -270,19 +317,8 @@ impl Api {
         let site = set("BETTER_AUTH_URL").ok_or_else(|| missing("BETTER_AUTH_URL"))?;
         let url = set("DATABASE_URL").ok_or_else(|| missing("DATABASE_URL"))?;
         let db = db::Db::open(&url, "DATABASE_POOL_SIZE").map_err(|why| format!("DATABASE_URL {why}"))?;
-        let read = match set("DATABASE_REPLICA_URL") {
-            Some(url) => {
-                db::Db::open(&url, "DATABASE_REPLICA_POOL_SIZE").map_err(|why| format!("DATABASE_REPLICA_URL {why}"))?
-            }
-            None => db.clone(),
-        };
-        let redis = match set("REDIS_URL").or_else(|| set("REDIS_CONNECTION_STRING")) {
-            Some(url) => {
-                let redis = redis::Redis::open(&url, set("REDIS_STATE_URL").as_deref());
-                Some(Arc::new(redis.map_err(|why| format!("REDIS_URL {why}"))?))
-            }
-            None => None,
-        };
+        let read = replica(&db)?;
+        let redis = redis_from_env()?;
         let hops = set("TRUST_PROXY_HOPS").as_deref().map_or(Some(1.0), js::parse_int).unwrap_or(1.0);
         let app = App {
             cache: cache::Cache::new(redis.clone()),

@@ -1,16 +1,17 @@
 //! `rmh-jobs`: takes the jobs that `JOBS_RUST` names from the queue (docs/rust-jobs.md).
 //!
-//! `rmh-jobs run <name> [<moment in ms>]` does one job's work once, without the queue.
+//! `rmh-jobs run <name> [<moment in ms> [<data>]]` does one job's work once, without the queue.
+//! `rmh-jobs send <name> <data> [<singleton key>]` puts a job in the queue, as the jobs send their own.
 
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::time::Duration;
 
+use serde_json::Value;
 use site_api::db::Db;
 use site_api::fail::Fail;
 use site_api::js::At;
-use site_jobs::boss::{Queue, Taken};
-use site_jobs::{JOBS, Job, names_in};
+use site_jobs::boss::{Queue, Send, Taken};
+use site_jobs::{Ctx, Job, jobs, names_in};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
 
@@ -34,40 +35,60 @@ fn set(name: &str) -> Option<String> {
 
 async fn start() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let [command, name, rest @ ..] = args.as_slice()
-        && command == "run"
-    {
-        let now = match rest.first() {
-            Some(ms) => At(ms.parse().map_err(|_| "the moment is no number")?),
-            None => At::now(),
-        };
-        return site_jobs::run(&database()?, name, now).await.map_err(|why| format!("{name} failed: {why:?}"));
+    let (stop, stopping) = watch::channel(false);
+    let queue = || Queue::new(&set("PGBOSS_SCHEMA").unwrap_or_else(|| "pgboss".to_owned()));
+    let data = |text: Option<&String>| match text {
+        Some(text) => serde_json::from_str::<Value>(text).map_err(|why| format!("the data is no JSON: {why}")),
+        None => Ok(Value::Object(Default::default())),
+    };
+    match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["run", name, ..] => {
+            let mut ctx = Ctx::new(database()?, queue()?, stopping);
+            if let Some(ms) = args.get(2) {
+                ctx.now = At(ms.parse().map_err(|_| "the moment is no number")?);
+            }
+            let done = site_jobs::run(&ctx, name, &data(args.get(3))?).await;
+            // What the job began beside itself: a push, a webhook.
+            site_api::settled().await;
+            return done.map_err(|why| format!("{name} failed: {why:?}"));
+        }
+        ["send", name, ..] => {
+            let options = Send { singleton_key: args.get(3).map(String::as_str), ..Send::default() };
+            let sent = queue()?.send(&database()?, name, &data(args.get(2))?, options).await;
+            return sent.map(|_| ()).map_err(|why| format!("{name} was not sent: {why:?}"));
+        }
+        _ => {}
     }
     let asked = set("JOBS_RUST").unwrap_or_default();
-    let mut jobs: Vec<Job> = Vec::new();
+    let mut taken: Vec<Job> = Vec::new();
     for name in names_in(&asked) {
-        match JOBS.iter().find(|job| job.name == name) {
-            Some(job) if !jobs.iter().any(|taken| taken.name == job.name) => jobs.push(*job),
+        match jobs().find(|job| job.name == name) {
+            Some(job) if !taken.iter().any(|taken| taken.name == job.name) => taken.push(*job),
             Some(_) => {}
             None => eprintln!("[rmh-jobs] JOBS_RUST names {name}, which only Node can run"),
         }
     }
-    let (stop, stopping) = watch::channel(false);
     let mut workers = JoinSet::new();
     // With nothing to do it asks nothing of the database and waits: a process that ends is started again, for ever.
-    if !jobs.is_empty() {
+    if !taken.is_empty() {
         let db = database()?;
-        let queue = Arc::new(Queue::new(&set("PGBOSS_SCHEMA").unwrap_or_else(|| "pgboss".to_owned()))?);
-        for job in jobs {
+        let ctx = Ctx::new(db.clone(), queue()?, stopping.clone());
+        for job in &taken {
             println!("[rmh-jobs] started {}", job.name);
-            workers.spawn(work(db.clone(), queue.clone(), job, stopping.clone()));
+            for _ in 0..job.workers {
+                workers.spawn(work(ctx.clone(), *job, stopping.clone()));
+            }
         }
+        let names: Vec<&str> = taken.iter().map(|job| job.name).collect();
+        site_jobs::serve(&ctx, &names, &mut workers);
         tokio::spawn(db.tidy());
     }
     signal().await?;
     println!("[rmh-jobs] stopping");
     let _ = stop.send(true);
     while workers.join_next().await.is_some() {}
+    // A push or a webhook that a job began. Docker's own grace is the limit on it.
+    let _ = tokio::time::timeout(DRAIN / 3, site_api::settled()).await;
     Ok(())
 }
 
@@ -88,10 +109,10 @@ async fn signal() -> Result<(), String> {
 }
 
 /// One queue, one job at a time.
-async fn work(db: Db, queue: Arc<Queue>, job: Job, mut stopping: watch::Receiver<bool>) {
+async fn work(ctx: Ctx, job: Job, mut stopping: watch::Receiver<bool>) {
     while !*stopping.borrow() {
-        match queue.take(&db, job.name).await {
-            Ok(Some(taken)) => perform(&db, &queue, job.name, &taken, &mut stopping).await,
+        match ctx.queue.take(&ctx.db, job.name).await {
+            Ok(Some(taken)) => perform(&ctx, job.name, &taken, &mut stopping).await,
             Ok(None) => {}
             Err(why) => eprintln!("[rmh-jobs] {}: no job could be taken: {why:?}", job.name),
         }
@@ -102,11 +123,14 @@ async fn work(db: Db, queue: Arc<Queue>, job: Job, mut stopping: watch::Receiver
     }
 }
 
-async fn perform(db: &Db, queue: &Queue, name: &'static str, taken: &Taken, stopping: &mut watch::Receiver<bool>) {
+async fn perform(ctx: &Ctx, name: &'static str, taken: &Taken, stopping: &mut watch::Receiver<bool>) {
+    let (db, queue) = (&ctx.db, &ctx.queue);
     // A task of its own, so that no time limit is ever on a query: a panic is caught, and giving up leaves it running.
     let mut task = tokio::spawn({
-        let db = db.clone();
-        async move { site_jobs::run(&db, name, At::now()).await }
+        let mut ctx = ctx.clone();
+        ctx.now = At::now();
+        let data = taken.data.clone();
+        async move { site_jobs::run(&ctx, name, &data).await }
     });
     let done = tokio::select! {
         done = &mut task => Some(done),

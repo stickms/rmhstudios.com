@@ -1,7 +1,8 @@
 # Jobs in Rust
 
-`web-rs/crates/jobs` (`rmh-jobs`, the compose service `rust-jobs`) takes pg-boss jobs that the `jobs` worker would
-otherwise take: the same tables, a queue moved by its name, on the pool of the [`site-api` crate](rust-api.md).
+`web-rs/crates/jobs` (`rmh-jobs`, the compose service `rust-jobs`) takes pg-boss jobs that a Node worker would
+otherwise take (`jobs`, `ladder-worker`, `medschools-worker`): the same tables, a queue moved by its name, on the
+[`site-api` crate](rust-api.md).
 
 ## The switch
 
@@ -18,39 +19,47 @@ cannot reach the database (it speaks no TLS), its moved jobs wait in the queue: 
 
 ## What can move
 
-| Queue                           | What it does                                     |
-| ------------------------------- | ------------------------------------------------ |
-| `achievements.rarity`           | recounts how rare each achievement is            |
-| `security-log.prune`            | security events older than a year                |
-| `moderation.mutes.expire`       | mutes that have ended                            |
-| `account.handle-changes.erase`  | deleted accounts' old handles, past 30 days      |
-| `sync.tombstones.prune`         | deletion tombstones older than 90 days           |
-| `messages.edit-prune`           | edit history past 30 days, unless reported       |
-| `rmhtube.chat-prune`            | old room chat beyond the newest 200              |
-| `slice-it.revision-prune`       | old chart autosaves                              |
-| `dream-rift.coop-prune`         | unfinished co-op runs                            |
-| `profile.visit-sweep`           | the visitor counter's old rows                   |
-| `chat.expire-messages`          | disappearing messages, and their pins            |
-| `ops.data-cleanup`              | sessions, verifications, notifications and more  |
+The twelve queues of `crates/jobs/src/base.rs`, all statements on Postgres and nothing else: `achievements.rarity`,
+`security-log.prune`, `moderation.mutes.expire`, `account.handle-changes.erase`, `sync.tombstones.prune`,
+`messages.edit-prune`, `rmhtube.chat-prune`, `slice-it.revision-prune`, `dream-rift.coop-prune`,
+`profile.visit-sweep`, `chat.expire-messages`, `ops.data-cleanup`. A change to one of these in TypeScript is a change
+to `crates/jobs/src/tasks.rs` too.
 
-All are statements on Postgres and nothing else. A change to one of these in TypeScript is a change to
-`crates/jobs/src/tasks.rs` too.
+Every other queue is Node's until its group moves it. Each group has a module, with its queues in its header:
 
-## What stays Node's, and why
+| Module       | What                                                    |
+| ------------ | ------------------------------------------------------- |
+| `notices`    | reminders and fan-outs                                  |
+| `economy`    | coins, items, XP and money                              |
+| `delivery`   | mail, web push, outgoing webhooks, posts to other sites |
+| `content`    | posts, messages, feeds, moderation runs, model texts    |
+| `upkeep`     | accounts, stored files, the health of the site          |
+| `ladder`     | the job-board pipeline                                  |
+| `medschools` | the Med Schools ingest                                  |
+| `bots`       | the Discord bot and the RMHark bot worker               |
 
-- Anything that moves coins or items (the economy, gifting, exchange bots, `platform.maintenance` with its pool
-  refunds, Altair's verified runs): the rules are TypeScript's and have no Rust twin.
-- Anything that notifies, mails, pushes or calls another site (reminders, digests, campaigns, webhooks, the outbox, the
-  fan-outs, Discord, news, RMHark's bot worker, the AI jobs): `site-api` has none of those yet.
-- Anything that runs TypeScript's own engine or reads object storage (replays, charts, thumbnails, media sweeps).
-- The ladder pipeline and the Med Schools ingest, which are scrapers of thousands of lines in their own containers.
+## Adding a job
+
+In the group's own files:
+
+- `crates/jobs/src/<group>.rs`: a `job(name, poll_seconds)` line in `JOBS` (the poll is `queue-policy.ts`'s: 5 s for a
+  cron of 2 minutes or less, 10 s to 15 minutes, else 30 s; 2 s for a queue with no schedule; `.workers(n)` for
+  `localConcurrency`), and an arm of exactly one name in `run`. The module may have a folder of its own
+  (`src/<group>/`).
+- `server/jobs/rust-names/<group>.ts`: the same names in the same order.
+- `scripts/web-rs/__tests__/rust-jobs-<group>.test.ts`: the comparison.
+
+`run` gets `ctx` (`db`, `now`, `queue.send`, `stopping`, and `app()` for what `site-api`'s functions need) and the data
+the job was sent with. An error is retried as the queue says. What `site-api` began beside a job (a push, a webhook) is
+waited for before the process ends. `serve` is for what is no queue: a timer, a gateway connection.
+
+For the `ladder` and `medschools` workers the switch is `leaveToRust` (`lib/jobs/scheduled-consumer.server.ts`): they go
+on creating and scheduling a moved queue.
 
 ## Proof
 
-`scripts/web-rs/__tests__/rust-jobs.test.ts` seeds a database, runs the handler the `jobs` worker registers, seeds it
-again, runs Rust, and compares every row; then it runs `rmh-jobs` against a real pg-boss queue. It needs a database
-(its header says how) and is skipped without one, so CI does not run it. `server/__tests__/jobs-rust.test.ts` holds
-the two lists of names equal.
-
-A new job: its statements in `tasks.rs`, its name in `JOBS` and `run` (`lib.rs`) and in `RUST_JOB_NAMES`, and rows in
-the test's seed that give it something to do.
+`scripts/web-rs/__tests__/jobs-harness.ts` (its header says how to run) seeds a database, runs the handler the Node
+worker registers, seeds it again, runs Rust, and compares every row. Each test file works in a copy of the database of
+its own. `rust-jobs.test.ts` is `base`'s, and also runs `rmh-jobs` against a real pg-boss queue and compares what
+`send` writes. All need a database and are skipped without one, so CI does not run them.
+`server/__tests__/jobs-rust.test.ts` holds the two lists of names equal, group by group.
