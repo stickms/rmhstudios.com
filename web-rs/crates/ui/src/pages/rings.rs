@@ -14,7 +14,7 @@ use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
 use crate::ui::astray::{Kind, astray};
-use crate::ui::{EmptyState, Size, Variant};
+use crate::ui::{Size, Variant};
 use crate::viewer::use_user;
 
 /// Faces that sit on the circle of a ring's own page; the rest are in the list under it.

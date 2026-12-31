@@ -14,7 +14,7 @@ use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
 use crate::ui::astray::{Kind, astray};
-use crate::ui::{Badges, EmptyState, Post, PostCard, Size, Variant};
+use crate::ui::{Badges, Post, PostCard, Size, Variant};
 use crate::viewer::use_user;
 
 #[derive(Deserialize, Default)]

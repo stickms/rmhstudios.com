@@ -16,7 +16,7 @@ use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
 use crate::ui::astray::{Kind, astray};
-use crate::ui::{Badges, EmptyState, PageTabs, Post, PostCard, RelativeTime, Size, Tab, Variant};
+use crate::ui::{Badges, PageTabs, Post, PostCard, RelativeTime, Size, Tab, Variant};
 use crate::viewer::use_user;
 
 const TABS: [&str; 4] = ["feeds", "lists", "searches", "alerts"];
