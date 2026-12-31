@@ -10,12 +10,17 @@
  * A game that is not named keeps the files it has. Needs what client.mjs needs. A game may say in its page.json what it
  * may weigh (`most`, KB compressed); 200 is the limit otherwise.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { brotliCompressSync, constants } from 'node:zlib';
+import { promisify } from 'node:util';
+import { brotliCompress, constants } from 'node:zlib';
+
+const execFileAsync = promisify(execFile);
+const brotliAsync = promisify(brotliCompress);
+const CONCURRENCY = Math.max(1, availableParallelism());
 
 const ROOT = join(import.meta.dirname, '../..');
 const WORKSPACE = join(ROOT, 'web-rs');
@@ -42,15 +47,32 @@ const START = `await __wbg_init().catch((error) => {
 const args = process.argv.slice(2);
 const outAt = args.indexOf('--out');
 const out = resolve(outAt < 0 ? join(WORKSPACE, 'client/games') : args.splice(outAt, 2)[1]);
+const shardAt = args.indexOf('--shard');
+const shardSpec = shardAt < 0 ? null : args.splice(shardAt, 2)[1];
 const QUICK = args.includes('--quick');
 const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
-const PROFILE = QUICK ? 'browser-quick' : 'browser';
-const all = readdirSync(join(WORKSPACE, 'games')).filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')));
+const PROFILE = QUICK ? 'browser-quick' : 'browser-games';
+const all = readdirSync(join(WORKSPACE, 'games'))
+  .filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')))
+  .sort();
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const unknown = wanted.filter((id) => !all.includes(id));
 if (unknown.length) throw new Error(`no such game: ${unknown.join(', ')}`);
-const ids = wanted.length ? wanted : all;
+/** Every address of it waits, so React has it (scripts/web-rs/play.ts): it is built only when it is named. */
+const waits = (id) => {
+  const { pages } = JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8'));
+  return Boolean(pages?.length) && pages.every((page) => page.waits);
+};
+const over = [];
+let ids = wanted.length ? wanted : all.filter((id) => !waits(id));
+if (shardSpec) {
+  const m = /^(\d+)\/(\d+)$/.exec(shardSpec);
+  if (!m) throw new Error(`bad --shard ${shardSpec} (expected k/n)`);
+  const [k, n] = [Number(m[1]), Number(m[2])];
+  if (k < 1 || k > n) throw new Error(`bad --shard ${shardSpec}`);
+  ids = ids.filter((_, i) => i % n === k - 1);
+}
 
 /** A folder of its own: the site's part is built with other flags, and one build would undo the other's. */
 const built = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), 'games');
@@ -73,50 +95,66 @@ const list = join(out, 'games.json');
 const entries = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : {};
 const work = mkdtempSync(join(tmpdir(), 'web-rs-games-'));
 try {
-  for (const id of ids) {
-    const stem = id.replaceAll('-', '_');
-    const folder = join(work, id);
-    const wasm = join(built, TARGET, PROFILE, `${stem}.wasm`);
-    run('wasm-bindgen', ['--target', 'web', '--no-typescript', '--out-dir', folder, '--out-name', stem, wasm]);
-    if (existsSync(join(folder, 'snippets'))) throw new Error(`${id}: a crate brings its own JavaScript`);
-    let bytes = readFileSync(join(folder, `${stem}_bg.wasm`));
-    if (!QUICK) {
-      try {
-        const small = join(folder, 'small.wasm');
-        run('wasm-opt', ['-Oz', ...FEATURES.map((f) => `--enable-${f}`), join(folder, `${stem}_bg.wasm`), '-o', small]);
-        bytes = readFileSync(small);
-      } catch (error) {
-        if (error.code !== 'ENOENT' || STRICT) throw error;
-        console.warn('[games] no wasm-opt here: the file is larger than the one that ships');
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, ids.length) }, async () => {
+      while (next < ids.length) {
+        const id = ids[next++];
+        const stem = id.replaceAll('-', '_');
+        const folder = join(work, id);
+        const wasm = join(built, TARGET, PROFILE, `${stem}.wasm`);
+        await execFileAsync(
+          'wasm-bindgen',
+          ['--target', 'web', '--no-typescript', '--out-dir', folder, '--out-name', stem, wasm],
+          { cwd: WORKSPACE, env },
+        );
+        if (existsSync(join(folder, 'snippets'))) throw new Error(`${id}: a crate brings its own JavaScript`);
+        let bytes = readFileSync(join(folder, `${stem}_bg.wasm`));
+        if (!QUICK) {
+          try {
+            const small = join(folder, 'small.wasm');
+            await execFileAsync(
+              'wasm-opt',
+              ['-Oz', ...FEATURES.map((f) => `--enable-${f}`), join(folder, `${stem}_bg.wasm`), '-o', small],
+              { cwd: WORKSPACE, env },
+            );
+            bytes = readFileSync(small);
+          } catch (error) {
+            if (error.code !== 'ENOENT' || STRICT) throw error;
+            console.warn('[games] no wasm-opt here: the file is larger than the one that ships');
+          }
+        }
+        let total = 0;
+        const write = async (extension, content) => {
+          const hash = createHash('sha256').update(content).digest('base64url').slice(0, 10);
+          const name = `${id}-${hash}.${extension}`;
+          const small = await brotliAsync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: QUICK ? 1 : 11 } });
+          total += small.length / 1024;
+          writeFileSync(join(out, name), content);
+          writeFileSync(join(out, `${name}.br`), small);
+          return name;
+        };
+        const wasmName = await write('wasm', bytes);
+        const glue = readFileSync(join(folder, `${stem}.js`), 'utf8')
+          .replaceAll(`${stem}_bg.wasm`, wasmName)
+          .replace(/^\s*(?:\/\/.*|\/\*\*[\s\S]*?\*\/)\n/gm, '');
+        const jsName = await write('js', Buffer.from(`${glue}\n${START}`));
+        for (const old of Object.values(entries[id] ?? {}))
+          if (![wasmName, jsName].includes(old))
+            for (const end of ['', '.br']) rmSync(join(out, old + end), { force: true });
+        entries[id] = { js: jsName, wasm: wasmName };
+        const { most = MOST_KB } = JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8'));
+        console.log(
+          `[games] ${id}: ${(bytes.length / 1024).toFixed(0)} KB, ${total.toFixed(1)} KB compressed with its script`,
+        );
+        if (!QUICK && total > most) over.push(`${id} is ${total.toFixed(0)} KB compressed, over ${most} KB`);
       }
-    }
-    let total = 0;
-    const write = (extension, content) => {
-      const hash = createHash('sha256').update(content).digest('base64url').slice(0, 10);
-      const name = `${id}-${hash}.${extension}`;
-      const small = brotliCompressSync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: QUICK ? 1 : 11 } });
-      total += small.length / 1024;
-      writeFileSync(join(out, name), content);
-      writeFileSync(join(out, `${name}.br`), small);
-      return name;
-    };
-    const wasmName = write('wasm', bytes);
-    const glue = readFileSync(join(folder, `${stem}.js`), 'utf8')
-      .replaceAll(`${stem}_bg.wasm`, wasmName)
-      .replace(/^\s*(?:\/\/.*|\/\*\*[\s\S]*?\*\/)\n/gm, '');
-    const jsName = write('js', Buffer.from(`${glue}\n${START}`));
-    for (const old of Object.values(entries[id] ?? {}))
-      if (![wasmName, jsName].includes(old))
-        for (const end of ['', '.br']) rmSync(join(out, old + end), { force: true });
-    entries[id] = { js: jsName, wasm: wasmName };
-    const { most = MOST_KB } = JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8'));
-    console.log(
-      `[games] ${id}: ${(bytes.length / 1024).toFixed(0)} KB, ${total.toFixed(1)} KB compressed with its script`,
-    );
-    if (!QUICK && total > most) throw new Error(`${id} is ${total.toFixed(0)} KB compressed, over ${most} KB`);
-  }
+    }),
+  );
   for (const id of Object.keys(entries)) if (!all.includes(id)) delete entries[id];
   writeFileSync(list, JSON.stringify(entries));
+  // All of them at once: a build takes minutes.
+  if (over.length) throw new Error(over.join('\n'));
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

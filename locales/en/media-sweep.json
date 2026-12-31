@@ -12,6 +12,7 @@
   "flags-link": "Flags",
   "line-capped": "The limit for one run was reached; the rest waits for the next run.",
   "line-clips": "{{listed}} clips looked at, {{referenced}} in use, {{fresh}} kept for being under a week old or having no time",
+  "line-clips-2": "{{listed}} clips looked at, {{referenced}} in use, {{young}} under a week old, {{noTime}} with no time",
   "line-done": "{{deleted}} deleted, {{failed}} failed (they stay and are tried again)",
   "line-rows": "{{scanned}} rows looked at, {{kept}} kept because something still uses them",
   "line-rules": "{{pending}} never attached, {{soft}} from deleted posts past the recycle bin, {{hard}} from posts that are gone",
@@ -23,10 +24,12 @@
   "page-title": "Media sweep",
   "preview-action": "Preview",
   "preview-error": "The preview could not be made.",
+  "preview-made": "Preview made.",
   "run-action": "Run now",
   "run-capped": "limit reached",
   "run-done": "The sweep finished. {{number}} deleted.",
   "run-error": "The sweep could not run.",
+  "run-finished": "The sweep finished.",
   "run-kind-clips": "Clips",
   "run-kind-media": "Uploads",
   "run-row": "{{deleted}} deleted of {{targets}} chosen, {{failed}} failed",
@@ -37,8 +40,5 @@
   "schedule-description": "The uploads sweep runs nightly and the clip sweep weekly, once the media-sweep flag is on.",
   "schedule-title": "Scheduled sweeps",
   "state-loading": "Loading the sweep state",
-  "summary-loading": "Counting files",
-  "line-clips-2": "{{listed}} clips looked at, {{referenced}} in use, {{young}} under a week old, {{noTime}} with no time",
-  "preview-made": "Preview made.",
-  "run-finished": "The sweep finished."
+  "summary-loading": "Counting files"
 }

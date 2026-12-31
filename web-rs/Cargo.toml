@@ -1,11 +1,50 @@
 # The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app, and
 # `client` the part of `ui` that runs in the browser. `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
 # in one build with the server, Cargo would turn on both halves of `ui` at once. `games/` has a crate for each game, and
-# `games/kit` what they share (docs/rust-games.md); nothing else depends on them.
+# `games/kit` what they share (docs/rust-games.md); nothing else depends on them. `crates/source-*` are the Source-engine
+# games' engine (docs/rust-source.md).
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof"]
-default-members = ["crates/live", "crates/ui", "crates/server", "crates/crossing"]
+members = [
+    "crates/live",
+    "crates/rmhbox-rules",
+    "crates/rmhbox-server",
+    "crates/source-bots",
+    "crates/source-formats",
+    "crates/source-sim",
+    "crates/source-render",
+    "crates/source-client",
+    "crates/tf2-client",
+    "crates/tf2-flow",
+    "crates/tf2-hud",
+    "crates/tf2-loadout",
+    "crates/tf2-net",
+    "crates/tf2-stage",
+    "crates/tf2-ui",
+    "crates/ui",
+    "crates/server",
+    "crates/client",
+    "crates/crossing",
+    "games/*",
+    "games/kit/proof",
+    "games/gl/proof",
+    "crates/tube",
+    "crates/api",
+]
+default-members = [
+    "crates/live",
+    "crates/ui",
+    "crates/server",
+    "crates/crossing",
+    "crates/rmhbox-rules",
+    "crates/rmhbox-server",
+    "crates/source-formats",
+    "crates/source-sim",
+    "crates/source-render",
+    "crates/source-client",
+    "crates/tube",
+    "crates/api",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -35,21 +74,36 @@ debug = "line-tables-only"
 [profile.dev.package.kit]
 opt-level = 2
 
+# And this one's play minutes of cloth: 29 s in place of 126.
+[profile.dev.package.laundry-sort]
+opt-level = 2
+
+# Altair's plays whole runs beside a host: minutes without it.
+[profile.dev.package.altair]
+opt-level = 2
+
 [profile.release]
-opt-level = 3
+opt-level = 2
 # Every core compiles, and nothing is optimised across crates: with one unit and "thin" the image build took 45 minutes. A page
 # is drawn in the same time (docs/web-rs.md, "What was measured").
 lto = "off"
-codegen-units = 16
+codegen-units = 32
 panic = "unwind" # one page that panics must not take the server down
 strip = "symbols"
 
 [profile.browser]
 inherits = "release"
 opt-level = "z"
+# Fat LTO keeps site-client under its 240 KB compressed budget.
+codegen-units = 1
 lto = "fat"
 panic = "abort"
 strip = "none" # wasm-bindgen reads the custom sections, and wasm-opt drops them after
+
+# Games keep the browser profile's size (their budgets in `page.json` were set with it: ThinLTO with 16 CGUs came out 1 to 3 per cent
+# over on four of them) and are built a shard to a runner, so what is not shared between them is the cost.
+[profile.browser-games]
+inherits = "browser"
 
 # `pnpm web-rs:client --quick`: the same code for a look at it, not made small.
 [profile.browser-quick]

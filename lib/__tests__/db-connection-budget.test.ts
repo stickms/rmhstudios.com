@@ -35,13 +35,13 @@ const stock = {
 
 describe('documented compose sum', () => {
   it('matches the arithmetic in docker-compose.yml (no Go supervisor pool since D3; the wiki since its MediaWiki move)', () => {
-    // docker-compose.yml: 88 + 27 + 24 + 6 + (3 + 1) (medschools: own client + AI metering pool) + (2 + 2 slack) + 10 + 8 (wiki)
-    expect(peakConnections(DEFAULTS, 2)).toBe(171);
+    // docker-compose.yml: 108 (20 of it the Rust web server's) + 27 + 24 + 6 + (3 + 1) (medschools: own client + AI metering pool) + (2 + 2 slack) + 10 + 8 (wiki)
+    expect(peakConnections(DEFAULTS, 2)).toBe(191);
   });
 
   it('keeps the compose comment in step with the sum', () => {
     const compose = readFileSync(join(__dirname, '../../docker-compose.yml'), 'utf8');
-    expect(compose).toContain('88 + 27 + 24 + 6 + 3 + 1 + 4 + 10 + 8 = 171');
+    expect(compose).toContain('108 + 27 + 24 + 6 + 3 + 1 + 4 + 10 + 8 = 191');
     expect(compose).not.toContain('GO_DB_POOL_SIZE=');
   });
 
@@ -51,6 +51,14 @@ describe('documented compose sum', () => {
     expect(block).toContain('- DATABASE_POOL_SIZE=1');
     const script = readFileSync(join(__dirname, '../../scripts/db-connection-budget.mjs'), 'utf8');
     expect(script).toContain('(3 + 1) + STATUS_PROBE');
+  });
+
+  it('counts the pool of the Rust web server as that server sizes it', () => {
+    const rust = readFileSync(join(__dirname, '../../web-rs/crates/api/src/db.rs'), 'utf8');
+    const script = readFileSync(join(__dirname, '../../scripts/db-connection-budget.mjs'), 'utf8');
+    const most = /const MOST_CONNECTIONS: usize = (\d+);/.exec(rust)?.[1];
+    expect(most).toBeDefined();
+    expect(script).toContain(`const WEB_RS = ${most};`);
   });
 
   it('counts as many wiki connections as the wiki image allows Apache workers', () => {

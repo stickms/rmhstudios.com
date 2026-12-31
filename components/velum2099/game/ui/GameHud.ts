@@ -8,7 +8,7 @@ import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
    ═══════════════════════════════════════════ */
 
 const STYLE_ID = 'neurodrive-hud-style';
-const CSS = `
+export const CSS = `
 @keyframes nd-toast-in { from { opacity:0; transform:translateY(-8px) scale(0.96);} to { opacity:1; transform:none;} }
 /* Inset by the device's safe area rather than \`inset:0\`. Every panel below pins
    itself to an edge of this layer — credits top-right, speed bottom-right,

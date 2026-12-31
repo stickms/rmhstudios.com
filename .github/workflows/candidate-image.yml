@@ -133,6 +133,100 @@ jobs:
           retention-days: 1
           overwrite: true # a re-run of this job replaces the earlier attempt's seed
 
+  # Compiles the four heavy Rust stages on four separate ARM64 runners in parallel with `build` (which warms Vite on a
+  # fifth runner), exporting each stage's BuildKit cache to GHCR under `cache-pr-<num>-<part>` so `build` imports them
+  # as instant cache hits instead of running all five builds on one 4-CPU runner. Same security boundary as `build`:
+  # same-repo non-Dependabot PRs only, no actions/cache, no pnpm/node_modules, private DOCKER_CONFIG deleted after.
+  prebuild:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [rust-builder, rust-client, rust-games-1, rust-games-2]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Make a private Docker config and start the BuildKit builder
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
+        run: |
+          install -d -m 700 "$DOCKER_CONFIG"
+          nohup bash -c 'docker buildx create --name prebuild --driver docker-container --use --bootstrap \
+            > "$RUNNER_TEMP/buildx.log" 2>&1; echo $? > "$RUNNER_TEMP/buildx.status"' > /dev/null 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/buildx.pid"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Dockerfile
+            /docker-bake.hcl
+            /.dockerignore
+            /.github/scripts/
+            /web-rs/
+            /scripts/web-rs/
+            /components/explore/
+            /components/shell/orbit-stand.css
+            /components/reading/reading.css
+            /app/palettes/pdf.css
+            /components/library/library/reader.css
+            /components/rmh-research/pages/
+            /lib/planet/space/views.json
+            /lib/internal-affairs/
+            /data/medschools/
+            /lib/emoji/shortcodes.json
+            /features/balatro/engine/
+      - name: Fetch the base commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true
+      - name: Determine whether an image can change
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git config diff.renames false
+          node .github/scripts/classify-change.mjs
+      - name: Wait for the BuildKit builder
+        if: steps.classify.outputs.candidate == 'true'
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
+        run: |
+          set -euo pipefail
+          pid=$(cat "$RUNNER_TEMP/buildx.pid" 2>/dev/null || true)
+          while [ ! -s "$RUNNER_TEMP/buildx.status" ] && [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; do
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/buildx.log" 2>/dev/null || true
+          if [ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]; then
+            docker buildx rm --force prebuild > /dev/null 2>&1 || true
+            docker buildx create --name prebuild --driver docker-container --use --bootstrap
+          fi
+      - name: Log in to GHCR
+        if: steps.classify.outputs.candidate == 'true'
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
+          GHCR_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Prebuild ${{ matrix.part }} and export cache
+        if: steps.classify.outputs.candidate == 'true'
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
+          PR_CACHE_PREFIX: cache-pr-${{ github.event.pull_request.number }}
+          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
+        run: docker buildx bake -f docker-bake.hcl --progress=plain "prebuild-${{ matrix.part }}"
+      - name: Remove the registry credentials
+        if: always()
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
+        run: rm -rf "$DOCKER_CONFIG"
+
   build:
     # Same-repository pull requests a person opened. A fork's or Dependabot's runs `build-local` (below), the same
     # steps without a write token: Dependabot's action bumps would otherwise run new, unreviewed action code here.
@@ -308,8 +402,10 @@ jobs:
         if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
+          GH_TOKEN: ${{ github.token }}
           GIT_SHA: ${{ github.sha }}
           CANDIDATE_TAG: candidate-${{ steps.classify.outputs.tree }}
+          PR_CACHE_PREFIX: ${{ steps.classify.outputs.push == 'true' && format('cache-pr-{0}', github.event.pull_request.number) || '' }}
           PUSH: ${{ steps.classify.outputs.push }}
           REUSE: ${{ steps.reuse.outputs.reuse }}
           REUSE_WEB: ${{ steps.reuse.outputs.web }}
@@ -354,6 +450,37 @@ jobs:
           # --push, not --push --load: with both exporters the metadata file reports the loaded image's digest, not
           # the pushed one (buildx 0.39, tried against a local registry). The test job pulls the pushed digests.
           if [ "$PUSH" = true ]; then output=--push; else output=--load; fi
+          # Warm Vite + build-gates on this runner's 4 CPUs while the 4 `prebuild` runners compile Rust in parallel,
+          # then wait for `prebuild` to finish exporting its GHCR caches before assembling the final images.
+          if [ "$PUSH" = true ]; then
+            docker buildx bake -f docker-bake.hcl --progress=plain vite-warm
+            node - <<'JS'
+          const e = process.env;
+          const url = `${e.GITHUB_API_URL || 'https://api.github.com'}/repos/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}/attempts/${e.GITHUB_RUN_ATTEMPT || '1'}/jobs?per_page=100`;
+          const deadline = Date.now() + 20 * 60 * 1000;
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          (async () => {
+            while (Date.now() < deadline) {
+              try {
+                const res = await fetch(url, {
+                  headers: { Authorization: `Bearer ${e.GH_TOKEN}`, Accept: 'application/vnd.github+json' },
+                  signal: AbortSignal.timeout(10_000),
+                });
+                if (res.ok) {
+                  const { jobs = [] } = await res.json();
+                  const pre = jobs.filter((j) => j.name.startsWith('prebuild ('));
+                  const pending = pre.filter((j) => j.status !== 'completed');
+                  console.log(`[prebuild-wait] ${pre.length - pending.length}/${pre.length} completed`);
+                  if (pre.length >= 4 && pending.length === 0) break;
+                }
+              } catch (err) {
+                console.warn(`[prebuild-wait] poll error: ${err.message}`);
+              }
+              await sleep(10_000);
+            }
+          })();
+          JS
+          fi
           # Each line goes to the step log as it comes, and to bake.log with the epoch time it was read at: the timing
           # summary (.github/scripts/bake-timing.mjs) says from it when the Vite build started.
           stamp() {

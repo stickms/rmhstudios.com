@@ -1,0 +1,51 @@
+{
+  "ground": "#fcf8f0",
+  "ink": "#2b2722",
+  "fonts": ["fraunces-latin-opsz-normal"],
+  "most": 500,
+  "members": true,
+  "app": {
+    "path": "/rmhbox",
+    "namespaces": [
+      "c-rmhbox",
+      "r-rmhbox",
+      "rmhbox-stats",
+      "rmhbox-presets",
+      "f-party",
+      "c-ui",
+      "feed",
+      "sequence-sam",
+      "human-keyboard",
+      "ranking-file",
+      "identity-crisis"
+    ]
+  },
+  "hub": "VITE_RMHBOX_SOCKET_URL",
+  "layout": true,
+  "pages": [
+    { "path": "/rmhbox" },
+    {
+      "path": "/rmhbox/minigames",
+      "head": {
+        "title": "RMH Box minigames | RMH Studios",
+        "description": "Every RMH Box minigame, with leaderboards and match history for each."
+      }
+    },
+    { "path": "/rmhbox/minigames/$id/history", "noindex": "Minigame History" },
+    { "path": "/rmhbox/players/$id", "noindex": "RMH Box player" },
+    { "path": "/rmhbox/$code", "noindex": "RMH Box Lobby" },
+    {
+      "path": "/controller/$code",
+      "members": false,
+      "siteHub": true,
+      "alone": true,
+      "head": {
+        "title": "Phone Controller | RMH Studios",
+        "description": "Use your phone as a game controller.",
+        "path": "/controller",
+        "robots": "noindex",
+        "viewport": "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+      }
+    }
+  ]
+}

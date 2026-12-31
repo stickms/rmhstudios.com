@@ -20,6 +20,12 @@ variable "CANDIDATE_TAG" {
   default = ""
 }
 
+# Optional per-PR cache tag prefix (e.g. "cache-pr-2371") exported by candidate-image's parallel prebuild runners
+# and imported by `build` so all four Rust stages run on separate ARM64 runners while `build` warms Vite.
+variable "PR_CACHE_PREFIX" {
+  default = ""
+}
+
 # The previous build's responsive image variants (the `variants-export` target's output), handed back as the
 # `variants-seed` named context so the image-variants stage encodes only new or changed masters (Dockerfile, above
 # `variants-seed`). Any build-context value: a local directory (CI restores its cache to one), `docker-image://...`.
@@ -200,15 +206,24 @@ target "exchange" {
 # so its records are for inputs long gone, and every build still fetched its manifest and merged it into the graph.
 function "reusable_caches" {
   params = []
-  result = [
-    "type=registry,ref=${IMAGE_WEB}:cache-deps",
-    "type=registry,ref=${IMAGE_WEB}:cache-prod",
-    "type=registry,ref=${IMAGE_WEB}:cache-media",
-    "type=registry,ref=${IMAGE_WEB}:cache-vibe",
-    "type=registry,ref=${IMAGE_WEB}:cache-static",
-    "type=registry,ref=${IMAGE_WEB}:cache-rust",
-    "type=registry,ref=${IMAGE_WEB}:cache-rust-client",
-  ]
+  result = concat(
+    [
+      "type=registry,ref=${IMAGE_WEB}:cache-deps",
+      "type=registry,ref=${IMAGE_WEB}:cache-prod",
+      "type=registry,ref=${IMAGE_WEB}:cache-media",
+      "type=registry,ref=${IMAGE_WEB}:cache-vibe",
+      "type=registry,ref=${IMAGE_WEB}:cache-static",
+      "type=registry,ref=${IMAGE_WEB}:cache-rust",
+      "type=registry,ref=${IMAGE_WEB}:cache-rust-client",
+      "type=registry,ref=${IMAGE_WEB}:cache-rust-games",
+    ],
+    PR_CACHE_PREFIX != "" ? [
+      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder",
+      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client",
+      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1",
+      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2",
+    ] : [],
+  )
 }
 target "_cache" {
   context = "."
@@ -271,6 +286,77 @@ target "cache-rust-client" {
   inherits = ["_cache"]
   target = "rust-client-deps"
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust-client,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
+}
+# The games' wasm dependencies (Dockerfile stage `rust-games-deps`).
+target "cache-rust-games" {
+  inherits = ["_cache"]
+  target = "rust-games-deps"
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust-games,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
+}
+# Distributed PR prebuild targets (candidate-image.yml `prebuild` matrix): each compiles one Rust stage on its own
+# ARM64 runner and exports its layer cache to GHCR for `build` to import.
+target "prebuild-rust-builder" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "rust-builder"
+  output     = ["type=cacheonly"]
+  cache-from = concat(
+    ["type=registry,ref=${IMAGE_WEB}:cache-rust"],
+    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder"] : [],
+  )
+  cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
+}
+target "prebuild-rust-client" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "rust-client"
+  output     = ["type=cacheonly"]
+  cache-from = concat(
+    ["type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
+    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client"] : [],
+  )
+  cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
+}
+target "prebuild-rust-games-1" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "rust-games-1"
+  output     = ["type=cacheonly"]
+  cache-from = concat(
+    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
+    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1"] : [],
+  )
+  cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
+}
+target "prebuild-rust-games-2" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "rust-games-2"
+  output     = ["type=cacheonly"]
+  cache-from = concat(
+    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
+    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2"] : [],
+  )
+  cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
+}
+# Warms vite-builder + build-gates in the local BuildKit cache while the four Rust prebuild runners run in parallel.
+target "vite-warm" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "build-gates"
+  contexts   = variants_seed_context()
+  args       = frontend_args()
+  output     = ["type=cacheonly"]
+  cache-from = [
+    "type=registry,ref=${IMAGE_WEB}:cache-deps",
+    "type=registry,ref=${IMAGE_WEB}:cache-media",
+    "type=registry,ref=${IMAGE_WEB}:cache-static",
+  ]
 }
 # rmx-server's cargo dependencies (exchange/Dockerfile stage `deps`), so an image build after a source-only change
 # compiles the workspace crates and nothing else.

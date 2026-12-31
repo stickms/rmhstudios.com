@@ -235,14 +235,15 @@ services:
       # Postgres connection budget (max_connections = 200, deploy/postgres/
       # postgresql.tuning.conf). Each Nitro worker owns a lib/db.server pool of
       # DATABASE_POOL_SIZE (default 20) plus a pg-boss producer pool (2), so one web
-      # container = WEB_WORKERS(2) x 22 = 44, and the blue/green hotswap runs TWO web
-      # containers at once = 88. Everything else, worst case: socket/rmhbox/rmhtube
+      # container = WEB_WORKERS(2) x 22 = 44, plus the Rust web server's own pool
+      # (WEB_RS_DATABASE_POOL_SIZE, 10 unless DATABASE_POOL_SIZE is less) = 54, and the
+      # blue/green hotswap runs TWO web containers at once = 108. Everything else, worst case: socket/rmhbox/rmhtube
       # hubs 3 x (SERVER_DB_POOL_SIZE 5 + AUTH_DB_POOL_SIZE 4) = 27, jobs 16 + pg-boss
       # 8 = 24 (the Discord bot runs in jobs and shares its database pool), ladder-worker 3
       # (own client) + 3 (alerts pool) = 6, medschools-worker 3 (own client) + 1 (the AI metering pool,
       # lib/db.server via lib/ai/provider.server), status probe 2 (+2 slack),
       # admin/psql/migrate ~10, the wiki's 8 Apache workers (deploy/mediawiki):
-      # 88 + 27 + 24 + 6 + 3 + 1 + 4 + 10 + 8 = 171 < 197 usable at 200.
+      # 108 + 27 + 24 + 6 + 3 + 1 + 4 + 10 + 8 = 191 < 197 usable at 200.
       # (The Go supervisor's GO_DB_POOL_SIZE 3 left with it.)
       #
       # A STOCK host (100) cannot hold that, and applying the tuning is a root
@@ -370,7 +371,13 @@ services:
       - AUTH_DB_POOL_SIZE=${AUTH_DB_POOL_SIZE:-4}
       # Cap V8 old-space below the 512m cgroup (perf audit §1.5).
       - NODE_OPTIONS=--max-old-space-size=384
-    command: ['node', 'dist-server/server/rmhbox/index.cjs']
+      # RMHBOX_RS=1 runs the Rust server (web-rs/crates/rmhbox-server) in the Node one's place: the same port, path,
+      # events and stored lobbies. Empty = Node.
+      - RMHBOX_RS=${RMHBOX_RS:-}
+    command:
+      - sh
+      - -c
+      - if [ "$$RMHBOX_RS" = 1 ]; then exec web-rs/rmh-box; else exec node dist-server/server/rmhbox/index.cjs; fi
     healthcheck:
       # /health, not / (404) — see the socket service above.
       test: ['CMD', 'curl', '-f', 'http://localhost:${PORT_RMHBOX:-7676}/health']
@@ -399,7 +406,9 @@ services:
       - AUTH_DB_POOL_SIZE=${AUTH_DB_POOL_SIZE:-4}
       # Cap V8 old-space below the 512m cgroup (perf audit §1.5).
       - NODE_OPTIONS=--max-old-space-size=384
-    command: ['node', 'dist-server/server/rmhtube/index.cjs']
+    # Node's hub, unless RMHTUBE_COMMAND=/app/web-rs/rmh-tube in the env file switches to the Rust one
+    # (docs/rmhtube-rust.md). Unset it and `up -d rmhtube` to go back.
+    command: ${RMHTUBE_COMMAND:-node dist-server/server/rmhtube/index.cjs}
     healthcheck:
       # /health, not / (404) — see the socket service above.
       test: ['CMD', 'curl', '-f', 'http://localhost:${PORT_RMHTUBE:-7003}/health']

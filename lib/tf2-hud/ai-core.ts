@@ -131,7 +131,7 @@ export function applyChanges(
   // Group per file so one file's problem cannot undo another's work.
   const byFile = new Map<string, HudChange[]>();
   for (const c of changes) {
-    if (!(c.file in files)) {
+    if (!Object.hasOwn(files, c.file)) {
       reject(c, 'unknown-file');
       continue;
     }

@@ -155,6 +155,7 @@ export interface EditorState {
   /** Several text edits as ONE history step (so one undo reverts them all). */
   applyBatch(label: string, files: Readonly<Record<string, string>>, coalesceKey?: string): void;
   writeBinary(path: string, bytes: Uint8Array): void;
+  /** Null for a path that cannot be, and for one with a file on it: that file is not emptied. */
   createFile(path: string, text?: string): string | null;
   deletePath(path: string): void;
   renamePath(from: string, to: string): void;
@@ -380,8 +381,8 @@ export const useEditor = create<EditorState>((set, get) => {
 
     createFile(rawPath, text = '') {
       const path = sanitizePath(rawPath);
-      if (!path) return null;
       const s = get();
+      if (!path || (s.overlay.get(path) ?? (s.overlay.has(path) ? null : s.baseIndex?.files.get(path)))) return null;
       const content: FileContent = isTextPath(path) ? textContent(text) : binaryContent(encodeUtf8(text));
       commit(`New ${path}`, writeFile(s.overlay, s.baseIndex, path, content));
       get().openFile(path);
@@ -842,7 +843,8 @@ export function flushLocalDraft(): Promise<boolean> {
  */
 export function startLocalAutosave(): () => void {
   const unsub = useEditor.subscribe((s, prev) => {
-    if (s.overlay === prev.overlay && s.meta === prev.meta) return;
+    // A first save gives the project its HUD, which its draft has to know.
+    if (s.overlay === prev.overlay && s.meta === prev.meta && s.remoteId === prev.remoteId) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void flushLocal(), LOCAL_SAVE_DELAY);
   });

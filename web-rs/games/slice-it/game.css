@@ -1,0 +1,222 @@
+/* The React page's own sheets, and Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../features/slice-it/ui/slice-it.css';
+@import '../../../features/slice-it/ui/slice-menu.css';
+@source './src';
+/* Where the markup and its classes come from. */
+@source '../../../features/slice-it/ui/*.tsx';
+@source '../../../features/slice-it/ui/modes';
+@source '../../../features/slice-it/ui/packs';
+@source '../../../features/slice-it/ui/spectate';
+
+/* What `app/globals` gives these classes on React's page. */
+@theme inline {
+  --font-sans: var(--site-font-body);
+  --font-mono: var(--site-font-mono);
+  --font-display: var(--site-font-display);
+  --breakpoint-xs: 480px;
+
+  --color-slice-bg: var(--slice-bg);
+  --color-slice-bg-alt: var(--slice-bg-alt);
+  --color-slice-text: var(--slice-text);
+  --color-slice-text-darker: var(--slice-text-darker);
+  --color-slice-text-muted: var(--slice-text-muted);
+  --color-slice-text-light: var(--slice-text-light);
+  --color-slice-shadow-dark: var(--slice-shadow-dark);
+  --color-slice-shadow-light: var(--slice-shadow-light);
+  --color-slice-card-bg: var(--slice-card-bg);
+  --color-slice-label: var(--slice-label);
+  --color-slice-paper: var(--slice-paper);
+  --color-slice-surface-hover: var(--slice-surface-hover);
+  --color-slice-border: var(--slice-border);
+  --color-slice-primary: var(--slice-primary);
+  --color-slice-accent: var(--slice-accent);
+  --color-slice-danger: var(--slice-danger);
+  --color-slice-input-bg: var(--slice-input-bg);
+  --color-slice-input-border: var(--slice-input-border);
+
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-subtle: var(--site-bg-subtle);
+  --color-site-surface: var(--site-surface);
+  --color-site-surface-hover: var(--site-surface-hover);
+  --color-site-border: var(--site-border);
+  --color-site-text: var(--site-text);
+  --color-site-text-muted: var(--site-text-muted);
+  --color-site-accent: var(--site-accent);
+  --color-site-accent-fg: var(--site-accent-fg);
+  --color-site-danger: var(--site-danger);
+  --radius-site: var(--site-radius);
+  --radius-site-sm: var(--site-radius-sm);
+
+  --text-micro: 10px;
+  --text-caption: 11px;
+  --default-transition-duration: 150ms;
+}
+
+@utility duration-site-fast {
+  transition-duration: 150ms;
+}
+
+/* The site's tokens, as the game's own surface has them: no theme of the site's reaches this page. */
+@layer base {
+  :root {
+    --site-bg: #0b1241;
+    --site-bg-subtle: #101a55;
+    --site-surface: #050921;
+    --site-surface-hover: #101a55;
+    --site-border: rgba(240, 241, 246, 0.28);
+    --site-text: #f0f1f6;
+    --site-text-muted: #8f9ac9;
+    --site-accent: #2db3f0;
+    --site-accent-fg: #050921;
+    --site-danger: #f4509f;
+    --site-radius: 0px;
+    --site-radius-sm: 0px;
+    --site-control-radius: 0px;
+    --site-font-body: 'Archivo', system-ui, sans-serif;
+    --site-font-display: 'Archivo', system-ui, sans-serif;
+    --site-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  body {
+    font-family: var(--site-font-body);
+  }
+}
+
+/* The frame and the playfield's box (`comfort-suite.css`). */
+.app-viewport {
+  height: 100vh;
+  height: calc(100dvh - var(--kb-inset, 0px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.app-stage-fit {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.app-stage {
+  --app-stage-ar: 16 / 9;
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: var(--app-stage-ar);
+  width: min(100cqw, 100cqh * (var(--app-stage-ar)));
+  height: min(100cqh, 100cqw / (var(--app-stage-ar)));
+}
+
+/* The one markup is drawn for every width: these are React's `isWide` and `isPhone`. */
+@media (max-width: 1023px) {
+  .si-wide {
+    display: none !important;
+  }
+  /* The record is the sleeve from 1024px; below, the same element slides over the list. */
+  .slice-sleeve.si-record {
+    display: none;
+  }
+  .slice-sleeve.si-record[data-open] {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 70;
+    display: flex;
+    width: 100%;
+    max-width: 640px;
+    overflow: hidden;
+    border-left: 1px solid var(--slice-border);
+    animation: si-sheet 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* A tablet opens the record as a track is picked; a phone shows the compact one above the list. */
+  .slice-sleeve.si-record[data-auto] {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 70;
+    display: flex;
+    width: 100%;
+    max-width: 640px;
+    overflow: hidden;
+    border-left: 1px solid var(--slice-border);
+    animation: si-sheet 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+@media (min-width: 1024px) {
+  .si-narrow {
+    display: none !important;
+  }
+}
+@media (max-width: 639px) {
+  .si-tablet {
+    display: none !important;
+  }
+}
+@media (min-width: 640px) {
+  .si-phone {
+    display: none !important;
+  }
+}
+@keyframes si-sheet {
+  from {
+    translate: 100% 0;
+  }
+}
+
+/* A mode fades in as it takes the stage. */
+.slice-menu__mode {
+  animation: si-fade 150ms ease-out;
+}
+@keyframes si-fade {
+  from {
+    opacity: 0;
+  }
+}
+html[data-jelly-motion='still'] :is(.slice-menu__mode, .si-record) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slice-menu__mode,
+  .si-record {
+    animation: none !important;
+  }
+}
+
+/* The sliders: React's look, and over it a range input that is not seen. */
+.si-range {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.si-range:focus-visible + span > [data-slot='slider-thumb'] {
+  outline: 2px solid var(--slice-paper);
+  outline-offset: 3px;
+}
+
+/* A control that is no `button`, so that a key meant for the game does not press it. */
+[role='button'] {
+  cursor: pointer;
+}
+
+.slice-theme :focus-visible {
+  outline: 2px solid var(--slice-primary);
+  outline-offset: 2px;
+}
+.slice-theme :is(button, a, [role='button']) {
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* The raised thumb of a tab strip (`app/globals/loader-print-access.css`): the game's own sheet colours it. */
+[data-tab-thumb] {
+  background: var(--tab-thumb-bg);
+  border: 1px solid var(--tab-thumb-border);
+}
+[data-slot='liquid-tabs'] [data-tab-active='true'] {
+  color: var(--tab-thumb-ink);
+}

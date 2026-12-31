@@ -1,0 +1,11 @@
+{
+  "ground": "var(--site-bg, #efeeea)",
+  "ink": "var(--site-text, #0f1012)",
+  "app": {"path": "/daily/globeset", "back": "/daily", "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "c-ui", "errors", "puzzle-reports"]},
+  "listed": "daily-puzzles",
+  "layout": true,
+  "reactQuery": "react=1",
+  "pages": [
+    {"path": "/daily/globeset", "head": {"title": "GlobeSet | RMH Studios", "description": "Sixty-three cards on a glass globe. Find every matching group and clear the deck against the clock.", "canonical": false}}
+  ]
+}

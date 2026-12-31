@@ -1,0 +1,15 @@
+{
+  "ground": "#fdf8f9",
+  "ink": "#2a1a24",
+  "fonts": ["fraunces-latin-opsz-normal", "neue-montreal-latin-400-normal"],
+  "most": 280,
+  "members": true,
+  "app": {"path": "/rmhtube", "back": "/apps", "namespaces": ["c-rmhtube", "watch-parties", "tube-subscriptions", "rmhtube-stats", "errors", "c-ui", "f-watch", "c-moderation", "my-reports", "tube-room-reports", "tube-chat-reports", "rmhtube-playlists", "rmhtube-subtitles", "feed", "f-safety"]},
+  "hub": "VITE_RMHTUBE_SOCKET_URL",
+  "shim": "shim/room.ts",
+  "layout": true,
+  "pages": [
+    {"path": "/rmhtube"},
+    {"path": "/rmhtube/party/$code", "head": {"title": "RMH Tube watch party | RMH Studios", "description": "A scheduled watch party on RMH Tube: when it starts, who is going, and a link to join.", "imageAlt": "RMH Tube on RMH Studios.", "path": "/rmhtube", "robots": "noindex, follow"}}
+  ]
+}
