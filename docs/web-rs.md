@@ -62,7 +62,7 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 ### What React still draws
 
 `PAGES` is the whole list of what Rust draws: if a path is not in it, React answers. That is every full-screen game and
-app, `/admin`, `/study`, `/search`, the blog, and the rest of `app/routes/_site/`. They have not moved yet.
+app, `/admin`, `/study`, `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
@@ -71,6 +71,7 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | Any                       | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
 | `/`, `/games`             | A reader saving data: React asks for smaller pictures                                                                                                                                                           | `Page::full_pictures`           |
+| `/blog/:slug`             | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit                                               | `blog.rs`                       |
 | `/c/:slug`                | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |
 | `/communities`            | `?tab=events`, `?tab=spaces`                                                                                                                                                                                    | `communities.rs`                |
 | `/developer`              | A member, whose keys are there                                                                                                                                                                                  | `developer.rs`                  |
@@ -172,8 +173,9 @@ canvases stay. `crates/client/` holds the source and `web-rs/client/` the built 
   [as far as it is](#a-page-before-its-lists) after 120 ms without a byte.
 - **It writes first and measures once.** The swap touches the document in one go; whatever asks where something is
   (scroll, focus) comes after it. A second restyle of the new page was a third of the time in Firefox.
-- **From a page React draws, none of this runs.** Its router takes every link within the site, also to an address in
-  `PAGES`, so the reader gets the React version of that page until a document is loaded.
+- **From a page React draws, none of this runs.** A link there to an address in `PAGES` loads the document
+  (`lib/router/rust-pages.ts`), so nobody meets React's older version of a page that has its new design. Moves by code
+  (`router.navigate`) and links during a call stay in React.
 - **A document is loaded as ever** for anything not in `PAGES`, another language, a sign-in or sign-out, another build
   of the site, an answer that did not come from Rust, and during a call (`browser/stay.rs`).
 
@@ -248,6 +250,12 @@ in production: set it in the environment file and deploy again. `crates/server/s
 - The `web-rs` job in `ci-checks.yml` runs format, clippy and the crates' own tests.
 
 ## What was measured
+
+**The build that ships.** The image compiles the server with Leptos's `erase_components` (one type for every element,
+not a new one for each), sixteen units and nothing optimised across crates (`profile.release` in `web-rs/Cargo.toml`,
+`ENV RUSTFLAGS` in the `Dockerfile`). Before, the same code took 39 minutes of the image build and grew with every page.
+Now it takes a few, the binary is 19 MB in place of 94, and eight pages raced fifty times each are the same to the byte
+and drawn as fast (`/news` 2.61 ms against 2.68, `/library` 6.19 against 6.31, `/` 3.17 against 3.33).
 
 2026-12-28, one machine with four cores, the production build, two Node workers. The load came from the same machine.
 

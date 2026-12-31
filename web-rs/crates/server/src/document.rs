@@ -132,6 +132,11 @@ impl Documents {
 
     /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
     pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
+        // One pattern has many addresses, and the document names its own (its canonical, where to go after signing in).
+        // The first reader's must not be the next one's.
+        if asked.page.path.contains("/:") || asked.address.has_query() {
+            return Some(Arc::new(self.draw(asked, &Answers::default(), None)?));
+        }
         let year = OffsetDateTime::now_utc().year();
         let key = (asked.page.path, asked.language, asked.named, asked.has_css);
         if let Some(document) = self.drawn.read().unwrap_or_else(|e| e.into_inner()).get(&key)
@@ -677,6 +682,26 @@ mod tests {
         assert!(!shared("/privacy", &[("accept-language", "fr")]));
         assert!(!shared("/privacy", &[("save-data", "on")]) && !shared("/privacy", &[("cookie", "rmh-lang=en")]));
         assert!(!shared("/quotes", &[]));
+    }
+
+    #[test]
+    fn a_kept_document_never_has_the_address_of_an_earlier_reader() {
+        let documents = Documents::new(for_tests(), None);
+        let text = |path: &str, query: Option<&str>| {
+            let (page, address, named) = find(path, query).unwrap();
+            let asked = Asked { page, address, language: "en", named, has_css: true };
+            String::from_utf8(documents.kept(&asked).unwrap().html.to_vec()).unwrap()
+        };
+        for path in ["/messages/", "/groups/"] {
+            assert!(text(&[path, "first-one"].concat(), None).contains("first-one"));
+            assert!(!text(&[path, "second"].concat(), None).contains("first-one"), "{path}");
+        }
+        let insights = |slug: &str| text(&["/create/builds/", slug, "/insights"].concat(), None);
+        assert!(insights("first-one").contains("first-one") && !insights("second").contains("first-one"));
+        let plain = text("/messages", None);
+        text("/messages", Some("tab=notifications"));
+        assert!(plain == text("/messages", None));
+        assert!(!text("/privacy", Some("ref=first-one")).is_empty() && !text("/privacy", None).contains("first-one"));
     }
 
     #[test]

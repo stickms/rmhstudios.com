@@ -1,6 +1,7 @@
 //! What islands share in the browser. Timers and window listeners are Leptos' own (`set_interval_with_handle`,
 //! `window_event_listener`).
 
+mod admin;
 pub mod ago;
 mod ahead;
 mod altimeter;
@@ -9,9 +10,11 @@ mod appearance;
 mod arrange;
 pub mod avatar;
 mod bedtime;
+mod blog;
 pub mod call;
 mod communities;
 pub mod compose;
+mod connections;
 pub mod cookie;
 mod create;
 mod credits;
@@ -27,11 +30,13 @@ mod explore;
 pub mod explore_modal;
 mod feed_rows;
 mod feedback;
+mod feeds;
 mod follows;
 mod games;
 mod glide;
 mod globe;
 pub mod grow_panel;
+mod help;
 mod history;
 mod home;
 pub mod inbox;
@@ -47,6 +52,8 @@ mod office;
 mod out;
 mod overlays;
 mod palette;
+mod pile_on;
+mod poll;
 mod post;
 mod post_gif;
 mod post_kinds;
@@ -62,23 +69,29 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod rings;
+mod roadmap;
 mod rum;
+mod saves;
 mod scrollbars;
 mod scrolled;
 mod scrolled_to;
 mod security;
 mod select;
+mod series;
 pub mod session;
 mod settings;
 mod shake;
 mod shell_data;
 mod sign_out_row;
+mod site_history;
 pub mod socket;
 mod spotlight;
 pub mod stay;
 pub mod storage;
 mod store;
 mod studio;
+mod study;
 mod surfaces;
 mod sw;
 mod swap_reveal;
@@ -87,8 +100,10 @@ mod talk;
 mod talk_group;
 mod talk_sheets;
 mod theme_studio;
+mod time;
 mod toolbox;
 mod tools;
+mod translate;
 mod viewer;
 
 use std::cell::OnceCell;
@@ -197,6 +212,9 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-desk]") {
+        fetch(lazy::admin());
+    }
     if has(post::CARD) {
         fetch(lazy::posts());
     }
@@ -266,8 +284,32 @@ fn parts() {
     if has("[data-door] .door-list") {
         fetch(lazy::follows());
     }
+    if has("[data-time]") {
+        fetch(lazy::time());
+    }
+    if has("[data-study]") {
+        fetch(lazy::study());
+    }
+    if has("[data-rings], [data-ring]") {
+        fetch(lazy::rings());
+    }
+    if has("[data-series-index], [data-series]") {
+        fetch(lazy::series());
+    }
+    if has("[data-saves]") {
+        fetch(lazy::saves());
+    }
+    if has("[data-feeds]") {
+        fetch(lazy::feeds());
+    }
+    if has("[data-connections]") {
+        fetch(lazy::connections());
+    }
     if has(".store-body") {
         fetch(lazy::store());
+    }
+    if has("[data-rm-board]") {
+        fetch(lazy::roadmap());
     }
     if has(".tape-page") {
         fetch(lazy::notices());
@@ -280,6 +322,9 @@ fn parts() {
     }
     if has(".mail-page .mail-desk") || has(".mail-invite") {
         fetch(lazy::messages());
+    }
+    if has("[data-blog]") {
+        fetch(lazy::blog());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());
@@ -298,6 +343,18 @@ fn parts() {
     }
     if has("[data-arrange]") {
         fetch(lazy::arrange());
+    }
+    if has(".sh-page") {
+        fetch(lazy::site_history());
+    }
+    if has(".hp-page") {
+        fetch(lazy::help());
+    }
+    if has(".po-page") {
+        fetch(lazy::pile_on());
+    }
+    if has(".tr-page") {
+        fetch(lazy::translate());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

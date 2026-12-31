@@ -1,0 +1,27 @@
+
+/* /qotd. The day's question is the page: its post set as a slab of the window's width in the page's colour, its words
+   at poster size, the answers under it, and the month behind it as a wall of days. References (SR1; ideas only, SR2),
+   seen as their Awwwards preview pictures, not used live:
+   - PRO ART FILMS (pro-art-films): a line of words many times the size of the rest. Taken: the question.
+   - Off The Grid (off-the-grid): many short texts laid out as one field. Taken: the month of questions.
+   - Cedar (cedar-creative): one flat field of colour holding one mark. Taken: the slab.
+   Cost: flat fills; nothing moves but the post sheet's own arrival. */
+.qd-page{container:qd / inline-size;--c-deep:oklch(from var(--set-hue) .34 min(calc(c*1.2),.11) h);--c-ink:color-mix(in oklab,var(--set-hue) 40%,var(--site-text))}
+.qd-head{container-type:inline-size;margin-bottom:.75rem}
+.qd-head h1{margin:0;font-family:var(--site-font-display);font-weight:620;line-height:1.05;letter-spacing:-.02em;color:var(--site-text);overflow-wrap:anywhere;font-size:clamp(2.2rem,calc(100cqi / var(--w,9)),5rem)}
+.qd-page .post-desk{--post-ink:var(--c-deep);width:100%;max-width:none;padding:0;margin:0}
+.qd-page .post-letter{width:100%;max-width:none;background:var(--c-deep)}
+.qd-page .post-desk[data-size] .post-letter [data-slot=post-main]>p[dir=auto],.qd-page .post-desk[data-size] .post-letter [data-slot=cw-wrap] p[dir=auto]{font-family:var(--site-font-display);font-weight:620;font-size:clamp(2rem,7.5cqi,6rem);line-height:1.08;letter-spacing:-.02em;max-width:none}
+.qd-failed{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;padding:clamp(1.1rem,3cqi,2rem);border-radius:28px;background:var(--site-surface);box-shadow:var(--lq-plate)}
+.qd-failed p{margin:0;font-size:1.5rem}
+.qd-past h2{font-family:var(--site-font-display);font-weight:620;color:var(--site-text);font-size:clamp(1.8rem,5cqi,3rem);line-height:1.05;margin:2.5rem 0 .75rem}
+.qd-past ul{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));margin:0;padding:0;list-style:none}
+.qd-past a{display:flex;flex-direction:column;gap:.5rem;height:100%;padding:1rem 1.25rem;border-radius:28px;background:var(--site-surface);box-shadow:var(--lq-plate);color:inherit;text-decoration:none}
+.qd-past a:focus-visible{outline:3px solid var(--c-ink);outline-offset:3px}
+.qd-past a:hover p{text-decoration:underline}
+.qd-past time{display:flex;align-items:baseline;gap:.5rem;font-size:.8rem;color:var(--site-text-muted)}
+.qd-past b{font-family:var(--site-font-display);font-size:3.5rem;line-height:.9;font-weight:620;color:var(--c-ink)}
+.qd-past p{margin:0;flex:1;overflow-wrap:anywhere;line-height:1.3}
+.qd-past small{color:var(--site-text-muted)}
+.qd-past a[aria-current]{background:var(--c-deep);color:oklch(from var(--set-hue) .96 min(c,.025) h)}
+.qd-past a[aria-current] :is(b,time,small){color:inherit}
