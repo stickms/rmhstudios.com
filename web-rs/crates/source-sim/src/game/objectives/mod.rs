@@ -248,7 +248,10 @@ pub fn timer_may_expire(world: &mut World) -> bool {
         o.cap_in_progress_buffer = now + 0.1;
         return false;
     }
-    o.cap_in_progress_buffer < now
+    if o.cap_in_progress_buffer >= now {
+        return false;
+    }
+    !(o.ctf_overtime_allowed && super::flags::any_flag_away(world))
 }
 
 /// Each team spawns at its farthest point.

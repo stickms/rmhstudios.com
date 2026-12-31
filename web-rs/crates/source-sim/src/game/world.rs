@@ -333,6 +333,7 @@ impl World {
         all.extend(super::objectives::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(super::projectiles::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(super::buildings::factories().map(|(n, f)| (n.to_string(), f)));
+        all.extend(super::flags::FACTORIES.map(|(n, f)| (n.to_string(), f)));
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
         let mut world = Self {

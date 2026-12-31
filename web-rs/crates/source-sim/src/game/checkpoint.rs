@@ -180,4 +180,6 @@ classes! {
     48 => crate::game::weapons::sniper::SniperDot,
     49 => crate::game::buildings::Building,
     50 => crate::game::buildings::SentryRocket,
+    51 => crate::game::flags::CaptureFlag,
+    52 => crate::game::flags::CaptureZone,
 }
