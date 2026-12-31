@@ -8,6 +8,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NOTICE_TEMPLATES } from "@/lib/notifications/notice-keys";
 import { NAMES } from "@/server/jobs/rust-names/content";
@@ -17,6 +18,25 @@ vi.mock("@/lib/push/send.server", async (original) => ({
   ...(await original<typeof import("@/lib/push/send.server")>()),
   sendPushToUser: async () => undefined,
 }));
+
+/** What the archive says of a link: it kept `kept` and no other. */
+const capture = vi.hoisted(
+  () => (url: string) =>
+    JSON.stringify(
+      url.endsWith("/kept")
+        ? {
+            archived_snapshots: {
+              closest: {
+                available: true,
+                status: "200",
+                url: "http://web.archive.org/web/20200131093000/https://fake.test/kept",
+                timestamp: "20200131093000",
+              },
+            },
+          }
+        : { archived_snapshots: {} },
+    ),
+);
 
 /** The members' pages, by path: a status and a body. */
 const pages = vi.hoisted(
@@ -31,6 +51,11 @@ const pages = vi.hoisted(
         '<!-- <a rel="me" href="https://rmhstudios.com/u/ha"> --><a rel="me" href="https://rmhstudios.com/u/hax">',
       ],
       down: [503, ""],
+      alive: [200, "ok"],
+      odd: [500, ""],
+      once: [404, ""],
+      twice: [410, ""],
+      kept: [404, ""],
     }) as Record<string, [number, string]>,
 );
 
@@ -39,6 +64,11 @@ vi.mock("@/lib/ssrf-guard.server", async (original) => {
   return {
     ...real,
     safeFetch: async (url: string, options: never) => {
+      const wayback = "https://archive.org/wayback/available?url=";
+      if (url.startsWith(wayback))
+        return new Response(
+          capture(decodeURIComponent(url.slice(wayback.length))),
+        );
       if (!url.startsWith("https://fake.test/"))
         return real.safeFetch(url, options);
       const [status, body] = pages[url.slice("https://fake.test/".length)]!;
@@ -82,6 +112,15 @@ writeFileSync(
       zones: {},
       diacritics: [],
       notices: NOTICE_TEMPLATES,
+      progress: {
+        quests: [],
+        arcade: [],
+        scoreRules: [],
+        achievementGames: {},
+        assistHonoured: {},
+        seasonEpoch: 0,
+        seasonMs: 1,
+      },
     },
   }),
 );
@@ -90,11 +129,16 @@ let server: Server;
 const env: Record<string, string> = { WEB_RS_BUILD: build };
 beforeAll(async () => {
   server = createServer((req, res) => {
-    const [status, body] = pages[req.url!.slice(1)] ?? [404, ""];
+    const asked = new URL(req.url!, "http://x");
+    const [status, body] =
+      asked.pathname === "/wayback"
+        ? [200, capture(asked.searchParams.get("url")!)]
+        : (pages[asked.pathname.slice(1)] ?? [404, ""]);
     res.writeHead(status, { "content-type": "text/html" }).end(body);
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   env.WEB_RS_RELME_FAKE = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  env.WEB_RS_RESCUE_FAKE = env.WEB_RS_RELME_FAKE;
 });
 afterAll(() => {
   server.close();
@@ -201,6 +245,72 @@ function seed(): string[] {
       (page, i) =>
         `insert into profile_link(id,"userId",url,position,"verifiedAt","lastCheckedAt") values ('k${i}','a','https://fake.test/${page}',${i},${at(20)},${at(8, i)})`,
     ),
+    ...rescueRows(),
+    ...blogRows(),
+    ...reclaimRows(),
+  ];
+}
+
+function rescueRows(): string[] {
+  const link = (
+    key: string,
+    url: string,
+    fails: number,
+    due: string,
+    seen = at(1),
+    status = "ok",
+  ) =>
+    `insert into link_check("urlKey",url,status,"failCount","nextCheckAt","lastSeenAt","archiveUrl") values ('${key}','${url}','${status}',${fails},${due},${seen},${key === "back" ? "'https://web.archive.org/old'" : "null"})`;
+  const fake = "https://fake.test/";
+  return [
+    link("back", `${fake}alive`, 2, at(1), at(1), "archived"),
+    link("odd", `${fake}odd`, 1, at(1)),
+    link("once", `${fake}once`, 0, at(1)),
+    link("twice", `${fake}twice`, 1, at(1)),
+    link("kept", `${fake}kept`, 1, at(1)),
+    link("private", "http://127.0.0.1/x", 0, at(1)),
+    link("later", `${fake}once`, 0, at(-1)),
+    link("blocked", `${fake}once`, 0, at(1), at(1), "blocked"),
+    link("unseen", `${fake}alive`, 0, at(-1), at(91)),
+  ];
+}
+
+function blogRows(): string[] {
+  const log = (
+    id: string,
+    status: string,
+    publish: string,
+    extra = "false,false,'rmh-studios',''",
+  ) =>
+    `insert into blog_post(id,slug,title,description,content,status,"publishAt","publishedAt",announcement,"newsroomOnly",business,date,"updatedAt") values ('${id}','${id}','t','d','c','${status}',${publish},null,${extra},${at(3)})`;
+  return [
+    log("due", "scheduled", at(0, 1000)),
+    log("told", "scheduled", at(1), "true,true,'rmh-pmc','2026-01-01'"),
+    log("not-yet", "scheduled", at(-1)),
+    log("draft", "draft", at(1)),
+    `insert into blog_announcement_seen("userId","postId") values ('a','told'),('a','not-yet')`,
+  ];
+}
+
+/** Runs whose lease ran out: one counted, one out of reclaims, one nobody took for a day, one alive. */
+function reclaimRows(): string[] {
+  const runs: [string, number, string, string, string][] = [
+    ["counted", 0, at(0, 600_000), at(0, 600_000), at(0, 600_000)],
+    ["spent", 5, at(0, 600_000), at(0, 600_000), at(2)],
+    ["unclaimed", 0, "null", "null", at(2)],
+    ["waiting", 1, "null", "null", at(0, 3_600_000)],
+    ["alive", 0, at(0, 1000), at(0, 1000), at(1)],
+  ];
+  return [
+    ...runs.map(
+      ([id, reclaims, claimed, beat, made]) =>
+        `insert into bulk_operation(id,"userId",kind,filter,status,reclaims,"claimedAt","heartbeatAt","createdAt") values ('${id}','a','unfollow','{}','RUNNING',${reclaims},${claimed},${beat},${made})`,
+    ),
+    ...runs.map(
+      ([id, reclaims, claimed, beat, made]) =>
+        `insert into moderation_sweep(id,"subjectId","adminId","windowFrom","windowTo",reason,status,reclaims,"claimedAt","heartbeatAt","createdAt","queuedAt") values ('${id}','b','a',${at(3)},${at(1)},'r','RUNNING',${reclaims},${claimed},${beat},${made},${made})`,
+    ),
+    `insert into moderation_sweep_item("sweepId","entityType","entityId",undone,"removedAt") values ('spent','post','x',null,${at(1)}),('spent','post','y','pending',${at(1)}),('spent','post','z','restored',${at(1)})`,
   ];
 }
 
@@ -233,6 +343,13 @@ const TABLES = [
   "community_challenge_entry",
   "community_contributor_score",
   "profile_link",
+  "link_check",
+  "blog_post",
+  "blog_post_revision",
+  "blog_announcement_seen",
+  "bulk_operation",
+  "moderation_sweep",
+  "moderation_sweep_item",
 ];
 
 const clocked = {
@@ -242,6 +359,8 @@ const clocked = {
   daily_digest_snapshot: ["createdAt"],
   doctrine_sahur_session: ["id", "activatedAt"],
   doctrine_reputation_ledger: ["id", "createdAt"],
+  blog_post: ["id", "createdAt"],
+  blog_post_revision: ["postId", "createdAt"],
 };
 
 const register = async () => {
@@ -254,7 +373,18 @@ const register = async () => {
     await import("@/lib/communities/jobs.server");
   const { registerProfileLinkReverifyCron } =
     await import("@/lib/profile-links/jobs.server");
+  const { registerLinkRescueCron } =
+    await import("@/lib/posts-plus/link-rescue.server");
+  const { registerBlogPublicationJobs } =
+    await import("@/lib/blog/publication-jobs.server");
+  const { registerBulkReclaimCron } = await import("@/lib/bulk/queue.server");
+  const { registerSweepReclaimCron } =
+    await import("@/lib/admin/sweeps-jobs.server");
   return [
+    registerLinkRescueCron,
+    registerBlogPublicationJobs,
+    registerBulkReclaimCron,
+    registerSweepReclaimCron,
     registerLifecycleCrons,
     registerDiscoveryJobs,
     registerDoctrineJobs,
@@ -265,9 +395,28 @@ const register = async () => {
 
 describe("the names", () => {
   it("are those compared here", () => {
-    expect(NAMES).toHaveLength(9);
+    expect(NAMES).toHaveLength(13);
+  });
+
+  it("queued-logs.json is the list of lib/blog/queued-logs.ts", async () => {
+    const { QUEUED_LOGS } = await import("@/lib/blog/queued-logs");
+    await expect(
+      `${JSON.stringify(QUEUED_LOGS, null, 2)}\n`,
+    ).toMatchFileSnapshot(
+      "../../../web-rs/crates/jobs/src/content/queued-logs.json",
+    );
   });
 });
+
+// The two queues the reclaim sweeps send to: this database has no pg-boss of its own.
+beforeAll(async () => {
+  if (!url) return;
+  const boss = new PgBoss({ connectionString: url });
+  await boss.start();
+  for (const queue of ["bulk.run", "moderation.sweep"])
+    await boss.createQueue(queue, { policy: "short" });
+  await boss.stop({ graceful: false });
+}, 120_000);
 
 compare({
   tables: TABLES,
@@ -282,6 +431,42 @@ compare({
 });
 
 describe.skipIf(!url)("content jobs run twice at once", () => {
+  it("counts a dead run once and queues it once, as Node sends it", async () => {
+    await client.query(
+      `truncate ${TABLES.map((t) => `"${t}"`).join(",")} restart identity cascade`,
+    );
+    await client.query("delete from pgboss.job");
+    for (const statement of seed()) await client.query(statement);
+    for (const name of ["bulk.reclaim", "moderation.sweep-reclaim"])
+      await Promise.all(
+        [1, 2].map(() => rust(["run", name, String(NOW.getTime())], env)),
+      );
+    const counted = await client.query(
+      `select reclaims from bulk_operation where id = 'counted' union all select reclaims from moderation_sweep where id = 'counted'`,
+    );
+    expect(counted.rows).toEqual([{ reclaims: 1 }, { reclaims: 1 }]);
+    const sent = await client.query(
+      `select name, data, singleton_key, retry_limit, retry_delay, expire_seconds from pgboss.job order by name, singleton_key`,
+    );
+    const job = (name: string, field: string, prefix: string, id: string) => ({
+      name,
+      data: { [field]: id },
+      singleton_key: `${prefix}:${id}`,
+      retry_limit: 3,
+      retry_delay: 30,
+      expire_seconds: 3600,
+    });
+    expect(sent.rows).toEqual(
+      ["counted", "waiting"]
+        .map((id) => job("bulk.run", "operationId", "bulk-run", id))
+        .concat(
+          ["counted", "waiting"].map((id) =>
+            job("moderation.sweep", "sweepId", "sweep-run", id),
+          ),
+        ),
+    );
+  }, 60_000);
+
   it("counts a post out once and tells of a day once", async () => {
     await client.query(
       `truncate ${TABLES.map((t) => `"${t}"`).join(",")} restart identity cascade`,

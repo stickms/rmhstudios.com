@@ -19,11 +19,14 @@
 //! `server/jobs/rust-names/content.ts`. Its comparison test: `scripts/web-rs/__tests__/rust-jobs-content.test.ts`.
 
 mod alerts;
+mod blog;
 mod communities;
 mod discovery;
 mod doctrine;
 mod links;
 mod posts;
+mod reclaim;
+mod rescue;
 
 use serde_json::Value;
 use site_api::fail::Fail;
@@ -34,6 +37,8 @@ use crate::{Ctx, Job, job, unknown};
 pub const JOBS: &[Job] = &[
     job("posts.expire", 10),
     job("posts.auto-delete", 30),
+    job("links.dead-link-rescue", 30),
+    job("blog.publish-due", 5),
     job("discovery.post-created", 2),
     job("discovery.daily", 30),
     job("discovery.today", 30),
@@ -41,12 +46,16 @@ pub const JOBS: &[Job] = &[
     job("doctrine.reputation-decay", 30),
     job("communities.contributors", 30),
     job("profile-links.reverify", 30),
+    job("bulk.reclaim", 5),
+    job("moderation.sweep-reclaim", 5),
 ];
 
 pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
     match name {
         "posts.expire" => posts::expire(ctx).await,
         "posts.auto-delete" => posts::auto_delete(ctx).await,
+        "links.dead-link-rescue" => rescue::run(ctx).await,
+        "blog.publish-due" => blog::publish(ctx).await,
         "discovery.post-created" => alerts::post_created(ctx, data).await,
         "discovery.daily" => discovery::daily(ctx).await,
         "discovery.today" => discovery::today(ctx).await,
@@ -54,6 +63,8 @@ pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
         "doctrine.reputation-decay" => doctrine::decay(ctx).await,
         "communities.contributors" => communities::contributors(ctx).await,
         "profile-links.reverify" => links::reverify(ctx).await,
+        "bulk.reclaim" => reclaim::bulk(ctx).await,
+        "moderation.sweep-reclaim" => reclaim::sweeps(ctx).await,
         other => Err(unknown(other)),
     }
 }

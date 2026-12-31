@@ -2,6 +2,8 @@
 export const NAMES: readonly string[] = [
   "posts.expire",
   "posts.auto-delete",
+  "links.dead-link-rescue",
+  "blog.publish-due",
   "discovery.post-created",
   "discovery.daily",
   "discovery.today",
@@ -9,4 +11,6 @@ export const NAMES: readonly string[] = [
   "doctrine.reputation-decay",
   "communities.contributors",
   "profile-links.reverify",
+  "bulk.reclaim",
+  "moderation.sweep-reclaim",
 ];
