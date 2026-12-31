@@ -12,6 +12,7 @@
   "discuss": "Discuss",
   "ends": "Ends",
   "forecasts": "Forecasts",
+  "go-forecast": "Forecast a market",
   "held": "Held {{n}} {{side}}",
   "hide": "Hide discussion",
   "new-season": "New season (admin)",

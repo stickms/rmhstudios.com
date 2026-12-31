@@ -54,9 +54,18 @@ import { MAX_WAGER_STAKE, MIN_WAGER_STAKE } from '@/lib/wager/constants';
 const draw = renderToStaticMarkup;
 
 /** /developer and /developer/webhooks: what a key can be granted and what an endpoint can subscribe to. */
+function exampleCall() {
+  const me = endpointsByGroup()
+    .flatMap((g) => g.endpoints)
+    .find((e) => e.path === '/api/v1/me')!;
+  return { path: me.path, answer: JSON.stringify(me.responseExample, null, 2) };
+}
+
 function developer() {
   return {
     docs: DEVELOPER_DOCS_URL,
+    // What a visitor is shown: one real request and its answer.
+    example: exampleCall(),
     groups: scopesByGroup().map((g) => ({
       group: g.group,
       scopes: g.scopes.map((s) => ({ id: s.id, explicit: s.explicit ?? false })),

@@ -45,6 +45,8 @@ export const ENV_NAMES = {
 const HUBS = 3; // socket, rmhbox, rmhtube — each runs `server` + `auth`
 const WEB_CONTAINERS_AT_PEAK = 2; // old + new during deploy/hotswap-web.sh
 const WEB_PGBOSS_PER_WORKER = 2; // lib/jobs/boss.server.ts producer pool
+/** The Rust web server beside the workers takes no more than this, nor more than one worker (web-rs/crates/api/src/db.rs). */
+const WEB_RS = 10;
 const STATUS_PROBE = 2;
 const SLACK = 2;
 /** The wiki's Apache workers, one connection each at most (deploy/mediawiki/Dockerfile,
@@ -68,7 +70,7 @@ const FIXED = 8 + 6 + (3 + 1) + STATUS_PROBE + SLACK + 10 + WIKI;
  */
 export function peakConnections(p, webWorkers) {
   return (
-    WEB_CONTAINERS_AT_PEAK * webWorkers * (p.web + WEB_PGBOSS_PER_WORKER) +
+    WEB_CONTAINERS_AT_PEAK * (webWorkers * (p.web + WEB_PGBOSS_PER_WORKER) + Math.min(p.web, WEB_RS)) +
     HUBS * (p.server + p.auth) +
     p.jobs +
     FIXED
