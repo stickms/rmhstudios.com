@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Records a trace from the TypeScript: web-rs/crates/source-sp/traces/run.sh <name> [file]. `RUNS=40` in the
-# environment records more than is kept, to a file outside the repository that the test reads through SP_FIXTURE.
+# environment records more than is kept, to a file outside the repository that the test reads through SP_FIXTURE_<NAME>.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../.." && pwd)

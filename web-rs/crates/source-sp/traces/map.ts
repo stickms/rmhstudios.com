@@ -2,8 +2,8 @@
  * Made-up maps for the recordings: a JSON description that both sides turn into the same BspFile (`tests/support`
  * reads it), so that no game content is needed.
  */
-import type { BspFile } from '../../../../lib/tf2-game/formats/bsp';
-import { BspEntity } from '../../../../lib/tf2-game/formats/keyvalues';
+import type { BspFile } from "../../../../lib/tf2-game/formats/bsp";
+import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
 
 /** [nx, ny, nz, dist] outward planes of a brush. */
 export interface BrushSpec {
@@ -23,7 +23,12 @@ export interface MapSpec {
   entities: Array<Array<[string, string]>>;
 }
 
-export const box = (mins: number[], maxs: number[], tex = 0, contents = 1): BrushSpec => ({
+export const box = (
+  mins: number[],
+  maxs: number[],
+  tex = 0,
+  contents = 1,
+): BrushSpec => ({
   planes: [
     [1, 0, 0, maxs[0]],
     [-1, 0, 0, -mins[0]],
@@ -68,9 +73,21 @@ export function buildBsp(spec: MapSpec): BspFile {
   const normal: number[] = [];
   const dist: number[] = [];
   const type: number[] = [];
-  const sides = { planeNum: [] as number[], texInfo: [] as number[], dispInfo: [] as number[], bevel: [] as number[] };
-  const brushes = { firstSide: [] as number[], numSides: [] as number[], contents: [] as number[] };
-  const leafs = { firstLeafBrush: [] as number[], numLeafBrushes: [] as number[] };
+  const sides = {
+    planeNum: [] as number[],
+    texInfo: [] as number[],
+    dispInfo: [] as number[],
+    bevel: [] as number[],
+  };
+  const brushes = {
+    firstSide: [] as number[],
+    numSides: [] as number[],
+    contents: [] as number[],
+  };
+  const leafs = {
+    firstLeafBrush: [] as number[],
+    numLeafBrushes: [] as number[],
+  };
   const leafBrushes: number[] = [];
   const models = spec.models.map((list, m) => {
     leafs.firstLeafBrush.push(leafBrushes.length);
@@ -110,16 +127,60 @@ export function buildBsp(spec: MapSpec): BspFile {
     };
   });
   return {
-    planes: { count: dist.length, normal: new Float32Array(normal), dist: new Float32Array(dist), type: new Int32Array(type) },
-    nodes: { count: 0, planeNum: new Int32Array(0), children: new Int32Array(0), mins: new Int16Array(0), maxs: new Int16Array(0), firstFace: new Uint16Array(0), numFaces: new Uint16Array(0) },
-    leafs: { count: models.length, firstLeafBrush: new Uint16Array(leafs.firstLeafBrush), numLeafBrushes: new Uint16Array(leafs.numLeafBrushes) },
+    planes: {
+      count: dist.length,
+      normal: new Float32Array(normal),
+      dist: new Float32Array(dist),
+      type: new Int32Array(type),
+    },
+    nodes: {
+      count: 0,
+      planeNum: new Int32Array(0),
+      children: new Int32Array(0),
+      mins: new Int16Array(0),
+      maxs: new Int16Array(0),
+      firstFace: new Uint16Array(0),
+      numFaces: new Uint16Array(0),
+    },
+    leafs: {
+      count: models.length,
+      firstLeafBrush: new Uint16Array(leafs.firstLeafBrush),
+      numLeafBrushes: new Uint16Array(leafs.numLeafBrushes),
+    },
     leafBrushes: new Uint16Array(leafBrushes),
-    brushes: { count: brushes.firstSide.length, firstSide: new Int32Array(brushes.firstSide), numSides: new Int32Array(brushes.numSides), contents: new Int32Array(brushes.contents) },
-    brushSides: { count: sides.planeNum.length, planeNum: new Uint16Array(sides.planeNum), texInfo: new Int16Array(sides.texInfo), dispInfo: new Int16Array(sides.dispInfo), bevel: new Int16Array(sides.bevel) },
-    texInfo: spec.materials.map(([, flags], i) => ({ textureVecs: new Float32Array(8), lightmapVecs: new Float32Array(8), flags, texData: i })),
-    texData: spec.materials.map(([name]) => ({ reflectivity: { x: 0, y: 0, z: 0 }, nameStringTableId: 0, name, width: 0, height: 0, viewWidth: 0, viewHeight: 0 })),
+    brushes: {
+      count: brushes.firstSide.length,
+      firstSide: new Int32Array(brushes.firstSide),
+      numSides: new Int32Array(brushes.numSides),
+      contents: new Int32Array(brushes.contents),
+    },
+    brushSides: {
+      count: sides.planeNum.length,
+      planeNum: new Uint16Array(sides.planeNum),
+      texInfo: new Int16Array(sides.texInfo),
+      dispInfo: new Int16Array(sides.dispInfo),
+      bevel: new Int16Array(sides.bevel),
+    },
+    texInfo: spec.materials.map(([, flags], i) => ({
+      textureVecs: new Float32Array(8),
+      lightmapVecs: new Float32Array(8),
+      flags,
+      texData: i,
+    })),
+    texData: spec.materials.map(([name]) => ({
+      reflectivity: { x: 0, y: 0, z: 0 },
+      nameStringTableId: 0,
+      name,
+      width: 0,
+      height: 0,
+      viewWidth: 0,
+      viewHeight: 0,
+    })),
     models,
-    entities: spec.entities.map((props) => new BspEntity(props.map(([k, v]) => [k, v] as [string, string]))),
+    entities: spec.entities.map(
+      (props) =>
+        new BspEntity(props.map(([k, v]) => [k, v] as [string, string])),
+    ),
     staticProps: null,
     pakfile: new Uint8Array(0),
     dispInfos: [],

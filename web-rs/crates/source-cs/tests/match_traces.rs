@@ -16,7 +16,10 @@ use source_sim::game::v::js;
 use source_sim::game::world::{Map, WorldOptions};
 use source_sim::net::event_codec::WireEvent;
 use source_sim::net::schema::by_id;
-use source_sim::net::snapshot::CapturedFrame;
+use source_sim::net::snapshot::{
+    CapturedFrame, ClientSnapshotState, EncodeParams, SNAPSHOT_MAX_BYTES, SnapshotViewer, encode_snapshot,
+};
+use source_sim::net::string_table::ServerStringTable;
 use source_sim::types::UserCmd;
 use support::*;
 
@@ -419,24 +422,27 @@ fn run(doc: &Json, recorded: &Json, lists: &Lists, seen: &mut Seen) -> usize {
     if seed % 2 == 0 {
         lump.extend(entities(&doc["triggers"]));
     }
-    let mut w = CsWorld::new(CsWorldInit {
-        map: Map::Still(Box::new(box_world(&recorded["brushes"]))),
-        entities: lump,
-        mode,
-        weapons: weapon_table(),
-        settings: &|s| {
-            s.freeze_time = freeze_time;
-            s.buy_time = buy_time;
-            s.round_time = round_time;
-            s.max_rounds = max_rounds;
-            s.c4_timer = c4_timer;
-            s.round_restart_delay = round_restart_delay;
-            s.buy_anywhere = buy_anywhere;
-            s.start_money = start_money;
-            s.dm_time_limit = dm_time_limit;
-        },
-        options: WorldOptions { seed: seed * 131, friendly_fire, ..Default::default() },
-    });
+    let make = || {
+        CsWorld::new(CsWorldInit {
+            map: Map::Still(Box::new(box_world(&recorded["brushes"]))),
+            entities: lump.clone(),
+            mode,
+            weapons: weapon_table(),
+            settings: &|s| {
+                s.freeze_time = freeze_time;
+                s.buy_time = buy_time;
+                s.round_time = round_time;
+                s.max_rounds = max_rounds;
+                s.c4_timer = c4_timer;
+                s.round_restart_delay = round_restart_delay;
+                s.buy_anywhere = buy_anywhere;
+                s.start_money = start_money;
+                s.dm_time_limit = dm_time_limit;
+            },
+            options: WorldOptions { seed: seed * 131, friendly_fire, ..Default::default() },
+        })
+    };
+    let mut w = make();
     let count = r.int(4, 8);
     let mut ids = Vec::new();
     for i in 0..count {
@@ -452,6 +458,8 @@ fn run(doc: &Json, recorded: &Json, lists: &Lists, seen: &mut Seen) -> usize {
     let hashes = nums(&recorded["hashes"]);
     let mut held = vec![Held::default(); ids.len()];
     let mut frame = CapturedFrame::default();
+    let mut strings = ServerStringTable::default();
+    let mut client = ClientSnapshotState::default();
     let mut block = SEED;
     for t in 0..ticks {
         while r.chance(if calm { 0.05 } else { 0.12 }) {
@@ -477,6 +485,16 @@ fn run(doc: &Json, recorded: &Json, lists: &Lists, seen: &mut Seen) -> usize {
         }
         if t % 10 == 9 {
             captured(&mut w, &mut frame, t, &mut state);
+            frame = w.capture(f64::from(t + 1), None, &frame);
+            let tick = f64::from(t + 1);
+            let viewer = SnapshotViewer { entity_id: 1, eye: None };
+            let params = EncodeParams { tick, ack_cmd: 0.0, viewer, max_bytes: SNAPSHOT_MAX_BYTES };
+            let encoded = encode_snapshot(&mut strings, &mut client, &frame, None, &params);
+            let bytes: Vec<f64> = encoded.bytes.iter().map(|&b| f64::from(b)).collect();
+            state.push(("encoded".into(), hash(&bytes)));
+            if t % 70 == 9 {
+                client.acknowledge(f64::from(t - 19));
+            }
         }
         if debug == [seed, t / 10] {
             println!("{}", serde_json::to_string(&state).unwrap());
@@ -485,6 +503,15 @@ fn run(doc: &Json, recorded: &Json, lists: &Lists, seen: &mut Seen) -> usize {
         if t % 10 == 9 {
             let at = (t / 10) as usize;
             assert_eq!(f64::from(block), hashes[at], "seed {seed}, block {at} (ticks {} to {t})", t - 9);
+        }
+        // Now and then the match goes on in another world, from a checkpoint.
+        if t % 97 == 96 {
+            let bytes = w.checkpoint().expect("a checkpoint");
+            // The options are the new world's own: whoever keeps the match sets them.
+            let options = w.options;
+            w = make();
+            w.options = options;
+            w.restore(&bytes).expect("the same map");
         }
     }
     ticks as usize

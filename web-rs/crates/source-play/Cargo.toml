@@ -1,0 +1,61 @@
+# What runs Team Fortress 2, Half-Life 2, Portal and CS:GO in a page: the interface of a game's client, a map's files,
+# the clock, the view, input, picture quality (docs/rust-source.md)
+[package]
+name = "source-play"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+gl = { path = "../../games/gl" }
+kit = { path = "../../games/kit" }
+serde_json.workspace = true
+source-client = { path = "../source-client" }
+source-formats = { path = "../source-formats" }
+source-render = { path = "../source-render" }
+source-sim = { path = "../source-sim" }
+tf2-client = { path = "../tf2-client" }
+tf2-net = { path = "../tf2-net" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "AbortController",
+    "AbortSignal",
+    "AddEventListenerOptions",
+    "AudioContext",
+    "BaseAudioContext",
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "Gamepad",
+    "GamepadButton",
+    "GamepadMappingType",
+    "Headers",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "KeyboardEvent",
+    "MediaQueryList",
+    "MouseEvent",
+    "Navigator",
+    "Node",
+    "ReadableStream",
+    "ReadableStreamDefaultReader",
+    "RequestInit",
+    "Response",
+    "Storage",
+    "VisibilityState",
+    "WebGl2RenderingContext",
+    "WheelEvent",
+    "Window",
+]
+
+[lints]
+workspace = true

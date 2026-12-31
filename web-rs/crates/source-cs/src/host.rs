@@ -1,5 +1,35 @@
 //! `server/cs-match-host.ts`: a Counter-Strike match behind the shared match host (`source_server::host`): its points,
 //! clock and sides, and the console between a player's commands and the game.
+//!
+//! A page runs an offline match with it as a dedicated server does, with bytes in and out and no clock of its own:
+//!
+//! ```ignore
+//! // Once: the map's package, the published items, and a listen server whose owner is player 1.
+//! let level = source_server::level::load_package(&assets, "de_dust2")?;
+//! let items = Arc::new(WeaponTable::from_json(&text)?);
+//! let options = MatchOptions {
+//!     map: "de_dust2".into(), mode: "de".into(), max_players: 10, bot_count: 9, ..Default::default()
+//! };
+//! let mut game = CsMatchHost::new(options, level, &items, &|_| {}, Policy { listen: true, owner: Some(1) });
+//! game.host.set_bot_driver(Box::new(brains));       // what thinks for the bots; without it they stand
+//! game.add_player(1, PlayerInfo { name, spectate: false });
+//! game.on_command(1, MatchCommand::Team("auto".into()));
+//! let mut runner = source_server::runner::MatchRunner::default();
+//!
+//! // Each frame: what the player did, then the ticks that are due.
+//! game.on_input(1, &encode_input_packet(&packet)?);  // the newest commands, and the newest snapshot decoded
+//! game.on_command(1, MatchCommand::Extra(ExtraCommand { command: "buy".into(), args: vec![Arg::Str("ak47".into())] }));
+//! runner.pump(now_ms, &mut game, |_, packets| {
+//!     for p in packets { client.read(p.reliable, &p.data); } // `decode_reliable`, or `decode_snapshot`
+//! });
+//! ```
+//!
+//! `red` is the Terrorists and `blue` the Counter-Terrorists. A reliable packet comes before the snapshot that needs
+//! its strings; keep that order. The first `Hello` says which entity is the player's. The schemas of the records are
+//! registered with the world (`net_schema::register`), so a client in the page needs the crate too. `summary` has the
+//! score, `change_level` moves the match, and `checkpoint` with `restore` keep one across a reload. The page's own
+//! prediction runs `player::run_player` in a world made with `is_server: false` (`tests/client_traces.rs`).
+//! `timescale` is the owner's `host_timescale`: multiply the time given to the runner by it.
 
 use crate::checkpoint;
 use crate::constants::*;
@@ -8,6 +38,7 @@ use crate::player::{self, cs_player, cs_player_mut};
 use crate::rules::CsSettings;
 use crate::server_console::{ConsoleState, Policy, ServerConsole};
 use crate::world::{self, CsMode, CsWorld, CsWorldInit, cs, smaller_team};
+use source_formats::keyvalues::js_number;
 use source_server::host::*;
 use source_server::level::Level;
 use source_sim::Vec3;
@@ -218,6 +249,11 @@ impl CsMatchHost {
         Self { host: Tf2MatchHost::with_game(Some(&CS_HOST), options, world, pvs, stand_still), console }
     }
 
+    /// How much faster than life the owner wants the match.
+    pub fn timescale(&self) -> f64 {
+        self.console.value("host_timescale").map_or(1.0, js_number)
+    }
+
     /// Moves the match to another map, at the same mode and settings.
     pub fn change_level(&mut self, map: &str, level: Level) {
         let mode = self.host.options.mode.clone();
@@ -249,6 +285,8 @@ impl CsMatchHost {
             checkpoint::with_items(weapons, || Tf2MatchHost::restore_game(Some(&CS_HOST), &host, level, stand_still))?;
         let mut console = ServerConsole::new(&host.world, &host.options, policy);
         console.set_state(state);
+        host.world.options.friendly_fire = console.value("mp_friendlyfire") == Some("1");
+        host.bot_difficulty = console.value("bot_difficulty").map_or(1, |v| js_number(v) as i32);
         for (_, entity, _) in host.humans() {
             console.joined(&mut host.world, entity);
         }

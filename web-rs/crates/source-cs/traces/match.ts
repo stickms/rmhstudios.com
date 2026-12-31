@@ -6,7 +6,8 @@
  */
 import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
 import { boxBrush } from "../../../../lib/tf2-game/sim/__fixtures__/box-world";
-import { WorldCapture } from "../../../../lib/tf2-game/net/snapshot";
+import { ClientSnapshotState, SnapshotEncoder, WorldCapture } from "../../../../lib/tf2-game/net/snapshot";
+import { ClientStringKnowledge, ServerStringTable } from "../../../../lib/tf2-game/net/string-table";
 import { createDamageInfo } from "../../../../lib/tf2-game/sim/damage";
 import { NET_CS_AREA, NET_CS_C4, NET_CS_DROPPED, NET_CS_GRENADE, NET_CS_PLAYER, NET_CS_RULES, NET_CS_WEAPON } from "../../../../lib/csgo-game/net-schema";
 import type { Entity } from "../../../../lib/tf2-game/sim/entity";
@@ -118,6 +119,8 @@ function run(seed: number, ticks: number) {
   const matchHost = CsMatchHost.prototype as unknown as { joinTeam(p: CsPlayer, choice: string): void; roundTimeLeft(): number | null };
   const held = players.map(() => ({ buttons: 0, fwd: 0, side: 0, yaw: 0, pitch: 0 }));
   const capture = new WorldCapture(null);
+  const encoder = new SnapshotEncoder(new ServerStringTable());
+  const client = new ClientSnapshotState(new ClientStringKnowledge());
   const hashes: number[] = [];
   let block = 0x811c9dc5;
   for (let t = 0; t < ticks; t++) {
@@ -259,7 +262,14 @@ function run(seed: number, ticks: number) {
       const ev = { ...e } as Record<string, unknown>;
       state.push([`event${k}.${e.type}${ev.name ?? ev.kind ?? ""}`, valueHash(ev)]);
     }
-    if (t % 10 === 9) state.push(...captured(capture, world, t));
+    if (t % 10 === 9) {
+      state.push(...captured(capture, world, t));
+      // The bytes of the first player's snapshot, over the one before the last or, now and then, whole.
+      const viewer = { entityId: 1, eye: null };
+      const enc = encoder.encode(client, capture.capture(world, t + 1), null, { tick: t + 1, ackCmd: 0, viewer });
+      state.push(["encoded", hashNumbers([...enc.bytes])]);
+      if (t % 70 === 9) client.acknowledge(t - 19);
+    }
     if (debug[0] === seed && debug[1] === Math.floor(t / 10)) console.error(JSON.stringify(state));
     block = hashNumbers(state.map((s) => s[1]), block);
     if (t % 10 === 9) hashes.push(block);
