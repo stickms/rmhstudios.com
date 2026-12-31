@@ -488,7 +488,7 @@ fn poll_body(poll: &Poll, raw: &[u8]) -> Option<String> {
     };
     let help = locked_at.is_none().then(|| {
         let said = t.s("grid-help", "Press and drag to paint the times you can make. Keyboard: arrows to move, Space to paint, Shift+arrows to paint as you go.");
-        [r#"<p class="mt-quiet">"#, &esc(said), "</p>"].concat()
+        [r#"<p class="mt-quiet" data-help>"#, &esc(said), "</p>"].concat()
     });
     let delete = poll.viewer.is_creator.then(|| {
         let label = [&markup(Icon::Trash2, "h-4 w-4"), &esc(t.s("delete-poll", "Delete poll"))[..]].concat();

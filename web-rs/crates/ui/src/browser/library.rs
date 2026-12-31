@@ -99,9 +99,18 @@ fn search(root: &Element) {
 
 fn click(root: &Rc<Element>, event: &Event) {
     let Some(target) = event.target().and_then(|at| at.dyn_into::<Element>().ok()) else { return };
+    // "Add a book" opens here; with a modifier it is a link like any other.
+    if let Ok(Some(_)) = target.closest("a[data-upload]") {
+        if plain(event) {
+            event.prevent_default();
+            leptos::task::spawn_local(async {
+                let _ = lazy::library_upload().await;
+            });
+        }
+        return;
+    }
     if let Ok(Some(front)) = target.closest("[data-drawer]") {
-        let click = event.unchecked_ref::<MouseEvent>();
-        if click.button() == 0 && !(click.ctrl_key() || click.meta_key() || click.shift_key() || click.alt_key()) {
+        if plain(event) {
             event.prevent_default();
             open(root, &front);
         }
@@ -135,6 +144,12 @@ fn click(root: &Rc<Element>, event: &Event) {
     }
 }
 
+/// A press that means to follow here.
+fn plain(event: &Event) -> bool {
+    let click = event.unchecked_ref::<MouseEvent>();
+    click.button() == 0 && !(click.ctrl_key() || click.meta_key() || click.shift_key() || click.alt_key())
+}
+
 /// Shows one drawer. The address follows, and nothing is loaded.
 fn open(root: &Element, front: &Element) {
     let Some(view) = front.get_attribute("data-drawer") else { return };
@@ -163,8 +178,26 @@ fn remove_goal(button: HtmlButtonElement) {
     });
 }
 
+/// The shelves of books drawn again, in the place of the ones there (an admin's change, an upload).
+pub(super) async fn redraw_books(root: &Element) {
+    let Ok(html) = api::part("/api/rs/library-books").await else { return };
+    let Some(new) = build(&["<div>", &html, "</div>"].concat()) else { return };
+    let old: Vec<Element> =
+        all::<Element>(root, ":scope > [data-shelf=books]:not(.lbc-goal):not(:has([data-collections]))");
+    let Some(first) = old.first() else { return };
+    while let Some(shelf) = new.first_element_child() {
+        if first.before_with_node_1(&shelf).is_err() {
+            return;
+        }
+    }
+    for shelf in old {
+        shelf.remove();
+    }
+    search(root);
+}
+
 /// The collections drawn again, with the same ones open.
-async fn redraw(root: &Element) {
+pub(super) async fn redraw(root: &Element) {
     let Some(old) = find::<Element>(root, "[data-collections]").and_then(|c| c.closest(".lbc-drawer").ok().flatten())
     else {
         return;

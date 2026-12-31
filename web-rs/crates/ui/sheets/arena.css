@@ -112,3 +112,32 @@ textarea.ar-field{width:100%}
 .ar-dialog .ar-field{width:100%}
 .ar-dialog .ar-acts{display:flex;justify-content:flex-end}
 .ar-dialog p{margin:0}
+
+/* The speedrun boards, and a jam's team and feedback. */
+.ar-intro{max-width:65ch}
+.ar-bucket{display:flex;flex-direction:column;gap:.35rem}
+.ar-run{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .75rem;padding:.6rem .5rem;border-top:1px solid var(--ar-rule)}
+.ar-run[data-me]{background:var(--ar-wash);box-shadow:inset 3px 0 0 var(--site-text)}
+.ar-run>.ar-place{min-width:2ch}
+/* The record is the one thing at another scale. */
+.ar-bucket ol>.ar-run:first-child{background:var(--ar-wash);border-radius:var(--site-radius);padding-block:1.25rem}
+.ar-bucket ol>.ar-run:first-child>.ar-time{flex-basis:100%;order:-1;font-size:clamp(2.75rem,11cqi,6.5rem);line-height:1}
+.ar-bucket ol>.ar-run:first-child>.ar-time svg{display:none}
+.ar-runner{display:flex;flex:1 1 9rem;align-items:center;gap:.5rem;min-height:44px;min-width:0;overflow-wrap:anywhere}
+.ar-time{display:inline-flex;align-items:center;gap:.35rem;font:600 1.125rem/1.2 var(--site-font-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ar-badge--in{align-self:center}
+.ar-watch{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+.ar-full{flex-basis:100%;align-self:stretch}
+.ar-team{display:flex;flex-direction:column;gap:.5rem;padding-top:.75rem;border-top:1px solid var(--ar-rule)}
+.ar-option{display:flex;align-items:center;gap:.6rem;width:100%;min-height:44px;padding:.25rem .5rem;text-align:start}
+.ar-option:hover,.ar-option[aria-selected=true]{background:color-mix(in oklab,var(--site-text) 10%,transparent)}
+.ar-feedback{list-style:none;margin:0;padding:0;max-height:60vh;overflow-y:auto}
+.ar-words{white-space:pre-wrap;overflow-wrap:anywhere}
+.ar-toggle{min-height:44px;padding:0 .75rem;border-radius:var(--site-radius);border:1px solid var(--site-border)}
+.ar-toggle[aria-pressed=true]{border-color:var(--site-text);font-weight:600}
+.ar-theme-row{display:flex;align-items:center;gap:.25rem;padding:.25rem 0}
+.ar-theme-row .ar-x:disabled{opacity:.35}
+ul[data-themes]{list-style:none;margin:0;padding:0}
+.ar-bucket{container-type:inline-size}
+.ar-bucket ol>.ar-run:first-child>.ar-time{font-size:clamp(2.25rem,13cqi,6.5rem)}
+.ar-entries .ar-entry>.ar-place:empty{min-width:0}

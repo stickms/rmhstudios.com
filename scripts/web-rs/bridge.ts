@@ -289,6 +289,8 @@ const bridge = {
     'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
     // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
     'news-reading': { src: widget('components/reading/rust-widget.ts') },
+    // The reader of a picked book, for /library's upload dialog.
+    'library-analyze': { src: widget('components/library/analyze.widget.ts') },
   },
 };
 

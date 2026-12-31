@@ -55,7 +55,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/appeals` | `GET` | `lib/admin/api/admin.appeals.server.ts` |
 | `/api/admin/appeals/:id` | `POST` | `lib/admin/api/admin.appeals.$id.server.ts` |
 | `/api/admin/audit-log` | `GET` | `lib/admin/api/admin.audit-log.server.ts` |
-| `/api/admin/blog` | `DELETE` `POST` | `lib/admin/api/admin.blog.server.ts` |
+| `/api/admin/blog` | `DELETE` `GET` `POST` | `lib/admin/api/admin.blog.server.ts` |
 | `/api/admin/blog/:slug/revisions` | `GET` | `lib/admin/api/admin.blog.$slug.revisions.server.ts` |
 | `/api/admin/blog/:slug/revisions/:id` | `GET` | `lib/admin/api/admin.blog.$slug.revisions.$id.server.ts` |
 | `/api/admin/blog/media` | `POST` | `lib/admin/api/admin.blog.media.server.ts` |
@@ -156,6 +156,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/predictions` | `GET` | `lib/predictions/api/admin.predictions.server.ts` |
 | `/api/admin/predictions/:id/moderate` | `POST` | `lib/predictions/api/admin.predictions.$id.moderate.server.ts` |
 | `/api/admin/predictions/:id/resolve` | `POST` | `lib/predictions/api/admin.predictions.$id.resolve.server.ts` |
+| `/api/admin/publishing` | `GET` | `lib/admin/api/admin.publishing.server.ts` |
 | `/api/admin/qotd` | `GET` `POST` | `lib/admin/api/admin.qotd.server.ts` |
 | `/api/admin/qotd/:id` | `DELETE` | `lib/admin/api/admin.qotd.$id.server.ts` |
 | `/api/admin/reading/glossary` | `GET` `POST` | `lib/reading/api/admin.reading.glossary.server.ts` |

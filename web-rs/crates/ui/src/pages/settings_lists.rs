@@ -7,7 +7,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::settings::{self, module};
-use super::settings_acts::{Act, acts, empty, encoded, more, signed_out};
+use super::settings_acts::{Act, acts, encoded, more, signed_out};
 use super::{Answers, Drawn, drawn};
 use crate::address::{Address, href};
 use crate::dates::{Day, Moment};
@@ -91,10 +91,12 @@ fn list_body(page: ListsOn) -> AnyView {
     if page.lists.is_empty() {
         return view! {
             <div data-pages="">
-                {empty(
-                    t.s("empty-title", "You are not on any public lists"),
-                    Some(t.s("empty", "Lists that other members make public or share by link, and that include you, appear here.")),
-                )}
+                <div class="desk-none desk-zero">
+                    <p class="desk-zero__n" aria-hidden="true">"0"</p>
+                    <p><b>{t.s("empty-title", "You are not on any public lists")}</b></p>
+                    <p>{t.s("empty", "Lists that other members make public or share by link, and that include you, appear here.")}</p>
+                    <p><a class="desk-item__name" href=localized("/lists")>{t.s("your-lists", "Your lists")}</a></p>
+                </div>
             </div>
         }
         .into_any();
@@ -273,7 +275,7 @@ fn rows(rows: &[Row], header: &Header) -> impl IntoView + use<> {
                     <b class="desk-item__word">{row_name(&row.id)}</b>
                     <span class="desk-item__do">
                         <span>{said}</span>
-                        {control.map(|(to, word)| view! { <a class="desk-item__name" href=localized(&to)>{word}</a> })}
+                        {control.map(|(to, word)| view! { <a class="desk-item__link" href=localized(&to)>{word}</a> })}
                     </span>
                 </li>
             }

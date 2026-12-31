@@ -56,8 +56,9 @@ A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `
 What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
 `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
 
-The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island
-build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
+The idle takeover (`features/mjify/idle/`) is a piece of TypeScript such a page loads: a widget of the island build,
+named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough. `/library` loads one
+more when a book is picked for upload, the pdf.js reader of `components/library/analyze.widget.ts`.
 
 A news story written for the site loads one more, `components/reading/rust-widget.ts`, so that highlights, passage
 links, Listen and the reading clock are worked out by the same modules as on React's page. It draws nothing:
@@ -66,8 +67,8 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 ### What React still draws
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
-path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
-`app/routes/_site/`. They have not moved yet.
+path is in neither, React answers. That is every other full-screen game and app, a study deck's page and editor,
+`/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
@@ -78,14 +79,10 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                     | `pages/mod.rs`       |
 | `/blog/:slug`           | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit | `blog.rs`            |
 | `/spaces/:id`           | A site admin: moderating a room is there                                                                                                                          | `pages/spaces.rs`    |
-| `/compete`              | `?tab=speedruns`, and a member who shut themselves out of money games at `?tab=wagers`                                                                            | `compete.rs`         |
-| `/jams`, `/jams/:slug`  | A site admin; on a jam, a member who is on, or invited to, a team in it (the team and feedback panels)                                                            | `jams.rs`            |
+| `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                 | `compete.rs`         |
 | `/wager/:id`            | A member who shut themselves out of money games                                                                                                                   | `wager.rs`           |
 | `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                  | `trade.rs`           |
-| `/developer`            | A member, whose keys are there                                                                                                                                    | `developer.rs`       |
-| `/library`              | An admin, `?add`, `?view=reading`                                                                                                                                 | `library.rs`         |
 | `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                  | `news_article.rs`    |
-| `/predictions`          | `?tab=games` for a member who shut themselves out of money games                                                                                                  | `predictions.rs`     |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.

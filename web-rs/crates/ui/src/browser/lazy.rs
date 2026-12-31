@@ -225,13 +225,6 @@ pub fn office() -> Loaded<()> {
     Ok(())
 }
 
-/// The casino and Plinko, on /predictions' Games tab.
-#[wasm_split(casino, fallible)]
-pub fn casino() -> Loaded<()> {
-    super::casino::attach();
-    Ok(())
-}
-
 /// /compete, /wager/:id and /jams.
 #[wasm_split(arena, fallible)]
 pub fn arena() -> Loaded<()> {
@@ -271,6 +264,48 @@ pub fn hunt() -> Loaded<()> {
 #[wasm_split(predictions, fallible)]
 pub fn predictions() -> Loaded<()> {
     super::predictions::attach();
+    Ok(())
+}
+
+/// Plinko, on /predictions.
+#[wasm_split(casino_plinko, fallible)]
+pub fn casino_plinko() -> Loaded<()> {
+    super::casino::plinko::attach();
+    Ok(())
+}
+
+/// Blackjack, on /predictions.
+#[wasm_split(casino_blackjack, fallible)]
+pub fn casino_blackjack() -> Loaded<()> {
+    super::casino::blackjack::attach();
+    Ok(())
+}
+
+/// Hold'em, on /predictions.
+#[wasm_split(casino_holdem, fallible)]
+pub fn casino_holdem() -> Loaded<()> {
+    super::casino::holdem::attach();
+    Ok(())
+}
+
+/// Baccarat, on /predictions.
+#[wasm_split(casino_baccarat, fallible)]
+pub fn casino_baccarat() -> Loaded<()> {
+    super::casino::baccarat::attach();
+    Ok(())
+}
+
+/// Roulette, on /predictions.
+#[wasm_split(casino_roulette, fallible)]
+pub fn casino_roulette() -> Loaded<()> {
+    super::casino::roulette::attach();
+    Ok(())
+}
+
+/// A visitor's open tables, on /predictions.
+#[wasm_split(casino_watch, fallible)]
+pub fn casino_watch() -> Loaded<()> {
+    super::casino::watch::attach();
     Ok(())
 }
 
@@ -502,6 +537,27 @@ pub fn tool_chance() -> Loaded<()> {
 #[wasm_split(tool_text, fallible)]
 pub fn tool_text() -> Loaded<()> {
     super::toolbox::text::attach();
+    Ok(())
+}
+
+/// The keys, recipes and badges of /developer.
+#[wasm_split(developer_keys, fallible)]
+pub fn developer_keys() -> Loaded<()> {
+    super::developer::attach();
+    Ok(())
+}
+
+/// The webhook console.
+#[wasm_split(developer_webhooks, fallible)]
+pub fn developer_webhooks() -> Loaded<()> {
+    super::developer_webhooks::attach();
+    Ok(())
+}
+
+/// The API explorer's filter, form, sending and code.
+#[wasm_split(developer_explorer, fallible)]
+pub fn developer_explorer() -> Loaded<()> {
+    super::developer_explorer::attach();
     Ok(())
 }
 
@@ -783,6 +839,20 @@ pub fn translate() -> Loaded<()> {
     Ok(())
 }
 
+/// The reviewer of /study/review.
+#[wasm_split(review, fallible)]
+pub fn review() -> Loaded<()> {
+    super::review::attach();
+    Ok(())
+}
+
+/// The practice test of a deck.
+#[wasm_split(practice, fallible)]
+pub fn practice() -> Loaded<()> {
+    super::practice::attach();
+    Ok(())
+}
+
 /// A community's page for a member.
 #[wasm_split(community, fallible)]
 pub fn community() -> Loaded<()> {
@@ -834,5 +904,61 @@ pub fn community_notes(slug: String, member: String, name: String, changed: Box<
 #[wasm_split(security_desk, fallible)]
 pub fn security_desk() -> Loaded<()> {
     super::security_desk::attach();
+    Ok(())
+}
+
+/// The admin pages whose work the desk's script cannot do.
+#[wasm_split(admin_ops, fallible)]
+pub fn admin_ops() -> Loaded<()> {
+    super::admin_ops::attach();
+    Ok(())
+}
+
+/// What the admin publishing pages do besides the desk: release drafts, cap grants, album uploads and order.
+#[wasm_split(admin_publish, fallible)]
+pub fn admin_publish() -> Loaded<()> {
+    super::admin_publish::attach();
+    Ok(())
+}
+
+/// The desk a Log is written at.
+#[wasm_split(admin_blog, fallible)]
+pub fn admin_blog() -> Loaded<()> {
+    super::admin_blog::attach();
+    Ok(())
+}
+
+/// The composing table of /admin/email.
+#[wasm_split(admin_email, fallible)]
+pub fn admin_email() -> Loaded<()> {
+    super::admin_email::attach();
+    Ok(())
+}
+
+/// What a few admin pages do besides the desk's own acts.
+#[wasm_split(admin_more, fallible)]
+pub fn admin_more() -> Loaded<()> {
+    super::admin_more::attach();
+    Ok(())
+}
+
+/// An admin's controls over the books of /library.
+#[wasm_split(library_admin, fallible)]
+pub fn library_admin() -> Loaded<()> {
+    super::library_admin::attach();
+    Ok(())
+}
+
+/// The dialog that adds books to /library.
+#[wasm_split(library_upload, fallible)]
+pub fn library_upload() -> Loaded<()> {
+    super::library_upload::open();
+    Ok(())
+}
+
+/// My reading, /library's sixth drawer.
+#[wasm_split(library_reading, fallible)]
+pub fn library_reading() -> Loaded<()> {
+    super::library_reading::attach();
     Ok(())
 }

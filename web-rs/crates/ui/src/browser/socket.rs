@@ -44,18 +44,13 @@ impl Socket {
         }))
     }
 
-    /// The hub has given its last answer, or this was stopped.
-    pub fn over(&self) -> bool {
-        self.0.over()
-    }
-
-    /// Leaves for good.
-    pub fn stop(&self) {
-        self.0.stop();
-    }
-
     /// Sends an event. False if it could not go: nothing is queued.
     pub fn emit(&self, name: &str, data: &Value) -> bool {
         self.0.emit(name, &data.to_string())
+    }
+
+    /// Closes the connection as the page goes. A page that comes back dials again.
+    pub fn drop_line(&self) {
+        self.0.drop_line();
     }
 }

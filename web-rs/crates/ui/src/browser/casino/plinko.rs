@@ -1,297 +1,264 @@
-//! Plinko: the drop is asked for once, and the ball is only drawn to where the server's answer puts it.
+//! Plinko (`PlinkoGame.tsx`). The server says where the ball lands and where it starts; the same sums draw its fall,
+//! played as keyframes of `transform` alone, with each touched peg's glow as one of `opacity`. Still shows the end.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use serde_json::{Value, json};
+use serde::Deserialize;
+use serde_json::json;
 use wasm_bindgen::JsCast;
-use wasm_bindgen::prelude::Closure;
-use web_sys::{CanvasRenderingContext2d, Element, HtmlCanvasElement};
+use web_sys::{Element, HtmlButtonElement, HtmlInputElement};
 
-use super::morph::morph;
-use crate::browser::api;
-use crate::browser::dom::find;
-use crate::browser::motion::motion_still;
-use crate::calc::casino::plinko::{self, BALL, BINS, Ball, COLOURS, DIM, DT, GROUND, HEIGHT, PEG, State, WIDTH};
+use crate::browser::dom::{all, find, set_attr};
+use crate::browser::motion::{Play, animate, motion_still};
+use crate::browser::{api, document, listen};
+use crate::calc::casino::plinko::{BALL, BINS, STEP_MS, WIDTH, fall};
 use crate::i18n::use_t;
 
-/// What asks for the next frame holds itself until the ball is down.
-type Frame = Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>>;
-
-struct Inner {
-    host: Element,
-    state: RefCell<State>,
-    pegs: Vec<(f64, f64)>,
-    /// The bin the last ball is shown in, until the board is cleared.
-    landed: Cell<Option<usize>>,
-    over: Cell<bool>,
-    coins: Rc<dyn Fn() -> i64>,
-    balance: Rc<dyn Fn(i64)>,
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Drop {
+    won: bool,
+    payout: i64,
+    new_balance: i64,
+    #[serde(rename = "startX")]
+    start: f64,
+    landed_bin: usize,
 }
 
-#[derive(Clone)]
-pub struct Plinko(Rc<Inner>);
-
-fn dot(ctx: &CanvasRenderingContext2d, x: f64, y: f64, radius: f64, fill: &str) {
-    ctx.begin_path();
-    let _ = ctx.arc(x, y, radius, 0.0, std::f64::consts::TAU);
-    ctx.set_fill_style_str(fill);
-    ctx.fill();
+#[derive(Clone, Copy, PartialEq)]
+enum At {
+    Idle,
+    Asking,
+    Falling,
+    Told,
 }
 
-impl Plinko {
-    pub fn start(host: Element, coins: Rc<dyn Fn() -> i64>, balance: Rc<dyn Fn(i64)>) -> Self {
-        let this = Self(Rc::new(Inner {
-            host,
-            state: RefCell::default(),
-            pegs: plinko::pegs(),
-            landed: Cell::new(None),
-            over: Cell::new(false),
-            coins,
-            balance,
-        }));
-        this.draw();
-        this
+struct Board {
+    root: Element,
+    bin: Cell<Option<usize>>,
+    at: Cell<At>,
+    /// The last stake that was a number.
+    stake: Cell<i64>,
+}
+
+impl Board {
+    fn input(&self) -> Option<HtmlInputElement> {
+        find(&self.root, "#cs-bet")
     }
 
-    pub fn leave(&self) {
-        self.0.over.set(true);
+    fn typed(&self) -> Option<i64> {
+        self.input()?.value().trim().parse::<f64>().ok().filter(|n| n.is_finite()).map(|n| n.trunc() as i64)
     }
 
-    fn context(&self) -> Option<CanvasRenderingContext2d> {
-        let canvas: HtmlCanvasElement = find(&self.0.host, "canvas")?;
-        Some(canvas.get_context("2d").ok()??.unchecked_into())
+    fn set_stake(&self, stake: i64) {
+        self.stake.set(stake);
+        if let Some(input) = self.input() {
+            input.set_value(&stake.to_string());
+        }
     }
 
-    fn board(&self, ctx: &CanvasRenderingContext2d, glow: Option<(f64, f64)>) {
-        let selected = self.0.state.borrow().bin;
-        let landed = self.0.landed.get();
-        let ground = ctx.create_linear_gradient(0.0, 0.0, 0.0, HEIGHT);
-        let _ = ground.add_color_stop(0.0, "#1a1b2e");
-        let _ = ground.add_color_stop(1.0, "#0d0d1a");
-        ctx.set_fill_style_canvas_gradient(&ground);
-        ctx.fill_rect(0.0, 0.0, WIDTH, HEIGHT);
-        for &(x, y) in &self.0.pegs {
-            if glow == Some((x, y)) {
-                dot(ctx, x, y, PEG * 3.0, "rgba(255, 215, 0, 0.15)");
-                dot(ctx, x, y, PEG + 1.0, "#FFD700");
-            } else {
-                dot(ctx, x, y, PEG, "#4a4b54");
+    /// Enables what can be pressed as things stand.
+    fn controls(&self) {
+        let (at, t) = (self.at.get(), use_t("c-rmhcoins"));
+        let idle = at == At::Idle;
+        for button in all::<HtmlButtonElement>(&self.root, "[data-cs=bin], [data-cs=quick]") {
+            button.set_disabled(!idle);
+        }
+        if let Some(input) = self.input() {
+            input.set_disabled(!idle);
+        }
+        if let Some(drop) = find::<HtmlButtonElement>(&self.root, "[data-cs=drop]") {
+            drop.set_disabled(!idle || self.bin.get().is_none());
+            set_attr(&drop, "aria-busy", (at == At::Asking).then_some("true"));
+            if let Some(label) = find::<Element>(&drop, "[data-slot=button-label]") {
+                let words =
+                    if at == At::Falling { t.s("dropping", "Dropping...") } else { t.s("drop-ball", "Drop Ball") };
+                label.set_text_content(Some(words));
             }
         }
-        let (high, wide) = (40.0, WIDTH / BINS as f64);
-        let top = HEIGHT - high;
-        for i in 0..BINS {
-            let left = i as f64 * wide;
-            let lit = selected == Some(i) || landed == Some(i);
-            ctx.set_fill_style_str(if lit { COLOURS[i] } else { DIM[i] });
-            ctx.fill_rect(left + 1.0, top, wide - 2.0, high);
-            ctx.set_fill_style_str(if lit { "#ffffff" } else { "#9a9ba4" });
-            ctx.set_font("bold 14px sans-serif");
-            ctx.set_text_align("center");
-            let _ = ctx.fill_text(&(i + 1).to_string(), left + wide / 2.0, top + 25.0);
-            if selected == Some(i) && landed != Some(i) {
-                ctx.set_stroke_style_str("#F5A623");
-                ctx.set_line_width(2.0);
-                ctx.stroke_rect(left + 1.0, top, wide - 2.0, high);
-            }
+        if let Some(broke) = find::<Element>(&self.root, ".cs-broke") {
+            set_attr(&broke, "hidden", (!(idle && super::coins() == 0)).then_some(""));
         }
     }
 
-    fn ball(&self, ctx: &CanvasRenderingContext2d, x: f64, y: f64) {
-        dot(ctx, x + 2.0, y + 2.0, BALL, "rgba(0,0,0,0.3)");
-        let Ok(gold) = ctx.create_radial_gradient(x - 2.0, y - 2.0, 1.0, x, y, BALL) else { return };
-        let _ = gold.add_color_stop(0.0, "#FFD700");
-        let _ = gold.add_color_stop(1.0, "#D4920B");
-        ctx.begin_path();
-        let _ = ctx.arc(x, y, BALL, 0.0, std::f64::consts::TAU);
-        ctx.set_fill_style_canvas_gradient(&gold);
-        ctx.fill();
-    }
-
-    pub fn draw(&self) {
-        if self.0.over.get() {
-            return;
+    fn pick(&self, bin: usize) {
+        self.bin.set(Some(bin));
+        for button in all::<Element>(&self.root, "[data-cs=bin]") {
+            let on = button.get_attribute("data-bin").is_some_and(|b| b == bin.to_string());
+            set_attr(&button, "aria-pressed", Some(if on { "true" } else { "false" }));
         }
-        let html = plinko::view(&self.0.state.borrow(), (self.0.coins)());
-        morph(&self.0.host, &html);
-        if !self.0.state.borrow().dropping
-            && let Some(ctx) = self.context()
-        {
-            self.board(&ctx, None);
+        self.controls();
+    }
+
+    /// What happened, over the board, for `ms`.
+    fn tell(self: &Rc<Self>, words: &str, won: bool, ms: u64) {
+        self.at.set(At::Told);
+        if let Some(result) = find::<Element>(&self.root, ".cs-result") {
+            result.set_text_content(Some(&[if won { "✓ " } else { "✕ " }, words].concat()));
+            set_attr(&result, "data-won", Some(if won { "true" } else { "false" }));
         }
-    }
-
-    pub fn press(&self, act: &str) {
-        let (act, arg) = act.split_once(':').unwrap_or((act, ""));
-        let coins = (self.0.coins)();
-        match act {
-            "bin" => {
-                let mut state = self.0.state.borrow_mut();
-                if state.idle() {
-                    state.bin = arg.parse().ok();
-                }
-            }
-            "stake" => self.0.state.borrow_mut().quick(crate::calc::casino::js_int(arg).unwrap_or(0), coins),
-            "drop" => {
-                let asked = self.0.state.borrow_mut().drop_ball(coins);
-                if let Some((bin, amount)) = asked {
-                    self.ask(bin, amount);
-                }
-            }
-            _ => return,
-        }
-        self.draw();
-    }
-
-    pub fn typed(&self, value: &str) {
-        self.0.state.borrow_mut().typed = value.to_owned();
-    }
-
-    pub fn left_field(&self) {
-        let coins = (self.0.coins)();
-        self.0.state.borrow_mut().settle(coins);
-        self.draw();
-    }
-
-    /// Says `words` over the board for `ms`, then clears it.
-    fn say(&self, words: String, won: bool, ms: u64) {
-        {
-            let mut state = self.0.state.borrow_mut();
-            state.dropping = false;
-            state.said = Some((words, won));
-        }
-        self.draw();
-        let this = self.clone();
+        self.controls();
+        let board = self.clone();
         set_timeout(
             move || {
-                this.0.state.borrow_mut().said = None;
-                this.0.landed.set(None);
-                this.draw();
+                if let Some(result) = find::<Element>(&board.root, ".cs-result") {
+                    result.set_text_content(None);
+                    set_attr(&result, "data-won", None);
+                }
+                if let Some(ball) = find::<Element>(&board.root, ".cs-ball") {
+                    set_attr(&ball, "hidden", Some(""));
+                }
+                for bin in all::<Element>(&board.root, "[data-landed]") {
+                    set_attr(&bin, "data-landed", None);
+                }
+                board.at.set(At::Idle);
+                board.controls();
             },
             Duration::from_millis(ms),
         );
     }
 
-    fn ask(&self, bin: usize, amount: i64) {
-        let this = self.clone();
+    fn land(self: &Rc<Self>, drop: &Drop, stake: i64) {
+        // The server's bin is the word, whatever the sums here say.
+        if let Some(bin) = find::<Element>(&self.root, &format!("[data-bin=\"{}\"]", drop.landed_bin)) {
+            set_attr(&bin, "data-landed", Some(""));
+        }
+        let t = use_t("c-rmhcoins");
+        let words = if drop.won {
+            confetti(&self.root);
+            t.with("result-won", "You won {{payout}} coins!", &[("payout", &drop.payout)]).into_owned()
+        } else {
+            t.count(
+                "result-lost",
+                "Ball landed in bin {{bin}}. You lost {{amount}} coin.",
+                "Ball landed in bin {{bin}}. You lost {{amount}} coins.",
+                usize::try_from(stake).unwrap_or_default(),
+            )
+            .replace("{{bin}}", &(drop.landed_bin.min(BINS - 1) + 1).to_string())
+            .replace("{{amount}}", &stake.to_string())
+        };
+        self.tell(&words, drop.won, 3000);
+        // Last: the games' balance line reads what the board is doing.
+        crate::browser::predictions::balance(drop.new_balance);
+    }
+
+    fn fall(self: &Rc<Self>, drop: Drop, stake: i64) {
+        self.at.set(At::Falling);
+        self.controls();
+        let (path, hits) = fall(drop.start);
+        let place = |(x, y): (f64, f64)| {
+            let part = |v: f64| crate::browser::dom::number((v - BALL) / WIDTH * 100.0);
+            format!("translate({}cqw, {}cqw)", part(x), part(y))
+        };
+        let Some(ball) = find::<Element>(&self.root, ".cs-ball") else { return self.land(&drop, stake) };
+        set_attr(&ball, "hidden", None);
+        let last = path.last().copied().map(place).unwrap_or_default();
+        set_attr(&ball, "style", Some(&["transform:", &last].concat()));
+        if motion_still() {
+            return self.land(&drop, stake);
+        }
+        let ms = path.len().saturating_sub(1) as f64 * STEP_MS;
+        let moves: Vec<String> = path.into_iter().map(place).collect();
+        let frames: Vec<[(&str, &str); 1]> = moves.iter().map(|m| [("transform", m.as_str())]).collect();
+        let frames: Vec<&[(&str, &str)]> = frames.iter().map(<[_; 1]>::as_slice).collect();
+        animate(&ball, &frames, Play { ms, ..Play::default() });
+        let glows = all::<Element>(&self.root, ".cs-glow");
+        for (peg, step) in hits {
+            if let Some(glow) = glows.get(peg) {
+                let play = Play { ms: 200.0, delay: step as f64 * STEP_MS, ..Play::default() };
+                animate(glow, &[&[("opacity", "1")], &[("opacity", "0")]], play);
+            }
+        }
+        let board = self.clone();
+        set_timeout(move || board.land(&drop, stake), Duration::from_secs_f64(ms / 1000.0));
+    }
+
+    fn drop_ball(self: &Rc<Self>) {
+        if self.at.get() != At::Idle {
+            return;
+        }
+        let coins = super::coins();
+        let stake = self.typed().map_or(self.stake.get(), |n| n.min(coins).max(1));
+        self.set_stake(stake);
+        let Some(bin) = self.bin.get() else { return };
+        if stake < 1 || stake > coins {
+            return;
+        }
+        self.at.set(At::Asking);
+        self.controls();
+        let board = self.clone();
         spawn_local(async move {
-            // Asked once: a drop whose answer is lost is not asked for again.
-            let answer = api::send::<Value>("POST", "/api/coins/bet", &json!({ "bin": bin, "amount": amount })).await;
-            this.0.state.borrow_mut().sending = false;
             let t = use_t("c-rmhcoins");
-            match answer {
-                Ok(data) => this.fall(&data, amount),
-                Err(error) if error.status == 0 => {
-                    this.say(t.s("error-network", "Network error").to_owned(), false, 2000)
-                }
+            match api::send::<Drop>("POST", "/api/coins/bet", &json!({ "bin": bin, "amount": stake })).await {
+                Ok(drop) => board.fall(drop, stake),
+                Err(error) if error.status == 0 => board.tell(t.s("error-network", "Network error"), false, 2000),
                 Err(error) => {
-                    let words = error.message.filter(|m| !m.is_empty() && error.status != 200);
-                    let words = words.unwrap_or_else(|| t.s("error-generic", "Something went wrong").to_owned());
-                    this.say(words, false, 2000);
+                    let said = error.message.filter(|m| !m.is_empty());
+                    let words = said.as_deref().unwrap_or(t.s("error-generic", "Something went wrong"));
+                    board.tell(words, false, 2000);
                 }
             }
         });
     }
+}
 
-    fn done(&self, won: bool, payout: i64, bin: usize, amount: i64, balance: i64) {
-        self.0.landed.set(Some(bin));
-        if let Some(ctx) = self.context() {
-            self.0.state.borrow_mut().dropping = false;
-            self.board(&ctx, None);
-        }
-        (self.0.balance)(balance);
-        if won && !motion_still() {
-            super::confetti::burst((bin as f64 + 0.5) / BINS as f64);
-        }
-        self.say(plinko::verdict(won, payout, bin, amount), won, 3000);
+/// A win's burst from the bins, on the compositor alone.
+fn confetti(root: &Element) {
+    let Some(stage) = find::<Element>(root, ".cs-stage") else { return };
+    if motion_still() {
+        return;
     }
+    for n in 0..36u32 {
+        let Ok(piece) = document().create_element("i") else { return };
+        set_attr(&piece, "class", Some("cs-confetti"));
+        set_attr(&piece, "aria-hidden", Some("true"));
+        let _ = stage.append_child(&piece);
+        let x = (js_sys::Math::random() - 0.5) * 320.0;
+        let y = -80.0 - js_sys::Math::random() * 240.0;
+        let to = format!("translate({}px, {}px) rotate({}deg)", x as i32, y as i32, n * 47);
+        let play = Play { ms: 900.0, easing: "cubic-bezier(.15,.7,.4,1)", fill: "forwards", ..Play::default() };
+        animate(&piece, &[&[("transform", "none"), ("opacity", "1")], &[("transform", &to), ("opacity", "0")]], play);
+        set_timeout(move || piece.remove(), Duration::from_secs(1));
+    }
+}
 
-    fn fall(&self, data: &Value, amount: i64) {
-        let number = |key: &str| data[key].as_i64().unwrap_or_default();
-        let (won, payout, balance) = (data["won"] == true, number("payout"), number("newBalance"));
-        let bin = (number("landedBin").max(0) as usize).min(BINS - 1);
-        // The server has paid already: a page that cannot draw the fall still says how it went.
-        if self.0.over.get() || motion_still() || self.context().is_none() {
-            (self.0.balance)(balance);
-            self.done(won, payout, bin, amount, balance);
-            return;
-        }
-        self.0.state.borrow_mut().dropping = true;
-        self.0.landed.set(None);
-        self.draw();
-
-        let ball = RefCell::new(Ball::at(data["startX"].as_f64().unwrap_or(WIDTH / 2.0)));
-        let trail: RefCell<Vec<(f64, f64)>> = RefCell::default();
-        let struck: Cell<Option<((f64, f64), f64)>> = Cell::new(None);
-        let (first, last, waiting) = (Cell::new(None), Cell::new(0.0), Cell::new(0.0));
-        let before = Cell::new((ball.borrow().x, ball.borrow().y));
-        let this = self.clone();
-        let frame = Frame::default();
-        let again = frame.clone();
-        *frame.borrow_mut() = Some(Closure::new(move |time: f64| {
-            let finish = || {
-                let _ = again.borrow_mut().take();
-            };
-            if this.0.over.get() {
-                (this.0.balance)(balance);
-                return finish();
-            }
-            let began = first.get().unwrap_or(time);
-            if first.get().is_none() {
-                first.set(Some(time));
-                last.set(time);
-            }
-            waiting.set(waiting.get() + ((time - last.get()) / 1000.0_f64).min(0.1));
-            last.set(time);
-            let mut landed = time - began > 8000.0;
-            {
-                let mut ball = ball.borrow_mut();
-                while !landed && waiting.get() >= DT {
-                    before.set((ball.x, ball.y));
-                    if let Some(peg) = ball.tick(&this.0.pegs) {
-                        struck.set(Some((peg, time)));
-                    }
-                    waiting.set(waiting.get() - DT);
-                    if ball.y >= GROUND {
-                        landed = true;
-                    } else {
-                        let mut trail = trail.borrow_mut();
-                        trail.push((ball.x, ball.y));
-                        if trail.len() > 6 {
-                            trail.remove(0);
-                        }
-                    }
+pub fn attach() {
+    let Some(root) = super::root("plinko") else { return };
+    let board = Rc::new(Board { root, bin: Cell::new(None), at: Cell::new(At::Idle), stake: Cell::new(1) });
+    let held = board.clone();
+    listen(&board.root, "click", false, move |event| {
+        let target = event.target().and_then(|t| t.dyn_into::<Element>().ok());
+        let Some(pressed) = target.and_then(|t| t.closest("[data-cs]").ok().flatten()) else { return };
+        match pressed.get_attribute("data-cs").as_deref() {
+            Some("bin") => {
+                if let Some(bin) = pressed.get_attribute("data-bin").and_then(|b| b.parse().ok())
+                    && held.at.get() == At::Idle
+                {
+                    held.pick(bin);
                 }
             }
-            if landed {
-                this.done(won, payout, bin, amount, balance);
-                return finish();
+            Some("quick") if held.at.get() == At::Idle => {
+                let coins = super::coins();
+                let asked = pressed.get_attribute("data-amount").and_then(|a| a.parse().ok()).unwrap_or(coins);
+                held.set_stake(asked.min(coins));
             }
-            if let Some(ctx) = this.context() {
-                let part = waiting.get() / DT;
-                let (x, y) = before.get();
-                let now = *ball.borrow();
-                let (x, y) = (x + (now.x - x) * part, y + (now.y - y) * part);
-                let glow = struck.get().filter(|(_, at)| time - at < 200.0).map(|(peg, _)| peg);
-                this.board(&ctx, glow);
-                let trail = trail.borrow();
-                for (i, &(tx, ty)) in trail.iter().enumerate().take(trail.len().saturating_sub(1)) {
-                    let share = (i + 1) as f64 / trail.len() as f64;
-                    let alpha = crate::browser::dom::number(share * 0.25);
-                    dot(&ctx, tx, ty, BALL * (0.4 + share * 0.4), &["rgba(255, 215, 0, ", &alpha, ")"].concat());
-                }
-                this.ball(&ctx, x, y);
-            }
-            if let Some(next) = again.borrow().as_ref() {
-                let _ = window().request_animation_frame(next.as_ref().unchecked_ref());
-            }
-        }));
-        if let Some(next) = frame.borrow().as_ref() {
-            let _ = window().request_animation_frame(next.as_ref().unchecked_ref());
+            Some("drop") => held.drop_ball(),
+            _ => {}
         }
-    }
+    });
+    let held = board.clone();
+    listen(&board.root, "focusout", false, move |event| {
+        let ours = event.target().is_some_and(|t| t.dyn_ref::<HtmlInputElement>().is_some());
+        if ours {
+            let stake = held.typed().filter(|&n| n >= 1).map_or(1, |n| n.min(super::coins()));
+            held.set_stake(stake);
+        }
+    });
+    let held = board.clone();
+    listen(&document(), "rmh:coins", false, move |_| held.controls());
+    board.controls();
 }

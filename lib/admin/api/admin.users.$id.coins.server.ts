@@ -51,7 +51,7 @@ export const route = apiRoute('/api/admin/users/$id/coins', {
           return Response.json({ error: 'That request key was already used' }, { status: 409 });
         case 'insufficient':
           return Response.json(
-            { error: 'The member does not have that many coins', balance: out.balance },
+            { error: `The member does not have that many coins (balance: ${out.balance})`, balance: out.balance },
             { status: 409 },
           );
       }

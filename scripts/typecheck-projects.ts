@@ -55,6 +55,8 @@ const UNCHECKED = [
   'public/vibe-packages',
   'server/api-routes',
   'scripts',
+  // What a game in Rust takes from its TypeScript (docs/rust-games.md): scripts too, run by tsx.
+  'web-rs',
   '.output',
   '.next',
   'next-env.d.ts',

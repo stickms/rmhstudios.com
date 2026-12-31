@@ -85,6 +85,9 @@ jobs:
             brew list binaryen > /dev/null 2>&1 || brew install binaryen
             cd web-rs
             rustup toolchain install
+            # The runner's rustup is Homebrew's, which makes no such folder.
+            mkdir -p ~/.cargo/bin
+            export PATH="$HOME/.cargo/bin:$PATH"
             local v name
             v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
             name="wasm-bindgen-$v-aarch64-apple-darwin"

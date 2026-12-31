@@ -312,7 +312,7 @@ fn detail(address: &Address, row: Detail) -> AnyView {
             <p><a href=member>{row.user.name.clone()}</a></p>
             <h3>{t.s("detail-context", "Context")}</h3>
             {facts}
-            <form class="dk-form" data-send="PATCH" data-to=to data-changed="" data-said=t.s("toast-saved", "Saved.")>
+            <form class="dk-form" data-send="PATCH" data-to=to data-changed="" data-said=t.s("toast-saved", "Saved.") data-said-notified=t.s("toast-replied", "Saved. The member has been told.")>
                 <div class="dk-form__row">
                     <label class="dk-field">
                         <span>{t.s("detail-status", "Status")}</span>

@@ -17,6 +17,8 @@ export const route = apiRoute('/api/admin/users', {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('q');
 
+    // One member by id: the record that is open may not be on this page of the list.
+    const id = searchParams.get('id');
     const cursor = searchParams.get('cursor');
     const limit = pageSize(searchParams.get('limit'), 50, 100);
 
@@ -37,6 +39,7 @@ export const route = apiRoute('/api/admin/users', {
             ],
           }
         : {}),
+      ...(id ? { id } : {}),
       ...(accounts === 'bots' ? { isBot: true } : {}),
       ...(accounts === 'people' ? { isBot: false } : {}),
     };

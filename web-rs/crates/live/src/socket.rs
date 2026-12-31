@@ -265,7 +265,7 @@ impl Socket {
             }
             Packet::Refused(reason) => {
                 if protocol::auth_refusal(reason) {
-                    self.stop();
+                    self.quit();
                 } else {
                     let times = self.0.state.borrow().refused;
                     self.0.state.borrow_mut().refused += 1;
@@ -285,7 +285,7 @@ impl Socket {
                 let Some((name, data)) = protocol::parts(json) else { return };
                 // This tab is older than the hub: the same answer forever.
                 if name == "protocol:outdated" {
-                    self.stop();
+                    self.quit();
                 } else {
                     (self.0.heard)(self, Heard::Event(name, data));
                 }
@@ -299,9 +299,18 @@ impl Socket {
         self.0.state.borrow().id.clone()
     }
 
-    /// The hub has given its last answer (a refused token, an outdated page), or this was stopped: it dials no more.
-    pub fn over(&self) -> bool {
-        self.0.state.borrow().over
+    /// Closes the connection as the page goes. A page that comes back dials again.
+    pub fn drop_line(&self) {
+        self.close();
+    }
+
+    /// Leaves for good because the hub will not have this tab, and says so to whoever had joined.
+    fn quit(&self) {
+        let joined = self.0.state.borrow().joined;
+        self.stop();
+        if joined {
+            (self.0.heard)(self, Heard::Lost);
+        }
     }
 
     /// Leaves for good.

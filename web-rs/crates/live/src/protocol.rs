@@ -81,6 +81,10 @@ fn number(json: &str, key: &str) -> u32 {
 
 /// `auth` with the version of the events this page knows, after whatever it says itself.
 pub fn stamped(auth: &str, version: &str) -> String {
+    // None on a build without a hub of its own: the hub takes a client that names none.
+    if version.is_empty() {
+        return auth.to_owned();
+    }
     let own = auth.trim().trim_start_matches('{').trim_end_matches('}').trim();
     ["{", own, if own.is_empty() { "" } else { "," }, "\"protocol\":\"", version, "\"}"].concat()
 }
