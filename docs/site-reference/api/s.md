@@ -114,6 +114,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/shop/purchase`           | `POST`       | `app/routes/api/shop/purchase.ts`                |
 | `/api/shop/search`             | `GET`        | `lib/shop/api/shop.search.server.ts`             |
 
+## `/api/sign-in-config`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/sign-in-config` | `GET` | `lib/auth/api/sign-in-config.server.ts` |
+
 ## `/api/signal-forge`
 
 | Route                           | Methods | Source                                                         |

@@ -1017,5 +1017,9 @@ pub fn library_upload() -> Loaded<()> {
 #[wasm_split(library_reading, fallible)]
 pub fn library_reading() -> Loaded<()> {
     super::library_reading::attach();
+/// The stage door: signing in and what is round it.
+#[wasm_split(door, fallible)]
+pub fn door() -> Loaded<()> {
+    super::door::attach();
     Ok(())
 }

@@ -1139,6 +1139,7 @@ import { route as r_lib_shop_api_shop_loadouts } from '@/lib/shop/api/shop.loado
 import { route as r_lib_shop_api_shop_loadouts_id } from '@/lib/shop/api/shop.loadouts.$id.server';
 import { route as r_lib_shop_api_shop_loadouts_id_apply } from '@/lib/shop/api/shop.loadouts.$id.apply.server';
 import { route as r_lib_shop_api_shop_search } from '@/lib/shop/api/shop.search.server';
+import { route as r_lib_auth_api_sign_in_config } from '@/lib/auth/api/sign-in-config.server';
 import { route as r_features_signal_forge_api_signal_forge_abandon } from '@/features/signal-forge/api/signal-forge.abandon.server';
 import { route as r_features_signal_forge_api_signal_forge_leaderboard } from '@/features/signal-forge/api/signal-forge.leaderboard.server';
 import { route as r_features_signal_forge_api_signal_forge_load } from '@/features/signal-forge/api/signal-forge.load.server';
@@ -2586,6 +2587,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_shop_api_shop_loadouts_id, // /api/shop/loadouts/$id
   r_lib_shop_api_shop_loadouts_id_apply, // /api/shop/loadouts/$id/apply
   r_lib_shop_api_shop_search, // /api/shop/search
+  r_lib_auth_api_sign_in_config, // /api/sign-in-config
   r_features_signal_forge_api_signal_forge_abandon, // /api/signal-forge/abandon
   r_features_signal_forge_api_signal_forge_leaderboard, // /api/signal-forge/leaderboard
   r_features_signal_forge_api_signal_forge_load, // /api/signal-forge/load

@@ -23,6 +23,7 @@ pub mod count;
 pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
+pub mod door;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
 pub mod earnings;

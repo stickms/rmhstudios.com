@@ -30,6 +30,7 @@ mod credits;
 mod developer;
 mod developer_explorer;
 mod developer_webhooks;
+mod door;
 mod drafts;
 mod explore;
 mod explore_map;
@@ -1910,6 +1911,60 @@ pub static PAGES: &[Page] = &[
         draw: out::draw,
         ..PAGE
     },
+    // The stage door: signing in and what is round it (`door.rs`). The top-level routes take the site's sheets.
+    Page {
+        path: "/login",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Login | RMH",
+        description: "Sign in to RMH Studios, or make an account to post, play and save your progress.",
+        asks: Some(door::login_asks),
+        data: Some("sign-in"),
+        draw: door::login,
+        ..PAGE
+    },
+    Page {
+        path: "/reset-password",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Reset password | RMH Studios",
+        description: "Choose a new password for your RMH Studios account with the link from your email.",
+        draw: door::reset,
+        ..PAGE
+    },
+    Page {
+        path: "/oauth/consent",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Sign in with RMH Studios | RMH Studios",
+        description: "A game or app asks to sign you in with your RMH Studios account. See what it gets, then allow it or not.",
+        data: Some("sign-in"),
+        // Its request is in the address: no drawing of it may be kept for the next reader.
+        asks: Some(|_| Vec::new()),
+        draw: door::consent,
+        ..PAGE
+    },
+    Page {
+        path: "/account/connect",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Connect accounts | RMH Studios",
+        description: "Join a new sign-in method to the RMH account you already have, after confirming that it is yours.",
+        member_asks: Some(door::connect_asks),
+        data: Some("sign-in"),
+        // Where it leads is in the address.
+        asks: Some(|_| Vec::new()),
+        draw: door::connect,
+        ..PAGE
+    },
     Page {
         path: "/history",
         route: "/_site/history",
@@ -3324,7 +3379,9 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
 pub fn moves() -> String {
     let (mut pages, mut members, mut visitors) = (Vec::new(), Vec::new(), Vec::new());
     for page in PAGES.iter().filter(|page| !page.bare) {
-        if !page.script {
+        // /login is loaded as a document for a visitor: `document.referrer` then names the page they came from, which
+        // is where they go back to when the link named nowhere, and no page holds what was typed into it.
+        if !page.script || page.path == "/login" {
             members.push(page.path);
         } else if page.visitors_only {
             visitors.push(page.path);

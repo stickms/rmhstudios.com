@@ -85,6 +85,8 @@ const MEMBER = [
   ['/study/stats', '/study'],
   ['/study', '/study/review'],
   ['/study/review', '/study'],
+  ['/account/connect', '/reset-password'],
+  ['/reset-password', '/oauth/consent'],
   ['/follows', '/rings'],
   ['/rings', '/series'],
   ['/series', '/saves'],

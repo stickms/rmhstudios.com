@@ -11,6 +11,9 @@ import { NOTICE_TEMPLATES, noticeParamNames } from '@/lib/notifications/notice-k
 import { MEMBER_FEATURES } from '@/lib/entitlements/features';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ProviderIcon } from '@/components/ui/brand-icons';
+import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
+import { PROVIDER_NAMES, SIGN_IN_PROVIDERS } from '@/lib/auth/providers';
 import { CREDIT_KINDS, licencePage } from '@/components/credits/credit-types';
 import { CREDIT_RECORDS, CREDIT_ROWS } from '@/components/credits/credits.gen';
 import { SERVICES, VENTURES } from '@/components/hubs/identities';
@@ -349,6 +352,16 @@ function profileSettings() {
   return { ...store(), months, topFour: topFourChoices().map((c) => [c.kind, c.id, c.title]) };
 }
 
+function signIn() {
+  return {
+    icons: Object.fromEntries(
+      SIGN_IN_PROVIDERS.map((id) => [id, draw(createElement(ProviderIcon, { id, className: 'h-5 w-5' }))]),
+    ),
+    names: PROVIDER_NAMES,
+    apps: OAUTH_APPS.map(({ clientId, name }) => ({ clientId, name })),
+  };
+}
+
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
 export function pageData(sheets: Record<string, string>) {
   return {
@@ -369,6 +382,8 @@ export function pageData(sheets: Record<string, string>) {
     'profile-settings': profileSettings(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
+    // /login's provider marks and names, and the apps /oauth/consent may be asked by.
+    'sign-in': signIn(),
     // What the lists of the report form offer, fetched by the browser.
     'security-options': {
       category: SECURITY_CATEGORIES.map(({ value, label }) => [value, label]),
