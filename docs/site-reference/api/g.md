@@ -62,6 +62,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/games/hub/post` | `POST` | `lib/games/api/games.hub.post.server.ts` |
 | `/api/games/hub/thread` | `POST` | `lib/cards/api/games.hub.thread.server.ts` |
 | `/api/games/library` | `GET` | `lib/games/api/games.library.server.ts` |
+| `/api/games/market` | `GET` | `lib/cards/api/games.market.server.ts` |
 | `/api/games/market/buy` | `POST` | `lib/games/api/games.market.buy.server.ts` |
 | `/api/games/market/cancel` | `POST` | `lib/games/api/games.market.cancel.server.ts` |
 | `/api/games/market/list` | `POST` | `lib/cards/api/games.market.list.server.ts` |
@@ -74,6 +75,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/games/synapse-storm/rivals` | `GET` | `features/synapse-storm/api/games.synapse-storm.rivals.server.ts` |
 | `/api/games/synapse-storm/save` | `GET` | `features/synapse-storm/api/games.synapse-storm.save.server.ts` |
 | `/api/games/synapse-storm/score` | `POST` | `lib/game/api/games.synapse-storm.score.server.ts` |
+| `/api/games/trades` | `GET` | `lib/cards/api/games.trades.server.ts` |
 | `/api/games/trades/accept` | `POST` | `lib/cards/api/games.trades.accept.server.ts` |
 | `/api/games/trades/cancel` | `POST` | `lib/cards/api/games.trades.cancel.server.ts` |
 | `/api/games/trades/decline` | `POST` | `lib/cards/api/games.trades.decline.server.ts` |
