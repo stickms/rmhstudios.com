@@ -37,6 +37,7 @@ pub const MIN_FLOOR_EXIT_SPEED_PLAYER: f64 = 300.0;
 pub const MIN_FLOOR_EXIT_SPEED: f64 = 50.0;
 pub const MIN_FLOOR_TO_FLOOR_EXIT_SPEED: f64 = 225.0;
 /// A portal whose forward.z is past this faces up.
+#[expect(clippy::approx_constant, reason = "the TypeScript's own four digits")]
 const FLOOR_PORTAL_Z: f64 = 0.7071;
 
 /// A portal as the host sees it.
@@ -468,11 +469,7 @@ impl SpWorld {
     fn player_center(&self) -> Vec3 {
         let p = &self[self.player];
         let c = |o: f64, lo: f64, hi: f64| o + (lo + hi) / 2.0;
-        vec3(
-            c(p.origin.x, p.mins.x, p.maxs.x),
-            c(p.origin.y, p.mins.y, p.maxs.y),
-            c(p.origin.z, p.mins.z, p.maxs.z),
-        )
+        vec3(c(p.origin.x, p.mins.x, p.maxs.x), c(p.origin.y, p.mins.y, p.maxs.y), c(p.origin.z, p.mins.z, p.maxs.z))
     }
 
     /// Takes the player through when its centre crossed an open portal this tick.

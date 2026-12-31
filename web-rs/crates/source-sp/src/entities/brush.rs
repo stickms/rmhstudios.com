@@ -82,14 +82,22 @@ impl Default for Train {
 #[derive(Clone, Debug)]
 pub enum BrushClass {
     /// func_brush and its kin.
-    Func { disabled: bool },
+    Func {
+        disabled: bool,
+    },
     ClipVPhysics,
     Door(Door),
-    Rotating { speed: f64, max_speed: f64, axis: Vec3 },
+    Rotating {
+        speed: f64,
+        max_speed: f64,
+        axis: Vec3,
+    },
     TrackTrain(TrackTrain),
     Train(Train),
     Breakable,
-    Physbox { prevent_pickup: bool },
+    Physbox {
+        prevent_pickup: bool,
+    },
 }
 
 #[derive(Clone, Debug)]

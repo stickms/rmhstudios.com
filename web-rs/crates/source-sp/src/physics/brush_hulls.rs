@@ -50,9 +50,9 @@ pub fn brush_vertices(bsp: &BspFile, b: usize) -> Option<Vec<f32>> {
                 if n.iter().any(|q| q[0] * px + q[1] * py + q[2] * pz - q[3] > IN_EPS) {
                     continue;
                 }
-                let dup = pts.iter().any(|t| {
-                    (t[0] - px).abs() < DUP_EPS && (t[1] - py).abs() < DUP_EPS && (t[2] - pz).abs() < DUP_EPS
-                });
+                let dup = pts
+                    .iter()
+                    .any(|t| (t[0] - px).abs() < DUP_EPS && (t[1] - py).abs() < DUP_EPS && (t[2] - pz).abs() < DUP_EPS);
                 if !dup {
                     pts.push([px, py, pz]);
                 }

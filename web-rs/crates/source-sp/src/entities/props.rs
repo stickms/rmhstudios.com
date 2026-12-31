@@ -11,8 +11,8 @@ use crate::world::events::{EffectKind, SoundEvent, SpEvent};
 use source_formats::math::{Vec3, angle_vectors, js, vec3};
 use source_sim::game::damage_info::DamageInfo;
 use source_sim::game::entity::{
-    DAMAGE_YES, EF_NODRAW, FSOLID_NOT_SOLID, MOVETYPE_PUSH, MOVETYPE_VPHYSICS, SOLID_BBOX, SOLID_NONE,
-    SOLID_VPHYSICS, collision_group,
+    DAMAGE_YES, EF_NODRAW, FSOLID_NOT_SOLID, MOVETYPE_PUSH, MOVETYPE_VPHYSICS, SOLID_BBOX, SOLID_NONE, SOLID_VPHYSICS,
+    collision_group,
 };
 use source_sim::game::text::atoi;
 use source_sim::types::TraceResult;
@@ -244,8 +244,15 @@ pub(super) fn input_physics(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
             }
         }
         "break" => break_now(w, e, i.activator),
-        "enablepuntsound" | "disablepuntsound" | "enabledamageforces" | "disabledamageforces" | "disableshadow"
-        | "enableshadow" | "ignite" | "physdamagescale" | "setbodygroup" => {}
+        "enablepuntsound"
+        | "disablepuntsound"
+        | "enabledamageforces"
+        | "disabledamageforces"
+        | "disableshadow"
+        | "enableshadow"
+        | "ignite"
+        | "physdamagescale"
+        | "setbodygroup" => {}
         "enablepickup" => p.prevent_pickup = false,
         "disablepickup" => p.prevent_pickup = true,
         _ => return w.base_input(e, i),
@@ -292,7 +299,9 @@ pub enum DynamicClass {
     Prop,
     Door(HingedDoor),
     /// item_suitcharger and item_healthcharger, with what is left in it.
-    Charger { juice: f64 },
+    Charger {
+        juice: f64,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -514,7 +523,10 @@ pub(super) fn input_dynamic(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
         }
         "setbodygroup" => w[e].set_extra("bodygroup", atoi(i.value).into()),
         "setparentattachment" => w[e].set_extra("parentAttachment", i.value.into()),
-        "disableshadow" | "enableshadow" | "setparentattachmentmaintainoffset" | "setlightingorigin"
+        "disableshadow"
+        | "enableshadow"
+        | "setparentattachmentmaintainoffset"
+        | "setlightingorigin"
         | "setlightingoriginhack" => {}
         _ => return w.base_input(e, i),
     }

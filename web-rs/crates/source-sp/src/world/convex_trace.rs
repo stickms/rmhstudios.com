@@ -113,14 +113,7 @@ fn land(s: &Sweep, enter: f64, entity: i32, contents: u32, out: &mut TraceResult
 }
 
 /// The box `bmin..bmax`, grown by the hull. True when `out` changed.
-pub fn clip_box_to_aabb(
-    bmin: Vec3,
-    bmax: Vec3,
-    s: &Sweep,
-    entity: i32,
-    contents: u32,
-    out: &mut TraceResult,
-) -> bool {
+pub fn clip_box_to_aabb(bmin: Vec3, bmax: Vec3, s: &Sweep, entity: i32, contents: u32, out: &mut TraceResult) -> bool {
     let lo = bmin - s.maxs;
     let hi = bmax - s.mins;
     let mut enter_frac = -1.0;

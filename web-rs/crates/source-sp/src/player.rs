@@ -629,9 +629,9 @@ impl SpWorld {
     /// Whether +use can carry it at all.
     fn is_holdable(&self, e: Ent) -> bool {
         match &self[e].kind {
-            Kind::PropPhysics(p) => p
-                .phys
-                .is_some_and(|b| !p.prevent_pickup && !p.dissolving && self.physics.is_motion_enabled(b)),
+            Kind::PropPhysics(p) => {
+                p.phys.is_some_and(|b| !p.prevent_pickup && !p.dissolving && self.physics.is_motion_enabled(b))
+            }
             Kind::Brush(b) => b.phys.is_some() && matches!(b.class, BrushClass::Physbox { prevent_pickup: false }),
             _ => false,
         }
@@ -641,9 +641,7 @@ impl SpWorld {
     fn can_pickup(&self, h: Ent) -> bool {
         let most = if self.game == SpGame::Portal { PORTAL_MAX_LIFT_MASS } else { PLAYER_MAX_LIFT_MASS };
         self.held_body(h).is_some_and(|b| {
-            self.physics.is_motion_enabled(b)
-                && self.physics[b].mass <= most
-                && self.p().mv.ground_entity != h.id
+            self.physics.is_motion_enabled(b) && self.physics[b].mass <= most && self.p().mv.ground_entity != h.id
         })
     }
 

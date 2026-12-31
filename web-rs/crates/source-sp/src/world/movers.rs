@@ -57,11 +57,7 @@ impl SpWorld {
         if old_a != angles {
             let center = self[self.player].world_space_center();
             let rel = mat_mul_vec(&mat_from_angles(angles), mat_t_mul_vec(&mat_from_angles(old_a), center - old_o));
-            push = Vec3::new(
-                origin.x + rel.x - center.x,
-                origin.y + rel.y - center.y,
-                origin.z + rel.z - center.z,
-            );
+            push = Vec3::new(origin.x + rel.x - center.x, origin.y + rel.y - center.y, origin.z + rel.z - center.z);
             if rides {
                 self.p_mut().eye_angles.y += angles.y - old_a.y;
             }

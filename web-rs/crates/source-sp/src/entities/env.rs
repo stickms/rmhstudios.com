@@ -252,8 +252,18 @@ fn input_visual(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
             set_on(w, e, on);
         }
         "sparkonce" => spark(w, e, None),
-        "turnon" | "showsprite" | "enable" | "start" | "lighton" | "seton" | "setonandturnothersoff"
-        | "startspark" | "startcharge" | "activate" | "startdischarge" | "start_effect" => {
+        "turnon"
+        | "showsprite"
+        | "enable"
+        | "start"
+        | "lighton"
+        | "seton"
+        | "setonandturnothersoff"
+        | "startspark"
+        | "startcharge"
+        | "activate"
+        | "startdischarge"
+        | "start_effect" => {
             set_on(w, e, true);
             if i.name == "setonandturnothersoff" {
                 for o in w.entities() {

@@ -9,7 +9,9 @@ use source_formats::math::{Vec3, js, vec3};
 use source_sim::types::TraceResult;
 use source_sp::math::Quat;
 use source_sp::physics::surface_props::SurfacePropsTable;
-use source_sp::physics::{ALL_GROUPS, BodyId, BodyInit, BodyKind, PhysicsWorld, PhysicsWorldOptions, Regrouped, phys_group};
+use source_sp::physics::{
+    ALL_GROUPS, BodyId, BodyInit, BodyKind, PhysicsWorld, PhysicsWorldOptions, Regrouped, phys_group,
+};
 use source_sp::world::convex_trace::Sweep;
 use support::*;
 
@@ -108,7 +110,9 @@ fn replay(run: &Value, surfaces: &SurfacePropsTable, detail: &[Value]) -> (usize
             80 => w.restore_static(std::mem::take(&mut moved)),
             _ => {}
         }
-        if t == 150 && let Some(s) = slab.take() {
+        if t == 150
+            && let Some(s) = slab.take()
+        {
             w.remove_static_box(s);
         }
         if let [i, kind, a] = list(did) {

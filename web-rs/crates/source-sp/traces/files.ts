@@ -2,15 +2,25 @@
  * What the simulation reads: models, their physics, materials, scenes, captions, surface properties, saves, all
  * made up here byte by byte, then again with bytes of theirs changed at random. And numbers as text.
  */
-import { createFsAssets, normalizeModelPath, type SpAssets } from '../../../../lib/sp-game/assets';
-import { spRegisteredClassnames } from '../../../../lib/sp-game/entities/base';
-import '../../../../lib/sp-game/entities/register';
-import { stripCaptionTags } from '../../../../lib/sp-game/formats/captions';
-import { sceneImageKey } from '../../../../lib/sp-game/formats/scene-image';
-import { loadSave, parseSave, saveKey, writeSave, type SpSave } from '../../../../lib/sp-game/client/sp-save';
-import { rng, writeFixture } from '../../source-sim/traces/record';
-import { SURFACES } from './map';
-import { canonical, hashText } from './state';
+import {
+  createFsAssets,
+  normalizeModelPath,
+  type SpAssets,
+} from "../../../../lib/sp-game/assets";
+import { spRegisteredClassnames } from "../../../../lib/sp-game/entities/base";
+import "../../../../lib/sp-game/entities/register";
+import { stripCaptionTags } from "../../../../lib/sp-game/formats/captions";
+import { sceneImageKey } from "../../../../lib/sp-game/formats/scene-image";
+import {
+  loadSave,
+  parseSave,
+  saveKey,
+  writeSave,
+  type SpSave,
+} from "../../../../lib/sp-game/client/sp-save";
+import { rng, writeFixture } from "../../source-sim/traces/record";
+import { SURFACES } from "./map";
+import { canonical, hashText } from "./state";
 
 const FUZZ = Number(process.env.FUZZ ?? 60);
 const DETAIL = !!process.env.DETAIL;
@@ -33,9 +43,12 @@ class Bytes {
     write(b);
     for (let i = 0; i < size; i++) this.data[at + i] = b.getUint8(i);
   }
-  i32 = (v: number, at?: number) => this.put(4, (b) => b.setInt32(0, v, true), at);
-  i16 = (v: number, at?: number) => this.put(2, (b) => b.setInt16(0, v, true), at);
-  f32 = (v: number, at?: number) => this.put(4, (b) => b.setFloat32(0, v, true), at);
+  i32 = (v: number, at?: number) =>
+    this.put(4, (b) => b.setInt32(0, v, true), at);
+  i16 = (v: number, at?: number) =>
+    this.put(2, (b) => b.setInt16(0, v, true), at);
+  f32 = (v: number, at?: number) =>
+    this.put(4, (b) => b.setFloat32(0, v, true), at);
   u8 = (v: number, at?: number) => this.put(1, (b) => b.setUint8(0, v), at);
   text(s: string): number {
     const at = this.at;
@@ -52,12 +65,26 @@ interface Seq {
   anim: number;
   events: Array<[number, number, string, string]>;
 }
-function mdl(seqs: Seq[], anims: Array<{ fps: number; frames: number; end: number; x: number; y: number }>, attachments: string[], includes: string[], surface: string, keys: string, mass: number): number[] {
+function mdl(
+  seqs: Seq[],
+  anims: Array<{
+    fps: number;
+    frames: number;
+    end: number;
+    x: number;
+    y: number;
+  }>,
+  attachments: string[],
+  includes: string[],
+  surface: string,
+  keys: string,
+  mass: number,
+): number[] {
   const b = new Bytes(408);
   b.i32(0x54534449, 0);
   b.i32(48, 4);
   b.i32(1234, 8);
-  [...'made/up.mdl'].forEach((c, i) => b.u8(c.charCodeAt(0), 12 + i));
+  [..."made/up.mdl"].forEach((c, i) => b.u8(c.charCodeAt(0), 12 + i));
   [-16, -15.5, 0, 16, 15.25, 72.1].forEach((v, i) => b.f32(v, 104 + i * 4));
   const animAt = b.at;
   for (const a of anims) {
@@ -92,7 +119,9 @@ function mdl(seqs: Seq[], anims: Array<{ fps: number; frames: number; end: numbe
       const o = events + e * 80;
       b.f32(cycle, o);
       b.i32(event, o + 4);
-      [...options].slice(0, 63).forEach((c, k) => b.u8(c.charCodeAt(0), o + 12 + k));
+      [...options]
+        .slice(0, 63)
+        .forEach((c, k) => b.u8(c.charCodeAt(0), o + 12 + k));
       if (name) b.i32(b.text(name) - o, o + 76);
     });
     b.i32(b.at - at, at + 60);
@@ -100,11 +129,25 @@ function mdl(seqs: Seq[], anims: Array<{ fps: number; frames: number; end: numbe
   });
   const attachAt = b.at;
   b.data.push(...new Array(92 * attachments.length).fill(0));
-  attachments.forEach((a, i) => b.i32(b.text(a) - (attachAt + i * 92), attachAt + i * 92));
+  attachments.forEach((a, i) =>
+    b.i32(b.text(a) - (attachAt + i * 92), attachAt + i * 92),
+  );
   const includeAt = b.at;
   b.data.push(...new Array(8 * includes.length).fill(0));
-  includes.forEach((n, i) => b.i32(b.text(n) - (includeAt + i * 8), includeAt + i * 8 + 4));
-  for (const [at, v] of [[180, anims.length], [184, animAt], [188, seqs.length], [192, seqAt], [240, attachments.length], [244, attachAt], [336, includes.length], [340, includeAt]]) b.i32(v, at);
+  includes.forEach((n, i) =>
+    b.i32(b.text(n) - (includeAt + i * 8), includeAt + i * 8 + 4),
+  );
+  for (const [at, v] of [
+    [180, anims.length],
+    [184, animAt],
+    [188, seqs.length],
+    [192, seqAt],
+    [240, attachments.length],
+    [244, attachAt],
+    [336, includes.length],
+    [340, includeAt],
+  ])
+    b.i32(v, at);
   b.i32(b.text(surface), 308);
   const kv = b.text(keys);
   b.i32(kv, 312);
@@ -142,7 +185,20 @@ function phy(boxes: number[][], text: string): number[] {
   });
   boxes.forEach(([x0, y0, z0, x1, y1, z1], i) => {
     b.i32(b.at - leaf[i], leaf[i] + 4);
-    const tris = [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]];
+    const tris = [
+      [0, 1, 3],
+      [0, 3, 2],
+      [4, 6, 7],
+      [4, 7, 5],
+      [0, 4, 5],
+      [0, 5, 1],
+      [2, 3, 7],
+      [2, 7, 6],
+      [0, 2, 6],
+      [0, 6, 4],
+      [1, 5, 7],
+      [1, 7, 3],
+    ];
     b.i32(16 + tris.length * 16);
     b.i32(0);
     b.i32(0);
@@ -166,7 +222,7 @@ function phy(boxes: number[][], text: string): number[] {
 }
 
 function scenesImage(): number[] {
-  const strings: string[] = [''];
+  const strings: string[] = [""];
   const str = (s: string) => {
     if (!strings.includes(s)) strings.push(s);
     return strings.indexOf(s);
@@ -176,7 +232,8 @@ function scenesImage(): number[] {
     b.i16(str(`event ${type}`));
     b.f32(int(0, 40) / 7);
     b.f32(pick([-1, int(41, 80) / 9]));
-    for (let i = 0; i < 3; i++) b.i16(str(pick(['', 'Npc.Hello', '!player', 'idle', '0.5'])));
+    for (let i = 0; i < 3; i++)
+      b.i16(str(pick(["", "Npc.Hello", "!player", "idle", "0.5"])));
     const curve = int(0, 2);
     b.u8(curve);
     for (let i = 0; i < curve * 5; i++) b.u8(int(0, 255));
@@ -214,7 +271,7 @@ function scenesImage(): number[] {
     if (type === 12) b.u8(pick([255, 0, 3]));
     if (type === 5) {
       b.u8(int(0, 2));
-      b.i16(str(pick(['', 'cc.token'])));
+      b.i16(str(pick(["", "cc.token"])));
       b.u8(0);
     }
   };
@@ -229,7 +286,7 @@ function scenesImage(): number[] {
     const actors = int(0, 2);
     b.u8(actors);
     for (let a = 0; a < actors; a++) {
-      b.i16(str(pick(['!target1', 'barney'])));
+      b.i16(str(pick(["!target1", "barney"])));
       const channels = int(0, 2);
       b.u8(channels);
       for (let c = 0; c < channels; c++) {
@@ -265,87 +322,205 @@ function scenesImage(): number[] {
   for (const s of scenes) out.data.push(...s);
   return out.data;
 }
-const SCENE_PATHS = ['scenes/a.vcd', 'scenes\\Sub/B.VCD', 'scenes/c/d.vcd', 'scenes/e.vcd'];
+const SCENE_PATHS = [
+  "scenes/a.vcd",
+  "scenes\\Sub/B.VCD",
+  "scenes/c/d.vcd",
+  "scenes/e.vcd",
+];
 
 const latin = (s: string): number[] => [...s].map((c) => c.charCodeAt(0) & 255);
-const utf16 = (s: string, big: boolean): number[] => [...(big ? [0xfe, 0xff] : [0xff, 0xfe]), ...[...s].flatMap((c) => (big ? [c.charCodeAt(0) >> 8, c.charCodeAt(0) & 255] : [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8]))];
-const captions = '"lang"\n{\n "Language" "English"\n "Tokens"\n {\n "Npc.Hello" "<clr:1,2,3>Good \\"day\\" — é"\n "[english]Npc.Hello" "x"\n "two" "a<cr>b"\n "two" "last"\n }\n}\n';
+const utf16 = (s: string, big: boolean): number[] => [
+  ...(big ? [0xfe, 0xff] : [0xff, 0xfe]),
+  ...[...s].flatMap((c) =>
+    big
+      ? [c.charCodeAt(0) >> 8, c.charCodeAt(0) & 255]
+      : [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8],
+  ),
+];
+const captions =
+  '"lang"\n{\n "Language" "English"\n "Tokens"\n {\n "Npc.Hello" "<clr:1,2,3>Good \\"day\\" — é"\n "[english]Npc.Hello" "x"\n "two" "a<cr>b"\n "two" "last"\n }\n}\n';
 const FILES: Record<string, number[]> = {
-  'scripts/surfaceproperties_manifest.txt': latin('surfaceproperties_manifest\n{\n "file" "scripts/one.txt"\n "file" "Scripts\\two.txt"\n "file" "scripts/none.txt"\n}\n'),
-  'scripts/one.txt': latin(SURFACES),
-  'scripts/two.txt': latin('"loop" { "base" "loop2" "friction" "x" } "loop2" { "base" "loop" "density" "7" "climbable" "1" } "metal" { "base" "ice" "impacthard" "New.Hard" }'),
-  'models/person.mdl': mdl(
+  "scripts/surfaceproperties_manifest.txt": latin(
+    'surfaceproperties_manifest\n{\n "file" "scripts/one.txt"\n "file" "Scripts\\two.txt"\n "file" "scripts/none.txt"\n}\n',
+  ),
+  "scripts/one.txt": latin(SURFACES),
+  "scripts/two.txt": latin(
+    '"loop" { "base" "loop2" "friction" "x" } "loop2" { "base" "loop" "density" "7" "climbable" "1" } "metal" { "base" "ice" "impacthard" "New.Hard" }',
+  ),
+  "models/person.mdl": mdl(
     [
-      { name: 'idle', act: 'ACT_IDLE', flags: 1, anim: 0, events: [] },
-      { name: 'Walk', act: 'ACT_WALK', flags: 1, anim: 1, events: [[0.25, 1003, '', '2'], [f(0.7), 0, 'AE_FOOT', 'left é']] },
-      { name: 'still', act: '', flags: 0, anim: 9, events: [] },
+      { name: "idle", act: "ACT_IDLE", flags: 1, anim: 0, events: [] },
+      {
+        name: "Walk",
+        act: "ACT_WALK",
+        flags: 1,
+        anim: 1,
+        events: [
+          [0.25, 1003, "", "2"],
+          [f(0.7), 0, "AE_FOOT", "left é"],
+        ],
+      },
+      { name: "still", act: "", flags: 0, anim: 9, events: [] },
     ],
-    [{ fps: 30, frames: 61, end: 0, x: 0, y: 0 }, { fps: 24.5, frames: 33, end: 32, x: 90.5, y: -3 }],
-    ['eyes', 'chest'],
-    ['models\\Shared.mdl', 'person.mdl'],
-    'flesh',
+    [
+      { fps: 30, frames: 61, end: 0, x: 0, y: 0 },
+      { fps: 24.5, frames: 33, end: 32, x: 90.5, y: -3 },
+    ],
+    ["eyes", "chest"],
+    ["models\\Shared.mdl", "person.mdl"],
+    "flesh",
     'mdlkeyvalue { "prop_data" { "base" "x" "health" "35" } }',
     85,
   ),
-  'models/shared.mdl': mdl([{ name: 'wave', act: 'ACT_WAVE', flags: 0, anim: 0, events: [[1, 5004, '', 'snd']] }], [{ fps: 0, frames: 0, end: 5, x: 1, y: 1 }], ['no'], [], '', '', 0),
-  'models/table.mdl': mdl([], [], [], [], 'wood_crate', '', 12),
-  'models/table.phy': phy([[-20, -10, 30, 20, 10, 34.5], [-2, -2, 0, 2, 2, 30]], 'solid { "index" "0" "mass" "30" "surfaceprop" "metal" "damping" "0.1" "rotdamping" "0.2" "inertia" "1.5" "volume" "1" }\nsolid { "index" "1" "mass" "5" }\n'),
-  'models/box.mdl': mdl([], [], [], [], 'metal', '', 0),
-  'models/box.phy': phy([[-5, -5, -5, 5, 5, 5]], 'solid { "mass" "0" "inertia" "0" }\neditparams { "totalmass" "44" }'),
-  'models/bare.mdl': mdl([], [], [], [], 'metal', '', 0),
-  'models/bare.phy': phy([[-5, -5, -5, 5, 5, 5]], ''),
-  'materials/brick/wall.vmt': latin('"LightmappedGeneric" { "$basetexture" "x" "$surfaceprop" "ice" "%noportal" "1" }'),
-  'materials/brick/patch.vmt': latin('patch { include "materials/brick/wall.vmt" insert { "$surfaceprop" "metal" } replace { "$surfaceprop" "rubber" } }'),
-  'materials/sky.vmt': latin('"Sky" { "%compilesky" "1" }'),
-  'materials/nodraw.vmt': latin('"A" { "%compileNodraw" "1" "$SurfaceProp" "Ladder" }'),
-  'materials/tools/toolsskybox.vmt': latin('"A" { "$surfaceprop" "default_silent" }'),
-  'materials/broken.vmt': latin('"A" { "$surfaceprop" '),
-  'scenes/scenes.image': scenesImage(),
+  "models/shared.mdl": mdl(
+    [
+      {
+        name: "wave",
+        act: "ACT_WAVE",
+        flags: 0,
+        anim: 0,
+        events: [[1, 5004, "", "snd"]],
+      },
+    ],
+    [{ fps: 0, frames: 0, end: 5, x: 1, y: 1 }],
+    ["no"],
+    [],
+    "",
+    "",
+    0,
+  ),
+  "models/table.mdl": mdl([], [], [], [], "wood_crate", "", 12),
+  "models/table.phy": phy(
+    [
+      [-20, -10, 30, 20, 10, 34.5],
+      [-2, -2, 0, 2, 2, 30],
+    ],
+    'solid { "index" "0" "mass" "30" "surfaceprop" "metal" "damping" "0.1" "rotdamping" "0.2" "inertia" "1.5" "volume" "1" }\nsolid { "index" "1" "mass" "5" }\n',
+  ),
+  "models/box.mdl": mdl([], [], [], [], "metal", "", 0),
+  "models/box.phy": phy(
+    [[-5, -5, -5, 5, 5, 5]],
+    'solid { "mass" "0" "inertia" "0" }\neditparams { "totalmass" "44" }',
+  ),
+  "models/bare.mdl": mdl([], [], [], [], "metal", "", 0),
+  "models/bare.phy": phy([[-5, -5, -5, 5, 5, 5]], ""),
+  "materials/brick/wall.vmt": latin(
+    '"LightmappedGeneric" { "$basetexture" "x" "$surfaceprop" "ice" "%noportal" "1" }',
+  ),
+  "materials/brick/patch.vmt": latin(
+    'patch { include "materials/brick/wall.vmt" insert { "$surfaceprop" "metal" } replace { "$surfaceprop" "rubber" } }',
+  ),
+  "materials/sky.vmt": latin('"Sky" { "%compilesky" "1" }'),
+  "materials/nodraw.vmt": latin(
+    '"A" { "%compileNodraw" "1" "$SurfaceProp" "Ladder" }',
+  ),
+  "materials/tools/toolsskybox.vmt": latin(
+    '"A" { "$surfaceprop" "default_silent" }',
+  ),
+  "materials/broken.vmt": latin('"A" { "$surfaceprop" '),
+  "scenes/scenes.image": scenesImage(),
 };
 
-const MODELS = ['models/person.mdl', 'Person.mdl', 'models\\shared.mdl', 'models/table.mdl', 'box.mdl', 'bare.mdl', 'none.mdl'];
-const MATERIALS = ['brick/wall', 'Brick\\Patch', 'sky', 'nodraw', 'tools/toolsskybox', 'tools/toolsnodraw', 'broken', 'none'];
-const SURFACE_NAMES = ['', 'metal', 'METAL_BOX', 'ladder', 'loop', 'loop2', 'unknown', 'ice', 'wood_crate'];
-const TOKENS = ['npc.hello', 'TWO', 'none', '[english]npc.hello'];
+const MODELS = [
+  "models/person.mdl",
+  "Person.mdl",
+  "models\\shared.mdl",
+  "models/table.mdl",
+  "box.mdl",
+  "bare.mdl",
+  "none.mdl",
+];
+const MATERIALS = [
+  "brick/wall",
+  "Brick\\Patch",
+  "sky",
+  "nodraw",
+  "tools/toolsskybox",
+  "tools/toolsnodraw",
+  "broken",
+  "none",
+];
+const SURFACE_NAMES = [
+  "",
+  "metal",
+  "METAL_BOX",
+  "ladder",
+  "loop",
+  "loop2",
+  "unknown",
+  "ice",
+  "wood_crate",
+];
+const TOKENS = ["npc.hello", "TWO", "none", "[english]npc.hello"];
 
 function assets(files: Record<string, number[]>): SpAssets {
-  const map = new Map(Object.entries(files).map(([k, v]) => [k, new Uint8Array(v)]));
-  const read = (p: string) => map.get(p.replace(/\\/g, '/').toLowerCase()) ?? null;
+  const map = new Map(
+    Object.entries(files).map(([k, v]) => [k, new Uint8Array(v)]),
+  );
+  const read = (p: string) =>
+    map.get(p.replace(/\\/g, "/").toLowerCase()) ?? null;
   const readText = (p: string) => {
     const b = read(p);
-    return b ? new TextDecoder('latin1').decode(b) : null;
+    return b ? new TextDecoder("latin1").decode(b) : null;
   };
-  return createFsAssets('hl2', { read, readText, exists: (p: string) => !!read(p) } as never);
+  return createFsAssets("hl2", {
+    read,
+    readText,
+    exists: (p: string) => !!read(p),
+  } as never);
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function dump(a: SpAssets): string {
   const model = (m: string) => {
     const i = a.model(m) as any;
-    return i && { ...i, physics: i.physics && { ...i.physics, hulls: i.physics.hulls.map((h: Float32Array) => Array.from(h)) } };
+    return (
+      i && {
+        ...i,
+        physics: i.physics && {
+          ...i.physics,
+          hulls: i.physics.hulls.map((h: Float32Array) => Array.from(h)),
+        },
+      }
+    );
   };
   return [
     ...MODELS.map((m) => `${m} ${canonical(model(m))}`),
     ...MATERIALS.map((m) => `${m} ${canonical(a.material(m))}`),
     ...SURFACE_NAMES.map((s) => `${s} ${canonical(a.surfaceProps.get(s))}`),
-    ...[...SCENE_PATHS, 'sub/b.vcd', 'x/scenes/e.vcd', 'none.vcd'].map((s) => `${s} ${canonical(a.scene(s))}`),
+    ...[...SCENE_PATHS, "sub/b.vcd", "x/scenes/e.vcd", "none.vcd"].map(
+      (s) => `${s} ${canonical(a.scene(s))}`,
+    ),
     ...TOKENS.map((t) => `${t} ${a.caption(t)}`),
-  ].join('\n');
+  ].join("\n");
 }
 
 const variants: unknown[] = [];
 const texts: string[] = [];
 const names = Object.keys(FILES);
 for (let i = 0; i < FUZZ + 1; i++) {
-  const files: Record<string, number[]> = Object.fromEntries(names.map((k) => [k, FILES[k].slice()]));
-  const caption = [utf16(captions, false), utf16(captions, true), [...Buffer.from(captions, 'utf8')]][i % 3];
-  files['resource/closecaption_english.txt'] = caption;
+  const files: Record<string, number[]> = Object.fromEntries(
+    names.map((k) => [k, FILES[k].slice()]),
+  );
+  const caption = [
+    utf16(captions, false),
+    utf16(captions, true),
+    [...Buffer.from(captions, "utf8")],
+  ][i % 3];
+  files["resource/closecaption_english.txt"] = caption;
   const changes: Array<[string, number, number]> = [];
   for (let k = 0; k < (i ? int(1, 40) : 0); k++) {
-    const file = pick([...names, 'models/person.mdl', 'models/table.phy', 'scenes/scenes.image', 'scenes/scenes.image']);
+    const file = pick([
+      ...names,
+      "models/person.mdl",
+      "models/table.phy",
+      "scenes/scenes.image",
+      "scenes/scenes.image",
+    ]);
     // The heads of models hold what everything else goes by.
     const at = int(0, files[file].length - 1);
-    if (file.endsWith('.phy') && at < 60) continue;
+    if (file.endsWith(".phy") && at < 60) continue;
     const value = pick([0, 1, 2, 3, 255, int(0, 255)]);
     files[file][at] = value;
     changes.push([file, at, value]);
@@ -368,64 +543,122 @@ for (let i = 0; i < FUZZ + 1; i++) {
 
 // ─── Saves ───
 
-const T = { fromMap: 'a_1', toMap: 'a_2', landmark: 'lm', player: { offset: { x: 1.5, y: 2, z: 3 }, velocity: { x: 0, y: 0, z: 0 }, eyeAngles: { x: 0, y: 90, z: 0 }, ducked: false, health: 100, armor: 12.5, hasSuit: true, suitPower: 100, flashlight: false, portalgun: { canFire1: true, canFire2: false }, later: [1] }, entities: [{ classname: 'prop_physics', keyvalues: [['model', 'm']], offset: { x: 1, y: 2, z: 3 } }], globals: { g: 1 }, newer: 'kept' };
-const S = { v: 1, game: 'portal', map: 'a_2', transition: T, savedAt: 1700000000123, checkpoints: 2 };
+const T = {
+  fromMap: "a_1",
+  toMap: "a_2",
+  landmark: "lm",
+  player: {
+    offset: { x: 1.5, y: 2, z: 3 },
+    velocity: { x: 0, y: 0, z: 0 },
+    eyeAngles: { x: 0, y: 90, z: 0 },
+    ducked: false,
+    health: 100,
+    armor: 12.5,
+    hasSuit: true,
+    suitPower: 100,
+    flashlight: false,
+    portalgun: { canFire1: true, canFire2: false },
+    later: [1],
+  },
+  entities: [
+    {
+      classname: "prop_physics",
+      keyvalues: [["model", "m"]],
+      offset: { x: 1, y: 2, z: 3 },
+    },
+  ],
+  globals: { g: 1 },
+  newer: "kept",
+};
+const S = {
+  v: 1,
+  game: "portal",
+  map: "a_2",
+  transition: T,
+  savedAt: 1700000000123,
+  checkpoints: 2,
+};
 const raws: unknown[] = [
   S,
   { ...S, extra: 1 },
   { ...S, v: 2 },
-  { ...S, v: '1' },
-  { ...S, game: 'hl2' },
-  { ...S, map: 'other' },
-  { ...S, map: 'A_2' },
-  { ...S, map: '' },
+  { ...S, v: "1" },
+  { ...S, game: "hl2" },
+  { ...S, map: "other" },
+  { ...S, map: "A_2" },
+  { ...S, map: "" },
   { ...S, transition: null },
-  { ...S, transition: { ...T, toMap: 'a_1' } },
+  { ...S, transition: { ...T, toMap: "a_1" } },
   { ...S, transition: { ...T, player: [] } },
   { ...S, transition: { ...T, entities: {} } },
   { ...S, transition: { ...T, globals: null } },
   { ...S, transition: { ...T, landmark: 3 } },
   { ...S, transition: [T] },
-  { ...S, savedAt: '5' },
+  { ...S, savedAt: "5" },
   { ...S, savedAt: 1.25, checkpoints: 3.9 },
   { ...S, checkpoints: -1 },
   { ...S, checkpoints: null },
-  { v: 1, game: 'portal', map: 'a_1' },
+  { v: 1, game: "portal", map: "a_1" },
   null,
-  'nope',
+  "nope",
   [S],
   7,
 ];
-const PUBLISHED = ['a_1', 'a_2', 'A_2', ''];
+const PUBLISHED = ["a_1", "a_2", "A_2", ""];
 const store = new Map<string, string>();
-const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+const storage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, v),
+  removeItem: (k: string) => void store.delete(k),
+};
 const saves = raws.map((raw) => {
-  const read = parseSave(raw, 'portal', PUBLISHED);
+  const read = parseSave(raw, "portal", PUBLISHED);
   let written: string | null = null;
   if (read) {
     writeSave(read, storage);
-    written = store.get(saveKey('portal'))!;
-    if (canonical(loadSave('portal', PUBLISHED, storage)) !== canonical(read)) throw new Error('the save did not come back');
+    written = store.get(saveKey("portal"))!;
+    if (canonical(loadSave("portal", PUBLISHED, storage)) !== canonical(read))
+      throw new Error("the save did not come back");
   }
   return { raw: JSON.stringify(raw), written };
 });
 
 /** `READ=<file>`: saves the Rust test wrote, one a line, which must read here as they do there. */
 if (process.env.READ) {
-  const { readFileSync } = await import('node:fs');
-  const lines = readFileSync(process.env.READ, 'utf8').trim().split('\n');
-  const good = raws.map((r) => parseSave(r, 'portal', PUBLISHED)).filter((s): s is SpSave => !!s);
-  if (lines.length !== good.length) throw new Error(`${lines.length} saves, not ${good.length}`);
+  const { readFileSync } = await import("node:fs");
+  const lines = readFileSync(process.env.READ, "utf8").trim().split("\n");
+  const good = raws
+    .map((r) => parseSave(r, "portal", PUBLISHED))
+    .filter((s): s is SpSave => !!s);
+  if (lines.length !== good.length)
+    throw new Error(`${lines.length} saves, not ${good.length}`);
   lines.forEach((l, i) => {
-    const back = parseSave(JSON.parse(l), 'portal', PUBLISHED);
-    if (canonical(back) !== canonical(good[i])) throw new Error(`save ${i} reads as ${canonical(back)}`);
+    const back = parseSave(JSON.parse(l), "portal", PUBLISHED);
+    if (canonical(back) !== canonical(good[i]))
+      throw new Error(`save ${i} reads as ${canonical(back)}`);
   });
   console.log(`${lines.length} saves written by Rust read the same`);
 }
 
 // ─── Text ───
 
-const numbers = [0, -0, 0.1, 1e21, 1.5e-7, 123456789012345680000, 5e-324, 1.7976931348623157e308, 0.000001, 1e-7, 100, -2.5, 1 / 3, 2 ** 53, 0.6863945126533508];
+const numbers = [
+  0,
+  -0,
+  0.1,
+  1e21,
+  1.5e-7,
+  123456789012345680000,
+  5e-324,
+  1.7976931348623157e308,
+  0.000001,
+  1e-7,
+  100,
+  -2.5,
+  1 / 3,
+  2 ** 53,
+  0.6863945126533508,
+];
 const bits = new DataView(new ArrayBuffer(8));
 for (let i = 0; i < 400; i++) {
   if (i % 4 === 0) numbers.push(f((rnd() - 0.5) * 10 ** int(-6, 9)));
@@ -437,20 +670,35 @@ for (let i = 0; i < 400; i++) {
     if (Number.isFinite(bits.getFloat64(0))) numbers.push(bits.getFloat64(0));
   }
 }
-const strips = ['<clr:1,2,3>Hi<I> there <', '  a\n\tb <sfx> c  ', '', '<a><b>', 'a>b<c', '\u00a0x\ufeff y'];
+const strips = [
+  "<clr:1,2,3>Hi<I> there <",
+  "  a\n\tb <sfx> c  ",
+  "",
+  "<a><b>",
+  "a>b<c",
+  "\u00a0x\ufeff y",
+];
 /** entities/props.ts, which does not export it. */
 const propDataHealth = (kv: string): number => {
   const m = /"prop_data"\s*\{[^}]*"health"\s*"(\d+)"/i.exec(kv);
   return m ? parseInt(m[1], 10) : 0;
 };
-const healths = ['"prop_data" { "health" "5" }', 'x "PROP_DATA"\n{ "a" "b" "Health"  "12" "health" "x" }', '"prop_data" { } "health" "9"', '', '"prop_data" { "health" "1" "health" "2" }'];
+const healths = [
+  '"prop_data" { "health" "5" }',
+  'x "PROP_DATA"\n{ "a" "b" "Health"  "12" "health" "x" }',
+  '"prop_data" { } "health" "9"',
+  "",
+  '"prop_data" { "health" "1" "health" "2" }',
+];
 writeFixture(process.argv[2], {
-  files: Object.fromEntries(names.map((k) => [k, Buffer.from(FILES[k]).toString('base64')])),
+  files: Object.fromEntries(
+    names.map((k) => [k, Buffer.from(FILES[k]).toString("base64")]),
+  ),
   captions,
   models: MODELS,
   materials: MATERIALS,
   surfaces: SURFACE_NAMES,
-  scenes: [...SCENE_PATHS, 'sub/b.vcd', 'x/scenes/e.vcd', 'none.vcd'],
+  scenes: [...SCENE_PATHS, "sub/b.vcd", "x/scenes/e.vcd", "none.vcd"],
   tokens: TOKENS,
   variants,
   texts,
@@ -460,5 +708,8 @@ writeFixture(process.argv[2], {
   classes: spRegisteredClassnames(),
   strips: strips.map((s) => [s, stripCaptionTags(s)]),
   healths: healths.map((s) => [s, propDataHealth(s)]),
-  paths: ['A\\b.mdl', 'models/x.mdl', 'Models/X'].map((p) => [p, normalizeModelPath(p)]),
+  paths: ["A\\b.mdl", "models/x.mdl", "Models/X"].map((p) => [
+    p,
+    normalizeModelPath(p),
+  ]),
 });

@@ -154,5 +154,15 @@ hold on a client, and the match's console. It runs in the shared `World`, which 
 `PlayerGame` (`game/world.rs`); the head of `source-cs/src/lib.rs` says how. 70 made-up matches of 280,000 ticks and 200
 runs of a host with a predicting client were equal tick by tick.
 
-Not written, each for want of what it stands on in the shared crates: the bots (navigation mesh), checkpoints, the match
-host beyond score and clock, the console's permissions and limits. Not tried: a real map, and the bytes of a snapshot.
+`source_cs::host::CsMatchHost` is its match host: the shared `Tf2MatchHost` over a Counter-Strike world, reached through
+`source_server::host::HostGame`, with `server_console` (who may run which command, how often, with what) between a
+player's commands and the game. The head of `source-cs/src/host.rs` shows how a page runs an offline match with it. What
+thinks for the bots is given to it (`source_server::host::BotDriver`); without one they stand still. A checkpoint
+carries Counter-Strike's classes by numbers of their own (`source-cs/src/checkpoint.rs`, from 128 up): a new class of
+its gets one there, and a changed one moves `VERSION` in `source-sim`'s `game/checkpoint.rs`. The world's options
+(friendly fire) are not in a world's checkpoint; `CsMatchHost` puts them back.
+
+`tests/host_traces.rs` reads every packet of 6 matches on a map with brush doors, zones, triggers and props as the
+TypeScript's clients do (`traces/run.sh host`); `tests/match_traces.rs` compares the bytes of snapshots and goes on from a
+checkpoint every 97 ticks. What is not written or not proven is in
+[the list](port-left/claude-port-g-gl.md#csgo-rules).

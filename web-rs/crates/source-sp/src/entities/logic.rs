@@ -596,9 +596,7 @@ pub(super) fn input(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
         Kind::PointTemplate if i.name == "forcespawn" => {
             create_instance(w, e, None);
         }
-        Kind::EnvEntityMaker
-            if matches!(i.name, "forcespawn" | "forcespawnattarget" | "forcespawnatentityorigin") =>
-        {
+        Kind::EnvEntityMaker if matches!(i.name, "forcespawn" | "forcespawnattarget" | "forcespawnatentityorigin") => {
             make_entities(w, e, i);
         }
         Kind::PointTeleport if i.name == "teleport" => {

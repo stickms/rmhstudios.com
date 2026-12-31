@@ -77,12 +77,8 @@ pub fn normalize_model_path(p: &str) -> String {
 
 fn physics_of(phy: &PhyFile, mdl_mass: f64, mdl_surface: &str) -> Option<SpModelPhysics> {
     let solid = phy.solids.first().filter(|s| !s.convexes.is_empty())?;
-    let solids: Vec<&KvNode> = phy
-        .key_values
-        .children
-        .iter()
-        .filter(|n| n.key.eq_ignore_ascii_case("solid") && n.is_block())
-        .collect();
+    let solids: Vec<&KvNode> =
+        phy.key_values.children.iter().filter(|n| n.key.eq_ignore_ascii_case("solid") && n.is_block()).collect();
     let mut mass = 0.0;
     for n in &solids {
         mass += n.get_number("mass", 0.0);
@@ -145,7 +141,7 @@ impl FsAssets {
     fn read(&self, path: &str) -> Option<Arc<[u8]>> {
         let p = path.to_lowercase();
         if let Some(b) = self.pak.as_ref().and_then(|z| z.read(&p)) {
-            return Some(b.into());
+            return Some(b);
         }
         self.fs.read(&normalize_game_path(path))
     }

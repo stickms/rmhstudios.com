@@ -4,6 +4,7 @@
 use source_formats::binary::{Result, err, read_cstring};
 use source_formats::math::js;
 use source_formats::mdl::MDL_IDENT;
+use std::cell::Cell;
 
 pub const STUDIO_LOOPING: i32 = 0x0001;
 
@@ -39,10 +40,12 @@ pub struct MdlInfo {
     pub includes: Vec<String>,
 }
 
-struct View<'a>(&'a [u8]);
+/// The file, and whether anything before its beginning was asked for, on which the TypeScript gives up.
+struct View<'a>(&'a [u8], Cell<bool>);
 
 impl View<'_> {
     fn four(&self, o: i64) -> Option<[u8; 4]> {
+        self.1.set(self.1.get() || o < 0);
         let o = usize::try_from(o).ok()?;
         self.0.get(o..o.checked_add(4)?)?.try_into().ok()
     }
@@ -60,13 +63,14 @@ impl View<'_> {
     }
     /// Whether a record lies within the file.
     fn holds(&self, o: i64, size: i64) -> bool {
+        self.1.set(self.1.get() || (o < 0 && size > 0));
         o >= 0 && o + size <= self.0.len() as i64
     }
 }
 
 /// Fails on anything that is not an MDL.
 pub fn parse_mdl_sequences(bytes: &[u8]) -> Result<MdlInfo> {
-    let v = View(bytes);
+    let v = View(bytes, Cell::new(false));
     if bytes.len() < 408 || v.i32(0) as u32 != MDL_IDENT {
         return err("mdl: bad signature");
     }
@@ -100,6 +104,7 @@ pub fn parse_mdl_sequences(bytes: &[u8]) -> Result<MdlInfo> {
             break;
         }
         let first = s + v.i32(s + 60);
+        v.holds(first, 2);
         let first_anim = match usize::try_from(first).ok().and_then(|o| bytes.get(o..o + 2)) {
             Some(b) => i64::from(i16::from_le_bytes([b[0], b[1]])),
             None => 0,
@@ -149,5 +154,5 @@ pub fn parse_mdl_sequences(bytes: &[u8]) -> Result<MdlInfo> {
             out.includes.push(n.replace('\\', "/").to_lowercase());
         }
     }
-    Ok(out)
+    if v.1.get() { err("mdl: an offset before the file") } else { Ok(out) }
 }

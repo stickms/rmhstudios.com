@@ -28,13 +28,14 @@ use crate::math::js_number_to_string;
 use crate::physics::{BodyId, BodyInit, PhysicsWorld, PhysicsWorldOptions, phys_group};
 use crate::player::{SpPlayer, SpUserCmd};
 use crate::portal::service::PortalService;
+use crate::save::SpSave;
 use events::{SoundEvent, SpEvent};
 use source_formats::bsp::BspFile;
 use source_formats::keyvalues::BspEntity;
 use source_formats::math::{Vec3, js};
+use source_sim::collision::MapWorld;
 use source_sim::collision::map::{MapCollision, MapCollisionOptions, SOLID_NONE};
 use source_sim::collision::prop::{PropCollisionModel, add_bsp_static_props};
-use source_sim::collision::MapWorld;
 use source_sim::constants::{MOVETYPE_WALK, TICK_INTERVAL};
 use source_sim::game::damage_info::DamageInfo;
 use source_sim::game::entity::{DAMAGE_YES, FSOLID_NOT_SOLID, SOLID_BBOX, SOLID_BSP, collision_group};
@@ -80,6 +81,11 @@ impl SpWorldInit {
             seed: 1,
             substeps: 2,
         }
+    }
+
+    /// The map a save goes on in, entered as it was then.
+    pub fn from_save(save: &SpSave, bsp: Arc<BspFile>, assets: Rc<dyn SpAssets>) -> Self {
+        SpWorldInit { transition: save.transition_data(), ..Self::new(save.game, &save.map, bsp, assets) }
     }
 }
 
@@ -224,10 +230,8 @@ impl SpWorld {
         static_physics(&mut physics, &bsp, &map, &*assets, &mut models);
 
         let state = SpPlayer::new(game);
-        let hulls = [
-            (state.params.hull_min, state.params.hull_max),
-            (state.params.duck_hull_min, state.params.duck_hull_max),
-        ];
+        let hulls =
+            [(state.params.hull_min, state.params.hull_max), (state.params.duck_hull_min, state.params.duck_hull_max)];
         let mut player = Entity::new("player", Kind::Player(Box::new(state)));
         player.health = 100.0;
         player.max_health = 100.0;

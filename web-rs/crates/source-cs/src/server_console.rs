@@ -414,7 +414,8 @@ impl ServerConsole {
                 host.options.bot_count = (js_number(&value) as usize).min(host.options.max_players);
                 host.rebalance_bots();
             }
-            // The host's clock and the bots' skill have nobody to hear of them here; the gravity is `tick`'s.
+            "bot_difficulty" => host.bot_difficulty = js_number(&value) as i32,
+            // `CsMatchHost::timescale` tells whoever keeps the clock; the gravity is `tick`'s.
             name => {
                 console::set_cvar(&mut host.world, name, &value);
             }
@@ -470,20 +471,29 @@ impl ServerConsole {
                     return tell(&mut host.world, &format!("{name}: the server is full"), WARN);
                 }
                 host.options.bot_count = most.min(host.bots().len() + 1);
-                let added = host.add_bots_to(1, team);
+                let difficulty = word(usize::from(name == "bot_add"));
+                let named = ["easy", "normal", "hard", "expert"].iter().position(|&d| difficulty.as_deref() == Some(d));
+                let added = host.add_bots_to(1, team, named.map_or(host.bot_difficulty, |d| d as i32));
                 self.set_value("bot_quota", host.options.bot_count.to_string());
                 tell(&mut host.world, &format!("Added {added} bot"), SUCCESS);
             }
-            "bot_kick" => {
+            "bot_kick" | "bot_kill" => {
                 let who = word(0).unwrap_or_else(|| "all".into()).to_lowercase();
                 let targets: Vec<i32> = host.bots().into_iter().filter(|&b| is_target(&host.world, b, &who)).collect();
                 for &b in &targets {
-                    host.remove_bot(b);
+                    if name == "bot_kill" {
+                        host.world.with_rules(|w, rules| player::commit_suicide(w, rules, b));
+                    } else {
+                        host.remove_bot(b);
+                    }
                 }
-                host.options.bot_count = host.bots().len();
-                self.set_value("bot_quota", host.options.bot_count.to_string());
+                if name == "bot_kick" {
+                    host.options.bot_count = host.bots().len();
+                    self.set_value("bot_quota", host.options.bot_count.to_string());
+                }
+                let done = if name == "bot_kill" { "Killed" } else { "Kicked" };
                 let s = if targets.len() == 1 { "" } else { "s" };
-                tell(&mut host.world, &format!("Kicked {} bot{s}", targets.len()), SUCCESS);
+                tell(&mut host.world, &format!("{done} {} bot{s}", targets.len()), SUCCESS);
             }
             "kill" => w.with_rules(|w, rules| player::commit_suicide(w, rules, me)),
             "explode" => w.with_rules(|w, rules| player::explode(w, rules, me)),
