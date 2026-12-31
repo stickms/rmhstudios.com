@@ -2,7 +2,7 @@
  * The message half of the frame loader's host side (lib/rmhvibe/frame-loader.ts, which says what it may trust), with no
  * React: the running vibe on a page Rust draws uses it too (components/rmhvibe/feed-widget.ts).
  */
-import { FRAME_TAG, type HostToFrame } from "@/lib/rmhvibe/frame-protocol";
+import { FRAME_TAG, type HostToFrame } from '@/lib/rmhvibe/frame-protocol';
 
 type Entry = {
   getHtml: () => string;
@@ -21,18 +21,18 @@ function onMessage(e: MessageEvent) {
       [FRAME_TAG]?: unknown;
     } | null
   )?.[FRAME_TAG];
-  if (kind === "ready" && !entry.sent) {
+  if (kind === 'ready' && !entry.sent) {
     entry.sent = true;
     const msg: HostToFrame = {
-      [FRAME_TAG]: "html",
+      [FRAME_TAG]: 'html',
       html: entry.getHtml(),
     };
     try {
-      source.postMessage(msg, "*");
+      source.postMessage(msg, '*');
     } catch {
       /* the frame went away */
     }
-  } else if (kind === "loaded" && entry.sent) {
+  } else if (kind === 'loaded' && entry.sent) {
     entry.onLoaded?.();
   }
 }
@@ -49,7 +49,7 @@ export function attachFrameDocument(
 ): () => void {
   const win = frame.contentWindow;
   if (!win) return () => {};
-  if (entries.size === 0) window.addEventListener("message", onMessage);
+  if (entries.size === 0) window.addEventListener('message', onMessage);
   entries.set(win, {
     getHtml,
     onLoaded,
@@ -57,6 +57,6 @@ export function attachFrameDocument(
   });
   return () => {
     entries.delete(win);
-    if (entries.size === 0) window.removeEventListener("message", onMessage);
+    if (entries.size === 0) window.removeEventListener('message', onMessage);
   };
 }

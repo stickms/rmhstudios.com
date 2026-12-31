@@ -6,7 +6,8 @@ import { SIDEBAR_NAV, SIDEBAR_PINNABLE } from '@/lib/sidebar-nav';
 import { ORBIT, ease } from '../globe/ease';
 import { still } from '../globe/still';
 import { HALF, MOST, column, crown, limbs, seed, standStyle, wide, type Row } from '../globe/tree';
-import { setOf, viewOf } from '../space/sets';
+import { viewOf } from '../space/drawing';
+import { setOf } from '../space/sets';
 import views from '../space/views.json';
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
@@ -56,7 +57,7 @@ describe('the names on the globe', () => {
     }
   });
 
-  it('follow each other down the column without a gap or an overlap, and end before the trunk', () => {
+  it('follow each other down the column without a gap or an overlap, inside the glass, each behind its light', () => {
     for (const list of [words, german])
       for (const held of [null, 0, 2, 5]) {
         const stands = column(list.map(row), 2, held);
@@ -65,8 +66,10 @@ describe('the names on the globe', () => {
           expect(y - high / 2).toBeCloseTo(end, 6);
           end = y + high / 2;
           expect(size).toBeLessThanOrEqual(0.108);
-          expect(at[0] + size * wide(list[i]!)).toBeLessThan(0.6);
-          expect(knot[0]).toBeLessThanOrEqual(0.635 + 1e-9);
+          expect(at[0] + size * wide(list[i]!)).toBeLessThanOrEqual(Math.sqrt(1 - y * y));
+          // The trunk is at 0.03, and the light's flower is 0.05 wide.
+          expect(knot[0]).toBeGreaterThan(0.12);
+          expect(at[0] - knot[0]).toBeGreaterThan(0.05);
         });
         expect(end).toBeCloseTo(HALF, 6);
       }

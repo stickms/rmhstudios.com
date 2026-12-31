@@ -26,7 +26,14 @@ import {
   type RunState,
 } from './run';
 import { buyItem, canBuy } from './shopState';
-import { PLAYER_ACTIONS, PROTOCOL_ACTIONS, type PactId, type PlayerAction, type ProtocolId, type Stance } from './types';
+import {
+  PLAYER_ACTIONS,
+  PROTOCOL_ACTIONS,
+  type PactId,
+  type PlayerAction,
+  type ProtocolId,
+  type Stance,
+} from './types';
 
 export type Strategy = 'reader' | 'believer' | 'random' | 'striker' | 'turtle';
 
@@ -114,7 +121,7 @@ function evaluate(run: RunState, stance: Stance, action: PlayerAction, reinforce
   return ev;
 }
 
-function decide(run: RunState, rng: Rng, opts: AgentOptions): Choice {
+export function decide(run: RunState, rng: Rng, opts: AgentOptions): Choice {
   const duel = run.duel!;
   const offer: Stance[] = opts.forceStance
     ? [opts.forceStance]
@@ -160,7 +167,16 @@ function shop(run: RunState, rng: Rng): RunState {
   let r = run;
   if (r.stage === 'milestone') r = pickMilestone(r, rng, r.milestoneChoices?.[0] ?? null);
   if (r.stage === 'shop') {
-    const priority = ['hull', 'strikePlus1', 'blockReflect', 'capacitor', 'chargeOnHit', 'prepareHeal', 'decoder', 'probeReveals2'] as const;
+    const priority = [
+      'hull',
+      'strikePlus1',
+      'blockReflect',
+      'capacitor',
+      'chargeOnHit',
+      'prepareHeal',
+      'decoder',
+      'probeReveals2',
+    ] as const;
     for (let guard = 0; guard < 10; guard++) {
       if (r.integrity * 3 < r.maxIntegrity * 2 && canBuy(r, 'patch')) {
         r = buyItem(r, 'patch');
@@ -213,7 +229,11 @@ export function simulateDuel(
 ): DuelOutcome {
   const rng = createRng(seed);
   const base = newRun(seed, [], rng);
-  let run: RunState = startDuel({ ...base, sector, integrity, maxIntegrity: Math.max(integrity, base.maxIntegrity), usedProtocols: [] }, rng, protocol);
+  let run: RunState = startDuel(
+    { ...base, sector, integrity, maxIntegrity: Math.max(integrity, base.maxIntegrity), usedProtocols: [] },
+    rng,
+    protocol,
+  );
   const start = run.integrity;
   for (let guard = 0; guard < 200 && run.stage === 'duel' && !run.duel?.result; guard++) {
     run = playRound(run, rng, opts);

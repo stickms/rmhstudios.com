@@ -25,6 +25,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/photo-of-the-day/:id` | `DELETE` | `lib/delight/api/photo-of-the-day.$id.server.ts` |
 | `/api/photo-of-the-day/vote` | `POST` | `lib/delight/api/photo-of-the-day.vote.server.ts` |
 
+## `/api/planet`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/planet/tree` | `GET` | `lib/planet/api/planet.tree.server.ts` |
+
 ## `/api/playlists`
 
 | Route | Methods | Source |

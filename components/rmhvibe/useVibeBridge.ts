@@ -7,13 +7,9 @@
  * The frame's origin is opaque, so replies go out with target origin '*'.
  */
 
-import { useCallback, useEffect, useRef } from "react";
-import { BRIDGE_TAG, type HostEventName } from "@/lib/rmhvibe/bridge";
-import {
-  attachVibeBridge,
-  reply,
-  type VibeBridgeHost,
-} from "@/lib/rmhvibe/bridge-host";
+import { useCallback, useEffect, useRef } from 'react';
+import { BRIDGE_TAG, type HostEventName } from '@/lib/rmhvibe/bridge';
+import { attachVibeBridge, reply, type VibeBridgeHost } from '@/lib/rmhvibe/bridge-host';
 
 export type { VibeBridgeHost };
 

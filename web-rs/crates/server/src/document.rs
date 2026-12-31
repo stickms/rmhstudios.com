@@ -21,6 +21,7 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
+use crate::play::{Game, Games};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
 
@@ -30,7 +31,7 @@ pub struct Document {
     pub html: Bytes,
     pub headers: HeaderMap,
     pub status: StatusCode,
-    year: i32,
+    pub year: i32,
 }
 
 /// Draws pages, and keeps those that are the same for every reader who gets them.
@@ -38,6 +39,7 @@ pub struct Documents {
     bridge: &'static Bridge,
     client: Option<Entry>,
     drawn: RwLock<HashMap<Key, Arc<Document>>>,
+    pub games: Games,
 }
 
 type Key = (&'static str, &'static str, Option<&'static str>, bool);
@@ -73,7 +75,16 @@ impl Documents {
     }
 
     pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {
-        Self { bridge, client, drawn: RwLock::default() }
+        Self { bridge, client, drawn: RwLock::default(), games: Games::default() }
+    }
+
+    pub fn with_games(self, games: Games) -> Self {
+        Self { games, ..self }
+    }
+
+    /// The page of a game, for one reader.
+    pub fn game(&self, game: &Game, language: &'static str, viewer: Option<&Viewer>) -> Document {
+        self.games.draw(self.bridge, game, language, viewer.and_then(|viewer| viewer.user.as_ref()))
     }
 
     /// The cookie of a browser that holds the current stylesheets.
@@ -137,6 +148,11 @@ impl Documents {
 
     /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
     pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
+        // One pattern has many addresses, and the document names its own (its canonical, where to go after signing in).
+        // The first reader's must not be the next one's.
+        if asked.page.path.contains("/:") || asked.address.has_query() {
+            return Some(Arc::new(self.draw(asked, &Answers::default(), None)?));
+        }
         let year = OffsetDateTime::now_utc().year();
         let key = (asked.page.path, asked.language, asked.named, asked.has_css);
         if let Some(document) = self.drawn.read().unwrap_or_else(|e| e.into_inner()).get(&key)
@@ -246,8 +262,10 @@ fn draw(
         let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
     html.push_str(r#"</head><body class="font-body antialiased""#);
-    // Calls reach a member on every page they have open.
-    if member && let Some(hub) = &bridge.hub {
+    // Calls reach a member on every page they have open. A page that is live for everyone asks for it too.
+    if (member || page.hub)
+        && let Some(hub) = &bridge.hub
+    {
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
@@ -275,13 +293,8 @@ fn draw(
     }
     html.push_str("</body></html>");
 
-    let mut headers = HeaderMap::new();
-    let mut set = |name: &'static str, value: &str| match HeaderValue::from_str(value) {
-        Ok(value) => drop(headers.insert(name, value)),
-        Err(_) => eprintln!("[rmh-web] not a header value for {name}: {value}"),
-    };
-    set("content-type", "text/html; charset=utf-8");
-    set("content-language", locale.code);
+    let mut headers = headers(bridge, locale.code);
+    let mut set = |name, value: &str| set(&mut headers, name, value);
     if own.is_none() {
         let digest = Sha256::digest(html.as_bytes());
         set("etag", &format!("\"{}\"", BASE64_URL_SAFE_NO_PAD.encode(&digest[..12])));
@@ -298,14 +311,33 @@ fn draw(
     if address.is_none() {
         set("vary", "Accept-Language");
     }
-    set("x-content-type-options", "nosniff");
-    set("referrer-policy", "strict-origin-when-cross-origin");
-    set("x-permitted-cross-domain-policies", "none");
-    set("content-security-policy", &bridge.csp.enforced);
-    set("content-security-policy-report-only", &bridge.csp.report_only);
-    set("reporting-endpoints", &bridge.csp.reporting_endpoints);
     let status = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
     Some(Document { html: html.into(), headers, status, year })
+}
+
+fn set(headers: &mut HeaderMap, name: &'static str, value: &str) {
+    match HeaderValue::from_str(value) {
+        Ok(value) => drop(headers.insert(name, value)),
+        Err(_) => eprintln!("[rmh-web] not a header value for {name}: {value}"),
+    }
+}
+
+/// What every document is sent with.
+pub fn headers(bridge: &Bridge, language: &str) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    for (name, value) in [
+        ("content-type", "text/html; charset=utf-8"),
+        ("content-language", language),
+        ("x-content-type-options", "nosniff"),
+        ("referrer-policy", "strict-origin-when-cross-origin"),
+        ("x-permitted-cross-domain-policies", "none"),
+        ("content-security-policy", &bridge.csp.enforced),
+        ("content-security-policy-report-only", &bridge.csp.report_only),
+        ("reporting-endpoints", &bridge.csp.reporting_endpoints),
+    ] {
+        set(&mut headers, name, value);
+    }
+    headers
 }
 
 /// Whether the reader already has this document. Apache adds `-gzip` (or `-br`) to the tag of one it compressed.
@@ -539,7 +571,7 @@ fn og_locale(code: &str) -> &'static str {
 }
 
 /// Text made safe inside an element or a double-quoted attribute.
-struct Escaped<'a>(&'a str);
+pub struct Escaped<'a>(pub &'a str);
 
 impl std::fmt::Display for Escaped<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -687,6 +719,26 @@ mod tests {
         assert!(!shared("/privacy", &[("accept-language", "fr")]));
         assert!(!shared("/privacy", &[("save-data", "on")]) && !shared("/privacy", &[("cookie", "rmh-lang=en")]));
         assert!(!shared("/quotes", &[]));
+    }
+
+    #[test]
+    fn a_kept_document_never_has_the_address_of_an_earlier_reader() {
+        let documents = Documents::new(for_tests(), None);
+        let text = |path: &str, query: Option<&str>| {
+            let (page, address, named) = find(path, query).unwrap();
+            let asked = Asked { page, address, language: "en", named, has_css: true, saving: false };
+            String::from_utf8(documents.kept(&asked).unwrap().html.to_vec()).unwrap()
+        };
+        for path in ["/messages/", "/groups/"] {
+            assert!(text(&[path, "first-one"].concat(), None).contains("first-one"));
+            assert!(!text(&[path, "second"].concat(), None).contains("first-one"), "{path}");
+        }
+        let insights = |slug: &str| text(&["/create/builds/", slug, "/insights"].concat(), None);
+        assert!(insights("first-one").contains("first-one") && !insights("second").contains("first-one"));
+        let plain = text("/messages", None);
+        text("/messages", Some("tab=notifications"));
+        assert!(plain == text("/messages", None));
+        assert!(!text("/privacy", Some("ref=first-one")).is_empty() && !text("/privacy", None).contains("first-one"));
     }
 
     #[test]

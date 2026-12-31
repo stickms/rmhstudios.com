@@ -1,0 +1,21 @@
+/* /safety/pile-on, the rope at the door of one post: hooked closed for a day, or hanging open. The question is large,
+   the answer is one press under it. References (SR1; ideas only, SR2):
+   - Studio Dumbar (studiodumbar.com): one question set huge with a single flat object to carry the state.
+   - Linear (linear.app): the two answers side by side, the likelier one solid, the other words only.
+   - Are.na (are.na): a plain line of what happens and until when, nothing else around it. */
+.po-page{container-type:inline-size;display:flex;flex-direction:column}
+.po-back{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:var(--site-text);font-weight:600}
+.po-name{margin:0;font-family:var(--site-font-display);font-size:1.25rem;font-weight:620}
+.po-panel{display:grid;justify-items:start;gap:1rem;padding-block:1rem 3rem;min-width:0}
+.po-panel h2{margin:0;font-family:var(--site-font-display);font-weight:620;line-height:1;font-size:clamp(2.6rem,9cqi,6.5rem);text-wrap:balance;overflow-wrap:anywhere}
+.po-panel h2:focus-visible{outline:3px solid var(--site-text);outline-offset:4px}
+.po-panel p{margin:0;max-width:56ch;font-size:clamp(1rem,2cqi,1.3rem);line-height:1.5}
+.po-run{display:flex;flex-wrap:wrap;gap:.75rem}
+.po-run button{min-height:52px;padding-inline:1.5rem;font-size:1.05rem;cursor:pointer}
+.po-rope{width:min(100%,40rem);height:auto;justify-self:center;fill:var(--site-text)}
+[dir=rtl] .po-rope{transform:scaleX(-1)}
+.po-cord{fill:none;stroke:var(--set-hue,var(--site-accent));stroke-width:18;stroke-linecap:round}
+.po-rope[data-closed] .po-cord{stroke-dasharray:1200;animation:po-hook .7s ease-out}
+@keyframes po-hook{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
+:where([data-motion=still]) .po-rope[data-closed] .po-cord{animation:none}
+@media (prefers-reduced-motion:reduce){.po-rope[data-closed] .po-cord{animation:none}}

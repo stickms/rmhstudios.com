@@ -18,6 +18,7 @@ pub mod chips;
 pub mod community_mod;
 #[cfg(any(feature = "hydrate", test))]
 pub mod compose;
+pub mod connections;
 pub mod count;
 pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
@@ -36,32 +37,44 @@ pub mod group_call;
 pub mod grow;
 pub mod html;
 pub mod hue;
+pub mod lights;
 pub mod link_risk;
 #[cfg(any(feature = "hydrate", test))]
 pub mod link_title;
 pub mod lmsr;
+pub mod marathon;
 #[cfg(any(feature = "hydrate", test))]
 pub mod margin;
 pub mod marquee;
 pub mod mentions;
 pub mod notices;
+#[cfg(any(feature = "hydrate", test))]
+pub mod packs;
+pub mod palette;
+#[cfg(any(feature = "hydrate", test))]
+pub mod passage;
 pub mod patch;
 pub mod placement;
+pub mod poll;
+pub mod privacy;
 pub mod qr;
+#[cfg(any(feature = "hydrate", test))]
+pub mod readability;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
 pub mod risk;
+pub mod roadmap;
 pub mod search;
 #[cfg(any(feature = "hydrate", test))]
 pub mod shortcode;
-#[cfg(any(feature = "hydrate", test))]
-pub mod socketio;
 pub mod store;
+pub mod study;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
 pub mod theme;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
+pub mod time;
 pub mod toolbox;
 pub mod tools;
 pub mod twemoji;

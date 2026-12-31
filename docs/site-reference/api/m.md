@@ -123,6 +123,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | Route | Methods | Source |
 | ----- | ------- | ------ |
 | `/api/moments` | `POST` | `lib/api/routes/moments.server.ts` |
+| `/api/moments/:id` | `GET` | `lib/moments/api/moments.$id.server.ts` |
 
 ## `/api/museum`
 

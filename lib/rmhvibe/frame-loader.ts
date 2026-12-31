@@ -14,11 +14,11 @@
  * Trust: a message counts only when `e.source` is the registered iframe's
  * `contentWindow`. The frame's origin is opaque, so the host posts with target '*'.
  */
-import { useCallback, useRef } from "react";
-import { attachFrameDocument } from "@/lib/rmhvibe/frame-host";
+import { useCallback, useRef } from 'react';
+import { attachFrameDocument } from '@/lib/rmhvibe/frame-host';
 
 export { attachFrameDocument };
-export { FRAME_URL } from "@/lib/rmhvibe/frame-protocol";
+export { FRAME_URL } from '@/lib/rmhvibe/frame-protocol';
 
 /**
  * A stable ref callback for an `<iframe src={FRAME_URL}>` that should run `html`. The

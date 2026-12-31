@@ -16,7 +16,7 @@ import {
   type BridgeOp,
   type BridgeResponse,
   type HostKind,
-} from "@/lib/rmhvibe/bridge";
+} from '@/lib/rmhvibe/bridge';
 
 export interface VibeBridgeHost {
   kind: HostKind;
@@ -31,12 +31,9 @@ const MAX_STORE_REQUESTS_PER_SECOND = 10;
 /** Requests a frame may have waiting on the host at once. */
 const MAX_IN_FLIGHT = 64;
 
-export function reply(
-  frame: HTMLIFrameElement,
-  msg: BridgeResponse | BridgeHostEvent,
-): boolean {
+export function reply(frame: HTMLIFrameElement, msg: BridgeResponse | BridgeHostEvent): boolean {
   try {
-    frame.contentWindow?.postMessage(msg, "*");
+    frame.contentWindow?.postMessage(msg, '*');
     return true;
   } catch {
     /* the frame went away, or the message cannot be structured-cloned */
@@ -45,10 +42,7 @@ export function reply(
 }
 
 /** Answers `frame`'s requests with the host of the moment. Returns the detach function. */
-export function attachVibeBridge(
-  frame: HTMLIFrameElement,
-  getHost: () => VibeBridgeHost,
-): () => void {
+export function attachVibeBridge(frame: HTMLIFrameElement, getHost: () => VibeBridgeHost): () => void {
   let windowStart = 0;
   let count = 0;
   const overLimit = () => {
@@ -73,7 +67,7 @@ export function attachVibeBridge(
   const hello = () =>
     reply(frame, {
       [BRIDGE_TAG]: 1,
-      event: "hello",
+      event: 'hello',
       data: {
         host: getHost().kind,
       },
@@ -85,13 +79,7 @@ export function attachVibeBridge(
       id?: unknown;
       [BRIDGE_TAG]?: unknown;
     } | null;
-    const rawId =
-      raw &&
-      typeof raw === "object" &&
-      raw[BRIDGE_TAG] === 1 &&
-      validRequestId(raw.id)
-        ? raw.id
-        : null;
+    const rawId = raw && typeof raw === 'object' && raw[BRIDGE_TAG] === 1 && validRequestId(raw.id) ? raw.id : null;
     const fail = (id: number, error: string) =>
       reply(frame, {
         [BRIDGE_TAG]: 1,
@@ -101,12 +89,12 @@ export function attachVibeBridge(
       });
 
     if (overLimit()) {
-      if (rawId !== null) fail(rawId, "rate");
+      if (rawId !== null) fail(rawId, 'rate');
       return;
     }
     const msg = parseBridgeMessage(e.data);
     if (!msg) {
-      if (rawId !== null) fail(rawId, "invalid");
+      if (rawId !== null) fail(rawId, 'invalid');
       return;
     }
     if (!isBridgeRequest(msg)) {
@@ -117,12 +105,12 @@ export function attachVibeBridge(
       }
       return;
     }
-    if (msg.op.startsWith("store.") && storeOverLimit()) {
-      fail(msg.id, "rate");
+    if (msg.op.startsWith('store.') && storeOverLimit()) {
+      fail(msg.id, 'rate');
       return;
     }
     if (inFlight >= MAX_IN_FLIGHT) {
-      fail(msg.id, "rate");
+      fail(msg.id, 'rate');
       return;
     }
     inFlight++;
@@ -139,7 +127,7 @@ export function attachVibeBridge(
               result,
             })
           )
-            fail(msg.id, "failed");
+            fail(msg.id, 'failed');
         },
         (err: unknown) => fail(msg.id, toErrorCode(err)),
       )
@@ -148,12 +136,12 @@ export function attachVibeBridge(
       });
   };
 
-  window.addEventListener("message", onMessage);
-  frame.addEventListener("load", hello);
+  window.addEventListener('message', onMessage);
+  frame.addEventListener('load', hello);
   // The frame has usually loaded already when it is attached.
   hello();
   return () => {
-    window.removeEventListener("message", onMessage);
-    frame.removeEventListener("load", hello);
+    window.removeEventListener('message', onMessage);
+    frame.removeEventListener('load', hello);
   };
 }

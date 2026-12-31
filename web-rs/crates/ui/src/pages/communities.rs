@@ -445,7 +445,7 @@ fn create_form(t: T) -> impl IntoView {
     }
 }
 
-fn request_form(t: T) -> impl IntoView {
+pub(super) fn request_form(t: T) -> impl IntoView {
     view! {
         <template data-request>
             <div class="flex flex-col gap-2 pr-11 text-left">

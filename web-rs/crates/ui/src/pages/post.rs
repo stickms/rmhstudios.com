@@ -114,7 +114,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let head = Head { ground: ink.as_deref().and_then(crate::calc::hue::of), ..head(path, said.head) };
     let badges: Badges = answers.found(3).unwrap_or_default();
     provide_context(std::sync::Arc::new(badges));
-    Some(Drawn { view: view(&post, &replies, now, ink).into_any(), head: Some(head), status: 200 })
+    Some(Drawn { view: view(&post, &replies, now, ink, true).into_any(), head: Some(head), status: 200 })
 }
 
 /// The writer's own name's colour, which is the sheet's and the ground's. The site's accent where they wear none.
@@ -168,7 +168,27 @@ fn missing() -> impl IntoView {
     }
 }
 
-fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> impl IntoView {
+/// A post with its reply box and replies, to stand in another page (/qotd): the post and its replies at `at` and after,
+/// then the badges. None where React's page is wanted, as on the post's own.
+pub(super) fn letter(answers: &Answers, at: usize) -> Option<AnyView> {
+    let user = use_user();
+    if user.as_ref().is_some_and(|user| user.is_admin) {
+        return None;
+    }
+    let post: Post = answers.found(at)?;
+    let replies: Vec<Reply> = answers.found(at + 1)?;
+    let now = now();
+    if !post.can_draw() {
+        return None;
+    }
+    let badges: Badges = answers.found(at + 2).unwrap_or_default();
+    provide_context(std::sync::Arc::new(badges));
+    let ink = ink(&post);
+    Some(view(&post, &replies, now, ink, false).into_any())
+}
+
+/// `alone` on the post's own page, which has its heading and its way back.
+fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>, alone: bool) -> impl IntoView {
     let t = use_t("feed");
     let author = post.user.as_ref();
     let name = author.and_then(|u| u.name.as_deref()).filter(|n| !n.is_empty());
@@ -211,7 +231,7 @@ fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> imp
     let ink = ink.map(|colour| ["--post-ink:", &colour].concat());
     view! {
         <div
-            data-slot="site-main-column"
+            data-slot=alone.then_some("site-main-column")
             class="post-desk"
             data-post-page=post.id.clone()
             data-author=author_id
@@ -219,13 +239,15 @@ fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> imp
             style=ink
         >
             <span hidden data-shell-margin="off" data-shell-wide=""></span>
-            <h1 class="sr-only">{title}</h1>
-            <div class="post-desk__back">
-                <button type="button" class="page-heading__back" data-back>
-                    {icon(Icon::ArrowLeft, "")}
-                    <span>{t.s("back", "Back")}</span>
-                </button>
-            </div>
+            {alone.then(|| view! {
+                <h1 class="sr-only">{title}</h1>
+                <div class="post-desk__back">
+                    <button type="button" class="page-heading__back" data-back>
+                        {icon(Icon::ArrowLeft, "")}
+                        <span>{t.s("back", "Back")}</span>
+                    </button>
+                </div>
+            })}
             <div class="post-letter">
                 {orbit()}
                 <PostCard post=post now=now focal=true />
