@@ -2,6 +2,7 @@
 
 use crate::endpoint::Endpoint;
 
+mod bingo;
 mod books;
 mod builds;
 mod calc;
@@ -99,6 +100,7 @@ pub fn all() -> Vec<Endpoint> {
         decks::endpoints(),
         review::endpoints(),
         studying::endpoints(),
+        bingo::endpoints(),
         calc::endpoints(),
     ]
     .into_iter()
