@@ -4,13 +4,13 @@ mod admin;
 mod ai_practices;
 mod analytics;
 mod announcement_related;
+mod arena;
+mod blog;
 mod brand_capital;
 mod brand_datacenter;
 mod brand_deeplink;
 mod brand_pmc;
 mod brand_rmhtech;
-mod arena;
-mod blog;
 mod build_issues;
 mod builds;
 mod calendar;
@@ -3666,7 +3666,9 @@ mod tests {
         tools::provide(serde_json::from_value(serde_json::json!({ "categories": [], "items": tools })).unwrap());
         // A brand site's page for one of many is drawn from its address: its pattern names none of them.
         let written = |page: &&Page| !(page.bare && page.path.contains("/:"));
-        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin).filter(written) {
+        for page in
+            PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin).filter(written)
+        {
             let html = html(page);
             // What a `<template>` holds is not in the document: another width's layout, for the script to put in.
             let mut parts = html.split("<template");
