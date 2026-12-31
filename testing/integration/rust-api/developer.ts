@@ -6,7 +6,11 @@
 import type { Case, Domain } from "./cases";
 import { seedContent } from "./developer-content";
 import { achieve, mineCases, seedMine } from "./developer-me";
+import { moreCases, seedMore } from "./developer-more";
+import { searchCases } from "./developer-search";
 import { seedSocial, socialCases } from "./developer-social";
+import { seedWrites, writeCases } from "./developer-writes";
+import { putHooks, webhookCases } from "./developer-webhooks";
 import { forgetSpent, presented, read, seedKeys } from "./developer-read";
 
 const ACHIEVED = [
@@ -25,11 +29,18 @@ export const developer: Domain = {
     await seedContent(world);
     await seedMine(world);
     await seedSocial(world);
+    await seedMore(world);
+    await seedWrites(world);
+    await putHooks(world);
     await achieve(world, ACHIEVED);
     return {};
   },
   cases: [
     read("/api/v1/games"),
+    {
+      endpoint: "GET /api/v1/openapi.json",
+      paths: ["/api/v1/openapi.json", "/api/v1/openapi.json?x=1"],
+    },
     read("/api/v1/me", "/api/v1/me?limit=1"),
     read("/api/v1/me/notifications/unread-count"),
     read(
@@ -163,5 +174,9 @@ export const developer: Domain = {
     },
     ...mineCases(),
     ...socialCases(),
+    ...moreCases(),
+    ...writeCases(),
+    ...searchCases(),
+    ...webhookCases(),
   ],
 };
