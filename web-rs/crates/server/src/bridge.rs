@@ -244,6 +244,7 @@ pub fn for_tests() -> &'static Bridge {
         bold_font: "/assets/bold.woff2".into(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
         sheets: HashMap::default(),
+        brands: HashMap::default(),
         inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),
         scripted_sheets: vec!["/assets/Altimeter.css".into()],
         member_sheets: vec!["/assets/AccountMenu.css".into()],

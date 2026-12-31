@@ -282,6 +282,8 @@ pub fn switch(selector: &str, changed: impl Fn(bool) + 'static) {
         for class in ["bg-site-accent", "in-[.site-shell]:bg-site-text"] {
             let _ = classes.toggle_with_force(class, on);
         }
+        // Both colours at once would leave it to the sheet's order, where the off one wins.
+        let _ = classes.toggle_with_force("bg-site-border", !on);
         if let Some(thumb) = &thumb {
             let classes = thumb.class_list();
             for class in ["translate-x-6", "rtl:-translate-x-6"] {
