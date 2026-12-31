@@ -218,6 +218,7 @@ pub struct Endpoint {
     feature: Option<Feature>,
     has_body: bool,
     raw_body: bool,
+    members_body: bool,
     empty_body: bool,
     most_body: Option<usize>,
     idempotent: bool,
@@ -256,6 +257,7 @@ where
         feature: None,
         has_body: I::BODY,
         raw_body: I::RAW,
+        members_body: false,
         empty_body: false,
         most_body: None,
         idempotent: false,
@@ -300,6 +302,12 @@ impl Endpoint {
     /// `maxBodyBytes`.
     pub fn most_body(self, bytes: usize) -> Self {
         Endpoint { most_body: Some(bytes), ..self }
+    }
+
+    /// Nothing is read from whoever is not signed in: for an endpoint that takes anybody, refuses a stranger in its own
+    /// words and may be sent many megabytes.
+    pub fn body_for_members(self) -> Self {
+        Endpoint { members_body: true, ..self }
     }
 
     /// `idempotent`.
@@ -532,7 +540,8 @@ where
     let member = user.map(|user| user.id.clone());
     let keyed = member.as_ref().filter(|_| endpoint.idempotent);
     let mut raw = Bytes::new();
-    let text = if endpoint.has_body || keyed.is_some() {
+    let unread = endpoint.members_body && member.is_none();
+    let text = if (endpoint.has_body && !unread) || keyed.is_some() {
         let most = endpoint.most_body.unwrap_or(MOST_BODY);
         if declared_length(&headers) > most as f64 {
             return Ok(too_large());

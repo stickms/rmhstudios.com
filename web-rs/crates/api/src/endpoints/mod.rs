@@ -2,6 +2,7 @@
 
 use crate::endpoint::Endpoint;
 
+mod admin_uploads;
 mod builds;
 mod communities;
 mod creations;
@@ -14,9 +15,11 @@ mod history;
 mod home;
 mod library;
 mod market;
+mod media_files;
 mod messages;
 mod news;
 mod notifications;
+mod outside;
 mod post;
 mod predictions;
 mod preferences;
@@ -28,12 +31,14 @@ mod shop;
 mod streams;
 mod themes;
 mod timeline;
+mod uploads;
 mod viewer;
 mod waiting;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
     [
+        admin_uploads::endpoints(),
         builds::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
@@ -46,9 +51,11 @@ pub fn all() -> Vec<Endpoint> {
         home::endpoints(),
         library::endpoints(),
         market::endpoints(),
+        media_files::endpoints(),
         messages::endpoints(),
         news::endpoints(),
         notifications::endpoints(),
+        outside::endpoints(),
         post::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
@@ -60,6 +67,7 @@ pub fn all() -> Vec<Endpoint> {
         streams::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
+        uploads::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
     ]

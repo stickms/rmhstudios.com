@@ -210,6 +210,12 @@ impl Storage {
         }
     }
 
+    /// `getObjectEncoded`: the bytes as they are kept, their type, and whether they are Brotli's, for an endpoint that
+    /// sends them so to whoever takes it. None when there is none.
+    pub async fn stored(&self, key: &str) -> Result<Option<(Bytes, String, bool)>, Fail> {
+        Ok(self.kept(key).await?.map(|kept| (kept.body, kept.content_type, kept.brotli)))
+    }
+
     /// `getObject`: whole and decoded. None when there is none.
     pub async fn get(&self, key: &str) -> Result<Option<Object>, Fail> {
         let Some(Kept { body, content_type, brotli }) = self.kept(key).await? else { return Ok(None) };

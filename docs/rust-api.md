@@ -246,6 +246,10 @@ addresses, the connection to the address that was checked, every redirect checke
 `assertPublicHttpsUrl`. A place the site names itself is asked with `outbound::send`. Tests fake what is asked; nothing
 is sent to a real service.
 
+Already there for what is asked of others: `unfurl` (a page's metadata, its icon, `canonicalize_url`, `read_capped` for
+a body cut at a number of bytes, and the unfurler), `steam` (every form of an id, the Web API, custom names) and
+`discord` (an Activity's token within its budget, who is in an instance, the code exchange).
+
 ### The crates
 
 Chosen for how long they take to build, what they hold in memory, and whether somebody looks after them.
