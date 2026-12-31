@@ -59,7 +59,7 @@ fn clip_of(shape: Shape, seed: u32) -> String {
 }
 
 fn is_big(k: usize) -> bool {
-    k % 5 == 0 || k % 5 == 3
+    k.is_multiple_of(5) || k % 5 == 3
 }
 
 struct Placed {
