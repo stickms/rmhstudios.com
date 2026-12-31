@@ -31,6 +31,7 @@ mod themes;
 mod timeline;
 mod viewer;
 mod waiting;
+mod worlds;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
@@ -64,6 +65,7 @@ pub fn all() -> Vec<Endpoint> {
         timeline::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
+        worlds::endpoints(),
     ]
     .into_iter()
     .flatten()
