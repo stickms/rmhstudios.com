@@ -503,6 +503,11 @@ pub fn len(text: &str) -> usize {
     if text.is_ascii() { text.len() } else { text.encode_utf16().count() }
 }
 
+/// What Zod's `min`, `max` and `length` count: characters. One emoji is one, where `text.length` says two.
+pub fn points(text: &str) -> usize {
+    text.chars().count()
+}
+
 /// `text.slice(0, most)`. JavaScript can cut a character of two units in half; what is left of it is dropped here.
 pub fn head(text: &str, most: usize) -> &str {
     let mut units = 0;
@@ -513,6 +518,14 @@ pub fn head(text: &str, most: usize) -> &str {
         }
     }
     text
+}
+
+/// `text.slice(0, most)` as it is stored: Node's driver writes what is left of a letter cut in half as U+FFFD. For what a
+/// handler shortens after its schema, which counts otherwise (`points`), has let it through.
+pub fn stored(text: &str, most: usize) -> String {
+    let whole = head(text, most);
+    let is_cut = whole.len() < text.len() && len(whole) < most;
+    if is_cut { format!("{whole}\u{fffd}") } else { whole.to_owned() }
 }
 
 /// `a.localeCompare(b)` for ids, which are ASCII: signs before digits before letters, whose case counts only between
@@ -540,6 +553,11 @@ impl Cut {
     /// The whole text.
     pub fn whole(text: &str) -> Result<Cut, serde_json::Error> {
         Cut::write(text, None, "")
+    }
+
+    /// What Zod's `min`, `max` and `length` count: characters. One emoji is one, where `text.length` says two.
+    pub fn points(text: &str) -> usize {
+        text.chars().count()
     }
 
     /// `text.slice(0, most)`.
@@ -725,6 +743,13 @@ mod tests {
 
     fn text<T: Serialize>(value: T) -> String {
         String::from_utf8(stringify(&value).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn what_is_left_of_half_a_letter_is_stored_as_node_stores_it() {
+        assert_eq!((points("a👍"), len("a👍"), head("a👍", 2)), (2, 3, "a"));
+        assert_eq!((stored("a👍", 2).as_str(), stored("a👍", 3).as_str()), ("a\u{fffd}", "a👍"));
+        assert_eq!((stored("abc", 2).as_str(), stored("", 0).as_str()), ("ab", ""));
     }
 
     #[test]

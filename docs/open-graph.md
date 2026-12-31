@@ -141,12 +141,13 @@ GPA exactly as the Facts tab prints them, the reported interview invites only wh
 them, and the newest public event the index row shows; absent facts are left out; a 404 for an unknown or inactive slug)
 · `rmexchange-trade` (a shared RMexcHange trade, `lib/og/trade-card.server.ts`: the generic page card with the trade's
 mini chart drawn as SVG art in the gain or loss colour; read as nobody, so a 404 unless the post is public, live and
-carries no content warning; ten minutes, not immutable, so deleting the post takes the card down) · `deadlock-player`
-(an RMH Deadlock player page, in the tracker's design: the name, rank, all-time matchmade win rate, KDA, souls a minute
-and games, the last ten results and the most played hero; a 404 for an id that is not an account or an account the
-upstream does not know) · `deadlock-match` (an RMH Deadlock match page: the winning side, mode and length, whether the
-stack took it, and both sides' players by souls) · `research/<kind>/<id>` (`lib/rmh-research/api/`, named by
-`lib/rmh-research/og.ts`)
+carries no content warning; ten minutes, not immutable, so deleting the post takes the card down) · `world` (an invite
+to a hosted world: its name, whose it is, its places and the art of its game from `lib/worlds/games.ts`; a 404 for a
+code that no world has, counted as a lookup of one; ten minutes) · `deadlock-player` (an RMH Deadlock player page, in
+the tracker's design: the name, rank, all-time matchmade win rate, KDA, souls a minute and games, the last ten results
+and the most played hero; a 404 for an id that is not an account or an account the upstream does not know) ·
+`deadlock-match` (an RMH Deadlock match page: the winning side, mode and length, whether the stack took it, and both
+sides' players by souls) · `research/<kind>/<id>` (`lib/rmh-research/api/`, named by `lib/rmh-research/og.ts`)
 
 Three take no id and are not in `ogCardPath`: `elections`, `sohumtracker` (the page and any period of it) and `wiki`
 (`?page=Title`, for the pages of the wiki, which points its own `og:image` here).

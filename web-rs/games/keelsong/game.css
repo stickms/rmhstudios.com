@@ -1,0 +1,17 @@
+/* The site's own face, and the React page's own sheet: one source while both are drawn. */
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../features/keelsong/ui/keelsong.css';
+
+.ks {
+  --ks-font: 'PP Neue Montreal', 'PP Neue Montreal Fallback', system-ui, sans-serif;
+}
+.ks * {
+  corner-shape: squircle;
+}
+.ks button {
+  touch-action: manipulation;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+}

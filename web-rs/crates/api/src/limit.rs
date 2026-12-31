@@ -96,25 +96,25 @@ impl Limiter {
 
     /// Counts one request of `who`. The refusal, if it is one too many.
     pub async fn check(&self, limit: &Limit, who: &str) -> Option<Reply> {
+        let counted = self.count(&format!("{}:{who}", limit.name), limit.window).await;
+        self.judge(limit, counted)
+    }
+
+    /// `withRateLimit` of `lib/rate-limit.ts`, which a handler asks itself: each process counts for itself.
+    pub fn check_here(&self, limit: &Limit, who: &str) -> Option<Reply> {
+        let counted = self.count_here(&format!("{}:{who}", limit.name), limit.window);
+        self.judge(limit, counted)
+    }
+
+    fn judge(&self, limit: &Limit, (count, left): (i64, i64)) -> Option<Reply> {
         let generosity = if limit.exact { 1.0 } else { self.generosity };
         let most = (limit.most * generosity).ceil() as i64;
         let window = limit.window.as_millis() as i64;
-        let key = format!("{}:{who}", limit.name);
-        let (count, left) = self.count(&key, limit.window).await;
         if count <= most {
             return None;
         }
         let left = if left > 0 { left } else { window };
         Some(refusal(limit, most, left))
-    }
-
-    /// `rateLimit` alone (`withRateLimit` inside a handler): Node counts it in the process, so Rust does too and
-    /// Redis holds nothing of it. The refusal, if it is one too many.
-    pub fn check_here(&self, limit: &Limit, who: &str) -> Option<Reply> {
-        let generosity = if limit.exact { 1.0 } else { self.generosity };
-        let most = (limit.most * generosity).ceil() as i64;
-        let (count, left) = self.own(&format!("here:{}:{who}", limit.name), limit.window);
-        (count > most).then(|| refusal(limit, most, left))
     }
 
     /// `redisRateLimit`, or the process's own `rateLimit` without Redis: the developer API's limiter. Unlike `check`,
@@ -131,7 +131,7 @@ impl Limiter {
             }
             None => {
                 let generosity = if generous { self.generosity } else { 1.0 };
-                ((most * generosity).ceil() as i64, self.own(key, window))
+                ((most * generosity).ceil() as i64, self.count_here(key, window))
             }
         };
         let up = |ms: i64| (ms as f64 / 1000.0).ceil() as i64;
@@ -151,10 +151,10 @@ impl Limiter {
         {
             return counted;
         }
-        self.own(key, window)
+        self.count_here(key, window)
     }
 
-    fn own(&self, key: &str, window: Duration) -> (i64, i64) {
+    fn count_here(&self, key: &str, window: Duration) -> (i64, i64) {
         let now = At::now().0;
         let mut own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
         if !own.contains_key(key) && own.len() >= MOST_KEPT {

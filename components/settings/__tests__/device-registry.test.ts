@@ -97,6 +97,11 @@ function scan(): Found {
 
 const found = scan();
 
+/** The pages Rust draws keep things too; a name one of them writes out is in use. */
+const rust = globSync('web-rs/crates/ui/src/**/*.rs')
+  .map((file) => readFileSync(file, 'utf8'))
+  .join('\n');
+
 describe('device registry', () => {
   it('covers every IndexedDB database the site opens', () => {
     const known = new Set(DEVICE_STORES.filter((s) => s.kind === 'indexeddb').flatMap((s) => [...s.names]));
@@ -116,7 +121,8 @@ describe('device registry', () => {
         for (const n of s.names) if (!found.idb.has(n)) dead.push(`${s.id}: ${n}`);
       } else if (s.kind === 'localstorage-prefix') {
         for (const n of s.names)
-          if (![...found.keys.keys()].some((k) => k.startsWith(n) || n.startsWith(k))) dead.push(`${s.id}: ${n}`);
+          if (![...found.keys.keys()].some((k) => k.startsWith(n) || n.startsWith(k)) && !rust.includes(`"${n}`))
+            dead.push(`${s.id}: ${n}`);
       }
     }
     expect(dead).toEqual([]);

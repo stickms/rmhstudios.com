@@ -53,6 +53,12 @@ const SHOTS: Record<string, readonly string[]> = {
     'A wing of the casino in pixel art, with platforms, slot machines and a door to reach',
     'The Dealer speaking to the player at the start of the game',
   ],
+  'industrial-messiah': [
+    'A harvester gathers manna on a hillside',
+    'Goods float down a stream between the workshops',
+    'Riding a serpent across the land',
+    'Four houses send their knights against the factory',
+  ],
   keelsong: [
     'A diver on the outpost’s coral between two winged mothwings, with the rake ahead and the workshop’s prices listed',
     'Cutting a bloom of pale green salt on the open sand, with the noise meter starting to move',

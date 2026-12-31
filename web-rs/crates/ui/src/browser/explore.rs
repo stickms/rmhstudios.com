@@ -19,6 +19,8 @@ use crate::islands::toast;
 
 /// How long a search waits for more typing.
 const PAUSE: Duration = Duration::from_millis(250);
+/// A model writes these answers (`AI_TIMEOUT_MS`).
+const WAIT_MS: u32 = 60_000;
 
 pub fn attach() {
     if let Ok(Some(tag)) = document().query_selector("[data-tag-page]") {
@@ -229,7 +231,7 @@ fn answer(ask: Element) {
     put("p", &say(&ask, "data-say-working"));
     let _ = ask.append_child(&sheet);
     leptos::task::spawn_local(async move {
-        let found = api::send::<Answer>("POST", "/api/ai/search", &json!({ "q": query })).await;
+        let found = api::post_within::<Answer>("/api/ai/search", &json!({ "q": query }), WAIT_MS).await;
         // Another query since: this answer is nobody's.
         if say(&ask, "data-ask") != query {
             return;
@@ -484,7 +486,7 @@ fn ask_feed(root: &Element, event: &Event) {
     words.set_text_content(Some(&say(&panel, "data-say-working")));
     let _ = panel.append_child(&sheet);
     leptos::task::spawn_local(async move {
-        let found = api::send::<Answer>("POST", "/api/ai/ask-feed", &json!({ "question": question })).await;
+        let found = api::post_within::<Answer>("/api/ai/ask-feed", &json!({ "question": question }), WAIT_MS).await;
         let text = match found {
             Ok(found) if found.source_count > 0 => {
                 let t = use_t("feed");

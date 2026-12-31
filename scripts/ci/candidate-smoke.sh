@@ -100,7 +100,7 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 if [ "$ready" != true ]; then docker logs "$name"; exit 1; fi
-BASE_URL="http://127.0.0.1:${port}" ORIGIN_HOST= bash deploy/smoke-test.sh
+BASE_URL="http://127.0.0.1:${port}" ORIGIN_HOST= SMOKE_RUST=1 bash deploy/smoke-test.sh
 status=0
 wait "$full_pid" || status=1
 wait "$chromium_pid" || status=1

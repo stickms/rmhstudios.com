@@ -8,6 +8,7 @@ import { toast } from '@/lib/toast';
 import {
   extOf,
   maxBytesFor,
+  maxSizeText,
   sanitizePath,
   FONT_EXTENSIONS,
   IMAGE_EXTENSIONS,
@@ -139,6 +140,7 @@ export function UploadDialog({ files, onClose }: { files: File[]; onClose: () =>
   const { t } = useTranslation('c-tf2-hud');
   const [dests, setDests] = useState<string[]>([]);
   const createFile = useEditor((s) => s.createFile);
+  const openFile = useEditor((s) => s.openFile);
   const writeBinary = useEditor((s) => s.writeBinary);
   const writeText = useEditor((s) => s.writeText);
   const open = files.length > 0;
@@ -158,10 +160,10 @@ export function UploadDialog({ files, onClose }: { files: File[]; onClose: () =>
       }
       if (f.size > maxBytesFor(path)) {
         toast.error(
-          t('too-big-for-type', {
-            defaultValue: '{{name}} is larger than {{mb}} MB, the limit for that file type',
+          t('too-big-for-file', {
+            defaultValue: '{{name}} is larger than {{size}}, the limit for that file type',
             name: f.name,
-            mb: Math.round(maxBytesFor(path) / 1024 / 1024),
+            size: maxSizeText(path),
           }),
         );
         continue;
@@ -170,7 +172,8 @@ export function UploadDialog({ files, onClose }: { files: File[]; onClose: () =>
       if (isTextPath(path)) {
         const content = textFromBytes(bytes);
         if (content.kind === 'text') {
-          createFile(path, '');
+          // One that is there is replaced.
+          if (!createFile(path)) openFile(path);
           writeText(path, content.text);
         }
       } else {

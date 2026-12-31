@@ -96,7 +96,7 @@ end
 return {count, redis.call('PTTL', KEYS[1])}
 ";
 
-/// `INCRBY_TTL_LUA`.
+/// `INCRBY_TTL_LUA` in `lib/redis.server.ts`.
 const ADD: &str = "
 local n = redis.call('INCRBY', KEYS[1], ARGV[1])
 if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
@@ -133,6 +133,12 @@ impl Redis {
         }
         let found = self.cache.ask::<Vec<Option<Vec<u8>>>>(redis::cmd("MGET").arg(keys)).await;
         found.filter(|found| found.len() == keys.len()).unwrap_or_else(|| vec![None; keys.len()])
+    }
+
+    /// `redisStateMGet`: one place for each key of the side that is not forgotten. None when Redis does not say.
+    pub async fn state_get_many(&self, keys: &[&str]) -> Option<Vec<Option<Vec<u8>>>> {
+        let found: Vec<Option<Vec<u8>>> = self.state.ask(redis::cmd("MGET").arg(keys)).await?;
+        Some(found).filter(|found| found.len() == keys.len())
     }
 
     pub async fn set(&self, key: &str, value: &[u8], ttl: Duration) {

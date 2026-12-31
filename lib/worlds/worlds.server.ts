@@ -9,6 +9,7 @@ import type { z } from 'zod';
 import { db } from '@/lib/db.server';
 import { checkRateLimit } from '@/lib/rate-limit.server';
 import { WorldRefusal } from '@/lib/worlds/auth.server';
+import type { WorldGame } from '@/lib/worlds/games';
 import { nameOf, PERSON } from '@/lib/worlds/people.server';
 import { hashWorldPassword, isWorldPassword } from '@/lib/worlds/password.server';
 import { isRunning, LEASE_MS, makeJoinCode, PASS_MS, readJoinCode, showJoinCode, turnOf } from '@/lib/worlds/rules';
@@ -59,6 +60,7 @@ function show(row: Row, viewer: { userId: string | null; member: boolean }, now 
   const mine = row.ownerId === viewer.userId;
   return {
     id: row.id,
+    game: row.game as WorldGame, // only written through `worldGame`
     name: row.name,
     owner: { id: row.owner.id, name: nameOf(row.owner), handle: row.owner.handle },
     visibility: row.listed ? 'public' : 'unlisted',

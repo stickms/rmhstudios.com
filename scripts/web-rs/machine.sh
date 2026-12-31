@@ -5,6 +5,8 @@
 #   bash scripts/web-rs/machine.sh setup           # once: tools, packages, database, the Node app, the first build
 #   bash scripts/web-rs/machine.sh up              # after an edit under web-rs/: builds quickly and serves on 7431
 #   bash scripts/web-rs/machine.sh app             # after an edit to TypeScript or the site's CSS: builds the Node app too
+#   bash scripts/web-rs/machine.sh game <id>       # after an edit to a game in web-rs/games/ (docs/rust-games.md)
+#   bash scripts/web-rs/machine.sh games-check     # clippy and tests of the games alone
 #   bash scripts/web-rs/machine.sh check           # fmt, clippy for the server and the browser, tests
 #   bash scripts/web-rs/machine.sh api [part of an endpoint's name]   # the API: builds, serves, compares it with Node's
 #   bash scripts/web-rs/machine.sh sql <method> <path> [cookie] [body]  # the SQL that Node's endpoint runs
@@ -61,7 +63,8 @@ export NODE_OPTIONS= TZ=UTC pnpm_config_verify_deps_before_run=false
 export DATABASE_URL=postgres://rmh:rmh@127.0.0.1:5432/$DATABASE REDIS_URL=redis://127.0.0.1:$REDIS_PORT
 export BETTER_AUTH_SECRET=0123456789abcdef0123456789abcdef BETTER_AUTH_URL=http://127.0.0.1:$PORT
 export BASE_URL=http://127.0.0.1:$PORT LIBGL_ALWAYS_SOFTWARE=1
-export FIREFOX_PATH="\$(ls -d $HOME_DIR/browsers/firefox-*/firefox/firefox 2> /dev/null | tail -1)"
+export REACT_URL=http://127.0.0.1:1$PORT
+export FIREFOX_PATH="\$(ls -d $HOME_DIR/browsers/firefox-*/firefox/firefox 2> /dev/null | sort -V | tail -1)"
 # A machine that came with a Chromium has it here, whichever build Playwright would look for.
 export CHROMIUM_PATH="\${CHROMIUM_PATH:-\$(ls /opt/pw-browsers/chromium 2> /dev/null)}"
 ENV
@@ -122,7 +125,7 @@ ready() {
 serve_app() {
   stop app
   PORT=1$PORT WEB_RS=0 NITRO_CLUSTER_WORKERS=1 NODE_ENV=production LOG_LEVEL=error \
-    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null &
+    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/app.pid"
   ready "http://127.0.0.1:1$PORT/api/ready" app
 }
@@ -131,7 +134,7 @@ serve_rust() {
   stop rust
   WEB_RS_MEMBERS=1 WEB_RS_UNFINISHED=1 PORT=$PORT APP_PORT=1$PORT WEB_RS_CLIENT="$HOME_DIR/client" \
     WEB_RS_BUILD=.output/server/web-rs.json \
-    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null &
+    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/rust.pid"
   ready "http://127.0.0.1:$PORT/privacy" rust
 }
@@ -164,7 +167,19 @@ rust_both() {
 }
 clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnings); }
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
-rust_tests() { (cd web-rs && cargo test --locked); }
+# Each game is a crate that nothing else depends on (docs/rust-games.md). In a folder of their own: `machine.sh game`
+# may be building one.
+every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live"; }
+clippy_games() {
+  local -x CARGO_TARGET_DIR="$ROOT/web-rs/target/games"
+  # shellcheck disable=SC2046
+  (cd web-rs && cargo clippy --all-targets --locked $(every_game) -- -D warnings \
+    && cargo clippy --target wasm32-unknown-unknown --locked $(every_game) -- -D warnings)
+}
+# shellcheck disable=SC2046
+game_tests() { (cd web-rs && CARGO_TARGET_DIR="$ROOT/web-rs/target/games" cargo test --locked $(every_game)); }
+# As CI does it: with a type for each element, the pages' tests alone are more than 16 GB.
+rust_tests() { (cd web-rs && RUSTFLAGS='--cfg erase_components' CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -j 2); }
 
 # What Postgres is asked while Node answers one request. Statements it has kept in a cache do not show, so Redis and
 # the workers' memory are emptied first.
@@ -214,11 +229,30 @@ case "${1:-}" in
     step serve-app serve_app
     serve_rust
     ;;
+  game)
+    services
+    curl -sf -o /dev/null "http://127.0.0.1:1$PORT/api/ready" || step serve-app serve_app
+    step bridge pnpm run web-rs:bridge &
+    # A folder for its builds of its own: the pages' build has other flags.
+    step game quick env CARGO_TARGET_DIR="$ROOT/web-rs/target/quick-browser" \
+      node scripts/web-rs/games.mjs --quick --out "$HOME_DIR/client/games" "${@:2}"
+    wait $!
+    [ -x web-rs/target/quick/debug/rmh-web ] || step server rust_server
+    serve_rust
+    echo "http://127.0.0.1:$PORT is up"
+    ;;
+  games-check)
+    (cd web-rs && cargo fmt)
+    step clippy-games clippy_games
+    step game-tests game_tests
+    ;;
   check)
     (cd web-rs && cargo fmt)
     step clippy-client clippy_client
     step clippy-server clippy_server
     step rust-tests rust_tests
+    step clippy-games clippy_games
+    step game-tests game_tests
     ;;
   api)
     services
@@ -234,6 +268,7 @@ case "${1:-}" in
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
+    export PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers"
     if [ "$browser" = firefox ]; then
       xvfb-run -a -s '-screen 0 1800x1100x24' node "testing/e2e/$file" --browser firefox "$@"
     else

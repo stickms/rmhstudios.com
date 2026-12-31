@@ -87,6 +87,15 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/client-error` | `POST` | `app/routes/api/client-error.ts` |
 
+## `/api/cloud-saves`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/cloud-saves` | `GET` | `lib/cloud-saves/api/cloud-saves.server.ts` |
+| `/api/cloud-saves/:id` | `DELETE` | `lib/cloud-saves/api/cloud-saves.$id.server.ts` |
+| `/api/cloud-saves/:id/data` | `GET` `PUT` | `lib/cloud-saves/api/cloud-saves.$id.data.server.ts` |
+| `/api/cloud-saves/:id/versions` | `GET` | `lib/cloud-saves/api/cloud-saves.$id.versions.server.ts` |
+
 ## `/api/coins`
 
 | Route | Methods | Source |
@@ -135,6 +144,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/communities/:slug/handover` | `DELETE` `GET` `POST` | `lib/communities/api/communities.$slug.handover.server.ts` |
 | `/api/communities/:slug/handover/respond` | `POST` | `lib/communities/api/communities.$slug.handover.respond.server.ts` |
 | `/api/communities/:slug/insights` | `GET` | `lib/communities/api/communities.$slug.insights.server.ts` |
+| `/api/communities/:slug/invite-preview` | `GET` | `lib/communities/api/communities.$slug.invite-preview.server.ts` |
 | `/api/communities/:slug/invites` | `GET` `POST` | `lib/communities/api/communities.$slug.invites.server.ts` |
 | `/api/communities/:slug/invites/:id` | `DELETE` | `lib/communities/api/communities.$slug.invites.$id.server.ts` |
 | `/api/communities/:slug/join` | `POST` | `lib/communities/api/communities.$slug.join.server.ts` |
@@ -168,6 +178,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/communities/:slug/settings` | `PATCH` | `lib/communities/api/communities.$slug.settings.server.ts` |
 | `/api/communities/:slug/sisters` | `PUT` | `lib/communities/api/communities.$slug.sisters.server.ts` |
 | `/api/communities/:slug/starboard` | `GET` | `lib/communities/api/communities.$slug.starboard.server.ts` |
+| `/api/communities/:slug/wiki` | `GET` | `lib/communities/api/communities.$slug.wiki.server.ts` |
 
 ## `/api/community-goals`
 

@@ -24,6 +24,10 @@ use crate::{Body, text};
 /// As long as the React root waits for the session (`app/routes/__root.tsx`). Then React draws the page.
 const VIEWER_TIMEOUT: Duration = Duration::from_millis(800);
 
+/// On the answer that stands in for an app that did not give one.
+#[derive(Clone, Copy)]
+pub struct NotUp;
+
 pub struct Upstream {
     client: Client<HttpConnector, Body>,
     authority: Authority,
@@ -72,6 +76,7 @@ impl Upstream {
                 let mut response =
                     text(StatusCode::SERVICE_UNAVAILABLE, "The site is starting. Try again in a moment.");
                 response.headers_mut().insert(header::RETRY_AFTER, http::HeaderValue::from_static("5"));
+                response.extensions_mut().insert(NotUp);
                 response
             }
         }
@@ -82,9 +87,11 @@ impl Upstream {
     /// `GET path` for the reader who sent `reader`: from Rust in this process if it has the endpoint, else from Node.
     /// None if there was no whole answer.
     pub async fn get(&self, path: &str, reader: &HeaderMap) -> Option<Answer> {
-        // What the session and the rate limit read: the cookie, and the address Apache wrote down.
+        // What the session and the rate limit read: the cookie, and the address Apache or Cloudflare wrote down.
         let mut headers = HeaderMap::new();
-        for name in ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto"] {
+        for name in
+            ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto", "cf-connecting-ip", "x-real-ip"]
+        {
             for value in reader.get_all(name) {
                 headers.append(HeaderName::from_static(name), value.clone());
             }

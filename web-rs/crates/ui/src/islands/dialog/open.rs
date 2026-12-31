@@ -34,6 +34,7 @@ struct State {
     listeners: RefCell<Vec<Listener>>,
     dismissed: RefCell<Option<Box<dyn Fn()>>>,
     closed: RefCell<Vec<Box<dyn FnOnce()>>>,
+    guard: RefCell<Option<Rc<dyn Fn() -> bool>>>,
 }
 
 #[derive(Default)]
@@ -113,6 +114,7 @@ impl Dialog {
             listeners: RefCell::default(),
             dismissed: RefCell::new(Some(Box::new(dismissed))),
             closed: RefCell::default(),
+            guard: RefCell::default(),
         }));
         if look.described {
             let _ = dialog.0.content.set_attribute("aria-describedby", &["dialog-", &id_text, "-description"].concat());
@@ -206,6 +208,12 @@ impl Dialog {
         self.0.closed.borrow_mut().push(Box::new(run));
     }
 
+    /// Asked before the reader closes it: `false` holds it open, for a dialog that would lose what was typed. The
+    /// guard may then ask them and [`Dialog::close`] it itself.
+    pub fn guard(&self, may: impl Fn() -> bool + 'static) {
+        *self.0.guard.borrow_mut() = Some(Rc::new(may));
+    }
+
     pub fn is_open(&self) -> bool {
         !self.0.closing.get()
     }
@@ -213,7 +221,8 @@ impl Dialog {
     /// Closes it as the reader would.
     pub fn dismiss(&self) {
         // A send that must not be lost sight of holds the dialog open.
-        if self.is_open() && !self.0.content.has_attribute("data-busy") {
+        let guard = self.0.guard.borrow().clone();
+        if self.is_open() && !self.0.content.has_attribute("data-busy") && guard.is_none_or(|may| may()) {
             self.close();
             let dismissed = self.0.dismissed.borrow_mut().take();
             if let Some(dismissed) = dismissed {
@@ -267,6 +276,7 @@ impl Dialog {
         unlock();
         state.listeners.take();
         state.dismissed.take();
+        state.guard.take();
         if let Some(opener) = &state.opener
             && opener.is_connected()
         {

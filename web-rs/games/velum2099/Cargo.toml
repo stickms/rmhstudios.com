@@ -1,0 +1,27 @@
+[package]
+name = "velum2099"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+# The sums as V8 has them (fdlibm), so that a knife-edge falls the same way in both.
+libm = "0.2"
+maud.workspace = true
+serde.workspace = true
+
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
+[dev-dependencies]
+# Floats read to the last bit: a car against a wall decides by it.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

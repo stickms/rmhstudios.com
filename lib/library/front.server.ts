@@ -6,7 +6,7 @@ import { albumCount } from '@/lib/albums';
 import { listAlbums } from '@/lib/albums.server';
 import { getAllPosts, type Post } from '@/lib/blog';
 import { listCollectionsView } from '@/lib/library/collections.server';
-import { listAllBooks } from '@/lib/library/library.server';
+import { listAllBooks, listAllBooksForAdmin } from '@/lib/library/library.server';
 import { listContinueReading } from '@/lib/library/reader-sync.server';
 import { listPlaylists } from '@/lib/playlists.server';
 import { getGoalProgress } from '@/lib/reading/shelves.server';
@@ -14,15 +14,18 @@ import { getGoalProgress } from '@/lib/reading/shelves.server';
 export async function loadLibraryFront(viewer: { id: string; isAdmin: boolean } | null) {
   const year = new Date().getUTCFullYear();
   const [books, posts, collections, albums, playlists, reading] = await Promise.all([
-    listAllBooks(),
+    // An admin manages the hidden ones too.
+    viewer?.isAdmin ? listAllBooksForAdmin() : listAllBooks(),
     getAllPosts(['title', 'date', 'slug', 'description', 'tags']) as Promise<Partial<Post>[]>,
     listCollectionsView(viewer),
     listAlbums(),
     viewer ? listPlaylists(viewer.id) : null,
     viewer
-      ? Promise.all([listContinueReading(viewer.id), getGoalProgress(viewer.id, year)]).then(
-          ([continued, goal]) => ({ books: continued, goal, year }),
-        )
+      ? Promise.all([listContinueReading(viewer.id), getGoalProgress(viewer.id, year)]).then(([continued, goal]) => ({
+          books: continued,
+          goal,
+          year,
+        }))
       : null,
   ]);
   return {

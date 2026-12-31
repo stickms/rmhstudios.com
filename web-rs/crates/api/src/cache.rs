@@ -299,7 +299,10 @@ impl Cache {
         let mut seen = HashSet::new();
         for key in keys.iter().filter(|key| seen.insert(key.as_str())) {
             match self.found::<Maybe<Arc<T>>>(key) {
-                Some(value) => take(key, &value),
+                Some(value) => {
+                    metrics::cache("l1_hit", key);
+                    take(key, &value);
+                }
                 None => missing.push(key),
             }
         }
@@ -313,6 +316,7 @@ impl Cache {
                     continue;
                 };
                 let (value, bytes): (Maybe<Arc<T>>, usize) = value;
+                metrics::cache("l2_hit", key);
                 take(key, &value);
                 if flight.first {
                     self.put_if_current(key, &flight, Arc::new(value), ttl_of(keep), bytes);
@@ -323,17 +327,22 @@ impl Cache {
         if missing.is_empty() {
             return Ok(found);
         }
+        for key in &missing {
+            metrics::cache("miss", key);
+        }
         let flights: Vec<_> = missing.iter().map(|key| self.begin(key, keep.tags)).collect();
         let mut loaded = load(missing.iter().map(|key| (*key).to_owned()).collect()).await?;
-        for (key, flight) in missing.iter().zip(flights) {
+        let mut sharing = Vec::new();
+        for (key, flight) in missing.iter().zip(&flights) {
             let value = loaded.remove(*key).map_or(Maybe::Absent(Absent { yes: true }), |v| Maybe::Is(Arc::new(v)));
             take(key, &value);
             let ttl = if matches!(value, Maybe::Absent(_)) { ABSENT.min(keep.ttl) } else { keep.ttl };
             let json = js::stringify(&value)?;
-            if flight.first && self.put_if_current(key, &flight, Arc::new(value), |_| ttl, json.len()) && keep.shared {
-                self.share(key, json, ttl);
+            if flight.first && self.put_if_current(key, flight, Arc::new(value), |_| ttl, json.len()) && keep.shared {
+                sharing.push(self.share(key, flight, json, ttl));
             }
         }
+        futures_util::future::join_all(sharing).await;
         Ok(found)
     }
 
@@ -385,6 +394,7 @@ impl Cache {
         if js::At::now().0 as f64 >= found.fresh_until
             && let Some(load) = load
         {
+            metrics::cache("stale", key);
             let (flight, first) = self.flight(&format!("{key}\0again"), keep.tags);
             if first {
                 let (cache, key) = (self.clone(), key.to_owned());
@@ -393,12 +403,10 @@ impl Cache {
                     if let Ok(value) = load().await {
                         let value = Aging { v: Arc::new(value), fresh_until: js::At::now().0 as f64 + fresh };
                         if let Ok(json) = js::stringify(&value)
-                            && !flight.stale.load(Ordering::Acquire)
+                            && cache.put_if_current(&key, &flight, Arc::new(value), |_| whole.ttl, json.len())
+                            && whole.shared
                         {
-                            cache.store(&key).set(&key, Arc::new(value), whole.ttl, json.len());
-                            if whole.shared {
-                                cache.share(&key, json, whole.ttl);
-                            }
+                            cache.share(&key, &flight, json, whole.ttl).await;
                         }
                     }
                     cache.land(&again, &flight);
@@ -441,7 +449,7 @@ impl Cache {
             let ttl = ttl(&value);
             let json = js::stringify(&*value)?;
             if self.put_if_current(key, &flight, value.clone(), |_| ttl, json.len()) && keep.shared {
-                self.share(key, json, ttl);
+                self.share(key, &flight, json, ttl).await;
             }
             Ok(value as Value)
         });
@@ -483,7 +491,9 @@ impl Cache {
         ttl: impl Fn(&T) -> Duration,
         bytes: usize,
     ) -> bool {
-        // Under the store's lock, so that a drop comes wholly before (and marks the flight) or wholly after.
+        // Under both locks, so that a drop of the key or of a tag comes wholly before (and marks the flight) or wholly
+        // after (and finds the key). Always the tags first, then the store.
+        let mut tags = (!flight.tags.is_empty()).then(|| lock(&self.tags));
         let mut store = self.store(key);
         if flight.stale.load(Ordering::Acquire) {
             return false;
@@ -491,24 +501,27 @@ impl Cache {
         if self.keeps() {
             let ttl = ttl(&value);
             store.set(key, value, ttl, bytes);
-            drop(store);
-            let mut tags = lock(&self.tags);
-            for tag in flight.tags {
-                let keys = tags.0.entry((*tag).into()).or_default();
-                keys.insert(key.into());
-                if keys.len() > 2048 {
-                    let kept = lock(&self.main);
-                    keys.retain(|key| kept.kept.contains_key(key));
+            if let Some(tags) = &mut tags {
+                for tag in flight.tags {
+                    let keys = tags.0.entry((*tag).into()).or_default();
+                    keys.insert(key.into());
+                    if keys.len() > 2048 {
+                        let here = key.starts_with(FEED_PAGES);
+                        keys.retain(|key| key.starts_with(FEED_PAGES) != here || store.kept.contains_key(key));
+                    }
                 }
             }
         }
         true
     }
 
-    fn share(self: &Arc<Self>, key: &str, json: Vec<u8>, ttl: Duration) {
-        if let Some(redis) = self.redis.clone() {
-            let key = key.to_owned();
-            tokio::spawn(async move { redis.set(&key, &json, ttl).await });
+    /// Gives a value to the other processes. Before its flight lands: whoever drops the key meanwhile marks the flight,
+    /// and what was written too late is taken away again.
+    async fn share(&self, key: &str, flight: &Flight, json: Vec<u8>, ttl: Duration) {
+        let Some(redis) = &self.redis else { return };
+        redis.set(key, &json, ttl).await;
+        if flight.stale.load(Ordering::Acquire) {
+            redis.delete(key).await;
         }
     }
 

@@ -18,7 +18,7 @@ use sha2::{Digest, Sha256};
 
 use crate::App;
 use crate::client_ip::{client_ip, header};
-use crate::endpoint::{Ctx, Endpoint, Query, RawBody, decode, endpoint, read_body};
+use crate::endpoint::{BODY_PATIENCE, Ctx, Endpoint, Query, RawBody, Unread, decode, endpoint, read_body};
 use crate::entitle::{self, Tier};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY, Json};
@@ -387,19 +387,23 @@ where
             declared.is_finite() && declared > cap as f64,
             ctx.body.get_mut().unwrap_or_else(PoisonError::into_inner).take(),
         ) {
-            (true, _) => Err(true),
-            (false, Some(unread)) => read_body::<RawBody>(unread, cap).await,
+            (true, _) => Err(Unread::TooLong),
+            (false, Some(unread)) => read_body::<RawBody>(unread, cap, BODY_PATIENCE).await,
             (false, None) => Ok(Bytes::new()),
         };
         match read {
             Ok(read) => body = read,
-            Err(true) => {
+            Err(Unread::TooLong) => {
                 record(&app, &key.id, cost, 413);
                 let message = format!("Request body is larger than {cap} bytes.");
                 return Ok(say.error("payload_too_large", &message, Some(413)));
             }
             // An upload that broke off reads as none.
-            Err(false) => {}
+            Err(Unread::TooSlow) => {
+                record(&app, &key.id, cost, 408);
+                return Ok(Reply::error(408, "Request Timeout"));
+            }
+            Err(Unread::Broken) => {}
         }
     }
 

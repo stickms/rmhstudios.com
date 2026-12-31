@@ -27,7 +27,7 @@ export type GarmentKind = 'shirt' | 'pants' | 'towel' | 'sock';
 export const GARMENT_KINDS: readonly GarmentKind[] = ['shirt', 'pants', 'towel', 'sock'];
 
 /** `1` = fabric, `0` = cut away. Written row-major, top row first. */
-interface PatternSource {
+export interface PatternSource {
   cols: number;
   rows: number;
   /** Rest distance between orthogonally adjacent particles, in metres. */
@@ -67,7 +67,7 @@ interface PatternSource {
  *  - **Size relative to the bins.** A garment is roughly three-quarters of a bin
  *    opening. Smaller than that and it reads as confetti at this camera.
  */
-const SOURCES: Record<GarmentKind, PatternSource> = {
+export const SOURCES: Record<GarmentKind, PatternSource> = {
   // T-shirt: collar notch, square shoulders, sleeves that taper to a cuff.
   shirt: {
     cols: 9,

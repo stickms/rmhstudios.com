@@ -11,6 +11,8 @@
   "delete-description": "It collapses to a \"Deleted by\" line for every admin. The member never sees notes.",
   "delete-title": "Delete this note?",
   "deleted-line": "Deleted by {{name}} on {{date}}",
+  "desk-link-report": "Report (optional)",
+  "desk-link-strike": "Strike (optional)",
   "earlier-versions": "Earlier versions",
   "edit": "Edit note",
   "edit-label": "Edit note",

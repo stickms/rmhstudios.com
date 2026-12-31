@@ -59,7 +59,7 @@ export function wornItems(
         style: e.style,
         bodygroups: bodygroupsOf(it, e.style),
         tint: it?.p && e.paint !== undefined ? idx.paint(e.paint)?.rgb : undefined,
-        effect: effectSpecOf(idx, e, slotFor(idx.item(e.item)!, cls) ?? 'misc'),
+        effect: effectSpecOf(idx, e, (it && slotFor(it, cls)) ?? 'misc'),
       },
     ];
   });
