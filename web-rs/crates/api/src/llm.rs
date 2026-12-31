@@ -177,14 +177,18 @@ fn retry_after(answer: &Result<Answer, Fail>) -> Option<Duration> {
     Some(Duration::from_millis(ms as u64))
 }
 
-/// Posts JSON as the client does, telling `seen` of every attempt that was answered.
-async fn post(url: &str, key: &str, body: Vec<u8>, mut seen: impl AsyncFnMut(&Answer)) -> Result<Bytes, Fail> {
+/// Posts JSON as the client does. Every attempt at a chat that was answered is a row of the ledger.
+async fn post(url: &str, key: &str, body: Vec<u8>, counted: Option<(&Db, &Chat<'_>)>) -> Result<Bytes, Fail> {
     let body = Bytes::from(body);
     let mut tried = 0;
     loop {
         let answer = once(url, key, &body).await;
         if let Ok(answer) = &answer {
-            seen(answer).await;
+            if let Some((db, chat)) = counted {
+                let ok = answer.status.is_success();
+                let read: Option<Value> = if ok { serde_json::from_slice(&answer.body).ok() } else { None };
+                meter(db, chat, read.as_ref().and_then(|read| read.get("usage")), ok).await;
+            }
             if answer.status.is_success() {
                 return Ok(answer.body.clone());
             }
@@ -216,12 +220,7 @@ pub async fn chat(db: &Db, chat: Chat<'_>) -> Result<String, Fail> {
         temperature: chat.temperature,
         stream: false,
     })?;
-    let answer = post(&format!("{base}/chat/completions"), &key, body, async |answer| {
-        let ok = answer.status.is_success();
-        let read: Option<Value> = if ok { serde_json::from_slice(&answer.body).ok() } else { None };
-        meter(db, &chat, read.as_ref().and_then(|read| read.get("usage")), ok).await;
-    })
-    .await?;
+    let answer = post(&format!("{base}/chat/completions"), &key, body, Some((db, &chat))).await?;
     let read: Value = serde_json::from_slice(&answer)?;
     let text = read.pointer("/choices/0/message/content").and_then(Value::as_str).unwrap_or_default();
     if js::trim(text).is_empty() {
@@ -242,7 +241,7 @@ pub async fn image(prompt: &str) -> Result<Option<String>, Fail> {
     let base = fake("RMH_FAKE_XAI").unwrap_or_else(|| XAI.to_owned());
     let model = set("XAI_IMAGE_MODEL").unwrap_or_else(|| "grok-imagine-image".to_owned());
     let body = js::stringify(&Asked { model: &model, prompt, n: 1 })?;
-    let answer = post(&format!("{base}/images/generations"), &key, body, async |_| {}).await?;
+    let answer = post(&format!("{base}/images/generations"), &key, body, None).await?;
     let read: Value = serde_json::from_slice(&answer)?;
     Ok(read.pointer("/data/0/url").and_then(Value::as_str).filter(|url| !url.is_empty()).map(str::to_owned))
 }

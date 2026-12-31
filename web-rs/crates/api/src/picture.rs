@@ -231,6 +231,132 @@ pub async fn optimize(data: Bytes, want: Want) -> Result<Picture, Unreadable> {
     tokio::task::spawn_blocking(move || work(&data, want)).await.map_err(unreadable)?
 }
 
+/// The pictures of the first frame, turned upright.
+fn upright(data: &[u8]) -> Result<DynamicImage, Unreadable> {
+    let (width, height) = dimensions(data).ok_or_else(|| Unreadable("no picture".to_owned()))?;
+    if u64::from(width) * u64::from(height) > MOST_PIXELS {
+        return Err(Unreadable("too many pixels".to_owned()));
+    }
+    let mut decoder = reader(data)?.into_decoder().map_err(unreadable)?;
+    let turn = decoder.orientation().ok();
+    let mut image = DynamicImage::from_decoder(decoder).map_err(unreadable)?;
+    if let Some(turn) = turn {
+        image.apply_orientation(turn);
+    }
+    Ok(image)
+}
+
+fn webp(image: &DynamicImage, quality: u8) -> Result<Picture, Unreadable> {
+    let want = Want { width: None, height: None, format: Format::Webp, quality, upright: true, animated: false };
+    let data = write(image, &want)?;
+    Ok(Picture { data: data.into(), content_type: "image/webp", width: image.width(), height: image.height() })
+}
+
+/// A linear value of sRGB.
+fn linear(byte: u8) -> f64 {
+    let v = f64::from(byte) / 255.0;
+    if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+}
+
+/// Where the most of interest is in a picture, after libvips' `attention`: edges, the colour of skin and saturation,
+/// on a copy of 32 by 32, blurred. It is that method and not those pixels.
+fn attention(image: &DynamicImage, side: u32) -> (f64, f64) {
+    const N: usize = 32;
+    let small = image.resize_exact(N as u32, N as u32, FilterType::Triangle).to_rgb8();
+    // X, Y and Z of D65, from 0 to 100.
+    let xyz: Vec<[f64; 3]> = small
+        .pixels()
+        .map(|p| {
+            let [r, g, b] = [linear(p[0]), linear(p[1]), linear(p[2])];
+            [
+                100.0 * (0.4124 * r + 0.3576 * g + 0.1805 * b),
+                100.0 * (0.2126 * r + 0.7152 * g + 0.0722 * b),
+                100.0 * (0.0193 * r + 0.1192 * g + 0.9505 * b),
+            ]
+        })
+        .collect();
+    let at = |x: usize, y: usize| xyz[y * N + x];
+    let mut sum = vec![0.0f64; N * N];
+    for y in 0..N {
+        for x in 0..N {
+            let [cx, cy, cz] = at(x, y);
+            let around = at(x.saturating_sub(1), y)[1]
+                + at((x + 1).min(N - 1), y)[1]
+                + at(x, y.saturating_sub(1))[1]
+                + at(x, (y + 1).min(N - 1))[1];
+            let edge = (5.0 * (4.0 * cy - around)).abs();
+            let mut score = edge;
+            if cy > 5.0 {
+                let length = (cx * cx + cy * cy + cz * cz).sqrt();
+                let off = [cx / length - 0.78, cy / length - 0.57, cz / length - 0.44];
+                let distance = off.iter().map(|d| d * d).sum::<f64>().sqrt();
+                score += (100.0 - 100.0 * distance).max(0.0);
+                // The a of Lab, green to red.
+                let f = |t: f64| if t > 0.008_856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+                score += (500.0 * (f(cx / 95.047) - f(cy / 100.0))).max(0.0);
+            }
+            sum[y * N + x] = score;
+        }
+    }
+    let scale = f64::from(N as u32);
+    let (hscale, vscale) = (scale / f64::from(image.width()), scale / f64::from(image.height()));
+    let sigma = ((f64::from(side) * hscale).hypot(f64::from(side) * vscale) / 10.0).max(1.0);
+    let reach = (sigma * 2.5).ceil() as isize;
+    let blur = |from: &[f64], across: bool| -> Vec<f64> {
+        (0..N * N)
+            .map(|i| {
+                let (x, y) = ((i % N) as isize, (i / N) as isize);
+                (-reach..=reach)
+                    .map(|d| {
+                        let (x, y) = if across { (x + d, y) } else { (x, y + d) };
+                        let (x, y) = (x.clamp(0, N as isize - 1) as usize, y.clamp(0, N as isize - 1) as usize);
+                        from[y * N + x] * (-((d * d) as f64) / (2.0 * sigma * sigma)).exp()
+                    })
+                    .sum()
+            })
+            .collect()
+    };
+    let sum = blur(&blur(&sum, true), false);
+    let best = sum.iter().enumerate().fold((0, f64::MIN), |best, (i, &v)| if v > best.1 { (i, v) } else { best }).0;
+    ((best % N) as f64 / hscale, (best / N) as f64 / vscale)
+}
+
+/// `resize(side, side, { fit: 'cover', position: attention })`, written as WebP.
+pub async fn cover_attention(data: Bytes, side: u32, quality: u8) -> Result<Picture, Unreadable> {
+    tokio::task::spawn_blocking(move || {
+        let image = upright(&data)?;
+        let scale = f64::from(side) / f64::from(image.width().min(image.height()));
+        let to = |length: u32| ((f64::from(length) * scale).round() as u32).max(side);
+        let image = image.resize_exact(to(image.width()), to(image.height()), FilterType::Lanczos3);
+        let (x, y) = attention(&image, side);
+        let corner = |centre: f64, length: u32| {
+            (centre - f64::from(side) / 2.0).clamp(0.0, f64::from(length - side)).round() as u32
+        };
+        webp(&image.crop_imm(corner(x, image.width()), corner(y, image.height()), side, side), quality)
+    })
+    .await
+    .map_err(unreadable)?
+}
+
+/// `renderBannerRendition`: the centred region of 3 by 1, at most 1500 wide, as WebP.
+pub async fn banner(data: Bytes) -> Result<Picture, Unreadable> {
+    tokio::task::spawn_blocking(move || {
+        let image = upright(&data)?;
+        let (width, height) = (image.width(), image.height());
+        let third = (f64::from(width) / 3.0).round() as u32;
+        let (w, h) = if third > height { ((height * 3).min(width), height) } else { (width, third) };
+        if w < 1 || h < 1 {
+            return Err(Unreadable("too small".to_owned()));
+        }
+        let region = image.crop_imm((width - w) / 2, (height - h) / 2, w, h);
+        let to = w.min(1500);
+        let tall = ((f64::from(to) / 3.0).round() as u32).max(1);
+        webp(&region.resize_exact(to, tall, FilterType::Lanczos3), 82)
+    })
+    .await
+    .map_err(unreadable)?
+}
+
 #[cfg(test)]
 mod tests {
     use image::{Frame, RgbaImage};
@@ -241,6 +367,14 @@ mod tests {
         let mut out = Vec::new();
         DynamicImage::new_rgba8(width, height).write_with_encoder(PngEncoder::new(&mut out)).unwrap();
         out.into()
+    }
+
+    #[tokio::test]
+    async fn a_square_and_a_banner_are_cut() {
+        let square = cover_attention(png(900, 600), 512, 82).await.unwrap();
+        assert_eq!((square.width, square.height), (512, 512));
+        let wide = banner(png(3000, 2000)).await.unwrap();
+        assert_eq!((wide.width, wide.height), (1500, 500));
     }
 
     #[tokio::test]

@@ -52,6 +52,15 @@ fn url(cdn: &str, prefix: &str, proxy: &str, name: &str) -> String {
     if cdn.is_empty() { format!("{proxy}{name}") } else { format!("{cdn}/{prefix}{name}") }
 }
 
+/// `bannerSourceKey`: where the picture a banner was cut from is kept, under a name only the server can make.
+pub fn banner_source(secret: &str, rendition: &str) -> String {
+    use hmac::{Hmac, KeyInit, Mac};
+    let mut mac = Hmac::<sha2::Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
+    mac.update(format!("banner-source:{rendition}").as_bytes());
+    let name: String = mac.finalize().into_bytes().iter().map(|byte| format!("{byte:02x}")).collect();
+    format!("user-banner-sources/{name}.webp")
+}
+
 pub fn feed_image_url(cdn: &str, name: &str) -> String {
     url(cdn, FEED_IMAGES, "/api/feed/image/", name)
 }
