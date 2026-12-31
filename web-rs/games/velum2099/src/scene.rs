@@ -233,7 +233,7 @@ fn hsl(h: f64, s: f64, l: f64) -> Vec3 {
 }
 
 const TRAIL: usize = 12;
-const TEXTURES: &str = "/textures/velum2099/";
+pub const TEXTURES: &str = "/textures/velum2099/";
 
 /// A name over another driver's car (`RemotePlayers._setNameplate`).
 struct Plate {
@@ -366,7 +366,7 @@ void main() {
 }";
 
 impl City {
-    /// `density` is the quality's share of the rain; `assets` what goes before a path of `public/`.
+    /// `density` is the quality's share of the rain; `assets` the address of [`TEXTURES`].
     pub fn new(density: f32, assets: &str) -> Self {
         let mut scene = Scene::new();
         let root = scene.add(None, Node::group());
@@ -383,7 +383,7 @@ impl City {
             plane: scene.geometry(shape::plane(1.0, 1.0, 1, 1)),
         };
         let picture = |scene: &mut Scene, name: &str| {
-            scene.texture(Texture::url([assets, TEXTURES, name].concat()).repeat().anisotropy(8.0))
+            scene.texture(Texture::url([assets, name].concat()).repeat().anisotropy(8.0))
         };
         let wall = picture(&mut scene, "buildings/facade_a.png");
         let road = picture(&mut scene, "roads/road_atlas.png");

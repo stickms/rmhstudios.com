@@ -45,7 +45,7 @@ pub fn page(game: &Driftway) -> Html {
     }
     html! {
         div class="relative flex h-dvh w-full flex-col overflow-hidden bg-black" {
-            canvas data-canvas data-key="road" class="absolute inset-0 block h-full w-full touch-none" {}
+            canvas data-canvas data-pointer="canvas" data-key="road" class="absolute inset-0 block h-full w-full touch-none" {}
             (hud::hud(game))
             @if game.stereo() {
                 button type="button" data-key="exit-vr" data-do=(act(&Msg::SelectView(View::Gyro))) class="absolute left-1/2 top-2 z-50 min-h-11 -translate-x-1/2 rounded-full border border-white/25 bg-black/70 px-3 py-1 text-[11px] font-bold tracking-wider text-white/80 backdrop-blur-sm" {

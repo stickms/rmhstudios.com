@@ -5,6 +5,7 @@
 //! message does besides changing the state (a sound, a request, a wait) it leaves in [`Cx`]. In the browser
 //! `browser::run` carries those out and brings the page to the new markup ([`diff`]).
 
+pub mod asset;
 #[cfg(target_arch = "wasm32")]
 pub mod browser;
 pub mod cx;
@@ -14,17 +15,17 @@ pub mod diff;
 pub mod headless;
 pub mod js;
 pub mod json;
-pub mod pictures;
 pub mod sound;
 pub mod tape;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Finger, Hands, Key, Live, Point, Pointer, Sock, Start, Touch, Turned};
+pub use cx::{
+    Answer, Cx, Edit, Effect, Finger, Hands, Key, Live, Piece, Pointer, Pointing, Send, Sock, Start, Touch, Turned,
+};
 pub use maud::{Html, html};
-pub use pictures::{Picture, Pixels};
-pub use words::{T, number, use_t};
+pub use words::{T, date, number, use_t};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -47,20 +48,12 @@ pub trait Game: Sized + 'static {
     fn update(&mut self, msg: Self::Msg, cx: &mut Cx<Self::Msg>);
     fn view(&self) -> Html;
 
+    /// The page is a tool that is worked by the keyboard, as an editor is: a key with Ctrl, Meta or Alt held comes to
+    /// [`Game::key`] too (and stays the browser's if that returns None), the space bar is the game's even where a button
+    /// has the keyboard (Enter still presses it), and a checkbox or radio keeps its keys as a text field does.
+    const KEYBOARD: bool = false;
     /// A key pressed outside a text field.
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
-        None
-    }
-    /// The window has another width. [`Start::width`] has the first.
-    fn resized(&self, _width: f64) -> Option<Self::Msg> {
-        None
-    }
-    /// The reader went back or forward between addresses [`Cx::push`] made.
-    fn moved(&self, _path: &str) -> Option<Self::Msg> {
-        None
-    }
-    /// Something touches the canvas, or the wheel turns over it (which then does not scroll, if a message comes of it).
-    fn pointer(&self, _pointer: &Pointer) -> Option<Self::Msg> {
         None
     }
     /// A key let go, outside a text field: for what is held. Its `repeat` and `dialog` mean what they do in `key`.
@@ -71,6 +64,22 @@ pub trait Game: Sized + 'static {
     /// when.
     fn touch(&self, _touch: &Touch) -> Option<Self::Msg> {
         None
+    }
+    /// The mouse or a finger on `data-pointer`. A message for [`Pointing::Wheel`] also keeps the page from scrolling.
+    fn pointer(&self, _pointer: &Pointer) -> Option<Self::Msg> {
+        None
+    }
+    /// The canvas is another size than before, or new: for a game whose view depends on it.
+    fn resized(&self, _width: f64, _height: f64) -> Option<Self::Msg> {
+        None
+    }
+    /// The window has another width. [`Start::width`] has the first.
+    fn window(&self, _width: f64) -> Option<Self::Msg> {
+        None
+    }
+    /// Work that is not saved yet: the browser then asks before the page is left.
+    fn unsaved(&self) -> bool {
+        false
     }
     /// Whether something moves by itself: [`Game::frame`] is then called before each frame.
     fn moving(&self) -> bool {
@@ -90,11 +99,13 @@ pub trait Game: Sized + 'static {
     fn sharpness(&self) -> f64 {
         2.0
     }
-    /// Whether the view has `canvas data-pixels`, `data-sized`, `data-wheel`, `data-pinch` or `data-hover`
-    /// (`browser/pictures.rs`).
-    const PICTURES: bool = false;
-    /// The picture of `canvas data-pixels="name"`, asked for after each message.
-    fn pixels(&self, _name: &str) -> Option<Pixels<'_>> {
+    /// After the page shows the view: for what only the browser can measure.
+    #[cfg(target_arch = "wasm32")]
+    fn shown(&mut self, _root: &browser::web_sys::Element) {}
+    /// The beat of [`Cx::metronome`]. The view is not drawn after it, so a game that beats also [`Game::moving`]s.
+    fn beat(&mut self, _cx: &mut Cx<Self::Msg>) {}
+    /// The reader went back or forward between the game's own pages ([`Cx::push`]).
+    fn address(&self, _path: &str, _query: &str) -> Option<Self::Msg> {
         None
     }
     /// The reader looks away: another tab, another app, a locked phone.

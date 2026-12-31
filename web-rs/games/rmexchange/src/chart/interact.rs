@@ -1,7 +1,7 @@
 //! What the hands do on the chart (`ui/chart/drawing-controller.ts`, and what lightweight-charts did of panning and
 //! zooming): a press on a drawing takes hold of it, else the chart is dragged; a drawing tool places anchors by tap.
 
-use kit::{Point, Pointer};
+use kit::{Pointer, Pointing};
 
 use super::{Chart, Scene, Tool};
 use crate::engine::drawings::{Anchor, Drawing, Kind, Pt, hit_test, snap};
@@ -45,12 +45,12 @@ impl Hands {
 impl Chart {
     /// Whether a pointer's news changes anything, so that the page is not drawn again for nothing.
     pub fn cares(&self, p: &Pointer) -> bool {
-        match p.kind {
-            Point::Down => p.button <= 0,
-            Point::Wheel => true,
-            Point::Move => p.mouse || self.hands.holding(),
-            Point::Up | Point::Cancel => self.hands.holding(),
-            Point::Leave => self.hover.is_some(),
+        match p.what {
+            Pointing::Down => p.button <= 0,
+            Pointing::Wheel => true,
+            Pointing::Move => p.mouse || self.hands.holding(),
+            Pointing::Up | Pointing::Cancel => self.hands.holding(),
+            Pointing::Leave => self.hover.is_some(),
         }
     }
 
@@ -81,8 +81,8 @@ impl Chart {
         let drawing = !scene.tick;
         let candles: &[Candle] = if scene.tick { &[] } else { &store.candles };
         let here = Pt { x: p.x, y: p.y };
-        match p.kind {
-            Point::Wheel => {
+        match p.what {
+            Pointing::Wheel => {
                 if p.dx.abs() > p.dy.abs() {
                     self.offset += p.dx / self.bar_w;
                 } else {
@@ -94,7 +94,7 @@ impl Chart {
                 }
                 self.clamp_view(&scene);
             }
-            Point::Down => {
+            Pointing::Down => {
                 if let Some((first, x, y, _)) = self.hands.down
                     && first != p.id
                     && p.touch
@@ -135,7 +135,7 @@ impl Chart {
                     });
                 }
             }
-            Point::Move => {
+            Pointing::Move => {
                 if let Some((a, b, at_a, at_b)) = self.hands.pinch {
                     let (new_a, new_b) = if p.id == a {
                         (here, at_b)
@@ -194,7 +194,7 @@ impl Chart {
                     }
                 }
             }
-            Point::Up => {
+            Pointing::Up => {
                 if let Some((a, b, ..)) = self.hands.pinch
                     && (p.id == a || p.id == b)
                 {
@@ -221,11 +221,11 @@ impl Chart {
                 }
                 return self.place(&scene, candles, p.x, p.y, new_id);
             }
-            Point::Cancel => {
+            Pointing::Cancel => {
                 self.drop_grab();
                 self.hands = Hands::default();
             }
-            Point::Leave => {
+            Pointing::Leave => {
                 if !self.hands.holding() {
                     self.hover = None;
                     if let Some(pending) = &mut self.pending {

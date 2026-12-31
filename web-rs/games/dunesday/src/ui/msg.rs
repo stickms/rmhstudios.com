@@ -9,7 +9,7 @@ use crate::engine::state::Preset;
 
 /// What `data-drag` puts where the markup says `"$drag"` (`kit`, `browser/drag.rs`).
 #[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
+#[serde(from = "Heard")]
 pub struct Drag {
     /// `down`, `move` or `up`.
     pub phase: String,
@@ -20,6 +20,30 @@ pub struct Drag {
     pub touch: bool,
     pub ctrl: bool,
     pub shift: bool,
+}
+
+/// What the kit's `data-drag` says. The rest is the desktop's to find out, as the message is read.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Heard {
+    phase: String,
+    at: Vec<f64>,
+    over: Option<String>,
+    touch: bool,
+    ctrl: bool,
+    shift: bool,
+}
+
+impl From<Heard> for Drag {
+    fn from(heard: Heard) -> Self {
+        let (touch, ctrl, shift) = super::events::flags();
+        let over = heard.over.or_else(|| match *heard.at {
+            [x, y, ..] => super::events::drop_under(x, y),
+            _ => None,
+        });
+        let (touch, ctrl, shift) = (heard.touch || touch, heard.ctrl || ctrl, heard.shift || shift);
+        Self { phase: heard.phase, at: heard.at, over, touch, ctrl, shift }
+    }
 }
 
 impl Drag {

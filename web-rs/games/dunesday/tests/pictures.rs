@@ -8,8 +8,9 @@ use dunesday::engine::os::{Params, params};
 use dunesday::engine::vfs::{self, PICTURES, RECYCLE};
 use dunesday::ui::Dunesday;
 use dunesday::ui::msg::Msg;
+use dunesday::ui::pictures::{self, Picture};
 use kit::headless::Stage;
-use kit::{Game, Key, Picture, Start};
+use kit::{Game, Key, Start};
 
 fn logged_on() -> Stage<Dunesday> {
     let mut stage: Stage<Dunesday> = Stage::new(Start::with(None, &[("session:dunesday:session", "in")]));
@@ -135,7 +136,7 @@ fn paint_saves_to_pictures_asks_first_and_opens_again() {
     paint(&mut stage, id, Paint::Chosen(cat));
     // A 2 by 1 picture: red, and nothing.
     let rgba = vec![255, 0, 0, 255, 0, 0, 0, 0];
-    stage.seen(Some(Picture { natural: (2, 1), width: 2, height: 1, rgba }));
+    stage.send(pictures::seen(Some(Picture { natural: (2, 1), width: 2, height: 1, rgba })));
     assert_eq!((pixel(&stage, id, 0, 0), pixel(&stage, id, 1, 0)), ([255, 0, 0], WHITE));
     assert_eq!(title(&stage, id), "cat.png - Paint");
 }
@@ -169,7 +170,7 @@ fn photos_fits_zooms_pans_steps_and_deletes() {
     let all: Vec<String> = inside.iter().filter(|n| !n.is_folder()).map(|n| n.id.clone()).collect();
     assert!(all.len() > 1, "the seeded Pictures has several");
     let id = open(&mut stage, AppId::Photos, params(&[("file", &all[0])]));
-    stage.seen(Some(Picture { natural: (1000, 500), ..Picture::default() }));
+    stage.send(pictures::seen(Some(Picture { natural: (1000, 500), ..Picture::default() })));
     photos(&mut stage, id, Photos::Sized(Size([524.0, 524.0])));
     assert!(stage.html.contains("scale(0.5)") && stage.html.contains("50%"));
     photos(&mut stage, id, Photos::Wheel("-100".into()));
@@ -190,7 +191,7 @@ fn photos_fits_zooms_pans_steps_and_deletes() {
 
     photos(&mut stage, id, Photos::Next);
     assert!(stage.html.contains("is-loading") && title(&stage, id).contains("Windows Photo Viewer"));
-    stage.seen(None);
+    stage.send(pictures::seen(None));
     assert!(stage.html.contains("ds-photos-missing"));
 
     photos(&mut stage, id, Photos::Previous);
@@ -199,7 +200,7 @@ fn photos_fits_zooms_pans_steps_and_deletes() {
     let before = title(&stage, id);
     stage.wait(3100.0);
     assert_ne!(title(&stage, id), before);
-    let key = |key: &str| Key { key: key.into(), code: key.into(), repeat: false, dialog: true };
+    let key = |key: &str| Key { key: key.into(), code: key.into(), repeat: false, dialog: true, ..Key::default() };
     let escape = stage.game.key(&key("Escape")).unwrap();
     stage.send(escape);
     assert!(!stage.html.contains("ds-photos-showimg"));

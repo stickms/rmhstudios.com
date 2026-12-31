@@ -9,7 +9,7 @@ mod live;
 mod map;
 mod view;
 
-use kit::{Cx, Game, Html, Key, Live, Point, Pointer, Start, html, use_t};
+use kit::{Cx, Game, Html, Key, Live, Pointer, Pointing, Start, html, use_t};
 use serde::{Deserialize, Serialize};
 
 use crate::engine::data::Collector;
@@ -75,6 +75,8 @@ pub enum Msg {
     LeaveLobbyScreen,
     CopyCode,
     CopyLink,
+    /// What the clipboard took, or nothing.
+    Copied(String),
     Said,
     #[serde(skip)]
     Heard(Option<Live>),
@@ -133,7 +135,7 @@ struct Room {
     seat: Option<String>,
     started: bool,
     slot: i32,
-    copied: &'static str,
+    copied: String,
 }
 
 #[derive(Default)]
@@ -685,8 +687,8 @@ impl Velum {
     /// A finger on the canvas: the stick on the left, the buttons where they are drawn on the right.
     fn finger(&mut self, p: Pointer) {
         let f = &mut self.fingers;
-        match p.kind {
-            Point::Down => {
+        match p.what {
+            Pointing::Down => {
                 if !p.touch {
                     return;
                 }
@@ -706,7 +708,7 @@ impl Velum {
                     f.stick = Some(Stick { id: p.id, from: (p.x, p.y), knob: (0.0, 0.0) });
                 }
             }
-            Point::Move => {
+            Pointing::Move => {
                 if let Some(Stick { id, from, knob }) = &mut f.stick
                     && *id == p.id
                 {
@@ -719,7 +721,7 @@ impl Velum {
                     *knob = (dx, dy);
                 }
             }
-            Point::Up | Point::Cancel => {
+            Pointing::Up | Pointing::Cancel => {
                 for held in [&mut f.gas, &mut f.drift, &mut f.fire] {
                     if *held == Some(p.id) {
                         *held = None;
@@ -729,7 +731,7 @@ impl Velum {
                     f.stick = None;
                 }
             }
-            Point::Leave | Point::Wheel => {}
+            Pointing::Leave | Pointing::Wheel => {}
         }
     }
 
@@ -903,7 +905,7 @@ impl Game for Velum {
             signed_in: start.user.is_some(),
             data: Collector::default(),
             notice: "",
-            assets: start.asset(""),
+            assets: start.asset(crate::scene::TEXTURES),
             #[cfg(target_arch = "wasm32")]
             painter: None,
             #[cfg(target_arch = "wasm32")]
@@ -1001,14 +1003,15 @@ impl Game for Velum {
             }
             Msg::CopyCode => {
                 if let Some(room) = &self.room.seat {
-                    cx.copy(room);
-                    self.room.copied = "code";
+                    cx.copy(room, |done| Msg::Copied(if done { "code" } else { "" }.into()));
                 }
             }
+            Msg::Copied(what) => self.room.copied = what,
             Msg::CopyLink => {
                 if let Some(room) = &self.room.seat {
-                    cx.copy(&[&view::origin(), "/velum2099?lobby=", room].concat());
-                    self.room.copied = "link";
+                    cx.copy(&[&view::origin(), "/velum2099?lobby=", room].concat(), |done| {
+                        Msg::Copied(if done { "link" } else { "" }.into())
+                    });
                 }
             }
             Msg::Said => {
@@ -1140,7 +1143,7 @@ impl Game for Velum {
         }
     }
 
-    fn resized(&self, width: f64) -> Option<Msg> {
+    fn window(&self, width: f64) -> Option<Msg> {
         Some(Msg::Width(width))
     }
 
@@ -1165,7 +1168,7 @@ impl Game for Velum {
     }
 
     fn pointer(&self, p: &Pointer) -> Option<Msg> {
-        (self.screen == Screen::Drive && p.touch).then_some(Msg::Stick(*p))
+        (self.screen == Screen::Drive && p.touch).then_some(Msg::Stick(p.clone()))
     }
 
     fn moving(&self) -> bool {

@@ -190,11 +190,14 @@ fn a_visitor_sees_the_markets_and_every_page() {
     stage.answer(&path("/account"), 401, json!({ "error": { "code": "unauthorized" } }));
     assert!(stage.html.contains("No positions yet"));
     assert!(stage.asked.iter().any(|a| a.path == path("/markets/PEAR/trades?limit=1000")));
+    let mut moves = 0;
     for page in Page::ALL {
+        stage.address = None;
         stage.send(Msg::Nav(page));
+        moves += usize::from(stage.address.is_some());
         assert!(stage.html.contains("aria-current=\"page\""));
     }
-    assert_eq!(stage.pushed.len(), 4, "the screen it began on is no move");
+    assert_eq!(moves, 4, "the screen it began on is no move");
 }
 
 /// Presses anything the screen offers, in any order.

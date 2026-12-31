@@ -134,7 +134,7 @@ impl Driftway {
             Msg::Close => self.sheet = None,
             Msg::Copy => {
                 if let Some((_, url)) = self.sheet.as_ref().and_then(|s| s.made.as_ref()) {
-                    cx.copy_then(url, |done| Game::Moment(Msg::Copied(done)));
+                    cx.copy(url, |done| Game::Moment(Msg::Copied(done)));
                 }
             }
             Msg::Copied(done) => {

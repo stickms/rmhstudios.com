@@ -110,7 +110,7 @@ fn every_model_is_shown() {
 
 #[test]
 fn a_crew_on_the_hub() {
-    let mut stage = loaded(Start::default().on_hub());
+    let mut stage = loaded(Start::default().hubbed());
     stage.press(&Msg::Crew { hidden: true });
     assert_eq!(stage.joined.as_deref(), Some("/socket/"));
     stage.hear(Live::Connected { again: false });
@@ -143,7 +143,7 @@ fn a_crew_on_the_hub() {
 
 #[test]
 fn a_crew_that_is_not_there() {
-    let mut stage = loaded(Start::default().on_hub());
+    let mut stage = loaded(Start::default().hubbed());
     stage.press(&Msg::Crew { hidden: false });
     stage.hear(Live::Connected { again: false });
     stage.hear(Live::Event("ks:join".into(), r#"{"ok":false,"why":"full"}"#.into()));
@@ -158,7 +158,7 @@ fn a_crew_that_is_not_there() {
 
 #[test]
 fn a_crew_whose_world_is_gone() {
-    let mut stage = loaded(Start::default().on_hub());
+    let mut stage = loaded(Start::default().hubbed());
     let mut world = World::new(5);
     world.join("me", "Ada");
     stage.press(&Msg::Crew { hidden: false });

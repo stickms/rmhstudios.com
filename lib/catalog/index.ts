@@ -99,6 +99,7 @@ import voidBreaker from '@features/void-breaker/catalog';
 import dailyPuzzles from './games/daily-puzzles';
 import halfLife2 from './games/half-life-2';
 import houseAlwaysWins from '@features/house-always-wins/catalog';
+import industrialMessiah from './games/industrial-messiah';
 import kowloonKnockout from '@features/kowloon-knockout/catalog';
 import neonDriftway from '@features/neon-driftway/catalog';
 import portal from './games/portal';
@@ -142,6 +143,7 @@ const GAME_MODULES: readonly GameInfo[] = [
   gabrielsHorn,
   halfLife2,
   houseAlwaysWins,
+  industrialMessiah,
   kowloonKnockout,
   laundrySort,
   neonDriftway,

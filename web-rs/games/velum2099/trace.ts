@@ -176,8 +176,13 @@ export const trace: Trace = function* (seed) {
   store = new Map();
 
   // Every third drive is free; the others go through the missions, some with a save far along.
-  const id = seed % 3 === 0 ? null : STORY_MISSIONS[(seed - 1 - Math.floor(seed / 3)) % STORY_MISSIONS.length]!.id;
-  const save = new StorySave();
+  const id =
+    seed % 3 === 0
+      ? null
+      : STORY_MISSIONS[
+          (seed - 1 - Math.floor(seed / 3)) % STORY_MISSIONS.length
+        ]!.id;
+  const save = new StorySave() as InstanceType<typeof StorySave> & { data: Loose };
   save.startNew(STORY_MISSIONS[0]!.id);
   if (seed % 2) {
     Object.assign(save.data, {

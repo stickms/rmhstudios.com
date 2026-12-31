@@ -6,22 +6,27 @@
  *   play.json                    each game's page
  *   words/<language>/<ns>.json   read when somebody asks for a game in that language
  *   files/<name>-<hash>.<ext>    what the sheets name: the faces
+ *   files/<name>-<hash>.js(.br)  a game's own scripts (`chunk` and `shim` in its page.json)
  */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { brotliCompressSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { games } from '@/lib/catalog';
 import type { FeatureManifest } from '@/lib/core/feature';
 import { matchCatalogRoute } from '@/lib/games/route-match';
 import { LOCALES } from '@/lib/i18n/config';
 import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
+import { sharedResultHead } from '@/lib/rmhmusic/social/share-head';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
-import { definePage } from '@/lib/route/define-page';
-import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { breadcrumbSchema, jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { buildCanonical, buildMeta, noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
+import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { sharedDefine } from '../../vite.shared';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -34,39 +39,99 @@ interface PageFile {
   /** The page's colours until its sheet draws, and the loading frame's. */
   ground: string;
   ink: string;
-  /** The faces the first screen is set in, by file name: asked for with the page. */
+  /** The faces the first screen is set in, by file name: asked for with the page. One of `public/` by its address. */
   fonts?: string[];
-  /** An app's other addresses, which its one page script answers too, each with its React route's head. */
-  pages?: {
+  /** For an app that is not under `features/` yet, or one of several pages of a feature: what its `feature.ts` would say. */
+  app?: { path: string; namespaces: string[]; /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string };
+  /** Catalogs the page reads besides the feature's own. */
+  namespaces?: string[];
+  /** The catalog entry whose head the layout route gives the page, when that is not the crate's own id. */
+  listed?: string;
+  /** The page's own head, for one the catalog does not list. */
+  head?: Head;
+  /** Only members are drawn it; anybody else gets React's, which sends them to sign in. */
+  members?: boolean;
+  /** Except at an address that carries a share link under this name (`/studio?share=`). */
+  unless?: string;
+  /** React draws the page when its address has this `name=value` (a tab that has not moved). */
+  reactQuery?: string;
+  /** A hub of the game's own: the variable its React client reads (`VITE_RMHTUBE_SOCKET_URL`). Unset, it is the origin. */
+  hub?: string;
+  /**
+   * A script of the game's for libraries it has in JavaScript (`js/<name>.ts`), loaded when a screen first asks. The page
+   * says where it is: a `meta name="play-chunk"`.
+   */
+  chunk?: string;
+  /** The same, but it runs before the game (the players of others, which the game drives through it). */
+  shim?: string;
+  /** Every address below stands inside the listed route, whose head it adds to (a layout route in React). */
+  layout?: boolean;
+  /** The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. */
+  pages?: (Head & {
     path: string;
+    /** It stands outside the listed route's `layout`. */
+    alone?: boolean;
+    /** Left to React, though a `$` address after it would take it. */
+    react?: boolean;
+    /** Whether this address alone is for members, when it differs from the game's. */
+    members?: boolean;
+    /** The public page of an RMH Music result, headed by its link. */
+    share?: boolean;
+    /** It is on the site's hub, though the game has its own. */
+    siteHub?: boolean;
+    /** Why it is React's for now. `WEB_RS_WAITING=1` draws it, to work on it. */
+    waits?: string;
+  })[];
+}
+
+/** What an address says in the head. Without any it has the catalog's. */
+interface Head {
+  /** The title of a page kept out of the index, as its React route says it in `noindexHead`. */
+  noindex?: string;
+  description?: string;
+  /** What the route gives `buildMeta`. `robots` is for one that has a share picture and stays out of the index. */
+  head?: {
     title: string;
     description: string;
-    noIndex?: boolean;
-  }[];
-  /**
-   * Sounds and music the game fetches by name, as `public/` has them. The head says where each one is (the CDN, where
-   * the site has one): a `meta name="play-media"` the game reads.
-   */
-  media?: string[];
-  /** The folder of `public/` its sounds or pictures are in, which a CDN may serve (`lib/storage/asset.ts`). */
-  assets?: string;
+    imageAlt?: string;
+    path?: string;
+    robots?: string;
+    viewport?: string;
+    canonical?: boolean;
+  };
+  /** Only these, for a page the catalog does not list and nobody should find. */
+  bare?: { title: string; robots: string };
+  /** The pages above it. */
+  crumbs?: { name: string; path: string }[];
 }
 
-/** `lib/storage/asset.ts` with what Vite would have compiled into it (`vite.shared.ts`). */
-async function addresses(): Promise<(path: string) => string> {
-  Object.assign(globalThis, {
-    __CDN_BASE__: process.env.VITE_CDN_BASE_URL ?? '',
-    __STATIC_ASSET_VERSIONS__: JSON.parse(process.env.STATIC_ASSET_VERSIONS || '{}') as Record<string, string>,
-  });
-  return (await import('@/lib/storage/asset')).asset;
+/** The head of one address, where it is not the catalog's. */
+function pageHead({ noindex, description, head, bare, crumbs }: Head, path: string): HeadInput | null {
+  if (bare) return { meta: [{ title: bare.title }, { name: 'robots', content: bare.robots }] };
+  if (noindex) return noindexHead(noindex, description);
+  if (!head) return null;
+  const { robots, viewport, canonical = !robots, ...said } = head;
+  return {
+    meta: [
+      ...buildMeta({ path, ...said }),
+      ...(robots ? [{ name: 'robots', content: robots }] : []),
+      ...(viewport ? [{ name: 'viewport', content: viewport }] : []),
+    ],
+    links: canonical ? [buildCanonical(path)] : [],
+    scripts: crumbs ? [jsonLdScript([breadcrumbSchema(crumbs)])] : [],
+  };
 }
 
-/** What goes before a path of `public/<dir>/`: nothing without a CDN, as `asset()` has it. */
-function cdn(dir: string): string {
+/**
+ * Where this build's heavy files are served from, as React's `asset()` has it (`lib/storage/asset.ts`): the CDN's origin
+ * and each folder's hash, from the constants the Vite build defines. None without a CDN, where a path stays itself.
+ * A game reads it with `Start::asset` (web-rs/games/kit/src/asset.rs).
+ */
+export function assetSource(): { base: string; versions: Record<string, string> } | null {
+  if (!process.env.VITE_CDN_BASE_URL) return null;
   const define = sharedDefine();
   const base = (JSON.parse(define.__CDN_BASE__!) as string).replace(/\/+$/, '');
-  const version = (JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string>)[dir];
-  return base && version ? `${base}/static/${version}` : base;
+  return base ? { base, versions: JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string> } : null;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -78,15 +143,8 @@ async function tailwind(file: string): Promise<string> {
   const { compile } = (await import(pathToFileURL(from.resolve('@tailwindcss/node')).href)) as {
     compile: (
       css: string,
-      options: {
-        base: string;
-        shouldRewriteUrls: boolean;
-        onDependency: () => void;
-      },
-    ) => Promise<{
-      sources: unknown[];
-      build: (candidates: string[]) => string;
-    }>;
+      options: { base: string; shouldRewriteUrls: boolean; onDependency: () => void },
+    ) => Promise<{ sources: unknown[]; build: (candidates: string[]) => string }>;
   };
   const { Scanner } = from('@tailwindcss/oxide') as {
     Scanner: new (options: { sources: unknown[] }) => { scan: () => string[] };
@@ -97,14 +155,18 @@ async function tailwind(file: string): Promise<string> {
     shouldRewriteUrls: true,
     onDependency: () => {},
   });
-  return compiler.build(new Scanner({ sources: compiler.sources }).scan());
+  // `app/globals.css` keeps the site's own sheets out of the games' folder, and a game that imports it is in there.
+  const sources = (compiler.sources as { pattern: string; negated: boolean }[]).filter(
+    (source) => !(source.negated && source.pattern.endsWith('web-rs/games')),
+  );
+  return compiler.build(new Scanner({ sources }).scan());
 }
 
 /** The game's sheet after the kit's, small, with the files it names beside it. */
 export async function sheet(id: string, files: Map<string, Buffer>): Promise<string> {
   const own = join(GAMES, id, 'game.css');
   const text = readFileSync(own, 'utf8');
-  const css = /@import ['"]tailwindcss/.test(text) ? await tailwind(own) : text;
+  const css = /@import ['"](?:tailwindcss|[./]*app\/globals\.css)/.test(text) ? await tailwind(own) : text;
   const built = await build({
     stdin: {
       // In a layer: a game's own rules, and Tailwind's utilities, go before the kit's whatever their selectors.
@@ -120,21 +182,13 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     legalComments: 'none',
     assetNames: '[name]-[hash]',
     publicPath: FILES,
-    external: ['/images/*'],
-    loader: {
-      '.woff2': 'file',
-      '.webp': 'file',
-      '.svg': 'file',
-      '.png': 'file',
-    },
+    external: ['/images/*', '/textures/*', '/fonts/*', '/tf2-hud/*'],
+    loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
     plugins: [
       {
         name: 'game',
         setup(to) {
-          to.onResolve({ filter: /^game$/ }, () => ({
-            path: own,
-            namespace: 'game',
-          }));
+          to.onResolve({ filter: /^game$/ }, () => ({ path: own, namespace: 'game' }));
           to.onLoad({ filter: /.*/, namespace: 'game' }, () => ({
             contents: css,
             loader: 'css',
@@ -152,37 +206,162 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
-async function page(id: string, files: Map<string, Buffer>) {
-  const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
-  const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
-    default: FeatureManifest;
+/**
+ * A file of a package that the Vite build has already put under `/assets/` for React's screens (pdf.js's worker, ONNX
+ * Runtime's WebAssembly): the same bytes are asked for from there, not kept a second time.
+ */
+function emitted(assets: string, source: string): string {
+  const extension = extname(source);
+  const stem = `${basename(source, extension)}-`;
+  const bytes = readFileSync(source);
+  const found = readdirSync(assets).find(
+    (file) => file.startsWith(stem) && file.endsWith(extension) && readFileSync(join(assets, file)).equals(bytes),
+  );
+  if (!found) throw new Error(`the Vite build has no copy of ${source}`);
+  return `/assets/${found}`;
+}
+
+/**
+ * The game's `chunk` or `shim`, split where it imports on demand, into `files`, each part with its Brotli form. The imports mean
+ * what they mean in the Vite build (vite.config.ts): `?url` is where a file is, and Basic Pitch runs on the parts of
+ * TensorFlow.js that `lib/rmhmusic/audio/tfjs.ts` names. Returns the address of its first file.
+ */
+export async function script(id: string, entry: string, assets: string, files: Map<string, Buffer>): Promise<string> {
+  // The elements `react-player` plays others' videos with are its own dependencies.
+  const players = dirname(realpathSync(join(ROOT, 'node_modules/react-player')));
+  const built = await build({
+    absWorkingDir: ROOT,
+    entryPoints: [join(GAMES, id, entry)],
+    tsconfig: join(ROOT, 'tsconfig.json'),
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    platform: 'browser',
+    nodePaths: [players],
+    target: 'es2022',
+    minify: true,
+    write: false,
+    metafile: true,
+    outdir: join(ROOT, 'chunk'),
+    entryNames: `${id}-[name]-[hash]`,
+    chunkNames: `${id}-part-[hash]`,
+    logLevel: 'error',
+    legalComments: 'none',
+    // Zod compiles by `new Function` unless told not to, which the page's policy refuses (app/client.tsx says the same).
+    // On every file: one that has Zod may be run before the first file's own code.
+    banner: { js: 'globalThis.__zod_globalConfig={jitless:true};' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      'import.meta.env.DEV': 'false',
+      'import.meta.env.PROD': 'true',
+      'import.meta.env.SSR': 'false',
+    },
+    alias: { '@tensorflow/tfjs': join(ROOT, 'lib/rmhmusic/audio/tfjs.ts') },
+    plugins: [
+      {
+        name: 'built-files',
+        setup(to) {
+          to.onResolve({ filter: /\?url$/ }, async ({ path, resolveDir, kind }) => {
+            const found = await to.resolve(path.slice(0, -'?url'.length), { resolveDir, kind });
+            return { path: found.path, namespace: 'url' };
+          });
+          to.onLoad({ filter: /.*/, namespace: 'url' }, ({ path }) => ({
+            contents: `export default ${JSON.stringify(emitted(assets, path))};`,
+          }));
+          to.onLoad({ filter: /onnxruntime-web[\\/]dist[\\/].*\.mjs$/ }, ({ path }) => ({
+            contents: readFileSync(path, 'utf8').replace(
+              /new URL\("([\w.-]+\.wasm)",\s*import\.meta\.url\)/g,
+              (_, name: string) => `new URL("${emitted(assets, join(dirname(path), name))}",import.meta.url)`,
+            ),
+          }));
+        },
+      },
+    ],
+  });
+  for (const file of built.outputFiles) {
+    const bytes = Buffer.from(file.contents);
+    files.set(basename(file.path), bytes);
+    files.set(`${basename(file.path)}.br`, brotliCompressSync(bytes));
+  }
+  const first = Object.entries(built.metafile.outputs).find(([, out]) => out.entryPoint?.endsWith(entry));
+  if (!first) throw new Error(`${id}: ${entry} made no script`);
+  return FILES + basename(first[0]);
+}
+
+/**
+ * A page at a shared link (`share` in page.json) has a head for each link. `head` is that of a link that is gone; `live`
+ * is that of one that shows, with stand-ins that `rmh-web` fills from what `ask` answers (crates/server/src/share.rs).
+ */
+function shared(root: HeadInput) {
+  const lines = { title: '__TITLE__', lead: '__LEAD__', subtitle: '__REST__', stars: '' };
+  const live = sharedResultHead('__TOKEN__', {
+    state: 'live',
+    mine: false,
+    payload: { v: 1, kind: 'song', songId: '', mode: 'wait', version: 'piano', score: 0, stars: 0 },
+    lines,
+    name: '__NAME__',
+    image: null,
+    today: false,
+  });
+  return {
+    head: renderHead([root, { meta: sharedResultHead('', null) }]),
+    share: { ask: '/api/rmhmusic/r/$token', live: renderHead([root, { meta: live }]) },
   };
+}
+
+async function page(id: string, files: Map<string, Buffer>, built: string) {
+  const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
+  const feature = own.app
+    ? { basePath: own.app.path, namespaces: own.app.namespaces, kind: 'app' as const }
+    : (
+        (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as { default: FeatureManifest }
+      ).default;
   const root: HeadInput = {
     meta: ROOT_META,
     links: [...ROOT_LINKS],
     scripts: [...prepaintHeadScripts({}), jsonLdScript([organizationSchema(), websiteSchema()])],
   };
+  const pages = (own.pages ?? []).filter((page) => !page.waits || process.env.WEB_RS_WAITING === '1');
+  // All of it is React's for now.
+  if (own.pages && !pages.length) return null;
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
-  const asset = await addresses();
-  const media = (own.media ?? [])
-    .map((path) => `<meta name="play-media" data-path="${path}" content="${asset(path).replaceAll('"', '&quot;')}">`)
-    .join('');
+  const assets = own.chunk
+    ? `<meta name="play-chunk" content="${await script(id, own.chunk, built, files)}">`
+    : '';
+  const entry = own.listed ?? id;
+  const main =
+    pageHead(own, feature.basePath) ??
+    (games.some((game) => game.id === entry) ? gameRouteHead(entry) : appRouteHead(entry));
+  const headOf = (page: Head & { path: string; alone?: boolean }) => {
+    const said = pageHead(page, page.path);
+    return renderHead(said ? [root, ...(own.layout && !page.alone ? [main] : []), said] : [root, main]) + assets;
+  };
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]) + media,
-    pages: (own.pages ?? []).map((sub) => ({
-      path: sub.path,
-      head: renderHead([root, definePage(sub)({ params: {} })]),
+    head: renderHead([root, main]) + assets,
+    members: own.members ?? false,
+    unless: own.unless,
+    react_query: own.reactQuery,
+    hub: own.hub ? { url: process.env[own.hub] ?? '', protocol: PROTOCOL_VERSION } : undefined,
+    before: own.shim ? [await script(id, own.shim, built, files)] : [],
+    pages: pages.map((page) => ({
+      path: page.path,
+      react: page.react,
+      members: page.members,
+      site_hub: page.siteHub,
+      title: matchCatalogRoute(page.path),
+      ...(page.share ? shared(root) : { head: headOf(page) }),
     })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
-    namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
-    assets: own.assets ? cdn(own.assets) : '',
+    namespaces: [...new Set([...feature.namespaces, ...(own.namespaces ?? []), 'shared', 'games-hub'])],
+    assets: assetSource(),
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {
+      if (name.startsWith('/')) return name;
       const file = [...files.keys()].find((built) => built.startsWith(`${name}-`));
       if (!file) throw new Error(`${id}: its sheet has no face called ${name}`);
       return FILES + file;
@@ -199,7 +378,12 @@ export async function writePlay(server: string): Promise<number> {
   mkdirSync(join(out, 'files'), { recursive: true });
   const files = new Map<string, Buffer>();
   const games = [];
-  for (const id of playGames()) games.push(await page(id, files));
+  // Vite's own files, beside the server it built.
+  const built = join(server, '../public/assets');
+  for (const id of playGames()) {
+    const made = await page(id, files, built);
+    if (made) games.push(made);
+  }
   for (const [name, bytes] of files) writeFileSync(join(out, 'files', name), bytes);
   for (const locale of LOCALES) {
     if (locale === 'en') continue;

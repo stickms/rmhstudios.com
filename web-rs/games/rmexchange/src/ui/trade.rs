@@ -971,7 +971,7 @@ fn chart(app: &App) -> Html {
             div data-key="plot" class="flex min-h-64 min-w-0 flex-1" {
                 (rail(app, tick))
                 div class="relative flex min-h-64 min-w-0 flex-1" dir="ltr" {
-                    canvas data-canvas="" data-key="chart" role="img" aria-label=(said) class={ "absolute inset-0 h-full w-full " (if held { "touch-none" } else { "touch-pan-y" }) } {}
+                    canvas data-canvas data-pointer="canvas" data-key="chart" role="img" aria-label=(said) class={ "absolute inset-0 h-full w-full " (if held { "touch-none" } else { "touch-pan-y" }) } {}
                     @if !loaded {
                         div role="status" aria-busy="true" class="absolute inset-0 z-10 bg-site-bg px-3 pb-3" {
                             span class="sr-only" { (t.s("chart.loading", "Loading the chart…")) }

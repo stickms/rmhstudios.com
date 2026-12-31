@@ -346,7 +346,7 @@ pub fn arena(app: &App) -> Html {
         div class={ "kk-arena" (if app.touch() { " kk-arena--touch" } else { "" }) } data-key="arena"
             style="position:absolute;inset:0;overflow:hidden" {
             div.kk-canvas-host {
-                canvas data-canvas data-jelly-zone="playfield" style="width:100%;height:100%;touch-action:none" {}
+                canvas data-canvas data-pointer="canvas" data-jelly-zone="playfield" style="width:100%;height:100%;touch-action:none" {}
                 @if let Some(session) = session { (nameplates(app, session)) }
             }
             (app.show.notice())

@@ -1,5 +1,5 @@
-//! The part of Socket.IO's protocol (version 5, over Engine.IO 4) the site speaks, as text: the default namespace, no
-//! binary.
+//! The part of Socket.IO's protocol (version 5, over Engine.IO 4) the site speaks, as text: the default namespace, events
+//! with at most one binary value.
 
 /// One frame from the server.
 #[derive(Debug, PartialEq)]
@@ -115,6 +115,16 @@ pub fn question(id: u32, name: &str, data: &str) -> String {
     ["42", &id.to_string(), "[\"", name, "\",", data, "]"].concat()
 }
 
+/// The header of an event whose one value is the binary frame that follows.
+pub fn binary_event(name: &str) -> String {
+    ["451-[\"", name, "\",{\"_placeholder\":true,\"num\":0}]"].concat()
+}
+
+/// The name in such a header from the server.
+pub fn binary_name(frame: &str) -> Option<&str> {
+    parts(frame.strip_prefix("451-")?).map(|(name, _)| name)
+}
+
 /// The socket's address for a hub at `origin` mounted at `path` (`/socket/`).
 pub fn address(origin: &str, path: &str) -> String {
     let origin = origin.trim_end_matches('/');
@@ -148,6 +158,12 @@ pub fn auth_refusal(message: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn binary_headers_name_their_event() {
+        assert_eq!(binary_name(&binary_event("balatro:p2p:relay")), Some("balatro:p2p:relay"));
+        assert_eq!(binary_name("42[\"a\"]"), None);
+    }
 
     #[test]
     fn frames_are_read() {

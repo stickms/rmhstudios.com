@@ -9,8 +9,8 @@ pub mod save;
 
 use std::collections::BTreeMap;
 
-use kit::cx::{Live, Point};
-use kit::{Answer, Cx, Game, Html, Key, Pointer, Start, html};
+use kit::cx::Live;
+use kit::{Answer, Cx, Game, Html, Key, Pointer, Pointing, Start, html};
 use serde::{Deserialize, Serialize};
 
 use crate::engine::input::{Controls, punch_key};
@@ -415,8 +415,8 @@ impl App {
     /// A thumb on the canvas, on the stick's side of the screen.
     fn finger(&mut self, pointer: &Pointer) {
         let at = (pointer.x, pointer.y);
-        match (pointer.kind, self.stick) {
-            (Point::Down, None) => {
+        match (pointer.what, self.stick) {
+            (Pointing::Down, None) => {
                 let side = if self.lefty { self.width - at.0 } else { at.0 };
                 if side <= self.width * 0.46 {
                     // Half the ring: clamp(104px, 28vmin, 150px).
@@ -427,14 +427,14 @@ impl App {
                     self.stick = Some(Stick { finger: pointer.id, origin, knob, radius });
                 }
             }
-            (Point::Move, Some(mut held)) if held.finger == pointer.id => {
+            (Pointing::Move, Some(mut held)) if held.finger == pointer.id => {
                 let (dx, dy) = (at.0 - held.origin.0, at.1 - held.origin.1);
                 let (knob, stick) = fight::stick_vector(dx, dy, held.radius);
                 held.knob = knob;
                 self.controls.stick = stick;
                 self.stick = Some(held);
             }
-            (Point::Up | Point::Cancel, Some(held)) if held.finger == pointer.id => {
+            (Pointing::Up | Pointing::Cancel, Some(held)) if held.finger == pointer.id => {
                 self.stick = None;
                 self.controls.stick = (0.0, 0.0);
             }
@@ -703,10 +703,11 @@ impl Game for App {
                 let link = matches!(msg, Msg::CopyLink);
                 let Some(lobby) = &self.lobby else { return };
                 let text = if link { invite_link(&lobby.code) } else { lobby.code.clone() };
-                cx.copy(&text);
                 let n = self.copied.map_or(0, |(_, n)| n) + 1;
                 self.copied = Some((link, n));
                 cx.later(1500.0, Msg::Copied(n));
+                // One that did not take it is no longer said to have.
+                cx.copy(&text, move |done| Msg::Copied(if done { 0 } else { n }));
             }
             Msg::Copied(n) => {
                 if self.copied.is_some_and(|(_, now)| now == n) {
@@ -847,13 +848,13 @@ impl Game for App {
         }
     }
 
-    fn resized(&self, width: f64) -> Option<Msg> {
+    fn window(&self, width: f64) -> Option<Msg> {
         Some(Msg::Resized(width))
     }
 
     /// The floating stick, on touch: it appears under the thumb, on its side of the screen.
     fn pointer(&self, pointer: &Pointer) -> Option<Msg> {
-        (self.screen == Screen::Fight && pointer.touch).then_some(Msg::Finger(*pointer))
+        (self.screen == Screen::Fight && pointer.touch).then_some(Msg::Finger(pointer.clone()))
     }
 
     fn moving(&self) -> bool {

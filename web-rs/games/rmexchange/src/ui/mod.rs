@@ -116,7 +116,7 @@ fn header_strip(page: Page) -> Html {
             span class="t-heading py-2" { "RMexcHange" }
             nav aria-label=(t.s("nav.label", "RMexcHange views")) class="order-last flex w-full max-w-full min-w-0 gap-[18px] overflow-x-auto sm:order-none sm:w-auto" {
                 @for (to, key, english) in PAGE_TABS {
-                    a href=(to.path()) data-stay="" data-do=(act(&Msg::Nav(to)))
+                    a href=(to.path()) data-do=(act(&Msg::Nav(to)))
                         aria-current=[(to == page).then_some("page")]
                         class={ (TAB) " no-underline " (if to == page { TAB_ON } else { TAB_OFF }) } { (t.s(key, english)) }
                 }

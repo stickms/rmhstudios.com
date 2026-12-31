@@ -1,7 +1,7 @@
 //! Windows Photo Viewer (`PhotosApp.tsx`): one picture of the sandbox, zoomed, panned and turned, the others of its
 //! folder before and after it, and a slide show. The wheel, two fingers and the slider zoom; a drag pans.
 
-use kit::{Html, Key, Picture};
+use kit::{Html, Key};
 use maud::html;
 use serde::{Deserialize, Serialize, Serializer};
 
@@ -14,6 +14,7 @@ use crate::ui::app::{App, At, Ctx};
 use crate::ui::desk::{Desk, is_image};
 use crate::ui::dom;
 use crate::ui::icons::icon;
+use crate::ui::pictures::Picture;
 use crate::ui::sfx::Sfx;
 use crate::ui::titles::app_title;
 
@@ -295,9 +296,7 @@ impl App for Photos {
                 div class="ds-photos-body" {
                     div class=(if self.can_pan() { "ds-photos-stage is-pannable" } else { "ds-photos-stage" })
                         data-sized=(at.act(Msg::Sized(Size::default())))
-                        data-drag=(at.act(Msg::Pan(Stroke::default())))
-                        data-pinch=(at.act(Msg::Pinch(Pinch::default())))
-                        data-wheel=(at.act(Msg::Wheel("$value".into())))
+                        data-pointer={ "photos:" (at.win.id) }
                         data-twice=[valid.then(|| at.act(Msg::Actual))] {
                         @if let Some(node) = node.filter(|_| valid && !self.broken) {
                             img data-key=(node.id) src=[node.content.as_deref()] alt=(node.name) draggable="false"

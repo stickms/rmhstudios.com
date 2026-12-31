@@ -9,7 +9,7 @@ mod net;
 mod photo;
 mod view;
 
-use kit::{Answer, Cx, Game, Html, Key, Live, Point, Pointer, Start, html, use_t};
+use kit::{Answer, Cx, Game, Html, Key, Live, Pointer, Pointing, Start, html, use_t};
 use serde::{Deserialize, Serialize};
 
 use crate::engine::assist::{self, Flags};
@@ -691,7 +691,7 @@ impl Game for Driftway {
     fn cover() -> Html {
         html! {
             div class="relative flex h-dvh w-full flex-col overflow-hidden bg-black" {
-                canvas data-canvas data-key="road" class="absolute inset-0 block h-full w-full touch-none" {}
+                canvas data-canvas data-pointer="canvas" data-key="road" class="absolute inset-0 block h-full w-full touch-none" {}
             }
         }
     }
@@ -948,10 +948,10 @@ impl Game for Driftway {
     }
 
     fn pointer(&self, pointer: &Pointer) -> Option<Msg> {
-        let down = match pointer.kind {
-            Point::Down => true,
-            Point::Up | Point::Cancel => false,
-            Point::Leave if self.held.iter().any(|h| h.0 == pointer.id) => false,
+        let down = match pointer.what {
+            Pointing::Down => true,
+            Pointing::Up | Pointing::Cancel => false,
+            Pointing::Leave if self.held.iter().any(|h| h.0 == pointer.id) => false,
             _ => return None,
         };
         Some(Msg::Finger { id: pointer.id, x: pointer.x, y: pointer.y, down })

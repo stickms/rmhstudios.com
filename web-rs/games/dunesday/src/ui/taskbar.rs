@@ -79,9 +79,9 @@ pub fn view(desk: &Desk, start_open: bool, month: Option<i64>) -> Html {
                             style={ "--glow:" (glow(app)) }
                             aria-label=(if count > 0 {
                                 t.count("tb-running", "{{name}} ({{count}} open)", "{{name}} ({{count}} open)", count as i64)
-                                    .replace("{{name}}", label).into()
+                                    .replace("{{name}}", label)
                             } else {
-                                label.into()
+                                label.to_owned()
                             })
                             aria-pressed=(if active { "true" } else { "false" }) title=(label)
                             data-do=(kit::act(&Msg::TaskButton(app)))

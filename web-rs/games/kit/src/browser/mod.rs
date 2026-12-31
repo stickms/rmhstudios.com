@@ -4,18 +4,22 @@ mod audio;
 mod canvas;
 mod dom;
 mod drag;
+pub(crate) mod field;
+pub(crate) mod gzip;
 pub(crate) mod hub;
+pub(crate) mod metronome;
 mod net;
 pub mod page;
-pub(crate) mod pictures;
 mod report;
+mod seen;
 mod site;
 pub(crate) mod socket;
 mod tape;
+pub(crate) mod tracks;
 mod wake;
 
 pub use canvas::Canvas;
-pub use dom::{document, kept, now, window};
+pub use dom::{after, document, kept, now, on, window};
 pub use wasm_bindgen;
 pub use web_sys;
 
@@ -26,12 +30,13 @@ use serde::Deserialize;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
+    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, MouseEvent,
+    PointerEvent,
 };
 
-use crate::cx::{Cx, Effect, Finger, Hands, Hub, Key, Line, Point, Pointer, Start, Touch, Turned, User, Wire};
+use crate::cx::{Cx, Effect, Finger, Hands, Hub, Key, Line, Pointer, Pointing, Start, Touch, Turned, User, Wire};
 use crate::{Game, diff, words};
-use dom::{Real, after, on};
+use dom::Real;
 
 /// What the server says about this page and its reader (`crates/server/src/play.rs`).
 #[derive(Default, Deserialize)]
@@ -41,7 +46,7 @@ struct Seed {
     /// The catalog's title this page is, for the recents.
     title: Option<site::Title>,
     hub: Option<Hub>,
-    assets: String,
+    assets: Option<crate::asset::Assets>,
 }
 
 struct Stage<G: Game> {
@@ -64,14 +69,25 @@ struct Stage<G: Game> {
     frame: RefCell<Option<Closure<dyn FnMut()>>>,
     canvas: canvas::Place,
     hands: RefCell<Hands>,
+    /// The key now going round was held back from scrolling the page, and by nothing else.
+    held_back: Cell<bool>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
+    device: RefCell<Option<Box<dyn Line>>>,
+    metronome: RefCell<Option<Box<dyn std::any::Any>>>,
     wire: RefCell<Option<Box<dyn Wire>>>,
+    field: field::Kept,
+    seen: RefCell<Option<web_sys::IntersectionObserver>>,
 }
 
 fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
     let text = document().get_element_by_id(id).and_then(|el| el.text_content()).unwrap_or_default();
     crate::json::read(&text).unwrap_or_default()
+}
+
+/// [`Start::asset`], for a game's own browser code, which has no `Start`.
+pub fn asset(path: &str) -> String {
+    json::<Seed>("play-seed").assets.unwrap_or_default().of(path)
 }
 
 /// Starts `G` on the page the server drew for it.
@@ -85,7 +101,8 @@ pub fn run<G: Game>() {
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
     let path = window().location().pathname().unwrap_or_default();
-    let start = Start { user: seed.user, query, hub: seed.hub, assets: seed.assets, path, width: width() };
+    let start =
+        Start { user: seed.user, path, query, hub: seed.hub, assets: seed.assets.unwrap_or_default(), width: width() };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -105,9 +122,14 @@ pub fn run<G: Game>() {
         frame: RefCell::default(),
         canvas: canvas::Place::default(),
         hands: RefCell::default(),
+        held_back: Cell::new(false),
         hub,
         line: RefCell::default(),
+        device: RefCell::default(),
+        metronome: RefCell::default(),
         wire: RefCell::default(),
+        field: field::Kept::default(),
+        seen: RefCell::default(),
     });
     stage.carry(cx);
     stage.show();
@@ -128,7 +150,7 @@ fn from_middle(finger: &PointerEvent, el: &Element) -> (f64, f64) {
     (x - at.left() - at.width() / 2.0, y - at.top() - at.height() / 2.0)
 }
 
-fn cx<M>(hands: Hands) -> Cx<M> {
+fn cx<M: 'static>(hands: Hands) -> Cx<M> {
     let mut cx = Cx::new(now(), js_sys::Date::now(), (js_sys::Math::random() * 4_294_967_296.0) as u32 as i32);
     cx.hands = hands;
     cx
@@ -138,6 +160,8 @@ impl<G: Game> Stage<G> {
     fn cx(&self) -> Cx<G::Msg> {
         let mut cx = cx(self.hands.borrow().clone());
         cx.music = self.tape.music(&self.audio);
+        let tape = self.tape.clone();
+        cx.samples = Some(Box::new(move || tape.samples()));
         cx
     }
 
@@ -157,10 +181,6 @@ impl<G: Game> Stage<G> {
     fn carry(self: &Rc<Self>, cx: Cx<G::Msg>) {
         for effect in cx.effects {
             match effect {
-                Effect::Picture { url, most, blank, then, read } => {
-                    let stage = self.clone();
-                    read(url, most, blank, Box::new(move |picture| stage.send(then(picture))));
-                }
                 Effect::Later(ms, msg) => {
                     let stage = self.clone();
                     after(ms, move || stage.send(msg));
@@ -199,7 +219,7 @@ impl<G: Game> Stage<G> {
                 Effect::Go(url) => drop(window().location().assign(&url)),
                 // Once the page shows it.
                 Effect::Focus(selector) => after(0.0, move || {
-                    if let Ok(Some(found)) = document().query_selector(selector) {
+                    if let Ok(Some(found)) = document().query_selector(&selector) {
                         let _ = found.unchecked_into::<HtmlElement>().focus();
                     }
                 }),
@@ -221,6 +241,24 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Attach(hear, device) => {
+                    if let Some(old) = self.device.take() {
+                        old.leave();
+                    }
+                    let stage = self.clone();
+                    // What it says while it is being made or commanded waits its turn: the game is not borrowed twice.
+                    let hear = Rc::new(hear);
+                    let line = device(Box::new(move |what| {
+                        let (stage, msg) = (stage.clone(), hear(what));
+                        after(0.0, move || stage.send(msg));
+                    }));
+                    self.device.replace(Some(line));
+                }
+                Effect::Command(name, data) => {
+                    if let Some(device) = &*self.device.borrow() {
+                        device.emit(&name, &data);
+                    }
+                }
                 Effect::Socket(url, hear, dial) => {
                     self.wire.take();
                     let stage = self.clone();
@@ -233,13 +271,6 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Shut => drop(self.wire.take()),
-                Effect::Push(url, title) => {
-                    if let Ok(history) = window().history() {
-                        let _ = history.push_state_with_url(&JsValue::NULL, "", Some(&url));
-                    }
-                    document().set_title(&title);
-                    window().scroll_to_with_x_and_y(0.0, 0.0);
-                }
                 Effect::Once { method, path, body, headers, then } => {
                     let stage = self.clone();
                     wasm_bindgen_futures::spawn_local(async move {
@@ -247,17 +278,28 @@ impl<G: Game> Stage<G> {
                         stage.send(then(answer));
                     });
                 }
-                Effect::Copy(text, then) => {
+                Effect::Run(job) => {
                     let stage = self.clone();
-                    wasm_bindgen_futures::spawn_local(async move {
-                        let done = page::copy(&text).await;
-                        if let Some(then) = then {
-                            stage.send(then(done));
-                        }
-                    });
+                    // A message sent from inside the job waits for the one that began it.
+                    job(Rc::new(move |msg| {
+                        let stage = stage.clone();
+                        after(0.0, move || stage.send(msg));
+                    }));
                 }
-                Effect::Address(url) => page::replace_address(&url),
-                Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
+                Effect::Metronome(timer) => {
+                    let beat = timer.map(|(ms, start)| {
+                        let stage = self.clone();
+                        start(ms, Box::new(move || stage.beat()))
+                    });
+                    self.metronome.replace(beat);
+                }
+                // Desktop Firefox and Safari have none, and a call would throw.
+                Effect::Vibrate(ms) => {
+                    let navigator = window().navigator();
+                    if js_sys::Reflect::has(&navigator, &"vibrate".into()).unwrap_or(false) {
+                        let _ = navigator.vibrate_with_duration(ms);
+                    }
+                }
             }
         }
     }
@@ -273,18 +315,30 @@ impl<G: Game> Stage<G> {
         });
     }
 
+    fn beat(self: &Rc<Self>) {
+        let mut cx = self.cx();
+        self.game.borrow_mut().beat(&mut cx);
+        self.carry(cx);
+    }
+
     fn leave(&self) {
         if let Some(line) = self.line.take() {
             line.leave();
         }
     }
 
-    fn draw(&self) {
+    fn draw(self: &Rc<Self>) {
         if !G::CANVAS {
             return;
         }
         let most = self.game.borrow().sharpness();
         if let Some(mut canvas) = self.canvas.find(&self.root, most) {
+            let msg = canvas.fresh.then(|| self.game.borrow().resized(canvas.width, canvas.height)).flatten();
+            if let Some(msg) = msg {
+                // After this drawing is done: the message draws again.
+                let stage = self.clone();
+                after(0.0, move || stage.send(msg));
+            }
             canvas.tape = Some(self.tape.clone());
             self.game.borrow_mut().draw(&canvas);
         }
@@ -295,7 +349,18 @@ impl<G: Game> Stage<G> {
             let game = self.game.borrow();
             (game.view().into_string(), game.moving(), game.playing())
         };
+        let stuck = field::stuck(&self.root);
         diff::update(&Real, &self.root, &self.html.borrow(), &html);
+        field::stick(&stuck);
+        field::measure(self);
+        if html.contains("data-seen=") {
+            let stage = self.clone();
+            seen::watch(&self.root, &self.seen, move |msg| {
+                if let Some(msg) = crate::json::read(&msg) {
+                    stage.send(msg);
+                }
+            });
+        }
         let dialog = html.contains("aria-modal=\"true\"");
         // A view that is no longer to be turned gives the mouse back.
         if G::CANVAS && !html.contains("data-look") && document().pointer_lock_element().is_some() {
@@ -304,25 +369,10 @@ impl<G: Game> Stage<G> {
         self.html.replace(html);
         self.mind(dialog);
         self.wake.set(playing);
+        self.game.borrow_mut().shown(&self.root);
         self.draw();
-        if G::PICTURES {
-            self.pictures();
-        }
         if moving && !self.running.replace(true) {
             self.next_frame();
-        }
-    }
-
-    fn pictures(self: &Rc<Self>) {
-        {
-            let game = self.game.borrow();
-            pictures::show(&self.root, |name| game.pixels(name));
-        }
-        for msg in pictures::sizes(&self.root) {
-            if let Some(msg) = crate::json::read(&msg) {
-                let stage = self.clone();
-                after(0.0, move || stage.send(msg));
-            }
         }
     }
 
@@ -420,13 +470,14 @@ impl<G: Game> Stage<G> {
         let stage = self.clone();
         on(&window(), "keydown", move |event| {
             let key: &KeyboardEvent = event.unchecked_ref();
-            let field = event.target().is_some_and(|target| typed(&target).is_some());
+            let field = event.target().is_some_and(|target| is_field(&target));
             if field || key.meta_key() || key.ctrl_key() || key.alt_key() || stage.dialog.borrow().is_some() {
                 return;
             }
             let code = key.code();
             // The page would scroll.
             if stage.game.borrow().playing() && (code.starts_with("Arrow") || code == "Space" && !on_control(&event)) {
+                stage.held_back.set(!event.default_prevented());
                 event.prevent_default();
             }
             let mut hands = stage.hands.borrow_mut();
@@ -519,116 +570,56 @@ impl<G: Game> Stage<G> {
         });
     }
 
-    /// What a window system needs: `data-drag` (see `drag`), `data-context` for the other button or a long press (the
-    /// message, with `"$at"` where `[x,y]` goes), and `data-listen="enter ctrl+s"` with `data-keydown`, which hears
-    /// those keys on an element, fields included (the message, with `"$key"` where the key's name goes).
-    fn mind_desk(self: &Rc<Self>) {
+    fn listen(self: &Rc<Self>) {
+        // First, so that a message knows the press it comes from.
+        if G::CANVAS {
+            self.mind_hands();
+        }
+        for kind in ["touchend", "click", "keydown"] {
+            let stage = self.clone();
+            on(&window(), kind, move |_| stage.audio.wake());
+        }
+        field::listen(self);
+        self.follow_pointers();
         let stage = self.clone();
         drag::listen(&self.root, move |msg| {
             if let Some(msg) = crate::json::read(&msg) {
                 stage.send(msg);
             }
         });
-        if G::PICTURES {
-            let stage = self.clone();
-            pictures::listen(&self.root, move |msg| {
-                if let Some(msg) = crate::json::read(&msg) {
-                    stage.send(msg);
-                }
-            });
-        }
+        // The browser asks before it leaves work that is not saved.
         let stage = self.clone();
-        on(&self.root, "contextmenu", move |event| {
-            let mouse: &web_sys::MouseEvent = event.unchecked_ref();
-            let Some(from) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
-            let Ok(Some(element)) = from.closest("[data-context]") else { return };
-            // A field keeps the browser's own menu, unless it is the one that asks.
-            if typed(&from).is_some() && from != element {
-                return;
+        on(&window(), "beforeunload", move |event| {
+            if stage.game.borrow().unsaved() {
+                event.prevent_default();
             }
-            let Some(template) = element.get_attribute("data-context") else { return };
-            event.prevent_default();
-            let at = [f64::from(mouse.client_x()), f64::from(mouse.client_y())];
-            let Some(at) = crate::json::write(&at[..]) else { return };
-            if let Some(msg) = crate::json::read(&template.replace("\"$at\"", &at)) {
+        });
+        let stage = self.clone();
+        on(&window(), "resize", move |_| {
+            let msg = stage.game.borrow().window(width());
+            if let Some(msg) = msg {
                 stage.send(msg);
             }
         });
-        let stage = self.clone();
-        on(&window(), "keydown", move |event| {
-            let key: &KeyboardEvent = event.unchecked_ref();
-            if event.default_prevented() {
-                return;
-            }
-            let mut name = String::new();
-            if key.ctrl_key() || key.meta_key() {
-                name.push_str("ctrl+");
-            }
-            if key.alt_key() {
-                name.push_str("alt+");
-            }
-            if key.shift_key() && key.key().len() > 1 {
-                name.push_str("shift+");
-            }
-            match key.key().as_str() {
-                " " => name.push_str("space"),
-                other => name.push_str(&other.to_lowercase()),
-            }
-            let mut from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
-            // With the keyboard on nothing, the outermost element that listens hears it.
-            if from.as_ref().is_none_or(|el| el.closest("[data-listen]").ok().flatten().is_none()) {
-                from = stage.root.query_selector("[data-listen]").ok().flatten();
-            }
-            // What is typed in a field is the field's: only it hears a plain key, though Escape goes up.
-            let field = event.target().filter(|target| typed(target).is_some());
-            let own = name != "escape" && !name.starts_with("ctrl+") && !name.starts_with("alt+");
-            while let Some(element) = from.and_then(|el| el.closest("[data-listen]").ok()?) {
-                let at: &JsValue = element.as_ref();
-                if own && field.as_ref().is_some_and(|field| AsRef::<JsValue>::as_ref(field) != at) {
-                    return;
-                }
-                let listens = element.get_attribute("data-listen").unwrap_or_default();
-                // `ctrl+shift+z` where it is asked for; elsewhere it is heard as `ctrl+z`, as before.
-                let shifted = (key.shift_key() && key.key().len() == 1)
-                    .then(|| name.strip_prefix("ctrl+").map(|rest| ["ctrl+shift+", rest].concat()))
-                    .flatten()
-                    .filter(|shifted| listens.split(' ').any(|wanted| wanted == shifted));
-                let heard = shifted.as_deref().unwrap_or(&name);
-                if listens.split(' ').any(|wanted| wanted == heard) {
-                    let Some(template) = element.get_attribute("data-keydown") else { return };
-                    let Some(said) = crate::json::write(heard) else { return };
-                    if let Some(msg) = crate::json::read(&template.replace("\"$key\"", &said)) {
-                        event.prevent_default();
-                        stage.send_at(msg, Some(event.time_stamp()));
-                    }
-                    return;
-                }
-                from = element.parent_element();
-            }
-        });
-    }
-
-    fn listen(self: &Rc<Self>) {
-        // Before the game's own keys: what an element listens for is its own.
-        self.mind_desk();
-        // First, so that a message knows the press it comes from.
-        if G::CANVAS {
-            self.mind_hands();
-        }
-        let presses = [
-            ("click", "data-do"),
-            ("pointerdown", "data-down"),
-            ("pointerover", "data-over"),
-            ("pointerout", "data-out"),
-            ("dblclick", "data-twice"),
-        ];
-        for (kind, attribute) in presses {
+        for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
-                if attribute == "data-do" && !stays(&event) {
+                // A link that the game follows itself; with a modifier the browser opens it as it does any other.
+                let link = attribute == "data-do" && on_link(&event);
+                if link && event.dyn_ref::<MouseEvent>().is_some_and(elsewhere) {
                     return;
                 }
+                // A form's default button, which Enter in its field presses, sends the message and not the form.
+                let from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+                if kind == "click"
+                    && from.is_some_and(|el| el.closest("button[type=submit][data-do]").ok().flatten().is_some())
+                {
+                    event.prevent_default();
+                }
                 let Some(msg) = stage.message(&event, attribute, None) else { return };
+                if link {
+                    event.prevent_default();
+                }
                 // The press that begins a hold, and not a second finger's while it lasts.
                 if attribute == "data-down" && stage.waits_for_up().is_none() {
                     stage.held.set(event.dyn_ref().map(PointerEvent::pointer_id));
@@ -685,11 +676,11 @@ impl<G: Game> Stage<G> {
         let stage = self.clone();
         on(&window(), "keyup", move |event| {
             let key: &KeyboardEvent = event.unchecked_ref();
-            if event.target().is_some_and(|target| typed(&target).is_some()) {
+            if event.target().is_some_and(|target| is_field(&target)) {
                 return;
             }
             let dialog = stage.dialog.borrow().is_some();
-            let key = Key { key: key.key(), code: key.code(), repeat: false, dialog };
+            let key = Key { key: key.key(), code: key.code(), dialog, at: at(&event), ..Key::default() };
             let msg = stage.game.borrow().key_up(&key);
             if let Some(msg) = msg {
                 stage.send_at(msg, Some(event.time_stamp()));
@@ -698,8 +689,14 @@ impl<G: Game> Stage<G> {
         for kind in ["input", "change"] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
-                let Some(value) = event.target().and_then(|target| typed(&target)) else { return };
-                if let Some(msg) = stage.message(&event, &["data-", kind].concat(), Some(&value)) {
+                let attribute = ["data-", kind].concat();
+                // A field that the game's own device reads may hold a whole file.
+                let from = event.target().filter(|target| {
+                    let from = target.dyn_ref::<Element>();
+                    from.is_some_and(|el| el.closest(&["[", &attribute, "]"].concat()).is_ok_and(|on| on.is_some()))
+                });
+                let Some(value) = from.and_then(|target| typed(&target)) else { return };
+                if let Some(msg) = stage.message(&event, &attribute, Some(&value)) {
                     stage.send(msg);
                     rewritten(&event);
                 }
@@ -713,6 +710,15 @@ impl<G: Game> Stage<G> {
                 stage.send(msg);
             }
         });
+        // A field whose text has to be typed: nothing is put into it or taken out.
+        for kind in ["paste", "copy", "cut"] {
+            on(&self.root, kind, |event| {
+                let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+                if target.is_some_and(|el| el.has_attribute("data-nopaste")) {
+                    event.prevent_default();
+                }
+            });
+        }
         // A picture that does not load shows what `data-fallback` names. The news of it does not rise, so it is heard
         // on its way down.
         let swap = Closure::<dyn FnMut(Event)>::new(|event: Event| {
@@ -735,19 +741,12 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
-        if G::CANVAS {
-            self.mind_canvas();
-        }
         let stage = self.clone();
         on(&window(), "popstate", move |_| {
-            let msg = stage.game.borrow().moved(&window().location().pathname().unwrap_or_default());
-            if let Some(msg) = msg {
-                stage.send(msg);
-            }
-        });
-        let stage = self.clone();
-        on(&window(), "resize", move |_| {
-            let msg = stage.game.borrow().resized(width());
+            let location = window().location();
+            let path = location.pathname().unwrap_or_default();
+            let query = location.search().unwrap_or_default();
+            let msg = stage.game.borrow().address(&path, query.trim_start_matches('?'));
             if let Some(msg) = msg {
                 stage.send(msg);
             }
@@ -771,39 +770,46 @@ impl<G: Game> Stage<G> {
         on(&window(), "pagehide", move |_| gone());
     }
 
-    /// What is done to the canvas, for [`Game::pointer`].
-    fn mind_canvas(self: &Rc<Self>) {
-        let kinds = [
-            ("pointerdown", Point::Down),
-            ("pointermove", Point::Move),
-            ("pointerup", Point::Up),
-            ("pointercancel", Point::Cancel),
-            ("pointerout", Point::Leave),
-            ("wheel", Point::Wheel),
-        ];
-        for (name, kind) in kinds {
+    /// `data-pointer`: what is dragged on, and what the wheel turns over.
+    fn follow_pointers(self: &Rc<Self>) {
+        for (kind, what) in [
+            ("pointerdown", Pointing::Down),
+            ("pointermove", Pointing::Move),
+            ("pointerup", Pointing::Up),
+            ("pointercancel", Pointing::Cancel),
+            ("pointerout", Pointing::Leave),
+            ("wheel", Pointing::Wheel),
+        ] {
             let stage = self.clone();
-            on(&self.root, name, move |event| {
-                let Some(canvas) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
-                if !canvas.matches("canvas[data-canvas]").unwrap_or(false) {
+            on(&self.root, kind, move |event| {
+                let from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+                let Some(on) = from.and_then(|el| el.closest("[data-pointer]").ok().flatten()) else { return };
+                let mouse: &MouseEvent = event.unchecked_ref();
+                // Into an element of its own is no leaving.
+                if what == Pointing::Leave && mouse.related_target().is_some_and(|to| on.contains(to.dyn_ref())) {
                     return;
                 }
-                let at = canvas.get_bounding_client_rect();
-                let mouse: &web_sys::MouseEvent = event.unchecked_ref();
+                let at = on.get_bounding_client_rect();
                 let mut pointer = Pointer {
-                    kind,
+                    on: on.get_attribute("data-pointer").unwrap_or_default(),
+                    what,
+                    primary: true,
                     x: f64::from(mouse.client_x()) - at.left(),
                     y: f64::from(mouse.client_y()) - at.top(),
+                    width: at.width(),
+                    height: at.height(),
                     button: mouse.button(),
+                    shift: mouse.shift_key(),
+                    ctrl: mouse.ctrl_key() || mouse.meta_key(),
                     ..Pointer::default()
                 };
                 if let Some(finger) = event.dyn_ref::<PointerEvent>() {
-                    pointer.id = finger.pointer_id();
+                    (pointer.id, pointer.primary) = (finger.pointer_id(), finger.is_primary());
                     pointer.touch = finger.pointer_type() == "touch";
                     pointer.mouse = finger.pointer_type() == "mouse";
-                    // What is dragged is heard of past the canvas's edge.
-                    if kind == Point::Down {
-                        let _ = canvas.set_pointer_capture(pointer.id);
+                    // The rest of the gesture is heard here, wherever the pointer goes.
+                    if what == Pointing::Down {
+                        let _ = on.set_pointer_capture(finger.pointer_id());
                     }
                 }
                 if let Some(wheel) = event.dyn_ref::<web_sys::WheelEvent>() {
@@ -817,17 +823,59 @@ impl<G: Game> Stage<G> {
                 }
                 let msg = stage.game.borrow().pointer(&pointer);
                 if let Some(msg) = msg {
-                    if kind == Point::Wheel {
+                    if what == Pointing::Wheel {
                         event.prevent_default();
                     }
-                    stage.send(msg);
+                    stage.send_at(msg, Some(event.time_stamp()));
                 }
             });
         }
+        on(&self.root, "contextmenu", move |event| {
+            let from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+            if from.is_some_and(|el| el.closest("[data-pointer]").ok().flatten().is_some()) {
+                event.prevent_default();
+            }
+        });
+    }
+
+    /// A key that `data-keys` around the pressed place names (`Enter Alt+ArrowUp`, or `*` for any that types): `data-onkey`
+    /// is sent, with the key's name for `"$value"`. Says whether it was one.
+    fn asked_for(self: &Rc<Self>, event: &KeyboardEvent) -> bool {
+        if event.default_prevented() || event.meta_key() || event.is_composing() {
+            return false;
+        }
+        let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+        let Some(el) = target.and_then(|el| el.closest("[data-keys]").ok()?) else { return false };
+        let mut key = event.key();
+        // It begins a new line.
+        if key == "Enter" && event.shift_key() {
+            return false;
+        }
+        let types = key.chars().count() == 1 && key != " ";
+        for (held, name) in [(event.ctrl_key(), "Ctrl+"), (event.alt_key(), "Alt+")] {
+            if held {
+                key.insert_str(0, name);
+            }
+        }
+        let asked = el.get_attribute("data-keys").unwrap_or_default();
+        if !asked.split(' ').any(|one| one == key || one == "*" && types) {
+            return false;
+        }
+        let Some(msg) = self.message(event, "data-onkey", Some(&key)) else { return false };
+        event.prevent_default();
+        self.send(msg);
+        true
     }
 
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
-        if event.default_prevented() || event.meta_key() || event.ctrl_key() || event.alt_key() {
+        if self.asked_for(event) {
+            return;
+        }
+        // Held back above only so as not to scroll, it is still the game's to hear.
+        let handled = event.default_prevented() && !self.held_back.replace(false);
+        // With one held, a key is the browser's. One of them by itself is a key like any other: a game may bind it.
+        let held = !G::KEYBOARD && (event.meta_key() || event.ctrl_key() || event.alt_key());
+        if handled || held && !matches!(event.key().as_str(), "Control" | "Alt" | "Meta") {
             return;
         }
         let dialog = self.dialog.borrow().is_some();
@@ -856,41 +904,33 @@ impl<G: Game> Stage<G> {
             return;
         }
         let ticks = target.as_ref().is_some_and(|el| el.matches("[type=checkbox],[type=radio]").unwrap_or(false));
-        let writing = !ticks && target.as_ref().is_some_and(|el| typed(el).is_some());
+        // A field that only listens for keys (`data-typing`) hands every one to the game.
+        let listens = target.as_ref().is_some_and(|el| el.has_attribute("data-typing"));
+        let writing = (!ticks || G::KEYBOARD) && !listens && target.as_ref().is_some_and(|el| is_field(el));
         if writing && key != "Escape" {
             return;
         }
         // Enter and Space press what has the keyboard, as they do everywhere.
         let on_control = ticks || target.and_then(|el| el.closest("button,a[href]").ok().flatten()).is_some();
-        if on_control && matches!(key.as_str(), "Enter" | " ") {
+        if on_control && (key == "Enter" || key == " " && (!G::KEYBOARD || dialog)) {
             return;
         }
-        let key = Key { key, code: event.code(), repeat: event.repeat(), dialog };
+        let key = Key {
+            key,
+            code: event.code(),
+            repeat: event.repeat(),
+            dialog,
+            shift: event.shift_key(),
+            ctrl: event.ctrl_key() || event.meta_key(),
+            alt: event.alt_key(),
+            at: at(event),
+        };
         let msg = self.game.borrow().key(&key);
         if let Some(msg) = msg {
             event.prevent_default();
             self.send_at(msg, Some(event.time_stamp()));
         }
     }
-}
-
-fn width() -> f64 {
-    window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or(0.0)
-}
-
-/// False for a press that the browser should follow by itself: a link marked `data-stay`, opened in another tab. A plain
-/// press of such a link is kept on the page.
-fn stays(event: &Event) -> bool {
-    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
-    if target.and_then(|el| el.closest("a[data-stay]").ok().flatten()).is_none() {
-        return true;
-    }
-    let mouse: &web_sys::MouseEvent = event.unchecked_ref();
-    if mouse.meta_key() || mouse.ctrl_key() || mouse.shift_key() || mouse.alt_key() || mouse.button() != 0 {
-        return false;
-    }
-    event.prevent_default();
-    true
 }
 
 /// A field with `data-controlled` shows what the game says, also where the game did not take what was typed: the markup
@@ -930,10 +970,38 @@ fn arrowed(tab: &Element, key: &str) -> bool {
     true
 }
 
+fn width() -> f64 {
+    window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or(0.0)
+}
+
+/// The `data-at` of what an event is for, or of what it stands in.
+fn at(event: &Event) -> String {
+    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    let at = target.and_then(|el| el.closest("[data-at]").ok().flatten());
+    at.and_then(|el| el.get_attribute("data-at")).unwrap_or_default()
+}
+
+/// Whether what carries the message is a link.
+fn on_link(event: &Event) -> bool {
+    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    target.and_then(|el| el.closest("[data-do]").ok().flatten()).is_some_and(|el| el.tag_name() == "A")
+}
+
+/// A press that asks for a new tab or window.
+fn elsewhere(press: &MouseEvent) -> bool {
+    press.button() != 0 || press.meta_key() || press.ctrl_key() || press.shift_key() || press.alt_key()
+}
+
 /// Whether a press of the space bar here is a control's own.
 fn on_control(event: &Event) -> bool {
     let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
     target.is_some_and(|el| el.closest("button,a[href],input").ok().flatten().is_some())
+}
+
+fn is_field(target: &JsValue) -> bool {
+    target.has_type::<HtmlInputElement>()
+        || target.has_type::<HtmlTextAreaElement>()
+        || target.has_type::<HtmlSelectElement>()
 }
 
 /// What a field holds. None for what is no field.
@@ -941,6 +1009,11 @@ fn typed(target: &JsValue) -> Option<String> {
     if let Some(field) = target.dyn_ref::<HtmlInputElement>() {
         return Some(match field.type_().as_str() {
             "checkbox" | "radio" => field.checked().to_string(),
+            // One line for each file chosen: its size in bytes, a space, its name.
+            "file" => field.files().map_or_else(String::new, |files| {
+                let line = |i| files.get(i).map(|file| format!("{} {}", file.size() as u64, file.name()));
+                (0..files.length()).filter_map(line).collect::<Vec<_>>().join("\n")
+            }),
             _ => field.value(),
         });
     }

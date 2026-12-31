@@ -5,9 +5,11 @@ pub mod app;
 pub mod desk;
 mod desktop;
 pub mod dom;
+pub(crate) mod events;
 pub mod icons;
 pub mod menu;
 pub mod msg;
+pub mod pictures;
 mod scenery;
 pub mod sfx;
 mod start;
@@ -72,6 +74,14 @@ pub struct Dunesday {
     state_saved: State,
     os_saved: String,
     earned: BTreeSet<String>,
+}
+
+impl Dunesday {
+    /// A window's picture, by the window's number.
+    pub fn pixels(&self, name: &str) -> Option<pictures::Pixels<'_>> {
+        let id: u32 = name.parse().ok()?;
+        apps::pixels(&self.states.iter().find(|s| s.0 == id)?.1)
+    }
 }
 
 fn achievement(desk: &Desk, key: &str) -> Option<(String, String)> {
@@ -519,12 +529,17 @@ impl Game for Dunesday {
     const ID: &'static str = "dunesday";
     const NAME: &'static str = "Dunesday";
     type Msg = Msg;
-    const PICTURES: bool = true;
 
-    /// A window's picture, by the window's number.
-    fn pixels(&self, name: &str) -> Option<kit::Pixels<'_>> {
-        let id: u32 = name.parse().ok()?;
-        apps::pixels(&self.states.iter().find(|s| s.0 == id)?.1)
+    fn pointer(&self, pointer: &kit::Pointer) -> Option<Msg> {
+        pictures::pointed(pointer)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn shown(&mut self, root: &kit::browser::web_sys::Element) {
+        pictures::show(root, |name| self.pixels(name));
+        if let Some(send) = events::sender() {
+            pictures::sizes(root, send);
+        }
     }
 
     fn cover() -> Html {
@@ -549,7 +564,7 @@ impl Game for Dunesday {
             if let Some(next) = state.with_shared(&code, &today) {
                 (state, shared) = (next, true);
             }
-            cx.address(&start.path);
+            cx.address(start.path());
         }
         let os = Os::read(start.read(os::STORAGE_KEY).as_deref());
         let os_saved = os.write();
@@ -566,7 +581,7 @@ impl Game for Dunesday {
             }
         }
         if desk.sync.begin(start.read(sync::SLOT), &hash, cx) {
-            cx.address(&start.path);
+            cx.address(start.path());
         }
         if shared {
             let text = desk.words().s("share-imported", "Loaded a shared plan. Your own progress is kept.");
@@ -575,6 +590,8 @@ impl Game for Dunesday {
         cx.store_json(STORAGE_KEY, &desk.book.state);
         dom::ground(desk.book.state.night);
         dom::watch_hands();
+        #[cfg(target_arch = "wasm32")]
+        cx.run(events::listen);
         cx.later(1000.0, Msg::Tick);
         let earned = desk.book.earned();
         let state_saved = desk.book.state.clone();
@@ -675,7 +692,7 @@ impl Game for Dunesday {
         apps::touch(state, touch).map(|msg| Msg::App(active, msg))
     }
 
-    fn resized(&self, width: f64) -> Option<Msg> {
+    fn window(&self, width: f64) -> Option<Msg> {
         Some(Msg::Sized(width, dom::height().unwrap_or(self.desk.height)))
     }
 }

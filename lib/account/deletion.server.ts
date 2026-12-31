@@ -26,6 +26,7 @@
  * tries unprompted. See {@link cancelDeletion} for the call site.
  */
 
+import { cloudSaveKeysOf } from '@/lib/cloud-saves/cloud-saves.server';
 import { deleteSaves, saveKeysOf } from '@/lib/worlds/saves.server';
 import { deckFolderErasureOps } from '@/lib/study/folders.server';
 import { cardSoundErasureOps, deleteMemberCardSoundObjects } from '@/lib/study/card-sound.server';
@@ -435,8 +436,8 @@ export async function anonymizeAccount(userId: string): Promise<void> {
   const accountRow = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   const accountEmail = accountRow && typeof accountRow.email === 'string' ? accountRow.email : null;
 
-  // Hosted worlds: the stored saves of the member's own worlds, read before the rows that name them go.
-  const worldSaveKeys = await saveKeysOf(userId);
+  // Hosted worlds and cloud saves: the stored files of the member's own, read before the rows that name them go.
+  const worldSaveKeys = [...(await saveKeysOf(userId)), ...(await cloudSaveKeysOf(userId))];
 
   await db.$transaction([
     // 1. Destroy every way to authenticate as this account. Re-run safe: by the
@@ -455,6 +456,8 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // they are no longer a member, and a save they wrote as host no longer names them.
     db.hostedWorld.deleteMany({ where: { ownerId: userId } }),
     db.hostedWorldMember.deleteMany({ where: { userId } }),
+    // The worlds they keep on the account for games of their own machine (versions cascade).
+    db.cloudSave.deleteMany({ where: { userId } }),
     db.hostedWorldSave.updateMany({ where: { byId: userId }, data: { byId: null } }),
     db.hostedWorld.updateMany({
       where: { hostId: userId },

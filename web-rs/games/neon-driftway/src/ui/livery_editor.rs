@@ -16,6 +16,8 @@ pub enum Msg {
     Colour(u8, String),
     Stripe(Stripe),
     Copy,
+    /// Whether the clipboard took it.
+    Copied(bool),
     Code(String),
     Import,
     Save,
@@ -67,9 +69,9 @@ impl Editor {
             }
             Msg::Stripe(stripe) => self.set(Livery { stripe, ..self.livery.clone() }, cx),
             Msg::Copy => {
-                cx.copy(&self.livery.encode());
-                return Some(t.s("ndw-livery-copied", "Code copied"));
+                cx.copy(&self.livery.encode(), |done| Game::Livery(Msg::Copied(done)));
             }
+            Msg::Copied(done) => return done.then(|| t.s("ndw-livery-copied", "Code copied")),
             Msg::Code(code) => self.code = code,
             Msg::Import => {
                 if self.code.trim().is_empty() {

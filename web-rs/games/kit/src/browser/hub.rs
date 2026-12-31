@@ -51,5 +51,10 @@ pub fn open(hub: &Hub, path: &str, hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
             Heard::Event(name, data) => Live::Event(name.to_owned(), data.to_owned()),
         });
     };
-    Box::new(Socket::open(&hub.url, path, hub.protocol.clone(), Box::new(|| Box::pin(who())), heard))
+    // A hub with no address of its own is the site's origin, as socket.io takes none to mean.
+    let origin = match hub.url.as_str() {
+        "" => crate::browser::window().location().origin().unwrap_or_default(),
+        url => url.to_owned(),
+    };
+    Box::new(Socket::open(&origin, path, hub.protocol.clone(), Box::new(|| Box::pin(who())), heard))
 }

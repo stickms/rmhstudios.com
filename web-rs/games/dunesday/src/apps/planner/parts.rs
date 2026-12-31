@@ -114,5 +114,5 @@ pub fn toast<M: 'static>(ctx: &mut Ctx<M>, text: &str) {
 /// Onto the clipboard, and the app hears whether it got there.
 pub fn copy_then<M: 'static>(ctx: &mut Ctx<M>, text: &str, then: impl FnOnce(bool) -> M + 'static) {
     let (win, wrap) = (ctx.win, ctx.wrap);
-    ctx.cx.copy_then(text, move |done| Desktop::App(win, wrap(then(done))));
+    ctx.cx.copy(text, move |done| Desktop::App(win, wrap(then(done))));
 }

@@ -458,7 +458,7 @@ impl Laundry {
         if self.signed_in && plan.kind == Kind::Free && !alone.filed {
             send_run(plan, alone, "seed", plan.seed_key(), run, cx);
         }
-        cx.copy_then(&run_text(plan, alone), |done| Msg::Copied(Copied::Run, done));
+        cx.copy(&run_text(plan, alone), |done| Msg::Copied(Copied::Run, done));
     }
 
     fn copied(&mut self, what: Copied, done: bool, cx: &mut Cx<Msg>) {
@@ -755,7 +755,7 @@ impl Game for Laundry {
             Msg::Copied(what, done) => self.copied(what, done, cx),
             Msg::CopyByHand => {
                 if let Some((_, text)) = &self.by_hand {
-                    cx.copy_then(text, |done| Msg::Copied(Copied::Run, done));
+                    cx.copy(text, |done| Msg::Copied(Copied::Run, done));
                 }
             }
             Msg::CloseCopy => self.by_hand = None,

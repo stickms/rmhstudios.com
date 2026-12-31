@@ -13,6 +13,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | | Route | Status | Auth | Tags |
 | --- | ----- | ------ | ---- | ---- |
 | **Hearthworks** | [`/hearthworks`](https://rmhstudios.com/hearthworks) | Early access | — | `City Builder` `Farming` `Cooking` `Relaxing` |
+| **Industrial Messiah** | [`/games/industrial-messiah`](https://rmhstudios.com/games/industrial-messiah) | Beta | — | `Factory` `Co-op` `Multiplayer` `Open World` `3D` |
 | **RMH Box** | [`/rmhbox`](https://rmhstudios.com/rmhbox) | Playable | required | `Multiplayer` `Party` `Minigames` |
 | **Altair** | [`/altair`](https://rmhstudios.com/altair) | — | required | `Action` `Roguelike` `Multiplayer` |
 | **Daily Puzzles** | [`/daily`](https://rmhstudios.com/daily) | — | — | `Puzzle` `Daily` `Brain Games` |
@@ -45,6 +46,12 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view or walk it on foot, build machines to automate the work, hire helpers, and play with friends.
 
 **Route:** `/hearthworks` · **Catalog id:** `hearthworks` · **Status:** Early access · **Sign-in:** not required
+
+### Industrial Messiah
+
+The industrialization of paradise, for one to eight players. Gather manna by hand, then drive a harvester, then build the factory that does it for you. Lay golden tracks and send chariots of fire along them. Earn the serpents’ trust or fight them, and hold off four great houses and a plague now and then. The land lives or withers with what you do to it. Friends join your world with a link or a code, and when you leave, the next one keeps it running. It is a game to download, for Windows, macOS and Linux.
+
+**Route:** `/games/industrial-messiah` · **Catalog id:** `industrial-messiah` · **Status:** Beta · **Sign-in:** not required
 
 ### RMH Box
 

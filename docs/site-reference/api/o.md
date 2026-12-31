@@ -51,6 +51,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/og/sohumtracker` | `GET` | `lib/og/api/og.sohumtracker.server.ts` |
 | `/api/og/story/:slug` | `GET` | `lib/og/api/og.story.$slug.server.ts` |
 | `/api/og/wiki` | `GET` | `lib/og/api/og.wiki.server.ts` |
+| `/api/og/world/:code` | `GET` | `lib/og/api/og.world.$code.server.ts` |
 
 ## `/api/onboarding`
 

@@ -1,26 +1,25 @@
 /** What the worlds endpoints take in (docs/hosted-worlds.md). */
 import { z } from 'zod';
+import { WORLD_GAMES, type WorldGame } from '@/lib/worlds/games';
 
-/** Games with worlds of this kind, by the id they also sign in with (lib/auth/oauth-clients.ts). */
-export const WORLD_GAMES = { 'industrial-messiah': { name: 'Industrial Messiah' } } as const;
-export type WorldGame = keyof typeof WORLD_GAMES;
-
-export const worldGame = z.enum(['industrial-messiah']);
+export const worldGame = z.enum(Object.keys(WORLD_GAMES) as [WorldGame, ...WorldGame[]]);
 export const MAX_WORLDS = 3;
 export const MAX_SAVE_BYTES = 16 * 1024 * 1024;
 
 /** One line, no control or invisible characters, no runs of spaces. */
-const name = z
-  .string()
-  .max(200)
-  .transform((text) =>
-    text
-      .normalize('NFC')
-      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
-      .replace(/\s+/g, ' ')
-      .trim(),
-  )
-  .pipe(z.string().min(1).max(40));
+export const oneLine = (most: number) =>
+  z
+    .string()
+    .max(200)
+    .transform((text) =>
+      text
+        .normalize('NFC')
+        .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .pipe(z.string().min(1).max(most));
+const name = oneLine(40);
 const password = z.string().min(1).max(64);
 const visibility = z.enum(['public', 'unlisted']);
 const id = z.string().min(1).max(64);

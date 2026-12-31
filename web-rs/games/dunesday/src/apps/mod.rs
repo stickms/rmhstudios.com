@@ -50,7 +50,7 @@ macro_rules! apps {
             }
         }
 
-        pub(crate) fn pixels(state: &State) -> Option<kit::Pixels<'_>> {
+        pub(crate) fn pixels(state: &State) -> Option<crate::ui::pictures::Pixels<'_>> {
             match state {
                 $(State::$id(app) => app.pixels(),)*
             }

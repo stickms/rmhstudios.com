@@ -49,7 +49,7 @@ fn drive(stage: &mut Stage<Driftway>, level: u8) {
 
 /// A key by its place on the keyboard (`Stage::key` has none).
 fn key(stage: &mut Stage<Driftway>, code: &str) {
-    let key = Key { key: code.into(), code: code.into(), repeat: false, dialog: false };
+    let key = Key { key: code.into(), code: code.into(), ..Key::default() };
     if let Some(msg) = stage.game.key(&key) {
         stage.send(msg);
     }

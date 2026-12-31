@@ -1,12 +1,13 @@
 //! What an app is: a module with its own state, messages, view, keys, saved data and server calls
 //! (docs/rust-dunesday.md). `apps/mod.rs` lists them.
 
-use kit::{Answer, Cx, Html, Picture, Pixels, T, Touch, use_t};
+use kit::{Answer, Cx, Html, T, Touch, use_t};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::desk::Desk;
 use super::msg::{Entry, Menu, Msg, Pos};
+use super::pictures::{self, Picture, Pixels};
 use super::sfx::Sfx;
 use crate::apps::AppMsg;
 use crate::engine::apps::AppId;
@@ -184,7 +185,7 @@ impl<M: 'static> Ctx<'_, M> {
         let (win, wrap) = self.wrapped();
         self.cx.send_once(method, path, body, headers, move |answer| Msg::App(win, wrap(then(answer))));
     }
-    /// Reads the picture at an address (`Cx::picture`). The answer is a message.
+    /// Reads the picture at an address (`pictures::read`). The answer is a message.
     pub fn picture(
         &mut self,
         url: &str,
@@ -193,10 +194,11 @@ impl<M: 'static> Ctx<'_, M> {
         then: impl FnOnce(Option<Picture>) -> M + 'static,
     ) {
         let (win, wrap) = self.wrapped();
-        self.cx.picture(url, most, blank, move |picture| Msg::App(win, wrap(then(picture))));
+        let then = Box::new(move |picture| Msg::App(win, wrap(then(picture))));
+        pictures::read(self.cx, url, most, blank, then);
     }
     pub fn copy(&mut self, text: &str) {
-        self.cx.copy(text);
+        self.cx.copy(text, |_| Msg::Noop);
     }
     /// Leaves for a page of the site.
     pub fn go(&mut self, url: &str) {

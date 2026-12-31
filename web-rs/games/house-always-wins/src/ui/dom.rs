@@ -177,12 +177,6 @@ mod web {
         HANDS.with_borrow_mut(|hands| hands.taps.clear());
     }
 
-    /// Where the server says a file is (the CDN's address, where the site has one).
-    fn address(path: &str) -> String {
-        let meta = document().query_selector(&["meta[data-path=\"", path, "\"]"].concat()).ok().flatten();
-        meta.and_then(|meta| meta.get_attribute("content")).unwrap_or_else(|| path.to_owned())
-    }
-
     /// `MusicManager.play`, by the name of a scene. The same track goes on.
     pub fn music(name: &str) {
         let file = match name {
@@ -199,7 +193,7 @@ mod web {
                 let _ = audio.pause();
                 audio.set_src("");
             }
-            let Ok(audio) = HtmlAudioElement::new_with_src(&address(file)) else { return };
+            let Ok(audio) = HtmlAudioElement::new_with_src(&kit::browser::asset(file)) else { return };
             audio.set_loop(true);
             audio.set_volume(volume());
             // Refused until the player has pressed something: the next room asks again.

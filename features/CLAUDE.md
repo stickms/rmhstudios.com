@@ -39,6 +39,9 @@ Rules:
   (`FULLSCREEN_TIER_DIRS` in `eslint-local-rules/design-scope.js`).
 - **Boundary rules.** Shared code (`components/ui`, `hooks`, `stores`, `lib/shared`, `lib/utils`) must not import
   `@features/*` (`.oxlintrc.boundaries.json`, written by `scripts/gen-oxlintrc.mjs`).
+- **A game to download** (Industrial Messiah) is made in a repository of its own and has only a card here, in
+  `lib/catalog/games/`, with `downloads` naming its systems. `lib/games/downloads.server.ts` names the repository it is
+  released from. Its buttons lead to `/api/games/<id>/download`, which answers with the newest file itself.
 - **i18n catalogs stay in `locales/<lng>/<ns>.json`** (the loader reads them there); the manifest only names the
   namespaces.
 - Moving a feature: `git mv` (history follows), rewrite specifiers repo-wide, move the matching `@source not` lines in
@@ -60,9 +63,10 @@ and `rmhcharacters` were written here. A feature whose disconnect handler was gu
 
 ## In Rust
 
-`signal-forge`, `cursed-logic`, `keelsong` and `laundry-sort` are drawn by Rust (`web-rs/games/<id>`), and their React
-version answers when it is turned off. A change to their rules, words or tables goes into both: `pnpm games:tables`,
-then `pnpm games:traces <id>`. [How it works, and how to move another](../docs/rust-games.md)
+The features with a crate of the same name in `web-rs/games/` are drawn by Rust, and their React version answers when it
+is turned off (`page.json` says which addresses; of Slice It the chart editor, artist and player pages stay React's). A
+change to their rules, words or tables goes into both: `pnpm games:tables`, then `pnpm games:traces <id>`.
+[How it works, and how to move another](../docs/rust-games.md)
 
 `house-always-wins` is drawn by Rust too. Only its manifest and card are here: its React code is still in
 `lib/house-always-wins/` and `components/house-always-wins/`.

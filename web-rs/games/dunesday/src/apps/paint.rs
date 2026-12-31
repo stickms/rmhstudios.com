@@ -7,7 +7,7 @@ mod raster;
 
 use std::borrow::Cow;
 
-use kit::{Html, Picture, Pixels};
+use kit::Html;
 use maud::html;
 use serde::{Deserialize, Serialize, Serializer};
 
@@ -18,6 +18,7 @@ use crate::engine::vfs::{self, Code, Kind, New, PICTURES, RECYCLE};
 use crate::ui::app::{App, At, Ctx};
 use crate::ui::desk::{Desk, is_image};
 use crate::ui::icons::icon;
+use crate::ui::pictures::{self, Picture, Pixels};
 use crate::ui::sfx::Sfx;
 use crate::ui::titles::app_title;
 
@@ -443,9 +444,7 @@ impl App for Paint {
                         canvas class="ds-paint-canvas" style=(sheet) aria-hidden="true" data-pixels=(at.win.id) {}
                         canvas class=(self.tool.class()) style=(sheet) role="img"
                             aria-label=(t.s("paint-canvas", "Drawing canvas"))
-                            data-drag=(at.act(Msg::Draw(Stroke::default()))) data-drag-other
-                            data-hover=(at.act(Msg::Hover(Hover::default())))
-                            data-context=(at.act(Msg::Ignore)) {}
+                            data-pointer={ "paint:" (at.win.id) } {}
                     }
                 }
                 div class="ds-paint-status" {
@@ -602,7 +601,7 @@ impl Paint {
     }
 
     fn png(&self) -> Option<String> {
-        kit::pictures::png(self.picture.width, self.picture.height, &self.picture.rgba)
+        pictures::png(self.picture.width, self.picture.height, &self.picture.rgba)
     }
 
     fn report(&mut self, error: &vfs::Error, ctx: &mut Ctx<Msg>) {

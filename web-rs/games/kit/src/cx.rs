@@ -3,13 +3,18 @@
 #[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
 
+use std::borrow::Cow;
+use std::rc::Rc;
+
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::asset::Assets;
+#[cfg(target_arch = "wasm32")]
+use crate::browser::page;
 use crate::json;
-use crate::pictures::Picture;
 use crate::sound::Sound;
-use crate::tape::{Command, Music};
+use crate::tape::{Command, Music, Samples};
 
 /// The hub the site's games play each other on (`VITE_SOCKET_URL`), and the version of the events it expects.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -30,7 +35,7 @@ pub enum Live {
 }
 
 /// What a `Live` becomes in the game.
-pub type Hear<M> = Box<dyn Fn(Live) -> M>;
+pub type Hear<M, Of = Live> = Box<dyn Fn(Of) -> M>;
 /// A connection that events go out on.
 pub trait Line {
     fn emit(&self, name: &str, data: &str);
@@ -43,6 +48,10 @@ pub trait Line {
 /// Connects to the hub. A function's address, so that only a game that joins has the client in it.
 pub(crate) type Open = fn(&Hub, &str, Box<dyn Fn(Live)>) -> Box<dyn Line>;
 
+/// A part of the browser that one game drives by code of its own (a microphone, a MIDI keyboard, recorded sound): it
+/// takes commands on a [`Line`] and says what happens as [`Live::Event`].
+pub type Device = fn(Box<dyn Fn(Live)>) -> Box<dyn Line>;
+
 /// What comes over a plain WebSocket ([`Cx::socket`]).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Sock {
@@ -53,39 +62,31 @@ pub enum Sock {
     Closed,
 }
 
-/// What a `Sock` becomes in the game.
-pub type HearSock<M> = Box<dyn Fn(Sock) -> M>;
 /// A socket that text goes out on. Dropping it closes it without a word.
 pub trait Wire {
     fn write(&self, text: &str);
 }
 pub(crate) type Dial = fn(&str, Box<dyn Fn(Sock)>) -> Box<dyn Wire>;
 
-/// A finger, a pen or the mouse on the canvas, and the wheel over it ([`crate::Game::pointer`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Pointer {
-    pub kind: Point,
-    pub id: i32,
-    /// From the canvas's corner, in CSS pixels.
-    pub x: f64,
-    pub y: f64,
-    /// How far the wheel turned.
-    pub dx: f64,
-    pub dy: f64,
-    pub touch: bool,
-    pub mouse: bool,
-    pub button: i16,
+/// A piece of an answer that comes in pieces ([`Cx::stream`]).
+#[derive(Clone, Debug)]
+pub enum Piece {
+    Text(String),
+    /// All of it has come.
+    End,
+    /// It was no answer (the status and what was said), or broke off (status 0).
+    Refused(Answer),
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Point {
-    Down,
-    #[default]
-    Move,
-    Up,
-    Cancel,
-    Leave,
-    Wheel,
+/// What is written into a `textarea`, at its caret ([`Cx::edit`]).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Edit {
+    Insert(String),
+    Backspace,
+    /// Empties it, so that undo brings the text back.
+    Clear,
+    /// Sets the whole text, with the caret at its end.
+    End(String),
 }
 
 /// The reader's hands: keys held down, and the finger or mouse over the canvas.
@@ -153,13 +154,14 @@ pub struct Start {
     /// This device's storage, in a test.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) kept: BTreeMap<String, String>,
+    /// The address's path.
+    pub(crate) path: String,
     /// What follows the address's `?`.
     pub(crate) query: String,
-    /// The address's path, and the window's width in CSS pixels (0 in a test that does not say).
-    pub path: String,
-    pub width: f64,
     pub(crate) hub: Option<Hub>,
-    pub(crate) assets: String,
+    pub(crate) assets: Assets,
+    /// The window's width in CSS pixels; 0 in a test that does not say.
+    pub width: f64,
 }
 
 impl Start {
@@ -175,14 +177,55 @@ impl Start {
         json::read(&self.read(key)?)
     }
 
-    /// The address of a file of `public/`, which a CDN may serve: `path` begins with `/`.
+    /// The address's path, for a game that is more than one page.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// The same start on another address, with what follows its `?`, in a test.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[must_use]
+    pub fn at(mut self, path: &str) -> Self {
+        let (path, query) = path.split_once('?').unwrap_or((path, ""));
+        (self.path, self.query) = (path.to_owned(), query.to_owned());
+        self
+    }
+
+    /// The address of a file of `public/`, which a CDN may serve, as the site's `asset()` gives it: `path` begins with
+    /// `/`.
     pub fn asset(&self, path: &str) -> String {
-        [&self.assets, path].concat()
+        self.assets.of(path)
+    }
+
+    /// What [`Start::asset`] goes by, for a game that asks for files later.
+    pub fn assets(&self) -> Assets {
+        self.assets.clone()
     }
 
     /// `?name=` of the address, as it is written there.
     pub fn query(&self, name: &str) -> Option<&str> {
         self.query.split('&').find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
+    }
+
+    /// All that follows the address's `?`, as it is written there.
+    pub fn search(&self) -> &str {
+        &self.query
+    }
+
+    /// The same start with a hub to join, in a test: [`crate::headless::Stage::hear`] is what it says.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[must_use]
+    pub fn hubbed(mut self) -> Self {
+        self.hub = Some(Hub::default());
+        self
+    }
+
+    /// What this tab has kept ([`Cx::session`]). In a test, `session:<key>` of what is stored.
+    pub fn session(&self, key: &str) -> Option<String> {
+        #[cfg(target_arch = "wasm32")]
+        return crate::browser::page::session(key);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.kept.get(&["session:", key].concat()).cloned()
     }
 
     /// What the site left under a name in the history's state, as JSON. In a test, `history:<name>`.
@@ -235,28 +278,14 @@ impl Answer {
 }
 
 pub type Then<M> = Box<dyn FnOnce(Answer) -> M>;
-
-/// Reads a picture. A function's address, so that only a game that asks has the reader in it.
-pub(crate) type Read = fn(String, u32, (u32, u32), Box<dyn FnOnce(Option<Picture>)>);
-pub type Seen<M> = Box<dyn FnOnce(Option<Picture>) -> M>;
-
-#[cfg(target_arch = "wasm32")]
-fn read_picture(url: String, most: u32, blank: (u32, u32), then: Box<dyn FnOnce(Option<Picture>)>) {
-    wasm_bindgen_futures::spawn_local(async move { then(crate::browser::pictures::read(url, most, blank).await) });
-}
-/// A test answers for itself (`headless::Stage::seen`).
-#[cfg(not(target_arch = "wasm32"))]
-fn read_picture(_: String, _: u32, _: (u32, u32), _: Box<dyn FnOnce(Option<Picture>)>) {}
+/// Sends the game a message, whenever a job has something to say.
+pub type Send<M> = Rc<dyn Fn(M)>;
+/// What is done in the browser by code that only the games that ask for it carry ([`Cx::run`]).
+pub type Job<M> = Box<dyn FnOnce(Send<M>)>;
+/// Starts a timer that lasts until what it answers is dropped.
+pub(crate) type Timer = fn(f64, Box<dyn FnMut()>) -> Box<dyn std::any::Any>;
 
 pub enum Effect<M> {
-    /// Reads the picture at an address.
-    Picture {
-        url: String,
-        most: u32,
-        blank: (u32, u32),
-        then: Seen<M>,
-        read: Read,
-    },
     /// A message after so many milliseconds.
     Later(f64, M),
     Ask {
@@ -270,9 +299,11 @@ pub enum Effect<M> {
     /// Leaves for a page of the site.
     Go(String),
     /// Puts the keyboard on the first element a selector finds.
-    Focus(&'static str),
+    Focus(Cow<'static, str>),
     Vibrate(u32),
     Join(String, Hear<M>, Open),
+    Attach(Hear<M>, Device),
+    Command(String, String),
     /// The recorded sound.
     Tape(Command),
     /// Sends the form a selector finds, files and all, as the browser would.
@@ -286,12 +317,10 @@ pub enum Effect<M> {
     /// An event the hub answers.
     Call(String, String),
     Leave,
-    Socket(String, HearSock<M>, Dial),
+    Socket(String, Hear<M, Sock>, Dial),
     Write(String),
     Shut,
-    /// A new address for the same page, with its title.
-    Push(String, String),
-    /// A write that is sent once, waits as long as it takes and may carry headers.
+    /// A request that is sent once, waits as long as it takes and may carry headers.
     Once {
         method: &'static str,
         path: String,
@@ -299,11 +328,33 @@ pub enum Effect<M> {
         headers: Vec<(&'static str, String)>,
         then: Then<M>,
     },
-    /// Puts text on the clipboard, and says whether it could.
-    Copy(String, Option<Box<dyn FnOnce(bool) -> M>>),
-    /// Writes the address bar anew.
-    Address(String),
+    Run(Job<M>),
+    /// [`crate::Game::beat`] every so many milliseconds. None ends it.
+    Metronome(Option<(f64, Timer)>),
+    /// What is a job in the browser, for a test to look at.
+    #[cfg(not(target_arch = "wasm32"))]
+    Told(Told<M>),
 }
+
+/// What a test sees of the jobs that [`Cx`] has a name for.
+#[cfg(not(target_arch = "wasm32"))]
+pub enum Told<M> {
+    Copy(String, Box<dyn FnOnce(bool) -> M>),
+    Address(String),
+    Session(String, Option<String>),
+    Gzip(String, Box<dyn FnOnce(Option<String>) -> M>),
+    Sample(String, f64),
+    Tracks(Vec<String>, f64),
+    ToEnd,
+    Reveal,
+    Media(&'static str, Option<f64>),
+    Stream(u8, String, String, Hear<M, Piece>),
+    Stop(u8),
+    /// What the field holds, what is done to it, and who hears what it holds then.
+    Edit(String, Edit, Box<dyn FnOnce(String) -> M>),
+}
+
+type ReadSamples = Box<dyn Fn() -> Option<Samples>>;
 
 pub struct Cx<M> {
     /// Milliseconds since the page began (`performance.now()`): for what is measured.
@@ -312,6 +363,7 @@ pub struct Cx<M> {
     pub clock: f64,
     pub(crate) effects: Vec<Effect<M>>,
     dice: i32,
+    pub(crate) samples: Option<ReadSamples>,
     pub hands: Hands,
     /// Where the recorded sound is, as this message or frame begins.
     pub music: Music,
@@ -323,7 +375,7 @@ pub struct Cx<M> {
 impl<M> Cx<M> {
     pub fn new(now: f64, clock: f64, dice: i32) -> Self {
         let (hands, music) = (Hands::default(), Music::default());
-        Self { now, clock, effects: Vec::new(), dice, hands, music, pressed: None }
+        Self { now, clock, effects: Vec::new(), dice, hands, music, samples: None, pressed: None }
     }
 
     /// `Math.random()`, for what no save has to repeat.
@@ -350,6 +402,54 @@ impl<M> Cx<M> {
     ) {
         let body = body.and_then(|body| json::write(body));
         self.effects.push(Effect::Ask { method, path: path.into(), body, then: Some(Box::new(then)) });
+    }
+
+    /// [`Cx::send`] with a body that is JSON already.
+    pub fn send_json(
+        &mut self,
+        method: &'static str,
+        path: &str,
+        body: Option<String>,
+        then: impl FnOnce(Answer) -> M + 'static,
+    ) {
+        self.effects.push(Effect::Ask { method, path: path.into(), body, then: Some(Box::new(then)) });
+    }
+
+    /// For what must not be sent twice or given up on: an order, a post. No time limit and no second try, so the
+    /// answer says what the server did, or that nobody answered.
+    pub fn send_once(
+        &mut self,
+        method: &'static str,
+        path: &str,
+        body: Option<String>,
+        headers: Vec<(&'static str, String)>,
+        then: impl FnOnce(Answer) -> M + 'static,
+    ) {
+        self.effects.push(Effect::Once { method, path: path.into(), body, headers, then: Box::new(then) });
+    }
+
+    /// Connects a plain WebSocket to `url`, or to a path of this site. A second one takes the place of the first.
+    pub fn socket(&mut self, url: &str, hear: impl Fn(Sock) -> M + 'static) {
+        #[cfg(target_arch = "wasm32")]
+        let dial = crate::browser::socket::dial;
+        #[cfg(not(target_arch = "wasm32"))]
+        let dial = crate::headless::dial;
+        self.effects.push(Effect::Socket(url.into(), Box::new(hear), dial));
+    }
+
+    /// Text on the socket. Lost when it is not open.
+    pub fn write(&mut self, text: String) {
+        self.effects.push(Effect::Write(text));
+    }
+
+    /// Closes the socket.
+    pub fn shut(&mut self) {
+        self.effects.push(Effect::Shut);
+    }
+
+    /// The decoded track, copied out: large, so asked for once. None until it is ready.
+    pub fn samples(&self) -> Option<Samples> {
+        self.samples.as_ref().and_then(|read| read())
     }
 
     /// Sends and does not wait to hear.
@@ -391,25 +491,12 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Submit { method, path: path.into(), form, then: Box::new(then) });
     }
 
-    /// Reads the picture at `url` (a `data:` address, or one of this site): its pixels at its own size, or at `blank`
-    /// where it says none, no side over `most`. `most` 0 asks only for the size. None when it is no picture.
-    pub fn picture(
-        &mut self,
-        url: &str,
-        most: u32,
-        blank: (u32, u32),
-        then: impl FnOnce(Option<Picture>) -> M + 'static,
-    ) {
-        let effect = Effect::Picture { url: url.into(), most, blank, then: Box::new(then), read: read_picture };
-        self.effects.push(effect);
-    }
-
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
     }
 
-    pub fn focus(&mut self, selector: &'static str) {
-        self.effects.push(Effect::Focus(selector));
+    pub fn focus(&mut self, selector: impl Into<Cow<'static, str>>) {
+        self.effects.push(Effect::Focus(selector.into()));
     }
 
     /// Connects to the site's hub under `path` (`/socket/`), as the member who is signed in or as a guest, and stays
@@ -442,59 +529,197 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Leave);
     }
 
-    /// Connects a plain WebSocket to `url`, or to a path of this site. A second one takes the place of the first.
-    pub fn socket(&mut self, url: &str, hear: impl Fn(Sock) -> M + 'static) {
+    /// Starts the game's own device. It stays as long as the page; a second one takes its place.
+    pub fn attach(&mut self, device: Device, hear: impl Fn(Live) -> M + 'static) {
+        self.effects.push(Effect::Attach(Box::new(hear), device));
+    }
+
+    /// Tells the attached device something.
+    pub fn command(&mut self, name: &str, data: &impl Serialize) {
+        if let Some(data) = json::write(data) {
+            self.effects.push(Effect::Command(name.into(), data));
+        }
+    }
+
+    /// Does what the kit has no name for (a file, storage of the app's own, a picture), at once: still within the
+    /// press that led to it. The job keeps `send` for as long as it likes. A test finds it in
+    /// [`crate::headless::Stage::jobs`], not run.
+    pub fn run(&mut self, job: impl FnOnce(Send<M>) + 'static) {
+        self.effects.push(Effect::Run(Box::new(job)));
+    }
+
+    /// Calls [`crate::Game::beat`] every `ms` milliseconds by a worker's timer, which a browser does not slow down in
+    /// a tab nobody looks at: for a game others wait on. None ends it, and a second one takes the place of the first.
+    pub fn metronome(&mut self, ms: Option<f64>) {
         #[cfg(target_arch = "wasm32")]
-        let dial = crate::browser::socket::dial;
+        let timer: Timer = crate::browser::metronome::start;
         #[cfg(not(target_arch = "wasm32"))]
-        let dial = crate::headless::dial;
-        self.effects.push(Effect::Socket(url.into(), Box::new(hear), dial));
-    }
-
-    /// Text on the socket. Lost when it is not open.
-    pub fn write(&mut self, text: String) {
-        self.effects.push(Effect::Write(text));
-    }
-
-    pub fn shut(&mut self) {
-        self.effects.push(Effect::Shut);
-    }
-
-    /// For what must not be sent twice or given up on: an order, a post. No time limit and no second try, so the
-    /// answer says what the server did, or that nobody answered.
-    pub fn send_once(
-        &mut self,
-        method: &'static str,
-        path: &str,
-        body: Option<String>,
-        headers: Vec<(&'static str, String)>,
-        then: impl FnOnce(Answer) -> M + 'static,
-    ) {
-        self.effects.push(Effect::Once { method, path: path.into(), body, headers, then: Box::new(then) });
-    }
-
-    /// Changes the address without leaving the page; [`crate::Game::moved`] hears of the way back.
-    pub fn push(&mut self, url: &str, title: &str) {
-        self.effects.push(Effect::Push(url.into(), title.into()));
-    }
-
-    /// Onto the clipboard.
-    pub fn copy(&mut self, text: &str) {
-        self.effects.push(Effect::Copy(text.into(), None));
-    }
-
-    /// The same, and says whether it could.
-    pub fn copy_then(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
-        self.effects.push(Effect::Copy(text.into(), Some(Box::new(then))));
-    }
-
-    /// Writes the address bar anew, with no entry in the history.
-    pub fn address(&mut self, url: &str) {
-        self.effects.push(Effect::Address(url.into()));
+        let timer: Timer = |_, _| Box::new(());
+        self.effects.push(Effect::Metronome(ms.map(|ms| (ms, timer))));
     }
 
     pub fn vibrate(&mut self, ms: u32) {
         self.effects.push(Effect::Vibrate(ms));
+    }
+}
+
+/// What the page around the game does, by code that only a game which asks for it carries.
+impl<M: 'static> Cx<M> {
+    /// Puts text on the clipboard. `then` hears whether it could.
+    pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let text = text.to_owned();
+            self.run(move |send| {
+                wasm_bindgen_futures::spawn_local(async move { send(then(page::copy(&text).await)) });
+            });
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Copy(text.into(), Box::new(then))));
+    }
+
+    /// Writes the address bar anew, without a step in the history. `?…` alone changes what is asked and keeps the path.
+    pub fn address(&mut self, url: &str) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let url = url.to_owned();
+            self.run(move |_| page::replace_address(&url));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Address(url.into())));
+    }
+
+    /// Another page of this game: the address changes, and the document's title unless `title` is empty, and the game
+    /// goes on. [`crate::Game::address`] hears when the reader goes back.
+    pub fn push(&mut self, url: &str, title: &str) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let (url, title) = (url.to_owned(), title.to_owned());
+            self.run(move |_| page::push_address(&url, &title));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = title;
+            self.effects.push(Effect::Told(Told::Address(url.into())));
+        }
+    }
+
+    /// What this tab keeps until it is closed (`sessionStorage`). None forgets it.
+    pub fn session(&mut self, key: &str, value: Option<&str>) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let (key, value) = (key.to_owned(), value.map(str::to_owned));
+            self.run(move |_| page::keep_session(&key, value.as_deref()));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Session(key.into(), value.map(str::to_owned))));
+    }
+
+    /// `text` gzipped by the browser, as base64. None where it cannot.
+    pub fn gzip(&mut self, text: String, then: impl FnOnce(Option<String>) -> M + 'static) {
+        #[cfg(target_arch = "wasm32")]
+        self.run(move |send| {
+            wasm_bindgen_futures::spawn_local(async move { send(then(crate::browser::gzip::base64(&text).await)) });
+        });
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Gzip(text, Box::new(then))));
+    }
+
+    /// Plays the recording at `url`, or at a path of `public/`, once, at `volume` from 0 to 1. A fast hand never cuts one off.
+    pub fn sample(&mut self, url: &str, volume: f64) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let url = url.to_owned();
+            self.run(move |_| crate::browser::tracks::sample(&url, volume));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Sample(url.into(), volume)));
+    }
+
+    /// Plays the recordings at `urls`, or at paths of `public/`, one after the other, over and over, at `volume` from 0 to 1. At 0 they pause, and
+    /// go on from there. A browser holds them back until the reader has pressed something: say it again after a press.
+    pub fn tracks(&mut self, urls: &[String], volume: f64) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let urls = urls.to_vec();
+            self.run(move |_| crate::browser::tracks::play(&urls, volume));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Tracks(urls.to_vec(), volume)));
+    }
+
+    /// Scrolls the element a selector finds to its end, once the page shows what was added.
+    pub fn to_end(&mut self, selector: &'static str) {
+        #[cfg(target_arch = "wasm32")]
+        self.run(move |_| crate::browser::after(0.0, move || page::to_end(selector)));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = selector;
+            self.effects.push(Effect::Told(Told::ToEnd));
+        }
+    }
+
+    /// Once the page shows it: plays the `audio` or `video` that `selector` finds at `volume`, or pauses it where that
+    /// is None. For what is heard from its own element, not from [`Cx::tape`]: a preview the browser fetches in parts.
+    pub fn media(&mut self, selector: &'static str, volume: Option<f64>) {
+        #[cfg(target_arch = "wasm32")]
+        self.run(move |_| crate::browser::after(0.0, move || crate::browser::tracks::media(selector, volume)));
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Media(selector, volume)));
+    }
+
+    /// `POST` whose answer is heard as it comes. Each `slot` has one at a time.
+    pub fn stream(&mut self, slot: u8, path: &str, body: &impl Serialize, hear: impl Fn(Piece) -> M + 'static) {
+        let Some(body) = json::write(body) else { return };
+        let (path, hear) = (path.to_owned(), Box::new(hear));
+        #[cfg(target_arch = "wasm32")]
+        self.run(move |send| crate::browser::field::stream(send, slot, path, body, hear));
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Stream(slot, path, body, hear)));
+    }
+
+    /// Nothing more is heard of the slot's stream.
+    pub fn stop(&mut self, slot: u8) {
+        #[cfg(target_arch = "wasm32")]
+        self.run(move |_| crate::browser::field::stop(slot));
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Told(Told::Stop(slot)));
+    }
+
+    /// Writes into the `textarea` a selector finds, which `holds` this, and says what it holds then.
+    pub fn edit(
+        &mut self,
+        into: &'static str,
+        holds: &str,
+        edit: Edit,
+        focus: bool,
+        then: impl FnOnce(String) -> M + 'static,
+    ) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = holds;
+            self.run(move |send| {
+                if let Some(now) = crate::browser::field::edit(into, &edit, focus) {
+                    send(then(now));
+                }
+            });
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = (into, focus);
+            self.effects.push(Effect::Told(Told::Edit(holds.to_owned(), edit, Box::new(then))));
+        }
+    }
+
+    /// Brings the element a selector finds into view, by the shortest way, if it is not.
+    pub fn reveal(&mut self, selector: &'static str) {
+        #[cfg(target_arch = "wasm32")]
+        self.run(move |_| crate::browser::after(0.0, move || page::reveal(selector)));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = selector;
+            self.effects.push(Effect::Told(Told::Reveal));
+        }
     }
 }
 
@@ -509,7 +734,50 @@ pub struct Touch {
     pub up: bool,
 }
 
-/// A key that went down, with no Ctrl, Alt or Meta held.
+/// What a pointer does on an element that carries `data-pointer`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Pointing {
+    /// A button went down, or a finger touched. The pointer then stays with the element until it is lifted.
+    Down,
+    #[default]
+    Move,
+    Up,
+    /// Taken away by the browser.
+    Cancel,
+    Leave,
+    Wheel,
+}
+
+/// The mouse, a pen or a finger on an element that carries `data-pointer`: for a surface that is dragged on. Its
+/// context menu does not open.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Pointer {
+    /// What `data-pointer` says.
+    pub on: String,
+    pub what: Pointing,
+    pub id: i32,
+    /// Not a second finger.
+    pub primary: bool,
+    pub touch: bool,
+    pub mouse: bool,
+    /// From the element's corner, in CSS pixels.
+    pub x: f64,
+    pub y: f64,
+    /// The element's size.
+    pub width: f64,
+    pub height: f64,
+    /// 0 is the main button, 2 the other.
+    pub button: i16,
+    pub shift: bool,
+    /// Ctrl, or Meta.
+    pub ctrl: bool,
+    /// How far the wheel turned, in pixels: down and right are more.
+    pub dx: f64,
+    pub dy: f64,
+}
+
+/// A key that went down. With Ctrl, Alt or Meta held it is the browser's, unless the game has [`crate::Game::KEYBOARD`].
+#[derive(Clone, Debug, Default)]
 pub struct Key {
     /// `KeyboardEvent.key`.
     pub key: String,
@@ -518,4 +786,10 @@ pub struct Key {
     pub repeat: bool,
     /// A dialog is open.
     pub dialog: bool,
+    pub shift: bool,
+    /// Ctrl or Meta, which mean the same. Only with [`crate::Game::KEYBOARD`].
+    pub ctrl: bool,
+    pub alt: bool,
+    /// The `data-at` of what has the keyboard, or of what it stands in; empty for none.
+    pub at: String,
 }

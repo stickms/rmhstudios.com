@@ -124,13 +124,13 @@ impl Laundry {
             Msg::Join(code) => self.emit(c2s::JOIN, Out::Code { code }, true, cx),
             Msg::CopyCode => {
                 if let Some(lobby) = &self.lobby {
-                    cx.copy_then(&lobby.code, |done| Msg::Copied(Copied::Code, done));
+                    cx.copy(&lobby.code, |done| Msg::Copied(Copied::Code, done));
                 }
             }
             Msg::CopyLink => {
                 if let Some(lobby) = &self.lobby {
                     let link = Start::address_of(&[PAGE, "?lobby=", &lobby.code].concat());
-                    cx.copy_then(&link, |done| Msg::Copied(Copied::Link, done));
+                    cx.copy(&link, |done| Msg::Copied(Copied::Link, done));
                 }
             }
             Msg::Leave => self.leave(cx),

@@ -207,16 +207,19 @@ impl Driftway {
             }
             Msg::Copy | Msg::CopyLink => {
                 let link = matches!(msg, Msg::CopyLink);
-                if link {
+                let text = if link {
                     // Rooms are letters, digits and dashes of this page's own making, or what a friend typed.
                     let room = super::encode(&lobby.room);
-                    cx.copy(&format!("{}/neon-driftway?lobby={room}", device::origin()));
+                    format!("{}/neon-driftway?lobby={room}", device::origin())
                 } else {
-                    cx.copy(&lobby.room);
-                }
+                    lobby.room.clone()
+                };
                 lobby.copied = Some(link);
                 lobby.copies += 1;
-                cx.later(2000.0, Game::Lobby(Msg::CopiedOver(lobby.copies)));
+                let n = lobby.copies;
+                cx.later(2000.0, Game::Lobby(Msg::CopiedOver(n)));
+                // One that did not take it is no longer said to have.
+                cx.copy(&text, move |done| Game::Lobby(Msg::CopiedOver(if done { 0 } else { n })));
             }
             Msg::CopiedOver(n) => {
                 if n == lobby.copies {

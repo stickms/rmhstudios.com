@@ -2,9 +2,7 @@
 //! press goes down, for each move and as it is let go, with `{"phase": "down" | "move" | "up", "at": [...]}` in that
 //! place: the pointer's x and y, the time in ms, the element's left, top, right and bottom, the window's width and
 //! height. A press on a control or a drawing inside is the control's own, unless the element says `data-drag-all`: then
-//! only a control inside it keeps its press, and the element may itself be one. Also said: `over`, the `data-drop` of
-//! what is under the pointer, and whether it is a `touch`, with `ctrl` (or Meta) or `shift` held.
-//! With `data-drag-other` the mouse's other button drags too, and `button` is 2 in what it sends (else 0).
+//! only a control inside it keeps its press, and the element may itself be one. Only the main button drags.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -12,7 +10,7 @@ use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, Event, Node, PointerEvent};
 
-use super::dom::{document, now, on, window};
+use super::dom::{now, on, window};
 
 /// Hears drags under `root`. `send` is given the element's message.
 pub fn listen(root: &Element, send: impl Fn(String) + 'static) {
@@ -39,29 +37,7 @@ pub fn listen(root: &Element, send: impl Fn(String) + 'static) {
             ];
             // By `json`, which writes numbers with script's own: `{}` of an `f64` is 20 KB.
             let Some(numbers) = crate::json::write(&numbers) else { return };
-            let under = document().element_from_point(finger.client_x() as f32, finger.client_y() as f32);
-            let over = under.and_then(|el| el.closest("[data-drop]").ok()??.get_attribute("data-drop"));
-            let over = over.and_then(|over| crate::json::write(&over)).unwrap_or_else(|| "null".into());
-            let flag = |yes: bool| if yes { "true" } else { "false" };
-            let drag = [
-                "{\"phase\":\"",
-                phase,
-                "\",\"at\":",
-                &numbers,
-                ",\"over\":",
-                &over,
-                ",\"touch\":",
-                flag(finger.pointer_type() == "touch"),
-                ",\"ctrl\":",
-                flag(finger.ctrl_key() || finger.meta_key()),
-                ",\"shift\":",
-                flag(finger.shift_key()),
-                ",\"button\":",
-                // Held, not `button`: a move has none of its own.
-                if finger.buttons() & 2 != 0 || finger.button() == 2 { "2" } else { "0" },
-                "}",
-            ]
-            .concat();
+            let drag = ["{\"phase\":\"", phase, "\",\"at\":", &numbers, "}"].concat();
             send(template.replace("\"$drag\"", &drag));
         }
     };
@@ -77,8 +53,7 @@ pub fn listen(root: &Element, send: impl Fn(String) + 'static) {
             let inside: &Node = control;
             !all || element.contains(Some(inside)) && !element.is_same_node(Some(inside))
         });
-        let other = finger.button() == 2 && element.has_attribute("data-drag-other");
-        if !finger.is_primary() || finger.button() != 0 && !other || own.is_some() {
+        if !finger.is_primary() || finger.button() != 0 || own.is_some() {
             return;
         }
         let _ = element.set_pointer_capture(finger.pointer_id());

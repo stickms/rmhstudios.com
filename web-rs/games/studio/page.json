@@ -1,0 +1,7 @@
+{
+  "ground": "#0b0b0b",
+  "ink": "#f1f2f4",
+  "most": 300,
+  "members": true,
+  "unless": "share"
+}

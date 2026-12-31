@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use kit::json::{Raw, read, write};
-use kit::{Answer, Cx, Game, Html, Key, Point, Pointer, Start, use_t};
+use kit::{Answer, Cx, Game, Html, Key, Pointer, Pointing, Start, use_t};
 use serde::{Deserialize, Serialize};
 
 use crate::chart::{Chart, DRAWINGS_PREFIX, INDICATORS_KEY, Prefs, Tool, clamp_period};
@@ -154,6 +154,8 @@ pub enum Msg {
     ShowAmount,
     Post,
     CopyLink(String),
+    /// Whether the clipboard took it.
+    Copied(bool),
     Key(String),
     /// Nothing: a press that only stays inside a dialog.
     Nothing,
@@ -766,7 +768,7 @@ impl App {
                 cx.store(INDICATORS_KEY, &self.chart.prefs.kept());
             }
             Msg::Pointer(pointer) => {
-                if pointer.kind == Point::Down {
+                if pointer.what == Pointing::Down {
                     self.menu = None;
                 }
                 let id = ["d", &base36((cx.random() * 2e9) as u64), &base36(cx.clock as u64)].concat();
@@ -839,10 +841,13 @@ impl App {
                 }
             }
             Msg::CopyLink(url) => {
-                cx.copy(&url);
+                cx.copy(&url, Msg::Copied);
+            }
+            Msg::Copied(done) if done => {
                 let text = use_t("rmexchange").s("share.copied", "Copied").to_owned();
                 self.toast(Tone::Success, text, cx);
             }
+            Msg::Copied(_) => {}
             Msg::Untoast(id) => self.toasts.retain(|t| t.id != id),
         }
     }
@@ -896,7 +901,7 @@ impl Game for App {
         chart.load_drawings(drawings::parse(start.read(&[DRAWINGS_PREFIX, &symbol].concat()).as_deref()));
         let mut app = Self {
             store: Store::new(symbol, interval),
-            page: Page::of(&start.path),
+            page: Page::of(start.path()),
             wide: start.width == 0.0 || start.width >= 1280.0,
             now: cx.clock,
             form: Form::default(),
@@ -967,16 +972,16 @@ impl Game for App {
         wanted.then_some(Msg::Key(name))
     }
 
-    fn resized(&self, width: f64) -> Option<Msg> {
+    fn window(&self, width: f64) -> Option<Msg> {
         ((width >= 1280.0) != self.wide).then_some(Msg::Width(width))
     }
 
-    fn moved(&self, path: &str) -> Option<Msg> {
+    fn address(&self, path: &str, _query: &str) -> Option<Msg> {
         Some(Msg::Moved(Page::of(path)))
     }
 
     fn pointer(&self, pointer: &Pointer) -> Option<Msg> {
-        self.chart.cares(pointer).then_some(Msg::Pointer(*pointer))
+        self.chart.cares(pointer).then_some(Msg::Pointer(pointer.clone()))
     }
 
     #[cfg(target_arch = "wasm32")]

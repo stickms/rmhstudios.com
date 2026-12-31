@@ -1,27 +1,12 @@
 {
-  "ground": "var(--site-bg)",
-  "ink": "var(--site-text)",
+  "ground": "var(--site-bg, #efeeea)",
+  "ink": "var(--site-text, #0f1012)",
+  "most": 220,
   "pages": [
-    {
-      "path": "/rmexchange/leaderboard",
-      "title": "RMexcHange Leaderboard | RMH Studios",
-      "description": "This season's RMexcHange traders ranked by return on their play-money accounts."
-    },
-    {
-      "path": "/rmexchange/street",
-      "title": "RMexcHange Street | RMH Studios",
-      "description": "The simulated trading firms that quote and trade on RMexcHange, with their market share and spreads."
-    },
-    {
-      "path": "/rmexchange/account",
-      "title": "RMexcHange Account | RMH Studios",
-      "description": "Your RMexcHange balance, fee tier and trading screen settings.",
-      "noIndex": true
-    },
-    {
-      "path": "/rmexchange/api",
-      "title": "RMexcHange API | RMH Studios",
-      "description": "Trade RMexcHange from code: REST under /api/v1/exchange and a WebSocket market data stream."
-    }
+    {"path": "/rmexchange"},
+    {"path": "/rmexchange/leaderboard", "head": {"title": "RMexcHange Leaderboard | RMH Studios", "description": "This season's RMexcHange traders ranked by return on their play-money accounts."}},
+    {"path": "/rmexchange/street", "head": {"title": "RMexcHange Street | RMH Studios", "description": "The simulated trading firms that quote and trade on RMexcHange, with their market share and spreads."}},
+    {"path": "/rmexchange/account", "head": {"title": "RMexcHange Account | RMH Studios", "description": "Your RMexcHange balance, fee tier and trading screen settings.", "robots": "noindex, follow"}},
+    {"path": "/rmexchange/api", "head": {"title": "RMexcHange API | RMH Studios", "description": "Trade RMexcHange from code: REST under /api/v1/exchange and a WebSocket market data stream."}}
   ]
 }
