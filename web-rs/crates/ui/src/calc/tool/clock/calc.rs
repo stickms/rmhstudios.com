@@ -433,11 +433,11 @@ mod tests {
     #[test]
     fn constants_functions_and_percentages() {
         assert_eq!(value("sqrt(16) + abs(-3)"), 7.0);
-        assert_eq!(value("round(pi, 2)"), 3.14);
+        assert_eq!(value("round(pi, 2)"), 314.0 / 100.0);
         assert_eq!(value("round(-2.5)"), -2.0);
         assert_eq!(value("max(1, 9, 4) - min(2, 3)"), 7.0);
         assert!((value("log(1000)") - 3.0).abs() < 1e-9);
-        assert!((value("2 * π") - 6.283_185_307).abs() < 1e-6);
+        assert!((value("2 * π") - std::f64::consts::TAU).abs() < 1e-6);
         assert_eq!(value("pow(2, 10)"), 1024.0);
         assert_eq!(value("50%"), 0.5);
         assert_eq!(value("20% of 150"), 30.0);

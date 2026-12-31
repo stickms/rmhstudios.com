@@ -38,5 +38,7 @@
   "search-label": "Search this member’s notes",
   "search-placeholder": "Search notes",
   "unknown-user": "Deleted user",
-  "unpin": "Unpin note"
+  "unpin": "Unpin note",
+  "desk-link-report": "Report (optional)",
+  "desk-link-strike": "Strike (optional)"
 }

@@ -208,7 +208,10 @@ fn strip() -> String {
         .iter()
         .enumerate()
         .map(|(i, (site, share))| {
-            format!(r#"<li style="flex-grow: {share}"><span dir="ltr">{}</span><span dir="ltr">{site}</span></li>"#, i + 1)
+            format!(
+                r#"<li style="flex-grow: {share}"><span dir="ltr">{}</span><span dir="ltr">{site}</span></li>"#,
+                i + 1
+            )
         })
         .collect();
     format!(r#"<ol class="dl-strip" data-if="empty" aria-hidden="true">{frames}</ol>"#)

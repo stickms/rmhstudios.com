@@ -16,7 +16,7 @@ function Grid() {
 }
 
 /** Stroke paths per stance, on the 24-unit grid. */
-const SIGILS: Record<Stance, string[]> = {
+export const SIGILS: Record<Stance, string[]> = {
   Commit: ['M12 21V4', 'M6 10l6-6 6 6', 'M8 16h8'],
   Guard: ['M8 4H4v16h4', 'M16 4h4v16h-4', 'M12 8v8'],
   Read: ['M3 12l9-7 9 7-9 7z', 'M12 9.5v5'],
@@ -53,7 +53,7 @@ export function StanceSigil({ stance, size = 32, className }: { stance: Stance; 
   );
 }
 
-const ACTIONS: Record<PlayerAction | ProtocolAction, string[]> = {
+export const ACTIONS: Record<PlayerAction | ProtocolAction, string[]> = {
   // A blade: the edge and its guard.
   Strike: ['M5 19L18 6', 'M18 6l1-3-3 1', 'M7 13l4 4', 'M4 20l2-2'],
   // Brackets shut.
@@ -94,7 +94,7 @@ export function ActionGlyph({
   );
 }
 
-const MODS: Record<RoundModifier, string[]> = {
+export const MODS: Record<RoundModifier, string[]> = {
   Overcharge: ['M9 2L4 12h5l-2 10', 'M17 2l-5 10h5l-2 10'],
   NoBlock: ['M8 4H4v16h4', 'M16 4h4v16h-4', 'M4 20L20 4'],
   Chaos: ['M3 7h4l10 10h4', 'M3 17h4l10-10h4', 'M19 4l2 3-2 3', 'M19 14l2 3-2 3'],

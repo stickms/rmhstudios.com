@@ -81,7 +81,9 @@ impl Upstream {
         let mut ask =
             Request::get(format!("http://{}{path}", self.authority)).body(Body::Left(Full::default())).ok()?;
         // What the session and the rate limit read: the cookie, and the address Apache wrote down.
-        for name in ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto"] {
+        for name in
+            ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto", "cf-connecting-ip", "x-real-ip"]
+        {
             for value in reader.get_all(name) {
                 ask.headers_mut().append(HeaderName::from_static(name), value.clone());
             }
