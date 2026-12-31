@@ -38,6 +38,7 @@ mod predictions;
 mod preferences;
 mod profile;
 mod profile_extras;
+mod read_alongs;
 mod recurring;
 mod saves;
 mod search;
@@ -86,6 +87,7 @@ pub fn all() -> Vec<Endpoint> {
         preferences::endpoints(),
         profile::endpoints(),
         profile_extras::endpoints(),
+        read_alongs::endpoints(),
         recurring::endpoints(),
         saves::endpoints(),
         search::endpoints(),

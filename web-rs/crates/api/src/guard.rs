@@ -4,7 +4,7 @@
 use crate::App;
 use crate::db::Tx;
 use crate::fail::Fail;
-use crate::js::{self, Json};
+use crate::js::{self, At, Json};
 use crate::reply::Reply;
 
 /// A community and the caller's role in it.
@@ -70,4 +70,35 @@ pub async fn log(
     let target = js::head(target, 64);
     tx.all("communityModAction.create", sql, &[&community, &actor, &action, &target_type, &target, &detail]).await?;
     Ok(())
+}
+
+/// `formatEnd`: "3 Sept 2026, 00:05 UTC", as `en-GB` writes it.
+fn format_end(at: At) -> String {
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"];
+    let (year, month, day) = at.date();
+    let minutes = at.0.rem_euclid(js::DAY) / 60_000;
+    let month = usize::try_from(month - 1).ok().and_then(|month| MONTHS.get(month)).copied().unwrap_or_default();
+    format!("{day} {month} {year}, {:02}:{:02} UTC", minutes / 60, minutes % 60)
+}
+
+/// What a member who is banned or timed out of a community is told, and its code (`denyText`, `denyCode`).
+pub fn sanctioned(banned: bool, ends: Option<At>) -> (String, &'static str) {
+    let until = ends.map(format_end);
+    let text = match (banned, &until) {
+        (false, Some(end)) => format!("You are timed out of this community until {end}. You can read but not post."),
+        (false, None) => "You are timed out of this community. You can read but not post.".to_owned(),
+        (true, Some(end)) => format!("You are banned from this community until {end}."),
+        (true, None) => "You are banned from this community until a moderator lifts it.".to_owned(),
+    };
+    (text, if banned { "community_banned" } else { "community_timed_out" })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_end_is_written_as_node_writes_it() {
+        assert_eq!(At::parse("2026-09-03T00:05:59Z").map(format_end).as_deref(), Some("3 Sept 2026, 00:05 UTC"));
+    }
 }
