@@ -26,6 +26,7 @@ mod follows;
 mod friendly;
 mod gifting;
 mod groups;
+mod guides;
 mod history;
 mod home;
 mod library;
@@ -56,6 +57,7 @@ mod timeline;
 mod viewer;
 mod waiting;
 mod webrings;
+mod when;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
@@ -83,6 +85,7 @@ pub fn all() -> Vec<Endpoint> {
         friendly::endpoints(),
         gifting::endpoints(),
         groups::endpoints(),
+        guides::endpoints(),
         history::endpoints(),
         home::endpoints(),
         library::endpoints(),
@@ -113,6 +116,7 @@ pub fn all() -> Vec<Endpoint> {
         viewer::endpoints(),
         waiting::endpoints(),
         webrings::endpoints(),
+        when::endpoints(),
     ]
     .into_iter()
     .flatten()
