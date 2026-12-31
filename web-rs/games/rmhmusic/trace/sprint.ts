@@ -44,7 +44,8 @@ for (let i = 0; i < 40; i++) {
     ids: prompts.map(itemIdOf),
   });
 }
-for (const now of [0, 1_798_761_599_999, 1_798_761_600_000, 1_835_000_000_123]) out({ t: 'date', now, date: utcDate(now) });
+for (const now of [0, 1_798_761_599_999, 1_798_761_600_000, 1_835_000_000_123])
+  out({ t: 'date', now, date: utcDate(now) });
 
 // Freeplay dealing, with and without stored cards.
 for (let seed = 1; seed <= 80; seed++) {
@@ -117,7 +118,9 @@ async function main() {
     const learning = seed % 5 === 1;
     const scored = mode === 'daily' ? seed % 2 === 0 : !learning;
     const deal = () =>
-      mode === 'daily' ? dailyRun('2026-12-30', instrument) : makeRun(level, 8, mulberry32(seed * 100 + int(50)), instrument);
+      mode === 'daily'
+        ? dailyRun('2026-12-30', instrument)
+        : makeRun(level, 8, mulberry32(seed * 100 + int(50)), instrument);
     const prompts = deal();
     const mic = source === 'mic' || instrument === 'voice';
     let state = initial({ prompts, mode, scored, mic, instrument, learning });
@@ -166,7 +169,9 @@ async function main() {
           return {
             type: 'answered',
             attempt: state.attempt,
-            outcome: (['saved', 'unauthorized', 'failed', 'invalid', 'unsaved', 'already-scored', 'failed'] as const)[int(7)]!,
+            outcome: (['saved', 'unauthorized', 'failed', 'invalid', 'unsaved', 'already-scored', 'failed'] as const)[
+              int(7)
+            ]!,
           };
         case 'failed':
           return dice() < 0.7 ? { type: 'retry' } : { type: 'again', prompts: deal() };
@@ -220,7 +225,12 @@ async function main() {
     out({ t: 'game', seed, ...start, steps });
     // What a finished run posts.
     if (state.results.length > 0) {
-      out({ t: 'reviews', prompts: state.prompts, results: state.results, reviews: reviewsOfRun(state.prompts, state.results) });
+      out({
+        t: 'reviews',
+        prompts: state.prompts,
+        results: state.results,
+        reviews: reviewsOfRun(state.prompts, state.results),
+      });
       const saver = createApiSaver();
       for (const started of [null, 500]) {
         bodies = [];

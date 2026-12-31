@@ -333,6 +333,7 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"decanter-*.webp","a":"Paul Storr (British, 1771–1844); Rundell, Bridge and Rundell (British, 1797–1834)","l":"CC0 1.0","u":"https://clevelandart.org/art/1941.598","r":30},
   {"k":"pictures","n":"deer-*.webp","a":"John Woodhouse Audubon","l":"CC0 1.0","u":"https://www.artic.edu/artworks/104328","r":41},
   {"k":"pictures","n":"deermandala-*.webp","a":"Artist unknown","l":"CC0 1.0","u":"https://www.artic.edu/artworks/12032","r":37},
+  {"k":"pictures","n":"Deflate, zlib and the bytes inside GZIP and ZIP, on the pages Rust draws (miniz_oxide 0.8, in…","a":"The miniz_oxide developers","l":"MIT","u":"https://github.com/Frommi/miniz_oxide","r":6},
   {"k":"pictures","n":"deheem-*.webp","a":"Jan Davidsz de Heem","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/436637","r":44},
   {"k":"pictures","n":"dente-scholars-*.webp","a":"Marco Dente / After Francesco Salviati","l":"CC0 1.0","u":"https://commons.wikimedia.org/wiki/File:Assembly_of_male_and_female_scholars_gathered_around_an_open_book","r":16},
   {"k":"pictures","n":"dice-*.webp","a":"Probably Bohemia (now Czech Republic)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/36122","r":44},
@@ -610,10 +611,10 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"mars-*.webp","a":"NASA/JPL?Caltech/LANL/CNES/IRAP/LPGN/CNRS","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA16451","r":34},
   {"k":"pictures","n":"Match data","a":"api.deadlock-api.com","l":"Valve's match data, collected by the Deadlock…","r":12},
   {"k":"pictures","n":"maule-*.webp","a":"Wm. Henry Maule Inc., Philadelphia","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Maule%27s_Seed_Catalogue_1898_cover.jpg","r":43},
-  {"k":"pictures","n":"mayer-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/283831","r":42},
 ];
 
 const ROWS_2: readonly CreditRow[] = [
+  {"k":"pictures","n":"mayer-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/283831","r":42},
   {"k":"pictures","n":"medusa-*.webp","a":"Original: Ernst Haeckel . Scan: Ragesoss . Cleanup: Ilmari Karonen","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg","r":29},
   {"k":"pictures","n":"meissonnier-*.webp","a":"Juste Aurèle Meissonnier","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/377490","r":44},
   {"k":"pictures","n":"melon-*.webp","a":"W. Atlee Burpee Company; Henry G. Gilbert Nursery and Seed Trade Catalog Collection","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Burpee%27s_Mammoth_Ironclad_Watermelon_1885.jpg","r":43},
@@ -913,10 +914,10 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"saltcellar-*.webp","a":"Mennecy Factory (French)","l":"CC0 1.0","u":"https://clevelandart.org/art/1953.279","r":38},
   {"k":"pictures","n":"\"Sanborn Fire Insurance Map from Boston, Suffolk County, Massachusetts\" (East Boston, vol. 4 sheet 5, 1900)","a":"Sanborn Map Company, LoC Geography and Map Division","l":"Public domain","u":"https://www.loc.gov/item/sanborn03693_012/","r":11},
   {"k":"pictures","n":"saturn-*.webp","a":"MSFC","l":"NASA media, public domain","u":"https://images.nasa.gov/details/6864722","r":40},
-  {"k":"pictures","n":"saturn-*.webp","a":"NASA/JPL","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA06423","r":42},
 ];
 
 const ROWS_3: readonly CreditRow[] = [
+  {"k":"pictures","n":"saturn-*.webp","a":"NASA/JPL","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA06423","r":42},
   {"k":"pictures","n":"saturn-*.webp","a":"NASA/JPL","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA05983","r":47},
   {"k":"pictures","n":"saturn5-*.webp","a":"MSFC","l":"NASA media, public domain","u":"https://images.nasa.gov/details/6864722","r":40},
   {"k":"pictures","n":"scale-*.webp","a":"Possibly Nazca","l":"CC0 1.0","u":"https://www.artic.edu/artworks/126423","r":30},
@@ -1216,10 +1217,10 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"sounds","n":"Ukulele (FreePats, version 2026-08-11; a Flight Fireball tenor ukulele)","a":"Mateusz Dąbrowski, offered to the FreePats project","l":"CC0 1.0","u":"https://freepats.zenvoid.org/GuitarFamily/ukulele.html","r":28},
   {"k":"sounds","n":"Versilian Community Sample Library: Pipe Organ (quiet stop, manual III)","a":"Simon Dalzell (Ivy Audio) and Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VCSL","r":28},
   {"k":"sounds","n":"VS Chamber Orchestra: Community Edition (solo violin, cello section, flute, clarinet, oboe)","a":"Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VSCO-2-CE","r":28},
-  {"k":"code","n":"2D simplex noise (GLSL)","a":"webgl-noise by Ian McEwan","l":"MIT","u":"https://github.com/stegu/webgl-noise","r":50},
 ];
 
 const ROWS_4: readonly CreditRow[] = [
+  {"k":"code","n":"2D simplex noise (GLSL)","a":"webgl-noise by Ian McEwan","l":"MIT","u":"https://github.com/stegu/webgl-noise","r":50},
   {"k":"code","n":"A typed signature: Pinyon Script, already in app/fonts/vendor/","a":"Nicole Fally","l":"OFL 1.1","u":"https://fonts.google.com/specimen/Pinyon+Script","r":9},
   {"k":"code","n":"Colour values (--dl-* in ui/deadlock.css)","a":"api.deadlock-api.com/v1/assets/colors, the game's own UI colour table","l":"Valve Corporation","r":12},
   {"k":"code","n":"Deflate inside EPUB, comic and Office files","a":"Arjun Barrett","l":"MIT","u":"https://github.com/101arrowz/fflate","r":7},

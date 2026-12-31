@@ -42,7 +42,9 @@ export const browserLoader: BaseLoader = {
   },
   async file(path, sha1) {
     const from = await baseRoot();
-    const res = await fetchFile(`${from}/${encodePath(path)}${sha1 && from === LIVE_BASE_URL ? `?v=${sha1.slice(0, 12)}` : ''}`);
+    const res = await fetchFile(
+      `${from}/${encodePath(path)}${sha1 && from === LIVE_BASE_URL ? `?v=${sha1.slice(0, 12)}` : ''}`,
+    );
     if (!res.ok) throw new Error(`Base file ${path} failed (${res.status})`);
     return new Uint8Array(await res.arrayBuffer());
   },

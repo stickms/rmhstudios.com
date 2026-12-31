@@ -10,7 +10,13 @@ import { InputSender } from '@/lib/tf2-game/client/net/input';
 import { InterpolationBuffer, RenderClock } from '@/lib/tf2-game/client/net/interpolation';
 import { Prediction } from '@/lib/tf2-game/client/net/prediction';
 import { SnapshotClient } from '@/lib/tf2-game/client/net/snapshot-client';
-import { matchOptions, roomClientWorld, roomWorld, TICK_MS, WanderBrain } from '@/lib/tf2-game/server/match.test-support';
+import {
+  matchOptions,
+  roomClientWorld,
+  roomWorld,
+  TICK_MS,
+  WanderBrain,
+} from '@/lib/tf2-game/server/match.test-support';
 import { Tf2MatchHost } from '@/lib/tf2-game/server/tf2-match-host';
 import type { NetRecord, NetSchema, NetValue } from '@/lib/tf2-game/sim/net-schema';
 import { b64, dice, tiny, type Dice } from './base';
@@ -59,7 +65,7 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
   const peers = d.odds(0.6);
   const [lag, jitter, loss] = [d.ms(5, 90), d.ms(0, peers ? 45 : 12), d.pick([0, 0.02, 0.15])];
   const shoots = d.odds(0.6);
-  let coming: { at: number; what: 'snap' | 'rel'; data: Uint8Array }[] = [];
+  const coming: { at: number; what: 'snap' | 'rel'; data: Uint8Array }[] = [];
   const up: { at: number; data: Uint8Array }[] = [];
   const last = { rel: 0, snap: 0, up: 0 };
 
@@ -67,9 +73,43 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
     const o = me.origin;
     const p = me.player;
     const w = p.activeWeapon() as unknown as Record<string, number | boolean> | null;
-    const held = w && [w.defindex, w.clip, w.nextPrimaryAttack, w.nextSecondaryAttack, w.timeWeaponIdle, w.reloadMode, w.inReload, w.critBucket ?? null, w.vmActivitySeq ?? null];
-    const state = [p.move.velocity.x, p.move.velocity.y, p.move.velocity.z, p.move.flags, p.move.duckTime, p.move.maxSpeed, p.activeSlot, p.lastSlot, p.ammo[1], p.ammo[2], p.cond.bits[0], p.lifeState];
-    return [o.x, o.y, o.z, me.lastMisprediction, me.maxMisprediction, me.lastCorrection, me.snaps, me.pending, state, held];
+    const held = w && [
+      w.defindex,
+      w.clip,
+      w.nextPrimaryAttack,
+      w.nextSecondaryAttack,
+      w.timeWeaponIdle,
+      w.reloadMode,
+      w.inReload,
+      w.critBucket ?? null,
+      w.vmActivitySeq ?? null,
+    ];
+    const state = [
+      p.move.velocity.x,
+      p.move.velocity.y,
+      p.move.velocity.z,
+      p.move.flags,
+      p.move.duckTime,
+      p.move.maxSpeed,
+      p.activeSlot,
+      p.lastSlot,
+      p.ammo[1],
+      p.ammo[2],
+      p.cond.bits[0],
+      p.lifeState,
+    ];
+    return [
+      o.x,
+      o.y,
+      o.z,
+      me.lastMisprediction,
+      me.maxMisprediction,
+      me.lastCorrection,
+      me.snaps,
+      me.pending,
+      state,
+      held,
+    ];
   };
   const snap = (data: Uint8Array, now: number): Json => {
     const taken = client.onSnapshot(data);
@@ -86,8 +126,20 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
     });
     const mine = client.localPlayer();
     if (mine && !wild)
-      me.reconcile({ tick: taken.tick, ackCmd: taken.ackCmd, player: mine, weapons: client.localWeapons(), rules: client.rules() }, now);
-    return [taken.tick, taken.baseTick, taken.ackCmd, taken.created, taken.updated, taken.removed, taken.cosmetic.map((e) => [e.tick, e.event.type]), player()];
+      me.reconcile(
+        { tick: taken.tick, ackCmd: taken.ackCmd, player: mine, weapons: client.localWeapons(), rules: client.rules() },
+        now,
+      );
+    return [
+      taken.tick,
+      taken.baseTick,
+      taken.ackCmd,
+      taken.created,
+      taken.updated,
+      taken.removed,
+      taken.cosmetic.map((e) => [e.tick, e.event.type]),
+      player(),
+    ];
   };
   let now = 0;
   const act = (what: Json[], run: () => Json) => {
@@ -105,7 +157,9 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
       .map((key) => {
         for (const k of Object.keys(out)) delete out[k];
         const how = buffer.sample(key, at, out);
-        const { fields } = (buffer as unknown as { tracks: Map<number, { schema: NetSchema }> }).tracks.get(key)!.schema;
+        const { fields } = (buffer as unknown as { tracks: Map<number, { schema: NetSchema }> }).tracks.get(
+          key,
+        )!.schema;
         return [key, how, hash(how === 'none' ? [] : fields.map((f) => out[f.name]!))];
       });
     return [at, offset.x, offset.y, offset.z, shown.x, shown.y, shown.z, others];
@@ -127,7 +181,10 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
       act([what, b64(data)], () => {
         if (what === 'snap') return snap(data, now);
         const read = client.onReliable(data);
-        return [read && [read.tick, read.events.map((e) => e.event.type)], client.takeDeferred().map((held) => snap(held, now))];
+        return [
+          read && [read.tick, read.events.map((e) => e.event.type)],
+          client.takeDeferred().map((held) => snap(held, now)),
+        ];
       });
     } else if (nextTick <= now) {
       nextTick += TICK_MS;
@@ -151,7 +208,7 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
         const press = [0, 0, IN_JUMP, IN_DUCK, ...(shoots ? [IN_ATTACK, IN_ATTACK, IN_ATTACK2, IN_RELOAD] : [])];
         made = {
           yaw: Math.round(d.next() * 36000) / 100,
-          pitch: Math.round((d.next() * 60 - 30) * 100) / 100,
+          pitch: Math.round((d.next() * 60 - 30) * 100) / 100 + 0,
           forward: d.pick([450, 450, 0, -450]),
           side: d.pick([0, 0, 450, -450]),
           buttons: d.pick(press) | d.pick(press),
@@ -199,7 +256,18 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
     const s = client.stats;
     const { errors: e } = s;
     return [
-      [s.snapshots, s.snapshotBytes, s.reliablePackets, s.reliableBytes, s.stale, e.malformed, e['no-baseline'], e['unknown-schema'], e['unknown-string'], e.reliable],
+      [
+        s.snapshots,
+        s.snapshotBytes,
+        s.reliablePackets,
+        s.reliableBytes,
+        s.stale,
+        e.malformed,
+        e['no-baseline'],
+        e['unknown-schema'],
+        e['unknown-string'],
+        e.reliable,
+      ],
       [...client.roster.values()].map((r) => [r.entity, r.name, r.bot]).sort((a, b) => Number(a[0]) - Number(b[0])),
       [...client.scores.values()].map((r) => [r.entity, r.score, r.kills]).sort((a, b) => a[0]! - b[0]!),
       client.mapEndsAt,

@@ -99,7 +99,20 @@ async function play(g: Game, players: string[]) {
       await g.wait(g.pick([700, 1000, 3000]));
       continue;
     }
-    const what = g.pick(['add', 'add', 'add', 'remove', 'reorder', 'guess', 'guess', 'guess', 'guess', 'guess', 'wait', 'skip']);
+    const what = g.pick([
+      'add',
+      'add',
+      'add',
+      'remove',
+      'reorder',
+      'guess',
+      'guess',
+      'guess',
+      'guess',
+      'guess',
+      'wait',
+      'skip',
+    ]);
     const at = () => g.pick<unknown>([0, 1, 2, 3, 5, 6, -1, 1.5, '1']);
     if (what === 'add')
       await g.input(g.chance(0.85) ? producer : some(), 'ADD_EMOJI', {
@@ -111,7 +124,11 @@ async function play(g: Game, players: string[]) {
     else if (what === 'reorder')
       await g.input(g.chance(0.85) ? producer : some(), 'REORDER_EMOJI', { fromIndex: at(), toIndex: at() });
     else if (what === 'guess')
-      await g.input(some(), 'SUBMIT_GUESS', g.chance(0.95) ? { guess: guess(g) } : g.pick([{}, { guess: 5 }, { guess: '' }]));
+      await g.input(
+        some(),
+        'SUBMIT_GUESS',
+        g.chance(0.95) ? { guess: guess(g) } : g.pick([{}, { guess: 5 }, { guess: '' }]),
+      );
     else if (what === 'wait') await g.wait(g.pick([2000, 9000, 46_000]));
     else if (g.chance(0.3)) await g.op(g.pick(['skip', 'skip', 'forceEnd']));
   }

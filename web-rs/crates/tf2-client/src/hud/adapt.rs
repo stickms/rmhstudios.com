@@ -403,7 +403,7 @@ fn control_point(of: Of, now: f64) -> ControlPoint {
         required_cappers: required,
         locked: of.is("locked"),
         blocked: of.is("blocked"),
-        unlocks_in: (unlocks > 0.0 && unlocks > now).then(|| unlocks - now),
+        unlocks_in: (unlocks > 0.0 && unlocks > now).then_some(unlocks - now),
         track_position: (track >= 0.0).then(|| share(track)),
         icon: of.text("icon").to_owned(),
         overlay: of.text("overlay").to_owned(),
@@ -436,7 +436,7 @@ fn flag(source: &Source, of: Of, team: i32) -> Flag {
         carried_by_local: status == STOLEN && carrier == source.local,
         icon: [icon.unwrap_or("../hud/objectives_flagpanel_carried"), color].concat(),
         carrier_id: if status == STOLEN { carrier } else { -1 },
-        returns_in: (status == DROPPED && back > source.curtime).then(|| back - source.curtime),
+        returns_in: (status == DROPPED && back > source.curtime).then_some(back - source.curtime),
         bearing: source.view.map(|view| bearing(view, of.num("ox"), of.num("oy"))),
     }
 }
@@ -454,7 +454,7 @@ fn payload(watcher: Of, alone: bool, points: &[ControlPoint], now: f64) -> Paylo
         pushers: cappers.max(0.0),
         receding: speed < 0.0,
         speed_level: speed,
-        recede_in: (recede > now).then(|| recede - now),
+        recede_in: (recede > now).then_some(recede - now),
         alarm: watcher.is("alarm"),
         blocked: cappers < 0.0,
         checkpoints: own
@@ -578,7 +578,7 @@ pub fn round(source: &Source, start: &BTreeMap<i32, f64>) -> Match {
             .view
             .filter(|_| objective.is(zone))
             .map(|view| bearing(view, objective.num(zone_x), objective.num(zone_y))),
-        arena_cap_in: (mode == Mode::Arena && cap_at > now).then(|| cap_at - now),
+        arena_cap_in: (mode == Mode::Arena && cap_at > now).then_some(cap_at - now),
         server: source.server.map(str::to_owned),
         map_time_left: (source.map_ends_at != 0.0).then(|| (source.map_ends_at - now).max(0.0)),
         stalemate_reason: 0,
@@ -624,7 +624,7 @@ fn win(source: &Source, rules: Of, round: &Match, start: &BTreeMap<i32, f64>) ->
         since: Some((now - rules.or("stateEnteredAt", now)).max(0.0)),
         cappers: Vec::new(),
         top,
-        next_round_in: (ends > now).then(|| ends - now),
+        next_round_in: (ends > now).then_some(ends - now),
     }
 }
 
@@ -648,7 +648,7 @@ pub fn scoreboard(source: &Source, dominated: &HashSet<i32>, nemeses: &HashSet<i
             dead: of.int("lifeState") != LIFE_ALIVE,
             health: Some(of.num("health").max(0.0)),
             max_health: Some(of.num("maxHealth")),
-            respawn_in: (respawn > source.curtime).then(|| respawn - source.curtime),
+            respawn_in: (respawn > source.curtime).then_some(respawn - source.curtime),
             feigning: of.has(tf_cond::FEIGN_DEATH),
             bot: source.names.get(&id).is_some_and(|name| name.bot),
             is_local: id == source.local,

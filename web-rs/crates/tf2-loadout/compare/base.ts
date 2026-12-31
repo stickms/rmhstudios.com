@@ -49,7 +49,22 @@ export function near(v: number): number | null {
 }
 
 const REGIONS = ['hat', 'whole_head', 'face', 'glasses', 'feet', 'back', 'left_shoulder'];
-const NAMES = ['Red', 'Team', 'Ghastly', 'Gibus', 'Scatter', 'Gun', 'Pyro', 'Hat', 'Of-Doom', 'Wrench', 'Élite', 'X_ray', 'Spooky', 'Dog'];
+const NAMES = [
+  'Red',
+  'Team',
+  'Ghastly',
+  'Gibus',
+  'Scatter',
+  'Gun',
+  'Pyro',
+  'Hat',
+  'Of-Doom',
+  'Wrench',
+  'Élite',
+  'X_ray',
+  'Spooky',
+  'Dog',
+];
 const WEAPON_KEYS = ['scattergun', 'pistol', 'sniperrifle', 'wrench'];
 
 /** Two of these are what `catalog-build.ts` makes, so that its own shape is among the made-up ones. */
@@ -79,7 +94,10 @@ export function catalogOf(d: Dice): Catalog {
   const item = (id: number): CatalogItem => {
     const slot = d.odds(0.45) ? d.pick(['head', 'misc'] as const) : d.pick(ITEM_SLOTS);
     const weapon = slot === 'primary' || slot === 'secondary' || slot === 'melee';
-    const groups = () => ({ [d.pick(['hat', 'headphones', 'shoes'])]: d.upTo(3), ...(d.odds(0.3) ? { hat: d.upTo(4) } : {}) });
+    const groups = () => ({
+      [d.pick(['hat', 'headphones', 'shoes'])]: d.upTo(3),
+      ...(d.odds(0.3) ? { hat: d.upTo(4) } : {}),
+    });
     const usual = Object.values(STOCK_ITEMS).findIndex((ids) => ids.includes(id));
     return {
       id,
@@ -88,20 +106,33 @@ export function catalogOf(d: Dice): Catalog {
       q: d.pick(QUALITIES),
       s: slot,
       c: d.odds(0.3) ? 511 : d.upTo(512) | (usual >= 0 ? 1 << usual : 0),
-      ...(d.odds(0.2) ? { o: { [d.pick(TF_CLASSES)]: d.pick(ITEM_SLOTS), [d.pick(TF_CLASSES)]: d.pick(ITEM_SLOTS) } } : {}),
+      ...(d.odds(0.2)
+        ? { o: { [d.pick(TF_CLASSES)]: d.pick(ITEM_SLOTS), [d.pick(TF_CLASSES)]: d.pick(ITEM_SLOTS) } }
+        : {}),
       ...(d.odds(0.6) ? { r: some(REGIONS, 0.25) } : {}),
       ...(d.odds(0.5) ? { p: 1 as const } : {}),
       ...(weapon && d.odds(0.2) ? { as: d.pick(['primary', 'secondary', 'melee'] as const) } : {}),
       ...(slot === 'taunt' && d.odds(0.5) ? { tw: d.pick(['primary', 'secondary', 'melee'] as const) } : {}),
       ...(d.odds(0.5) ? { i: d.pick(['a/b.png', 'https://x.test/i.png', 'http://y.test/i.png', '']) } : {}),
-      ...(d.odds(0.3) ? { st: [0, 1, 2].map((k) => ({ k, n: `Style ${k}`, ...(d.odds(0.5) ? { bg: groups() } : {}) })) } : {}),
+      ...(d.odds(0.3)
+        ? { st: [0, 1, 2].map((k) => ({ k, n: `Style ${k}`, ...(d.odds(0.5) ? { bg: groups() } : {}) })) }
+        : {}),
       ...(d.odds(0.3) ? { bg: groups() } : {}),
       ...(weapon && d.odds(0.6) ? { wk: d.pick(WEAPON_KEYS) } : {}),
       ...(weapon && d.odds(0.6) ? { ps: 'scattergun' } : {}),
       ...(d.odds(0.3) ? { rt: d.pick(RARITIES) } : {}),
       ...(weapon && d.odds(0.4) ? { fz: 1 as const } : {}),
       ...(weapon && d.odds(0.2) ? { sk: { kit: d.pick([5, 6, 7]), base: 13 } } : {}),
-      ...(d.odds(0.1) ? { hr: 1 as const, ic: 'tf_weapon', at: [['a', 1, 0], ['b', 'x', 4]] as CatalogItem['at'] } : {}),
+      ...(d.odds(0.1)
+        ? {
+            hr: 1 as const,
+            ic: 'tf_weapon',
+            at: [
+              ['a', 1, 0],
+              ['b', 'x', 4],
+            ] as CatalogItem['at'],
+          }
+        : {}),
     };
   };
   const stock = [...new Set(Object.values(STOCK_ITEMS).flat())].filter(() => d.odds(0.25));
@@ -110,34 +141,67 @@ export function catalogOf(d: Dice): Catalog {
     v: 1,
     source: { label: 'dice', hash: 'x', builtAt: '2026-01-01', hasIcons: false },
     items: ids.map(item),
-    paints: [{ id: 7, n: 'Pink', rgb: '#ff69b4' }, { id: 8, n: 'Two', rgb: '#b8383b', rgb2: '#5885a2' }],
+    paints: [
+      { id: 7, n: 'Pink', rgb: '#ff69b4' },
+      { id: 8, n: 'Two', rgb: '#b8383b', rgb2: '#5885a2' },
+    ],
     effects: [11, 12, 13, 14, 15].map((id) => ({
       id,
       n: `Effect ${id}`,
       category: d.odds(0.1) ? (undefined as never) : d.pick(['cosmetic', 'taunt', 'weapon'] as const),
     })),
     ...(d.odds(0.9)
-      ? { kits: [5, 6].map((id) => ({ id, n: `Kit ${id}`, w: Object.fromEntries(some(WEAPON_KEYS, 0.6).map((k) => [k, d.odds(0.95) ? `${k}_${id}` : ''])) })) }
+      ? {
+          kits: [5, 6].map((id) => ({
+            id,
+            n: `Kit ${id}`,
+            w: Object.fromEntries(some(WEAPON_KEYS, 0.6).map((k) => [k, d.odds(0.95) ? `${k}_${id}` : ''])),
+          })),
+        }
       : {}),
-    conflicts: { whole_head: ['hat', 'face', 'glasses'], hat: ['whole_head'], face: ['whole_head'], glasses: d.odds(0.5) ? ['whole_head'] : [] },
+    conflicts: {
+      whole_head: ['hat', 'face', 'glasses'],
+      hat: ['whole_head'],
+      face: ['whole_head'],
+      glasses: d.odds(0.5) ? ['whole_head'] : [],
+    },
   };
 }
 
 /** A loadout that is right as often as it is wrong. */
 export function slotsOf(d: Dice, catalog: Catalog): LoadoutSlots {
-  const keys = ['primary', 'secondary', 'melee', 'building', 'pda2', 'action', 'cosmetic1', 'cosmetic2', 'cosmetic3', 'cosmetic4', 'cosmetic11', 'taunt1', 'taunt3'];
+  const keys = [
+    'primary',
+    'secondary',
+    'melee',
+    'building',
+    'pda2',
+    'action',
+    'cosmetic1',
+    'cosmetic2',
+    'cosmetic3',
+    'cosmetic4',
+    'cosmetic11',
+    'taunt1',
+    'taunt3',
+  ];
   const out: LoadoutSlots = {};
   for (let i = d.upTo(9); i >= 0; i--) out[d.pick(keys)] = entryOf(d, catalog);
   return out;
 }
 
 export function entryOf(d: Dice, catalog: Catalog): LoadoutEntry {
-  const maybe = <K extends string, T>(key: K, chance: number, value: () => T) => (d.odds(chance) ? { [key]: value() } : {});
+  const maybe = <K extends string, T>(key: K, chance: number, value: () => T) =>
+    d.odds(chance) ? { [key]: value() } : {};
   return {
     item: d.odds(0.05) ? 99999 : d.pick(catalog.items).id,
     ...maybe('paint', 0.3, () => d.pick([7, 8, 9])),
     ...maybe('effect', 0.3, () => d.pick([11, 12, 13, 14, 15, 16])),
-    ...maybe('fx', 0.2, () => ({ ...maybe('x', 0.5, () => d.range(-3, 3)), ...maybe('s', 0.5, () => d.range(0, 6)), ...maybe('z', 0.2, () => d.range(-1, 1)) })),
+    ...maybe('fx', 0.2, () => ({
+      ...maybe('x', 0.5, () => d.range(-3, 3)),
+      ...maybe('s', 0.5, () => d.range(0, 6)),
+      ...maybe('z', 0.2, () => d.range(-1, 1)),
+    })),
     ...maybe('style', 0.2, () => d.upTo(4)),
     ...maybe('kit', 0.2, () => d.pick([5, 6, 7])),
     ...maybe('wear', 0.2, () => 1 + d.upTo(5)),

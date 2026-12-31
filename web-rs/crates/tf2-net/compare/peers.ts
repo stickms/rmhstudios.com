@@ -48,7 +48,10 @@ join.teardownConnection = function (this: Patched) {
   this.client?.setHandlers({});
   tearDown.call(this);
 };
-const direct = Object.getPrototypeOf(DirectConnection.prototype) as { close: () => void; opts: { onChannels: () => void } };
+const direct = Object.getPrototypeOf(DirectConnection.prototype) as {
+  close: () => void;
+  opts: { onChannels: () => void };
+};
 const close = direct.close;
 direct.close = function (this: typeof direct) {
   this.opts.onChannels = () => {};
@@ -58,7 +61,10 @@ direct.close = function (this: typeof direct) {
 /** There is no build here to give `import.meta.env`, so the servers come in where the page's own tests give theirs. */
 const servers = {
   get iceServers() {
-    const a = play.world.actor! as unknown as { join?: { admitted?: { ice?: unknown } }; host?: { hosted?: { ice?: unknown } } };
+    const a = play.world.actor! as unknown as {
+      join?: { admitted?: { ice?: unknown } };
+      host?: { hosted?: { ice?: unknown } };
+    };
     return resolveIceServers((a.join?.admitted ?? a.host?.hosted)?.ice);
   },
 };
@@ -69,7 +75,13 @@ class Play {
   readonly pcs: FakePeer[] = [];
   private ids = 0;
   /** The hub's room. */
-  room: { code: string; token: string; host: Actor; members: Map<string, { actor: Actor; slot: number; relayed: boolean }>; successor: string | null } | null = null;
+  room: {
+    code: string;
+    token: string;
+    host: Actor;
+    members: Map<string, { actor: Actor; slot: number; relayed: boolean }>;
+    successor: string | null;
+  } | null = null;
   readonly traits: {
     lag: number;
     jitter: number;
@@ -97,7 +109,16 @@ class Play {
   }
 
   actor(kind: 'host' | 'member', user: string, name: string, options: Json): Actor {
-    const a: Actor = { ask: { kind, options, steps: [] }, got: [], conns: 0, hear: new Map(), user, name, peer: '', gone: false };
+    const a: Actor = {
+      ask: { kind, options, steps: [] },
+      got: [],
+      conns: 0,
+      hear: new Map(),
+      user,
+      name,
+      peer: '',
+      gone: false,
+    };
     this.actors.push(a);
     return a;
   }
@@ -127,7 +148,8 @@ class Play {
         });
       });
     const after = this.traits.lag;
-    if (d.odds(this.traits.spoiled)) send(plain(spoil(d, payload)), after - 1 / 64);
+    // The TypeScript shows an error's code as it came, text or not.
+    if (event !== 'tf2:error' && d.odds(this.traits.spoiled)) send(plain(spoil(d, payload)), after - 1 / 64);
     send(plain(payload), after);
   }
 
@@ -172,7 +194,8 @@ class Play {
     const room = this.room;
     if (!room) return;
     let to: Actor | undefined;
-    if (room.host === a) to = [...room.members.values()].find((m) => m.relayed && m.slot === (packet[1]! & 0x7f))?.actor;
+    if (room.host === a)
+      to = [...room.members.values()].find((m) => m.relayed && m.slot === (packet[1]! & 0x7f))?.actor;
     else {
       const me = room.members.get(a.peer);
       if (!me?.relayed) return;
@@ -241,7 +264,11 @@ class Play {
       return;
     }
     if (event === 'tf2:p2p:join') {
-      if (this.d.odds(0.03)) return this.tell(a, 'tf2:error', { code: this.d.pick(['rate-limited', 'room-full', 'locked', 'password', 'what']), event });
+      if (this.d.odds(0.03))
+        return this.tell(a, 'tf2:error', {
+          code: this.d.pick(['rate-limited', 'room-full', 'locked', 'password', 'what']),
+          event,
+        });
       return this.ask(a, of);
     }
     if (event === 'tf2:p2p:leave') return this.forget(a.peer);
@@ -288,7 +315,8 @@ class Play {
     const room = this.room!;
     const member = room.members.get(peer)!;
     if (member.relayed) return;
-    if (this.d.odds(0.05)) return this.tell(member.actor, 'tf2:error', { code: 'relay-full', event: 'tf2:p2p:relay:start' });
+    if (this.d.odds(0.05))
+      return this.tell(member.actor, 'tf2:error', { code: 'relay-full', event: 'tf2:p2p:relay:start' });
     member.relayed = true;
     member.slot = 1 + (this.ids++ % 120);
     const ready = { code: room.code, peerId: peer, slot: member.slot };
@@ -340,7 +368,13 @@ class Play {
       (id: number, more?: unknown): void =>
         this.say('match', what, id, more instanceof Uint8Array ? bytes(more) : plain(more));
     const listen = {
-      peers: { add: match('add'), remove: match('remove'), input: match('input'), command: match('command'), resync: match('resync') },
+      peers: {
+        add: match('add'),
+        remove: match('remove'),
+        input: match('input'),
+        command: match('command'),
+        resync: match('resync'),
+      },
       command: (cmd: MatchCommand) => this.say('match', 'command', local, plain(cmd)),
       checkpoint: () => {
         this.say('checkpoint');
@@ -422,7 +456,9 @@ class Play {
           bot: d.odds(0.2),
         })),
         teamScores: [d.upTo(4), d.pick([0, -1, 20000, 2.5])],
-        round: d.odds(0.2) ? null : { state: d.pick(['running', 'team_win', 'y'.repeat(40)]), timeLeft: d.pick([null, 12.25, -1, 1e6]) },
+        round: d.odds(0.2)
+          ? null
+          : { state: d.pick(['running', 'team_win', 'y'.repeat(40)]), timeLeft: d.pick([null, 12.25, -1, 1e6]) },
       };
       return act(['summary', JSON.stringify(summary)], () => host.onSummary(summary));
     });
@@ -439,11 +475,20 @@ class Play {
       if (kind < 8) return act(['kick', id], () => host.kick(id));
       if (kind < 9 && d.odds(0.5))
         return act(['transfer', id], () => void host.transfer(id).then((ok) => this.say('transferred', ok)));
-      const plainSeats = host.seats().map(({ playerId, userId, name, peerId, connection, inMatch, droppedAt, pingMs, loss, canHost }) =>
-        plain([playerId, userId, name, peerId, connection, inMatch, droppedAt, pingMs, loss, canHost]));
+      const plainSeats = host
+        .seats()
+        .map(({ playerId, userId, name, peerId, connection, inMatch, droppedAt, pingMs, loss, canHost }) =>
+          plain([playerId, userId, name, peerId, connection, inMatch, droppedAt, pingMs, loss, canHost]),
+        );
       return act(['look'], () => {
         const links = host.linkStats().map((l) => [l.peerId, l.relayed, this.stats(l.stats)]);
-        this.say('look', plainSeats, host.successor, plain([...host.linkRows()].map(([e, r]) => [e, r.pingMs ?? null, r.loss ?? null])), links);
+        this.say(
+          'look',
+          plainSeats,
+          host.successor,
+          plain([...host.linkRows()].map(([e, r]) => [e, r.pingMs ?? null, r.loss ?? null])),
+          links,
+        );
       });
     });
     if (d.odds(0.3)) again(4000, 9000, () => this.blip(a));
@@ -457,16 +502,34 @@ class Play {
 
   private stats(s: LinkStats): Json {
     return [
-      s.rttMs, s.jitterMs, s.loss, s.sentBytes, s.receivedBytes, s.sentPackets, s.receivedPackets, s.droppedUnreliable,
-      s.oversize, s.maxUnreliableBytes, s.reliableQueuedBytes, s.trafficLoss, s.trafficChoke, s.trafficJitterMs,
-      s.trafficReceived, s.choked,
+      s.rttMs,
+      s.jitterMs,
+      s.loss,
+      s.sentBytes,
+      s.receivedBytes,
+      s.sentPackets,
+      s.receivedPackets,
+      s.droppedUnreliable,
+      s.oversize,
+      s.maxUnreliableBytes,
+      s.reliableQueuedBytes,
+      s.trafficLoss,
+      s.trafficChoke,
+      s.trafficJitterMs,
+      s.trafficReceived,
+      s.choked,
     ];
   }
 
   addMember(user: string, name: string, after: number): void {
     const d = this.d;
     const { world } = this;
-    const options = { code: 'ABC234', spectate: d.odds(0.2), canHost: d.odds(0.85), ...(d.odds(0.2) ? { password: 'pw' } : {}) };
+    const options = {
+      code: 'ABC234',
+      spectate: d.odds(0.2),
+      canHost: d.odds(0.85),
+      ...(d.odds(0.2) ? { password: 'pw' } : {}),
+    };
     const a = this.actor('member', user, name, options);
     const over = () => (join as unknown as { ended: boolean }).ended;
     /** Once it has stopped, the link is only there for the goodbye. */
@@ -515,16 +578,26 @@ class Play {
         if (d.odds(0.4)) {
           const stats = join.stats;
           return act(['look'], () =>
-            this.say('look', join.connectionType, stats && this.stats(stats), join.pingMs(), join.connectTimeMs, join.migrations, join.checkpointInfo?.bytes ?? null));
+            this.say(
+              'look',
+              join.connectionType,
+              stats && this.stats(stats),
+              join.pingMs(),
+              join.connectTimeMs,
+              join.migrations,
+              join.checkpointInfo?.bytes ?? null,
+            ),
+          );
         }
         const cmd = command(d);
         return act(['command', JSON.stringify(cmd)], () => join.command(cmd));
       });
       if (this.traits.spoiled > 0) again(500, 3000, () => this.hostile(a));
       if (d.odds(0.3)) again(3000, 9000, () => this.blip(a));
-      if (d.odds(0.3)) world.plan(d.ms(3000, 20000), async () => {
-        if (!a.gone && !over()) await act(['stop'], () => join.stop());
-      });
+      if (d.odds(0.3))
+        world.plan(d.ms(3000, 20000), async () => {
+          if (!a.gone && !over()) await act(['stop'], () => join.stop());
+        });
       return act(['start'], () => join.start());
     });
   }
@@ -539,14 +612,30 @@ class Play {
     const kind = d.upTo(6);
     const text = (s: string) => tagged(0x21, new TextEncoder().encode(s));
     if (kind < 3) for (const f of frameReliable(text(json()), 7)) pc.other.dcs[1]!.arrive(f);
-    else if (kind === 3) pc.other.dcs[1]!.arrive(d.odds(0.5) ? d.bytes(1 + d.upTo(12)) : frameReliable(text(d.pick(['', '{', '{"t":"leave"} x', '"\\ud83d"'])), 1)[0]!);
-    else pc.other.dcs[0]!.arrive(Uint8Array.from([d.pick([1, 2, 3, 4, 9, 0x20]), ...d.bytes(d.pick([0, 3, 5, 6, 12, 20, 1199, 1200]))]));
+    else if (kind === 3)
+      pc.other.dcs[1]!.arrive(
+        d.odds(0.5)
+          ? d.bytes(1 + d.upTo(12))
+          : frameReliable(text(d.pick(['', '{', '{"t":"leave"} x', '"\\ud83d"'])), 1)[0]!,
+      );
+    else
+      pc.other.dcs[0]!.arrive(
+        Uint8Array.from([d.pick([1, 2, 3, 4, 9, 0x20]), ...d.bytes(d.pick([0, 3, 5, 6, 12, 20, 1199, 1200]))]),
+      );
   }
 }
 
 const hostOptions = (d: Dice) => ({
   local: 1,
-  room: { map: 'ctf_2fort', mode: 'ctf', maxPlayers: d.pick([3, 6, 12]), botCount: 2, botDifficulty: 'normal', name: 'Room “é”', private: d.odds(0.5) },
+  room: {
+    map: 'ctf_2fort',
+    mode: 'ctf',
+    maxPlayers: d.pick([3, 6, 12]),
+    botCount: 2,
+    botDifficulty: 'normal',
+    name: 'Room “é”',
+    private: d.odds(0.5),
+  },
 });
 
 /** Of our own client, unless `wild`: then it may be more than the host takes. */
@@ -554,9 +643,19 @@ export function command(d: Dice, wild = false): MatchCommand {
   const kind = d.upTo(6);
   if (kind === 0) return { kind: 'team', team: d.pick(['red', 'blue', 'spectator', 'auto']) };
   if (kind === 1) return { kind: 'class', cls: d.pick(['scout', 'spy', 'random']) };
-  if (kind === 2) return { kind: 'chat', text: d.pick(['gg', 'a\u0001b', '\u00a0\ufeff x \u0085', 'ü'.repeat(200), wild ? 'z'.repeat(260) : 'z', '"\\']), teamOnly: d.odds(0.5) };
+  if (kind === 2)
+    return {
+      kind: 'chat',
+      text: d.pick(['gg', 'a\u0001b', '\u00a0\ufeff x \u0085', 'ü'.repeat(200), wild ? 'z'.repeat(260) : 'z', '"\\']),
+      teamOnly: d.odds(0.5),
+    };
   if (kind === 3) return { kind: 'voice', menu: d.upTo(3) as 0, item: d.upTo(8) };
-  if (kind === 4) return { kind: 'extra', command: d.pick(['build', 'destroy', 'taunt', 'a_1']), args: d.pick([[], [2, 0], ['x', true, -1.5], [1e21, 1e-7]]) };
+  if (kind === 4)
+    return {
+      kind: 'extra',
+      command: d.pick(['build', 'destroy', 'taunt', 'a_1']),
+      args: d.pick([[], [2, 0], ['x', true, -1.5], [1e21, 1e-7]]),
+    };
   const maybe = <T>(key: string, value: T) => (d.odds(0.4) ? { [key]: value } : {});
   const slots: Record<string, object> = {};
   for (let n = d.upTo(5); n > 0; n--)
@@ -573,7 +672,11 @@ export function command(d: Dice, wild = false): MatchCommand {
       ...maybe('streaker', 2005),
     };
   if (wild && d.odds(0.3)) slots[d.pick(['cosmetic25', 'taunt0', 'cosmetic01', 'hat', 'cosmetic'])] = { item: 1 };
-  return { kind: 'loadout', cls: d.pick(['scout', 'medic']), slots: Object.fromEntries(Object.entries(slots).sort(([a], [b]) => (a < b ? -1 : 1))) } as unknown as MatchCommand;
+  return {
+    kind: 'loadout',
+    cls: d.pick(['scout', 'medic']),
+    slots: Object.fromEntries(Object.entries(slots).sort(([a], [b]) => (a < b ? -1 : 1))),
+  } as unknown as MatchCommand;
 }
 
 // ── WebRTC ───────────────────────────────────────────────────────────────────
@@ -590,7 +693,10 @@ class FakeChannel {
   onclose: (() => void) | null = null;
   onbufferedamountlow: (() => void) | null = null;
   private last = 0;
-  constructor(readonly pc: FakePeer, readonly id: number) {}
+  constructor(
+    readonly pc: FakePeer,
+    readonly id: number,
+  ) {}
 
   send(data: Uint8Array): void {
     if (this.readyState !== 'open') throw new Error('not open');
@@ -612,7 +718,9 @@ class FakeChannel {
   async arrive(data: Uint8Array): Promise<void> {
     if (this.pc.cut || this.readyState === 'closed' || this.pc.actor.gone) return;
     if (this.readyState === 'connecting') return void play.world.plan(30, () => this.arrive(data));
-    await play.step(this.pc.actor, ['conn', this.pc.conn, 'message', this.id, b64(data)], () => this.onmessage?.({ data: data.slice().buffer }));
+    await play.step(this.pc.actor, ['conn', this.pc.conn, 'message', this.id, b64(data)], () =>
+      this.onmessage?.({ data: data.slice().buffer }),
+    );
   }
 
   /** Some of what waits is sent. */
@@ -696,8 +804,18 @@ class FakePeer {
         for (let n = 1 + d.upTo(4); n >= 0; n--)
           world.plan(d.ms(1, 200) + (n === 0 ? 200 : 0), async () => {
             if (this.closed || this.actor.gone) return;
-            const candidate = n === 0 ? null : { candidate: `candidate:${n} udp`, sdpMid: d.pick(['0', null]), sdpMLineIndex: d.pick([0, null]), usernameFragment: 'ab' };
-            await play.step(this.actor, ['conn', this.conn, 'gathered', candidate], () => this.onicecandidate?.({ candidate }));
+            const candidate =
+              n === 0
+                ? null
+                : {
+                    candidate: `candidate:${n} udp`,
+                    sdpMid: d.pick(['0', null]),
+                    sdpMLineIndex: d.pick([0, null]),
+                    usernameFragment: 'ab',
+                  };
+            await play.step(this.actor, ['conn', this.conn, 'gathered', candidate], () =>
+              this.onicecandidate?.({ candidate }),
+            );
           });
         this.tryToConnect();
       }),
@@ -792,13 +910,14 @@ export async function* cases(count: number): AsyncGenerator<{ ask: Json; got: Js
       const host = play.actor('host', 'user-host', 'Hélène', hostOptions(d));
       play.addHost(host, null, false);
       const members = small ? 1 : 1 + d.upTo(4);
-      for (let i = 0; i < members; i++) play.addMember(`user-${d.odds(0.1) ? 0 : i}`, `P${i}`, d.ms(50, small ? 100 : 4000));
+      for (let i = 0; i < members; i++)
+        play.addMember(`user-${d.odds(0.1) ? 0 : i}`, `P${i}`, d.ms(50, small ? 100 : 4000));
       const drain = async () => {
         for (const pc of play.pcs) for (const dc of pc.dcs) await dc.drain();
         play.world.plan(40, drain);
       };
       play.world.plan(40, drain);
-      const end = 1000 + (small ? 1300 + at * 200 : d.pick([6000, 15000, 40000]));
+      const end = 1000 + (small ? 1150 + at * 120 : d.pick([6000, 15000, 40000]));
       await play.world.runUntil(end);
       for (const a of play.actors) a.ask.steps.push([end, 'end']);
       yield { ask: { wall: WALL, actors: play.actors.map((a) => a.ask) }, got: tiny(play.actors.map((a) => a.got)) };

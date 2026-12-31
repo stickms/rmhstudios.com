@@ -40,9 +40,19 @@ const play =
           await g.state(player);
           await g.state(null);
         } else if (roll === 5) {
-          await g.input(anyone, g.pick(['WRITE_SENTENCE', 'UNSUBMIT_SENTENCE', 'EDIT_WORDS', 'SKIP_EDIT']), g.pick([{}, null, [], { storyId: '' }]), 100);
+          await g.input(
+            anyone,
+            g.pick(['WRITE_SENTENCE', 'UNSUBMIT_SENTENCE', 'EDIT_WORDS', 'SKIP_EDIT']),
+            g.pick([{}, null, [], { storyId: '' }]),
+            100,
+          );
         } else if (roll === 6) {
-          await g.input(anyone, g.pick(['SUBMIT_MATCHING', 'LOCK_IN_MATCHING', 'NEXT_SENTENCE', 'NEXT_STORY', 'DANCE']), {}, 100);
+          await g.input(
+            anyone,
+            g.pick(['SUBMIT_MATCHING', 'LOCK_IN_MATCHING', 'NEXT_SENTENCE', 'NEXT_STORY', 'DANCE']),
+            {},
+            100,
+          );
         } else if (roll === 7) {
           await g.op('skip', 200);
         } else {
@@ -51,14 +61,23 @@ const play =
         continue;
       }
       if (s.phase === 'WRITE') {
-        const storyId = g.chance(0.9) ? s.writeAssignments.get(anyone) ?? 'ann' : g.pick([...s.stories.keys()]);
+        const storyId = g.chance(0.9) ? (s.writeAssignments.get(anyone) ?? 'ann') : g.pick([...s.stories.keys()]);
         if (g.chance(0.12)) await g.input(anyone, 'UNSUBMIT_SENTENCE', { storyId });
-        else await g.input(anyone, 'WRITE_SENTENCE', { storyId, text: g.chance(0.6) ? lines[0] : g.pick(lines) }, g.pick([200, 1500, 4000]));
+        else
+          await g.input(
+            anyone,
+            'WRITE_SENTENCE',
+            { storyId, text: g.chance(0.6) ? lines[0] : g.pick(lines) },
+            g.pick([200, 1500, 4000]),
+          );
       } else if (s.phase === 'EDIT') {
         const storyId = s.editorAssignments.get(anyone) ?? 'bob';
         if (g.chance(0.2)) await g.input(anyone, 'SKIP_EDIT', {});
         else {
-          const one = () => ({ wordIndex: g.pick([0, 0, 1, 2, 3, 40, -1, 1.5]), newWord: g.chance(0.7) ? 'ghost' : g.pick(words) });
+          const one = () => ({
+            wordIndex: g.pick([0, 0, 1, 2, 3, 40, -1, 1.5]),
+            newWord: g.chance(0.7) ? 'ghost' : g.pick(words),
+          });
           const edits = g.pick([[one()], [one(), one()], [one(), one()], [], [one(), one(), one()]]);
           await g.input(anyone, 'EDIT_WORDS', { storyId, edits }, g.pick([200, 2000, 9000]));
         }

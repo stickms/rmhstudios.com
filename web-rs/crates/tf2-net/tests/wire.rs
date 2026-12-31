@@ -1,4 +1,4 @@
-//! What strangers send, against the TypeScript's own checks (`compare/wire.ts`): the same is taken, and the same is not.
+//! What strangers send, against the checks of the TypeScript (`compare/wire.ts`): the same is taken, the same is not.
 
 mod common;
 
@@ -99,7 +99,9 @@ fn answer(ask: &Value) -> Value {
     let kind = ask[0].as_str().unwrap();
     match kind {
         "said" => FromHost::read(&bytes(&ask[1])).map(|m| parsed(std::str::from_utf8(&m.write()[1..]).unwrap())).into(),
-        "asked" => FromMember::read(&bytes(&ask[1])).map(|m| parsed(std::str::from_utf8(&m.write()[1..]).unwrap())).into(),
+        "asked" => {
+            FromMember::read(&bytes(&ask[1])).map(|m| parsed(std::str::from_utf8(&m.write()[1..]).unwrap())).into()
+        }
         "frames" => {
             let mut assembler = Assembler::default();
             let mut out = Vec::new();

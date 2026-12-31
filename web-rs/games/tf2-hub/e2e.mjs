@@ -63,7 +63,8 @@ export default {
     await started(page);
     await page.locator('#sort').click();
     const box = await page.getByRole('option', { name: 'Newest' }).boundingBox();
-    if (!box || box.x < 0 || box.x + box.width > 320 || box.y + box.height > 700) wrong.push(`the menu is at ${JSON.stringify(box)}`);
+    if (!box || box.x < 0 || box.x + box.width > 320 || box.y + box.height > 700)
+      wrong.push(`the menu is at ${JSON.stringify(box)}`);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) wrong.push(`${over}px wider than the window`);
   },
@@ -73,9 +74,19 @@ export default {
     await page.goto(`${base}/tf2/hud-editor`);
     await started(page);
     const text = '"Resource/UI/HudPlayerClass.res" { "HudPlayerClass" { "xpos" "12" } }';
-    const zip = zipSync({ 'My HUD/resource/ui/hudplayerclass.res': strToU8(text), 'My HUD/readme.txt': strToU8('hello') });
-    await page.route('**/tf2/hud-editor/editor?draft=*', (route) => route.fulfill({ body: '<!doctype html><style>@view-transition{navigation:auto}</style>the editor', contentType: 'text/html' }));
-    await page.locator('#zip').setInputFiles({ name: 'Glass.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
+    const zip = zipSync({
+      'My HUD/resource/ui/hudplayerclass.res': strToU8(text),
+      'My HUD/readme.txt': strToU8('hello'),
+    });
+    await page.route('**/tf2/hud-editor/editor?draft=*', (route) =>
+      route.fulfill({
+        body: '<!doctype html><style>@view-transition{navigation:auto}</style>the editor',
+        contentType: 'text/html',
+      }),
+    );
+    await page
+      .locator('#zip')
+      .setInputFiles({ name: 'Glass.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
     await page.waitForURL('**/tf2/hud-editor/editor?draft=*');
     const [draft] = await drafts(page);
     if (draft?.meta.name !== 'Glass' || draft.files.length !== 1 || draft.files[0][1] !== text)

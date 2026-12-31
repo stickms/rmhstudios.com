@@ -3,7 +3,32 @@ import { defaultSettings, loadSettings, saveSettings, type GameSettings } from '
 import type { Dice } from './dice';
 
 export const GAMES = ['tf2', 'hl2', 'portal', 'csgo'] as const;
-const HOSTILE: unknown[] = [null, 0, -1, 1e9, 0.5, 2, 16, 3.7, true, false, '', 'low', 'on', 'off', 'dot', 'crosshair4', 'rgb(1 2 3)', 'rgb(1 2 3);x', 'url(x)', [], {}, ['KeyA', 5, '<b>', 'KeyB', 'KeyC'], [''], ['ü']];
+const HOSTILE: unknown[] = [
+  null,
+  0,
+  -1,
+  1e9,
+  0.5,
+  2,
+  16,
+  3.7,
+  true,
+  false,
+  '',
+  'low',
+  'on',
+  'off',
+  'dot',
+  'crosshair4',
+  'rgb(1 2 3)',
+  'rgb(1 2 3);x',
+  'url(x)',
+  [],
+  {},
+  ['KeyA', 5, '<b>', 'KeyB', 'KeyC'],
+  [''],
+  ['ü'],
+];
 
 /** A record with some of its values another's. */
 function harmed(d: Dice, of: unknown): unknown {
@@ -24,6 +49,9 @@ export function some(d: Dice, game: (typeof GAMES)[number]): { text: string; set
 }
 export function written(game: (typeof GAMES)[number], settings: GameSettings): string {
   let text = '';
-  saveSettings(game, settings, { getItem: () => null, setItem: (_, value) => (text = value) });
+  saveSettings(game, settings, {
+    getItem: () => null,
+    setItem: (_, value) => (text = value),
+  });
   return text;
 }

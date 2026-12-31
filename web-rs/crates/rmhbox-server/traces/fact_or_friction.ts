@@ -16,7 +16,8 @@ async function play(g: Game) {
       const right = g.chance(0.5) ? correct : g.pick([0, 1, 2, 3]);
       if (roll < 4) await g.input(user, 'SUBMIT_ANSWER', { selectedIndex: right }, g.pick([10, 400, 1700, 3000]));
       else if (roll === 4) await g.input(user, 'PASS_QUESTION', g.pick([{}, { x: 1 }]));
-      else if (roll === 5) await g.input(user, 'SUBMIT_ANSWER', g.pick([{ selectedIndex: 4 }, { selectedIndex: 1.5 }, {}, null, []]));
+      else if (roll === 5)
+        await g.input(user, 'SUBMIT_ANSWER', g.pick([{ selectedIndex: 4 }, { selectedIndex: 1.5 }, {}, null, []]));
       else if (roll === 6) await g.input('zed', g.pick(['SUBMIT_ANSWER', 'PASS_QUESTION']), { selectedIndex: 0 });
       else if (roll === 7) await g.wait(g.pick([1000, 2500, 6000]));
       else if (roll === 8 && g.chance(0.4)) {

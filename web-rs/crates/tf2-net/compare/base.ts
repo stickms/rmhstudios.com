@@ -23,7 +23,8 @@ export function dice(seed: number) {
 }
 export type Dice = ReturnType<typeof dice>;
 
-export const b64 = (b: Uint8Array | ArrayBuffer) => Buffer.from(b instanceof ArrayBuffer ? new Uint8Array(b) : b).toString('base64');
+export const b64 = (b: Uint8Array | ArrayBuffer) =>
+  Buffer.from(b instanceof ArrayBuffer ? new Uint8Array(b) : b).toString('base64');
 
 const real = {
   setTimeout: globalThis.setTimeout,
@@ -76,8 +77,10 @@ export class World<A> {
   }
 
   install(): void {
-    const timer = (every: boolean) => (fn: () => void, ms = 0) =>
-      this.put({ at: this.now + ms, run: fn, actor: this.actor, every: every ? ms : undefined });
+    const timer =
+      (every: boolean) =>
+      (fn: () => void, ms = 0) =>
+        this.put({ at: this.now + ms, run: fn, actor: this.actor, every: every ? ms : undefined });
     const off = (t: unknown) => {
       if (t && typeof t === 'object') (t as Due<A>).off = true;
     };
@@ -123,7 +126,23 @@ export class World<A> {
 /** A value with something wrong in it, or something else that is still right. */
 export function spoil(d: Dice, value: unknown): unknown {
   if (d.odds(0.15) || value === null || typeof value !== 'object')
-    return d.pick<unknown>([null, 0, -1, 1.5, 1e9, '', 'x', 'x'.repeat(300), true, false, [], {}, '\u0007', 'ABC234', 1e300]);
+    return d.pick<unknown>([
+      null,
+      0,
+      -1,
+      1.5,
+      1e9,
+      '',
+      'x',
+      'x'.repeat(300),
+      true,
+      false,
+      [],
+      {},
+      '\u0007',
+      'ABC234',
+      1e300,
+    ]);
   if (Array.isArray(value)) {
     if (value.length === 0 || d.odds(0.2)) return [...value, ...value, ...value, 1];
     const at = d.upTo(value.length);
@@ -138,9 +157,9 @@ export function spoil(d: Dice, value: unknown): unknown {
 
 const bits = new DataView(new ArrayBuffer(8));
 
-/** The two languages write small numbers in different ways, which says nothing of the numbers: these are given as bits. */
+/** The two languages write very small and very large numbers in different ways, so those are given as bits. */
 export function tiny(v: unknown): unknown {
-  if (typeof v === 'number' && v !== 0 && Math.abs(v) < 1e-4) {
+  if (typeof v === 'number' && v !== 0 && (Math.abs(v) < 1e-4 || Math.abs(v) >= 9e15)) {
     bits.setFloat64(0, v);
     return ['tiny', bits.getUint32(0), bits.getUint32(4)];
   }

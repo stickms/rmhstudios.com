@@ -59,7 +59,8 @@ pub fn files() -> Vec<String> {
     out
 }
 pub fn is_meter(base: &str) -> bool {
-    matches!(base, "huddemomanpipes" | "huddemomancharge" | "hudbowcharge") || KINDS.iter().any(|(_, file)| *file == base)
+    matches!(base, "huddemomanpipes" | "huddemomancharge" | "hudbowcharge")
+        || KINDS.iter().any(|(_, file)| *file == base)
 }
 
 const MOST: usize = 64;

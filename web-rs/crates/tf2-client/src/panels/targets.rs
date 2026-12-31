@@ -59,11 +59,8 @@ fn facts(live: &Live, target: &Target) -> String {
     }
     let Some(disguise) = &target.disguised_as else { return String::new() };
     let Some((token, otherwise)) = words::class(disguise.cls) else { return String::new() };
-    let whose = if disguise.enemy {
-        live.say("TF_enemy", "enemy", &[])
-    } else {
-        live.say("TF_friendly", "friendly", &[])
-    };
+    let whose =
+        if disguise.enemy { live.say("TF_enemy", "enemy", &[]) } else { live.say("TF_friendly", "friendly", &[]) };
     let class = live.say(token, otherwise, &[]);
     live.say("TF_playerid_friendlyspy_disguise", "Disguised as %s1 %s2", &[&whose, &class])
 }
@@ -131,11 +128,8 @@ impl<'a> Targets<'a> {
             "targetidbg" => {
                 // The target's own team picks the picture (`CTFImagePanel::SetBGTeam`).
                 let blue = target.team == 3;
-                let (key, usual) = if blue {
-                    ("teambg_3", "../hud/color_panel_blu")
-                } else {
-                    ("teambg_2", "../hud/color_panel_red")
-                };
+                let (key, usual) =
+                    if blue { ("teambg_3", "../hud/color_panel_blu") } else { ("teambg_2", "../hud/color_panel_red") };
                 let block = own("TargetIDBG");
                 let image = block.as_ref().and_then(|block| block.get(key)).unwrap_or(usual).to_owned();
                 vec![

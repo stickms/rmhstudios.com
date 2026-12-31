@@ -21,7 +21,8 @@
     "**/__tests__/**/*.ts",
     "**/__tests__/**/*.tsx",
     "testing/**/*.ts",
-    "testing/**/*.tsx"
+    "testing/**/*.tsx",
+    "web-rs/games/**/*.ts"
   ],
   "exclude": [
     "node_modules",

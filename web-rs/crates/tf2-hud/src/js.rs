@@ -220,7 +220,7 @@ mod tests {
     fn words_and_order() {
         assert_eq!(words(" 1  2 "), ["", "1", "2", ""]);
         let mut names = ["b10", "b2", "B1", "a_c", "a.b", "ab"];
-        names.sort_by(|a, b| compare(a, b, true));
+        kit::js::sort_by(&mut names, |a, b| compare(a, b, true));
         assert_eq!(names, ["a_c", "a.b", "ab", "B1", "b2", "b10"]);
     }
 }

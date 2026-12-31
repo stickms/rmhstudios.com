@@ -66,3 +66,26 @@ pub fn beacon(path: &str, body: &impl Serialize) {
     let Ok(blob) = web_sys::Blob::new_with_str_sequence_and_options(&text, &json) else { return };
     let _ = window().navigator().send_beacon_with_opt_blob(path, Some(&blob));
 }
+
+/// One try, with no time limit, for [`crate::Cx::send_once`].
+pub async fn once_only(method: &str, path: &str, body: Option<String>, headers: &[(&str, String)]) -> Answer {
+    let request = RequestInit::new();
+    request.set_method(method);
+    let sent: Result<Answer, JsValue> = async {
+        let all = Headers::new()?;
+        if let Some(body) = &body {
+            all.set("content-type", "application/json")?;
+            request.set_body(&body.as_str().into());
+            js_sys::Reflect::set(&request, &"keepalive".into(), &(body.len() < 60_000).into())?;
+        }
+        for (name, value) in headers {
+            all.set(name, value)?;
+        }
+        request.set_headers(&all);
+        let answer: Response = JsFuture::from(window().fetch_with_str_and_init(path, &request)).await?.unchecked_into();
+        let text = JsFuture::from(answer.text()?).await?.as_string().unwrap_or_default();
+        Ok(Answer { status: answer.status(), text })
+    }
+    .await;
+    sent.unwrap_or(Answer { status: 0, text: String::new() })
+}

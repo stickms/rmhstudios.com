@@ -7,43 +7,26 @@
  * the TypeScript read out of them. Needs python3 (its lzma and zipfile make the
  * compressed inputs) and numpy (scripts/tf2-assets/glb.py makes the GLBs).
  */
-import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import {
-  parseBsp,
-  parseStaticProps,
-  decompressVis,
-} from "../../../../lib/tf2-game/formats/bsp";
-import { buildDisplacements } from "../../../../lib/tf2-game/formats/displacement";
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseBsp, parseStaticProps, decompressVis } from '../../../../lib/tf2-game/formats/bsp';
+import { buildDisplacements } from '../../../../lib/tf2-game/formats/displacement';
 import {
   parseEntityLump,
   parseEntityOutput,
   parseKeyValues,
   type KvNode,
-} from "../../../../lib/tf2-game/formats/keyvalues";
-import {
-  parseMdlHeader,
-  mdlMaterialPaths,
-} from "../../../../lib/tf2-game/formats/mdl-header";
-import { parsePhy, phyBounds } from "../../../../lib/tf2-game/formats/phy";
-import {
-  parseVmt,
-  summarizeVmt,
-  vmtNumber,
-  vmtVector,
-} from "../../../../lib/tf2-game/formats/vmt";
-import {
-  decodeImage,
-  decodeVtf,
-  imageSize,
-  parseVtfHeader,
-} from "../../../../lib/tf2-game/formats/vtf";
+} from '../../../../lib/tf2-game/formats/keyvalues';
+import { parseMdlHeader, mdlMaterialPaths } from '../../../../lib/tf2-game/formats/mdl-header';
+import { parsePhy, phyBounds } from '../../../../lib/tf2-game/formats/phy';
+import { parseVmt, summarizeVmt, vmtNumber, vmtVector } from '../../../../lib/tf2-game/formats/vmt';
+import { decodeImage, decodeVtf, imageSize, parseVtfHeader } from '../../../../lib/tf2-game/formats/vtf';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const data = (name: string) => path.join(here, "data", name);
-const root = path.resolve(here, "../../../..");
+const data = (name: string) => path.join(here, 'data', name);
+const root = path.resolve(here, '../../../..');
 
 let seed = 12345;
 const rand = (n: number) => {
@@ -55,19 +38,19 @@ const pick = <T>(a: T[]) => a[rand(a.length)];
 
 /** A number as both sides write it. */
 const num = (x: number): string => {
-  if (Number.isNaN(x)) return "nan";
+  if (Number.isNaN(x)) return 'nan';
   if (Number.isInteger(x) && Math.abs(x) < 1e15) return String(x === 0 ? 0 : x);
   const b = Buffer.alloc(8);
   b.writeDoubleBE(x);
-  return "x" + b.toString("hex");
+  return 'x' + b.toString('hex');
 };
 const esc = (s: string) => JSON.stringify(s);
 
 /** Any value as lines `path value`. */
 function dump(out: string[], at: string, v: unknown): void {
-  if (typeof v === "number") out.push(`${at} ${num(v)}`);
-  else if (typeof v === "string") out.push(`${at} ${esc(v)}`);
-  else if (typeof v === "boolean") out.push(`${at} ${v}`);
+  if (typeof v === 'number') out.push(`${at} ${num(v)}`);
+  else if (typeof v === 'string') out.push(`${at} ${esc(v)}`);
+  else if (typeof v === 'boolean') out.push(`${at} ${v}`);
   else if (v === null || v === undefined) out.push(`${at} -`);
   else if (ArrayBuffer.isView(v) || Array.isArray(v)) {
     const a = v as ArrayLike<unknown>;
@@ -79,9 +62,7 @@ function dump(out: string[], at: string, v: unknown): void {
 }
 
 const python = (code: string, input: Uint8Array): Uint8Array =>
-  new Uint8Array(
-    execFileSync("python3", ["-I", "-c", code], { input, maxBuffer: 1 << 28 }),
-  );
+  new Uint8Array(execFileSync('python3', ['-I', '-c', code], { input, maxBuffer: 1 << 28 }));
 
 /** Valve's LZMA container over Python's raw stream. */
 function valveLzma(b: Uint8Array, lc = 3, lp = 0, pb = 2): Uint8Array {
@@ -131,12 +112,7 @@ class Writer {
 // --- BSP --------------------------------------------------------------------
 
 /** A BSP of the given lumps; `packed` ones are LZMA-compressed. */
-function bsp(
-  version: number,
-  lumps: Record<number, Uint8Array>,
-  packed: number[] = [],
-  sprp?: [number, Uint8Array],
-) {
+function bsp(version: number, lumps: Record<number, Uint8Array>, packed: number[] = [], sprp?: [number, Uint8Array]) {
   const head = 8 + 64 * 16 + 4;
   const body = new Writer();
   const table: number[][] = Array.from({ length: 64 }, () => [0, 0, 0, 0]);
@@ -182,17 +158,13 @@ function bsp(
 function randomBsp(version: number): Uint8Array {
   const r = (size: number, n = 3) => bytes(size * n);
   const table = new Writer().u32(0).u32(6).u32(99).u32(0xffffffff).done();
-  const names = new Writer().str("TOOLS").str("a/b\x93c").done();
+  const names = new Writer().str('TOOLS').str('a/b\x93c').done();
   // Faces whose counts stay small: the dump walks them.
   const faces = r(56);
   for (let i = 0; i < 3; i++) faces.set([i + 3, 0], i * 56 + 8);
   const world = version === 21 ? 100 : 88;
   const lumps: Record<number, Uint8Array> = {
-    0: new Writer()
-      .str(
-        '{ "classname" "worldspawn" "a b" "c\x80" }\n{ "origin" "1 2.5 -3e2" }',
-      )
-      .done(),
+    0: new Writer().str('{ "classname" "worldspawn" "a b" "c\x80" }\n{ "origin" "1 2.5 -3e2" }').done(),
     1: r(20),
     2: (() => {
       const t = r(32);
@@ -200,14 +172,7 @@ function randomBsp(version: number): Uint8Array {
       return t;
     })(),
     3: r(12),
-    4: new Writer()
-      .u32(2)
-      .u32(20)
-      .u32(22)
-      .u32(25)
-      .u32(0xffffffff)
-      .bytes([0xff, 0, 0, 3, 0, 9])
-      .done(),
+    4: new Writer().u32(2).u32(20).u32(22).u32(25).u32(0xffffffff).bytes([0xff, 0, 0, 3, 0, 9]).done(),
     5: r(32),
     6: r(72),
     7: faces,
@@ -258,16 +223,7 @@ function dispBsp(): Uint8Array {
     [128, 0.25, 0],
   ])
     verts.f32(x).f32(y).f32(z);
-  const edges = new Writer()
-    .u16(0)
-    .u16(1)
-    .u16(1)
-    .u16(2)
-    .u16(3)
-    .u16(2)
-    .u16(3)
-    .u16(0)
-    .done();
+  const edges = new Writer().u16(0).u16(1).u16(1).u16(2).u16(3).u16(2).u16(3).u16(0).done();
   const surf = new Writer()
     .u32(0)
     .u32(1)
@@ -286,23 +242,10 @@ function dispBsp(): Uint8Array {
       .u16(0)
       .bytes(new Array(56 - 16).fill(0))
       .done();
-  const info = (
-    power: number,
-    vertStart: number,
-    triStart: number,
-    face: number,
-    start: number[],
-  ) => {
+  const info = (power: number, vertStart: number, triStart: number, face: number, start: number[]) => {
     const w = new Writer();
     for (const v of start) w.f32(v);
-    w.u32(vertStart)
-      .u32(triStart)
-      .u32(power)
-      .u32(0x80000006)
-      .f32(0)
-      .u32(1)
-      .u16(face)
-      .u16(0);
+    w.u32(vertStart).u32(triStart).u32(power).u32(0x80000006).f32(0).u32(1).u16(face).u16(0);
     return w.bytes(new Array(176 - w.a.length).fill(0)).done();
   };
   const dverts = new Writer();
@@ -323,10 +266,7 @@ function dispBsp(): Uint8Array {
     7: new Uint8Array([...face(0), ...face(1)]),
     12: edges,
     13: surf,
-    26: new Uint8Array([
-      ...info(2, 0, 0, 0, [128, 128, 16]),
-      ...info(3, 25, 32, 1, [0, 1, 0]),
-    ]),
+    26: new Uint8Array([...info(2, 0, 0, 0, [128, 128, 16]), ...info(3, 25, 32, 1, [0, 1, 0])]),
     33: dverts.done(),
     48: bytes((32 + 128) * 2),
   });
@@ -335,34 +275,24 @@ function dispBsp(): Uint8Array {
 function bspDump(file: Uint8Array): string[] {
   const b = parseBsp(file);
   const out: string[] = [];
-  const {
-    lumps,
-    entities,
-    gameLumps,
-    pakfile,
-    lighting,
-    lightingHdr,
-    visibility,
-    ...rest
-  } = b as any;
-  dump(out, "bsp", rest);
-  dump(out, "lighting", lighting);
-  dump(out, "lightingHdr", lightingHdr);
-  dump(out, "pakfile", pakfile);
-  dump(out, "lumps", lumps);
+  const { lumps, entities, gameLumps, pakfile, lighting, lightingHdr, visibility, ...rest } = b as any;
+  dump(out, 'bsp', rest);
+  dump(out, 'lighting', lighting);
+  dump(out, 'lightingHdr', lightingHdr);
+  dump(out, 'pakfile', pakfile);
+  dump(out, 'lumps', lumps);
   dump(
     out,
-    "entities",
+    'entities',
     entities.map((e: any) => e.props),
   );
-  dump(out, "gameLumps", gameLumps);
-  dump(out, "visibility", visibility);
+  dump(out, 'gameLumps', gameLumps);
+  dump(out, 'visibility', visibility);
   if (visibility) {
     for (let c = -1; c <= visibility.numClusters; c++)
-      for (const k of [0, 1] as const)
-        dump(out, `vis.${c}.${k}`, decompressVis(visibility, c, k));
+      for (const k of [0, 1] as const) dump(out, `vis.${c}.${k}`, decompressVis(visibility, c, k));
   }
-  dump(out, "disps", buildDisplacements(b));
+  dump(out, 'disps', buildDisplacements(b));
   return out;
 }
 
@@ -374,7 +304,7 @@ const bspCases: Record<string, Uint8Array> = {
 };
 for (const [name, file] of Object.entries(bspCases)) {
   writeFileSync(data(`${name}.bsp`), file);
-  writeFileSync(data(`${name}.bsp.txt`), bspDump(file).join("\n") + "\n");
+  writeFileSync(data(`${name}.bsp.txt`), bspDump(file).join('\n') + '\n');
 }
 
 // --- static props ------------------------------------------------------------
@@ -394,14 +324,7 @@ function sprpDump(): { blob: Uint8Array; lines: string[] } {
     [10, 76],
     [11, 80],
   ]) {
-    const w = new Writer()
-      .u32(2)
-      .str("models/a.mdl", 128)
-      .str("models/b.mdl", 128)
-      .u32(2)
-      .u16(3)
-      .u16(4)
-      .u32(3);
+    const w = new Writer().u32(2).str('models/a.mdl', 128).str('models/b.mdl', 128).u32(2).u16(3).u16(4).u32(3);
     for (let i = 0; i < 3; i++) {
       const rec = bytes(size);
       rec.set([rand(3), 0], 24);
@@ -414,18 +337,15 @@ function sprpDump(): { blob: Uint8Array; lines: string[] } {
   return { blob: blob.done(), lines };
 }
 const sprp = sprpDump();
-writeFileSync(data("sprp.bin"), sprp.blob);
-writeFileSync(data("sprp.txt"), sprp.lines.join("\n") + "\n");
+writeFileSync(data('sprp.bin'), sprp.blob);
+writeFileSync(data('sprp.txt'), sprp.lines.join('\n') + '\n');
 
 // --- VTF ----------------------------------------------------------------------
 
 {
   const lines: string[] = [];
   const blob = new Writer();
-  const formats = [
-    0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
-    22, 23, 24, 25, 26,
-  ];
+  const formats = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26];
   let n = 0;
   for (const format of formats) {
     for (const [w, h] of [
@@ -442,8 +362,8 @@ writeFileSync(data("sprp.txt"), sprp.lines.join("\n") + "\n");
       dump(lines, `img.${n++}`, decodeImage(src, format, w, h));
     }
   }
-  writeFileSync(data("images.bin"), blob.done());
-  writeFileSync(data("images.txt"), lines.join("\n") + "\n");
+  writeFileSync(data('images.bin'), blob.done());
+  writeFileSync(data('images.txt'), lines.join('\n') + '\n');
 }
 {
   // Whole files: mips, frames, faces, slices, the thumbnail and resources.
@@ -461,18 +381,7 @@ writeFileSync(data("sprp.txt"), sprp.lines.join("\n") + "\n");
         .u32(7)
         .u32(minor)
         .u32(minor >= 3 ? 104 : 80);
-      head
-        .u16(8)
-        .u16(4)
-        .u32(flags)
-        .u16(2)
-        .u16(startFrame)
-        .u32(0)
-        .f32(0.5)
-        .f32(0.25)
-        .f32(1)
-        .u32(0)
-        .f32(2);
+      head.u16(8).u16(4).u32(flags).u16(2).u16(startFrame).u32(0).f32(0.5).f32(0.25).f32(1).u32(0).f32(2);
       head
         .u32(12)
         .u8(4)
@@ -497,82 +406,69 @@ writeFileSync(data("sprp.txt"), sprp.lines.join("\n") + "\n");
       const file = head.bytes(bytes(8000)).done();
       blob.u32(file.length).bytes(file);
       dump(lines, `vtf.${n}.header`, parseVtfHeader(file));
-      for (const o of [
-        {},
-        { mip: 1, frame: 1, face: 3, slice: 1 },
-        { mip: 9, frame: 9, face: 9, slice: 9 },
-      ]) {
+      for (const o of [{}, { mip: 1, frame: 1, face: 3, slice: 1 }, { mip: 9, frame: 9, face: 9, slice: 9 }]) {
         const img = decodeVtf(file, o);
-        dump(lines, `vtf.${n}.${JSON.stringify(Object.values(o))}`, [
-          img.width,
-          img.height,
-          img.rgba,
-        ]);
+        dump(lines, `vtf.${n}.${JSON.stringify(Object.values(o))}`, [img.width, img.height, img.rgba]);
       }
       n++;
     }
   }
-  writeFileSync(data("vtf.bin"), blob.done());
-  writeFileSync(data("vtf.txt"), lines.join("\n") + "\n");
+  writeFileSync(data('vtf.bin'), blob.done());
+  writeFileSync(data('vtf.txt'), lines.join('\n') + '\n');
 }
 
 // --- KeyValues, entity lump, VMT ------------------------------------------------
 
 const words = [
-  "a",
-  "B",
-  "patch",
-  "include",
-  "insert",
-  "replace",
-  "Proxies",
-  "$basetexture",
-  "$alpha",
-  "%compilesky",
-  "{",
-  "{",
-  "{",
-  "}",
-  "}",
+  'a',
+  'B',
+  'patch',
+  'include',
+  'insert',
+  'replace',
+  'Proxies',
+  '$basetexture',
+  '$alpha',
+  '%compilesky',
+  '{',
+  '{',
+  '{',
+  '}',
+  '}',
   '"',
   '"',
-  " ",
-  " ",
-  " ",
-  "\n",
-  "\t",
-  "//",
-  "/*",
-  "*/",
-  "[",
-  "]",
-  "$WIN32",
-  "!$X360",
-  "||",
-  "#base",
-  "#include",
-  "\\",
-  "\\n",
-  "1",
-  "0",
-  ".5",
-  "-2e3",
-  "0x1F",
-  "Infinity",
-  "é",
-  "€",
-  "\x1b",
-  ",",
-  "/",
+  ' ',
+  ' ',
+  ' ',
+  '\n',
+  '\t',
+  '//',
+  '/*',
+  '*/',
+  '[',
+  ']',
+  '$WIN32',
+  '!$X360',
+  '||',
+  '#base',
+  '#include',
+  '\\',
+  '\\n',
+  '1',
+  '0',
+  '.5',
+  '-2e3',
+  '0x1F',
+  'Infinity',
+  'é',
+  '€',
+  '\x1b',
+  ',',
+  '/',
 ];
-const soup = () => Array.from({ length: rand(60) }, () => pick(words)).join("");
+const soup = () => Array.from({ length: rand(60) }, () => pick(words)).join('');
 
-const kvTree = (n: KvNode): unknown => [
-  n.key,
-  n.value,
-  n.condition,
-  n.children.map(kvTree),
-];
+const kvTree = (n: KvNode): unknown => [n.key, n.value, n.condition, n.children.map(kvTree)];
 {
   const cases: string[] = [];
   const lines: string[] = [];
@@ -580,78 +476,63 @@ const kvTree = (n: KvNode): unknown => [
     const text = soup();
     cases.push(text);
     for (const [name, o] of [
-      ["pc", {}],
-      ["all", { evaluate: null, escapes: true }],
+      ['pc', {}],
+      ['all', { evaluate: null, escapes: true }],
     ] as const) {
       const r = parseKeyValues(text, o);
-      dump(lines, `kv.${i}.${name}`, [
-        kvTree(r.root),
-        r.directives.map((d) => [d.type === "base", d.path]),
-      ]);
+      dump(lines, `kv.${i}.${name}`, [kvTree(r.root), r.directives.map((d) => [d.type === 'base', d.path])]);
     }
   }
-  writeFileSync(data("kv.json"), JSON.stringify(cases));
-  writeFileSync(data("kv.txt"), lines.join("\n") + "\n");
+  writeFileSync(data('kv.json'), JSON.stringify(cases));
+  writeFileSync(data('kv.txt'), lines.join('\n') + '\n');
 }
 {
   const parts = [
-    "{",
-    "{",
-    "}",
-    "}",
+    '{',
+    '{',
+    '}',
+    '}',
     '"',
     '"',
-    " ",
-    " ",
-    "\n",
-    "//",
-    "classname",
-    "origin",
-    "angle",
-    "angles",
-    "model",
-    "targetname",
-    "*3",
-    "*",
-    "-1",
-    "-2",
-    "90",
-    "1.5",
-    "x",
-    ",",
-    "\x1b",
-    "é",
-    "door*",
+    ' ',
+    ' ',
+    '\n',
+    '//',
+    'classname',
+    'origin',
+    'angle',
+    'angles',
+    'model',
+    'targetname',
+    '*3',
+    '*',
+    '-1',
+    '-2',
+    '90',
+    '1.5',
+    'x',
+    ',',
+    '\x1b',
+    'é',
+    'door*',
   ];
   const cases: string[] = [];
   const lines: string[] = [];
   for (let i = 0; i < 300; i++) {
-    let text = Array.from({ length: rand(40) }, () => pick(parts)).join("");
+    let text = Array.from({ length: rand(40) }, () => pick(parts)).join('');
     // Well-formed blocks for most: the TypeScript does not end on a `{` in a key's place.
     if (i % 4) {
       text = Array.from({ length: rand(4) }, () => {
         const kv = Array.from({ length: rand(5) }, () => {
-          const key = pick([
-            "classname",
-            "origin",
-            "angle",
-            "angles",
-            "model",
-            "OnX",
-            "Targetname",
-          ]);
-          const value = Array.from({ length: rand(5) }, () =>
-            pick(parts.filter((p) => p !== '"')),
-          ).join(pick([" ", "", ","]));
+          const key = pick(['classname', 'origin', 'angle', 'angles', 'model', 'OnX', 'Targetname']);
+          const value = Array.from({ length: rand(5) }, () => pick(parts.filter((p) => p !== '"'))).join(
+            pick([' ', '', ',']),
+          );
           return `"${key}" "${value}"`;
         });
-        return `{ ${kv.join("\n")} }`;
-      }).join(pick(["", " junk ", "\n// c\n"]));
-    } else if (
-      /\{[^"}]*\{/.test(text.replace(/"[^"]*"/g, "q")) ||
-      text.split("{").length > 2
-    )
-      continue;
+        return `{ ${kv.join('\n')} }`;
+      }).join(pick(['', ' junk ', '\n// c\n']));
+    } else if (/\{[^"}]*\{/.test(text.replace(/"[^"]*"/g, 'q')) || text.split('{').length > 2) continue;
     cases.push(text);
     const at = `ent.${cases.length - 1}`;
     for (const [j, e] of parseEntityLump(text).entries()) {
@@ -661,69 +542,58 @@ const kvTree = (n: KvNode): unknown => [
         e.origin,
         e.angles,
         e.brushModelIndex,
-        e.getNumber("origin", 7),
+        e.getNumber('origin', 7),
       ]);
       for (const [k, v] of e.props.entries())
-        dump(
-          lines,
-          `${at}.${j}.out.${k}`,
-          Object.values(parseEntityOutput(v[1])),
-        );
+        dump(lines, `${at}.${j}.out.${k}`, Object.values(parseEntityOutput(v[1])));
     }
   }
-  writeFileSync(data("ent.json"), JSON.stringify(cases));
-  writeFileSync(data("ent.txt"), lines.join("\n") + "\n");
+  writeFileSync(data('ent.json'), JSON.stringify(cases));
+  writeFileSync(data('ent.txt'), lines.join('\n') + '\n');
 }
 {
   const value = () =>
     pick([
-      "1",
-      "0",
-      "",
-      " ",
-      "true",
-      ".5",
-      "[1 0.5 0]",
-      "{255 128 0}",
-      "[ .1 x 3]",
+      '1',
+      '0',
+      '',
+      ' ',
+      'true',
+      '.5',
+      '[1 0.5 0]',
+      '{255 128 0}',
+      '[ .1 x 3]',
       '"7"',
-      "models/a",
-      "B/C",
-      "-0",
-      "1e400",
+      'models/a',
+      'B/C',
+      '-0',
+      '1e400',
     ]);
   const block = (depth: number): string =>
     Array.from({ length: rand(6) }, () => {
       const key = pick([
-        "$basetexture",
-        "$BumpMap",
-        "$alphatest",
-        "$alphatestreference",
-        "$nocull",
-        "%compile2dsky",
-        "$surfaceprop",
-        "$color2",
-        "$translucent",
-        "Proxies",
-        ">=dx90",
-        "insert",
-        "replace",
-        "include",
+        '$basetexture',
+        '$BumpMap',
+        '$alphatest',
+        '$alphatestreference',
+        '$nocull',
+        '%compile2dsky',
+        '$surfaceprop',
+        '$color2',
+        '$translucent',
+        'Proxies',
+        '>=dx90',
+        'insert',
+        'replace',
+        'include',
       ]);
-      if (depth < 3 && rand(4) === 0)
-        return `"${key}" {\n${block(depth + 1)}}\n`;
-      return `"${key}" "${value().replace(/"/g, "")}"\n`;
-    }).join("");
+      if (depth < 3 && rand(4) === 0) return `"${key}" {\n${block(depth + 1)}}\n`;
+      return `"${key}" "${value().replace(/"/g, '')}"\n`;
+    }).join('');
   const files: Record<string, string> = {};
   const vmt = () => {
-    const shader = pick([
-      "VertexLitGeneric",
-      "patch",
-      "patch",
-      "LightmappedGeneric",
-    ]);
-    const inc =
-      shader === "patch" ? `"include" "materials\\Base/${rand(4)}.vmt"\n` : "";
+    const shader = pick(['VertexLitGeneric', 'patch', 'patch', 'LightmappedGeneric']);
+    const inc = shader === 'patch' ? `"include" "materials\\Base/${rand(4)}.vmt"\n` : '';
     return `"${shader}"\n{\n${inc}${block(0)}}`;
   };
   for (let i = 0; i < 4; i++) files[`materials/base/${i}.vmt`] = vmt();
@@ -743,22 +613,19 @@ const kvTree = (n: KvNode): unknown => [
         m.shader,
         sorted(m.params),
         m.proxies.map((p) => [p.name, sorted(p.params)]),
-        sorted(m.blocks).map(([k, v]) => [
-          k,
-          sorted(v as Record<string, string>),
-        ]),
+        sorted(m.blocks).map(([k, v]) => [k, sorted(v as Record<string, string>)]),
         m.includes,
       ]);
       dump(lines, `${at}.s`, Object.values({ ...summarizeVmt(m) }));
       dump(lines, `${at}.n`, [
-        vmtNumber(m, "$color2", 9),
-        vmtVector(m, "$color2") ?? null,
-        vmtVector(m, "$alphatest") ?? null,
+        vmtNumber(m, '$color2', 9),
+        vmtVector(m, '$color2') ?? null,
+        vmtVector(m, '$alphatest') ?? null,
       ]);
     }
   }
-  writeFileSync(data("vmt.json"), JSON.stringify({ files, cases }));
-  writeFileSync(data("vmt.txt"), lines.join("\n") + "\n");
+  writeFileSync(data('vmt.json'), JSON.stringify({ files, cases }));
+  writeFileSync(data('vmt.txt'), lines.join('\n') + '\n');
 }
 
 // --- PHY and MDL -----------------------------------------------------------------
@@ -817,8 +684,7 @@ const kvTree = (n: KvNode): unknown => [
       .bytes(new Array(16).fill(0))
       .bytes(body)
       .done();
-  const text =
-    'solid {\n"index" "0"\n"surfaceprop" "metal"\n}\neditparams { "totalmass" "20" }\n\0';
+  const text = 'solid {\n"index" "0"\n"surfaceprop" "metal"\n}\neditparams { "totalmass" "20" }\n\0';
   const phy = new Writer()
     .u32(16)
     .u32(0)
@@ -828,21 +694,17 @@ const kvTree = (n: KvNode): unknown => [
     .bytes(solid(1, bytes(12)))
     .str(text)
     .done();
-  writeFileSync(data("model.phy"), phy);
+  writeFileSync(data('model.phy'), phy);
   const p = parsePhy(phy);
   const lines: string[] = [];
-  dump(lines, "phy", [
+  dump(lines, 'phy', [
     p.checksum,
-    p.solids.map((x) => [
-      x.modelType,
-      x.massCenter,
-      x.convexes.map((c) => [c.vertices, c.triangles]),
-    ]),
+    p.solids.map((x) => [x.modelType, x.massCenter, x.convexes.map((c) => [c.vertices, c.triangles])]),
     p.text,
     kvTree(p.keyValues),
   ]);
-  dump(lines, "bounds", Object.values(phyBounds(p)!));
-  writeFileSync(data("phy.txt"), lines.join("\n") + "\n");
+  dump(lines, 'bounds', Object.values(phyBounds(p)!));
+  writeFileSync(data('phy.txt'), lines.join('\n') + '\n');
 }
 {
   const file = bytes(2048);
@@ -850,7 +712,7 @@ const kvTree = (n: KvNode): unknown => [
   const set = (o: number, x: number) => v.setInt32(o, x, true);
   set(0, 0x54534449);
   set(4, 48);
-  file.set(new Writer().str("props\\crate.mdl", 64).done(), 12);
+  file.set(new Writer().str('props\\crate.mdl', 64).done(), 12);
   set(204, 2);
   set(208, 500);
   set(212, 2);
@@ -863,40 +725,32 @@ const kvTree = (n: KvNode): unknown => [
   set(316, 9);
   set(500, 200);
   set(564, 160);
-  file.set(new Writer().str("Crate01").done(), 700 + 0);
-  file.set(new Writer().str("Metal\\x").done(), 724);
+  file.set(new Writer().str('Crate01').done(), 700 + 0);
+  file.set(new Writer().str('Metal\\x').done(), 724);
   set(640, 800);
   set(644, 820);
-  file.set(new Writer().str("models\\Props/").done(), 800);
-  file.set(new Writer().str("/models//x").done(), 820);
+  file.set(new Writer().str('models\\Props/').done(), 800);
+  file.set(new Writer().str('/models//x').done(), 820);
   for (const [i, t] of [0, 1, 1, 7].entries()) v.setInt16(660 + i * 2, t, true);
-  file.set(new Writer().str("wood").done(), 700);
-  file.set(new Writer().str("keyvalues here").done(), 720);
-  file.set(new Writer().str("Crate01").done(), 700 - 0 + 40);
+  file.set(new Writer().str('wood').done(), 700);
+  file.set(new Writer().str('keyvalues here').done(), 720);
+  file.set(new Writer().str('Crate01').done(), 700 - 0 + 40);
   set(500, 240);
   set(564, 176);
-  writeFileSync(data("model.mdl"), file);
+  writeFileSync(data('model.mdl'), file);
   const h = parseMdlHeader(file);
   const lines: string[] = [];
-  dump(lines, "mdl", h);
+  dump(lines, 'mdl', h);
   for (let s = 0; s < 3; s++) dump(lines, `paths.${s}`, mdlMaterialPaths(h, s));
-  writeFileSync(data("mdl.txt"), lines.join("\n") + "\n");
+  writeFileSync(data('mdl.txt'), lines.join('\n') + '\n');
 }
 
 // --- LZMA, zip, GLB ----------------------------------------------------------------
 
 {
-  const text = new TextEncoder().encode(
-    "The quick brown fox jumps over the lazy dog. ".repeat(300),
-  );
-  const mixed = new Uint8Array([
-    ...text,
-    ...bytes(3000),
-    ...text.subarray(0, 500),
-    ...new Uint8Array(70000),
-    ...text,
-  ]);
-  writeFileSync(data("lzma.raw"), mixed);
+  const text = new TextEncoder().encode('The quick brown fox jumps over the lazy dog. '.repeat(300));
+  const mixed = new Uint8Array([...text, ...bytes(3000), ...text.subarray(0, 500), ...new Uint8Array(70000), ...text]);
+  writeFileSync(data('lzma.raw'), mixed);
   let i = 0;
   for (const [lc, lp, pb] of [
     [3, 0, 2],
@@ -906,7 +760,7 @@ const kvTree = (n: KvNode): unknown => [
   ])
     writeFileSync(data(`lzma.${i++}.bin`), valveLzma(mixed, lc, lp, pb));
   writeFileSync(
-    data("pak.zip"),
+    data('pak.zip'),
     python(
       `import io,sys,zipfile
 src=sys.stdin.buffer.read();out=io.BytesIO()
@@ -921,8 +775,8 @@ sys.stdout.buffer.write(out.getvalue())`,
     ),
   );
 }
-execFileSync("python3", [
-  path.join(here, "record-glb.py"),
-  path.join(root, "scripts/tf2-assets"),
-  path.join(here, "data"),
+execFileSync('python3', [
+  path.join(here, 'record-glb.py'),
+  path.join(root, 'scripts/tf2-assets'),
+  path.join(here, 'data'),
 ]);

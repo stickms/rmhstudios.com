@@ -3,10 +3,12 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Job, Key, Line, Live, Start, Then, Told};
+use crate::cx::{
+    Answer, Cx, Edit, Effect, Hands, Hear, Hub, Job, Key, Line, Live, Piece, Pointer, Sock, Start, Then, Told, Wire,
+};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
-use crate::tape::{Command, Music};
+use crate::tape::{Command, Music, Samples};
 use crate::{Game, act};
 
 pub struct Asked<M> {
@@ -34,6 +36,15 @@ pub struct Stage<G: Game> {
     pub gone: Option<String>,
     /// What was put on the clipboard.
     pub copied: Vec<String>,
+    /// The plain socket's address, while one is open or dialled, and what went out on it.
+    pub socket: Option<String>,
+    pub written: Vec<String>,
+    hear_sock: Option<Hear<G::Msg, Sock>>,
+    /// Answers still coming, by slot: the path, what was sent and who hears.
+    #[allow(clippy::type_complexity)]
+    pub streams: std::collections::BTreeMap<u8, (String, String, Hear<G::Msg, Piece>)>,
+    /// The loaded track's samples, for [`Cx::samples`].
+    pub track: Option<Samples>,
     /// Recorded sounds asked for, and how loud.
     pub samples: Vec<(String, f64)>,
     /// The music and how loud, as last asked for.
@@ -74,6 +85,11 @@ impl<G: Game> Stage<G> {
             stored: start.kept,
             gone: None,
             copied: Vec::new(),
+            socket: None,
+            written: Vec::new(),
+            hear_sock: None,
+            streams: Default::default(),
+            track: None,
             samples: Vec::new(),
             tracks: None,
             jobs: Vec::new(),
@@ -108,6 +124,12 @@ impl<G: Game> Stage<G> {
                 Effect::Attach(hear, _) => self.device = Some(hear),
                 Effect::Command(name, data) => self.commands.push((name, data)),
                 Effect::Told(told) => self.told(told),
+                Effect::Socket(url, hear, _) => (self.socket, self.hear_sock) = (Some(url), Some(hear)),
+                Effect::Write(text) => self.written.push(text),
+                Effect::Shut => (self.socket, self.hear_sock) = (None, None),
+                Effect::Once { method, path, body, headers: _, then } => {
+                    self.asked.push(Asked { method, path, body, then: Some(then) });
+                }
                 Effect::Run(job) => self.jobs.push(job),
                 Effect::Metronome(timer) => self.metronome = timer.map(|(ms, _)| ms),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
@@ -136,7 +158,22 @@ impl<G: Game> Stage<G> {
             Told::Gzip(text, then) => self.waits.push((self.now, then(Some(text)))),
             Told::Sample(url, volume) => self.samples.push((url, volume)),
             Told::Tracks(urls, volume) => self.tracks = Some((urls, volume)),
-            Told::ToEnd | Told::Reveal => {}
+            Told::Stream(slot, path, body, hear) => drop(self.streams.insert(slot, (path, body, hear))),
+            Told::Stop(slot) => drop(self.streams.remove(&slot)),
+            Told::Edit(holds, edit, then) => {
+                let now = match edit {
+                    Edit::Insert(text) => holds + &text,
+                    Edit::Backspace => {
+                        let mut now = holds;
+                        now.pop();
+                        now
+                    }
+                    Edit::Clear => String::new(),
+                    Edit::End(text) => text,
+                };
+                self.waits.push((self.now, then(now)));
+            }
+            Told::ToEnd | Told::Reveal | Told::Media(..) => {}
         }
     }
 
@@ -144,6 +181,8 @@ impl<G: Game> Stage<G> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
         cx.hands = self.hands.clone();
         cx.music = self.music.clone();
+        let track = self.track.clone();
+        cx.samples = Some(Box::new(move || track.clone()));
         cx
     }
 
@@ -248,8 +287,41 @@ impl<G: Game> Stage<G> {
     }
 
     pub fn key(&mut self, key: &str) {
+        self.key_at(key, "");
+    }
+
+    /// A key while the keyboard stands on what has `data-at`.
+    pub fn key_at(&mut self, key: &str, at: &str) {
         let dialog = self.html.contains("aria-modal=\"true\"");
-        let key = Key { key: key.into(), code: key.into(), repeat: false, dialog };
+        self.chord(Key { key: key.into(), code: key.into(), dialog, at: at.into(), ..Key::default() });
+    }
+
+    /// The pointer does something on a `data-pointer`.
+    pub fn pointer(&mut self, pointer: &Pointer) {
+        if let Some(msg) = self.game.pointer(pointer) {
+            self.send(msg);
+        }
+    }
+
+    /// Something comes over the plain socket.
+    pub fn sock(&mut self, what: Sock) {
+        let Some(hear) = &self.hear_sock else { panic!("the game has no socket") };
+        self.send(hear(what));
+    }
+
+    /// A piece of the answer in `slot` arrives. False if nothing is coming there.
+    pub fn piece(&mut self, slot: u8, piece: Piece) -> bool {
+        let Some((_, _, hear)) = self.streams.get(&slot) else { return false };
+        let msg = hear(piece.clone());
+        if !matches!(piece, Piece::Text(_)) {
+            self.streams.remove(&slot);
+        }
+        self.send(msg);
+        true
+    }
+
+    /// A key with what is held.
+    pub fn chord(&mut self, key: Key) {
         if let Some(msg) = self.game.key(&key) {
             self.send(msg);
         }
@@ -262,6 +334,15 @@ pub(crate) fn open(_: &Hub, _: &str, _: Box<dyn Fn(Live)>) -> Box<dyn Line> {
     impl Line for Nobody {
         fn emit(&self, _: &str, _: &str) {}
         fn leave(&self) {}
+    }
+    Box::new(Nobody)
+}
+
+/// Nothing is dialled in a test: [`Stage::sock`] is what it says.
+pub(crate) fn dial(_: &str, _: Box<dyn Fn(Sock)>) -> Box<dyn Wire> {
+    struct Nobody;
+    impl Wire for Nobody {
+        fn write(&self, _: &str) {}
     }
     Box::new(Nobody)
 }

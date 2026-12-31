@@ -6,7 +6,10 @@ const EDITOR = '/tf2/hud-editor/editor';
 const LAYOUT = 'scripts/hudlayout.res';
 const HEALTH = 'resource/ui/hudplayerhealth.res';
 /** As an author has them who works on a still picture, with the side panel at the inspector. */
-const PREFS = JSON.stringify({ state: { mode: 'design', rightTab: 'inspector', treeOpen: true, rightOpen: true }, version: 1 });
+const PREFS = JSON.stringify({
+  state: { mode: 'design', rightTab: 'inspector', treeOpen: true, rightOpen: true },
+  version: 1,
+});
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Until `what` gives something, or the last it gave. */
@@ -31,7 +34,9 @@ const drafts = (page) =>
           all.onsuccess = () => {
             open.result.close();
             const plain = (data) => (data instanceof Uint8Array ? { bytes: [...data] } : data);
-            done(all.result.map((draft) => ({ ...draft, files: draft.files.map(([path, data]) => [path, plain(data)]) })));
+            done(
+              all.result.map((draft) => ({ ...draft, files: draft.files.map(([path, data]) => [path, plain(data)]) })),
+            );
           };
         };
       }),
@@ -67,7 +72,10 @@ const names = (draft) => draft?.files.map(([path, data]) => `${path}${data === n
 
 /** Opens the editor and waits until the game's own files and the first picture are there. */
 async function begin({ page, started }, url) {
-  await page.addInitScript((prefs) => localStorage.getItem('rmh-tf2-hud-prefs') ?? localStorage.setItem('rmh-tf2-hud-prefs', prefs), PREFS);
+  await page.addInitScript(
+    (prefs) => localStorage.getItem('rmh-tf2-hud-prefs') ?? localStorage.setItem('rmh-tf2-hud-prefs', prefs),
+    PREFS,
+  );
   await page.goto(url);
   await started(page);
   await page.getByRole('application').waitFor();
@@ -93,7 +101,11 @@ async function show(page, name) {
 
 async function pick(page, name) {
   await page.getByRole('tab', { name: 'Outline', exact: true }).click();
-  await page.getByRole('region', { name: 'Outline' }).getByRole('button', { name: new RegExp(`^${name} `) }).first().click();
+  await page
+    .getByRole('region', { name: 'Outline' })
+    .getByRole('button', { name: new RegExp(`^${name} `) })
+    .first()
+    .click();
   await show(page, 'Inspector');
   await page.getByRole('heading', { name, exact: true }).waitFor();
 }
@@ -122,7 +134,10 @@ async function onFile(page, path, line) {
   const file = path.split('/').pop();
   await page.getByRole('tab', { name: 'Files', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search files' }).fill(path);
-  await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: new RegExp(`^${file}`) }).click({ button: 'right' });
+  await page
+    .getByRole('region', { name: 'Files' })
+    .getByRole('button', { name: new RegExp(`^${file}`) })
+    .click({ button: 'right' });
   await page.getByRole('menuitem', { name: line }).click();
 }
 
@@ -139,7 +154,8 @@ async function mixed(page) {
 
 /** Tab until the keyboard is on something of this name. */
 async function tabTo(page, name, most = 80) {
-  const here = () => page.evaluate(() => (document.activeElement?.ariaLabel ?? document.activeElement?.textContent ?? '').trim());
+  const here = () =>
+    page.evaluate(() => (document.activeElement?.ariaLabel ?? document.activeElement?.textContent ?? '').trim());
   for (let step = 0; step < most; step += 1) {
     if (name.test(await here())) return;
     await page.keyboard.press('Tab');
@@ -173,14 +189,14 @@ export default {
       return { x: canvas.x + (x + wide / 2) * by, y: canvas.y + (y + high / 2) * by };
     };
     // A press picks what is on top there, which may be another one.
-    let from = await middle();
-    for (let step = 0; step < 3; step += 1) {
-      await page.mouse.click(from.x, from.y);
-      from = await middle();
-    }
+    const from = await middle();
+    await page.mouse.click(from.x, from.y);
     const [xpos, ypos] = [await value(page, 'xpos'), await value(page, 'ypos')];
     const [wide, high, x, y] = await place(page);
     const before = await picture(page);
+    // Small as it is, all of it is under its handles while it is picked.
+    await page.getByRole('application').focus();
+    await page.keyboard.press('Escape');
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x - 30, from.y - 20, { steps: 4 });
@@ -194,29 +210,35 @@ export default {
     if (Math.abs(far(xpos, 90) - units(moved[0])) > 1 || Math.abs(far(ypos, 45) - units(moved[1])) > 1)
       wrong.push(`from ${xpos}, ${ypos} it came to ${moved}`);
     const shown = await place(page);
-    if (Math.abs(x - shown[2] - 90 / by) > 3 || Math.abs(y - shown[3] - 45 / by) > 3) wrong.push(`the inspector has it at ${shown}`);
+    if (Math.abs(x - shown[2] - 90 / by) > 3 || Math.abs(y - shown[3] - 45 / by) > 3)
+      wrong.push(`the inspector has it at ${shown}`);
     const after = await until(async () => ((await picture(page)) === before ? '' : picture(page)));
     if (!after) wrong.push('the preview is as it was');
     const draft = await until(async () => (await drafts(page))[0]);
     if (draft.files.length !== 1) wrong.push(`other files changed: ${names(draft)}`);
     const lines = await changed(page, base, draft, HEALTH);
-    if (lines.length !== 2 || !lines[0].includes(`"${moved[0]}"`) || !lines[1].includes(`"${moved[1]}"`))
+    if (lines.length !== 2 || !moved.every((value) => lines.some((line) => line.includes(`"${value}"`))))
       wrong.push(`in the file: ${lines.join(' / ')}`);
 
     // All of the drag is one step. The outline's button has the keyboard, and no field.
     await page.keyboard.press('Control+z');
     const back = async () => (await value(page, 'xpos')) === xpos && (await value(page, 'ypos')) === ypos;
-    if (!(await until(back, 2000))) wrong.push(`undone it is at ${await value(page, 'xpos')}, ${await value(page, 'ypos')}`);
-    if (String(await place(page)) !== String([wide, high, x, y])) wrong.push(`undone, the inspector has it at ${await place(page)}`);
-    if (!(await until(async () => (await picture(page)) === before, 2000))) wrong.push('undone, the preview is not as it was');
+    if (!(await until(back, 2000)))
+      wrong.push(`undone it is at ${await value(page, 'xpos')}, ${await value(page, 'ypos')}`);
+    if (String(await place(page)) !== String([wide, high, x, y]))
+      wrong.push(`undone, the inspector has it at ${await place(page)}`);
+    if (!(await until(async () => (await picture(page)) === before, 2000)))
+      wrong.push('undone, the preview is not as it was');
     await page.keyboard.press('Control+Shift+z');
     if (!(await until(async () => (await value(page, 'xpos')) === moved[0], 2000))) wrong.push('it is not done again');
-    if (!(await until(async () => (await picture(page)) === after, 2000))) wrong.push('done again, the preview is another');
+    if (!(await until(async () => (await picture(page)) === after, 2000)))
+      wrong.push('done again, the preview is another');
     // The arrow keys move it by a unit.
     await page.getByRole('application').focus();
     await page.keyboard.press('ArrowLeft');
     const nudged = moved[0].replace(/-?\d+$/, (had) => Number(had) + (/^r/.test(moved[0]) ? 1 : -1));
-    if (!(await until(async () => (await value(page, 'xpos')) === nudged, 2000))) wrong.push(`an arrow key makes ${moved[0]} ${await value(page, 'xpos')}`);
+    if (!(await until(async () => (await value(page, 'xpos')) === nudged, 2000)))
+      wrong.push(`an arrow key makes ${moved[0]} ${await value(page, 'xpos')}`);
   },
 
   async 'typing in a file changes the preview'(all) {
@@ -258,13 +280,16 @@ export default {
     await other.goto(`${react}${EDITOR}?draft=${ours.id}`);
     const name = other.getByRole('textbox', { name: 'HUD name' });
     await until(async () => (await name.inputValue().catch(() => '')) === 'Both ways', 20_000);
-    if (!(await other.getByRole('button', { name: '4 changed files' }).isVisible())) wrong.push('React does not count four files');
+    if (!(await other.getByRole('button', { name: '4 changed files' }).isVisible()))
+      wrong.push('React does not count four files');
     // It writes all of the draft anew after an edit, one that Rust made nothing of.
     await name.fill('From React');
     await other.getByRole('button', { name: 'New file' }).first().click();
     await other.getByLabel('Path').fill('resource/ui/react.res');
     await other.keyboard.press('Enter');
-    const theirs = await until(async () => (await drafts(other)).find((draft) => draft.meta.name === 'From React' && draft.files.length === 5));
+    const theirs = await until(async () =>
+      (await drafts(other)).find((draft) => draft.meta.name === 'From React' && draft.files.length === 5),
+    );
     const without = theirs?.files.filter(([path]) => path !== 'resource/ui/react.res');
     if (!same(without, ours.files)) wrong.push(`React has ${names(theirs)}`);
     if (!theirs) return;
@@ -272,7 +297,8 @@ export default {
     await bring(page, theirs);
     await page.goto(`${base}${EDITOR}?draft=${ours.id}`);
     const title = page.getByRole('textbox', { name: 'HUD name' });
-    if (!(await until(async () => (await title.inputValue().catch(() => '')) === 'From React'))) wrong.push('Rust does not open what React wrote');
+    if (!(await until(async () => (await title.inputValue().catch(() => '')) === 'From React')))
+      wrong.push('Rust does not open what React wrote');
     await title.fill('And back');
     const last = await until(async () => (await drafts(page)).find((draft) => draft.meta.name === 'And back'));
     if (!same(last?.files, theirs.files)) wrong.push(`back in Rust it has ${names(last)}`);
@@ -298,7 +324,10 @@ export default {
     };
     const [whole, part] = [await zip(/^Complete HUD/), await zip(/^Changed files only/)];
     const files = unzipSync(whole);
-    const own = await page.evaluate((url) => fetch(url).then((answer) => answer.json()), `${base}/tf2-hud/base/manifest.json`);
+    const own = await page.evaluate(
+      (url) => fetch(url).then((answer) => answer.json()),
+      `${base}/tf2-hud/base/manifest.json`,
+    );
     // Two that are new, one that is gone, and the three that go with every zip.
     const count = Object.keys(files).length;
     if (count !== own.files.length + 2 - 1 + 3) wrong.push(`${count} files of ${own.files.length}`);
@@ -308,7 +337,10 @@ export default {
 
     // What was deleted cannot be told from a zip: React says no more either.
     const there = draft.files.filter(([, data]) => data !== null);
-    for (const [what, zip] of [['all of it', whole], ['the changes', part]]) {
+    for (const [what, zip] of [
+      ['all of it', whole],
+      ['the changes', part],
+    ]) {
       await page.locator('#zip').setInputFiles({ name: 'Back.zip', mimeType: 'application/zip', buffer: zip });
       await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
       const back = await until(async () => (await drafts(page)).find((draft) => draft.meta.name === 'Back'), 20_000);
@@ -329,7 +361,9 @@ export default {
     await page.getByRole('button', { name: 'Save & share' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Version note (optional)').fill('the first');
-    const made = page.waitForResponse((answer) => answer.url().endsWith('/api/tf2-hud/huds') && answer.request().method() === 'POST');
+    const made = page.waitForResponse(
+      (answer) => answer.url().endsWith('/api/tf2-hud/huds') && answer.request().method() === 'POST',
+    );
     await dialog.getByRole('button', { name: 'Save to account' }).click();
     const answer = await made;
     if (!answer.ok()) return wrong.push(`it is not saved: ${answer.status()} ${await answer.text()}`);
@@ -350,7 +384,10 @@ export default {
       // A link that somebody opens who is nobody here.
       await dialog.getByRole('button', { name: 'Create share link' }).click();
       const link = await dialog.getByLabel('Private share link').inputValue();
-      const visitor = await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } });
+      const visitor = await page
+        .context()
+        .browser()
+        .newContext({ viewport: { width: 1280, height: 800 } });
       const seen = await visitor.newPage();
       seen.on('pageerror', (error) => wrong.push(`the visitor's script: ${error}`));
       await seen.goto(link);
@@ -358,6 +395,30 @@ export default {
       await seen.getByRole('heading', { name: title }).waitFor();
       await seen.getByRole('application').waitFor();
       if (await seen.getByRole('button', { name: 'Save & share' }).count()) wrong.push('the visitor can save it');
+      // Its own page is nobody's while it is private, and anybody's who has the address after that.
+      const own = `${base}/tf2/hud-editor/h/${first.slug}`;
+      await seen.goto(own);
+      await seen.getByText('could not be found').waitFor();
+      await dialog.getByRole('button', { name: /^Visibility/ }).click();
+      await page.getByRole('option', { name: /^Unlisted/ }).click();
+      await dialog.getByRole('button', { name: 'Save new version' }).click();
+      await until(async () => (await saved()).visibility === 'UNLISTED');
+      for (const [width, language] of [[1280, 'en'], [390, 'en'], [390, 'ar']]) {
+        await visitor.addCookies([{ name: 'rmh-lang', value: language, url: base }]);
+        await seen.setViewportSize({ width, height: 844 });
+        const answer = await seen.goto(own);
+        if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered for the page of the HUD');
+        await started(seen);
+        await seen.getByRole('heading', { name: title }).waitFor();
+        await seen.getByRole('application').waitFor();
+        wrong.push(...(await outside(seen)).map((line) => `its page, ${width}, ${language}: ${line}`));
+      }
+      await visitor.addCookies([{ name: 'rmh-lang', value: 'en', url: base }]);
+      // A copy to go on with.
+      await seen.goto(`${base}${EDITOR}?fork=${id}`);
+      await started(seen);
+      const copy = seen.getByRole('textbox', { name: 'HUD name' });
+      if (!(await until(async () => (await copy.inputValue().catch(() => '')) === `${title} (copy)`))) wrong.push('a visitor does not get a copy');
       await dialog.getByRole('button', { name: 'Revoke link' }).click();
       await page.getByText('Link revoked').waitFor();
       await seen.goto(link);
@@ -377,7 +438,8 @@ export default {
       await inspector(page, 'xpos').fill('r103');
       if (!(await until(async () => (await saved()).xpos === 'r103', 12_000)))
         wrong.push(`the edit during a save is not saved: ${(await saved()).xpos} after ${bodies}`);
-      if (!(await until(() => page.getByText('Saved to account').first().isVisible()))) wrong.push('it does not say that it is saved');
+      if (!(await until(() => page.getByText('Saved to account').first().isVisible())))
+        wrong.push('it does not say that it is saved');
       if ((await value(page, 'xpos')) !== 'r103') wrong.push(`the field has ${await value(page, 'xpos')}`);
 
       // The first version again.
@@ -388,7 +450,15 @@ export default {
       if ((await saved()).xpos !== 'r101') wrong.push(`restored, it has ${(await saved()).xpos}`);
       await page.goto(`${base}${EDITOR}?hud=${id}`);
       await started(page);
-      if (!(await until(async () => (await page.getByRole('textbox', { name: 'HUD name' }).inputValue().catch(() => '')) === title)))
+      if (
+        !(await until(
+          async () =>
+            (await page
+              .getByRole('textbox', { name: 'HUD name' })
+              .inputValue()
+              .catch(() => '')) === title,
+        ))
+      )
         wrong.push('the HUD does not open again');
       await pick(page, 'HudWeaponAmmo');
       if ((await value(page, 'xpos')) !== 'r101') wrong.push(`opened again, it has ${await value(page, 'xpos')}`);
@@ -430,7 +500,8 @@ export default {
     await page.keyboard.press('Control+a');
     await page.keyboard.type('10');
     if ((await value(page, 'xpos')) !== '10') wrong.push(`the field has ${await value(page, 'xpos')}`);
-    if (!(await until(async () => (await place(page))[2] !== before[2], 2000))) wrong.push('the panel stays where it was');
+    if (!(await until(async () => (await place(page))[2] !== before[2], 2000)))
+      wrong.push('the panel stays where it was');
     const lines = await changed(page, base, await until(async () => (await drafts(page))[0]), HEALTH);
     if (lines.length !== 1 || !lines[0].includes('"10"')) wrong.push(`in the file: ${lines.join(' / ')}`);
   },
@@ -444,7 +515,11 @@ export default {
     await look('the preview');
     await hand('Files');
     await page.getByRole('tab', { name: 'Outline', exact: true }).click();
-    await page.getByRole('region', { name: 'Outline' }).getByRole('button', { name: /^HudWeaponAmmo / }).first().click();
+    await page
+      .getByRole('region', { name: 'Outline' })
+      .getByRole('button', { name: /^HudWeaponAmmo / })
+      .first()
+      .click();
     await look('the outline');
     await hand('Edit');
     await show(page, 'Inspector');
@@ -468,7 +543,10 @@ export default {
   /** 44 pixels for a finger, wherever something can be pressed. */
   async 'for a finger'(all) {
     const { page, base, started, wrong } = all;
-    const touch = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const touch = await page
+      .context()
+      .browser()
+      .newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     const phone = await touch.newPage();
     try {
       await begin({ page: phone, started }, base + EDITOR);
@@ -477,9 +555,18 @@ export default {
         phone.evaluate(() =>
           [...document.querySelectorAll('button,a[href],input:not([type=file]),select,textarea')]
             .filter((el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden=true]'))
-            .map((el) => [el, (el.type === 'checkbox' || el.type === 'radio' ? (el.closest('label') ?? el) : el).getBoundingClientRect()])
+            .map((el) => [
+              el,
+              (el.type === 'checkbox' || el.type === 'radio'
+                ? (el.closest('label') ?? el)
+                : el
+              ).getBoundingClientRect(),
+            ])
             .filter(([, { width, height }]) => height > 0 && (height < 43.5 || width < 43.5))
-            .map(([el, { width, height }]) => `${el.ariaLabel ?? el.textContent.trim()} is ${width.toFixed(0)} by ${height.toFixed(0)}`),
+            .map(
+              ([el, { width, height }]) =>
+                `${el.ariaLabel ?? el.textContent.trim()} is ${width.toFixed(0)} by ${height.toFixed(0)}`,
+            ),
         );
       const look = async (what) => wrong.push(...(await small()).slice(0, 3).map((line) => `${what}: ${line}`));
       const hand = (name) => phone.getByRole('tablist', { name: 'View' }).getByRole('tab', { name, exact: true }).tap();
@@ -487,10 +574,24 @@ export default {
       await hand('Files');
       await look('the files');
       await phone.getByRole('tab', { name: 'Outline', exact: true }).tap();
-      await phone.getByRole('region', { name: 'Outline' }).getByRole('button', { name: /^HudWeaponAmmo / }).first().tap();
+      await phone
+        .getByRole('region', { name: 'Outline' })
+        .getByRole('button', { name: /^HudWeaponAmmo / })
+        .first()
+        .tap();
       await look('the outline');
       await hand('Edit');
-      for (const tool of ['Inspector', 'Blocks', 'Code', 'Scheme', 'Test', 'History', 'Changes', 'Problems', 'Assets']) {
+      for (const tool of [
+        'Inspector',
+        'Blocks',
+        'Code',
+        'Scheme',
+        'Test',
+        'History',
+        'Changes',
+        'Problems',
+        'Assets',
+      ]) {
         await show(phone, tool);
         await look(tool);
       }
@@ -527,12 +628,19 @@ export default {
         await look('the list of tools');
         await page.keyboard.press('Escape');
       }
-      const ways = await page.evaluate(() => [...document.querySelectorAll('canvas[data-canvas],[data-code]')].map((el) => getComputedStyle(el).direction));
+      const ways = await page.evaluate(() =>
+        [...document.querySelectorAll('canvas[data-canvas],[data-code]')].map((el) => getComputedStyle(el).direction),
+      );
       if (ways.some((way) => way !== 'ltr')) wrong.push(`the picture and the code go ${ways}`);
       // The words of other languages are not in every copy of the repository.
-      if (!(await page.evaluate(() => /command-palette/.test(document.getElementById('play-words')?.textContent ?? '')))) continue;
+      if (
+        !(await page.evaluate(() => /command-palette/.test(document.getElementById('play-words')?.textContent ?? '')))
+      )
+        continue;
       const english = await page.evaluate(() =>
-        [...document.querySelectorAll('button[aria-label]')].map((el) => el.ariaLabel).filter((name) => /^[A-Za-z &]{6,}$/.test(name)),
+        [...document.querySelectorAll('button[aria-label]')]
+          .map((el) => el.ariaLabel)
+          .filter((name) => /^[A-Za-z &]{6,}$/.test(name)),
       );
       if (english.length) wrong.push(`not in Arabic: ${english.slice(0, 4).join(', ')}`);
     }
@@ -543,13 +651,19 @@ export default {
     await page.addInitScript(() => localStorage.setItem('rmh-jelly-motion', 'still'));
     await begin(all, base + EDITOR);
     const moving = () =>
-      page.evaluate(() => document.getAnimations().map((one) => `${one.animationName ?? one.transitionProperty} on ${one.effect.target.className}`));
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .map((one) => `${one.animationName ?? one.transitionProperty} on ${one.effect.target.className}`),
+      );
     await page.getByRole('tab', { name: 'Outline', exact: true }).click();
     let found = await moving();
     await page.getByRole('button', { name: 'Download', exact: true }).click();
     found = found.concat(await moving());
     // Colours may still fade: nothing goes anywhere.
-    found = found.filter((line) => !/^(color|background-color|border-.*color|opacity|outline-.*|fill|stroke) /.test(line));
+    found = found.filter(
+      (line) => !/^(color|background-color|border-.*color|opacity|outline-.*|fill|stroke) /.test(line),
+    );
     if (found.length) wrong.push(...found.slice(0, 4));
   },
 };

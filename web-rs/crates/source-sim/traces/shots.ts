@@ -2,12 +2,9 @@
  * Records hitbox traces and lag compensation for `tests/shots_traces.rs`. Run with
  * `web-rs/crates/source-sim/traces/run.sh shots`.
  */
-import { LagCompensation } from "../../../../lib/tf2-game/sim/lagcomp";
-import {
-  createHitboxTraceResult,
-  traceHitboxes,
-} from "../../../../lib/tf2-game/sim/hitboxes";
-import { hashNumbers, rng, writeFixture } from "./record";
+import { LagCompensation } from '../../../../lib/tf2-game/sim/lagcomp';
+import { createHitboxTraceResult, traceHitboxes } from '../../../../lib/tf2-game/sim/hitboxes';
+import { hashNumbers, rng, writeFixture } from './record';
 
 const r = rng(21);
 const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
@@ -40,23 +37,8 @@ for (let i = 0; i < 3000; i++) {
       : at();
   const hit = traceHitboxes(origin, yaw, cls, ducked, start, end, out);
   hits.push({
-    in: [
-      origin.x,
-      origin.y,
-      origin.z,
-      yaw,
-      cls,
-      +ducked,
-      start.x,
-      start.y,
-      start.z,
-      end.x,
-      end.y,
-      end.z,
-    ],
-    out: hit
-      ? [out.fraction, out.group, out.normal.x, out.normal.y, out.normal.z]
-      : [],
+    in: [origin.x, origin.y, origin.z, yaw, cls, +ducked, start.x, start.y, start.z, end.x, end.y, end.z],
+    out: hit ? [out.fraction, out.group, out.normal.x, out.normal.y, out.normal.z] : [],
   });
 }
 
@@ -107,14 +89,7 @@ function lag(seed: number) {
       p.eyeAngles.y = r() * 360 - 180;
       p.move.ducked = r() < 0.2;
       p.alive = r() > 0.01;
-      return [
-        p.origin.x,
-        p.origin.y,
-        p.origin.z,
-        p.eyeAngles.y,
-        +p.move.ducked,
-        +p.alive,
-      ];
+      return [p.origin.x, p.origin.y, p.origin.z, p.eyeAngles.y, +p.move.ducked, +p.alive];
     });
     comp.record();
     const reset = r() < 0.01 ? int(1, 3) : 0;
@@ -126,14 +101,7 @@ function lag(seed: number) {
     const seen = comp.withRewind(
       shooter as never,
       cmdTick,
-      () =>
-        players.map((p) => [
-          p.origin.x,
-          p.origin.y,
-          p.origin.z,
-          p.eyeAngles.y,
-          +p.move.ducked,
-        ]),
+      () => players.map((p) => [p.origin.x, p.origin.y, p.origin.z, p.eyeAngles.y, +p.move.ducked]),
       { lerpTicks: lerp, latency },
     );
     steps.push({
@@ -142,10 +110,7 @@ function lag(seed: number) {
       cmdTick,
       lerp,
       latency,
-      hash: hashNumbers([
-        comp.targetTime(cmdTick, { lerpTicks: lerp, latency }),
-        ...seen.flat(),
-      ]),
+      hash: hashNumbers([comp.targetTime(cmdTick, { lerpTicks: lerp, latency }), ...seen.flat()]),
     });
   }
   return { seed, steps };

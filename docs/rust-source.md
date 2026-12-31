@@ -1,7 +1,7 @@
 # The Source engine in Rust
 
-The crates that the Source-engine games share: TF2 first ([tf2-game.md](tf2-game.md) says what the engine is and what
-it follows), then Half-Life 2, Portal and CS:GO. The TypeScript in `lib/tf2-game` is what they are ported from.
+The crates that the Source-engine games share: TF2 first ([tf2-game.md](tf2-game.md) says what the engine is and what it
+follows), then Half-Life 2, Portal and CS:GO. The TypeScript in `lib/tf2-game` is what they are ported from.
 
 ```
 web-rs/crates/
@@ -41,13 +41,13 @@ what another reads without saying so.
 - **Files**: everything reads through `fs::AssetSource` (synchronous). A server uses `DirSource` or a VPK; the browser
   fetches first and fills a `MemorySource`.
 - **Traces**: movement, weapons and bots take `&dyn collision::CollisionWorld`; the game takes the map as
-  `collision::MapWorld` (which moves brush entities) and adds the entities' boxes in its own `CollisionWorld`.
-  Contents and masks are `u32`, entity ids `i32` (`NO_ENTITY`, `WORLD_ENTITY`).
+  `collision::MapWorld` (which moves brush entities) and adds the entities' boxes in its own `CollisionWorld`. Contents
+  and masks are `u32`, entity ids `i32` (`NO_ENTITY`, `WORLD_ENTITY`).
 - **Input**: `types::UserCmd`.
 - **Out of a tick**: `events::SimEvent`. `SoundEvent` and `EffectEvent` are whole; the other kinds of `sim/events.ts`
   are added with the game, as variants.
-- **To the screen**: `source_client::GameFeed` fills a `source_render::scene::Scene`, which a `Renderer` draws. The
-  feed is either prediction over the network or a world run in the page. The renderer never sees the game world.
+- **To the screen**: `source_client::GameFeed` fills a `source_render::scene::Scene`, which a `Renderer` draws. The feed
+  is either prediction over the network or a world run in the page. The renderer never sees the game world.
 - **Sound**: the mixer in `source_client::audio` decides `Voice`s; an `AudioBackend` plays them.
 
 Drawing goes on `web-rs/games/gl`: `source-render` makes a map into a `gl::Scene`, which builds and tests without a
@@ -126,10 +126,10 @@ kick, change the map or `save <file>` (which `--restore <file>` starts from). `r
 
 `traces/players.ts` compares only what is written: it registers only the weapons written (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`.
 
-How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class`
-(its own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back
-into the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind.
-The round rules are taken out of the world while entities run, and handed to them.
+How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class` (its
+own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back into
+the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind. The round
+rules are taken out of the world while entities run, and handed to them.
 
 An objective's state is in `World::objectives`, not in its class, because points, areas, the master and the
 timers call into one another during their own thinks. A volume that removes itself ends its touches first:
@@ -137,9 +137,9 @@ timers call into one another during their own thinks. A volume that removes itse
 
 Players are the other exception: a player's class is never taken out. `game::player` and `game::damage` are functions of
 (world, rules, id) that borrow the player only briefly, so damage, death and spawning can reach any player, the one
-being run included. `World::apply_damage` and the rules' spawn go to them directly. Weapons stay in their owner's
-slot for the same reason. Movement is the one place a copy is made: `MoveState` is taken for the move and written
-back around each callback that reads the player.
+being run included. `World::apply_damage` and the rules' spawn go to them directly. Weapons stay in their owner's slot
+for the same reason. Movement is the one place a copy is made: `MoveState` is taken for the move and written back around
+each callback that reads the player.
 
 `source-server`'s recording is `crates/source-server/traces/host.ts` (`traces/run.sh`): it compares what each client
 decodes, not the bytes, since an event's keys are in another order on the wire.

@@ -76,9 +76,8 @@ struct Asked {
 }
 
 fn same_embeds(a: &[Embed], b: &[Embed]) -> bool {
-    let same = |(a, b): (&Embed, &Embed)| {
-        a.file == b.file && a.at == b.at && a.vars.0 == b.vars.0 && a.panels.0 == b.panels.0
-    };
+    let same =
+        |(a, b): (&Embed, &Embed)| a.file == b.file && a.at == b.at && a.vars.0 == b.vars.0 && a.panels.0 == b.panels.0;
     a.len() == b.len() && a.iter().zip(b).all(same)
 }
 
@@ -89,10 +88,7 @@ impl Asked {
             && self.looks.iter().all(|(name, had)| looks.get(name) == had.as_ref())
             && self.sets.iter().all(|(file, path, had)| bindings.set(file, path, host) == *had)
             && self.embeds.iter().all(|(file, name, had)| same_embeds(&bindings.embeds(file, name), had))
-            && self
-                .drawn
-                .iter()
-                .all(|(file, name, had)| bindings.draw(file, name).map(|drawing| drawing.key) == *had)
+            && self.drawn.iter().all(|(file, name, had)| bindings.draw(file, name).map(|drawing| drawing.key) == *had)
     }
 }
 
@@ -329,11 +325,8 @@ impl Stage {
                 }
             }
         }
-        self.scene = Scene {
-            screen: frame.live.screen,
-            nodes,
-            images: images.0.into_iter().map(|(image, ())| image).collect(),
-        };
+        self.scene =
+            Scene { screen: frame.live.screen, nodes, images: images.0.into_iter().map(|(image, ())| image).collect() };
     }
 }
 

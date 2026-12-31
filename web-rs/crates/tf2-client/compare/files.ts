@@ -37,7 +37,8 @@ export const plain = (scene: Scene, places: readonly Rect[] = []) => ({
 });
 
 /** Pairs of keys and values, a few of them under a condition. */
-export const line = (d: Dice, key: string, value: string) => `"${key}" "${value}"${d.chance(0.05) ? ` ${d.pick(['[$X360]', '[$WIN32]', '[!$OSX]'])}` : ''}`;
+export const line = (d: Dice, key: string, value: string) =>
+  `"${key}" "${value}"${d.chance(0.05) ? ` ${d.pick(['[$X360]', '[$WIN32]', '[!$OSX]'])}` : ''}`;
 export const block = (key: string, inside: string[]) => `"${key}" { ${inside.join(' ')} }`;
 export const some = <T>(d: Dice, from: readonly T[], share: number): T[] => from.filter(() => d.chance(share));
 export const holed = (d: Dice, text: string) => {

@@ -57,7 +57,7 @@ fn sort(names: &mut [Rc<str>]) {
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
-    names.sort_by(|a, b| crate::js::compare(a, b, true));
+    kit::js::sort_by(names, |a, b| crate::js::compare(a, b, true));
 }
 
 impl Index {
@@ -74,8 +74,17 @@ impl Index {
     }
 
     pub fn new<'a>(version: f64, source: Source, files: impl IntoIterator<Item = (&'a str, Entry)>) -> Self {
-        let files: BTreeMap<Rc<str>, Entry> = files.into_iter().map(|(path, entry)| (path.into(), entry)).collect();
-        Self { version, source, files: files.into_iter().collect(), order: OnceCell::new() }
+        let mut files: Vec<(Rc<str>, Entry)> = files.into_iter().map(|(path, entry)| (path.into(), entry)).collect();
+        kit::js::sort_by(&mut files, |a, b| a.0.cmp(&b.0));
+        // Of two that are the same the last counts.
+        files.dedup_by(|next, had| {
+            let same = next.0 == had.0;
+            if same {
+                had.1 = next.1;
+            }
+            same
+        });
+        Self { version, source, files, order: OnceCell::new() }
     }
 
     pub fn get(&self, path: &str) -> Option<&Entry> {

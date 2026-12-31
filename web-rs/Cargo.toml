@@ -5,7 +5,7 @@
 # games' engine (docs/rust-source.md); `source-server` is its dedicated match server.
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/cs-client", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/source-server", "crates/source-shell", "crates/source-cs", "crates/source-play", "crates/source-sp", "crates/sp-client", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof"]
+members = ["crates/live", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/cs-client", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/source-server", "crates/source-shell", "crates/source-cs", "crates/source-play", "crates/source-sp", "crates/sp-client", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof", "crates/tube"]
 default-members = [
     "crates/live",
     "crates/ui",
@@ -22,6 +22,7 @@ default-members = [
     "crates/source-sp",
     "crates/sp-client",
     "crates/source-server",
+    "crates/tube",
 ]
 
 [workspace.package]
@@ -56,6 +57,10 @@ opt-level = 2
 [profile.dev.package.laundry-sort]
 opt-level = 2
 
+# Altair's plays whole runs beside a host: minutes without it.
+[profile.dev.package.altair]
+opt-level = 2
+
 [profile.release]
 opt-level = 3
 # Every core compiles, and nothing is optimised across crates: with one unit and "thin" the image build took 45 minutes. A page
@@ -68,6 +73,8 @@ strip = "symbols"
 [profile.browser]
 inherits = "release"
 opt-level = "z"
+# The compiler sees a crate as a whole, and leaves out more of it: 25 KB less of a large game.
+codegen-units = 1
 lto = "fat"
 panic = "abort"
 strip = "none" # wasm-bindgen reads the custom sections, and wasm-opt drops them after

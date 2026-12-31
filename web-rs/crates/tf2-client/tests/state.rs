@@ -67,8 +67,25 @@ fn vec3(of: &Value) -> Vec3 {
 }
 fn word(of: &Value) -> &'static str {
     const ALL: &[&str] = &[
-        "captured", "blocked", "start", "pickup", "defended", "dropped", "returned", "text", "announce", "center",
-        "alert", "training", "applied", "pending", "refused", "stalemate", "win", "destroyed", "built",
+        "captured",
+        "blocked",
+        "start",
+        "pickup",
+        "defended",
+        "dropped",
+        "returned",
+        "text",
+        "announce",
+        "center",
+        "alert",
+        "training",
+        "applied",
+        "pending",
+        "refused",
+        "stalemate",
+        "win",
+        "destroyed",
+        "built",
     ];
     ALL.iter().find(|one| **one == text(of)).unwrap()
 }
@@ -200,10 +217,9 @@ fn round(ask: &Value) -> Value {
             map: "cp_x",
             server: of["server"].as_str(),
             map_ends_at: num(&of["mapEndsAt"]),
-            view: of["view"].is_object().then(|| View {
-                origin: vec3(&of["view"]["origin"]),
-                yaw: num(&of["view"]["yaw"]),
-            }),
+            view: of["view"]
+                .is_object()
+                .then(|| View { origin: vec3(&of["view"]["origin"]), yaw: num(&of["view"]["yaw"]) }),
             items: &items,
         };
         let now = num(&step["now"]);

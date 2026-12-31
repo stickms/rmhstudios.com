@@ -26,6 +26,7 @@ pub mod scene;
 pub mod selection;
 mod targets;
 pub mod test;
+pub mod typing;
 mod view;
 mod weapons;
 mod win;

@@ -94,20 +94,16 @@ impl Death<'_> {
     /// The panel grows to its words, and its right side stays where it is (`ShowNemesisPanel`).
     fn grown(&self, name: &str, text: String) -> Option<Over> {
         let source = self.live.source;
-        let words = block(source, FREEZE, "NemesisLabel")
-            .map(|label| {
-                let font = source.scheme.font(label.get("font"), 480.0);
-                let dx = (self.live.measure)(&text, label.get("font")).ceil() - label.num("wide", 0.0);
-                (dx, font.map_or(0.0, |(_, px)| px.ceil() - label.num("tall", 0.0)))
-            });
+        let words = block(source, FREEZE, "NemesisLabel").map(|label| {
+            let font = source.scheme.font(label.get("font"), 480.0);
+            let dx = (self.live.measure)(&text, label.get("font")).ceil() - label.num("wide", 0.0);
+            (dx, font.map_or(0.0, |(_, px)| px.ceil() - label.num("tall", 0.0)))
+        });
         let Some((dx, dy)) = words else { return (name == "nemesislabel").then(|| label(text)) };
         let own = block(source, FREEZE, name);
-        let at = |key: &'static str, by: f64| {
-            (key, moved(own.as_ref().and_then(|own| own.get(key)).unwrap_or("0"), -by))
-        };
-        let size = |key: &'static str, by: f64| {
-            (key, show(own.as_ref().map_or(0.0, |own| own.num(key, 0.0)) + by))
-        };
+        let at =
+            |key: &'static str, by: f64| (key, moved(own.as_ref().and_then(|own| own.get(key)).unwrap_or("0"), -by));
+        let size = |key: &'static str, by: f64| (key, show(own.as_ref().map_or(0.0, |own| own.num(key, 0.0)) + by));
         let mut out = match name {
             "nemesissubpanel" => return Some(vec![at("ypos", dy), size("tall", dy)]),
             "nemesisicon" => return Some(vec![at("xpos", dx), at("ypos", dy)]),
@@ -181,9 +177,7 @@ impl Part for Death<'_> {
         let said = |token, otherwise| Some(label(words::with_keys(&live.say(token, otherwise, &[]), live.keys)));
         match name {
             "reinforcementslabel" => respawn(live).map(label),
-            "maplabel" => {
-                Some(label(live.say("Spec_Map", "Map: %s1", &[&words::map_name(&live.state.round.map)])))
-            }
+            "maplabel" => Some(label(live.say("Spec_Map", "Map: %s1", &[&words::map_name(&live.state.round.map)]))),
             "tiplabel" => Some(label(tip(live))),
             "classorteamlabel" => {
                 let plays = live.local().is_some_and(|local| local.team >= 2);

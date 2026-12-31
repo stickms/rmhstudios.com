@@ -3,37 +3,30 @@
  * damage, death, healing, afterburn, respawning) for `tests/players_traces.rs`. The weapons that are in Rust are
  * registered (the rest stay `StubWeapon`s). Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
  */
-import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
-import {
-  boxBrush,
-  BoxWorld,
-} from "../../../../lib/tf2-game/sim/__fixtures__/box-world";
-import {
-  createDamageInfo,
-  createRadiusDamageInfo,
-} from "../../../../lib/tf2-game/sim/damage";
-import { NET_PLAYER, NET_WEAPON } from "../../../../lib/tf2-game/sim/net-schema";
-import { BaseProjectile } from "../../../../lib/tf2-game/sim/physics";
-import type { Player } from "../../../../lib/tf2-game/sim/player";
-import { requestDisguise } from "../../../../lib/tf2-game/sim/weapons";
-import { registerWeapon } from "../../../../lib/tf2-game/sim/weapon-api";
-import { STOCK_WEAPON_FACTORIES } from "../../../../lib/tf2-game/sim/weapons";
-import { GameWorld } from "../../../../lib/tf2-game/sim/world";
-import "../../../../lib/tf2-game/sim/entities/logic";
-import "../../../../lib/tf2-game/sim/triggers";
-import "../../../../lib/tf2-game/sim/pickups";
-import { hashNumbers, hashString, rng, writeFixture } from "./record";
+import { BspEntity } from '../../../../lib/tf2-game/formats/keyvalues';
+import { boxBrush, BoxWorld } from '../../../../lib/tf2-game/sim/__fixtures__/box-world';
+import { createDamageInfo, createRadiusDamageInfo } from '../../../../lib/tf2-game/sim/damage';
+import { NET_PLAYER, NET_WEAPON } from '../../../../lib/tf2-game/sim/net-schema';
+import { BaseProjectile } from '../../../../lib/tf2-game/sim/physics';
+import type { Player } from '../../../../lib/tf2-game/sim/player';
+import { requestDisguise } from '../../../../lib/tf2-game/sim/weapons';
+import { registerWeapon } from '../../../../lib/tf2-game/sim/weapon-api';
+import { STOCK_WEAPON_FACTORIES } from '../../../../lib/tf2-game/sim/weapons';
+import { GameWorld } from '../../../../lib/tf2-game/sim/world';
+import '../../../../lib/tf2-game/sim/entities/logic';
+import '../../../../lib/tf2-game/sim/triggers';
+import '../../../../lib/tf2-game/sim/pickups';
+import { hashNumbers, hashString, rng, writeFixture } from './record';
 
-const num = (v: unknown): number =>
-  typeof v === "string" ? hashString(v) : v === undefined ? 0 : Number(v);
+const num = (v: unknown): number => (typeof v === 'string' ? hashString(v) : v === undefined ? 0 : Number(v));
 
 function valueHash(v: unknown): number {
-  if (typeof v === "boolean") return hashNumbers([1, +v]);
-  if (typeof v === "number") return hashNumbers([2, v]);
-  if (typeof v === "string") return hashNumbers([3, hashString(v)]);
+  if (typeof v === 'boolean') return hashNumbers([1, +v]);
+  if (typeof v === 'number') return hashNumbers([2, v]);
+  if (typeof v === 'string') return hashNumbers([3, hashString(v)]);
   if (Array.isArray(v)) return hashNumbers([5, v.length, ...v.map(valueHash)]);
   const o = v as Record<string, unknown>;
-  if (Object.keys(o).length === 3 && typeof o.x === "number")
+  if (Object.keys(o).length === 3 && typeof o.x === 'number')
     return hashNumbers([4, o.x, o.y as number, o.z as number]);
   return hashNumbers([
     6,
@@ -44,20 +37,58 @@ function valueHash(v: unknown): number {
   ]);
 }
 
-const DMG = [0, 2, 8, 64, 128, 1 << 29, 2 | (1 << 21), 64 | (1 << 21), 8 | (1 << 24), 2 | (1 << 20), 64 | (1 << 18), 1 << 11];
+const DMG = [
+  0,
+  2,
+  8,
+  64,
+  128,
+  1 << 29,
+  2 | (1 << 21),
+  64 | (1 << 21),
+  8 | (1 << 24),
+  2 | (1 << 20),
+  64 | (1 << 18),
+  1 << 11,
+];
 const WEAPON_IDS = [0, 16, 17, 18, 22, 23, 24, 41, 61];
 const CONDS = [27, 29, 123, 5, 7, 11, 16, 19, 20, 22, 24, 26, 30, 32, 33, 46, 48, 52, 56, 58, 60, 61, 81, 123, 125];
 const BUTTONS = [1, 2, 4, 8, 16, 512, 1024, 2048, 8192];
 
 // The weapons that are in Rust (`game::weapons::stock_kind`); the rest stay `StubWeapon`s in both.
 for (const name of [
-  "scattergun", "shotgun_primary", "shotgun_soldier", "shotgun_hwg", "shotgun_pyro", "pistol", "pistol_scout",
-  "smg", "syringegun_medic", "rocketlauncher", "grenadelauncher", "revolver", "pipebomblauncher", "bat",
-  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun", "invis", "pda_spy", "flamethrower",
+  'scattergun',
+  'shotgun_primary',
+  'shotgun_soldier',
+  'shotgun_hwg',
+  'shotgun_pyro',
+  'pistol',
+  'pistol_scout',
+  'smg',
+  'syringegun_medic',
+  'rocketlauncher',
+  'grenadelauncher',
+  'revolver',
+  'pipebomblauncher',
+  'bat',
+  'shovel',
+  'fireaxe',
+  'club',
+  'bonesaw',
+  'bottle',
+  'fists',
+  'knife',
+  'wrench',
+  'minigun',
+  'sniperrifle',
+  'medigun',
+  'invis',
+  'pda_spy',
+  'flamethrower',
 ])
   registerWeapon(`tf_weapon_${name}`, STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!);
 
-const debug = (process.env.DEBUG ?? "").split(",").map(Number);
+const debug = (process.env.DEBUG ?? '').split(',').map(Number);
 
 function run(seed: number) {
   const r = rng(seed * 977 + 3);
@@ -87,56 +118,108 @@ function run(seed: number) {
   if (seed > 8) {
     const at = () => `${int(-arena + 60, arena - 60)} ${int(-arena + 60, arena - 60)} ${pick([0, 0, 0, 40, 160])}`;
     const box = () => {
-      const w = int(40, 180), d = int(40, 180), h = int(48, 200);
+      const w = int(40, 180),
+        d = int(40, 180),
+        h = int(48, 200);
       return [-w, -d, 0, w, d, h];
     };
     const add = (cls: string, kv: Record<string, string>, size: number[] | null) =>
-      volumes.push({ kv: [["classname", cls], ...Object.entries(kv)], size });
-    add("math_counter", { targetname: "count" }, null);
-    add("math_counter", { targetname: "other" }, null);
-    add("filter_activator_tfteam", { targetname: "red", TeamNum: "2" }, null);
-    add("filter_activator_tfteam", { targetname: "blue", TeamNum: "3", Negated: "0" }, null);
-    add("filter_activator_class", { targetname: "isplayer", filterclass: "player" }, null);
-    add("filter_multi", { targetname: "both", FilterType: `${seed % 2}`, Filter01: "red", Filter02: "isplayer" }, null);
-    add("info_target", { targetname: "dest", origin: at(), angles: "0 90 0" }, null);
-    add("info_target", { targetname: "mark", origin: at() }, null);
+      volumes.push({ kv: [['classname', cls], ...Object.entries(kv)], size });
+    add('math_counter', { targetname: 'count' }, null);
+    add('math_counter', { targetname: 'other' }, null);
+    add('filter_activator_tfteam', { targetname: 'red', TeamNum: '2' }, null);
+    add('filter_activator_tfteam', { targetname: 'blue', TeamNum: '3', Negated: '0' }, null);
+    add('filter_activator_class', { targetname: 'isplayer', filterclass: 'player' }, null);
+    add('filter_multi', { targetname: 'both', FilterType: `${seed % 2}`, Filter01: 'red', Filter02: 'isplayer' }, null);
+    add('info_target', { targetname: 'dest', origin: at(), angles: '0 90 0' }, null);
+    add('info_target', { targetname: 'mark', origin: at() }, null);
     const wired = {
-      "OnStartTouch": "count,Add,1,0,-1",
-      "OnEndTouch": "count,Add,100,0.1,-1",
-      "OnStartTouchAll": "other,Add,1,0,-1",
-      "OnEndTouchAll": "other,Add,1000,0,-1",
+      OnStartTouch: 'count,Add,1,0,-1',
+      OnEndTouch: 'count,Add,100,0.1,-1',
+      OnStartTouchAll: 'other,Add,1,0,-1',
+      OnEndTouchAll: 'other,Add,1000,0,-1',
     };
     for (let i = 0; i < 2; i++)
-      add("trigger_multiple", { origin: at(), spawnflags: pick(["1", "64", "4097"]), wait: pick(["0", "1", "-1"]), filtername: pick(["", "red", "both"]), ...wired, OnTrigger: "count,Add,10,0,-1" }, box());
-    add("trigger_once", { origin: at(), spawnflags: "1", ...wired, OnTrigger: "other,Add,5,0,-1" }, box());
+      add(
+        'trigger_multiple',
+        {
+          origin: at(),
+          spawnflags: pick(['1', '64', '4097']),
+          wait: pick(['0', '1', '-1']),
+          filtername: pick(['', 'red', 'both']),
+          ...wired,
+          OnTrigger: 'count,Add,10,0,-1',
+        },
+        box(),
+      );
+    add('trigger_once', { origin: at(), spawnflags: '1', ...wired, OnTrigger: 'other,Add,5,0,-1' }, box());
     for (let i = 0; i < 2; i++)
-      add("trigger_hurt", { origin: at(), spawnflags: pick(["1", "64", "9"]), damage: pick(["10", "40", "-20", "200"]), damagetype: pick(["0", "8", "32"]), damagemodel: pick(["0", "1"]), damagecap: "80", filtername: pick(["", "blue"]), OnHurtPlayer: "count,Add,1000,0,-1" }, box());
-    add("trigger_push", { origin: at(), spawnflags: pick(["1", "1", "129", "64"]), pushdir: pick(["0 90 0", "-90 0 0", "-45 180 0"]), speed: pick(["0", "300", "900"]) }, box());
-    add("trigger_teleport", { origin: at(), spawnflags: pick(["1", "33"]), target: "dest", landmark: pick(["", "mark"]), filtername: pick(["", "red"]) }, box());
-    for (const team of ["2", "3"])
-      add("func_respawnroom", { origin: at(), TeamNum: pick([team, team, "0"]), ...wired }, box());
-    add("func_regenerate", { origin: at(), TeamNum: pick(["0", "2", "3"]) }, box());
-    add("func_nobuild", { origin: at() }, box());
-    for (const size of ["small", "medium", "full"]) {
-      for (const what of ["healthkit", "ammopack"])
-        add(`item_${what}_${size}`, { origin: at(), TeamNum: pick(["0", "0", "2"]), OnPlayerTouch: "count,Add,1,0,-1", ...(r() < 0.3 ? { spawnflags: `${1 << 30}` } : {}) }, null);
+      add(
+        'trigger_hurt',
+        {
+          origin: at(),
+          spawnflags: pick(['1', '64', '9']),
+          damage: pick(['10', '40', '-20', '200']),
+          damagetype: pick(['0', '8', '32']),
+          damagemodel: pick(['0', '1']),
+          damagecap: '80',
+          filtername: pick(['', 'blue']),
+          OnHurtPlayer: 'count,Add,1000,0,-1',
+        },
+        box(),
+      );
+    add(
+      'trigger_push',
+      {
+        origin: at(),
+        spawnflags: pick(['1', '1', '129', '64']),
+        pushdir: pick(['0 90 0', '-90 0 0', '-45 180 0']),
+        speed: pick(['0', '300', '900']),
+      },
+      box(),
+    );
+    add(
+      'trigger_teleport',
+      {
+        origin: at(),
+        spawnflags: pick(['1', '33']),
+        target: 'dest',
+        landmark: pick(['', 'mark']),
+        filtername: pick(['', 'red']),
+      },
+      box(),
+    );
+    for (const team of ['2', '3'])
+      add('func_respawnroom', { origin: at(), TeamNum: pick([team, team, '0']), ...wired }, box());
+    add('func_regenerate', { origin: at(), TeamNum: pick(['0', '2', '3']) }, box());
+    add('func_nobuild', { origin: at() }, box());
+    for (const size of ['small', 'medium', 'full']) {
+      for (const what of ['healthkit', 'ammopack'])
+        add(
+          `item_${what}_${size}`,
+          {
+            origin: at(),
+            TeamNum: pick(['0', '0', '2']),
+            OnPlayerTouch: 'count,Add,1,0,-1',
+            ...(r() < 0.3 ? { spawnflags: `${1 << 30}` } : {}),
+          },
+          null,
+        );
     }
   }
   const world = new GameWorld({
     collision: new BoxWorld(
-      boxes.map(([a, b, c, d, e, f]) =>
-        boxBrush({ x: a!, y: b!, z: c! }, { x: d!, y: e!, z: f! }),
-      ),
+      boxes.map(([a, b, c, d, e, f]) => boxBrush({ x: a!, y: b!, z: c! }, { x: d!, y: e!, z: f! })),
     ),
     entities: [
-      new BspEntity([["classname", "worldspawn"]]),
+      new BspEntity([['classname', 'worldspawn']]),
       ...spawns.map(
         ([x, y, z, yaw, team]) =>
           new BspEntity([
-            ["classname", "info_player_teamspawn"],
-            ["origin", `${x} ${y} ${z}`],
-            ["angles", `0 ${yaw} 0`],
-            ["TeamNum", `${team}`],
+            ['classname', 'info_player_teamspawn'],
+            ['origin', `${x} ${y} ${z}`],
+            ['angles', `0 ${yaw} 0`],
+            ['TeamNum', `${team}`],
           ]),
       ),
       ...volumes.map((v) => new BspEntity(v.kv)),
@@ -148,7 +231,8 @@ function run(seed: number) {
     },
   });
 
-  const first = (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities;
+  const first = (world as unknown as { entities: (import('../../../../lib/tf2-game/sim/entity').Entity | undefined)[] })
+    .entities;
   // The map's entities take the slots after the players', in the lump's order.
   volumes.forEach((v, i) => {
     const e = first[33 + spawns.length + i]!;
@@ -189,8 +273,14 @@ function run(seed: number) {
       if (kind <= 4) {
         const self = r() < 0.2;
         poke = [
-          0, a, self ? a : b, pick(DMG), int(1, 90), pick(WEAPON_IDS),
-          pick([0, 0, 0, 1, 2, 8]), r() < 0.08 ? 2 : r() < 0.08 ? 1 : 0,
+          0,
+          a,
+          self ? a : b,
+          pick(DMG),
+          int(1, 90),
+          pick(WEAPON_IDS),
+          pick([0, 0, 0, 1, 2, 8]),
+          r() < 0.08 ? 2 : r() < 0.08 ? 1 : 0,
         ];
         const i = createDamageInfo();
         i.attacker = players[poke[2]!]!.id;
@@ -229,7 +319,17 @@ function run(seed: number) {
         players[a]!.regenerate(!!poke[2]);
       } else if (kind === 10) {
         const o = players[a]!.origin;
-        poke = [6, b, o.x + int(-60, 60), o.y + int(-60, 60), o.z + int(-10, 40), int(20, 120), int(60, 180), pick([0, 100]), pick([64, 64 | (1 << 21), 64 | (1 << 18)])];
+        poke = [
+          6,
+          b,
+          o.x + int(-60, 60),
+          o.y + int(-60, 60),
+          o.z + int(-10, 40),
+          int(20, 120),
+          int(60, 180),
+          pick([0, 100]),
+          pick([64, 64 | (1 << 21), 64 | (1 << 18)]),
+        ];
         const i = createDamageInfo();
         i.attacker = players[b]!.id;
         i.inflictor = i.attacker;
@@ -280,8 +380,15 @@ function run(seed: number) {
       const n = r() < 0.03 ? 0 : r() < 0.02 ? 3 : 1;
       for (let k = 0; k < n; k++) {
         const c = [
-          i, h.pitch, h.yaw, h.fwd, h.side, h.buttons,
-          r() < 0.015 ? int(1, 4) : 0, int(0, 1 << 30), t - int(0, 5),
+          i,
+          h.pitch,
+          h.yaw,
+          h.fwd,
+          h.side,
+          h.buttons,
+          r() < 0.015 ? int(1, 4) : 0,
+          int(0, 1 << 30),
+          t - int(0, 5),
         ];
         cmds.push(c);
         world.queueCommand(p.id, {
@@ -322,43 +429,86 @@ function run(seed: number) {
     for (const e of (world as unknown as { entities: (object | null)[] }).entities) {
       if (!(e instanceof BaseProjectile) || e.removed) continue;
       for (const [n, v] of Object.entries({
-        x: e.origin.x, y: e.origin.y, z: e.origin.z, vx: e.velocity.x, vy: e.velocity.y, vz: e.velocity.z,
-        ax: e.angles.x, ay: e.angles.y, az: e.angles.z, damage: e.damage, crit: e.critType,
+        x: e.origin.x,
+        y: e.origin.y,
+        z: e.origin.z,
+        vx: e.velocity.x,
+        vy: e.velocity.y,
+        vz: e.velocity.z,
+        ax: e.angles.x,
+        ay: e.angles.y,
+        az: e.angles.z,
+        damage: e.damage,
+        crit: e.critType,
       }))
         state.push([`e${e.id}.${n}`, v as number]);
     }
-    for (const e of (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities) {
-      if (e?.classname !== "env_sniperdot" || e.removed) continue;
-      state.push([`dot${e.id}`, hashNumbers([e.origin.x, e.origin.y, e.origin.z, e.angles.x, e.angles.y, e.angles.z, (e as unknown as { chargeStartTime: number }).chargeStartTime])]);
+    for (const e of (
+      world as unknown as { entities: (import('../../../../lib/tf2-game/sim/entity').Entity | undefined)[] }
+    ).entities) {
+      if (e?.classname !== 'env_sniperdot' || e.removed) continue;
+      state.push([
+        `dot${e.id}`,
+        hashNumbers([
+          e.origin.x,
+          e.origin.y,
+          e.origin.z,
+          e.angles.x,
+          e.angles.y,
+          e.angles.z,
+          (e as unknown as { chargeStartTime: number }).chargeStartTime,
+        ]),
+      ]);
     }
-    for (const e of (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities) {
-      if (e?.classname !== "tf_flame_manager" || e.removed) continue;
-      const pts = (e as unknown as { points: { pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }[] }).points;
-      state.push([`fm${e.id}`, hashNumbers([pts.length, ...pts.flatMap((q) => [q.pos.x, q.pos.y, q.pos.z, q.vel.x, q.vel.y, q.vel.z])])]);
+    for (const e of (
+      world as unknown as { entities: (import('../../../../lib/tf2-game/sim/entity').Entity | undefined)[] }
+    ).entities) {
+      if (e?.classname !== 'tf_flame_manager' || e.removed) continue;
+      const pts = (
+        e as unknown as {
+          points: { pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }[];
+        }
+      ).points;
+      state.push([
+        `fm${e.id}`,
+        hashNumbers([pts.length, ...pts.flatMap((q) => [q.pos.x, q.pos.y, q.pos.z, q.vel.x, q.vel.y, q.vel.z])]),
+      ]);
     }
-    for (const e of (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities) {
-      if (e?.classname === "math_counter" && !e.removed) state.push([`count${e.id}`, (e as unknown as { value: number }).value]);
+    for (const e of (
+      world as unknown as { entities: (import('../../../../lib/tf2-game/sim/entity').Entity | undefined)[] }
+    ).entities) {
+      if (e?.classname === 'math_counter' && !e.removed)
+        state.push([`count${e.id}`, (e as unknown as { value: number }).value]);
       else if (e && !e.removed && /^item_/.test(e.classname)) {
         const p = e as unknown as { respawning: boolean; disabled: boolean };
         state.push([`item${e.id}`, hashNumbers([+p.respawning, +p.disabled, e.effects, e.nextThink])]);
       }
     }
-    state.push(["rules", world.rules.state]);
+    state.push(['rules', world.rules.state]);
     for (const [k, e] of world.drainEvents().entries()) {
       const ev = e as unknown as Record<string, unknown>;
       state.push([
         `event${k}.${e.type}`,
-        e.type === "sound"
+        e.type === 'sound'
           ? valueHash({ name: ev.name, entity: ev.entity ?? 0, pos: ev.pos, volume: ev.volume, notTo: ev.notTo })
           : valueHash(ev),
       ]);
     }
-    if (debug[0] === seed && debug[1] === t)
-      console.error(JSON.stringify(state));
+    if (debug[0] === seed && debug[1] === t) console.error(JSON.stringify(state));
     ticks.push([pokes, cmds]);
     hashes.push(hashNumbers(state.map((s) => s[1])));
   }
-  return { seed: seed * 131, friendlyFire: seed % 4 === 0, instant: seed % 2 === 0, boxes, spawns, volumes, joins, ticks, hashes };
+  return {
+    seed: seed * 131,
+    friendlyFire: seed % 4 === 0,
+    instant: seed % 2 === 0,
+    boxes,
+    spawns,
+    volumes,
+    joins,
+    ticks,
+    hashes,
+  };
 }
 
 writeFixture(process.argv[2]!, { runs: Array.from({ length: Number(process.env.RUNS ?? 14) }, (_, i) => run(i + 1)) });

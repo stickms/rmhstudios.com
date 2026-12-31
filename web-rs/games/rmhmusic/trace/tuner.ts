@@ -5,12 +5,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  tunerInitial,
-  tunerStep,
-  type TunerEvent,
-  type TunerPreset,
-} from '@/lib/rmhmusic/learn/tuner/machine';
+import { tunerInitial, tunerStep, type TunerEvent, type TunerPreset } from '@/lib/rmhmusic/learn/tuner/machine';
 import { readName, readPlacement } from '@/lib/rmhmusic/learn/tuner/read';
 
 /** mulberry32. */

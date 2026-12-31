@@ -308,6 +308,8 @@ interface VideoGameInput {
   image?: string;
   /** Genre tags from the catalog. */
   genres?: string[];
+  /** The systems it is downloaded for, when it is not played in the browser. */
+  systems?: string[];
   /** Aggregate player rating, when the game has enough reviews to have one. */
   rating?: {
     value: number;
@@ -328,7 +330,7 @@ interface VideoGameInput {
  * no ratings, since a zero-count rating is invalid structured data and gets the
  * whole block ignored.
  */
-export function videoGameSchema({ name, description, path, image, genres, rating }: VideoGameInput): Json {
+export function videoGameSchema({ name, description, path, image, genres, systems, rating }: VideoGameInput): Json {
   const url = path.startsWith('http') ? path : `${SITE_URL}${path}`;
   return {
     '@context': 'https://schema.org',
@@ -338,8 +340,8 @@ export function videoGameSchema({ name, description, path, image, genres, rating
     url,
     image: image ? (image.startsWith('http') ? image : `${SITE_URL}${image}`) : DEFAULT_IMAGE,
     applicationCategory: 'Game',
-    gamePlatform: 'Web browser',
-    operatingSystem: 'Any',
+    gamePlatform: systems ? 'PC' : 'Web browser',
+    operatingSystem: systems ? systems.join(', ') : 'Any',
     ...(genres && genres.length > 0
       ? {
           genre: genres,

@@ -405,7 +405,9 @@ services:
       - AUTH_DB_POOL_SIZE=${AUTH_DB_POOL_SIZE:-4}
       # Cap V8 old-space below the 512m cgroup (perf audit §1.5).
       - NODE_OPTIONS=--max-old-space-size=384
-    command: ['node', 'dist-server/server/rmhtube/index.cjs']
+    # Node's hub, unless RMHTUBE_COMMAND=/app/web-rs/rmh-tube in the env file switches to the Rust one
+    # (docs/rmhtube-rust.md). Unset it and `up -d rmhtube` to go back.
+    command: ${RMHTUBE_COMMAND:-node dist-server/server/rmhtube/index.cjs}
     healthcheck:
       # /health, not / (404) — see the socket service above.
       test: ['CMD', 'curl', '-f', 'http://localhost:${PORT_RMHTUBE:-7003}/health']

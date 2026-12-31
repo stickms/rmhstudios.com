@@ -4,11 +4,33 @@ import { buildManifest, validateForCloud } from '@/lib/tf2-hud/cloud';
 import { fromEditor, lineEndingOf, offsetInEditor, toEditor } from '@/lib/tf2-hud/kv/line-endings';
 import { BaseCache } from '@/lib/tf2-hud/project/base';
 import { diffLines, diffStats, withContext } from '@/lib/tf2-hud/project/diff';
-import { binaryContent, changedFiles, contentBytes, listPaths, statusOf, textContent } from '@/lib/tf2-hud/project/model';
-import { ALLOWED_HUD_EXTENSIONS, categoryOf, extOf, INCOMPRESSIBLE_EXTENSIONS, maxBytesFor, sanitizePath } from '@/lib/tf2-hud/project/paths';
+import {
+  binaryContent,
+  changedFiles,
+  contentBytes,
+  listPaths,
+  statusOf,
+  textContent,
+} from '@/lib/tf2-hud/project/model';
+import {
+  ALLOWED_HUD_EXTENSIONS,
+  categoryOf,
+  extOf,
+  INCOMPRESSIBLE_EXTENSIONS,
+  maxBytesFor,
+  sanitizePath,
+} from '@/lib/tf2-hud/project/paths';
 import type { BaseIndex, FileContent, HudMeta, Overlay } from '@/lib/tf2-hud/project/types';
 import { decodeUtf8, sha1Hex, sha1OfText } from '@/lib/tf2-hud/util/sha1';
-import { aspectLabel, clampResolution, DEFAULT_VIEW, RESOLUTIONS, screenOf, virtualSize, widthForAspect } from '@/lib/tf2-hud/view';
+import {
+  aspectLabel,
+  clampResolution,
+  DEFAULT_VIEW,
+  RESOLUTIONS,
+  screenOf,
+  virtualSize,
+  widthForAspect,
+} from '@/lib/tf2-hud/view';
 import { buildHudZip } from '@/lib/tf2-hud/zip/build';
 import { buildInfoVdf, buildReadme, slugify } from '@/lib/tf2-hud/zip/export';
 import { detectRoot, importZip, ImportError } from '@/lib/tf2-hud/zip/import';
@@ -35,8 +57,45 @@ globalThis.fetch = async () => new Response('A licence', { status: 200 });
 const bytes = (text: string, at: number) => Buffer.byteLength(text.slice(0, at));
 const hex = (data: Uint8Array) => Buffer.from(data).toString('hex');
 
-const NAMES = ['resource', 'Resource', 'ui', 'UI', 'scripts', 'materials', 'hud', 'sound', 'a.res', 'A.RES', 'b2.res', 'b10.res', 'x.vmt', 'x.VTF', 'info.vdf', 'Info.vdf', 'font.ttf', 'hit.wav', 'readme', '.git', '.res', 'run.exe', '__MACOSX', 'Thumbs.db', 'my hud', 'é.res', 'clientscheme.res', '..', '.', '', 'C:', 'a<b.txt', 'nul\0.res', '\u{1F600}.png', 'x\ny.res'];
-const path = (d: Dice) => Array.from({ length: 1 + d.upTo(4) }, () => d.pick(NAMES)).join(d.pick(['/', '/', '/', '\\', '//']));
+const NAMES = [
+  'resource',
+  'Resource',
+  'ui',
+  'UI',
+  'scripts',
+  'materials',
+  'hud',
+  'sound',
+  'a.res',
+  'A.RES',
+  'b2.res',
+  'b10.res',
+  'x.vmt',
+  'x.VTF',
+  'info.vdf',
+  'Info.vdf',
+  'font.ttf',
+  'hit.wav',
+  'readme',
+  '.git',
+  '.res',
+  'run.exe',
+  '__MACOSX',
+  'Thumbs.db',
+  'my hud',
+  'é.res',
+  'clientscheme.res',
+  '..',
+  '.',
+  '',
+  'C:',
+  'a<b.txt',
+  'nul\0.res',
+  '\u{1F600}.png',
+  'x\ny.res',
+];
+const path = (d: Dice) =>
+  Array.from({ length: 1 + d.upTo(4) }, () => d.pick(NAMES)).join(d.pick(['/', '/', '/', '\\', '//']));
 
 function paths(d: Dice): Case {
   const all = Array.from({ length: 12 }, () => path(d));
@@ -55,19 +114,30 @@ function paths(d: Dice): Case {
 }
 
 function texts(d: Dice): Case {
-  const text = Array.from({ length: d.upTo(30) }, () => d.pick(['a', 'é', '\u{1F600}', '\r\n', '\n', '\r', '\t', ' '])).join('');
+  const text = Array.from({ length: d.upTo(30) }, () =>
+    d.pick(['a', 'é', '\u{1F600}', '\r\n', '\n', '\r', '\t', ' ']),
+  ).join('');
   const doc = toEditor(text);
   const data = Uint8Array.from({ length: d.upTo(200) }, () => (d.next() < 0.6 ? 97 + d.upTo(20) : d.upTo(256)));
   // Not in the middle of a letter: neither side is ever asked about that.
   const at = [...text].slice(0, d.upTo(31)).join('').length;
   return {
     ask: { text, at: bytes(text, at), data: [...data] },
-    got: [lineEndingOf(text) === '\r\n', doc, fromEditor(doc, '\r\n'), bytes(doc, offsetInEditor(text, at)), sha1OfText(text), sha1Hex(data), decodeUtf8(data)],
+    got: [
+      lineEndingOf(text) === '\r\n',
+      doc,
+      fromEditor(doc, '\r\n'),
+      bytes(doc, offsetInEditor(text, at)),
+      sha1OfText(text),
+      sha1Hex(data),
+      decodeUtf8(data),
+    ],
   };
 }
 
 function diff(d: Dice): Case {
-  const lines = (count: number) => Array.from({ length: count }, () => d.pick(['a', 'b', 'c', '', '{', '}', 'long line é', '\r']));
+  const lines = (count: number) =>
+    Array.from({ length: count }, () => d.pick(['a', 'b', 'c', '', '{', '}', 'long line é', '\r']));
   let old = lines(d.upTo(25)).join(d.pick(['\n', '\r\n']));
   const file = d.next() < 0.3 ? d.pick(FILES) : undefined;
   if (file) old = base(file)!;
@@ -90,7 +160,18 @@ function longDiff(d: Dice): Case {
   return { ask: { long: [a, b] }, got: [all, diffStats(all), withContext(all, 3)] };
 }
 
-const FILE_NAMES = ['resource/ui/a.res', 'resource/ui/b2.res', 'resource/ui/b10.res', 'resource/ui/sub/c.res', 'resource/ui/sub/d.res', 'resource/clientscheme.res', 'scripts/hud.txt', 'materials/hud/x.vtf', 'materials/hud/x.vmt', 'info.vdf'];
+const FILE_NAMES = [
+  'resource/ui/a.res',
+  'resource/ui/b2.res',
+  'resource/ui/b10.res',
+  'resource/ui/sub/c.res',
+  'resource/ui/sub/d.res',
+  'resource/clientscheme.res',
+  'scripts/hud.txt',
+  'materials/hud/x.vtf',
+  'materials/hud/x.vmt',
+  'info.vdf',
+];
 const CONTENTS = ['', '"a" {}', '"b" {\r\n}\r\n', 'é\u{1F600}', 'x'.repeat(40)];
 
 function index(files: [string, string][]): BaseIndex {
@@ -120,7 +201,11 @@ async function history(d: Dice): Promise<Case> {
   const real = Date.now;
   Date.now = () => now.at;
   const i = index(own);
-  const cache = baseCache as unknown as { bytes: Map<string, Uint8Array>; texts: Map<string, string>; ensure: () => Promise<void> };
+  const cache = baseCache as unknown as {
+    bytes: Map<string, Uint8Array>;
+    texts: Map<string, string>;
+    ensure: () => Promise<void>;
+  };
   cache.ensure = async () => {};
   cache.bytes.clear();
   cache.texts.clear();
@@ -161,7 +246,8 @@ async function history(d: Dice): Promise<Case> {
     if (what === 'gesture') (a ? beginGesture : endGesture)(a);
     await new Promise((done) => setImmediate(done));
     steps.push([now.at, ...step]);
-    const all = (list: { label: string; at: number; overlay: Overlay }[]) => list.map((e) => [e.label, e.at, listed(e.overlay)]);
+    const all = (list: { label: string; at: number; overlay: Overlay }[]) =>
+      list.map((e) => [e.label, e.at, listed(e.overlay)]);
     got.push([all(s().past), all(s().future), FILE_NAMES.map((p) => s().readText(p) ?? null)]);
   }
   got.push(about(s().overlay, i), about(s().overlay, undefined));
@@ -171,7 +257,15 @@ async function history(d: Dice): Promise<Case> {
 }
 
 const META = (d: Dice): HudMeta => ({
-  name: d.pick(['Cool HUD!', '', '../../Évil / Name', 'a "b" \\c\r\n\r\nd', 'x'.repeat(60), 'ÿ_-_ß 1', '\u{1F600}\u{1F600}']),
+  name: d.pick([
+    'Cool HUD!',
+    '',
+    '../../Évil / Name',
+    'a "b" \\c\r\n\r\nd',
+    'x'.repeat(60),
+    'ÿ_-_ß 1',
+    '\u{1F600}\u{1F600}',
+  ]),
   description: d.pick(['', 'd', 'two\nlines\n\n\nand "more"']),
   author: d.pick(['', 'me', '\r\nme\n']),
   tags: d.pick([[], ['a', 'é']]),
@@ -186,7 +280,8 @@ const overlay = (d: Dice): Map<string, FileContent | null> =>
       return [p, d.next() < 0.2 ? null : c];
     }),
   );
-const record = (o: Overlay) => [...o].map(([p, c]) => [p, c === null ? null : c.kind === 'text' ? c.text : [...c.bytes]]);
+const record = (o: Overlay) =>
+  [...o].map(([p, c]) => [p, c === null ? null : c.kind === 'text' ? c.text : [...c.bytes]]);
 
 async function out(d: Dice): Promise<Case> {
   const meta = META(d);
@@ -194,7 +289,11 @@ async function out(d: Dice): Promise<Case> {
   const changed = overlay(d);
   const scope = d.pick(['full', 'changed'] as const);
   const cache = new BaseCache({
-    manifest: async () => ({ version: 2, source: { repo: '', commit: 'c0', license: '' }, files: own.map(([p, text]) => [p, 1, sha1OfText(text)]) }),
+    manifest: async () => ({
+      version: 2,
+      source: { repo: '', commit: 'c0', license: '' },
+      files: own.map(([p, text]) => [p, 1, sha1OfText(text)]),
+    }),
     file: async (p) => strToU8(own.find(([name]) => name === p)![1]),
   });
   const opts = { includeInfoVdf: d.next() < 0.7, includeEditorData: d.next() < 0.4 };
@@ -203,7 +302,9 @@ async function out(d: Dice): Promise<Case> {
   return {
     ask: { export: scope, meta, base: own, files: record(changed), ...opts },
     got: {
-      files: Object.entries(files).map(([name, data]) => [name, hex(data)]).sort(([a], [b]) => (a! < b! ? -1 : 1)),
+      files: Object.entries(files)
+        .map(([name, data]) => [name, hex(data)])
+        .sort(([a], [b]) => (a! < b! ? -1 : 1)),
       slug: slugify(meta.name),
       info: buildInfoVdf(meta),
       readme: buildReadme(meta, scope, 'c0'),
@@ -218,7 +319,11 @@ async function into(d: Dice): Promise<Case> {
   const entries: Zippable = {};
   for (let n = d.upTo(9); n >= 0; n--) {
     const name = d.next() < 0.7 ? root + d.pick([...FILE_NAMES, ...FILE_NAMES.map((p) => p.toUpperCase())]) : path(d);
-    const text = d.pick([...CONTENTS, 'abcabc\n'.repeat(d.upTo(300)), String.fromCharCode(...Array.from({ length: 90 }, () => 32 + d.upTo(90)))]);
+    const text = d.pick([
+      ...CONTENTS,
+      'abcabc\n'.repeat(d.upTo(300)),
+      String.fromCharCode(...Array.from({ length: 90 }, () => 32 + d.upTo(90))),
+    ]);
     const data = d.next() < 0.15 ? Uint8Array.from({ length: d.upTo(60) }, () => d.upTo(256)) : strToU8(text);
     entries[name || 'x'] = [data, { level: d.pick([0, 1, 6, 9]) as 0 }];
   }
@@ -231,7 +336,8 @@ async function into(d: Dice): Promise<Case> {
     for (let n = 1 + d.upTo(3); n > 0; n--) zip[from + d.upTo(zip.length - from)] = d.pick([0, 1, 8, 255, d.upTo(256)]);
   } else if (harm < 0.5) zip = zip.slice(d.pick([0, 1, 30]), d.upTo(zip.length));
   else if (harm < 0.55) zip = Uint8Array.from([...zip, ...Array.from({ length: d.upTo(40) }, () => 7)]);
-  const limits = d.next() < 0.3 ? { maxEntries: d.upTo(8), maxFileBytes: d.upTo(500), maxTotalBytes: d.upTo(1500) } : undefined;
+  const limits =
+    d.next() < 0.3 ? { maxEntries: d.upTo(8), maxFileBytes: d.upTo(500), maxTotalBytes: d.upTo(1500) } : undefined;
   const ask = { zip: Buffer.from(zip).toString('base64'), base: own, limits: limits ?? null };
   try {
     const read = await importZip(zip, index(own), limits);
@@ -249,19 +355,39 @@ async function into(d: Dice): Promise<Case> {
 function kept(d: Dice): Case {
   if (d.next() < 0.5) {
     // As `local-drafts.ts` puts it in the store, bytes as numbers.
-    const draft = { id: 'd1', meta: META(d), updatedAt: d.upTo(1e9) * 1000, files: record(overlay(d)), ...(d.next() < 0.5 ? { remoteId: 'r1' } : {}) };
-    const back = new Map(draft.files.map(([p, data]) => [p as string, data === null ? null : typeof data === 'string' ? textContent(data) : binaryContent(Uint8Array.from(data as number[]))]));
+    const draft = {
+      id: 'd1',
+      meta: META(d),
+      updatedAt: d.upTo(1e9) * 1000,
+      files: record(overlay(d)),
+      ...(d.next() < 0.5 ? { remoteId: 'r1' } : {}),
+    };
+    const back = new Map(
+      draft.files.map(([p, data]) => [
+        p as string,
+        data === null
+          ? null
+          : typeof data === 'string'
+            ? textContent(data)
+            : binaryContent(Uint8Array.from(data as number[])),
+      ]),
+    );
     return { ask: { draft }, got: { back: listed(back), again: draft } };
   }
   const state = {
     ...(d.next() < 0.7 ? { treeOpen: d.next() < 0.5 } : {}),
     rightTab: d.pick(['blocks', 'diff', 'assets']),
     mode: d.pick(['live', 'design']),
-    ...(d.next() < 0.5 ? { liveMap: 'cp_"é"\t', recentColors: Array.from({ length: d.upTo(14) }, (_, n) => `${n} 0 0 255`).slice(0, 12) } : {}),
+    ...(d.next() < 0.5
+      ? { liveMap: 'cp_"é"\t', recentColors: Array.from({ length: d.upTo(14) }, (_, n) => `${n} 0 0 255`).slice(0, 12) }
+      : {}),
     blockScope: d.pick(['block', 'panel']),
     treeFilter: d.pick(['all', 'modified', 'problems']),
   };
-  const text = d.next() < 0.1 ? d.pick(['', '{', 'null', '{"state":1}']) : JSON.stringify({ state, version: d.next() < 0.9 ? 1 : 2 });
+  const text =
+    d.next() < 0.1
+      ? d.pick(['', '{', 'null', '{"state":1}'])
+      : JSON.stringify({ state, version: d.next() < 0.9 ? 1 : 2 });
   const color = `${d.upTo(14)} 0 0 255`;
   const quiet = console.error;
   console.error = () => {};
@@ -276,14 +402,32 @@ function kept(d: Dice): Case {
 
 async function rest(d: Dice): Promise<Case> {
   if (d.next() < 0.4) {
-    const [w, h] = [d.pick([0, 319.5, 640, 1280, 1000, 1125, 9999, d.upTo(8000), d.upTo(800000) / 100]), d.pick([0, 480, 1000, 720.5, 1 + d.upTo(8000)])];
+    const [w, h] = [
+      d.pick([0, 319.5, 640, 1280, 1000, 1125, 9999, d.upTo(8000), d.upTo(800000) / 100]),
+      d.pick([0, 480, 1000, 720.5, 1 + d.upTo(8000)]),
+    ];
     const resolution = d.pick([...RESOLUTIONS.map((r) => r.id), 'custom', 'none']);
     return {
       ask: { size: [w, h], resolution },
-      got: [aspectLabel(w, h), clampResolution(w, h), h ? virtualSize(w, h) : null, widthForAspect(16 / 9, h), screenOf({ ...DEFAULT_VIEW, resolution, custom: { w, h } }), RESOLUTIONS, { ...DEFAULT_VIEW, zoom: null }],
+      got: [
+        aspectLabel(w, h),
+        clampResolution(w, h),
+        h ? virtualSize(w, h) : null,
+        widthForAspect(16 / 9, h),
+        screenOf({ ...DEFAULT_VIEW, resolution, custom: { w, h } }),
+        RESOLUTIONS,
+        { ...DEFAULT_VIEW, zoom: null },
+      ],
     };
   }
-  const names = [...FILE_NAMES, 'materials/hud/a_mask.vtf', 'materials/hud/ammo_area_x.vtf', 'materials/vgui/message_dialog_mask.vtf', 'materials/hud/mask.vtf', 'materials/hud/sub/a_mask.vtf'];
+  const names = [
+    ...FILE_NAMES,
+    'materials/hud/a_mask.vtf',
+    'materials/hud/ammo_area_x.vtf',
+    'materials/vgui/message_dialog_mask.vtf',
+    'materials/hud/mask.vtf',
+    'materials/hud/sub/a_mask.vtf',
+  ];
   const some = () => Array.from({ length: 1 + d.upTo(8) }, () => d.pick(names));
   const own = names.filter(() => d.next() < 0.4);
   const all: [string, number, string][] = own.map((p) => [p, 3, sha1OfText(p)]);
@@ -297,7 +441,10 @@ async function rest(d: Dice): Promise<Case> {
   const got = [];
   for (const wanted of rounds) {
     await cache.ensure(wanted);
-    got.push([asked.splice(0).sort((a, b) => ((a as string[])[0]! < (b as string[])[0]! ? -1 : 1)), names.map((p) => cache.getText(p) ?? null)]);
+    got.push([
+      asked.splice(0).sort((a, b) => ((a as string[])[0]! < (b as string[])[0]! ? -1 : 1)),
+      names.map((p) => cache.getText(p) ?? null),
+    ]);
   }
   return { ask: { files: all, rounds, names }, got };
 }

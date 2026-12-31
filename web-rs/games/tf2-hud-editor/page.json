@@ -1,8 +1,13 @@
 {
+  "most": 690,
   "ground": "#231f1c",
   "ink": "#ebe3cb",
   "fonts": ["/tf2-hud/fonts/tf2build.ttf", "/tf2-hud/fonts/tf2secondary.ttf"],
-  "app": { "path": "/tf2/hud-editor/editor", "back": "/tf2/hud-editor", "namespaces": ["c-tf2-hud", "workshop-reports", "c-moderation", "my-reports"] },
+  "app": {
+    "path": "/tf2/hud-editor/editor",
+    "back": "/tf2/hud-editor",
+    "namespaces": ["c-tf2-hud", "workshop-reports", "c-moderation", "my-reports"]
+  },
   "pages": [
     {
       "path": "/tf2/hud-editor/editor",
@@ -10,7 +15,7 @@
       "description": "Edit a Team Fortress 2 HUD with a live preview, then save it, share it or download it.",
       "waits": "its Live mode runs the game, which is not in Rust yet (tf2-c)"
     },
-    { "path": "/tf2/hud-editor/h/$slug", "noindex": "TF2 HUD", "waits": "not yet checked in both browsers against the real routes" },
-    { "path": "/tf2/hud-editor/s/$token", "noindex": "Shared TF2 HUD", "waits": "not yet checked in both browsers against the real routes" }
+    { "path": "/tf2/hud-editor/h/$slug", "noindex": "TF2 HUD" },
+    { "path": "/tf2/hud-editor/s/$token", "noindex": "Shared TF2 HUD" }
   ]
 }

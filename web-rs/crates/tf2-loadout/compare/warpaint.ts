@@ -1,7 +1,14 @@
 /** Scripts of war paints, right and broken, and the pictures they make. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { kitTextureUrl, kitUrl, texturesOf, type PaintNode, type Range, type TexParams } from '@/lib/tf2-loadout/warpaint';
+import {
+  kitTextureUrl,
+  kitUrl,
+  texturesOf,
+  type PaintNode,
+  type Range,
+  type TexParams,
+} from '@/lib/tf2-loadout/warpaint';
 import { Compositor, type TextureId } from '@/lib/tf2-loadout/warpaint-compose';
 import type { Case } from '../../../../scripts/web-rs/compare';
 import { dice, type Dice } from './base';
@@ -45,18 +52,30 @@ export function* cases(count: number): Generator<Case> {
     const d = dice(i * 7919 + 5);
     const node = tree(d, 3);
     // The other side makes the same pictures from the same dice.
-    const textures = PATHS.filter((path) => path !== 'gone').map((path) => ({ path, w: 1 + d.upTo(9), h: 1 + d.upTo(9), seed: d.upTo(1e6) }));
+    const textures = PATHS.filter((path) => path !== 'gone').map((path) => ({
+      path,
+      w: 1 + d.upTo(9),
+      h: 1 + d.upTo(9),
+      seed: d.upTo(1e6),
+    }));
     const held = new Map<string, TextureId>();
     for (const { path, w, h, seed } of textures) {
       const own = dice(seed);
-      held.set(path, compositor.add({ w, h, data: Uint8ClampedArray.from({ length: w * h * 4 }, () => own.upTo(256)) }));
+      held.set(
+        path,
+        compositor.add({ w, h, data: Uint8ClampedArray.from({ length: w * h * 4 }, () => own.upTo(256)) }),
+      );
     }
     const [size, seed, wear] = [1 + d.upTo(24), d.odds(0.7) ? d.upTo(1e9) : d.upTo(50), 1 + d.upTo(5)];
     const out = compositor.compose(node, { size, seed, wear, texture: (path) => held.get(path) });
     for (const id of held.values()) compositor.release(id);
     yield {
       ask: { tree: JSON.stringify(node), textures, size, seed, wear },
-      got: { pixels: [...out.data], reads: [...texturesOf(node)], urls: textures.map(({ path }) => [kitUrl(path), kitTextureUrl(path)]) },
+      got: {
+        pixels: [...out.data],
+        reads: [...texturesOf(node)],
+        urls: textures.map(({ path }) => [kitUrl(path), kitTextureUrl(path)]),
+      },
     };
   }
 }
