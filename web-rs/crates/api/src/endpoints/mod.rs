@@ -7,6 +7,7 @@ mod admin;
 mod admin_actions;
 mod admin_albums;
 mod admin_appeals;
+mod admin_ban;
 mod admin_bots;
 mod admin_canvas;
 mod admin_census;
@@ -79,6 +80,7 @@ pub fn all() -> Vec<Endpoint> {
         admin_actions::endpoints(),
         admin_albums::endpoints(),
         admin_appeals::endpoints(),
+        admin_ban::endpoints(),
         admin_bots::endpoints(),
         admin_census::endpoints(),
         admin_canvas::endpoints(),
