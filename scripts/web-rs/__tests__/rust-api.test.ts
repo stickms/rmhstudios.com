@@ -12,6 +12,9 @@ import {
   PUBLIC_MOD_ACTIONS,
 } from "@/lib/communities/modlog";
 import { MEMBER_FEATURES } from "@/lib/entitlements/features";
+import { MAX_THEME_MARKS } from "@/lib/competitive/jam-themes";
+import { MADE_KINDS } from "@/lib/profile/made";
+import { REQUEST_STATUSES } from "@/lib/requests/status";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { AWARD_ENTITY_TYPES } from "@/lib/awards/catalog";
 import { ADVENT_COINS, ADVENT_DOORS } from "@/lib/gifting/advent";
@@ -181,6 +184,16 @@ describe("the API in Rust", () => {
     )![1]!;
     expect(list("endpoints/creator.rs", "PERKS")).toEqual(
       [...perks.matchAll(/'([^']*)'/g)].map((match) => match[1]),
+    );
+  });
+
+  it("knows the same kinds of work, request statuses and theme marks", () => {
+    expect(list("profile_modules.rs", "MADE")).toEqual([...MADE_KINDS]);
+    expect(list("endpoints/requests.rs", "STATUSES")).toEqual([
+      ...REQUEST_STATUSES,
+    ]);
+    expect(rust("endpoints/jams.rs")).toContain(
+      `const MOST_MARKS: usize = ${MAX_THEME_MARKS};`,
     );
   });
 
