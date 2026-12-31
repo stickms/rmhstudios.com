@@ -7,8 +7,6 @@
 - Fault carried over: `POST /api/rmhcode/auth/validate` accepts a banned member's token, which `validateRmhCodeToken` refuses.
 - `POST /api/handles/change` and `POST /api/services/rebar-reservations` stay Node's: not compared in full, so no Rust for them is committed (rebar's needs a 500 for a double booking, as Node answers).
 - Fault in Node: booking a table one already holds answers 500, not the 409 `already-booked` that the code means.
-- `/api/v1/exchange/*` (all 15 routes) stays with Node: 14 forward to the exchange engine, and `stream-token` needs the exchange's own wrapper (key or session) and `RMX_INTERNAL_SECRET`.
-- `/api/rmexchange/share/preview` stays with Node: it prices the card from the exchange engine.
 - `web-rs/crates/api/src/ledger.rs` is a copy, byte for byte, of the one on `claude/port-g-altair`, for the datacenter's purchase; a later change to either is a change to both.
 - A second compute pack of one kind within a minute is answered with what is held and no second pack (as Node does; listed, not mended).
 - Writes left to Node for want of notifications: `POST /api/v1/events`, `PATCH /events/$id`, its `cancel`, `rsvp` and `updates`; `communities/$slug/sanctions` (+`$id`) and `modqueue/$itemId`; a tournament match's `claim` and `claim/confirm`.

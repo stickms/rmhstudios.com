@@ -64,8 +64,7 @@ const before = async (world: World) => {
   await putHooks(world);
 };
 const keyed = {
-  headers: keyOf,
-  presented,
+  headers: presented,
   readers: ["member" as const],
   before,
   rows,

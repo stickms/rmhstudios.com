@@ -42,9 +42,13 @@ const ENDPOINTS = sources
     const named = new Map(
       [...text.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id!, path!]),
     );
-    return [...text.matchAll(/\b(?:endpoint|v1)(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)].map(
-      ([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`,
-    );
+    // `endpoints/exchange.rs` has helpers for its reads, which name the path alone.
+    const reads = [...text.matchAll(/\b(?:passing|of_symbol)\(\s*"([^"]+)"/g)].map(([, path]) => `GET ${path}`);
+    return [...text.matchAll(/\b(?:endpoint|exchange|v1)(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)]
+      .map(([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`)
+      // The helpers themselves, whose path is a variable.
+      .filter((name) => !name.endsWith(' path'))
+      .concat(reads);
   })
   // A stream never ends, so rust-api-streams.test.ts compares those.
   .filter((name) => !name.endsWith('/stream'));

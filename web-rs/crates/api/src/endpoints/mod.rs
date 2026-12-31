@@ -63,6 +63,7 @@ mod doctrine;
 mod dream_rift;
 mod emoji;
 mod engagement;
+pub mod exchange;
 mod explore;
 mod feed_controls;
 mod feed_tools;
@@ -341,6 +342,7 @@ pub fn all() -> Vec<Endpoint> {
         wishlist::endpoints(),
         datacenter::endpoints(),
         developer_console::endpoints(),
+        exchange::endpoints(),
         globeset::endpoints(),
         handles::endpoints(),
         memory::endpoints(),

@@ -429,7 +429,7 @@ fn is_read(method: &Method) -> bool {
 
 /// A write that carries the session cookie and that a browser sent from a page of another origin
 /// (`lib/api/cross-site.ts`).
-fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) -> bool {
+pub(crate) fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) -> bool {
     if is_read(method) || !session::may_be_known(cookie) {
         return false;
     }

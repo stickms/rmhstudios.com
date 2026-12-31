@@ -114,6 +114,8 @@ pub struct Build {
     pub announcements: Announcements,
     /// The version of the pictures that posts are shared with.
     pub post_card: String,
+    /// RMexcHange's instruments (`INSTRUMENTS`).
+    pub exchange_instruments: Vec<endpoints::exchange::Instrument>,
     /// The Toolbox's tools, by their slugs.
     pub tools: Vec<String>,
     /// The keyboard shortcuts of the site, by their ids.
