@@ -50,6 +50,10 @@ pub struct Catalog {
     pub trackable: Vec<String>,
     pub game_titles: HashMap<String, String>,
     pub achievement_groups: Vec<(String, String)>,
+    /// Every scope there is, those a key gets without asking, and the events a webhook may listen for.
+    pub all_scopes: Vec<String>,
+    pub default_scopes: Vec<String>,
+    pub webhook_events: Vec<String>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -816,7 +820,7 @@ fn schedule_bounds(at: &str) -> Option<&'static str> {
 
 /// The address a key may be used from and the address a limit counts (`lib/api/ip-allowlist.ts`). Read as strictly
 /// as there: the cost of a mistake is a key that is open to the world.
-mod address {
+pub(crate) mod address {
     use super::{Ipv4Addr, Ipv6Addr};
 
     #[derive(Clone, Copy, PartialEq, Eq)]
@@ -901,21 +905,60 @@ mod address {
         value.checked_shr(host).map_or(0, |net| net << host)
     }
 
-    /// `parseCidr`: the network and the length of its prefix.
+    /// Why `parseCidr` does not take an entry.
+    pub enum Wrong {
+        Invalid,
+        Open,
+        Prefix(u32, u32),
+    }
+
+    /// `parseAllowlistLines`: the entries as they are stored, trimmed and each network once, or the first thing
+    /// wrong, as the key's form says it.
+    pub fn list(lines: &[&str]) -> Result<Vec<String>, String> {
+        let mut entries = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for line in lines {
+            let text = crate::js::trim(line);
+            if text.is_empty() {
+                continue;
+            }
+            let (net, prefix) = parse_range(text).map_err(|wrong| match wrong {
+                Wrong::Invalid => format!("\"{text}\" is not an IPv4 or IPv6 address or range."),
+                Wrong::Open => {
+                    "A range covering every address is not a restriction; leave the list empty instead.".to_owned()
+                }
+                Wrong::Prefix(least, most) => format!("Prefix length must be between /{least} and /{most}."),
+            })?;
+            if !seen.insert((net.v6, net.value, prefix)) {
+                continue;
+            }
+            if entries.len() >= 20 {
+                return Err("At most 20 addresses are allowed.".to_owned());
+            }
+            entries.push(text.to_owned());
+        }
+        Ok(entries)
+    }
+
     fn range(entry: &str) -> Option<(Address, u32)> {
+        parse_range(entry).ok()
+    }
+
+    /// `parseCidr`: the network and the length of its prefix.
+    fn parse_range(entry: &str) -> Result<(Address, u32), Wrong> {
         let text = crate::js::trim(entry);
         let (address, prefix) = text.split_once('/').map_or((text, None), |(a, p)| (a, Some(p)));
         if let Some(prefix) = prefix
             && !((1..=3).contains(&prefix.len()) && prefix.bytes().all(|b| b.is_ascii_digit()))
         {
-            return None;
+            return Err(Wrong::Invalid);
         }
         let (mut is_v6, mut value) = match v4(address) {
             Some(value) => (false, u128::from(value)),
-            None => (true, v6(address)?),
+            None => (true, v6(address).ok_or(Wrong::Invalid)?),
         };
         let mut prefix = match prefix {
-            Some(prefix) => prefix.parse::<u32>().ok()?,
+            Some(prefix) => prefix.parse::<u32>().map_err(|_| Wrong::Invalid)?,
             None => {
                 if is_v6 {
                     128
@@ -927,8 +970,14 @@ mod address {
         if is_v6 && value >> 32 == 0xffff && prefix >= 96 {
             (is_v6, value, prefix) = (false, value & 0xffff_ffff, prefix - 96);
         }
-        let bounds = if is_v6 { 16..=128 } else { 8..=32 };
-        bounds.contains(&prefix).then(|| (Address { v6: is_v6, value: network(value, is_v6, prefix) }, prefix))
+        if prefix == 0 {
+            return Err(Wrong::Open);
+        }
+        let (least, most) = if is_v6 { (16, 128) } else { (8, 32) };
+        if !(least..=most).contains(&prefix) {
+            return Err(Wrong::Prefix(least, most));
+        }
+        Ok((Address { v6: is_v6, value: network(value, is_v6, prefix) }, prefix))
     }
 
     /// `ipAllowed` for a list that is not empty: an address or an entry that does not parse never matches.

@@ -6,6 +6,7 @@ mod builds;
 mod communities;
 mod creations;
 mod creator;
+mod developer_console;
 mod discovery;
 mod explore;
 mod follows;
@@ -42,6 +43,7 @@ pub fn all() -> Vec<Endpoint> {
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
+        developer_console::endpoints(),
         discovery::endpoints(),
         explore::endpoints(),
         follows::endpoints(),

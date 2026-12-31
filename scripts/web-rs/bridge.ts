@@ -50,7 +50,8 @@ import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import { ENDPOINTS } from '@/lib/api/registry';
-import { SCOPES } from '@/lib/api/scopes';
+import { ALL_SCOPES, DEFAULT_SCOPES, SCOPES } from '@/lib/api/scopes';
+import { WEBHOOK_EVENT_NAMES } from '@/lib/webhooks/events';
 import { DEFAULT_STATUS, ERROR_TYPES } from '@/lib/api/errors';
 import { tierMinuteLimit } from '@/lib/api/tier-limits';
 import { listCatalogGames } from '@/lib/api/games-serializers.server';
@@ -372,6 +373,9 @@ function developer() {
     errorTypes: ERROR_TYPES,
     errorStatuses: DEFAULT_STATUS,
     games: listCatalogGames(),
+    allScopes: ALL_SCOPES,
+    defaultScopes: DEFAULT_SCOPES,
+    webhookEvents: WEBHOOK_EVENT_NAMES,
     trackable: [...catalogGames, ...catalogApps].map((entry) => entry.id).filter(isTrackableTitle),
     gameTitles: Object.fromEntries([...catalogGames, ...catalogApps].map(({ id }) => [id, gameTitleOf(id)])),
     achievementGroups: Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID),

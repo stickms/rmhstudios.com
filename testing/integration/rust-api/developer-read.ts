@@ -55,6 +55,7 @@ export async function seedKeys(world: World) {
       status: "active",
     })),
   );
+  let made = 0;
   const key = (
     name: string,
     more: Record<string, unknown> = {},
@@ -67,6 +68,8 @@ export async function seedKeys(world: World) {
     hashedKey: hash(keyOf(world, name, test)),
     scopes: ["*"],
     testMode: test,
+    // Each at a moment of its own: a list in no other order would be in any.
+    createdAt: new Date(Date.UTC(2026, 0, 1) + (made += 1) * 1000),
     allowedCidrs: [],
     ...more,
   });

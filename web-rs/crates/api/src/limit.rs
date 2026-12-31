@@ -58,6 +58,16 @@ pub const AI: Limit = Limit::a_minute("ai", 20.0);
 pub const UPLOAD: Limit = Limit::a_minute("upload", 10.0);
 pub const AUTH: Limit = Limit::a_minute("auth", 10.0);
 
+/// The 429, with when to come back.
+fn refusal(limit: &Limit, most: i64, left: i64) -> Reply {
+    let up = |ms: i64| (ms as f64 / 1000.0).ceil().to_string();
+    Reply::error(429, limit.message)
+        .header(header::RETRY_AFTER, &up(left))
+        .header(HeaderName::from_static("x-ratelimit-limit"), &most.to_string())
+        .header(HeaderName::from_static("x-ratelimit-remaining"), "0")
+        .header(HeaderName::from_static("x-ratelimit-reset"), &up(At::now().0 + left))
+}
+
 /// What `spend` found. `reset` is in seconds since 1970, as `X-RateLimit-Reset` says it.
 #[derive(Clone, Copy, Debug)]
 pub struct Spent {
@@ -95,13 +105,16 @@ impl Limiter {
             return None;
         }
         let left = if left > 0 { left } else { window };
-        let up = |ms: i64| (ms as f64 / 1000.0).ceil().to_string();
-        let reply = Reply::error(429, limit.message)
-            .header(header::RETRY_AFTER, &up(left))
-            .header(HeaderName::from_static("x-ratelimit-limit"), &most.to_string())
-            .header(HeaderName::from_static("x-ratelimit-remaining"), "0")
-            .header(HeaderName::from_static("x-ratelimit-reset"), &up(At::now().0 + left));
-        Some(reply)
+        Some(refusal(limit, most, left))
+    }
+
+    /// `rateLimit` alone (`withRateLimit` inside a handler): Node counts it in the process, so Rust does too and
+    /// Redis holds nothing of it. The refusal, if it is one too many.
+    pub fn check_here(&self, limit: &Limit, who: &str) -> Option<Reply> {
+        let generosity = if limit.exact { 1.0 } else { self.generosity };
+        let most = (limit.most * generosity).ceil() as i64;
+        let (count, left) = self.own(&format!("here:{}:{who}", limit.name), limit.window);
+        (count > most).then(|| refusal(limit, most, left))
     }
 
     /// `redisRateLimit`, or the process's own `rateLimit` without Redis: the developer API's limiter. Unlike `check`,
