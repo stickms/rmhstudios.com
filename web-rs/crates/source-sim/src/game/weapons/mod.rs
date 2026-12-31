@@ -136,8 +136,8 @@ pub fn zoom_out(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     }
 }
 
-/// `registerStockWeapons`: a stock script's class, or an unlock script's base's. Unlocks with a class of their
-/// own are not written.
+/// `registerStockWeapons`: a stock script's class, or an unlock script's base's. One with a class of its own takes
+/// it from [`own_kind`].
 pub fn kind_of(classname: &str) -> Kind {
     match data::UNLOCK_WEAPON_SCRIPTS.get(classname) {
         None => stock_kind(classname),

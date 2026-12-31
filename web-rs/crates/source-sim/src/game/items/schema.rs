@@ -86,7 +86,7 @@ fn class_name(class: i32) -> Option<&'static str> {
 
 /// TranslateWeaponEntForClass.
 pub fn translate_item_class<'a>(item_class: &'a str, cls: &str) -> &'a str {
-    let to = match (item_class, cls) {
+    (match (item_class, cls) {
         ("tf_weapon_shotgun", "soldier") => "tf_weapon_shotgun_soldier",
         ("tf_weapon_shotgun", "heavy") => "tf_weapon_shotgun_hwg",
         ("tf_weapon_shotgun", "pyro") => "tf_weapon_shotgun_pyro",
@@ -107,8 +107,7 @@ pub fn translate_item_class<'a>(item_class: &'a str, cls: &str) -> &'a str {
         ("tf_weapon_parachute", "soldier") => "tf_weapon_parachute_secondary",
         ("tf_weapon_parachute", "demoman") => "tf_weapon_parachute_primary",
         _ => return item_class,
-    };
-    to
+    }) as _
 }
 
 fn stock_item_for(class: i32, slot: &str) -> Option<i32> {

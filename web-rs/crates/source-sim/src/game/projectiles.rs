@@ -1,5 +1,5 @@
-//! `sim/projectiles/{common,rocket,syringe,pipebomb}.ts`. The rest (arrows, flares, jars, energy shots, the
-//! cannonball, fireballs) belong to unlocks and are not written.
+//! `sim/projectiles/{common,rocket,syringe,pipebomb,cannonball}.ts`, and what makes every projectile. The other
+//! unlocks' projectiles are in the `projectiles_*` modules beside this one.
 
 use super::conditions::tf_cond;
 use super::damage::{RadiusDamageInfo, radius_damage};
@@ -736,7 +736,7 @@ impl Pipebomb {
             if let Some(e) = world.entity_mut(other) {
                 e.ground_entity = NO_ENTITY;
                 e.flags &= !FL_ONGROUND;
-                e.velocity = e.velocity + push;
+                e.velocity += push;
             }
         }
         self.penetrated.push(other);

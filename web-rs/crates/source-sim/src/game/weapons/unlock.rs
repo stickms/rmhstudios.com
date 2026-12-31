@@ -1,5 +1,5 @@
-//! The unlocks with a class of their own: `sim/weapons/{lunchbox,buff-item,throwables,flaregun}.ts`. The dropped
-//! Sandvich and the Manmelter are not written.
+//! The unlocks with a class of their own: `sim/weapons/{lunchbox,buff-item,throwables,flaregun}.ts`. Those with more
+//! to them have modules of their own beside this one.
 
 use super::tf::{PLAYERANIMEVENT_ATTACK_SECONDARY, act};
 use super::{Cx, Kind, gun, tf};

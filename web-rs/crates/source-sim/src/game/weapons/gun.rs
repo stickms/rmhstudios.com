@@ -1,5 +1,6 @@
 //! `sim/weapons/{gun,revolver,launchers}.ts`: CTFWeaponBaseGun's fire flow and what it fires, the revolver, and
-//! the Stickybomb Launcher. Arrows, flares, jars and energy shots belong to unlocks that are not written.
+//! the Stickybomb Launcher. Arrows, flares, jars and energy shots are launched from here
+//! too.
 
 use super::super::conditions::tf_cond;
 use super::super::damage_info::DMG_CRITICAL;
