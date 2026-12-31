@@ -19,6 +19,7 @@
 //! feature `sp`, [`sp`] is the whole page of Half-Life 2 and Portal.
 
 pub mod art;
+pub mod console;
 pub mod files;
 pub mod hud;
 pub mod options;

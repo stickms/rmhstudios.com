@@ -4,6 +4,7 @@
 
 use crate::data::Tables;
 use crate::game::Tf2Game;
+use crate::loadout::Kit;
 use crate::map;
 use crate::net::Net;
 use crate::predict::Tf2Predicted;
@@ -27,7 +28,7 @@ use source_sim::constants::{MASK_OPAQUE, TICK_INTERVAL};
 use source_sim::events::EffectEvent;
 use source_sim::game::data::find_tf2_local_map;
 use source_sim::game::world::Map;
-use source_sim::net::lobby::{CLASS_CHOICES, ExtraCommand, TEAM_CHOICES};
+use source_sim::net::lobby::{Arg, CLASS_CHOICES, ExtraCommand, TEAM_CHOICES};
 use source_sim::net::pvs::PvsCuller;
 use source_sim::net::snapshot::Pvs;
 use source_sim::types::TraceResult;
@@ -42,9 +43,6 @@ use tf2_net::control::Command;
 use tf2_net::listen::{Failure, Listen, Out};
 use tf2_net::load::{ClientError, Phase, Progress, Stage as Part, Trouble};
 use tf2_net::session::SeatInfo;
-
-#[path = "loadout.rs"]
-pub mod loadout;
 
 /// A match that this page runs.
 #[derive(Clone, Debug, PartialEq)]
@@ -74,7 +72,7 @@ pub(crate) struct World {
 }
 
 pub struct Tf2Client {
-    pub(crate) kit: loadout::Kit,
+    pub(crate) kit: Kit,
     pub(crate) room: Room,
     pub(crate) rooms: Rooms,
     pub(crate) runtime: Runtime,
@@ -85,6 +83,9 @@ pub struct Tf2Client {
     pub(crate) sound: Option<Box<dyn Sound>>,
     pub(crate) late: LateStartFilter,
     package: Option<PackageLoad>,
+    /// The map that this page's match moves to, on its way and here.
+    next: Option<PackageLoad>,
+    moved: Option<Package>,
     pub(crate) world: Option<World>,
     pub(crate) listen: Listen<Tf2Game>,
     pub(crate) net: Net,
@@ -117,11 +118,24 @@ struct Screen {
     devices: source_play::browser::Devices,
 }
 
+/// What is played on a map.
+pub(crate) fn mode_of(map: &str) -> String {
+    let known = find_tf2_local_map(map).map(|map| map.mode.clone());
+    known.unwrap_or_else(|| if map == map::NAME { "koth" } else { "ctf" }.to_owned())
+}
+
 impl Room {
-    /// What is played on its map.
     pub fn mode(&self) -> String {
-        let known = find_tf2_local_map(&self.map).map(|map| map.mode.clone());
-        known.unwrap_or_else(|| if self.map == map::NAME { "koth" } else { "ctf" }.to_owned())
+        mode_of(&self.map)
+    }
+}
+
+/// A map as the match takes it.
+fn level_of(package: &Package) -> Level {
+    Level {
+        map: Map::Brushes(Box::new(package.collision())),
+        entities: package.bsp.entities.clone(),
+        pvs: PvsCuller::new(Rc::new((*package.bsp).clone())).map(|pvs| Box::new(pvs) as Box<dyn Pvs>),
     }
 }
 
@@ -183,7 +197,7 @@ impl Tf2Client {
             trace: &|_, to| (to, 1.0),
         });
         Self {
-            kit: loadout::Kit::default(),
+            kit: Kit::default(),
             room,
             rooms: Rooms::default(),
             runtime,
@@ -194,6 +208,8 @@ impl Tf2Client {
             sound,
             late: LateStartFilter::new(TICK_INTERVAL),
             package: None,
+            next: None,
+            moved: None,
             world: None,
             listen: Listen::default(),
             net: Net::default(),
@@ -269,7 +285,7 @@ impl Tf2Client {
         self.progress.begin(Part::Textures, 1.0);
         self.progress.begin(Part::Models, 1.0);
         let mut options = StageOptions::new(self.runtime.plan);
-        options.data = Box::new(Tables { catalog: self.kit.catalog.clone() });
+        options.data = Box::new(Tables { goods: self.kit.goods.clone() });
         let mut stage = stage::open(&package, options);
         if let Some(entities) = stage.entities() {
             for model in crate::data::models() {
@@ -290,12 +306,64 @@ impl Tf2Client {
             }
             return;
         }
+        if let Some(load) = &mut self.next
+            && load.has_asked(path)
+        {
+            // The match goes on meanwhile, and stays where it is when the map is not to be had.
+            match load.arrived(path, got, &mut Progress::new(&[]), self.files.as_mut()) {
+                Some(Ok(package)) => {
+                    self.next = None;
+                    self.move_match(package);
+                }
+                Some(Err(_)) => self.next = None,
+                None => {}
+            }
+            return;
+        }
         let bytes = if let Fetched::Bytes(bytes) = got { Some(bytes) } else { None };
         if let Some(sound) = &mut self.sound {
             sound.arrived(path, bytes.as_deref());
         }
         if let Some(world) = &mut self.world {
             world.stage.arrived(path, bytes.as_deref());
+        }
+    }
+
+    /// `changelevel` in this page's own match: the map is fetched first. False when there is no such map, or one is on
+    /// its way already.
+    pub fn change_level(&mut self, name: &str) -> bool {
+        let known = files::find_map(Game::Tf2, name);
+        let (Some(map), None, true) = (known, &self.next, self.listen.game().is_some()) else { return false };
+        self.next = Some(PackageLoad::start(Game::Tf2, map.name, &mut Progress::new(&[]), self.files.as_mut()));
+        true
+    }
+
+    fn move_match(&mut self, package: Package) {
+        let Some(game) = self.listen.game() else { return };
+        game.next = Some((level_of(&package), package.bsp.clone()));
+        let name = package.name.clone();
+        self.moved = Some(package);
+        let mut out = Vec::new();
+        self.listen.change_level(&name, &mut out);
+        self.listen.level_changed();
+        self.carry(out, self.at);
+    }
+
+    /// The match said that it is on another map: that is loaded, and the page waits for it as at the start.
+    fn follow_match(&mut self) {
+        let told = self.net.snap.hello.as_ref().map(|hello| &hello.map);
+        let Some(map) = told.filter(|map| **map != self.room.map && self.has_asked_for_map()).cloned() else { return };
+        self.room.map = map;
+        self.net.prediction = None;
+        (self.world, self.package) = (None, None);
+        self.phase = Phase::Loading;
+        self.textures = 1;
+        if let Some(sound) = &mut self.sound {
+            sound.stop_all();
+        }
+        match self.moved.take().filter(|package| package.name == self.room.map) {
+            Some(package) => self.has_map(package),
+            None => self.load_map(),
         }
     }
 
@@ -306,9 +374,7 @@ impl Tf2Client {
         }
         let map = Map::Brushes(Box::new(world.package.collision()));
         let entities = world.package.bsp.entities.clone();
-        if let Some(player) =
-            Tf2Predicted::new(map, entities, self.kit.catalog.clone(), self.net.seed(), &self.net.name())
-        {
+        if let Some(player) = Tf2Predicted::new(map, entities, self.kit.items(), self.net.seed(), &self.net.name()) {
             self.net.predict(player);
         }
     }
@@ -322,11 +388,7 @@ impl Tf2Client {
         }
         self.progress.begin(Part::World, 1.0);
         let package = &world.package;
-        let level = Level {
-            map: Map::Brushes(Box::new(package.collision())),
-            entities: package.bsp.entities.clone(),
-            pvs: PvsCuller::new(Rc::new((*package.bsp).clone())).map(|pvs| Box::new(pvs) as Box<dyn Pvs>),
-        };
+        let level = level_of(package);
         let options = MatchOptions {
             map: self.room.map.clone(),
             mode: self.room.mode(),
@@ -338,9 +400,10 @@ impl Tf2Client {
             ..MatchOptions::default()
         };
         let bsp = package.bsp.clone();
+        let goods = self.kit.goods.clone();
         let game = match self.rooms.take_match() {
-            Some(written) => Tf2Game::restore(&written, level, bsp),
-            None => Ok(Tf2Game::new(options, level, self.room.difficulty, bsp)),
+            Some(written) => Tf2Game::restore(&written, level, bsp, goods),
+            None => Ok(Tf2Game::new(options, level, self.room.difficulty, bsp, goods)),
         };
         let online = self.rooms.online.is_some();
         let game = game.map(|mut game| {
@@ -363,7 +426,7 @@ impl Tf2Client {
                     self.progress.finish(Part::Connect);
                     self.connected = true;
                     self.runtime.tell(ClientEvent::Connection(Connection::Connected));
-                    self.equip();
+                    self.send_loadouts(now);
                     self.choose_class(now);
                     // One that took a match over has its room already.
                     self.as_host(now, |host, out| host.start(out));
@@ -397,6 +460,11 @@ impl Tf2Client {
         let mut out = Vec::new();
         self.listen.command(command, &mut out);
         self.carry(out, now);
+    }
+
+    /// A console verb of the game.
+    fn verb(&mut self, verb: &str, args: Vec<Arg>, now: f64) {
+        self.ask(Command::Extra(ExtraCommand { command: verb.to_owned(), args }), now);
     }
 
     /// Everything that is needed for the first picture is here.
@@ -483,6 +551,7 @@ impl Client for Tf2Client {
         }
         self.talk(now);
         self.begin(now);
+        self.follow_match();
         if self.listen.wake_at().is_some_and(|at| at <= now) {
             let mut out = Vec::new();
             self.listen.wake(now, &mut out);
@@ -550,9 +619,18 @@ impl Client for Tf2Client {
                 }
             }
             HudCommand::Extra { command, args } => self.ask(Command::Extra(ExtraCommand { command, args }), now),
+            HudCommand::Chat { text, team_only } => self.ask(Command::Chat { text, team_only }, now),
+            HudCommand::Voice { menu, item } => self.ask(Command::Voice { menu, item }, now),
+            HudCommand::Build { destroy, kind, mode } => {
+                let verb = if destroy { "destroy" } else { "build" };
+                self.verb(verb, vec![Arg::Num(kind.into()), Arg::Num(mode.into())], now);
+            }
+            HudCommand::Disguise { class, team } => {
+                self.verb("disguise", vec![Arg::Num(class.into()), Arg::Num(team.into())], now);
+            }
+            HudCommand::LastDisguise => self.verb("lastdisguise", Vec::new(), now),
             HudCommand::Pause(on) => self.pause(on),
             HudCommand::Disconnect => self.runtime.tell(ClientEvent::Exit),
-            _ => {}
         }
     }
 

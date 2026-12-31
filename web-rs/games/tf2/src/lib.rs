@@ -1,10 +1,10 @@
 //! Team Fortress 2 (`/tf2/play`): a class and how hard the bots are, and the game over it. The React version answers the
 //! address as long as `page.json` says `unfinished`.
 
-mod classes;
-mod hud;
 mod loadout;
 mod menu;
+mod over;
+mod play;
 mod rooms;
 
 use kit::cx::Touch;
@@ -44,11 +44,11 @@ pub enum Msg {
     Set(menu::Setting),
     Go,
     Rooms(rooms::Ask),
-    /// The menu of classes and sides over the match, and what is taken there.
-    Choose(bool),
-    Take(String),
-    Team(String),
+    /// A press on what is open over the match.
+    Over(over::Msg),
     Pick(loadout::Pick),
+    #[serde(skip)]
+    Models(String),
     #[serde(skip)]
     Items(Option<Box<loadout::Items>>),
 }
@@ -63,7 +63,7 @@ pub struct Tf2 {
     shell: Shell,
     choice: menu::Choice,
     items: loadout::Items,
-    choosing: bool,
+    over: over::Over,
     /// `?map=`, until the menu has a list of them.
     /// The menu has one now: what is chosen there.
     map: String,
@@ -75,7 +75,7 @@ kit::page!(Tf2);
 
 impl Tf2 {
     fn go(&mut self, cx: &mut Cx<Msg>) {
-        self.choosing = false;
+        self.over = over::Over::default();
         let room = Room {
             map: self.map.clone(),
             players: PLAYERS,
@@ -94,6 +94,16 @@ impl Tf2 {
             )
         };
         self.shell.play("Team Fortress 2", Box::new(make), cx);
+    }
+}
+
+impl Tf2 {
+    /// The scoreboard is up while its key is held, and once the match is over.
+    fn scores(&self, state: &tf2_client::hud::State) -> bool {
+        use tf2_client::input::{Action, Source};
+        let held = |on| self.shell.input().is_some_and(|input| input.holds(on, Action::ShowScores));
+        [Source::Key, Source::Pad, Source::Touch].into_iter().any(held)
+            || state.round.round_state == tf2_client::hud::state::RoundState::GameOver
     }
 }
 
@@ -122,6 +132,7 @@ impl Game for Tf2 {
     fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
         let mut shell = Shell::new(source_play::Game::Tf2, start);
         shell.invites = Some("/tf2/play");
+        shell.listens = true;
         shell.open(cx);
         let name = start.user.as_ref().and_then(|user| user.name.clone()).filter(|name| !name.is_empty());
         let name = name.unwrap_or_else(|| "Player".to_owned());
@@ -131,7 +142,8 @@ impl Game for Tf2 {
         let rooms = rooms::Rooms::new(start.user.is_some());
         let choice = menu::Choice::read(start);
         loadout::Items::ask(cx);
-        let mut page = Self { shell, choice, items: loadout::Items::default(), choosing: false, map, name, rooms };
+        let mut page =
+            Self { shell, choice, items: loadout::Items::default(), over: over::Over::default(), map, name, rooms };
         page.open_hub(cx);
         if let Some(code) = start.query("lobby").filter(|_| page.rooms.member) {
             page.join(code, cx);
@@ -163,10 +175,9 @@ impl Game for Tf2 {
                 }
             }
             Msg::Set(setting) => self.set(setting, cx),
-            Msg::Choose(open) => self.choose(open),
-            Msg::Take(class) => self.take_class(class, cx),
-            Msg::Team(team) => self.command(source_play::HudCommand::Team(team)),
+            Msg::Over(msg) => self.on_over(msg, cx),
             Msg::Pick(pick) => self.pick(pick, cx),
+            Msg::Models(names) => loadout::Items::ask_catalog(names, cx),
             Msg::Items(items) => self.items = items.map(|items| *items).unwrap_or_default(),
             Msg::Go => self.enter(Session::Offline, cx),
             Msg::Rooms(ask) => self.on_rooms(ask, cx),
@@ -179,11 +190,19 @@ impl Game for Tf2 {
         let around = Around {
             hud: running.then(|| {
                 html! {
-                    @if let Some(state) = self.shell.hud() { (hud::view(state)) }
-                    @if self.choosing { (self.class_menu()) }
+                    @if let Some(state) = self.shell.hud() {
+                        @let screen = &self.shell.device.screen;
+                        (play::view(state, self.scores(state), screen.w, screen.h, play::Look {
+                            settings: &self.shell.settings,
+                            touch: self.shell.touches(),
+                            safe: [screen.top, screen.right, screen.bottom, screen.left],
+                            menu: self.over.flags(state).menu_open,
+                        }))
+                        @if !self.shell.is_paused() { (self.over.view(state)) }
+                    }
                 }
             }),
-            corner: (running && !self.choosing).then(|| self.class_button()),
+            corner: running.then(|| self.class_button()),
             ..Around::default()
         };
         tf2_ui::shell(html! {
@@ -193,7 +212,7 @@ impl Game for Tf2 {
     }
 
     fn key(&self, key: &Key) -> Option<Msg> {
-        self.class_key(key)
+        self.over_key(key)
     }
     fn touch(&self, touch: &Touch) -> Option<Msg> {
         self.shell.touch(touch).map(Msg::Shell)
@@ -204,6 +223,7 @@ impl Game for Tf2 {
     fn frame(&mut self, cx: &mut Cx<Msg>) {
         self.rooms.framed = cx.now;
         self.shell.frame(cx);
+        self.over_frame(cx);
         self.send(cx);
     }
     #[cfg(target_arch = "wasm32")]

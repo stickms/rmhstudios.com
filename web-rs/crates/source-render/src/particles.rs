@@ -18,6 +18,8 @@ use source_formats::math::Vec3;
 use source_sim::events::{EffectEvent, EffectKind};
 use std::collections::HashMap;
 
+pub use tf2_loadout::particles::draw::{Look as CardLook, STRIDE as CARD_STRIDE};
+
 pub const MAX_LIVE_SYSTEMS: usize = 64;
 /// System names `unusual:<effect id>[:<suffix>]` are unusual effects from the loadout channel.
 pub const UNUSUAL_PREFIX: &str = "unusual:";
@@ -132,25 +134,30 @@ pub struct Sprite {
     pub additive: bool,
 }
 
-/// A particle's card: a square with corners at −1 and 1 that the three vectors place (the renderer's space).
-#[derive(Clone, Copy, Debug)]
-pub struct CardInstance {
-    pub middle: [f32; 3],
-    pub right: [f32; 3],
-    pub up: [f32; 3],
-    /// Linear colour and opacity.
-    pub color: [f32; 4],
-    /// Left, top, right and bottom in the picture.
-    pub uv: [f32; 4],
+/// A picture of a card's material.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct CardPicture {
+    /// A file of the game's asset folder.
+    pub file: String,
+    /// Numbers, not colours.
+    pub data: bool,
+    pub repeats: [bool; 2],
+    pub nearest: bool,
+    pub mips: bool,
 }
 
 /// The cards of one renderer of a system.
 #[derive(Clone, Debug)]
 pub struct CardBatch {
-    /// A file of the game's asset folder.
-    pub texture: Option<String>,
-    pub additive: bool,
-    pub instances: Vec<CardInstance>,
+    pub look: CardLook,
+    /// The first picture, the second and the ramp.
+    pub pictures: [Option<CardPicture>; 3],
+    /// The pictures of its other frames, so that none is missing when its turn comes.
+    pub ahead: Vec<CardPicture>,
+    pub scroll: [f64; 2],
+    pub alpha: f64,
+    /// [`CARD_STRIDE`] numbers for each card.
+    pub cards: Vec<f32>,
 }
 
 /// One running particle system.

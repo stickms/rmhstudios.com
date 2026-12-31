@@ -34,6 +34,12 @@ pub enum Blend {
     Multiply,
     /// Adds light and leaves the canvas's opacity: for a canvas that lies over a page.
     Light,
+    /// [`Alpha`](Self::Alpha) of a colour that has its opacity in it.
+    Over,
+    /// [`Add`](Self::Add) of a colour that has its opacity in it.
+    Sum,
+    /// Twice the product: grey leaves things as they are.
+    Double,
 }
 
 #[derive(Clone, Debug, PartialEq)]

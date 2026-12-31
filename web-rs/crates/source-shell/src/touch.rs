@@ -1,11 +1,12 @@
 //! The controls on a touch screen (`components/tf2-game/touch/TouchOverlay.tsx`): a stick that stands where the left
 //! thumb comes down, the view drawn along by the right one, and buttons. All of it writes into the game's [`Input`].
-//! TF2's own buttons are not here.
+//! TF2's scoreboard button is not here.
 
 use kit::cx::Finger;
 use kit::js::short;
 use kit::{Html, html};
 use source_play::{Action, HudState, Input};
+use source_sim::constants::{TF_CLASS_ENGINEER, TF_CLASS_SPY};
 use tf2_client::Game;
 use tf2_client::input::{STICK_RADIUS, Source, Vec2, drag_look, knob, stick_origin, stick_vector};
 use tf2_client::settings::Settings;
@@ -21,6 +22,8 @@ enum Face {
     Reload,
     Next,
     Alt,
+    /// Words of the button's own.
+    Word,
 }
 
 /// From which corner, and how far from its two edges.
@@ -74,10 +77,29 @@ const SUIT: [Button; 2] = [
     button("flashlight", Face::Icon("Flashlight"), Action::Flashlight, At::Left(90, 203), 44),
 ];
 
+const MEDIC: Button = button("medic", Face::Word, Action::Medic, At::Right(184, 98), 46);
+// An Engineer's PDAs and a Spy's kit are the fourth and fifth weapons.
+const BUILD: [Button; 2] = [
+    button("build", Face::Word, Action::Slot4, At::Left(28, 200), 50),
+    button("destroy", Face::Word, Action::Slot5, At::Left(90, 203), 44),
+];
+const DISGUISE: Button = button("disguise", Face::Icon("VenetianMask"), Action::Slot4, At::Left(28, 200), 50);
+/// In the row with the menu's button.
+const TALK: [(&str, Action, &str); 2] =
+    [("chat", Action::Say, "MessageSquare"), ("voice", Action::VoiceMenu1, "Megaphone")];
+
+/// TF2 has no use button; its class says which others.
+fn of_class(state: &HudState) -> impl Iterator<Item = &'static Button> {
+    let class = state.local.as_ref().filter(|_| state.game == Game::Tf2).map(|local| local.cls);
+    let medic = class.map(|_| &MEDIC);
+    let build: &[Button] = if class == Some(TF_CLASS_ENGINEER) { &BUILD } else { &[] };
+    medic.into_iter().chain(build).chain((class == Some(TF_CLASS_SPY)).then_some(&DISGUISE))
+}
+
 fn buttons(game: Game) -> impl Iterator<Item = &'static Button> {
     let guns: &[Button] = if game == Game::Portal { &PORTAL } else { &GUNS };
     let suit: &[Button] = if game == Game::Hl2 { &SUIT } else { &[] };
-    guns.iter().chain(&ALL).chain(suit)
+    guns.iter().chain(&ALL).chain(suit).filter(move |button| game != Game::Tf2 || button.id != "use")
 }
 
 fn name(id: &str) -> &'static str {
@@ -94,6 +116,12 @@ fn name(id: &str) -> &'static str {
         "duck" => t.s("touch_duck", "Crouch"),
         "use" => t.s("touch_use", "Use"),
         "sprint" => t.s("touch_sprint", "Sprint"),
+        "medic" => t.s("touch_medic", "Call for a Medic"),
+        "build" => t.s("touch_build", "Build"),
+        "destroy" => t.s("touch_destroy", "Destroy"),
+        "disguise" => t.s("touch_disguise", "Disguise"),
+        "chat" => t.s("touch_chat", "Chat"),
+        "voice" => t.s("touch_voice", "Voice commands"),
         _ => t.s("touch_flashlight", "Flashlight"),
     }
 }
@@ -119,6 +147,8 @@ pub enum Then {
     Nothing,
     /// A button went down: it is felt.
     Pressed,
+    /// The same, for something that is asked for once: the page may hear it.
+    Asked(Action),
     Menu,
 }
 
@@ -149,16 +179,25 @@ impl Fingers {
         if on == "menu" {
             return Then::Menu;
         }
-        if let Some(n) = on.strip_prefix("slot").and_then(|n| n.parse().ok()) {
-            input.push(slot(n), true);
+        let of_tf2 = || {
+            let talk = TALK.iter().find(|(id, ..)| *id == on).map(|(_, does, _)| *does);
+            talk.or_else(|| BUILD.iter().chain([&MEDIC, &DISGUISE]).find(|b| b.id == on).map(|b| b.does))
+        };
+        let does = if let Some(n) = on.strip_prefix("slot").and_then(|n| n.parse().ok()) {
+            slot(n)
         } else if let Some(button) = buttons(game).find(|button| button.id == on) {
-            if button.does.is_held() {
-                input.hold(Source::Touch, button.does, true);
-            } else {
-                input.push(button.does, true);
-            }
+            button.does
+        } else if let Some(does) = of_tf2().filter(|_| game == Game::Tf2) {
+            does
+        } else {
+            return Then::Pressed;
+        };
+        if does.is_held() {
+            input.hold(Source::Touch, does, true);
+            return Then::Pressed;
         }
-        Then::Pressed
+        input.push(does, true);
+        Then::Asked(does)
     }
 
     /// Where the fingers are now, once for each frame. With `menu` they are the menu's.
@@ -229,7 +268,7 @@ impl Fingers {
                     }
                 }
                 div class="tf2g-touch-zone" data-zone="look" data-touch="look" {}
-                @for button in buttons(game) {
+                @for button in buttons(game).chain(of_class(state)) {
                     @let (side, x, y) = match button.at { At::Right(x, y) => ("right", x, y), At::Left(x, y) => ("left", x, y) };
                     button type="button" class="tf2g-touch-btn" data-key=(button.id) data-touch=(button.id) data-pressed=(pressed(button.id)) data-tone=[button.tone] data-anchor=(side) aria-label=(name(button.id))
                         style={ "--size:" (button.size) "px;" (side) ":calc(env(safe-area-inset-" (side) ", 0px) + " (x) "px * var(--touch-scale));bottom:calc(env(safe-area-inset-bottom, 0px) + " (y) "px * var(--touch-scale))" } {
@@ -239,10 +278,24 @@ impl Fingers {
                             Face::Reload => { (tf2_ui::icon(icons::ROTATE_CCW, "")) }
                             Face::Next => { (tf2_ui::icon(icons::CHEVRON_RIGHT, "")) }
                             Face::Alt => { span { (t.s("touch_alt_short", "Alt")) } }
+                            Face::Word => {
+                                span {
+                                    @match button.id {
+                                        "medic" => { "+" }
+                                        "destroy" => { (t.s("touch_destroy_short", "Demo")) }
+                                        _ => { (name(button.id)) }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
                 div class="tf2g-touch-side" {
+                    @if game == Game::Tf2 {
+                        @for (id, _, icon) in TALK {
+                            button type="button" class="tf2g-touch-btn" style="--size:44px" data-key=(id) data-touch=(id) data-pressed=(pressed(id)) aria-label=(name(id)) { (art::icon(icon, "")) }
+                        }
+                    }
                     button type="button" class="tf2g-touch-btn" style="--size:44px" data-touch="menu" data-pressed=(pressed("menu")) aria-label=(t.s("touch_menu", "Menu")) { (art::icon("Menu", "")) }
                     (more)
                     @if slots.len() > 1 {

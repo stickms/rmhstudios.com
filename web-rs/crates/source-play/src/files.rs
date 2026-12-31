@@ -2,6 +2,7 @@
 //! `<kind>/<file>`; the site serves it from `/api/<game>-game/assets/`.
 
 use std::collections::{HashMap, VecDeque};
+use tf2_loadout::particles::bundle::{self, MANIFEST};
 
 use tf2_client::Game;
 pub use tf2_net::load::Fetched;
@@ -36,6 +37,11 @@ pub fn url(game: Game, path: &str) -> Option<String> {
         let known = |b: u8| b.is_ascii_alphanumeric() || b"_.-".contains(&b);
         let good = name.bytes().all(known) && name.ends_with(".glb") && !name.starts_with('.');
         return good.then(|| ["/api/tf2-loadout/models/", name].concat());
+    }
+    // The unusual effects are the loadout's too.
+    if let Some(name) = path.strip_prefix("unusual/") {
+        let good = name == MANIFEST || bundle::is_safe(name);
+        return good.then(|| [bundle::PARTICLES_URL, name].concat());
     }
     is_safe(path).then(|| base(game) + path)
 }

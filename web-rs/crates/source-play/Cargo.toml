@@ -16,6 +16,7 @@ source-formats = { path = "../source-formats" }
 source-render = { path = "../source-render" }
 source-sim = { path = "../source-sim" }
 tf2-client = { path = "../tf2-client" }
+tf2-loadout = { path = "../tf2-loadout" }
 tf2-net = { path = "../tf2-net" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

@@ -302,7 +302,7 @@ fn poke(w: &mut World, ids: &[i32], p: &[f64]) {
 }
 
 fn loadout(v: &Json) -> Loadout {
-    v.as_object().expect("slots").iter().map(|(k, e)| (k.clone(), num(&e["item"]) as i32)).collect()
+    v.as_object().expect("slots").iter().map(|(k, e)| (k.clone(), (num(&e["item"]) as i32).into())).collect()
 }
 
 /// Plays every run of the fixture and returns how often each kind of event was reached.

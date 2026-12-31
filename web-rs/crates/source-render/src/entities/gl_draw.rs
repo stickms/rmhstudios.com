@@ -8,8 +8,8 @@ use super::model_material::{FRAGMENT_SHADER, InstanceLook, MaterialDesc, VERTEX_
 use crate::camera::SourceCamera;
 use crate::coords::camera_rotation;
 use crate::particles::{
-    CARD_FRAGMENT_SHADER, CARD_VERTEX_SHADER, CardBatch, DECAL_FRAGMENT_SHADER, DECAL_VERTEX_SHADER, DecalInstance,
-    EffectDraw, Sprite, TracerInstance,
+    CARD_FRAGMENT_SHADER, CARD_STRIDE, CARD_VERTEX_SHADER, CardBatch, CardLook, CardPicture, DECAL_FRAGMENT_SHADER,
+    DECAL_VERTEX_SHADER, DecalInstance, EffectDraw, Sprite, TracerInstance,
 };
 use crate::textures::TextureCache;
 use gl::texture::Source;
@@ -100,15 +100,17 @@ pub struct GlEntities {
     /// The camera in the scene, for particle cards.
     eye: ([f64; 3], [f64; 4]),
     batches: Vec<CardBatch>,
-    /// By picture, additive and whether with the view model.
-    cards: HashMap<CardKey, CardGpu>,
-    card_shader: Option<Id<Shader>>,
+    cards: Vec<CardGpu>,
+    card_shaders: Vec<(Vec<&'static str>, Id<Shader>)>,
     card_quad: Option<Id<Geometry>>,
 }
 
-type CardKey = (Option<String>, bool, bool);
-
+/// The cards of one material, in the world or with the view model.
 struct CardGpu {
+    look: CardLook,
+    pictures: [Option<CardPicture>; 3],
+    viewmodel: bool,
+    material: Id<Material>,
     instances: Id<Instances>,
     pending: Vec<Instance>,
 }
@@ -132,8 +134,8 @@ impl GlEntities {
             scratch: Vec::new(),
             eye: ([0.0; 3], [0.0, 0.0, 0.0, 1.0]),
             batches: Vec::new(),
-            cards: HashMap::new(),
-            card_shader: None,
+            cards: Vec::new(),
+            card_shaders: Vec::new(),
             card_quad: None,
         }
     }
@@ -291,7 +293,7 @@ impl GlEntities {
             });
             scene[instances].0 = list;
         }
-        for card in self.cards.values_mut() {
+        for card in &mut self.cards {
             scene[card.instances].0 = std::mem::take(&mut card.pending);
         }
     }
@@ -306,44 +308,92 @@ impl GlEntities {
                 vec![0, 1, 2, 0, 2, 3],
             ))
         });
-        let shader = *self
-            .card_shader
-            .get_or_insert_with(|| scene.shader(Shader::whole(CARD_VERTEX_SHADER, CARD_FRAGMENT_SHADER)));
         let parent = if viewmodel { self.viewmodel } else { self.stage };
         for batch in std::mem::take(&mut self.batches) {
-            let key = (batch.texture, batch.additive, viewmodel);
-            if !self.cards.contains_key(&key) {
+            // All of a card is there, or it is not drawn.
+            let mut here = true;
+            for picture in batch.pictures.iter().flatten().chain(&batch.ahead) {
+                here &= self.textures.card(scene, files, picture).is_some();
+            }
+            if !here {
+                continue;
+            }
+            let had = self
+                .cards
+                .iter()
+                .position(|c| c.viewmodel == viewmodel && c.pictures == batch.pictures && c.look == batch.look);
+            let at = had.unwrap_or_else(|| {
+                let look = &batch.look;
+                let shader = self.card_shader(scene, look);
                 let mut u = Uniforms::default();
-                if let Some(file) = &key.0 {
-                    u.set("uSkin", self.textures.acquire(scene, Some(files), file));
+                for (name, picture) in ["uSkin", "uSecond", "uRamp"].into_iter().zip(&batch.pictures) {
+                    if let Some(id) = picture.as_ref().and_then(|picture| self.textures.card(scene, files, picture)) {
+                        u.set(name, id);
+                    }
                 }
-                u.set("uHasMap", f32::from(u8::from(key.0.is_some())));
+                u.set("uCardColor", vec3(look.color.x as f32, look.color.y as f32, look.color.z as f32));
+                if let Some([a, b, c, d]) = look.sizes {
+                    u.set("uSize", vec4(a as f32, b as f32, c as f32, d as f32));
+                }
+                for (name, value) in [
+                    ("uOverbright", look.overbright),
+                    ("uAddSelf", look.add_self),
+                    ("uAddSecond", look.add_second),
+                    ("uAlphaTest", look.alpha_test),
+                    ("uBlendMode", look.blend_mode),
+                    ("uZoomSecond", look.zoom_second),
+                ] {
+                    u.set(name, value as f32);
+                }
                 let material = scene.material(Material {
                     shader: Some(shader),
                     uniforms: u,
                     side: Side::Both,
-                    blend: if key.1 { Blend::Add } else { Blend::Alpha },
+                    blend: match (look.mod2x, look.premultiplied, look.additive) {
+                        (true, ..) => Blend::Double,
+                        (_, true, true) => Blend::Sum,
+                        (_, true, false) => Blend::Over,
+                        (_, false, true) => Blend::Add,
+                        (_, false, false) => Blend::Alpha,
+                    },
                     writes_depth: Some(false),
+                    tests_depth: look.depth_test,
                     ..Material::default()
                 });
                 let instances = scene.instances(Instances::default());
                 scene.add(parent, Node::many(quad, material, instances).always().order(1));
-                self.cards.insert(key.clone(), CardGpu { instances, pending: Vec::new() });
-            }
-            let Some(card) = self.cards.get_mut(&key) else { continue };
-            card.pending.extend(batch.instances.iter().map(|c| {
-                let column = |v: [f32; 3], w: f32| vec4(v[0], v[1], v[2], w);
-                let mut i = Instance::new(gl::Mat4::from_cols(
-                    column(c.right, 0.0),
-                    column(c.up, 0.0),
-                    vec4(0.0, 0.0, 1.0, 0.0),
-                    column(c.middle, 1.0),
-                ));
-                i.color = vec4(c.color[0], c.color[1], c.color[2], c.color[3]);
-                i.data = vec4(c.uv[0], c.uv[1], c.uv[2], c.uv[3]);
-                i
-            }));
+                let (look, pictures) = (batch.look.clone(), batch.pictures.clone());
+                self.cards.push(CardGpu { look, pictures, viewmodel, material, instances, pending: Vec::new() });
+                self.cards.len() - 1
+            });
+            let card = &mut self.cards[at];
+            let uniforms = &mut scene[card.material].uniforms;
+            uniforms.set("uScroll", vec2(batch.scroll[0] as f32, batch.scroll[1] as f32));
+            uniforms.set("uAlpha", batch.alpha as f32);
+            card.pending.extend(batch.cards.as_chunks::<CARD_STRIDE>().0.iter().map(card_instance));
         }
+    }
+
+    fn card_shader(&mut self, scene: &mut Scene, look: &CardLook) -> Id<Shader> {
+        let all = [
+            ("BLEND_FRAMES", look.blend_frames),
+            ("DUAL_SEQUENCE", look.dual_sequence),
+            ("MAX_LUM1", look.brightest[0]),
+            ("MAX_LUM2", look.brightest[1]),
+            ("EXTRACT_GREEN_ALPHA", look.green_alpha),
+            ("COLOR_RAMP", look.ramp.is_some()),
+            ("SECOND_TEXTURE", look.second.is_some()),
+            ("PREMULTIPLIED", look.premultiplied),
+            ("SIZE_LIMITS", look.sizes.is_some()),
+        ];
+        let defines: Vec<&'static str> = all.iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect();
+        if let Some((_, id)) = self.card_shaders.iter().find(|(had, _)| *had == defines) {
+            return *id;
+        }
+        let whole = Shader::whole(CARD_VERTEX_SHADER, CARD_FRAGMENT_SHADER);
+        let id = scene.shader(Shader { defines: defines.clone(), ..whole });
+        self.card_shaders.push((defines, id));
+        id
     }
 
     fn quads(&mut self, scene: &mut Scene) -> (Id<Geometry>, Id<Geometry>) {
@@ -406,6 +456,24 @@ impl GlEntities {
             })
             .collect();
     }
+}
+
+/// The numbers of a card ([`CARD_STRIDE`]: middle, right, up, tint, four places in the picture, two shares) in what the
+/// renderer has for an instance. Two places that only blend go into one number.
+fn card_instance(c: &[f32; CARD_STRIDE]) -> Instance {
+    let both = |a: f32, b: f32| {
+        let part = |v: f32| (v.clamp(0.0, 1.0) * 4095.0).round();
+        part(a) * 4096.0 + part(b)
+    };
+    let mut i = Instance::new(gl::Mat4::from_cols(
+        vec4(c[3], c[4], c[5], both(c[17], c[18])),
+        vec4(c[6], c[7], c[8], both(c[19], c[20])),
+        vec4(both(c[21], c[22]), both(c[23], c[24]), both(c[25], c[26]), both(c[27], c[28])),
+        vec4(c[0], c[1], c[2], both(c[29], c[30])),
+    ));
+    i.color = vec4(c[9], c[10], c[11], c[12]);
+    i.data = vec4(c[13], c[14], c[15], c[16]);
+    i
 }
 
 /// One frame being drawn.

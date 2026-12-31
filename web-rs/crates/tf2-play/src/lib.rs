@@ -8,9 +8,11 @@ mod data;
 mod events;
 mod frame;
 pub mod game;
+pub mod loadout;
 pub mod map;
 mod net;
 pub mod predict;
 pub mod rooms;
+pub mod server_console;
 
 pub use client::{Room, Tf2Client};
