@@ -13,7 +13,11 @@
   "reactQuery": "react=1",
   "shim": "js/host.ts",
   "pages": [
-    { "path": "/v/new", "noindex": "New Vibe" },
+    {
+      "path": "/v/new",
+      "noindex": "New Vibe",
+      "description": "Generate a new interactive page or widget in RMH Vibe from your prompt."
+    },
     { "path": "/v/$slug", "share": "vibe" }
   ]
 }
