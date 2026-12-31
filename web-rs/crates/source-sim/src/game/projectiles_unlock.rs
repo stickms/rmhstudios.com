@@ -46,19 +46,22 @@ const FLARE_AFTERBURN: f64 = 7.5;
 const DETONATE: i32 = 1;
 const GRORDBORT: i32 = 2;
 const SCORCHSHOT: i32 = 3;
-const TF_DMG_CUSTOM_FLARE_EXPLOSION: i32 = 48;
+const TF_DMG_CUSTOM_FLARE_EXPLOSION: i32 = 44;
 const TF_DMG_CUSTOM_CLEAVER: i32 = 54;
 
 macro_rules! projectile {
     () => {
+        projectile!(without_mask);
+        fn solid_mask(&self, core: &EntityCore) -> u32 {
+            self.state.solid_mask(core.team)
+        }
+    };
+    (without_mask) => {
         fn as_any(&self) -> &dyn Any {
             self
         }
         fn as_any_mut(&mut self) -> &mut dyn Any {
             self
-        }
-        fn solid_mask(&self, core: &EntityCore) -> u32 {
-            self.state.solid_mask(core.team)
         }
         fn impact(&mut self, tr: &TraceResult, other: Option<i32>) {
             self.state.impact = tr.clone();
@@ -243,9 +246,7 @@ impl Jar {
         if w.tf_player(owner).is_none() || team(victim) == team(owner) {
             return;
         }
-        if w.tf_player(victim)
-            .is_none_or(|p| p.cond.invulnerable() || p.cond.has(tf_cond::INVULNERABLE_WEARINGOFF))
-        {
+        if w.tf_player(victim).is_none_or(|p| p.cond.invulnerable() || p.cond.has(tf_cond::INVULNERABLE_WEARINGOFF)) {
             return;
         }
         self.exploded = true;
@@ -295,13 +296,10 @@ impl Class for Jar {
             "tf_projectile_jar_milk" => {
                 ("models/workshop/weapons/c_models/c_madmilk/c_madmilk.mdl", Vec3::new(300.0, 0.0, 0.0))
             }
-            "tf_projectile_cleaver" => (
-                "models/workshop_partner/weapons/c_models/c_sd_cleaver/c_sd_cleaver.mdl",
-                Vec3::new(0.0, 500.0, 0.0),
-            ),
-            "tf_projectile_jar_gas" => {
-                ("models/weapons/c_models/c_gascan/c_gascan.mdl", Vec3::new(300.0, 0.0, 0.0))
+            "tf_projectile_cleaver" => {
+                ("models/workshop_partner/weapons/c_models/c_sd_cleaver/c_sd_cleaver.mdl", Vec3::new(0.0, 500.0, 0.0))
             }
+            "tf_projectile_jar_gas" => ("models/weapons/c_models/c_gascan/c_gascan.mdl", Vec3::new(300.0, 0.0, 0.0)),
             _ => ("models/weapons/c_models/urinejar.mdl", Vec3::new(300.0, 0.0, 0.0)),
         };
         self.spin = spin;
@@ -608,7 +606,12 @@ impl Flare {
 }
 
 impl Class for Flare {
-    projectile!();
+    projectile!(without_mask);
+
+    /// The Scorch Shot after a hit meets only the world.
+    fn solid_mask(&self, core: &EntityCore) -> u32 {
+        if self.scorched { MASK_SOLID_BRUSHONLY } else { self.state.solid_mask(core.team) }
+    }
 
     fn init(&mut self, core: &mut EntityCore) {
         ProjectileState::init(core);
@@ -644,7 +647,8 @@ impl Class for Flare {
         if w.tf_player(owner).is_some() {
             let eye = super::player::eye_position(w, owner);
             let tr = trace_between(w, id, eye, origin, 0.0, MASK_SOLID_BRUSHONLY);
-            if tr.fraction < 1.0 && w.entity(tr.entity).is_none_or(|h| tr.entity == WORLD_ENTITY || h.take_damage == 0) {
+            if tr.fraction < 1.0 && w.entity(tr.entity).is_none_or(|h| tr.entity == WORLD_ENTITY || h.take_damage == 0)
+            {
                 self.detonate(w, rules, id, true);
             }
         }

@@ -61,8 +61,7 @@ pub const FEIGN_DEATH_DAMAGE_SCALE: f64 = 0.35;
 pub const STEALTH_DAMAGE_REDUCTION: f64 = 0.8;
 pub const MAX_DECAPITATIONS: i32 = 4;
 
-const EXPIRES_FAST: [usize; 5] =
-    [tf_cond::BURNING, tf_cond::URINE, tf_cond::BLEEDING, tf_cond::MAD_MILK, tf_cond::GAS];
+const EXPIRES_FAST: [usize; 5] = [tf_cond::BURNING, tf_cond::URINE, tf_cond::BLEEDING, tf_cond::MAD_MILK, tf_cond::GAS];
 pub const DEBUFF_CONDS: [usize; 5] = EXPIRES_FAST;
 
 /// Weapon ids the player rules look items up by.
@@ -279,11 +278,7 @@ pub fn stun_player(w: &mut World, id: i32, time: f64, reduction: f64, flags: u32
     }
     p.cond.add(tf_cond::STUNNED, PERMANENT_CONDITION, by);
     if rflags & (TF_STUN_SOUND | TF_STUN_SPECIAL_SOUND | TF_STUN_CONTROLS | TF_STUN_LOSER_STATE) != 0 {
-        let name = if rflags & TF_STUN_SPECIAL_SOUND != 0 {
-            "TFPlayer.StunImpactRange"
-        } else {
-            "TFPlayer.StunImpact"
-        };
+        let name = if rflags & TF_STUN_SPECIAL_SOUND != 0 { "TFPlayer.StunImpactRange" } else { "TFPlayer.StunImpact" };
         w.emit_sound(SoundEvent { name: name.into(), entity: id, ..Default::default() });
     }
 }

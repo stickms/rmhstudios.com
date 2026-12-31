@@ -144,6 +144,8 @@ pub struct TfState {
     pub taunt_remove_time: f64,
     pub horn_time: f64,
     pub raise_time: f64,
+    /// The lunch box last thrown.
+    pub thrown_kit: i32,
     /// The category of the sound last asked for.
     #[serde(with = "crate::game::checkpoint::category")]
     pub sound_cur: Category,
@@ -233,6 +235,7 @@ impl Default for TfState {
             taunt_remove_time: 0.0,
             horn_time: 0.0,
             raise_time: 0.0,
+            thrown_kit: NO_ENTITY,
             sound_cur: "",
             charged_damage: 0.0,
             unzoom_time: -1.0,

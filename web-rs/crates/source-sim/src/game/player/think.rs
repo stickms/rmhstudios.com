@@ -1,11 +1,11 @@
 //! PlayerRunCommand (weapon select, movement, weapon frame) and the per-tick think.
 
 use super::*;
-use crate::game::items::effects;
 use crate::collision::CollisionWorld;
 use crate::events::SoundEvent;
 use crate::game::damage_info::*;
 use crate::game::damage_push::TF_PLAYER_ENEMY_BLASTED_ME;
+use crate::game::items::effects;
 use crate::game::movement::*;
 use crate::game::v::remap_clamped;
 use crate::game::weapon::WEAPON_SLOTS;
@@ -41,7 +41,10 @@ pub(crate) fn compute_max_speed(w: &World, rules: &GameRules, id: i32, follow: b
             let carrying = x.kind == weapons::Kind::Builder
                 && !x.tf.sapper_mode
                 && crate::game::buildings::carried_object_of(w, id).is_some();
-            if carrying { crate::game::data::building::CARRY_SPEED_MULT } else { x.stats.speed_mod }
+            if carrying {
+                return crate::game::data::building::CARRY_SPEED_MULT;
+            }
+            weapons::melee::shovel_speed_mod(w, id, x).unwrap_or(x.stats.speed_mod)
         })),
         shield_charging: c(tf_cond::SHIELD_CHARGE),
         move_speed_mult: Some(p.hook_player("mult_player_movespeed", 1.0)),

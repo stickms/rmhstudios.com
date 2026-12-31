@@ -3,12 +3,12 @@
 
 use super::super::conditions::{PERMANENT_CONDITION, tf_cond};
 use super::super::data::CLASS_DATA;
-use super::super::world::World;
 use super::super::data::{crit, disguise, invis_watch, remap_val_clamped};
 use super::super::player::Player;
 use super::super::player::compute_max_speed;
 use super::super::v::js;
 use super::super::weapon::stock_weapon_stats;
+use super::super::world::World;
 use super::Cx;
 use crate::constants::*;
 use crate::types::NO_ENTITY;
@@ -178,11 +178,16 @@ pub fn activate_watch(cx: &mut Cx) {
             fade_invis(p, t, 1.0);
         }
         stealth_sound(cx, "Player.Spy_UnCloak", None);
-    } else if invis_type(cx) != INVIS_FEIGN_DEATH
-        && flag == -1
-        && !cx.rules.is_humiliated(cx.team())
-        && meter > CLOAK_MIN_TO_START
-    {
+    } else if invis_type(cx) == INVIS_FEIGN_DEATH {
+        // The Dead Ringer: armed with a full meter, disarmed by pressing again.
+        if let Some(p) = cx.w.tf_player_mut(cx.id) {
+            if p.unlock.feign_death_ready {
+                p.unlock.feign_death_ready = false;
+            } else if meter >= invis_watch::METER_MAX {
+                p.unlock.feign_death_ready = true;
+            }
+        }
+    } else if flag == -1 && !cx.rules.is_humiliated(cx.team()) && meter > CLOAK_MIN_TO_START {
         let id = cx.id;
         if let Some(p) = cx.w.tf_player_mut(id) {
             p.cond.add(tf_cond::STEALTHED, -1.0, id);

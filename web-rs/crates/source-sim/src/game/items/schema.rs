@@ -12,8 +12,7 @@ use crate::game::weapons::weapon_script;
 use std::collections::BTreeMap;
 
 /// The builder's class order, which its class masks count in.
-const TF_CLASSES: [&str; 9] =
-    ["scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy"];
+const TF_CLASSES: [&str; 9] = ["scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy"];
 
 /// The loadout slot keys the game reads, in GiveDefaultItems order, with the public form's codes.
 pub const GAME_WEAPON_KEYS: [(&str, char); 6] =
@@ -51,8 +50,7 @@ fn stock_as_catalog_item(defindex: i32) -> Option<CatalogItem> {
     for (i, cls) in TF_CLASSES.iter().enumerate() {
         let Some(slot) = s.used_by_classes.get(*cls).filter(|s| !s.is_empty()) else { continue };
         c |= 1 << i;
-        if *slot != s.item_slot
-            && ["primary", "secondary", "melee", "building", "pda", "pda2"].contains(&slot.as_str())
+        if *slot != s.item_slot && ["primary", "secondary", "melee", "building", "pda", "pda2"].contains(&slot.as_str())
         {
             o.insert((*cls).to_string(), slot.clone());
         }
@@ -151,11 +149,8 @@ fn resolve_item(catalog: &Catalog, defindex: i32, class: i32) -> Option<ItemPlay
         return None;
     }
     let slot = item.o.get(cls).unwrap_or(&item.s).clone();
-    let item_class = item
-        .ic
-        .clone()
-        .or_else(|| STOCK_WEAPONS.get(&defindex).map(|s| s.item_class.clone()))
-        .unwrap_or_default();
+    let item_class =
+        item.ic.clone().or_else(|| STOCK_WEAPONS.get(&defindex).map(|s| s.item_class.clone())).unwrap_or_default();
     let attributes = attribute_set(&item, &item_class);
     let mut play =
         ItemPlay { kind: PlayKind::Cosmetic, item_class, script: String::new(), stock: None, attributes, slot };

@@ -8,7 +8,7 @@ use crate::game::conditions::tf_cond;
 use crate::game::items::effects;
 use crate::game::player;
 use crate::game::projectiles;
-use crate::game::v::js;
+use crate::game::v::{angle_vectors, js};
 use crate::types::{NO_ENTITY, UserCmd};
 use crate::{Vec3, events::SimEvent};
 
@@ -182,6 +182,10 @@ pub fn primary(cx: &mut Cx, cmd: &UserCmd) {
 /// True when the unlock has its own secondary.
 pub fn secondary(cx: &mut Cx, cmd: &UserCmd) -> bool {
     match cx.kind() {
+        Kind::Lunchbox => {
+            throw_food(cx);
+            true
+        }
         Kind::Jar if is(cx, "tf_weapon_cleaver") => {
             primary(cx, cmd);
             true
@@ -340,6 +344,57 @@ pub fn interrupted(cx: &mut Cx) {
     }
 }
 
+const LUNCHBOX_THROW_SPEED: f64 = 500.0;
+
+fn drop_model(kind: i32) -> &'static str {
+    match kind {
+        2 => "models/workshop/weapons/c_models/c_buffalo_steak/plate_buffalo_steak.mdl",
+        3 => "models/items/plate_robo_sandwich.mdl",
+        4 => "models/items/plate_sandwich_xmas.mdl",
+        1 => "models/workshop/weapons/c_models/c_chocolate/plate_chocolate.mdl",
+        6 => "models/items/banana/plate_banana.mdl",
+        7 => "models/workshop/weapons/c_models/c_fishcake/plate_fishcake.mdl",
+        _ => "models/items/plate.mdl",
+    }
+}
+
+/// CTFLunchBox::SecondaryAttack: the Heavy's food thrown as a health kit.
+fn throw_food(cx: &mut Cx) {
+    let drink = is(cx, "tf_weapon_lunchbox_drink");
+    if drink || cx.has_cond(tf_cond::TAUNTING) || cx.reserve() <= 0.0 {
+        return;
+    }
+    if cx.w.options.is_server {
+        let old = cx.x().tf.thrown_kit;
+        if cx.w.entity(old).is_some() {
+            cx.w.remove(old);
+        }
+        let kind = lunchbox_type(cx);
+        let small = kind == lunchbox::CHOCOLATE_BAR || kind == 6 || kind == lunchbox::FISHCAKE;
+        let (id, team) = (cx.id, cx.team());
+        let Some(p) = cx.w.tf_player(id) else { return };
+        let eye_angles = p.eye_angles;
+        let mut src = gun::eye_position(cx.w, id);
+        src.z -= 8.0;
+        let (fwd, _, _) = angle_vectors(Vec3::new(eye_angles.x - 10.0, eye_angles.y, 0.0));
+        let classname = if small { "tf_dropped_lunchbox_small" } else { "tf_dropped_lunchbox_medium" };
+        let kit = cx.w.spawn_entity(cx.rules, classname, |e| {
+            e.origin = src;
+            e.velocity = fwd * LUNCHBOX_THROW_SPEED;
+            e.owner = id;
+            e.model = drop_model(kind).into();
+            e.skin = if team == TF_TEAM_RED { 0.0 } else { 1.0 };
+        });
+        cx.x().tf.thrown_kit = if cx.w.entity(kit).is_some() { kit } else { NO_ENTITY };
+    }
+    let count = cx.x().stats.ammo_per_shot as i32;
+    take_ammo(cx, count);
+    if let Some(p) = cx.w.tf_player_mut(cx.id) {
+        p.meters[3] = 0.0;
+    }
+    switch_to_next_best(cx);
+}
+
 // ── The banners ─────────────────────────────────────────────────────────────
 
 fn sound_horn(cx: &mut Cx) {
@@ -435,4 +490,3 @@ fn empty_think(cx: &mut Cx) {
         cx.x().next_primary_attack = t + EMPTY_SWITCH_DELAY;
     }
 }
-

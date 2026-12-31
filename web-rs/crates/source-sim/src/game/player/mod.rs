@@ -135,6 +135,8 @@ pub struct Player {
     pub worn_attributes: Vec<AttributeSet>,
     /// The loadout chosen for each class.
     pub loadouts: std::collections::BTreeMap<i32, crate::game::items::schema::Loadout>,
+    /// Classes whose loadout was chosen since their items were last given.
+    pub loadout_dirty: std::collections::BTreeSet<i32>,
     pub unlock: UnlockState,
     pub items: String,
     pub cond: Conditions,
@@ -189,6 +191,22 @@ pub struct Player {
 }
 
 impl Player {
+    /// A new loadout for a class (the caller has validated it): put on at the next respawn or resupply.
+    pub fn set_class_loadout(&mut self, class: i32, loadout: Option<crate::game::items::schema::Loadout>) {
+        if class <= 0 || class >= TF_CLASS_COUNT {
+            return;
+        }
+        match loadout {
+            Some(l) => self.loadouts.insert(class, l),
+            None => self.loadouts.remove(&class),
+        };
+        self.loadout_dirty.insert(class);
+    }
+
+    pub fn loadout_pending(&self) -> bool {
+        self.loadout_dirty.contains(&self.player_class)
+    }
+
     pub fn new(name: &str) -> Self {
         Self {
             name: name.to_string(),
@@ -211,6 +229,7 @@ impl Player {
             last_slot: -1,
             worn_attributes: Vec::new(),
             loadouts: Default::default(),
+            loadout_dirty: Default::default(),
             unlock: UnlockState::default(),
             items: String::new(),
             cond: Conditions::default(),
@@ -483,7 +502,7 @@ impl Player {
             "blastJump" => n(f64::from(self.blast_jump_state)),
             "capArea" => n(f64::from(self.cap_area)),
             "unlockState" => n(f64::from(self.unlock.pack())),
-            "loadoutPending" => b(false),
+            "loadoutPending" => b(self.loadout_pending()),
             "inSpawnRoom" => b(self.own_respawn_room_count > 0),
             _ => base_net_field(core, name),
         }

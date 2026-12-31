@@ -4,6 +4,8 @@
 
 use super::attributes::hook_int;
 use super::effects::{self, wid};
+use crate::Vec3;
+use crate::collision::CollisionWorld;
 use crate::constants::*;
 use crate::events::{DeathEvent, EffectEvent, EffectKind, SimEvent, SoundEvent};
 use crate::game::conditions::{PERMANENT_CONDITION, tf_cond};
@@ -14,10 +16,8 @@ use crate::game::rules::GameRules;
 use crate::game::v::{angle_vectors, js, remap_clamped};
 use crate::game::weapon::Weapon;
 use crate::game::world::{EntityFilter, World};
-use crate::Vec3;
-use crate::collision::CollisionWorld;
-use crate::types::TraceResult;
 use crate::types::NO_ENTITY;
+use crate::types::TraceResult;
 
 /// condition_to_attribute_translation: or_crit_vs_playercond's bits.
 const CRIT_VS_COND: [usize; 21] = [
@@ -250,13 +250,7 @@ pub fn promote_mini_crit(w: &World, info: &mut DamageInfo) {
     }
 }
 
-pub fn damage_vs_players(
-    w: &World,
-    info: &mut DamageInfo,
-    victim: i32,
-    attacker: Option<i32>,
-    mut damage: f64,
-) -> f64 {
+pub fn damage_vs_players(w: &World, info: &mut DamageInfo, victim: i32, attacker: Option<i32>, mut damage: f64) -> f64 {
     let Some(hit) = Hit::of(w, info) else { return damage };
     let Some(v) = w.tf_player(victim) else { return damage };
     let a = attacker.and_then(|a| w.tf_player(a));
@@ -739,9 +733,7 @@ pub fn on_kill(w: &mut World, victim: i32, info: &DamageInfo, scorer: i32) {
     let Some(p) = w.tf_player_mut(scorer) else { return };
     if p.player_class == TF_CLASS_DEMOMAN && enemies {
         let refill = refill.unwrap_or_else(|| p.hook_player("kill_refills_meter", 0.0));
-        if refill > 0.0
-            && (info.damage_type & DMG_MELEE != 0 || info.custom_kill == TF_DMG_CUSTOM_CHARGE_IMPACT)
-        {
+        if refill > 0.0 && (info.damage_type & DMG_MELEE != 0 || info.custom_kill == TF_DMG_CUSTOM_CHARGE_IMPACT) {
             p.meters[0] = js::fround(js::min(100.0, p.meters[0] + refill * 100.0));
         }
     }
@@ -835,11 +827,7 @@ fn drain_on_hit(w: &mut World, hit: &Hit, attacker: i32, victim: i32) {
     }
     let d2 = distance_sqr(w, victim, attacker);
     let scale = |n: f64| {
-        if d2 > 512.0 * 512.0 {
-            (n * remap_clamped(d2, 512.0 * 512.0, 1536.0 * 1536.0, 1.0, 0.0)).trunc()
-        } else {
-            n
-        }
+        if d2 > 512.0 * 512.0 { (n * remap_clamped(d2, 512.0 * 512.0, 1536.0 * 1536.0, 1.0, 0.0)).trunc() } else { n }
     };
     let Some(v) = w.tf_player_mut(victim) else { return };
     let mut drained = false;

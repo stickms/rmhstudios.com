@@ -64,7 +64,10 @@ impl Kind {
     }
 
     pub fn is_melee(self) -> bool {
-        matches!(self, Kind::Melee | Kind::Bottle | Kind::Fists | Kind::Knife | Kind::Wrench | Kind::Buff | Kind::Parachute)
+        matches!(
+            self,
+            Kind::Melee | Kind::Bottle | Kind::Fists | Kind::Knife | Kind::Wrench | Kind::Buff | Kind::Parachute
+        )
     }
 }
 

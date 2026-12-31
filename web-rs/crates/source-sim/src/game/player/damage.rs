@@ -1,12 +1,12 @@
 //! Damage and death: OnTakeDamage, OnTakeDamage_Alive, Event_Killed.
 
 use super::*;
-use crate::game::items::rules::is_dot_damage;
-use crate::game::items::{effects, rules as items};
 use crate::events::{DamageEvent, DeathEvent, EffectEvent, EffectKind, SimEvent, SoundEvent};
 use crate::game::damage::{apply_on_damage_modify_rules, apply_push_from_damage, damage_weapon, is_object};
 use crate::game::damage_info::*;
 use crate::game::damage_push::TF_PLAYER_ROCKET_JUMPED;
+use crate::game::items::rules::is_dot_damage;
+use crate::game::items::{effects, rules as items};
 use crate::game::v::remap_clamped;
 use crate::game::weapon::WEAPON_SLOTS;
 use crate::game::weapons;
@@ -123,6 +123,9 @@ fn alive_damage_modifiers(
         }
     }
     let Some(health) = w.entity(id).map(|e| (e.health, e.max_health)) else { return 0.0 };
+    // PlayDamageResistSound, by what the resistances above kept off.
+    let resisted =
+        (base != raw_base && w.options.is_server).then(|| if raw_base > 0.0 { base / raw_base } else { 1.0 });
     // A spun-up Heavy below half health.
     if v.player_class == TF_CLASS_HEAVYWEAPONS && v.cond.has(tf_cond::AIMING) {
         let real = base + bonus;
@@ -172,19 +175,17 @@ fn alive_damage_modifiers(
             real = v.hook_weapon(x, true, "blast_dmg_to_self", real);
         }
     }
-    // PlayDamageResistSound.
-    if base != raw_base && w.options.is_server {
-        let ratio = if raw_base > 0.0 { base / raw_base } else { 1.0 };
-        if ratio < 1.0 {
-            let name = if ratio <= 0.25 {
-                "Player.ResistanceHeavy"
-            } else if ratio <= 0.75 {
-                "Player.ResistanceMedium"
-            } else {
-                "Player.ResistanceLight"
-            };
-            w.emit_sound(SoundEvent { name: name.into(), entity: id, ..Default::default() });
-        }
+    if let Some(ratio) = resisted
+        && ratio < 1.0
+    {
+        let name = if ratio <= 0.25 {
+            "Player.ResistanceHeavy"
+        } else if ratio <= 0.75 {
+            "Player.ResistanceMedium"
+        } else {
+            "Player.ResistanceLight"
+        };
+        w.emit_sound(SoundEvent { name: name.into(), entity: id, ..Default::default() });
     }
     real
 }
@@ -248,7 +249,8 @@ pub fn ignite(w: &mut World, id: i32, attacker: i32, weapon_id: i32, flame_life:
             })
             .unwrap_or(base)
     };
-    let immune = (p.player_class == TF_CLASS_PYRO && !p.cond.has(tf_cond::BURNING_PYRO)) || effects::afterburn_immune(p);
+    let immune =
+        (p.player_class == TF_CLASS_PYRO && !p.cond.has(tf_cond::BURNING_PYRO)) || effects::afterburn_immune(p);
     let duration = if immune { life(TF_BURNING_FLAME_LIFE_PYRO) } else { life(flame_life) };
     let burn_weapon = weapon.zip(burn_time).map(|((o, _), d)| (o, d));
     let Some(p) = w.tf_player_mut(id) else { return };

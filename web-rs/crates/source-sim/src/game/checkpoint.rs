@@ -5,7 +5,7 @@
 use super::entity::Class;
 
 /// The format's version: a change to any state written here moves it.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 /// The first number of a class that is another game's (`PlayerGame::save_class`).
 pub const GAME_CLASSES: u8 = 128;
 
@@ -59,17 +59,20 @@ pub(crate) mod array {
 
 /// A weapon script by its name.
 pub(crate) mod script {
-    use crate::game::data::{WEAPON_SCRIPTS, WeaponScript};
+    use crate::game::data::{UNLOCK_WEAPON_SCRIPTS, WEAPON_SCRIPTS, WeaponScript};
     use serde::de::Error;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
     pub fn serialize<S: Serializer>(v: &Option<&'static WeaponScript>, s: S) -> Result<S::Ok, S::Error> {
-        v.and_then(|v| WEAPON_SCRIPTS.iter().find(|e| std::ptr::eq(e.1, v)).map(|e| e.0)).serialize(s)
+        let mut all = WEAPON_SCRIPTS.iter().chain(UNLOCK_WEAPON_SCRIPTS.iter());
+        v.and_then(|v| all.find(|e| std::ptr::eq(e.1, v)).map(|e| e.0)).serialize(s)
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<&'static WeaponScript>, D::Error> {
         Option::<String>::deserialize(d)?
-            .map(|name| WEAPON_SCRIPTS.get(&name).ok_or_else(|| D::Error::custom("no such weapon script")))
+            .map(|name| {
+                crate::game::weapons::weapon_script(&name).ok_or_else(|| D::Error::custom("no such weapon script"))
+            })
             .transpose()
     }
 }
@@ -192,6 +195,7 @@ classes! {
     58 => crate::game::projectiles_unlock::Jar,
     59 => crate::game::projectiles_unlock::GasManager,
     60 => crate::game::projectiles_unlock::Flare,
+    61 => crate::game::pickups::DroppedLunchbox,
     // 100 to 119: the map's effects and props.
     100 => crate::game::entities::AmbientGeneric,
     101 => crate::game::entities::PointEffect,

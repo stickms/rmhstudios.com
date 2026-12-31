@@ -1,10 +1,10 @@
 //! `sim/damage.ts`, `sim/damage-push.ts`'s effect on a player: what turns a weapon's damage into what a
 //! victim takes (CTFGameRules::ApplyOnDamageModifyRules), and radius damage. Damage spread is off.
 
-use super::items::rules as items;
 use super::conditions::tf_cond;
 use super::damage_info::*;
 use super::damage_push::{PushVictim, push_from_damage};
+use super::items::rules as items;
 use super::rules::GameRules;
 use super::v::{js, remap_clamped, simple_spline};
 use super::world::World;
@@ -74,7 +74,8 @@ pub fn apply_distance_and_crit(input: &DistanceAndCrit) -> (f64, f64) {
     } else if is_crit {
         crit_damage = (TF_DAMAGE_CRIT_MULTIPLIER - 1.0) * damage;
     }
-    let bonus = if is_crit || crit == CRIT_MINI { crit_damage + if forced { 0.0 } else { variance.abs() } } else { 0.0 };
+    let bonus =
+        if is_crit || crit == CRIT_MINI { crit_damage + if forced { 0.0 } else { variance.abs() } } else { 0.0 };
     (damage + crit_damage, bonus)
 }
 

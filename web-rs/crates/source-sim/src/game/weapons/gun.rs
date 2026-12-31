@@ -165,8 +165,13 @@ fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
         }
         "projectile_rocket" => fire_rocket(cx),
         "projectile_flare" => fire_flare(cx),
-        "projectile_jar" | "projectile_festive_urine" | "projectfile_breadmonster_jarate" | "projectile_jar_milk"
-        | "projectfile_breadmonster_madmilk" | "projectile_cleaver" | "projectile_jar_gas" => {
+        "projectile_jar"
+        | "projectile_festive_urine"
+        | "projectfile_breadmonster_jarate"
+        | "projectile_jar_milk"
+        | "projectfile_breadmonster_madmilk"
+        | "projectile_cleaver"
+        | "projectile_jar_gas" => {
             super::unlock::fire_jar(cx);
             None
         }
@@ -179,6 +184,15 @@ fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     cx.animate(PLAYERANIMEVENT_ATTACK_PRIMARY);
     let ammo = cx.x().stats.ammo_per_shot;
     cx.consume_ammo(ammo);
+    // What a hit gave back (add_onhit_addammo) is paid with the shot.
+    let back = cx.x().tf.ammo_to_add;
+    if back > 0.0 && !cx.x().uses_clip() {
+        let kind = cx.x().stats.ammo_type;
+        if let Some(p) = cx.w.tf_player_mut(cx.id) {
+            p.give_ammo(back, kind);
+        }
+        cx.x().tf.ammo_to_add = 0.0;
+    }
     let t = cx.now();
     cx.x().last_fire_time = t;
     muzzle_flash(cx);

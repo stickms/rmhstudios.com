@@ -226,11 +226,17 @@ impl Cx<'_> {
         } else if !self.w.options.random_crits {
             // Only crit boosts.
             (self.kind() == Kind::Knife && self.x().tf.backstab_victim != 0)
-                || (self.kind() != Kind::Knife && self.crit_boosted())
+                || (self.kind() != Kind::Knife && (self.charge_crit() || self.crit_boosted()))
         } else {
             self.crit_helper(cmd)
         };
         self.x().tf.current_attack_is_crit = crit;
+    }
+
+    /// A full shield charge crits the swing after it.
+    fn charge_crit(&mut self) -> bool {
+        let melee = self.kind().is_melee();
+        melee && self.player().is_some_and(|p| p.unlock.next_melee_crit == crate::game::items::effects::MELEE_CRIT)
     }
 
     fn crit_helper(&mut self, cmd: &UserCmd) -> bool {
@@ -240,7 +246,8 @@ impl Cx<'_> {
             return self.x().tf.backstab_victim != 0;
         }
         if kind.is_melee() {
-            return self.melee_crit(cmd);
+            // A shield charge's full crit comes first.
+            return self.charge_crit() || self.melee_crit(cmd);
         }
         if kind == Kind::Sniper {
             return self.crit_boosted();
@@ -694,7 +701,8 @@ fn base_item_post_frame(cx: &mut Cx, cmd: &UserCmd, buttons: u32) {
     }
     if buttons & IN_ATTACK != 0 && cx.x().next_primary_attack <= t {
         let reserve = cx.reserve();
-        let melee = cx.kind().is_melee();
+        // The script's melee weapon: a banner or a lunch box is one too.
+        let melee = cx.script().is_some_and(|s| s.melee_weapon);
         let x = cx.x();
         let empty = !melee
             && ((x.uses_clip() && x.clip <= 0.0)
