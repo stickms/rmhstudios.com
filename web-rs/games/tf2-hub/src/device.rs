@@ -20,7 +20,12 @@ fn command(name: &str, data: &str, say: &Say) {
             let drafts: Vec<_> = tf2_ui::page::list()
                 .await
                 .into_iter()
-                .map(|kept| crate::Draft { id: kept.id, name: kept.meta.name, updated: kept.updated_at, files: kept.files as u32 })
+                .map(|kept| crate::Draft {
+                    id: kept.id,
+                    name: kept.meta.name,
+                    updated: kept.updated_at,
+                    files: kept.files as u32,
+                })
                 .collect();
             tell(&say, "drafts", &drafts);
         }),
@@ -50,8 +55,8 @@ fn tell(say: &Say, name: &str, data: &impl serde::Serialize) {
 #[cfg(target_arch = "wasm32")]
 async fn import(say: &Say) -> Result<String, Option<String>> {
     use tf2_hud::drafts::Draft;
-    use tf2_hud::project::base::{BUNDLED, Index, LIVE};
     use tf2_hud::project::Meta;
+    use tf2_hud::project::base::{BUNDLED, Index, LIVE};
     use tf2_ui::page::{fetch, picked, read_file, save};
 
     let file = picked().into_iter().next().ok_or(None)?;
@@ -69,7 +74,8 @@ async fn import(say: &Say) -> Result<String, Option<String>> {
     let name = name.strip_suffix(".zip").or_else(|| name.strip_suffix(".ZIP")).unwrap_or(&name);
     let meta = Meta { name: if name.is_empty() { Meta::default().name } else { name.to_owned() }, ..Meta::default() };
     let id = kit::browser::window().crypto().map(|crypto| crypto.random_uuid()).map_err(|_| None)?;
-    let draft = Draft { id: id.clone(), meta, updated_at: js_sys::Date::now(), overlay: found.overlay, remote_id: None };
+    let draft =
+        Draft { id: id.clone(), meta, updated_at: js_sys::Date::now(), overlay: found.overlay, remote_id: None };
     // Without a place to keep it the editor could not open it.
     if save(&draft).await { Ok(id) } else { Err(None) }
 }

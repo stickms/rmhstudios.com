@@ -361,11 +361,7 @@ impl Settings {
             ("captions", self.captions.into()),
             (
                 "crosshair",
-                map([
-                    ("style", c.style.word().into()),
-                    ("color", c.color.as_str().into()),
-                    ("scale", c.scale.into()),
-                ]),
+                map([("style", c.style.word().into()), ("color", c.color.as_str().into()), ("scale", c.scale.into())]),
             ),
             ("hitSound", self.hit_sound.into()),
             ("damageNumbers", self.damage_numbers.into()),

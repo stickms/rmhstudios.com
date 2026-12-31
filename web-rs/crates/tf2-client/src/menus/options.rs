@@ -12,8 +12,8 @@ use tf2_hud::scene::{Read, read_cached};
 
 use super::advanced::{self, Item};
 use crate::settings::Settings;
-use crate::tables::{Entry, Options, TabName};
 pub use crate::tables::{Choice, Control, ControlKind, Format, InFile, Tab, Words};
+use crate::tables::{Entry, Options, TabName};
 use crate::{Game, cvars};
 
 pub static OPTIONS: Options = table!("options");

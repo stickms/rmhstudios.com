@@ -53,8 +53,13 @@ pub fn command(raw: &str) -> Option<Command> {
         "resumegame" => Command::Resume,
         "disconnect" => Command::Disconnect,
         "quit" | "quitnoconfirm" | "quit prompt" => Command::Quit,
-        "openserverbrowser" | "find_game" | "show_matchmaking" | "openmatchmakinglobby" | "openquickplaydialog"
-        | "quickplay" | "play_casual" => Command::Find,
+        "openserverbrowser"
+        | "find_game"
+        | "show_matchmaking"
+        | "openmatchmakinglobby"
+        | "openquickplaydialog"
+        | "quickplay"
+        | "play_casual" => Command::Find,
         "opencreatemultiplayergamedialog" | "offlinepractice" | "training_showdlg" => Command::Offline,
         "open_charinfo" | "open_charinfo_direct" | "openloadout" => Command::Loadout,
         "openoptionsdialog" => Command::Options,
@@ -308,7 +313,8 @@ impl<'m> Plan<'_, 'm> {
                 continue;
             };
             let found = entry(command(raw)).filter(|entry| !used.contains(&entry.command));
-            let here = !(props.bool("onlyingame", false) && !menu.in_game || props.bool("onlyatmenu", false) && menu.in_game);
+            let here =
+                !(props.bool("onlyingame", false) && !menu.in_game || props.bool("onlyatmenu", false) && menu.in_game);
             let Some(entry) = found.filter(|_| here) else {
                 self.dropped.push(item.key().to_lowercase());
                 continue;
@@ -370,7 +376,11 @@ impl<'m> Plan<'_, 'm> {
             "\"Resource/UI/_RmhGameMenuEntries.res\"\n{\n  \"RmhGameMenuFrame\" { \"ControlName\" \"EditablePanel\" \"fieldName\" \"RmhGameMenuFrame\" \"xpos\" \"0\" \"ypos\" \"0\" \"wide\" \"f0\" \"tall\" \"f0\" }\n",
         );
         for line in self.lines.iter().flatten().filter(|line| !line.custom) {
-            out.extend(["  ", &quoted(&line.name), " { \"ControlName\" \"EditablePanel\" \"xpos\" \"0\" \"ypos\" \"0\" "]);
+            out.extend([
+                "  ",
+                &quoted(&line.name),
+                " { \"ControlName\" \"EditablePanel\" \"xpos\" \"0\" \"ypos\" \"0\" ",
+            ]);
             out.extend([inner.unwrap_or_default(), " }\n"]);
         }
         out.push('}');
@@ -515,9 +525,8 @@ pub fn make(menu: &Menu) -> Option<Made> {
         scene.nodes.iter().find(is).map(|panel| panel.rect)
     };
     let there = |rect: &Rect| rect.w > 0.0 && rect.h > 0.0;
-    let shown = |label: &str| {
-        source.words(label).unwrap_or_else(|| label.strip_prefix('#').unwrap_or(label).to_owned())
-    };
+    let shown =
+        |label: &str| source.words(label).unwrap_or_else(|| label.strip_prefix('#').unwrap_or(label).to_owned());
     let picture = |image: Option<&str>| image.filter(|image| !image.is_empty()).map(image_path);
     let mut targets = Vec::new();
     for line in plan.lines.iter().flatten() {

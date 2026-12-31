@@ -8,8 +8,8 @@ use std::rc::Rc;
 
 use kit::{Cx, words};
 use serde::{Deserialize, Serialize};
-use tf2_hud::assets::fonts::Fonts;
 use tf2_hud::anim::{Controller, Looks, Panels, Rest, Script, TICK_MS, manifest_files, panels, style};
+use tf2_hud::assets::fonts::Fonts;
 use tf2_hud::blocks::Block;
 use tf2_hud::blocks::actions::{Change, Desk};
 use tf2_hud::drafts::{Draft, too_much};
@@ -482,8 +482,13 @@ impl Core {
     }
     /// False when the name cannot be, or a file that moves is not here yet: it is asked for then.
     pub fn rename(&mut self, cx: &mut Cx<Msg>, from: &str, to: &str) -> bool {
-        let moves: Vec<_> = self.paths().into_iter().filter(|path| **path == *from || from.ends_with('/') && path.starts_with(from)).collect();
-        let missing: Vec<_> = moves.iter().filter(|path| self.project.file(&self.base, path).is_none()).map(|path| &**path).collect();
+        let moves: Vec<_> = self
+            .paths()
+            .into_iter()
+            .filter(|path| **path == *from || from.ends_with('/') && path.starts_with(from))
+            .collect();
+        let missing: Vec<_> =
+            moves.iter().filter(|path| self.project.file(&self.base, path).is_none()).map(|path| &**path).collect();
         if !missing.is_empty() {
             self.want(cx, missing);
             return false;
@@ -560,7 +565,9 @@ impl Core {
     // What is looked at.
 
     pub fn show_page(&mut self, id: &str) {
-        let Some(patch) = pages::shown(id).map(|_| pages::page(id).and_then(|page| page.state.as_ref())) else { return };
+        let Some(patch) = pages::shown(id).map(|_| pages::page(id).and_then(|page| page.state.as_ref())) else {
+            return;
+        };
         if let Some(patch) = patch {
             self.state = std::mem::take(&mut self.state).with(patch);
         }
@@ -656,7 +663,11 @@ impl Core {
         let language = self.language();
         files.extend([language::language_file(ENGLISH).into(), language::language_file(&language).into()]);
         let names: Vec<&str> = page.iter().flat_map(|page| page.files.iter().map(|file| &**file)).collect();
-        files.extend(base_closure(&names, &|path| self.text(path).map(|text| Cow::Owned(text.to_string()))).into_iter().map(Cow::Owned));
+        files.extend(
+            base_closure(&names, &|path| self.text(path).map(|text| Cow::Owned(text.to_string())))
+                .into_iter()
+                .map(Cow::Owned),
+        );
         let playing = self.animate || self.view.play;
         if playing {
             files.push(anim::MANIFEST.into());
@@ -685,7 +696,9 @@ impl Core {
 
     fn translate(&mut self, language: &str) {
         if self.tokens_of.as_ref().is_some_and(|(overlay, base, assets, of)| {
-            overlay.is(&self.project.overlay) && (*base, *assets) == (self.base_turn, self.assets_turn) && of == language
+            overlay.is(&self.project.overlay)
+                && (*base, *assets) == (self.base_turn, self.assets_turn)
+                && of == language
         }) {
             return;
         }
@@ -698,7 +711,11 @@ impl Core {
         let mut read = BTreeMap::new();
         for path in wanted {
             let own = self.project.overlay.file(&path).is_some();
-            let bytes = if own { self.bytes(&path) } else { self.base.bytes(&path).or_else(|| self.assets.get(&path)).cloned() };
+            let bytes = if own {
+                self.bytes(&path)
+            } else {
+                self.base.bytes(&path).or_else(|| self.assets.get(&path)).cloned()
+            };
             let Some(bytes) = bytes else { continue };
             let words = match self.words.get(&path) {
                 Some((had, words)) if Rc::ptr_eq(had, &bytes) || *had == bytes => Rc::clone(words),
@@ -724,7 +741,10 @@ impl Core {
             self.before = None;
             return;
         }
-        let same = self.script_of.as_ref().is_some_and(|(overlay, base)| overlay.is(&self.project.overlay) && *base == self.base_turn);
+        let same = self
+            .script_of
+            .as_ref()
+            .is_some_and(|(overlay, base)| overlay.is(&self.project.overlay) && *base == self.base_turn);
         let page_changed = self.made.as_ref().is_none_or(|made| made.page != self.tour.page || made.view != self.view);
         if !same || page_changed {
             let read = |path: &str| self.text(path).map(|text| Cow::Owned(text.to_string()));
@@ -838,7 +858,9 @@ impl Core {
         if self.all_files {
             paths.extend(self.paths().into_iter().filter(|path| tf2_hud::project::paths::is_text(path)));
         } else {
-            paths.extend(self.project.overlay.iter().filter(|(_, file)| file.is_some()).map(|(path, _)| Rc::clone(path)));
+            paths.extend(
+                self.project.overlay.iter().filter(|(_, file)| file.is_some()).map(|(path, _)| Rc::clone(path)),
+            );
         }
         let paths: Vec<Rc<str>> = paths.into_iter().collect();
         let found = validate::validate(

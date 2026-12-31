@@ -55,6 +55,9 @@ pub fn view(entry: &LoadoutEntry, item: &CatalogItem, bench: &Bench, shared: &Sh
             div class="grid gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]" {
                 div class="flex flex-col gap-2 md:sticky md:top-0 md:self-start" {
                     (player::item("customize", item, entry, bench, shared, "h-64 md:h-72"))
+                    @if entry.effect.is_some() && shared.stages.awaits_effect("customize") {
+                        p role="status" class="text-[11px] text-app-text-dim pointer-coarse:text-xs" { (t.s("effect-loading", "Loading the game’s particle effect…")) }
+                    }
                 }
                 div class="flex min-w-0 flex-col gap-4" {
                     @if item.paintable { (paint(entry, bench, shared)) }

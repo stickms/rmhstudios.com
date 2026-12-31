@@ -259,6 +259,7 @@ impl Previewer {
             "media" => self.shared.wide = yes,
             "draws" => self.shared.draws = Some(yes),
             "stage" => self.shared.stages.heard(data),
+            "effect" => self.shared.stages.heard_effect(data),
             "copied" if yes => self.shared.say(cx, Tone::Success, t().s("link-copied", "Link copied.")),
             "fetched" => {
                 if let Some((url, came)) = kit::json::read::<(String, bool)>(data)

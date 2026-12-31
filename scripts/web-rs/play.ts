@@ -36,8 +36,6 @@ interface PageFile {
   ink: string;
   /** The faces the first screen is set in, by file name: asked for with the page. One of `public/` by its address. */
   fonts?: string[];
-  /** The folder of `public/` its sounds or pictures are in, which a CDN may serve (`lib/storage/asset.ts`). */
-  assets?: string;
   /** For an app that is not under `features/` yet: what its `feature.ts` would say. */
   app?: { path: string; namespaces: string[]; /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string };
   /** Only members are drawn it; anybody else gets React's, which sends them to sign in. */
@@ -69,12 +67,16 @@ function pageHead({ path, noindex, description, head, crumbs }: NonNullable<Page
   };
 }
 
-/** What goes before a path of `public/<dir>/`: nothing without a CDN, as `asset()` has it. */
-function cdn(dir: string): string {
+/**
+ * Where this build's heavy files are served from, as React's `asset()` has it (`lib/storage/asset.ts`): the CDN's origin
+ * and each folder's hash, from the constants the Vite build defines. None without a CDN, where a path stays itself.
+ * A game reads it with `Start::asset` (web-rs/games/kit/src/asset.rs).
+ */
+export function assetSource(): { base: string; versions: Record<string, string> } | null {
+  if (!process.env.VITE_CDN_BASE_URL) return null;
   const define = sharedDefine();
   const base = (JSON.parse(define.__CDN_BASE__!) as string).replace(/\/+$/, '');
-  const version = (JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string>)[dir];
-  return base && version ? `${base}/static/${version}` : base;
+  return base ? { base, versions: JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string> } : null;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -145,15 +147,6 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
-/** What goes before `/<folder>/…`, as `asset()` of lib/storage/asset.ts puts it in the React build. */
-async function assetBase(folder: string): Promise<string> {
-  const base = (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, '');
-  if (!base) return '';
-  const { sharedDefine } = await import(pathToFileURL(join(ROOT, 'vite.shared.ts')).href);
-  const version = (JSON.parse(sharedDefine().__STATIC_ASSET_VERSIONS__) as Record<string, string>)[folder];
-  return version ? `${base}/static/${version}` : base;
-}
-
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const feature = own.app
@@ -168,24 +161,21 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
-  const assets = own.assets
-    ? `<meta name="asset-base" content="${(await assetBase(own.assets)).replaceAll('"', '&quot;')}">`
-    : '';
   const listed = feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, listed]) + assets,
+    head: renderHead([root, listed]),
     members: own.members ?? false,
     pages: (own.pages ?? []).filter((page) => !page.waits || process.env.WEB_RS_WAITING === '1').map((page) => ({
       path: page.path,
-      head: renderHead([root, pageHead(page) ?? listed]) + assets,
+      head: renderHead([root, pageHead(page) ?? listed]),
       title: matchCatalogRoute(page.path),
     })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
-    assets: own.assets ? cdn(own.assets) : '',
+    assets: assetSource(),
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {

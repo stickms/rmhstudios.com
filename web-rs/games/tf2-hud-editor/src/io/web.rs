@@ -60,7 +60,8 @@ async fn hud(wanted: Wanted, say: Say) -> Option<Overlay> {
                 let file = if entry.deleted {
                     None
                 } else {
-                    let Some(bytes) = fetch(&tf2_ui::asking(&from, &[("path", &entry.path), ("v", &version)])).await else {
+                    let Some(bytes) = fetch(&tf2_ui::asking(&from, &[("path", &entry.path), ("v", &version)])).await
+                    else {
                         // One that lacks is all of it: no more is asked for.
                         next.set(files.len());
                         return;
@@ -73,13 +74,17 @@ async fn hud(wanted: Wanted, say: Say) -> Option<Overlay> {
             }
         }
     };
-    let lines: js_sys::Array = (0..LINES.min(total)).map(|_| wasm_bindgen_futures::future_to_promise({
-        let line = line();
-        async move {
-            line.await;
-            Ok(wasm_bindgen::JsValue::UNDEFINED)
-        }
-    })).collect();
+    let lines: js_sys::Array = (0..LINES.min(total))
+        .map(|_| {
+            wasm_bindgen_futures::future_to_promise({
+                let line = line();
+                async move {
+                    line.await;
+                    Ok(wasm_bindgen::JsValue::UNDEFINED)
+                }
+            })
+        })
+        .collect();
     wasm_bindgen_futures::JsFuture::from(js_sys::Promise::all(&lines)).await.ok()?;
     let mut overlay = Overlay::default();
     for (entry, file) in files.iter().zip(came.take()) {
@@ -94,22 +99,24 @@ async fn many(batch: u32, files: Vec<(String, String, String)>, say: Say) {
     let files = Rc::new(files);
     let next = Rc::new(std::cell::Cell::new(0));
     let done = Rc::new(std::cell::Cell::new(0));
-    let lines: js_sys::Array = (0..MANY.min(total)).map(|_| {
-        let (files, next, done, say) = (files.clone(), next.clone(), done.clone(), say.clone());
-        wasm_bindgen_futures::future_to_promise(async move {
-            while let Some((path, bundled, live)) = files.get(next.replace(next.get() + 1)) {
-                if let Some(bytes) = fetch(if IS_LIVE.get() { live } else { bundled }).await {
-                    put(path, bytes);
+    let lines: js_sys::Array = (0..MANY.min(total))
+        .map(|_| {
+            let (files, next, done, say) = (files.clone(), next.clone(), done.clone(), say.clone());
+            wasm_bindgen_futures::future_to_promise(async move {
+                while let Some((path, bundled, live)) = files.get(next.replace(next.get() + 1)) {
+                    if let Some(bytes) = fetch(if IS_LIVE.get() { live } else { bundled }).await {
+                        put(path, bytes);
+                    }
+                    done.set(done.get() + 1);
+                    // The page is drawn anew for each.
+                    if done.get() % MANY == 0 {
+                        tell(&say, "export:progress", &(done.get(), total));
+                    }
                 }
-                done.set(done.get() + 1);
-                // The page is drawn anew for each.
-                if done.get() % MANY == 0 {
-                    tell(&say, "export:progress", &(done.get(), total));
-                }
-            }
-            Ok(wasm_bindgen::JsValue::UNDEFINED)
+                Ok(wasm_bindgen::JsValue::UNDEFINED)
+            })
         })
-    }).collect();
+        .collect();
     let _ = wasm_bindgen_futures::JsFuture::from(js_sys::Promise::all(&lines)).await;
     tell(&say, "many", &batch);
 }

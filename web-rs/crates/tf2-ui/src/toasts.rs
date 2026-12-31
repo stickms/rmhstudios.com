@@ -35,7 +35,7 @@ pub struct Toasts {
 
 impl Toasts {
     /// Shows a note. `gone` makes the message that ends it.
-    pub fn say<M>(&mut self, cx: &mut Cx<M>, tone: Tone, text: impl Into<String>, gone: impl Fn(u32) -> M) {
+    pub fn say<M: 'static>(&mut self, cx: &mut Cx<M>, tone: Tone, text: impl Into<String>, gone: impl Fn(u32) -> M) {
         self.last += 1;
         self.all.push((self.last, tone, text.into()));
         if self.all.len() > MOST {

@@ -2,10 +2,10 @@
 //!
 //! - [`NavBlocks`]: what a door or a switched brush blocks now, by team (CTFNavMesh::ComputeBlockedAreas).
 //! - [`Pathfinder`]: A* over areas. The cost is distance, with more for jumps, drops, crouching, swimming and places
-//!   where teammates died lately. The enemy's spawn rooms are closed. Where the goal cannot be reached, the way leads to
-//!   the nearest place that can: a bot waits at a closed gate.
-//! - [`PathFollower`]: steers through the portals between areas, jumps and crouches where it must, sees that it is stuck
-//!   and looks for another way.
+//!   where teammates died lately. The enemy's spawn rooms are closed. Where the goal cannot be reached, the way leads
+//!   to the nearest place that can: a bot waits at a closed gate.
+//! - [`PathFollower`]: steers through the portals between areas, jumps and crouches where it must, sees that it is
+//!   stuck and looks for another way.
 //!
 //! The buffers are kept, so that following takes no memory.
 
@@ -605,7 +605,13 @@ impl PathFollower {
 
         self.advance(here, pos);
         if here.is_some() && on_ground && self.index < self.path.areas.len() {
-            let near = self.path.areas.iter().enumerate().skip(self.index.saturating_sub(2)).take_while(|(k, _)| *k < self.index + 5);
+            let near = self
+                .path
+                .areas
+                .iter()
+                .enumerate()
+                .skip(self.index.saturating_sub(2))
+                .take_while(|(k, _)| *k < self.index + 5);
             let near = near.map(|(_, a)| *a).any(|a| Some(a) == here);
             if near {
                 self.off_path_since = -1.0;

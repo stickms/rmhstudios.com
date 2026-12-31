@@ -92,9 +92,18 @@ function buildBsp(world: Brush[], models: Brush[][], entities: string, seed: num
     const size = [0, 1, 2].map((k) => maxs[k]! - mins[k]!);
     const axis = size.indexOf(Math.max(...size));
     if (inside.length <= 2 || size[axis]! <= 300) {
-      const full = inside.some((b) => !b.slope && b.contents === SOLID && [0, 1, 2].every((k) => b.mins[k]! <= mins[k]! && b.maxs[k]! >= maxs[k]!));
+      const full = inside.some(
+        (b) =>
+          !b.slope && b.contents === SOLID && [0, 1, 2].every((k) => b.mins[k]! <= mins[k]! && b.maxs[k]! >= maxs[k]!),
+      );
       if (!full) centers.push([0, 1, 2].map((k) => (mins[k]! + maxs[k]!) / 2) as unknown as V);
-      return addLeaf(inside.map((b) => b.id), full ? SOLID : 0, full ? -1 : clusters++, mins, maxs);
+      return addLeaf(
+        inside.map((b) => b.id),
+        full ? SOLID : 0,
+        full ? -1 : clusters++,
+        mins,
+        maxs,
+      );
     }
     const at = Math.round((mins[axis]! + maxs[axis]!) / 2);
     const n = nodes.length;
@@ -177,7 +186,9 @@ function buildBsp(world: Brush[], models: Brush[][], entities: string, seed: num
   return Uint8Array.from([...new Bytes().i32(0x50534256, 20).a, ...table.a, ...new Bytes().i32(seed).a, ...body]);
 }
 
-export type Mode = "ctf" | "cp" | "koth" | "pl" | "none";
+/** "live" has only what `source-sim` has in Rust: no doors and no gate. */
+export type Mode = "ctf" | "cp" | "koth" | "pl" | "live";
+const NOT_LIVE = ["func_door", "func_brush", "trigger_multiple"];
 
 export function makeMap(mode: Mode, seed: number): Uint8Array {
   const r = rng(seed * 7919 + 5);
@@ -186,16 +197,26 @@ export function makeMap(mode: Mode, seed: number): Uint8Array {
   const world: Brush[] = [];
   const models: Brush[][] = [];
   const entities: [string, string][][] = [];
-  const box = (mins: V, maxs: V, contents = SOLID, slope?: readonly [number, number]) => ({ mins, maxs, contents, slope });
-  const put = (mins: V, maxs: V, contents = SOLID, slope?: readonly [number, number]) => void world.push(box(mins, maxs, contents, slope));
+  const box = (mins: V, maxs: V, contents = SOLID, slope?: readonly [number, number]) => ({
+    mins,
+    maxs,
+    contents,
+    slope,
+  });
+  const put = (mins: V, maxs: V, contents = SOLID, slope?: readonly [number, number]) =>
+    void world.push(box(mins, maxs, contents, slope));
   /** The same on both sides. */
   const both = (mins: V, maxs: V, contents = SOLID, slope?: readonly [number, number]) => {
     put(mins, maxs, contents, slope);
     put([-maxs[0], mins[1], mins[2]], [-mins[0], maxs[1], maxs[2]], contents, slope && [slope[1], slope[0]]);
   };
   const entity = (classname: string, keys: Record<string, string | number> = {}, own?: Brush[]) => {
+    if (mode === "live" && NOT_LIVE.includes(classname)) return;
     if (own) keys = { ...keys, model: `*${models.push(own)}` };
-    entities.push([["classname", classname], ...Object.entries(keys).map(([k, v]) => [k, String(v)] as [string, string])]);
+    entities.push([
+      ["classname", classname],
+      ...Object.entries(keys).map(([k, v]) => [k, String(v)] as [string, string]),
+    ]);
   };
   entity("worldspawn", { mapname: `${mode}_test${seed}` });
 
@@ -211,7 +232,10 @@ export function makeMap(mode: Mode, seed: number): Uint8Array {
   put([-X, pit.y1, -64], [X, Y, 0]);
   put([-pool.x - 32, pool.y0 - 32, -192], [pool.x + 32, pool.y1 + 32, -128]);
   put([-pit.x - 32, pit.y0 - 32, -448], [pit.x + 32, pit.y1 + 32, -384]);
-  for (const [p, bottom] of [[pool, -128], [pit, -384]] as const) {
+  for (const [p, bottom] of [
+    [pool, -128],
+    [pit, -384],
+  ] as const) {
     both([p.x, p.y0 - 32, bottom], [p.x + 32, p.y1 + 32, -64]);
     put([-p.x, p.y0 - 32, bottom], [p.x, p.y0, -64]);
     put([-p.x, p.y1, bottom], [p.x, p.y1 + 32, -64]);
@@ -237,15 +261,34 @@ export function makeMap(mode: Mode, seed: number): Uint8Array {
     const side = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
       box([Math.min(s * x0, s * x1), y0, z0], [Math.max(s * x0, s * x1), y1, z1]);
     entity("filter_activator_tfteam", { targetname: `team${team}`, TeamNum: team });
-    entity("func_door", { targetname: `door${team}`, movedir: "-90 0 0", speed: 200, wait: 2, lip: 4, spawnflags: 0 }, [side(W + 8, W + 24, -448, -320, 0, 112)]);
-    entity("trigger_multiple", { filtername: `team${team}`, spawnflags: 1, wait: 0.5, OnStartTouchAll: `door${team},Open,,0,-1`, OnEndTouchAll: `door${team},Close,,0,-1` }, [side(W - 96, W + 128, -448, -320, 0, 112)]);
+    entity("func_door", { targetname: `door${team}`, movedir: "-90 0 0", speed: 200, wait: 2, lip: 4, spawnflags: 0 }, [
+      side(W + 8, W + 24, -448, -320, 0, 112),
+    ]);
+    entity(
+      "trigger_multiple",
+      {
+        filtername: `team${team}`,
+        spawnflags: 1,
+        wait: 0.5,
+        OnStartTouchAll: `door${team},Open,,0,-1`,
+        OnEndTouchAll: `door${team},Close,,0,-1`,
+      },
+      [side(W - 96, W + 128, -448, -320, 0, 112)],
+    );
     entity("func_respawnroom", { TeamNum: team }, [side(W + 32, X, -Y + 160, Y, 0, 400)]);
     entity("func_regenerate", { TeamNum: team }, [side(X - 48, X, 640, 736, 0, 96)]);
     for (let i = 0; i < 6; i++)
-      entity("info_player_teamspawn", { origin: `${s * (1220 + (i % 2) * 130)} ${-200 + i * 110} 8`, TeamNum: team, angles: `0 ${team === 2 ? 0 : 180} 0`, controlpoint: "" });
+      entity("info_player_teamspawn", {
+        origin: `${s * (1220 + (i % 2) * 130)} ${-200 + i * 110} 8`,
+        TeamNum: team,
+        angles: `0 ${team === 2 ? 0 : 180} 0`,
+        controlpoint: "",
+      });
   }
   // A gate that the map takes away or puts there.
-  entity("func_brush", { targetname: "gate", Solidity: 0, StartDisabled: seed % 2 }, [box([-16, -160, 0], [16, 32, 160])]);
+  entity("func_brush", { targetname: "gate", Solidity: 0, StartDisabled: seed % 2 }, [
+    box([-16, -160, 0], [16, 32, 160]),
+  ]);
 
   // Stairs to a platform on each side, a catwalk between them, and a ramp down.
   const top = 96;
@@ -267,24 +310,63 @@ export function makeMap(mode: Mode, seed: number): Uint8Array {
     both([x, y, z], [x + w, y + d, z + h], r() < 0.1 ? CLIP : SOLID);
   }
 
-  for (const [kind, x, y] of [["healthkit_medium", 700, 600], ["ammopack_full", 500, -400], ["healthkit_small", 0, -350], ["ammopack_small", 850, -100]] as const)
+  for (const [kind, x, y] of [
+    ["healthkit_medium", 700, 600],
+    ["ammopack_full", 500, -400],
+    ["healthkit_small", 0, -350],
+    ["ammopack_small", 850, -100],
+  ] as const)
     for (const s of x ? [-1, 1] : [1]) entity(`item_${kind}`, { origin: `${s * x} ${y} ${x === 850 ? top + 8 : 24}` });
 
   const point = (name: string, index: number, owner: number, x: number, more: Record<string, string | number> = {}) => {
-    entity("team_control_point", { targetname: name, point_index: index, point_default_owner: owner, point_printname: name, point_group: 0, origin: `${x} 0 8`, ...more });
-    entity("trigger_capture_area", { targetname: `${name}_area`, area_cap_point: name, area_time_to_cap: mode === "koth" ? 8 : 4, team_cancap_2: 1, team_cancap_3: 1, team_numcap_2: 1, team_numcap_3: 1, team_startcap_2: 1, team_startcap_3: 1 }, [box([x - 128, -128, 0], [x + 128, 128, 120])]);
+    entity("team_control_point", {
+      targetname: name,
+      point_index: index,
+      point_default_owner: owner,
+      point_printname: name,
+      point_group: 0,
+      origin: `${x} 0 8`,
+      ...more,
+    });
+    entity(
+      "trigger_capture_area",
+      {
+        targetname: `${name}_area`,
+        area_cap_point: name,
+        area_time_to_cap: mode === "koth" ? 8 : 4,
+        team_cancap_2: 1,
+        team_cancap_3: 1,
+        team_numcap_2: 1,
+        team_numcap_3: 1,
+        team_startcap_2: 1,
+        team_startcap_3: 1,
+      },
+      [box([x - 128, -128, 0], [x + 128, 128, 120])],
+    );
   };
   if (mode === "ctf")
     for (const team of [2, 3]) {
       const s = team === 2 ? -1 : 1;
-      entity("item_teamflag", { TeamNum: team, targetname: `flag${team}`, GameType: 0, ReturnTime: 60, origin: `${s * 860} ${-60} ${top + 8}` });
+      entity("item_teamflag", {
+        TeamNum: team,
+        targetname: `flag${team}`,
+        GameType: 0,
+        ReturnTime: 60,
+        origin: `${s * 860} ${-60} ${top + 8}`,
+      });
       entity("func_capturezone", { TeamNum: team }, [box([s * 860 - 64, 60, top], [s * 860 + 64, 150, top + 100])]);
     }
   if (mode === "cp") {
     point("red", 0, 2, -420, { team_previouspoint_3_0: "mid" });
     point("mid", 1, 0, 0);
     point("blu", 2, 3, 420, { team_previouspoint_2_0: "mid" });
-    entity("team_control_point_master", { targetname: "master", team_base_icon_2: "a", team_base_icon_3: "a", caplayout: "0 1 2", score_style: 0 });
+    entity("team_control_point_master", {
+      targetname: "master",
+      team_base_icon_2: "a",
+      team_base_icon_3: "a",
+      caplayout: "0 1 2",
+      score_style: 0,
+    });
   }
   if (mode === "koth") {
     entity("tf_logic_koth", { timer_length: 90, unlock_point: 6 });
@@ -292,15 +374,91 @@ export function makeMap(mode: Mode, seed: number): Uint8Array {
     entity("team_control_point_master", { targetname: "master", caplayout: "0" });
   }
   if (mode === "pl") {
-    const stops = [[-560, -430], [-300, -430], [0, -430], [300, -430], [560, -430], [700, -520]] as const;
-    stops.forEach(([x, y], i) => entity("path_track", { targetname: `track${i}`, ...(i + 1 < stops.length ? { target: `track${i + 1}` } : {}), origin: `${x} ${y} 24` }));
-    for (const [name, i, x] of [["first", 0, 0], ["last", 1, 700]] as const)
-      entity("team_control_point", { targetname: name, point_index: i, point_default_owner: 2, point_printname: name, origin: `${x} -430 8`, ...(i ? { team_previouspoint_3_0: "first" } : {}) });
-    entity("team_control_point_master", { targetname: "master", caplayout: "0 1", cpm_restrict_team_cap_win: 0, custom_position_x: -1, custom_position_y: -1 });
-    entity("func_tracktrain", { targetname: "cart", target: "track0", speed: 80, startspeed: 80, wheels: 50, height: 24, spawnflags: 2, origin: "-560 -430 24" }, [box([-40, -24, 0], [40, 24, 40])]);
-    entity("trigger_capture_area", { targetname: "cart_area", parentname: "cart", area_cap_point: "", area_time_to_cap: 1, team_cancap_2: 0, team_cancap_3: 1, team_numcap_3: 1, team_startcap_3: 1, origin: "-560 -430 24" }, [box([-128, -128, -24], [128, 128, 100])]);
-    entity("team_train_watcher", { targetname: "watcher", TeamNum: 3, train: "cart", start_node: "track0", goal_node: "track5", linked_pathtrack_1: "track2", linked_cp_1: "first", linked_pathtrack_2: "track5", linked_cp_2: "last", train_can_recede: 1, speed_forward_modifier: 1 });
-    entity("team_round_timer", { targetname: "timer", timer_length: 300, max_length: 600, start_paused: 0, show_in_hud: 1, setup_length: 0, auto_countdown: 1 });
+    const stops = [
+      [-560, -430],
+      [-300, -430],
+      [0, -430],
+      [300, -430],
+      [560, -430],
+      [700, -520],
+    ] as const;
+    stops.forEach(([x, y], i) =>
+      entity("path_track", {
+        targetname: `track${i}`,
+        ...(i + 1 < stops.length ? { target: `track${i + 1}` } : {}),
+        origin: `${x} ${y} 24`,
+      }),
+    );
+    for (const [name, i, x] of [
+      ["first", 0, 0],
+      ["last", 1, 700],
+    ] as const)
+      entity("team_control_point", {
+        targetname: name,
+        point_index: i,
+        point_default_owner: 2,
+        point_printname: name,
+        origin: `${x} -430 8`,
+        ...(i ? { team_previouspoint_3_0: "first" } : {}),
+      });
+    entity("team_control_point_master", {
+      targetname: "master",
+      caplayout: "0 1",
+      cpm_restrict_team_cap_win: 0,
+      custom_position_x: -1,
+      custom_position_y: -1,
+    });
+    entity(
+      "func_tracktrain",
+      {
+        targetname: "cart",
+        target: "track0",
+        speed: 80,
+        startspeed: 80,
+        wheels: 50,
+        height: 24,
+        spawnflags: 2,
+        origin: "-560 -430 24",
+      },
+      [box([-40, -24, 0], [40, 24, 40])],
+    );
+    entity(
+      "trigger_capture_area",
+      {
+        targetname: "cart_area",
+        parentname: "cart",
+        area_cap_point: "",
+        area_time_to_cap: 1,
+        team_cancap_2: 0,
+        team_cancap_3: 1,
+        team_numcap_3: 1,
+        team_startcap_3: 1,
+        origin: "-560 -430 24",
+      },
+      [box([-128, -128, -24], [128, 128, 100])],
+    );
+    entity("team_train_watcher", {
+      targetname: "watcher",
+      TeamNum: 3,
+      train: "cart",
+      start_node: "track0",
+      goal_node: "track5",
+      linked_pathtrack_1: "track2",
+      linked_cp_1: "first",
+      linked_pathtrack_2: "track5",
+      linked_cp_2: "last",
+      train_can_recede: 1,
+      speed_forward_modifier: 1,
+    });
+    entity("team_round_timer", {
+      targetname: "timer",
+      timer_length: 300,
+      max_length: 600,
+      start_paused: 0,
+      show_in_hud: 1,
+      setup_length: 0,
+      auto_countdown: 1,
+    });
   }
   const lump = entities.map((e) => `{\n${e.map(([k, v]) => `"${k}" "${v}"`).join("\n")}\n}`).join("\n");
   return buildBsp(world, models, lump, seed);

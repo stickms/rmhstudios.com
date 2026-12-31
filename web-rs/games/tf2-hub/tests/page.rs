@@ -110,7 +110,11 @@ fn loadouts_show_their_items() {
     answer(&mut stage, 200, json!({ "items": [loadout("l1")], "nextCursor": null }));
     assert!(!stage.html.contains("Revolver"), "the catalog is not there yet");
     answer(&mut stage, 200, catalog());
-    assert!(stage.html.contains("title=\"Revolver\"") && stage.html.contains("#32cd32") && stage.html.contains("Halloween only"));
+    assert!(
+        stage.html.contains("title=\"Revolver\"")
+            && stage.html.contains("#32cd32")
+            && stage.html.contains("Halloween only")
+    );
     stage.press(&Msg::Menu("class".into()));
     stage.press(&Msg::Class("medic".into()));
     assert!(!stage.html.contains("role=\"listbox\""));
@@ -123,9 +127,13 @@ fn loadouts_show_their_items() {
 fn a_visitor_has_drafts_and_no_huds() {
     let mut stage = visitor("/tf2/hud-editor/mine");
     assert!(stage.asked.is_empty() && stage.html.contains("callbackURL=%2Ftf2%2Fhud-editor%2Fmine"));
-    device(&mut stage, "drafts", json!([
-        { "id": "d1", "name": "Glass HUD", "updated": 1.8e12, "files": 3 }, { "id": "d2", "name": "Other", "updated": 1.7e12, "files": 1 }
-    ]));
+    device(
+        &mut stage,
+        "drafts",
+        json!([
+            { "id": "d1", "name": "Glass HUD", "updated": 1.8e12, "files": 3 }, { "id": "d2", "name": "Other", "updated": 1.7e12, "files": 1 }
+        ]),
+    );
     stage.press(&Msg::Unsigned);
     assert!(!stage.html.contains("aria-modal"));
     stage.send(Msg::Typed("GLASS".into()));

@@ -46,7 +46,8 @@ fn inside(item: &CatalogItem, paint: Option<&CatalogPaint>) -> Html {
     }
 }
 
-const TILE: &str = "relative block aspect-[5/4] w-full overflow-hidden rounded-app-sm border-2 border-app-border bg-app-bg p-1 ";
+const TILE: &str =
+    "relative block aspect-[5/4] w-full overflow-hidden rounded-app-sm border-2 border-app-border bg-app-bg p-1 ";
 
 /// Its edge has the colour of the item's quality, its ground that of its tier. One that cannot be worn with another is
 /// yellow; one with a tier is cut in two, so that neither is lost.

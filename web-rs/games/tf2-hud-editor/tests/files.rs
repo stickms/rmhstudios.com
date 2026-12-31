@@ -171,8 +171,19 @@ fn picked_files_go_where_the_author_says() {
     assert_eq!(core.bytes("resource/my_font.ttf").as_deref(), Some(&b"font"[..]));
     assert_eq!(core.text("scripts/notes.txt").as_deref(), Some("\"a\" \"b\""));
     assert_eq!(core.project.overlay.len(), 2);
-    assert!(stage.html.contains("Invalid path: ..") && stage.html.contains("big.vmt is larger than 0 MB"));
+    assert!(stage.html.contains("Invalid path: ..") && stage.html.contains("big.vmt is larger than 64 KB"));
     assert!(stage.html.contains("2 file(s) added") && !stage.html.contains("aria-modal"));
+}
+
+#[test]
+fn a_file_that_is_there_is_replaced_only_by_one_that_was_picked() {
+    let mut stage = stage();
+    pick(&mut stage, "files", &[("hudplayerhealth.res", b"\"a\" { }")]);
+    stage.press(&Msg::Files(File::Upload(assets::Up::Add)));
+    assert_eq!(stage.game.core.text(common::HEALTH).as_deref(), Some("\"a\" { }"));
+    stage.send(Msg::Files(File::Copied("resource/clientscheme.res".into(), common::HEALTH.into())));
+    assert_eq!(stage.game.core.text(common::HEALTH).as_deref(), Some("\"a\" { }"));
+    assert!(stage.html.contains("There is already a file at resource/ui/hudplayerhealth.res."));
 }
 
 #[test]

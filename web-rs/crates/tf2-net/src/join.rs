@@ -15,7 +15,9 @@ use crate::direct::{self, Act, Direct, Event};
 use crate::host::{ConnId, Net};
 use crate::link::{Channel, Stats};
 use crate::member::{self, End, Member};
-use crate::signal::{self, Admitted, Hosted, IceServer, Join, Promoted, RelayReady, RoomEnd, SignalIn, event, servers_to_use};
+use crate::signal::{
+    self, Admitted, Hosted, IceServer, Join, Promoted, RelayReady, RoomEnd, SignalIn, event, servers_to_use,
+};
 use crate::wire;
 use crate::words::{Goodbye, MIGRATE_GRACE_MS, Path, SEAT_GRACE_MS, words};
 
@@ -66,7 +68,11 @@ pub enum Out {
     /// The match moves to this account's browser. The next `Joined` starts from nothing, on our seat.
     Migrating(String),
     /// The match is ours, from this checkpoint. With none it cannot go on. Nothing more is said here.
-    Promoted { hosted: Hosted, previous_host: String, checkpoint: Option<Vec<u8>> },
+    Promoted {
+        hosted: Hosted,
+        previous_host: String,
+        checkpoint: Option<Vec<u8>>,
+    },
     Ended(Ended),
 }
 
@@ -379,7 +385,7 @@ impl Joining {
         if conn != self.conn {
             return;
         }
-        if !self.direct.as_ref().is_some_and(Direct::is_ready) {
+        if !event.is_of_channel() || !self.direct.as_ref().is_some_and(Direct::is_ready) {
             self.with_direct(now, out, |direct, said| direct.event(event, now, said));
             return;
         }

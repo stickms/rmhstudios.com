@@ -1,5 +1,5 @@
-//! `bots/brain/manager.ts`: what the bots of a world share (what TheTFBots and the nav mesh's state of a match do in the
-//! SDK). The first bot that thinks in a tick brings it up to date.
+//! `bots/brain/manager.ts`: what the bots of a world share (what TheTFBots and the nav mesh's state of a match do in
+//! the SDK). The first bot that thinks in a tick brings it up to date.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -7,9 +7,9 @@ use std::sync::Arc;
 use source_formats::bsp::BspFile;
 use source_formats::math::{Vec3, js, vec3};
 use source_sim::constants::*;
+use source_sim::game::entity::Handle;
 
 use super::difficulty::BotSkill;
-use super::objective::Doing;
 use super::view::{Body, BotWorld, CaptureArea, GameType, Objectives, Pickup};
 use crate::nav::generate::{NavGenOptions, NavGenerator};
 use crate::nav::*;
@@ -60,10 +60,10 @@ const OFFENSE: [Wanted; 9] = [
 ];
 
 /// Which place for health or ammunition it is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum SupplyId {
     /// A pickup or a dispenser.
-    Entity(i32),
+    Entity(Handle),
     /// A cabinet, by its point of interest.
     Cabinet(usize),
 }
@@ -108,7 +108,7 @@ pub struct BotManager {
     /// Ticks in which the mesh was made.
     pub nav_gen_ticks: u32,
     /// The nav area of each player in this tick.
-    pub(super) player_area: [Option<usize>; MAX_PLAYERS + 1],
+    player_area: [Option<usize>; MAX_PLAYERS + 1],
 }
 
 impl BotManager {
@@ -144,11 +144,13 @@ impl BotManager {
         Self::empty()
     }
 
+    /// Gives a mesh to who is without one. Paths are kept by the numbers of its areas, so it stays the one there is.
     pub fn set_mesh(&mut self, mesh: Arc<NavMesh>) {
+        if self.host.is_some() {
+            return;
+        }
         self.generator = None;
         self.host = Some(FollowerHost::new(Pathfinder::new(mesh, true)));
-        self.in_captures.clear();
-        self.spots.clear();
     }
     /// To be kept for the next match on the map.
     pub fn mesh(&self) -> Option<Arc<NavMesh>> {
@@ -156,6 +158,11 @@ impl BotManager {
     }
     pub(super) fn host(&mut self) -> Option<&mut FollowerHost> {
         self.host.as_mut()
+    }
+
+    /// Where a player is in this tick, if it lives and is on the mesh.
+    pub(super) fn area_of(&self, player: i32) -> Option<usize> {
+        *usize::try_from(player).ok().and_then(|at| self.player_area.get(at))?
     }
 
     /// Once a tick.
@@ -202,6 +209,13 @@ impl BotManager {
         if now - self.supplies_at > 2.0 {
             self.supplies_at = now;
             self.supplies = self.find_supplies(world);
+        } else {
+            // An ammo pack may still fall.
+            for supply in &mut self.supplies {
+                if let SupplyId::Entity(id) = supply.id {
+                    supply.pos = world.place_of(id).unwrap_or(supply.pos);
+                }
+            }
         }
     }
 
@@ -273,8 +287,7 @@ impl BotManager {
                 counts[class as usize] += 1;
             }
         }
-        let roster: &[Wanted] =
-            if self.is_defending(&world.objectives(), bot.team) { &DEFENSE } else { &OFFENSE };
+        let roster: &[Wanted] = if self.is_defending(&world.objectives(), bot.team) { &DEFENSE } else { &OFFENSE };
         // Those the team lacks, of which it has the fewest, or else all that it may have more of.
         let mut needed: Vec<i32> = Vec::new();
         let mut fewest = usize::MAX;
@@ -330,6 +343,15 @@ impl BotManager {
         all
     }
 
+    /// The same for one that was asked for before, or is still there.
+    pub(super) fn capture_areas_of(&mut self, world: &dyn BotWorld, id: i32) -> Arc<[usize]> {
+        if let Some(had) = self.in_captures.get(&id) {
+            return had.clone();
+        }
+        let area = world.objectives().areas.into_iter().find(|area| area.id == id);
+        area.map_or_else(Arc::default, |area| self.capture_areas(world, &area))
+    }
+
     /// The middle of a team's spawn points: its side of the map.
     pub(super) fn spawn_center(&self, team: i32) -> Vec3 {
         let Some(mesh) = self.mesh() else { return Vec3::ZERO };
@@ -371,7 +393,7 @@ impl BotManager {
             let c = mesh.center(a);
             let by = c - target;
             let d = by.length();
-            if d < near || d > far || !mesh.is_potentially_visible(a, seen) {
+            if !(near..=far).contains(&d) || !mesh.is_potentially_visible(a, seen) {
                 continue;
             }
             let to = |p: Vec3| js::hypot(&[c.x - p.x, c.y - p.y]);
@@ -388,9 +410,4 @@ impl BotManager {
         self.spots.insert(key, best.clone());
         best
     }
-}
-
-/// Whether there is something to be near to, for a spot to be looked for.
-pub(super) fn has_place(doing: Doing) -> bool {
-    !matches!(doing, Doing::Nothing | Doing::Roam)
 }

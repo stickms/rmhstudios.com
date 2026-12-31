@@ -27,9 +27,9 @@ pub struct Game {
     /// What the recents keep of it.
     title: Value,
     namespaces: Vec<String>,
-    /// What goes before a path of its files in `public/`: a CDN's address, or nothing.
+    /// Where the heavy files of `public/` are served from, when that is a CDN (`assetSource` in `play.ts`).
     #[serde(default)]
-    assets: String,
+    assets: Value,
     ground: String,
     ink: String,
     preload: Vec<String>,
@@ -247,7 +247,7 @@ mod tests {
         let game = json!([
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
-              "css": ".a{}", "cover": "<i></i>" },
+              "css": ".a{}", "cover": "<i></i>", "assets": { "base": "https://cdn.test", "versions": {} } },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
               "preload": [], "css": "", "cover": "" }
         ]);
@@ -276,6 +276,7 @@ mod tests {
             r#"href="/assets/rs/g.wasm""#,
             r#"<script type="module" src="/assets/rs/g.js"></script>"#,
             r#""user":null"#,
+            r#""assets":{"base":"https://cdn.test","versions":{}}"#,
             "@view-transition",
             "A &lt;/game&gt; crashed",
         ] {

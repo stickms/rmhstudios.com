@@ -89,6 +89,9 @@ impl Made {
 pub type SetAt<'a> = &'a dyn Fn(&str, &[String]) -> Option<Props>;
 
 pub fn build(common: &Common, files: &[&str], fill: &Fill, set_at: Option<SetAt>) -> Scene {
+    // What is set lives as long as this, and the HUD's files longer: for a `Context` both have to be the same.
+    let read = |path: &str| (common.read)(path);
+    let common = &common.over(&read);
     let gate = |file: &str, name: &str| fill.gate.get(&at(file, name)).copied();
     let progress = |file: &str, name: &str| fill.progress.get(&at(file, name)).copied();
     let embeds = |file: &str, name: &str| fill.embeds.get(&at(file, name)).cloned().unwrap_or_default();
@@ -244,7 +247,8 @@ fn tick(common: &Common, box_: Rect) -> Op {
 
 /// Ticks a check button that is drawn from its file.
 pub fn tick_in(common: &Common, panel: &mut Panel) {
-    let outline = panel.ops.iter().find_map(|op| if let Op::Outline(OutlineOp { rect, .. }) = op { Some(*rect) } else { None });
+    let outline =
+        panel.ops.iter().find_map(|op| if let Op::Outline(OutlineOp { rect, .. }) = op { Some(*rect) } else { None });
     if let Some(outline) = outline {
         panel.ops.push(tick(common, outline));
     }
@@ -255,8 +259,7 @@ pub fn tick_box(common: &Common, place: Rect, on: bool) -> Vec<Op> {
     let size = round(place.h.min(place.w).min(11.0 * common.scale()));
     let edge = rect(place.x + round(size * 0.25), round(place.y + (place.h - size) / 2.0), size, size);
     let inside = rect(edge.x + 1.0, edge.y + 1.0, edge.w - 2.0, edge.h - 2.0);
-    let mut out =
-        vec![fill_op(edge, tan_light(common)), fill_op(inside, Rgba { r: 42.0, g: 39.0, b: 37.0, a: 255.0 })];
+    let mut out = vec![fill_op(edge, tan_light(common)), fill_op(inside, Rgba { r: 42.0, g: 39.0, b: 37.0, a: 255.0 })];
     if on {
         out.push(tick(common, edge));
     }

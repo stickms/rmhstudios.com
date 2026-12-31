@@ -167,7 +167,7 @@ pub fn read(scene: &mut Scene, bytes: &[u8], url: &str) -> Result<Model, String>
 
 /// The clip of a file that has nothing else.
 pub fn clip(bytes: &[u8]) -> Option<Clip> {
-    let mut file = gltf::read(bytes, "").ok()?;
+    let mut file = gltf::read_with::<MaterialExtras>(bytes, "").ok()?;
     (!file.clips.is_empty()).then(|| file.clips.swap_remove(0))
 }
 

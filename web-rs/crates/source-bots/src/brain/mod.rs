@@ -8,6 +8,8 @@
 
 mod bot;
 mod difficulty;
+mod fight;
+mod jobs;
 mod manager;
 pub mod objective;
 mod view;

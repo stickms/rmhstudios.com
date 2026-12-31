@@ -241,10 +241,5 @@ pub fn style(channel: &Channel) -> Style {
         let same = families.iter().filter(|family| bare(family) == name);
         fonts.extend(same.map(|family| ((*family).to_owned(), file.clone())));
     }
-    Style {
-        vars: COLORS.iter().map(color).collect(),
-        title: face("clienttitlefont"),
-        menu: face("menularge"),
-        fonts,
-    }
+    Style { vars: COLORS.iter().map(color).collect(), title: face("clienttitlefont"), menu: face("menularge"), fonts }
 }

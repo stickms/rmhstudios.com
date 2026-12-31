@@ -153,11 +153,8 @@ impl Keyboard {
         if !locked {
             input.release(Source::Key);
         }
-        let escape = self.was_locked
-            && !locked
-            && !self.released
-            && has_focus
-            && now - self.escape_key >= SAME_ESCAPE_MS;
+        let escape =
+            self.was_locked && !locked && !self.released && has_focus && now - self.escape_key >= SAME_ESCAPE_MS;
         (self.was_locked, self.released) = (locked, false);
         if !escape || input.suspended || input.cursor {
             return Heard::default();

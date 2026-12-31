@@ -56,13 +56,17 @@ features = [
     "FocusOptions",
     "GainNode",
     "Headers",
+    "History",
+    "HtmlAudioElement",
     "HtmlCanvasElement",
     "HtmlElement",
     "HtmlInputElement",
     "HtmlTextAreaElement",
     "HtmlSelectElement",
+    "HtmlMediaElement",
     "KeyboardEvent",
     "Location",
+    "MouseEvent",
     "Navigator",
     "Node",
     "NodeList",
@@ -75,8 +79,10 @@ features = [
     "RequestInit",
     "Response",
     "Storage",
+    "Url",
     "VisibilityState",
     "Window",
+    "Worker",
 ]
 
 [lints]

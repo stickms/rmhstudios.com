@@ -186,7 +186,17 @@ pub fn quoted(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_default()
 }
 
-/// A number as JSON has it, which has no word for what is not finite.
+/// A number as script writes it into JSON, which has no word for what is not finite.
 pub fn digits(value: f64) -> String {
-    if value.is_finite() { (value + 0.0).to_string() } else { "null".into() }
+    if !value.is_finite() {
+        return "null".into();
+    }
+    if value == 0.0 || (1e-6..1e21).contains(&value.abs()) {
+        return (value + 0.0).to_string();
+    }
+    let short = format!("{value:e}");
+    match short.split_once('e') {
+        Some((digits, power)) if !power.starts_with('-') => format!("{digits}e+{power}"),
+        _ => short,
+    }
 }

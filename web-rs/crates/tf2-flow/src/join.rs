@@ -19,7 +19,8 @@ pub fn motd(common: &Common, title: Option<&str>, body: &str) -> Made {
     }
     let mut scene = build(common, &[MOTD], &fill, None);
     paragraph(common, &mut scene, MOTD, "TFTextMessage", body);
-    let targets = targets(common, &scene, |_, command| (command == "okay").then_some(Action::Request(Request::Continue)));
+    let targets =
+        targets(common, &scene, |_, command| (command == "okay").then_some(Action::Request(Request::Continue)));
     Made::new(scene, targets)
 }
 

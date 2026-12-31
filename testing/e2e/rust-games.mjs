@@ -75,10 +75,11 @@ async function signIn(who) {
   throw new Error('could not sign in; the site has to allow sign-up with an email address');
 }
 
-/** What says something about this machine and not about a game. Firefox also calls it an error that a page it hides
- *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
+/** What says something about this machine and not about a game: the files of Team Fortress 2 itself, its items' pictures
+ *  and models among them, are there only after a sync. Firefox also calls it an error that a page it hides makes no
+ *  transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
 const OUTSIDE =
-  /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
+  /\/api\/rum|\/api\/tf2-hud\/base\/manifest\.json|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850|\/api\/tf2-loadout\/(icons|models)\//;
 
 async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
@@ -128,6 +129,8 @@ async function page(browser, game, size, who, cookies, path = game.path) {
     if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered');
     await started(page);
     await page.waitForLoadState('networkidle');
+    // A game with a scene builds it first; what is missing is said below.
+    await page.waitForSelector('#play a[href="/games"]', { state: 'attached', timeout: 8000 }).catch(() => {});
     wrong.push(
       ...(await page.evaluate(([ground, back]) => {
         const out = [];
@@ -143,7 +146,8 @@ async function page(browser, game, size, who, cookies, path = game.path) {
           if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
         }
         if (back && !document.querySelector(`#play a[href="${back}"]`)) out.push(`no way back to ${back}`);
-        for (const img of document.images) if (img.complete && !img.naturalWidth) out.push(`broken: ${img.src}`);
+        // One with `data-gone` has given its place to something else.
+        for (const img of document.images) if (img.complete && !img.naturalWidth && !('gone' in img.dataset)) out.push(`broken: ${img.src}`);
         return out;
       }, [rgb(game.ground), path === game.path && game.back])),
     );
@@ -200,7 +204,8 @@ async function moves(browser, game) {
     await page.waitForSelector('main h1');
     await page.waitForTimeout(400);
     const dark = await page.evaluate((ground) => window.__frames.find((f) => f.ground === ground), rgb(game.ground));
-    if (dark) wrong.push("on the way out, a frame of the site had the game's ground");
+    // The page above one of the TF2 pages is a game's as well, on the same ground.
+    if (dark && !(await page.$('#play'))) wrong.push("on the way out, a frame of the site had the game's ground");
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
   }

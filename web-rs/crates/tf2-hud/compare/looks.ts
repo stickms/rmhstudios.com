@@ -232,7 +232,7 @@ function excerpt(d: Dice): Case {
   };
 }
 
-const NAMES = ['TF2 Build', ' tf2 build ', 'Verdana', 'arial black', 'Segoe UI', 'tfd', 'Some "Custom" Face', 'DM Sans', 'Geist Mono', '__a  b!', 'IM Fell English', 'Lucida Console'];
+const NAMES = ['TF2 Build', ' tf2 build ', 'Verdana', 'arial black', 'Segoe UI', 'tfd', 'Some "Custom" Face', 'DM Sans', 'Geist Mono', '__a  b!', 'IM Fell English', 'Lucida Console', 'constructor', '__proto__'];
 async function fonts(d: Dice): Promise<Case> {
   const rounds: unknown[] = [];
   const got: unknown[] = [];

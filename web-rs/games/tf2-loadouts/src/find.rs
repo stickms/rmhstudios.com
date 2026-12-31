@@ -67,7 +67,12 @@ impl<'a> Search<'a> {
         lines: impl FnOnce() -> Vec<Line<'a>>,
         pick: impl Fn(Option<i32>) -> String,
     ) -> Html {
-        let open = shared.is_open(self.id);
+        self.with(shared, shared.is_open(self.id).then(lines), &pick)
+    }
+
+    /// Once for all lists: a copy for each is 2 KB.
+    fn with(&self, shared: &Shared, lines: Option<Vec<Line>>, pick: &dyn Fn(Option<i32>) -> String) -> Html {
+        let open = lines.is_some();
         let label = self.chosen.as_ref().map_or(self.none, |line| line.label);
         html! {
             button type="button" id=(self.id) aria-haspopup="listbox" aria-expanded=(if open { "true" } else { "false" })
@@ -79,11 +84,11 @@ impl<'a> Search<'a> {
                 }
                 (icon(icons::CHEVRON_DOWN, "size-3.5 shrink-0 text-app-text-dim"))
             }
-            @if open { (self.list(&shared.finder, lines(), pick)) }
+            @if let Some(lines) = lines { (self.list(&shared.finder, lines, pick)) }
         }
     }
 
-    fn list(&self, finder: &Finder, lines: Vec<Line>, pick: impl Fn(Option<i32>) -> String) -> Html {
+    fn list(&self, finder: &Finder, lines: Vec<Line>, pick: &dyn Fn(Option<i32>) -> String) -> Html {
         let text = finder.text.trim().to_lowercase();
         let found: Vec<_> = lines.into_iter().filter(|line| line.label.to_lowercase().contains(&text)).collect();
         // Enter takes the first of what a search left.

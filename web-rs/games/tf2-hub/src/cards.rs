@@ -14,7 +14,8 @@ const ITEMS: usize = 8;
 
 const CARD: &str = "arrive relative flex flex-col gap-2 rounded-app border border-app-border bg-app-bg-subtle p-4 hover:border-app-border-bright";
 /// It covers the card, so that a press anywhere opens it.
-const TITLE: &str = "block truncate hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-app";
+const TITLE: &str =
+    "block truncate hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-app";
 const PLAIN: &str = "inline-flex h-7 items-center rounded-app-sm border border-app-border-bright px-2 text-xs font-semibold text-app-text hover:bg-app-surface-hover pointer-coarse:h-11";
 const FILLED: &str = "inline-flex h-7 items-center rounded-app-sm bg-app-accent px-2 text-xs font-semibold text-app-accent-fg hover:bg-app-accent-hover pointer-coarse:h-11";
 
@@ -50,7 +51,14 @@ fn count(shape: Icon, name: &str, of: f64) -> Html {
 }
 
 fn remove(id: &str, label: &str) -> Html {
-    IconBtn { icon: Some(icons::TRASH_2), small: true, label, press: act(&Msg::Remove(id.into())), ..IconBtn::default() }.html()
+    IconBtn {
+        icon: Some(icons::TRASH_2),
+        small: true,
+        label,
+        press: act(&Msg::Remove(id.into())),
+        ..IconBtn::default()
+    }
+    .html()
 }
 
 pub fn hud(hud: &Hud, mine: bool) -> Html {
@@ -89,10 +97,17 @@ pub fn hud(hud: &Hud, mine: bool) -> Html {
 
 pub fn loadout(set: &Loadout, catalog: Option<&Index>, mine: bool) -> Html {
     let t = t();
-    let class = CLASSES.iter().find(|(id, ..)| *id == set.tf_class).map_or(set.tf_class.as_str(), |&(_, key, name)| t.s(key, name));
+    let class = CLASSES
+        .iter()
+        .find(|(id, ..)| *id == set.tf_class)
+        .map_or(set.tf_class.as_str(), |&(_, key, name)| t.s(key, name));
     let shown: Vec<_> = catalog
         .iter()
-        .flat_map(|catalog| set.slots.iter().filter_map(|(_, worn)| Some((catalog.item(worn.item)?, worn.paint.and_then(|paint| catalog.paint(paint))))))
+        .flat_map(|catalog| {
+            set.slots.iter().filter_map(|(_, worn)| {
+                Some((catalog.item(worn.item)?, worn.paint.and_then(|paint| catalog.paint(paint))))
+            })
+        })
         .take(ITEMS)
         .collect();
     let to = ["/tf2/loadout/l/", &encode(&set.slug)].concat();

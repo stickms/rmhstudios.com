@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use kit::{Cx, Html, act, html};
 use serde::{Deserialize, Serialize};
 use tf2_hud::assets::{ttf, vtf};
-use tf2_hud::project::paths::{Kind as Is, clean, ext, file_name, is_text, kind, most_bytes};
+use tf2_hud::project::paths::{Kind as Is, clean, ext, file_name, is_text, kind, most_bytes, most_size};
 use tf2_hud::project::text::decode;
 use tf2_hud::project::{File, Sha1};
 use tf2_hud::scheme::register_font;

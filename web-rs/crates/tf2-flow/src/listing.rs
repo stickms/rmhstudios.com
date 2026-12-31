@@ -213,7 +213,11 @@ impl Listing {
     }
 
     /// What is seen of a page of the shop. The newest items have the highest numbers.
-    pub(crate) fn store<'a>(&self, mut items: Vec<&'a CatalogItem>, price: fn(&CatalogItem) -> u32) -> Vec<&'a CatalogItem> {
+    pub(crate) fn store<'a>(
+        &self,
+        mut items: Vec<&'a CatalogItem>,
+        price: fn(&CatalogItem) -> u32,
+    ) -> Vec<&'a CatalogItem> {
         let slot = match self.picked(&STORE_SLOT) {
             1 => Some(ItemSlot::Primary),
             2 => Some(ItemSlot::Secondary),

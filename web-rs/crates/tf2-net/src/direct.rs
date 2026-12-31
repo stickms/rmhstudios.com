@@ -23,7 +23,10 @@ const CANDIDATES_MAX: usize = 128;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Act {
     /// Make a connection with its two channels, and with `offer` an offer.
-    Dial { servers: Vec<IceServer>, offer: bool },
+    Dial {
+        servers: Vec<IceServer>,
+        offer: bool,
+    },
     /// Take the other side's description, and say so ([`Event::RemoteSet`]).
     Remote(Description, String),
     Candidate(Candidate),
@@ -50,7 +53,9 @@ pub enum Event {
     RemoteSet,
     Opened(Channel),
     /// A TURN server carries it, on either side.
-    Kind { relayed: bool },
+    Kind {
+        relayed: bool,
+    },
     Message(Channel, Vec<u8>),
     /// What a channel still holds, when that went down.
     Buffered(Channel, usize),
@@ -59,13 +64,22 @@ pub enum Event {
     Closed(Channel),
 }
 
+impl Event {
+    /// What a channel says, which is the link's once it has the channels.
+    pub(crate) fn is_of_channel(&self) -> bool {
+        matches!(self, Event::Message(..) | Event::Buffered(..) | Event::Drained | Event::Closed(_))
+    }
+}
+
 /// For the owner.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Out {
     Act(Act),
     Signal(Signal),
     /// Both channels are open. `turn` when a TURN server is between.
-    Ready { turn: bool },
+    Ready {
+        turn: bool,
+    },
     /// There is no path: ask the hub to relay.
     Failed,
 }

@@ -63,9 +63,9 @@ fn supported() -> bool {
 /// screen. The React version stands a class in those too.
 fn has_own(panel: &Panel) -> bool {
     panel.ops.iter().any(|op| match op {
-        Op::Dynamic(op) => op.model.as_ref().is_some_and(|of| {
-            !of.model.is_empty() && !of.model.starts_with("models/player/")
-        }),
+        Op::Dynamic(op) => {
+            op.model.as_ref().is_some_and(|of| !of.model.is_empty() && !of.model.starts_with("models/player/"))
+        }
         _ => false,
     })
 }

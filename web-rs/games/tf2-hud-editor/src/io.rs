@@ -47,7 +47,7 @@ pub struct Wanted {
 }
 
 /// A name for a new draft.
-pub fn new_id<M>(cx: &mut Cx<M>) -> String {
+pub fn new_id<M: 'static>(cx: &mut Cx<M>) -> String {
     let mut out = String::with_capacity(36);
     for at in 0..32 {
         if matches!(at, 8 | 12 | 16 | 20) {

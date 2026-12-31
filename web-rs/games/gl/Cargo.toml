@@ -11,6 +11,9 @@ glam = { version = "0.30", default-features = false, features = ["std", "bytemuc
 kit = { path = "../kit" }
 serde.workspace = true
 
+[build-dependencies]
+kit = { path = "../kit" }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"
 wasm-bindgen = "0.2"

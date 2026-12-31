@@ -3,6 +3,7 @@
 use source_formats::math::Vec3;
 use source_sim::collision::MapWorld;
 use source_sim::constants::{TF_TEAM_BLUE, TF_TEAM_RED};
+use source_sim::game::entity::Handle;
 use source_sim::types::TraceResult;
 
 use crate::path::PathWorld;
@@ -103,9 +104,9 @@ pub enum BuildingKind {
     Sapper,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Building {
-    pub id: i32,
+    pub id: Handle,
     pub kind: BuildingKind,
     pub team: i32,
     pub owner: i32,
@@ -122,7 +123,7 @@ pub struct Building {
 }
 
 /// A rocket or a pipe in the air: what a Pyro can blow back.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Shot {
     pub id: i32,
     pub team: i32,
@@ -131,9 +132,9 @@ pub struct Shot {
 }
 
 /// A health kit or ammo pack that is there now.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pickup {
-    pub id: i32,
+    pub id: Handle,
     pub origin: Vec3,
     pub health: bool,
     pub ammo: bool,
@@ -214,7 +215,6 @@ impl CaptureArea {
 /// The enemy's intelligence, or ours.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Flag {
-    pub id: i32,
     pub team: i32,
     pub origin: Vec3,
     /// Where it belongs.
@@ -236,9 +236,9 @@ pub struct CaptureZone {
 }
 
 /// A payload cart.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Cart {
-    pub id: i32,
+    pub id: Handle,
     pub origin: Vec3,
     /// Who pushes it.
     pub team: i32,
@@ -294,7 +294,7 @@ pub trait BotWorld: PathWorld {
     fn medics_on(&self, _player: i32, _but: i32) -> usize {
         0
     }
-    /// Where a Demoman's stickybombs are. None without a launcher.
+    /// Where the bombs of a Demoman's launcher are. None without a launcher.
     fn stickies(&self, _player: i32) -> Option<Vec<Vec3>> {
         None
     }
@@ -306,8 +306,8 @@ pub trait BotWorld: PathWorld {
 
     /// A line against the map and its brush entities, through players.
     fn trace_world(&self, from: Vec3, to: Vec3, mask: u32, out: &mut TraceResult);
-    /// Where an entity is, while it lives.
-    fn place_of(&self, _entity: i32) -> Option<Vec3> {
+    /// Where a pickup, a building or a cart is, while it lives.
+    fn place_of(&self, _thing: Handle) -> Option<Vec3> {
         None
     }
     fn is_inside(&self, _brush_entity: i32, _p: Vec3) -> bool {

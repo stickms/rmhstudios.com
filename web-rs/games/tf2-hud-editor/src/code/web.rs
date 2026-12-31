@@ -90,7 +90,8 @@ fn begin(say: &Say) {
             seen(&say_seen, &around);
         }
     });
-    let _ = document().add_event_listener_with_callback_and_bool("scroll", scrolled.into_js_value().unchecked_ref(), true);
+    let _ =
+        document().add_event_listener_with_callback_and_bool("scroll", scrolled.into_js_value().unchecked_ref(), true);
     let say_size = say.clone();
     on(&window(), "resize", move |_| {
         if let Some((around, _)) = field() {

@@ -120,3 +120,13 @@ pub fn folder(path: &str) -> &str {
 pub fn file_name(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_limit_under_a_megabyte_is_said_in_kilobytes() {
+        assert_eq!(["a.vmt", "a.vtf", "a.ttf"].map(most_size), ["64 KB", "4 MB", "3 MB"]);
+    }
+}

@@ -79,9 +79,15 @@ pub struct RosterRow {
 pub enum Say {
     Rooms(Rooms),
     /// A room and who is in it, or nothing when the hub has no such room.
-    Details { code: String, room: Option<(RoomEntry, Vec<RosterRow>)> },
+    Details {
+        code: String,
+        room: Option<(RoomEntry, Vec<RosterRow>)>,
+    },
     /// What was refused, and which event it was.
-    Error { code: String, event: Option<String> },
+    Error {
+        code: String,
+        event: Option<String>,
+    },
     /// The round trip to the hub, or `None` when it did not answer.
     Trip(Option<f64>),
 }
@@ -212,13 +218,13 @@ impl Hub {
         self.connected && (reliable || frames_waiting <= RELAY_BACKLOG)
     }
 
-    /// How far away the hub is. The answer is a [`Say::Trip`].
-    pub fn ping(&mut self, now: f64, wait_ms: f64) -> Result<Emit, Say> {
+    /// Asks how far away the hub is. The answer is a [`Say::Trip`]; there is none to wait for without a connection.
+    pub fn ping(&mut self, now: f64, wait_ms: f64) -> Option<Emit> {
         if !self.connected || self.pings.len() >= PINGS_MAX {
-            return Err(Say::Trip(None));
+            return None;
         }
         self.pings.push((now, now + wait_ms));
-        Ok(Emit::now("tf2:ping", object().number("t", now).done()))
+        Some(Emit::now("tf2:ping", object().number("t", now).done()))
     }
 
     pub fn wake_at(&self) -> Option<f64> {

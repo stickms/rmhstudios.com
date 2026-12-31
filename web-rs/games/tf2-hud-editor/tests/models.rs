@@ -23,10 +23,11 @@ fn on(page: &str) -> Stage<Editor> {
 
 /// A few things a Scout has with him, of which the bat has no model.
 fn catalog() -> Value {
-    let item = |id: u32, slot: &str| json!({ "id": id, "n": format!("Item {id}"), "t": "", "q": "unique", "s": slot, "c": 1 });
+    let item =
+        |id: u32, slot: &str| json!({ "id": id, "n": format!("Item {id}"), "t": "", "q": "unique", "s": slot, "c": 1 });
     let mut items = vec![item(13, "primary"), item(23, "secondary"), item(0, "melee")];
     items.extend((100..120).map(|id| item(id, "head")));
-    let source = json!({ "commit": "", "updatedAt": "", "generatedAt": "" });
+    let source = json!({ "label": "", "hash": "", "builtAt": "", "hasIcons": false });
     json!({ "source": source, "items": items, "paints": [], "effects": [], "conflicts": {} })
 }
 
@@ -73,7 +74,9 @@ fn a_class_stands_in_its_panel() {
 fn many(stage: &mut Stage<Editor>) {
     let one = |at: usize| {
         let side = if at == 0 { 20 } else { 60 };
-        format!("\"Many{at}\" {{ \"ControlName\" \"CItemModelPanel\" \"wide\" \"{side}\" \"tall\" \"{side}\" \"visible\" \"1\" }}\n")
+        format!(
+            "\"Many{at}\" {{ \"ControlName\" \"CItemModelPanel\" \"wide\" \"{side}\" \"tall\" \"{side}\" \"visible\" \"1\" }}\n"
+        )
     };
     let more: String = (0..6).map(one).collect();
     edit(stage, "resource/ui/econ/inspectionpanel.res", "\"ItemName\"", &(more + "\"ItemName\""));

@@ -452,10 +452,7 @@ pub struct Promoted {
 
 impl Promoted {
     pub fn read(of: &Value) -> Option<Self> {
-        Some(Self {
-            hosted: Hosted::read(of.get("hosted")?)?,
-            previous_host: words_of(of, "previousHost", NAME_MAX)?,
-        })
+        Some(Self { hosted: Hosted::read(of.get("hosted")?)?, previous_host: words_of(of, "previousHost", NAME_MAX)? })
     }
 }
 

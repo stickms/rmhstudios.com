@@ -65,8 +65,8 @@ impl Panel {
     }
 }
 
-pub struct Dashboard<'a> {
-    pub common: Common<'a>,
+pub struct Dashboard<'a, 'h> {
+    pub common: Common<'h>,
     pub flow: &'a Flow,
     /// In seconds, by the clock that `flow` is stepped with.
     pub now: f64,
@@ -83,7 +83,7 @@ pub fn kind_name(common: &Common, kind: Kind) -> String {
     }
 }
 
-impl Dashboard<'_> {
+impl Dashboard<'_, '_> {
     pub fn make(&self) -> Made {
         let Self { common, flow, in_game, .. } = self;
         let mut fill = Fill::default();
@@ -532,8 +532,11 @@ impl Dashboard<'_> {
             let own = self.common.props(MVM, &key);
             let line = own.as_ref().map_or(23.0, |own| own.num("linespacing", 23.0));
             let tall = (line * scale).trunc().min((panel.rect.h / rows.len() as f64).floor());
-            let made: Vec<_> =
-                rows.iter().enumerate().map(|(at, row)| self.mvm_row(&panel, &key, own.as_ref(), (at, row), tall)).collect();
+            let made: Vec<_> = rows
+                .iter()
+                .enumerate()
+                .map(|(at, row)| self.mvm_row(&panel, &key, own.as_ref(), (at, row), tall))
+                .collect();
             nodes.push(panel);
             nodes.extend(made);
         }

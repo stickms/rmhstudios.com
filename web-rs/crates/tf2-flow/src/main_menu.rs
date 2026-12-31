@@ -44,8 +44,8 @@ pub enum Popup {
     Friend(String, usize),
 }
 
-pub struct Menu<'a> {
-    pub common: Common<'a>,
+pub struct Menu<'a, 'h> {
+    pub common: Common<'h>,
     /// Over a match.
     pub in_game: bool,
     pub look: &'a Look,
@@ -176,7 +176,7 @@ fn child<'a>(block: Node<'a>, env: Env, name: &str) -> Option<Node<'a>> {
     blocks(block, env).find(|child| same(child.key(), name))
 }
 
-impl Menu<'_> {
+impl Menu<'_, '_> {
     /// `LoadMenuEntries`, `OnUpdateMenu` and the stack of `PerformLayout`. An entry with the name of a panel of the
     /// screen's file dresses that panel, and any other is a button like the file's `button_kv` in the stack. Gives the
     /// file of those buttons, and what buttons say while the pointer is on them, by their names in small letters.
@@ -330,7 +330,7 @@ fn item_image(item: &str) -> Option<String> {
     is_word.then(|| "../backpack/player/items/crafting/crate".to_owned())
 }
 
-impl Menu<'_> {
+impl Menu<'_, '_> {
     fn fill_ad(&self, fill: &mut Fill) {
         let common = &self.common;
         fill.embed(MENU, "CyclingAd", vec![embed(ADS)]);
@@ -431,7 +431,7 @@ fn is_dressed(common: &Common, menu: &Doc, conditions: &[String]) -> bool {
     has_image(own) || blocks(own, env).any(|one| conditions.contains(&one.key().to_lowercase()) && has_image(one))
 }
 
-impl Menu<'_> {
+impl Menu<'_, '_> {
     /// None for a HUD without the screen's file.
     pub fn make(&self) -> Option<Made> {
         let Self { common, in_game, look, news, .. } = self;

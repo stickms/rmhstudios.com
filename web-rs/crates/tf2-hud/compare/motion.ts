@@ -42,17 +42,6 @@ function shown(v: AnimValue, num: (n: number) => string): unknown {
   return 'prefix' in v ? [v.prefix, num(v.value)] : [v.r, v.g, v.b, v.a];
 }
 
-/** A script that ends in the middle of a command has nothing for a name. Rust says "". */
-function whole(script: AnimScript): AnimScript {
-  for (const event of script.events.values())
-    for (const c of event.commands) {
-      if (c.t === 'run' || c.t === 'stop') c.event ??= '';
-      else c.panel ??= '';
-      if (c.t === 'stopAnimation') c.variable ??= '';
-    }
-  return script;
-}
-
 const listed = (script: AnimScript) =>
   [...script.events.values()].map((e) => [
     e.name,
@@ -92,6 +81,11 @@ const JUNK = [
   '/',
   ' ﻿',
   'é',
+  '\f',
+  '\v',
+  '\u00a0',
+  '\x85',
+  ' constructor ',
 ];
 
 function broken(text: string, d: Dice): string {
@@ -167,7 +161,7 @@ function run(d: Dice, i: number): Case | undefined {
   const own = d.next() < 0.6;
   let script = own ? invented(d) : undefined;
   if (script && d.next() < 0.2) script = broken(script, d);
-  const parsed = whole(script === undefined ? GAME : parseAnimScript(script));
+  const parsed = script === undefined ? GAME : parseAnimScript(script);
   const env = d.pick(Object.keys(COND_ENVS) as CondEnvName[]);
   const minmode = d.next() < 0.3;
   const page = d.pick(PAGES).id;
@@ -242,7 +236,7 @@ export function* cases(count: number): Generator<Case> {
     const d = dice(i * 6007 + 5);
     if (i % 5 === 0) {
       const text = broken(d.next() < 0.5 ? invented(d) : d.pick(BLOCKS) + d.pick(BLOCKS), d);
-      yield { ask: { text }, got: listed(whole(parseAnimScript(text))) };
+      yield { ask: { text }, got: listed(parseAnimScript(text)) };
     } else if (i % 25 === 1) {
       // Scripts of one HUD, of which a later one has some events of an earlier one again.
       const hud: Record<string, string> = {
@@ -256,7 +250,7 @@ export function* cases(count: number): Generator<Case> {
       );
       hud[MANIFEST] = broken(`manifest\n{\n${list.join('\n')}\n}`, d);
       const scripts = manifestFiles(hud[MANIFEST]).flatMap((file) => hud[file] ?? []);
-      yield { ask: { hud }, got: scripts.length ? listed(whole(mergeScripts(scripts.map(parseAnimScript)))) : null };
+      yield { ask: { hud }, got: scripts.length ? listed(mergeScripts(scripts.map(parseAnimScript))) : null };
     } else {
       const one = run(d, i);
       if (one) yield one;

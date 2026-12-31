@@ -40,7 +40,10 @@ pub type ConnId = u32;
 pub enum Net {
     Hub(Emit),
     /// To the hub: a packet that it relays. One that is not reliable may be dropped.
-    Relay { packet: Vec<u8>, reliable: bool },
+    Relay {
+        packet: Vec<u8>,
+        reliable: bool,
+    },
     Direct(ConnId, Act),
 }
 
@@ -559,7 +562,8 @@ impl Host {
     /// What the browser says of a connection.
     pub fn on_event(&mut self, conn: ConnId, event: Event, now: f64, out: &mut Vec<Out>) {
         let Some(peer) = self.peers.iter().find(|p| p.conn == conn) else { return };
-        let link = peer.link.filter(|_| peer.direct.as_ref().is_some_and(Direct::is_ready));
+        let ready = event.is_of_channel() && peer.direct.as_ref().is_some_and(Direct::is_ready);
+        let link = peer.link.filter(|_| ready);
         let Some(link) = link else {
             self.on_direct(conn, now, out, |direct, said| direct.event(event, now, said));
             return;

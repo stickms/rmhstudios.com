@@ -152,13 +152,13 @@ fn menu(ask: &Value) -> Value {
 fn class_loadout(ask: &Value) -> Value {
     let strings = words(&ask["words"]);
     let read = |path: &str| read(&ask["loadout"], path);
-    let source =
-        Source { read: &read, scheme: scheme(), env: PC, minmode: yes(&ask["minmode"]), strings: &strings };
+    let source = Source { read: &read, scheme: scheme(), env: PC, minmode: yes(&ask["minmode"]), strings: &strings };
     let slots: Vec<_> = list(&ask["slots"]).iter().map(text).collect();
     let made = loadout::make(&source, screen(&ask["screen"]), text(&ask["cls"]), text(&ask["name"]), &slots);
-    made.map_or(Value::Null, |made| {
-        json!({ "scene": plain(&made.scene, [(); 0]), "slots": made.slots, "model": made.model })
-    })
+    made.map_or(
+        Value::Null,
+        |made| json!({ "scene": plain(&made.scene, [(); 0]), "slots": made.slots, "model": made.model }),
+    )
 }
 
 fn gameui(ask: &Value) -> Value {

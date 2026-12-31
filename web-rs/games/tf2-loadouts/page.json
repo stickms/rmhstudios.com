@@ -3,18 +3,20 @@
   "ink": "#ebe3cb",
   "most": 380,
   "fonts": ["/tf2-hud/fonts/tf2build.ttf", "/tf2-hud/fonts/tf2secondary.ttf"],
-  "app": { "path": "/tf2/loadout", "namespaces": ["c-tf2-hud", "workshop-reports", "c-moderation", "my-reports"] },
+  "app": { "path": "/tf2/loadout", "back": "/tf2", "namespaces": ["c-tf2-hud", "workshop-reports", "c-moderation", "my-reports"] },
   "pages": [
     {
       "path": "/tf2/loadout",
       "head": {
         "title": "TF2 Loadout Previewer | RMH Studios",
         "description": "Build a loadout for every TF2 class: weapons, cosmetics, paints, unusuals, taunts."
-      }
+      },
+      "waits": "not yet checked with real models, nor against the real save, like and fork routes"
     },
     {
       "path": "/tf2/loadout/l/$slug",
-      "noindex": "TF2 Loadout"
+      "noindex": "TF2 Loadout",
+      "waits": "not yet checked with real models, nor against the real save, like and fork routes"
     }
   ]
 }

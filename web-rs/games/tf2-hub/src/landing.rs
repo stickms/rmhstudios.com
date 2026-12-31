@@ -156,5 +156,12 @@ pub fn draft(draft: &crate::Draft) -> Html {
 
 pub fn forget(draft: &crate::Draft) -> Html {
     let label = t().with("delete-draft", "Delete draft {{name}}", &[("name", &draft.name)]);
-    IconBtn { icon: Some(icons::TRASH_2), small: true, label: &label, press: act(&Msg::Forget(draft.id.clone())), ..IconBtn::default() }.html()
+    IconBtn {
+        icon: Some(icons::TRASH_2),
+        small: true,
+        label: &label,
+        press: act(&Msg::Forget(draft.id.clone())),
+        ..IconBtn::default()
+    }
+    .html()
 }

@@ -14,7 +14,7 @@ import { dice, type Dice } from './dice';
 import { base, block, holed, line, plain, reader, scheme, screen, some, type Files } from './files';
 import { GAMES, some as kept, written } from './kept';
 
-export const KEPT = 60;
+export const KEPT = 49;
 let few = false;
 
 const RAW = ['0', '1', '-1', '2', '100', '0.5', '-0.022', '3.7', '75', '1e3', '', ' 5 ', 'abc', 'on', 'auto', '1920x1080', 'white', 'crosshair4', '"x"', 'NaN', '1e999', '255'];

@@ -75,7 +75,8 @@ impl Items {
         let Some(scene) = core.scene() else { return false };
         let on = are_on(core);
         let class = core.state.player_class;
-        let same = self.seen.as_ref().is_some_and(|(had, was)| Rc::ptr_eq(had, scene) && *was == (on, core.view.player3d));
+        let same =
+            self.seen.as_ref().is_some_and(|(had, was)| Rc::ptr_eq(had, scene) && *was == (on, core.view.player3d));
         if same && self.backpack_of.is_none_or(|had| had == class) {
             return false;
         }

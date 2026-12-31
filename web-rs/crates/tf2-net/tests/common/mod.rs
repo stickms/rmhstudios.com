@@ -2,7 +2,6 @@
 
 use std::path::Path;
 
-use serde::Serialize;
 use serde_json::Value;
 
 /// FNV-1a.
@@ -21,30 +20,6 @@ fn plain(value: Value) -> Value {
         Value::Object(all) => Value::Object(all.into_iter().map(|(key, value)| (key, plain(value))).collect()),
         other => other,
     }
-}
-
-#[allow(dead_code)]
-pub fn json(value: impl Serialize) -> Value {
-    serde_json::to_value(value).unwrap()
-}
-
-/// A number with the decimals `near` of `compare/base.ts` leaves it.
-#[allow(dead_code)]
-pub fn near(v: f64) -> Value {
-    if !v.is_finite() {
-        return Value::Null;
-    }
-    let mut scale = 1e4;
-    while v.abs() * scale > 1e8 {
-        scale /= 10.0;
-    }
-    json((v * scale + 0.3719).floor())
-}
-
-/// JSON that is a text in a question, so that the names in it keep their order.
-#[allow(dead_code)]
-pub fn read<T: serde::de::DeserializeOwned>(text: &Value) -> T {
-    kit::json::read(text.as_str().unwrap()).unwrap()
 }
 
 pub fn compare(area: &str, answer: impl Fn(&Value) -> Value) {
@@ -73,4 +48,41 @@ pub fn compare(area: &str, answer: impl Fn(&Value) -> Value) {
         wrong.len(),
         first.join("\n")
     );
+}
+
+const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// Bytes as `b64` of `compare/base.ts` writes them.
+#[allow(dead_code)]
+pub fn bytes(text: &Value) -> Vec<u8> {
+    let mut out = Vec::new();
+    let (mut held, mut bits) = (0u32, 0);
+    for b in text.as_str().unwrap().bytes().filter(|b| *b != b'=') {
+        held = held << 6 | DIGITS.iter().position(|d| *d == b).unwrap() as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((held >> bits) as u8);
+        }
+    }
+    out
+}
+
+#[allow(dead_code)]
+pub fn b64(data: &[u8]) -> String {
+    let mut out = String::new();
+    for three in data.chunks(3) {
+        let all = three.iter().fold(0u32, |all, b| all << 8 | u32::from(*b)) << (8 * (3 - three.len()));
+        for i in 0..4 {
+            let digit = DIGITS[(all >> (18 - 6 * i)) as usize & 63] as char;
+            out.push(if i <= three.len() { digit } else { '=' });
+        }
+    }
+    out
+}
+
+/// The same, and only the beginning of what is long.
+#[allow(dead_code)]
+pub fn shown(data: &[u8]) -> String {
+    if data.len() > 3000 { format!("{}:{}", data.len(), b64(&data[..24])) } else { b64(data) }
 }

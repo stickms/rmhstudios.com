@@ -61,12 +61,7 @@ pub fn make<'a>(source: &Source, screen: Screen, class: &str, name: &str, slots:
     };
     let vars = [("loadoutclass".to_owned(), name.to_owned())].into_iter().collect();
     let read = |path: &str| (source.read)(path);
-    let context = Context {
-        gate: Some(&gate),
-        set: Some(&set),
-        vars: &vars,
-        ..source.context(&read, screen)
-    };
+    let context = Context { gate: Some(&gate), set: Some(&set), vars: &vars, ..source.context(&read, screen) };
     let scene = build(&context, &[FILE]);
 
     let scale = screen.scale();

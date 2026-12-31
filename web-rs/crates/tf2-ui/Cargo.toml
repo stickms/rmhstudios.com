@@ -58,6 +58,7 @@ features = [
     "Node",
     "NodeList",
     "ResizeObserver",
+    "ReadableStream",
     "Response",
     "ScrollIntoViewOptions",
     "ScrollLogicalPosition",

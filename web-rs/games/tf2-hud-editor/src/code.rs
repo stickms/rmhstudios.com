@@ -502,7 +502,8 @@ impl Code {
                 (self.from, self.to) = (self.places.byte(&self.text, from), self.places.byte(&self.text, to));
                 // It went somewhere else than where the words are for.
                 if self.offer.as_ref().is_some_and(|offer| {
-                    self.to < offer.from || !self.text[offer.from..self.to].chars().all(is_word) && self.to != offer.from
+                    self.to < offer.from
+                        || !self.text[offer.from..self.to].chars().all(is_word) && self.to != offer.from
                 }) {
                     self.offer = None;
                 }
@@ -530,7 +531,10 @@ impl Code {
     pub fn view(&self, core: &Core) -> Html {
         let t = t();
         let Some(path) = core.active.as_deref().filter(|_| !core.open.is_empty()) else {
-            return empty_note(t.s("code-empty", "Open a file from the tree, or double-click a panel in the preview, to edit its source."));
+            return empty_note(t.s(
+                "code-empty",
+                "Open a file from the tree, or double-click a panel in the preview, to edit its source.",
+            ));
         };
         let tabs = core.open.iter().map(|open| Tab {
             label: paths::file_name(open),
@@ -631,11 +635,17 @@ impl Code {
         if let Some((a, b)) = pair(&self.doc, self.to) {
             marks.extend([(a, a + 1, "tf2-code-pair"), (b, b + 1, "tf2-code-pair")]);
         }
-        marks.extend(self.wrong.iter().map(|(at, error, _)| (*at, at + 1, if *error { "tf2-code-error" } else { "tf2-code-warning" })));
+        marks.extend(
+            self.wrong
+                .iter()
+                .map(|(at, error, _)| (*at, at + 1, if *error { "tf2-code-error" } else { "tf2-code-warning" })),
+        );
         if let Some(search) = &self.search {
             let first = search.found.partition_point(|(_, b)| *b <= start);
             let here = search.found.iter().enumerate().skip(first).take_while(|(_, (a, _))| *a < end);
-            marks.extend(here.map(|(i, &(a, b))| (a, b, if i == search.at { "tf2-code-found tf2-code-now" } else { "tf2-code-found" })));
+            marks.extend(here.map(|(i, &(a, b))| {
+                (a, b, if i == search.at { "tf2-code-found tf2-code-now" } else { "tf2-code-found" })
+            }));
         }
         let columns = |to: usize| self.text.get(start..to.clamp(start, end)).map_or(0, |text| width(text, 0));
         html! {
@@ -722,13 +732,19 @@ mod tests {
         assert!(all.windows(2).all(|two| two[0].1 <= two[1].0));
         let say: Vec<_> = all.iter().map(|&(a, b, class)| (&doc.text[a..b], &class[4..])).collect();
         assert_eq!(say[..4], [("#base", "directive"), ("\"a\"", "string"), ("// x", "comment"), ("\"r\"", "key")]);
-        assert_eq!(say[4..], [("{", "brace"), ("k", "key"), ("\"v\"", "string"), ("[$X360]", "cond"), ("//", "comment"), ("}", "brace")]);
+        assert_eq!(
+            say[4..],
+            [("{", "brace"), ("k", "key"), ("\"v\"", "string"), ("[$X360]", "cond"), ("//", "comment"), ("}", "brace")]
+        );
     }
 
     #[test]
     fn a_brace_has_its_other_half() {
         let doc = Doc::read("a { b { c d } }");
-        assert_eq!((pair(&doc, 2), pair(&doc, 7), pair(&doc, 15), pair(&doc, 9)), (Some((2, 14)), Some((6, 12)), Some((14, 2)), None));
+        assert_eq!(
+            (pair(&doc, 2), pair(&doc, 7), pair(&doc, 15), pair(&doc, 9)),
+            (Some((2, 14)), Some((6, 12)), Some((14, 2)), None)
+        );
         assert_eq!(pair(&Doc::read("a { b"), 2), None);
     }
 

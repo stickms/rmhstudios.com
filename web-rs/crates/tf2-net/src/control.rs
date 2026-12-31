@@ -69,9 +69,7 @@ impl Command {
             Command::Chat { text, team_only } => {
                 object().text("kind", "chat").text("text", text).flag("teamOnly", *team_only)
             }
-            Command::Voice { menu, item } => {
-                object().text("kind", "voice").number("menu", *menu).number("item", *item)
-            }
+            Command::Voice { menu, item } => object().text("kind", "voice").number("menu", *menu).number("item", *item),
             Command::Extra(extra) => {
                 let args = extra.args.iter().map(|arg| match arg {
                     Arg::Num(n) => digits(*n),
@@ -114,7 +112,12 @@ fn entry(of: &Value) -> Option<LoadoutEntry> {
     let some = |name, least, most| maybe(of, name, |v| whole(v, f64::from(least), f64::from(most)).map(|n| n as i32));
     let fx = |v: &Value| {
         let part = |name| maybe(v, name, |v| within(v, -2.0, 2.0));
-        Some(EffectPlacement { x: part("x")?, y: part("y")?, z: part("z")?, s: maybe(v, "s", |v| within(v, 0.25, 4.0))? })
+        Some(EffectPlacement {
+            x: part("x")?,
+            y: part("y")?,
+            z: part("z")?,
+            s: maybe(v, "s", |v| within(v, 0.25, 4.0))?,
+        })
     };
     Some(LoadoutEntry {
         item: int(of, "item", 0, MOST_ITEM)?,

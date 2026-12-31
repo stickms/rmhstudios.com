@@ -150,7 +150,8 @@ impl RenderClock {
         if let Some(target) = self.window.iter().map(|(_, offset)| *offset).reduce(f64::max) {
             let off = target - offset;
             let step = SLEW * passed;
-            offset = if off.abs() > JUMP { target } else { offset + if off > step { step } else { js::max(off, -step) } };
+            offset =
+                if off.abs() > JUMP { target } else { offset + if off > step { step } else { js::max(off, -step) } };
         }
         self.offset = Some(offset);
         local + offset

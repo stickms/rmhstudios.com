@@ -1,6 +1,5 @@
 //! `sim/world.ts`: the entity list, the server's tick and the composite collision world. Entity thinks
-//! and parents, toss physics, the round rules and the I/O queue run here in Source's order. Triggers'
-//! touches are not written yet.
+//! and parents, toss physics, trigger touches, the round rules and the I/O queue run here in Source's order.
 
 use super::damage_info::{DMG_GENERIC, DamageInfo};
 use super::entity::*;
@@ -8,7 +7,9 @@ use super::io::{EventQueue, MAX_EVENTS_PER_SERVICE, QueuedEvent, Target, parse_a
 use super::lagcomp::LagCompensation;
 use super::physics::{is_toss_move_type, physics_toss};
 use super::player::{self, Player};
-use super::rules::{GameRules, LIFE_DEAD, LIFE_DYING, RoundEvent, RulesOptions, RulesPlayer, RulesWorld};
+use super::rules::{
+    GR_STATE_TEAM_WIN, GameRules, LIFE_DEAD, LIFE_DYING, RoundEvent, RulesOptions, RulesPlayer, RulesWorld,
+};
 use super::text::atoi;
 use super::v::js;
 use crate::collision::{CollisionWorld, MapWorld, TraceFilter};
@@ -300,6 +301,9 @@ pub struct World {
     map_entities: Vec<BspEntity>,
     factories: HashMap<String, Factory>,
     first_round: bool,
+    pub(super) touches: super::touch::Touches,
+    /// The rules' state, as their last event said.
+    round_state: i32,
     initial_model_solid: Vec<bool>,
 }
 
@@ -343,6 +347,8 @@ impl World {
             map_entities: entities,
             factories: all,
             first_round: true,
+            touches: Default::default(),
+            round_state: 0,
             initial_model_solid,
         };
         world.lagcomp.enabled = options.lag_compensation;
@@ -397,6 +403,39 @@ impl World {
 
     pub fn class_mut<T: Class>(&mut self, id: i32) -> Option<&mut T> {
         self.slot_mut(id)?.class.as_mut()?.as_any_mut().downcast_mut()
+    }
+
+    /// Reads an entity's class; `None` when it is gone or running.
+    pub fn with_volume<T>(&self, id: i32, f: impl FnOnce(&dyn Class) -> T) -> Option<T> {
+        self.slot(id).filter(|s| !s.core.removed)?.class.as_deref().map(f)
+    }
+
+    pub(super) fn bbox_entities(&self) -> &[i32] {
+        &self.bbox
+    }
+
+    pub fn start_touch(&mut self, rules: &mut GameRules, id: i32, other: i32) {
+        self.call(id, |c, w| c.start_touch(w, rules, id, other));
+    }
+
+    pub fn touch(&mut self, rules: &mut GameRules, id: i32, other: i32) {
+        self.call(id, |c, w| c.touch(w, rules, id, other));
+    }
+
+    pub fn end_touch(&mut self, rules: Option<&mut GameRules>, id: i32, other: i32) {
+        self.call(id, |c, w| c.end_touch(w, rules, id, other));
+    }
+
+    /// TakeHealth on any entity; `over` is DMG_IGNORE_MAXHEALTH.
+    pub fn take_health(&mut self, id: i32, amount: f64, over: bool) -> f64 {
+        if self.tf_player(id).is_some() {
+            return player::take_health(self, id, amount, over);
+        }
+        let Some(e) = self.entity_mut(id).filter(|e| e.take_damage != DAMAGE_NO) else { return 0.0 };
+        let max = if e.max_health > 0.0 { e.max_health } else { f64::INFINITY };
+        let before = e.health;
+        e.health = js::min(max, e.health + amount);
+        e.health - before
     }
 
     // ── Players ──────────────────────────────────────────────────────────
@@ -700,12 +739,25 @@ impl World {
         if id == WORLD_ENTITY || self.entity(id).is_none() {
             return;
         }
-        let model = self.slot_mut(id).map(|s| {
+        let Some((handle, model)) = self.slot_mut(id).map(|s| {
             s.core.removed = true;
-            s.core.bsp_model
-        });
+            (s.core.handle(), s.core.bsp_model)
+        }) else {
+            return;
+        };
+        let mut rules = self.rules.take();
+        self.end_touches_of(handle, rules.as_mut());
+        if self.is_trigger_volume(handle) {
+            for e in self.take_links(handle) {
+                self.end_touch(rules.as_mut(), id, e.id);
+            }
+            self.unregister_trigger(handle);
+        }
+        if rules.is_some() {
+            self.rules = rules;
+        }
         self.call(id, |c, w| c.on_remove(w, id));
-        if let Some(model) = model.filter(|&m| m > 0)
+        if model > 0
             && let Some(b) = self.map.brushes()
         {
             b.set_model_solid(model as usize, false);
@@ -1067,6 +1119,7 @@ impl World {
                     }
                 }
             }
+            w.update_touches(rules);
             rules.think(w);
             w.service_queue(rules);
         });
@@ -1188,6 +1241,10 @@ impl World {
             && e.team == filter.ignore_team
             && (is_player || slot.class.as_ref().is_some_and(|c| c.is_base_object()))
         {
+            return false;
+        }
+        // The bonus round opens the spawn walls.
+        if self.round_state == GR_STATE_TEAM_WIN && e.classname == "func_respawnroomvisualizer" {
             return false;
         }
         should_collide_groups(filter.group, e.collision_group)
@@ -1401,6 +1458,16 @@ impl RulesWorld for World {
     }
 
     fn round_event(&mut self, event: RoundEvent) {
+        self.round_state = match event {
+            RoundEvent::State { state }
+            | RoundEvent::Start { state, .. }
+            | RoundEvent::Active { state }
+            | RoundEvent::GameOver { state }
+            | RoundEvent::Win { state, .. }
+            | RoundEvent::Stalemate { state, .. }
+            | RoundEvent::SetupFinished { state }
+            | RoundEvent::Overtime { state } => state,
+        };
         let round = |kind, state| events::RoundEvent { kind, state, ..Default::default() };
         self.events.push(SimEvent::Round(match event {
             RoundEvent::State { state } => round("state", state),

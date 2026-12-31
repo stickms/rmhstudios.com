@@ -84,8 +84,7 @@ pub fn casual_badge(level: i32) -> Show {
 pub fn competitive_badge(level: i32) -> Show {
     let (at, top) = (level - 1, level == 13);
     let part = |is: bool| i32::from(top || is);
-    let parts =
-        [("main", 0), ("laurels", part(at % 3 > 0)), ("star", part(at % 3 == 2)), ("sparkle", part(false))];
+    let parts = [("main", 0), ("laurels", part(at % 3 > 0)), ("star", part(at % 3 == 2)), ("sparkle", part(false))];
     show("models/vgui/competitive_badge.mdl", at, &parts, level)
 }
 

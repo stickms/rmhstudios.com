@@ -6,6 +6,7 @@ use source_formats::math::{Vec3, js, vec3};
 use source_sim::constants::{
     TF_CLASS_ENGINEER, TF_CLASS_HEAVYWEAPONS, TF_CLASS_MEDIC, TF_CLASS_SNIPER, TF_CLASS_SPY, enemy_team,
 };
+use source_sim::game::entity::Handle;
 
 use super::manager::BotManager;
 use super::view::{Body, BotWorld, CaptureArea, Objectives};
@@ -26,6 +27,23 @@ pub enum Doing {
     Roam,
 }
 
+/// What moves, and is followed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mover {
+    Player(i32),
+    Cart(Handle),
+}
+
+impl Mover {
+    /// Where it is, while it is there.
+    pub fn place(self, world: &dyn BotWorld) -> Option<Vec3> {
+        match self {
+            Self::Player(id) => world.body(id).map(|who| who.origin),
+            Self::Cart(id) => world.place_of(id),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Goal {
     pub doing: Doing,
@@ -35,7 +53,7 @@ pub struct Goal {
     /// Whether that is a capture area, and not where a flag is brought.
     pub zone_is_point: bool,
     /// Whom or what to stay near.
-    pub entity: Option<i32>,
+    pub entity: Option<Mover>,
     /// So near is there.
     pub radius: f64,
     /// The control point it is about, or -1.
@@ -112,7 +130,7 @@ pub fn find_goal(world: &dyn BotWorld, mgr: &mut BotManager, bot: &Body, last: &
 fn on_the_cart(all: &Objectives, bot: &Body, new: Goal) -> Option<Goal> {
     let cart = all.carts.first()?;
     let pushing = cart.team == bot.team;
-    let near = Goal { doing: Doing::Follow, entity: Some(cart.id), pos: cart.origin, ..new };
+    let near = Goal { doing: Doing::Follow, entity: Some(Mover::Cart(cart.id)), pos: cart.origin, ..new };
     if pushing || bot.class != TF_CLASS_ENGINEER {
         return Some(Goal {
             doing: if pushing && cart.area.is_some() { Doing::Capture } else { Doing::Follow },
@@ -157,7 +175,7 @@ fn on_the_flags(world: &dyn BotWorld, all: &Objectives, bot: &Body, new: Goal) -
     {
         return Some(Goal {
             doing: Doing::Follow,
-            entity: Some(thief.id),
+            entity: Some(Mover::Player(thief.id)),
             pos: thief.origin,
             radius: 80.0,
             urgent: true,
@@ -175,21 +193,14 @@ fn on_the_flags(world: &dyn BotWorld, all: &Objectives, bot: &Body, new: Goal) -
     if let Some(friend) = carrier(flag.carrier) {
         return Some(Goal {
             doing: Doing::Follow,
-            entity: Some(friend.id),
+            entity: Some(Mover::Player(friend.id)),
             pos: friend.origin,
             radius: 200.0,
             label: "escort carrier",
             ..new
         });
     }
-    Some(Goal {
-        doing: Doing::Touch,
-        pos: flag.origin,
-        entity: Some(flag.id),
-        radius: 24.0,
-        label: "fetch intel",
-        ..new
-    })
+    Some(Goal { doing: Doing::Touch, pos: flag.origin, radius: 24.0, label: "fetch intel", ..new })
 }
 
 fn on_the_points(world: &dyn BotWorld, mgr: &mut BotManager, all: &Objectives, bot: &Body, new: Goal) -> Goal {

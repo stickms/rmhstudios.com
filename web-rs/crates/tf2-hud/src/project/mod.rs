@@ -120,7 +120,8 @@ impl Project {
     /// has a file on it, which is not emptied.
     pub fn create(&mut self, base: Option<&Index>, path: &str, text: &str, now: f64) -> Option<String> {
         let path = paths::clean(path)?;
-        let there = self.overlay.get(&path).map_or_else(|| base.is_some_and(|base| base.has(&path)), |file| file.is_some());
+        let there =
+            self.overlay.get(&path).map_or_else(|| base.is_some_and(|base| base.has(&path)), |file| file.is_some());
         if there {
             return None;
         }

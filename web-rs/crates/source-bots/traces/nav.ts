@@ -14,12 +14,43 @@ import { hashNumbers, hashString, rng, writeFixture } from "../../source-sim/tra
 import { makeMap, type Mode } from "./maps";
 
 const MODES: Mode[] = ["ctf", "cp", "pl", "koth"];
-const stats = (s: NavGenStats) => [s.seeds, s.seedsFailed, s.nodes, s.areas, s.connections, s.sectors, s.visPairs, s.traces];
+const stats = (s: NavGenStats) => [
+  s.seeds,
+  s.seedsFailed,
+  s.nodes,
+  s.areas,
+  s.connections,
+  s.sectors,
+  s.visPairs,
+  s.traces,
+];
 const out = process.argv[2]!;
 
 function meshHash(m: NavMesh): number {
   const all: number[] = [m.cellSize, m.areaCount, m.sectorCount];
-  for (const list of [m.gx0, m.gy0, m.gx1, m.gy1, m.cz, m.dzdx, m.dzdy, m.attrs, m.blocker, m.sector, m.connStart, m.connTo, m.connType, m.portal, m.vis, m.minX, m.minY, m.maxX, m.maxY, m.cx, m.cy])
+  for (const list of [
+    m.gx0,
+    m.gy0,
+    m.gx1,
+    m.gy1,
+    m.cz,
+    m.dzdx,
+    m.dzdy,
+    m.attrs,
+    m.blocker,
+    m.sector,
+    m.connStart,
+    m.connTo,
+    m.connType,
+    m.portal,
+    m.vis,
+    m.minX,
+    m.minY,
+    m.maxX,
+    m.maxY,
+    m.cx,
+    m.cy,
+  ])
     for (const v of list) all.push(v);
   for (const p of m.pois) all.push(p.kind, p.team, hashString(p.name), p.index, p.pos.x, p.pos.y, p.pos.z, p.area);
   for (const b of m.blockers) all.push(b.model, b.kind, +b.triggerControlled, b.ownerTeam);
@@ -76,7 +107,12 @@ function run(seed: number) {
     }
     const [start, goal] = [area(), from() < 0.05 ? -1 : area()];
     const to = goal >= 0 && from() < 0.5 ? mesh.center(goal, spot()) : spot();
-    const opts = { team: Math.floor(from() * 4), dangerWeight: from() < 0.5 ? 0 : from() * 2, avoidArea: from() < 0.3 ? area() : -1, maxExpansions: from() < 0.2 ? 40 : 4000 };
+    const opts = {
+      team: Math.floor(from() * 4),
+      dangerWeight: from() < 0.5 ? 0 : from() * 2,
+      avoidArea: from() < 0.3 ? area() : -1,
+      maxExpansions: from() < 0.2 ? 40 : 4000,
+    };
     const ok = find.find(start, goal, to.x, to.y, to.z, opts, path);
     paths.push(+ok, find.lastExpansions, path.length);
     for (let k = 0; k < path.length; k++) paths.push(path.areas[k]!, k ? path.conns[k]! : -1);
@@ -84,8 +120,19 @@ function run(seed: number) {
   }
   if (process.env.DEBUG) console.error(name, mode, budget, stats(g.stats), bin.length);
   return {
-    map: name, cs, maxNodes, budget, steps: hashNumbers(steps), stats: stats(g.stats), mesh: meshHash(mesh),
-    file: hashNumbers(Array.from(bin)), size: bin.length, back: meshHash(decodeNavMesh(bin)), lookups: hashNumbers(lookups), paths: hashNumbers(paths), seed,
+    map: name,
+    cs,
+    maxNodes,
+    budget,
+    steps: hashNumbers(steps),
+    stats: stats(g.stats),
+    mesh: meshHash(mesh),
+    file: hashNumbers(Array.from(bin)),
+    size: bin.length,
+    back: meshHash(decodeNavMesh(bin)),
+    lookups: hashNumbers(lookups),
+    paths: hashNumbers(paths),
+    seed,
   };
 }
 

@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 
 use crate::anim::{Curve, Kind};
-use crate::js::parse_float;
+use crate::js::{is_space, parse_float};
 use crate::scene::Read;
 
 /// The file that names the scripts, in the order the game loads them.
@@ -63,10 +63,6 @@ impl Token<'_> {
     fn is(&self, text: &str) -> bool {
         !self.quoted && self.text.eq_ignore_ascii_case(text)
     }
-}
-
-fn is_space(c: char) -> bool {
-    c.is_whitespace() || c == '\u{feff}'
 }
 
 fn tokens(text: &str) -> Vec<Token<'_>> {

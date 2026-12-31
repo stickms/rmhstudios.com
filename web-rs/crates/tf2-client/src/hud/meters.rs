@@ -135,16 +135,18 @@ pub(super) fn items(player: Of, weapons: &[Carried], worn: &[Worn], class: i32, 
             "tf_weapon_sentry_revenge" => Some(count("crits", "#TF_REVENGE", crits)),
             "tf_weapon_flaregun_revenge" => active.then(|| count("crits", "#TF_CRITS", crits)),
             "tf_weapon_revolver" if is("sapper_kills_collect_crits") => Some(count("revolver", "#TF_CRITS", crits)),
-            "tf_weapon_revolver" => is("extra_damage_on_hit")
-                .then(|| ItemMeter { percent: true, ..count("revolver", "#TF_BONUS", 0) }),
+            "tf_weapon_revolver" => {
+                is("extra_damage_on_hit").then(|| ItemMeter { percent: true, ..count("revolver", "#TF_BONUS", 0) })
+            }
             // The Spy-cicle does not melt here.
             "tf_weapon_knife" => is("melts_in_fire").then(|| beeps("spycicle", "#TF_KNIFE", 1.0)),
             "tf_weapon_bonesaw" => {
                 is("ubercharge_preserved_on_spawn_max").then(|| count("organs", "#TF_ORGANS", heads))
             }
             // Not every sword takes heads (`CTFSword::CanDecapitate`).
-            "tf_weapon_sword" => (class == TF_CLASS_DEMOMAN && is("decapitate_type"))
-                .then(|| count("eyelander", "#TF_BERZERK", heads)),
+            "tf_weapon_sword" => {
+                (class == TF_CLASS_DEMOMAN && is("decapitate_type")).then(|| count("eyelander", "#TF_BERZERK", heads))
+            }
             "tf_weapon_invis" => {
                 let mode = held.with("set_weapon_mode", 0.0);
                 let label = if mode == 1.0 {

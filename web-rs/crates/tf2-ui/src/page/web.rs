@@ -41,6 +41,10 @@ pub async fn fetch(url: &str) -> Option<Vec<u8>> {
     let answer = wasm_bindgen_futures::JsFuture::from(window().fetch_with_str(url)).await.ok()?;
     let answer: web_sys::Response = answer.dyn_into().ok()?;
     if !answer.ok() {
+        // What nobody reads keeps its line to the site busy.
+        if let Some(body) = answer.body() {
+            let _ = body.cancel();
+        }
         return None;
     }
     let bytes = wasm_bindgen_futures::JsFuture::from(answer.array_buffer().ok()?).await.ok()?;

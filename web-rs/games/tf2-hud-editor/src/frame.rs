@@ -28,10 +28,15 @@ impl Editor {
     fn status(&self) -> (Hue, String) {
         let t = t();
         match self.core.saving {
-            Saving::Local => (Hue::Neutral, match self.core.kept_at {
-                Some(at) => t.with("status-local-at", "Autosaved {{time}}", &[("time", &tf2_ui::dates::hour(at))]).into_owned(),
-                None => t.s("status-local", "Saved on this device").to_owned(),
-            }),
+            Saving::Local => (
+                Hue::Neutral,
+                match self.core.kept_at {
+                    Some(at) => t
+                        .with("status-local-at", "Autosaved {{time}}", &[("time", &tf2_ui::dates::hour(at))])
+                        .into_owned(),
+                    None => t.s("status-local", "Saved on this device").to_owned(),
+                },
+            ),
             Saving::Changed => (Hue::Warning, t.s("status-dirty", "Unsaved changes").to_owned()),
             Saving::Now => (Hue::Info, t.s("status-saving", "Saving…").to_owned()),
             Saving::Saved => (Hue::Success, t.s("status-saved", "Saved to account").to_owned()),
@@ -89,7 +94,13 @@ impl Editor {
     fn left(&self) -> Html {
         let t = t();
         let core = &self.core;
-        let tab = |label, on_it| Leaf { label, icon: None, count: None, press: on(Msg::Outlined(on_it)), on: self.outlined == on_it };
+        let tab = |label, on_it| Leaf {
+            label,
+            icon: None,
+            count: None,
+            press: on(Msg::Outlined(on_it)),
+            on: self.outlined == on_it,
+        };
         html! {
             div class="flex h-full min-h-0 flex-col" {
                 div class="shrink-0 border-b border-app-border p-1.5" {
@@ -123,7 +134,8 @@ impl Editor {
             (Tab::Assets, t.s("assets", "Assets")),
         ];
         let tabs = tabs.into_iter().filter(|(tab, _)| wide || *tab != Tab::Assistant);
-        let tabs = tabs.map(|(tab, label)| Leaf { label, icon: None, count: None, press: on(Msg::Tab(tab)), on: now == tab });
+        let tabs =
+            tabs.map(|(tab, label)| Leaf { label, icon: None, count: None, press: on(Msg::Tab(tab)), on: now == tab });
         html! {
             div class="flex h-full min-h-0 flex-col" {
                 div class="shrink-0 border-b border-app-border p-1.5" {

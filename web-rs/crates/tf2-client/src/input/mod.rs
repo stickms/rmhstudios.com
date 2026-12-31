@@ -258,7 +258,13 @@ impl Input {
         let count = slots.len();
         let to = match step {
             _ if count == 0 => 0,
-            Step::Last => if slots.contains(&last) { last } else { 0 },
+            Step::Last => {
+                if slots.contains(&last) {
+                    last
+                } else {
+                    0
+                }
+            }
             Step::Next => slots[at.map_or(0, |at| (at + 1) % count)],
             // From nowhere it is the one before the last, as the engine's sums have it.
             Step::Prev => slots[at.map_or((2 * count - 2) % count, |at| (at + count - 1) % count)],

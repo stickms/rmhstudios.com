@@ -19,6 +19,8 @@ struct Shown {
     canvas: HtmlCanvasElement,
     viewer: Viewer,
     stage: Stage,
+    /// It waits for the files of an unusual effect, as the page was last told.
+    waits: bool,
 }
 
 thread_local! {
@@ -92,12 +94,16 @@ fn frame(say: &Say) -> bool {
                 None => {
                     let mut viewer = Viewer::new(canvas.clone());
                     viewer.set(stage);
-                    all.push(Shown { id, canvas, viewer, stage: stage.clone() });
+                    all.push(Shown { id, canvas, viewer, stage: stage.clone(), waits: false });
                 }
             }
         }
         for one in all.iter_mut() {
             one.viewer.draw(now(), still);
+            let waits = one.viewer.awaits_effects();
+            if std::mem::replace(&mut one.waits, waits) != waits {
+                said.push(("effect", kit::json::write(&(one.id, waits)).unwrap_or_default()));
+            }
             for event in one.viewer.events() {
                 let state = match event {
                     Event::Ready | Event::Back => "ready",

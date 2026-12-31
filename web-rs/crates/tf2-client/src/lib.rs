@@ -5,8 +5,10 @@
 mod words;
 
 pub mod cvars;
+pub mod hud;
 pub mod input;
 pub mod menus;
+pub mod panels;
 pub mod quality;
 pub mod scene;
 pub mod settings;

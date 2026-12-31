@@ -14,9 +14,7 @@ use source_sim::constants::{TEAM_UNASSIGNED, TICK_INTERVAL};
 use source_sim::game::v::js;
 use source_sim::net::usercmd_codec::INPUT_MAX_BYTES;
 
-use crate::control::{
-    Chat, Command, FromHost, FromMember, HeldSeat, Joined, PeerRow, PlayerInfo, Summary, clean_chat,
-};
+use crate::control::{Chat, Command, FromHost, FromMember, HeldSeat, Joined, PeerRow, PlayerInfo, Summary, clean_chat};
 use crate::link::{self, Channel, Link, LinkEnd, Stats};
 use crate::signal::{JoinRequest, Refusal};
 use crate::wire::{TAG_CHECKPOINT, TAG_EVENTS, TAG_INPUT, TAG_SNAPSHOT, tagged};
@@ -283,7 +281,11 @@ impl Session {
         let Some(connection) = self.links.get_mut(&id) else { return };
         let mut said = Vec::new();
         run(&mut connection.link, &mut said);
-        let (peer_id, path) = (connection.peer_id.clone(), connection.path);
+        self.hear(id, said, now, out);
+    }
+
+    fn hear(&mut self, id: LinkId, said: Vec<link::Out>, now: f64, out: &mut Vec<Out>) {
+        let Some((peer_id, path)) = self.links.get(&id).map(|c| (c.peer_id.clone(), c.path)) else { return };
         for one in said {
             match one {
                 link::Out::Send(channel, data) => out.push(Out::Send(id, channel, data)),
@@ -410,11 +412,11 @@ impl Session {
                 link: None,
                 counts: [(0, f64::NEG_INFINITY); 7],
             };
-            match self.seats.iter_mut().find(|s| s.user_id == *user) {
-                Some(had) => *had = restored,
-                None if self.seat(seat.player_id).is_none() => self.seats.push(restored),
-                None => continue,
+            // Nobody has two seats, and no two have one.
+            if self.seats.iter().any(|s| s.user_id == *user || s.player_id == seat.player_id) {
+                continue;
             }
+            self.seats.push(restored);
             self.next_player = self.next_player.max(seat.player_id + 1);
         }
         out.push(Out::Seats);
@@ -437,11 +439,8 @@ impl Session {
             out.push(Out::Match(Ask::Resync(player)));
         } else {
             seat.in_match = true;
-            let info = PlayerInfo {
-                name: seat.name.clone(),
-                user_id: Some(seat.user_id.clone()),
-                spectate: seat.spectate,
-            };
+            let info =
+                PlayerInfo { name: seat.name.clone(), user_id: Some(seat.user_id.clone()), spectate: seat.spectate };
             out.push(Out::Match(Ask::Add(player, info)));
         }
         let s = &self.settings;

@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use source_sim::Vec3;
-use source_sim::collision::{CollisionWorld, TraceResult};
+use source_sim::collision::CollisionWorld;
 use source_sim::constants::{MASK_SOLID, MASK_SOLID_BRUSHONLY};
+use source_sim::types::TraceResult;
 
 use crate::json::{self, one_of, text, whole};
 use crate::words::words;
@@ -52,10 +53,7 @@ pub struct Progress {
 impl Progress {
     pub fn new(skipped: &[Stage]) -> Self {
         let state = |s: &Stage| if skipped.contains(s) { StageState::Skipped } else { StageState::Pending };
-        Self {
-            stages: STAGES.map(|s| StageProgress { state: state(&s), done: 0.0, total: 1.0 }),
-            title: String::new(),
-        }
+        Self { stages: STAGES.map(|s| StageProgress { state: state(&s), done: 0.0, total: 1.0 }), title: String::new() }
     }
 
     pub fn stage(&self, stage: Stage) -> &StageProgress {
@@ -162,7 +160,10 @@ pub enum MapOut {
     /// The manifest is here. Whoever draws reads the rest of it.
     Manifest(Vec<u8>),
     /// Everything is here. What cannot be parsed is reported with [`MapLoad::broken`].
-    Ready { bsp: Vec<u8>, hulls: Option<Vec<u8>> },
+    Ready {
+        bsp: Vec<u8>,
+        hulls: Option<Vec<u8>>,
+    },
     Failed(ClientError),
 }
 
@@ -184,9 +185,9 @@ struct Entry {
 
 /// A path that the build gave a file: `maps/`, its hash, and what it is.
 fn is_map_file(path: &str, ending: &str) -> bool {
-    path.strip_prefix("maps/").and_then(|rest| rest.strip_suffix(ending)).is_some_and(|hash| {
-        hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-    })
+    path.strip_prefix("maps/")
+        .and_then(|rest| rest.strip_suffix(ending))
+        .is_some_and(|hash| hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
 }
 
 fn map_file(of: &Value, name: &str, ending: &str) -> Option<String> {

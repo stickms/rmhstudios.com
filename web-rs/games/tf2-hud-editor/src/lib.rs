@@ -127,7 +127,9 @@ pub enum Msg {
 pub(crate) enum Place {
     Editor,
     /// A HUD to look at: by its name, or by a link that was shared.
-    Seen { link: bool },
+    Seen {
+        link: bool,
+    },
 }
 
 pub struct Editor {
@@ -202,7 +204,10 @@ impl Editor {
             Place::Seen { link: true } => self.waiting.clone(),
             _ => None,
         };
-        cx.command("hud", &io::Wanted { id: hud.id.clone(), link, version: hud.latest_version, files: hud.manifest.clone() });
+        cx.command(
+            "hud",
+            &io::Wanted { id: hud.id.clone(), link, version: hud.latest_version, files: hud.manifest.clone() },
+        );
         self.seen.hud = Some(hud.clone());
         self.asked = Some(hud);
     }
@@ -228,7 +233,11 @@ impl Editor {
         } else {
             self.core.fork_of = Some(hud.id.clone());
             if !self.copy {
-                self.core.say(cx, Tone::Info, t.s("opened-as-copy", "Opened as your own copy — the original is untouched."));
+                self.core.say(
+                    cx,
+                    Tone::Info,
+                    t.s("opened-as-copy", "Opened as your own copy — the original is untouched."),
+                );
             }
         }
     }
@@ -278,7 +287,9 @@ impl Editor {
                         self.core.saved_as(&remote, None);
                     }
                 }
-                None => self.core.say(cx, Tone::Error, t().s("draft-missing", "That draft is no longer on this device.")),
+                None => {
+                    self.core.say(cx, Tone::Error, t().s("draft-missing", "That draft is no longer on this device."))
+                }
             },
             "kept" => self.core.kept_at = kit::json::read(&data),
             "zip" => self.zip_came(cx),
@@ -319,7 +330,15 @@ impl Editor {
                 let (changed, same) = (found.overlay.len(), found.unchanged);
                 self.core.load(io::new_id(cx), meta, found.overlay);
                 self.core.changed(cx);
-                self.core.say(cx, Tone::Success, t.with("imported", "Imported {{changed}} changed files ({{same}} matched the default)", &[("changed", &changed), ("same", &same)]));
+                self.core.say(
+                    cx,
+                    Tone::Success,
+                    t.with(
+                        "imported",
+                        "Imported {{changed}} changed files ({{same}} matched the default)",
+                        &[("changed", &changed), ("same", &same)],
+                    ),
+                );
                 for warning in &found.warnings {
                     self.core.say(cx, Tone::Warning, warning.clone());
                 }
@@ -385,7 +404,9 @@ impl Editor {
                 match over {
                     // Beside the preview an applied change is seen as it lands.
                     Over::Assistant if self.wide == Some(true) => {
-                        core.prefer(cx, |prefs| (prefs.right_tab, prefs.right_open) = (tf2_hud::view::Tab::Assistant, true));
+                        core.prefer(cx, |prefs| {
+                            (prefs.right_tab, prefs.right_open) = (tf2_hud::view::Tab::Assistant, true)
+                        });
                         self.over = None;
                     }
                     _ => {
@@ -507,7 +528,8 @@ impl Game for Editor {
         cx.command("media", &"(min-width: 1024px)");
         cx.command("picker", &());
         cx.command("index", &());
-        let asks = |name: &str| start.query(name).and_then(tf2_ui::decode).filter(|id| !id.is_empty() && id.len() <= 128);
+        let asks =
+            |name: &str| start.query(name).and_then(tf2_ui::decode).filter(|id| !id.is_empty() && id.len() <= 128);
         if let Some(link) = &link {
             editor.ask_hud(cx, &["/api/tf2-hud/share/", &tf2_ui::encode(link)].concat());
         } else if let Some(slug) = &slug {

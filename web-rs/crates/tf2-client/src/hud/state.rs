@@ -1072,7 +1072,7 @@ impl Building {
 pub fn clock(seconds: f64) -> String {
     let all = seconds.ceil().max(0.0) as u64;
     let (minutes, rest) = (all / 60, all % 60);
-    [&minutes.to_string(), if rest < 10 { ":0" } else { ":" }, &rest.to_string()].concat()
+    [minutes.to_string().as_str(), if rest < 10 { ":0" } else { ":" }, &rest.to_string()].concat()
 }
 
 /// The most that healing gives: half as much again, down to a multiple of five (`GetMaxBuffedHealth`).

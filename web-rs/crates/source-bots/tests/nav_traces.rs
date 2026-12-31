@@ -136,7 +136,8 @@ fn meshes_and_paths_are_the_typescripts() {
             steps.push(g.stats.traces as f64);
         }
         let s = g.stats;
-        let stats = [s.seeds, s.seeds_failed, s.nodes, s.areas, s.connections, s.sectors, s.vis_pairs, s.traces as usize];
+        let stats =
+            [s.seeds, s.seeds_failed, s.nodes, s.areas, s.connections, s.sectors, s.vis_pairs, s.traces as usize];
         assert_eq!(stats.map(|v| v as f64).to_vec(), nums(&run["stats"]), "{name}");
         assert_eq!(hash(&steps), num(&run["steps"]), "{name}: where it stopped");
         let mesh = g.result().unwrap();

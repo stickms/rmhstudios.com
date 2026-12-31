@@ -1,15 +1,17 @@
 //! `bots/nav/generate.ts`: a mesh from a map's collision (what CNavMesh::GenerateNavigationMesh does, done anew).
 //!
-//! 1. Seeds: spawns, control points, flags, the payload's track, capture zones and pickups, each let down to the ground.
-//! 2. A flood over a grid of 25 units with hull traces. From each sample its four neighbours are tried as a player would
-//!    go there: a step, a walk off a ledge, a crouch-jump, or up out of water. Steep ground and what kills are no ground.
-//!    Doors, switched brushes and the cart are not there meanwhile; the areas under them are marked.
+//! 1. Seeds: spawns, control points, flags, the payload's track, capture zones and pickups, each let down to the
+//!    ground.
+//! 2. A flood over a grid of 25 units with hull traces. From each sample its four neighbours are tried as a player
+//!    would go there: a step, a walk off a ledge, a crouch-jump, or up out of water. Steep ground and what kills are no
+//!    ground. Doors, switched brushes and the cart are not there meanwhile; the areas under them are marked.
 //! 3. Samples that walk to each other both ways, lie in a plane and have the same attributes become rectangles.
 //! 4. Two areas are connected where any of their samples are, by the easiest way there is.
 //! 5. Areas are put into sectors of about 512 units, and lines between those that the map's PVS allows say which may
 //!    see each other.
 //!
-//! It goes in steps of about so many traces, so that a match can go on meanwhile. There is no chance in it and no clock.
+//! It goes in steps of about so many traces, so that a match can go on meanwhile. There is no chance in it and no
+//! clock.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -69,13 +71,7 @@ pub struct NavGenOptions {
 
 impl Default for NavGenOptions {
     fn default() -> Self {
-        Self {
-            hull: NAV_HULL_TF,
-            cell_size: NAV_CELL,
-            max_area_cells: 12,
-            vis_range: 5000.0,
-            max_nodes: 400_000,
-        }
+        Self { hull: NAV_HULL_TF, cell_size: NAV_CELL, max_area_cells: 12, vis_range: 5000.0, max_nodes: 400_000 }
     }
 }
 
@@ -262,7 +258,8 @@ impl NavGenerator {
 
     fn read_entities(&mut self, entities: &[BspEntity]) {
         let bsp = self.bsp.clone();
-        let model_of = |e: &BspEntity| usize::try_from(e.brush_model_index()).ok().filter(|m| *m > 0 && *m < bsp.models.len());
+        let model_of =
+            |e: &BspEntity| usize::try_from(e.brush_model_index()).ok().filter(|m| *m > 0 && *m < bsp.models.len());
         let bounds = |e: &BspEntity, m: usize| {
             let (md, o) = (&bsp.models[m], e.get_vec3("origin").unwrap_or_default());
             (md.mins + o, md.maxs + o)
@@ -430,8 +427,8 @@ impl NavGenerator {
             return None;
         }
         let z = tr.end_pos.z;
-        // Its middle needs ground as well, so that nobody stands on a corner. A small box and no line: a floor of planks
-        // has gaps.
+        // Its middle needs ground as well, so that nobody stands on a corner. A small box and no line: a floor of
+        // planks has gaps.
         let (from, to) = (vec3(x, y, z + 1.0), vec3(x, y, z - SUPPORT));
         let middle = self.trace(map, from, to, vec3(-8.0, -8.0, 0.0), vec3(8.0, 8.0, 1.0));
         (middle.fraction < 1.0 || middle.start_solid).then_some(z)

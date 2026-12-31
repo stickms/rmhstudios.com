@@ -33,7 +33,13 @@ impl Hub {
 
     pub(crate) fn workshop(&self) -> Html {
         let t = t();
-        let tab = |label, icon, on| Tab { label, icon: Some(icon), count: None, press: act(&Msg::Loadouts(on)), on: self.loadouts == on };
+        let tab = |label, icon, on| Tab {
+            label,
+            icon: Some(icon),
+            count: None,
+            press: act(&Msg::Loadouts(on)),
+            on: self.loadouts == on,
+        };
         html! {
             (header(Header { title: t.s("workshop-title", "TF2 Workshop"), back: ("/tf2", t.s("tf2-menu", "Team Fortress 2")), actions: html! {}, heading: true }))
             main class="mx-auto w-full max-w-5xl px-4 pb-16" {
@@ -49,21 +55,60 @@ impl Hub {
     }
 
     fn sorts(&self, now: &str, all: &[(&'static str, &'static str)]) -> Html {
-        let tabs = all.iter().map(|&(id, label)| Tab { label, icon: None, count: None, press: act(&Msg::Sort(id.into())), on: now == id });
-        Tabs { id: "sort", label: t().s("sort", "Sort"), small: true, tabs: tabs.collect(), open: self.is_open("sort"), toggle: menu("sort"), close: act(&Msg::Close) }.html()
+        let tabs = all.iter().map(|&(id, label)| Tab {
+            label,
+            icon: None,
+            count: None,
+            press: act(&Msg::Sort(id.into())),
+            on: now == id,
+        });
+        Tabs {
+            id: "sort",
+            label: t().s("sort", "Sort"),
+            small: true,
+            tabs: tabs.collect(),
+            open: self.is_open("sort"),
+            toggle: menu("sort"),
+            close: act(&Msg::Close),
+        }
+        .html()
     }
 
     fn classes(&self) -> Html {
         let t = t();
         let pick = |id: &str| act(&Msg::Class(id.into()));
-        let mut choices = vec![Choice { label: t.s("all-classes", "All classes"), pick: pick(""), on: self.sets.class.is_empty(), group: "" }];
-        choices.extend(CLASSES.iter().map(|&(id, key, name)| Choice { label: t.s(key, name), pick: pick(id), on: self.sets.class == id, group: "" }));
-        Select { id: "class", label: t.s("class", "Class"), open: self.is_open("class"), toggle: menu("class"), close: act(&Msg::Close), choices, class: "h-10 w-40", off: false }.html()
+        let mut choices = vec![Choice {
+            label: t.s("all-classes", "All classes"),
+            pick: pick(""),
+            on: self.sets.class.is_empty(),
+            group: "",
+        }];
+        choices.extend(CLASSES.iter().map(|&(id, key, name)| Choice {
+            label: t.s(key, name),
+            pick: pick(id),
+            on: self.sets.class == id,
+            group: "",
+        }));
+        Select {
+            id: "class",
+            label: t.s("class", "Class"),
+            open: self.is_open("class"),
+            toggle: menu("class"),
+            close: act(&Msg::Close),
+            choices,
+            class: "h-10 w-40",
+            off: false,
+        }
+        .html()
     }
 
     fn hud_half(&self) -> Html {
         let t = t();
-        let sorts = [("top", t.s("sort-top", "Top")), ("new", t.s("sort-new", "Newest")), ("forks", t.s("sort-forks", "Most forked"))];
+        let sorts = [
+            ("top", t.s("sort-top", "Top")),
+            ("new", t.s("sort-new", "Newest")),
+            ("forks", t.s("sort-forks", "Most forked")),
+        ];
         let none = if self.huds.asked.is_empty() {
             t.s("workshop-empty", "No public HUDs yet — publish the first one!").into()
         } else {
@@ -101,7 +146,8 @@ impl Hub {
     pub(crate) fn my_huds(&self) -> Html {
         let t = t();
         let typed = self.huds.query.trim().to_lowercase();
-        let drafts: Vec<_> = self.drafts.iter().flatten().filter(|draft| draft.name.to_lowercase().contains(&typed)).collect();
+        let drafts: Vec<_> =
+            self.drafts.iter().flatten().filter(|draft| draft.name.to_lowercase().contains(&typed)).collect();
         html! {
             (header(Header { title: t.s("my-huds", "My HUDs"), back: ("/tf2/hud-editor", "TF2 HUD Editor"), actions: html! {}, heading: true }))
             main class="mx-auto w-full max-w-5xl space-y-10 px-4 py-8" {

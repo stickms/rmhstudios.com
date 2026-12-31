@@ -81,7 +81,7 @@ pub mod collision_group {
 }
 
 /// An entity as the TypeScript's object reference: the slot and which life of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Handle {
     pub id: i32,
     pub serial: u32,
@@ -301,6 +301,39 @@ pub trait Class: Any + Send {
     fn impact(&mut self, _trace: &TraceResult, _player: Option<i32>) {}
 
     fn touch(&mut self, _world: &mut World, _rules: &mut GameRules, _id: i32, _other: i32) {}
+
+    // What a touch volume answers (registered with `World::register_trigger`).
+    fn wants_toucher(&self, _world: &World, _id: i32, _other: i32) -> bool {
+        false
+    }
+    fn touches_box(&self, _world: &World, _id: i32, _mins: Vec3, _maxs: Vec3) -> bool {
+        false
+    }
+    fn touch_disabled(&self) -> bool {
+        false
+    }
+    fn start_touch(&mut self, _world: &mut World, _rules: &mut GameRules, _id: i32, _other: i32) {}
+    /// `rules` is `None` when the toucher is removed while the rules themselves are running.
+    fn end_touch(&mut self, _world: &mut World, _rules: Option<&mut GameRules>, _id: i32, _other: i32) {}
+
+    fn is_trigger_class(&self) -> bool {
+        false
+    }
+
+    fn is_filter(&self) -> bool {
+        false
+    }
+    /// A filter's answer; `None` when this is not a filter.
+    fn passes_filter(
+        &self,
+        _world: &World,
+        _rules: &GameRules,
+        _id: i32,
+        _caller: Option<i32>,
+        _entity: i32,
+    ) -> Option<bool> {
+        None
+    }
 
     /// The MOVECOLLIDE_FLY_CUSTOM answer to an impact that did not remove the entity.
     fn resolve_fly_collision(

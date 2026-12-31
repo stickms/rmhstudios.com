@@ -1,6 +1,6 @@
 //! Points of the world on the screen, as `GetVectorInHudSpace` puts a panel over something.
 
-use source_formats::math::{QAngle, Vec3, angle_vectors, js};
+use source_formats::math::{Basis, QAngle, Vec3, angle_vectors, js};
 
 use super::state::{Place, Spot};
 
@@ -17,7 +17,7 @@ pub struct Lens {
 impl Lens {
     /// Shares of the screen across and down, which are outside 0 to 1 for a point off it. None is behind the eye.
     pub fn spot(&self, at: Vec3) -> Option<Spot> {
-        let (forward, right, up) = angle_vectors(self.angles);
+        let Basis { forward, right, up } = angle_vectors(self.angles);
         let to = Vec3 { x: at.x - self.eye.x, y: at.y - self.eye.y, z: at.z - self.eye.z };
         let along = |way: Vec3| to.x * way.x + to.y * way.y + to.z * way.z;
         let depth = along(forward);

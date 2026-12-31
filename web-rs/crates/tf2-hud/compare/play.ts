@@ -42,7 +42,7 @@ const MORE = [
   'select 1',
   'select  +7.0',
 ];
-MORE.push('select', 'select 0', 'select 10', 'select 2.5', 'select x', 'Ok', '', '  ', '\tENGINE\tselect 09\n', 'é');
+MORE.push('select', 'select 0', 'select 10', 'select 2.5', 'select x', 'Ok', '', '  ', '\tENGINE\tselect 09\n', 'é', 'constructor', 'select toString');
 
 const KEYS = [
   '1',
@@ -203,6 +203,8 @@ const PATHS = [
   'x.res',
   'scripts/x.res',
   'scripts/x.txt',
+  'scripts/hudanimations_tf.txt',
+  'scripts/HudAnimations_Manifest.txt',
   'resource/clientscheme.res',
 ];
 PATHS.push(

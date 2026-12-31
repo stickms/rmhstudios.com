@@ -50,6 +50,10 @@ impl Member {
     fn on(&mut self, now: f64, out: &mut Vec<Out>, run: impl FnOnce(&mut Link, &mut Vec<link::Out>)) {
         let mut said = Vec::new();
         run(&mut self.link, &mut said);
+        self.hear(said, now, out);
+    }
+
+    fn hear(&mut self, said: Vec<link::Out>, now: f64, out: &mut Vec<Out>) {
         for one in said {
             match one {
                 link::Out::Send(channel, data) => out.push(Out::Send(channel, data)),

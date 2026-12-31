@@ -32,6 +32,8 @@ pub struct Stages {
     shown: Vec<(&'static str, Box<Stage>)>,
     /// How far each has come. One that is not here is loading.
     states: Vec<(&'static str, State)>,
+    /// Where the files of an unusual effect are still on their way.
+    waiting: Vec<&'static str>,
 }
 
 impl Stages {
@@ -46,6 +48,7 @@ impl Stages {
             return;
         }
         self.states.retain(|(id, _)| wanted.iter().any(|(had, _)| had == id));
+        self.waiting.retain(|id| wanted.iter().any(|(had, _)| had == id));
         #[cfg(target_arch = "wasm32")]
         web::want(&wanted);
         self.shown = wanted;
@@ -58,6 +61,18 @@ impl Stages {
 
     pub fn state(&self, id: &str) -> State {
         self.states.iter().find(|(had, _)| *had == id).map_or(State::Loading, |(_, state)| *state)
+    }
+
+    pub fn awaits_effect(&self, id: &str) -> bool {
+        self.waiting.contains(&id)
+    }
+
+    /// The viewer says whether it waits for an effect: `["customize", true]`.
+    pub fn heard_effect(&mut self, data: &str) {
+        let Some((id, waits)) = kit::json::read::<(String, bool)>(data) else { return };
+        self.waiting.retain(|had| *had != id);
+        let here = self.shown.iter().find(|(had, _)| *had == id);
+        self.waiting.extend(here.filter(|_| waits).map(|(id, _)| *id));
     }
 
     /// The viewer says how far it is: `["player", "ready"]`.

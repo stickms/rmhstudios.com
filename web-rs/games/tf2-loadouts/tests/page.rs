@@ -477,6 +477,15 @@ fn the_player_does_what_was_chosen_last() {
     page.press(&Msg::Equip(501));
     assert!(parts(&page).contains(&"cosmetic1:501".to_owned()) && page.game.stage("slot").is_some());
 
+    page.press(&Msg::Customize(true));
+    page.press(&Msg::Menu("effect".into()));
+    page.press(&Msg::Change(Change::Effect(Some(30))));
+    heard(&mut page, "effect", &json!(["customize", true]));
+    assert!(page.html.contains("Loading the game’s particle effect…"));
+    heard(&mut page, "effect", &json!(["customize", false]));
+    assert!(!page.html.contains("Loading the game’s particle effect…"));
+    page.press(&Msg::Customize(false));
+
     // The file of what the pointer rests on is fetched, and of what it only passes is not.
     heard(&mut page, "msg", &json!({ "Hover": "502" }));
     heard(&mut page, "msg", &json!({ "Hover": "501" }));

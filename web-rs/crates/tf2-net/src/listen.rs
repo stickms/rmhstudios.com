@@ -85,10 +85,16 @@ pub enum Out {
     Events(Vec<u8>),
     Summary(Summary),
     /// One tick's packets for the remote players.
-    Peers { tick: f64, packets: Vec<Packet> },
+    Peers {
+        tick: f64,
+        packets: Vec<Packet>,
+    },
     Upkeep,
     /// The match written down, for the successor.
-    Checkpoint { data: Vec<u8>, tick: f64 },
+    Checkpoint {
+        data: Vec<u8>,
+        tick: f64,
+    },
     Closed(Failure, String),
 }
 

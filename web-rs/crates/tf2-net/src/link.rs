@@ -203,8 +203,7 @@ impl Link {
     /// Input or a snapshot, with the header that the other side measures. What is dropped is reported in the next one
     /// that leaves.
     pub fn send_sequenced(&mut self, tag: u8, body: &[u8], now: f64, out: &mut Vec<Out>) -> bool {
-        let sequence =
-            Sequence { number: self.sent, sent_ms: wire::clock16(now), choke: self.choke_pending };
+        let sequence = Sequence { number: self.sent, sent_ms: wire::clock16(now), choke: self.choke_pending };
         let left = self.send_unreliable(wire::sequenced(tag, sequence, body), out);
         if left {
             self.sent = self.sent.wrapping_add(1);

@@ -122,7 +122,8 @@ pub fn spawn_player(w: &mut World, rules: &mut GameRules, id: i32) -> bool {
     p.last_slot = -1;
     p.do_animation_event(PLAYERANIMEVENT_SPAWN);
     w.lagcomp.reset(id as usize);
-    // Volumes touched at the spawn (respawn rooms) are the triggers', not written.
+    // Link to the volumes we spawned in (respawn room) right away.
+    w.touch_triggers(rules, id);
     w.events.push(SimEvent::Spawn { player: id, team, class });
     w.events.push(SimEvent::Teleport { player: id, yaw: Some(angles.y) });
     rules.on_player_spawned(w, id);

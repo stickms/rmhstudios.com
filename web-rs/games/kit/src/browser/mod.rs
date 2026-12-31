@@ -3,15 +3,19 @@
 mod audio;
 mod canvas;
 mod dom;
+pub(crate) mod gzip;
 pub(crate) mod hub;
+pub(crate) mod metronome;
 mod net;
+pub mod page;
 mod report;
 mod site;
 mod tape;
+pub(crate) mod tracks;
 mod wake;
 
 pub use canvas::Canvas;
-pub use dom::{document, kept, now, on, window};
+pub use dom::{after, document, kept, now, on, window};
 pub use wasm_bindgen;
 pub use web_sys;
 
@@ -22,12 +26,13 @@ use serde::Deserialize;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
+    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, MouseEvent,
+    PointerEvent,
 };
 
 use crate::cx::{Cx, Effect, Finger, Hands, Hub, Key, Line, Start, Touch, Turned, User};
 use crate::{Game, diff, words};
-use dom::{Real, after};
+use dom::Real;
 
 /// What the server says about this page and its reader (`crates/server/src/play.rs`).
 #[derive(Default, Deserialize)]
@@ -37,7 +42,7 @@ struct Seed {
     /// The catalog's title this page is, for the recents.
     title: Option<site::Title>,
     hub: Option<Hub>,
-    assets: String,
+    assets: Option<crate::asset::Assets>,
 }
 
 struct Stage<G: Game> {
@@ -60,9 +65,12 @@ struct Stage<G: Game> {
     frame: RefCell<Option<Closure<dyn FnMut()>>>,
     canvas: canvas::Place,
     hands: RefCell<Hands>,
+    /// The key now going round was held back from scrolling the page, and by nothing else.
+    held_back: Cell<bool>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
     device: RefCell<Option<Box<dyn Line>>>,
+    metronome: RefCell<Option<Box<dyn std::any::Any>>>,
 }
 
 fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
@@ -81,7 +89,7 @@ pub fn run<G: Game>() {
     let signed_in = seed.user.is_some();
     let query = window().location().search().unwrap_or_default().trim_start_matches('?').to_owned();
     let path = window().location().pathname().unwrap_or_default();
-    let start = Start { user: seed.user, path, query, hub: seed.hub, assets: seed.assets };
+    let start = Start { user: seed.user, path, query, hub: seed.hub, assets: seed.assets.unwrap_or_default() };
     let mut cx = cx(Hands::default());
     let game = G::new(&start, &mut cx);
     let hub = start.hub;
@@ -101,9 +109,11 @@ pub fn run<G: Game>() {
         frame: RefCell::default(),
         canvas: canvas::Place::default(),
         hands: RefCell::default(),
+        held_back: Cell::new(false),
         hub,
         line: RefCell::default(),
         device: RefCell::default(),
+        metronome: RefCell::default(),
     });
     stage.carry(cx);
     stage.show();
@@ -124,7 +134,7 @@ fn from_middle(finger: &PointerEvent, el: &Element) -> (f64, f64) {
     (x - at.left() - at.width() / 2.0, y - at.top() - at.height() / 2.0)
 }
 
-fn cx<M>(hands: Hands) -> Cx<M> {
+fn cx<M: 'static>(hands: Hands) -> Cx<M> {
     let mut cx = Cx::new(now(), js_sys::Date::now(), (js_sys::Math::random() * 4_294_967_296.0) as u32 as i32);
     cx.hands = hands;
     cx
@@ -231,7 +241,28 @@ impl<G: Game> Stage<G> {
                         device.emit(&name, &data);
                     }
                 }
-                Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
+                Effect::Run(job) => {
+                    let stage = self.clone();
+                    // A message sent from inside the job waits for the one that began it.
+                    job(Rc::new(move |msg| {
+                        let stage = stage.clone();
+                        after(0.0, move || stage.send(msg));
+                    }));
+                }
+                Effect::Metronome(timer) => {
+                    let beat = timer.map(|(ms, start)| {
+                        let stage = self.clone();
+                        start(ms, Box::new(move || stage.beat()))
+                    });
+                    self.metronome.replace(beat);
+                }
+                // Desktop Firefox and Safari have none, and a call would throw.
+                Effect::Vibrate(ms) => {
+                    let navigator = window().navigator();
+                    if js_sys::Reflect::has(&navigator, &"vibrate".into()).unwrap_or(false) {
+                        let _ = navigator.vibrate_with_duration(ms);
+                    }
+                }
             }
         }
     }
@@ -245,6 +276,12 @@ impl<G: Game> Stage<G> {
             stage.carry(cx);
             stage.show();
         });
+    }
+
+    fn beat(self: &Rc<Self>) {
+        let mut cx = self.cx();
+        self.game.borrow_mut().beat(&mut cx);
+        self.carry(cx);
     }
 
     fn leave(&self) {
@@ -385,6 +422,7 @@ impl<G: Game> Stage<G> {
             let code = key.code();
             // The page would scroll.
             if stage.game.borrow().playing() && (code.starts_with("Arrow") || code == "Space" && !on_control(&event)) {
+                stage.held_back.set(!event.default_prevented());
                 event.prevent_default();
             }
             let mut hands = stage.hands.borrow_mut();
@@ -485,7 +523,15 @@ impl<G: Game> Stage<G> {
         for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
+                // A link that the game follows itself; with a modifier the browser opens it as it does any other.
+                let link = attribute == "data-do" && on_link(&event);
+                if link && event.dyn_ref::<MouseEvent>().is_some_and(elsewhere) {
+                    return;
+                }
                 let Some(msg) = stage.message(&event, attribute, None) else { return };
+                if link {
+                    event.prevent_default();
+                }
                 // The press that begins a hold, and not a second finger's while it lasts.
                 if attribute == "data-down" && stage.waits_for_up().is_none() {
                     stage.held.set(event.dyn_ref().map(PointerEvent::pointer_id));
@@ -558,9 +604,30 @@ impl<G: Game> Stage<G> {
                 let Some(value) = event.target().and_then(|target| typed(&target)) else { return };
                 if let Some(msg) = stage.message(&event, &["data-", kind].concat(), Some(&value)) {
                     stage.send(msg);
+                    rewritten(&event);
                 }
             });
         }
+        // Enter in a field, or its form's button: the page is not sent anywhere.
+        let stage = self.clone();
+        on(&self.root, "submit", move |event| {
+            event.prevent_default();
+            if let Some(msg) = stage.message(&event, "data-submit", None) {
+                stage.send(msg);
+            }
+        });
+        // A picture that does not load shows what `data-fallback` names. The news of it does not rise, so it is heard
+        // on its way down.
+        let swap = Closure::<dyn FnMut(Event)>::new(|event: Event| {
+            let Some(picture) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
+            if let Some(to) = picture.get_attribute("data-fallback") {
+                let _ = picture.remove_attribute("data-fallback");
+                let _ = picture.remove_attribute("srcset");
+                let _ = picture.set_attribute("src", &to);
+            }
+        });
+        let _ =
+            self.root.add_event_listener_with_callback_and_bool("error", swap.into_js_value().unchecked_ref(), true);
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
@@ -571,6 +638,16 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        let stage = self.clone();
+        on(&window(), "popstate", move |_| {
+            let location = window().location();
+            let path = location.pathname().unwrap_or_default();
+            let query = location.search().unwrap_or_default();
+            let msg = stage.game.borrow().address(&path, query.trim_start_matches('?'));
+            if let Some(msg) = msg {
+                stage.send(msg);
+            }
+        });
         let stage = self.clone();
         on(&window(), "keydown", move |event| stage.pressed(event.unchecked_ref()));
         let stage = self.clone();
@@ -591,7 +668,9 @@ impl<G: Game> Stage<G> {
     }
 
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
-        if event.default_prevented() || event.meta_key() || event.ctrl_key() || event.alt_key() {
+        // Held back above only so as not to scroll, it is still the game's to hear.
+        let handled = event.default_prevented() && !self.held_back.replace(false);
+        if handled || event.meta_key() || event.ctrl_key() || event.alt_key() {
             return;
         }
         let dialog = self.dialog.borrow().is_some();
@@ -613,6 +692,12 @@ impl<G: Game> Stage<G> {
             return;
         }
         let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+        if let Some(tab) = target.as_ref().filter(|el| el.get_attribute("role").as_deref() == Some("tab"))
+            && arrowed(tab, &key)
+        {
+            event.prevent_default();
+            return;
+        }
         let ticks = target.as_ref().is_some_and(|el| el.matches("[type=checkbox],[type=radio]").unwrap_or(false));
         let writing = !ticks && target.as_ref().is_some_and(|el| typed(el).is_some());
         if writing && key != "Escape" {
@@ -630,6 +715,54 @@ impl<G: Game> Stage<G> {
             self.send_at(msg, Some(event.time_stamp()));
         }
     }
+}
+
+/// A field with `data-controlled` shows what the game says, also where the game did not take what was typed: the markup
+/// is then the same as before, and nothing else would put it back.
+fn rewritten(event: &Event) {
+    let Some(field) = event.target().and_then(|target| target.dyn_into::<HtmlInputElement>().ok()) else { return };
+    if field.has_attribute("data-controlled")
+        && let Some(value) = field.get_attribute("value")
+        && field.value() != value
+    {
+        field.set_value(&value);
+    }
+}
+
+/// A tab strip's own keys (WAI-ARIA): the arrows go round, Home and End to the ends, and the tab arrived at is pressed.
+/// Says whether `key` was one of them. React's strip reads Left and Right the same way in every script.
+fn arrowed(tab: &Element, key: &str) -> bool {
+    let step = match key {
+        "ArrowRight" | "ArrowDown" => 1,
+        "ArrowLeft" | "ArrowUp" => -1,
+        "Home" | "End" => 0,
+        _ => return false,
+    };
+    let Ok(Some(list)) = tab.closest("[role=tablist]") else { return false };
+    let Ok(found) = list.query_selector_all("[role=tab]:not([disabled])") else { return false };
+    let tabs: Vec<HtmlElement> = (0..found.length()).filter_map(|i| found.item(i)?.dyn_into().ok()).collect();
+    let Some(at) = tabs.iter().position(|other| other.is_same_node(Some(tab))) else { return false };
+    let to = match key {
+        "Home" => 0,
+        "End" => tabs.len() - 1,
+        _ => (at as isize + step).rem_euclid(tabs.len() as isize) as usize,
+    };
+    if to != at {
+        let _ = tabs[to].focus();
+        tabs[to].click();
+    }
+    true
+}
+
+/// Whether what carries the message is a link.
+fn on_link(event: &Event) -> bool {
+    let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    target.and_then(|el| el.closest("[data-do]").ok().flatten()).is_some_and(|el| el.tag_name() == "A")
+}
+
+/// A press that asks for a new tab or window.
+fn elsewhere(press: &MouseEvent) -> bool {
+    press.button() != 0 || press.meta_key() || press.ctrl_key() || press.shift_key() || press.alt_key()
 }
 
 /// Whether a press of the space bar here is a control's own.
