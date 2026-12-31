@@ -32,7 +32,32 @@ wasm_split_helpers = { version = "0.2", optional = true }
 [dependencies.web-sys]
 version = "0.3"
 optional = true
-features = ["Document", "Element", "Event", "EventTarget", "HtmlElement", "Window"]
+features = [
+    "AudioContext",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "AudioScheduledSourceNode",
+    "Document",
+    "DomTokenList",
+    "Element",
+    "Event",
+    "EventTarget",
+    "GainNode",
+    "HtmlButtonElement",
+    "HtmlDocument",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlSelectElement",
+    "HtmlTemplateElement",
+    "HtmlTextAreaElement",
+    "Location",
+    "Navigator",
+    "OscillatorNode",
+    "OscillatorType",
+    "Storage",
+    "Window",
+]
 
 [lints]
 workspace = true

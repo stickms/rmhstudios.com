@@ -9,13 +9,29 @@ const TIER: Sheet = ['app-tier', ''];
 const SHARED: Sheet = ['index', '.vibe-app{'];
 
 export const HOMES_SHEETS: Sheet[] = [TIER, ['homes', '@font-face'], ['homes', '.hm-root']];
-export const LADDER_SHEETS: Sheet[] = [TIER, ['rmhladder', '@font-face'], ['rmhladder', '.lx-root']];
-export const CARS_SHEETS: Sheet[] = [TIER, ['rmh-cars', '@font-face'], ['venture-fx', ''], ['rmh-cars', '.rmhc-root']];
+export const LADDER_SHEETS: Sheet[] = [
+  TIER,
+  ['rmhladder', '@font-face'],
+  ['rmhladder', '.lx-root'],
+];
+export const CARS_SHEETS: Sheet[] = [
+  TIER,
+  ['rmh-cars', '@font-face'],
+  ['venture-fx', ''],
+  ['rmh-cars', '.rmhc-root'],
+];
 
 export const APP_SHEETS: Record<string, Sheet[]> = {
+  '/strategies': [TIER, SHARED],
   // Each page: the layout's sheets, its own, then what is shared.
   '/homes/': [...HOMES_SHEETS, ['index', '.ix{'], SHARED, ['anchored-menu', ''], ['maplibre', '']],
-  '/homes/listing': [...HOMES_SHEETS, ['listing', '.hm-p-listing'], ['index', '.ix{'], SHARED, ['maplibre', '']],
+  '/homes/listing': [
+    ...HOMES_SHEETS,
+    ['listing', '.hm-p-listing'],
+    ['index', '.ix{'],
+    SHARED,
+    ['maplibre', ''],
+  ],
   '/homes/submit': [...HOMES_SHEETS, ['submit', '.sg{'], SHARED, ['anchored-menu', '']],
   '/homes/manage': [...HOMES_SHEETS, ['manage', '.hm-p-manage'], SHARED],
   '/homes/rent-split': [...HOMES_SHEETS, ['rent-split', ''], SHARED],
@@ -34,4 +50,15 @@ export const APP_SHEETS: Record<string, Sheet[]> = {
   '/rmhladder/faq': [...LADDER_SHEETS, ['faq', '.lxp-exam'], SHARED],
   '/rmhladder/jobs': [...LADDER_SHEETS, ['ledger', '.lxp-ledger'], SHARED],
   '/rmhladder/jobs/:jobId': [...LADDER_SHEETS, ['document', '.lxp-doc'], SHARED],
+  '/rmhcode': [TIER, SHARED],
+  '/rmhcode/auth': [TIER, SHARED],
+  '/replays/:id': [TIER, SHARED],
+  '/embed/replay/:id': [TIER, SHARED],
+  '/embed/post/:id': [['site-tier', ''], SHARED],
+  '/ref/:code': [['site-tier', ''], SHARED],
+  // Pages of their own look (web-rs/crates/odds).
+  '/design': [TIER, SHARED],
+  '/black-lives-matter': [TIER, SHARED, ['security', '']],
+  '/sohumbum': [TIER, ['sohumbum', ''], SHARED],
+  '/sohumtracker': [TIER, ['sohumtracker', ''], SHARED],
 };

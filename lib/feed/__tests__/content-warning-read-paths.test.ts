@@ -53,7 +53,7 @@ describe('CONTENT_WARNING_READ_PATHS', () => {
       'post-head', // the post page
       'profile.$id.rmharks', // profile
       'search/posts', // search
-      'embed.post', // embeds
+      'embed-post', // embeds
       'rss.server', // RSS
       'engagement.server', // notification previews
       'og.post', // OG

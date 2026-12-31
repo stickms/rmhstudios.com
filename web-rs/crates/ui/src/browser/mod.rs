@@ -29,7 +29,7 @@ mod feed_rows;
 mod feedback;
 mod follows;
 mod games;
-mod glide;
+pub mod glide;
 mod globe;
 pub mod grow_panel;
 mod history;

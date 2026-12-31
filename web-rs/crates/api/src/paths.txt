@@ -491,6 +491,7 @@
 /api/experiments
 /api/explore
 /api/explore/map
+/api/feed/embed-post/$id
 /api/feed/hashtag-search
 /api/feed/image/$filename
 /api/feed/mention-search
@@ -918,6 +919,7 @@
 /api/reminders/$id
 /api/replays
 /api/replays/$id
+/api/replays/$id/view
 /api/replays/board
 /api/replays/ghost
 /api/replays/ghost/friends
@@ -1229,8 +1231,11 @@
 /api/slice-it/uploader-stats
 /api/sohumtracker/activity
 /api/sohumtracker/alert
+/api/sohumtracker/day
 /api/sohumtracker/export
+/api/sohumtracker/period
 /api/sohumtracker/stream
+/api/sohumtracker/view
 /api/spaces
 /api/spaces/$id
 /api/spaces/$id/end

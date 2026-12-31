@@ -1,0 +1,17 @@
+/* What framer-motion moved on the React pages of /strategies. */
+.doctrine-crisis{animation:doctrine-crisis 2s ease-in-out infinite}
+@keyframes doctrine-crisis{0%,100%{border-color:var(--crisis-low)}50%{border-color:var(--crisis-high)}}
+.doctrine-on-fire{animation:doctrine-fire .5s ease-in-out infinite}
+@keyframes doctrine-fire{0%,100%{rotate:0deg}33%{rotate:-5deg}66%{rotate:5deg}}
+.doctrine-sahur[hidden]{display:none}
+.doctrine-sahur{animation:doctrine-fade .3s ease-out both}
+.doctrine-sahur-card{animation:doctrine-land .5s cubic-bezier(.34,1.56,.64,1) both}
+.doctrine-sahur-shout{animation:doctrine-shout .5s ease-in-out infinite}
+.doctrine-result:not([hidden]){animation:doctrine-rise .3s ease-out both}
+.doctrine-react:active{scale:.9}
+@keyframes doctrine-fade{from{opacity:0}}
+@keyframes doctrine-land{from{scale:.5;rotate:-10deg}}
+@keyframes doctrine-shout{50%{scale:1.05}}
+@keyframes doctrine-rise{from{opacity:0;translate:0 20px}}
+html[data-jelly-motion=still] .doctrine-layout *{animation:none}
+@media (prefers-reduced-motion:reduce){.doctrine-layout *{animation:none}}

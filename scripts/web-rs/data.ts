@@ -14,6 +14,7 @@ import { SERVICES, VENTURES } from '@/components/hubs/identities';
 import { Scene } from '@/components/hubs/scenes';
 import { Thing } from '@/components/hubs/things';
 import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
+import { BlackLivesMatterPage } from '@/components/blm/BlackLivesMatterPage';
 import { SecurityBody } from '@/components/security/SecurityPage';
 import { BADGE_ART_IDS, BadgeArt } from '@/components/shop/art/BadgeArt';
 import { ItemPicture } from '@/components/shop/ItemPicture';
@@ -103,7 +104,11 @@ function shell() {
  */
 function emoji() {
   const unicode = EMOJI_CATEGORIES.slice(2);
-  return Object.entries(shortcodes).map(([name, char]) => [name, char, unicode.indexOf(categorize(char))]);
+  return Object.entries(shortcodes).map(([name, char]) => [
+    name,
+    char,
+    unicode.indexOf(categorize(char)),
+  ]);
 }
 
 /** The badges a post's author can wear, drawn once: each `svg`'s inside, without its title. */
@@ -180,10 +185,21 @@ function inbox() {
     return { outcome: heard[0]!, mode: heard[1]! };
   };
   const modes = Object.fromEntries(
-    ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'].map((mode) => [mode, reviewed(mode, 'fault').mode]),
+    ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'].map((mode) => [
+      mode,
+      reviewed(mode, 'fault').mode,
+    ]),
   );
-  const outcomes = Object.fromEntries(['fault', 'stands'].map((o) => [o, reviewed('alibi', o).outcome]));
-  return { notices, kinds, modes, outcomes, games: Object.fromEntries(games.map((g) => [g.id, g.title])) };
+  const outcomes = Object.fromEntries(
+    ['fault', 'stands'].map((o) => [o, reviewed('alibi', o).outcome]),
+  );
+  return {
+    notices,
+    kinds,
+    modes,
+    outcomes,
+    games: Object.fromEntries(games.map((g) => [g.id, g.title])),
+  };
 }
 
 /**
@@ -218,7 +234,9 @@ function store() {
     }),
   );
   // What may be listed on the market, with each one's lowest price.
-  const floors = Object.fromEntries(SHOP_ITEMS.filter((i) => isTradable(i.id)).map((i) => [i.id, minPriceFor(i.id)]));
+  const floors = Object.fromEntries(
+    SHOP_ITEMS.filter((i) => isTradable(i.id)).map((i) => [i.id, minPriceFor(i.id)]),
+  );
   return {
     art,
     rarity: RARITY_ORDER.map((r) => [r, RARITY_COLORS[r]]),
@@ -241,6 +259,7 @@ export function pageData(sheets: Record<string, string>) {
     store: store(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
+    'black-lives-matter': { body: draw(createElement(BlackLivesMatterPage)) },
     // What the lists of the report form offer, fetched by the browser.
     'security-options': {
       category: SECURITY_CATEGORIES.map(({ value, label }) => [value, label]),
