@@ -66,6 +66,35 @@ body {
   }
 }
 
+/* The corners of a full-screen page on the React side (app/globals/base-interaction.css): squircles; what is round
+   stays round. */
+@layer base {
+  @supports (corner-shape: squircle) {
+    *,
+    ::before,
+    ::after {
+      corner-shape: squircle;
+    }
+    ::before,
+    ::after {
+      corner-shape: inherit;
+    }
+    :is(input, select, [role='tab'], [role='tablist'], [role='switch']) {
+      corner-shape: round;
+    }
+  }
+}
+@utility rounded-full {
+  corner-shape: round;
+}
+/* The raised thumb on a track of the shared tabs (components/ui/tabs.tsx), for the gallery's two orders. */
+.vc-tabs {
+  background: color-mix(in srgb, var(--site-bg-subtle) 60%, var(--site-bg));
+}
+.vc-tab--on {
+  background: color-mix(in srgb, var(--site-text) 17%, var(--site-bg));
+}
+
 /* A tap is not held back for a second one. */
 .vc-game button,
 .vc-game a {

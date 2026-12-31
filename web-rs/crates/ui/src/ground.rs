@@ -28,6 +28,7 @@ pub fn of(path: &str) -> Option<Ground> {
     let set = match (first, path) {
         ("", _) => "home",
         ("admin", _) => "admin",
+        ("games", "/games/store" | "/games/store/:gameId") => "shop-front",
         ("games", _) => "games",
         ("news", _) => "news",
         ("blog", _) => "blog",
@@ -79,7 +80,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("quotes", _) => "quotes",
         ("roadmap", _) => "roadmap",
         ("sections", _) => "sections",
-        ("out", _) => "out",
+        ("out" | "not-found", _) => "out",
         ("site-history", _) => "strata",
         ("help", _) => "help",
         ("safety", _) => "rope",

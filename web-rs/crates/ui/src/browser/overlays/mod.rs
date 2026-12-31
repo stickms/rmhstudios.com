@@ -4,6 +4,7 @@
 mod announcement;
 mod delight;
 mod discussion;
+pub use discussion::row as comment_row;
 pub(super) mod language;
 mod notice;
 mod playing;

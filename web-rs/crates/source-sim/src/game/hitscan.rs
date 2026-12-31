@@ -17,7 +17,7 @@ use crate::types::{TraceResult, WORLD_ENTITY};
 const HITGROUP_GENERIC: i32 = 0;
 
 /// FX_FireBullets' parameters.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct FireBullets {
     pub attacker: i32,
     pub weapon_id: i32,
@@ -42,7 +42,7 @@ pub struct FireBullets {
 }
 
 /// Which head hits on players are headshot crits.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Headshot {
     #[default]
     None,
@@ -52,7 +52,7 @@ pub enum Headshot {
     Any,
 }
 
-fn segment_hits_box(start: Vec3, d: Vec3, mins: Vec3, maxs: Vec3, max_t: f64) -> bool {
+pub fn segment_hits_box(start: Vec3, d: Vec3, mins: Vec3, maxs: Vec3, max_t: f64) -> bool {
     let (mut t0, mut t1) = (0.0, max_t);
     for a in 0..3 {
         let (s, d, lo, hi) = (start.get(a), d.get(a), mins.get(a), maxs.get(a));
@@ -194,8 +194,16 @@ fn headshot_counts(w: &World, shot: &FireBullets, victim: i32, hit_group: i32) -
 /// FX_FireBullets: spread from the command's seed (a seed per bullet), damage gathered per victim and
 /// applied once.
 pub fn fire_bullets(w: &mut World, rules: &mut GameRules, shot: &FireBullets) {
+    fire_bullets_with(w, rules, shot, &mut |_, _| {});
+}
+
+/// What a shooter that is not a player adds to each hit's damage.
+pub type OnHit<'a> = dyn FnMut(&TraceResult, &mut DamageInfo) + 'a;
+
+/// `fire_bullets`, with a hook on every bullet that hits something that takes damage.
+pub fn fire_bullets_with(w: &mut World, rules: &mut GameRules, shot: &FireBullets, on_hit: &mut OnHit) {
     let mut run = |w: &mut World| {
-        let victims = trace_bullets(w, shot);
+        let victims = trace_bullets(w, shot, on_hit);
         if !w.options.is_server {
             return;
         }
@@ -212,7 +220,7 @@ pub fn fire_bullets(w: &mut World, rules: &mut GameRules, shot: &FireBullets) {
     }
 }
 
-fn trace_bullets(w: &mut World, shot: &FireBullets) -> Vec<(i32, DamageInfo)> {
+fn trace_bullets(w: &mut World, shot: &FireBullets, on_hit: &mut OnHit) -> Vec<(i32, DamageInfo)> {
     let (fwd, right, up) = angle_vectors(shot.angles);
     let n = js::max(1.0, f64::from(js::to_int32(shot.bullets_per_shot))) as i32;
     let bot = w.tf_player(shot.attacker).is_some_and(|p| p.is_bot);
@@ -305,6 +313,7 @@ fn trace_bullets(w: &mut World, shot: &FireBullets) -> Vec<(i32, DamageInfo)> {
             info.crit_type = 2;
             info.custom_kill = TF_DMG_CUSTOM_HEADSHOT;
         }
+        on_hit(&tr, info);
         if w.tf_player(victim).is_some() {
             w.emit_effect(EffectEvent {
                 kind: EffectKind::Blood,

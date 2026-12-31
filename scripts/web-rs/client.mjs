@@ -120,7 +120,7 @@ function perPage(glue) {
 }
 
 // The splitter moves functions between files, and needs to know every place that names one.
-process.env.RUSTFLAGS = `${process.env.RUSTFLAGS ?? ''} -Clink-args=--emit-relocs`.trim();
+process.env.RUSTFLAGS = `${process.env.RUSTFLAGS ?? ''} --cfg erase_components -Clink-args=--emit-relocs`.trim();
 run('cargo', ['build', '--locked', '--profile', PROFILE, '--target', TARGET, '-p', 'site-client']);
 const work = mkdtempSync(join(tmpdir(), 'web-rs-client-'));
 try {
@@ -218,7 +218,10 @@ try {
   const start = START.replace('WASM', JSON.stringify(wasmName)).replace('ISLANDS', islands.join(', '));
   const pages = readFileSync(join(WORKSPACE, 'crates/client/pages.js'), 'utf8').replace(/^export /gm, '');
   const page = `const makePage = (realm, moves) => {\nconst { ${MAKERS.join(', ')} } = realm.makers();\n${perPage(glue)}${start}};`;
-  const js = write('js', Buffer.from([COMPILED, pages, page, 'await startPages(makePage);\n'].join('\n')));
+  // The ways in without WebAssembly, as it is written (crates/client/door.js).
+  const door = write('js', readFileSync(join(WORKSPACE, 'crates/client/door.js')), 'door-plain');
+  const named = `const DOOR = ${JSON.stringify(`./${door}`)};`;
+  const js = write('js', Buffer.from([COMPILED, named, pages, page, 'await startPages(makePage);\n'].join('\n')));
   // `const NAME = …makeLoad(() => { … new URL("./FILE" … }, [NAMES]…`: a part's own file, and those it shares.
   const loader = /^const (\w+) = (?:wrapAsyncCb\()?makeLoad\([\s\S]*?new URL\("\.\/([^"]+)"[\s\S]*?^, \[(.*)\]\)/gm;
   const files = new Map();
@@ -232,7 +235,7 @@ try {
   const parts = readdirSync(out).filter((file) => file.endsWith('.wasm') && file !== wasmName);
   if (!QUICK && total > MOST_KB)
     throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
-  writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName, parts, needs }));
+  writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName, parts, needs, door }));
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

@@ -1,0 +1,25 @@
+# Counter-Strike's simulation on the shared Source engine (docs/rust-source.md)
+[package]
+name = "source-cs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+libm = "0.2"
+source-formats = { path = "../source-formats" }
+source-server = { path = "../source-server" }
+source-sim = { path = "../source-sim" }
+# Checkpoints, as `source-sim` writes them.
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+# The published item document and the generated tables are JSON.
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# The recorded TypeScript numbers must be read back to the bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }

@@ -2,7 +2,8 @@
 import { endpoint } from '@/lib/contract/endpoint';
 import type { z } from 'zod';
 import type { vibeGalleryQuerySchema, vibeLaunchQuerySchema, vibePageQuerySchema } from '@/lib/rmhvibe/vibe-schema';
-import type { VibeCard } from '@/lib/rmhvibe/vibe.server';
+import type { getVibeVersion, VibeCard, VibeVersionSummary } from '@/lib/rmhvibe/vibe.server';
+import type { getVibeView } from '@/lib/rmhvibe/vibe-view.server';
 import type { TweakSpec, TweakValue } from '@/lib/rmhvibe/tweaks';
 
 /**
@@ -22,6 +23,9 @@ export const vibeTweaksApi = endpoint<{
 });
 
 export type VibeKind = 'page' | 'widget';
+
+type VibeView = NonNullable<Awaited<ReturnType<typeof getVibeView>>>;
+type VibeVersion = NonNullable<Awaited<ReturnType<typeof getVibeVersion>>>;
 
 /**
  * A ready page (404 otherwise) at one version, or its latest when `versionId` is left out
@@ -72,4 +76,36 @@ export const vibeLaunchApi = endpoint<{
 }>()({
   method: 'GET',
   path: '/api/discord/vibe-launch',
+});
+
+/** What `/v/$slug`'s viewer is told (404 when there is no page). Public; `canEdit` is the server's word. */
+export const vibeViewApi = endpoint<{
+  res: VibeView & { isAdmin: boolean };
+}>()({
+  method: 'GET',
+  path: '/api/vibe/view/$slug',
+});
+
+/** A page's version history, oldest first. Public, as the viewer's history panel is. */
+export const vibeVersionsApi = endpoint<{
+  res: { versions: VibeVersionSummary[] };
+}>()({
+  method: 'GET',
+  path: '/api/vibe/view/$slug/versions',
+});
+
+/** One version of this page (404 otherwise), to preview it. */
+export const vibeVersionApi = endpoint<{
+  res: VibeVersion;
+}>()({
+  method: 'GET',
+  path: '/api/vibe/view/$slug/versions/$versionId',
+});
+
+/** The whole head of the viewer's document, for the server that draws it in Rust (web-rs/crates/server/src/share.rs). */
+export const vibeViewHeadApi = endpoint<{
+  res: { state: 'live'; head: string };
+}>()({
+  method: 'GET',
+  path: '/api/vibe/view/$slug/head',
 });

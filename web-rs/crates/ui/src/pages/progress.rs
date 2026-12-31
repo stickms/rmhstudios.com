@@ -456,7 +456,7 @@ fn tickets(pass: Pass) -> AnyView {
             let halves = [("free", &tier.free, &pass.claimed_free), ("paid", &tier.premium, &pass.claimed_paid)]
                 .into_iter()
                 .map(|(track, reward, claimed)| {
-                    let Some(reward) = reward else { return view! { <span class="log-half">"—"</span> }.into_any() };
+                    let Some(reward) = reward else { return view! { <span class="log-half">"–"</span> }.into_any() };
                     let words = match (reward.kind.as_str(), reward.amount) {
                         ("coins", Some(n)) => counted(t, "level-coins", "{{formatted}} coin", "{{formatted}} coins", n),
                         ("xp", Some(n)) => format!("{} XP", number(n)),
@@ -1204,7 +1204,7 @@ fn comparison(address: &Address, handle: &str, data: Compared, tracked: Option<T
                     &[("progress", &number(side.progress)), ("target", &number(target))],
                 )
                 .into_owned(),
-            _ => "—".to_owned(),
+            _ => "–".to_owned(),
         };
         view! { <td><bdi>{words}</bdi></td> }
     };

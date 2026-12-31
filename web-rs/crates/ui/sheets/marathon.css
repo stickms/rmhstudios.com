@@ -64,3 +64,5 @@
 .mr-empty{display:flex;flex-direction:column;align-items:flex-start;gap:1rem;padding:3rem 1.5rem;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--mr-field);color:var(--mr-ink)}
 .mr-empty p{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.5rem,5cqi,3rem);line-height:1.15;text-wrap:balance}
 @media (max-width:639.98px){.mr-head,.mr-stage,.mr-shared,.mr-empty{margin-inline:0}.mr-head{margin-top:.25rem}}
+/* A button that cannot be pressed yet is still read: the panel's own ink, and a dashed edge. */
+:is(.mr-page) [data-slot='button']:disabled{opacity:1;background:transparent;border:1px dashed currentColor;color:inherit;cursor:default}

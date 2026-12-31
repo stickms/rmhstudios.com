@@ -8,7 +8,7 @@ use std::f32::consts::TAU;
 
 use gl::{
     Camera, Clear, Environment, Fog, Frame, Id, Instance, Light, Quat, Scene, Texture, Tone, Vec3, View, hex, place,
-    turn, vec3, vec4,
+    turn, turn_yxz, vec3, vec4,
 };
 use kit::js::mulberry32;
 
@@ -21,6 +21,7 @@ use crate::engine::game::Engine;
 use crate::engine::livery::Livery;
 use crate::engine::look;
 use crate::engine::tables::Kind;
+use crate::ui::PhotoCamera as Camera6;
 use build::{Lines, Many, Parts, RAIN_COUNT, STREAK_COUNT};
 use textures::{ROAD_TILE, colour};
 
@@ -56,6 +57,8 @@ pub struct Sight {
     pub height: f32,
     /// Whether there are pixels to spare for bloom.
     pub bloom: bool,
+    /// Photo mode's camera, on top of the seat's.
+    pub photo: Option<Camera6>,
 }
 
 /// A number from 0 to 1 that a slot of the road always has.
@@ -621,6 +624,13 @@ impl Road {
         let mut camera = Camera::new(field_of_view(sight.width, sight.height, sight.stereo), NEAR, FAR);
         camera.at = rig.transform_point3(self.eye(sight.speed, flags));
         camera.rot = rig_turn * look;
+        if let Some(p) = sight.photo {
+            // Seat-relative: look around, or rise and pull back far enough to frame the bonnet and the road.
+            camera = Camera::new(p.fov as f32, NEAR, FAR);
+            camera.at = rig.transform_point3(vec3(EYE_X as f32, (EYE_HEIGHT + p.rise) as f32, (EYE_Z + p.back) as f32));
+            let rad = |degrees: f64| degrees.to_radians() as f32;
+            camera.rot = rig_turn * turn_yxz(rad(p.pitch), rad(p.yaw), rad(p.roll));
+        }
         let fog = colour(&v.fog_color);
         let view = |camera: Camera, root, around: Option<Id<Texture>>| {
             let mut view = View::new(root, camera).clear(Clear::Color(fog)).fog(Fog::Linear {
@@ -681,9 +691,10 @@ fn label(_name: &str) -> Option<Texture> {
 pub fn draw(game: &mut crate::ui::Driftway, on: &kit::browser::Canvas) {
     let now = kit::browser::now();
     let still = game.backdrop();
+    let wanted = game.photo.as_mut().and_then(|photo| photo.wanted.take());
     let road = game.road.get_or_insert_with(|| Box::new(Road::new()));
     // A still road behind the menus is drawn less often, unless the reader's head moves it or the canvas is new.
-    if still && !on.fresh && now - road.drawn < BACKDROP_MS {
+    if still && !on.fresh && wanted.is_none() && now - road.drawn < BACKDROP_MS {
         return;
     }
     let dt = if road.drawn > 0.0 { ((now - road.drawn) / 1000.0).min(0.1) } else { 0.0 };
@@ -701,9 +712,22 @@ pub fn draw(game: &mut crate::ui::Driftway, on: &kit::browser::Canvas) {
         width: on.width as f32,
         height: on.height as f32,
         bloom: road.renderer.quality.scale > 1.0,
+        photo: game.photo.as_ref().map(|photo| photo.camera),
     };
     let frame = road.frame(&game.engine, &game.livery.livery, &sight, dt);
-    road.renderer.draw(on, &mut road.scene, &frame);
+    if let Some(filter) = wanted {
+        // One picture at up to twice the screen's pixels, never past what a texture holds (`photoPixelRatio`).
+        let ratio = (on.scale * 2.0).min(4096.0 / on.width.max(on.height).max(1.0)).max(1.0);
+        let (width, height) = (on.element.width(), on.element.height());
+        on.element.set_width((on.width * ratio).round() as u32);
+        on.element.set_height((on.height * ratio).round() as u32);
+        road.renderer.draw(on, &mut road.scene, &frame);
+        crate::ui::device::snapshot(on.element.as_ref(), filter);
+        on.element.set_width(width);
+        on.element.set_height(height);
+    }
+    let drawn = road.renderer.draw(on, &mut road.scene, &frame);
+    game.lost = !drawn && !road.renderer.missing();
     if road.renderer.missing() {
         game.device.webgl = false;
     }
@@ -732,6 +756,7 @@ mod tests {
                 width: 400.0,
                 height: 800.0,
                 bloom: true,
+                photo: (id == 2).then(Camera6::default),
             };
             for _ in 0..600 {
                 engine.update(1.0 / 60.0, &input);

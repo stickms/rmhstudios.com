@@ -1,0 +1,232 @@
+package status
+
+import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"io"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+type dTarget struct {
+	Name, Description, Group, URL string
+	DegradedAfterMs               int64
+}
+type dHist struct {
+	Last    ServiceStatus
+	Buckets []Bucket
+	Daily   []Bucket
+	Recent  []Sample
+	Detail  ProbeDetail
+	Ctr     *Counters
+}
+type dReq struct {
+	Method  string            `json:"method"`
+	URL     string            `json:"url"`
+	Headers map[string]string `json:"headers"`
+	Body    string            `json:"body"`
+}
+type dRes struct {
+	Status  int                 `json:"status"`
+	Headers map[string][]string `json:"headers"`
+	Body    []byte              `json:"body"`
+}
+type dump struct {
+	Now       int64
+	Token     string
+	PageURL   string
+	Targets   []dTarget
+	Hist      []dHist
+	Store     json.RawMessage
+	Static    []string
+	Cycles    int64
+	Requests  []dReq
+	Responses []dRes
+}
+
+func requests(ids []string, mids []string) []dReq {
+	var out []dReq
+	get := func(u string) { out = append(out, dReq{Method: "GET", URL: u}) }
+	for _, u := range []string{"/", "/index.html", "/?dir=rtl", "/nope", "/api/nope", "/services/website", "/services/rmhbox", "/services/app-readiness", "/services/database", "/services/nope", "/services/Website",
+		"/services/content-feed?dir=ltr", "/history", "/history?component=website", "/history?component=rmhbox", "/history?component=sitemap", "/history?component=%22x%3C%3E", "/incidents/nope",
+		"/report", "/report?month=2026-12", "/report?month=2026-10", "/report?month=2026-13", "/report?month=abc", "/report?month=2027-03", "/embed", "/embed.js", "/manifest.webmanifest", "/robots.txt",
+		"/api/status", "/api/slo", "/health", "/api/dashboard", "/api/dashboard?compact=1", "/api/services", "/api/services/website", "/api/services/RMHbox", "/api/services/nope", "/api/uptime",
+		"/api/history", "/api/history?range=daily", "/api/history?range=recent&service=website", "/api/history?range=x", "/api/history?service=nope", "/api/history.csv", "/api/history.csv?range=daily",
+		"/api/incidents", "/api/incidents?status=open", "/api/incidents?status=resolved&component=website", "/api/incidents?limit=1", "/api/incidents/nope", "/api/maintenance", "/api/announcements",
+		"/api/v2/status.json", "/api/v2/summary.json", "/api/v2/components.json", "/api/v2/incidents.json", "/api/v2/scheduled-maintenances.json", "/api/v2/incidents/unresolved.json",
+		"/api/v2/scheduled-maintenances/upcoming.json", "/api/v2/scheduled-maintenances/active.json", "/api/v2/nope.json", "/api/v2/a/b.json", "/metrics", "/badge.svg", "/badge/website.svg", "/badge/rmhbox.svg",
+		"/badge/nope.svg", "/badge/.svg", "/badge.svg?style=uptime&window=7d", "/badge/website.svg?style=uptime&window=30d&label=a%20%26b", "/badge/website.svg?style=uptime&window=9d", "/badge.svg?label=WM%25mi",
+		"/feed.rss", "/feed.atom", "/maintenance.ics", "/_/nope", "//history", "/history/", "/services/", "/api//status", "/a/../api/status?x=1", "/services/a%2Fb", "/api/admin/announcements", "/api/admin/incidents"} {
+		get(u)
+	}
+	for _, id := range ids {
+		get("/incidents/" + id)
+		get("/api/incidents/" + id)
+	}
+	for _, m := range []string{"HEAD", "OPTIONS", "POST", "DELETE"} {
+		for _, u := range []string{"/", "/api/status", "/api/services", "/history", "/_/nope", "/health", "/services/website"} {
+			out = append(out, dReq{Method: m, URL: u})
+		}
+	}
+	for _, u := range []string{"/", "/api/status", "/badge.svg", "/nope", "/api/nope", "//history"} {
+		out = append(out, dReq{Method: "GET", URL: u, Headers: map[string]string{"Accept-Encoding": "gzip, br"}})
+	}
+	out = append(out, dReq{Method: "OPTIONS", URL: "/api/uptime", Headers: map[string]string{"Accept-Encoding": "gzip"}})
+	auth := func(m, u, a, body string) {
+		h := map[string]string{}
+		if a != "" {
+			h["Authorization"] = a
+		}
+		out = append(out, dReq{Method: m, URL: u, Headers: h, Body: body})
+	}
+	T := "Bearer secret-token"
+	for _, a := range []string{"", "Bearer wrong", "Bearer secret-toke", "Bearer secret-tokenx", "bearer secret-token", "Bearer  secret-token", "Basic secret-token"} {
+		auth("POST", "/api/admin/incidents", a, `{"title":"x"}`)
+		auth("GET", "/api/admin/announcements", a, "")
+		auth("DELETE", "/api/admin/incidents/abc", a, "")
+		auth("POST", "/api/admin/test-webhook", a, "")
+	}
+	auth("GET", "/api/admin/announcements", "secret-token", "")
+	auth("GET", "/api/admin/announcements", T, "")
+	auth("HEAD", "/api/admin/announcements", T, "")
+	for _, b := range []string{``, `{`, `[1]`, `"x"`, `7`, `null`, `{}`, `{"title":5}`, `{"title":"  "}`, `{"title":"A","impact":"huge"}`, `{"title":"A","state":"nah"}`, `{"title":"A","components":["Nope"]}`,
+		`{"title":"A","components":"Website"}`, `{"title":"A","components":[1]}`, `{"title":"A","startedAt":"x"}`, `{"title":"A","startedAt":1.5}`, `}`, `  x`} {
+		auth("POST", "/api/admin/incidents", T, b)
+	}
+	auth("POST", "/api/admin/incidents", T, `{"title":"`+strings.Repeat("a", 70000)+`"}`)
+	auth("POST", "/api/admin/incidents", T, `{"title":"ok"}`+strings.Repeat(" ", 70000))
+	auth("POST", "/api/admin/incidents", T, `{"TITLE":"`+strings.Repeat("é", 150)+`","Impact":"major","state":"identified","components":["Website"],"body":" <b>&\"' ","postmortem":" p ","startedAt":1,"extra":true} trailing`)
+	auth("POST", "/api/admin/incidents", T, `{"title":"done","state":"resolved","components":[]}`)
+	auth("POST", "/api/admin/incidents/nope/updates", T, `{"body":"x"}`)
+	auth("POST", "/api/admin/incidents/nope/updates", T, `{}`)
+	auth("PATCH", "/api/admin/incidents/nope", T, `{}`)
+	auth("DELETE", "/api/admin/incidents/nope", T, "")
+	if len(ids) > 0 {
+		id := ids[0]
+		auth("POST", "/api/admin/incidents/"+id+"/updates", T, `{"body":"more","state":"monitoring"}`)
+		auth("POST", "/api/admin/incidents/"+id+"/updates", T, `{"body":"more","state":"zzz"}`)
+		auth("POST", "/api/admin/incidents/"+id+"/updates", T, `{"body":"done","state":"resolved","impact":"critical"}`)
+		auth("POST", "/api/admin/incidents/"+id+"/updates", T, `{"body":"again","state":"investigating"}`)
+		auth("PATCH", "/api/admin/incidents/"+id, T, `{"title":"Renamed","impact":"none","components":[],"postmortem":"why"}`)
+		auth("PATCH", "/api/admin/incidents/"+id, T, `{"impact":"bad"}`)
+		auth("DELETE", "/api/admin/incidents/"+id, T, "")
+	}
+	for _, b := range []string{`{}`, `{"title":"m"}`, `{"title":"m","startsAt":5,"endsAt":4}`, `{"title":"m","startsAt":1000,"endsAt":2000,"components":["x"]}`, `{"title":"m","description":"d","startsAt":1000,"endsAt":99999999999999}`} {
+		auth("POST", "/api/admin/maintenance", T, b)
+	}
+	for _, id := range mids {
+		auth("PATCH", "/api/admin/maintenance/"+id, T, `{"body":"note","title":"T2"}`)
+		auth("PATCH", "/api/admin/maintenance/"+id, T, `{"endsAt":1}`)
+		auth("POST", "/api/admin/maintenance/"+id+"/cancel", T, "")
+		auth("POST", "/api/admin/maintenance/"+id+"/cancel", T, "")
+		auth("DELETE", "/api/admin/maintenance/"+id, T, "")
+	}
+	auth("PATCH", "/api/admin/maintenance/nope", T, `{}`)
+	auth("POST", "/api/admin/maintenance/nope/cancel", T, "")
+	auth("DELETE", "/api/admin/maintenance/nope", T, "")
+	for _, b := range []string{`{}`, `{"message":"m","level":"loud"}`, `{"message":"m","link":"http://x"}`, `{"message":"m","link":"/a","level":"critical","startsAt":1,"endsAt":99999999999999}`, `{"message":5}`} {
+		auth("POST", "/api/admin/announcements", T, b)
+	}
+	auth("DELETE", "/api/admin/announcements/nope", T, "")
+	auth("POST", "/api/admin/test-webhook", T, "")
+	for _, u := range []string{"/", "/api/incidents", "/api/maintenance", "/api/v2/summary.json", "/history", "/feed.rss", "/maintenance.ics", "/report"} {
+		get(u)
+	}
+	return out
+}
+
+func run(t *testing.T, name string, svc *Service, extra []string) {
+	svc.cfg.AdminToken = "secret-token"
+	svc.cfg.PageURL = "https://status.example"
+	var ids, mids []string
+	for _, i := range svc.store.Incidents() {
+		ids = append(ids, i.ID)
+	}
+	for _, m := range svc.store.Maintenances() {
+		mids = append(mids, m.ID)
+	}
+	d := dump{Now: fixedNow.UnixMilli(), Token: "secret-token", PageURL: svc.cfg.PageURL, Cycles: svc.prober.cycles, Static: extra}
+	for _, tg := range svc.prober.targets {
+		d.Targets = append(d.Targets, dTarget{tg.Name, tg.Description, tg.Group, tg.URL, tg.DegradedAfter.Milliseconds()})
+		h := svc.prober.hist[tg.Name]
+		d.Hist = append(d.Hist, dHist{h.last, h.buckets, h.daily, h.recent, h.detail, h.ctr})
+	}
+	d.Store, _ = json.Marshal(storeFile{svc.store.incidents, svc.store.maintenance, svc.store.announcements})
+	d.Requests = requests(ids, mids)
+	h := svc.Handler()
+	for _, r := range d.Requests {
+		req := httptest.NewRequest(r.Method, r.URL, strings.NewReader(r.Body))
+		for k, v := range r.Headers {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		res := rec.Result()
+		body, _ := io.ReadAll(res.Body)
+		if res.Header.Get("Content-Encoding") == "gzip" {
+			if zr, err := gzip.NewReader(bytes.NewReader(body)); err == nil {
+				body, _ = io.ReadAll(zr)
+			}
+		}
+		d.Responses = append(d.Responses, dRes{res.StatusCode, res.Header, body})
+	}
+	out, _ := json.Marshal(d)
+	if err := os.WriteFile(filepath.Join(os.Getenv("DUMP_DIR"), name+".json"), out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDumpScenarios(t *testing.T) {
+	if os.Getenv("DUMP_DIR") == "" {
+		t.Skip()
+	}
+	fixedNow = time.Date(2026, 12, 31, 10, 17, 42, 123000000, time.UTC)
+	run(t, "rich", richService(t), nil)
+
+	run(t, "fresh", New(Config{Targets: []Target{{Name: "Website", Group: "Core", URL: "https://x.test/"}, {Name: "Other thing", URL: "http://o:1/health"}}}), nil)
+	run(t, "empty", New(Config{}), nil)
+
+	r := richService(t)
+	now := fixedNow.UnixMilli()
+	for i, n := range []string{"Website", "Database", "Content feed", "Sitemap"} {
+		h := r.prober.hist[n]
+		h.last.Status = []Status{StatusDown, StatusDown, StatusDegraded, StatusUnknown}[i]
+		h.last.LatencyMs = nil
+		h.last.Detail = []string{"timeout after 4000ms <script>", "connection failed", "HTTP 200, unexpected content", "Not checked yet"}[i]
+		h.ctr.ConsecUp = 0
+		h.ctr.ConsecFail = 3 * i
+		h.ctr.FailStreakStart = now - int64(i)*3600000*20
+		h.ctr.LastChangeAt = now - 5000
+		h.ctr.Changes = []int64{now - 500000, now - 400000, now - 300000, now - 200000, now - 1000}
+		h.detail.TLS.NotAfter = now + 3*dayMs
+		h.detail.Phases.Reused = i == 1
+		if i == 2 {
+			h.detail.Kind = "custom"
+		}
+		n := len(h.recent)
+		h.recent[n-1] = Sample{T: now, S: StatusDown, E: CatDNS, D: "lookup failed & \"gone\""}
+		h.recent[n-2] = Sample{T: now - 15000, S: StatusDown, M: true, E: "made_up"}
+	}
+	title, body := "A very long incident title that goes on and on, well past the sixty four characters <b>&", "body"
+	crit := ImpactCritical
+	comps := []string{"Website", "Database", "RMHbox", "Sitemap"}
+	_, _ = r.store.CreateIncident(IncidentInput{Title: &title, Body: &body, Impact: &crit, Components: &comps}, fixedNow.Add(-70*time.Hour))
+	old := "Old one"
+	start := now - 500*dayMs
+	_, _ = r.store.CreateIncident(IncidentInput{Title: &old, StartedAt: &start}, fixedNow)
+	mt := "Running window"
+	s, e := now-600000, now+600000
+	_, _ = r.store.CreateMaintenance(MaintenanceInput{Title: &mt, StartsAt: &s, EndsAt: &e}, fixedNow)
+	s2, e2 := now-3*dayMs, now-3*dayMs+600000
+	_, _ = r.store.CreateMaintenance(MaintenanceInput{Title: &mt, StartsAt: &s2, EndsAt: &e2, Components: &comps}, fixedNow)
+	_, _ = r.store.CreateAnnouncement(AnnouncementInput{Message: "Fire <now>", Level: "critical"}, fixedNow)
+	_, _ = r.store.CreateAnnouncement(AnnouncementInput{Message: "Careful", Level: "warning"}, fixedNow)
+	r.store.SetStaticAnnouncement("From env", "", "https://x")
+	r.prober.cycles = 0
+	run(t, "rough", r, []string{"From env", "", "https://x"})
+}

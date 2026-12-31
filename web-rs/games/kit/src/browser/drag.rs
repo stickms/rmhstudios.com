@@ -1,13 +1,14 @@
 //! A thing dragged by a finger or a mouse. `data-drag` holds a message in which `"$drag"` stands: it is sent as the
 //! press goes down, for each move and as it is let go, with `{"phase": "down" | "move" | "up", "at": [...]}` in that
 //! place: the pointer's x and y, the time in ms, the element's left, top, right and bottom, the window's width and
-//! height. A press on a control or a drawing inside is the control's own.
+//! height. A press on a control or a drawing inside is the control's own, unless the element says `data-drag-all`: then
+//! only a control inside it keeps its press, and the element may itself be one. Only the main button drags.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use wasm_bindgen::JsCast;
-use web_sys::{Element, Event, PointerEvent};
+use web_sys::{Element, Event, Node, PointerEvent};
 
 use super::dom::{now, on, window};
 
@@ -46,7 +47,13 @@ pub fn listen(root: &Element, send: impl Fn(String) + 'static) {
         let finger: &PointerEvent = event.unchecked_ref();
         let Some(from) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
         let Ok(Some(element)) = from.closest("[data-drag]") else { return };
-        if !finger.is_primary() || from.closest("button,input,select,textarea,a,form,svg").ok().flatten().is_some() {
+        let all = element.has_attribute("data-drag-all");
+        let what = if all { "button,input,select,textarea,a,form" } else { "button,input,select,textarea,a,form,svg" };
+        let own = from.closest(what).ok().flatten().filter(|control| {
+            let inside: &Node = control;
+            !all || element.contains(Some(inside)) && !element.is_same_node(Some(inside))
+        });
+        if !finger.is_primary() || finger.button() != 0 || own.is_some() {
             return;
         }
         let _ = element.set_pointer_capture(finger.pointer_id());

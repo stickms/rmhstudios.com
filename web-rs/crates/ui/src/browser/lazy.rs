@@ -28,6 +28,13 @@ pub fn admin() -> Loaded<()> {
     Ok(())
 }
 
+/// The forms of /join and /join/:code.
+#[wasm_split(join, fallible)]
+pub fn join() -> Loaded<()> {
+    super::join::attach();
+    Ok(())
+}
+
 /// The viewer of /library/albums/:albumId.
 #[wasm_split(album, fallible)]
 pub fn album() -> Loaded<()> {
@@ -94,6 +101,13 @@ pub fn arcade() -> Loaded<()> {
 #[wasm_split(blog, fallible)]
 pub fn blog() -> Loaded<()> {
     super::blog::attach();
+    Ok(())
+}
+
+/// The market, the inventory, trade offers and the marketplace.
+#[wasm_split(cards, fallible)]
+pub fn cards() -> Loaded<()> {
+    super::cards::attach();
     Ok(())
 }
 
@@ -257,6 +271,13 @@ pub fn office() -> Loaded<()> {
 #[wasm_split(arena, fallible)]
 pub fn arena() -> Loaded<()> {
     super::arena::attach();
+    Ok(())
+}
+
+/// /im/join, an invite, and /controller/:code.
+#[wasm_split(dh_rooms, fallible)]
+pub fn dh_rooms() -> Loaded<()> {
+    super::dh_rooms::attach();
     Ok(())
 }
 
@@ -533,10 +554,38 @@ pub fn communities() -> Loaded<()> {
     Ok(())
 }
 
+/// The hub, discussions, profiles, the points shop and the membership plans.
+#[wasm_split(community_pages, fallible)]
+pub fn community_pages() -> Loaded<()> {
+    super::community_pages::attach();
+    Ok(())
+}
+
 /// The games library's search, filters, folds and favourites.
 #[wasm_split(games, fallible)]
 pub fn games() -> Loaded<()> {
     super::games::attach();
+    Ok(())
+}
+
+/// The games' own frame: its drawer, and the buttons of the shop, market, trades and updates.
+#[wasm_split(steam, fallible)]
+pub fn steam() -> Loaded<()> {
+    super::steam::attach();
+    Ok(())
+}
+
+/// What is done on a title's pages under /games.
+#[wasm_split(titles, fallible)]
+pub fn titles() -> Loaded<()> {
+    super::titles::attach();
+    Ok(())
+}
+
+/// The games Store's shelves, screenshots, follow button and reviews.
+#[wasm_split(games_store, fallible)]
+pub fn games_store() -> Loaded<()> {
+    super::games_store::attach();
     Ok(())
 }
 
@@ -923,6 +972,41 @@ pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     Ok(())
 }
 
+/// What moves or is chosen on RMH Capital.
+#[wasm_split(brand_capital, fallible)]
+pub fn brand_capital() -> Loaded<()> {
+    super::brand_capital::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on RMH Datacenter.
+#[wasm_split(brand_datacenter, fallible)]
+pub fn brand_datacenter() -> Loaded<()> {
+    super::brand_datacenter::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on RMH PMC.
+#[wasm_split(brand_pmc, fallible)]
+pub fn brand_pmc() -> Loaded<()> {
+    super::brand_pmc::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on Deeplink.
+#[wasm_split(brand_deeplink, fallible)]
+pub fn brand_deeplink() -> Loaded<()> {
+    super::brand_deeplink::attach();
+    Ok(())
+}
+
+/// What moves or is chosen on Adaptive Intelligence (RMH Tech).
+#[wasm_split(brand_rmhtech, fallible)]
+pub fn brand_rmhtech() -> Loaded<()> {
+    super::brand_rmhtech::attach();
+    Ok(())
+}
+
 /// The front desk of /help.
 #[wasm_split(help, fallible)]
 pub fn help() -> Loaded<()> {
@@ -999,6 +1083,13 @@ pub fn security_desk() -> Loaded<()> {
     Ok(())
 }
 
+/// The presses of the Deadlock tracker's pages.
+#[wasm_split(deadlock, fallible)]
+pub fn deadlock() -> Loaded<()> {
+    super::deadlock::attach();
+    Ok(())
+}
+
 /// The admin pages whose work the desk's script cannot do.
 #[wasm_split(admin_ops, fallible)]
 pub fn admin_ops() -> Loaded<()> {
@@ -1059,5 +1150,12 @@ pub fn library_reading() -> Loaded<()> {
 #[wasm_split(door, fallible)]
 pub fn door() -> Loaded<()> {
     super::door::attach();
+    Ok(())
+}
+
+/// RMH Research's pages.
+#[wasm_split(research, fallible)]
+pub fn research() -> Loaded<()> {
+    super::research::attach();
     Ok(())
 }

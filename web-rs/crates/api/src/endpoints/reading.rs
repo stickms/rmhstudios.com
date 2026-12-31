@@ -77,7 +77,7 @@ const TOMBSTONE: &str = r#"insert into sync_tombstone ("userId", kind, "entityId
 /// `HighlightView`.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Highlight {
+pub(super) struct Highlight {
     id: String,
     unit: String,
     exact: String,
@@ -92,11 +92,11 @@ struct Highlight {
 }
 
 /// What `Highlight::read` wants of `reading_highlight h`.
-const VIEW: &str = r#"h.id, h.unit, h.exact, h.prefix, h.suffix, h.start, h."end", h.version, h.note, h."isPublic",
+pub(super) const VIEW: &str = r#"h.id, h.unit, h.exact, h.prefix, h.suffix, h.start, h."end", h.version, h.note, h."isPublic",
     h."createdAt""#;
 
 impl Highlight {
-    fn read(row: &Row) -> Result<Highlight, Fail> {
+    pub(super) fn read(row: &Row) -> Result<Highlight, Fail> {
         Ok(Highlight {
             id: row.try_get(0)?,
             unit: row.try_get(1)?,
@@ -510,7 +510,7 @@ async fn search(ctx: Ctx, filter: Filter) -> Result<Json<Page>, Fail> {
     Ok(Json(page(&ctx, &me, narrow, filter.order, filter.cursor.as_deref(), true).await?))
 }
 
-struct Passage {
+pub(super) struct Passage {
     passage: String,
     sample: String,
     start: i32,
@@ -523,7 +523,7 @@ struct Patch {
     passages: Vec<Passage>,
 }
 
-fn passage(value: &Value) -> Result<Passage, valid::No> {
+pub(super) fn passage(value: &Value) -> Result<Passage, valid::No> {
     let fields = valid::object(value)?;
     let passage = fields.must("passage", valid::text(8..=24))?;
     if !passage.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
@@ -551,7 +551,7 @@ impl Input for Patch {
 }
 
 /// A public highlight counts once for its reader in each passage it touches.
-async fn add_passages(
+pub(super) async fn add_passages(
     tx: &Tx,
     highlight: &str,
     me: &str,
@@ -607,7 +607,7 @@ async fn own_highlight(ctx: &Ctx, me: &str, id: &str) -> Result<(String, String,
     Ok((row.try_get(0)?, row.try_get(1)?, row.try_get(2)?, row.try_get(3)?))
 }
 
-async fn forget(ctx: &Ctx, kind: &str, key: &str) {
+pub(super) async fn forget(ctx: &Ctx, kind: &str, key: &str) {
     ctx.cache.drop_key(&format!("reading:popular:{kind}:{key}")).await;
     ctx.cache.drop_key(&format!("reading:pubnotes:{kind}:{key}")).await;
 }
@@ -669,13 +669,13 @@ async fn delete_highlight(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Entry {
-    slug: String,
-    title: String,
-    shelf: String,
-    pages: i32,
-    finished_at: Option<At>,
-    updated_at: At,
+pub(super) struct Entry {
+    pub(super) slug: String,
+    pub(super) title: String,
+    pub(super) shelf: String,
+    pub(super) pages: i32,
+    pub(super) finished_at: Option<At>,
+    pub(super) updated_at: At,
 }
 
 #[derive(Default, Serialize)]

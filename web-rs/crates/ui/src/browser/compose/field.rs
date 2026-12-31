@@ -67,8 +67,8 @@ struct State {
 struct Field {
     input: HtmlTextAreaElement,
     state: State,
-    /// Only `:code` suggests: a direct message has nobody to tag.
-    codes_only: bool,
+    /// The one kind that suggests: `:code` in a direct message, which has nobody to tag, `@` in a game discussion.
+    only: Option<Sign>,
     typed: Box<dyn Fn(String)>,
 }
 
@@ -124,7 +124,12 @@ pub fn grow(input: &HtmlTextAreaElement) {
 
 /// The field of a direct message: `:code` suggestions and closed codes, no `@` or `#`.
 pub fn attach_codes(input: &HtmlTextAreaElement, typed: Box<dyn Fn(String)>) -> Vec<Listener> {
-    wire(input, true, typed, Box::new(|_| {}))
+    wire(input, Some(Sign::Colon), typed, Box::new(|_| {}))
+}
+
+/// The field of a game discussion: `@` members only, no `#` tags and no `:` emoji.
+pub fn attach_mentions(input: &HtmlTextAreaElement, typed: Box<dyn Fn(String)>) -> Vec<Listener> {
+    wire(input, Some(Sign::At), typed, Box::new(|_| {}))
 }
 
 /// Wires the field. `typed` hears every new value, `keys` every key the list did not take.
@@ -133,16 +138,16 @@ pub fn attach(
     typed: Box<dyn Fn(String)>,
     keys: Box<dyn Fn(KeyboardEvent)>,
 ) -> Vec<Listener> {
-    wire(input, false, typed, keys)
+    wire(input, None, typed, keys)
 }
 
 fn wire(
     input: &HtmlTextAreaElement,
-    codes_only: bool,
+    only: Option<Sign>,
     typed: Box<dyn Fn(String)>,
     keys: Box<dyn Fn(KeyboardEvent)>,
 ) -> Vec<Listener> {
-    let field = Rc::new(Field { input: input.clone(), state: State::default(), codes_only, typed });
+    let field = Rc::new(Field { input: input.clone(), state: State::default(), only, typed });
     let this = field.clone();
     let input_heard = on(input, "input", move |_| this.input());
     let this = field.clone();
@@ -172,6 +177,7 @@ impl Field {
         let value = self.input.value();
         let at = caret(&self.input, &value);
         let converted = emoji_table::loaded()
+            .filter(|_| self.only != Some(Sign::At))
             .and_then(|table| shortcode::complete(&value, at, |name| table.emoji(name).map(str::to_owned)));
         if let Some((next, to)) = converted {
             (self.typed)(next.clone());
@@ -220,7 +226,7 @@ impl Field {
         let Some(trigger) = shortcode::trigger(&value, caret(&self.input, &value), false) else {
             return self.close();
         };
-        if self.codes_only && trigger.sign != Sign::Colon {
+        if self.only.is_some_and(|only| only != trigger.sign) {
             return self.close();
         }
         if self.state.trigger.borrow().as_ref() == Some(&trigger) {

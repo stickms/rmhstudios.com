@@ -1,5 +1,5 @@
-//! Communities as admins oversee them (`lib/admin/communities.server.ts`). Taking one out of discovery tells its
-//! moderators, which is Node's to do; bringing it back tells nobody.
+//! Communities as admins oversee them (`lib/admin/communities.server.ts`): out of discovery and back, and a new owner
+//! for one whose owner is gone (`lib/communities/handover.server.ts`).
 
 use std::collections::{HashMap, HashSet};
 
@@ -13,13 +13,17 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY};
 use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::Reply;
+use crate::valid::{object, text, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/admin/communities", list).for_whom(Who::Admin).limit(READ),
         endpoint(Method::GET, "/api/admin/communities/$slug", one).for_whom(Who::Admin).limit(READ),
         endpoint(Method::POST, "/api/admin/communities/$slug/relist", relist).for_whom(Who::Admin).limit(WRITE),
+        endpoint(Method::POST, "/api/admin/communities/$slug/delist", delist).for_whom(Who::Admin).limit(WRITE),
+        endpoint(Method::PUT, "/api/admin/communities/$slug/owner", assign).for_whom(Who::Admin).limit(WRITE),
     ]
 }
 
@@ -359,16 +363,161 @@ async fn relist(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     record_action(&tx, me, "community.relist", "community", &id, Some(&slug)).await?;
     tx.commit().await?;
 
-    // `dropDiscoveryCaches`.
+    drop_discovery(&ctx, &id).await?;
+    let found = by_slug(&ctx, &slug).await?;
+    let community = detail(&ctx, &found, now).await?.community;
+    Reply::json(&Returned { community })
+}
+
+/// `dropDiscoveryCaches`.
+async fn drop_discovery(ctx: &Ctx, id: &str) -> Result<(), Fail> {
     let sql = r#"select "communityId" from community_sister where "relatedCommunityId" = $1"#;
-    for row in ctx.db.all("communitySister.to", sql, &[&id]).await? {
+    for row in ctx.db.all("communitySister.to", sql, &[&id.to_owned()]).await? {
         let related: String = row.try_get(0)?;
         ctx.cache.drop_key(&format!("community:sisters:{related}")).await;
     }
     for key in ["explore:list", "explore:hot-candidates"] {
         ctx.cache.drop_key(key).await;
     }
+    Ok(())
+}
+
+struct Delist(String);
+
+impl Input for Delist {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Delist(object(given.body)?.must("reason", trimmed(5..=300))?.to_owned()))
+    }
+}
+
+async fn delist(ctx: Ctx, Delist(reason): Delist) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let now = At::now();
+    let kept = "This community cannot be taken out of discovery";
+    let found = by_slug(&ctx, ctx.param("slug")).await?;
+    let Some(row) = found.first() else { return refused(404, kept, "not-found") };
+    let (id, slug, name): (String, String, String) = (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
+
+    let tx = ctx.db.begin().await?;
+    let key = format!("admin-communities:{id}");
+    tx.all("advisory.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&key]).await?;
+    let sql = r#"update community set "delistedAt" = $2, "delistedReason" = $3, "delistedById" = $4
+        where id = $1 and "delistedAt" is null returning id"#;
+    if tx.all("community.delist", sql, &[&id, &now, &reason, me]).await?.is_empty() {
+        return refused(409, kept, "already-out");
+    }
+    record_action(&tx, me, "community.delist", "community", &id, Some(&format!("{slug}: {reason}"))).await?;
+    tx.commit().await?;
+
+    drop_discovery(&ctx, &id).await?;
+    let sql = r#"select "userId" from community_member where "communityId" = $1 and role in ('MOD', 'ADMIN')
+        order by id limit 200"#;
+    let link = format!("/c/{slug}");
+    for row in ctx.db.all("communityMember.toTell", sql, &[&id]).await? {
+        let user: String = row.try_get(0)?;
+        let params = vec![("community", name.as_str().into()), ("reason", reason.as_str().into())];
+        let notice = Notice {
+            entity: Some(("community-delisted", &id)),
+            link: Some(&link),
+            preview: Preview::key("community-delisted", params),
+            ..Notice::new(&user, Type::System)
+        };
+        notify::create(&ctx.app, &notice).await;
+    }
     let found = by_slug(&ctx, &slug).await?;
     let community = detail(&ctx, &found, now).await?.community;
     Reply::json(&Returned { community })
+}
+
+struct Heir(String);
+
+impl Input for Heir {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Heir(object(given.body)?.must("userId", text(1..=64))?.to_owned()))
+    }
+}
+
+#[derive(Serialize)]
+struct Assigned {
+    success: bool,
+}
+
+fn not_given(status: u16, code: &str, message: &str) -> Result<Reply, Fail> {
+    Ok(Reply::code(status, code, message))
+}
+
+/// `assignOwnerAsAdmin`: only while the owner is deleted or banned, and only to a moderator who is not.
+async fn assign(ctx: Ctx, Heir(to): Heir) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let now = At::now();
+    let slug = ctx.param("slug").to_owned();
+    let sql = "select id, name from community where slug = $1";
+    let Some(row) = ctx.db.one("community.bySlugName", sql, &[&slug]).await? else {
+        return Ok(Reply::error(404, "Not found"));
+    };
+    let (id, name): (String, String) = (row.try_get(0)?, row.try_get(1)?);
+
+    let tx = ctx.db.begin().await?;
+    let key = format!("community-handover:{id}");
+    tx.all("advisory.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&key]).await?;
+    let sql = r#"select c."createdById", u.id, u."bannedUntil", u."banReason" from community c
+        join "user" u on u.id = c."createdById" where c.id = $1"#;
+    let Some(current) = tx.one("community.owner", sql, &[&id]).await? else {
+        return not_given(404, "no-offer", "There is no pending offer");
+    };
+    let owner: String = current.try_get(0)?;
+    let banned = |until: Option<At>| until.is_some_and(|until| until.0 > now.0);
+    let reason: Option<String> = current.try_get(3)?;
+    let gone = reason.as_deref() == Some("account_deleted") || owner == "deleted-user" || banned(current.try_get(2)?);
+    let sql = r#"select role::text from community_member where "communityId" = $1 and "userId" = $2"#;
+    let role: Option<String> =
+        tx.one("communityMember.role", sql, &[&id, &to]).await?.map(|row| row.try_get(0)).transpose()?;
+    let sql = r#"select "bannedUntil" from "user" where id = $1"#;
+    let heir = tx.one("user.ban", sql, &[&to]).await?;
+    let heir_banned = match &heir {
+        Some(row) => banned(row.try_get(0)?),
+        None => true,
+    };
+    if !gone {
+        return not_given(409, "owner-active", "The owner's account is active");
+    }
+    if to == owner {
+        return not_given(400, "already-owner", "That member already owns the community");
+    }
+    if role.as_deref() != Some("MOD") {
+        return not_given(400, "not-moderator", "Ownership can only go to a moderator");
+    }
+    if heir_banned {
+        return not_given(400, "recipient-banned", "That member can't receive ownership");
+    }
+    let sql = r#"update community set "createdById" = $3 where id = $1 and "createdById" = $2 returning id"#;
+    if tx.all("community.newOwner", sql, &[&id, &owner, &to]).await?.is_empty() {
+        return not_given(409, "owner-changed", "The community changed owner");
+    }
+    let sql = r#"update community_member set role = 'ADMIN' where "communityId" = $1 and "userId" = $2
+        and role = 'MOD'"#;
+    tx.all("communityMember.promote", sql, &[&id, &to]).await?;
+    let sql = r#"update community_member set role = 'MOD' where "communityId" = $1 and "userId" = $2
+        and role = 'ADMIN'"#;
+    tx.all("communityMember.demote", sql, &[&id, &owner]).await?;
+    let sql = r#"update community_handover set status = 'cancelled', "decidedAt" = $2 where "communityId" = $1
+        and status = 'pending'"#;
+    tx.all("communityHandover.cancel", sql, &[&id, &now]).await?;
+    let sql = r#"insert into community_mod_action ("communityId", "actorId", action, "targetUserId", "targetType",
+        detail) values ($1, $2, 'ownership_transferred', $3, 'member', '{"via":"admin"}'::jsonb)"#;
+    tx.all("communityModAction.create", sql, &[&id, me, &to]).await?;
+    record_action(&tx, me, "community.assign-owner", "community", &id, Some(&format!("to {to}"))).await?;
+    tx.commit().await?;
+
+    let link = format!("/c/{slug}");
+    let notice = Notice {
+        entity: Some(("community_handover", &id)),
+        link: Some(&link),
+        preview: Preview::key("handover-owner", vec![("community", name.into())]),
+        ..Notice::new(&to, Type::System)
+    };
+    notify::create(&ctx.app, &notice).await;
+    Reply::json(&Assigned { success: true })
 }

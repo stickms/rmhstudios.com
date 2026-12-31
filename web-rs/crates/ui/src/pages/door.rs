@@ -485,8 +485,13 @@ fn two_view() -> String {
     let trust = [
         r#"<div class="sd-trust"><button type="button" role="switch" data-act="trust" aria-checked="false" aria-labelledby="sd-trust" data-slot="switch" class=""#,
         &switch_class(false),
+        // The classes of the switch turned on, for `crates/client/door.js`, which swaps them.
+        r#"" data-other=""#,
+        &esc(&switch_class(true)),
         r#""><span aria-hidden="true" class=""#,
         thumb_class(false),
+        r#"" data-other=""#,
+        thumb_class(true),
         r#""></span></button><span id="sd-trust">"#,
         &esc(t.s("two-factor-trust", "Trust this device for 30 days")),
         "</span></div>",

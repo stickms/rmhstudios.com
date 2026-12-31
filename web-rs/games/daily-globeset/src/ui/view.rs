@@ -49,7 +49,7 @@ pub fn page(game: &Globeset) -> Html {
                             div data-key="done" class="gs-fade" { (results(game, summary)) }
                         } @else if game.flat {
                             div data-key="board" class="gs-fade" { (flat_board(&cards(game), game.shapes)) }
-                        } @else {
+                        } @else if game.camera.is_none() {
                             div data-key="globe" class="gs-fade" { (globe(&cards(game), game)) }
                         }
                     }
@@ -57,6 +57,8 @@ pub fn page(game: &Globeset) -> Html {
                     (past(game))
                 }
             }
+            @if let Some(live) = game.camera { (camera_room(game, live)) }
+            @if game.device.ar { (xr_overlay(game)) }
             @if let Some((_, line)) = &game.said {
                 div data-key="said" role="status"
                     class="surface-overlay fixed inset-x-4 bottom-[calc(1rem+var(--safe-bottom))] z-50 mx-auto max-w-md rounded-site border border-site-border bg-site-surface px-4 py-3 text-center text-sm text-site-text" {
@@ -99,18 +101,18 @@ fn toolbar(game: &Globeset, done: bool) -> Html {
                         (icon(icons::GRID, "size-4 shrink-0")) (t.s("globeset-view-board", "Flat board"))
                     }
                 }))
-                // The gyroscope and the room views are React's: the run is this device's, so it goes along.
-                @if globe && !game.race_tab {
-                    (shell::button_link("/daily/globeset?react=1", "sm", "gs-touch gs-tilt", html! {
+                // Offered only where the device can do it (`js/device.ts` says).
+                @if globe && game.device.tilt {
+                    (button(&Msg::Gyro, chosen(game.device.tilting), "gs-tilt", false, Some(game.device.tilting), html! {
                         (icon(icons::COMPASS, "size-4 shrink-0"))
                         (t.s("globeset-gyro", "Walk around it"))
                     }))
-                    @if !done {
-                        (shell::button_link("/daily/globeset?react=1", "sm", "gs-touch", html! {
-                            (icon(icons::ROOM, "size-4 shrink-0"))
-                            (t.s("globeset-ar-enter", "View in your room"))
-                        }))
-                    }
+                }
+                @if globe && !game.race_tab && !done && (game.device.ar || game.device.room) {
+                    (button(&Msg::EnterRoom, GHOST, "", false, None, html! {
+                        (icon(icons::ROOM, "size-4 shrink-0"))
+                        (t.s("globeset-ar-enter", "View in your room"))
+                    }))
                 }
                 (button(&Msg::Shapes, chosen(game.shapes), "", false, Some(game.shapes), html! {
                     (icon(icons::SHAPES, "size-4 shrink-0"))
@@ -282,8 +284,7 @@ const CARD: &str = "max(48px,23cqw)";
 
 pub fn globe(cards: &Cards, game: &Globeset) -> Html {
     let t = use_t("c-daily-puzzles");
-    let (yaw, pitch) = (game.globe.yaw, game.globe.pitch);
-    let views: Vec<geo::Vec3> = (0..cards.board.len()).map(|i| geo::to_view(geo::slot(i), yaw, pitch)).collect();
+    let views: Vec<geo::Vec3> = (0..cards.board.len()).map(|i| game.globe.view(geo::slot(i))).collect();
     let k = kit::js::short;
     html! {
         div {
@@ -317,7 +318,8 @@ pub fn globe(cards: &Cards, game: &Globeset) -> Html {
                     }
                 }
             }
-            (ledger(cards, true))
+            // Over the camera's picture it needs a ground of its own.
+            div class=(if game.camera.is_some() { "surface-overlay mt-4 rounded-site px-3 pb-3" } else { "" }) { (ledger(cards, true)) }
         }
     }
 }
@@ -561,4 +563,75 @@ fn rules() -> Html {
             }
         },
     )
+}
+
+/// The clock and the deck over a room view, and the way out.
+fn room_bar(game: &Globeset, leave: &Msg) -> Html {
+    let t = use_t("c-daily-puzzles");
+    let figure = |label: &str, value: String| {
+        html! {
+            div {
+                dt class="text-xs font-medium text-site-text-muted" { (label) }
+                dd class="font-mono text-base font-bold tabular-nums" { (value) }
+            }
+        }
+    };
+    html! {
+        div class="surface-overlay flex items-center justify-between gap-4 rounded-site px-4 py-2" {
+            dl class="flex items-center gap-5 text-site-text" {
+                (figure(t.s("globeset-stat-time", "Time"), duration((game.elapsed / 1000.0).round())))
+                (figure(t.s("globeset-stat-cards-left", "Cards left"), game.run.cards_left().to_string()))
+                (figure(t.s("globeset-stat-sets", "Sets"), game.run.found.len().to_string()))
+            }
+            (button(leave, DEFAULT, "", false, None, html! {
+                (Icon::X.draw("size-4 shrink-0"))
+                (t.s("globeset-ar-exit", "Leave"))
+            }))
+        }
+    }
+}
+
+const OVERLAY: &str = "fixed inset-0 z-[400] flex flex-col justify-between pt-[calc(1rem+var(--safe-top))] \
+    pr-[calc(1rem+var(--safe-right))] pb-[calc(1rem+var(--safe-bottom))] pl-[calc(1rem+var(--safe-left))]";
+
+/// `GlobeSetRoom`: the same globe and run, over the camera's picture. The globe follows which way the phone points,
+/// not where it stands.
+fn camera_room(game: &Globeset, live: bool) -> Html {
+    let t = use_t("c-daily-puzzles");
+    html! {
+        div data-key="camera" class="fixed inset-0 z-[400] overflow-hidden bg-site-bg" {
+            video id="gs-camera" data-key="video" class="absolute inset-0 h-full w-full object-cover" playsinline muted
+                autoplay aria-hidden="true" {}
+            div class=(OVERLAY) {
+                (room_bar(game, &Msg::LeaveRoom))
+                @if live { div class="w-full" { (globe(&cards(game), game)) } }
+                p class="surface-overlay mx-auto rounded-site px-4 py-2 text-center text-sm text-site-text" {
+                    @if game.device.sensing {
+                        (t.s("globeset-room-hint-tilt", "Turn to look around the globe, and tap a card to pick it. It follows you if you walk — this phone can see which way you point, not where you stand."))
+                    } @else {
+                        (t.s("globeset-room-hint-drag", "Drag to spin the globe, and tap a card to pick it."))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What the runtime draws over the room (`GlobeSetXr`). The element is there before the press, which needs it.
+fn xr_overlay(game: &Globeset) -> Html {
+    let t = use_t("c-daily-puzzles");
+    html! {
+        div id="gs-xr" data-key="xr" class=(if game.xr.is_some() { OVERLAY } else { "hidden" }) {
+            @if let Some(placed) = game.xr.filter(|_| game.xr_running) {
+                (room_bar(game, &Msg::LeaveRoom))
+                p class="surface-overlay mx-auto rounded-site px-4 py-2 text-center text-sm text-site-text" {
+                    @if placed {
+                        (t.s("globeset-ar-playing", "Walk around the globe. Tap a card to pick it."))
+                    } @else {
+                        (t.s("globeset-ar-place", "Point at a surface and tap to put the globe down."))
+                    }
+                }
+            }
+        }
+    }
 }

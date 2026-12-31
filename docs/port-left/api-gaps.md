@@ -1,0 +1,735 @@
+# Endpoints no branch answers in Rust
+
+Made on 2026-12-31T02:45Z from every `claude/port-*` branch, against the route table and `app/routes/api/`. A method
+counts as answered when any branch declares it. Batches are still being written, so much here is on its way: before
+taking a domain, fetch and look again. Who: `cards` = claude/port-a-cards, by the coordinator's split (coins,
+notifications, files and time zones are port-rest's, XP, quests and scores api-notify's, sign-in api-auth's).
+
+## admin (91)
+
+- `POST /api/account/delete` port-rest (files, mail)
+- `GET /api/account/export` api-notify (xp/quests/scores)
+- `GET /api/account/reports` cards
+- `GET /api/account/sign-in-providers` cards
+- `DELETE /api/admin/albums/$id` cards
+- `POST /api/admin/albums/$id/slides` port-rest (files)
+- `DELETE /api/admin/albums/$id/slides/$slideId` cards
+- `POST /api/admin/daily-puzzles/generate` cards
+- `POST /api/admin/daily-puzzles/replace` cards
+- `POST /api/admin/deletions/$userId/retry` cards
+- `POST /api/admin/email/ai/design` cards
+- `POST /api/admin/email/ai/image` cards
+- `POST /api/admin/email/ai/rewrite` cards (other site)
+- `POST /api/admin/email/campaigns` cards
+- `POST /api/admin/email/campaigns/$id/resume` cards
+- `POST /api/admin/email/preview` cards
+- `POST /api/admin/email/render` cards
+- `POST /api/admin/email/test` cards
+- `POST /api/admin/insights/cohorts` cards
+- `DELETE /api/admin/library/$id` port-rest (files)
+- `GET /api/admin/library/storage-health` port-rest (files)
+- `POST /api/admin/media-sweep/preview` cards
+- `POST /api/admin/media-sweep/run` cards
+- `POST /api/admin/medschools/secondaries` cards
+- `GET /api/admin/oncall` cards
+- `POST /api/admin/oncall/alarm` cards
+- `POST /api/admin/oncall/remediate` cards
+- `GET /api/admin/perf` cards
+- `GET /api/admin/perf/db` cards
+- `GET /api/admin/perf/heap` cards
+- `POST /api/admin/perf/profile` cards
+- `GET /api/admin/publishing` cards
+- `POST /api/admin/reading/stories/$id/articles` cards
+- `GET /api/admin/reading/stories/$id/suggest` cards
+- `POST /api/admin/release-notes/draft` cards
+- `POST /api/admin/reports/$id` cards
+- `GET /api/admin/reports/groups` cards
+- `POST /api/admin/reports/groups/decide` cards
+- `GET,POST /api/admin/security-reports` cards
+- `POST /api/admin/studio-challenges` cards
+- `POST /api/admin/sweeps` cards
+- `POST /api/admin/sweeps/$id` cards (queue)
+- `POST /api/admin/sweeps/$id/undo` cards (queue)
+- `PATCH /api/admin/users` cards
+- `POST /api/admin/users/$id/secure` cards
+- `POST /api/admin/vibe/backfill-thumbs` cards
+- `GET /api/admin/view-as` cards
+- `GET /api/analytics/audience` port-rest (time zones)
+- `GET,POST /api/auth/$` api-auth
+- `GET /api/badge/$userId/$gameId` cards
+- `POST /api/client-error` cards
+- `POST /api/csp-report` cards
+- `GET,POST /api/email/unsubscribe` port-rest (notifications)
+- `POST /api/feedback` cards
+- `GET /api/gif/search` cards (other site)
+- `GET /api/health` cards
+- `POST /api/internal/call-auto-reply` cards
+- `POST /api/internal/match-result` cards
+- `POST /api/internal/notify-message` port-rest (notifications)
+- `POST /api/internal/notify-typing` port-rest (notifications)
+- `POST /api/internal/ops/deploy-event` cards
+- `GET /api/internal/ops/post-deploy-health` cards
+- `POST /api/internal/predictions-tick` cards
+- `POST /api/internal/streak-push` port-rest (notifications)
+- `POST /api/links/check` cards
+- `POST /api/moderation/block` cards
+- `POST /api/moderation/report` port-rest (notifications)
+- `GET /api/og/album/$albumId` cards
+- `GET /api/og/app/$appId` cards
+- `GET /api/og/blog/$slug` cards
+- `GET /api/og/build/$slug` cards
+- `GET /api/og/deadlock-match/$matchId` cards
+- `GET /api/og/deadlock-player/$accountId` cards
+- `GET /api/og/game/$gameId` cards
+- `GET /api/og/job/$jobId` cards
+- `GET /api/og/med-school/$slug` cards
+- `GET /api/og/music/$token` cards
+- `GET /api/og/page/$path` cards
+- `GET /api/og/post/$id` cards
+- `GET /api/og/post/$id/story` cards
+- `GET /api/og/replay/$id` cards
+- `GET /api/og/research/$kind/$id` cards
+- `GET /api/og/section/$file` cards
+- `GET /api/og/story/$slug` cards
+- `POST /api/pulse` port-rest (notifications)
+- `GET /api/ready` cards
+- `POST /api/rum` cards
+- `POST /api/security/report` cards
+
+## arcade (87)
+
+- `GET /api/achievements/mine` cards
+- `POST /api/altair/match` cards (queue)
+- `POST /api/altair/meta` cards
+- `POST /api/altair/run/finish` cards (queue)
+- `POST /api/altair/run/start` cards
+- `POST /api/altair/score` cards
+- `POST /api/arcade/claim` cards
+- `POST /api/arcade/patch-notes` cards (queue)
+- `GET /api/arcade/rival` cards
+- `GET /api/balatro/pack/$file` cards (stream)
+- `POST /api/battlepass/claim` api-notify (xp/quests/scores)
+- `POST /api/battlepass/unlock` port-rest (coins)
+- `GET /api/casino/rooms` cards (other site)
+- `POST /api/cursed-logic/score` api-notify (xp/quests/scores)
+- `POST /api/daily-puzzles/score` cards
+- `POST /api/dream-rift/score` cards
+- `POST /api/gabriels-horn/house-rule` cards (other site)
+- `POST /api/games/$gameId/assist-run` cards
+- `POST /api/games/$id/score` cards
+- `POST /api/games/cards/craft` cards
+- `POST /api/games/gems/buy` cards
+- `POST /api/games/gems/pack` cards
+- `POST /api/games/gems/unpack` cards
+- `POST /api/games/how-to-play` cards
+- `POST /api/games/hub/post` cards
+- `POST /api/games/hub/thread` cards
+- `POST /api/games/market/buy` cards
+- `POST /api/games/market/list` cards
+- `POST /api/games/market/order` cards
+- `POST /api/games/playtime` cards
+- `POST /api/games/synapse-storm/score` cards
+- `POST /api/games/trades/accept` cards
+- `POST /api/games/trades/decline` cards
+- `POST /api/games/trades/propose` cards
+- `POST /api/hunt/answer` cards
+- `POST /api/laundry-sort/score` cards
+- `POST /api/neon-driftway/score` cards
+- `POST /api/quests/$id/claim` cards
+- `POST /api/ranked` port-rest (notifications)
+- `POST /api/ranked/challenge/$id` cards
+- `POST /api/rmhtype/challenges` cards
+- `POST /api/rmhtype/practice-test` cards
+- `POST /api/signal-forge/score` api-notify (xp/quests/scores)
+- `GET /api/slice-it/admin/content` cards
+- `POST /api/slice-it/admin/takedown` cards
+- `POST /api/slice-it/charts` cards
+- `PATCH,POST /api/slice-it/charts/$id` cards
+- `GET,POST /api/slice-it/charts/ranking` cards
+- `POST /api/slice-it/daily/submit` cards
+- `POST /api/slice-it/replay` cards
+- `POST /api/slice-it/score` cards
+- `PATCH,DELETE /api/slice-it/songs/$id` port-rest (files)
+- `POST /api/slice-it/songs/$id/comments` port-rest (notifications)
+- `GET /api/slice-it/songs/$id/cover` cards
+- `POST /api/slice-it/songs/$id/import-chart` cards
+- `POST /api/slice-it/songs/$id/patch-analysis` cards
+- `POST /api/slice-it/songs/$id/regenerate` cards
+- `GET /api/slice-it/songs/stream/$id` cards (stream, queue)
+- `POST /api/slice-it/songs/upload` port-rest (files, queue)
+- `POST /api/speedrun/categories` cards
+- `GET /api/speedrun/page` cards
+- `POST /api/speedrun/queue` cards
+- `POST /api/speedrun/runs` cards
+- `POST /api/speedrun/verify` cards
+- `POST /api/streak` api-notify (xp/quests/scores)
+- `POST /api/streak/freeze` api-notify (xp/quests/scores)
+- `POST /api/temple-of-joy/efficiency` cards
+- `POST /api/tournaments` cards
+- `POST /api/tournaments/$id/cancel` cards
+- `POST /api/tournaments/$id/matches/$matchId/award` cards
+- `POST /api/tournaments/$id/matches/$matchId/confirm` cards
+- `POST /api/tournaments/$id/matches/$matchId/decide` cards
+- `POST /api/tournaments/$id/matches/$matchId/dispute` cards
+- `POST /api/tournaments/$id/matches/$matchId/report` cards
+- `POST,PUT,PATCH /api/tournaments/$id/matches/$matchId/schedule` cards
+- `POST /api/tournaments/$id/matches/$matchId/withdraw` cards
+- `POST /api/tournaments/$id/register` cards
+- `POST /api/tournaments/$id/start` port-rest (notifications)
+- `POST /api/tournaments/$id/withdraw` cards
+- `POST /api/vega/score` api-notify (xp/quests/scores)
+- `POST /api/void-breaker/score` cards
+- `POST /api/wheel/spin` api-notify (xp/quests/scores)
+
+## communities (123)
+
+- `POST /api/advent` cards
+- `POST /api/awards` cards
+- `POST /api/communities` cards
+- `POST /api/communities/$slug/announcements` cards
+- `GET,POST /api/communities/$slug/automod` cards
+- `PATCH,DELETE /api/communities/$slug/automod/$ruleId` cards
+- `POST /api/communities/$slug/bans` cards
+- `DELETE /api/communities/$slug/bans/$banId` cards
+- `GET /api/communities/$slug/events` cards
+- `GET /api/communities/$slug/extras` cards
+- `GET /api/communities/$slug/feed` cards
+- `POST /api/communities/$slug/flairs` cards
+- `PATCH,DELETE /api/communities/$slug/flairs/$flairId` cards
+- `POST,DELETE /api/communities/$slug/handover` cards
+- `POST /api/communities/$slug/handover/respond` cards
+- `GET /api/communities/$slug/insights` cards
+- `GET /api/communities/$slug/invite-preview` cards
+- `POST /api/communities/$slug/join-request` api-notify (xp/quests/scores)
+- `POST /api/communities/$slug/join-requests/$id` api-notify (xp/quests/scores)
+- `PATCH,DELETE /api/communities/$slug/members/$userId` api-notify (xp/quests/scores)
+- `POST /api/communities/$slug/modqueue/$itemId` cards
+- `PUT,POST /api/communities/$slug/onboarding` cards
+- `GET,POST,PUT /api/communities/$slug/pins` cards
+- `DELETE /api/communities/$slug/pins/$postId` cards
+- `POST /api/communities/$slug/read-alongs` cards
+- `PATCH /api/communities/$slug/read-alongs/$id` cards
+- `GET /api/communities/$slug/read-alongs/books` cards
+- `GET /api/communities/$slug/read-alongs/plan` cards
+- `POST /api/communities/$slug/recurring` cards
+- `PATCH,POST /api/communities/$slug/recurring/$id` cards
+- `POST /api/communities/$slug/report` cards
+- `PUT /api/communities/$slug/rules` cards
+- `PATCH /api/communities/$slug/settings` cards
+- `PUT /api/communities/$slug/sisters` cards
+- `GET /api/communities/$slug/starboard` cards
+- `GET /api/communities/$slug/wiki` cards
+- `POST /api/community-goals/$id/admin` cards
+- `POST /api/community-goals/$id/pledge` cards
+- `POST /api/creator/redeem` cards
+- `POST /api/creators/$id/join` cards
+- `GET,POST /api/events` port-rest (time zones)
+- `GET,PATCH,DELETE /api/events/$id` port-rest (time zones)
+- `POST /api/events/$id/cohosts` cards
+- `POST /api/events/$id/cohosts/respond` cards
+- `PUT,DELETE /api/events/$id/occurrences` cards
+- `POST,DELETE /api/events/$id/rsvp` cards
+- `POST /api/events/$id/updates` cards
+- `GET /api/events/$id/updates/recipients` cards
+- `POST /api/follows/bulk-unfollow` cards
+- `POST /api/follows/remove` cards
+- `POST /api/follows/undo` cards
+- `POST /api/friendly` cards
+- `GET,POST /api/group-invites/$code/join` cards
+- `POST /api/guides/$id/publish` cards
+- `POST /api/jams` cards
+- `GET,PATCH,DELETE /api/jams/$slug` cards
+- `GET /api/jams/$slug/entries/$entryId/feedback` cards
+- `GET,POST,DELETE /api/jams/$slug/entries/$entryId/team` cards
+- `POST /api/jams/$slug/entries/$entryId/team/respond` cards
+- `POST /api/jams/$slug/entry` cards
+- `POST,DELETE /api/jams/$slug/feedback/$id/helpful` cards
+- `POST /api/jams/$slug/rate` cards
+- `GET,POST /api/jams/$slug/suggestions` cards
+- `DELETE /api/jams/$slug/suggestions/$id` cards
+- `PUT /api/jams/$slug/theme-candidates` cards
+- `PUT /api/office-hours` cards
+- `DELETE /api/office-hours/bookings/$id` cards
+- `GET,POST /api/office-hours/host/$id` cards
+- `POST /api/onboarding` cards
+- `GET,POST /api/onboarding/first-week` cards
+- `PATCH /api/profile` cards
+- `GET,POST /api/profile-links` cards
+- `PATCH,DELETE /api/profile-links/$id` cards
+- `POST /api/profile-links/$id/verify` cards (other site)
+- `GET /api/profile/$id/card` cards
+- `GET,PUT /api/profile/$id/endorsements` cards
+- `POST /api/profile/$id/follow` cards
+- `POST /api/profile/$id/guestbook` cards
+- `POST /api/profile/$id/kudos` cards
+- `GET /api/profile/$id/made` cards
+- `POST /api/profile/$id/membership` port-rest (notifications)
+- `GET /api/profile/$id/plus` port-rest (time zones)
+- `GET /api/profile/$id/rmharks` cards
+- `GET /api/profile/$id/shelves` cards
+- `POST /api/profile/$id/visit` cards
+- `GET,PUT /api/profile/plus` port-rest (time zones)
+- `GET /api/profile/preview` cards
+- `GET,PUT /api/profile/top-four` cards
+- `PATCH /api/requests/$id` cards
+- `POST /api/spaces` cards
+- `DELETE /api/stamps/$id` cards
+- `POST /api/webrings/$slug/membership` cards
+- `POST /api/when` cards
+- `POST /api/when/$id/lock` cards
+- `PUT /api/when/$id/respond` cards
+
+## developer (114)
+
+- `POST /api/ai/ask-feed` cards (other site)
+- `POST /api/ai/bio` cards (other site)
+- `POST /api/ai/catch-up` cards
+- `POST /api/ai/explain-metric` cards (other site)
+- `POST /api/ai/message-suggest` cards (other site)
+- `POST /api/ai/nl-query` cards (other site)
+- `POST /api/ai/search` cards (other site)
+- `POST /api/ai/smart-replies` cards (other site)
+- `POST /api/ai/suggest-tags` cards (other site)
+- `GET /api/ai/takeaways` cards (other site)
+- `POST /api/ai/transform` cards (other site, stream, queue)
+- `POST /api/assistant` cards
+- `GET,POST /api/connections/grids` cards
+- `GET,PATCH,DELETE /api/connections/grids/$id` cards
+- `POST /api/connections/grids/$id/guess` cards
+- `POST /api/connections/grids/$id/publish` cards
+- `POST /api/connections/grids/$id/rate` cards
+- `POST /api/connections/grids/$id/schedule` cards
+- `GET /api/connections/mine` cards
+- `POST /api/developer/webhooks/$id/test` cards
+- `POST /api/developer/webhooks/deliveries/$id/redeliver` cards
+- `GET /api/handle/check` cards
+- `POST /api/handles/change` cards
+- `POST /api/handles/impersonation` cards
+- `GET /api/rideshare/directions` cards
+- `GET /api/rideshare/geocode` cards
+- `GET /api/rideshare/reverse` cards
+- `POST /api/rideshare/rides` port-rest (notifications)
+- `POST /api/rideshare/rides/$id` port-rest (notifications)
+- `POST /api/rideshare/rides/$id/messages` port-rest (notifications)
+- `GET /api/rmexchange/share/preview` cards
+- `GET /api/rmexchange/trade/$id` cards
+- `POST /api/services/rebar-reservations` cards
+- `GET /api/translate` cards
+- `POST /api/translate/suggest` cards
+- `GET /api/v1/communities/$slug/modqueue` cards (developer api)
+- `POST /api/v1/communities/$slug/modqueue/$itemId` cards (developer api)
+- `GET /api/v1/communities/$slug/posts` cards (developer api)
+- `GET,POST /api/v1/communities/$slug/sanctions` cards (developer api)
+- `DELETE /api/v1/communities/$slug/sanctions/$id` cards (developer api)
+- `GET,POST /api/v1/events` cards (developer api)
+- `GET,PATCH /api/v1/events/$id` cards (developer api)
+- `GET /api/v1/events/$id/attendees` cards (developer api)
+- `POST /api/v1/events/$id/cancel` cards (developer api)
+- `PUT,DELETE /api/v1/events/$id/rsvp` cards (developer api)
+- `GET,POST /api/v1/events/$id/updates` cards (developer api)
+- `GET /api/v1/exchange/account` cards
+- `GET /api/v1/exchange/fills` cards
+- `GET /api/v1/exchange/firms` cards
+- `GET /api/v1/exchange/index/$sym/candles` cards
+- `GET /api/v1/exchange/leaderboard` cards
+- `GET /api/v1/exchange/markets` cards
+- `GET /api/v1/exchange/markets/$sym/book` cards
+- `GET /api/v1/exchange/markets/$sym/candles` cards
+- `GET /api/v1/exchange/markets/$sym/ticker` cards
+- `GET /api/v1/exchange/markets/$sym/trades` cards
+- `GET /api/v1/exchange/news` cards
+- `GET,POST,DELETE /api/v1/exchange/orders` cards
+- `DELETE /api/v1/exchange/orders/$id` cards
+- `GET /api/v1/exchange/seasons/current` cards
+- `POST /api/v1/exchange/stream-token` cards
+- `GET /api/v1/feeds/$id/posts` cards (developer api)
+- `POST /api/v1/images` port-rest (files, developer api)
+- `GET /api/v1/leaderboards/$game` cards (developer api)
+- `GET /api/v1/me/characters` cards (developer api)
+- `GET /api/v1/me/characters/$id` cards (developer api)
+- `DELETE /api/v1/me/decks/$id` cards (developer api)
+- `POST /api/v1/me/decks/$id/cards` cards (developer api)
+- `PATCH,DELETE /api/v1/me/decks/$id/cards/$cardId` cards (developer api)
+- `POST /api/v1/me/decks/$id/cards/$cardId/review` cards (developer api)
+- `PUT /api/v1/me/decks/$id/cards/by-external-id/$externalId` cards (developer api)
+- `GET /api/v1/me/decks/$id/review` cards (developer api)
+- `GET /api/v1/me/events` cards (developer api)
+- `GET /api/v1/me/parties` cards (developer api)
+- `GET /api/v1/me/parties/$id` cards (developer api)
+- `GET,POST /api/v1/me/scheduled` cards (developer api)
+- `GET,PATCH /api/v1/me/scheduled/$id` cards (developer api)
+- `POST /api/v1/me/scheduled/$id/publish` cards (developer api)
+- `PUT /api/v1/me/shelves/$slug` cards (developer api)
+- `GET /api/v1/me/slice-it/runs` cards (developer api)
+- `GET /api/v1/me/tournaments` cards (developer api)
+- `POST /api/v1/posts` cards (developer api)
+- `GET,DELETE /api/v1/posts/$id` cards (developer api)
+- `POST /api/v1/posts/$id/bookmark` cards (developer api)
+- `GET,POST /api/v1/posts/$id/comments` cards (developer api)
+- `POST,DELETE /api/v1/posts/$id/like` cards (developer api)
+- `GET /api/v1/slice-it/charts` cards (developer api)
+- `GET /api/v1/slice-it/charts/$id` cards (developer api)
+- `GET /api/v1/slice-it/leaderboard` cards (developer api)
+- `GET /api/v1/slice-it/players/$handle` cards (developer api)
+- `GET /api/v1/tournaments` cards (developer api)
+- `GET /api/v1/tournaments/$id` cards (developer api)
+- `GET /api/v1/tournaments/$id/matches` cards (developer api)
+- `POST /api/v1/tournaments/$id/matches/$matchId/claim` cards (developer api)
+- `POST /api/v1/tournaments/$id/matches/$matchId/claim/confirm` cards (developer api)
+- `POST,DELETE /api/v1/users/$handle/follow` cards (developer api)
+- `POST /api/wiki/assist` cards (other site, stream, queue)
+
+## economy (79)
+
+- `POST /api/coins/bet` port-rest (coins)
+- `POST /api/coins/gift` cards
+- `POST /api/coins/tip` api-notify (notifications, xp/quests/scores)
+- `POST /api/dunesday/ask` cards
+- `GET /api/dunesday/feeds/$feedId/calendar.ics` cards
+- `GET /api/dunesday/feeds/$feedId/rss.xml` cards
+- `POST /api/dunesday/sync` port-rest (time zones)
+- `PUT /api/dunesday/sync/$feedId` port-rest (time zones)
+- `POST /api/dunesday/sync/$feedId/discord` cards
+- `GET /api/elections` cards
+- `POST /api/elections/ask` cards (other site)
+- `GET /api/elections/calendar` cards
+- `POST,DELETE /api/elections/chat` cards
+- `POST /api/elections/chat/react` cards
+- `GET /api/elections/chat/stream` cards (stream, queue)
+- `GET /api/elections/events` cards
+- `GET /api/elections/events/stream` cards (stream, queue)
+- `GET /api/elections/history` cards
+- `GET /api/elections/leagues/$code` cards
+- `PUT /api/elections/leagues/$code/picks` cards
+- `GET /api/elections/measures` cards
+- `GET /api/elections/news` cards
+- `GET /api/elections/offices` cards
+- `GET /api/elections/public` cards
+- `GET /api/elections/races.csv` cards
+- `PATCH /api/elections/rooms/$code` cards
+- `GET /api/elections/streams` cards
+- `GET /api/elections/summary` cards
+- `GET /api/elections/swing` cards
+- `POST /api/gift-exchanges/$id/draw` cards
+- `POST /api/gift-exchanges/$id/gift` cards
+- `POST /api/gift-sub` api-notify (notifications, xp/quests/scores)
+- `GET,POST /api/homes/ai-image` cards
+- `GET /api/homes/geocode` cards
+- `POST /api/homes/listings` cards
+- `PATCH /api/homes/listings/$id` cards
+- `POST /api/kaikai-debt/ask` cards (stream, queue)
+- `POST /api/kaikai-debt/entries` cards
+- `POST /api/market/listings` cards
+- `POST /api/market/listings/$id/buy` cards
+- `GET /api/planet/tree` cards
+- `GET /api/predictions` cards
+- `POST /api/predictions/$id/devils-advocate` cards
+- `POST /api/rmhladder/events` cards
+- `POST /api/rmhladder/import` cards
+- `POST /api/rmhladder/prep` cards
+- `PATCH /api/rmhladder/referral-requests/$id` cards
+- `POST /api/rmhladder/referrals/$id/request` cards
+- `GET,POST /api/rmhladder/resume` port-rest (files)
+- `GET,DELETE /api/rmhladder/resume/$id` cards
+- `POST /api/rmhladder/resume/$id/analyze` cards (other site)
+- `POST /api/rmhladder/resume/$id/confirm` cards
+- `POST /api/shop/bundle` api-notify (xp/quests/scores)
+- `POST /api/shop/purchase` api-notify (coins, xp/quests/scores)
+- `GET /api/sohumtracker/activity` cards
+- `GET /api/sohumtracker/export` cards
+- `GET /api/sohumtracker/stream` cards (stream, queue)
+- `POST /api/storefront/products` api-notify (xp/quests/scores)
+- `POST /api/storefront/products/$id/buy` api-notify (xp/quests/scores)
+- `POST /api/tf2-hud/ai` cards
+- `PUT /api/tf2-hud/blobs/$sha1` cards
+- `POST /api/tf2-loadout/ai` cards
+- `GET /api/tf2-loadout/catalog` cards
+- `POST /api/tf2-loadout/loadouts` cards
+- `PUT /api/tf2-loadout/loadouts/$id` cards
+- `POST /api/tf2-loadout/loadouts/$id/fork` cards
+- `GET /api/tf2-loadout/models` cards
+- `POST /api/wager` cards
+- `POST /api/wager/$id/accept` cards
+- `POST /api/wager/$id/cancel` cards
+- `POST /api/wager/$id/report` cards
+- `DELETE /api/worlds/$id` cards
+- `POST /api/worlds/$id/restore` cards
+- `GET,PUT /api/worlds/$id/save` cards
+
+## feed (81)
+
+- `POST /api/activity` cards
+- `POST /api/blog/$slug/comments` cards
+- `GET /api/blog/$slug/page` cards
+- `GET /api/builds/$id/issue-head` cards
+- `POST /api/builds/$id/issues` cards
+- `POST /api/builds/$id/issues/$issueId/status` cards
+- `GET /api/builds/$id/page` cards
+- `GET,POST /api/builds/consent` cards
+- `POST /api/builds/review` cards
+- `POST /api/bulk` cards (queue)
+- `GET,DELETE /api/bulk/$id` cards
+- `POST /api/bulk/preview` cards
+- `GET,PATCH /api/calendar-feed` cards
+- `GET /api/calendar/$token` cards
+- `POST /api/comments/$commentId/react` cards
+- `GET /api/comments/$commentId/translate` cards (other site)
+- `GET /api/discovery/surprise` cards
+- `GET /api/feed/thread/$rootId` cards
+- `POST /api/moments` cards
+- `GET /api/moments/$id` cards
+- `POST /api/news/discussion` cards
+- `POST /api/news/summary` cards
+- `POST /api/personas` cards
+- `POST /api/personas/$id/chat` cards
+- `GET /api/progress` cards
+- `POST /api/push/action` port-rest (notifications)
+- `GET /api/recap` cards
+- `POST /api/rmharks` api-notify (notifications, files, xp/quests/scores, queue)
+- `PATCH /api/rmharks/$id` cards
+- `POST /api/rmharks/$id/bookmark` cards
+- `POST /api/rmharks/$id/comment` cards
+- `POST /api/rmharks/$id/like` cards
+- `POST /api/rmharks/$id/react` cards
+- `POST /api/rmharks/$id/repost` port-rest (notifications)
+- `GET /api/rmharks/$id/summary` cards
+- `GET /api/rmharks/$id/translate` cards (other site)
+- `POST /api/rmharks/$id/unlock` port-rest (notifications)
+- `POST /api/rmharks/$id/view` cards
+- `POST /api/rmharks/$id/vote` api-notify (xp/quests/scores)
+- `POST /api/rmharks/ai-generate` cards
+- `POST /api/rmharks/ai-image` cards
+- `POST /api/rmharks/thread` api-notify (notifications, xp/quests/scores)
+- `POST /api/rmhcharacters/advisor` cards (other site)
+- `GET /api/rmhcharacters/characters` cards
+- `PUT /api/rmhcharacters/characters/$id` cards
+- `GET /api/rmhcharacters/parties/$id` cards
+- `POST /api/rmhcharacters/parties/$id/rolls` cards
+- `GET /api/rmhcharacters/parties/$id/sheet/$userId` cards
+- `POST /api/scheduled` cards
+- `PATCH /api/scheduled/$id` cards
+- `POST /api/scheduled/$id/publish` cards
+- `GET /api/search` cards
+- `POST /api/series/$id/posts` cards
+- `POST /api/studio/challenges/$id/entry` cards
+- `POST /api/themes/$id/buy` cards
+- `DELETE /api/trash/$kind/$id` cards
+- `POST /api/trash/restore` cards
+- `POST /api/user-builds` cards
+- `PATCH,DELETE /api/user-builds/$id` cards
+- `POST /api/user-builds/$id/comments` cards
+- `GET,POST /api/user-builds/$id/releases` api-auth (notifications, sign-in)
+- `DELETE /api/user-builds/$id/releases/$releaseId` api-auth (sign-in)
+- `PUT /api/user-builds/$id/screenshots` cards
+- `POST /api/user-builds/$id/unlock` api-notify (notifications, xp/quests/scores)
+- `POST /api/user-builds/$id/view` cards
+- `POST /api/versecraft/chapter` cards
+- `POST /api/versecraft/outline` cards
+- `POST /api/versecraft/seeds` cards
+- `GET,POST /api/versecraft/world` cards
+- `POST /api/vibe/ai` cards (stream, queue)
+- `GET,POST /api/vibe/kv/$slug` api-auth (sign-in)
+- `POST /api/vibe/page/$slug/tweaks` cards
+- `GET /api/vibe/pkg/$file` cards
+- `POST /api/vibe/stream` cards (stream, queue)
+
+## messages (130)
+
+- `GET /api/calls/ice` cards
+- `POST,PUT /api/chats/$kind/$id/checklist` cards
+- `POST /api/chats/$kind/$id/command` cards
+- `GET /api/chats/$kind/$id/media` cards
+- `POST /api/chats/$kind/$id/pin` cards
+- `PATCH,PUT /api/chats/$kind/$id/settings` cards
+- `GET,POST /api/chats/$kind/$id/thread/$messageId` cards
+- `POST /api/chats/$kind/$id/vote` cards
+- `POST /api/chats/forward` cards
+- `GET /api/discord/activity-image` cards
+- `GET,POST /api/discord/daily-progress` cards
+- `GET,POST /api/discord/embed` cards (other site)
+- `GET,POST /api/discord/race` cards
+- `POST /api/discord/sync-score` cards
+- `GET /api/discord/vibe-launch` cards
+- `GET,POST,PATCH /api/game-night` cards
+- `GET,POST,DELETE /api/game-saves/$gameId` cards
+- `POST /api/game-saves/$gameId/restore` cards
+- `GET /api/game-saves/$gameId/snapshots` cards
+- `GET /api/game-saves/$gameId/snapshots/$id` cards
+- `POST /api/group-chats` cards
+- `GET,POST /api/group-chats/$id/invites` cards
+- `DELETE /api/group-chats/$id/invites/$inviteId` cards
+- `POST /api/group-chats/$id/leave` cards
+- `PATCH /api/group-chats/$id/manage` cards
+- `POST /api/group-chats/$id/members` cards
+- `DELETE /api/group-chats/$id/members/$userId` cards
+- `PUT /api/group-chats/$id/members/$userId/role` cards
+- `GET /api/group-chats/$id/mentions` cards
+- `GET,POST /api/group-chats/$id/messages` cards
+- `POST /api/group-chats/$id/messages/$messageId/vote` cards
+- `PUT /api/group-chats/$id/owner` cards
+- `POST /api/group-chats/$id/react` cards
+- `GET /api/groupcalls/invitable` cards
+- `POST /api/messages` api-notify (notifications, files, xp/quests/scores)
+- `GET,POST /api/messages/$conversationId` cards
+- `PATCH /api/messages/$conversationId/alt` cards
+- `POST /api/messages/$conversationId/edit` cards
+- `POST /api/messages/$conversationId/hide` cards
+- `GET /api/messages/$conversationId/mutations` cards
+- `POST /api/messages/$conversationId/react` port-rest (notifications)
+- `POST /api/messages/$conversationId/read` port-rest (notifications)
+- `POST /api/messages/$conversationId/typing` api-notify (notifications, xp/quests/scores)
+- `POST /api/messages/$conversationId/unsend` cards
+- `POST /api/messages/$conversationId/voice` port-rest (files, other site)
+- `PUT /api/messages/away` cards
+- `GET /api/messages/away/$userId/status` cards
+- `POST /api/messages/read-all` port-rest (notifications)
+- `POST /api/messages/requests/$id` api-notify (xp/quests/scores)
+- `POST /api/messages/saved` cards
+- `POST /api/messages/scheduled` cards
+- `PATCH,DELETE /api/messages/scheduled/$id` cards
+- `POST /api/messages/scheduled/$id/send-now` cards
+- `POST /api/replays` cards
+- `GET,PATCH,DELETE /api/replays/$id` cards
+- `GET /api/replays/board` cards
+- `GET,POST /api/replays/ghost` cards
+- `GET /api/replays/ghost/friends` cards
+- `GET /api/replays/mine` cards
+- `GET /api/rmhbox/history` cards
+- `GET /api/rmhbox/leaderboard` cards
+- `GET,POST /api/rmhbox/packs` cards
+- `DELETE,PATCH /api/rmhbox/packs/$id` cards
+- `POST /api/rmhbox/packs/$id/report` cards
+- `GET,POST /api/rmhbox/presets` cards
+- `PATCH,DELETE /api/rmhbox/presets/$id` cards
+- `GET /api/rmhbox/stats` cards
+- `GET,POST /api/rmhmusic/folders` cards
+- `PATCH,DELETE /api/rmhmusic/folders/$id` cards
+- `PUT,DELETE /api/rmhmusic/folders/$id/songs/$songId` cards
+- `GET /api/rmhmusic/friends` cards
+- `GET,DELETE /api/rmhmusic/history` port-rest (time zones)
+- `GET /api/rmhmusic/history/entries` cards
+- `GET /api/rmhmusic/history/songs/$songId` cards
+- `GET,POST /api/rmhmusic/learn/cards` cards
+- `POST /api/rmhmusic/learn/lesson-complete` cards
+- `GET,PUT /api/rmhmusic/learn/profile` cards
+- `GET /api/rmhmusic/r/$token` cards
+- `GET,POST,DELETE /api/rmhmusic/share` cards
+- `DELETE /api/rmhmusic/share/$id` cards
+- `GET,PUT /api/rmhmusic/social` cards
+- `GET,POST /api/rmhmusic/songbook` cards
+- `GET,PATCH,DELETE /api/rmhmusic/songbook/$id` cards
+- `GET,POST /api/rmhmusic/songbook/import` cards
+- `GET /api/rmhmusic/songbook/search` cards
+- `GET /api/rmhmusic/songs` cards
+- `POST /api/rmhmusic/songs/best` cards
+- `GET /api/rmhmusic/sprint` cards
+- `GET /api/rmhmusic/sprint/board` cards
+- `POST /api/rmhmusic/sprint/daily` cards
+- `POST /api/rmhmusic/sprint/daily-start` cards
+- `POST /api/rmhmusic/sprint/freeplay` cards
+- `POST /api/rmhtube/parties` cards
+- `PATCH,DELETE /api/rmhtube/parties/$roomId` cards
+- `GET /api/rmhtube/rooms/$roomId/items/$itemId/subtitles/$subtitleId` cards
+
+## study (117)
+
+- `POST /api/deadlock/advisor` cards
+- `GET /api/deadlock/assets` cards
+- `POST /api/deadlock/briefing` port-rest (time zones, other site)
+- `GET /api/deadlock/builds` cards
+- `GET /api/deadlock/heroes` cards
+- `GET /api/deadlock/heroes/$heroId` cards
+- `GET /api/deadlock/heroes/$heroId/abilities` cards
+- `GET /api/deadlock/img` cards (other site)
+- `GET /api/deadlock/items` cards
+- `GET /api/deadlock/leaderboard` cards
+- `GET /api/deadlock/lookup` cards
+- `GET /api/deadlock/matches/$matchId` cards
+- `PATCH /api/deadlock/member-builds/$slug` cards
+- `POST /api/deadlock/member-builds/$slug/fork` cards
+- `POST /api/deadlock/members` cards
+- `POST /api/deadlock/members/$accountId/sync` cards
+- `POST /api/deadlock/my-builds` cards
+- `GET /api/deadlock/my-builds/game` cards
+- `POST /api/deadlock/my-builds/import` cards
+- `GET /api/deadlock/patches` cards
+- `GET /api/deadlock/players/$accountId` cards
+- `GET /api/deadlock/players/$accountId/matches` cards
+- `GET /api/deadlock/stack` cards
+- `DELETE /api/library/$slug` port-rest (files)
+- `GET,PUT,DELETE /api/library/$slug/marks` cards
+- `PATCH,DELETE /api/library/collection/$id` cards
+- `POST /api/library/collection/$id/cover` cards
+- `POST,DELETE,PATCH /api/library/collection/$id/items` cards
+- `POST /api/library/draft` cards (other site)
+- `GET,POST /api/medschools/me/ask` cards (other site)
+- `POST /api/medschools/me/interview/followups` cards (other site)
+- `POST /api/medschools/me/list-builder` cards (other site)
+- `POST /api/medschools/me/lists/$id/add-to-tracker` cards
+- `POST /api/medschools/me/lists/import/parse` api-notify (xp/quests/scores)
+- `POST /api/medschools/me/tracker/applications` cards
+- `PATCH,DELETE /api/medschools/me/tracker/applications/$id` cards
+- `PUT,DELETE /api/medschools/me/tracker/applications/$id/milestones/$type` cards
+- `PUT,DELETE /api/medschools/me/tracker/cycle` cards
+- `POST /api/medschools/me/tracker/import/parse` api-notify (xp/quests/scores)
+- `POST /api/medschools/me/tracker/import/save` cards
+- `PUT,DELETE /api/reading/goal` cards
+- `POST /api/reading/highlights` cards
+- `PATCH,DELETE /api/reading/highlights/$id` cards
+- `POST /api/reading/highlights/export` cards
+- `PUT /api/reading/shelves` cards
+- `PATCH,DELETE /api/reading/subscriptions/$id` cards
+- `POST,GET /api/reading/time` cards
+- `GET,PUT /api/reading/time/prefs` cards
+- `GET /api/recipes` cards
+- `GET /api/research/count` cards
+- `GET /api/research/field` cards
+- `GET /api/research/find` cards
+- `POST /api/research/highlights` cards
+- `GET /api/research/highlights/export` cards
+- `POST /api/research/library` cards
+- `GET /api/research/library/connections` cards
+- `GET /api/research/library/export` cards
+- `GET /api/research/library/notices` cards
+- `GET /api/research/pdf` port-rest (files)
+- `POST /api/research/pdf/prepare` cards
+- `GET /api/research/pulse` cards
+- `POST /api/research/r-index` cards (queue)
+- `GET /api/research/researcher` cards
+- `GET /api/research/researcher/facts` cards
+- `GET /api/research/researcher/works` cards
+- `GET /api/research/search` cards
+- `GET /api/research/suggest` cards
+- `GET /api/research/topic` cards
+- `POST /api/research/watches` cards
+- `GET /api/research/work` cards
+- `GET /api/research/work/citations` cards
+- `POST /api/research/work/followups` cards
+- `GET /api/research/work/neighbours` cards
+- `GET /api/research/work/notices` cards
+- `GET /api/research/work/time` cards
+- `POST /api/rmhcalculator/compute` cards (stream, queue)
+- `POST /api/rmhcalculator/graph` cards (stream, queue)
+- `GET /api/rmhstudy/history` port-rest (time zones)
+- `GET /api/schedule/mine` cards
+- `POST /api/study-buddy` cards
+- `PATCH,DELETE /api/study/cards/$id` cards
+- `POST /api/study/cards/$id/review` cards
+- `POST /api/study/decks` cards
+- `POST,DELETE /api/study/decks/$id` cards
+- `POST /api/study/decks/$id/cards` cards
+- `POST /api/study/decks/$id/editors` cards
+- `POST /api/study/decks/$id/invitation` cards
+- `POST /api/study/decks/$id/link-original` cards
+- `POST /api/study/decks/$id/suggestions` cards
+- `GET /api/study/decks/$id/test` cards
+- `GET,POST /api/study/decks/$id/updates` cards
+- `POST /api/study/highlight-cards` cards
+- `POST /api/study/suggestions/$id/decision` cards
+- `POST /api/study/tutor` cards
+- `POST /api/toolbox/bingo-ai` cards
+- `POST /api/toolbox/bingo-sets/$id/people` cards
+- `POST /api/toolbox/regex-ai` cards
+- `POST /api/toolbox/social` cards
+- `POST /api/toolbox/social/files` cards
+- `GET /api/toolbox/social/media` cards

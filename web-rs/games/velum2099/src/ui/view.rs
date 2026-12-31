@@ -56,6 +56,28 @@ fn line_ms(line: &crate::engine::tables::Boot) -> f64 {
     line.text.chars().count().div_ceil(3) as f64 * line.delay
 }
 
+/// `MM.DD.YYYY  HH:MM:SS`, here.
+fn stamp(clock: f64) -> String {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(clock));
+        format!(
+            "{:02}.{:02}.{}  {:02}:{:02}:{:02}",
+            d.get_month() + 1,
+            d.get_date(),
+            d.get_full_year(),
+            d.get_hours(),
+            d.get_minutes(),
+            d.get_seconds()
+        )
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let s = (clock / 1000.0) as u64 % 86_400;
+        format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+    }
+}
+
 fn hex(color: u32) -> String {
     format!("#{color:06x}")
 }
@@ -66,6 +88,30 @@ fn banner() -> Html {
         div class="term-line cyan" { "        神 经 驾 驶  —  自 动 驾 驶 数 据 采 集 平 台  v2.077" }
         div class="term-line" {}
     }
+}
+
+/// The boot's lines, each with its look, as far as they are typed after `ms`.
+fn typed(ms: f64) -> Vec<(String, &'static str)> {
+    let mut left = ms - 400.0;
+    let mut out = Vec::new();
+    for line in SCREENS.boot {
+        if left < 0.0 {
+            break;
+        }
+        let shown = if line.delay > 0.0 {
+            ((left / line.delay) as usize).saturating_mul(3).saturating_add(1)
+        } else {
+            usize::MAX
+        };
+        out.push((line.text.chars().take(shown).collect(), &*line.cls));
+        left -= line_ms(line);
+    }
+    out
+}
+
+/// What the boot begins with.
+pub fn cover() -> Html {
+    html! { div class="velum2099-root" { div id="terminal-screen" class="vl-end" { div { (banner()) } } } }
 }
 
 /// A button of the campaign's menu and the lobby.
@@ -114,30 +160,26 @@ impl Velum {
     }
 
     fn boot_view(&self) -> Html {
-        let mut left = self.boot - 400.0;
-        let mut typed: Vec<(String, &str)> = Vec::new();
-        for line in SCREENS.boot {
-            if left < 0.0 {
-                break;
-            }
-            let shown = if line.delay > 0.0 { (left / line.delay) as usize * 3 + 1 } else { usize::MAX };
-            typed.push((line.text.chars().take(shown).collect(), &line.cls));
-            left -= line_ms(line);
-        }
+        let typed = typed(self.boot);
         html! {
-            div id="terminal-screen" {
+            div id="terminal-screen" class="vl-end" { div {
                 (banner())
+                // The boot is long: the way out is there while it types.
+                a class="term-line dim menu-item" href="/games" { "   退出 · QUIT" }
                 @for (text, look) in &typed {
                     div class={ "term-line " (look) } { (text) }
                 }
-            }
+            } }
         }
     }
 
     fn menu_view(&self) -> Html {
         html! {
-            main id="terminal-screen" {
+            main id="terminal-screen" class="vl-end" { div {
                 (banner())
+                @for (text, look) in &typed(f64::INFINITY) {
+                    div class={ "term-line " (look) } { (text) }
+                }
                 div class="term-line magenta" aria-hidden="true" { "══════════════════════════════════════════" }
                 h1 class="term-line cyan" { "   快递任务 · 限时送达 · 甩开警方追捕" }
                 div class="term-line dim" { "   COURIER RUNS · TIMED DROPS · POLICE CHASES" }
@@ -146,14 +188,20 @@ impl Velum {
                 div class="term-line magenta" aria-hidden="true" { "══════════════════════════════════════════" }
                 div class="term-line" {}
                 @for (i, item) in SCREENS.menu.0.iter().enumerate() {
-                    button type="button" data-do=(act(&Msg::Pick(i)))
-                        class={ "term-line menu-item" @if i == self.selected { " selected" } } {
-                        "   " (item.label)
+                    @let look = if i == self.selected { "term-line menu-item selected" } else { "term-line menu-item" };
+                    // The way out is a link, to where the React page's quit goes.
+                    @if &*item.action == "quit" {
+                        a class=(look) href="/games" { "   " (item.label) }
+                    } @else {
+                        button type="button" class=(look) data-do=(act(&Msg::Pick(i))) { "   " (item.label) }
                     }
                 }
                 div class="term-line" {}
+                @if !self.notice.is_empty() {
+                    div class="term-line yellow" role="alert" { "   " (self.notice) }
+                }
                 div class="term-line" aria-hidden="true" { "  > " span class="cursor" {} }
-            }
+            } }
         }
     }
 
@@ -208,7 +256,7 @@ impl Velum {
             ),
         ];
         html! {
-            main id="terminal-screen" class=[over.then_some("overlay-mode")] {
+            main id="terminal-screen" class={ "vl-end" @if over { " overlay-mode" } } { div {
                 div class="term-line magenta" aria-hidden="true" { "╔══════════════════════════════════════════════════════╗" }
                 h1 class="term-line magenta" { "║         系 统 设 置 控 制 台  /  SETTINGS           ║" }
                 div class="term-line magenta" aria-hidden="true" { "╚══════════════════════════════════════════════════════╝" }
@@ -232,7 +280,7 @@ impl Velum {
                         value=(self.typed) data-input=(act(&Msg::Typed("$value".to_owned())));
                 }
                 (button(&Msg::Back, DIM, "◂  BACK", ""))
-            }
+            } }
         }
     }
 
@@ -412,6 +460,9 @@ impl Velum {
                         (SCREENS.phrases[p.which])
                     }
                 }
+            }
+            div id="vhs-timestamp" aria-hidden="true" {
+                span class="rec-dot" {} "REC  " (stamp(self.clock)) "\nPLAY  ▶"
             }
             div class="vl-fps" aria-hidden="true" { (short((self.frames.2 * 10.0).round() / 10.0)) " FPS" }
             @if self.radio.station != Station::Off {

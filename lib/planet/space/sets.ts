@@ -10,25 +10,16 @@ export type Set = keyof typeof views;
 
 const NEAR: Partial<Record<Set, readonly string[]>> = {
   home: [''],
-  games: [
-    'compete',
-    'hunt',
-    'jams',
-    'lights-out',
-    'marathon',
-    'progress',
-    'progress_',
-    'rmhbox-packs',
-    'series',
-    'tournaments',
-    'wager',
-  ],
+  games: ['compete', 'hunt', 'jams', 'lights-out', 'marathon', 'progress', 'progress_', 'series', 'wager'],
   blog: ['blog'],
+  tournament: ['tournaments'],
+  packs: ['emoji-packs', 'rmhbox-packs'],
+  trade: ['rmexchange'],
   news: ['photo-of-the-day'],
   explore: ['connections', 'feeds', 'search'],
   library: ['reading', 'saves', 'lists'],
   communities: ['c', 'rings', 'spaces'],
-  store: ['advent', 'emoji-packs', 'exchange', 'rmexchange', 'wallet'],
+  store: ['wallet'],
   create: ['analytics', 'builds', 'canvas', 'create_', 'drafts', 'personas', 'share', 'user-builds'],
   inbox: ['calendar', 'groups', 'messages', 'when'],
   tools: ['mjify'],
@@ -55,6 +46,7 @@ export function setOf(path: string): Set | undefined {
   if (['u', 'tag', 'profile', 'post', 'inbox', 'home', 'paper'].includes(first)) return undefined;
   // The two study pages with a look of their own; a deck's pages have /study's.
   const second = partsOf(path)[2];
+  if (first === 'games' && second === 'store') return 'shop-front';
   if (first === 'study' && (second === 'browse' || second === 'stats' || second === 'review')) return `study-${second}`;
   if (first === 'study' && partsOf(path)[3] === 'practice') return 'study-practice';
   return names.includes(first) ? (first as Set) : NAMED[first];

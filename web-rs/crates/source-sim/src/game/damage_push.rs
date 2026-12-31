@@ -33,7 +33,7 @@ pub struct PushVictim<'a> {
     pub force_reduction: f64,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Push {
     /// The velocity impulse (ApplyAbsVelocityImpulse).
     pub force: Vec3,

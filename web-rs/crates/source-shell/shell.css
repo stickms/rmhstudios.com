@@ -1,0 +1,19 @@
+/* The sheet of the Source games' pages: the React pages' own sheets, over the TF2 pages' (web-rs/crates/tf2-ui). */
+@import '../tf2-ui/tf2.css';
+@import '../../../components/tf2-game/tf2-game.css';
+@import '../../../components/tf2-game/play.css';
+@import '../../../components/tf2-game/menus/menus.css';
+@import '../../../components/sp-game/source-menu.css';
+@import '../../../components/sp-game/sp-game.css';
+@source './src';
+
+.app-viewport {
+  height: 100dvh;
+  overflow: hidden;
+}
+/* What the browser would do with a finger on the game. */
+.tf2g-stage {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

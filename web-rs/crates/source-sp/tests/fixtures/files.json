@@ -1,0 +1,1518 @@
+{
+  "files": {
+    "scripts/surfaceproperties_manifest.txt": "c3VyZmFjZXByb3BlcnRpZXNfbWFuaWZlc3QKewogImZpbGUiICJzY3JpcHRzL29uZS50eHQiCiAiZmlsZSIgIlNjcmlwdHNcdHdvLnR4dCIKICJmaWxlIiAic2NyaXB0cy9ub25lLnR4dCIKfQo=",
+    "scripts/one.txt": "CiJkZWZhdWx0IiB7ICJmcmljdGlvbiIgIjAuOCIgImVsYXN0aWNpdHkiICIwLjI1IiAiZGVuc2l0eSIgIjIwMDAiICJzdGVwbGVmdCIgIkRlZmF1bHQuU3RlcExlZnQiICJzdGVwcmlnaHQiICJEZWZhdWx0LlN0ZXBSaWdodCIgImltcGFjdGhhcmQiICJEZWZhdWx0LkltcGFjdEhhcmQiICJpbXBhY3Rzb2Z0IiAiRGVmYXVsdC5JbXBhY3RTb2Z0IiAiZ2FtZW1hdGVyaWFsIiAiQyIgfQoibWV0YWwiIHsgImRlbnNpdHkiICIyNzAwIiAiZWxhc3RpY2l0eSIgIjAuMSIgImZyaWN0aW9uIiAiMC42IiAiaW1wYWN0aGFyZCIgIk1ldGFsLkhhcmQiICJpbXBhY3Rzb2Z0IiAiTWV0YWwuU29mdCIgInN0ZXBsZWZ0IiAiTWV0YWwuU3RlcExlZnQiICJnYW1lbWF0ZXJpYWwiICJNIiB9CiJtZXRhbF9ib3giIHsgImJhc2UiICJtZXRhbCIgImVsYXN0aWNpdHkiICIwLjA1IiAiaW1wYWN0c29mdCIgIk1ldGFsQm94LlNvZnQiIH0KInJ1YmJlciIgeyAiZWxhc3RpY2l0eSIgIjEuNCIgImZyaWN0aW9uIiAiMC45NSIgImp1bXBmYWN0b3IiICIxLjIiICJpbXBhY3RoYXJkIiAiUnViYmVyLkhhcmQiIH0KImljZSIgeyAiZnJpY3Rpb24iICIwLjEiICJtYXhzcGVlZGZhY3RvciIgIjAuOCIgImVsYXN0aWNpdHkiICIwIiB9CiJsYWRkZXIiIHsgImNsaW1iYWJsZSIgIjEiICJiYXNlIiAibWV0YWwiIH0KIndvb2RfY3JhdGUiIHsgImRlbnNpdHkiICI1MDAiICJlbGFzdGljaXR5IiAiMC4yIiAiaW1wYWN0aGFyZCIgIldvb2QuSGFyZCIgImltcGFjdHNvZnQiICJXb29kLlNvZnQiIH0K",
+    "scripts/two.txt": "Imxvb3AiIHsgImJhc2UiICJsb29wMiIgImZyaWN0aW9uIiAieCIgfSAibG9vcDIiIHsgImJhc2UiICJsb29wIiAiZGVuc2l0eSIgIjciICJjbGltYmFibGUiICIxIiB9ICJtZXRhbCIgeyAiYmFzZSIgImljZSIgImltcGFjdGhhcmQiICJOZXcuSGFyZCIgfQ==",
+    "models/person.mdl": "SURTVDAAAADSBAAAbWFkZS91cC5tZGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDBAAB4wQAAAAAAAIBBAAB0QTMzkEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAJgBAAADAAAAjAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAANkFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADJBgAAzwYAADkAAAAAAAAAAAAAAAAAqkIBAAAAAgAAAJwGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPBBAAAAAD0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADEQQAAAAAhAAAAAQAAAGQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtUIAAEDAAAAAAAAAAAB8AgAAgQIAAAEAAAAAAAAAAAAAAAAAAACKAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIoCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALgBAAC9AQAAAQAAAAAAAAAAAAAAAgAAAMYBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAnAEAAKIBAAAAAAAAAAAAAAAAAAAAAAAAowEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACjAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGlkbGUAQUNUX0lETEUAAABXYWxrAEFDVF9XQUxLAAAAgD7rAwAAAAAAADIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMzPwAAAAAAAAAAbGVmdCDpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAAAABBRV9GT09UAAEAc3RpbGwAAAkAuAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGV5ZXMAY2hlc3QAAAAAABAAAAAAAAAAGgAAAG1vZGVsc1xTaGFyZWQubWRsAHBlcnNvbi5tZGwAZmxlc2gAbWRsa2V5dmFsdWUgeyAicHJvcF9kYXRhIiB7ICJiYXNlIiAieCIgImhlYWx0aCIgIjM1IiB9IH0A",
+    "models/shared.mdl": "SURTVDAAAADSBAAAbWFkZS91cC5tZGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL0DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDBAAB4wQAAAAAAAIBBAAB0QTMzkEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAJgBAAABAAAAKAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAFwDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC7AwAAvAMAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAALsDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAANQAAADZAAAAAAAAAAAAAAAAAAAAAQAAAOIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB3YXZlAEFDVF9XQVZFAAAAgD+MEwAAAAAAAHNuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG5vAAAA",
+    "models/table.mdl": "SURTVDAAAADSBAAAbWFkZS91cC5tZGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKQBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDBAAB4wQAAAAAAAIBBAAB0QTMzkEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgBAAAAAAAAmAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACYAQAAowEAAAEAAAAAAAAAAAAAAAAAQEEBAAAAAAAAAJgBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAd29vZF9jcmF0ZQAA",
+    "models/table.phy": "EAAAAAAAAAABAAAAYwAAAEADAABWUEhZAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzczMPc3MTL6amZk+AAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAQAAAAMAAAAAAAAAAAAAAAMAAAACAAAAAAAAAAQAAAAGAAAABwAAAAAAAAAEAAAABwAAAAUAAAAAAAAAAAAAAAQAAAAFAAAAAAAAAAAAAAAFAAAAAQAAAAAAAAACAAAAAwAAAAcAAAAAAAAAAgAAAAcAAAAGAAAAAAAAAAAAAAACAAAABgAAAAAAAAAAAAAABgAAAAQAAAAAAAAAAQAAAAUAAAAHAAAAAAAAAAEAAAAHAAAAAwAAAEoMAr9vEkO/SgyCvgAAAABKDAK/MlVgv0oMgr4AAAAASgwCv28SQ79KDII+AAAAAEoMAr8yVWC/SgyCPgAAAABKDAI/bxJDv0oMgr4AAAAASgwCPzJVYL9KDIK+AAAAAEoMAj9vEkO/SgyCPgAAAABKDAI/MlVgv0oMgj4AAAAA0AAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAQAAAAMAAAAAAAAAAAAAAAMAAAACAAAAAAAAAAQAAAAGAAAABwAAAAAAAAAEAAAABwAAAAUAAAAAAAAAAAAAAAQAAAAFAAAAAAAAAAAAAAAFAAAAAQAAAAAAAAACAAAAAwAAAAcAAAAAAAAAAgAAAAcAAAAGAAAAAAAAAAAAAAACAAAABgAAAAAAAAAAAAAABgAAAAQAAAAAAAAAAQAAAAUAAAAHAAAAAAAAAAEAAAAHAAAAAwAAAKkTUL0AAACAqRNQvQAAAACpE1C9bxJDv6kTUL0AAAAAqRNQvQAAAICpE1A9AAAAAKkTUL1vEkO/qRNQPQAAAACpE1A9AAAAgKkTUL0AAAAAqRNQPW8SQ7+pE1C9AAAAAKkTUD0AAACAqRNQPQAAAACpE1A9bxJDv6kTUD0AAAAAc29saWQgeyAiaW5kZXgiICIwIiAibWFzcyIgIjMwIiAic3VyZmFjZXByb3AiICJtZXRhbCIgImRhbXBpbmciICIwLjEiICJyb3RkYW1waW5nIiAiMC4yIiAiaW5lcnRpYSIgIjEuNSIgInZvbHVtZSIgIjEiIH0Kc29saWQgeyAiaW5kZXgiICIxIiAibWFzcyIgIjUiIH0KAA==",
+    "models/box.mdl": "SURTVDAAAADSBAAAbWFkZS91cC5tZGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDBAAB4wQAAAAAAAIBBAAB0QTMzkEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgBAAAAAAAAmAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACYAQAAngEAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAJgBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbWV0YWwAAA==",
+    "models/box.phy": "EAAAAAAAAAABAAAAYwAAALgBAABWUEhZAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzczMPc3MTL6amZk+AAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAEAAAADAAAAAAAAAAAAAAADAAAAAgAAAAAAAAAEAAAABgAAAAcAAAAAAAAABAAAAAcAAAAFAAAAAAAAAAAAAAAEAAAABQAAAAAAAAAAAAAABQAAAAEAAAAAAAAAAgAAAAMAAAAHAAAAAAAAAAIAAAAHAAAABgAAAAAAAAAAAAAAAgAAAAYAAAAAAAAAAAAAAAYAAAAEAAAAAAAAAAEAAAAFAAAABwAAAAAAAAABAAAABwAAAAMAAABKDAK+SgwCPkoMAr4AAAAASgwCvkoMAr5KDAK+AAAAAEoMAr5KDAI+SgwCPgAAAABKDAK+SgwCvkoMAj4AAAAASgwCPkoMAj5KDAK+AAAAAEoMAj5KDAK+SgwCvgAAAABKDAI+SgwCPkoMAj4AAAAASgwCPkoMAr5KDAI+AAAAAHNvbGlkIHsgIm1hc3MiICIwIiAiaW5lcnRpYSIgIjAiIH0KZWRpdHBhcmFtcyB7ICJ0b3RhbG1hc3MiICI0NCIgfQA=",
+    "models/bare.mdl": "SURTVDAAAADSBAAAbWFkZS91cC5tZGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDBAAB4wQAAAAAAAIBBAAB0QTMzkEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgBAAAAAAAAmAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACYAQAAngEAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAJgBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbWV0YWwAAA==",
+    "models/bare.phy": "EAAAAAAAAAABAAAAYwAAALgBAABWUEhZAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzczMPc3MTL6amZk+AAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAEAAAADAAAAAAAAAAAAAAADAAAAAgAAAAAAAAAEAAAABgAAAAcAAAAAAAAABAAAAAcAAAAFAAAAAAAAAAAAAAAEAAAABQAAAAAAAAAAAAAABQAAAAEAAAAAAAAAAgAAAAMAAAAHAAAAAAAAAAIAAAAHAAAABgAAAAAAAAAAAAAAAgAAAAYAAAAAAAAAAAAAAAYAAAAEAAAAAAAAAAEAAAAFAAAABwAAAAAAAAABAAAABwAAAAMAAABKDAK+SgwCPkoMAr4AAAAASgwCvkoMAr5KDAK+AAAAAEoMAr5KDAI+SgwCPgAAAABKDAK+SgwCvkoMAj4AAAAASgwCPkoMAj5KDAK+AAAAAEoMAj5KDAK+SgwCvgAAAABKDAI+SgwCPkoMAj4AAAAASgwCPkoMAr5KDAI+AAAAAAA=",
+    "materials/brick/wall.vmt": "IkxpZ2h0bWFwcGVkR2VuZXJpYyIgeyAiJGJhc2V0ZXh0dXJlIiAieCIgIiRzdXJmYWNlcHJvcCIgImljZSIgIiVub3BvcnRhbCIgIjEiIH0=",
+    "materials/brick/patch.vmt": "cGF0Y2ggeyBpbmNsdWRlICJtYXRlcmlhbHMvYnJpY2svd2FsbC52bXQiIGluc2VydCB7ICIkc3VyZmFjZXByb3AiICJtZXRhbCIgfSByZXBsYWNlIHsgIiRzdXJmYWNlcHJvcCIgInJ1YmJlciIgfSB9",
+    "materials/sky.vmt": "IlNreSIgeyAiJWNvbXBpbGVza3kiICIxIiB9",
+    "materials/nodraw.vmt": "IkEiIHsgIiVjb21waWxlTm9kcmF3IiAiMSIgIiRTdXJmYWNlUHJvcCIgIkxhZGRlciIgfQ==",
+    "materials/tools/toolsskybox.vmt": "IkEiIHsgIiRzdXJmYWNlcHJvcCIgImRlZmF1bHRfc2lsZW50IiB9",
+    "materials/broken.vmt": "IkEiIHsgIiRzdXJmYWNlcHJvcCIg",
+    "scenes/scenes.image": "VlNJRgIAAAAEAAAADgAAAEwAAACMAAAAjQAAAJUAAACZAAAAngAAAKcAAACxAAAAugAAAMQAAADNAAAA1QAAAN8AAADoAAAA7wAAAIJTU8z3AAAAQgAAAAAAAADhnbN8OQEAABAAAAAAAAAA8TeIA0kBAADpAAAAAAAAAEL10zkyAgAA4AAAAAAAAAAAZXZlbnQgMAAwLjUAaWRsZQBldmVudCAxMgBOcGMuSGVsbG8AIXRhcmdldDEAY2hhbm5lbCAwAGV2ZW50IDEwACFwbGF5ZXIAY2hhbm5lbCAxAGV2ZW50IDEzAGJhcm5leQBldmVudCAzAGJ2Y2QEBQAAAAEAAQAAAIBAAACAvwIAAgADAAACAADAPwIBAQEBAQEBAQEBAQICAgICAgICAgICAgIAAAAAAAAAAGJ2Y2QEBQAAAAAAAAAAAABidmNkBAUAAAABDAQAbtu2QAAAgL8FAAAABQAAAAAAwD8CAQEBAQEBAQEBAQECAgICAQICAgIAAP8BBgACBwACCggAt21bQAAAgL8FAAkAAAACIOh90FFgRabYaQYAAMA/AQEBAQACAgICAgICAgIBAgICAgABAAAAAAAAAAAAgD8CAAABAgMEBQYHCAkKCwwNCggAkiRJQBzHAUEJAAkABQABm5tZdBMBAADAPwABAQEBAAECAgICAAEAAAIAAAAAAACAPwIAAAECAwQFBgcICQoLDA0BAAABAgMEBQYBCgAAAQEAAAAAAGJ2Y2QEBQAAAAENCwBu23ZAx3HcQAUAAgAJAAJKAsomCWgD0XkVCgAAwD8BAQEBAAAAAAACDAAAAQwAAgcAAg0LALdtW0AAAIC/AAAFAAAAAbnEwxMxDAAAwD8BAQEBAQEBAQECAgICAAEAAAAAAAMNAJIkCUAAAIC/AwACAAIAAUij77gECQAAwD8AAQEBAQICAgICAgICAgECAgICAQAAAAAAAQoAAQwEALdtG0DHcQxBAgAJAAUAAXyS5bagCQAAwD8AAgEBAQEBAQACAgICAgICAgIAAP8BAQAAAAAA"
+  },
+  "captions": "\"lang\"\n{\n \"Language\" \"English\"\n \"Tokens\"\n {\n \"Npc.Hello\" \"<clr:1,2,3>Good \\\"day\\\" — é\"\n \"[english]Npc.Hello\" \"x\"\n \"two\" \"a<cr>b\"\n \"two\" \"last\"\n }\n}\n",
+  "models": [
+    "models/person.mdl",
+    "Person.mdl",
+    "models\\shared.mdl",
+    "models/table.mdl",
+    "box.mdl",
+    "bare.mdl",
+    "none.mdl"
+  ],
+  "materials": [
+    "brick/wall",
+    "Brick\\Patch",
+    "sky",
+    "nodraw",
+    "tools/toolsskybox",
+    "tools/toolsnodraw",
+    "broken",
+    "none"
+  ],
+  "surfaces": ["", "metal", "METAL_BOX", "ladder", "loop", "loop2", "unknown", "ice", "wood_crate"],
+  "scenes": [
+    "scenes/a.vcd",
+    "scenes\\Sub/B.VCD",
+    "scenes/c/d.vcd",
+    "scenes/e.vcd",
+    "sub/b.vcd",
+    "x/scenes/e.vcd",
+    "none.vcd"
+  ],
+  "tokens": ["npc.hello", "TWO", "none", "[english]npc.hello"],
+  "variants": [
+    { "caption": 0, "changes": [], "hash": 2990595554 },
+    {
+      "caption": 1,
+      "changes": [
+        ["scenes/scenes.image", 383, 3],
+        ["models/bare.mdl", 182, 1],
+        ["models/table.phy", 938, 0],
+        ["models/bare.phy", 125, 1],
+        ["scenes/scenes.image", 489, 1]
+      ],
+      "hash": 225726746
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scenes/scenes.image", 137, 1],
+        ["materials/tools/toolsskybox.vmt", 0, 0],
+        ["scenes/scenes.image", 459, 255],
+        ["models/box.mdl", 343, 255],
+        ["scenes/scenes.image", 95, 2],
+        ["materials/nodraw.vmt", 35, 146],
+        ["materials/brick/wall.vmt", 74, 1],
+        ["scripts/one.txt", 35, 0],
+        ["materials/tools/toolsskybox.vmt", 28, 1],
+        ["models/table.mdl", 375, 255],
+        ["materials/brick/wall.vmt", 5, 3],
+        ["materials/brick/wall.vmt", 12, 3]
+      ],
+      "hash": 2150791714
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["scenes/scenes.image", 618, 3],
+        ["models/box.phy", 84, 245],
+        ["materials/sky.vmt", 14, 1],
+        ["models/shared.mdl", 784, 255],
+        ["scenes/scenes.image", 712, 2],
+        ["scripts/two.txt", 89, 0],
+        ["models/shared.mdl", 483, 64],
+        ["materials/brick/wall.vmt", 29, 255],
+        ["models/shared.mdl", 899, 3]
+      ],
+      "hash": 1658313858
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["materials/broken.vmt", 0, 241],
+        ["models/table.mdl", 331, 1],
+        ["materials/brick/patch.vmt", 72, 255],
+        ["materials/tools/toolsskybox.vmt", 32, 2],
+        ["materials/brick/patch.vmt", 108, 199],
+        ["models/person.mdl", 1385, 0],
+        ["scenes/scenes.image", 578, 146],
+        ["models/bare.phy", 358, 255],
+        ["scenes/scenes.image", 159, 3],
+        ["scenes/scenes.image", 130, 0]
+      ],
+      "hash": 467718295
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/tools/toolsskybox.vmt", 6, 0],
+        ["scripts/one.txt", 650, 2],
+        ["scripts/two.txt", 30, 0],
+        ["scenes/scenes.image", 379, 3],
+        ["models/table.mdl", 261, 3],
+        ["materials/broken.vmt", 11, 2],
+        ["materials/nodraw.vmt", 6, 81],
+        ["materials/sky.vmt", 12, 0]
+      ],
+      "hash": 528770480
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/box.phy", 301, 0],
+        ["materials/sky.vmt", 19, 3],
+        ["materials/nodraw.vmt", 17, 2],
+        ["materials/tools/toolsskybox.vmt", 6, 255],
+        ["scenes/scenes.image", 177, 255],
+        ["scenes/scenes.image", 327, 1]
+      ],
+      "hash": 863378264
+    },
+    { "caption": 1, "changes": [["models/shared.mdl", 659, 0]], "hash": 2990595554 },
+    {
+      "caption": 2,
+      "changes": [
+        ["scripts/one.txt", 68, 1],
+        ["models/box.mdl", 283, 1],
+        ["models/bare.mdl", 404, 255],
+        ["materials/sky.vmt", 26, 3],
+        ["models/bare.mdl", 123, 3],
+        ["materials/nodraw.vmt", 48, 255],
+        ["scripts/surfaceproperties_manifest.txt", 55, 255],
+        ["models/box.phy", 471, 2]
+      ],
+      "hash": 2380563826
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/person.mdl", 1299, 255],
+        ["materials/sky.vmt", 23, 255],
+        ["scripts/surfaceproperties_manifest.txt", 56, 255],
+        ["scripts/two.txt", 11, 235],
+        ["models/table.phy", 326, 255],
+        ["scenes/scenes.image", 470, 1],
+        ["materials/sky.vmt", 8, 0],
+        ["models/bare.mdl", 80, 0],
+        ["models/bare.mdl", 150, 2],
+        ["scripts/two.txt", 88, -1]
+      ],
+      "hash": 241129316
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["scenes/scenes.image", 423, 0],
+        ["models/bare.mdl", 96, 2],
+        ["scenes/scenes.image", 343, 255],
+        ["models/table.phy", 514, 137]
+      ],
+      "hash": 1921472417
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scripts/one.txt", 589, 216],
+        ["materials/sky.vmt", 0, 0],
+        ["models/table.phy", 1001, 2],
+        ["models/box.phy", 347, 1],
+        ["models/person.mdl", 800, 1],
+        ["scripts/surfaceproperties_manifest.txt", 12, 1],
+        ["models/table.phy", 906, 163],
+        ["scripts/one.txt", 101, 2],
+        ["models/box.phy", 303, 2]
+      ],
+      "hash": 799431652
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["materials/tools/toolsskybox.vmt", 13, 82],
+        ["materials/sky.vmt", 13, 1],
+        ["scripts/surfaceproperties_manifest.txt", 87, 3]
+      ],
+      "hash": 414451473
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["scenes/scenes.image", 771, 0],
+        ["materials/brick/wall.vmt", 64, 2],
+        ["scenes/scenes.image", 108, 2],
+        ["materials/nodraw.vmt", 37, 2],
+        ["models/table.phy", 623, 63],
+        ["models/table.phy", 61, 255],
+        ["models/table.phy", 912, 2],
+        ["materials/brick/wall.vmt", 6, 3],
+        ["scripts/one.txt", 453, 1],
+        ["models/table.mdl", 107, 109]
+      ],
+      "hash": 4124008675
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scenes/scenes.image", 766, 1],
+        ["scripts/surfaceproperties_manifest.txt", 66, 0],
+        ["models/shared.mdl", 398, 255],
+        ["materials/tools/toolsskybox.vmt", 12, 0],
+        ["models/box.phy", 347, 255],
+        ["models/person.mdl", 555, 0],
+        ["models/person.mdl", 804, 2],
+        ["scripts/two.txt", 93, 255],
+        ["models/table.mdl", 166, 0],
+        ["models/box.phy", 329, 2],
+        ["materials/sky.vmt", 17, 3]
+      ],
+      "hash": 3313032079
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["materials/tools/toolsskybox.vmt", 29, 1],
+        ["materials/tools/toolsskybox.vmt", 35, 1],
+        ["scripts/one.txt", 455, 255],
+        ["models/person.mdl", 1223, 0],
+        ["models/table.phy", 956, 1],
+        ["scenes/scenes.image", 1, 7],
+        ["scenes/scenes.image", 440, 3],
+        ["models/box.phy", 411, 1],
+        ["materials/broken.vmt", 16, 1],
+        ["scenes/scenes.image", 677, 2]
+      ],
+      "hash": 2532795766
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["models/bare.phy", 72, 255],
+        ["materials/brick/patch.vmt", 65, 0],
+        ["scripts/two.txt", 142, 0],
+        ["models/table.phy", 794, 1],
+        ["models/shared.mdl", 914, 255]
+      ],
+      "hash": 1463421329
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/sky.vmt", 7, 2],
+        ["materials/nodraw.vmt", 39, 255]
+      ],
+      "hash": 1479158054
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["materials/brick/wall.vmt", 25, 2],
+        ["scripts/surfaceproperties_manifest.txt", 4, 0],
+        ["models/box.phy", 272, 0],
+        ["models/box.mdl", 393, 1],
+        ["scenes/scenes.image", 523, 1],
+        ["models/table.mdl", 171, 255],
+        ["materials/brick/patch.vmt", 31, 1],
+        ["materials/broken.vmt", 17, 3],
+        ["scripts/surfaceproperties_manifest.txt", 21, 2]
+      ],
+      "hash": 733651709
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["models/person.mdl", 175, 255],
+        ["materials/nodraw.vmt", 0, 0],
+        ["materials/sky.vmt", 3, 0],
+        ["models/bare.phy", 137, 3],
+        ["materials/broken.vmt", 3, -1]
+      ],
+      "hash": 3767540143
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/tools/toolsskybox.vmt", 1, 0],
+        ["models/table.mdl", 233, 1],
+        ["models/person.mdl", 1537, 1]
+      ],
+      "hash": 2990595554
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/bare.phy", 216, 3],
+        ["materials/brick/patch.vmt", 32, 3],
+        ["materials/nodraw.vmt", 11, 255],
+        ["models/person.mdl", 1246, 80],
+        ["scripts/surfaceproperties_manifest.txt", 51, 3],
+        ["models/bare.mdl", 264, 1],
+        ["scripts/two.txt", 101, 255],
+        ["models/bare.phy", 405, 197],
+        ["models/bare.mdl", 228, 255],
+        ["scenes/scenes.image", 254, 255],
+        ["materials/nodraw.vmt", 22, 202],
+        ["scenes/scenes.image", 51, 1]
+      ],
+      "hash": 3963414970
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["models/table.mdl", 131, 0],
+        ["models/bare.mdl", 328, 37],
+        ["models/table.phy", 413, 255],
+        ["scenes/scenes.image", 642, 3],
+        ["models/box.phy", 476, 255]
+      ],
+      "hash": 3269788165
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/broken.vmt", 1, 0],
+        ["models/table.phy", 905, 1]
+      ],
+      "hash": 2990595554
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/box.phy", 193, 0],
+        ["models/table.phy", 333, 255],
+        ["models/shared.mdl", 252, 0],
+        ["materials/brick/patch.vmt", 41, 255],
+        ["materials/brick/wall.vmt", 54, 2],
+        ["scripts/one.txt", 432, 0],
+        ["materials/tools/toolsskybox.vmt", 17, 3],
+        ["materials/tools/toolsskybox.vmt", 1, 0],
+        ["models/shared.mdl", 523, 255]
+      ],
+      "hash": 1389098178
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["materials/tools/toolsskybox.vmt", 28, 2],
+        ["models/person.mdl", 909, 3],
+        ["materials/brick/wall.vmt", 64, 0]
+      ],
+      "hash": 2631862294
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["models/box.phy", 467, 255],
+        ["models/person.mdl", 1115, 150],
+        ["models/table.phy", 874, 255],
+        ["models/box.mdl", 49, 1],
+        ["materials/broken.vmt", 15, 0],
+        ["scenes/scenes.image", 749, 126]
+      ],
+      "hash": 3101654117
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/table.phy", 674, 2],
+        ["models/person.mdl", 1442, 2],
+        ["models/table.phy", 429, 2],
+        ["models/bare.phy", 336, 2],
+        ["models/bare.mdl", 95, 2],
+        ["models/table.phy", 506, 255],
+        ["materials/broken.vmt", 14, 229]
+      ],
+      "hash": 1634910881
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["materials/sky.vmt", 16, 3],
+        ["models/table.mdl", 387, 3]
+      ],
+      "hash": 2518742888
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scenes/scenes.image", 643, 2],
+        ["models/bare.phy", 217, 0],
+        ["scripts/surfaceproperties_manifest.txt", 62, 0],
+        ["materials/broken.vmt", 7, 1],
+        ["scripts/surfaceproperties_manifest.txt", 4, 2],
+        ["scenes/scenes.image", 195, 76],
+        ["models/table.mdl", 185, -1]
+      ],
+      "hash": 2842123727
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["scripts/one.txt", 227, 3],
+        ["scenes/scenes.image", 661, 238],
+        ["models/box.phy", 386, 2]
+      ],
+      "hash": 627992024
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["models/table.phy", 178, 2],
+        ["models/bare.phy", 176, 2],
+        ["models/bare.mdl", 401, 0],
+        ["scenes/scenes.image", 385, 2],
+        ["materials/tools/toolsskybox.vmt", 7, 3],
+        ["scenes/scenes.image", 123, 255],
+        ["models/person.mdl", 160, 3],
+        ["scenes/scenes.image", 681, 255],
+        ["materials/nodraw.vmt", 21, 108],
+        ["materials/brick/patch.vmt", 39, 0],
+        ["materials/brick/patch.vmt", 17, 2],
+        ["models/bare.phy", 211, 2],
+        ["materials/broken.vmt", 10, 1],
+        ["materials/brick/wall.vmt", 12, 2]
+      ],
+      "hash": 1881996290
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/brick/patch.vmt", 13, 1],
+        ["materials/sky.vmt", 16, 3],
+        ["models/table.phy", 964, 117],
+        ["scripts/one.txt", 323, 241]
+      ],
+      "hash": 2140443416
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["scenes/scenes.image", 688, 255],
+        ["scripts/surfaceproperties_manifest.txt", 71, 87],
+        ["scripts/two.txt", 91, 0],
+        ["materials/brick/wall.vmt", 10, 0],
+        ["models/shared.mdl", 731, 255],
+        ["materials/sky.vmt", 5, 1],
+        ["models/box.phy", 486, 0]
+      ],
+      "hash": 4033351636
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["models/bare.phy", 381, 1],
+        ["scripts/surfaceproperties_manifest.txt", 8, 3],
+        ["models/box.phy", 250, 18],
+        ["scenes/scenes.image", 363, 0],
+        ["scripts/two.txt", 125, 3],
+        ["models/person.mdl", 724, 1]
+      ],
+      "hash": 923609068
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/brick/wall.vmt", 66, 1],
+        ["materials/tools/toolsskybox.vmt", 27, 255]
+      ],
+      "hash": 3537649080
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/table.mdl", 83, 101],
+        ["scenes/scenes.image", 632, 1],
+        ["scenes/scenes.image", 150, 222],
+        ["materials/nodraw.vmt", 22, 2],
+        ["models/box.mdl", 292, 3],
+        ["models/bare.phy", 457, 11],
+        ["scenes/scenes.image", 704, 3],
+        ["materials/nodraw.vmt", 31, 3],
+        ["models/person.mdl", 106, 0],
+        ["scripts/two.txt", 90, 0],
+        ["models/table.phy", 568, 2],
+        ["models/table.phy", 1002, 2],
+        ["scenes/scenes.image", 245, 3]
+      ],
+      "hash": 1803521616
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["materials/tools/toolsskybox.vmt", 14, 1],
+        ["materials/broken.vmt", 15, 1],
+        ["materials/sky.vmt", 24, 0],
+        ["models/bare.phy", 124, 3]
+      ],
+      "hash": 4214899202
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scripts/two.txt", 70, 0],
+        ["models/box.mdl", 205, 255],
+        ["scripts/two.txt", 71, 77],
+        ["models/shared.mdl", 114, 255],
+        ["materials/broken.vmt", 16, 0],
+        ["scripts/one.txt", 557, 2],
+        ["models/person.mdl", 1354, 244],
+        ["scenes/scenes.image", 43, 249]
+      ],
+      "hash": 3024349864
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["materials/sky.vmt", 14, 228],
+        ["materials/sky.vmt", 11, 3],
+        ["materials/broken.vmt", 10, 133],
+        ["scripts/one.txt", 477, 3],
+        ["scenes/scenes.image", 497, 2],
+        ["materials/tools/toolsskybox.vmt", 14, 0],
+        ["models/box.phy", 399, 0],
+        ["models/person.mdl", 1439, 255],
+        ["models/table.phy", 113, 1],
+        ["scenes/scenes.image", 196, 1],
+        ["scripts/one.txt", 687, 231],
+        ["models/bare.mdl", 393, 0],
+        ["materials/tools/toolsskybox.vmt", 20, -1]
+      ],
+      "hash": 1710379026
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["materials/sky.vmt", 22, 3],
+        ["models/box.phy", 83, 3],
+        ["models/shared.mdl", 191, 3],
+        ["materials/broken.vmt", 19, 1],
+        ["scenes/scenes.image", 759, 0]
+      ],
+      "hash": 1371509566
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scenes/scenes.image", 533, 3],
+        ["materials/sky.vmt", 26, 3],
+        ["models/person.mdl", 1320, 2],
+        ["models/bare.mdl", 341, 1],
+        ["scenes/scenes.image", 398, 2],
+        ["models/person.mdl", 110, 0],
+        ["scripts/one.txt", 108, 255]
+      ],
+      "hash": 457691567
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/bare.phy", 254, 255],
+        ["materials/sky.vmt", 4, 0],
+        ["models/bare.phy", 408, 74],
+        ["scripts/two.txt", 18, 1],
+        ["scripts/surfaceproperties_manifest.txt", 93, 1],
+        ["models/box.phy", 439, 3],
+        ["scenes/scenes.image", 248, 2],
+        ["scripts/surfaceproperties_manifest.txt", 90, 3]
+      ],
+      "hash": 3040581653
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["models/bare.mdl", 352, 2],
+        ["materials/sky.vmt", 3, 3],
+        ["models/table.mdl", 184, 255],
+        ["models/box.mdl", 146, 255],
+        ["scenes/scenes.image", 136, 1],
+        ["scenes/scenes.image", 547, 37],
+        ["scripts/two.txt", 138, 3],
+        ["models/person.mdl", 969, 97],
+        ["models/table.phy", 664, 3],
+        ["models/person.mdl", 1708, 3],
+        ["models/person.mdl", 1031, 52]
+      ],
+      "hash": 2286252831
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scenes/scenes.image", 720, 2],
+        ["materials/brick/wall.vmt", 31, 0],
+        ["scenes/scenes.image", 630, 2],
+        ["materials/brick/wall.vmt", 56, 3],
+        ["models/box.phy", 129, 2],
+        ["scenes/scenes.image", 490, 255]
+      ],
+      "hash": 3292367109
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/shared.mdl", 868, 0],
+        ["materials/broken.vmt", 10, 3],
+        ["models/table.phy", 290, 255]
+      ],
+      "hash": 2990595554
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["scripts/surfaceproperties_manifest.txt", 95, 34],
+        ["models/person.mdl", 180, 3],
+        ["materials/broken.vmt", 7, 0],
+        ["models/bare.mdl", 265, 1],
+        ["models/box.phy", 192, 2]
+      ],
+      "hash": 2990595554
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/brick/wall.vmt", 24, 102],
+        ["models/table.phy", 195, 72],
+        ["materials/nodraw.vmt", 42, 27]
+      ],
+      "hash": 2990595554
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/table.phy", 957, 2],
+        ["models/shared.mdl", 539, 99],
+        ["scripts/two.txt", 29, 0],
+        ["materials/nodraw.vmt", 36, 173],
+        ["materials/sky.vmt", 20, 255]
+      ],
+      "hash": 1888562637
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["scripts/surfaceproperties_manifest.txt", 2, 255],
+        ["scripts/one.txt", 438, 0],
+        ["scenes/scenes.image", 25, 0],
+        ["models/bare.phy", 138, 2],
+        ["scripts/surfaceproperties_manifest.txt", 106, -1]
+      ],
+      "hash": 3241313511
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scenes/scenes.image", 281, 255],
+        ["models/person.mdl", 1484, 255],
+        ["models/box.mdl", 153, 2],
+        ["models/bare.mdl", 240, 1],
+        ["models/bare.phy", 180, 3],
+        ["scripts/surfaceproperties_manifest.txt", 0, 3],
+        ["models/person.mdl", 1436, 233],
+        ["models/table.phy", 87, 2],
+        ["materials/broken.vmt", 19, 156],
+        ["models/box.phy", 422, 3],
+        ["scripts/one.txt", 77, 255],
+        ["scenes/scenes.image", 191, 1],
+        ["scenes/scenes.image", 490, 2],
+        ["materials/brick/wall.vmt", 10, 2],
+        ["models/shared.mdl", 137, 1]
+      ],
+      "hash": 2278388593
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/person.mdl", 1246, 2],
+        ["models/table.mdl", 121, 2],
+        ["models/table.phy", 651, 255],
+        ["materials/sky.vmt", 18, 0]
+      ],
+      "hash": 4211927930
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["materials/nodraw.vmt", 38, 0],
+        ["models/shared.mdl", 342, 1],
+        ["scenes/scenes.image", 508, 3],
+        ["models/table.phy", 167, 255],
+        ["models/table.phy", 213, 255],
+        ["scenes/scenes.image", 303, 0],
+        ["models/person.mdl", 241, 2]
+      ],
+      "hash": 2755880353
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["materials/broken.vmt", 5, 1],
+        ["materials/broken.vmt", 19, 0],
+        ["materials/nodraw.vmt", 33, 3],
+        ["models/person.mdl", 135, 255],
+        ["models/box.mdl", 247, 255]
+      ],
+      "hash": 1479158054
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/box.mdl", 88, 255],
+        ["models/bare.mdl", 64, 1],
+        ["materials/brick/wall.vmt", 48, 255],
+        ["models/box.phy", 340, 0],
+        ["scripts/two.txt", 43, 1],
+        ["models/table.mdl", 199, 0],
+        ["models/bare.phy", 84, 2],
+        ["scenes/scenes.image", 604, 2],
+        ["materials/tools/toolsskybox.vmt", 0, 3],
+        ["models/box.mdl", 79, 3]
+      ],
+      "hash": 2349702586
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["scenes/scenes.image", 499, 255],
+        ["scripts/two.txt", 56, 255],
+        ["models/bare.phy", 89, 1],
+        ["scenes/scenes.image", 267, 0],
+        ["models/table.phy", 380, 1],
+        ["models/person.mdl", 527, 49],
+        ["models/box.phy", 466, 1],
+        ["materials/broken.vmt", 6, 0],
+        ["scenes/scenes.image", 57, 255]
+      ],
+      "hash": 2057276070
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["scripts/two.txt", 63, 3],
+        ["models/table.mdl", 194, 3],
+        ["materials/brick/wall.vmt", 5, 1],
+        ["models/box.mdl", 302, 4],
+        ["materials/sky.vmt", 14, 2],
+        ["models/box.mdl", 267, 155],
+        ["scenes/scenes.image", 218, 3],
+        ["scripts/one.txt", 629, 1],
+        ["scenes/scenes.image", 453, 0]
+      ],
+      "hash": 2939451196
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["scripts/two.txt", 104, 157],
+        ["models/shared.mdl", 50, 1],
+        ["models/box.mdl", 357, 255],
+        ["models/table.phy", 896, 255],
+        ["materials/tools/toolsskybox.vmt", 30, 2],
+        ["materials/broken.vmt", 11, 255],
+        ["scenes/scenes.image", 189, 255],
+        ["scripts/two.txt", 38, 2]
+      ],
+      "hash": 2714376844
+    },
+    {
+      "caption": 1,
+      "changes": [
+        ["materials/tools/toolsskybox.vmt", 37, 3],
+        ["materials/sky.vmt", 7, 255],
+        ["materials/nodraw.vmt", 21, 3],
+        ["scripts/surfaceproperties_manifest.txt", 31, 255],
+        ["materials/brick/wall.vmt", 15, 1],
+        ["scenes/scenes.image", 355, 2],
+        ["models/person.mdl", 1459, 3],
+        ["models/person.mdl", 845, 255],
+        ["scripts/one.txt", 140, 2],
+        ["models/bare.phy", 214, 255],
+        ["materials/broken.vmt", 1, 2]
+      ],
+      "hash": 998150834
+    },
+    {
+      "caption": 2,
+      "changes": [
+        ["models/person.mdl", 504, 2],
+        ["materials/broken.vmt", 11, 240],
+        ["materials/nodraw.vmt", 43, 2],
+        ["models/person.mdl", 656, 1],
+        ["models/bare.phy", 111, -1]
+      ],
+      "hash": 4021239989
+    },
+    {
+      "caption": 0,
+      "changes": [
+        ["models/table.mdl", 371, 2],
+        ["models/table.mdl", 367, 255],
+        ["models/person.mdl", 131, 3],
+        ["materials/sky.vmt", 12, 222],
+        ["models/person.mdl", 1427, 0],
+        ["materials/nodraw.vmt", 5, 0]
+      ],
+      "hash": 2518742888
+    }
+  ],
+  "texts": [],
+  "saves": [
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2,\"extra\":1}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":2,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": null
+    },
+    {
+      "raw": "{\"v\":\"1\",\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": null
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"hl2\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": null
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"other\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": null
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"A_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": null
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": null
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_1\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":[],\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":{},\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":null,\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":3,\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":[{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"}],\"savedAt\":1700000000123,\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":null,\"savedAt\":1700000000123,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":\"5\",\"checkpoints\":2}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":0,\"checkpoints\":2}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1.25,\"checkpoints\":3.9}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1.25,\"checkpoints\":3}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":-1}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":0}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":null}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":0}"
+    },
+    {
+      "raw": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_1\"}",
+      "written": "{\"v\":1,\"game\":\"portal\",\"map\":\"a_1\",\"transition\":null,\"savedAt\":0,\"checkpoints\":0}"
+    },
+    { "raw": "null", "written": null },
+    { "raw": "\"nope\"", "written": null },
+    {
+      "raw": "[{\"v\":1,\"game\":\"portal\",\"map\":\"a_2\",\"transition\":{\"fromMap\":\"a_1\",\"toMap\":\"a_2\",\"landmark\":\"lm\",\"player\":{\"offset\":{\"x\":1.5,\"y\":2,\"z\":3},\"velocity\":{\"x\":0,\"y\":0,\"z\":0},\"eyeAngles\":{\"x\":0,\"y\":90,\"z\":0},\"ducked\":false,\"health\":100,\"armor\":12.5,\"hasSuit\":true,\"suitPower\":100,\"flashlight\":false,\"portalgun\":{\"canFire1\":true,\"canFire2\":false},\"later\":[1]},\"entities\":[{\"classname\":\"prop_physics\",\"keyvalues\":[[\"model\",\"m\"]],\"offset\":{\"x\":1,\"y\":2,\"z\":3}}],\"globals\":{\"g\":1},\"newer\":\"kept\"},\"savedAt\":1700000000123,\"checkpoints\":2}]",
+      "written": null
+    },
+    { "raw": "7", "written": null }
+  ],
+  "published": ["a_1", "a_2", "A_2", ""],
+  "numbers": [
+    [0, "0", "0.000000", "0.0"],
+    [0, "0", "0.000000", "0.0"],
+    [0.1, "0.1", "0.100000", "0.1"],
+    [1e21, "1e+21", "1e+21", "1e+21"],
+    [1.5e-7, "1.5e-7", "0.000000", "0.0"],
+    [123456789012345680000, "123456789012345680000", "123456789012345683968.000000", "123456789012345683968.0"],
+    [5e-324, "5e-324", "0.000000", "0.0"],
+    [1.7976931348623157e308, "1.7976931348623157e+308", "1.7976931348623157e+308", "1.7976931348623157e+308"],
+    [0.000001, "0.000001", "0.000001", "0.0"],
+    [1e-7, "1e-7", "0.000000", "0.0"],
+    [100, "100", "100.000000", "100.0"],
+    [-2.5, "-2.5", "-2.500000", "-2.5"],
+    [0.3333333333333333, "0.3333333333333333", "0.333333", "0.3"],
+    [9007199254740992, "9007199254740992", "9007199254740992.000000", "9007199254740992.0"],
+    [0.6863945126533508, "0.6863945126533508", "0.686395", "0.7"],
+    [-0.0019975323230028152, "-0.0019975323230028152", "-0.001998", "-0.0"],
+    [-0.002458736300468445, "-0.002458736300468445", "-0.002459", "-0.0"],
+    [373.14, "373.14", "373.140000", "373.1"],
+    [1.623253994117723e154, "1.623253994117723e+154", "1.623253994117723e+154", "1.623253994117723e+154"],
+    [32.28917694091797, "32.28917694091797", "32.289177", "32.3"],
+    [0.0005244957283139229, "0.0005244957283139229", "0.000524", "0.0"],
+    [13.434, "13.434", "13.434000", "13.4"],
+    [3.0118062024255407e270, "3.0118062024255407e+270", "3.0118062024255407e+270", "3.0118062024255407e+270"],
+    [0.23055440187454224, "0.23055440187454224", "0.230554", "0.2"],
+    [0.000009799899999052286, "0.000009799899999052286", "0.000010", "0.0"],
+    [663.703, "663.703", "663.703000", "663.7"],
+    [6.419370600684734e33, "6.419370600684734e+33", "6.419370600684734e+33", "6.419370600684734e+33"],
+    [-180606672, "-180606672", "-180606672.000000", "-180606672.0"],
+    [1089.54296875, "1089.54296875", "1089.542969", "1089.5"],
+    [891.84, "891.84", "891.840000", "891.8"],
+    [5.358883875385989e132, "5.358883875385989e+132", "5.358883875385989e+132", "5.358883875385989e+132"],
+    [0.000004108364009880461, "0.000004108364009880461", "0.000004", "0.0"],
+    [56088.625, "56088.625", "56088.625000", "56088.6"],
+    [849.198, "849.198", "849.198000", "849.2"],
+    [-5.089104582849948e-256, "-5.089104582849948e-256", "-0.000000", "-0.0"],
+    [-0.0014198790304362774, "-0.0014198790304362774", "-0.001420", "-0.0"],
+    [2.8473358154296875, "2.8473358154296875", "2.847336", "2.8"],
+    [660.872, "660.872", "660.872000", "660.9"],
+    [-2.9802486570416543e-254, "-2.9802486570416543e-254", "-0.000000", "-0.0"],
+    [26.548053741455078, "26.548053741455078", "26.548054", "26.5"],
+    [381168, "381168", "381168.000000", "381168.0"],
+    [912.752, "912.752", "912.752000", "912.8"],
+    [-5.488794699434865e-100, "-5.488794699434865e-100", "-0.000000", "-0.0"],
+    [-0.1781635284423828, "-0.1781635284423828", "-0.178164", "-0.2"],
+    [4.577262878417969, "4.577262878417969", "4.577263", "4.6"],
+    [975.527, "975.527", "975.527000", "975.5"],
+    [6.246167194249145e128, "6.246167194249145e+128", "6.246167194249145e+128", "6.246167194249145e+128"],
+    [383.8191833496094, "383.8191833496094", "383.819183", "383.8"],
+    [0.01567000150680542, "0.01567000150680542", "0.015670", "0.0"],
+    [337.153, "337.153", "337.153000", "337.2"],
+    [-2.6763239337985246e90, "-2.6763239337985246e+90", "-2.6763239337985246e+90", "-2.6763239337985246e+90"],
+    [-1.080778133655258e-8, "-1.080778133655258e-8", "-0.000000", "-0.0"],
+    [98.67529296875, "98.67529296875", "98.675293", "98.7"],
+    [530.424, "530.424", "530.424000", "530.4"],
+    [6.56590455992271e144, "6.56590455992271e+144", "6.56590455992271e+144", "6.56590455992271e+144"],
+    [-47743536, "-47743536", "-47743536.000000", "-47743536.0"],
+    [149.4853515625, "149.4853515625", "149.485352", "149.5"],
+    [214.151, "214.151", "214.151000", "214.2"],
+    [3.989886362003234e-116, "3.989886362003234e-116", "0.000000", "0.0"],
+    [172.9589385986328, "172.9589385986328", "172.958939", "173.0"],
+    [-264.658203125, "-264.658203125", "-264.658203", "-264.7"],
+    [969.005, "969.005", "969.005000", "969.0"],
+    [2.9428766196171893e228, "2.9428766196171893e+228", "2.9428766196171893e+228", "2.9428766196171893e+228"],
+    [3.776934249799524e-7, "3.776934249799524e-7", "0.000000", "0.0"],
+    [-0.0000052916002459824085, "-0.0000052916002459824085", "-0.000005", "-0.0"],
+    [736.164, "736.164", "736.164000", "736.2"],
+    [1.3378266153396739e92, "1.3378266153396739e+92", "1.3378266153396739e+92", "1.3378266153396739e+92"],
+    [0.000041758004954317585, "0.000041758004954317585", "0.000042", "0.0"],
+    [-8.673416137695312, "-8.673416137695312", "-8.673416", "-8.7"],
+    [779.545, "779.545", "779.545000", "779.5"],
+    [4.758705839917064e158, "4.758705839917064e+158", "4.758705839917064e+158", "4.758705839917064e+158"],
+    [-3.7872722148895264, "-3.7872722148895264", "-3.787272", "-3.8"],
+    [248.173828125, "248.173828125", "248.173828", "248.2"],
+    [890.972, "890.972", "890.972000", "891.0"],
+    [2289835136026219.5, "2289835136026219.5", "2289835136026219.500000", "2289835136026219.5"],
+    [-47705080, "-47705080", "-47705080.000000", "-47705080.0"],
+    [1344.53125, "1344.53125", "1344.531250", "1344.5"],
+    [310.746, "310.746", "310.746000", "310.7"],
+    [-5.2822528689484626e-169, "-5.2822528689484626e-169", "-0.000000", "-0.0"],
+    [-6.436854960156779e-8, "-6.436854960156779e-8", "-0.000000", "-0.0"],
+    [-0.0004294542595744133, "-0.0004294542595744133", "-0.000429", "-0.0"],
+    [300.685, "300.685", "300.685000", "300.7"],
+    [9.63104640892211e-25, "9.63104640892211e-25", "0.000000", "0.0"],
+    [-12.883142471313477, "-12.883142471313477", "-12.883142", "-12.9"],
+    [-3.267566680908203, "-3.267566680908203", "-3.267567", "-3.3"],
+    [650.169, "650.169", "650.169000", "650.2"],
+    [-1.580742897933976e245, "-1.580742897933976e+245", "-1.580742897933976e+245", "-1.580742897933976e+245"],
+    [27.2945556640625, "27.2945556640625", "27.294556", "27.3"],
+    [48.9930419921875, "48.9930419921875", "48.993042", "49.0"],
+    [896.675, "896.675", "896.675000", "896.7"],
+    [1.1292667202340698e-198, "1.1292667202340698e-198", "0.000000", "0.0"],
+    [-300.9638366699219, "-300.9638366699219", "-300.963837", "-301.0"],
+    [4760.109375, "4760.109375", "4760.109375", "4760.1"],
+    [569.193, "569.193", "569.193000", "569.2"],
+    [-1005763530112878100, "-1005763530112878100", "-1005763530112878080.000000", "-1005763530112878080.0"],
+    [-4.943019390106201, "-4.943019390106201", "-4.943019", "-4.9"],
+    [3.339466094970703, "3.339466094970703", "3.339466", "3.3"],
+    [606.257, "606.257", "606.257000", "606.3"],
+    [3.5551883205139836e129, "3.5551883205139836e+129", "3.5551883205139836e+129", "3.5551883205139836e+129"],
+    [-402.35333251953125, "-402.35333251953125", "-402.353333", "-402.4"],
+    [0.00040948158130049706, "0.00040948158130049706", "0.000409", "0.0"],
+    [83.037, "83.037", "83.037000", "83.0"],
+    [6.293462878533184e-168, "6.293462878533184e-168", "0.000000", "0.0"],
+    [0.0000036761859973921673, "0.0000036761859973921673", "0.000004", "0.0"],
+    [-0.00002599522122181952, "-0.00002599522122181952", "-0.000026", "-0.0"],
+    [400.999, "400.999", "400.999000", "401.0"],
+    [-3.507983374877521e-303, "-3.507983374877521e-303", "-0.000000", "-0.0"],
+    [-380194048, "-380194048", "-380194048.000000", "-380194048.0"],
+    [11.629776000976562, "11.629776000976562", "11.629776", "11.6"],
+    [651.279, "651.279", "651.279000", "651.3"],
+    [-1.781215373010836e-125, "-1.781215373010836e-125", "-0.000000", "-0.0"],
+    [3448684.5, "3448684.5", "3448684.500000", "3448684.5"],
+    [-0.9437828063964844, "-0.9437828063964844", "-0.943783", "-0.9"],
+    [135.749, "135.749", "135.749000", "135.7"],
+    [-2.8060126006886625e-142, "-2.8060126006886625e-142", "-0.000000", "-0.0"],
+    [-0.000005531328042707173, "-0.000005531328042707173", "-0.000006", "-0.0"],
+    [1345.5, "1345.5", "1345.500000", "1345.5"],
+    [367.319, "367.319", "367.319000", "367.3"],
+    [-1.4264891028094062e225, "-1.4264891028094062e+225", "-1.4264891028094062e+225", "-1.4264891028094062e+225"],
+    [-0.19110062718391418, "-0.19110062718391418", "-0.191101", "-0.2"],
+    [0.00014494918286800385, "0.00014494918286800385", "0.000145", "0.0"],
+    [166.809, "166.809", "166.809000", "166.8"],
+    [-3.5716983802861336e-236, "-3.5716983802861336e-236", "-0.000000", "-0.0"],
+    [-33.17513656616211, "-33.17513656616211", "-33.175137", "-33.2"],
+    [354.11328125, "354.11328125", "354.113281", "354.1"],
+    [373.075, "373.075", "373.075000", "373.1"],
+    [-5.939175042354066e55, "-5.939175042354066e+55", "-5.939175042354066e+55", "-5.939175042354066e+55"],
+    [-4.968135840499599e-7, "-4.968135840499599e-7", "-0.000000", "-0.0"],
+    [997.390625, "997.390625", "997.390625", "997.4"],
+    [669.383, "669.383", "669.383000", "669.4"],
+    [4.203184781178072e-254, "4.203184781178072e-254", "0.000000", "0.0"],
+    [-2.0188188898373483e-8, "-2.0188188898373483e-8", "-0.000000", "-0.0"],
+    [0.000004843961505685002, "0.000004843961505685002", "0.000005", "0.0"],
+    [986.98, "986.98", "986.980000", "987.0"],
+    [2.976588409655376e218, "2.976588409655376e+218", "2.976588409655376e+218", "2.976588409655376e+218"],
+    [1.1841905117034912, "1.1841905117034912", "1.184191", "1.2"],
+    [8.254210115410388e-8, "8.254210115410388e-8", "0.000000", "0.0"],
+    [468.781, "468.781", "468.781000", "468.8"],
+    [1.961100013700377e-304, "1.961100013700377e-304", "0.000000", "0.0"],
+    [-6.221147060394287, "-6.221147060394287", "-6.221147", "-6.2"],
+    [-3.5895538330078125, "-3.5895538330078125", "-3.589554", "-3.6"],
+    [420.43, "420.43", "420.430000", "420.4"],
+    [8.44240708971216e77, "8.44240708971216e+77", "8.44240708971216e+77", "8.44240708971216e+77"],
+    [-0.012057868763804436, "-0.012057868763804436", "-0.012058", "-0.0"],
+    [0.0011907629668712616, "0.0011907629668712616", "0.001191", "0.0"],
+    [119.951, "119.951", "119.951000", "120.0"],
+    [-1.2568230666532514e230, "-1.2568230666532514e+230", "-1.2568230666532514e+230", "-1.2568230666532514e+230"],
+    [0.0003644713433459401, "0.0003644713433459401", "0.000364", "0.0"],
+    [-10.142822265625, "-10.142822265625", "-10.142822", "-10.1"],
+    [536.464, "536.464", "536.464000", "536.5"],
+    [2.7843669739443417e136, "2.7843669739443417e+136", "2.7843669739443417e+136", "2.7843669739443417e+136"],
+    [-3.1938682809595775e-7, "-3.1938682809595775e-7", "-0.000000", "-0.0"],
+    [-7134.8984375, "-7134.8984375", "-7134.898438", "-7134.9"],
+    [678.954, "678.954", "678.954000", "679.0"],
+    [-3.6647276825824e-85, "-3.6647276825824e-85", "-0.000000", "-0.0"],
+    [-11.215869903564453, "-11.215869903564453", "-11.215870", "-11.2"],
+    [-0.009713947772979736, "-0.009713947772979736", "-0.009714", "-0.0"],
+    [765.008, "765.008", "765.008000", "765.0"],
+    [-7.922614925272768e284, "-7.922614925272768e+284", "-7.922614925272768e+284", "-7.922614925272768e+284"],
+    [-491493.5625, "-491493.5625", "-491493.562500", "-491493.6"],
+    [37.98602294921875, "37.98602294921875", "37.986023", "38.0"],
+    [751.224, "751.224", "751.224000", "751.2"],
+    [-5.96894293633988e235, "-5.96894293633988e+235", "-5.96894293633988e+235", "-5.96894293633988e+235"],
+    [-0.024945460259914398, "-0.024945460259914398", "-0.024945", "-0.0"],
+    [-1661.9609375, "-1661.9609375", "-1661.960938", "-1662.0"],
+    [683.112, "683.112", "683.112000", "683.1"],
+    [1.101131364919996e185, "1.101131364919996e+185", "1.101131364919996e+185", "1.101131364919996e+185"],
+    [4.2175477688033425e-7, "4.2175477688033425e-7", "0.000000", "0.0"],
+    [0.0004012966528534889, "0.0004012966528534889", "0.000401", "0.0"],
+    [225.094, "225.094", "225.094000", "225.1"],
+    [1.331151982937967e122, "1.331151982937967e+122", "1.331151982937967e+122", "1.331151982937967e+122"],
+    [15.687272071838379, "15.687272071838379", "15.687272", "15.7"],
+    [0.0773017406463623, "0.0773017406463623", "0.077302", "0.1"],
+    [953.381, "953.381", "953.381000", "953.4"],
+    [-4.0572587347373775e203, "-4.0572587347373775e+203", "-4.0572587347373775e+203", "-4.0572587347373775e+203"],
+    [27258.796875, "27258.796875", "27258.796875", "27258.8"],
+    [-0.002915170043706894, "-0.002915170043706894", "-0.002915", "-0.0"],
+    [844.279, "844.279", "844.279000", "844.3"],
+    [-1.4088187386009801e-214, "-1.4088187386009801e-214", "-0.000000", "-0.0"],
+    [-3.1601115324519924e-7, "-3.1601115324519924e-7", "-0.000000", "-0.0"],
+    [-0.02317681908607483, "-0.02317681908607483", "-0.023177", "-0.0"],
+    [491.586, "491.586", "491.586000", "491.6"],
+    [3.461422618329284e76, "3.461422618329284e+76", "3.461422618329284e+76", "3.461422618329284e+76"],
+    [0.0027685353998094797, "0.0027685353998094797", "0.002769", "0.0"],
+    [-386790.5, "-386790.5", "-386790.500000", "-386790.5"],
+    [836.523, "836.523", "836.523000", "836.5"],
+    [1.8105887653245412e-277, "1.8105887653245412e-277", "0.000000", "0.0"],
+    [-0.000048690184485167265, "-0.000048690184485167265", "-0.000049", "-0.0"],
+    [921867, "921867", "921867.000000", "921867.0"],
+    [762.775, "762.775", "762.775000", "762.8"],
+    [7.801992732918989e-15, "7.801992732918989e-15", "0.000000", "0.0"],
+    [227985600, "227985600", "227985600.000000", "227985600.0"],
+    [0.0019275397062301636, "0.0019275397062301636", "0.001928", "0.0"],
+    [777.959, "777.959", "777.959000", "778.0"],
+    [2.3286901695301335e-221, "2.3286901695301335e-221", "0.000000", "0.0"],
+    [-44261772, "-44261772", "-44261772.000000", "-44261772.0"],
+    [-0.000035704520996659994, "-0.000035704520996659994", "-0.000036", "-0.0"],
+    [506.499, "506.499", "506.499000", "506.5"],
+    [-4.557592799734757e60, "-4.557592799734757e+60", "-4.557592799734757e+60", "-4.557592799734757e+60"],
+    [-0.018557673320174217, "-0.018557673320174217", "-0.018558", "-0.0"],
+    [0.00010651582852005959, "0.00010651582852005959", "0.000107", "0.0"],
+    [801.367, "801.367", "801.367000", "801.4"],
+    [-1.229979962388016e-145, "-1.229979962388016e-145", "-0.000000", "-0.0"],
+    [0.00002952435170300305, "0.00002952435170300305", "0.000030", "0.0"],
+    [-222.849609375, "-222.849609375", "-222.849609", "-222.8"],
+    [611.225, "611.225", "611.225000", "611.2"],
+    [-3.6590968975987363e-186, "-3.6590968975987363e-186", "-0.000000", "-0.0"],
+    [-0.00033317014458589256, "-0.00033317014458589256", "-0.000333", "-0.0"],
+    [-0.00007899897173047066, "-0.00007899897173047066", "-0.000079", "-0.0"],
+    [800.535, "800.535", "800.535000", "800.5"],
+    [-1.2941677017109155e238, "-1.2941677017109155e+238", "-1.2941677017109155e+238", "-1.2941677017109155e+238"],
+    [-5.743245310441125e-7, "-5.743245310441125e-7", "-0.000001", "-0.0"],
+    [1.1141281127929688, "1.1141281127929688", "1.114128", "1.1"],
+    [139.477, "139.477", "139.477000", "139.5"],
+    [-6.518479522757781e149, "-6.518479522757781e+149", "-6.518479522757781e+149", "-6.518479522757781e+149"],
+    [-794.587646484375, "-794.587646484375", "-794.587646", "-794.6"],
+    [-4.73604814033024e-7, "-4.73604814033024e-7", "-0.000000", "-0.0"],
+    [322.102, "322.102", "322.102000", "322.1"],
+    [-1.3540376966609634e-221, "-1.3540376966609634e-221", "-0.000000", "-0.0"],
+    [32.462711334228516, "32.462711334228516", "32.462711", "32.5"],
+    [28.817230224609375, "28.817230224609375", "28.817230", "28.8"],
+    [697.85, "697.85", "697.850000", "697.9"],
+    [-1.0097561414700425e182, "-1.0097561414700425e+182", "-1.0097561414700425e+182", "-1.0097561414700425e+182"],
+    [-30934080, "-30934080", "-30934080.000000", "-30934080.0"],
+    [3.7491455078125, "3.7491455078125", "3.749146", "3.7"],
+    [916.674, "916.674", "916.674000", "916.7"],
+    [1.5980637782353293e75, "1.5980637782353293e+75", "1.5980637782353293e+75", "1.5980637782353293e+75"],
+    [3370.1826171875, "3370.1826171875", "3370.182617", "3370.2"],
+    [20763.5, "20763.5", "20763.500000", "20763.5"],
+    [454.451, "454.451", "454.451000", "454.5"],
+    [-1.2488262481350058e-175, "-1.2488262481350058e-175", "-0.000000", "-0.0"],
+    [-0.004103193059563637, "-0.004103193059563637", "-0.004103", "-0.0"],
+    [-0.07173490524291992, "-0.07173490524291992", "-0.071735", "-0.1"],
+    [685.711, "685.711", "685.711000", "685.7"],
+    [-7.550279928213803e-28, "-7.550279928213803e-28", "-0.000000", "-0.0"],
+    [-3483552.25, "-3483552.25", "-3483552.250000", "-3483552.3"],
+    [219276, "219276", "219276.000000", "219276.0"],
+    [365.505, "365.505", "365.505000", "365.5"],
+    [4.404041876813026e262, "4.404041876813026e+262", "4.404041876813026e+262", "4.404041876813026e+262"],
+    [-0.00003875829133903608, "-0.00003875829133903608", "-0.000039", "-0.0"],
+    [0.3948049545288086, "0.3948049545288086", "0.394805", "0.4"],
+    [659.637, "659.637", "659.637000", "659.6"],
+    [7.606911858038411e101, "7.606911858038411e+101", "7.606911858038411e+101", "7.606911858038411e+101"],
+    [31.41845703125, "31.41845703125", "31.418457", "31.4"],
+    [0.000029075279599055648, "0.000029075279599055648", "0.000029", "0.0"],
+    [769.577, "769.577", "769.577000", "769.6"],
+    [5.288315557940851e101, "5.288315557940851e+101", "5.288315557940851e+101", "5.288315557940851e+101"],
+    [0.44119343161582947, "0.44119343161582947", "0.441193", "0.4"],
+    [-0.8646488189697266, "-0.8646488189697266", "-0.864649", "-0.9"],
+    [313.951, "313.951", "313.951000", "314.0"],
+    [-1.6477311347305756e295, "-1.6477311347305756e+295", "-1.6477311347305756e+295", "-1.6477311347305756e+295"],
+    [-0.33816906809806824, "-0.33816906809806824", "-0.338169", "-0.3"],
+    [4.838508605957031, "4.838508605957031", "4.838509", "4.8"],
+    [104.069, "104.069", "104.069000", "104.1"],
+    [-6.291577852758822e237, "-6.291577852758822e+237", "-6.291577852758822e+237", "-6.291577852758822e+237"],
+    [45.62735366821289, "45.62735366821289", "45.627354", "45.6"],
+    [-666907, "-666907", "-666907.000000", "-666907.0"],
+    [479.251, "479.251", "479.251000", "479.3"],
+    [-1.3038175023023145e-151, "-1.3038175023023145e-151", "-0.000000", "-0.0"],
+    [-47829.18359375, "-47829.18359375", "-47829.183594", "-47829.2"],
+    [0.7495841979980469, "0.7495841979980469", "0.749584", "0.7"],
+    [824.812, "824.812", "824.812000", "824.8"],
+    [1.2838072193108744e-194, "1.2838072193108744e-194", "0.000000", "0.0"],
+    [-0.000004314608759159455, "-0.000004314608759159455", "-0.000004", "-0.0"],
+    [0.00000574164732825011, "0.00000574164732825011", "0.000006", "0.0"],
+    [633.509, "633.509", "633.509000", "633.5"],
+    [-1.6147264897077428e-104, "-1.6147264897077428e-104", "-0.000000", "-0.0"],
+    [243074.734375, "243074.734375", "243074.734375", "243074.7"],
+    [-4.3887939453125, "-4.3887939453125", "-4.388794", "-4.4"],
+    [572.931, "572.931", "572.931000", "572.9"],
+    [1.1766357781878176e-194, "1.1766357781878176e-194", "0.000000", "0.0"],
+    [-0.0000968329404713586, "-0.0000968329404713586", "-0.000097", "-0.0"],
+    [0.006623618304729462, "0.006623618304729462", "0.006624", "0.0"],
+    [20.572, "20.572", "20.572000", "20.6"],
+    [-3.829791529528886e-46, "-3.829791529528886e-46", "-0.000000", "-0.0"],
+    [0.001701178029179573, "0.001701178029179573", "0.001701", "0.0"],
+    [-0.0000025709159672260284, "-0.0000025709159672260284", "-0.000003", "-0.0"],
+    [907.314, "907.314", "907.314000", "907.3"],
+    [-6.74376548582114e179, "-6.74376548582114e+179", "-6.74376548582114e+179", "-6.74376548582114e+179"],
+    [-37621.16015625, "-37621.16015625", "-37621.160156", "-37621.2"],
+    [-0.004871442914009094, "-0.004871442914009094", "-0.004871", "-0.0"],
+    [397.09, "397.09", "397.090000", "397.1"],
+    [2.4954483088557036e-204, "2.4954483088557036e-204", "0.000000", "0.0"],
+    [0.00001778460864443332, "0.00001778460864443332", "0.000018", "0.0"],
+    [-0.20210742950439453, "-0.20210742950439453", "-0.202107", "-0.2"],
+    [593.312, "593.312", "593.312000", "593.3"],
+    [-1.7004669157355057e246, "-1.7004669157355057e+246", "-1.7004669157355057e+246", "-1.7004669157355057e+246"],
+    [-4522.08837890625, "-4522.08837890625", "-4522.088379", "-4522.1"],
+    [0.00019594375044107437, "0.00019594375044107437", "0.000196", "0.0"],
+    [213.272, "213.272", "213.272000", "213.3"],
+    [4.69377829777565e-281, "4.69377829777565e-281", "0.000000", "0.0"],
+    [-2077978.875, "-2077978.875", "-2077978.875000", "-2077978.9"],
+    [0.0006799893453717232, "0.0006799893453717232", "0.000680", "0.0"],
+    [891.178, "891.178", "891.178000", "891.2"],
+    [-2.754602962308294e300, "-2.754602962308294e+300", "-2.754602962308294e+300", "-2.754602962308294e+300"],
+    [1574545.5, "1574545.5", "1574545.500000", "1574545.5"],
+    [3321.45703125, "3321.45703125", "3321.457031", "3321.5"],
+    [699.991, "699.991", "699.991000", "700.0"],
+    [2.8635686547530886e-34, "2.8635686547530886e-34", "0.000000", "0.0"],
+    [614254.8125, "614254.8125", "614254.812500", "614254.8"],
+    [0.0000013867938832845539, "0.0000013867938832845539", "0.000001", "0.0"],
+    [502.241, "502.241", "502.241000", "502.2"],
+    [-1.0677236989801357e-68, "-1.0677236989801357e-68", "-0.000000", "-0.0"],
+    [-1065018, "-1065018", "-1065018.000000", "-1065018.0"],
+    [-0.1638641357421875, "-0.1638641357421875", "-0.163864", "-0.2"],
+    [493.29, "493.29", "493.290000", "493.3"],
+    [-1.864605795963461e259, "-1.864605795963461e+259", "-1.864605795963461e+259", "-1.864605795963461e+259"],
+    [0.000003243470018787775, "0.000003243470018787775", "0.000003", "0.0"],
+    [-0.018134355545043945, "-0.018134355545043945", "-0.018134", "-0.0"],
+    [379.773, "379.773", "379.773000", "379.8"],
+    [2.3636713386604417e-92, "2.3636713386604417e-92", "0.000000", "0.0"],
+    [0.2279537171125412, "0.2279537171125412", "0.227954", "0.2"],
+    [3.477813720703125, "3.477813720703125", "3.477814", "3.5"],
+    [367.756, "367.756", "367.756000", "367.8"],
+    [-6.918916029105609e-82, "-6.918916029105609e-82", "-0.000000", "-0.0"],
+    [-179678400, "-179678400", "-179678400.000000", "-179678400.0"],
+    [102538.5, "102538.5", "102538.500000", "102538.5"],
+    [1.202, "1.202", "1.202000", "1.2"],
+    [2.0146033632438916e-53, "2.0146033632438916e-53", "0.000000", "0.0"],
+    [-30.164575576782227, "-30.164575576782227", "-30.164576", "-30.2"],
+    [0.0063288211822509766, "0.0063288211822509766", "0.006329", "0.0"],
+    [336.931, "336.931", "336.931000", "336.9"],
+    [-1.2931648266032608e-191, "-1.2931648266032608e-191", "-0.000000", "-0.0"],
+    [-443991.59375, "-443991.59375", "-443991.593750", "-443991.6"],
+    [-0.05594450235366821, "-0.05594450235366821", "-0.055945", "-0.1"],
+    [828.354, "828.354", "828.354000", "828.4"],
+    [2.9494393181416895e170, "2.9494393181416895e+170", "2.9494393181416895e+170", "2.9494393181416895e+170"],
+    [1563.8460693359375, "1563.8460693359375", "1563.846069", "1563.8"],
+    [-66.643310546875, "-66.643310546875", "-66.643311", "-66.6"],
+    [886.413, "886.413", "886.413000", "886.4"],
+    [-1.046260013456662e168, "-1.046260013456662e+168", "-1.046260013456662e+168", "-1.046260013456662e+168"],
+    [-0.00045051053166389465, "-0.00045051053166389465", "-0.000451", "-0.0"],
+    [1046.97265625, "1046.97265625", "1046.972656", "1047.0"],
+    [662.262, "662.262", "662.262000", "662.3"],
+    [241809841557563260, "241809841557563260", "241809841557563264.000000", "241809841557563264.0"],
+    [15730343, "15730343", "15730343.000000", "15730343.0"],
+    [-9.170150756835938, "-9.170150756835938", "-9.170151", "-9.2"],
+    [195.406, "195.406", "195.406000", "195.4"],
+    [-1.0685542726851874e148, "-1.0685542726851874e+148", "-1.0685542726851874e+148", "-1.0685542726851874e+148"],
+    [-41775936, "-41775936", "-41775936.000000", "-41775936.0"],
+    [-0.23245716094970703, "-0.23245716094970703", "-0.232457", "-0.2"],
+    [896.328, "896.328", "896.328000", "896.3"],
+    [1.898451324367007e157, "1.898451324367007e+157", "1.898451324367007e+157", "1.898451324367007e+157"],
+    [245.38613891601562, "245.38613891601562", "245.386139", "245.4"],
+    [-0.0029430091381073, "-0.0029430091381073", "-0.002943", "-0.0"],
+    [442.217, "442.217", "442.217000", "442.2"],
+    [-6.0405147819546445e248, "-6.0405147819546445e+248", "-6.0405147819546445e+248", "-6.0405147819546445e+248"],
+    [0.000012482679267122876, "0.000012482679267122876", "0.000012", "0.0"],
+    [-0.000035857781767845154, "-0.000035857781767845154", "-0.000036", "-0.0"],
+    [604.244, "604.244", "604.244000", "604.2"],
+    [-6.597326556013553e-158, "-6.597326556013553e-158", "-0.000000", "-0.0"],
+    [43.22975540161133, "43.22975540161133", "43.229755", "43.2"],
+    [-49.42547607421875, "-49.42547607421875", "-49.425476", "-49.4"],
+    [81.872, "81.872", "81.872000", "81.9"],
+    [-2.7937603152846878e132, "-2.7937603152846878e+132", "-2.7937603152846878e+132", "-2.7937603152846878e+132"],
+    [-0.005060425493866205, "-0.005060425493866205", "-0.005060", "-0.0"],
+    [-0.00006610434502363205, "-0.00006610434502363205", "-0.000066", "-0.0"],
+    [466.82, "466.82", "466.820000", "466.8"],
+    [4.230316040305714e-277, "4.230316040305714e-277", "0.000000", "0.0"],
+    [-0.000004827707471122267, "-0.000004827707471122267", "-0.000005", "-0.0"],
+    [-0.0008778395131230354, "-0.0008778395131230354", "-0.000878", "-0.0"],
+    [723.098, "723.098", "723.098000", "723.1"],
+    [9.457340397562941e-287, "9.457340397562941e-287", "0.000000", "0.0"],
+    [-262486896, "-262486896", "-262486896.000000", "-262486896.0"],
+    [0.000004363166226539761, "0.000004363166226539761", "0.000004", "0.0"],
+    [535.76, "535.76", "535.760000", "535.8"],
+    [6.162478614458688e-85, "6.162478614458688e-85", "0.000000", "0.0"],
+    [-0.6445327401161194, "-0.6445327401161194", "-0.644533", "-0.6"],
+    [-0.4301872253417969, "-0.4301872253417969", "-0.430187", "-0.4"],
+    [689.318, "689.318", "689.318000", "689.3"],
+    [-2.0244825377964814e-240, "-2.0244825377964814e-240", "-0.000000", "-0.0"],
+    [-0.0021240906789898872, "-0.0021240906789898872", "-0.002124", "-0.0"],
+    [0.0000455810222774744, "0.0000455810222774744", "0.000046", "0.0"],
+    [395.232, "395.232", "395.232000", "395.2"],
+    [-2.3836485589061197e-191, "-2.3836485589061197e-191", "-0.000000", "-0.0"],
+    [32171398, "32171398", "32171398.000000", "32171398.0"],
+    [-0.00001671910285949707, "-0.00001671910285949707", "-0.000017", "-0.0"],
+    [975.583, "975.583", "975.583000", "975.6"],
+    [-5.525083809655966e266, "-5.525083809655966e+266", "-5.525083809655966e+266", "-5.525083809655966e+266"],
+    [3.47070958639506e-8, "3.47070958639506e-8", "0.000000", "0.0"],
+    [0.000015871250070631504, "0.000015871250070631504", "0.000016", "0.0"],
+    [980.357, "980.357", "980.357000", "980.4"],
+    [5.168265863957403e300, "5.168265863957403e+300", "5.168265863957403e+300", "5.168265863957403e+300"],
+    [-0.23431740701198578, "-0.23431740701198578", "-0.234317", "-0.2"],
+    [4.372528076171875, "4.372528076171875", "4.372528", "4.4"],
+    [172.857, "172.857", "172.857000", "172.9"],
+    [-148598909969308900000, "-148598909969308900000", "-148598909969308909568.000000", "-148598909969308909568.0"],
+    [-4.4270817056712986e-7, "-4.4270817056712986e-7", "-0.000000", "-0.0"],
+    [-34.9075927734375, "-34.9075927734375", "-34.907593", "-34.9"],
+    [74.603, "74.603", "74.603000", "74.6"],
+    [-9.462092829918472e-268, "-9.462092829918472e-268", "-0.000000", "-0.0"],
+    [-394476480, "-394476480", "-394476480.000000", "-394476480.0"],
+    [0.0034309551119804382, "0.0034309551119804382", "0.003431", "0.0"],
+    [15.865, "15.865", "15.865000", "15.9"],
+    [2.9340857215530276e-153, "2.9340857215530276e-153", "0.000000", "0.0"],
+    [-0.028243526816368103, "-0.028243526816368103", "-0.028244", "-0.0"],
+    [-0.00959809124469757, "-0.00959809124469757", "-0.009598", "-0.0"],
+    [225.565, "225.565", "225.565000", "225.6"],
+    [-4.3647755135910907e-41, "-4.3647755135910907e-41", "-0.000000", "-0.0"],
+    [0.027430394664406776, "0.027430394664406776", "0.027430", "0.0"],
+    [-5.4908905029296875, "-5.4908905029296875", "-5.490891", "-5.5"],
+    [754.272, "754.272", "754.272000", "754.3"],
+    [-4.2582543264719786e158, "-4.2582543264719786e+158", "-4.2582543264719786e+158", "-4.2582543264719786e+158"],
+    [-2.702478241189965e-7, "-2.702478241189965e-7", "-0.000000", "-0.0"],
+    [-6.18359375, "-6.18359375", "-6.183594", "-6.2"],
+    [150.268, "150.268", "150.268000", "150.3"],
+    [-2.5311694508413533e-142, "-2.5311694508413533e-142", "-0.000000", "-0.0"],
+    [-0.00004668790279538371, "-0.00004668790279538371", "-0.000047", "-0.0"],
+    [7.2899169921875, "7.2899169921875", "7.289917", "7.3"],
+    [945.001, "945.001", "945.001000", "945.0"],
+    [-3.276725524876414e-245, "-3.276725524876414e-245", "-0.000000", "-0.0"],
+    [1.4768284017918631e-7, "1.4768284017918631e-7", "0.000000", "0.0"],
+    [0.000007647860911674798, "0.000007647860911674798", "0.000008", "0.0"],
+    [48.485, "48.485", "48.485000", "48.5"],
+    [5.386049321803147e123, "5.386049321803147e+123", "5.386049321803147e+123", "5.386049321803147e+123"]
+  ],
+  "classes": [
+    "ai_goal_actbusy",
+    "ai_goal_actbusy_queue",
+    "ai_goal_police",
+    "ai_relationship",
+    "ai_script_conditions",
+    "ai_speechfilter",
+    "aiscripted_schedule",
+    "ambient_generic",
+    "color_correction",
+    "cycler_actor",
+    "env_beam",
+    "env_citadel_energy_core",
+    "env_credits",
+    "env_entity_maker",
+    "env_fade",
+    "env_fog_controller",
+    "env_funnel",
+    "env_global",
+    "env_hudhint",
+    "env_message",
+    "env_microphone",
+    "env_physexplosion",
+    "env_physimpact",
+    "env_shake",
+    "env_smokestack",
+    "env_soundscape",
+    "env_spark",
+    "env_speaker",
+    "env_splash",
+    "env_sprite",
+    "env_starfield",
+    "env_steam",
+    "env_sun",
+    "env_texturetoggle",
+    "env_tonemap_controller",
+    "env_zoom",
+    "filter_activator_class",
+    "filter_activator_name",
+    "filter_combineball_type",
+    "filter_multi",
+    "func_areaportal",
+    "func_breakable",
+    "func_brush",
+    "func_button",
+    "func_clip_vphysics",
+    "func_door",
+    "func_door_rotating",
+    "func_illusionary",
+    "func_ladderendpoint",
+    "func_lod",
+    "func_monitor",
+    "func_movelinear",
+    "func_noportal_volume",
+    "func_occluder",
+    "func_physbox",
+    "func_portal_bumper",
+    "func_portal_detector",
+    "func_portal_orientation",
+    "func_portal_volume",
+    "func_reflective_glass",
+    "func_rotating",
+    "func_smokevolume",
+    "func_tracktrain",
+    "func_train",
+    "func_useableladder",
+    "func_wall",
+    "func_wall_toggle",
+    "game_text",
+    "generic_actor",
+    "info_hint",
+    "info_ladder",
+    "info_ladder_dismount",
+    "info_landmark",
+    "info_lighting_relative",
+    "info_node",
+    "info_node_air",
+    "info_node_air_hint",
+    "info_node_hint",
+    "info_node_link",
+    "info_npc_spawn_destination",
+    "info_overlay_accessor",
+    "info_particle_system",
+    "info_player_start",
+    "info_target",
+    "info_teleport_destination",
+    "infodecal",
+    "item_healthcharger",
+    "item_suitcharger",
+    "keyframe_rope",
+    "light",
+    "light_dynamic",
+    "light_environment",
+    "light_spot",
+    "logic_achievement",
+    "logic_auto",
+    "logic_autosave",
+    "logic_branch",
+    "logic_case",
+    "logic_choreographed_scene",
+    "logic_collision_pair",
+    "logic_navigation",
+    "logic_relay",
+    "logic_scene_list_manager",
+    "logic_timer",
+    "material_modify_control",
+    "math_counter",
+    "math_remap",
+    "monster_generic",
+    "move_rope",
+    "npc_barney",
+    "npc_breen",
+    "npc_citizen",
+    "npc_combine_camera",
+    "npc_cscanner",
+    "npc_kleiner",
+    "npc_maker",
+    "npc_metropolice",
+    "npc_pigeon",
+    "npc_security_camera",
+    "npc_strider",
+    "npc_template_maker",
+    "npc_vortigaunt",
+    "path_corner",
+    "path_track",
+    "phys_ballsocket",
+    "phys_constraintsystem",
+    "phys_hinge",
+    "phys_lengthconstraint",
+    "phys_ragdollconstraint",
+    "phys_thruster",
+    "point_camera",
+    "point_clientcommand",
+    "point_energy_ball_launcher",
+    "point_spotlight",
+    "point_teleport",
+    "point_template",
+    "point_viewcontrol",
+    "prop_door_rotating",
+    "prop_dynamic",
+    "prop_dynamic_ornament",
+    "prop_dynamic_override",
+    "prop_energy_ball",
+    "prop_physics",
+    "prop_physics_multiplayer",
+    "prop_physics_override",
+    "prop_physics_respawnable",
+    "prop_portal",
+    "script_intro",
+    "scripted_sequence",
+    "scripted_target",
+    "shadow_control",
+    "sky_camera",
+    "trigger_changelevel",
+    "trigger_hurt",
+    "trigger_look",
+    "trigger_multiple",
+    "trigger_once",
+    "trigger_portal_cleanser",
+    "trigger_push",
+    "trigger_teleport",
+    "trigger_transition",
+    "trigger_wind",
+    "water_lod_control",
+    "weapon_portalgun"
+  ],
+  "strips": [
+    ["<clr:1,2,3>Hi<I> there <", "Hi there <"],
+    ["  a\n\tb <sfx> c  ", "a b c"],
+    ["", ""],
+    ["<a><b>", ""],
+    ["a>b<c", "a>b<c"],
+    [" x﻿ y", "x y"]
+  ],
+  "healths": [
+    ["\"prop_data\" { \"health\" \"5\" }", 5],
+    ["x \"PROP_DATA\"\n{ \"a\" \"b\" \"Health\"  \"12\" \"health\" \"x\" }", 12],
+    ["\"prop_data\" { } \"health\" \"9\"", 0],
+    ["", 0],
+    ["\"prop_data\" { \"health\" \"1\" \"health\" \"2\" }", 2]
+  ],
+  "paths": [
+    ["A\\b.mdl", "models/a/b.mdl"],
+    ["models/x.mdl", "models/x.mdl"],
+    ["Models/X", "models/x"]
+  ]
+}

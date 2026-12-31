@@ -308,16 +308,38 @@ jobs:
             /web-rs/
             # A test holds the theme's version to React's (crates/ui/src/calc/upkeep.rs).
             /lib/themes/tokens.ts
+            # Tests hold the live hub's rate limits and protocol version to Node's (crates/live-hub).
+            /lib/shared/realtime/protocol.ts
+            /server/socket-server/config.ts
             # Tests hold the passwords' words and the error pages' words to the site's.
             /lib/toolbox/password-words.ts
             /locales/en/c-ui.json
             # What the pages compile in: the site's stylesheets and the views of the space. The Dockerfile's rust stages copy
             # the same.
             /lib/planet/space/views.json
+            /lib/internal-affairs/landing.html
+            /lib/internal-affairs/department.html
+            /lib/internal-affairs/success.html
+            /lib/internal-affairs/appeal.html
             /components/explore/explore-index.css
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css
+            /data/medschools/crests.json
+            /data/medschools/schools.json
             /components/library/library/reader.css
+            /components/rmh-research/pages/fields.css
+            /components/rmh-research/pages/leak.css
+            /components/rmh-research/pages/library.css
+            /components/rmh-research/pages/optimization.css
+            /components/rmh-research/pages/psychology.css
+            /components/rmh-research/pages/r-index.css
+            /components/rmh-research/pages/reader.css
+            /components/rmh-research/pages/register.css
+            /components/rmh-research/pages/researcher.css
+            /components/rmh-research/pages/search.css
+            /components/rmh-research/pages/sources.css
+            /components/rmh-research/pages/topics.css
+            /components/rmh-research/pages/work.css
             /components/reading/reading.css
             /app/palettes/pdf.css
             /lib/emoji/shortcodes.json

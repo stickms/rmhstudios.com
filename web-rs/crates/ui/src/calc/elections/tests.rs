@@ -60,3 +60,22 @@ fn the_same_events_alert() {
         }
     }
 }
+
+#[test]
+fn the_same_races_are_watched_and_the_same_clocks_read() {
+    let watch = &cases()["watch"];
+    let races: Vec<Race> = serde_json::from_value(watch["races"].clone()).unwrap();
+    let closings = serde_json::from_value(watch["closings"].clone()).unwrap();
+    let groups: Vec<Value> = night::watch(&races, &closings)
+        .into_iter()
+        .map(
+            |g| json!({"iso": g.iso, "display": g.display, "races": g.races.iter().map(|r| &r.id).collect::<Vec<_>>()}),
+        )
+        .collect();
+    assert_eq!(json!(groups), watch["groups"]);
+    for case in list(&cases()["clocks"]) {
+        assert_eq!(json!(night::minutes_of_et(case[0].as_str().unwrap())), case[1], "{}", case[0]);
+    }
+    assert_eq!(night::et_clock(1_793_750_400_000), "19:00");
+    assert_eq!(night::et_clock(1_783_472_400_000), "21:00");
+}

@@ -32,7 +32,9 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
   `feature`, the `path` (a last step of `*` is any one step), the `title` and `noindex`; its `e2e.mjs` says what
   `rust-games.mjs` cannot guess: `where`, `back`, `refused`.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
-  So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
+  `"unfinished": true` in `page.json` keeps a game out of what ships: it is built only when it is named
+  (`machine.sh game <id>`). Take it out when the game can be played. So a change to a rule goes into both until the
+  React version is deleted; the traces fail when only one has it.
 
 ### More addresses than one, and apps
 
@@ -72,44 +74,47 @@ frame in a large scene belongs on a canvas.
 
 ## The kit
 
-| For                  | Use                                                                                                                               |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| A game               | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                         |
-| A press              | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                            |
-| A field              | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                         |
-| Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                        |
-| A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                        |
-| What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                              |
-| Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself        |
-| Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again    |
-| Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                |
-| Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
-| Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
-| Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                      |
-| Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types              |
-| A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                                 |
-| What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                    |
-| Once it is shown     | `Game::shown(root)`: for what only the browser can measure                                                                        |
-| A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`               |
-| A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                            |
-| Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                                |
-| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                    |
-| Several addresses    | `start.path()`, `query`; `cx.push(url, title)` goes to another, `Game::address` hears the way back, `cx.address(url)` rewrites it |
-| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                   |
-| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                      |
-| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                    |
-| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                   |
-| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)              |
-| Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                               |
-| Sounds               | `kit::sound`: oscillators and noise, said as data                                                                                 |
-| Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                     |
-| Tables               | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                                  |
-| JSON                 | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                         |
-| Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                 |
-| Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                 |
+| For                  | Use                                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A game               | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                                                                        |
+| A press              | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                                                                           |
+| A field              | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                                                                        |
+| Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                                                                       |
+| A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                                                                       |
+| What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                                                                             |
+| Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself                                                       |
+| Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again                                                   |
+| A database           | `cx.db_read`, `db_write`, `db_write_then`: IndexedDB, one store at version 1. A test has `Stage::kept`                                                                           |
+| Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                                                               |
+| Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                                                                        |
+| Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`                                                      |
+| Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                                                                     |
+| Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types                                                             |
+| A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                                                                                |
+| What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                                                                   |
+| Once it is shown     | `Game::shown(root)`: for what only the browser can measure                                                                                                                       |
+| A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`                                                              |
+| A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                                                                           |
+| Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                                                                               |
+| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                                                                   |
+| Several addresses    | `start.path()`, `query`; `cx.push(url, title)` goes to another, `Game::address` hears the way back, `cx.address(url)` rewrites it                                                |
+| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                                                                  |
+| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                                                                     |
+| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                                                                   |
+| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                                                                  |
+| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)                                                             |
+| A page of forms      | `cx.stream` (an answer in pieces), `cx.edit` (into a `textarea` at its caret), and `data-track`, `data-size`, `data-caret`, `data-stick`, `data-keep-focus` (`browser/field.rs`) |
+| Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                                                                              |
+| Sounds               | `kit::sound`: oscillators and noise, said as data                                                                                                                                |
+| Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                                                                    |
+| Tables               | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                                                                                 |
+| JSON                 | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                                                                        |
+| Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                                                                |
+| Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                                                                |
+| Bytes over the hub   | `cx.emit_bytes(name, bytes, lossy)`; one that comes is a `Live::Event`, and `kit::bytes_of(&data)` reads it                                                                      |
 
 An app of several addresses that keeps one connection (`/rmhstudy`) is one crate whose links change the address itself
-(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `under`. Left to React there: nothing by address;
+(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `pages`. Left to React there: nothing by address;
 the chat's searchable emoji picker and `:names:` are not in the Rust page, which has a short row of emoji.
 
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
@@ -205,6 +210,11 @@ pnpm check:consistency
 Arabic, moves to the site and back, a script that is late or broken) and then runs the game's `e2e.mjs`. What of the kit
 no game uses yet is checked by `games-kit.mjs`.
 
+/balatro's multiplayer is driven as the React page's is ([balatro-mp.md](balatro-mp.md), "Test builds"):
+`BALATRO_MP_TEST=1 bash scripts/web-rs/machine.sh game balatro` turns on the crate's `mp-test` feature, which gives the
+page `window.__balatroMp`, `__rmhBalatroOpenMp` and `__rmhBalatroTest`. `games.mjs` refuses it in a strict or full
+build.
+
 **Finished** means: whole engine, every screen, old saves open, sound, keyboard, touch, words, scores and achievements,
 the traces' number, both browsers, the size, and what was not proven.
 
@@ -214,13 +224,16 @@ Signal Forge began at 209 KB and is 136. In order of what they gave: tables comp
 `kit::json`; no `serde_json::Value`; no `{}` of an `f64` (20 KB: `js::short`); no standard sort for a few items (5 KB
 each). Look with `twiggy` or at the name section when a game is over 150 KB.
 
-| Page            | React, JavaScript for a visitor | Rust, WebAssembly and script |
-| --------------- | ------------------------------- | ---------------------------- |
-| `/signal-forge` | 240 KB                          | 136 KB                       |
-| `/cursed-logic` | 228 KB                          | 103 KB                       |
-| `/tf2`          | 461 KB                          | 174 KB                       |
-| `/keelsong`     | 345 KB                          | 204 KB                       |
-| `/laundry-sort` | 772 KB                          | 189 KB                       |
+| Page                      | React, JavaScript for a visitor | Rust, WebAssembly and script |
+| ------------------------- | ------------------------------- | ---------------------------- |
+| `/signal-forge`           | 240 KB                          | 136 KB                       |
+| `/cursed-logic`           | 228 KB                          | 103 KB                       |
+| `/tf2`                    | 461 KB                          | 174 KB                       |
+| `/keelsong`               | 345 KB                          | 204 KB                       |
+| `/laundry-sort`           | 772 KB                          | 189 KB                       |
+| `/dunesday`               | 534 KB                          | 400 KB                       |
+| ------------------------- | ------------------------------- | ---------------------------- |
+| `/half-life-2`, `/portal` | not measured                    | 1,123 KB                     |
 
 Compressed with Brotli; React's is all the JavaScript the page loads in its first five seconds, at quality 9.
 

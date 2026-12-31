@@ -3,20 +3,16 @@
 //!
 //! What stands in a block is the engine's (`engine::world`); how it looks is here. One block is a few batches of
 //! instances, so that eighty of them are a few hundred draws.
-//!
-//! To bring it in once `games/gl` is in the tree: `gl = { path = "../gl" }` in Cargo.toml, `mod scene;` in lib.rs, a
-//! `painter: scene::Painter` under `cfg(target_arch = "wasm32")` in `ui::Velum`, and in its `Game::draw`:
-//! `if let Some(sim) = &self.sim { self.painter.draw(on, sim, self.palette, &self.settings, &self.ghosts, self.clock) }`.
-//!
-//! Not yet drawn: the textures of walls, roads and ground (`ProceduralTextures.ts`, `TextureManager.ts`), the rooftop
-//! screens' pictures, the cables' sag, the tail lights' trails, names over other cars, and the live stream's blend.
+//! The pictures on walls, road, ground and billboards are the React page's own files (`public/textures/velum2099`).
+//! The React page hands its last pass's numbers to the screen as they are, in linear light; the renderer here would
+//! encode them, so the last pass undoes that beforehand (`RETRO`).
 
 use std::collections::BTreeMap;
 use std::f32::consts::FRAC_PI_2;
 
 use gl::{
     Blend, Bloom, Camera, Clear, Fog, Frame, Geometry, Id, Instance, Instances, Light, Mat4, Material, Node, Quat,
-    Scene, Shader, Side, Tone, Vec3, View, hex, place, shape, turn, vec3,
+    Scene, Shader, Side, Texture, Tone, Value, Vec3, Vec4, View, hex, place, shape, turn, vec3,
 };
 
 use crate::engine::SCREENS;
@@ -45,6 +41,8 @@ struct Shapes {
     ring: Id<Geometry>,
     torus: Id<Geometry>,
     pillar: Id<Geometry>,
+    /// Faces +z.
+    plane: Id<Geometry>,
 }
 
 /// How a thing takes light.
@@ -58,7 +56,16 @@ enum Paint {
     Beam,
     /// Half seen: glass, lamp shades, discs on the road.
     Haze,
+    /// A building's side, the facade's picture over it (`data`: the building's middle and the picture's repeat).
+    Wall,
+    Road,
+    Ground,
+    /// A screen on a building (`data`: what it shows, see `SIGN`).
+    Sign,
 }
+
+/// One for each [`Paint`].
+type Materials = [Id<Material>; 8];
 
 /// Instances sorted by what they are made of: a dozen kinds at most.
 #[derive(Default)]
@@ -66,8 +73,13 @@ struct Batch(Vec<(Id<Geometry>, Paint, Vec<Instance>)>);
 
 impl Batch {
     fn put(&mut self, shape: Id<Geometry>, paint: Paint, at: Mat4, color: Vec3, opacity: f32) {
+        self.put_data(shape, paint, at, color.extend(opacity), Vec4::ZERO);
+    }
+
+    fn put_data(&mut self, shape: Id<Geometry>, paint: Paint, at: Mat4, color: Vec4, data: Vec4) {
         let mut instance = Instance::new(at);
-        instance.color = color.extend(opacity);
+        instance.color = color;
+        instance.data = data;
         match self.0.iter_mut().find(|(s, p, _)| *s == shape && *p == paint) {
             Some((_, _, list)) => list.push(instance),
             None => self.0.push((shape, paint, vec![instance])),
@@ -80,18 +92,83 @@ fn at(pos: Vec3, size: Vec3, ry: f32) -> Mat4 {
     place(pos, turn(0.0, ry, 0.0), size)
 }
 
+/// The material with its picture so many times over.
+fn repeated(mut material: Material, times: f32) -> Material {
+    material.uv = Vec4::new(times, times, 0.0, 0.0);
+    material
+}
+
+/// A block's lines, one pixel wide: the outlines of its buildings and, over a road, its cables.
+///
+/// The React page means to outline only when `/edges` says so, but the loop that hides what is out of sight shows every
+/// mesh it keeps, the outlines too: they are always there, and so they are here.
+fn lines(chunk: &Chunk, palette: usize) -> Geometry {
+    let (mut ends, mut colors) = (Vec::new(), Vec::new());
+    for building in &chunk.buildings {
+        let [x, y, z] = building.pos.map(|v| v as f32);
+        let half = Vec3::from(building.size.map(|v| v as f32 + 0.1)) / 2.0;
+        let color = neon(palette, chunk.cx, chunk.cz, 2100.0 + f64::from(building.idx)).extend(1.0);
+        let corner = |i: usize| {
+            let side = |bit: usize| if i & bit == 0 { -1.0 } else { 1.0 };
+            vec3(x, y, z) + half * vec3(side(1), side(2), side(4))
+        };
+        for i in 0..8 {
+            for bit in [1, 2, 4] {
+                if i & bit == 0 {
+                    ends.extend([corner(i), corner(i | bit)]);
+                    colors.extend([color; 2]);
+                }
+            }
+        }
+    }
+    if matches!(chunk.block, Block::RoadNs | Block::RoadEw) {
+        cables(chunk, &mut ends, &mut colors);
+    }
+    let mut lines = Geometry::lines(ends);
+    lines.colors = colors;
+    lines
+}
+
+/// The cables of a block of road (`_addPowerLines`): three sagging across it, and four from its posts to its ends.
+fn cables(chunk: &Chunk, ends: &mut Vec<Vec3>, colors: &mut Vec<Vec4>) {
+    let ns = chunk.block == Block::RoadNs;
+    let (wx, wz) = (chunk.cx as f32 * SIZE, chunk.cz as f32 * SIZE);
+    let [a, b] = lamp_posts(wx.into(), wz.into(), ns).map(|(x, z)| vec3(x as f32, 0.0, z as f32));
+    let mut hang = |from: Vec3, mid: Vec3, to: Vec3, parts: usize, opacity: f32| {
+        let point = |t: f32| from.lerp(mid, t).lerp(mid.lerp(to, t), t);
+        for i in 0..parts {
+            ends.extend([point(i as f32 / parts as f32), point((i + 1) as f32 / parts as f32)]);
+            colors.extend([hex(0x333344).extend(opacity); 2]);
+        }
+    };
+    for cable in 0..3 {
+        let y = 7.0 - cable as f32 * 0.4;
+        let (from, to) = (a + Vec3::Y * y, b + Vec3::Y * y);
+        hang(from, from.lerp(to, 0.5) - Vec3::Y * (1.5 + cable as f32 * 0.3), to, 12, 0.7);
+    }
+    let along = if ns { Vec3::Z } else { Vec3::X } * (SIZE / 2.0);
+    for post in [a, b] {
+        for way in [-1.0, 1.0] {
+            let end = post + along * way;
+            hang(post + Vec3::Y * 7.0, post.lerp(end, 0.5) + Vec3::Y * 5.8, end + Vec3::Y * 6.8, 8, 0.6);
+        }
+    }
+}
+
 /// A group whose batches are made anew when what they show changes.
 struct Set {
     root: Id<Node>,
     nodes: Vec<(Id<Node>, Id<Instances>)>,
+    /// A block's cables: a mesh of its own.
+    wires: Option<(Id<Node>, Id<Geometry>)>,
 }
 
 impl Set {
     fn new(scene: &mut Scene, parent: Id<Node>) -> Self {
-        Self { root: scene.add(parent, Node::group()), nodes: Vec::new() }
+        Self { root: scene.add(parent, Node::group()), nodes: Vec::new(), wires: None }
     }
 
-    fn fill(&mut self, scene: &mut Scene, materials: &[Id<Material>; 4], batch: Batch) {
+    fn fill(&mut self, scene: &mut Scene, materials: &Materials, batch: Batch) {
         self.empty(scene);
         for (shape, paint, list) in batch.0 {
             let instances = scene.instances(Instances(list));
@@ -105,6 +182,10 @@ impl Set {
             scene.remove(node);
             scene.drop_instances(instances);
         }
+        if let Some((node, geometry)) = self.wires.take() {
+            scene.remove(node);
+            scene.drop_geometry(geometry);
+        }
     }
 
     fn remove(mut self, scene: &mut Scene) {
@@ -117,7 +198,13 @@ pub struct City {
     pub scene: Scene,
     root: Id<Node>,
     shapes: Shapes,
-    materials: [Id<Material>; 4],
+    materials: Materials,
+    /// Cables, and the tail lights' trails.
+    wire: Id<Material>,
+    trails: [Id<Geometry>; 2],
+    plates: Vec<Plate>,
+    /// The stylized picture of the live stream; white until one comes.
+    pub live: Id<Texture>,
     chunks: BTreeMap<(i32, i32), Set>,
     /// What moves: made again each frame.
     moving: Set,
@@ -145,6 +232,109 @@ fn hsl(h: f64, s: f64, l: f64) -> Vec3 {
     vec3(linear(part(0.0)) as f32, linear(part(8.0)) as f32, linear(part(4.0)) as f32)
 }
 
+const TRAIL: usize = 12;
+pub const TEXTURES: &str = "/textures/velum2099/";
+
+/// A name over another driver's car (`RemotePlayers._setNameplate`).
+struct Plate {
+    id: String,
+    name: String,
+    node: Id<Node>,
+    instances: Id<Instances>,
+    material: Id<Material>,
+    texture: Id<Texture>,
+}
+
+/// What a rooftop screen may scroll.
+const PHRASES: [&str; 10] = [
+    "新上海 — 未来属于我们",
+    "NEURODRIVE",
+    "量子引擎 v2.0",
+    "赛博空间",
+    "神经网络在线",
+    "SYSTEM ONLINE",
+    "意识上传",
+    "阿拉萨卡科技",
+    "NEON CITY",
+    "数据链路激活",
+];
+
+/// The canvases are the page's: a test has one clear pixel for each.
+fn scroll_texture() -> Texture {
+    #[cfg(target_arch = "wasm32")]
+    return Texture::drawn(256, 128 * PHRASES.len() as u32, |pen| {
+        pen.set_fill_style_str("#000");
+        pen.fill_rect(0.0, 0.0, 256.0, 1280.0);
+        pen.set_font("bold 36px monospace");
+        pen.set_fill_style_str("#fff");
+        pen.set_text_baseline("middle");
+        for (row, text) in PHRASES.iter().enumerate() {
+            pen.save();
+            pen.begin_path();
+            pen.rect(0.0, row as f64 * 128.0, 256.0, 128.0);
+            pen.clip();
+            let _ = pen.fill_text(&format!("{text}   {text}"), 10.0, row as f64 * 128.0 + 64.0);
+            pen.restore();
+        }
+    })
+    .wrap(gl::texture::Wrap::Repeat, gl::texture::Wrap::Clamp);
+    #[cfg(not(target_arch = "wasm32"))]
+    Texture::data(1, 1, gl::texture::Format::Rgba8, vec![0; 4])
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), allow(unused_variables))]
+fn plate_texture(name: &str, color: u32) -> Texture {
+    #[cfg(target_arch = "wasm32")]
+    return Texture::drawn(256, 64, |pen| {
+        let color = format!("#{color:06x}");
+        pen.set_font("bold 34px \"VT323\", monospace");
+        pen.set_text_align("center");
+        pen.set_text_baseline("middle");
+        pen.set_shadow_color(&color);
+        pen.set_shadow_blur(12.0);
+        pen.set_line_width(6.0);
+        pen.set_stroke_style_str("rgba(0,0,0,0.8)");
+        let _ = pen.stroke_text(name, 128.0, 34.0);
+        pen.set_fill_style_str(&color);
+        let _ = pen.fill_text(name, 128.0, 34.0);
+    });
+    #[cfg(not(target_arch = "wasm32"))]
+    Texture::data(1, 1, gl::texture::Format::Rgba8, vec![0; 4])
+}
+
+/// The facade over a building's part, with the UVs three.js gives an extruded shape: `u` along the wall, `v` from the
+/// roof down on the walls, and the plan itself on the roof.
+const WALL_HEAD: &str = "uniform sampler2D uWall;";
+const WALL_COLOR: &str = "vec3 face = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+vec2 here = vWorld.xz - vData.xy;
+vec2 spot = abs(face.y) > 0.5 ? vec2(here.x, -here.y) : vec2(abs(face.x) > abs(face.z) ? -here.y : here.x, 1.0 - vWorld.y);
+base.rgb *= texture(uWall, spot * vData.zw).rgb;";
+
+/// The screens of the city. `vData.x`: 0 a billboard (`y` its cell of the atlas, `z` its flicker), 1 scrolling words
+/// (`y` which), 2 running colours, 3 an eye that watches the car (`yz` where it hangs).
+const SIGN_HEAD: &str = "uniform sampler2D uAtlas, uText; uniform float uTime; uniform vec3 uCar;";
+const SIGN_COLOR: &str = "vec3 night = vec3(0.003, 0.003, 0.0075);
+if (vData.x < 0.5) {
+  vec2 cell = vec2(mod(vData.y, 4.0), floor(vData.y / 4.0));
+  base.rgb *= texture(uAtlas, vUv * vec2(0.25, 0.5) + vec2(cell.x * 0.25, 0.5 - cell.y * 0.5)).rgb;
+  base.a *= 0.5 + 0.5 * sin(uTime * 3.0 + vData.z);
+} else if (vData.x < 1.5) {
+  float on = texture(uText, vec2(vUv.x + uTime * 0.3, (vUv.y + 9.0 - vData.y) * 0.1)).r;
+  base.rgb = mix(night, base.rgb, on);
+} else if (vData.x < 2.5) {
+  float hue = fract(uTime * 0.2 + vUv.x * 2.0);
+  base.rgb = clamp(vec3(abs(hue * 6.0 - 3.0) - 1.0, 2.0 - abs(hue * 6.0 - 2.0), 2.0 - abs(hue * 6.0 - 4.0)), 0.0, 1.0) * 0.8;
+} else {
+  vec2 to = uCar.xz - vData.yz;
+  vec2 p = vUv - 0.5;
+  vec2 iris = p - vec2(to.x / max(length(to), 0.001) * 0.25 * 0.15, 0.0);
+  base.rgb = night;
+  if (length(p / vec2(0.4, 0.35)) < 1.0) base.rgb = vec3(0.807);
+  if (length(iris) < 0.22) base.rgb = vec3(0.0, 0.604, 1.0);
+  if (length(iris) < 0.099) base.rgb = vec3(0.0);
+  if (length(iris - vec2(-0.044, 0.044)) < 0.0264) base.rgb = vec3(1.0);
+}";
+
 const SKY_VERTEX: &str = "vWorld = vWorld;";
 const SKY_COLOR: &str = "float h = normalize(vWorld).y;
 light = mix(uSkyLo, uSkyHi, smoothstep(-0.1, 0.5, h)) + uSkyGlow * exp(-abs(h) * 8.0) * 0.35;";
@@ -153,10 +343,10 @@ const RAIN_VERTEX: &str = "position.y = mod(position.y - aFall * uTime * 60.0, 6
 position.x = mod(position.x - uCar.x + 100.0, 200.0) - 100.0 + uCar.x;
 position.z = mod(position.z - uCar.z + 100.0, 200.0) - 100.0 + uCar.z;
 gl_PointSize = 24.0 / max(1.0, -(uView * vec4(position, 1.0)).z);";
-/// `RetroShader`, without its split of colours, which `Post::fringe` does.
-const RETRO: &str = "in vec2 vUv;
-uniform highp sampler2D uPicture, uDepth;
-uniform float uTime, uScan;
+/// `RetroShader`, without its split of colours, which `Post::fringe` does, then `LiveBlendShader`. The last line takes
+/// off beforehand the encoding the renderer adds: the React page shows these numbers as they are.
+const RETRO: &str = "uniform sampler2D uLive;
+uniform float uTime, uScan, uBlend;
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 void main() {
   vec2 uv = vUv;
@@ -170,12 +360,14 @@ void main() {
   float band = smoothstep(0.02, 0.0, abs(uv.y - fract(uTime * 0.08)));
   color += band * (hash(uv.x * 100.0 + uTime * 50.0) - 0.5) * 0.03;
   color *= smoothstep(0.9, 0.4, length(uv - 0.5)) * 0.1 + 0.9;
-  outColor = vec4(max(color, 0.0), 1.0);
+  color = max(mix(color, texture(uLive, vUv).rgb, uBlend), 0.0);
+  color = mix(pow((color + 0.055) / 1.055, vec3(2.4)), color / 12.92, vec3(lessThanEqual(color, vec3(0.04045))));
+  outColor = vec4(color, 1.0);
 }";
 
 impl City {
-    /// `density` is the quality's share of the rain.
-    pub fn new(density: f32) -> Self {
+    /// `density` is the quality's share of the rain; `assets` the address of [`TEXTURES`].
+    pub fn new(density: f32, assets: &str) -> Self {
         let mut scene = Scene::new();
         let root = scene.add(None, Node::group());
         let shapes = Shapes {
@@ -183,19 +375,60 @@ impl City {
             pole: scene.geometry(shape::cylinder(0.5, 0.5, 1.0, 8)),
             ball: scene.geometry(shape::sphere(0.5, 8, 8)),
             cone: scene.geometry(shape::cone(0.5, 1.0, 8)),
-            lampshade: scene.geometry(shape::cone(0.5, 1.0, 12)),
+            lampshade: scene.geometry(shape::cylinder_part(0.0, 0.5, 1.0, 12, 1, true, 0.0, std::f32::consts::TAU)),
             disc: scene.geometry(shape::circle(1.0, 28).turned(-FRAC_PI_2, 0.0, 0.0)),
             ring: scene.geometry(shape::ring(0.75, 1.0, 36).turned(-FRAC_PI_2, 0.0, 0.0)),
             torus: scene.geometry(shape::torus(4.2, 0.32, 8, 28)),
             pillar: scene.geometry(shape::cylinder(1.0, 1.0, 1.0, 14)),
+            plane: scene.geometry(shape::plane(1.0, 1.0, 1, 1)),
         };
+        let picture = |scene: &mut Scene, name: &str| {
+            scene.texture(Texture::url([assets, name].concat()).repeat().anisotropy(8.0))
+        };
+        let wall = picture(&mut scene, "buildings/facade_a.png");
+        let road = picture(&mut scene, "roads/road_atlas.png");
+        let ground = picture(&mut scene, "ground/ground_tile.png");
+        let atlas = picture(&mut scene, "billboards/billboard_atlas.png");
+        let words = scene.texture(scroll_texture());
+        let live = scene.texture(Texture::data(1, 1, gl::texture::Format::Rgba8, vec![0; 4]));
+        let wall_shader =
+            scene.shader(Shader { fragment_head: WALL_HEAD.into(), color: WALL_COLOR.into(), ..Shader::default() });
+        let sign_shader =
+            scene.shader(Shader { fragment_head: SIGN_HEAD.into(), color: SIGN_COLOR.into(), ..Shader::default() });
         let white = Vec3::ONE;
         let materials = [
             scene.material(Material::standard(white).rough(0.6).metal(0.2)),
             scene.material(Material::basic(white)),
             scene.material(Material::basic(white).blend(Blend::Add).side(Side::Both).depth(false)),
-            scene.material(Material::basic(white).blend(Blend::Alpha).side(Side::Both).depth(false)),
+            scene.material(Material::basic(white).blend(Blend::Alpha).depth(false)),
+            scene.material(Material::standard(white).rough(0.75).metal(0.2).shader(wall_shader).set("uWall", wall)),
+            scene.material(repeated(Material::standard(white).rough(0.5).metal(0.15).map(road), SIZE / 16.0)),
+            scene.material(repeated(Material::standard(white).rough(0.85).map(ground), SIZE / 12.0)),
+            scene.material(
+                Material::basic(white)
+                    .blend(Blend::Alpha)
+                    .depth(false)
+                    .shader(sign_shader)
+                    .set("uAtlas", atlas)
+                    .set("uText", words),
+            ),
         ];
+        let wire = scene.material(Material::basic(white).blend(Blend::Alpha).vertex_colors().depth(false));
+        let mut glow = Material::basic(white).blend(Blend::Add).vertex_colors().depth(false);
+        glow.fogged = false;
+        let glow = scene.material(glow);
+        let trails = [(); 2].map(|()| {
+            let mut line = Geometry::lines(vec![Vec3::ZERO; (TRAIL - 1) * 2]).lively();
+            // Each pair of ends fades from the car back.
+            line.colors = (0..(TRAIL - 1) * 2)
+                .map(|i| hex(0xff1122).extend((1.0 - i.div_ceil(2) as f32 / TRAIL as f32) * 0.4))
+                .collect();
+            let line = scene.geometry(line);
+            scene.add(root, Node::mesh(line, glow).always());
+            line
+        });
+        scene.uniforms.set("uLive", Value::Tex(live));
+        scene.uniforms.set("uBlend", 0.0);
 
         // `AmbientLight`, `DirectionalLight`, `HemisphereLight` and the two that follow the car.
         scene.add(root, Node::light(Light::Ambient(hex(0x667799) * 3.0)));
@@ -238,6 +471,10 @@ impl City {
             root,
             shapes,
             materials,
+            wire,
+            trails,
+            plates: Vec::new(),
+            live,
             chunks: BTreeMap::new(),
             moving,
             rain,
@@ -286,7 +523,9 @@ impl City {
         self.scene[self.car_light].at = pos + vec3(0.0, 8.0, -5.0);
         self.scene[self.fill].at = pos + vec3(5.0, 12.0, -15.0);
 
-        self.blocks(sim, palette, settings);
+        self.blocks(sim, palette);
+        self.trail(car);
+        self.name_cars(ghosts);
         let mut batch = Batch::default();
         self.wheel += (car.velocity as f32) * dt * 3.0;
         self.car(&mut batch, car, settings, time);
@@ -295,7 +534,8 @@ impl City {
         self.markers(&mut batch, sim, time);
         for g in &ghosts.0 {
             let at = vec3(g.pos[0] as f32, g.pos[1] as f32, g.pos[2] as f32);
-            self.body(&mut batch, place(at, turn(0.0, g.ry as f32, 0.0), Vec3::ONE), hex(g.color), hex(g.color));
+            let to = place(at, turn(0.0, g.ry as f32, 0.0), Vec3::ONE);
+            self.body(&mut batch, to, hex(g.color), hex(g.color).extend(0.4));
         }
         self.moving.fill(&mut self.scene, &self.materials, batch);
 
@@ -312,6 +552,12 @@ impl City {
             self.camera = target + lag.normalize() * 3.0;
         }
         let look = pos + vec3(-ry.sin() * 12.0, 1.0, -ry.cos() * 12.0);
+        // What is wholly behind the eye is not drawn.
+        let ahead = (look - self.camera).normalize_or_zero();
+        for (&(cx, cz), set) in &self.chunks {
+            let to = vec3(cx as f32 * SIZE, 0.0, cz as f32 * SIZE) - self.camera;
+            self.scene[set.root].visible = to.dot(ahead) > -1.5 * SIZE;
+        }
         let camera = Camera::new(settings.fov as f32, 0.1, 1200.0).look(self.camera, look);
         let view =
             View::new(self.root, camera).clear(Clear::Black).fog(Fog::Dense { color: hex(colors.fog), density: 0.003 });
@@ -328,7 +574,63 @@ impl City {
         frame
     }
 
-    fn blocks(&mut self, sim: &Sim, palette: usize, settings: &Settings) {
+    /// The tail lights' last twelve places (`Vehicle._trails`).
+    fn trail(&mut self, car: &crate::engine::vehicle::Vehicle) {
+        let pos = vec3(car.pos[0] as f32, car.pos[1] as f32, car.pos[2] as f32);
+        let to = place(pos, turn(0.0, (car.ry + car.drift_angle) as f32, 0.0), Vec3::ONE);
+        for (side, line) in [-0.6, 0.6].into_iter().zip(self.trails) {
+            let head = to.transform_point3(vec3(side, 0.6, 2.13));
+            let ends = &mut self.scene[line].positions;
+            // A car put somewhere else leaves no line across the city.
+            if ends[0].distance_squared(head) > 100.0 {
+                ends.fill(head);
+                continue;
+            }
+            for i in (1..TRAIL - 1).rev() {
+                (ends[i * 2], ends[i * 2 + 1]) = (ends[i * 2 - 2], ends[i * 2 - 1]);
+            }
+            (ends[0], ends[1]) = (head, ends[0]);
+        }
+    }
+
+    fn name_cars(&mut self, ghosts: &Ghosts) {
+        let scene = &mut self.scene;
+        self.plates.retain(|p| {
+            let here = ghosts.0.iter().any(|g| g.id == p.id);
+            if !here {
+                scene.remove(p.node);
+                scene.drop_instances(p.instances);
+                scene.drop_material(p.material);
+                scene.drop_texture(p.texture);
+            }
+            here
+        });
+        for g in &ghosts.0 {
+            let i = match self.plates.iter().position(|p| p.id == g.id) {
+                Some(i) => i,
+                None => {
+                    let texture = self.scene.texture(plate_texture(&g.name, g.color));
+                    let mut material = Material::basic(Vec3::ONE).blend(Blend::Alpha).depth(false).map(texture);
+                    material.tests_depth = false;
+                    let material = self.scene.material(material);
+                    let instances = self.scene.instances(Instances(vec![Instance::default()]));
+                    let node = self.scene.add(self.root, Node::sprites(material, instances).order(10));
+                    let (id, name) = (g.id.clone(), g.name.clone());
+                    self.plates.push(Plate { id, name, node, instances, material, texture });
+                    self.plates.len() - 1
+                }
+            };
+            let plate = &mut self.plates[i];
+            if plate.name != g.name {
+                plate.name.clone_from(&g.name);
+                self.scene[plate.texture] = plate_texture(&g.name, g.color);
+            }
+            let at = vec3(g.pos[0] as f32, g.pos[1] as f32 + 2.4, g.pos[2] as f32);
+            self.scene[plate.instances].0[0] = Instance::new(place(at, Quat::IDENTITY, vec3(4.5, 1.125, 1.0)));
+        }
+    }
+
+    fn blocks(&mut self, sim: &Sim, palette: usize) {
         let gone: Vec<(i32, i32)> =
             self.chunks.keys().copied().filter(|&(cx, cz)| sim.world.chunk(cx, cz).is_none()).collect();
         for key in gone {
@@ -339,9 +641,15 @@ impl City {
         for chunk in &sim.world.chunks {
             if !self.chunks.contains_key(&(chunk.cx, chunk.cz)) {
                 let mut batch = Batch::default();
-                self.block(&mut batch, chunk, palette, settings.building_edges);
+                self.block(&mut batch, chunk, palette);
                 let mut set = Set::new(&mut self.scene, self.root);
                 set.fill(&mut self.scene, &self.materials, batch);
+                let lines = lines(chunk, palette);
+                if !lines.positions.is_empty() {
+                    let geometry = self.scene.geometry(lines);
+                    let node = self.scene.add(set.root, Node::mesh(geometry, self.wire));
+                    set.wires = Some((node, geometry));
+                }
                 self.chunks.insert((chunk.cx, chunk.cz), set);
             }
         }
@@ -351,13 +659,13 @@ impl City {
         b.put(self.shapes.cube, paint, at(pos, vec3(w, 0.01, d), 0.0), color, 1.0);
     }
 
-    fn block(&self, b: &mut Batch, chunk: &Chunk, palette: usize, edges: bool) {
+    fn block(&self, b: &mut Batch, chunk: &Chunk, palette: usize) {
         let s = self.shapes;
         let (cx, cz) = (chunk.cx, chunk.cz);
         let (wx, wz) = (cx as f32 * SIZE, cz as f32 * SIZE);
         let neons = &SCREENS.palettes[palette].neons;
         let line = |n: usize| hex(neons[n % neons.len()]);
-        self.flat(b, Paint::Matte, vec3(wx, -0.015, wz), SIZE, SIZE, hex(0x2a2a44));
+        self.flat(b, Paint::Ground, vec3(wx, -0.015, wz), SIZE, SIZE, hex(0x2a2a44));
         let road = hex(0x2a2a2a);
         match chunk.block {
             Block::RoadNs | Block::RoadEw => {
@@ -369,7 +677,7 @@ impl City {
                 let d = |across: f32, y: f32, along: f32| {
                     if ns { vec3(across, y, along) } else { vec3(along, y, across) }
                 };
-                b.put(s.cube, Paint::Matte, at(p(0.0, 0.0, 0.0), d(ROAD, 0.01, SIZE), 0.0), road, 1.0);
+                b.put(s.cube, Paint::Road, at(p(0.0, 0.0, 0.0), d(ROAD, 0.01, SIZE), 0.0), road, 1.0);
                 for i in 0..15 {
                     let along = -SIZE / 2.0 + i as f32 * 4.0;
                     b.put(s.cube, Paint::Neon, at(p(0.0, 0.02, along), d(0.15, 0.01, 2.0), 0.0), hex(0xffff00), 1.0);
@@ -391,21 +699,9 @@ impl City {
                     b.put(s.ball, Paint::Neon, at(vec3(x, 7.1, z), Vec3::splat(0.5), 0.0), color, 1.0);
                     b.put(s.lampshade, Paint::Haze, at(vec3(x, 5.1, z), vec3(3.6, 4.0, 3.6), 0.0), color, 0.07);
                 }
-                for cable in 0..3 {
-                    let y = 7.0 - cable as f32 * 0.4 - 0.8;
-                    let [(x1, z1), (x2, z2)] = posts.map(|(x, z)| (x as f32, z as f32));
-                    let (a, c) = (vec3(x1, y, z1), vec3(x2, y, z2));
-                    b.put(
-                        s.cube,
-                        Paint::Matte,
-                        shape::bar(a, c) * Mat4::from_scale(vec3(0.03, 0.03, 1.0)),
-                        hex(0x333344),
-                        1.0,
-                    );
-                }
             }
             Block::Cross => {
-                self.flat(b, Paint::Matte, vec3(wx, 0.005, wz), SIZE, SIZE, road);
+                self.flat(b, Paint::Road, vec3(wx, 0.005, wz), SIZE, SIZE, road);
                 let off = ROAD / 2.0 + 2.0;
                 for i in -3..=3 {
                     let t = i as f32 * 1.5;
@@ -439,7 +735,7 @@ impl City {
             Block::Empty => {}
         }
         for building in &chunk.buildings {
-            self.building(b, chunk, building, palette, edges);
+            self.building(b, chunk, building, palette);
         }
         if let Some(block) = chunk.roadblock {
             let (x, z) = (block.x as f32, block.z as f32);
@@ -476,7 +772,7 @@ impl City {
             place(pos, tilt, size)
         };
         b.put(s.cube, Paint::Matte, deck(0.0, -0.2, w + 0.5, 0.4), hex(0x333340), 1.0);
-        b.put(s.cube, Paint::Matte, deck(0.0, 0.01, w, 0.01), hex(0x2a2a2a), 1.0);
+        b.put(s.cube, Paint::Road, deck(0.0, 0.01, w, 0.01), hex(0x2a2a2a), 1.0);
         for (side, n) in [(-1.0, 2), (1.0, 0)] {
             b.put(s.cube, Paint::Matte, deck(side * w / 2.0, 0.4, 0.4, 0.8), hex(0x555555), 1.0);
             b.put(s.cube, Paint::Neon, deck(side * w / 2.0, 0.84, 0.1, 0.06), hex(neons[n % neons.len()]), 1.0);
@@ -511,17 +807,10 @@ impl City {
             }
         }
         let size = if ns { (w + 4.0, SIZE) } else { (SIZE, w + 4.0) };
-        self.flat(b, Paint::Matte, vec3(wx, 0.003, wz), size.0, size.1, hex(0x2a2a2a));
+        self.flat(b, Paint::Road, vec3(wx, 0.003, wz), size.0, size.1, hex(0x2a2a2a));
     }
 
-    fn building(
-        &self,
-        b: &mut Batch,
-        chunk: &Chunk,
-        building: &crate::engine::world::Building,
-        palette: usize,
-        edges: bool,
-    ) {
+    fn building(&self, b: &mut Batch, chunk: &Chunk, building: &crate::engine::world::Building, palette: usize) {
         let s = self.shapes;
         let (cx, cz) = (chunk.cx, chunk.cz);
         let [x, y, z] = building.pos.map(|v| v as f32);
@@ -537,7 +826,8 @@ impl City {
         let r = seeded(cx, cz, plan);
         let mut part = |x0: f32, x1: f32, z0: f32, z1: f32| {
             let pos = vec3(x + (x0 + x1) / 2.0, y, z - (z0 + z1) / 2.0);
-            b.put(s.cube, Paint::Matte, at(pos, vec3(x1 - x0, h, z1 - z0), 0.0), color, 1.0);
+            let data = Vec4::new(x, z, w / 8.0, h / 8.0);
+            b.put_data(s.cube, Paint::Wall, at(pos, vec3(x1 - x0, h, z1 - z0), 0.0), color.extend(1.0), data);
         };
         let (l, rt, near, far) = (-w / 2.0, w / 2.0, -d / 2.0, d / 2.0);
         if r < 0.4 {
@@ -558,17 +848,6 @@ impl City {
         for ey in [f64::from(h) / 2.0, -f64::from(h) / 2.0 + 0.5] {
             if seeded(cx, cz, 300.0 + idx + ey) >= 0.4 {
                 b.put(s.cube, Paint::Neon, at(vec3(x, y + ey as f32, z), vec3(w + 0.1, 0.06, 0.06), 0.0), trim, 1.0);
-            }
-        }
-        if edges {
-            for (sx, sz) in [(-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)] {
-                b.put(
-                    s.cube,
-                    Paint::Neon,
-                    at(vec3(x + sx * w / 2.0, y, z + sz * d / 2.0), vec3(0.05, h, 0.05), 0.0),
-                    trim,
-                    1.0,
-                );
             }
         }
         let toward = if building.face < 0 { 1.0 } else { -1.0 };
@@ -593,8 +872,18 @@ impl City {
         if seeded(cx, cz, 700.0 + idx) < 0.3 {
             let bw = 3.0 + seeded(cx, cz, 710.0 + idx) as f32 * 4.0;
             let bh = 2.0 + seeded(cx, cz, 720.0 + idx) as f32 * 3.0;
-            let pos = vec3(face, y + seeded(cx, cz, 730.0 + idx) as f32 * h * 0.2, z);
-            b.put(s.cube, Paint::Haze, at(pos, vec3(0.02, bh, bw), 0.0), neon(palette, cx, cz, 2200.0 + idx), 0.8);
+            let pos = vec3(face + toward * 0.02, y + seeded(cx, cz, 730.0 + idx) as f32 * h * 0.2, z);
+            let cell = (seeded(cx, cz, 750.0 + idx) * 8.0).floor().min(7.0) as f32;
+            let phase = seeded(cx, cz, 740.0 + idx) as f32 * std::f32::consts::TAU;
+            let ry = toward * FRAC_PI_2;
+            let color = neon(palette, cx, cz, 2200.0 + idx).extend(0.8);
+            b.put_data(s.plane, Paint::Sign, at(pos, vec3(bw, bh, 1.0), ry), color, Vec4::new(0.0, cell, phase, 0.0));
+            let frame = neon(palette, cx, cz, 2250.0 + idx);
+            for side in [-0.5, 0.5] {
+                let (up, along) = (pos + vec3(0.0, side * bh, 0.0), pos + vec3(0.0, 0.0, side * bw));
+                b.put(s.cube, Paint::Neon, at(up, vec3(0.06, 0.08, bw + 0.12), 0.0), frame, 1.0);
+                b.put(s.cube, Paint::Neon, at(along, vec3(0.06, bh + 0.12, 0.08), 0.0), frame, 1.0);
+            }
         }
         if h > 18.0 && seeded(cx, cz, 750.0 + idx) < 0.2 {
             let bw = 4.0 + seeded(cx, cz, 760.0 + idx) as f32 * 4.0;
@@ -609,12 +898,23 @@ impl City {
                 neon(palette, cx, cz, 2300.0 + idx),
                 1.0,
             );
-            b.put(s.cube, Paint::Neon, at(screen + vec3(0.0, 0.0, 0.1), vec3(bw, bh, 0.02), 0.0), hex(0x0a0a15), 1.0);
+            let kind = seeded(cx, cz, 780.0 + idx);
+            let front = screen + vec3(0.0, 0.0, 0.08);
+            let (size, color, data) = if kind < 0.4 {
+                let phrase = (seeded(cx, cz, 790.0 + idx) * PHRASES.len() as f64).floor().min(9.0) as f32;
+                let color = neon(palette, cx, cz, 795.0 + idx).extend(0.9);
+                (vec3(bw, bh, 1.0), color, Vec4::new(1.0, phrase, 0.0, 0.0))
+            } else if kind < 0.7 {
+                (vec3(bw, bh, 1.0), Vec4::ONE, Vec4::new(2.0, 0.0, 0.0, 0.0))
+            } else {
+                (vec3(bw.min(bh), bw.min(bh), 1.0), Vec4::ONE, Vec4::new(3.0, x, z, 0.0))
+            };
+            b.put_data(s.plane, Paint::Sign, at(front, size, 0.0), color, data);
         }
     }
 
     /// The other drivers' car, and the frame of the player's.
-    fn body(&self, b: &mut Batch, to: Mat4, paint: Vec3, glow: Vec3) {
+    fn body(&self, b: &mut Batch, to: Mat4, paint: Vec3, glow: Vec4) {
         let s = self.shapes;
         let mut part = |p: Paint, pos: Vec3, size: Vec3, color: Vec3, opacity: f32| {
             b.put(s.cube, p, to * at(pos, size, 0.0), color, opacity);
@@ -629,7 +929,7 @@ impl City {
         for side in [-0.55, 0.55] {
             part(Paint::Neon, vec3(side, 0.94, -2.01), vec3(0.28, 0.12, 0.05), hex(0xffffee), 1.0);
         }
-        part(Paint::Haze, vec3(0.0, 0.06, 0.0), vec3(2.2, 0.01, 5.0), glow, 0.4);
+        part(Paint::Haze, vec3(0.0, 0.06, 0.0), vec3(2.2, 0.01, 5.0), glow.truncate(), glow.w);
     }
 
     fn wheels(&self, b: &mut Batch, to: Mat4, spin: f32) {
@@ -657,7 +957,8 @@ impl City {
         let to = place(pos, turn(0.0, (car.ry + car.drift_angle) as f32, 0.0), Vec3::ONE);
         let glow = u32::from_str_radix(settings.neon_underglow.trim_start_matches('#'), 16).unwrap_or(0x00ffff);
         let white = hex(0xf0f0f0) * (1.0 + settings.vehicle_emissive as f32);
-        self.body(b, to, white, hex(glow) * (1.0 + if car.drifting { 0.6 } else { 0.35 } + 0.15 * (time * 3.0).sin()));
+        let shown = if car.drifting { 0.6 } else { 0.35 } + 0.15 * (time * 3.0).sin();
+        self.body(b, to, white, hex(glow).extend(shown));
         self.wheels(b, to, self.wheel);
         let s = self.shapes;
         for side in [-1.0, 1.0] {
@@ -670,7 +971,7 @@ impl City {
             );
             b.put(
                 s.cube,
-                Paint::Beam,
+                Paint::Haze,
                 to * at(vec3(side * 0.55, 0.15, -3.7), vec3(0.6, 0.01, 3.5), 0.0),
                 hex(0xffffdd),
                 0.08,
@@ -805,25 +1106,38 @@ impl City {
     }
 }
 
+/// The React page runs its passes on every device, and the picture's brightness comes of the last of them.
+#[cfg(target_arch = "wasm32")]
+fn passes(quality: gl::Quality) -> gl::Quality {
+    gl::Quality { post: true, ..quality }
+}
+
 /// The city with the card that draws it.
 #[cfg(target_arch = "wasm32")]
 pub struct Painter {
     renderer: gl::Renderer,
+    governor: gl::Governor,
     city: City,
     last: f64,
 }
 
 #[cfg(target_arch = "wasm32")]
-impl Default for Painter {
-    fn default() -> Self {
-        let quality = gl::Governor::for_device().quality();
-        Self { renderer: gl::Renderer::new(quality), city: City::new(quality.density), last: 0.0 }
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
 impl Painter {
-    /// `clock` is milliseconds: what the signs and the rain move by.
+    pub fn new(assets: &str) -> Self {
+        let governor = gl::Governor::for_device();
+        let quality = passes(governor.quality());
+        let city = City::new(quality.density, assets);
+        Self { renderer: gl::Renderer::new(quality), governor, city, last: 0.0 }
+    }
+
+    /// Pixels drawn for one of CSS, at most.
+    pub fn sharpness(&self) -> f64 {
+        self.renderer.quality.scale
+    }
+
+    /// `clock` is milliseconds: what the signs and the rain move by. `live` is the live stream's picture and how much
+    /// of it there is.
+    #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
         on: &kit::browser::Canvas,
@@ -832,11 +1146,23 @@ impl Painter {
         settings: &Settings,
         ghosts: &Ghosts,
         clock: f64,
+        live: (Option<gl::texture::Picture>, f32),
     ) {
         let dt = if self.last > 0.0 { ((clock - self.last) / 1000.0).clamp(0.0, 0.05) as f32 } else { 1.0 };
         self.last = clock;
         let time = (clock % 3_600_000.0 / 1000.0) as f32;
-        let frame = self.city.frame(sim, palette, settings, ghosts, time, dt);
+        if let Some(picture) = live.0 {
+            self.city.scene[self.city.live].source = gl::texture::Source::Picture(picture);
+        }
+        self.city.scene.uniforms.set("uBlend", live.1);
+        if self.governor.tick(clock) {
+            self.renderer.quality = passes(self.governor.quality());
+        }
+        let mut frame = self.city.frame(sim, palette, settings, ghosts, time, dt);
+        // A device that could not keep up loses the bloom first.
+        if self.renderer.quality.scale < 0.75 {
+            frame.post.bloom = None;
+        }
         self.renderer.draw(on, &mut self.city.scene, &frame);
     }
 }

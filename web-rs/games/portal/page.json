@@ -1,0 +1,6 @@
+{
+  "ground": "#e9ecef",
+  "ink": "#1e2329",
+  "most": 1250,
+  "words": ["crates/source-shell/src"]
+}

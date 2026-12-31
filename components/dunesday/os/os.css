@@ -1835,6 +1835,17 @@
   );
 }
 
+/* The one way off the computer to the rest of the site. */
+.ds-logon-leave {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: #fff;
+  font-size: 0.85em;
+  text-decoration: underline;
+}
+
 .ds-logon-tiles {
   display: flex;
   flex-wrap: wrap;

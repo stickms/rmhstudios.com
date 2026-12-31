@@ -10,6 +10,8 @@ publish.workspace = true
 source-formats = { path = "../source-formats" }
 source-sim = { path = "../source-sim" }
 gl = { path = "../../games/gl" }
+kit = { path = "../../games/kit" }
+tf2-loadout = { path = "../tf2-loadout" }
 libm = "0.2"
 serde = { workspace = true }
 serde_json = { workspace = true }

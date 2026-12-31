@@ -218,7 +218,7 @@ pub fn push_move(
 }
 
 /// What a projectile carries (CBaseProjectile and CTFBaseRocket's shared state).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ProjectileState {
     /// Damage at the centre or on a direct hit.
     pub damage: f64,
@@ -310,7 +310,7 @@ impl ProjectileState {
 }
 
 /// A projectile with no behaviour of its own: it goes where it hits.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct BaseProjectile {
     pub state: ProjectileState,
 }

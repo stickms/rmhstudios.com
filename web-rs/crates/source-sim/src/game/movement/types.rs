@@ -37,7 +37,7 @@ pub const OBS_MODE_POI: i32 = 6;
 pub const OBS_MODE_ROAMING: i32 = 7;
 
 /// Item attributes that change movement. Stock values are the default.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct MoveAttributes {
     pub jump_height_mod: f64,
     pub air_control_mod: f64,
@@ -79,7 +79,7 @@ impl Default for MoveAttributes {
 }
 
 /// One player's movement state: all that persists between ticks.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct MoveState {
     pub class_index: i32,
     pub team: i32,
@@ -192,7 +192,7 @@ impl Default for MoveState {
 }
 
 /// Ground-surface physics (surfaceproperties.txt).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SurfaceProps {
     pub friction: f64,
     pub jump_factor: f64,
@@ -206,7 +206,7 @@ impl Default for SurfaceProps {
 }
 
 /// The convars, hulls and rule switches movement reads, so another Source game can reuse it.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct MoveParams {
     pub gravity: f64,
     pub sv_friction: f64,

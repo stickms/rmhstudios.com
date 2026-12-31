@@ -1,5 +1,6 @@
 //! The rules of VELUM 2099, function for function from `components/velum2099/game/`, with no page in them.
 
+pub mod data;
 pub mod mission;
 pub mod online;
 pub mod save;

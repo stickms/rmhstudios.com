@@ -9,10 +9,12 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [features]
-# The 3D road (`src/scene`) stands on `games/gl`, which is not in this tree yet: see `src/lib.rs`.
-scene = []
+# The 3D road (`src/scene`), on `games/gl`. Without it the screens alone, which is what a test without the card draws.
+default = ["scene"]
+scene = ["dep:gl"]
 
 [dependencies]
+gl = { path = "../gl", optional = true }
 kit = { path = "../kit" }
 maud.workspace = true
 serde.workspace = true

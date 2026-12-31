@@ -1,0 +1,118 @@
+/* The React page's own sheets: one source while both are drawn. An app's sheet is added with its module. */
+@import '../../../components/dunesday/dunesday.css';
+@import '../../../components/dunesday/os/apps/cards.css';
+@import '../../../components/dunesday/os/apps/minesweeper.css';
+@import '../../../components/dunesday/os/apps/utilities.css';
+@import './tools.css';
+@import '../../../components/dunesday/os/apps/paint.css';
+@import './src/apps/planner.css';
+
+/* What React's page moves with framer-motion and script moves by the sheet here. */
+.ds-os-win {
+  animation: ds-open 0.18s ease-out;
+  transition:
+    opacity 0.16s,
+    scale 0.16s,
+    translate 0.16s,
+    visibility 0.16s;
+}
+.ds-os-win--min {
+  opacity: 0;
+  scale: 0.6;
+  translate: 0 220px;
+  visibility: hidden;
+}
+@keyframes ds-open {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+.ds-sm,
+.ds-flyout,
+.ds-balloon,
+.ds-cal-page {
+  animation: ds-open 0.18s ease-out;
+}
+.ds-needle {
+  transform-origin: 50px 50px;
+  transition: rotate 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ds-gadget-slot,
+.ds-dicon,
+.ds-os-head .title-bar {
+  touch-action: none;
+}
+
+/* The soap bubbles rise: `translate` alone, so that nothing is laid out or painted again. */
+.ds-rise {
+  animation: ds-rise linear infinite;
+  translate: 0 100vh;
+}
+@keyframes ds-rise {
+  from {
+    translate: 0 100vh;
+  }
+  50% {
+    translate: 3vw 45vh;
+  }
+  to {
+    translate: 0 -20vh;
+  }
+}
+.ds-rise:active {
+  animation-play-state: paused;
+  opacity: 0;
+}
+
+/* The boot: four lights swirl into an orb. */
+.ds-boot-light {
+  animation: ds-light 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes ds-light {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    translate: var(--x) var(--y);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.6;
+    translate: 0 0;
+  }
+}
+.ds-boot-orb {
+  animation: ds-orb 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.85s both;
+}
+.ds-boot-text {
+  animation: ds-orb 0.5s ease 0.9s both;
+}
+@keyframes ds-orb {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-os-win,
+  .ds-sm,
+  .ds-flyout,
+  .ds-balloon,
+  .ds-cal-page,
+  .ds-boot-light,
+  .ds-boot-orb,
+  .ds-boot-text,
+  .ds-needle {
+    animation: none;
+    transition: none;
+  }
+  .ds-rise {
+    animation: none;
+    translate: none;
+    top: 40%;
+  }
+}

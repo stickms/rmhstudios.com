@@ -1,0 +1,5 @@
+# Leptos gives all views one type, not a new one for every element of every page. The med pages' browser code is half
+# the size with it (web-rs/crates/med). Server and browser must agree, so it is set for both: here for what Cargo
+# builds, and in scripts/web-rs/client.mjs, whose RUSTFLAGS would replace this.
+[build]
+rustflags = ["--cfg", "erase_components"]

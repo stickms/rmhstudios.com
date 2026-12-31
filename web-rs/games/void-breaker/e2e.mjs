@@ -76,6 +76,15 @@ export default {
     await pause(page);
   },
 
+  /** A shader that does not compile is an error on the console, which fails the check. */
+  async 'the arena is drawn in three dimensions'({ page, started, base, game, wrong }) {
+    await page.goto(base + game.path);
+    await started(page);
+    await play(page).click();
+    await page.waitForTimeout(8000);
+    if (!(await page.locator('canvas[data-canvas="3d"]').count())) wrong.push('it fell back to the flat renderer');
+  },
+
   async 'the keyboard alone'({ page, started, base, game, wrong }) {
     await page.goto(base + game.path);
     await started(page);
@@ -84,7 +93,8 @@ export default {
     await page.locator('.vb-hp').waitFor();
     await pause(page);
     for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
-    if (!(await page.evaluate(() => document.activeElement?.closest('[role=dialog]')))) wrong.push('Tab leaves the dialog');
+    if (!(await page.evaluate(() => document.activeElement?.closest('[role=dialog]'))))
+      wrong.push('Tab leaves the dialog');
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     await pause(page);

@@ -18,6 +18,8 @@ const WINDOW_MS: f64 = 100.0;
 pub struct Globe {
     pub yaw: f64,
     pub pitch: f64,
+    /// The turn the gyroscope gives on top, while it drives the globe.
+    attitude: Option<[f64; 4]>,
     vel: (f64, f64),
     glide: Option<(f64, f64)>,
     dragging: bool,
@@ -40,6 +42,22 @@ fn rubber(value: f64, limit: f64) -> f64 {
 }
 
 impl Globe {
+    /// Where a direction of the sphere shows.
+    pub fn view(&self, n: geo::Vec3) -> geo::Vec3 {
+        let v = geo::to_view(n, self.yaw, self.pitch);
+        self.attitude.map_or(v, |q| geo::rotate(q, v))
+    }
+
+    /// The gyroscope's turn. When it ends, the point that faces the reader stays there; the roll is lost.
+    pub fn tilt(&mut self, to: Option<[f64; 4]>) {
+        if let (Some([x, y, z, w]), None) = (self.attitude, to) {
+            let front = geo::rotate([-x, -y, -z, w], geo::Vec3 { x: 0.0, y: 0.0, z: 1.0 });
+            let (yaw, pitch) = geo::face_front(geo::from_view(front, self.yaw, self.pitch));
+            (self.yaw, self.pitch) = (geo::wrap_degrees(yaw), pitch.clamp(-PITCH_LIMIT, PITCH_LIMIT));
+        }
+        self.attitude = to;
+    }
+
     pub fn down<M>(&mut self, cx: &mut Cx<M>) {
         (self.dragging, self.moved, self.glide) = (true, 0.0, None);
         self.vel = (0.0, 0.0);
@@ -148,7 +166,7 @@ impl Globe {
         ctx.set_stroke_style_str(&ink);
         ctx.set_line_width(0.625);
         let put = |n: geo::Vec3| {
-            let v = geo::to_view(n, self.yaw, self.pitch);
+            let v = self.view(n);
             let k = geo::depth_scale(v.z);
             (r + v.x * r * k, r + v.y * r * k, v.z)
         };

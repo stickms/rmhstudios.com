@@ -18,8 +18,8 @@ import { createServerFn } from '@tanstack/react-start';
 import { stringParam, stringParams } from '@/lib/route/server-fn-input';
 import { getRequest } from '@tanstack/react-start/server';
 import { auth } from '@/lib/auth';
-import { canEditVibe } from '@/lib/rmhvibe/ownership';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { getVibeView } from '@/lib/rmhvibe/vibe-view.server';
+import { vibeHead } from '@/lib/rmhvibe/vibe-head';
 import {
   ArrowLeft,
   Pencil,
@@ -37,7 +37,6 @@ import {
   Send,
 } from 'lucide-react';
 import {
-  getVibePage,
   getVibeTweaks,
   listVibeVersions,
   getVibeVersion,
@@ -80,30 +79,10 @@ const BUILD_HARD_CAP_MS = 18 * 60_000; // beyond the server's worst-case build t
 const fetchVibe = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: slug }) => {
-    const page = await getVibePage(slug);
-    if (!page) throw notFound();
-    const { tweakSpec, tweakValues } = await getVibeTweaks(slug);
     const session = await auth.api.getSession({ headers: getRequest().headers });
-    // Removed by site moderation: none of the page is served, only the notice.
-    const removed = page.status === VIBE_REMOVED_STATUS;
-    return {
-      id: page.id,
-      canEdit: canEditVibe(page.ownerId, session?.user?.id ?? null),
-      owner: page.owner ? { name: page.owner.name, handle: page.owner.handle } : null,
-      parent: page.parent,
-      slug: page.slug,
-      html: removed ? '' : page.html,
-      title: removed ? 'Removed vibe' : page.title || page.prompt,
-      description: removed
-        ? 'This vibe was removed by site moderation.'
-        : page.description || `A vibe page about "${page.prompt}".`,
-      // "generating" | "ready" | "error" — drives the still-building overlay below.
-      status: page.status,
-      kind: page.kind === 'widget' ? ('widget' as const) : ('page' as const),
-      thumbnailUrl: removed ? null : page.thumbnailUrl,
-      tweakSpec,
-      tweakValues,
-    };
+    const view = await getVibeView(slug, session?.user?.id ?? null);
+    if (!view) throw notFound();
+    return view;
   });
 
 const fetchVibeTweaks = createServerFn({ method: 'GET' })
@@ -131,30 +110,7 @@ export const Route = createFileRoute('/v/$slug')({
    * out of the index until the worker finishes; the sitemap only lists `ready`
    * ones for the same reason.
    */
-  head: ({ loaderData, params }) => {
-    const title = loaderData?.title ?? 'Vibe';
-    const description = loaderData?.description ?? 'A vibe page generated on RMH Studios.';
-    const path = `/v/${params.slug}`;
-    const ready = loaderData?.status === 'ready';
-    return {
-      meta: [
-        ...buildMeta({
-          title: `${title} | RMH Studios`,
-          description,
-          path,
-          image: (ready && loaderData?.thumbnailUrl) || undefined,
-          imageAlt: loaderData?.thumbnailUrl
-            ? `Screenshot of "${title}", a page generated on RMH Studios.`
-            : undefined,
-          // The screenshot is whatever aspect the generated page rendered at,
-          // not a 1200×630 card.
-          imageSize: loaderData?.thumbnailUrl ? null : undefined,
-        }),
-        ...(ready ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-      ],
-      links: [buildCanonical(path)],
-    };
-  },
+  head: ({ loaderData, params }) => vibeHead(params.slug, loaderData),
   notFoundComponent: VibeNotFound,
   component: VibeViewer,
 });

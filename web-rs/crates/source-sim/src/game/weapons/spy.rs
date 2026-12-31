@@ -8,6 +8,7 @@ use super::super::player::Player;
 use super::super::player::compute_max_speed;
 use super::super::v::js;
 use super::super::weapon::stock_weapon_stats;
+use super::super::world::World;
 use super::Cx;
 use crate::constants::*;
 use crate::types::NO_ENTITY;
@@ -16,7 +17,7 @@ use crate::types::NO_ENTITY;
 const REMOVE_INVIS_FADE_SCALE: f64 = 0.5;
 const DISGUISE_WEAROFF_TIME: f64 = 0.5;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct SpyState {
     pub invis_change_complete_time: f64,
     pub stealth_no_attack_expire: f64,
@@ -51,7 +52,7 @@ impl Default for SpyState {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct CritTracker {
     /// (tick, damage dealt by then), a ring as long as the window.
     samples: Vec<(i64, f64)>,
@@ -177,11 +178,16 @@ pub fn activate_watch(cx: &mut Cx) {
             fade_invis(p, t, 1.0);
         }
         stealth_sound(cx, "Player.Spy_UnCloak", None);
-    } else if invis_type(cx) != INVIS_FEIGN_DEATH
-        && flag == -1
-        && !cx.rules.is_humiliated(cx.team())
-        && meter > CLOAK_MIN_TO_START
-    {
+    } else if invis_type(cx) == INVIS_FEIGN_DEATH {
+        // The Dead Ringer: armed with a full meter, disarmed by pressing again.
+        if let Some(p) = cx.w.tf_player_mut(cx.id) {
+            if p.unlock.feign_death_ready {
+                p.unlock.feign_death_ready = false;
+            } else if meter >= invis_watch::METER_MAX {
+                p.unlock.feign_death_ready = true;
+            }
+        }
+    } else if flag == -1 && !cx.rules.is_humiliated(cx.team()) && meter > CLOAK_MIN_TO_START {
         let id = cx.id;
         if let Some(p) = cx.w.tf_player_mut(id) {
             p.cond.add(tf_cond::STEALTHED, -1.0, id);
@@ -192,6 +198,30 @@ pub fn activate_watch(cx: &mut Cx) {
     }
     if let Some(p) = cx.w.tf_player_mut(cx.id) {
         p.spy.stealth_next_change_time = t + if did { STEALTH_TOGGLE_DELAY } else { STEALTH_TOGGLE_DELAY_SHORT };
+    }
+}
+
+/// Whether the Dead Ringer can take a death: not cloaked, and full.
+pub fn can_feign_death(w: &World, rules: &crate::game::rules::GameRules, id: i32) -> bool {
+    let team = w.entity(id).map_or(0, |e| e.team);
+    w.is_alive(id)
+        && w.tf_player(id).is_some_and(|p| {
+            p.player_class == TF_CLASS_SPY
+                && !p.cond.has(tf_cond::STEALTHED)
+                && p.carried_flag == -1
+                && !rules.is_humiliated(team)
+                && p.cloak_meter >= invis_watch::METER_MAX
+        })
+}
+
+/// The watch's half of a feigned death: the meter drops to 50 and it cloaks at once.
+pub fn on_feign_death(w: &mut World, id: i32) {
+    let t = w.curtime;
+    let Some(p) = w.tf_player_mut(id) else { return };
+    p.cloak_meter = 50.0;
+    if !p.cond.has(tf_cond::STEALTHED) {
+        p.cond.add(tf_cond::STEALTHED, -1.0, id);
+        p.spy.invis_change_complete_time = t;
     }
 }
 

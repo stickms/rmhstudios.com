@@ -241,9 +241,9 @@ services:
       # hubs 3 x (SERVER_DB_POOL_SIZE 5 + AUTH_DB_POOL_SIZE 4) = 27, jobs 16 + pg-boss
       # 8 = 24 (the Discord bot runs in jobs and shares its database pool), ladder-worker 3
       # (own client) + 3 (alerts pool) = 6, medschools-worker 3 (own client) + 1 (the AI metering pool,
-      # lib/db.server via lib/ai/provider.server), status probe 2 (+2 slack),
+      # lib/db.server via lib/ai/provider.server), rust-jobs 2, status probe 2 (+2 slack),
       # admin/psql/migrate ~10, the wiki's 8 Apache workers (deploy/mediawiki):
-      # 108 + 27 + 24 + 6 + 3 + 1 + 4 + 10 + 8 = 191 < 197 usable at 200.
+      # 108 + 27 + 24 + 6 + 3 + 1 + 2 + 4 + 10 + 8 = 193 < 197 usable at 200.
       # (The Go supervisor's GO_DB_POOL_SIZE 3 left with it.)
       #
       # A STOCK host (100) cannot hold that, and applying the tuning is a root
@@ -331,6 +331,9 @@ services:
       # Durable blackjack tables (third-pass audit OP3, features/casino/server/table-store.ts): empty = off.
       # Needs CASINO_DURABLE_TABLES=1 AND the redis-state service (profile-gated, below).
       - CASINO_DURABLE_TABLES=${CASINO_DURABLE_TABLES:-}
+      # LIVE_HUB_RS=1 gives calls, group calls and live rooms to web-rs/crates/live-hub, which this hub then starts
+      # beside itself (server/CLAUDE.md). Up to SERVER_DB_POOL_SIZE more database connections. Empty = off.
+      - LIVE_HUB_RS=${LIVE_HUB_RS:-}
       - REDIS_STATE_URL=${REDIS_STATE_URL:-}
       # Pool sizes: see the connection budget on the web service.
       - SERVER_DB_POOL_SIZE=${SERVER_DB_POOL_SIZE:-5}
@@ -636,6 +639,29 @@ services:
       - ${STORAGE_PATH:-./db}:/app/db
       - exchange-archive:/var/lib/rmx/archive:ro
     command: ['node', 'dist-server/server/jobs/index.cjs']
+
+  # ─── Jobs in Rust (docs/rust-jobs.md) ──────────────────────────────────────
+  # `rmh-jobs` takes the pg-boss queues that JOBS_RUST names, and the `jobs` worker, which reads the same variable from
+  # the same env file, leaves those alone. With `scheduler` there, this process also schedules and supervises. Unset, the default, this process
+  # asks the database nothing. Its pool is 2 (scripts/db-connection-budget.mjs).
+  rust-jobs:
+    <<: *common
+    container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-rust-jobs
+    mem_limit: 128m
+    mem_reservation: 16m
+    cpus: 0.5
+    cpu_shares: 256
+    pids_limit: 32
+    # As the `jobs` worker: a running job gets 30 s to finish.
+    stop_grace_period: 45s
+    env_file: ${ENV_FILE:-.env.production}
+    environment:
+      - WEB_RS_DATABASE_POOL_SIZE=2
+      # As the `jobs` worker has it, for exchange.archive.
+      - EXCHANGE_ARCHIVE_DIR=/var/lib/rmx/archive
+    volumes:
+      - exchange-archive:/var/lib/rmx/archive:ro
+    command: ['/app/web-rs/rmh-jobs']
 
   # ─── Status Page (status.rmhstudios.com) ───────────────────────────────────
   # Standalone health dashboard. Probes the website via its PUBLIC URL (so the

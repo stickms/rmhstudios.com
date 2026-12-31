@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use serde::Deserialize;
+use site_api::endpoint::Endpoint;
 use site_api::{Api, Build, Security};
 use site_ui::dates::DayWords;
 use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
@@ -31,6 +32,9 @@ pub struct Bridge {
     pub member_sheets: Vec<String>,
     /// The stylesheets of each React route, in order.
     pub css: HashMap<String, Vec<String>>,
+    /// The faces each brand site's route preloads: its pages are [bare](site_ui::Page::bare).
+    #[serde(default)]
+    pub route_fonts: HashMap<String, Vec<String>>,
     pub prepaint: Prepaint,
     pub json_ld: String,
     pub speculation_rules: String,
@@ -59,10 +63,14 @@ pub struct Bridge {
     /// What the API needs of the build. Taken once.
     #[serde(default)]
     api: Option<Build>,
+    /// What the share cards need of the build. Taken once.
+    #[serde(default)]
+    share_cards: Option<site_cards::Data>,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
     games: Option<site_ui::pages::games::Catalogue>,
+    store: Option<site_ui::pages::games_store::Shelves>,
     #[serde(default)]
     tools: Option<site_ui::pages::tools::Catalogue>,
     /// What pages take from the React app's modules, by name.
@@ -103,6 +111,8 @@ pub struct Csp {
     pub enforced: String,
     pub report_only: String,
     pub reporting_endpoints: String,
+    /// The report-only policy with no hashes of the static documents and no nonce.
+    pub bare: String,
 }
 
 /// `css` without its comments, line breaks and indents. Text in quotes stays as it is.
@@ -179,6 +189,9 @@ impl Bridge {
         if let Some(games) = bridge.games.take() {
             site_ui::pages::games::provide(games);
         }
+        if let Some(store) = bridge.store.take() {
+            site_ui::pages::games_store::provide(store);
+        }
         if let Some(tools) = bridge.tools.take() {
             site_ui::pages::tools::provide(tools);
         }
@@ -187,14 +200,18 @@ impl Bridge {
         Ok(Box::leak(Box::new(bridge)))
     }
 
-    pub fn open_api(&self) -> Result<Api, String> {
+    pub fn share_cards(&self) -> Option<site_cards::Data> {
+        self.share_cards.clone()
+    }
+
+    pub fn open_api(&self, more: Vec<Endpoint>) -> Result<Api, String> {
         let build = self.api.clone().ok_or("the build says nothing for it")?;
         let security = Security {
             enforced: self.csp.enforced.clone(),
             report_only: self.csp.report_only.clone(),
             reporting_endpoints: self.csp.reporting_endpoints.clone(),
         };
-        Api::open(Build { prepaint: self.prepaint.config.clone(), ..build }, &security)
+        Api::open_with(Build { prepaint: self.prepaint.config.clone(), ..build }, &security, more)
     }
 
     pub fn sheet(&self, css: &'static str) -> &str {
@@ -254,6 +271,7 @@ pub fn for_tests() -> &'static Bridge {
         scripted_sheets: vec!["/assets/Altimeter.css".into()],
         member_sheets: vec!["/assets/AccountMenu.css".into()],
         css,
+        route_fonts: HashMap::new(),
         prepaint: Prepaint { config: "{}".into(), head: "head()".into(), body: "body()".into() },
         json_ld: "[]".into(),
         speculation_rules: "{}".into(),
@@ -267,9 +285,11 @@ pub fn for_tests() -> &'static Bridge {
             enforced: "frame-ancestors 'self'".into(),
             report_only: "default-src 'self'".into(),
             reporting_endpoints: "csp=\"/api/csp-report\"".into(),
+            bare: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'".into(),
         },
         ads: false,
         api: None,
+        share_cards: None,
         hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
         idle: Some("/islands/idle.js".into()),
         planet: Some("/islands/planet.js".into()),
@@ -278,6 +298,7 @@ pub fn for_tests() -> &'static Bridge {
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
         games: None,
+        store: None,
         tools: None,
         data: HashMap::new(),
         data_answers: HashMap::new(),

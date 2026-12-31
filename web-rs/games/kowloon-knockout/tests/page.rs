@@ -214,3 +214,23 @@ fn anything_may_be_pressed_in_any_order() {
 fn the_cover_is_what_is_drawn_first() {
     headless::cover::<App>(&Path::new(env!("CARGO_MANIFEST_DIR")).join("cover.html"));
 }
+
+#[test]
+fn what_is_drawn_behind_the_screens_keeps_time() {
+    let mut s = stage(&[]);
+    // The menu's street is painted at the first frame, with nobody on it until the site has said what it holds.
+    frames(&mut s, 3);
+    assert!(s.html.contains("data-ready=\"true\""));
+    for game in ["hl2", "portal", "csgo"] {
+        assert!(s.answer(&format!("/api/{game}-game/assets/mdl/index.json"), 404, json!(null)));
+    }
+    assert!(s.answer("/api/tf2-loadout/models", 200, json!({ "ids": [] })));
+    frames(&mut s, 600);
+    s.press(&Msg::Fight);
+    frames(&mut s, 30);
+    assert!(s.html.contains("kk-model-preview"));
+    s.press(&Msg::Next);
+    frames(&mut s, 900);
+    s.key("KeyG");
+    assert!(!s.html.contains("kk-overlay"));
+}

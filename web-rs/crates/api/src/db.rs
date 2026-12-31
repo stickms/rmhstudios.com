@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, RecyclingMethod, Runtime, Timeouts};
 use tokio_postgres::error::SqlState;
 use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, private::BytesMut, to_sql_checked};
-use tokio_postgres::{NoTls, Row};
+use tokio_postgres::{NoTls, Row, SimpleQueryMessage};
 
 use crate::fail::Fail;
 use crate::js::{At, Big, Json};
@@ -388,6 +388,30 @@ impl Db {
         only(name, self.all(name, sql, args).await?)
     }
 
+    /// Statements sent as one text, as they stand: a transaction written out, or one that may not be in one. Every row
+    /// of every statement, each as its columns' text. A transaction a statement of it broke off is rolled back.
+    pub async fn batch(&self, name: &'static str, sql: &str) -> Result<Vec<Vec<(String, Option<String>)>>, Fail> {
+        let started = Instant::now();
+        let mut connection = self.connection().await.inspect_err(|_| metrics::query(name, started.elapsed(), false))?;
+        connection.busy = true;
+        let messages = connection.simple_query(sql).await;
+        metrics::query(name, started.elapsed(), messages.is_ok());
+        // Should this fail too, the connection stays marked and is not used again.
+        if messages.is_ok() || connection.batch_execute("rollback").await.is_ok() {
+            connection.busy = false;
+        }
+        let mut rows = Vec::new();
+        for message in messages? {
+            if let SimpleQueryMessage::Row(row) = message {
+                let columns = row.columns().iter().enumerate();
+                rows.push(
+                    columns.map(|(at, column)| (column.name().to_owned(), row.get(at).map(str::to_owned))).collect(),
+                );
+            }
+        }
+        Ok(rows)
+    }
+
     /// A transaction. It is rolled back unless it is committed, also when the request is given up.
     pub async fn begin(&self) -> Result<Tx, Fail> {
         // Before `begin` is sent: should this be given up while it is on its way, the connection must not go back.
@@ -498,6 +522,12 @@ impl Tx {
     /// A statement whose shape depends on what was asked.
     pub async fn run(&self, name: &'static str, sql: &Sql) -> Result<Vec<Row>, Fail> {
         self.all(name, &sql.text, &sql.args()).await
+    }
+
+    /// Nothing of this transaction is kept: for a refusal that is no failed statement, after which a caller must not go
+    /// on to commit.
+    pub fn doom(&self) {
+        self.failed.store(true, Ordering::Relaxed);
     }
 
     pub async fn commit(mut self) -> Result<(), Fail> {

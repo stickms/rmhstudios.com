@@ -46,7 +46,8 @@ function some(r: Rng): number {
     case 2:
       return pick(r, [0, -0, 1.005, 2.5, -2.5, 0.125, 1e21, 1e-7, 1e15, 999999.5, 0.0001, 12345.6789, 1e4, 1e6]);
     case 3:
-      return (r() - 0.5) * 10 ** (upTo(r, 30) - 12);
+      // Read, not raised: `**` differs in the last digit between the two runners of this file.
+      return (r() - 0.5) * Number(`1e${upTo(r, 30) - 12}`);
     case 4:
       return (upTo(r, 200001) - 100000) / 1000;
     case 5:

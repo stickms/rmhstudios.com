@@ -42,7 +42,11 @@ interface PageFile {
   /** The faces the first screen is set in, by file name: asked for with the page. One of `public/` by its address. */
   fonts?: string[];
   /** For an app that is not under `features/` yet, or one of several pages of a feature: what its `feature.ts` would say. */
-  app?: { path: string; namespaces: string[]; /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string };
+  app?: {
+    path: string;
+    namespaces: string[];
+    /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string;
+  };
   /** Catalogs the page reads besides the feature's own. */
   namespaces?: string[];
   /** The catalog entry whose head the layout route gives the page, when that is not the crate's own id. */
@@ -75,8 +79,8 @@ interface PageFile {
     react?: boolean;
     /** Whether this address alone is for members, when it differs from the game's. */
     members?: boolean;
-    /** The public page of an RMH Music result, headed by its link. */
-    share?: boolean;
+    /** The public page of an RMH Music result, headed by its link. `vibe`: a vibe page, by its slug. */
+    share?: boolean | 'vibe';
     /** It is on the site's hub, though the game has its own. */
     siteHub?: boolean;
     /** Why it is React's for now. `WEB_RS_WAITING=1` draws it, to work on it. */
@@ -313,9 +317,8 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const feature = own.app
     ? { basePath: own.app.path, namespaces: own.app.namespaces, kind: 'app' as const }
-    : (
-        (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as { default: FeatureManifest }
-      ).default;
+    : ((await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as { default: FeatureManifest })
+        .default;
   const root: HeadInput = {
     meta: ROOT_META,
     links: [...ROOT_LINKS],
@@ -326,9 +329,7 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
   if (own.pages && !pages.length) return null;
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
-  const assets = own.chunk
-    ? `<meta name="play-chunk" content="${await script(id, own.chunk, built, files)}">`
-    : '';
+  const assets = own.chunk ? `<meta name="play-chunk" content="${await script(id, own.chunk, built, files)}">` : '';
   const entry = own.listed ?? id;
   const main =
     pageHead(own, feature.basePath) ??
@@ -352,7 +353,12 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
       members: page.members,
       site_hub: page.siteHub,
       title: matchCatalogRoute(page.path),
-      ...(page.share ? shared(root) : { head: headOf(page) }),
+      ...(page.share === 'vibe'
+        ? // The answer renders the whole head (api/vibe.view.$slug.head.server.ts); React's for a page that is gone.
+          { head: headOf({ path: page.path, noindex: 'Vibe' }), share: { ask: '/api/vibe/view/$token/head', live: '' } }
+        : page.share
+          ? shared(root)
+          : { head: headOf(page) }),
     })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.

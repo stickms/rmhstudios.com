@@ -24,8 +24,10 @@ export const Route = createFileRoute('/games/market/$gameId/$cardIndex')({
   validateSearch: (s: Record<string, unknown>): { foil?: boolean } =>
     s.foil === true || s.foil === 'true' || s.foil === '1' ? { foil: true } : {},
   loaderDeps: ({ search }) => ({ foil: !!search.foil }),
-  head: ({ loaderData }: { loaderData?: { gameId: string; cardIndex: number; title: string } }) =>
-    noindexHead(loaderData ? `${cardName(loaderData.gameId, loaderData.cardIndex)} · ${loaderData.title}` : 'Card'),
+  head: ({ loaderData }: { loaderData?: { gameId: string; cardIndex: number; title: string } }) => {
+    const name = loaderData ? `${cardName(loaderData.gameId, loaderData.cardIndex)} · ${loaderData.title}` : 'Card';
+    return noindexHead(name, `The Community Market for ${name}: price history, listings and buy orders.`);
+  },
   loader: ({ params, deps }) =>
     fetchCard({ data: { gameId: params.gameId, cardIndex: Number(params.cardIndex), foil: deps.foil } }),
   component: CardRoute,

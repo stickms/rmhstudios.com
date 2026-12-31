@@ -28,6 +28,9 @@ pub struct Entry {
     /// The files that each part of `ui/src/browser/lazy.rs` is in: its own, and those it shares with others.
     #[serde(default)]
     pub needs: HashMap<String, Vec<String>>,
+    /// The plain script of the ways in, for a browser that cannot run the WebAssembly (`crates/client/door.js`).
+    #[serde(default)]
+    pub door: Option<String>,
 }
 
 pub struct Client {
@@ -54,6 +57,10 @@ impl Client {
         let parts = entry.parts.iter().map(|name| (name, WASM));
         for (name, kind) in [(&entry.js, SCRIPT), (&entry.wasm, WASM)].into_iter().chain(parts) {
             files.insert(name.clone(), File { kind, plain: read(name)?, brotli: read(&format!("{name}.br")).ok() });
+        }
+        if let Some(name) = &entry.door {
+            let brotli = read(&format!("{name}.br")).ok();
+            files.insert(name.clone(), File { kind: SCRIPT, plain: read(name)?, brotli });
         }
         // The games' own, on a build that has them.
         let mut games: HashMap<String, Script> = match read("games/games.json") {

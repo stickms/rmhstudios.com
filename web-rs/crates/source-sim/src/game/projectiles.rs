@@ -1,12 +1,19 @@
-//! `sim/projectiles/{common,rocket,syringe,pipebomb}.ts`. The rest (arrows, flares, jars, energy shots, the
-//! cannonball, fireballs) belong to unlocks and are not written.
+//! `sim/projectiles/{common,rocket,syringe,pipebomb,cannonball}.ts`, and what makes every projectile. The other
+//! unlocks' projectiles are in the `projectiles_*` modules beside this one.
 
+use super::conditions::tf_cond;
 use super::damage::{RadiusDamageInfo, radius_damage};
 use super::damage_info::*;
 use super::damage_push::damage_force;
 use super::data::{WeaponScript, grenade_launcher, radius_damage as radii, rocket, stickybomb, syringe, tf_dmg_custom};
 use super::entity::*;
+use super::items::effects;
 use super::physics::{MOVECOLLIDE_FLY_CUSTOM, ProjectileState};
+use super::projectiles_arrow::Arrow;
+use super::projectiles_energy::{EnergyBall, EnergyRing};
+use super::projectiles_fireball::Fireball;
+use super::projectiles_orb::Orb;
+use super::projectiles_unlock::{Flare, GasManager, Jar};
 use super::rules::GameRules;
 use super::v::{js, remap_clamped, vector_angles};
 use super::weapons::{Kind, weapon_script};
@@ -24,6 +31,8 @@ pub const KIND_ROCKET: i32 = 1;
 pub const KIND_PIPE: i32 = 2;
 pub const KIND_STICKY: i32 = 3;
 pub const KIND_SYRINGE: i32 = 4;
+pub const KIND_CANNONBALL: i32 = 9;
+const CANNONBALL_MODEL: &str = "models/weapons/w_models/w_cannonball.mdl";
 
 const ROCKET_MODEL: &str = "models/weapons/w_models/w_rocket.mdl";
 const PIPE_MODEL: &str = "models/weapons/w_models/w_grenade_grenadelauncher.mdl";
@@ -34,6 +43,7 @@ const DMG_TYPE_PIPE: u32 = DMG_BLAST | DMG_HALF_FALLOFF;
 const DMG_TYPE_STICKY: u32 = DMG_BLAST | DMG_HALF_FALLOFF | DMG_NOCLOSEDISTANCEMOD;
 const DMG_TYPE_SYRINGE: u32 = DMG_BULLET | DMG_USEDISTANCEMOD | DMG_NOCLOSEDISTANCEMOD | DMG_PREVENT_PHYSICS_FORCE;
 const STICKY_DISTANCE_MOD_TIME: f64 = 5.0;
+const GRENADE_DESTROYABLE_TIMER: f64 = 0.25;
 const GRENADE_THINK_INTERVAL: f64 = 0.2;
 const GRENADE_DETONATE_TRACE_UP: f64 = 8.0;
 const GRENADE_DETONATE_TRACE_DOWN: f64 = 32.0;
@@ -45,7 +55,7 @@ const STICKY_IMPULSE_TO_VELOCITY: f64 = 0.5;
 const NAIL_HALF_EXTENT: f64 = 1.0;
 
 /// What a weapon launches.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Launch {
     pub owner: i32,
     /// The launching weapon's slot.
@@ -58,38 +68,88 @@ pub struct Launch {
     pub radius: f64,
     pub spin_x: f64,
     pub spin_y: f64,
+    /// An arrow's type, gravity, penetration and light.
+    #[serde(skip)]
+    pub arrow: super::projectiles_arrow::ArrowExtra,
+    /// The Cow Mangler's charged ball, and its afterburn.
+    pub charged: bool,
+    pub afterburn: f64,
+    /// The Loose Cannon's ball keeps what is left of the charge.
+    pub fuse: Option<f64>,
 }
 
 /// The launcher a projectile remembers: where it was, and its script.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Launcher {
     pub owner: i32,
     pub slot: usize,
     pub classname: String,
+    /// The weapon's own attributes: it may have left the slot.
+    pub attributes: super::items::attributes::AttributeSet,
 }
 
 impl Launcher {
-    fn script(&self, fallback: &str) -> Option<&'static WeaponScript> {
+    pub(super) fn script(&self, fallback: &str) -> Option<&'static WeaponScript> {
         weapon_script(&self.classname).or_else(|| weapon_script(fallback))
     }
 
     /// CALL_ATTRIB_HOOK on the launching weapon, while it exists.
-    fn hook(&self, w: &World, class: &str, value: f64) -> f64 {
+    pub(super) fn hook(&self, w: &World, class: &str, value: f64) -> f64 {
         let Some(p) = w.tf_player(self.owner) else { return value };
-        p.weapons[self.slot].as_ref().map_or(value, |x| p.hook_weapon(x, true, class, value))
+        p.hook_attributes(&self.attributes, class, value)
     }
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 6] = [
+    let list: [(&str, Factory); 20] = [
+        ("tf_projectile_mechanicalarmorb", || Box::<Orb>::default()),
+        ("env_laserdot", || Box::<super::weapons::engineer::LaserDot>::default()),
+        ("tf_projectile_balloffire", || Box::<Fireball>::default()),
+        ("tf_projectile_cannonball", || Box::new(Pipebomb::cannonball())),
+        ("tf_projectile_energy_ring", || Box::<EnergyRing>::default()),
+        ("tf_projectile_energy_ball", || Box::<EnergyBall>::default()),
+        ("tf_projectile_arrow", || Box::<Arrow>::default()),
+        ("tf_projectile_healing_bolt", || Box::<Arrow>::default()),
         ("tf_flame_manager", || Box::<super::weapons::flamethrower::FlameManager>::default()),
         ("env_sniperdot", || Box::<super::weapons::sniper::SniperDot>::default()),
         ("tf_projectile_rocket", || Box::<Rocket>::default()),
         ("tf_projectile_syringe", || Box::<Syringe>::default()),
         ("tf_projectile_pipe", || Box::new(Pipebomb::new(false))),
         ("tf_projectile_pipe_remote", || Box::new(Pipebomb::new(true))),
+        ("tf_projectile_flare", || Box::<Flare>::default()),
+        ("tf_projectile_jar", || Box::<Jar>::default()),
+        ("tf_projectile_jar_milk", || Box::<Jar>::default()),
+        ("tf_projectile_cleaver", || Box::<Jar>::default()),
+        ("tf_projectile_jar_gas", || Box::<Jar>::default()),
+        ("tf_gas_manager", || Box::<GasManager>::default()),
     ];
     list.into_iter()
+}
+
+/// The Detonator's alt fire.
+pub fn detonate_flare(w: &mut World, rules: &mut GameRules, id: i32, self_only: bool) {
+    let Some(mut class) = w.class_mut::<Flare>(id).map(std::mem::take) else { return };
+    class.detonate(w, rules, id, self_only);
+    if let Some(slot) = w.class_mut::<Flare>(id) {
+        *slot = class;
+    }
+}
+
+/// A projectile's `launcher`, as (owner, slot), while the weapon exists.
+pub fn launcher_weapon(w: &World, id: i32) -> Option<(i32, usize)> {
+    let l = w
+        .class::<Rocket>(id)
+        .map(|r| &r.launcher)
+        .or_else(|| w.class::<Pipebomb>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Jar>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Flare>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Arrow>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<EnergyRing>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<EnergyBall>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Fireball>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Orb>(id).map(|p| &p.launcher))?;
+    w.tf_player(l.owner)?.weapons.get(l.slot)?.as_ref()?;
+    Some((l.owner, l.slot))
 }
 
 /// `GameWorld::spawnProjectile`, from a weapon.
@@ -107,16 +167,39 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
         kill_icon: x.stats.kill_icon.clone(),
         ..Default::default()
     };
-    let launcher = Launcher { owner: launch.owner, slot: launch.slot, classname: x.stats.classname.clone() };
+    let launcher = Launcher {
+        owner: launch.owner,
+        slot: launch.slot,
+        classname: x.stats.classname.clone(),
+        attributes: x.attributes.clone(),
+    };
+    let arrow = super::projectiles_arrow::ArrowExtra { damage_type: x.stats.damage_type, ..launch.arrow };
     let class: Box<dyn Class> = match classname {
         "tf_projectile_rocket" => {
             Box::new(Rocket { state: ProjectileState { kind: KIND_ROCKET, ..state }, launcher, ..Default::default() })
+        }
+        "tf_projectile_flare" => Box::new(Flare { state, launcher, ..Default::default() }),
+        "tf_projectile_arrow" => Box::new(Arrow::new(state, launcher, arrow)),
+        "tf_projectile_energy_ring" => Box::new(EnergyRing::new(state, launcher)),
+        "tf_projectile_balloffire" => Box::new(Fireball::new(state, launcher)),
+        "tf_projectile_mechanicalarmorb" => Box::new(Orb::new(state, launcher)),
+        "tf_projectile_energy_ball" => Box::new(EnergyBall::new(state, launcher, launch.charged, launch.afterburn)),
+        "tf_projectile_healing_bolt" => {
+            Box::new(Arrow::new(ProjectileState { collide_with_teammates: true, ..state }, launcher, arrow))
+        }
+        "tf_projectile_jar" | "tf_projectile_jar_milk" | "tf_projectile_cleaver" | "tf_projectile_jar_gas" => {
+            Box::new(Jar { state, launcher, ..Default::default() })
         }
         "tf_projectile_syringe" => {
             Box::new(Syringe { state: ProjectileState { kind: KIND_SYRINGE, collide_with_teammates: true, ..state } })
         }
         _ => {
-            let mut pipe = Pipebomb::new(classname == "tf_projectile_pipe_remote");
+            let mut pipe = if classname == "tf_projectile_cannonball" {
+                Pipebomb::cannonball()
+            } else {
+                Pipebomb::new(classname == "tf_projectile_pipe_remote")
+            };
+            pipe.fuse = launch.fuse.unwrap_or(-1.0);
             pipe.state = ProjectileState { kind: pipe.state.kind, ..state };
             pipe.launcher = launcher;
             if launch.radius > 0.0 {
@@ -138,21 +221,21 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
 
 // ── The explosion ───────────────────────────────────────────────────────────
 
-struct Explosion<'a> {
-    attacker: i32,
-    damage: f64,
-    damage_type: u32,
-    custom_kill: i32,
-    radius: f64,
+pub(super) struct Explosion<'a> {
+    pub(super) attacker: i32,
+    pub(super) damage: f64,
+    pub(super) damage_type: u32,
+    pub(super) custom_kill: i32,
+    pub(super) radius: f64,
     /// The radius against the shooter.
-    self_radius: f64,
-    self_base_damage: f64,
-    script: Option<&'a WeaponScript>,
-    reported: Option<Vec3>,
+    pub(super) self_radius: f64,
+    pub(super) self_base_damage: f64,
+    pub(super) script: Option<&'a WeaponScript>,
+    pub(super) reported: Option<Vec3>,
 }
 
 /// CTFBaseRocket::Explode / CTFWeaponBaseGrenadeProj::Explode.
-fn explode_projectile(
+pub(super) fn explode_projectile(
     w: &mut World,
     rules: &mut GameRules,
     id: i32,
@@ -231,11 +314,12 @@ fn explode_projectile(
 
 // ── Rockets ─────────────────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Rocket {
     pub state: ProjectileState,
     pub launcher: Launcher,
     /// The original launcher's script.
+    #[serde(with = "crate::game::checkpoint::script")]
     script: Option<&'static WeaponScript>,
     destroyable_time: f64,
     exploded: bool,
@@ -326,7 +410,7 @@ impl Class for Rocket {
 
 // ── Syringes ────────────────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Syringe {
     pub state: ProjectileState,
 }
@@ -425,6 +509,7 @@ impl Class for Syringe {
 
 // ── Pipes and stickies ──────────────────────────────────────────────────────
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Pipebomb {
     pub state: ProjectileState,
     pub launcher: Launcher,
@@ -443,6 +528,11 @@ pub struct Pipebomb {
     next_detonate_check: f64,
     last_origin: Vec3,
     exploded: bool,
+    /// The Loose Cannon's ball: it pushes whom it meets until it has touched the world.
+    cannonball: bool,
+    penetrated: Vec<i32>,
+    /// What was left of the cannon's charge (−1: the pipe's own fuse).
+    fuse: f64,
 }
 
 impl Pipebomb {
@@ -463,7 +553,17 @@ impl Pipebomb {
             next_detonate_check: 0.0,
             last_origin: Vec3::ZERO,
             exploded: false,
+            cannonball: false,
+            penetrated: Vec::new(),
+            fuse: -1.0,
         }
+    }
+
+    fn cannonball() -> Self {
+        let mut ball = Self::new(false);
+        ball.cannonball = true;
+        ball.state.kind = KIND_CANNONBALL;
+        ball
     }
 
     /// The launcher takes it off its list.
@@ -578,6 +678,10 @@ impl Pipebomb {
         if self.touched || self.exploded {
             return;
         }
+        if self.cannonball {
+            self.cannon_touch(world, rules, id, other);
+            return;
+        }
         let (Some(e), Some(o)) = (world.entity(id), world.entity(other)) else { return };
         if other == e.owner || o.team == 0 || o.team == e.team || o.take_damage == 0 {
             return;
@@ -585,6 +689,65 @@ impl Pipebomb {
         self.state.enemy = other;
         self.state.damage = self.full_damage;
         self.explode(world, rules, id, None, Some(other));
+    }
+
+    /// TF_GL_MODE_CANNONBALL: hurt, stun and push each enemy once, and mark it for the double donk.
+    fn cannon_touch(&mut self, world: &mut World, rules: &mut GameRules, id: i32, other: i32) {
+        let Some((owner, team, origin)) = world.entity(id).map(|e| (e.owner, e.team, e.origin)) else { return };
+        let Some(o) = world.entity(other) else { return };
+        if other == owner || o.team == 0 || o.team == team || o.take_damage == DAMAGE_NO {
+            return;
+        }
+        let (at, center) = (o.origin, o.world_space_center());
+        let Some((from, from_center)) = world.entity(owner).map(|a| (a.origin, a.world_space_center())) else {
+            return;
+        };
+        let player = world.tf_player(other).is_some();
+        if !(player || world.is_base_object(other)) || self.penetrated.contains(&other) {
+            return;
+        }
+        let d = at - from;
+        let info = DamageInfo {
+            attacker: owner,
+            inflictor: id,
+            weapon_id: self.state.weapon_id,
+            weapon_def_index: self.state.launcher_def_index,
+            kill_icon: self.state.kill_icon.clone(),
+            damage: remap_clamped(d.x * d.x + d.y * d.y + d.z * d.z, 512.0 * 512.0, 1024.0 * 1024.0, 50.0, 25.0),
+            damage_type: DMG_BLAST,
+            custom_kill: tf_dmg_custom::TF_DMG_CUSTOM_CANNONBALL_PUSH as i32,
+            position: origin,
+            ..Default::default()
+        };
+        world.apply_damage(rules, other, &info);
+        if player && world.is_alive(other) {
+            if world.tf_player(other).is_some_and(|p| !p.cond.has(tf_cond::KNOCKED_INTO_AIR)) {
+                let by = world.tf_player(owner).is_some().then_some(owner);
+                effects::stun_player(world, other, 0.5, 1.0, effects::TF_STUN_MOVEMENT, by);
+            }
+            let push = center - from_center;
+            let len = source_formats::math::js::hypot(&[push.x, push.y, push.z]);
+            let len = if len == 0.0 { 1.0 } else { len };
+            let push = Vec3::new(push.x / len * 400.0, push.y / len * 400.0, push.z / len * 400.0 + 350.0);
+            if let Some(p) = world.tf_player_mut(other) {
+                p.mv.flags &= !FL_ONGROUND;
+                p.mv.ground_entity = NO_ENTITY;
+            }
+            if let Some(e) = world.entity_mut(other) {
+                e.ground_entity = NO_ENTITY;
+                e.flags &= !FL_ONGROUND;
+                e.velocity += push;
+            }
+        }
+        self.penetrated.push(other);
+        world.emit_sound(SoundEvent { name: "Weapon_LooseCannon.BallImpact".into(), entity: id, ..Default::default() });
+        let t = world.curtime;
+        if let Some(p) = world.tf_player_mut(self.launcher.owner)
+            && let Some(x) = &mut p.weapons[self.launcher.slot]
+            && x.kind == Kind::Cannon
+        {
+            super::weapons::cannon::add_donk(x, other, t);
+        }
     }
 
     /// The pipe's box swept over its last move against living enemy players.
@@ -675,7 +838,14 @@ impl Class for Pipebomb {
     fn init(&mut self, core: &mut EntityCore) {
         ProjectileState::init(core);
         let h = grenade_launcher::HALF_EXTENT;
-        core.model = if self.sticky { STICKY_MODEL } else { PIPE_MODEL }.into();
+        core.model = if self.sticky {
+            STICKY_MODEL
+        } else if self.cannonball {
+            CANNONBALL_MODEL
+        } else {
+            PIPE_MODEL
+        }
+        .into();
         core.move_type = MOVETYPE_FLYGRAVITY;
         core.move_collide = MOVECOLLIDE_FLY_CUSTOM;
         core.collision_group = collision_group::TF_GRENADES;
@@ -700,10 +870,18 @@ impl Class for Pipebomb {
             self.detonate_time = t + grenade_launcher::FUSE;
         }
         self.next_detonate_check = t + GRENADE_THINK_INTERVAL;
+        if self.fuse >= 0.0 {
+            self.detonate_time = t + self.fuse;
+            self.next_detonate_check = self.detonate_time;
+        }
         if let Some(e) = world.entity_mut(id) {
             team_skin(e);
             self.last_origin = e.origin;
             e.next_think = t;
+        }
+        // Held to the end of the charge: it goes off in the shooter's face.
+        if self.fuse == 0.0 {
+            self.detonate(world, rules, id);
         }
     }
     /// The touch against enemy players (pipes), the 0.2 s DetonateThink, and the spin.
@@ -886,7 +1064,24 @@ pub fn detonate(w: &mut World, rules: &mut GameRules, id: i32, fizzle: bool) {
 
 /// IsDeflectable: a rocket or grenade that has not gone off.
 pub fn is_deflectable(w: &World, id: i32) -> bool {
-    w.class::<Rocket>(id).is_some_and(|r| !r.exploded) || w.class::<Pipebomb>(id).is_some_and(|p| !p.exploded)
+    w.class::<Rocket>(id).is_some_and(|r| !r.exploded)
+        || w.class::<Pipebomb>(id).is_some_and(|p| !p.exploded)
+        || w.class::<Arrow>(id).zip(w.entity(id)).is_some_and(|(a, e)| a.deflectable(e))
+        || w.class::<EnergyBall>(id).is_some_and(|b| !b.exploded)
+        || w.class::<Jar>(id).zip(w.entity(id)).is_some_and(|(j, e)| !j.exploded && e.move_type != MOVETYPE_NONE)
+        || w.class::<Flare>(id).is_some_and(|f| !f.exploded && f.impact_time == 0.0)
+}
+
+/// What a Short Circuit's orb can destroy: a rocket or a grenade that has flown a while, else what an airblast
+/// could turn.
+pub fn is_destroyable(w: &World, id: i32) -> bool {
+    if let Some(r) = w.class::<Rocket>(id) {
+        return w.curtime > r.destroyable_time;
+    }
+    if let Some(p) = w.class::<Pipebomb>(id) {
+        return w.curtime > p.creation_time + GRENADE_DESTROYABLE_TIMER;
+    }
+    is_deflectable(w, id)
 }
 
 /// Whether it has been airblasted (its hits then mini-crit).
@@ -894,6 +1089,10 @@ pub fn is_deflected(w: &World, id: i32) -> bool {
     w.class::<Rocket>(id)
         .map(|r| r.state.deflected)
         .or_else(|| w.class::<Pipebomb>(id).map(|p| p.state.deflected))
+        .or_else(|| w.class::<Arrow>(id).map(|p| p.state.deflected))
+        .or_else(|| w.class::<EnergyBall>(id).map(|p| p.state.deflected))
+        .or_else(|| w.class::<Jar>(id).map(|p| p.state.deflected))
+        .or_else(|| w.class::<Flare>(id).map(|p| p.state.deflected))
         .is_some_and(|d| d > 0)
 }
 
@@ -904,7 +1103,8 @@ fn take_over(w: &mut World, id: i32, by: i32, state: &mut ProjectileState, launc
     if let Ok(slot) = usize::try_from(p.active_slot)
         && let Some(x) = &p.weapons[slot]
     {
-        *launcher = Launcher { owner: by, slot, classname: x.stats.classname.clone() };
+        *launcher =
+            Launcher { owner: by, slot, classname: x.stats.classname.clone(), attributes: x.attributes.clone() };
     }
     if p.cond.crit_boosted() {
         state.crit_type = 2;
@@ -922,6 +1122,31 @@ pub fn deflected(w: &mut World, rules: &mut GameRules, id: i32, by: i32, dir: Ve
         take_over(w, id, by, &mut r.state, &mut r.launcher);
         r.state.deflected_by = by;
         r.state.deflected += 1;
+    });
+    w.with_class::<Arrow, _>(id, |a, w| {
+        take_over(w, id, by, &mut a.state, &mut a.launcher);
+        a.state.deflected_by = by;
+        a.state.deflected += 1;
+        a.deflected_by(w, id, by);
+    });
+    w.with_class::<EnergyBall, _>(id, |b, w| {
+        take_over(w, id, by, &mut b.state, &mut b.launcher);
+        b.state.deflected_by = by;
+        b.state.deflected += 1;
+    });
+    w.with_class::<Jar, _>(id, |j, w| {
+        let crit = j.state.crit_type;
+        take_over(w, id, by, &mut j.state, &mut j.launcher);
+        j.state.crit_type = crit;
+        j.state.deflected_by = by;
+        j.state.deflected += 1;
+    });
+    // A flare keeps its launcher.
+    w.with_class::<Flare, _>(id, |f, w| {
+        let mut launcher = f.launcher.clone();
+        take_over(w, id, by, &mut f.state, &mut launcher);
+        f.state.deflected_by = by;
+        f.state.deflected += 1;
     });
     let Some(sticky) = w.class::<Pipebomb>(id).map(|p| p.sticky) else { return };
     if sticky {

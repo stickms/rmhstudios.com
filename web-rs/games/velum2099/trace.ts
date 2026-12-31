@@ -6,77 +6,93 @@
  *
  * The draws of `Math.random` that decide something go into the act; those of three.js and of the city's colours do not.
  */
-import { registerHooks } from "node:module";
-import type { Trace } from "../../../scripts/web-rs/trace-lines";
+// V8's sines are swapped for Rust's before anything runs, so the lines are the same whatever ran in the process first.
+import '../../../scripts/web-rs/sums';
+import type { Trace } from '../../../scripts/web-rs/trace-lines';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the game's classes are `@ts-nocheck`
 type Loose = any;
 
-/** The story's panels, as far as the engine sees them. */
-const HUD = `export class StoryHud {
-  constructor() { globalThis.__velumHud = this; this.modal = null; }
-  showChoice(_t, options, pick) { this.modal = { kind: 'choice', options, pick }; }
-  showEnding(_e, next) { this.modal = { kind: 'next', next }; }
-  showMissionComplete(_s, next) { this.modal = { kind: 'next', next }; }
-  showMissionFail(_f, again, next) { this.modal = { kind: 'fail', again, next }; }
-  closeModal() { this.modal = null; }
-  clearDialogue() {} show() {} showTracker() {} tick() {} updateTracker() {} dispose() {}
-  showDialogue(speaker, text) { globalThis.__velumEvents.push({ dialogue: [speaker.name, text] }); }
-}`;
-registerHooks({
-  load: (url, context, next) =>
-    url.endsWith("/story/StoryHud.ts")
-      ? { format: "module", source: HUD, shortCircuit: true }
-      : next(url, context),
-});
-
 const globals = globalThis as Loose;
 let store = new Map<string, string>();
-globals.localStorage = {
+// Defined, not assigned: in a test run these names may be there already and refuse to be written to.
+const define = (name: string, value: unknown) =>
+  Object.defineProperty(globals, name, { configurable: true, writable: true, value });
+define('localStorage', {
   getItem: (k: string) => store.get(k) ?? null,
   setItem: (k: string, v: string) => void store.set(k, v),
   removeItem: (k: string) => void store.delete(k),
-};
+});
 const context2d = new Proxy({}, { get: () => () => {}, set: () => true });
-globals.document = {
-  createElement: () => ({ getContext: () => context2d, width: 0, height: 0 }),
-  body: {},
-};
+/** As much of an element as the engine's classes and the story's panels ask for while they are made. */
+const element = (): Loose => ({
+  getContext: () => context2d,
+  width: 0,
+  height: 0,
+  appendChild() {},
+  querySelector: () => element(),
+});
+define('document', { createElement: element, body: element() });
 globals.CustomEvent ??= class {
   constructor(
     public type: string,
     public init: Loose,
   ) {}
 };
-globals.window = {
+define('window', {
   addEventListener() {},
   removeEventListener() {},
   localStorage: globals.localStorage,
   dispatchEvent: (e: Loose) => {
-    if (e.type === "velum2099:delivered")
-      globals.__velumEvents.push({ delivered: e.detail ?? e.init.detail });
-    else if (e.type === "velum2099:contract-failed")
-      globals.__velumEvents.push("contractFailed");
+    if (e.type === 'velum2099:delivered') globals.__velumEvents.push({ delivered: e.detail ?? e.init.detail });
+    else if (e.type === 'velum2099:contract-failed') globals.__velumEvents.push('contractFailed');
   },
-};
+});
 globals.__velumEvents = [];
 
-const three = await import("three");
-const { CyberpunkScene } =
-  await import("@/components/velum2099/game/scene/CyberpunkScene");
-const { Vehicle } = await import("@/components/velum2099/game/vehicle/Vehicle");
-const { MissionManager } =
-  await import("@/components/velum2099/game/gameplay/MissionManager");
-const { Weapon } = await import("@/components/velum2099/game/gameplay/Weapon");
-const { StoryManager } =
-  await import("@/components/velum2099/game/story/StoryManager");
-const { StorySave } =
-  await import("@/components/velum2099/game/story/StorySave");
-const { STORY_MISSIONS } =
-  await import("@/components/velum2099/game/story/StoryData");
+const three = await import('three');
+const { CyberpunkScene } = await import('@/components/velum2099/game/scene/CyberpunkScene');
+const { Vehicle } = await import('@/components/velum2099/game/vehicle/Vehicle');
+const { MissionManager } = await import('@/components/velum2099/game/gameplay/MissionManager');
+const { Weapon } = await import('@/components/velum2099/game/gameplay/Weapon');
+const { StoryManager } = await import('@/components/velum2099/game/story/StoryManager');
+const { StorySave } = await import('@/components/velum2099/game/story/StorySave');
+const { StoryHud } = await import('@/components/velum2099/game/story/StoryHud');
+// The story's panels, as far as the engine sees them: its own class with what draws replaced, so that the same trace
+// runs under plain Node and under the test runner. The constructor calls `_injectStyle` first.
+Object.assign(StoryHud.prototype, {
+  _injectStyle(this: Loose) {
+    globals.__velumHud = this;
+    this.modal = null;
+  },
+  showChoice(this: Loose, _title: string, options: unknown, pick: unknown) {
+    this.modal = { kind: 'choice', options, pick };
+  },
+  showEnding(this: Loose, _ending: unknown, next: unknown) {
+    this.modal = { kind: 'next', next };
+  },
+  showMissionComplete(this: Loose, _info: unknown, next: unknown) {
+    this.modal = { kind: 'next', next };
+  },
+  showMissionFail(this: Loose, _info: unknown, again: unknown, next: unknown) {
+    this.modal = { kind: 'fail', again, next };
+  },
+  closeModal(this: Loose) {
+    this.modal = null;
+  },
+  clearDialogue() {},
+  show() {},
+  showTracker() {},
+  tick() {},
+  updateTracker() {},
+  dispose() {},
+  showDialogue(speaker: Loose, text: string) {
+    globals.__velumEvents.push({ dialogue: [speaker.name, text] });
+  },
+});
+const { STORY_MISSIONS } = await import('@/components/velum2099/game/story/StoryData');
 
-const DECIDES =
-  /\.(update|findRoadTarget|_offerDelivery|_spawnOnePolice|_spawnGateAhead|_updatePredictionZones) /;
+const DECIDES = /\.(update|findRoadTarget|_offerDelivery|_spawnOnePolice|_spawnGateAhead|_updatePredictionZones) /;
 const cosmetic = Math.random.bind(Math);
 
 function mulberry(seed: number) {
@@ -125,12 +141,24 @@ function city() {
 function moveWorld(scene: Loose, position: Loose, dt: number) {
   scene._updateChunks(position.x, position.z);
   for (const tv of scene.trafficVehicles) {
-    const along = tv.dir === "ns" ? "z" : "x";
-    const origin = tv.dir === "ns" ? tv.originZ : tv.originX;
+    const along = tv.dir === 'ns' ? 'z' : 'x';
+    const origin = tv.dir === 'ns' ? tv.originZ : tv.originX;
     tv.mesh.position[along] += tv.speed * dt;
-    if (tv.mesh.position[along] > origin + 60)
-      tv.mesh.position[along] = origin - 60;
+    if (tv.mesh.position[along] > origin + 60) tv.mesh.position[along] = origin - 60;
   }
+}
+
+/** Who asked for a draw, as a stack names them. Read from the frames themselves: mapping each through the source maps,
+ *  as `stack` does by itself under a TypeScript loader, is most of a drive's time. */
+function caller(): string {
+  const { prepareStackTrace, stackTraceLimit } = Error;
+  Error.stackTraceLimit = 3;
+  Error.prepareStackTrace = (_error, frames) => String(frames[2]);
+  const at: { stack?: string } = {};
+  Error.captureStackTrace(at);
+  const said = at.stack ?? '';
+  Object.assign(Error, { prepareStackTrace, stackTraceLimit });
+  return said;
 }
 
 export const trace: Trace = function* (seed) {
@@ -139,9 +167,7 @@ export const trace: Trace = function* (seed) {
   const upTo = (n: number) => Math.floor(r() * n);
   let rolls: number[] = [];
   Math.random = () => {
-    Error.stackTraceLimit = 3;
-    const caller = new Error().stack?.split("\n")[2] ?? "";
-    if (!DECIDES.test(caller)) return cosmetic();
+    if (!DECIDES.test(caller())) return cosmetic();
     const roll = play();
     rolls.push(roll);
     return roll;
@@ -150,12 +176,7 @@ export const trace: Trace = function* (seed) {
   store = new Map();
 
   // Every third drive is free; the others go through the missions, some with a save far along.
-  const id =
-    seed % 3 === 0
-      ? null
-      : STORY_MISSIONS[
-          (seed - 1 - Math.floor(seed / 3)) % STORY_MISSIONS.length
-        ]!.id;
+  const id = seed % 3 === 0 ? null : STORY_MISSIONS[(seed - 1 - Math.floor(seed / 3)) % STORY_MISSIONS.length]!.id;
   const save = new StorySave() as InstanceType<typeof StorySave> & { data: Loose };
   save.startNew(STORY_MISSIONS[0]!.id);
   if (seed % 2) {
@@ -163,25 +184,19 @@ export const trace: Trace = function* (seed) {
       velaIntegrity: upTo(101),
       neurodriveAlert: upTo(101),
       evidenceFragments: Array.from({ length: upTo(11) }, (_, i) => `ev_${i}`),
-      choices:
-        r() < 0.5
-          ? { forgaveVela: true }
-          : r() < 0.5
-            ? { finalSell: true }
-            : {},
+      choices: r() < 0.5 ? { forgaveVela: true } : r() < 0.5 ? { finalSell: true } : {},
     });
     save.data.factionRep.staticSaints = upTo(80) - 20;
     save.data.factionRep.morrowSyn = upTo(80) - 20;
   }
   const best = upTo(3) * 700;
-  store.set("neurodrive_best_credits", String(best));
+  store.set('neurodrive_best_credits', String(best));
   yield [{ save: structuredClone(save.data), best }];
 
   globals.__velumEvents = [];
   const scene = city();
   const car: Loose = new Vehicle(scene.scene);
-  const toast = (text: string, kind: string) =>
-    globals.__velumEvents.push({ toast: [text, kind] });
+  const toast = (text: string, kind: string) => globals.__velumEvents.push({ toast: [text, kind] });
   const mission: Loose = new MissionManager(scene, car, { onToast: toast });
   const weapon: Loose = new Weapon(scene, car, mission, { onToast: toast });
   let story: Loose = null;
@@ -197,8 +212,7 @@ export const trace: Trace = function* (seed) {
     }
     let cones = 0;
     for (const [, chunk] of scene.chunks)
-      for (const c of chunk.collidables)
-        if (c.type === "cone") cones += c.mesh.position.x + c.mesh.position.z;
+      for (const c of chunk.collidables) if (c.type === 'cone') cones += c.mesh.position.x + c.mesh.position.z;
     const c = story?.current;
     const events = globals.__velumEvents;
     globals.__velumEvents = [];
@@ -244,9 +258,7 @@ export const trace: Trace = function* (seed) {
       laser: {
         heat: weapon.heatGauge,
         over: weapon.overheated,
-        bolts: weapon._bolts
-          .filter((b: Loose) => b.alive)
-          .map((b: Loose) => at(b.mesh.position)),
+        bolts: weapon._bolts.filter((b: Loose) => b.alive).map((b: Loose) => at(b.mesh.position)),
       },
       story: story && {
         state: story.state,
@@ -258,13 +270,9 @@ export const trace: Trace = function* (seed) {
         held: c?.held ?? null,
         timer: c?.timer ?? null,
         race: c?.raceIdx ?? null,
-        beacons: (c?.beacons ?? [])
-          .map((b: Loose) => (b.pos ? [b.pos.x, b.pos.z, !!b.done] : null))
-          .filter(Boolean),
+        beacons: (c?.beacons ?? []).map((b: Loose) => (b.pos ? [b.pos.x, b.pos.z, !!b.done] : null)).filter(Boolean),
         zones: (c?.zones ?? []).length,
-        ghost: c?.ghost
-          ? [c.ghost.position.x, c.ghost.position.y, c.ghost.position.z]
-          : null,
+        ghost: c?.ghost ? [c.ghost.position.x, c.ghost.position.y, c.ghost.position.z] : null,
       },
       save: structuredClone(save.data),
       events,
@@ -340,12 +348,12 @@ export const trace: Trace = function* (seed) {
     const modal = globals.__velumHud?.modal;
     if (modal && r() < 0.6) {
       globals.__velumHud.modal = null;
-      if (modal.kind === "choice") {
+      if (modal.kind === 'choice') {
         const pick = modal.options[upTo(modal.options.length)].id;
         modal.pick(pick);
         yield act({ choose: pick });
       } else {
-        const again = modal.kind === "fail" && r() < 0.8;
+        const again = modal.kind === 'fail' && r() < 0.8;
         (again ? modal.again : modal.next)();
         yield act({ proceed: again });
       }

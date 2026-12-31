@@ -3,6 +3,7 @@
 //! is drawn in Rust.
 
 pub mod engine;
+pub mod scene;
 mod sound;
 pub mod ui;
 

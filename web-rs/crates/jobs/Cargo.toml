@@ -1,0 +1,32 @@
+[package]
+name = "site-jobs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rmh-jobs"
+path = "src/main.rs"
+
+# The queue's tables are read with the pool of `site-api` (docs/rust-jobs.md).
+[dependencies]
+site-api = { path = "../api" }
+base64 = "0.23"
+http = "1"
+sha2 = "0.11"
+# What rmx-server is asked with, and the exchange's archive is packed and summed with.
+bytes = "1"
+flate2 = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+http-body-util = "0.1"
+md-5 = "0.11"
+unicode-normalization = "0.1"
+unicode-properties = "0.1"
+url = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
+
+[lints]
+workspace = true

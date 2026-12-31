@@ -9,6 +9,9 @@
  *
  * A game that is not named keeps the files it has. Needs what client.mjs needs. A game may say in its page.json what it
  * may weigh (`most`, KB compressed); 200 is the limit otherwise.
+ *
+ * BALATRO_MP_TEST=1 with --quick gives /balatro the multiplayer browser tests' way in (the crate's `mp-test` feature,
+ * docs/rust-games.md). It is refused for anything that may ship.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -45,18 +48,24 @@ const out = resolve(outAt < 0 ? join(WORKSPACE, 'client/games') : args.splice(ou
 const QUICK = args.includes('--quick');
 const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
+const MP_TEST = process.env.BALATRO_MP_TEST === '1';
+if (MP_TEST && (STRICT || !QUICK)) throw new Error('BALATRO_MP_TEST is for --quick builds only, never what ships');
 const PROFILE = QUICK ? 'browser-quick' : 'browser';
 const all = readdirSync(join(WORKSPACE, 'games')).filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')));
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const unknown = wanted.filter((id) => !all.includes(id));
 if (unknown.length) throw new Error(`no such game: ${unknown.join(', ')}`);
+/** `unfinished` in its page.json: built when it is named, to look at. What ships leaves it out, and React answers. */
+const unfinished = (id) =>
+  JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8')).unfinished === true;
+if (STRICT && wanted.some(unfinished)) throw new Error('an unfinished game does not ship');
 /** Every address of it waits, so React has it (scripts/web-rs/play.ts): it is built only when it is named. */
 const waits = (id) => {
   const { pages } = JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8'));
   return Boolean(pages?.length) && pages.every((page) => page.waits);
 };
 const over = [];
-const ids = wanted.length ? wanted : all.filter((id) => !waits(id));
+const ids = wanted.length ? wanted : all.filter((id) => !waits(id) && !unfinished(id));
 
 /** A folder of its own: the site's part is built with other flags, and one build would undo the other's. */
 const built = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), 'games');
@@ -72,6 +81,7 @@ run('cargo', [
   '--target',
   TARGET,
   ...ids.flatMap((id) => ['-p', id]),
+  ...(MP_TEST && ids.includes('balatro') ? ['--features', 'balatro/mp-test'] : []),
 ]);
 
 mkdirSync(out, { recursive: true });

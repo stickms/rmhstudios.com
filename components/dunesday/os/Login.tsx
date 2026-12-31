@@ -266,6 +266,9 @@ export function Login({
                 <Users size={16} aria-hidden="true" />
                 {t('logon-switch', { defaultValue: 'Switch User' })}
               </button>
+              <a className="ds-logon-leave" href="/games">
+                {t('back-to-games', { ns: 'shared', defaultValue: 'Back to games' })}
+              </a>
             </motion.form>
           )}
         </AnimatePresence>

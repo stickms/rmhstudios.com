@@ -123,6 +123,8 @@ pub struct Head {
     pub no_canonical: bool,
     /// The canonical address, when it is not `path` (a page with several addresses).
     pub canonical: Option<String>,
+    /// It has no address per language, though others at its path do: no alternates are named.
+    pub alone: bool,
     /// `article:published_time`.
     pub published: Option<String>,
     /// The oEmbed address and its title.
@@ -136,6 +138,8 @@ pub struct Head {
     pub feed: Option<(String, String)>,
     /// schema.org nodes as JSON.
     pub json_ld: Vec<serde_json::Value>,
+    /// Nobody may store it (`private, no-store`): a draft an admin reads.
+    pub unkept: bool,
 }
 
 #[derive(Clone)]

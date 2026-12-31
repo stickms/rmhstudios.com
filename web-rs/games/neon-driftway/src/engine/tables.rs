@@ -131,6 +131,7 @@ pub struct Icons {
     pub compass: Text,
     pub copy: Text,
     pub crown: Text,
+    pub download: Text,
     pub eye: Text,
     pub ghost: Text,
     pub glasses: Text,
@@ -141,6 +142,9 @@ pub struct Icons {
     pub pause: Text,
     pub play: Text,
     pub rotate: Text,
+    pub send: Text,
+    pub share: Text,
     pub trophy: Text,
     pub users: Text,
+    pub x: Text,
 }

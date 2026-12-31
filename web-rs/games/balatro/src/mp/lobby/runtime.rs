@@ -342,6 +342,49 @@ impl MpRuntime {
         }
     }
 
+    /// The browser tests' view of the session (`RuntimeSnapshot`), as JSON.
+    #[cfg(feature = "mp-test")]
+    pub fn snapshot_json(&self) -> String {
+        use super::super::value::to_value;
+        let client = self.current_client();
+        let role = self.role();
+        let kind = if self.in_practice() {
+            Some("practice")
+        } else {
+            match &role {
+                Some(RoleRef::Host(_)) => Some("host"),
+                Some(RoleRef::Member(m)) if m.role == PlayerRole::Spectator => Some("spectator"),
+                Some(RoleRef::Member(_)) => Some("member"),
+                None => None,
+            }
+        };
+        let hub = match self.hub_status.get() {
+            HubStatus::Connected => "connected",
+            HubStatus::Connecting => "connecting",
+            HubStatus::Offline => "offline",
+        };
+        let lives = client.as_ref().map(|c| c.routing.borrow().lives.clone()).unwrap_or_default();
+        let fields = [
+            ("me", to_value(&self.me()).to_json()),
+            ("role", to_value(&kind).to_json()),
+            ("code", to_value(&role.as_ref().and_then(|r| r.code())).to_json()),
+            ("lobby", to_value(&role.as_ref().and_then(|r| r.lobby())).to_json()),
+            ("runId", to_value(&client.as_ref().map(|c| c.run_id().to_owned())).to_json()),
+            ("hub", to_value(hub).to_json()),
+            ("lastHs", client.as_ref().map_or(-1, |c| c.last_hs.get()).to_string()),
+            (
+                "result",
+                to_value(&client.as_ref().and_then(|c| c.result.get()).map(|r| format!("{r:?}").to_lowercase()))
+                    .to_json(),
+            ),
+            ("target", to_value(&client.as_ref().and_then(|c| c.target())).to_json()),
+            ("lives", to_value(&lives).to_json()),
+            ("checkpointSeq", to_value(&self.held_checkpoint().map(|cp| cp.seq)).to_json()),
+        ];
+        let body: Vec<String> = fields.iter().map(|(k, v)| format!("\"{k}\":{v}")).collect();
+        format!("{{{}}}", body.join(","))
+    }
+
     pub fn stopped(&self) -> bool {
         self.stopped.get()
     }

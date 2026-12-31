@@ -52,7 +52,8 @@ impl From<&SimEvent> for WireEvent {
         let b = match event {
             SimEvent::Sound(e) => Build::new("sound")
                 .put("name", e.name.as_str())
-                .put("entity", e.entity)
+                // A sound of no entity goes without the key, as `emitSound` leaves it out.
+                .opt("entity", (e.entity != 0).then_some(e.entity))
                 .opt("pos", e.pos)
                 .opt("volume", e.volume)
                 .opt("pitch", e.pitch)
@@ -161,6 +162,7 @@ impl From<&SimEvent> for WireEvent {
             SimEvent::Cvar { name, value } => {
                 Build::new("cvar").put("name", name.as_str()).put("value", value.as_str())
             }
+            SimEvent::Other(e) => return (**e).clone(),
         };
         b.0
     }

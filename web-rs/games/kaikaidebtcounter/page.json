@@ -1,0 +1,9 @@
+{
+  "ground": "var(--site-bg, #efeeea)",
+  "ink": "var(--site-text, #0f1012)",
+  "app": { "path": "/kaikaidebtcounter", "back": "/", "namespaces": ["c-kaikai-debt", "c-ui", "errors"] },
+  "head": {
+    "title": "The Kaikai Debt Counter | RMH Studios",
+    "description": "A live, compounding, permanently public record of everything Kaikai owes. Anyone can add to it. Nobody can pay it down."
+  }
+}

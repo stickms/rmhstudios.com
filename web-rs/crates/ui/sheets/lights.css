@@ -87,3 +87,5 @@ html[data-jelly-motion='still'] .lo-cell{transition:none}
 .lo-ranks li{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:.5rem;align-items:center;min-height:44px;border-block-end:1px solid var(--site-border)}
 .lo-ranks bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:639.98px){.lo-head,.lo-wall,.lo-stage,.lo-empty,.lo-page>.page-controls{margin-inline:0}.lo-head{margin-top:.25rem}}
+/* A button that cannot be pressed yet is still read: the panel's own ink, and a dashed edge. */
+:is(.lo-page) [data-slot='button']:disabled{opacity:1;background:transparent;border:1px dashed currentColor;color:inherit;cursor:default}

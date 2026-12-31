@@ -25,13 +25,16 @@ export default {
     if (await page.locator('a[aria-label$="— Play"]').count()) wrong.push('the filter kept an open puzzle');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     await page.getByRole('button', { name: 'Share today' }).click();
-    await page.getByRole('status').filter({ hasText: /Copied|Could not copy/ }).waitFor();
+    await page
+      .getByRole('status')
+      .filter({ hasText: /Copied|Could not copy/ })
+      .waitFor();
     await page.keyboard.press('3');
     await page.waitForURL('**/daily/spectrum');
     onward(wrong);
   },
 
-  async 'the tabs: the mutator here, Connections on React'({ page, started, base, wrong }) {
+  async 'the tabs: the mutator and Connections here'({ page, started, base, wrong }) {
     await page.goto(`${base}/daily`);
     await started(page);
     await page.getByRole('tab', { name: 'Mutator' }).click();
@@ -40,8 +43,11 @@ export default {
     await page.getByRole('heading', { name: 'Daily mutator' }).waitFor();
     await page.getByRole('heading', { name: /leaderboard/ }).waitFor();
     await page.getByRole('tab', { name: 'Connections' }).click();
+    await page.waitForURL('**/daily?tab=connections');
+    await started(page);
     await page.getByRole('heading', { name: 'Connections grids' }).waitFor();
-    if (await page.locator('#play').count()) wrong.push('Rust answered for Connections');
+    await page.getByRole('link', { name: 'Make a grid' }).waitFor();
+    await page.locator('[aria-busy="true"]').waitFor({ state: 'detached' });
     onward(wrong);
   },
 
@@ -54,14 +60,20 @@ export default {
     await page.goto(`${base}/daily`);
     await started(page);
     await page.locator('a[href="/daily/spectrum"]').getByText('100 pts').first().waitFor();
-    const kept = await page.evaluate(([key, date]) => JSON.parse(localStorage.getItem(key))?.results.spectrum?.[date], [STORE, day]);
+    const kept = await page.evaluate(
+      ([key, date]) => JSON.parse(localStorage.getItem(key))?.results.spectrum?.[date],
+      [STORE, day],
+    );
     if (kept?.score !== 100) wrong.push(`the server's run is not kept: ${JSON.stringify(kept)}`);
     await page.getByRole('link', { name: 'Statistics' }).click();
     await page.waitForURL('**/daily/stats');
     await started(page);
     await page.getByRole('heading', { name: 'Calendar' }).waitFor();
     await page.locator('select').selectOption('spectrum');
-    await page.getByRole('cell', { name: /1 puzzle solved/ }).first().waitFor();
+    await page
+      .getByRole('cell', { name: /1 puzzle solved/ })
+      .first()
+      .waitFor();
     onward(wrong);
   },
 };

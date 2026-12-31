@@ -64,7 +64,9 @@ export function classify(raw: string, origin: string): Target {
   if (!sameSite) return { kind: 'external', url: url.href };
   const path = `${url.pathname}${url.search}${url.hash}`;
   if (/^\/dunesday(\/|$|\?|#)/i.test(url.pathname)) return { kind: 'self', url: url.href };
-  // Only relative paths reach the frame — never a different host.
+  // Only relative paths reach the frame — never a different host. A path that begins `//` would
+  // be read by the browser as one that names another host.
+  if (url.pathname.startsWith('//')) return { kind: 'invalid', url: input };
   return { kind: 'site', path, url: new URL(path, origin).href };
 }
 

@@ -1,0 +1,26 @@
+# The media origin: /library, /music, /models and /sprites streamed from the bucket. The Rust twin of
+# go-services/internal/assets and cmd/assets. Off until a deploy starts `rmh-assets` in place of the Go binary.
+[package]
+name = "site-assets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rmh-assets"
+path = "src/main.rs"
+
+[dependencies]
+site-svc = { path = "../svc" }
+bytes = "1"
+flate2 = "~1.1" # 1.2 brings a new compression backend of its own; the known one will do
+hmac = "0.13"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1"] }
+sha2 = "0.11"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[lints]
+workspace = true

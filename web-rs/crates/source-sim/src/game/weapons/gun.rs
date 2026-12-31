@@ -1,5 +1,6 @@
 //! `sim/weapons/{gun,revolver,launchers}.ts`: CTFWeaponBaseGun's fire flow and what it fires, the revolver, and
-//! the Stickybomb Launcher. Arrows, flares, jars and energy shots belong to unlocks that are not written.
+//! the Stickybomb Launcher. Arrows, flares, jars and energy shots are launched from here
+//! too.
 
 use super::super::conditions::tf_cond;
 use super::super::damage_info::DMG_CRITICAL;
@@ -19,6 +20,7 @@ use crate::Vec3;
 use crate::collision::CollisionWorld;
 use crate::constants::*;
 use crate::events::{EffectEvent, EffectKind};
+use crate::game::projectiles_arrow::ArrowExtra;
 use crate::random::{UniformRandomStream, hash_seed};
 use crate::types::{TraceResult, UserCmd};
 
@@ -86,7 +88,7 @@ fn fire_setup(cx: &Cx, f: f64, r: f64, u: f64, hit_teammates: bool) -> (Vec3, Ve
     (src, vector_angles(Vec3::new(target.x - src.x, target.y - src.y, target.z - src.z)))
 }
 
-fn fire_delay(cx: &mut Cx) -> f64 {
+pub(super) fn fire_delay(cx: &mut Cx) -> f64 {
     let mut delay = cx.x().stats.fire_delay;
     let reduced = cx.hook("mult_postfiredelay_with_reduced_health", 1.0);
     if reduced != 1.0 {
@@ -129,7 +131,7 @@ pub fn primary(cx: &mut Cx, cmd: &UserCmd) {
     on_attack(cx);
 }
 
-fn remove_disguise(cx: &mut Cx) {
+pub(super) fn remove_disguise(cx: &mut Cx) {
     let team = cx.team();
     if let Some(p) = cx.w.tf_player_mut(cx.id) {
         spy::remove_disguise(p, team);
@@ -157,14 +159,32 @@ fn projectile_type(cx: &mut Cx) -> &'static str {
 }
 
 /// CTFWeaponBaseGun::FireProjectile; the id of what was launched.
-fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
+pub(super) fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     let launched = match projectile_type(cx) {
         "projectile_bullet" => {
             fire_bullet(cx, cmd);
             None
         }
         "projectile_rocket" => fire_rocket(cx),
+        "projectile_flare" => fire_flare(cx),
+        "projectile_jar"
+        | "projectile_festive_urine"
+        | "projectfile_breadmonster_jarate"
+        | "projectile_jar_milk"
+        | "projectfile_breadmonster_madmilk"
+        | "projectile_cleaver"
+        | "projectile_jar_gas" => {
+            super::unlock::fire_jar(cx);
+            None
+        }
         "projectile_syringe" => fire_nail(cx, cmd),
+        "projectile_energy_ball" => fire_energy(cx, false),
+        "projectile_energy_ring" => fire_energy(cx, true),
+        name @ ("projectile_arrow"
+        | "projectile_healing_bolt"
+        | "projectile_building_repair_bolt"
+        | "projectile_festive_arrow"
+        | "projectile_festive_healing_bolt") => fire_arrow(cx, name),
         "projectile_pipe" | "projectile_pipe_remote" | "projectile_pipe_remote_practice" | "projectile_cannonball" => {
             fire_pipe(cx)
         }
@@ -172,7 +192,22 @@ fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     };
     cx.animate(PLAYERANIMEVENT_ATTACK_PRIMARY);
     let ammo = cx.x().stats.ammo_per_shot;
-    cx.consume_ammo(ammo);
+    // The charged shot spends the whole charge.
+    if cx.kind() == Kind::ParticleCannon && cx.x().tf.charged_shot {
+        cx.x().clip = 0.0;
+    } else if cx.kind() != Kind::MechanicalArm {
+        // The Short Circuit has paid its metal already.
+        cx.consume_ammo(ammo);
+    }
+    // What a hit gave back (add_onhit_addammo) is paid with the shot.
+    let back = cx.x().tf.ammo_to_add;
+    if back > 0.0 && !cx.x().uses_clip() {
+        let kind = cx.x().stats.ammo_type;
+        if let Some(p) = cx.w.tf_player_mut(cx.id) {
+            p.give_ammo(back, kind);
+        }
+        cx.x().tf.ammo_to_add = 0.0;
+    }
     let t = cx.now();
     cx.x().last_fire_time = t;
     muzzle_flash(cx);
@@ -287,6 +322,128 @@ fn fire_rocket(cx: &mut Cx) -> Option<i32> {
     launch(cx, "tf_projectile_rocket", back.end_pos, angles, velocity, Launch::default())
 }
 
+/// CTFWeaponBaseGun::FireArrow: from (23.5, −8, −3) at the crosshair.
+fn fire_arrow(cx: &mut Cx, name: &str) -> Option<i32> {
+    shoot_sound(cx);
+    let (src, mut angles) = fire_setup(cx, 23.5, -8.0, -3.0, false);
+    let bow = cx.kind() == Kind::Bow;
+    if bow {
+        super::bow::adjust_angles(cx, &mut angles);
+    }
+    let bolt = matches!(cx.x().stats.classname.as_str(), "tf_weapon_crossbow" | "tf_weapon_shotgun_building_rescue");
+    let (speed, gravity, damage) = if bow {
+        (super::bow::speed(cx), super::bow::gravity(cx), super::bow::damage(cx))
+    } else {
+        let damage = cx.x().stats.damage;
+        if bolt {
+            (super::bow::bolt_speed(), super::bow::bolt_gravity(), damage)
+        } else {
+            let scripted = cx.script().map_or(0.0, |s| s.primary.projectile_speed);
+            let speed = cx.hook("mult_projectile_speed", if scripted == 0.0 { 2400.0 } else { scripted });
+            (speed, 0.2, damage)
+        }
+    };
+    let velocity = velocity_along(angles, speed);
+    let arrow_type = PROJECTILE_TYPES.iter().position(|&n| n == name).map_or(0, |i| i as i32);
+    let penetrate = js::to_int32(cx.hook("projectile_penetration", 0.0)) == 1;
+    let arrow = ArrowExtra { arrow_type, gravity, penetrate, alight: bow && cx.x().tf.arrow_alight, damage_type: 0 };
+    let classname =
+        if arrow_type == 11 || arrow_type == 23 { "tf_projectile_healing_bolt" } else { "tf_projectile_arrow" };
+    let crit_type = crit_type(cx);
+    let launch = Launch {
+        owner: cx.id,
+        slot: cx.slot,
+        origin: src,
+        angles,
+        velocity,
+        damage,
+        crit_type,
+        arrow,
+        ..Default::default()
+    };
+    projectiles::spawn(cx.w, cx.rules, classname, &launch)
+}
+
+/// CTFWeaponBaseGun::FireEnergyBall: from (23.5, −8, −3), traced back to the eye.
+fn fire_energy(cx: &mut Cx, ring: bool) -> Option<i32> {
+    let charged = cx.kind() == Kind::ParticleCannon && cx.x().tf.charged_shot;
+    // The Cow Mangler has no crit sound of its own.
+    if cx.kind() == Kind::ParticleCannon {
+        cx.weapon_sound(if charged { "special2" } else { "single_shot" });
+    } else {
+        shoot_sound(cx);
+    }
+    let ducking = cx.player().is_some_and(|p| p.mv.flags & FL_DUCKING != 0);
+    let (mut src, angles) = fire_setup(cx, 23.5, -8.0, if ducking { 8.0 } else { -3.0 }, false);
+    // The Pomson's muzzle is lower.
+    if cx.x().stats.classname == "tf_weapon_drg_pomson" {
+        src.z -= 13.0;
+    }
+    let eye = eye_position(cx.w, cx.id);
+    let back = trace(cx.w, cx.id, eye, src, None, MASK_SOLID_BRUSHONLY, 0);
+    let speed = match cx.kind() {
+        Kind::Raygun => 1200.0,
+        Kind::ParticleCannon => 1100.0,
+        _ => cx.hook("mult_projectile_speed", 1100.0),
+    };
+    let velocity = velocity_along(angles, speed);
+    let classname = if ring { "tf_projectile_energy_ring" } else { "tf_projectile_energy_ball" };
+    let extra = Launch { charged, afterburn: if ring { 0.0 } else { 6.0 }, ..Default::default() };
+    launch(cx, classname, back.end_pos, angles, velocity, extra)
+}
+
+/// CTFWeaponBaseGun::FireFlare.
+fn fire_flare(cx: &mut Cx) -> Option<i32> {
+    shoot_sound(cx);
+    use projectile_offsets::rocket as off;
+    let ducking = cx.player().is_some_and(|p| p.mv.flags & FL_DUCKING != 0);
+    let (src, angles) = fire_setup(cx, off::FORWARD, off::RIGHT, if ducking { off::DUCK_UP } else { off::UP }, false);
+    let speed = cx.hook("mult_projectile_speed", FLARE_SPEED);
+    let velocity = velocity_along(angles, speed);
+    let id = launch(cx, "tf_projectile_flare", src, angles, velocity, Launch::default())?;
+    if js::to_int32(cx.hook("set_weapon_mode", 0.0)) == 1 {
+        cx.x().tf.pipebombs.push(id);
+    }
+    Some(id)
+}
+
+const FLARE_SPEED: f64 = 2000.0;
+
+/// The thrown jar, gas can or cleaver.
+pub(super) fn toss_jar(cx: &mut Cx) {
+    if !cx.w.options.is_server {
+        return;
+    }
+    let angles = eye_angles(cx.w, cx.id);
+    let (fwd, right, up) = angle_vectors(angles);
+    let eye = eye_position(cx.w, cx.id);
+    let src = eye + fwd * 16.0 + right * 8.0 - up * 6.0;
+    let tr = trace(cx.w, cx.id, eye, src, Some(8.0), MASK_SOLID_BRUSHONLY, 0);
+    if tr.start_solid {
+        return;
+    }
+    let classname = match projectile_type(cx) {
+        "projectile_jar_milk" | "projectfile_breadmonster_madmilk" => "tf_projectile_jar_milk",
+        "projectile_cleaver" => "tf_projectile_cleaver",
+        "projectile_jar_gas" => "tf_projectile_jar_gas",
+        _ => "tf_projectile_jar",
+    };
+    let velocity = if classname == "tf_projectile_cleaver" {
+        let mut dir = fwd * 10.0 + up;
+        dir.normalize();
+        dir * 3000.0
+    } else {
+        let speed = if classname == "tf_projectile_jar_gas" { 2000.0 } else { 1000.0 };
+        let rr = cx.w.random.random_float(-10.0, 10.0);
+        let ru = cx.w.random.random_float(-10.0, 10.0);
+        fwd * speed + up * 200.0 + right * rr + up * ru
+    };
+    if classname == "tf_projectile_jar_gas" {
+        super::unlock::spend_gas(cx);
+    }
+    launch(cx, classname, tr.end_pos, angles, velocity, Launch::default());
+}
+
 /// Syringes: ±1.5° of random pitch and yaw.
 fn fire_nail(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     shoot_sound(cx);
@@ -316,7 +473,7 @@ fn pipe_speed(cx: &mut Cx) -> f64 {
 }
 
 /// From the shoot position + (16, 8, −6) hull-traced back to the eye, along the aim + 200 up + ±10 random.
-fn fire_pipe(cx: &mut Cx) -> Option<i32> {
+pub(super) fn fire_pipe(cx: &mut Cx) -> Option<i32> {
     shoot_sound(cx);
     if !cx.w.options.is_server {
         return None;
@@ -342,12 +499,20 @@ fn fire_pipe(cx: &mut Cx) -> Option<i32> {
     let base_radius = cx.script().map_or(0.0, |s| s.damage_radius);
     let radius = cx.hook("mult_explosion_radius", base_radius);
     let remote = matches!(projectile_type(cx), "projectile_pipe_remote" | "projectile_pipe_remote_practice");
-    let classname = if remote { "tf_projectile_pipe_remote" } else { "tf_projectile_pipe" };
-    let extra = Launch { radius, spin_x: grenade_launcher::SPIN_X, spin_y, ..Launch::default() };
+    let ball = cx.kind() == Kind::Cannon;
+    let classname = if ball {
+        "tf_projectile_cannonball"
+    } else if remote {
+        "tf_projectile_pipe_remote"
+    } else {
+        "tf_projectile_pipe"
+    };
+    let fuse = (ball && cx.x().tf.detonate_time > 0.0).then(|| super::cannon::fuse_left(cx));
+    let extra = Launch { radius, spin_x: grenade_launcher::SPIN_X, spin_y, fuse, ..Launch::default() };
     launch(cx, classname, back.end_pos, angles, velocity, extra)
 }
 
-fn muzzle_flash(cx: &mut Cx) {
+pub(super) fn muzzle_flash(cx: &mut Cx) {
     let Some(system) = cx.script().and_then(|s| s.muzzle_flash_particle.clone()).filter(|s| !s.is_empty()) else {
         return;
     };

@@ -8,8 +8,14 @@ pub mod album;
 pub mod altimeter;
 pub mod arrange;
 pub mod ballot;
+pub mod brand_datacenter;
+pub mod brand_deeplink;
+#[cfg(any(feature = "hydrate", test))]
+pub mod brand_pmc;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
+pub mod capital;
+pub mod cards;
 pub mod casino;
 pub mod caught;
 pub mod chart;
@@ -22,11 +28,15 @@ pub mod community_mod;
 pub mod compose;
 pub mod connections;
 pub mod count;
+pub mod deadlock;
 pub mod deck;
 pub mod deck_form;
+pub mod deck_masks;
+pub mod deck_sound;
 pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
+pub mod dh_codes;
 pub mod door;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
@@ -44,6 +54,7 @@ pub mod group_call;
 pub mod grow;
 pub mod html;
 pub mod hue;
+pub mod join_code;
 pub mod lights;
 pub mod link_risk;
 #[cfg(any(feature = "hydrate", test))]
@@ -58,11 +69,10 @@ pub mod notices;
 #[cfg(any(feature = "hydrate", test))]
 pub mod packs;
 pub mod palette;
-#[cfg(any(feature = "hydrate", test))]
-pub mod passage;
 pub mod patch;
 pub mod placement;
 pub mod poll;
+pub mod post_text;
 pub mod practice;
 pub mod privacy;
 pub mod qr;
@@ -71,8 +81,10 @@ pub mod readability;
 pub mod reading;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
+pub mod research;
 pub mod review;
 pub mod risk;
+pub mod rmhtech;
 pub mod roadmap;
 pub mod search;
 #[cfg(any(feature = "hydrate", test))]

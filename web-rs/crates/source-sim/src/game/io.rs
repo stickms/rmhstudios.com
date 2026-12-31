@@ -7,7 +7,7 @@ use source_formats::keyvalues::parse_entity_output;
 use std::collections::VecDeque;
 
 /// One connection of an output.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct OutputAction {
     pub target: String,
     pub input: String,
@@ -58,7 +58,7 @@ pub fn parse_add_output(value: &str) -> Option<(&str, OutputAction)> {
 }
 
 /// A named output on an entity.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EntityOutput {
     pub name: String,
     pub actions: Vec<OutputAction>,
@@ -99,14 +99,14 @@ impl EntityOutput {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Target {
     /// A name, a procedural name, a wildcard or a classname.
     Name(String),
     Entity(Handle),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct QueuedEvent {
     pub fire_time: f64,
     pub target: Target,
@@ -119,7 +119,7 @@ pub struct QueuedEvent {
 /// Bounds a runaway chain of events with no delay.
 pub const MAX_EVENTS_PER_SERVICE: usize = 4096;
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct EventQueue {
     /// Sorted by time, first in first out within one.
     queue: VecDeque<QueuedEvent>,

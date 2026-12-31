@@ -29,16 +29,7 @@
 .gs-card:active:not(:disabled) {
   transform: scale(0.96);
 }
-/* The gyroscope and the room views are offered where a device can be held and moved. */
-a.gs-touch {
-  display: none;
-}
-@media (pointer: coarse) {
-  a.gs-touch {
-    display: inline-flex;
-  }
-}
-:root[data-jelly-motion='still'] a.gs-tilt {
+:root[data-jelly-motion='still'] .gs-tilt {
   display: none;
 }
 :root[data-jelly-motion='still'] .gs-fade,

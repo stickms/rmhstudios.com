@@ -1,9 +1,9 @@
 import { defineFeature } from '@/lib/core/feature';
 
 /**
- * VELUM 2099: courier runs and police chases in a 3D city. Its code is still under `lib/velum2099/` and
- * `components/velum2099/`, which answers the page; the Rust engine and screens are in `web-rs/games/velum2099/`, waiting
- * for the city to be drawn there.
+ * VELUM 2099: courier runs and police chases in a 3D city. The page is drawn by `web-rs/games/velum2099/`; its React
+ * version, under `lib/velum2099/` and `components/velum2099/`, answers where the Rust one was not built. A change to
+ * the rules goes into both.
  */
 export default defineFeature({
   id: 'velum2099',

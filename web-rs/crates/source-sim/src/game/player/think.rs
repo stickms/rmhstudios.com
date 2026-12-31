@@ -5,6 +5,7 @@ use crate::collision::CollisionWorld;
 use crate::events::SoundEvent;
 use crate::game::damage_info::*;
 use crate::game::damage_push::TF_PLAYER_ENEMY_BLASTED_ME;
+use crate::game::items::effects;
 use crate::game::movement::*;
 use crate::game::v::remap_clamped;
 use crate::game::weapon::WEAPON_SLOTS;
@@ -16,10 +17,6 @@ use crate::types::WORLD_ENTITY;
 const GAME_MOVE_CONDS: u32 =
     MOVE_COND_TAUNTING | MOVE_COND_BURNING | MOVE_COND_BLAST_JUMPING | MOVE_COND_SHIELD_CHARGE | MOVE_COND_LOSER;
 const UNLOCK_MOVE_CONDS: u32 = MOVE_COND_CONTROL_STUNNED | MOVE_COND_LOSER_STUNNED | MOVE_COND_SODAPOPPER_HYPE;
-const DEMO_CHARGE_YAW_CAP: f64 = 0.45;
-const DEMO_CHARGE_DRAIN_TIME: f64 = 1.5;
-const DEMO_CHARGE_REGEN_RATE: f64 = 8.3;
-const ENERGY_DRINK_CONSUME_RATE: f64 = 12.5;
 
 /// TeamFortress_CalculateMaxSpeed. `follow` stops two Medics healing each other going round.
 pub(crate) fn compute_max_speed(w: &World, rules: &GameRules, id: i32, follow: bool) -> f64 {
@@ -39,12 +36,26 @@ pub(crate) fn compute_max_speed(w: &World, rules: &GameRules, id: i32, follow: b
         aiming: c(tf_cond::AIMING),
         speed_boost: c(tf_cond::SPEED_BOOST),
         team_win,
-        weapon_speed_mod: Some(x.map_or(1.0, |x| x.stats.speed_mod)),
+        weapon_speed_mod: Some(x.map_or(1.0, |x| {
+            // Carrying a building slows the Engineer.
+            let carrying = x.kind == weapons::Kind::Builder
+                && !x.tf.sapper_mode
+                && crate::game::buildings::carried_object_of(w, id).is_some();
+            if carrying {
+                return crate::game::data::building::CARRY_SPEED_MULT;
+            }
+            weapons::melee::shovel_speed_mod(w, id, x).unwrap_or(x.stats.speed_mod)
+        })),
         shield_charging: c(tf_cond::SHIELD_CHARGE),
         move_speed_mult: Some(p.hook_player("mult_player_movespeed", 1.0)),
         active_weapon_speed_mult: Some(x.map_or(1.0, |x| p.hook_weapon(x, false, "mult_player_movespeed_active", 1.0))),
         aiming_speed_mult: Some(p.hook_player("mult_player_aiming_movespeed", 1.0)),
-        sword_speed_mod: Some(1.0),
+        sword_speed_mod: Some(effects::sword_speed_mod(p)),
+        baby_face_hype: (p.player_class == TF_CLASS_SCOUT
+            && effects::owns_weapon_id(p, effects::wid::PEP_BRAWLER_BLASTER).is_some())
+        .then_some(p.mv.scout_hype),
+        loser_stunned: effects::is_loser_state_stunned(p),
+        stun_by_trigger: effects::is_stunned_by_trigger(p),
         heavy_energy_buff: p.player_class == TF_CLASS_HEAVYWEAPONS && c(tf_cond::ENERGY_BUFF),
         ..Default::default()
     };
@@ -52,15 +63,25 @@ pub(crate) fn compute_max_speed(w: &World, rules: &GameRules, id: i32, follow: b
     if c(tf_cond::TAUNTING) {
         s.cannot_move = true;
     }
+    if effects::has_demo_shield(p) {
+        s.move_speed_mult =
+            Some(s.move_speed_mult.unwrap_or(1.0) * p.hook_player("mult_player_movespeed_shieldrequired", 1.0));
+    }
     // Medics match their heal target's speed.
     if follow
         && p.player_class == TF_CLASS_MEDIC
-        && x.is_some_and(|x| x.stats.weapon_id == tf_weapon::MEDIGUN)
+        && let Some(gun) = x.filter(|x| x.stats.weapon_id == tf_weapon::MEDIGUN)
         && p.heal_target != id
         && w.entity(p.heal_target).is_some()
-        && w.tf_player(p.heal_target).is_some()
+        && let Some(patient) = w.tf_player(p.heal_target)
     {
-        s.heal_target_max_speed = Some(compute_max_speed(w, rules, p.heal_target, false));
+        let quick = hook_int(p.hook_weapon(gun, true, "set_charge_type", 0.0)) == 2.0
+            || hook_int(p.hook_weapon(gun, true, "set_weapon_mode", 0.0)) == 2.0;
+        s.heal_target_max_speed = Some(if quick && patient.cond.has(tf_cond::SHIELD_CHARGE) {
+            750.0
+        } else {
+            compute_max_speed(w, rules, p.heal_target, false)
+        });
     }
     class_speeds::calculate_max_speed(&s)
 }
@@ -78,6 +99,7 @@ fn sync_move_inputs(w: &mut World, rules: &GameRules, id: i32) {
         }
         compute_max_speed(w, rules, id, true)
     };
+    let now = w.curtime;
     let Some(p) = w.tf_player_mut(id) else { return };
     p.mv.max_speed = max_speed;
     let mut conds = 0;
@@ -94,12 +116,7 @@ fn sync_move_inputs(w: &mut World, rules: &GameRules, id: i32) {
     if rules.is_humiliated(team) {
         conds |= MOVE_COND_LOSER;
     }
-    // unlockMoveInputs, with no stun.
-    if p.cond.has(tf_cond::SODAPOPPER_HYPE) {
-        conds |= MOVE_COND_SODAPOPPER_HYPE;
-    }
-    p.mv.stun_amount = 0.0;
-    p.mv.stun_forward_only = false;
+    conds |= effects::unlock_move_inputs(p, now);
     write_move_attributes(p);
     p.mv.conds = (p.mv.conds & !(GAME_MOVE_CONDS | UNLOCK_MOVE_CONDS)) | conds;
     if rules.can_player_move() {
@@ -208,6 +225,9 @@ impl MoveHost for Host<'_> {
         sound.recipients.not_to = (!bot).then_some(self.id);
         self.w.emit_sound(sound);
     }
+    fn on_charge_end(&mut self, state: &mut MoveState) {
+        self.during(state, crate::game::items::rules::on_charge_end);
+    }
     fn on_water_level_change(&mut self, _state: &mut MoveState, _old: i32, level: i32, _splash: bool) {
         if level >= WL_WAIST
             && let Some(p) = self.w.tf_player_mut(self.id)
@@ -248,24 +268,12 @@ fn alive(w: &World, id: i32) -> bool {
     w.entity(id).is_some() && w.tf_player(id).is_some_and(|p| p.life_state == LIFE_ALIVE)
 }
 
-fn charge_yaw_cap() -> f64 {
-    DEMO_CHARGE_YAW_CAP * remap_clamped(TICK_INTERVAL, TICK_INTERVAL * 0.2, TICK_INTERVAL * 2.0, 0.25, 2.0)
-}
-
 /// CBasePlayer::PlayerRunCommand.
 pub fn run_command(w: &mut World, rules: &mut GameRules, id: i32, cmd: &UserCmd) {
     let mut cmd = *cmd;
     let Some(p) = w.tf_player_mut(id) else { return };
     if p.life_state == LIFE_ALIVE {
-        // The charge's turn limit (unlockPreCommand).
-        if p.cond.has(tf_cond::SHIELD_CHARGE) {
-            let cap = p.hook_player("charge_turn_control", 1.0) * charge_yaw_cap();
-            let mut d = cmd.view_angles.y - p.charge_yaw;
-            d -= 360.0 * js::round(d / 360.0);
-            d = d.clamp(-cap, cap);
-            cmd.view_angles.y = p.charge_yaw + d;
-        }
-        p.charge_yaw = cmd.view_angles.y;
+        effects::unlock_pre_command(p, &mut cmd.view_angles.y);
     }
     p.eye_angles = cmd.view_angles;
     p.buttons = cmd.buttons;
@@ -304,7 +312,7 @@ pub fn run_command(w: &mut World, rules: &mut GameRules, id: i32, cmd: &UserCmd)
     let active = w.tf_player(id).and_then(|p| usize::try_from(p.active_slot).ok());
     for slot in 0..WEAPON_SLOTS {
         if Some(slot) != active {
-            weapons::item_holster_frame(w, rules, id, slot);
+            weapons::item_holster_frame(w, rules, id, slot, &cmd);
         }
     }
     let team = w.entity(id).map_or(0, |e| e.team);
@@ -335,7 +343,7 @@ pub(crate) fn max_buffed_health(health: f64, max_health: f64, mult: f64, ignore_
 
 /// TakeHealth; `over` is DMG_IGNORE_MAXHEALTH.
 pub fn take_health(w: &mut World, id: i32, amount: f64, over: bool) -> f64 {
-    if !alive(w, id) {
+    if !w.is_alive(id) {
         return 0.0;
     }
     let Some(e) = w.entity_mut(id) else { return 0.0 };
@@ -429,7 +437,10 @@ pub fn server_think(w: &mut World, rules: &mut GameRules, id: i32) {
     if !alive(w, id) {
         return;
     }
-    condition_think(w, id, dt);
+    effects::unlock_think(w, rules, id, dt);
+    if !alive(w, id) {
+        return;
+    }
     let Some(p) = w.tf_player_mut(id) else { return };
     p.cond.think(dt);
     regen_think(w, rules, id);
@@ -460,11 +471,7 @@ fn afterburn(w: &mut World, rules: &mut GameRules, id: i32, t: f64) {
             weapon_id: p.burn_weapon_id,
             damage: weapon.map_or(TF_BURNING_DMG, |x| x.0),
             damage_type: DMG_BURN | DMG_PREVENT_PHYSICS_FORCE,
-            custom_kill: match weapon.map(|x| x.1) {
-                Some(tf_weapon::FLAREGUN) => TF_DMG_CUSTOM_BURNING_FLARE,
-                Some(tf_weapon::COMPOUND_BOW) => TF_DMG_CUSTOM_BURNING_ARROW,
-                _ => TF_DMG_CUSTOM_BURNING,
-            },
+            custom_kill: effects::burn_kill_type(weapon.map(|x| x.1)),
             kill_icon: "tf_weapon_flamethrower".into(),
             position: super::damage::eye_position(w, id),
             ..Default::default()
@@ -477,85 +484,6 @@ fn afterburn(w: &mut World, rules: &mut GameRules, id: i32, t: f64) {
     if let Some(p) = w.tf_player_mut(id) {
         p.flame_burn_time = t + TF_BURNING_FREQUENCY;
         p.afterburn_duration -= TF_BURNING_FREQUENCY;
-    }
-}
-
-/// The half of `unlockThink` that goes by conditions alone.
-fn condition_think(w: &mut World, id: i32, dt: f64) {
-    let t = w.curtime;
-    let Some(p) = w.tf_player_mut(id) else { return };
-    let healers = p.healers.len() as f64;
-    if healers > 0.0 {
-        for c in [tf_cond::URINE, tf_cond::BLEEDING, tf_cond::MAD_MILK, tf_cond::GAS] {
-            if !p.cond.has(c) {
-                continue;
-            }
-            let rem = p.cond.remaining[c];
-            if rem < 0.0 {
-                continue;
-            }
-            let extra = if c == tf_cond::URINE { healers * dt } else { healers * dt * 4.0 };
-            p.cond.remaining[c] = js::max(rem - extra, 1e-6);
-        }
-    }
-    if p.mv.water_level >= WL_WAIST {
-        p.cond.remove(tf_cond::URINE);
-        p.cond.remove(tf_cond::MAD_MILK);
-        p.cond.remove(tf_cond::GAS);
-    }
-    if p.was_in_water && p.mv.water_level == 0 {
-        p.water_exit_time = t;
-    }
-    p.was_in_water = p.mv.water_level > 0;
-    let permanent = crate::game::conditions::PERMANENT_CONDITION;
-    if p.mv.flags & FL_ONGROUND != 0 {
-        p.mv.conds &= !(MOVE_COND_PARACHUTE_ACTIVE | MOVE_COND_PARACHUTE_DEPLOYED);
-        p.cond.remove(tf_cond::PARACHUTE_ACTIVE);
-        p.cond.remove(tf_cond::PARACHUTE_DEPLOYED);
-    } else {
-        if p.mv.conds & MOVE_COND_PARACHUTE_ACTIVE != 0 {
-            p.cond.add(tf_cond::PARACHUTE_ACTIVE, permanent, NO_ENTITY);
-        } else {
-            p.cond.remove(tf_cond::PARACHUTE_ACTIVE);
-        }
-        if p.mv.conds & MOVE_COND_PARACHUTE_DEPLOYED != 0 {
-            p.cond.add(tf_cond::PARACHUTE_DEPLOYED, permanent, NO_ENTITY);
-        }
-    }
-    if p.player_class == TF_CLASS_SCOUT {
-        if p.cond.has(tf_cond::SODAPOPPER_HYPE) {
-            p.mv.scout_hype -= dt * (ENERGY_DRINK_CONSUME_RATE * 0.75);
-            if p.mv.scout_hype <= 0.0 {
-                p.mv.scout_hype = 0.0;
-                p.cond.remove(tf_cond::SODAPOPPER_HYPE);
-            }
-        }
-        if p.cond.has(tf_cond::PHASE) || p.cond.has(tf_cond::ENERGY_BUFF) {
-            p.meters[2] = js::fround(p.meters[2] - dt * ENERGY_DRINK_CONSUME_RATE);
-            if p.meters[2] <= 0.0 {
-                p.meters[2] = 0.0;
-                p.cond.remove(tf_cond::PHASE);
-                p.cond.remove(tf_cond::ENERGY_BUFF);
-            }
-        } else if p.meters[2] < 100.0 {
-            p.meters[2] = js::min(100.0, js::fround(p.meters[2] + dt * 3.3));
-        }
-    }
-    if p.player_class == TF_CLASS_DEMOMAN {
-        if p.cond.has(tf_cond::SHIELD_CHARGE) {
-            p.meters[0] =
-                js::fround(p.meters[0] - dt * (100.0 / p.hook_player("mod_charge_time", DEMO_CHARGE_DRAIN_TIME)));
-            if p.meters[0] <= 0.0 {
-                p.meters[0] = 0.0;
-                p.cond.remove(tf_cond::SHIELD_CHARGE);
-            }
-        } else if p.meters[0] < 100.0 {
-            let regen = js::max(p.hook_player("charge_recharge_rate", DEMO_CHARGE_REGEN_RATE), 1.0);
-            p.meters[0] = js::fround(js::min(100.0, p.meters[0] + dt * regen));
-        }
-        if p.cond.has(tf_cond::SHIELD_CHARGE) && p.meters[0] < 75.0 && !p.cond.has(tf_cond::CRITBOOSTED_DEMO_CHARGE) {
-            p.cond.add(tf_cond::CRITBOOSTED_DEMO_CHARGE, permanent, NO_ENTITY);
-        }
     }
 }
 
@@ -628,8 +556,10 @@ fn write_move_attributes(p: &mut Player) {
     let (no_jump, no_duck, parachute, parachute_disabled) =
         (flag("no_jump"), flag("no_duck"), flag("parachute_attribute"), flag("parachute_disabled"));
     let resets = p.hook_player("hype_resets_on_jump", 0.0);
+    // The Huntsman drawn keeps its owner on the ground.
+    let drawn = p.active_weapon().is_some_and(|x| x.kind == weapons::Kind::Bow && x.tf.charge_begin_time != 0.0);
     let a = &mut p.mv.attrs;
-    a.no_jump = no_jump;
+    a.no_jump = no_jump || drawn;
     a.no_duck = no_duck;
     a.hype_resets_on_jump = resets;
     a.parachute = parachute;

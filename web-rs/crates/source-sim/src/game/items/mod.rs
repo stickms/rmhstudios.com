@@ -1,4 +1,7 @@
-//! `sim/items`: what equipped items change. So far only the attribute hooks ([`attributes`]); the
-//! item schema, loadouts other than stock, and every item's own behaviour are not written.
+//! `sim/items`: what equipped items change: the attribute hooks ([`attributes`]), the item schema and
+//! loadouts ([`schema`]), the player state items need ([`effects`]) and what they do to a hit ([`rules`]).
 
 pub mod attributes;
+pub mod effects;
+pub mod rules;
+pub mod schema;

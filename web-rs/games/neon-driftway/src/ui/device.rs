@@ -24,11 +24,21 @@ pub struct Device {
     pub webgl: bool,
     /// A motion sensor is worth offering.
     pub motion: bool,
+    /// The browser has a share sheet.
+    pub shares: bool,
+}
+
+/// A picture taken in photo mode.
+#[derive(Clone, Debug)]
+pub struct Shot {
+    pub url: String,
+    pub name: String,
+    pub shares: bool,
 }
 
 impl Default for Device {
     fn default() -> Self {
-        Self { touch: false, webgl: true, motion: false }
+        Self { touch: false, webgl: true, motion: false, shares: false }
     }
 }
 
@@ -57,6 +67,15 @@ mod there {
         "https://rmhstudios.com".into()
     }
     pub fn replace_path(_path: &str) {}
+    pub fn focused() -> bool {
+        true
+    }
+    pub fn shot() -> Option<Option<Shot>> {
+        None
+    }
+    pub fn drop_shot() {}
+    pub fn share_shot(_title: &str) {}
+    pub fn share_link(_title: &str, _text: &str, _url: &str) {}
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -166,7 +185,8 @@ mod there {
         let fingers = get(&navigator(), "maxTouchPoints").as_f64().unwrap_or(0.0);
         let touch = Reflect::has(&all(), &"ontouchstart".into()).unwrap_or(false) || fingers > 0.0;
         let motion = gated() || matches("(pointer: coarse)") && !event_type().is_undefined();
-        Device { touch, webgl: webgl(), motion }
+        let shares = get(&navigator(), "share").is_function();
+        Device { touch, webgl: webgl(), motion, shares }
     }
 
     fn screen_angle() -> f64 {
@@ -342,6 +362,108 @@ mod there {
 
     pub fn origin() -> String {
         window().location().origin().unwrap_or_default()
+    }
+
+    /// Whether the window has the reader: a window that lost it keeps painting, so no other event tells.
+    pub fn focused() -> bool {
+        call(&document(), "hasFocus", &[]).is_none_or(|has| has != JsValue::FALSE)
+    }
+
+    thread_local! {
+        /// The picture being written (`Some(None)`: the browser could not), and its bytes for the share sheet.
+        static SHOT: RefCell<Option<Option<Shot>>> = const { RefCell::new(None) };
+        static KEPT: RefCell<Option<(String, JsValue)>> = const { RefCell::new(None) };
+    }
+
+    fn made(of: &str, args: &[JsValue]) -> Option<JsValue> {
+        let class: Function = get(&all(), of).dyn_into().ok()?;
+        let list = Array::new();
+        for arg in args {
+            list.push(arg);
+        }
+        Reflect::construct(&class, &list).ok()
+    }
+
+    fn object(fields: &[(&str, JsValue)]) -> JsValue {
+        let object: JsValue = js_sys::Object::new().into();
+        for (name, value) in fields {
+            let _ = Reflect::set(&object, &(*name).into(), value);
+        }
+        object
+    }
+
+    fn shareable(file: &JsValue) -> JsValue {
+        object(&[("files", Array::of1(file).into())])
+    }
+
+    fn written(blob: JsValue) {
+        let url =
+            call(&get(&all(), "URL"), "createObjectURL", std::slice::from_ref(&blob)).and_then(|url| url.as_string());
+        let shot = url.map(|url| {
+            let kind = get(&blob, "type").as_string().unwrap_or_default();
+            // A browser that cannot write WebP writes a PNG.
+            let ending = if kind == "image/webp" { "webp" } else { "png" };
+            let name = format!("neon-driftway-{}.{ending}", js_sys::Date::now() as u64);
+            let file = made(
+                "File",
+                &[Array::of1(&blob).into(), name.as_str().into(), object(&[("type", kind.as_str().into())])],
+            );
+            let shares = file
+                .as_ref()
+                .is_some_and(|file| call(&navigator(), "canShare", &[shareable(file)]) == Some(JsValue::TRUE));
+            KEPT.with_borrow_mut(|kept| *kept = Some((url.clone(), file.unwrap_or(JsValue::NULL))));
+            Shot { url, name, shares }
+        });
+        SHOT.with_borrow_mut(|slot| *slot = Some(shot));
+    }
+
+    /// Copies the drawing as it is now, with `filter` baked in, and writes it as a file. Called in the task that drew
+    /// it, so no `preserveDrawingBuffer` is needed. [`shot`] has it later.
+    pub fn snapshot(source: &JsValue, filter: &str) {
+        let copy = (|| {
+            let out: JsValue = kit::browser::document().create_element("canvas").ok()?.into();
+            for side in ["width", "height"] {
+                Reflect::set(&out, &side.into(), &get(source, side)).ok()?;
+            }
+            let pen = call(&out, "getContext", &["2d".into()])?;
+            Reflect::set(&pen, &"filter".into(), &filter.into()).ok()?;
+            call(&pen, "drawImage", &[source.clone(), 0.into(), 0.into()])?;
+            let then = Closure::once_into_js(written);
+            call(&out, "toBlob", &[then, "image/webp".into(), 0.92.into()])
+        })();
+        if copy.is_none() {
+            SHOT.with_borrow_mut(|slot| *slot = Some(None));
+        }
+    }
+
+    pub fn shot() -> Option<Option<Shot>> {
+        SHOT.with_borrow_mut(Option::take)
+    }
+
+    pub fn drop_shot() {
+        SHOT.with_borrow_mut(|slot| *slot = None);
+        if let Some((url, _)) = KEPT.with_borrow_mut(Option::take) {
+            call(&get(&all(), "URL"), "revokeObjectURL", &[url.into()]);
+        }
+    }
+
+    fn share(data: &JsValue) {
+        if let Some(asked) = call(&navigator(), "share", std::slice::from_ref(data)) {
+            // Closed without sharing: nothing to say.
+            settle(asked, |_| {}, || {});
+        }
+    }
+
+    pub fn share_shot(title: &str) {
+        KEPT.with_borrow(|kept| {
+            if let Some((_, file)) = kept {
+                share(&object(&[("files", Array::of1(file).into()), ("title", title.into())]));
+            }
+        });
+    }
+
+    pub fn share_link(title: &str, text: &str, url: &str) {
+        share(&object(&[("title", title.into()), ("text", text.into()), ("url", url.into())]));
     }
 
     /// The address without a new entry in the history.

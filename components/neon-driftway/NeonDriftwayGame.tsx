@@ -587,7 +587,11 @@ export function NeonDriftwayGame() { const fmt = useLocaleFormat();
           inputRef.current.steer = 0;
         }
 
+        const chargesBefore = game.car.abilityCharges;
         game.update(dt, inputRef.current);
+        if (game.isMultiplayer && game.car.abilityCharges > chargesBefore && multiplayerRoomRef.current) {
+          NDWMultiplayerClient.getInstance().sendAbilityPickup(multiplayerRoomRef.current);
+        }
         if (!game.isMultiplayer) {
           if (game.state === 'playing') {
             ghostRecorderRef.current.sample(game.elapsedMs, game.car.x, game.distance);

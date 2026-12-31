@@ -14,3 +14,86 @@ canvas[data-canvas] {
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* The site's overlay surface (`app/styles/steel-surfaces.css`), for photo mode, the best's card and the share sheet. */
+@layer components {
+  .surface-overlay {
+    max-inline-size: calc(100dvw - 1rem);
+    background: var(--site-surface);
+    border: 1px solid var(--site-border);
+    border-radius: var(--site-radius);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  }
+}
+
+/* Photo mode's sliders: a 4px track and a 16px thumb in a 44px hit area (`components/ui/slider.tsx`). */
+.ndw-range {
+  display: block;
+  width: 100%;
+  height: 44px;
+  accent-color: var(--site-accent);
+  touch-action: none;
+}
+
+/* A new best. Once, for 3.3 s: 120 squares that only move and fade, on the compositor. */
+.ndw-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ndw-confetti i {
+  position: absolute;
+  top: 25%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  animation: ndw-confetti 3.3s cubic-bezier(0.2, 0.6, 0.5, 1) forwards;
+}
+@keyframes ndw-confetti {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  25% {
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+  100% {
+    transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 60vh)) rotate(calc(var(--r) * 3));
+    opacity: 0;
+  }
+}
+.ndw-moment {
+  animation: ndw-moment 0.25s ease-out;
+}
+@keyframes ndw-moment {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+    scale: 0.96;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ndw-confetti {
+    display: none;
+  }
+  .ndw-moment {
+    animation: none;
+  }
+}
+html[data-jelly-motion='still'] .ndw-confetti {
+  display: none;
+}
+html[data-jelly-motion='still'] .ndw-moment {
+  animation: none;
+}
+
+/* Firefox leaves the thumb grey whatever `accent-color` says. */
+.ndw-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--site-bg);
+  border-radius: 50%;
+  background: var(--site-accent);
+}
