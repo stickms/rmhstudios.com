@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use http::Method;
+use http::{Method, StatusCode};
 use serde::Serialize;
 
 use crate::db::{Arg, Sql};
@@ -74,6 +74,12 @@ struct Page {
     has_more: bool,
 }
 
+#[derive(Serialize)]
+struct Private {
+    error: &'static str,
+    code: &'static str,
+}
+
 /// `theirs` is the column that names the owner of the list, `others` the one that names the people in it.
 async fn list(ctx: Ctx, query: Query, theirs: &str, others: &str) -> Result<Json<Page>, Fail> {
     let viewer = ctx.member().map(|user| user.id.clone());
@@ -86,7 +92,9 @@ async fn list(ctx: Ctx, query: Query, theirs: &str, others: &str) -> Result<Json
     };
     let limit = page_size(query.first("limit"));
     if !may_browse(&ctx, viewer, &id).await? {
-        return Err(Reply::code(403, "LIST_PRIVATE", "This list is private").into());
+        // Node's handler writes this body itself: the code is not one of `lib/errors/codes.ts`.
+        let body = Private { error: "This list is private", code: "LIST_PRIVATE" };
+        return Err(Reply::json(&body)?.status(StatusCode::FORBIDDEN).into());
     }
 
     let mut sql = Sql::new(&format!(r#"select f.id, f."createdAt", f."{others}" from follow f where f."{theirs}" = "#));

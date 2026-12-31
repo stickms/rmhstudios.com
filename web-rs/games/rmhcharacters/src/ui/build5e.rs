@@ -345,8 +345,8 @@ pub fn view(app: &App, c: &Dnd5eCharacter) -> Html {
         (muted("mb-2", match first {
             Some(k) => {
                 let list = k.skill_choices.from.iter().map(|s| skill_name(s)).collect::<Vec<_>>().join(", ");
-                t.with("b5.skillHint", "{{name}} chooses {{count}} from: {{list}}. Background skills are added for you.",
-                    &[("name", &&*k.name), ("count", &k.skill_choices.count), ("list", &list)]).into_owned()
+                const HINT: &str = "{{name}} chooses {{count}} from: {{list}}. Background skills are added for you.";
+                t.count("b5.skillHint", HINT, HINT, k.skill_choices.count as i64).replace("{{name}}", &k.name).replace("{{list}}", &list)
             }
             None => t.s("b5.skillNoClass", "Choose a class to see its skill list.").into(),
         }))

@@ -35,8 +35,11 @@ import { createRng, pick, type Rng } from "@features/cursed-logic/engine/rng";
 let clock = 1_000_000;
 let ids = 0;
 Date.now = () => clock;
-crypto.randomUUID = () =>
-  `id-${++ids}` as `${string}-${string}-${string}-${string}-${string}`;
+// Defined, not assigned: under Vitest the property is read-only.
+Object.defineProperty(crypto, 'randomUUID', {
+  configurable: true,
+  value: () => `id-${++ids}`,
+});
 
 // The store says at every change that there is no storage to keep its settings in.
 console.warn = () => {};
