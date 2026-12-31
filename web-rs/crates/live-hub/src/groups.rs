@@ -696,27 +696,30 @@ impl Hub {
 
     /// Puts this socket's member into a room that is there, in turn with the room's other admissions.
     async fn enter(self: &Arc<Self>, who: &Who, id: &str, operation: &str) {
-        let Some((admission, serial)) = self.world().groups.rooms.get(id).map(|r| (r.admission.clone(), r.serial))
-        else {
-            return;
-        };
+        // Where a refusal will point, read before the wait: the room may be over by the time its turn comes.
+        let found = self
+            .world()
+            .groups
+            .rooms
+            .get(id)
+            .map(|r| (r.admission.clone(), r.serial, room_ref(id, r.origin, r.origin_id.as_deref())));
+        let Some((admission, serial, extra)) = found else { return };
         let _turn = admission.lock().await;
-        self.enter_in_turn(who, id, serial, operation).await;
+        self.enter_in_turn(who, id, serial, operation, extra).await;
     }
 
-    async fn enter_in_turn(self: &Arc<Self>, who: &Who, id: &str, serial: u64, operation: &str) {
+    async fn enter_in_turn(self: &Arc<Self>, who: &Who, id: &str, serial: u64, operation: &str, extra: Value) {
         let user = who.user_id().to_owned();
         // A party that they leave from here on is one they were not in.
         let since = self.world().serial();
-        let (origin, origin_id, extra, was_ringing, existing);
+        let (origin, origin_id, was_ringing, existing);
         {
             let world = self.world();
             // Ended while it waited its turn: nothing of it is left to read but that it is gone.
             let Some(room) = world.groups.same(id, serial) else {
-                return reject(who, "gone", operation, json!({ "callId": id }));
+                return reject(who, "gone", operation, extra);
             };
             (origin, origin_id) = (room.origin, room.origin_id.clone());
-            extra = room_ref(id, origin, origin_id.as_deref());
             if world.busy_with(&user).is_some_and(|held| held != id) {
                 return reject(who, "busy", operation, extra);
             }

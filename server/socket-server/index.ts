@@ -57,6 +57,7 @@ import {
 import {
   liveHubEnabled,
   forwardToLiveHub,
+  runLiveHub,
   handlePartyMemberRequest,
   tellPartyRemoved,
 } from './live-hub';
@@ -237,6 +238,10 @@ const io = new Server(httpServer, {
 // LIVE_HUB_RS=1: sockets that ask for `?hub=live` are the Rust live hub's (./live-hub.ts). Off by default.
 const closeForwarded = liveHubEnabled() ? forwardToLiveHub(httpServer, config.SOCKET_PATH, logger) : null;
 if (liveHubEnabled()) onPartyMemberRemoved((_io, partyId, userId) => tellPartyRemoved(partyId, userId, logger));
+const stopLiveHub = liveHubEnabled() ? runLiveHub(config.PORT, logger) : null;
+if (process.env.LIVE_HUB_RS === '1' && !liveHubEnabled()) {
+  logger.error({ event: 'live_hub_missing', message: 'LIVE_HUB_RS=1, but there is no rmh-live here; Node serves all' });
+}
 
 // Opt-in Redis backplane (REDIS_URL); in-memory adapter otherwise. Awaited before listen().
 const adapterReady = attachRedisAdapter(io, logger);
@@ -390,6 +395,7 @@ function shutdown(signal: string): void {
   ).then(() => closeCasinoTableStore());
 
   closeForwarded?.();
+  const liveHubStopped = stopLiveHub?.();
   io.close(() => {
     logger.info({ event: 'sockets_closed' });
   });
@@ -402,7 +408,7 @@ function shutdown(signal: string): void {
   });
 
   // the database closes only after the refunds have landed (or hit their deadline).
-  void Promise.all([casinoRefunds, httpClosed])
+  void Promise.all([casinoRefunds, httpClosed, liveHubStopped])
     .then(() =>
       Promise.all([disconnectDb(), sessionAuth.close()]),
     )

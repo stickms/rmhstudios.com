@@ -363,7 +363,7 @@ pub async fn serve(
     let _ = stopping.send(true);
     // Every socket goes: calls end and are written down, seats in rooms are left to the next start's sweep.
     io.close().await;
-    let until = Instant::now() + Duration::from_secs(8);
+    let until = Instant::now() + Duration::from_secs(6);
     tokio::task::yield_now().await;
     while hub.writing.load(Ordering::Relaxed) > 0 && Instant::now() < until {
         tokio::time::sleep(Duration::from_millis(20)).await;
