@@ -170,6 +170,8 @@ pub enum Preview<'a> {
     /// `notice(key, params)`: the key and params are stored for the inbox to say in the reader's language, and the
     /// English of `NOTICE_TEMPLATES` is stored beside them for push and mail.
     Key { key: &'a str, params: Vec<(&'a str, Param)> },
+    /// A key whose stored English is the caller's own sentence (`{ ...notice(key, params), fallback }`).
+    Said { text: &'a str, key: &'a str, params: Vec<(&'a str, Param)> },
 }
 
 impl<'a> Preview<'a> {
@@ -185,20 +187,24 @@ impl<'a> Preview<'a> {
             Preview::Key { key, params } => {
                 let template =
                     app.build.notices.get(*key).ok_or_else(|| Fail::broke(format_args!("no notice {key}")))?;
-                let stored = params
-                    .iter()
-                    .map(|(name, value)| {
-                        let value = match value {
-                            Param::Text(text) => Json::String(text.clone()),
-                            Param::Number(number) => Json::Number(*number),
-                        };
-                        ((*name).to_owned(), value)
-                    })
-                    .collect();
-                Ok((Some(fill(template, params)), Some((*key).to_owned()), Some(Json::Object(stored))))
+                Ok((Some(fill(template, params)), Some((*key).to_owned()), Some(stored(params))))
+            }
+            Preview::Said { text, key, params } => {
+                Ok((Some((*text).to_owned()), Some((*key).to_owned()), Some(stored(params))))
             }
         }
     }
+}
+
+fn stored(params: &[(&str, Param)]) -> Json {
+    let one = |(name, value): &(&str, Param)| {
+        let value = match value {
+            Param::Text(text) => Json::String(text.clone()),
+            Param::Number(number) => Json::Number(*number),
+        };
+        ((*name).to_owned(), value)
+    };
+    Json::Object(params.iter().map(one).collect())
 }
 
 /// "1 Dec 2026, 14:30 UTC" (`formatNoticeInstantUtc`).
