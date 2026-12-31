@@ -18,8 +18,7 @@ import { brotliCompressSync, constants } from 'node:zlib';
 const ROOT = join(import.meta.dirname, '../..');
 const WORKSPACE = join(ROOT, 'web-rs');
 const TARGET = 'wasm32-unknown-unknown';
-/** A site's script and its WebAssembly, compressed. */
-/** As a game's: the restaurant's one script carries the motion of ten pages. */
+/** A site's script and its WebAssembly, compressed. As a game's: the restaurant's one carries the motion of ten pages. */
 const MOST_KB = 200;
 const FEATURES = ['bulk-memory', 'multivalue', 'mutable-globals', 'nontrapping-float-to-int', 'reference-types', 'sign-ext'];
 
