@@ -13,11 +13,15 @@ mod admin_communities;
 mod admin_content;
 mod admin_delight;
 mod admin_desk;
+mod admin_desk_ops;
 mod admin_feedback;
 mod admin_flags;
 mod admin_insights;
-mod admin_misc;
+mod admin_jobs;
+mod admin_library;
+mod admin_medschools;
 mod admin_members;
+mod admin_misc;
 mod admin_notes;
 mod admin_outbox;
 mod admin_reads;
@@ -74,10 +78,14 @@ pub fn all() -> Vec<Endpoint> {
         admin_communities::endpoints(),
         admin_content::endpoints(),
         admin_delight::endpoints(),
-        admin_desk::endpoints(),
+        admin_medschools::endpoints(),
+        admin_library::endpoints(),
+        admin_desk_ops::endpoints(),
         admin_feedback::endpoints(),
         admin_flags::endpoints(),
         admin_insights::endpoints(),
+        admin_jobs::endpoints(),
+        admin_desk::endpoints(),
         admin_misc::endpoints(),
         admin_members::endpoints(),
         admin_notes::endpoints(),

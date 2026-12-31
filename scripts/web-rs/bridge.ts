@@ -49,6 +49,7 @@ import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
 import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
 import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
@@ -423,6 +424,7 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    alarms: METRIC_ALARMS,
     shop: SHOP_ITEMS,
     themes: {
       official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
