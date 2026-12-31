@@ -199,10 +199,13 @@ describe("the API in Rust", () => {
     for (const { file, code } of sources.filter((source) =>
       source.file.startsWith("endpoints/"),
     ))
+      // A name with a bracket right behind it is a function, such as `unnest(`, and no table.
       for (const [, table] of code.matchAll(
-        /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
+        /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g,
       ))
-        if (!tables.has(table!))
+        // Neither is a keyword: a list of words that a search leaves out reads "from as", and a statement put together
+        // from two texts reads "update set".
+        if (!tables.has(table!) && !["as", "set"].includes(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );
