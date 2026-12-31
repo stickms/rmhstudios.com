@@ -725,12 +725,6 @@ impl App {
                 if let Some(side) = side {
                     self.form.side = side;
                 }
-                self.form = Form {
-                    side: self.form.side,
-                    qty: self.form.qty.clone(),
-                    price: self.form.price.clone(),
-                    ..Form::default()
-                };
                 self.sheet = true;
             }
             Msg::SheetClose => self.sheet = false,
@@ -935,7 +929,17 @@ impl Game for App {
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
         self.now = cx.clock;
+        let sheet = self.sheet;
         self.apply(msg, cx);
+        // The sheet's ticket is new each time it opens: a limit order, good till cancelled, not post-only.
+        if sheet && !self.sheet {
+            self.form = Form {
+                side: self.form.side,
+                qty: self.form.qty.clone(),
+                price: self.form.price.clone(),
+                ..Form::default()
+            };
+        }
         let rev = self.store.account_rev;
         self.closing.retain(|_, hold| hold.is_none_or(|(answered, _)| answered == rev));
         self.cancelling.retain(|id| self.store.orders.iter().any(|o| o.id.0 == *id));

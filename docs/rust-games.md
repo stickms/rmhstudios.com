@@ -57,6 +57,11 @@ frame in a large scene belongs on a canvas.
 | Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
 | Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
 | Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                             |
+| Canvas presses      | `pointer(&Pointer)`: down, move, up, cancel, leave and the wheel, as they happen                                               |
+| A plain WebSocket   | `cx.socket(url, hear)`, `write`, `shut`; `Sock::{Open, Frames, Closed}`, the frames handed over once a painted frame          |
+| Money and posts     | `cx.send_once`: no time limit, no second try, its own headers. The app holds it while it is on its way                         |
+| A form              | `form data-submit=(act(..))`: Enter in a field sends the message, and nothing leaves the page                                  |
+| An app's addresses  | `pages` in `page.json`, a `a data-stay` link, `cx.push(url, title)`, `moved(path)`, `Start::path`; `resized(width)`            |
 | Sounds              | `kit::sound`: oscillators and noise, said as data                                                                              |
 | Words               | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
 | Tables              | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                               |
@@ -70,6 +75,9 @@ site.
 It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
 gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube), a renderer for 3D
 ([below](#three-dimensions)).
+
+A track of music is played by House Always Wins with an `audio` element of its own (`src/ui/dom.rs`): `page.json` names
+the files under `media`, and the page's head says where each one is, the CDN where the site has one.
 
 A thing two games need goes into the kit in a commit of its own.
 
