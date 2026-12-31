@@ -23,7 +23,9 @@ const BASE: Page = Page {
 };
 
 // A named address comes before the one with `:mode` in the same place.
-pub static PAGES: &[Page] = &[
+pub static PAGES: &[&[Page]] = &[LIST];
+
+static LIST: &[Page] = &[
     Page {
         path: "/strategies",
         draw: feed::dashboard,
