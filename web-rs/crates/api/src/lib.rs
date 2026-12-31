@@ -112,6 +112,8 @@ pub struct Build {
     pub faces: HashMap<String, Face>,
     /// The metric alarm rules of `lib/ops/alarm-rules.ts`.
     pub alarms: Vec<js::Json>,
+    /// `REPORT_ENTITY_TYPES`: the kinds of thing a report can be of.
+    pub report_kinds: Vec<String>,
     /// Everything the shop sells.
     pub shop: catalog::Shop,
     pub themes: catalog::Themes,

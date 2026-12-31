@@ -19,6 +19,7 @@ mod admin_flags;
 mod admin_insights;
 mod admin_jobs;
 mod admin_library;
+mod admin_lookup;
 mod admin_medschools;
 mod admin_members;
 mod admin_misc;
@@ -80,6 +81,7 @@ pub fn all() -> Vec<Endpoint> {
         admin_delight::endpoints(),
         admin_medschools::endpoints(),
         admin_library::endpoints(),
+        admin_lookup::endpoints(),
         admin_desk_ops::endpoints(),
         admin_feedback::endpoints(),
         admin_flags::endpoints(),
