@@ -13,12 +13,12 @@ use crate::session::Session;
 
 pub fn routes() -> Vec<Route> {
     vec![
-        route!(GET, "/get-session", get_session),
-        route!(GET, "/list-sessions", list_sessions),
-        route!(POST, "/revoke-session", revoke_session),
-        route!(POST, "/revoke-sessions", revoke_sessions),
-        route!(POST, "/revoke-other-sessions", revoke_other_sessions),
-        route!(POST, "/sign-out", sign_out),
+        route!(GET, "/get-session", get_session).ready(),
+        route!(GET, "/list-sessions", list_sessions).ready(),
+        route!(POST, "/revoke-session", revoke_session).ready(),
+        route!(POST, "/revoke-sessions", revoke_sessions).ready(),
+        route!(POST, "/revoke-other-sessions", revoke_other_sessions).ready(),
+        route!(POST, "/sign-out", sign_out).ready(),
     ]
 }
 
