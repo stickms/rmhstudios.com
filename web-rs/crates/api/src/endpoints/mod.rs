@@ -3,19 +3,23 @@
 use crate::endpoint::Endpoint;
 
 mod builds;
+mod coins;
 mod communities;
 mod creations;
 mod creator;
 mod discovery;
 mod dunesday;
 mod elections;
+mod exchanges;
 mod explore;
 mod follows;
+mod gifting;
 mod groups;
 mod history;
 mod home;
 mod homes;
 mod library;
+mod locker;
 mod market;
 mod messages;
 mod news;
@@ -26,6 +30,7 @@ mod preferences;
 mod profile;
 mod saves;
 mod search;
+mod selling;
 mod settings;
 mod shop;
 mod tf2_hud;
@@ -40,19 +45,23 @@ mod worlds;
 pub fn all() -> Vec<Endpoint> {
     [
         builds::endpoints(),
+        coins::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
         dunesday::endpoints(),
         elections::endpoints(),
+        exchanges::endpoints(),
         explore::endpoints(),
         follows::endpoints(),
+        gifting::endpoints(),
         groups::endpoints(),
         history::endpoints(),
         home::endpoints(),
         homes::endpoints(),
         library::endpoints(),
+        locker::endpoints(),
         market::endpoints(),
         messages::endpoints(),
         news::endpoints(),
@@ -63,6 +72,7 @@ pub fn all() -> Vec<Endpoint> {
         profile::endpoints(),
         saves::endpoints(),
         search::endpoints(),
+        selling::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
         tf2_hud::endpoints(),
