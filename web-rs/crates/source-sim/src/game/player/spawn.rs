@@ -4,10 +4,17 @@ use super::*;
 use crate::events::SimEvent;
 use crate::game::movement::OBS_MODE_ROAMING;
 use crate::game::spawn::{drop_to_ground, select_spawn_point};
+use crate::game::weapons;
 
 /// The loadout buckets in the order they are equipped, with the public form's slot codes.
 const LOADOUT: [(&str, char); 6] =
     [("primary", 'P'), ("secondary", 'S'), ("melee", 'M'), ("pda", 'D'), ("pda2", 'E'), ("building", 'B')];
+
+fn refill_weapons(w: &mut World, rules: &mut GameRules, id: i32) {
+    for slot in 0..WEAPON_SLOTS {
+        weapons::refill(w, rules, id, slot);
+    }
+}
 
 /// GiveDefaultItems, for the stock loadout.
 fn give_default_items(w: &mut World, id: i32) {
@@ -101,9 +108,7 @@ pub fn spawn_player(w: &mut World, rules: &mut GameRules, id: i32) -> bool {
     if p.weapons.iter().all(Option::is_none) {
         give_default_items(w, id);
     } else {
-        for x in p.weapons.iter_mut().flatten() {
-            x.refill();
-        }
+        refill_weapons(w, rules, id);
     }
     init_class(w, id);
     reset_meters(w, id, true);
@@ -111,7 +116,7 @@ pub fn spawn_player(w: &mut World, rules: &mut GameRules, id: i32) -> bool {
         p.active_slot = -1;
     }
     if let Some(first) = w.tf_player(id).and_then(|p| p.weapons.iter().position(Option::is_some)) {
-        switch_to_slot(w, id, first as i32);
+        switch_to_slot(w, rules, id, first as i32);
     }
     let Some(p) = w.tf_player_mut(id) else { return false };
     p.last_slot = -1;
@@ -147,7 +152,7 @@ fn reset_meters(w: &mut World, id: i32, spawn: bool) {
 }
 
 /// CTFPlayer::Regenerate (resupply cabinet).
-pub fn regenerate(w: &mut World, id: i32, refill: bool) {
+pub fn regenerate(w: &mut World, rules: &mut GameRules, id: i32, refill: bool) {
     let Some((old_health, old_max)) = w.entity(id).map(|e| (e.health, e.max_health)) else { return };
     let Some(p) = w.tf_player(id) else { return };
     if p.life_state != LIFE_ALIVE {
@@ -181,9 +186,7 @@ pub fn regenerate(w: &mut World, id: i32, refill: bool) {
         if let Some(k) = keep {
             p.ammo[4] = k;
         }
-        for x in p.weapons.iter_mut().flatten() {
-            x.refill();
-        }
+        refill_weapons(w, rules, id);
     }
     w.events.push(SimEvent::Pickup { player: id, item: "regenerate".into() });
 }

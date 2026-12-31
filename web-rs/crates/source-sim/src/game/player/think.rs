@@ -7,6 +7,8 @@ use crate::game::damage_info::*;
 use crate::game::damage_push::TF_PLAYER_ENEMY_BLASTED_ME;
 use crate::game::movement::*;
 use crate::game::v::remap_clamped;
+use crate::game::weapon::WEAPON_SLOTS;
+use crate::game::weapons;
 use crate::game::world::EntityFilter;
 use crate::types::WORLD_ENTITY;
 
@@ -278,7 +280,7 @@ pub fn run_command(w: &mut World, rules: &mut GameRules, id: i32, cmd: &UserCmd)
     }
 
     if cmd.weapon_select > 0 {
-        switch_to_slot(w, id, cmd.weapon_select - 1);
+        switch_to_slot(w, rules, id, cmd.weapon_select - 1);
     }
 
     sync_move_inputs(w, rules, id);
@@ -298,12 +300,18 @@ pub fn run_command(w: &mut World, rules: &mut GameRules, id: i32, cmd: &UserCmd)
         }
     }
 
-    // Weapons: the active one runs its frame (the others' holster frames do nothing).
-    let Some(active) = w.tf_player(id).and_then(|p| usize::try_from(p.active_slot).ok()) else { return };
+    // Weapons: the active one runs its frame, the others their holster frame.
+    let active = w.tf_player(id).and_then(|p| usize::try_from(p.active_slot).ok());
+    for slot in 0..WEAPON_SLOTS {
+        if Some(slot) != active {
+            weapons::item_holster_frame(w, rules, id, slot);
+        }
+    }
     let team = w.entity(id).map_or(0, |e| e.team);
-    let humiliated = rules.is_humiliated(team) && cmd.buttons & IN_ATTACK != 0;
-    if w.tf_player(id).is_some_and(|p| p.weapons[active].is_some()) && !humiliated {
-        weapon::item_post_frame(w, rules, id, active, &cmd);
+    if let Some(active) = active
+        && !(rules.is_humiliated(team) && cmd.buttons & IN_ATTACK != 0)
+    {
+        weapons::item_post_frame(w, rules, id, active, &cmd);
     }
     if !alive(w, id) {
         return;

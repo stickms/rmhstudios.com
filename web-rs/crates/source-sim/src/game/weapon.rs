@@ -11,6 +11,7 @@ use super::items::attributes::AttributeSet;
 use super::player;
 use super::rules::GameRules;
 use super::v::js;
+use super::weapons::{self, Kind};
 use super::world::World;
 use crate::Vec3;
 use crate::constants::*;
@@ -40,7 +41,7 @@ pub const TF_RELOAD_FINISH: i32 = 3;
 pub const TF_WEAPON_SWITCH_TIME: f64 = 0.5;
 
 /// What a weapon is built from.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct WeaponStats {
     pub classname: String,
     pub defindex: i32,
@@ -79,16 +80,99 @@ pub struct Weapon {
     pub reload_mode: i32,
     pub in_reload: bool,
     pub crit_shots: f64,
-    in_attack: bool,
-    in_attack2: bool,
+    pub(crate) in_attack: bool,
+    pub(crate) in_attack2: bool,
     pub attributes: AttributeSet,
     pub provide_on_active: bool,
+    /// Which real weapon it is.
+    pub kind: Kind,
+    /// What the real weapons keep beyond the base.
+    pub tf: TfState,
+}
+
+/// CTFWeaponBase's state, and each kind's own.
+#[derive(Clone, Debug)]
+pub struct TfState {
+    pub vm_activity: i32,
+    pub vm_activity_seq: i32,
+    /// Before it only the busy frame runs.
+    pub next_attack: f64,
+    pub reload_prior_next_fire: f64,
+    pub reload_start_clip: f64,
+    pub weapon_mode: i32,
+    pub current_attack_is_crit: bool,
+    pub current_crit_is_random: bool,
+    pub crit_bucket: f64,
+    pub crit_checks: f64,
+    pub crit_requests: f64,
+    pub crit_time: f64,
+    pub last_crit_check_time: f64,
+    pub last_crit_check_tick: i64,
+    pub fire_on_empty: bool,
+    pub next_empty_sound_time: f64,
+    pub effect_bar_regen_time: f64,
+    // Melee.
+    pub smack_time: f64,
+    pub connected: bool,
+    pub mini_crit: bool,
+    pub broken: bool,
+    pub ready_to_backstab: bool,
+    pub backstab_victim: i32,
+    // The revolver.
+    pub last_accuracy_check: f64,
+    pub accurate_shot: bool,
+    // The Stickybomb Launcher.
+    pub charge_begin_time: f64,
+    /// Entity ids, oldest first.
+    pub pipebombs: Vec<i32>,
+    pub pipebomb_count: f64,
+    pub last_deny_sound_time: f64,
+    pub wants_to_shoot: bool,
+}
+
+impl Default for TfState {
+    fn default() -> Self {
+        Self {
+            vm_activity: 0,
+            vm_activity_seq: 0,
+            next_attack: 0.0,
+            reload_prior_next_fire: 0.0,
+            reload_start_clip: 0.0,
+            weapon_mode: 0,
+            current_attack_is_crit: false,
+            current_crit_is_random: false,
+            crit_bucket: data::crit::bucket::INITIAL,
+            crit_checks: 1.0,
+            crit_requests: 0.0,
+            crit_time: 0.0,
+            last_crit_check_time: 0.0,
+            last_crit_check_tick: -1,
+            fire_on_empty: false,
+            next_empty_sound_time: 0.0,
+            effect_bar_regen_time: 0.0,
+            smack_time: -1.0,
+            connected: false,
+            mini_crit: false,
+            broken: false,
+            ready_to_backstab: false,
+            backstab_victim: 0,
+            last_accuracy_check: 0.0,
+            accurate_shot: false,
+            charge_begin_time: 0.0,
+            pipebombs: Vec::new(),
+            pipebomb_count: 0.0,
+            last_deny_sound_time: 0.0,
+            wants_to_shoot: false,
+        }
+    }
 }
 
 impl Weapon {
     pub fn new(stats: WeaponStats) -> Self {
         Self {
             clip: stats.max_clip,
+            kind: weapons::kind_of(&stats.classname),
+            tf: TfState::default(),
             stats,
             next_primary_attack: 0.0,
             next_secondary_attack: 0.0,
@@ -134,8 +218,13 @@ impl Weapon {
     }
 
     /// The NET_WEAPON record.
-    pub fn net_field(&self, owner: i32, name: &str) -> NetValue {
+    pub fn net_field(&self, owner: i32, name: &str, crit_mult: f64) -> NetValue {
         let n = NetValue::Num;
+        if self.kind != Kind::Stub
+            && let Some(v) = self.tf_net_field(name, crit_mult)
+        {
+            return v;
+        }
         match name {
             "defindex" => n(f64::from(self.stats.defindex)),
             "slot" => n(f64::from(self.stats.slot)),
@@ -151,6 +240,49 @@ impl Weapon {
             "lastFireTime" => n(self.last_fire_time),
             _ => n(0.0),
         }
+    }
+}
+
+impl Weapon {
+    /// The record's fields a real weapon adds.
+    fn tf_net_field(&self, name: &str, crit_mult: f64) -> Option<NetValue> {
+        let s = &self.tf;
+        let flag = |b: bool| f64::from(u8::from(b));
+        let aux: [f64; 4] = match self.kind {
+            Kind::Revolver => [s.last_accuracy_check, 0.0, 0.0, 0.0],
+            Kind::Sticky => [s.charge_begin_time, s.pipebomb_count, s.last_deny_sound_time, flag(s.wants_to_shoot)],
+            k if k.is_melee() => {
+                let flags = flag(s.current_attack_is_crit)
+                    + 2.0 * flag(s.connected)
+                    + 4.0 * flag(s.weapon_mode != 0)
+                    + 8.0 * flag(s.mini_crit);
+                let (c, d) = match k {
+                    Kind::Bottle => (flag(s.broken), 0.0),
+                    Kind::Knife => (flag(s.ready_to_backstab), f64::from(s.backstab_victim)),
+                    _ => (0.0, 0.0),
+                };
+                [s.smack_time, flags, c, d]
+            }
+            _ => [0.0; 4],
+        };
+        Some(NetValue::Num(match name {
+            "vmActivity" => f64::from(s.vm_activity),
+            "vmActivitySeq" => f64::from(s.vm_activity_seq),
+            "nextAttack" => s.next_attack,
+            "reloadPriorNextFire" => s.reload_prior_next_fire,
+            "critBucket" => s.crit_bucket,
+            "critChecks" => s.crit_checks,
+            "critRequests" => s.crit_requests,
+            "critTime" => s.crit_time,
+            "lastCritCheck" => s.last_crit_check_time,
+            "critMult" => crit_mult,
+            "effectBarRegenTime" => s.effect_bar_regen_time,
+            "aux0" => aux[0],
+            "aux1" => aux[1],
+            "aux2" => aux[2],
+            "aux3" => aux[3],
+            _ => return None,
+        }))
     }
 }
 
@@ -347,6 +479,7 @@ fn primary_attack(w: &mut World, rules: &mut GameRules, id: i32, slot: usize, cm
         first_shot_spread_scale: 0.0,
         tracer_freq: 2,
         cmd_tick: Some(i64::from(cmd.tick_count)),
+        headshot: false,
     });
     if let Some(shot) = shot {
         fire_bullets(w, rules, &shot);

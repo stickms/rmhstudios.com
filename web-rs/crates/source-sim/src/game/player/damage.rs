@@ -6,6 +6,8 @@ use crate::game::damage::{apply_on_damage_modify_rules, apply_push_from_damage, 
 use crate::game::damage_info::*;
 use crate::game::damage_push::TF_PLAYER_ROCKET_JUMPED;
 use crate::game::v::remap_clamped;
+use crate::game::weapon::WEAPON_SLOTS;
+use crate::game::weapons;
 
 fn class_of(w: &World, id: i32) -> Option<i32> {
     w.tf_player(id).map(|p| p.player_class)
@@ -619,10 +621,10 @@ pub fn die(w: &mut World, rules: &mut GameRules, id: i32, info: &DamageInfo) {
     rules.on_player_killed(w, id, info, scorer, assister);
     drop_ammo_pack(w, rules, id);
 
-    let Some(p) = w.tf_player_mut(id) else { return };
-    for x in p.weapons.iter_mut().flatten() {
-        x.on_owner_death();
+    for slot in 0..WEAPON_SLOTS {
+        weapons::on_owner_death(w, rules, id, slot);
     }
+    let Some(p) = w.tf_player_mut(id) else { return };
     p.healers.clear();
     p.cond.clear();
     p.mv.scout_hype = 0.0;

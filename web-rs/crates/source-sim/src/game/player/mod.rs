@@ -24,6 +24,7 @@ use super::movement::{self as class_speeds, MoveState};
 use super::rules::{GameRules, LIFE_ALIVE, LIFE_DEAD, RulesPlayer};
 use super::v::js;
 use super::weapon::{self, TF_AMMO_COUNT, WEAPON_SLOTS, Weapon};
+use super::weapons::spy::{CritTracker, SpyState};
 use super::world::World;
 use crate::constants::*;
 use crate::net::schema::NET_PLAYER;
@@ -172,6 +173,9 @@ pub struct Player {
     pub(super) charge_yaw: f64,
     pub(super) was_in_water: bool,
     pub water_exit_time: f64,
+    /// The damage-fed crit multiplier.
+    pub crit: CritTracker,
+    pub spy: SpyState,
 }
 
 impl Player {
@@ -237,6 +241,8 @@ impl Player {
             latency: 0.0,
             charge_yaw: 0.0,
             was_in_water: false,
+            crit: Default::default(),
+            spy: Default::default(),
             water_exit_time: 0.0,
         }
     }
@@ -522,7 +528,7 @@ pub fn cannot_attack(w: &World, rules: &GameRules, id: i32) -> bool {
 }
 
 /// SDK: Weapon_Switch.
-pub fn switch_to_slot(w: &mut World, id: i32, slot: i32) -> bool {
+pub fn switch_to_slot(w: &mut World, rules: &mut GameRules, id: i32, slot: i32) -> bool {
     let Some(p) = w.tf_player_mut(id) else { return false };
     let Ok(s) = usize::try_from(slot) else { return false };
     if s >= WEAPON_SLOTS || slot == p.active_slot || p.weapons[s].as_ref().is_none_or(|x| !x.can_deploy()) {
@@ -534,13 +540,12 @@ pub fn switch_to_slot(w: &mut World, id: i32, slot: i32) -> bool {
         if p.cond.has(tf_cond::CANNOT_SWITCH_FROM_MELEE) {
             return false;
         }
-        if let Some(x) = &mut p.weapons[cur] {
-            x.abort_reload();
-        }
+        super::weapons::holster(w, rules, id, cur);
     }
+    let Some(p) = w.tf_player_mut(id) else { return false };
     p.last_slot = p.active_slot;
     p.active_slot = slot;
-    weapon::deploy(w, id, s);
+    super::weapons::deploy(w, rules, id, s);
     let Some(p) = w.tf_player(id) else { return true };
     if p.weapons.iter().flatten().any(|x| x.provide_on_active) {
         let max = p.compute_max_health();

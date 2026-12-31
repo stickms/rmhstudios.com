@@ -10,6 +10,7 @@ use source_sim::game::conditions::PERMANENT_CONDITION;
 use source_sim::game::damage::{RadiusDamageInfo, radius_damage};
 use source_sim::game::damage_info::DamageInfo;
 use source_sim::game::player;
+use source_sim::game::projectiles::{Pipebomb, Rocket, Syringe};
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::testworld::{BoxWorld, box_brush};
 use source_sim::game::world::{Map, World, WorldOptions};
@@ -94,8 +95,38 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         ]);
         for x in p.weapons.iter().flatten() {
             for f in &weapons.fields {
-                state.push((format!("{id}.w{}.{}", x.stats.slot, f.name), net(&x.net_field(id, f.name))));
+                state.push((
+                    format!("{id}.w{}.{}", x.stats.slot, f.name),
+                    net(&x.net_field(id, f.name, p.crit.crit_mult_byte)),
+                ));
             }
+        }
+    }
+    for id in w.ids() {
+        let Some(e) = w.entity(id) else { continue };
+        let state_of_projectile = if let Some(x) = w.class::<Rocket>(id) {
+            &x.state
+        } else if let Some(x) = w.class::<Pipebomb>(id) {
+            &x.state
+        } else if let Some(x) = w.class::<Syringe>(id) {
+            &x.state
+        } else {
+            continue;
+        };
+        for (n, v) in [
+            ("x", e.origin.x),
+            ("y", e.origin.y),
+            ("z", e.origin.z),
+            ("vx", e.velocity.x),
+            ("vy", e.velocity.y),
+            ("vz", e.velocity.z),
+            ("ax", e.angles.x),
+            ("ay", e.angles.y),
+            ("az", e.angles.z),
+            ("damage", state_of_projectile.damage),
+            ("crit", f64::from(state_of_projectile.crit_type)),
+        ] {
+            state.push((format!("e{id}.{n}"), v));
         }
     }
     state.push(("rules".into(), f64::from(w.rules().unwrap().state)));
@@ -167,7 +198,7 @@ fn poke(w: &mut World, ids: &[i32], p: &[f64]) {
                 }
             });
         }
-        5 => player::regenerate(w, id(1), n(2) != 0.0),
+        5 => w.with_rules(|w, rules| player::regenerate(w, rules, id(1), n(2) != 0.0)),
         6 => {
             let attacker = id(1);
             let info = DamageInfo {

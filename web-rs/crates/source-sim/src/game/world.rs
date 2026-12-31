@@ -82,6 +82,8 @@ impl Map {
 pub struct WorldOptions {
     pub seed: i32,
     pub friendly_fire: bool,
+    /// tf_weapon_criticals.
+    pub random_crits: bool,
     pub preround_push_from_damage: bool,
     /// False for a predicting client: no authoritative damage, spawning or events.
     pub is_server: bool,
@@ -95,6 +97,7 @@ impl Default for WorldOptions {
         Self {
             seed: 1,
             friendly_fire: false,
+            random_crits: true,
             preround_push_from_damage: false,
             is_server: true,
             lag_compensation: true,
@@ -316,6 +319,7 @@ impl World {
         let mut all: HashMap<String, Factory> = super::entities::factories().collect();
         all.insert("info_player_teamspawn".into(), || Box::<super::spawn::TeamSpawn>::default());
         all.insert("tf_ammo_pack".into(), || Box::<super::pickups::DroppedAmmoPack>::default());
+        all.extend(super::projectiles::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
         let mut world = Self {
@@ -655,6 +659,24 @@ impl World {
     /// Makes, adds, sets up, spawns and activates an entity.
     pub fn spawn_entity(&mut self, rules: &mut GameRules, classname: &str, init: impl FnOnce(&mut EntityCore)) -> i32 {
         let id = self.add(classname);
+        self.finish_spawn(rules, id, init);
+        id
+    }
+
+    /// `spawn_entity` with a class of the caller's.
+    pub fn spawn_entity_class(
+        &mut self,
+        rules: &mut GameRules,
+        classname: &str,
+        class: Box<dyn Class>,
+        init: impl FnOnce(&mut EntityCore),
+    ) -> i32 {
+        let id = self.add_class(classname, class);
+        self.finish_spawn(rules, id, init);
+        id
+    }
+
+    fn finish_spawn(&mut self, rules: &mut GameRules, id: i32, init: impl FnOnce(&mut EntityCore)) {
         if let Some(core) = self.entity_mut(id) {
             init(core);
         }
@@ -665,7 +687,12 @@ impl World {
         if self.entity(id).is_some_and(|e| e.solid != SOLID_NONE && e.bsp_model <= 0) && !self.bbox.contains(&id) {
             self.bbox.push(id);
         }
-        id
+    }
+
+    /// Runs `f` on the entity's own class, taken out while it does; `None` when it is not a `T` or is already out.
+    pub fn with_class<T: Class, R>(&mut self, id: i32, f: impl FnOnce(&mut T, &mut World) -> R) -> Option<R> {
+        self.class::<T>(id)?;
+        self.call(id, |c, w| c.as_any_mut().downcast_mut::<T>().map(|c| f(c, w))).flatten()
     }
 
     /// UTIL_Remove. The slot may be used again after a second.

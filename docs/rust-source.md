@@ -82,19 +82,21 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 | `game::{hitboxes,lagcomp}`                                                      | hitscan boxes, lag compensation                      |
 | `game::{player,damage,weapon,spawn}`                                              | players with stock loadouts, the damage pipeline, the weapon base, spawn points |
 | `game::hitscan`                                                                 | bullets in the world, inside lag compensation |
+| `game::{weapons,projectiles}`                                                   | the TF weapon base and crits, the hitscan guns, revolver, rocket, grenade, sticky and syringe launchers, the melee weapons and knife; rockets, pipes, stickies, syringes |
 | `game::items::attributes`, `game::pickups`                                      | the attribute hooks; the dropped ammo pack as it falls |
 | `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                              |
 | `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)           |
 | `events`, `net::clock`                                                          | every simulation event                               |
 
-Not yet written: the real weapons (every weapon is the TypeScript's `StubWeapon`); projectile kinds; items (the schema,
+Not yet written: the minigun, sniper rifle, flamethrower, Medi Gun, the Spy's watch and kit, the unlocks' own
+weapons (all of these are still the TypeScript's `StubWeapon`) and their projectile kinds; items (the schema,
 loadouts other than stock, and what items do beyond attribute hooks: stuns, including the one that ends a phase,
 bleeds, rage, on-hit and on-kill effects, item meters); buildings; doors, triggers (and the world's touch pass),
 pickups, objectives, game modes; prediction; the match host and runner, checkpoints, the server binary. Until these
 are written, matches run on the TypeScript and nothing switches to Rust.
 
 `traces/players.ts` compares only what is written: it takes the TypeScript's `touchTriggers` and
-`updateTouches` away, registers no weapons, and gives nobody `TF_COND_PHASE`.
+`updateTouches` away, registers only the weapons written, and gives nobody `TF_COND_PHASE`.
 
 How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class`
 (its own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back

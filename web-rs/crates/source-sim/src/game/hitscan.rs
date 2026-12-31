@@ -1,7 +1,7 @@
 //! `sim/world.ts`'s hitscan: FireBullets and the attack trace (the map and damageable boxes, then enemy
 //! players' hitboxes), inside one lag-compensation window.
 
-use super::damage_info::DamageInfo;
+use super::damage_info::{DMG_CRITICAL, DMG_USE_HITLOCATIONS, DamageInfo, TF_DMG_CUSTOM_HEADSHOT};
 use super::entity::{DAMAGE_NO, collision_group};
 use super::hitboxes::{hitbox_set, trace_hitbox_set};
 use super::lagcomp::Pose;
@@ -38,6 +38,8 @@ pub struct FireBullets {
     /// A tracer every this many bullets; 0 none.
     pub tracer_freq: i32,
     pub cmd_tick: Option<i64>,
+    /// The Ambassador's: a head hit on a player within 1200 units is a headshot crit.
+    pub headshot: bool,
 }
 
 fn segment_hits_box(start: Vec3, d: Vec3, mins: Vec3, maxs: Vec3, max_t: f64) -> bool {
@@ -164,6 +166,19 @@ pub fn trace_attack(w: &World, attacker: i32, start: Vec3, end: Vec3, out: &mut 
     }
 }
 
+fn headshot_counts(w: &World, shot: &FireBullets, victim: i32, hit_group: i32) -> bool {
+    const HITGROUP_HEAD: i32 = 1;
+    const AMBASSADOR_CRIT_RANGE: f64 = 1200.0;
+    let (Some(o), Some(v), Some(p)) = (w.entity(shot.attacker), w.entity(victim), w.tf_player(shot.attacker)) else {
+        return false;
+    };
+    if w.tf_player(victim).is_none() || hit_group != HITGROUP_HEAD {
+        return false;
+    }
+    let (dx, dy) = (o.origin.x - v.origin.x, o.origin.y - v.origin.y);
+    p.cond.crit_boosted() || dx * dx + dy * dy <= AMBASSADOR_CRIT_RANGE * AMBASSADOR_CRIT_RANGE
+}
+
 /// FX_FireBullets: spread from the command's seed (a seed per bullet), damage gathered per victim and
 /// applied once.
 pub fn fire_bullets(w: &mut World, rules: &mut GameRules, shot: &FireBullets) {
@@ -267,11 +282,17 @@ fn trace_bullets(w: &mut World, shot: &FireBullets) -> Vec<(i32, DamageInfo)> {
             ));
             victims.len() - 1
         });
+        let headshot = shot.headshot && headshot_counts(w, shot, victim, tr.hit_group);
         let info = &mut victims[at].1;
         info.damage += shot.damage;
         info.force.x += dir.x * shot.damage * 4.0;
         info.force.y += dir.y * shot.damage * 4.0;
         info.force.z += dir.z * shot.damage * 4.0;
+        if headshot && info.damage_type & DMG_USE_HITLOCATIONS != 0 {
+            info.damage_type |= DMG_CRITICAL;
+            info.crit_type = 2;
+            info.custom_kill = TF_DMG_CUSTOM_HEADSHOT;
+        }
         if w.tf_player(victim).is_some() {
             w.emit_effect(EffectEvent {
                 kind: EffectKind::Blood,

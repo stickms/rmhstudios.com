@@ -1,8 +1,7 @@
 /**
  * Records the TypeScript `GameWorld` running players with stock loadouts (movement, the weapon base,
- * damage, death, healing, afterburn, respawning) for `tests/players_traces.rs`. Weapons are the
- * unregistered `StubWeapon`s (hitscan bullets, lag compensated) and triggers are not touched: neither is in Rust
- * yet. Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
+ * damage, death, healing, afterburn, respawning) for `tests/players_traces.rs`. The weapons that are in Rust are
+ * registered (the rest stay `StubWeapon`s), and triggers are not touched: they are not in Rust yet. Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
  */
 import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
 import {
@@ -14,7 +13,10 @@ import {
   createRadiusDamageInfo,
 } from "../../../../lib/tf2-game/sim/damage";
 import { NET_PLAYER, NET_WEAPON } from "../../../../lib/tf2-game/sim/net-schema";
+import { BaseProjectile } from "../../../../lib/tf2-game/sim/physics";
 import type { Player } from "../../../../lib/tf2-game/sim/player";
+import { registerWeapon } from "../../../../lib/tf2-game/sim/weapon-api";
+import { STOCK_WEAPON_FACTORIES } from "../../../../lib/tf2-game/sim/weapons";
 import { GameWorld } from "../../../../lib/tf2-game/sim/world";
 import { hashNumbers, hashString, rng, writeFixture } from "./record";
 
@@ -42,6 +44,14 @@ const DMG = [0, 2, 8, 64, 128, 1 << 29, 2 | (1 << 21), 64 | (1 << 21), 8 | (1 <<
 const WEAPON_IDS = [0, 16, 17, 18, 22, 23, 24, 41, 61];
 const CONDS = [27, 29, 123, 5, 7, 11, 16, 19, 20, 22, 24, 26, 30, 32, 33, 46, 48, 52, 56, 58, 60, 61, 81, 123, 125];
 const BUTTONS = [1, 2, 4, 8, 16, 512, 1024, 2048, 8192];
+
+// The weapons that are in Rust (`game::weapons::stock_kind`); the rest stay `StubWeapon`s in both.
+for (const name of [
+  "scattergun", "shotgun_primary", "shotgun_soldier", "shotgun_hwg", "shotgun_pyro", "pistol", "pistol_scout",
+  "smg", "syringegun_medic", "rocketlauncher", "grenadelauncher", "revolver", "pipebomblauncher", "bat",
+  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench",
+])
+  registerWeapon(`tf_weapon_${name}`, STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!);
 
 const debug = (process.env.DEBUG ?? "").split(",").map(Number);
 
@@ -255,6 +265,14 @@ function run(seed: number) {
         for (const f of NET_WEAPON.fields) state.push([`${p.id}.w${w.slot}.${f.name}`, num(wr[f.name])]);
       }
     }
+    for (const e of (world as unknown as { entities: (object | null)[] }).entities) {
+      if (!(e instanceof BaseProjectile) || e.removed) continue;
+      for (const [n, v] of Object.entries({
+        x: e.origin.x, y: e.origin.y, z: e.origin.z, vx: e.velocity.x, vy: e.velocity.y, vz: e.velocity.z,
+        ax: e.angles.x, ay: e.angles.y, az: e.angles.z, damage: e.damage, crit: e.critType,
+      }))
+        state.push([`e${e.id}.${n}`, v as number]);
+    }
     state.push(["rules", world.rules.state]);
     for (const [k, e] of world.drainEvents().entries()) {
       const ev = e as unknown as Record<string, unknown>;
@@ -273,4 +291,4 @@ function run(seed: number) {
   return { seed: seed * 131, friendlyFire: seed % 4 === 0, instant: seed % 2 === 0, boxes, spawns, joins, ticks, hashes };
 }
 
-writeFixture(process.argv[2]!, { runs: Array.from({ length: 8 }, (_, i) => run(i + 1)) });
+writeFixture(process.argv[2]!, { runs: Array.from({ length: Number(process.env.RUNS ?? 8) }, (_, i) => run(i + 1)) });

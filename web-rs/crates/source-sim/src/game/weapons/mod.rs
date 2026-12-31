@@ -1,0 +1,190 @@
+//! `sim/weapons`: the real weapons over the base in [`super::weapon`]. A weapon stays in its owner's slot; its
+//! methods take a [`Cx`] that names it and borrow it only briefly. The TypeScript's class hierarchy is [`Kind`]
+//! and the `match`es on it. A classname with no kind here is the TypeScript's unregistered `StubWeapon`.
+
+pub mod gun;
+pub mod melee;
+pub mod spy;
+pub mod tf;
+
+use super::data::{self, WeaponScript};
+use super::rules::GameRules;
+use super::weapon::Weapon;
+use super::world::World;
+use crate::types::UserCmd;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Kind {
+    #[default]
+    Stub,
+    /// CTFWeaponBaseGun: scattergun, shotguns, pistols, SMG, and the launchers that only differ by script.
+    Gun,
+    Revolver,
+    Sticky,
+    /// Bat, shovel, fire axe, kukri, bonesaw.
+    Melee,
+    Bottle,
+    Fists,
+    Knife,
+    Wrench,
+}
+
+impl Kind {
+    pub fn is_melee(self) -> bool {
+        matches!(self, Kind::Melee | Kind::Bottle | Kind::Fists | Kind::Knife | Kind::Wrench)
+    }
+}
+
+/// `STOCK_WEAPON_FACTORIES`, as far as it is written.
+fn stock_kind(classname: &str) -> Kind {
+    match classname {
+        "tf_weapon_scattergun"
+        | "tf_weapon_shotgun_primary"
+        | "tf_weapon_shotgun_soldier"
+        | "tf_weapon_shotgun_hwg"
+        | "tf_weapon_shotgun_pyro"
+        | "tf_weapon_pistol"
+        | "tf_weapon_pistol_scout"
+        | "tf_weapon_smg"
+        | "tf_weapon_syringegun_medic"
+        | "tf_weapon_rocketlauncher"
+        | "tf_weapon_grenadelauncher" => Kind::Gun,
+        "tf_weapon_revolver" => Kind::Revolver,
+        "tf_weapon_pipebomblauncher" => Kind::Sticky,
+        "tf_weapon_bat" | "tf_weapon_shovel" | "tf_weapon_fireaxe" | "tf_weapon_club" | "tf_weapon_bonesaw" => {
+            Kind::Melee
+        }
+        "tf_weapon_bottle" => Kind::Bottle,
+        "tf_weapon_fists" => Kind::Fists,
+        "tf_weapon_knife" => Kind::Knife,
+        "tf_weapon_wrench" => Kind::Wrench,
+        _ => Kind::Stub,
+    }
+}
+
+/// `registerStockWeapons`: a stock script's class, or an unlock script's base's. Unlocks with a class of their
+/// own are not written.
+pub fn kind_of(classname: &str) -> Kind {
+    match data::UNLOCK_WEAPON_SCRIPTS.get(classname) {
+        None => stock_kind(classname),
+        Some(script) if script.own_class => Kind::Stub,
+        Some(script) => script.base.as_deref().map_or(Kind::Stub, stock_kind),
+    }
+}
+
+pub fn weapon_script(classname: &str) -> Option<&'static WeaponScript> {
+    data::WEAPON_SCRIPTS.get(classname).or_else(|| data::UNLOCK_WEAPON_SCRIPTS.get(classname))
+}
+
+/// One method call on the weapon in `slot` of player `id`.
+pub struct Cx<'a> {
+    pub w: &'a mut World,
+    pub rules: &'a mut GameRules,
+    pub id: i32,
+    pub slot: usize,
+    /// Stands in if the weapon is taken away while its method runs.
+    orphan: Option<Box<Weapon>>,
+}
+
+impl<'a> Cx<'a> {
+    /// `None` when there is no weapon there.
+    pub fn new(w: &'a mut World, rules: &'a mut GameRules, id: i32, slot: usize) -> Option<Self> {
+        w.tf_player(id)?.weapons.get(slot)?.as_ref()?;
+        Some(Self { w, rules, id, slot, orphan: None })
+    }
+
+    pub fn x(&mut self) -> &mut Weapon {
+        let (id, slot) = (self.id, self.slot);
+        if self.w.tf_player(id).is_some_and(|p| p.weapons[slot].is_some()) {
+            self.orphan = None;
+            return self.w.tf_player_mut(id).and_then(|p| p.weapons[slot].as_mut()).expect("checked");
+        }
+        self.orphan.get_or_insert_with(|| Box::new(Weapon::new(Default::default())))
+    }
+
+    pub fn weapon(&self) -> Option<&Weapon> {
+        self.w.tf_player(self.id)?.weapons[self.slot].as_ref()
+    }
+
+    pub fn kind(&mut self) -> Kind {
+        self.x().kind
+    }
+
+    pub fn now(&self) -> f64 {
+        self.w.curtime
+    }
+}
+
+// ── What the player calls ───────────────────────────────────────────────────
+
+/// `Weapon::itemPostFrame`, for the active weapon.
+pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usize, cmd: &UserCmd) {
+    let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
+    if cx.kind() == Kind::Stub {
+        super::weapon::item_post_frame(w, rules, id, slot, cmd);
+    } else {
+        tf::item_post_frame(&mut cx, cmd);
+    }
+}
+
+/// `Weapon::itemHolsterFrame`, for every other weapon.
+pub fn item_holster_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
+    let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
+    if cx.kind() != Kind::Stub {
+        tf::item_holster_frame(&mut cx);
+    }
+}
+
+/// `Weapon::deploy`.
+pub fn deploy(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
+    super::weapon::deploy(w, id, slot);
+    let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
+    if cx.kind() != Kind::Stub {
+        tf::deployed(&mut cx);
+    }
+}
+
+/// `Weapon::holster`.
+pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
+    let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
+    match cx.kind() {
+        Kind::Sticky => gun::sticky_holster(&mut cx),
+        Kind::Knife => cx.x().tf.ready_to_backstab = false,
+        k if k.is_melee() => melee::holster(&mut cx),
+        _ => {}
+    }
+    cx.x().abort_reload();
+}
+
+/// `Weapon::refill` (equip, resupply, respawn).
+pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
+    let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
+    let alive = cx.w.is_alive(id);
+    let x = cx.x();
+    x.refill();
+    if x.kind == Kind::Stub {
+        return;
+    }
+    x.tf.next_attack = 0.0;
+    x.tf.fire_on_empty = false;
+    x.tf.current_attack_is_crit = false;
+    x.tf.crit_time = 0.0;
+    x.tf.effect_bar_regen_time = 0.0;
+    match x.kind {
+        Kind::Bottle if !alive => x.tf.broken = false,
+        Kind::Sticky => gun::sticky_fizzle(&mut cx),
+        _ => {}
+    }
+    if cx.kind() == Kind::Sticky {
+        cx.x().tf.wants_to_shoot = false;
+    }
+}
+
+/// `Weapon::onOwnerDeath`.
+pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
+    let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
+    cx.x().on_owner_death();
+    if cx.kind() == Kind::Sticky {
+        gun::sticky_fizzle(&mut cx);
+    }
+}
