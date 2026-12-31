@@ -38,6 +38,7 @@ pub mod view;
 pub mod browser;
 
 pub use client::{Client, ClientEvent, Connection, HudCommand, PrintLevel, Stats};
+pub use source_formats::math::Vec3;
 pub use tf2_client::Game;
 pub use tf2_client::hud::State as HudState;
 pub use tf2_client::input::{Action, Input};

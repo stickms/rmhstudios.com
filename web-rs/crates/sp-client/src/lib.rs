@@ -21,6 +21,6 @@ mod client;
 pub mod files;
 pub mod portal_view;
 
-pub use client::{Options, SpClient, saved};
+pub use client::{Options, SpClient, game_of, saved};
 pub use source_sp::constants::SpGame;
 pub use source_sp::save::{SaveStorage, SpSave};

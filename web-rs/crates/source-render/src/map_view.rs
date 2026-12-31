@@ -41,9 +41,14 @@ pub struct MapView {
 
 impl MapView {
     pub fn new(bsp: Arc<BspFile>, manifest: Option<Arc<MapManifest>>) -> MapView {
+        MapView::with(bsp, manifest, &WorldOptions::default())
+    }
+
+    /// The same with options: whether the sun reaches a static prop, for one.
+    pub fn with(bsp: Arc<BspFile>, manifest: Option<Arc<MapManifest>>, options: &WorldOptions) -> MapView {
         let mut scene = gl::Scene::default();
         // No address: textures wait for their bytes.
-        let world = WorldRenderer::new(&mut scene, bsp, manifest, None, "", &WorldOptions::default());
+        let world = WorldRenderer::new(&mut scene, bsp, manifest, None, "", options);
         let mut view = MapView {
             scene,
             world,

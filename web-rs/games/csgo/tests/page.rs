@@ -100,5 +100,6 @@ fn the_wheel_has_what_a_side_may_buy_and_dims_what_is_too_dear() {
     assert!(!one("m4a1").unwrap().off);
     assert!(one("awp").unwrap().off);
     let html = hud::view(&Open { buy: true, ..Open::default() }, &look).into_string();
-    assert!(html.contains(&kit::act(&Msg::Hud(Act::Pick(1))).replace('"', "&quot;")) && html.contains("$3,500"));
+    let html = html.replace("&quot;", "\"");
+    assert!(html.contains(&kit::act(&Msg::Hud(Act::Pick(1)))) && html.contains("$3,500"), "{html}");
 }

@@ -51,7 +51,8 @@ const TELEPORT: f64 = 64.0;
 #[cfg(target_arch = "wasm32")]
 const LOST_MS: f64 = 8000.0;
 
-fn game_of(game: SpGame) -> Game {
+/// The same game among all four.
+pub fn game_of(game: SpGame) -> Game {
     match game {
         SpGame::Hl2 => Game::Hl2,
         SpGame::Portal => Game::Portal,
@@ -398,6 +399,29 @@ impl SpClient {
         sim.entities().into_iter().map(|e| (sim[e].targetname().to_owned(), sim[e].classname.clone())).collect()
     }
 
+    /// Ticks the world has run.
+    pub fn tick(&self) -> u32 {
+        self.snap.as_ref().map_or(0, |snap| snap.tick)
+    }
+
+    /// Runs ticks with no hand on anything and nothing drawn, to measure them.
+    pub fn run_ticks(&mut self, n: u32) {
+        for _ in 0..n {
+            self.tick_once();
+        }
+    }
+
+    /// Class, name, model and place of what is in the world.
+    pub fn entities(&self) -> Vec<(String, String, String, Vec3)> {
+        let sim = self.sim.borrow();
+        let Some(sim) = sim.as_ref() else { return Vec::new() };
+        let one = |e| {
+            let ent = &sim[e];
+            (ent.classname.clone(), ent.targetname().to_owned(), ent.model.clone(), ent.origin)
+        };
+        sim.entities().into_iter().map(one).collect()
+    }
+
     /// The camera of the last frame.
     pub fn camera(&self) -> &SourceCamera {
         &self.camera
@@ -537,11 +561,11 @@ impl SpClient {
         self.console.bind(&mut sim);
         self.view_angles = sim.p().eye_angles;
         let snap = sim.snapshot();
+        self.stage = Some(stage::open(package, StageOptions::new(self.run.plan)));
         self.sim.replace(Some(sim));
         self.progress.finish(LoadStage::World);
         self.progress.finish(LoadStage::Models);
         self.progress.begin(LoadStage::Textures, 1.0);
-        self.stage = Some(stage::open(package, StageOptions::new(self.run.plan)));
         self.portals = (self.game == SpGame::Portal).then(|| PortalView::new(self.run.plan.portals));
         #[cfg(target_arch = "wasm32")]
         {
@@ -611,7 +635,7 @@ impl SpClient {
         let due = if self.paused { 0 } else { self.ticks.advance(frame.dt * self.console.timescale()) };
         let began = clock();
         for _ in 0..due {
-            for event in self.tick() {
+            for event in self.tick_once() {
                 self.on_event(event);
             }
             if self.next.is_some() || self.phase != Phase::Running {
@@ -643,7 +667,7 @@ impl SpClient {
         self.snap = Some(snap);
     }
 
-    fn tick(&mut self) -> Vec<SpEvent> {
+    fn tick_once(&mut self) -> Vec<SpEvent> {
         let mut sim = self.sim.borrow_mut();
         let Some(sim) = sim.as_mut() else { return Vec::new() };
         let mut seat = self.run.seat.borrow_mut();

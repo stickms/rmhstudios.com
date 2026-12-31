@@ -100,15 +100,23 @@ For others to change:
 a gun, a door, two portals, a way to a second map). `cargo test -p sp-client` plays it. It was looked at once in
 Chromium on the pages of Portal and Half-Life 2.
 
-Unproven, for want of a published map. A real one has to show:
+All nine published levels were loaded once in Chromium with the site's files by `crates/sp-client/proof/look.mjs`, which
+photographs a few places in each: no error, and nothing plainly broken in the pictures. They were not laid beside React's.
 
-- The loading of a large package: progress by bytes, the time to make the world, memory, and a file that is missing.
+Measured once, a quick build and no graphics card: a tick takes 0.20 ms in `testchmb_a_00`, 0.18 in
+`d1_trainstation_01`, 0.63 in `d1_trainstation_02`; the script of a frame 2 to 10 ms; loading from the disk 2 to 8
+seconds. React's were not measured. The module's memory is 250 to 264 MB in Half-Life 2 and 26 MB in Portal's first level.
+
+Unproven:
+
+- A level played through. On a real map no level change, save, death or `Continue` was tried, only on the made-up one.
+- Why Half-Life 2 needs so much memory, and the frame rate and size of the real build.
 - 3D skybox, water, displacements, static props, fog and brush entities that begin hidden, through portals too.
 - Real models with skeletons, the portal gun's animations, ragdolls, and entities seen through a portal. Entities are
   placed once a frame for the player's eye, not again for each portal.
 - Scenes, captions, soundscapes and how things sound. In the browser one made-up tone was fetched and started.
 - Suit, fades, shakes, zoom, camera entities, the credits, an autosave and a death in play.
-- The frame rate: only a software renderer has drawn it. A portal's view costs the whole picture once more.
+- A portal's view costs the whole picture once more.
 - `Continue` from a save that the React page wrote.
 - The prediction's collision of a package (`Package::collision`) and the view after a death (`view::ViewController`):
   neither has a match client yet.
@@ -116,9 +124,7 @@ Unproven, for want of a published map. A real one has to show:
 
 Not written, or not joined yet:
 
-- Of the quality plan only pixels, smoothing, portal depth and frame rate count. `max_texture_size`, `anisotropy`,
-  `particles` and `prop_distance` (`PropDistanceCuller`) do nothing: `MapView` and `EntityView` have no say in them.
-- The sun is not kept from static props by walls: `MapView::new` takes no `sun_visible`.
+- `source_render::Detail` is set from the quality plan. Seen on this machine alone, which counts as a laptop.
 - `source_play` has no client for a match (TF2, CS:GO), only the pieces for one.
 - Entities off screen are animated in full: `FrameInfo::visible` is not given.
 - `Input`'s keyboard lock in full screen (`navigator.keyboard.lock`), and pages that share their keys with other controls
@@ -130,6 +136,10 @@ Faults of the TypeScript that are kept:
 
 - What is seen through a portal is darker than the room: the oval writes linear light to the canvas without encoding it.
 - A new volume for a playing `ambient_generic` does nothing.
+- No static prop has any sun, in any of the games: `sunVisible` is asked before `this.world` is set.
+- No lamp's light on a model is held back by a wall (`lineOfSight` is never given), and in one player's games the sun is
+  not either.
+- In Half-Life 2's opening the G-Man stands with his back to the player, and captions come twice.
 - `noportal` of the manifest is not read; Portal refuses portals by the names of materials.
 
 Differs on purpose:
@@ -141,7 +151,8 @@ sync workflow's and the serving endpoint's, not the page's.
 
 Changed in crates of others: `gl::Camera::begins` (a view that begins at a plane of the world); in `source-render` the
 model and particle shaders' uniforms `uMap`, `uColor`, `uCutoff`, `uGlow` and `uSheen` were renamed, because `gl` sets
-those names itself, so models would have had neither their picture nor their colour; `source_sp::world::snapshot` is public.
+those names itself, so models would have had neither their picture nor their colour; `source_sp::world::snapshot` is public; `WorldRenderer`
+says which lamps a place can see (`cluster_visible`) and falls back to the LDR lamps, and `MapView::with` takes options.
 
 ## CS:GO page
 

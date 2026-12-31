@@ -5,7 +5,8 @@
 //! - [`game`]: the match in this browser, for `tf2_net::listen`; [`predict`]: this page's player ahead of it;
 //! - [`hud`] and [`buy`]: what the HUD shows and what can be bought; [`events`]: what was said, off the wire;
 //! - [`client`]: the game that a page runs; [`net`]: what comes from the match; [`render`] and [`player_model`]: what is
-//!   drawn in this game's own way.
+//!   drawn in this game's own way;
+//! - [`online`]: a room between players' browsers, over [`rtc`].
 
 pub mod bots;
 pub mod buy;
@@ -14,7 +15,9 @@ pub mod events;
 pub mod game;
 pub mod hud;
 pub mod net;
+pub mod online;
 pub mod player_model;
 pub mod predict;
 pub mod render;
+pub mod rtc;
 mod seam;

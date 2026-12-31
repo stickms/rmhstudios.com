@@ -13,6 +13,7 @@ use source_client::audio::engine::{AudioEmit, AudioEngine};
 use source_client::audio::{VolumeGroup, index};
 use source_formats::bsp::BspWorldLight;
 use source_formats::math::{QAngle, Vec3, vec3};
+use source_render::Detail;
 use source_render::camera::SourceCamera;
 use source_render::entities::common::{EntityState, TraceResult as Hit, World};
 use source_render::entities::context::Context;
@@ -26,7 +27,7 @@ use source_render::entity_view::EntityView;
 use source_render::lighting::{AmbientCube, SunLight};
 use source_render::map_view::MapView;
 use source_render::particle_library::ParticleLibrary;
-use source_render::world::WorldRenderer;
+use source_render::world::{WorldOptions, WorldRenderer};
 use source_sim::collision::CollisionWorld;
 use source_sim::constants::{MASK_OPAQUE, SURF_SKY};
 use source_sim::events::EffectEvent;
@@ -148,8 +149,18 @@ impl GameData for NoData {
 
 /// The stage of a map.
 pub fn open(package: &Package, options: StageOptions) -> Box<dyn Stage> {
-    let mut map = MapView::new(package.bsp.clone(), Some(package.manifest.clone()));
+    // No static prop has any sun: the TypeScript asks for it before it has a map to say where that is.
+    let lit = WorldOptions { sun_visible: Some(&|_| false), ..WorldOptions::default() };
+    let mut map = MapView::with(package.bsp.clone(), Some(package.manifest.clone()), &lit);
     let mut entities = EntityView::new(&mut map);
+    let detail = Detail {
+        max_texture_size: options.plan.max_texture_size as _,
+        anisotropy: options.plan.anisotropy as _,
+        particles: options.plan.particles as _,
+        prop_distance: options.plan.prop_distance as _,
+    };
+    map.set_detail(&detail);
+    entities.set_detail(&mut map, &detail);
     entities.renderer.factory = options.factory;
     entities.renderer.own_view = options.own_view;
     let alone = matches!(package.game, Game::Hl2 | Game::Portal);
@@ -179,6 +190,13 @@ struct Lit<'a> {
 /// So far off is the sun.
 const FAR: f64 = 16384.0;
 
+fn sun_reaches(solid: &dyn CollisionWorld, sun: &SunLight, pos: Vec3) -> bool {
+    let to = vec3(pos.x + sun.dir[0] * FAR, pos.y + sun.dir[1] * FAR, pos.z + sun.dir[2] * FAR);
+    let mut hit = TraceResult::default();
+    solid.trace_line(pos, to, MASK_OPAQUE, None, &mut hit);
+    hit.fraction >= 1.0 || hit.surface_flags as i32 & SURF_SKY as i32 != 0
+}
+
 impl World for Lit<'_> {
     fn sample_ambient(&self, pos: Vec3) -> AmbientCube {
         self.map.sample_ambient(pos)
@@ -195,10 +213,7 @@ impl World for Lit<'_> {
     fn sun_visible(&self, pos: Vec3) -> bool {
         let Some(sun) = World::sun(self.map) else { return false };
         let Some(solid) = self.solid.filter(|_| self.shaded) else { return true };
-        let to = vec3(pos.x + sun.dir[0] * FAR, pos.y + sun.dir[1] * FAR, pos.z + sun.dir[2] * FAR);
-        let mut hit = TraceResult::default();
-        solid.trace_line(pos, to, MASK_OPAQUE, None, &mut hit);
-        hit.fraction >= 1.0 || hit.surface_flags as i32 & SURF_SKY as i32 != 0
+        sun_reaches(solid, &sun, pos)
     }
     fn trace_box(&self, from: Vec3, to: Vec3, radius: f64) -> Option<Hit> {
         let hit = body_trace(self.solid?, from, to, radius);

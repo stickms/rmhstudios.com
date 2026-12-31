@@ -536,6 +536,9 @@ dependencies = [
  "source-sim",
  "tf2-client",
  "tf2-net",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -3373,6 +3376,20 @@ dependencies = [
  "source-sp",
  "tf2-client",
  "tf2-net",
+]
+
+[[package]]
+name = "sp-client-proof"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "source-play",
+ "source-sim",
+ "sp-client",
+ "wasm-bindgen",
 ]
 
 [[package]]
