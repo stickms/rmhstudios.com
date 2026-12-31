@@ -92,8 +92,7 @@ impl Camera {
 fn oblique(mut projection: Mat4, plane: Vec4) -> Mat4 {
     let e = projection.to_cols_array();
     let sign = |n: f32| if n == 0.0 { 0.0 } else { n.signum() };
-    let corner =
-        Vec4::new((sign(plane.x) + e[8]) / e[0], (sign(plane.y) + e[9]) / e[5], -1.0, (1.0 + e[10]) / e[14]);
+    let corner = Vec4::new((sign(plane.x) + e[8]) / e[0], (sign(plane.y) + e[9]) / e[5], -1.0, (1.0 + e[10]) / e[14]);
     let near = plane * (2.0 / plane.dot(corner));
     projection.x_axis.z = near.x;
     projection.y_axis.z = near.y;

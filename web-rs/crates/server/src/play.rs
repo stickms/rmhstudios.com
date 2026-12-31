@@ -16,6 +16,7 @@ use site_ui::viewer::User;
 use crate::bridge::Bridge;
 use crate::client::BASE;
 use crate::document::{Document, Escaped, headers};
+use crate::share::Share;
 
 /// A game as `play.json` has it.
 #[derive(Deserialize)]
@@ -38,6 +39,18 @@ pub struct Game {
     /// Only a member is drawn this page; anybody else is React's, which sends them to sign in.
     #[serde(default)]
     members: bool,
+    /// Except at an address that carries a share link under this name (`/studio?share=`).
+    #[serde(default)]
+    unless: Option<String>,
+    /// React draws it when the address has this `name=value`.
+    #[serde(default)]
+    react_query: Option<String>,
+    /// A hub of the game's own, in place of the site's.
+    #[serde(default)]
+    hub: Option<Value>,
+    /// Scripts of the page's own, which run before the game's.
+    #[serde(default)]
+    before: Vec<String>,
     /// The addresses drawn, for one that is many pages: each with a head of its own. Empty for one that is `path` alone.
     #[serde(default)]
     pages: Vec<SubPage>,
@@ -46,17 +59,50 @@ pub struct Game {
 }
 
 /// One address of a game with several. A `$` segment of `path` stands for any one segment.
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct SubPage {
     path: String,
     head: String,
     /// What the recents keep of it, if it is a title of its own.
-    #[serde(default)]
     title: Value,
+    /// React's after all: an address a later `$` one would take (`songs/import` before `songs/$songId`).
+    react: bool,
+    /// Whether this address alone is for members, when it differs from the game's.
+    members: Option<bool>,
+    /// For the page of a shared link: `head` is that of a link that is gone, and this makes a live one's.
+    share: Option<Share>,
+    /// It is on the site's hub, though the game has its own.
+    site_hub: bool,
 }
 
-/// A game drawn at an address: the game, and the address's head and title.
-pub type Found<'a> = (&'a Game, &'a str, &'a Value);
+/// A game drawn at an address, with what is that address's own.
+pub struct Found<'a> {
+    game: &'a Game,
+    pub head: &'a str,
+    title: &'a Value,
+    /// Only a member is drawn it.
+    pub members: bool,
+    pub share: Option<&'a Share>,
+    hub: Option<&'a Value>,
+}
+
+/// The first that fits: a fixed address goes before a `$` one.
+fn address<'a>(pages: &'a [SubPage], path: &str) -> Option<&'a SubPage> {
+    pages.iter().find(|page| fits(&page.path, path)).filter(|page| !page.react)
+}
+
+/// Whether the address carries a share link under `name`. Never more open than the React route: one of that name,
+/// written plainly, of 22 base64url characters that do not read as a number (the router would take that as one).
+fn shared(query: Option<&str>, name: &str) -> bool {
+    let mut given = query.unwrap_or_default().split('&').filter_map(|pair| pair.strip_prefix(name));
+    let (Some(first), None) = (given.next(), given.next()) else { return false };
+    first.strip_prefix('=').is_some_and(|token| {
+        token.len() == 22
+            && token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            && token.parse::<f64>().is_err()
+    })
+}
 
 fn fits(pattern: &str, path: &str) -> bool {
     let (mut pattern, mut path) = (pattern.split('/'), path.split('/'));
@@ -87,12 +133,6 @@ pub struct Games {
     words: RwLock<HashMap<(String, &'static str), Words>>,
 }
 
-impl Game {
-    pub fn members(&self) -> bool {
-        self.members
-    }
-}
-
 impl Games {
     /// The games there are pages for, of those `scripts` names. None at all on a build without them.
     pub fn load(folder: PathBuf, scripts: &HashMap<String, Script>) -> Result<Self, String> {
@@ -108,15 +148,25 @@ impl Games {
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
-    /// The game drawn at `path`, and what of it is that address's own.
-    pub fn find(&self, path: &str) -> Option<Found<'_>> {
-        self.games.iter().find_map(|game| {
+    /// The game drawn at an address.
+    pub fn find(&self, path: &str, query: Option<&str>) -> Option<Found<'_>> {
+        let has = |pair: &str| query.is_some_and(|query| query.split('&').any(|one| one == pair));
+        self.games.iter().filter(|game| !game.react_query.as_deref().is_some_and(has)).find_map(|game| {
+            let members = game.members && !game.unless.as_deref().is_some_and(|name| shared(query, name));
+            let hub = game.hub.as_ref();
             if game.pages.is_empty() {
-                return (game.path == path).then_some((game, game.head.as_str(), &game.title));
+                let found = Found { game, head: &game.head, title: &game.title, members, share: None, hub };
+                return (game.path == path).then_some(found);
             }
-            // The first that fits: a fixed address goes before a `$` one.
-            let page = game.pages.iter().find(|page| fits(&page.path, path))?;
-            Some((game, page.head.as_str(), &page.title))
+            let page = address(&game.pages, path)?;
+            Some(Found {
+                game,
+                head: &page.head,
+                title: &page.title,
+                members: page.members.unwrap_or(members),
+                share: page.share.as_ref(),
+                hub: hub.filter(|_| !page.site_hub),
+            })
         })
     }
 
@@ -150,11 +200,13 @@ impl Games {
     pub fn draw(
         &self,
         bridge: &'static Bridge,
-        (game, head, title): Found<'_>,
+        found: &Found<'_>,
+        head: &str,
         path: &str,
         language: &'static str,
         user: Option<&User>,
     ) -> Document {
+        let Found { game, title, hub, .. } = *found;
         let words: serde_json::Map<String, Value> = game
             .namespaces
             .iter()
@@ -222,14 +274,21 @@ impl Games {
             let _ =
                 write!(html, r#"<script type="application/json" id="play-words">{}</script>"#, block(&words.into()));
         }
+        // Module scripts run in the order they stand: the game finds what these set up.
+        let mut before = String::new();
+        for script in &game.before {
+            let _ = write!(before, r#"<script type="module" src="{script}"></script>"#);
+        }
+        let hub = hub.map_or_else(|| json!(bridge.hub), Value::clone);
         let _ = write!(
             html,
             concat!(
-                r#"<script type="application/json" id="play-seed">{seed}</script>"#,
+                r#"<script type="application/json" id="play-seed">{seed}</script>{before}"#,
                 r#"<script type="module" src="{base}{js}"></script></body></html>"#,
             ),
-            seed = block(&json!({ "user": user, "title": title, "hub": bridge.hub, "assets": game.assets })),
+            seed = block(&json!({ "user": user, "title": title, "hub": hub, "assets": game.assets })),
             base = BASE,
+            before = before,
             js = js,
         );
         Document { headers: headers(bridge, locale.code), html: html.into(), status: StatusCode::OK, year: 0 }
@@ -264,12 +323,17 @@ mod tests {
         String::from_utf8(document.html.to_vec()).unwrap()
     }
 
+    fn page(games: &Games, path: &str, language: &'static str, user: Option<&User>) -> String {
+        let found = games.find(path, None).unwrap();
+        html(games.draw(for_tests(), &found, found.head, path, language, user))
+    }
+
     #[test]
     fn a_game_has_a_document_of_its_own() {
         let games = games("document");
-        assert!(games.find("/react").is_none(), "nothing was built of it");
-        let game = games.find("/a-game").unwrap();
-        let page = html(games.draw(for_tests(), game, "/a-game", "en", None));
+        assert!(games.find("/react", None).is_none(), "nothing was built of it");
+        assert!(!games.find("/a-game", None).unwrap().members);
+        let page = page(&games, "/a-game", "en", None);
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
             r#"<div id="play"><i></i></div>"#,
@@ -290,9 +354,68 @@ mod tests {
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "/a-game", "es", Some(&user)));
+        let page = page(&games, "/a-game", "es", Some(&user));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
+    }
+
+    fn alone(game: Value) -> Games {
+        let mut all = json!({ "id": "a", "path": "/a", "head": "", "title": null, "namespaces": [], "ground": "",
+            "ink": "", "preload": [], "css": "", "cover": "" });
+        let own = game.as_object().unwrap().clone();
+        all.as_object_mut().unwrap().extend(own);
+        Games { games: vec![serde_json::from_value(all).unwrap()], ..Games::default() }
+    }
+
+    #[test]
+    fn each_address_has_what_is_its_own() {
+        let games = alone(json!({ "members": true, "hub": { "url": "https://own.test", "protocol": "1" }, "pages": [
+            { "path": "/a", "head": "<title>All</title>" },
+            { "path": "/a/import", "react": true },
+            { "path": "/a/$id", "head": "<title>One</title>" },
+            { "path": "/phone/$code", "members": false, "site_hub": true },
+        ]}));
+        let find = |path| games.find(path, None);
+        assert!(find("/a").is_some_and(|found| found.members && found.hub.is_some()));
+        assert!(find("/a/x1").is_some_and(|found| found.head == "<title>One</title>"));
+        // A later pattern does not take an address that is left to React.
+        assert!(find("/a/import").is_none() && find("/a/").is_none() && find("/b").is_none());
+        assert!(find("/phone/X").is_some_and(|found| !found.members && found.hub.is_none()));
+        assert!(page(&games, "/a/x1", "en", None).contains(r#""url":"https://own.test""#));
+    }
+
+    #[test]
+    fn a_members_page_is_left_to_node_without_a_share_link() {
+        let games = alone(json!({ "members": true, "unless": "share" }));
+        let open = |query: Option<&str>| !games.find("/a", query).unwrap().members;
+        assert!(open(Some("share=abcDEF123_-abcDEF12345")) && open(Some("x=1&share=abcDEF123_-abcDEF12345")));
+        for refused in [
+            None,
+            Some(""),
+            Some("share="),
+            Some("share=short"),
+            Some("share=abcDEF123_-abcDEF1234!"),
+            Some("share=1234567890123456789012"),
+            Some("share=123456789012345678e123"),
+            Some("shared=abcDEF123_-abcDEF12345"),
+            Some("share=abcDEF123_-abcDEF12345&share=abcDEF123_-abcDEF12345"),
+            Some("share=abcDEF123_-abcDEF12345&share"),
+        ] {
+            assert!(!open(refused), "{refused:?}");
+        }
+    }
+
+    #[test]
+    fn an_address_may_be_reacts_by_what_it_asks() {
+        let games = alone(json!({ "react_query": "tab=old" }));
+        assert!(games.find("/a", Some("tab=new")).is_some() && games.find("/a", Some("x=1&tab=old")).is_none());
+    }
+
+    #[test]
+    fn a_page_has_its_own_scripts_before_the_games() {
+        let games = alone(json!({ "before": ["/own.js"] }));
+        let page = page(&games, "/a", "en", None);
+        assert!(page.contains(r#"<script type="module" src="/own.js"></script><script type="module""#));
     }
 
     #[test]

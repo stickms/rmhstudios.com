@@ -42,7 +42,7 @@ const width = (text: string, f: { px: number; outline: boolean }): number => {
   for (const c of text) w += Math.round((f.px * ((c.codePointAt(0)! % 7) + 3)) / 12) + (f.outline ? 2 : 0);
   return w;
 };
-const measure = (text: string, font: string | undefined): number => [...text].length * 4.5 + (font?.length ?? 1);
+export const measure = (text: string, font: string | undefined): number => [...text].length * 4.5 + (font?.length ?? 1);
 /** Some of the pictures are there. */
 const picture = (path: string) => {
   let h = 0;
@@ -66,8 +66,11 @@ const target = (d: Dice): HudTarget => ({
 });
 
 /** What the adapter does not say, and other parts of the page do. */
-function more(d: Dice, state: HudState): HudState {
+export function more(d: Dice, state: HudState): HudState {
   const { local, now } = state;
+  // A map numbers each of its points once.
+  const seen = new Set<number>();
+  state.match.controlPoints = state.match.controlPoints.filter((p) => !seen.has(p.index) && seen.add(p.index));
   if (d.chance(0.25)) state.mvm = mvm(d);
   if (d.chance(0.4)) state.target = target(d);
   if (d.chance(0.25)) state.target2 = target(d);

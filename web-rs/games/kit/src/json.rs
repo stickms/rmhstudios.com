@@ -25,7 +25,7 @@ pub fn write(value: &(impl Serialize + ?Sized)) -> Option<String> {
 }
 
 /// A value as it is written, to be read later or not at all.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Raw(pub String);
 
 const RAW: &str = "$kit::json::Raw";

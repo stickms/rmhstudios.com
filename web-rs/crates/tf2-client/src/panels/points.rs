@@ -12,7 +12,7 @@ use super::brush::{BLACK, Brush, Layer, Set, TAN, fill, image, picture, remap, t
 use super::elements::{Element, layout_block};
 use super::files::at;
 use super::payload::pointer_of;
-use super::{Live, step};
+use super::Live;
 use crate::hud::State;
 use crate::hud::state::{ControlPoint, Mode, RoundState};
 
@@ -273,7 +273,7 @@ pub fn elements<'a>(live: &Live<'a>, has: &dyn Fn(&str) -> bool) -> Vec<Element<
         }
         let enemy = is_taken(point) && point.capping_team != team && team >= TF_TEAM_RED;
         let flash = if live.still { 0.0 } else { flash(point, state.now, when.capping_since, taken, enemy) };
-        out.push(Element::layers(live, id("cp-"), 0.0, draw(&brush, own, state, step(flash), has)));
+        out.push(Element::layers(live, id("cp-"), 0.0, draw(&brush, own, state, flash, has)));
         let fell = age(when.capping_since);
         if enemy && !live.still && fell < SWOOP_SECONDS {
             // Three quarters of the screen, down to the foot of the box.

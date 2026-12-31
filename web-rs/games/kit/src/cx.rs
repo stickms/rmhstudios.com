@@ -308,7 +308,7 @@ pub struct Cx<M> {
     pub pressed: Option<f64>,
 }
 
-impl<M: 'static> Cx<M> {
+impl<M> Cx<M> {
     pub fn new(now: f64, clock: f64, dice: i32) -> Self {
         let (hands, music) = (Hands::default(), Music::default());
         Self { now, clock, effects: Vec::new(), dice, hands, music, pressed: None }
@@ -436,6 +436,23 @@ impl<M: 'static> Cx<M> {
         self.effects.push(Effect::Run(Box::new(job)));
     }
 
+    /// Calls [`crate::Game::beat`] every `ms` milliseconds by a worker's timer, which a browser does not slow down in
+    /// a tab nobody looks at: for a game others wait on. None ends it, and a second one takes the place of the first.
+    pub fn metronome(&mut self, ms: Option<f64>) {
+        #[cfg(target_arch = "wasm32")]
+        let timer: Timer = crate::browser::metronome::start;
+        #[cfg(not(target_arch = "wasm32"))]
+        let timer: Timer = |_, _| Box::new(());
+        self.effects.push(Effect::Metronome(ms.map(|ms| (ms, timer))));
+    }
+
+    pub fn vibrate(&mut self, ms: u32) {
+        self.effects.push(Effect::Vibrate(ms));
+    }
+}
+
+/// What the page around the game does, by code that only a game which asks for it carries.
+impl<M: 'static> Cx<M> {
     /// Puts text on the clipboard. `then` hears whether it could.
     pub fn copy(&mut self, text: &str, then: impl FnOnce(bool) -> M + 'static) {
         #[cfg(target_arch = "wasm32")]
@@ -496,7 +513,7 @@ impl<M: 'static> Cx<M> {
         self.effects.push(Effect::Told(Told::Gzip(text, Box::new(then))));
     }
 
-    /// Plays the recording at `url` once, at `volume` from 0 to 1. A fast hand never cuts one off.
+    /// Plays the recording at `url`, or at a path of `public/`, once, at `volume` from 0 to 1. A fast hand never cuts one off.
     pub fn sample(&mut self, url: &str, volume: f64) {
         #[cfg(target_arch = "wasm32")]
         {
@@ -507,7 +524,7 @@ impl<M: 'static> Cx<M> {
         self.effects.push(Effect::Told(Told::Sample(url.into(), volume)));
     }
 
-    /// Plays the recordings at `urls` one after the other, over and over, at `volume` from 0 to 1. At 0 they pause, and
+    /// Plays the recordings at `urls`, or at paths of `public/`, one after the other, over and over, at `volume` from 0 to 1. At 0 they pause, and
     /// go on from there. A browser holds them back until the reader has pressed something: say it again after a press.
     pub fn tracks(&mut self, urls: &[String], volume: f64) {
         #[cfg(target_arch = "wasm32")]
@@ -539,20 +556,6 @@ impl<M: 'static> Cx<M> {
             let _ = selector;
             self.effects.push(Effect::Told(Told::Reveal));
         }
-    }
-
-    /// Calls [`crate::Game::beat`] every `ms` milliseconds by a worker's timer, which a browser does not slow down in
-    /// a tab nobody looks at: for a game others wait on. None ends it, and a second one takes the place of the first.
-    pub fn metronome(&mut self, ms: Option<f64>) {
-        #[cfg(target_arch = "wasm32")]
-        let timer: Timer = crate::browser::metronome::start;
-        #[cfg(not(target_arch = "wasm32"))]
-        let timer: Timer = |_, _| Box::new(());
-        self.effects.push(Effect::Metronome(ms.map(|ms| (ms, timer))));
-    }
-
-    pub fn vibrate(&mut self, ms: u32) {
-        self.effects.push(Effect::Vibrate(ms));
     }
 }
 

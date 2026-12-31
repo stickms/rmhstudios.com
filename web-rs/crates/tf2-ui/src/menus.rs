@@ -171,7 +171,7 @@ impl Tabs<'_> {
                         @let look = if tab.on { "bg-(--tf2-panel) text-app-text" } else { "text-app-text-muted hover:bg-app-surface-hover hover:text-app-text" };
                         button type="button" role="tab" aria-selected=(if tab.on { "true" } else { "false" })
                             tabindex=(if tab.on { "0" } else { "-1" }) data-do=(tab.press) disabled[off(at)]
-                            class={ "tf2hud-tab " (size) "inline-flex shrink-0 items-center gap-1.5 font-semibold tracking-wide whitespace-nowrap uppercase disabled:opacity-45 pointer-coarse:h-11 pointer-coarse:text-xs " (look) } {
+                            class={ "tf2hud-tab " (size) "inline-flex shrink-0 items-center gap-1.5 font-semibold tracking-wide whitespace-nowrap uppercase disabled:opacity-45 pointer-coarse:h-11 pointer-coarse:text-xs pointer-coarse:min-w-11 justify-center " (look) } {
                             @if let Some(shape) = tab.icon { (icon(shape, "size-3.5")) }
                             (tab.label)
                             @if let Some(count) = tab.count { span class="font-mono text-app-text-dim" { (count) } }

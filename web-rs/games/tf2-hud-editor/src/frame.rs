@@ -48,7 +48,7 @@ impl Editor {
         let t = t();
         let core = &self.core;
         let (hue, status) = self.status();
-        let changed = core.project.overlay.changed(core.index()).len();
+        let changed = core.project.overlay.len();
         // Words where there is room for them, and a name for the icon where there is none.
         let button = |kind, shape, label: &str, msg, class: &str| {
             html! {

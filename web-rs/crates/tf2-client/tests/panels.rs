@@ -47,9 +47,7 @@ fn page(ui: &Value) -> Page {
 }
 
 fn answer(ask: &Value, chat_scheme: &Scheme) -> Value {
-    let read = |path: &str| read(&ask["files"], path);
     let strings = words(&ask["words"]);
-    let source = Source { read: &read, scheme: scheme(), env: PC, minmode: yes(&ask["minmode"]), strings: &strings };
     let keys = ask["keys"].is_object().then(|| words(&ask["keys"]));
     let buttons: Vec<Rect> = ask["reserve"].as_array().into_iter().flatten().map(rect).collect();
     let (mut stage, mut moments, mut times, mut was) =
@@ -58,6 +56,9 @@ fn answer(ask: &Value, chat_scheme: &Scheme) -> Value {
     let mut before: Option<(State, _)> = None;
     let mut got = Vec::new();
     for step in list(&ask["steps"]) {
+        let read = |path: &str| read(&ask["files"], path);
+        let source =
+            Source { read: &read, scheme: scheme(), env: PC, minmode: yes(&ask["minmode"]), strings: &strings };
         let state: State = serde_json::from_value(step["state"].clone()).unwrap();
         let ui = &step["ui"];
         let page = page(ui);

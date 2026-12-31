@@ -43,7 +43,7 @@ fn items(count: usize, seed: usize) -> Vec<CatalogItem> {
             "t": KINDS[k % 5],
             "q": quality,
             "s": SLOTS[(k >> 1) % 10],
-            "c": if k % 4 > 0 { k * 13 % 512 } else { 511 },
+            "c": if k.is_multiple_of(4) { 511 } else { k * 13 % 512 },
             "rt": rarity,
         }))
         .unwrap()
@@ -83,7 +83,10 @@ fn plain(view: &View) -> Value {
 fn the_screens_are_the_typescripts() {
     compare("screens", |ask| {
         if ask["classes"].is_array() {
-            return list(&ask["classes"]).iter().map(|raw| json!(class_of(text(raw)).map_or(-1, |at| at as i64))).collect();
+            return list(&ask["classes"])
+                .iter()
+                .map(|raw| json!(class_of(text(raw)).map_or(-1, |at| at as i64)))
+                .collect();
         }
         if ask["opened"].is_null() {
             assert_eq!(View::open(text(&ask["command"])), None);
@@ -139,9 +142,9 @@ fn the_screens_are_the_typescripts() {
             in_game: ask["inGame"] == true,
         }
         .make();
-        let icons = shown.as_ref().map(|shown| {
-            shown.icons.iter().map(|icon| json!([icon.item.id, icon.rect])).collect::<Vec<_>>()
-        });
+        let icons = shown
+            .as_ref()
+            .map(|shown| shown.icons.iter().map(|icon| json!([icon.item.id, icon.rect])).collect::<Vec<_>>());
         json!({
             "did": did,
             "made": shown.as_ref().map(|shown| said(&shown.made)),
@@ -212,7 +215,10 @@ fn only_an_open_list_can_be_pressed() {
         assert!(commands(&show(&view, &items, &[])).contains(&drop), "{name}");
         let open = walk(view, &[&drop], &items);
         let lines = commands(&show(&open, &items, &[]));
-        assert!(lines.len() > 3 && lines.iter().all(|line| line.starts_with(&["_pick ", name, " "].concat())), "{name}");
+        assert!(
+            lines.len() > 3 && lines.iter().all(|line| line.starts_with(&["_pick ", name, " "].concat())),
+            "{name}"
+        );
     }
 }
 
@@ -256,7 +262,9 @@ fn odd_numbers_end_well() {
     ];
     for view in views {
         show(&view, &items, &[Worn { key: "taunt99999999999999999999", label: "", item: None, quality: None }]);
-        for command in ["nextpage", "nextpageskip", "_cell 99999999999999999999999", "goto_page_é", "_tab -1", "_remove 1e9"] {
+        for command in
+            ["nextpage", "nextpageskip", "_cell 99999999999999999999999", "goto_page_é", "_tab -1", "_remove 1e9"]
+        {
             let _ = view.step(command, &items);
         }
     }

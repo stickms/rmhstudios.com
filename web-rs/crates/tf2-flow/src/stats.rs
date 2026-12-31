@@ -1,5 +1,5 @@
-//! The bars and records of `CTFStatsSummaryPanel`, as `tf_statsummary.cpp` fills them: on the loading screen of Mann vs.
-//! Machine, and on the Stats page behind Items. The career is a sample.
+//! The bars and records of `CTFStatsSummaryPanel`, as `tf_statsummary.cpp` fills them: on the loading screen of Mann
+//! vs. Machine, and on the Stats page behind Items. The career is a sample.
 
 use tf2_hud::js::{round, show};
 use tf2_hud::scene::TEXT_KEY;

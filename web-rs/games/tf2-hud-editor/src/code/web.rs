@@ -6,6 +6,8 @@ use kit::Live;
 use kit::browser::{document, on, window};
 use serde::Deserialize;
 use tf2_ui::page::Say;
+
+use crate::io::put as put_bytes;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 use web_sys::{Element, HtmlElement, HtmlTextAreaElement, KeyboardEvent};
@@ -20,8 +22,24 @@ thread_local! {
     /// What the field of a file is to hold.
     static TEXT: RefCell<Text> = RefCell::default();
     static BEGUN: Cell<bool> = const { Cell::new(false) };
+    /// Where the page was last told that the keyboard is.
+    static TOLD: Cell<At> = const { Cell::new(At { from: 0, to: 0 }) };
     /// Escape was the last key: Tab then leaves the field, as it does everywhere.
     static LEAVES: Cell<bool> = const { Cell::new(false) };
+}
+
+/// What is selected, in the browser's units.
+#[derive(Clone, Copy, Default, PartialEq, serde::Serialize)]
+struct At {
+    from: u32,
+    to: u32,
+}
+
+impl At {
+    fn of(field: &HtmlTextAreaElement) -> Self {
+        let place = |at: Result<Option<u32>, _>| at.ok().flatten().unwrap_or(0);
+        Self { from: place(field.selection_start()), to: place(field.selection_end()) }
+    }
 }
 
 fn tell(say: &Say, name: &str, data: &impl serde::Serialize) {
@@ -98,16 +116,24 @@ fn begin(say: &Say) {
             seen(&say_size, &around);
         }
     });
+    let say_typed = say.clone();
+    on(&document(), "input", move |event| {
+        let target = event.target().and_then(|el| el.dyn_into::<Element>().ok());
+        if let Some(field) = own(target) {
+            put_bytes(super::TYPED, field.value().into_bytes());
+            let at = At::of(&field);
+            // The browser says it as well, a moment later.
+            TOLD.set(at);
+            tell(&say_typed, "typed", &at);
+        }
+    });
     let say_at = say.clone();
     on(&document(), "selectionchange", move |_| {
         let Some(field) = own(document().active_element()) else { return };
-        let place = |at: Result<Option<u32>, _>| at.ok().flatten().unwrap_or(0);
-        #[derive(serde::Serialize)]
-        struct At {
-            from: u32,
-            to: u32,
+        let at = At::of(&field);
+        if TOLD.replace(at) != at {
+            tell(&say_at, "at", &at);
         }
-        tell(&say_at, "at", &At { from: place(field.selection_start()), to: place(field.selection_end()) });
     });
     let say = say.clone();
     let key = Closure::<dyn FnMut(KeyboardEvent)>::new(move |event: KeyboardEvent| pressed(&say, &event));
@@ -173,6 +199,8 @@ pub fn command(name: &str, data: &str, say: &Say) -> bool {
     match name {
         "code" => {
             begin(say);
+            // Another text, and the place in it is told again.
+            TOLD.set(At { from: u32::MAX, to: u32::MAX });
             if let Some(text) = kit::json::read(data) {
                 TEXT.set(text);
             }

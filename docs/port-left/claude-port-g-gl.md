@@ -92,3 +92,53 @@ For others to change:
   catalog by hand and are equal. The same test fails for the three `tf2-*` games, which have no `features/<id>/`.
 - `cargo clippy -D warnings` stops at nine places in `crates/tf2-client`, none of them from this work.
 - The catalog's cards are still in `lib/catalog/games/`; the two manifests name none.
+
+## Play runtime
+
+`web-rs/crates/source-play` and `web-rs/crates/sp-client`, against `lib/tf2-game/client/{loop,view,game-client}.ts`,
+`lib/tf2-game/assets` and `lib/sp-game/client`. `crates/sp-client/tests/common` makes up a room (a BSP with light, a box,
+a gun, a door, two portals, a way to a second map). `cargo test -p sp-client` plays it. It was looked at once in
+Chromium on the pages of Portal and Half-Life 2.
+
+Unproven, for want of a published map. A real one has to show:
+
+- The loading of a large package: progress by bytes, the time to make the world, memory, and a file that is missing.
+- 3D skybox, water, displacements, static props, fog and brush entities that begin hidden, through portals too.
+- Real models with skeletons, the portal gun's animations, ragdolls, and entities seen through a portal. Entities are
+  placed once a frame for the player's eye, not again for each portal.
+- Scenes, captions, soundscapes and how things sound. In the browser one made-up tone was fetched and started.
+- Suit, fades, shakes, zoom, camera entities, the credits, an autosave and a death in play.
+- The frame rate: only a software renderer has drawn it. A portal's view costs the whole picture once more.
+- `Continue` from a save that the React page wrote.
+- The prediction's collision of a package (`Package::collision`) and the view after a death (`view::ViewController`):
+  neither has a match client yet.
+- Controllers, touch, Firefox and Safari, and the mouse without the system's acceleration.
+
+Not written, or not joined yet:
+
+- Of the quality plan only pixels, smoothing, portal depth and frame rate count. `max_texture_size`, `anisotropy`,
+  `particles` and `prop_distance` (`PropDistanceCuller`) do nothing: `MapView` and `EntityView` have no say in them.
+- The sun is not kept from static props by walls: `MapView::new` takes no `sun_visible`.
+- `source_play` has no client for a match (TF2, CS:GO), only the pieces for one.
+- Entities off screen are animated in full: `FrameInfo::visible` is not given.
+- `Input`'s keyboard lock in full screen (`navigator.keyboard.lock`), and pages that share their keys with other controls
+  (`keyScope`; the state is in `Keyboard::shares`).
+- For the console: its panel, net graph and screenshot. `SpClient` has `position`, `entity_names`, `set_max_fps` and
+  `draw_viewmodel` for it, and says prints and cvars as events.
+
+Faults of the TypeScript that are kept:
+
+- What is seen through a portal is darker than the room: the oval writes linear light to the canvas without encoding it.
+- A new volume for a playing `ambient_generic` does nothing.
+- `noportal` of the manifest is not read; Portal refuses portals by the names of materials.
+
+Differs on purpose:
+
+- A lost graphics card is waited for (8 seconds) and drawn anew, where the TypeScript ends the game at once.
+
+Left out: the channels' builder versions, `storage.ts` and the served types and cache times of `paths.ts`: they are the
+sync workflow's and the serving endpoint's, not the page's.
+
+Changed in crates of others: `gl::Camera::begins` (a view that begins at a plane of the world); in `source-render` the
+model and particle shaders' uniforms `uMap`, `uColor`, `uCutoff`, `uGlow` and `uSheen` were renamed, because `gl` sets
+those names itself and every model was plain white; `source_sp::world::snapshot` is public.

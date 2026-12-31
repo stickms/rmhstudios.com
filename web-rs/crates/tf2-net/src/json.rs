@@ -95,8 +95,9 @@ pub fn text<'a>(of: &'a Value, name: &str, most: usize) -> Option<&'a str> {
     short(of.get(name)?, most)
 }
 
+/// A text of at most so many characters. An emoji is one here, as zod counts, and two for [`units`].
 pub fn short(value: &Value, most: usize) -> Option<&str> {
-    value.as_str().filter(|s| units(s) <= most)
+    value.as_str().filter(|s| s.len() <= most || s.chars().count() <= most)
 }
 
 /// A room's code, `ABC234`.

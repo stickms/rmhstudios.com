@@ -149,7 +149,11 @@ impl Csgo {
                 self.hub.connected(self.member);
                 self.ask_rooms(cx);
             }
-            Live::Lost => self.hub.lost(),
+            Live::Lost => {
+                self.hub.lost();
+                // Without the hub there is nobody to join, and practice is still to be had.
+                self.menu.rooms.list.get_or_insert_default();
+            }
             Live::Event(name, data) => {
                 let Ok(data) = serde_json::from_str(&data) else { return };
                 if let Some(Say::Rooms(page)) = self.hub.on_hub(&name, &data, cx.now) {

@@ -429,7 +429,8 @@ impl<'a> Screen<'a, '_> {
         vec![others::REPLAYS]
     }
 
-    /// `CTFGenericConfirmDialog`, which is kept in the middle, with the border of `CConfirmDialog::ApplySchemeSettings`.
+    /// `CTFGenericConfirmDialog`, which is kept in the middle, with the border of
+    /// `CConfirmDialog::ApplySchemeSettings`.
     fn confirm(&self, p: &mut Page<'a>, coach: bool) -> Vec<&'static str> {
         let common = &self.common;
         let own = common.block(&[CONFIRM], &["ConfirmDialog"]).map(|found| found.props).unwrap_or_default();

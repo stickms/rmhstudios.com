@@ -315,8 +315,8 @@ impl Dashboard<'_, '_> {
         fill.embed(CASUAL_LIST, "GameModesList", self.casual_list().0);
     }
 
-    /// `CCasualCriteriaPanel::WriteCategories`: the group's name, and a row for each mode with its maps under it, two to
-    /// a line, while it is open. From where the list is moved to, and how far it can be.
+    /// `CCasualCriteriaPanel::WriteCategories`: the group's name, and a row for each mode with its maps under it, two
+    /// to a line, while it is open. From where the list is moved to, and how far it can be.
     fn casual_list(&self) -> (Vec<Embed>, Scroll) {
         /// What `CScrollableList::AddPanel` leaves between two rows, and above the group's name.
         const GAP: f64 = 5.0;
