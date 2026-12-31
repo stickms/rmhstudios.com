@@ -9,6 +9,6 @@ export default defineFeature({
   basePath: '/temple-of-joy',
   delivery: 'shell',
   routes: ['app/routes/temple-of-joy.tsx', 'app/routes/temple-of-joy/index.tsx'],
-  namespaces: ['c-temple-of-joy'],
+  namespaces: ['c-temple-of-joy', 'f-worlds'],
   listed: true,
 });
