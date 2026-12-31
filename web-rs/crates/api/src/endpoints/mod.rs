@@ -3,9 +3,11 @@
 use crate::endpoint::Endpoint;
 
 mod bingo;
+mod bookmarks;
 mod books;
 mod builds;
 mod calc;
+mod calls;
 mod communities;
 mod creations;
 mod creator;
@@ -18,6 +20,7 @@ mod follows;
 mod groups;
 mod history;
 mod home;
+mod inbox;
 mod library;
 mod market;
 pub(crate) mod med;
@@ -33,6 +36,7 @@ mod messages;
 mod news;
 mod notifications;
 mod planner;
+mod playlists;
 mod post;
 mod predictions;
 mod preferences;
@@ -49,6 +53,7 @@ mod study;
 mod studying;
 mod themes;
 mod timeline;
+mod tube;
 mod viewer;
 mod waiting;
 
@@ -56,7 +61,9 @@ mod waiting;
 pub fn all() -> Vec<Endpoint> {
     [
         books::endpoints(),
+        bookmarks::endpoints(),
         builds::endpoints(),
+        calls::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
@@ -68,6 +75,7 @@ pub fn all() -> Vec<Endpoint> {
         groups::endpoints(),
         history::endpoints(),
         home::endpoints(),
+        inbox::endpoints(),
         library::endpoints(),
         market::endpoints(),
         med_lists::endpoints(),
@@ -80,6 +88,7 @@ pub fn all() -> Vec<Endpoint> {
         messages::endpoints(),
         news::endpoints(),
         notifications::endpoints(),
+        playlists::endpoints(),
         post::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
@@ -92,6 +101,7 @@ pub fn all() -> Vec<Endpoint> {
         shop::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
+        tube::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
         study::endpoints(),
