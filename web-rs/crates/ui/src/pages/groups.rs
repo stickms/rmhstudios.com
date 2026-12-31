@@ -52,7 +52,7 @@ fn list_path(address: &Address) -> String {
 }
 
 pub fn asks(address: &Address) -> Vec<String> {
-    vec!["/api/auth/get-session".into(), list_path(address), "/api/chat-folders".into()]
+    vec!["/api/viewer".into(), list_path(address), "/api/chat-folders".into()]
 }
 
 pub(super) fn face_of() -> String {

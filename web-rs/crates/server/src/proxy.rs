@@ -5,16 +5,17 @@
 //! one more would put every visitor in one rate limit.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use http::uri::{Authority, PathAndQuery, Scheme};
 use http::{HeaderMap, HeaderName, Request, Response, StatusCode, Uri, Version, header};
 use http_body_util::{BodyExt, Either, Full};
-use hyper::body::Incoming;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
 use serde::Deserialize;
+use site_api::Api;
 use site_ui::pages::Answer;
 use site_ui::viewer::Viewer;
 
@@ -26,10 +27,12 @@ const VIEWER_TIMEOUT: Duration = Duration::from_millis(800);
 pub struct Upstream {
     client: Client<HttpConnector, Body>,
     authority: Authority,
+    /// The endpoints that have moved to Rust. What it does not have, Node does.
+    pub api: Option<Arc<Api>>,
 }
 
 impl Upstream {
-    pub fn new(authority: Authority) -> Self {
+    pub fn new(authority: Authority, api: Option<Arc<Api>>) -> Self {
         let mut connector = HttpConnector::new();
         connector.set_nodelay(true);
         connector.set_connect_timeout(Some(Duration::from_secs(5)));
@@ -39,10 +42,10 @@ impl Upstream {
             .pool_timer(TokioTimer::new())
             .pool_idle_timeout(Duration::from_secs(4))
             .build(connector);
-        Self { client, authority }
+        Self { client, authority, api }
     }
 
-    pub async fn send(&self, request: Request<Incoming>) -> Response<Body> {
+    pub async fn send(&self, request: Request<Body>) -> Response<Body> {
         let (mut parts, body) = request.into_parts();
         let path = parts.uri.path_and_query().cloned().unwrap_or(PathAndQuery::from_static("/"));
         let mut uri = http::uri::Parts::default();
@@ -55,7 +58,7 @@ impl Upstream {
         strip_hop_headers(&mut parts.headers);
         parts.headers.remove(header::EXPECT);
 
-        match self.client.request(Request::from_parts(parts, Body::Right(Either::Left(body)))).await {
+        match self.client.request(Request::from_parts(parts, body)).await {
             Ok(response) => {
                 let (mut parts, body) = response.into_parts();
                 strip_hop_headers(&mut parts.headers);
@@ -76,25 +79,33 @@ impl Upstream {
 }
 
 impl Upstream {
-    /// `GET path` from the app, for the reader who sent `reader`. None if there was no whole answer.
+    /// `GET path` for the reader who sent `reader`: from Rust in this process if it has the endpoint, else from Node.
+    /// None if there was no whole answer.
     pub async fn get(&self, path: &str, reader: &HeaderMap) -> Option<Answer> {
-        let mut ask =
-            Request::get(format!("http://{}{path}", self.authority)).body(Body::Left(Full::default())).ok()?;
-        // What the session and the rate limit read: the cookie, and the address Apache wrote down.
+        // What the session and the rate limit read: the cookie, and the address Apache or Cloudflare wrote down.
+        let mut headers = HeaderMap::new();
         for name in
             ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto", "cf-connecting-ip", "x-real-ip"]
         {
             for value in reader.get_all(name) {
-                ask.headers_mut().append(HeaderName::from_static(name), value.clone());
+                headers.append(HeaderName::from_static(name), value.clone());
             }
         }
+        if let Some(api) = &self.api
+            && let Some(reply) = api.inside(path, &headers).await
+        {
+            return Some(Answer { status: reply.status.as_u16(), body: (&*reply.body).into() });
+        }
+        let mut ask =
+            Request::get(format!("http://{}{path}", self.authority)).body(Body::Left(Full::default())).ok()?;
+        *ask.headers_mut() = headers;
         let answer = self.client.request(ask).await.ok()?;
         let status = answer.status().as_u16();
         let body = answer.into_body().collect().await.ok()?.to_bytes();
         Some(Answer { status, body: (&*body).into() })
     }
 
-    /// Asks the app who a request's reader is (`lib/api/routes/viewer.server.ts`). None if it did not say in time.
+    /// Who a request's reader is (`GET /api/viewer`). None if it did not say in time.
     pub async fn viewer(&self, reader: &HeaderMap) -> Option<ViewerPage> {
         let answer = tokio::time::timeout(VIEWER_TIMEOUT, self.get("/api/viewer", reader)).await.ok()??;
         if answer.status != 200 {
