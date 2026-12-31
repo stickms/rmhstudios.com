@@ -7,6 +7,7 @@ pub mod dates;
 pub mod icons;
 mod menus;
 pub mod page;
+pub mod report;
 mod tile;
 mod toasts;
 

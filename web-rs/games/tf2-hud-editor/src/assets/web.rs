@@ -104,12 +104,16 @@ pub fn command(name: &str, data: &str, say: &Say) {
         "assets:give" => {
             if let Some(bytes) = take("give") {
                 let file = text();
-                download(&file, if ext(&file) == "zip" { "application/zip" } else { "application/octet-stream" }, &bytes);
+                download(
+                    &file,
+                    if ext(&file) == "zip" { "application/zip" } else { "application/octet-stream" },
+                    &bytes,
+                );
             }
         }
         "assets:picture" => {
             let Some((key, size)) = kit::json::read::<(String, Option<(u32, u32)>)>(data) else { return };
-            let Some(bytes) = take(&key) else { return };
+            let Some(bytes) = take(&["picture:", &key].concat()) else { return };
             let shown = {
                 let key = key.clone();
                 let say = say.clone();

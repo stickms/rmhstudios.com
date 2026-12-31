@@ -10,12 +10,17 @@ use tf2_loadout::warpaint::{KitScript, Node, Texture, compose, kit_texture_url, 
 fn answer(ask: &Value) -> Value {
     let tree: Node = read(&ask["tree"]);
     let number = |of: &Value, name: &str| of[name].as_i64().unwrap();
-    let textures: Vec<(&str, Texture)> = ask["textures"].as_array().unwrap().iter().map(|of| {
-        let (w, h) = (number(of, "w") as usize, number(of, "h") as usize);
-        let mut seed = number(of, "seed") as i32;
-        let bytes: Vec<u8> = (0..w * h * 4).map(|_| (mulberry32(&mut seed) * 256.0) as u8).collect();
-        (of["path"].as_str().unwrap(), Texture::new(w, h, &bytes).unwrap())
-    }).collect();
+    let textures: Vec<(&str, Texture)> = ask["textures"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|of| {
+            let (w, h) = (number(of, "w") as usize, number(of, "h") as usize);
+            let mut seed = number(of, "seed") as i32;
+            let bytes: Vec<u8> = (0..w * h * 4).map(|_| (mulberry32(&mut seed) * 256.0) as u8).collect();
+            (of["path"].as_str().unwrap(), Texture::new(w, h, &bytes).unwrap())
+        })
+        .collect();
     let find = |path: &str| textures.iter().find(|(had, _)| *had == path).map(|(_, texture)| texture);
     let (seed, wear) = (number(ask, "seed") as i32, number(ask, "wear") as i32);
     json!({

@@ -118,11 +118,8 @@ fn bones(nodes: &[Joint], skins: &[(Vec<usize>, Vec<gl::Mat4>)]) -> Vec<(usize, 
 pub fn read(scene: &mut Scene, bytes: &[u8], url: &str) -> Result<Model, String> {
     let mut file = gltf::read_with::<MaterialExtras>(bytes, &folder(url))?;
     let notes = notes(bytes).unwrap_or_default();
-    let mut tags: Vec<Vec<Option<Tag>>> = notes
-        .meshes
-        .into_iter()
-        .map(|mesh| mesh.primitives.into_iter().map(raw::Primitive::tag).collect())
-        .collect();
+    let mut tags: Vec<Vec<Option<Tag>>> =
+        notes.meshes.into_iter().map(|mesh| mesh.primitives.into_iter().map(raw::Primitive::tag).collect()).collect();
     tags.resize_with(file.meshes.len(), Vec::new);
     let extras = notes.scenes.into_iter().nth(notes.scene).and_then(|scene| scene.extras);
     let extras = extras.map_or(String::new(), |extras| extras.0);

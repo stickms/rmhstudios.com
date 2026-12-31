@@ -76,10 +76,7 @@ impl<'de> Visitor<'de> for Step {
                 let Blue(blue) = all.next_element()?.ok_or_else(short)?;
                 Node::Texture(path, blue, all.next_element()?.unwrap_or_default())
             }
-            "s" => Node::Select(
-                all.next_element()?.ok_or_else(short)?,
-                all.next_element()?.ok_or_else(short)?,
-            ),
+            "s" => Node::Select(all.next_element()?.ok_or_else(short)?, all.next_element()?.ok_or_else(short)?),
             "m" | "a" | "l" => {
                 let mut kids = Vec::new();
                 let deeper = self.0.checked_sub(1).ok_or_else(|| A::Error::custom("too deep"))?;

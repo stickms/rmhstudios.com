@@ -59,9 +59,7 @@ impl For {
     pub fn value(&self, core: &Core) -> Option<String> {
         let scheme = core.scheme();
         match self {
-            Self::Key(panel, key) => {
-                Some(props_of(core, core.panel(panel)?)?.get(key).unwrap_or_default().to_owned())
-            }
+            Self::Key(panel, key) => Some(props_of(core, core.panel(panel)?)?.get(key).unwrap_or_default().to_owned()),
             Self::Shared(block, key) => {
                 core.blocks().into_iter().find(|one| one.id == *block)?.shared.get(key).cloned()
             }
@@ -365,7 +363,9 @@ impl Picker {
                 core.prefer(cx, |prefs| prefs.picked(&Rgba::from_hsv(hsv, alpha).literal()));
             }
             "key" => {
-                if let Some(next) = kit::json::read::<(String, bool)>(data).and_then(|(key, far)| at_key(hsv, &key, far)) {
+                if let Some(next) =
+                    kit::json::read::<(String, bool)>(data).and_then(|(key, far)| at_key(hsv, &key, far))
+                {
                     open.set(core, cx, next, alpha);
                 }
             }
@@ -396,7 +396,8 @@ impl Picker {
             Kind::Text => (t.s("browse-faces", "Browse typefaces"), 360, faces(core, &value)),
             _ => (t.s("cp-title", "Colour picker"), 300, open.colors(core, &value)),
         };
-        Float { beside, label, width, close: &on(Msg::Close), class: "max-h-[calc(100dvh-1rem)] overflow-y-auto p-3" }.html(inside)
+        Float { beside, label, width, close: &on(Msg::Close), class: "max-h-[calc(100dvh-1rem)] overflow-y-auto p-3" }
+            .html(inside)
     }
 
     /// The inside of the colour picker, for a panel of one's own around it (with [`Msg::Close`] as its way out).
@@ -570,7 +571,8 @@ impl Open {
     }
 }
 
-const LINE: &str = "block w-full rounded-app-sm px-2 py-1 text-start hover:bg-app-surface-hover focus-visible:bg-app-surface-hover ";
+const LINE: &str =
+    "block w-full rounded-app-sm px-2 py-1 text-start hover:bg-app-surface-hover focus-visible:bg-app-surface-hover ";
 
 /// The game's faces, those of the HUD, and common ones of a system, each written in itself.
 fn faces(core: &Core, value: &str) -> Html {
@@ -609,7 +611,16 @@ pub fn face_of(scheme: &Scheme, name: &str, high: f64) -> Option<FontFace> {
 
 /// Words in a face of the scheme, no larger than a line of a list has room for.
 pub fn sample(fonts: &Fonts, def: &Font, px: f64) -> Html {
-    let mut style = ["font-family:", &fonts.family(&def.name), ";font-weight:", &short(fonts::css_weight(def.weight)), ";font-size:", &short(px.clamp(11.0, 30.0)), "px;line-height:1.25"].concat();
+    let mut style = [
+        "font-family:",
+        &fonts.family(&def.name),
+        ";font-weight:",
+        &short(fonts::css_weight(def.weight)),
+        ";font-size:",
+        &short(px.clamp(11.0, 30.0)),
+        "px;line-height:1.25",
+    ]
+    .concat();
     for (on, says) in [
         (def.italic, ";font-style:italic"),
         (def.underline, ";text-decoration:underline"),
@@ -662,9 +673,7 @@ pub fn color_field(core: &Core, picker: &Picker, what: &For, id: &str, label: &s
     let unknown = chain.kind == ColorKind::Unknown;
     let says = match (&chain.chain[..], chain.rgba) {
         _ if unknown => t.s("cp-unknown", "Not a colour or a scheme colour").to_owned(),
-        ([names @ .., _], Some(color)) if !names.is_empty() => {
-            [&names.join(" → "), " → ", &color.literal()].concat()
-        }
+        ([names @ .., _], Some(color)) if !names.is_empty() => [&names.join(" → "), " → ", &color.literal()].concat(),
         (_, Some(color)) => color.hex(color.a < 255.0),
         _ => String::new(),
     };

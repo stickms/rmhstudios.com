@@ -163,11 +163,7 @@ fn value(text: &str) -> Option<f64> {
 impl Proxies {
     fn new(material: &Material) -> Self {
         let told = |text: &str| {
-            if text.starts_with('$') {
-                Arg::Of(text.to_lowercase())
-            } else {
-                value(text).map_or(Arg::None, Arg::Value)
-            }
+            if text.starts_with('$') { Arg::Of(text.to_lowercase()) } else { value(text).map_or(Arg::None, Arg::Value) }
         };
         let moves = material.proxies.iter().filter_map(|proxy| {
             let args = proxy.args()?;

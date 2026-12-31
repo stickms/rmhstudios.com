@@ -90,8 +90,7 @@ pub fn sample(sequence: Option<&Sequence>, age: f64, life: f64, pace: Pace, chan
         Pace::Rate(rate) => age * rate,
     };
     let clamp = sequence.clamp || pace == Pace::Life;
-    let mut left =
-        if clamp { time.min(duration - 1e-8).max(0.0) } else { (time % duration + duration) % duration };
+    let mut left = if clamp { time.min(duration - 1e-8).max(0.0) } else { (time % duration + duration) % duration };
     let mut at = 0;
     while at + 1 < frames.len() && left >= frames[at].duration {
         left -= frames[at].duration;

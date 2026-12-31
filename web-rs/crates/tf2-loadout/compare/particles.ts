@@ -438,12 +438,13 @@ function play(d: Dice): Case {
   return { ask, got };
 }
 
+function one(i: number): Case {
+  const d = dice(i * 7919 + 11);
+  if (i % 20) return play(d);
+  const places = Array.from({ length: 20 }, () => at(d, d.pick([1, 50, 1e6])).toArray());
+  return { ask: { places }, got: places.map(([x, y, z]) => near(noise(x!, y, z))) };
+}
+
 export function* cases(count: number): Generator<Case> {
-  for (let i = 0; i < count; i++) {
-    const d = dice(i * 7919 + 11);
-    if (i % 20 === 0) {
-      const places = Array.from({ length: 20 }, () => at(d, d.pick([1, 50, 1e6])).toArray());
-      yield { ask: { places }, got: places.map(([x, y, z]) => near(noise(x!, y, z))) };
-    } else yield play(d);
-  }
+  for (let i = 0; i < count; i++) yield one(i);
 }

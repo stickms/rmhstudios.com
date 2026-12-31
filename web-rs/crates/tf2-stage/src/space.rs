@@ -79,7 +79,8 @@ pub fn around(scene: &Scene, mesh: gl::Id<gl::Node>) -> Extent {
         geometry.positions.iter().for_each(|p| out.add(*p));
         return out;
     };
-    let bone = |(joint, back): (&gl::Id<gl::Node>, &Mat4)| scene.get(*joint).map_or(Mat4::IDENTITY, |n| n.world) * *back;
+    let bone =
+        |(joint, back): (&gl::Id<gl::Node>, &Mat4)| scene.get(*joint).map_or(Mat4::IDENTITY, |n| n.world) * *back;
     let bones: Vec<Mat4> = skin.joints.iter().zip(&skin.inverse).map(bone).collect();
     for ((p, joints), weights) in geometry.positions.iter().zip(&geometry.joints).zip(&geometry.weights) {
         let mut at = Vec3::ZERO;

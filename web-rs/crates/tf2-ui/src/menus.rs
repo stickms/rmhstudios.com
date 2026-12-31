@@ -147,6 +147,11 @@ pub struct Tabs<'a> {
 
 impl Tabs<'_> {
     pub fn html(self) -> Html {
+        self.html_but(|_| false)
+    }
+
+    /// Without those that `off` says, by their place, cannot be chosen now.
+    pub fn html_but(self, off: impl Fn(usize) -> bool) -> Html {
         let current = self.tabs.iter().find(|tab| tab.on).or(self.tabs.first());
         let size = if self.small { "h-8 px-2.5 text-[11px] " } else { "h-10 px-4 text-xs " };
         html! {
@@ -162,10 +167,10 @@ impl Tabs<'_> {
                 }
                 div role="tablist" aria-label=(self.label) data-strip
                     class="tf2hud-tabs relative flex min-w-0 overflow-x-auto border-b border-app-border bg-app-bg-subtle group-data-narrow/fit:invisible group-data-narrow/fit:absolute group-data-narrow/fit:start-0 group-data-narrow/fit:top-0 group-data-narrow/fit:w-max group-data-narrow/fit:max-w-none" {
-                    @for tab in &self.tabs {
+                    @for (at, tab) in self.tabs.iter().enumerate() {
                         @let look = if tab.on { "bg-(--tf2-panel) text-app-text" } else { "text-app-text-muted hover:bg-app-surface-hover hover:text-app-text" };
                         button type="button" role="tab" aria-selected=(if tab.on { "true" } else { "false" })
-                            tabindex=(if tab.on { "0" } else { "-1" }) data-do=(tab.press)
+                            tabindex=(if tab.on { "0" } else { "-1" }) data-do=(tab.press) disabled[off(at)]
                             class={ "tf2hud-tab " (size) "inline-flex shrink-0 items-center gap-1.5 font-semibold tracking-wide whitespace-nowrap uppercase disabled:opacity-45 pointer-coarse:h-11 pointer-coarse:text-xs " (look) } {
                             @if let Some(shape) = tab.icon { (icon(shape, "size-3.5")) }
                             (tab.label)
@@ -176,7 +181,7 @@ impl Tabs<'_> {
                 @if self.open {
                     (Float { beside: self.id, label: self.label, width: 220, close: &self.close, class: "p-1" }.html(choices(
                         self.label,
-                        &self.tabs.iter().map(|tab| Choice { label: tab.label, pick: tab.press.clone(), on: tab.on, group: "" }).collect::<Vec<_>>(),
+                        &self.tabs.iter().enumerate().filter(|(at, _)| !off(*at)).map(|(_, tab)| Choice { label: tab.label, pick: tab.press.clone(), on: tab.on, group: "" }).collect::<Vec<_>>(),
                     )))
                 }
             }
@@ -187,6 +192,8 @@ impl Tabs<'_> {
 /// A dialog in the middle of the page, or a sheet from its foot.
 #[derive(Default)]
 pub struct Modal<'a> {
+    /// For a dialog that may be over another: what the ids of its parts begin with.
+    pub id: &'a str,
     pub title: &'a str,
     pub about: &'a str,
     pub close: &'a str,
@@ -205,9 +212,11 @@ impl Modal<'_> {
             (_, true) => "app-modal tf2hud-dialog max-w-3xl -translate-x-1/2 -translate-y-1/2 rounded-app",
             _ => "app-modal tf2hud-dialog max-w-md -translate-x-1/2 -translate-y-1/2 rounded-app",
         };
+        let id = if self.id.is_empty() { "dialog" } else { self.id };
+        let [title, about] = ["-title", "-about"].map(|end| [id, end].concat());
         html! {
             div class="app-overlay fixed inset-0 z-50 bg-app-scrim" data-do=(self.close) {}
-            div role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby=[(!self.about.is_empty()).then_some("dialog-about")]
+            div role="dialog" aria-modal="true" aria-labelledby=(title) aria-describedby=[(!self.about.is_empty()).then_some(&about)]
                 data-escape=(self.close)
                 class={ "fixed z-50 flex flex-col border border-app-border-bright bg-app-bg-subtle text-app-text shadow-app " (place) } {
                 div class="flex items-start justify-between gap-3 border-b border-app-border px-4 py-3" {
@@ -215,8 +224,8 @@ impl Modal<'_> {
                         (IconBtn { icon: Some(icons::ARROW_LEFT), label: t().s("back", "Back"), press: back, class: "-ms-1.5 rtl-flip", ..IconBtn::default() }.html())
                     }
                     div class="min-w-0 flex-1" {
-                        h2 id="dialog-title" class="tf2hud-title truncate text-xl" { (self.title) }
-                        @if !self.about.is_empty() { p id="dialog-about" class="mt-0.5 text-xs text-app-text-muted" { (self.about) } }
+                        h2 id=(title) class="tf2hud-title truncate text-xl" { (self.title) }
+                        @if !self.about.is_empty() { p id=(about) class="mt-0.5 text-xs text-app-text-muted" { (self.about) } }
                     }
                     (IconBtn { icon: Some(icons::X), label: t().s("close", "Close"), press: self.close.to_owned(), ..IconBtn::default() }.html())
                 }

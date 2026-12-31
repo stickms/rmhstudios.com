@@ -425,7 +425,9 @@ impl Page {
             let at = panel.get_attribute("data-at");
             let at = at.as_deref().and_then(|at| at.split_once(' ')).map(|(x, y)| (x.parse().ok(), y.parse().ok()));
             let by = match at {
-                Some((Some(x), Some(y))) => web_sys::DomRect::new_with_x_and_y_and_width_and_height(x, y, 0.0, 0.0).ok(),
+                Some((Some(x), Some(y))) => {
+                    web_sys::DomRect::new_with_x_and_y_and_width_and_height(x, y, 0.0, 0.0).ok()
+                }
                 _ => {
                     let by = panel.get_attribute("data-float").and_then(|id| document().get_element_by_id(&id));
                     by.map(|by| by.get_bounding_client_rect())

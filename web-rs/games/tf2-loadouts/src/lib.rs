@@ -28,7 +28,7 @@ use tf2_ui::page::said;
 use tf2_ui::{Toasts, Tone, report, t};
 
 pub use bench::Change;
-use bench::Bench;
+use bench::{Bench, Kept};
 use find::Finder;
 use seen::Seen;
 
@@ -159,6 +159,7 @@ enum Page {
         class: Option<TfClass>,
         /// It came before the catalog.
         early: Option<Answer>,
+        kept: Kept,
         bench: Option<Box<Bench>>,
     },
     Seen(Box<Seen>),
@@ -217,10 +218,10 @@ impl Previewer {
 
     /// Lays the bench once the catalog is here: with the loadout the address names, or with the class's draft.
     fn begin(&mut self, cx: &mut Cx<Msg>) {
-        let (Some(index), Page::Builder { id, class, early, bench }) = (self.shared.index.clone(), &mut self.page) else {
+        let (Some(index), Page::Builder { id, class, early, kept, bench }) = (self.shared.index.clone(), &mut self.page) else {
             return;
         };
-        let named = bench.insert(Box::new(Bench::new(index)));
+        let named = bench.insert(Box::new(Bench::new(index, std::mem::take(kept))));
         if id.is_none() {
             named.begin(*class, cx);
         } else if let Some(answer) = early.take() {
@@ -304,6 +305,7 @@ impl Game for Previewer {
                 id: start.query("id").and_then(tf2_ui::decode).filter(|id| !id.is_empty()),
                 class: start.query("class").and_then(TfClass::named),
                 early: None,
+                kept: Kept::read(start),
                 bench: None,
             },
         };
@@ -317,7 +319,6 @@ impl Game for Previewer {
         if let Some(wanted) = wanted {
             cx.get(&loadout_url(wanted, ""), Msg::Opened);
         }
-        bench::remember(start);
         let mut all = Self { shared, page };
         all.ask_catalog(cx);
         cx.get(MODELS_URL, |answer| Msg::Models(answer.found()));
@@ -356,6 +357,9 @@ impl Game for Previewer {
                 Page::Builder { bench: Some(bench), .. } => bench.update(msg, &mut self.shared, cx),
                 Page::Builder { .. } => {}
             },
+        }
+        if let Page::Seen(seen) = &mut self.page {
+            seen.look(self.shared.index.as_deref());
         }
     }
 

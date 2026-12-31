@@ -282,6 +282,7 @@
   "features": "Features",
   "festivize-weapon": "Festivize this weapon",
   "festivized": "Festivized",
+  "file-actions": "Actions for {{name}}",
   "file-filter": "File filter",
   "files": "Files",
   "files-changed": "Files changed from default",

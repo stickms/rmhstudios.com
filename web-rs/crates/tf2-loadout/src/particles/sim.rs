@@ -92,7 +92,14 @@ enum Rate {
     Once(f64, f64, Option<(i32, usize)>),
     Steady(f64),
     /// Between two, as noise goes: the time's offset and scale, and whether it is folded and turned over.
-    Noise { min: f64, max: f64, offset: f64, scale: f64, fold: bool, invert: bool },
+    Noise {
+        min: f64,
+        max: f64,
+        offset: f64,
+        scale: f64,
+        fold: bool,
+        invert: bool,
+    },
 }
 
 #[derive(Debug)]
@@ -592,8 +599,11 @@ impl Simulation {
             Driver::Set { from, places, world } => {
                 let from = self.place(at, *from);
                 for (index, place) in places {
-                    let place =
-                        if *world { *place } else { self.point_of(at, 0).rotation.turn(*place) + self.at(from).position };
+                    let place = if *world {
+                        *place
+                    } else {
+                        self.point_of(at, 0).rotation.turn(*place) + self.at(from).position
+                    };
                     self.set_point(at, *index, place);
                 }
             }

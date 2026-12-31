@@ -94,12 +94,31 @@ pub fn about(core: &Core, panel: &Panel, props: &Props, block: Option<&Block>) -
 }
 
 /// The words for what a value is and does. `all` is only asked for the lines of a select that is open.
-fn select(core: &Core, what: &For, id: &str, label: &str, value: &str, shown: &str, all: impl FnOnce() -> Vec<(String, String)>) -> Html {
+fn select(
+    core: &Core,
+    what: &For,
+    id: &str,
+    label: &str,
+    value: &str,
+    shown: &str,
+    all: impl FnOnce() -> Vec<(String, String)>,
+) -> Html {
     let pick = |value: &str| act(&All::Picker(picker::Msg::Choose(what.clone(), value.to_owned())));
     let open = core.menu.as_deref() == Some(id);
     let all = if open { all() } else { vec![(value.to_owned(), shown.to_owned())] };
-    let choices = all.iter().map(|(one, label)| Choice { label, pick: pick(one), on: one == value, group: "" }).collect();
-    Select { id, label, open, toggle: act(&All::Menu(id.to_owned())), close: act(&All::Close), choices, class: "h-8 w-full", off: false }.html()
+    let choices =
+        all.iter().map(|(one, label)| Choice { label, pick: pick(one), on: one == value, group: "" }).collect();
+    Select {
+        id,
+        label,
+        open,
+        toggle: act(&All::Menu(id.to_owned())),
+        close: act(&All::Close),
+        choices,
+        class: "h-8 w-full",
+        off: false,
+    }
+    .html()
 }
 
 fn words(all: &[&str]) -> Vec<(String, String)> {
@@ -110,7 +129,9 @@ fn words(all: &[&str]) -> Vec<(String, String)> {
 pub fn control(core: &Core, picker: &Picker, what: &For, id: &str, key: &str, value: &str, side: Option<Side>) -> Html {
     let t = t();
     match kind_of(key) {
-        Kind::Flag => tick(key, !matches!(value, "" | "0"), &act(&All::Picker(picker::Msg::Tick(what.clone(), "$value".into())))),
+        Kind::Flag => {
+            tick(key, !matches!(value, "" | "0"), &act(&All::Picker(picker::Msg::Tick(what.clone(), "$value".into()))))
+        }
         Kind::Font => font_field(core, picker, what, id, key, value),
         Kind::Color => color_field(core, picker, what, id, key, value),
         Kind::Align => {
@@ -302,7 +323,8 @@ impl Inspector {
             let doc = read_cached(Cow::Borrowed(&text));
             // What has no control of its own, each as often as it is there.
             let others = doc.at(&panel.key_path)?.live(core.reading().env).filter(|child| !is_known(child.key()));
-            let others: Vec<_> = others.filter_map(|child| Some((child.key().to_owned(), child.value()?.to_owned()))).collect();
+            let others: Vec<_> =
+                others.filter_map(|child| Some((child.key().to_owned(), child.value()?.to_owned()))).collect();
             Some((panel, props_of(core, panel)?, others))
         });
         let Some((panel, props, others)) = found else {
@@ -316,7 +338,8 @@ impl Inspector {
         let blocks = core.blocks();
         let block = block_of(&blocks, &member(panel));
         let shown = panel.shown && !core.hidden.contains(&panel.id);
-        let look = if shown { t.s("hide-in-preview", "Hide in preview") } else { t.s("show-in-preview", "Show in preview") };
+        let look =
+            if shown { t.s("hide-in-preview", "Hide in preview") } else { t.s("show-in-preview", "Show in preview") };
         let rect = panel.rect;
         let size = [rect.w, rect.h, rect.x, rect.y].map(|n| round(n).to_string());
         let sheet = Sheet { inspector: self, core, picker, panel, props: &props, block, vars: gate::vars(&core.state) };
@@ -369,7 +392,15 @@ impl Inspector {
 }
 
 /// A select of keys to add one of. `none` is what it says before one is chosen.
-pub fn add<'a>(core: &Core, id: &str, label: &str, none: &str, chosen: &str, pick: impl Fn(&str) -> String, all: impl FnOnce() -> Vec<&'a str>) -> Html {
+pub fn add<'a>(
+    core: &Core,
+    id: &str,
+    label: &str,
+    none: &str,
+    chosen: &str,
+    pick: impl Fn(&str) -> String,
+    all: impl FnOnce() -> Vec<&'a str>,
+) -> Html {
     let open = core.menu.as_deref() == Some(id);
     let mut lines = vec![(String::new(), none.to_owned())];
     if open {
@@ -377,8 +408,19 @@ pub fn add<'a>(core: &Core, id: &str, label: &str, none: &str, chosen: &str, pic
     } else if !chosen.is_empty() {
         lines.extend(words(&[chosen]));
     }
-    let choices = lines.iter().map(|(key, label)| Choice { label, pick: pick(key), on: key == chosen, group: "" }).collect();
-    Select { id, label, open, toggle: act(&All::Menu(id.to_owned())), close: act(&All::Close), choices, class: "h-8 w-full", off: false }.html()
+    let choices =
+        lines.iter().map(|(key, label)| Choice { label, pick: pick(key), on: key == chosen, group: "" }).collect();
+    Select {
+        id,
+        label,
+        open,
+        toggle: act(&All::Menu(id.to_owned())),
+        close: act(&All::Close),
+        choices,
+        class: "h-8 w-full",
+        off: false,
+    }
+    .html()
 }
 
 /// What the settings of one panel are drawn from.
@@ -410,7 +452,8 @@ impl Sheet<'_> {
     fn detail(&self, key: &str, side: Option<Side>, value: &str) -> Option<String> {
         let Some(side) = side else {
             let is_text = TEXT_KEYS.iter().any(|text| same(text, key));
-            let shown = Some(label_text(value, &self.vars, Some(self.core.tokens()))).filter(|_| is_text && !value.is_empty())?;
+            let shown = Some(label_text(value, &self.vars, Some(self.core.tokens())))
+                .filter(|_| is_text && !value.is_empty())?;
             return (shown != value).then(|| ["→ ", &shown].concat());
         };
         let screen = self.core.scene().map_or_else(|| self.core.view.screen(), |scene| scene.screen);
@@ -475,7 +518,8 @@ mod tests {
 
     #[test]
     fn a_name_says_how_a_setting_is_edited() {
-        let kinds = ["Visible", "font", "Border", "armedFgColor_override", "PaintBackgroundType", "labelText"].map(kind_of);
+        let kinds =
+            ["Visible", "font", "Border", "armedFgColor_override", "PaintBackgroundType", "labelText"].map(kind_of);
         assert_eq!(kinds, [Kind::Flag, Kind::Font, Kind::Border, Kind::Color, Kind::Fill, Kind::Text]);
     }
 }

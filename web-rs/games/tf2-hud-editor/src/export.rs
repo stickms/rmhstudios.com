@@ -45,7 +45,14 @@ fn time() -> u32 {
     #[cfg(target_arch = "wasm32")]
     let parts = {
         let now = js_sys::Date::new_0();
-        [now.get_full_year(), now.get_month() + 1, now.get_date(), now.get_hours(), now.get_minutes(), now.get_seconds()]
+        [
+            now.get_full_year(),
+            now.get_month() + 1,
+            now.get_date(),
+            now.get_hours(),
+            now.get_minutes(),
+            now.get_seconds(),
+        ]
     };
     #[cfg(not(target_arch = "wasm32"))]
     let parts = [2026, 1, 2, 3, 4, 6];
@@ -127,8 +134,21 @@ impl Export {
         let close = if is_busy { String::new() } else { act(&All::Away) };
         let only = t.with("scope-changed", "Changed files only ({{n}})", &[("n", &changed)]);
         let scopes = [
-            (true, "full", t.s("scope-full", "Complete HUD"), t.s("scope-full-body", "Every file, ready to drop into tf/custom. Recommended.")),
-            (false, "changed", &*only, t.s("scope-changed-body", "Just what differs from the TF2 Default HUD — a small patch to layer over another HUD.")),
+            (
+                true,
+                "full",
+                t.s("scope-full", "Complete HUD"),
+                t.s("scope-full-body", "Every file, ready to drop into tf/custom. Recommended."),
+            ),
+            (
+                false,
+                "changed",
+                &*only,
+                t.s(
+                    "scope-changed-body",
+                    "Just what differs from the TF2 Default HUD — a small patch to layer over another HUD.",
+                ),
+            ),
         ];
         let info = t.s("include-info", "Include info.vdf");
         let blocks = t.s("include-blocks", "Include block data");

@@ -278,7 +278,6 @@ impl Bench {
     }
 
     fn change(&mut self, change: Change, cx: &mut Cx<Msg>) {
-        let index = self.index.clone();
         let Some((key, mut entry)) = self.selected().and_then(|key| Some((key.to_owned(), *self.slots.get(key)?))) else {
             return;
         };
@@ -317,10 +316,8 @@ impl Bench {
             }
             Change::Streaker(id) => entry.streaker = id,
         }
-        // Nothing an item does not take gets into a loadout.
         let mut slots = self.slots.clone();
         slots.set(key, entry);
-        let slots = rules::supported(&index, &slots).unwrap_or(slots);
         self.edit(slots, cx);
     }
 

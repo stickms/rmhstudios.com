@@ -276,16 +276,28 @@ enum Start {
     Trail(Draw),
     Sphere(Box<Sphere>),
     Box(i32, Within),
-    Offset { point: i32, by: Within, by_radius: bool, local: bool },
+    Offset {
+        point: i32,
+        by: Within,
+        by_radius: bool,
+        local: bool,
+    },
     Warp(i32, Within),
     Velocity(i32, Within, Draw),
     Drift(Box<Drift>),
     /// As fast as a control point moves, so much of it.
     Carried(i32, f64),
-    FromParent { any: bool, speed: f64 },
+    FromParent {
+        any: bool,
+        speed: f64,
+    },
     OnModel(i32, f64),
     /// `turns` is how many particles there are from the start to the end, and whether it starts over there.
-    OnPath { path: Path, turns: Option<(f64, bool)>, spread: f64 },
+    OnPath {
+        path: Path,
+        turns: Option<(f64, bool)>,
+        spread: f64,
+    },
     /// As long as its sequence takes: the frames of each, at so many a second.
     LifeOfSequence(Vec<(f64, f64)>, f64),
     Remap(Remap),
@@ -350,7 +362,15 @@ impl Initializer {
                 Start::Trail(Draw::new(o, ["length_min", "length_max", "length_random_exponent"], [0.1, 0.1]))
             }
             "position within sphere random" => {
-                let sign = |v: f64| if v > 0.0 { 1.0 } else if v < 0.0 { -1.0 } else { 0.0 };
+                let sign = |v: f64| {
+                    if v > 0.0 {
+                        1.0
+                    } else if v < 0.0 {
+                        -1.0
+                    } else {
+                        0.0
+                    }
+                };
                 Start::Sphere(Box::new(Sphere {
                     point: point(o),
                     distance: Draw { min: o.n("distance_min"), max: o.n("distance_max"), power: 1.0 },
@@ -448,11 +468,7 @@ impl Initializer {
                 p.color = min.lerp(*max, p.random(c)) * BYTE;
                 if let Some(Tint { point, min, max, amount }) = tint {
                     let own = on.at(*point) * BYTE;
-                    let own = v3(
-                        clamp(own.x, min.x, max.x),
-                        clamp(own.y, min.y, max.y),
-                        clamp(own.z, min.z, max.z),
-                    );
+                    let own = v3(clamp(own.x, min.x, max.x), clamp(own.y, min.y, max.y), clamp(own.z, min.z, max.z));
                     p.color = p.color.lerp(own, *amount);
                 }
             }
@@ -1216,14 +1232,32 @@ impl Constraint {
 #[derive(Clone, Debug)]
 pub enum Driver {
     /// Puts points where they are said to be, by the space of a point.
-    Set { from: i32, places: Vec<(i32, V3)>, world: bool },
+    Set {
+        from: i32,
+        places: Vec<(i32, V3)>,
+        world: bool,
+    },
     ToPlayer(i32, V3),
     /// To the middle of the particles.
     ToMiddle(i32, V3),
     /// A part of a point is how fast another moves.
-    Speed { of: i32, low: f64, high: f64, point: i32, part: usize, min: f64, max: f64 },
+    Speed {
+        of: i32,
+        low: f64,
+        high: f64,
+        point: i32,
+        part: usize,
+        min: f64,
+        max: f64,
+    },
     /// A point of each child system for each of the first particles. It is done after they have moved.
-    Children { first: i32, count: f64, skip: usize, group: f64, turn: bool },
+    Children {
+        first: i32,
+        count: f64,
+        skip: usize,
+        group: f64,
+        turn: bool,
+    },
 }
 
 impl Driver {

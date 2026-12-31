@@ -95,9 +95,11 @@ fn play(ask: &Value) -> Value {
     let part = |name: &str| told["placement"][name].as_f64().unwrap_or(0.0);
     let placement = Placement { x: part("x"), y: part("y"), z: part("z"), s: ask["scale"].as_f64().unwrap() };
     let mut anchor = Anchor::new(&bundle, extras("owner").as_ref(), extras("body").as_ref(), placement);
-    let names = told["bones"].as_array().into_iter().flatten().map(|of| {
-        (if of[0] == 0 { Whose::Owner } else { Whose::Body }, of[1].as_str().unwrap().to_owned())
-    });
+    let names = told["bones"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|of| (if of[0] == 0 { Whose::Owner } else { Whose::Body }, of[1].as_str().unwrap().to_owned()));
     let mut models = Models { names: names.collect(), wall: matrix(&told["wall"]), pose: &told["first"] };
     if !told.is_null() {
         models.update(&mut anchor, &mut sim);
@@ -178,7 +180,8 @@ fn play(ask: &Value) -> Value {
             layer.update(&sim, &eye);
             let cards = layer.cards.chunks(STRIDE).map(|card| card.iter().map(|v| f64::from(*v)).collect::<Vec<_>>());
             let mut cards: Vec<Vec<f64>> = cards.collect();
-            let far: Value = cards.iter().map(|card| near(eye.at.distance(V3::from([card[0], card[1], card[2]])))).collect();
+            let far: Value =
+                cards.iter().map(|card| near(eye.at.distance(V3::from([card[0], card[1], card[2]])))).collect();
             for card in &mut cards {
                 if V3::from([card[6], card[7], card[8]]).length() < 1e-9 {
                     card[3..6].fill(0.0);
@@ -188,7 +191,8 @@ fn play(ask: &Value) -> Value {
             let mut cards: Vec<String> =
                 cards.iter().map(|card| card.iter().map(|v| text(*v)).collect::<Vec<_>>().join(",")).collect();
             cards.sort();
-            let texture = bundle.materials.get(layer.material.as_str()).unwrap().textures.get(layer.look.base.unwrap_or(""));
+            let texture =
+                bundle.materials.get(layer.material.as_str()).unwrap().textures.get(layer.look.base.unwrap_or(""));
             let picture = texture.and_then(|texture| texture.frame(layer.moving.frame));
             json!([far, cards, picture, all(&layer.moving.scroll), near(layer.moving.alpha)])
         });
@@ -216,7 +220,10 @@ fn only_files_that_are_there_are_asked_for() {
         kit::json::read(&json!({ "v": 1, "effects": { "13": path, "13:gun": path } }).to_string()).unwrap()
     };
     let good = manifest(&path);
-    assert_eq!([good.path(13, None), good.path(13, Some("gun")), good.path(14, None)], [Some(&*path), Some(&*path), None]);
+    assert_eq!(
+        [good.path(13, None), good.path(13, Some("gun")), good.path(14, None)],
+        [Some(&*path), Some(&*path), None]
+    );
     assert_eq!(manifest("effects/../x.json").path(13, None), None);
     assert!(is_safe("manifest.json") && is_safe(&["tex/", &hash, ".webp"].concat()));
     for bad in ["_state.json", "manifest.json/extra", "tex/x.webp", "effects/../manifest.json", "effects/.json"] {

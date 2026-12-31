@@ -97,8 +97,7 @@ impl TfClass {
 
 impl ItemSlot {
     /// Those of weapons and tools, in the game's order.
-    pub const WEAPONS: [Self; 6] =
-        [Self::Primary, Self::Secondary, Self::Melee, Self::Building, Self::Pda, Self::Pda2];
+    pub const WEAPONS: [Self; 6] = [Self::Primary, Self::Secondary, Self::Melee, Self::Building, Self::Pda, Self::Pda2];
 
     /// The hand weapon that goes here, which is what takes a war paint and a killstreak kit.
     pub fn held(self) -> Option<Held> {

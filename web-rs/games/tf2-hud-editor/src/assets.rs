@@ -10,7 +10,9 @@ use tf2_hud::project::paths::{Kind as Is, clean, ext, file_name, is_text, kind, 
 use tf2_hud::project::text::decode;
 use tf2_hud::project::{File, Sha1};
 use tf2_hud::scheme::register_font;
-use tf2_ui::{Btn, FIELD, Hue, IconBtn, Kind, Modal, Number, Size, Tab, Tabs, Tone, empty_note, icons, panel_head, pill, t, typed};
+use tf2_ui::{
+    Btn, FIELD, Hue, IconBtn, Kind, Modal, Number, Size, Tab, Tabs, Tone, empty_note, icons, panel_head, pill, t, typed,
+};
 
 use crate::Msg as All;
 use crate::core::{Core, SCHEME};
@@ -110,7 +112,11 @@ impl Upload {
             added += 1;
         }
         if added > 0 {
-            core.say(cx, Tone::Success, t.count("uploaded", "{{count}} file(s) added", "{{count}} file(s) added", added));
+            core.say(
+                cx,
+                Tone::Success,
+                t.count("uploaded", "{{count}} file(s) added", "{{count}} file(s) added", added),
+            );
         }
     }
 
@@ -337,7 +343,8 @@ impl Assets {
                 let bare = name.rsplit_once('.').map_or(name, |(name, _)| name);
                 let face = held(core, &file).and_then(|bytes| ttf::names(bytes).into_iter().next());
                 let face = face.unwrap_or_else(|| bare.to_owned());
-                self.font = Some(Font { name: face.split_whitespace().collect(), face, file, tall: 16.0, weight: 400.0 });
+                self.font =
+                    Some(Font { name: face.split_whitespace().collect(), face, file, tall: 16.0, weight: 400.0 });
             }
             Msg::Register => self.register(core, cx),
             Msg::Away => self.font = None,
@@ -356,7 +363,8 @@ impl Assets {
 
     fn draw(&mut self, path: String, core: &mut Core, cx: &mut Cx<All>) {
         let bytes = held(core, &path);
-        let pixels = bytes.filter(|_| ext(&path) == "vtf").and_then(|bytes| vtf::decode(bytes, 0)).map(|vtf| vtf.pixels);
+        let pixels =
+            bytes.filter(|_| ext(&path) == "vtf").and_then(|bytes| vtf::decode(bytes, 0)).map(|vtf| vtf.pixels);
         let made = match (pixels, bytes) {
             (Some(pixels), _) => Some((pixels.data, Some((pixels.width, pixels.height)))),
             (None, Some(bytes)) if ext(&path) != "vtf" => Some((bytes.to_vec(), None)),
@@ -367,7 +375,7 @@ impl Assets {
         thumb.of = Some(stamp(core, &path));
         match made {
             Some((bytes, size)) => {
-                crate::io::put(&path, bytes);
+                crate::io::put(&["picture:", &path].concat(), bytes);
                 cx.command("assets:picture", &(path, size));
             }
             None => thumb.url = None,
@@ -391,7 +399,10 @@ impl Assets {
 
     fn register(&mut self, core: &mut Core, cx: &mut Cx<All>) {
         let Some(text) = core.text(SCHEME) else { return };
-        let Some(Font { file, name, face, tall, weight }) = self.font.take().filter(|font| !font.name.is_empty()) else { return };
+        let Some(Font { file, name, face, tall, weight }) = self.font.take().filter(|font| !font.name.is_empty())
+        else {
+            return;
+        };
         let [tall, weight] = [tall, weight].map(kit::js::short);
         core.write(cx, SCHEME, &register_font(&text, &file, &name, &face, &tall, &weight), None);
         let done = t().with("font-registered", "\"{{name}}\" added to clientscheme.res", &[("name", &name)]);
@@ -402,7 +413,8 @@ impl Assets {
         match name {
             "picked" => self.upload.picked(data),
             "replace:picked" => {
-                let size = kit::json::read::<Vec<(String, f64)>>(data).and_then(|all| Some(all.first()?.1)).unwrap_or(0.0);
+                let size =
+                    kit::json::read::<Vec<(String, f64)>>(data).and_then(|all| Some(all.first()?.1)).unwrap_or(0.0);
                 let bytes = crate::io::take(&picked(0));
                 let Some(path) = self.replace.take() else { return };
                 match bytes.filter(|_| size <= most_bytes(&path) as f64) {
@@ -410,7 +422,11 @@ impl Assets {
                     None => {
                         let mb = kit::js::round(most_bytes(&path) as f64 / 1_048_576.0);
                         let why = "{{name}} is larger than {{mb}} MB, the limit for that file type";
-                        core.say(cx, Tone::Error, t().with("too-big-for-type", why, &[("name", &file_name(&path)), ("mb", &mb)]));
+                        core.say(
+                            cx,
+                            Tone::Error,
+                            t().with("too-big-for-type", why, &[("name", &file_name(&path)), ("mb", &mb)]),
+                        );
                     }
                 }
             }
@@ -464,7 +480,8 @@ impl Assets {
         let key = (Same(core.project.overlay.clone()), core.assets_turn(), self.sort);
         let all = self.list.get(key, |_| list(core, self.sort));
         let shown = (self.more + 1) * PART;
-        let tab = |label, sort| Tab { label, icon: None, count: None, press: on(Msg::Sort(sort)), on: self.sort == sort };
+        let tab =
+            |label, sort| Tab { label, icon: None, count: None, press: on(Msg::Sort(sort)), on: self.sort == sort };
         let ends = self.sort.endings();
         html! {
             div class="flex h-full min-h-0 flex-col" {

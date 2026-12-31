@@ -15,7 +15,9 @@ use tf2_hud::js::trim;
 use tf2_hud::project::Overlay;
 use tf2_hud::scene::{Panel, Scene};
 use tf2_hud::view::{BlockScope, Tab};
-use tf2_ui::{Btn, Choice, FIELD, Hue, Icon, IconBtn, Number, Select, Size, Tone, empty_note, icon, icons, panel_head, pill, t};
+use tf2_ui::{
+    Btn, Choice, FIELD, Hue, Icon, IconBtn, Number, Select, Size, Tone, empty_note, icon, icons, panel_head, pill, t,
+};
 
 use crate::core::Core;
 use crate::inspector::{self, add, control};
@@ -173,7 +175,11 @@ fn report(core: &mut Core, cx: &mut Cx<All>, made: Made, label: &str) {
     let t = t();
     let skipped = made.skipped;
     if !core.apply(cx, made.change) {
-        core.say(cx, Tone::Info, t.s("block-none", "Nothing to group: those panels are already in other blocks, or not found."));
+        core.say(
+            cx,
+            Tone::Info,
+            t.s("block-none", "Nothing to group: those panels are already in other blocks, or not found."),
+        );
     } else if skipped > 0 {
         let said = t.count(
             "block-skipped",
@@ -229,7 +235,8 @@ impl Blocks {
             }
             Msg::Make => {
                 let name = std::mem::take(&mut self.name);
-                let name = Some(trim(&name)).filter(|name| !name.is_empty()).unwrap_or(t.s("block-default-name", "New block"));
+                let name =
+                    Some(trim(&name)).filter(|name| !name.is_empty()).unwrap_or(t.s("block-default-name", "New block"));
                 let members: Vec<_> = core.all_picked().into_iter().map(member_of).collect();
                 let id = io::new_id(cx);
                 let made = core.desk(|desk| actions::create(desk, &id, name, &members, None, None));
@@ -240,7 +247,8 @@ impl Blocks {
                 let blocks = core.blocks();
                 let panels = targets(core, &blocks);
                 let how = arrangement(how, self.gap).filter(|_| panels.len() >= 2);
-                how.zip(core.scene()).and_then(|(how, scene)| core.desk(|desk| actions::arrange(desk, &panels, scene, how)))
+                how.zip(core.scene())
+                    .and_then(|(how, scene)| core.desk(|desk| actions::arrange(desk, &panels, scene, how)))
             }
             Msg::Suggested(id) => {
                 let all = suggestions(core);
@@ -251,7 +259,8 @@ impl Blocks {
             }
             Msg::Start(job) => {
                 let paths = core.paths();
-                let files = rule_of(&job, core).map(|rule| rule.files(&paths).into_iter().map(str::to_owned).collect::<Vec<_>>());
+                let files = rule_of(&job, core)
+                    .map(|rule| rule.files(&paths).into_iter().map(str::to_owned).collect::<Vec<_>>());
                 if let Some(files) = files {
                     core.once(cx, files.iter().map(String::as_str), All::Blocks(Msg::Finish(job.clone())));
                     self.job = Some(job);
@@ -331,7 +340,8 @@ impl Blocks {
         let presets: Vec<_> =
             PRESETS.iter().filter(|one| !blocks.iter().any(|block| block.preset.as_deref() == Some(one.id))).collect();
         let block_name = t.s("block-name", "Block name");
-        let small = |text: &str, press: String, off: bool| Btn { size: Size::Xs, text, off, press, ..Btn::default() }.html();
+        let small =
+            |text: &str, press: String, off: bool| Btn { size: Size::Xs, text, off, press, ..Btn::default() }.html();
         html! {
             div class="flex h-full min-h-0 flex-col" {
                 (panel_head(t.s("blocks", "Blocks"), html! {}))
@@ -413,7 +423,11 @@ impl Blocks {
         let t = t();
         let id = &block.id;
         let drifts = if open { core.desk(|desk| drift_of(desk, id)) } else { Vec::new() };
-        let shape = if open { icon(icons::CHEVRON_DOWN, "size-4 shrink-0") } else { icon(icons::CHEVRON_RIGHT, "size-4 shrink-0 rtl-flip") };
+        let shape = if open {
+            icon(icons::CHEVRON_DOWN, "size-4 shrink-0")
+        } else {
+            icon(icons::CHEVRON_RIGHT, "size-4 shrink-0 rtl-flip")
+        };
         html! {
             div class="flex items-center gap-1 p-1.5" {
                 button type="button" aria-expanded=(if open { "true" } else { "false" }) data-do=(on(Msg::Focus(id.clone())))
@@ -476,7 +490,8 @@ impl Blocks {
         let t = t();
         let id = &block.id;
         let here = core.scene().map(|scene| panels_of(block, scene)).unwrap_or_default();
-        let gone = core.desk(|desk| lost(block, desk.read, desk.reading).into_iter().map(Member::id).collect::<Vec<_>>());
+        let gone =
+            core.desk(|desk| lost(block, desk.read, desk.reading).into_iter().map(Member::id).collect::<Vec<_>>());
         let job = Job::Find(id.clone());
         html! {
             div data-key="members" class="space-y-1" {

@@ -56,6 +56,7 @@ struct Slot {
     /// The file it waits for.
     lacks: Option<String>,
     /// The browser is at it. What it gives for an older number is of older files.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))] // Only a browser reads it.
     making: u32,
 }
 
@@ -75,6 +76,7 @@ pub struct Textures {
 }
 
 impl Textures {
+    #[cfg(target_arch = "wasm32")]
     pub fn got(&self, path: &str) -> Got<Image> {
         self.slots.get(path).map_or(Got::Loading, |slot| slot.got.clone())
     }

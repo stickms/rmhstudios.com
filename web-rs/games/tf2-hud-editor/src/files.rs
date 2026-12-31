@@ -94,6 +94,9 @@ enum Dialog {
     Delete(String),
 }
 
+/// What the list is made from: the files, those of the game, what is wrong in them, and what is looked for.
+type From = (Same, One<Index>, One<Vec<Issue>>, Filter, String, Vec<String>);
+
 pub struct Files {
     typed: String,
     /// The folders that are open, by their paths with the `/` at the end.
@@ -106,7 +109,7 @@ pub struct Files {
     twice: Twice,
     /// Where the keyboard goes when a dialog closes.
     back: String,
-    list: Kept<(Same, One<Index>, One<Vec<Issue>>, Filter, String, Vec<String>), List>,
+    list: Kept<From, List>,
     rows: Kept<(One<List>, usize, Option<String>, String), Html>,
 }
 
@@ -491,7 +494,11 @@ impl Files {
         match &self.dialog {
             None => html! {},
             Some(Dialog::Delete(path)) => tf2_ui::confirm(
-                &t.with("delete-confirm-title", "Delete {{name}}?", &[("name", &file_name(path.trim_end_matches('/')))]),
+                &t.with(
+                    "delete-confirm-title",
+                    "Delete {{name}}?",
+                    &[("name", &file_name(path.trim_end_matches('/')))],
+                ),
                 t.s("delete-confirm", "You can undo this, or revert the file later to restore the TF2 Default copy."),
                 t.s("delete", "Delete"),
                 true,

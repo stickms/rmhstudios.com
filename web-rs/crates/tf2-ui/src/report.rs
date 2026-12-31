@@ -1,11 +1,9 @@
-//! The dialog that reports a HUD to the site's moderators (`components/moderation/ReportDialog.tsx`).
+//! The dialog that reports what a member shared to the site's moderators (`components/moderation/ReportDialog.tsx`).
 
-use kit::{Answer, Cx, Html, act, html, use_t};
+use kit::{Answer, Cx, Html, html, use_t};
 use serde::{Deserialize, Serialize};
-use tf2_ui::{Btn, FIELD, Kind, Modal, Tone, icon, icons};
 
-use crate::Msg as All;
-use crate::core::Core;
+use crate::{Btn, FIELD, Kind, Modal, icon, icons};
 
 const PATH: &str = "/api/moderation/report";
 /// Characters, as the server has it.
@@ -24,8 +22,10 @@ const REASONS: [(&str, &str, &str); 9] = [
     ("OTHER", "reason-other", "Something else"),
 ];
 
-#[derive(Default)]
 pub struct Report {
+    /// What it is about, as the server names it: `tf2-hud`, and the thing's id.
+    kind: &'static str,
+    id: String,
     reason: Option<usize>,
     details: String,
     sending: bool,
@@ -58,38 +58,40 @@ struct Said {
     already_reported: bool,
 }
 
-fn on(msg: Msg) -> String {
-    act(&All::Seen(super::Msg::Report(msg)))
-}
-
 impl Report {
-    /// `id` is the HUD's.
-    pub fn update(&mut self, msg: Msg, id: &str, core: &mut Core, cx: &mut Cx<All>) {
+    pub fn new(kind: &'static str, id: &str) -> Self {
+        Self { kind, id: id.to_owned(), reason: None, details: String::new(), sending: false, sent: None }
+    }
+
+    /// Gives what went wrong, to be said at the top of the page. `wrap` makes the page's message of one of these.
+    pub fn update<M: 'static>(&mut self, msg: Msg, cx: &mut Cx<M>, wrap: fn(Msg) -> M) -> Option<&'static str> {
         match msg {
             Msg::Reason(at) => self.reason = Some(at),
             Msg::Details(text) => self.details = text,
             Msg::Send => {
-                let Some((reason, ..)) = self.reason.and_then(|at| REASONS.get(at)) else { return };
+                let Some((reason, ..)) = self.reason.and_then(|at| REASONS.get(at)) else { return None };
                 if std::mem::replace(&mut self.sending, true) {
-                    return;
+                    return None;
                 }
                 let details = Some(self.details.trim()).filter(|text| !text.is_empty());
-                let body = Body { entity_type: "tf2-hud", entity_id: id, reason, details };
-                cx.send("POST", PATH, Some(&body), |answer| All::Seen(super::Msg::Report(Msg::Sent(answer))));
+                let body = Body { entity_type: self.kind, entity_id: &self.id, reason, details };
+                cx.send("POST", PATH, Some(&body), move |answer| wrap(Msg::Sent(answer)));
             }
             Msg::Sent(answer) => {
                 self.sending = false;
                 let t = use_t("c-moderation");
                 match answer.status {
                     200..=299 => self.sent = Some(answer.found::<Said>().unwrap_or_default().already_reported),
-                    401 => core.say(cx, Tone::Error, t.s("toast-sign-in", "Please sign in to report content.")),
-                    _ => core.say(cx, Tone::Error, t.s("toast-error", "Could not submit report. Please try again.")),
+                    401 => return Some(t.s("toast-sign-in", "Please sign in to report content.")),
+                    _ => return Some(t.s("toast-error", "Could not submit report. Please try again.")),
                 }
             }
         }
+        None
     }
 
-    pub fn view(&self, close: &str) -> Html {
+    /// `on` makes a press of one of these messages.
+    pub fn view(&self, close: &str, on: impl Fn(Msg) -> String) -> Html {
         let t = use_t("c-moderation");
         let title = t.s("dialog-title", "Report content");
         if let Some(already) = self.sent {
@@ -101,7 +103,7 @@ impl Report {
             };
             let foot = Btn {
                 kind: Kind::Primary,
-                text: tf2_ui::t().s("close", "Close"),
+                text: crate::t().s("close", "Close"),
                 press: close.to_owned(),
                 ..Btn::default()
             };

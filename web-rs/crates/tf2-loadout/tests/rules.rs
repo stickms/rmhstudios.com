@@ -49,7 +49,8 @@ fn answer(ask: &Value) -> Value {
     let id = number("item") as i32;
     let item = index.item(id).unwrap();
     let ids = ModelIds::new(serde_json::from_value(ask["models"].clone()).unwrap());
-    let all_ids = |items: Vec<&tf2_loadout::catalog::CatalogItem>| -> Vec<i32> { items.iter().map(|it| it.id).collect() };
+    let all_ids =
+        |items: Vec<&tf2_loadout::catalog::CatalogItem>| -> Vec<i32> { items.iter().map(|it| it.id).collect() };
     let rows = |slots: &LoadoutSlots| json(&slots.0);
 
     let keeps = text("keeps").map(|held| Held::named(held).map_or(InTaunt::Away, InTaunt::Keeps));
@@ -62,11 +63,16 @@ fn answer(ask: &Value) -> Value {
     let picked = text("picked");
     let message = text("message").unwrap();
     let suggested = assistant::suggest(&index, cls, message, &slots);
-    let wishes: Vec<Wish> = ask["wishes"].as_array().unwrap().iter().map(|wish| {
-        let number = |name: &str| wish[name].as_i64().map(|n| n as i32);
-        let slot = wish["slot"].as_str().map(str::to_owned);
-        Wish { slot, item: number("item"), paint: number("paint"), effect: number("effect") }
-    }).collect();
+    let wishes: Vec<Wish> = ask["wishes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|wish| {
+            let number = |name: &str| wish[name].as_i64().map(|n| n as i32);
+            let slot = wish["slot"].as_str().map(str::to_owned);
+            Wish { slot, item: number("item"), paint: number("paint"), effect: number("effect") }
+        })
+        .collect();
     let (actions, dropped) = assistant::check(&index, cls, &wishes, &slots);
 
     let mut drafts = Drafts::read(text("had"));
@@ -233,7 +239,8 @@ fn only_the_latest_wishes_are_fetched() {
 #[test]
 fn a_group_nothing_picks_shows_its_first_version() {
     let hat = tf2_loadout::catalog::Bodygroups::from_iter([("hat".to_owned(), 1)]);
-    let shown = [("hat", 0), ("hat", 1), ("headphones", 0)].map(|(group, version)| bodygroups::shows(&hat, group, version));
+    let shown =
+        [("hat", 0), ("hat", 1), ("headphones", 0)].map(|(group, version)| bodygroups::shows(&hat, group, version));
     assert_eq!(shown, [false, true, true]);
     assert!(ItemSlot::Head.cosmetic());
 }

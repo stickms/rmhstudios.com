@@ -1,11 +1,10 @@
 //! A HUD's own page, and that of a link to one (`Tf2HudDetail.tsx`, `WorkshopReport.tsx`): what it is, how it looks on
 //! every page, which files it changes, and what can be done with it.
 
-mod report;
-
 use kit::{Answer, Cx, Html, act, html, use_t};
 use serde::{Deserialize, Serialize};
 use tf2_hud::drafts::{Draft, Hud, Visibility};
+use tf2_ui::report::{self, Report};
 use tf2_ui::{Btn, Header, Hue, Kind, Tone, encode, header, icon, icons, pill, t};
 
 use crate::Msg as All;
@@ -27,7 +26,7 @@ pub struct Seen {
     pub hud: Option<Box<Hud>>,
     /// Its files are here.
     pub ready: bool,
-    report: Option<report::Report>,
+    report: Option<Report>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -90,10 +89,12 @@ impl Seen {
                     cx.tell("POST", &[HUDS, &encode(&hud.id), "/download"].concat(), None::<&()>);
                 }
             }
-            Msg::Reporting(open) => self.report = open.then(report::Report::default),
+            Msg::Reporting(open) => self.report = open.then(|| Report::new("tf2-hud", &hud.id)),
             Msg::Report(msg) => {
-                if let Some(report) = &mut self.report {
-                    report.update(msg, &hud.id, core, cx);
+                let wrong =
+                    self.report.as_mut().and_then(|report| report.update(msg, cx, |msg| All::Seen(Msg::Report(msg))));
+                if let Some(wrong) = wrong {
+                    core.say(cx, Tone::Error, wrong);
                 }
             }
         }
@@ -153,7 +154,7 @@ impl Seen {
                         }
                     }
                 }
-                @if let Some(report) = &self.report { (report.view(&on(Msg::Reporting(false)))) }
+                @if let Some(report) = &self.report { (report.view(&on(Msg::Reporting(false)), |msg| on(Msg::Report(msg)))) }
             }
         }
     }
@@ -171,7 +172,8 @@ impl Seen {
                 @if !link {
                     (Btn {
                         kind: if liked { Kind::Primary } else { Kind::Secondary }, icon: Some(icons::HEART), text: &count, label: Some(&name),
-                        press: on(Msg::Like), off: hud.is_none() || removed, pressed: Some(liked), ..Btn::default()
+                        press: on(Msg::Like), off: hud.is_none() || removed, pressed: Some(liked),
+                        class: if liked { "[&_svg]:fill-current" } else { "" }, ..Btn::default()
                     }.html())
                 }
                 @if let Some(hud) = hud {

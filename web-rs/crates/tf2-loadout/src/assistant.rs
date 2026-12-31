@@ -59,9 +59,7 @@ fn score(name: &str, words: &[String]) -> u32 {
 }
 
 fn is_slot(key: &str) -> bool {
-    let digits = |rest: &str, most: usize| {
-        (1..=most).contains(&rest.len()) && rest.bytes().all(|b| b.is_ascii_digit())
-    };
+    let digits = |rest: &str, most: usize| (1..=most).contains(&rest.len()) && rest.bytes().all(|b| b.is_ascii_digit());
     if let Some(rest) = key.strip_prefix("cosmetic") {
         digits(rest, 2)
     } else if let Some(rest) = key.strip_prefix("taunt") {
@@ -82,9 +80,7 @@ pub fn check(index: &Index, class: TfClass, wishes: &[Wish], current: &LoadoutSl
         let placed = found.and_then(|(item, own)| {
             let asked = wish.slot.as_ref().filter(|key| is_slot(key) && accepts(key, own)).cloned();
             let slot = asked.or_else(|| match own {
-                ItemSlot::Head | ItemSlot::Misc => {
-                    (1..=MAX_COSMETIC_SLOTS).map(cosmetic_key).find(|key| !used(key))
-                }
+                ItemSlot::Head | ItemSlot::Misc => (1..=MAX_COSMETIC_SLOTS).map(cosmetic_key).find(|key| !used(key)),
                 ItemSlot::Taunt => (1..=TAUNT_SLOTS).map(taunt_key).find(|key| !used(key)),
                 _ => Some(own.word().to_owned()),
             });

@@ -35,7 +35,7 @@ fn a_colour_is_found_changed_and_added() {
 #[test]
 fn a_long_list_is_drawn_in_parts() {
     let mut stage = stage(Part::Fonts);
-    let count = |stage: &Stage<Editor>| stage.html.matches("Edit font “").count();
+    let count = |stage: &Stage<Editor>| stage.html.matches("aria-label=\"Edit font “").count();
     let all = stage.game.core.scheme().font_names.len();
     let first = count(&stage);
     assert!(first < all && stage.html.contains("data-seen="));
@@ -93,7 +93,7 @@ fn a_font_is_edited_face_by_face() {
 #[test]
 fn borders_are_drawn() {
     let mut stage = stage(Part::Borders);
-    stage.send(Msg::Scheme(Own::Search("raisedborder".into())));
+    stage.send(Msg::Scheme(Own::Search("scrollbarbuttonborder".into())));
     assert!(stage.html.contains("viewBox=\"0 0 96 48\"") && stage.html.contains("<rect "));
 }
 

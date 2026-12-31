@@ -110,12 +110,7 @@ pub struct Anchor {
 
 impl Anchor {
     /// `owner` and `body` are the notes of the item and the player. The hitboxes are the item's, if there is one.
-    pub fn new(
-        bundle: &Bundle,
-        owner: Option<&ModelExtras>,
-        body: Option<&ModelExtras>,
-        placement: Placement,
-    ) -> Self {
+    pub fn new(bundle: &Bundle, owner: Option<&ModelExtras>, body: Option<&ModelExtras>, placement: Placement) -> Self {
         let attached = |name: &str| {
             let place = bundle.said(name).filter(|place| !place.is_empty())?;
             owner?.particle_attachments.get(place.to_lowercase().as_str()).cloned()

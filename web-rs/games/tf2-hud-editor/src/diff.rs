@@ -146,7 +146,13 @@ impl Diff {
             let new = core.project.overlay.file(path).and_then(|file| file.as_text()).cloned();
             let key = (One(Some(old).filter(|old| !old.is_empty())), One(new), self.whole, self.shown);
             self.made.get(key, |(old, new, ..)| {
-                make(old.0.as_deref().unwrap_or_default(), new.0.as_deref().unwrap_or_default(), path, self.whole, self.shown)
+                make(
+                    old.0.as_deref().unwrap_or_default(),
+                    new.0.as_deref().unwrap_or_default(),
+                    path,
+                    self.whole,
+                    self.shown,
+                )
             })
         });
         let labels: Vec<String> = changed

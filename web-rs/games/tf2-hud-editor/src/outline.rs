@@ -78,15 +78,15 @@ fn rows(scene: &Scene, picked: &[String], shown: usize) -> Html {
         }
     }
     let mut left = shown;
+    for (_, panels) in &mut files {
+        panels.truncate(left);
+        left -= panels.len();
+    }
     html! {
-        @for (file, panels) in &files {
-            @let part = panels.get(..left).unwrap_or(panels);
-            @if left > 0 {
-                @let _ = left -= part.len();
-                div data-key=(file) {
-                    h3 class="truncate px-3 pt-2 pb-1 font-mono text-[11px] text-app-text-dim" { (file.replacen("resource/", "", 1)) }
-                    ul { @for panel in part { (row(panel, picked)) } }
-                }
+        @for (file, panels) in files.iter().filter(|(_, panels)| !panels.is_empty()) {
+            div data-key=(file) {
+                h3 class="truncate px-3 pt-2 pb-1 font-mono text-[11px] text-app-text-dim" { (file.replacen("resource/", "", 1)) }
+                ul { @for panel in panels { (row(panel, picked)) } }
             }
         }
     }

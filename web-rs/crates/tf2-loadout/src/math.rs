@@ -213,8 +213,7 @@ impl Mul for Mat4 {
 }
 
 impl Mat4 {
-    pub const IDENTITY: Self =
-        Self([1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]);
+    pub const IDENTITY: Self = Self([1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]);
 
     pub fn place(at: V3, turn: Quat, scale: V3) -> Self {
         let Quat { x, y, z, w } = turn;
@@ -277,9 +276,7 @@ impl Mat4 {
         let rows = [b.cross(c), c.cross(a), a.cross(b)].map(|row| row * (1.0 / det));
         let at = self.at();
         let [x, y, z] = rows;
-        Self([
-            x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, -x.dot(at), -y.dot(at), -z.dot(at), 1.0,
-        ])
+        Self([x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, -x.dot(at), -y.dot(at), -z.dot(at), 1.0])
     }
 
     /// Of its three sides the longest.

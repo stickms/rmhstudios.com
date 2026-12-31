@@ -25,10 +25,15 @@ fn merging(ask: &Value) -> Value {
 fn swinging(ask: &Value) -> Value {
     let names: Vec<&str> = ask["bones"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
     let parents: Vec<Option<usize>> = serde_json::from_value(ask["parents"].clone()).unwrap();
-    let local: Vec<(V3, Quat, V3)> = ask["local"].as_array().unwrap().iter().map(|of| {
-        let [x, y, z, w] = numbers(&of[1]);
-        (numbers(&of[0]).into(), quat(x, y, z, w), numbers(&of[2]).into())
-    }).collect();
+    let local: Vec<(V3, Quat, V3)> = ask["local"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|of| {
+            let [x, y, z, w] = numbers(&of[1]);
+            (numbers(&of[0]).into(), quat(x, y, z, w), numbers(&of[2]).into())
+        })
+        .collect();
     let specs: Vec<JiggleSpec> = read(&ask["specs"]);
     let depth = |mut at: usize| {
         let mut depth = 1;
@@ -58,7 +63,8 @@ fn swinging(ask: &Value) -> Value {
                 above.push(at);
                 next = parents[at];
             }
-            let parent = above.iter().rev().fold(root, |world, at| world * Mat4::place(local[*at].0, turns[*at], local[*at].2));
+            let parent =
+                above.iter().rev().fold(root, |world, at| world * Mat4::place(local[*at].0, turns[*at], local[*at].2));
             let (at, _, scale) = local[bone.bone];
             turns[bone.bone] = bone.step(dt, &parent, at, scale);
         }

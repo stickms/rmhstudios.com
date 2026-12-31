@@ -107,11 +107,13 @@ fn a_preset_waits_for_its_files() {
     stage.press(&Msg::Blocks(Own::Start(Job::Preset("meter-bars".into()))));
     assert!(blocks(&stage).is_empty() && stage.html.contains("Finding…"));
     bring(&mut stage);
+    stage.wait(1.0);
     let block = &blocks(&stage)[0];
     assert_eq!(block.preset.as_deref(), Some("meter-bars"));
     assert!(block.members.len() > 3 && !stage.html.contains("Finding…"));
     let id = block.id.clone();
     stage.press(&Msg::Blocks(Own::Start(Job::Find(id))));
+    stage.wait(1.0);
     assert!(stage.html.contains("No new panels found."));
     assert!(commands(&mut stage, "base").is_empty());
 }
@@ -123,6 +125,7 @@ fn files_that_cannot_be_had_are_gone_without() {
     for wanted in commands(&mut stage, "base") {
         device(&mut stage, "base", wanted[0].clone());
     }
+    stage.wait(1.0);
     assert!(!stage.html.contains("Finding…") && stage.html.contains("Nothing to group"));
 }
 

@@ -9,12 +9,17 @@ use serde::{Deserialize, Serialize};
 use tf2_hud::ai::scheme_context;
 use tf2_hud::js::{show, trim};
 use tf2_hud::scheme::{self, Font};
-use tf2_ui::{Btn, FIELD, IconBtn, Hue, Kind, Modal, Number, Size, Tab as Leaf, Tabs, empty_note, icons, panel_head, pill, t, tick};
+use tf2_ui::{
+    Btn, FIELD, Hue, IconBtn, Kind, Modal, Number, Size, Tab as Leaf, Tabs, empty_note, icons, panel_head, pill, t,
+    tick,
+};
 
 use crate::Msg as All;
 use crate::core::{Core, Question, SCHEME};
 use crate::inspector::props_of;
-use crate::picker::{self, For, Picker, border_swatch, face_of, more, names, plain_name, sample, size_of, status, swatch};
+use crate::picker::{
+    self, For, Picker, border_swatch, face_of, more, names, plain_name, sample, size_of, status, swatch,
+};
 
 /// How many more of a list are drawn as its end comes near.
 const SOME: usize = 60;
@@ -225,7 +230,13 @@ impl SchemePanel {
     pub fn view(&self, core: &Core, picker: &Picker) -> Html {
         let t = t();
         let scheme = core.scheme();
-        let tab = |tab, label, count| Leaf { label, icon: None, count: Some(count), press: on(Msg::Tab(tab)), on: self.tab == tab };
+        let tab = |tab, label, count| Leaf {
+            label,
+            icon: None,
+            count: Some(count),
+            press: on(Msg::Tab(tab)),
+            on: self.tab == tab,
+        };
         html! {
             section class="flex h-full min-h-0 flex-col" aria-label=(t.s("scheme", "Scheme")) {
                 (panel_head(t.s("scheme", "Scheme"), html! {}))
@@ -357,7 +368,8 @@ impl SchemePanel {
         let names = names(scheme);
         let typed = trim(&self.search).to_lowercase();
         let mut found = names.borders().iter().filter(|name| typed.is_empty() || name.contains(&typed));
-        let some: Vec<_> = found.by_ref().take(self.drawn).filter_map(|name| Some((name, scheme.border(Some(name))?))).collect();
+        let some: Vec<_> =
+            found.by_ref().take(self.drawn).filter_map(|name| Some((name, scheme.border(Some(name))?))).collect();
         html! {
             div data-key="borders" class="flex min-h-0 flex-1 flex-col" {
                 div class="border-b border-app-border p-2" { (self.find(t.s("search-borders", "Search borders"))) }

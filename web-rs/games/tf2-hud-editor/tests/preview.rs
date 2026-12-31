@@ -12,8 +12,6 @@ use tf2_hud::scene::{Control, control_of};
 use tf2_hud_editor::{Editor, Msg, preview, toolbar};
 
 const FILE: &str = "resource/ui/hudmatchsummary.res";
-/// Two panels of the class menu that stand by plain numbers, beside each other.
-const MENU: &str = "resource/ui/classselection.res";
 
 fn on(page: &str) -> Stage<Editor> {
     let mut stage = editor(None, "/tf2/hud-editor/editor");
@@ -74,7 +72,7 @@ fn a_press_picks_and_a_drag_writes() {
     let (id, x) = plain(&stage).swap_remove(0);
     let (cx, cy) = middle(rect(&stage, &id));
     point(&mut stage, "down", cx, cy, false, false);
-    assert_eq!(stage.game.core.picked, [id.clone()]);
+    assert_eq!(stage.game.core.picked, [&*id]);
     assert!(stage.html.contains("data-takes=\"Escape ArrowLeft"));
     // A hand that trembles moves nothing.
     point(&mut stage, "move", cx + 1.0, cy, false, false);
@@ -151,20 +149,18 @@ fn keys_nudge_and_let_go() {
 
 #[test]
 fn a_box_picks_what_it_touches() {
-    let mut stage = on("classselect");
-    let all = plain(&stage);
+    let mut stage = on(&file_page(common::HEALTH));
     let scene = stage.game.core.scene().unwrap().clone();
-    // Somewhere on the frame, which is all of the screen, or on nothing.
     let (x, y) = (0..400)
         .map(|at| (f64::from(at % 20) * 96.0 + 3.0, f64::from(at / 20) * 54.0 + 3.0))
         .find(|(x, y)| scene.hit(*x, *y).is_none())
         .unwrap();
+    let one = scene.nodes.iter().find(|panel| panel.shown && !panel.is_frame && panel.rect.w > 40.0).unwrap();
     point(&mut stage, "down", x, y, true, false);
-    let r = rect(&stage, &all[0].0);
-    let (tx, ty) = middle(r);
+    let (tx, ty) = middle(one.rect);
     point(&mut stage, "move", tx, ty, true, false);
     point(&mut stage, "up", tx, ty, true, false);
-    assert!(stage.game.core.picked.contains(&all[0].0));
+    assert!(stage.game.core.picked.contains(&one.id));
     // A press on nothing picks nothing.
     point(&mut stage, "down", x, y, false, false);
     assert!(stage.game.core.picked.is_empty());
@@ -234,7 +230,6 @@ fn the_pictures_of_a_page_are_asked_for() {
     assert!(scene.images.iter().any(|path| stage.game.core.base.bytes(&format!("{path}.vmt")).is_some()));
     stage.send(Msg::Toolbar(toolbar::Msg::Page(file_page(FILE))));
     assert!(!commands(&mut stage, "base").is_empty());
-    let _ = MENU;
 }
 
 #[test]

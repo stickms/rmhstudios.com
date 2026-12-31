@@ -10,6 +10,7 @@ use super::textures::{Stamp, look};
 use crate::core::Core;
 
 /// One that the browser has loaded.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))] // Only a browser reads it.
 pub struct Loaded {
     pub name: String,
     pub family: String,

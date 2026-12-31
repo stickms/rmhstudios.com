@@ -122,10 +122,7 @@ impl AnimIndex {
         stance: Option<Held>,
     ) -> Option<String> {
         let picked = picked.filter(|clip| self.has(class, clip));
-        picked
-            .or_else(|| self.taunt(taunt?, class))
-            .map(str::to_owned)
-            .or_else(|| self.stance(class, stance))
+        picked.or_else(|| self.taunt(taunt?, class)).map(str::to_owned).or_else(|| self.stance(class, stance))
     }
 }
 

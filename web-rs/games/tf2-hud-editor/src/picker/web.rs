@@ -88,7 +88,8 @@ fn listen(say: &Say) {
         on(&root, kind, move |event| {
             let Some(field) = closest(&event, "[data-looks]") else { return };
             // The field with the keyboard goes before one the pointer has left.
-            let writes = document().active_element().filter(|el| kind == "pointerout" && el.has_attribute("data-looks"));
+            let writes =
+                document().active_element().filter(|el| kind == "pointerout" && el.has_attribute("data-looks"));
             let message = match writes {
                 Some(field) => field.get_attribute("data-looks"),
                 None => field.get_attribute(if comes { "data-looks" } else { "data-unlooks" }),

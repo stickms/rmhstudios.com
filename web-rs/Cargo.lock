@@ -1991,6 +1991,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "tf2-stage"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
+ "serde",
+ "serde_json",
+ "tf2-loadout",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "tf2-ui"
 version = "0.1.0"
 dependencies = [

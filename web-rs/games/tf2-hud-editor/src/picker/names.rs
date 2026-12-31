@@ -63,7 +63,8 @@ impl Names {
     }
     pub(super) fn options(&self) -> Html {
         let made = self.options.get_or_init(|| {
-            html! { @for (name, _) in self.scheme.colors.iter().take(MOST_OPTIONS) { option value=(name) {} } }.into_string()
+            html! { @for (name, _) in self.scheme.colors.iter().take(MOST_OPTIONS) { option value=(name) {} } }
+                .into_string()
         });
         Html::from_already_escaped(made.clone())
     }

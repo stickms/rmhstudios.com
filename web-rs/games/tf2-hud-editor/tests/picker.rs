@@ -154,17 +154,17 @@ fn one_picker_is_open_at_a_time() {
 fn a_colour_cannot_name_itself() {
     let mut stage = stage();
     stage.send(Msg::Tab(Tab::Scheme));
-    let tan = || For::Color("Tan".into());
-    stage.send(Msg::Scheme(scheme::Msg::Search("tan".into())));
+    let tan = || For::Color("TanDark".into());
+    stage.send(Msg::Scheme(scheme::Msg::Search("tandark".into())));
     let before = tan().value(&stage.game.core).unwrap();
-    stage.press(&Msg::Picker(picker::Msg::Open(tan(), "scheme-color-tan".into())));
-    send(&mut stage, picker::Msg::Set("Tan".into()));
+    stage.press(&Msg::Picker(picker::Msg::Open(tan(), "scheme-color-tandark".into())));
+    send(&mut stage, picker::Msg::Set("TanDark".into()));
     assert_eq!(tan().value(&stage.game.core).unwrap(), before);
-    assert!(stage.html.contains("Tan cannot point at itself"));
+    assert!(stage.html.contains("TanDark cannot point at itself"));
     send(&mut stage, picker::Msg::Set("White".into()));
     assert_eq!(tan().value(&stage.game.core).unwrap(), "White");
     // Everything that names it follows, and the picker shows what it comes to.
-    assert!(stage.html.contains("value=\"#ffffff\""));
+    assert!(stage.html.contains("value=\"#ebebeb\""));
 }
 
 #[test]

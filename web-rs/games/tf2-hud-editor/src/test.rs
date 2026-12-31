@@ -307,7 +307,10 @@ impl Test {
         let (state, view) = (&core.state, &core.view);
         let class = state.player_class;
         let weapon = if state.weapon == "auto" { class.stats().weapon.0 } else { &state.weapon };
-        let weapons = PLAY.weapons.iter().filter(|weapon| matches!(weapon.class_id.0, "any") || weapon.class_id.0 == class.word());
+        let weapons = PLAY
+            .weapons
+            .iter()
+            .filter(|weapon| matches!(weapon.class_id.0, "any") || weapon.class_id.0 == class.word());
         let shot = view.backdrop_image.is_some();
         let behind = [
             (Behind::Auto, t.s("bd-auto", "Automatic")),

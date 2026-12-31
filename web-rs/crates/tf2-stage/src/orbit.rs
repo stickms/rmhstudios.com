@@ -57,17 +57,7 @@ impl Orbit {
         let off = eye - target;
         let away = off.length().max(1e-4);
         let at = Place { target, turn: off.x.atan2(off.z), down: (off.y / away).clamp(-1.0, 1.0).acos(), far: away };
-        Self {
-            at,
-            first: at,
-            fov,
-            far,
-            down,
-            turning: Vec2::ZERO,
-            shifting: Vec3::ZERO,
-            height: 1.0,
-            touched: false,
-        }
+        Self { at, first: at, fov, far, down, turning: Vec2::ZERO, shifting: Vec3::ZERO, height: 1.0, touched: false }
     }
 
     pub fn press(&mut self, press: Press) {
@@ -116,7 +106,8 @@ impl Orbit {
         let kept = if still { 0.0 } else { KEPT.powf(dt * 60.0) };
         let part = 1.0 - kept;
         self.at.turn += self.turning.x * part;
-        self.at.down = (self.at.down + self.turning.y * part).clamp(self.down[0].max(1e-4), self.down[1].min(PI - 1e-4));
+        self.at.down =
+            (self.at.down + self.turning.y * part).clamp(self.down[0].max(1e-4), self.down[1].min(PI - 1e-4));
         self.at.target += self.shifting * part;
         self.at.far = self.at.far.clamp(self.far[0], self.far[1]);
         self.turning *= kept;
