@@ -571,7 +571,9 @@ fn primary(cx: &mut Cx, cmd: &UserCmd) {
         }
     }
     let crit = cx.x().tf.current_attack_is_crit;
-    match cx.x().tf.weapon_state {
+    let x = cx.x();
+    let (state, started, anim) = (x.tf.weapon_state, t > x.tf.start_firing_time, t >= x.tf.next_attack_anim);
+    match state {
         FT_STATE_IDLE => {
             cx.animate(PLAYERANIMEVENT_ATTACK_PRE);
             cx.send_anim(act::VM_PRIMARYATTACK);
@@ -583,11 +585,11 @@ fn primary(cx: &mut Cx, cmd: &UserCmd) {
             x.tf.crit_fire = crit;
             set_state(cx, FT_STATE_STARTFIRING);
         }
-        FT_STATE_STARTFIRING if t > cx.x().tf.start_firing_time => {
+        FT_STATE_STARTFIRING if started => {
             set_state(cx, FT_STATE_FIRING);
             cx.x().tf.next_attack_anim = t;
         }
-        FT_STATE_FIRING if t >= cx.x().tf.next_attack_anim => {
+        FT_STATE_FIRING if anim => {
             cx.animate(PLAYERANIMEVENT_ATTACK_PRIMARY);
             cx.x().tf.next_attack_anim = t + ATTACK_ANIM_INTERVAL;
         }
