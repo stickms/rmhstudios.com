@@ -4,10 +4,10 @@
 //! of the island build (`components/reading/rust-widget.ts`). A part of its own, fetched on such a page only.
 
 mod cards;
-mod highlights;
-mod listen;
-mod popover;
-mod ruler;
+pub(super) mod highlights;
+pub(super) mod listen;
+pub(super) mod popover;
+pub(super) mod ruler;
 
 use std::rc::Rc;
 
@@ -19,9 +19,9 @@ use web_sys::Element;
 use super::dom::{find, set_attr};
 use super::{field, listen as hear};
 
-/// The widget, once its file has run.
+/// The widget, once its file has run. The book reader's text view works with it and with the parts above as well.
 #[derive(Clone)]
-struct Tools(JsValue);
+pub struct Tools(JsValue);
 
 impl Tools {
     fn loaded() -> Option<Self> {
@@ -29,23 +29,23 @@ impl Tools {
         api.is_object().then_some(Self(api))
     }
 
-    fn call(&self, name: &str, args: &[JsValue]) -> JsValue {
+    pub(super) fn call(&self, name: &str, args: &[JsValue]) -> JsValue {
         let Ok(run) = field(&self.0, name).dyn_into::<js_sys::Function>() else { return JsValue::UNDEFINED };
         run.apply(&self.0, &args.iter().collect::<js_sys::Array>()).unwrap_or(JsValue::UNDEFINED)
     }
 
     /// What a call answers as JSON; None for the empty string that says "nothing".
-    fn read<T: serde::de::DeserializeOwned>(&self, name: &str, args: &[JsValue]) -> Option<T> {
+    pub(super) fn read<T: serde::de::DeserializeOwned>(&self, name: &str, args: &[JsValue]) -> Option<T> {
         serde_json::from_str(&self.call(name, args).as_string()?).ok()
     }
 
-    fn text(&self, name: &str, args: &[JsValue]) -> String {
+    pub(super) fn text(&self, name: &str, args: &[JsValue]) -> String {
         self.call(name, args).as_string().unwrap_or_default()
     }
 }
 
 /// Runs `then` with the widget: at once when an earlier page of this document loaded it.
-fn widget(src: &str, then: impl FnOnce(Tools) + 'static) {
+pub(super) fn widget(src: &str, then: impl FnOnce(Tools) + 'static) {
     if let Some(tools) = Tools::loaded() {
         return then(tools);
     }
@@ -63,7 +63,7 @@ fn widget(src: &str, then: impl FnOnce(Tools) + 'static) {
 }
 
 /// `?p=`, a passage link's code (`parsePassageSearch`).
-fn passage() -> Option<String> {
+pub(super) fn passage() -> Option<String> {
     let search = window().location().search().ok()?;
     let code = search.trim_start_matches('?').split('&').find_map(|pair| pair.strip_prefix("p="))?;
     let code = js_sys::decode_uri_component(code).ok()?.as_string()?;

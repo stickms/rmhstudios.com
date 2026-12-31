@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use site_api::coins::{self, Kind, Move};
 use site_api::notify::{self, Category, Notice, Param, Preview, Type};
 use site_api::{Api, App, Build, Security};
-use site_api::{mail, push, webhooks};
+use site_api::{mail, progress, push, scores, webhooks};
 
 type Headers = std::collections::BTreeMap<String, String>;
 
@@ -158,6 +158,84 @@ async fn call(app: Arc<App>, call: Value) -> Value {
             let sent = webhooks::deliver_to(&app, of("endpoint"), of("event"), &call["data"], None).await;
             json!(sent.expect("asked").is_some())
         }
+        "xp" => json!(progress::award_xp(&app, user, amount).await),
+        "social" => {
+            let once = text(&call, "kind").zip(text(&call, "target"));
+            json!(progress::claim_social_xp(&app, user, once).await)
+        }
+        "grant" => json!(progress::grant_achievement(&app, user, text(&call, "achievement").unwrap_or_default()).await),
+        "progress" => {
+            let by = call["by"].as_i64().map(|by| progress::Progress::By(by as i32));
+            let to = call["to"].as_i64().map(|to| progress::Progress::To(to as i32));
+            let achievement = text(&call, "achievement").unwrap_or_default();
+            json!(progress::progress_achievement(&app, user, achievement, to.or(by).expect("by or to")).await)
+        }
+        "quests" => {
+            let by = call["by"].as_i64().unwrap_or(1) as i32;
+            progress::progress_quests(&app, user, text(&call, "kind").unwrap_or_default(), by).await;
+            Value::Null
+        }
+        "play" => {
+            progress::record_game_play(&app, user).await;
+            Value::Null
+        }
+        "study" => {
+            progress::record_study_review(&app, user).await;
+            Value::Null
+        }
+        "claimQuest" => {
+            let claimed = progress::claim_quest(&app, user, text(&call, "quest").unwrap_or_default()).await;
+            json!(claimed.expect("asked"))
+        }
+        "claimChallenge" => {
+            let claimed = progress::claim_challenge(&app, user, text(&call, "challenge").unwrap_or_default()).await;
+            json!(claimed.expect("asked"))
+        }
+        "result" => {
+            let result = progress::GameResult {
+                game: text(&call, "game").unwrap_or_default(),
+                score: call["score"].as_f64(),
+                won: call["won"] == true,
+                cleared: call["cleared"].as_f64(),
+                daily: call["daily"] == true,
+                accuracy: call["accuracy"].as_f64(),
+                full_combo: call["isFullCombo"] == true,
+            };
+            progress::report_game_result(&app, user, &result).await;
+            Value::Null
+        }
+        "checkIn" => json!(progress::check_in(&app, user).await.expect("checked in")),
+        "buyFreeze" => match progress::buy_freeze(&app, user).await {
+            Ok((freezes, balance)) => json!({ "freezeTokens": freezes, "newBalance": balance }),
+            Err(progress::FreezeError::Most) => json!({ "error": "MAX_FREEZES" }),
+            Err(progress::FreezeError::Coins(error)) => said(Err(error)),
+        },
+        "score" => {
+            let meta: Option<Vec<(String, f64)>> = call["meta"]
+                .as_object()
+                .map(|meta| meta.iter().filter_map(|(name, v)| Some((name.clone(), v.as_f64()?))).collect());
+            let run = scores::Submission {
+                game: text(&call, "game").unwrap_or_default(),
+                user,
+                score: call["score"].as_f64().unwrap_or(0.0),
+                progress: call["progress"].as_f64(),
+                duration_ms: call["durationMs"].as_f64(),
+                username: text(&call, "username"),
+                meta: meta.as_deref(),
+                keep_assist_claim: false,
+            };
+            match scores::submit(&app, &run).await {
+                Ok(done) => match done.moment {
+                    Some(moment) => json!({ "ok": true, "ranked": done.ranked, "moment": moment }),
+                    None => json!({ "ok": true, "ranked": done.ranked }),
+                },
+                Err(scores::Error::Rejected(no)) => match no.reason {
+                    Some(reason) => json!({ "ok": false, "status": no.status, "error": no.error, "reason": reason }),
+                    None => json!({ "ok": false, "status": no.status, "error": no.error }),
+                },
+                Err(scores::Error::Fail(fail)) => json!({ "error": format!("{fail:?}") }),
+            }
+        }
         "remove" => {
             let types =
                 [Type::Like, Type::Comment, Type::Reply, Type::Follow, Type::Mention, Type::Repost, Type::System];
@@ -174,10 +252,13 @@ async fn call(app: Arc<App>, call: Value) -> Value {
 async fn main() {
     let mut input = String::new();
     std::io::stdin().read_to_string(&mut input).expect("input");
-    let mut input: Value = serde_json::from_str(&input).expect("json");
-    let notices = serde_json::from_value(input["notices"].take()).expect("notices");
+    let input: Value = serde_json::from_str(&input).expect("json");
+    // What the server is given: the build's own file.
+    let built = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.output/server/web-rs.json"));
+    let mut built: Value = serde_json::from_slice(&built.expect("pnpm web-rs:bridge")).expect("json");
+    let build: Build = serde_json::from_value(built["api"].take()).expect("the build's part for the API");
     let security = Security { enforced: String::new(), report_only: String::new(), reporting_endpoints: String::new() };
-    let api = Api::open(Build { notices, ..Build::default() }, &security).expect("the API opens");
+    let api = Api::open(build, &security).expect("the API opens");
     api.start();
     // For Redis to be there, as it is in a server that has been up.
     tokio::time::sleep(Duration::from_millis(200)).await;

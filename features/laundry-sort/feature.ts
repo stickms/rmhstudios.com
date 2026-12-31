@@ -11,6 +11,7 @@ export default defineFeature({
     'features/laundry-sort/api/laundry-sort.score.server.ts',
     'app/routes/laundry-sort.tsx',
   ],
-  namespaces: ['c-laundry-sort'],
+  // The round's assists, seeded runs and the daily basket have words of their own.
+  namespaces: ['c-laundry-sort', 'driftway-laundry-assists', 'game-assists', 'f-arcade', 'f-party', 'c-ui'],
   catalog: 'features/laundry-sort/catalog.ts',
 });

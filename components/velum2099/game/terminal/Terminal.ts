@@ -4,7 +4,7 @@
    Chinese-language CRT terminal interface
    ═══════════════════════════════════════════ */
 
-const ASCII_BANNER = `
+export const ASCII_BANNER = `
   ╔══════════════════════════════════════════════════════════════════╗
   ║                                                                  ║
   ║    ███  神   经   驾   驶   系   统  ███                         ║
@@ -20,7 +20,7 @@ const ASCII_BANNER = `
   ╚══════════════════════════════════════════════════════════════════╝
 `;
 
-const BOOT_SEQUENCE = [
+export const BOOT_SEQUENCE = [
   {
     text: '系统初始化中...',
     delay: 80,
@@ -83,7 +83,7 @@ const BOOT_SEQUENCE = [
   },
 ];
 
-const MENU_ITEMS = [
+export const MENU_ITEMS = [
   {
     key: '1',
     label: '[ 1 ] 单人模拟  ·  SOLO DRIVE',
@@ -116,7 +116,7 @@ const MENU_ITEMS = [
   },
 ];
 
-const PALETTE_NAMES = [
+export const PALETTE_NAMES = [
   'Classic Cyber',
   'Toxic Neon',
   'Bloodline',

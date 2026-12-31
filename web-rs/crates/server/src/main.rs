@@ -17,6 +17,8 @@ mod pictures;
 mod play;
 mod proxy;
 mod refusal;
+mod share;
+mod standalone;
 mod visitor;
 
 use std::convert::Infallible;
@@ -82,9 +84,17 @@ impl Site {
                 Err(nodes) => self.app.send(nodes.map(|()| Either::Left(Full::default()))).await,
             };
         }
-        match self.own(&request).await {
-            Some(own) => own,
-            None => self.app.send(request.map(|body| Either::Right(Either::Left(body)))).await,
+        if let Some(own) = self.own(&request).await {
+            return own;
+        }
+        // Who asked for a page, and would be shown it, is kept before the request goes.
+        let reader = wants_page(&request).then(|| (Visitor::of(request.headers()).language(), is_https(&request)));
+        let response = self.app.send(request.map(|body| Either::Right(Either::Left(body)))).await;
+        match reader {
+            Some((language, https)) if response.extensions().get::<proxy::NotUp>().is_some() => {
+                whole_of(self.documents.down(language), https)
+            }
+            _ => response,
         }
     }
 
@@ -104,6 +114,10 @@ impl Site {
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
         let visitor = Visitor::of(request.headers());
+        // The same for everybody, and it asks the app for nothing (`standalone.rs`).
+        if request.uri().path() == "/offline" {
+            return Some(whole_of(self.documents.offline(visitor.language()), is_https(request)));
+        }
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));
         }
@@ -118,11 +132,14 @@ impl Site {
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
         }
-        if let Some(game) = self.documents.games.find(request.uri().path()) {
-            return self.game(request, game, &visitor).await;
+        if let Some(found) = self.documents.games.find(request.uri().path(), request.uri().query()) {
+            return self.game(request, found, &visitor).await;
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
         if page.visitors_only && visitor.session {
+            return None;
+        }
+        if visitor.plain && matches!(page.path, "/login" | "/reset-password" | "/oauth/consent" | "/account/connect") {
             return None;
         }
         // A page that loads no script is the same either way.
@@ -136,13 +153,23 @@ impl Site {
     async fn game(
         &self,
         request: &Request<Incoming>,
-        game: &play::Game,
+        found: play::Found<'_>,
         visitor: &Visitor<'_>,
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
+        // A page for members: Node says where anybody else goes.
+        if found.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
+            return None;
+        }
+        // A shared link's head is made of what the link shows now. With no answer, Node draws the page.
+        let path = request.uri().path();
+        let head = match found.share {
+            Some(share) => share.head(path, found.head, &self.app, request.headers()).await?,
+            None => found.head.into(),
+        };
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        whole(&mut response, self.documents.game(&found, &head, path, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }
@@ -219,9 +246,14 @@ impl Site {
                     });
                     site.asks.answers_then(&asks, then, &headers, shared).await
                 });
-                let viewer = viewer.await?;
+                let Some(viewer) = viewer.await else { return self.broken(request, &asked, started) };
                 match tokio::time::timeout(PATIENCE, &mut answers).await {
-                    Ok(answers) => whole(&mut response, self.documents.draw(&asked, &answers.ok()??, viewer)?),
+                    Ok(answers) => {
+                        let Some(answers) = answers.ok().flatten() else {
+                            return self.broken(request, &asked, started);
+                        };
+                        whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
+                    }
                     Err(_) => match self.documents.early(&asked, viewer.clone()) {
                         Some(early) => {
                             *response.headers_mut() = early.headers;
@@ -232,7 +264,12 @@ impl Site {
                             };
                             *response.body_mut() = Either::Right(Either::Right(Late::new(early.start, rest)));
                         }
-                        None => whole(&mut response, self.documents.draw(&asked, &answers.await.ok()??, viewer)?),
+                        None => {
+                            let Some(answers) = answers.await.ok().flatten() else {
+                                return self.broken(request, &asked, started);
+                            };
+                            whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
+                        }
                     },
                 }
             } else {
@@ -242,7 +279,10 @@ impl Site {
                 });
                 let answers = self.asks.answers_then(&asks, then, request.headers(), shared);
                 let (viewer, answers) = tokio::join!(viewer, answers);
-                whole(&mut response, self.documents.draw(&asked, &answers?, viewer?)?);
+                let (Some(answers), Some(viewer)) = (answers, viewer) else {
+                    return self.broken(request, &asked, started);
+                };
+                whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
             }
         } else {
             let document = self.documents.kept(&asked)?;
@@ -253,7 +293,17 @@ impl Site {
                 *response.body_mut() = Either::Left(Full::new(document.html.clone()));
             }
         }
+        let cache = if response.status() == StatusCode::SERVICE_UNAVAILABLE { "no-store" } else { cache };
         finish(&mut response, request, cache, started);
+        Some(response)
+    }
+
+    /// The page for a reader the app did not name in time, or whose answers did not come. React is not asked: it would
+    /// wait for the same app.
+    fn broken(&self, request: &Request<Incoming>, asked: &Asked, started: Instant) -> Option<Response<Body>> {
+        let mut response = Response::new(Either::Left(Full::default()));
+        whole(&mut response, self.documents.broken(asked, None)?);
+        finish(&mut response, request, "no-store", started);
         Some(response)
     }
 }
@@ -276,6 +326,22 @@ fn whole(response: &mut Response<Body>, document: Document) {
     *response.status_mut() = document.status;
     *response.headers_mut() = document.headers;
     *response.body_mut() = Either::Left(Full::new(document.html));
+}
+
+/// A browser going somewhere, which is shown what it is sent. A script or a client of the API reads the plain words.
+fn wants_page<B>(request: &Request<B>) -> bool {
+    let accept = request.headers().get(header::ACCEPT).and_then(|v| v.to_str().ok());
+    matches!(*request.method(), Method::GET | Method::HEAD) && accept.is_some_and(|v| v.contains("text/html"))
+}
+
+fn whole_of(document: Document, https: bool) -> Response<Body> {
+    let mut response = Response::new(Either::Left(Full::default()));
+    whole(&mut response, document);
+    if https {
+        let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
+        response.headers_mut().insert(header::STRICT_TRANSPORT_SECURITY, year);
+    }
+    response
 }
 
 fn is_https<B>(request: &Request<B>) -> bool {

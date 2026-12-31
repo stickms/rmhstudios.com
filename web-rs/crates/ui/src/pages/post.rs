@@ -12,6 +12,7 @@ use crate::dates::Moment;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::localized;
+use crate::ui::astray::{Kind, astray};
 use crate::ui::post::{action, byline, chips, face, path_of};
 use crate::ui::{Badges, Post, PostCard, RelativeTime, User};
 use crate::viewer::use_user;
@@ -102,7 +103,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         // Its head still names the author of a post this reader may not see, as React's loader does.
         let said = answers.found::<PostHead>(2).and_then(|said| said.head);
         let status = if said.is_some() { 200 } else { 404 };
-        return Some(Drawn { view: missing().into_any(), head: Some(head(path, said)), status });
+        return Some(Drawn { view: missing(), head: Some(head(path, said)), status });
     };
     let replies: Vec<Reply> = answers.found(1)?;
     let said: PostHead = answers.found(2)?;
@@ -155,26 +156,15 @@ fn head(path: String, said: Option<Meta>) -> Head {
     }
 }
 
-fn missing() -> impl IntoView {
+fn missing() -> AnyView {
     let t = use_t("feed");
-    view! {
-        <div data-slot="site-main-column" class="post-gone">
-            <h1 class="post-gone__title">{t.s("post-not-found", "Post not found")}</h1>
-            <p class="post-gone__detail">{t.s("post-not-found-detail", "This post doesn't exist or was deleted.")}</p>
-            <a href=localized("/") data-slot="button" data-variant="default" class=crate::ui::Variant::Default.class(crate::ui::Size::Sm)>
-                {t.s("go-home", "Go Home")}
-            </a>
-        </div>
-    }
+    let said = t.s("post-not-found-detail", "This post doesn't exist or was deleted.");
+    astray(Kind::Missing, t.s("post-not-found", "Post not found"), said, None)
 }
 
 /// A post with its reply box and replies, to stand in another page (/qotd): the post and its replies at `at` and after,
 /// then the badges. None where React's page is wanted, as on the post's own.
 pub(super) fn letter(answers: &Answers, at: usize) -> Option<AnyView> {
-    let user = use_user();
-    if user.as_ref().is_some_and(|user| user.is_admin) {
-        return None;
-    }
     let post: Post = answers.found(at)?;
     let replies: Vec<Reply> = answers.found(at + 1)?;
     let now = now();

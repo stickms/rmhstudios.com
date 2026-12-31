@@ -180,7 +180,7 @@ pub(super) fn tenor(talk: &Held) {
         let url = link.get_attribute("href").unwrap_or_default();
         spawn_local(async move {
             let path =
-                ["/api/gif-oembed?url=", &js_sys::encode_uri_component(&url).as_string().unwrap_or_default()].concat();
+                ["/api/oembed?url=", &js_sys::encode_uri_component(&url).as_string().unwrap_or_default()].concat();
             let Ok(found) = api::get::<Value>(&path).await else { return };
             let Some(src) = found["gifUrl"].as_str().filter(|s| s.starts_with("https://")) else { return };
             let Ok(image) = document().create_element("img") else { return };

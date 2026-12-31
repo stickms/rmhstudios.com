@@ -105,9 +105,7 @@ export const dreamRift: Domain = {
     {
       endpoint: 'GET /api/dream-rift/coop/mine',
       paths: (world) => {
-        const cursor = Buffer.from(`${Date.parse(day(5))}.${at(world, 'run13')}`).toString(
-          'base64url',
-        );
+        const cursor = Buffer.from(`${Date.parse(day(5))}.${at(world, 'run13')}`).toString('base64url');
         return paths('/api/dream-rift/coop/mine', [
           '',
           `cursor=${cursor}`,

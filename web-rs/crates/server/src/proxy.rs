@@ -21,8 +21,12 @@ use site_ui::viewer::Viewer;
 
 use crate::{Body, text};
 
-/// As long as the React root waits for the session (`app/routes/__root.tsx`). Then React draws the page.
-const VIEWER_TIMEOUT: Duration = Duration::from_millis(800);
+/// As long as a page's answers are waited for. Then the reader gets the page that says so (`Documents::broken`).
+const VIEWER_TIMEOUT: Duration = Duration::from_secs(6);
+
+/// On the answer that stands in for an app that did not give one.
+#[derive(Clone, Copy)]
+pub struct NotUp;
 
 pub struct Upstream {
     client: Client<HttpConnector, Body>,
@@ -72,6 +76,7 @@ impl Upstream {
                 let mut response =
                     text(StatusCode::SERVICE_UNAVAILABLE, "The site is starting. Try again in a moment.");
                 response.headers_mut().insert(header::RETRY_AFTER, http::HeaderValue::from_static("5"));
+                response.extensions_mut().insert(NotUp);
                 response
             }
         }

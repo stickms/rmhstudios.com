@@ -25,7 +25,7 @@ pub fn write(value: &(impl Serialize + ?Sized)) -> Option<String> {
 }
 
 /// A value as it is written, to be read later or not at all.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Raw(pub String);
 
 const RAW: &str = "$kit::json::Raw";
@@ -33,7 +33,7 @@ const RAW: &str = "$kit::json::Raw";
 impl<'de> Deserialize<'de> for Raw {
     fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
         struct Text;
-        impl Visitor<'_> for Text {
+        impl<'v> Visitor<'v> for Text {
             type Value = Raw;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
                 f.write_str("a value")
@@ -41,8 +41,73 @@ impl<'de> Deserialize<'de> for Raw {
             fn visit_str<E>(self, text: &str) -> Result<Raw, E> {
                 Ok(Raw(text.to_owned()))
             }
+            // Another reader than ours, as a test's `serde_json`: its value is written out again.
+            #[cfg(not(target_arch = "wasm32"))]
+            fn visit_newtype_struct<D: Deserializer<'v>>(self, from: D) -> Result<Raw, D::Error> {
+                from.deserialize_any(Again).map(Raw)
+            }
         }
         from.deserialize_newtype_struct(RAW, Text)
+    }
+}
+
+/// Any value of a reader that describes itself, as JSON.
+#[cfg(not(target_arch = "wasm32"))]
+struct Again;
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<'de> DeserializeSeed<'de> for Again {
+    type Value = String;
+    fn deserialize<D: Deserializer<'de>>(self, from: D) -> Result<String, D::Error> {
+        from.deserialize_any(self)
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<'de> Visitor<'de> for Again {
+    type Value = String;
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a value")
+    }
+    fn visit_bool<E>(self, value: bool) -> Result<String, E> {
+        Ok(value.to_string())
+    }
+    fn visit_i64<E>(self, value: i64) -> Result<String, E> {
+        Ok(value.to_string())
+    }
+    fn visit_u64<E>(self, value: u64) -> Result<String, E> {
+        Ok(value.to_string())
+    }
+    fn visit_f64<E>(self, value: f64) -> Result<String, E> {
+        Ok(write(&value).unwrap_or_default())
+    }
+    fn visit_str<E>(self, value: &str) -> Result<String, E> {
+        Ok(write(value).unwrap_or_default())
+    }
+    fn visit_unit<E>(self) -> Result<String, E> {
+        Ok("null".to_owned())
+    }
+    fn visit_seq<A: de::SeqAccess<'de>>(self, mut items: A) -> Result<String, A::Error> {
+        let mut all = Vec::new();
+        while let Some(item) = items.next_element_seed(Again)? {
+            all.push(item);
+        }
+        Ok(["[", &all.join(","), "]"].concat())
+    }
+    fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<String, A::Error> {
+        let mut all = Vec::new();
+        while let Some(name) = map.next_key::<String>()? {
+            let value = map.next_value_seed(Again)?;
+            all.push([&write(&name).unwrap_or_default(), ":", &value].concat());
+        }
+        Ok(["{", &all.join(","), "}"].concat())
+    }
+}
+
+/// Written back as it was read, so that what a type does not know stays in a save.
+impl Serialize for Raw {
+    fn serialize<S: ser::Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        to.serialize_newtype_struct(RAW, &self.0)
     }
 }
 
@@ -492,7 +557,7 @@ impl<'w> ser::Serializer for &'w mut Writer {
         #[cfg(target_arch = "wasm32")]
         self.0.push_str(&String::from(js_sys::Number::from(value).to_string_with_radix(10).unwrap_or_default()));
         #[cfg(not(target_arch = "wasm32"))]
-        self.0.push_str(&value.to_string());
+        self.0.push_str(&(value + 0.0).to_string());
         Ok(())
     }
     fn serialize_f32(self, value: f32) -> Done<()> {
@@ -529,8 +594,16 @@ impl<'w> ser::Serializer for &'w mut Writer {
     fn serialize_unit_variant(self, _: &'static str, _: u32, variant: &'static str) -> Done<()> {
         self.serialize_str(variant)
     }
-    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, value: &T) -> Done<()> {
-        value.serialize(self)
+    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, name: &'static str, value: &T) -> Done<()> {
+        if name != RAW {
+            return value.serialize(self);
+        }
+        // A `Raw` comes as its text in quotes, which are taken off again.
+        let mut quoted = Writer(String::new());
+        value.serialize(&mut quoted)?;
+        let text: String = read(&quoted.0).ok_or(Wrong)?;
+        self.0.push_str(&text);
+        Ok(())
     }
     fn serialize_newtype_variant<T: Serialize + ?Sized>(
         self,
@@ -694,6 +767,18 @@ mod tests {
         assert_eq!(serde_json::from_str::<serde_json::Value>(&text).unwrap(), serde_json::to_value(all()).unwrap());
         assert_eq!(read::<All>(&text).unwrap(), all());
         assert_eq!(read::<All>(&serde_json::to_string_pretty(&all()).unwrap()).unwrap(), all());
+    }
+
+    #[test]
+    fn a_raw_value_is_read_by_another_reader_too() {
+        let text = r#"[{"a":[1,"x",true,null,2.5]},-3]"#;
+        assert_eq!(write(&serde_json::from_str::<Vec<Raw>>(text).unwrap()).unwrap(), text);
+    }
+
+    #[test]
+    fn a_raw_value_is_written_as_it_was_read() {
+        let text = r#"[{"a":[1,"\n\""]},2.50,null]"#;
+        assert_eq!(write(&read::<Vec<Raw>>(text).unwrap()).unwrap(), text);
     }
 
     #[test]

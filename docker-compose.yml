@@ -371,7 +371,13 @@ services:
       - AUTH_DB_POOL_SIZE=${AUTH_DB_POOL_SIZE:-4}
       # Cap V8 old-space below the 512m cgroup (perf audit §1.5).
       - NODE_OPTIONS=--max-old-space-size=384
-    command: ['node', 'dist-server/server/rmhbox/index.cjs']
+      # RMHBOX_RS=1 runs the Rust server (web-rs/crates/rmhbox-server) in the Node one's place: the same port, path,
+      # events and stored lobbies. Empty = Node.
+      - RMHBOX_RS=${RMHBOX_RS:-}
+    command:
+      - sh
+      - -c
+      - if [ "$$RMHBOX_RS" = 1 ]; then exec web-rs/rmh-box; else exec node dist-server/server/rmhbox/index.cjs; fi
     healthcheck:
       # /health, not / (404) — see the socket service above.
       test: ['CMD', 'curl', '-f', 'http://localhost:${PORT_RMHBOX:-7676}/health']
@@ -400,7 +406,9 @@ services:
       - AUTH_DB_POOL_SIZE=${AUTH_DB_POOL_SIZE:-4}
       # Cap V8 old-space below the 512m cgroup (perf audit §1.5).
       - NODE_OPTIONS=--max-old-space-size=384
-    command: ['node', 'dist-server/server/rmhtube/index.cjs']
+    # Node's hub, unless RMHTUBE_COMMAND=/app/web-rs/rmh-tube in the env file switches to the Rust one
+    # (docs/rmhtube-rust.md). Unset it and `up -d rmhtube` to go back.
+    command: ${RMHTUBE_COMMAND:-node dist-server/server/rmhtube/index.cjs}
     healthcheck:
       # /health, not / (404) — see the socket service above.
       test: ['CMD', 'curl', '-f', 'http://localhost:${PORT_RMHTUBE:-7003}/health']

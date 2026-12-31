@@ -139,13 +139,13 @@ describe('spatial redesign — responsive layout contract', () => {
      */
     const ALLOWED: ReadonlyArray<{ file: string; reason: string }> = [
       {
-        file: 'components/errors/NotFound.tsx',
+        file: 'components/errors/Astray.tsx',
         reason:
-          'Mounted from BOTH __root (outside the shell, where a viewport-height centred block is right) and _site (inside it). It keeps min-h-dvh for the first case and carries `.error-page`, which radial.css cancels under `.radial-shell__main` for the second.',
+          'The 404 and error pages. Mounted from BOTH __root (outside the shell, where a viewport-height centred block is right) and _site (inside it). It keeps min-h-dvh for the first case and carries `.error-page`, which radial.css cancels under `.radial-shell__main` for the second.',
       },
       {
-        file: 'components/errors/RouteErrorFallback.tsx',
-        reason: 'Same dual mount and the same `.error-page` cancellation as NotFound.',
+        file: 'components/errors/OfflinePage.tsx',
+        reason: 'The /offline route, which is outside the shell: its block is centred in the whole window.',
       },
       {
         file: 'app/routes/_site/roadmap.tsx',

@@ -24,6 +24,7 @@
     "app/**/*.ts",
     "app/**/*.tsx",
     "app/routeTree.gen.ts",
+    "web-rs/crates/ui/places.json",
     "components/**/*.ts",
     "components/**/*.tsx",
     "hooks/**/*.ts",

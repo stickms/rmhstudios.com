@@ -618,25 +618,7 @@ html.media-reveal .post-reply__media:not([data-loaded]) {
   line-height: 1.5;
   color: var(--site-text);
 }
-.post-gone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 48px 16px;
-  text-align: center;
-}
-.post-gone__title {
-  font-family: var(--site-font-display);
-  font-weight: 620;
-  font-size: 1.25rem;
-  color: var(--site-text);
-}
-.post-gone__detail {
-  margin-bottom: 8px;
-  font-size: 0.875rem;
-  color: var(--site-text-muted);
-}
+
 
 @media (min-width: 640px) {
   .post-letter > article.spine-item.lq-card {

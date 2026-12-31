@@ -1,0 +1,18 @@
+[package]
+name = "gl-proof"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gl = { path = ".." }
+kit = { path = "../../kit" }
+maud.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

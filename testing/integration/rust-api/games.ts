@@ -74,10 +74,7 @@ const reviews =
   (restricted: boolean): Case['before'] =>
   async (world) => {
     const { db, ids } = world;
-    await db.query(
-      `delete from game_review where "gameId" = 'void-breaker' and "userId" = any($1)`,
-      [readers(world)],
-    );
+    await db.query(`delete from game_review where "gameId" = 'void-breaker' and "userId" = any($1)`, [readers(world)]);
     await insert(db, 'game_review', [
       {
         id: at(world, 'wr1'),
@@ -262,9 +259,7 @@ export const gamesDomain: Domain = {
           lastPlayedAt: ago(0),
         },
       ]);
-      await insert(db, 'game_badge', [
-        { userId, gameId: 'vega', level: 2, craftedAt: ago(1, 'day') },
-      ]);
+      await insert(db, 'game_badge', [{ userId, gameId: 'vega', level: 2, craftedAt: ago(1, 'day') }]);
     }
     // Reviews of "nightrail" by everybody, with votes, awards and time on record.
     const authors = [member, other, admin, friend];

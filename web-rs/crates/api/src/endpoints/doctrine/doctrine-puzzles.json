@@ -45,40 +45,13 @@
       "content": {
         "low": "Old",
         "high": "New",
-        "items": [
-          "ghost",
-          "dream",
-          "tower",
-          "alpha",
-          "drift",
-          "crown",
-          "forge",
-          "frost"
-        ],
-        "solution": [
-          "ghost",
-          "tower",
-          "dream",
-          "forge",
-          "alpha",
-          "frost",
-          "crown",
-          "drift"
-        ]
+        "items": ["ghost", "dream", "tower", "alpha", "drift", "crown", "forge", "frost"],
+        "solution": ["ghost", "tower", "dream", "forge", "alpha", "frost", "crown", "drift"]
       },
       "shown": {
         "low": "Old",
         "high": "New",
-        "items": [
-          "ghost",
-          "dream",
-          "tower",
-          "alpha",
-          "drift",
-          "crown",
-          "forge",
-          "frost"
-        ]
+        "items": ["ghost", "dream", "tower", "alpha", "drift", "crown", "forge", "frost"]
       }
     },
     {
@@ -102,25 +75,8 @@
       "content": {
         "start": "surge",
         "end": "stone",
-        "chain": [
-          "surge",
-          "ember",
-          "river",
-          "flame",
-          "shadow",
-          "forge",
-          "light",
-          "stone"
-        ],
-        "bridges": [
-          "crown",
-          "crown",
-          "bloom",
-          "omega",
-          "tower",
-          "prism",
-          "nexus"
-        ],
+        "chain": ["surge", "ember", "river", "flame", "shadow", "forge", "light", "stone"],
+        "bridges": ["crown", "crown", "bloom", "omega", "tower", "prism", "nexus"],
         "scrambled": ["ember", "light", "shadow", "forge", "flame", "river"]
       },
       "shown": {
@@ -377,24 +333,8 @@
       "content": {
         "low": "Small",
         "high": "Large",
-        "items": [
-          "field",
-          "bloom",
-          "pulse",
-          "crypt",
-          "storm",
-          "nexus",
-          "ghost"
-        ],
-        "solution": [
-          "storm",
-          "bloom",
-          "pulse",
-          "ghost",
-          "nexus",
-          "crypt",
-          "field"
-        ]
+        "items": ["field", "bloom", "pulse", "crypt", "storm", "nexus", "ghost"],
+        "solution": ["storm", "bloom", "pulse", "ghost", "nexus", "crypt", "field"]
       },
       "shown": {
         "low": "Small",
@@ -421,15 +361,7 @@
       "content": {
         "start": "chaos",
         "end": "order",
-        "chain": [
-          "chaos",
-          "shadow",
-          "forge",
-          "crypt",
-          "crown",
-          "dream",
-          "order"
-        ],
+        "chain": ["chaos", "shadow", "forge", "crypt", "crown", "dream", "order"],
         "bridges": ["frost", "night", "night", "river", "forge", "alpha"],
         "scrambled": ["crown", "dream", "shadow", "forge", "crypt"]
       },
@@ -669,24 +601,8 @@
       "content": {
         "low": "Small",
         "high": "Large",
-        "items": [
-          "blade",
-          "alpha",
-          "steel",
-          "cloud",
-          "ember",
-          "tower",
-          "field"
-        ],
-        "solution": [
-          "cloud",
-          "field",
-          "blade",
-          "ember",
-          "tower",
-          "alpha",
-          "steel"
-        ]
+        "items": ["blade", "alpha", "steel", "cloud", "ember", "tower", "field"],
+        "solution": ["cloud", "field", "blade", "ember", "tower", "alpha", "steel"]
       },
       "shown": {
         "low": "Small",
@@ -715,15 +631,7 @@
       "content": {
         "start": "field",
         "end": "frost",
-        "chain": [
-          "field",
-          "dream",
-          "blade",
-          "drift",
-          "tower",
-          "bloom",
-          "frost"
-        ],
+        "chain": ["field", "dream", "blade", "drift", "tower", "bloom", "frost"],
         "bridges": ["ghost", "ghost", "river", "dream", "field", "steel"],
         "scrambled": ["blade", "tower", "dream", "bloom", "drift"]
       },
@@ -1091,40 +999,13 @@
       "content": {
         "low": "Old",
         "high": "New",
-        "items": [
-          "alpha",
-          "flame",
-          "chaos",
-          "prism",
-          "drift",
-          "storm",
-          "blade",
-          "forge"
-        ],
-        "solution": [
-          "alpha",
-          "prism",
-          "blade",
-          "storm",
-          "forge",
-          "flame",
-          "chaos",
-          "drift"
-        ]
+        "items": ["alpha", "flame", "chaos", "prism", "drift", "storm", "blade", "forge"],
+        "solution": ["alpha", "prism", "blade", "storm", "forge", "flame", "chaos", "drift"]
       },
       "shown": {
         "low": "Old",
         "high": "New",
-        "items": [
-          "alpha",
-          "flame",
-          "chaos",
-          "prism",
-          "drift",
-          "storm",
-          "blade",
-          "forge"
-        ]
+        "items": ["alpha", "flame", "chaos", "prism", "drift", "storm", "blade", "forge"]
       }
     },
     {
@@ -1148,25 +1029,8 @@
       "content": {
         "start": "field",
         "end": "bloom",
-        "chain": [
-          "field",
-          "tower",
-          "river",
-          "order",
-          "surge",
-          "night",
-          "dream",
-          "bloom"
-        ],
-        "bridges": [
-          "stone",
-          "pulse",
-          "alpha",
-          "ocean",
-          "bloom",
-          "flame",
-          "surge"
-        ],
+        "chain": ["field", "tower", "river", "order", "surge", "night", "dream", "bloom"],
+        "bridges": ["stone", "pulse", "alpha", "ocean", "bloom", "flame", "surge"],
         "scrambled": ["order", "surge", "river", "night", "dream", "tower"]
       },
       "shown": {
@@ -1421,24 +1285,8 @@
       "content": {
         "low": "Simple",
         "high": "Complex",
-        "items": [
-          "crown",
-          "chaos",
-          "ocean",
-          "crypt",
-          "surge",
-          "raven",
-          "storm"
-        ],
-        "solution": [
-          "ocean",
-          "crown",
-          "surge",
-          "chaos",
-          "raven",
-          "crypt",
-          "storm"
-        ]
+        "items": ["crown", "chaos", "ocean", "crypt", "surge", "raven", "storm"],
+        "solution": ["ocean", "crown", "surge", "chaos", "raven", "crypt", "storm"]
       },
       "shown": {
         "low": "Simple",
@@ -1451,27 +1299,13 @@
       "date": "2027-01-16",
       "seed": 1114376534,
       "content": {
-        "words": [
-          "emerald",
-          "azure",
-          "lightning",
-          "golden",
-          "violet",
-          "crimson"
-        ],
+        "words": ["emerald", "azure", "lightning", "golden", "violet", "crimson"],
         "outcast": "lightning",
         "category": "colors",
         "hint": "Think about colors."
       },
       "shown": {
-        "words": [
-          "emerald",
-          "azure",
-          "lightning",
-          "golden",
-          "violet",
-          "crimson"
-        ]
+        "words": ["emerald", "azure", "lightning", "golden", "violet", "crimson"]
       }
     },
     {
@@ -1481,15 +1315,7 @@
       "content": {
         "start": "drift",
         "end": "forge",
-        "chain": [
-          "drift",
-          "raven",
-          "storm",
-          "crypt",
-          "frost",
-          "night",
-          "forge"
-        ],
+        "chain": ["drift", "raven", "storm", "crypt", "frost", "night", "forge"],
         "bridges": ["order", "alpha", "order", "steel", "void", "surge"],
         "scrambled": ["frost", "storm", "night", "raven", "crypt"]
       },
@@ -1715,24 +1541,8 @@
       "content": {
         "low": "Quiet",
         "high": "Loud",
-        "items": [
-          "tower",
-          "surge",
-          "order",
-          "raven",
-          "light",
-          "ember",
-          "river"
-        ],
-        "solution": [
-          "light",
-          "ember",
-          "raven",
-          "order",
-          "river",
-          "tower",
-          "surge"
-        ]
+        "items": ["tower", "surge", "order", "raven", "light", "ember", "river"],
+        "solution": ["light", "ember", "raven", "order", "river", "tower", "surge"]
       },
       "shown": {
         "low": "Quiet",
@@ -1761,15 +1571,7 @@
       "content": {
         "start": "steel",
         "end": "forge",
-        "chain": [
-          "steel",
-          "storm",
-          "ocean",
-          "crown",
-          "field",
-          "cloud",
-          "forge"
-        ],
+        "chain": ["steel", "storm", "ocean", "crown", "field", "cloud", "forge"],
         "bridges": ["night", "field", "river", "cloud", "shadow", "dream"],
         "scrambled": ["ocean", "field", "crown", "storm", "cloud"]
       },
@@ -2131,40 +1933,13 @@
       "content": {
         "low": "Cold",
         "high": "Hot",
-        "items": [
-          "drift",
-          "stone",
-          "blade",
-          "ghost",
-          "river",
-          "light",
-          "ocean",
-          "cloud"
-        ],
-        "solution": [
-          "light",
-          "stone",
-          "river",
-          "blade",
-          "drift",
-          "ocean",
-          "ghost",
-          "cloud"
-        ]
+        "items": ["drift", "stone", "blade", "ghost", "river", "light", "ocean", "cloud"],
+        "solution": ["light", "stone", "river", "blade", "drift", "ocean", "ghost", "cloud"]
       },
       "shown": {
         "low": "Cold",
         "high": "Hot",
-        "items": [
-          "drift",
-          "stone",
-          "blade",
-          "ghost",
-          "river",
-          "light",
-          "ocean",
-          "cloud"
-        ]
+        "items": ["drift", "stone", "blade", "ghost", "river", "light", "ocean", "cloud"]
       }
     },
     {
@@ -2188,25 +1963,8 @@
       "content": {
         "start": "raven",
         "end": "frost",
-        "chain": [
-          "raven",
-          "drift",
-          "light",
-          "flame",
-          "storm",
-          "night",
-          "void",
-          "frost"
-        ],
-        "bridges": [
-          "tower",
-          "forge",
-          "dream",
-          "cloud",
-          "flame",
-          "steel",
-          "shadow"
-        ],
+        "chain": ["raven", "drift", "light", "flame", "storm", "night", "void", "frost"],
+        "bridges": ["tower", "forge", "dream", "cloud", "flame", "steel", "shadow"],
         "scrambled": ["flame", "void", "night", "light", "storm", "drift"]
       },
       "shown": {
@@ -2475,24 +2233,8 @@
       "content": {
         "low": "Slow",
         "high": "Fast",
-        "items": [
-          "field",
-          "light",
-          "river",
-          "night",
-          "ember",
-          "prism",
-          "storm"
-        ],
-        "solution": [
-          "storm",
-          "ember",
-          "light",
-          "prism",
-          "field",
-          "night",
-          "river"
-        ]
+        "items": ["field", "light", "river", "night", "ember", "prism", "storm"],
+        "solution": ["storm", "ember", "light", "prism", "field", "night", "river"]
       },
       "shown": {
         "low": "Slow",
@@ -2521,15 +2263,7 @@
       "content": {
         "start": "surge",
         "end": "shadow",
-        "chain": [
-          "surge",
-          "ocean",
-          "pulse",
-          "steel",
-          "dream",
-          "void",
-          "shadow"
-        ],
+        "chain": ["surge", "ocean", "pulse", "steel", "dream", "void", "shadow"],
         "bridges": ["cloud", "field", "crown", "blade", "ember", "surge"],
         "scrambled": ["dream", "steel", "void", "ocean", "pulse"]
       },
@@ -2769,24 +2503,8 @@
       "content": {
         "low": "Soft",
         "high": "Hard",
-        "items": [
-          "crypt",
-          "nexus",
-          "flame",
-          "field",
-          "cloud",
-          "forge",
-          "crown"
-        ],
-        "solution": [
-          "crown",
-          "field",
-          "forge",
-          "nexus",
-          "crypt",
-          "flame",
-          "cloud"
-        ]
+        "items": ["crypt", "nexus", "flame", "field", "cloud", "forge", "crown"],
+        "solution": ["crown", "field", "forge", "nexus", "crypt", "flame", "cloud"]
       },
       "shown": {
         "low": "Soft",
@@ -2813,15 +2531,7 @@
       "content": {
         "start": "chaos",
         "end": "ember",
-        "chain": [
-          "chaos",
-          "blade",
-          "alpha",
-          "storm",
-          "crypt",
-          "ghost",
-          "ember"
-        ],
+        "chain": ["chaos", "blade", "alpha", "storm", "crypt", "ghost", "ember"],
         "bridges": ["night", "prism", "order", "field", "order", "forge"],
         "scrambled": ["alpha", "blade", "storm", "crypt", "ghost"]
       },
@@ -3183,40 +2893,13 @@
       "content": {
         "low": "Old",
         "high": "New",
-        "items": [
-          "ghost",
-          "drift",
-          "bloom",
-          "night",
-          "nexus",
-          "tower",
-          "dream",
-          "chaos"
-        ],
-        "solution": [
-          "ghost",
-          "bloom",
-          "dream",
-          "nexus",
-          "night",
-          "tower",
-          "chaos",
-          "drift"
-        ]
+        "items": ["ghost", "drift", "bloom", "night", "nexus", "tower", "dream", "chaos"],
+        "solution": ["ghost", "bloom", "dream", "nexus", "night", "tower", "chaos", "drift"]
       },
       "shown": {
         "low": "Old",
         "high": "New",
-        "items": [
-          "ghost",
-          "drift",
-          "bloom",
-          "night",
-          "nexus",
-          "tower",
-          "dream",
-          "chaos"
-        ]
+        "items": ["ghost", "drift", "bloom", "night", "nexus", "tower", "dream", "chaos"]
       }
     },
     {
@@ -3240,25 +2923,8 @@
       "content": {
         "start": "prism",
         "end": "storm",
-        "chain": [
-          "prism",
-          "ember",
-          "forge",
-          "raven",
-          "drift",
-          "surge",
-          "ghost",
-          "storm"
-        ],
-        "bridges": [
-          "storm",
-          "prism",
-          "field",
-          "ghost",
-          "field",
-          "field",
-          "alpha"
-        ],
+        "chain": ["prism", "ember", "forge", "raven", "drift", "surge", "ghost", "storm"],
+        "bridges": ["storm", "prism", "field", "ghost", "field", "field", "alpha"],
         "scrambled": ["ember", "forge", "surge", "ghost", "raven", "drift"]
       },
       "shown": {
@@ -3516,15 +3182,7 @@
         "low": "Quiet",
         "high": "Loud",
         "items": ["bloom", "surge", "field", "void", "tower", "ocean", "order"],
-        "solution": [
-          "field",
-          "void",
-          "surge",
-          "bloom",
-          "order",
-          "tower",
-          "ocean"
-        ]
+        "solution": ["field", "void", "surge", "bloom", "order", "tower", "ocean"]
       },
       "shown": {
         "low": "Quiet",
@@ -3793,24 +3451,8 @@
       "content": {
         "low": "Cold",
         "high": "Hot",
-        "items": [
-          "frost",
-          "ember",
-          "river",
-          "forge",
-          "prism",
-          "nexus",
-          "storm"
-        ],
-        "solution": [
-          "frost",
-          "storm",
-          "ember",
-          "forge",
-          "river",
-          "nexus",
-          "prism"
-        ]
+        "items": ["frost", "ember", "river", "forge", "prism", "nexus", "storm"],
+        "solution": ["frost", "storm", "ember", "forge", "river", "nexus", "prism"]
       },
       "shown": {
         "low": "Cold",

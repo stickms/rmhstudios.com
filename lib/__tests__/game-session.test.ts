@@ -41,7 +41,8 @@ const EXEMPT: Record<string, string> = {
 };
 
 function catalogIds(): string[] {
-  return games.map((g) => g.id);
+  // A game to download runs nowhere on the site.
+  return games.filter((g) => !g.downloads).map((g) => g.id);
 }
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -465,6 +465,8 @@ fn tape(address: &Address, answers: &Answers, built_at: usize) -> Option<AnyView
             .concat()
         })
         .collect();
+    // The rows are grouped, so the browser is told the order the notices came in (`browser/notices.rs`).
+    let order = page.items.iter().map(|row| row.id.as_str()).collect::<Vec<_>>().join(",");
     let more = page.next_cursor.filter(|c| !c.is_empty());
     let button = more.as_ref().map(|_| {
         view! {
@@ -475,7 +477,7 @@ fn tape(address: &Address, answers: &Answers, built_at: usize) -> Option<AnyView
     });
     Some(
         view! {
-            <div class="tape-days" data-count=page.items.len() data-next=more>
+            <div class="tape-days" data-count=page.items.len() data-order=order data-next=more>
                 <div class="tape-sections" inner_html=sections></div>
                 <div class="tape-more">{button}</div>
             </div>

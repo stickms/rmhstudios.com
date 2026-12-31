@@ -72,7 +72,7 @@ describe('static documents', () => {
 
   it('an ordinary page of the app still boots it', async () => {
     // One Rust does not draw yet (web-rs/crates/ui/src/pages/mod.rs).
-    const h = await html('/login');
+    const h = await html('/discord');
     expect(moduleScripts(h).length).toBeGreaterThan(0);
     // The app's links are client-side navigations: no speculation rules (see __root.tsx).
     expect(h).not.toContain('type="speculationrules"');

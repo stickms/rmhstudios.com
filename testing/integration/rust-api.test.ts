@@ -202,10 +202,14 @@ const seen = ({ status, headers, body }: Sent, one?: Case) => {
   };
 };
 
-const rowsOf = async (one: Case) =>
-  Promise.all(
-    (one.rows?.(world) ?? []).map(async (query) => settled(newIds(JSON.stringify((await db().query(query)).rows)))),
-  );
+/** One after the other, so that a case may wait first for what Node writes once it has answered. */
+async function rowsOf(one: Case) {
+  const all: string[] = [];
+  for (const query of one.rows?.(world) ?? []) {
+    all.push(settled(newIds(JSON.stringify((await db().query(query)).rows))));
+  }
+  return all;
+}
 
 /** Sends `ask` to both, each from the same start, and compares. */
 async function same(one: Case, ask: Ask, note = '') {

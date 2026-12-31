@@ -23,7 +23,13 @@ export const Route = createFileRoute('/_site/share')({
     url: typeof search.url === 'string' ? search.url : '',
     pending: typeof search.pending === 'string' ? search.pending : '',
   }),
-  head: () => ({ meta: [{ title: 'Share to RMH Studios' }] }),
+  head: () => ({
+    meta: [
+      { title: 'Share to RMH Studios' },
+      { name: 'description', content: 'Post what another app shared with you to RMH Studios.' },
+      { name: 'robots', content: 'noindex' },
+    ],
+  }),
   component: SharePage,
 });
 

@@ -450,6 +450,9 @@ export default defineConfig({
         //  - keepalive: raises Node's 5 s keep-alive timeout above Apache's pooled
         //    upstream connection lifetime (stale-connection 502s).
         fileURLToPath(new URL('./server/nitro/keepalive.ts', import.meta.url)),
+        //  - unread-bodies: a request answered before its body was read no longer stalls
+        //    the next one on the same connection.
+        fileURLToPath(new URL('./server/nitro/unread-bodies.ts', import.meta.url)),
         //  - otel: W3C trace context per request (E1) — adopts the inbound
         //    `traceparent`, binds it to the request's async context, echoes it
         //    back as `Server-Timing` (which is how lib/rum.ts stamps the RUM

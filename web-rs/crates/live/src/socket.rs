@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::pin::Pin;
 use std::rc::Rc;
 
-use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
+use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{Event, EventTarget, MessageEvent, PageTransitionEvent, VisibilityState, WebSocket, Window};
+use web_sys::{BinaryType, Event, EventTarget, MessageEvent, PageTransitionEvent, VisibilityState, WebSocket, Window};
 
 use crate::protocol::{self, Packet};
 
@@ -73,12 +73,17 @@ pub enum Heard<'a> {
 
 type Listening = Box<dyn Fn(&Socket, Heard)>;
 
+type Bytes = Rc<dyn Fn(&str, Vec<u8>)>;
+
 /// Who asks to join, as a JSON object.
 pub type Auth = Box<dyn Fn() -> Pin<Box<dyn Future<Output = String>>>>;
 
 #[derive(Default)]
 struct State {
     ws: Option<WebSocket>,
+    /// How many answers were asked for, and those that have not come: number and event.
+    questions: u32,
+    asked: Vec<(u32, String)>,
     listeners: Vec<Listener>,
     /// Gives the connection up if the hub stays quiet.
     watchdog: Option<Timer>,
@@ -86,6 +91,8 @@ struct State {
     quiet_ms: u32,
     joined: bool,
     was_joined: bool,
+    /// What the hub calls this connection.
+    id: String,
     tried: u32,
     refused: u32,
     /// The hub will give the same answer forever: only a new page asks again.
@@ -97,6 +104,10 @@ struct Hub {
     protocol: String,
     auth: Auth,
     heard: Listening,
+    /// Hears events whose one value is bytes, for a page that asked.
+    bytes: RefCell<Option<Bytes>>,
+    /// The binary event whose bytes are the next frame.
+    awaited: RefCell<Option<String>>,
     state: RefCell<State>,
     wake: RefCell<Vec<Listener>>,
 }
@@ -119,6 +130,8 @@ impl Socket {
             protocol,
             auth,
             heard: Box::new(heard),
+            bytes: RefCell::default(),
+            awaited: RefCell::default(),
             state: RefCell::default(),
             wake: RefCell::default(),
         }));
@@ -152,6 +165,31 @@ impl Socket {
         }
     }
 
+    /// An event the hub answers: the answer is heard as an event of the same name. It is lost with the connection.
+    pub fn ask(&self, name: &str, data: &str) -> bool {
+        let state = &mut *self.0.state.borrow_mut();
+        let Some(ws) = state.ws.as_ref().filter(|_| state.joined) else { return false };
+        state.questions += 1;
+        state.asked.push((state.questions, name.to_owned()));
+        ws.send_with_str(&protocol::question(state.questions, name, data)).is_ok()
+    }
+
+    /// Hears events that carry bytes (`heard` is told of text ones only).
+    pub fn on_binary(&self, heard: impl Fn(&str, Vec<u8>) + 'static) {
+        self.0.bytes.replace(Some(Rc::new(heard)));
+    }
+
+    /// Sends an event whose one value is `bytes`. False if it could not go.
+    pub fn emit_binary(&self, name: &str, bytes: &[u8]) -> bool {
+        let state = self.0.state.borrow();
+        match &state.ws {
+            Some(ws) if state.joined => {
+                ws.send_with_str(&protocol::binary_event(name)).is_ok() && ws.send_with_u8_array(bytes).is_ok()
+            }
+            _ => false,
+        }
+    }
+
     fn wake(&self) {
         {
             let mut state = self.0.state.borrow_mut();
@@ -165,13 +203,17 @@ impl Socket {
 
     fn dial(&self) {
         self.close();
+        self.0.awaited.take();
         let Ok(ws) = WebSocket::new(&self.0.address) else { return };
+        ws.set_binary_type(BinaryType::Arraybuffer);
         let target: &EventTarget = &ws;
         let heard = {
             let socket = self.clone();
             on(target, "message", move |event| {
-                if let Some(frame) = event.unchecked_into::<MessageEvent>().data().as_string() {
-                    socket.read(&frame);
+                let data = event.unchecked_into::<MessageEvent>().data();
+                match data.as_string() {
+                    Some(frame) => socket.read(&frame),
+                    None => socket.read_bytes(&data),
                 }
             })
         };
@@ -212,6 +254,7 @@ impl Socket {
     /// The connection is gone: say so, and dial again after `wait`, or after the usual growing one.
     fn lose(&self, wait: Option<u32>) {
         let joined = self.0.state.borrow().joined;
+        self.0.state.borrow_mut().asked.clear();
         self.close();
         let wait = {
             let mut state = self.0.state.borrow_mut();
@@ -236,6 +279,14 @@ impl Socket {
         }
     }
 
+    fn read_bytes(&self, data: &JsValue) {
+        let Some(name) = self.0.awaited.take() else { return };
+        let heard = self.0.bytes.borrow().clone();
+        if let Some(heard) = heard {
+            heard(&name, js_sys::Uint8Array::new(data).to_vec());
+        }
+    }
+
     fn read(&self, frame: &str) {
         match protocol::read(frame) {
             Packet::Open { ping } => {
@@ -253,6 +304,7 @@ impl Socket {
                 self.send(protocol::PONG);
             }
             Packet::Connected => {
+                self.0.state.borrow_mut().id = protocol::id(frame).to_owned();
                 let again = {
                     let mut state = self.0.state.borrow_mut();
                     (state.tried, state.refused, state.joined) = (0, 0, true);
@@ -263,6 +315,10 @@ impl Socket {
             Packet::Refused(reason) => {
                 if protocol::auth_refusal(reason) {
                     self.quit();
+                    // An event sent before a refusal does not arrive, so the refusal is heard as the event.
+                    if reason.contains("protocol-outdated") {
+                        (self.0.heard)(self, Heard::Event("protocol:outdated", reason));
+                    }
                 } else {
                     let times = self.0.state.borrow().refused;
                     self.0.state.borrow_mut().refused += 1;
@@ -283,12 +339,30 @@ impl Socket {
                 // This tab is older than the hub: the same answer forever.
                 if name == "protocol:outdated" {
                     self.quit();
-                } else {
-                    (self.0.heard)(self, Heard::Event(name, data));
+                }
+                (self.0.heard)(self, Heard::Event(name, data));
+            }
+            Packet::Answer(id, json) => {
+                let name = {
+                    let asked = &mut self.0.state.borrow_mut().asked;
+                    asked.iter().position(|had| had.0 == id).map(|at| asked.swap_remove(at).1)
+                };
+                let data = json.strip_prefix('[').and_then(protocol::first);
+                if let (Some(name), Some(data)) = (name, data) {
+                    (self.0.heard)(self, Heard::Event(&name, data));
                 }
             }
-            Packet::Other => {}
+            Packet::Other => {
+                if let Some(name) = protocol::binary_name(frame) {
+                    self.0.awaited.replace(Some(name.to_owned()));
+                }
+            }
         }
+    }
+
+    /// `socket.id`: what the hub's events call this connection. Empty before the first.
+    pub fn id(&self) -> String {
+        self.0.state.borrow().id.clone()
     }
 
     /// Closes the connection as the page goes. A page that comes back dials again.
