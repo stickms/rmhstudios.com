@@ -2,6 +2,7 @@
 
 mod audio;
 mod canvas;
+pub(crate) mod db;
 mod dom;
 mod drag;
 pub(crate) mod field;
@@ -235,12 +236,21 @@ impl<G: Game> Stage<G> {
                         line.ask(&name, &data);
                     }
                 }
+                Effect::Bytes { name, bytes, lossy } => {
+                    if let Some(line) = &*self.line.borrow() {
+                        line.emit_bytes(&name, &bytes, lossy);
+                    }
+                }
                 Effect::Emit(name, data) => {
                     if let Some(line) = &*self.line.borrow() {
                         line.emit(&name, &data);
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Db(at, query, run) => {
+                    let stage = self.clone();
+                    run(at, query, Box::new(move |msg| stage.send(msg)));
+                }
                 Effect::Attach(hear, device) => {
                     if let Some(old) = self.device.take() {
                         old.leave();

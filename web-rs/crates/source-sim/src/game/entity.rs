@@ -81,13 +81,13 @@ pub mod collision_group {
 }
 
 /// An entity as the TypeScript's object reference: the slot and which life of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Handle {
     pub id: i32,
     pub serial: u32,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EntityCore {
     pub id: i32,
     pub serial: u32,
@@ -336,6 +336,8 @@ pub trait Class: Any + Send {
     }
 
     /// The MOVECOLLIDE_FLY_CUSTOM answer to an impact that did not remove the entity.
+    /// The class is out of its slot here, so what the default bounce runs into while it slides on does not reach
+    /// `touch`: a class that lives through that does its own bounce.
     fn resolve_fly_collision(
         &mut self,
         world: &mut World,
@@ -388,6 +390,11 @@ pub trait Class: Any + Send {
         None
     }
 
+    /// Set for a player: its movement and where it looks, for what moves players about.
+    fn player_body(&mut self) -> Option<(&mut super::movement::MoveState, &mut QAngle)> {
+        None
+    }
+
     /// A mover shoved this player (`move.gameMoved`).
     fn pushed(&mut self) {}
 
@@ -412,6 +419,11 @@ pub trait Class: Any + Send {
     /// The value of one field of the entity's schema; a class answers its own and passes the rest on.
     fn net_field(&self, core: &EntityCore, name: &str) -> NetValue {
         base_net_field(core, name)
+    }
+
+    /// `net_field` for a class whose state is not in itself (the objectives').
+    fn net_field_in(&self, _world: &World, _rules: Option<&GameRules>, core: &EntityCore, name: &str) -> NetValue {
+        self.net_field(core, name)
     }
 
     /// Whether `player` is sent this entity at all.
@@ -504,7 +516,7 @@ pub fn base_key_value(core: &mut EntityCore, key: &str, value: &str) -> bool {
 }
 
 /// A point entity with no behaviour (info_target, unknown classnames).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct PointEntity;
 
 impl Class for PointEntity {

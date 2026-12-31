@@ -153,10 +153,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/slice-it/charts/ranking` | `GET` `POST` | `features/slice-it/api/slice-it.charts.ranking.server.ts` |
 | `/api/slice-it/daily` | `GET` | `features/slice-it/api/slice-it.daily.server.ts` |
 | `/api/slice-it/daily/submit` | `POST` | `features/slice-it/api/slice-it.daily.submit.server.ts` |
+| `/api/slice-it/hub` | `GET` | `features/slice-it/api/slice-it.hub.server.ts` |
 | `/api/slice-it/leaderboard` | `GET` | `features/slice-it/api/slice-it.leaderboard.server.ts` |
 | `/api/slice-it/packs` | `GET` `POST` | `features/slice-it/api/slice-it.packs.server.ts` |
 | `/api/slice-it/packs/:id` | `DELETE` `GET` `PATCH` | `features/slice-it/api/slice-it.packs.$id.server.ts` |
 | `/api/slice-it/packs/:id/items` | `PATCH` | `features/slice-it/api/slice-it.packs.$id.items.server.ts` |
+| `/api/slice-it/players/:handle` | `GET` | `features/slice-it/api/slice-it.players.$handle.server.ts` |
 | `/api/slice-it/replay` | `GET` `POST` | `features/slice-it/api/slice-it.replay.server.ts` |
 | `/api/slice-it/replay/:id` | `GET` | `features/slice-it/api/slice-it.replay.$id.server.ts` |
 | `/api/slice-it/score` | `POST` | `features/slice-it/api/slice-it.score.server.ts` |

@@ -39,7 +39,7 @@ pub const LIFE_ALIVE: i32 = 0;
 pub const LIFE_DYING: i32 = 1;
 pub const LIFE_DEAD: i32 = 2;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RulesOptions {
     pub respawn_wave_time: f64,
     pub bonus_round_time: f64,
@@ -76,7 +76,7 @@ impl Default for RulesOptions {
 }
 
 /// What the rules read of a player.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RulesPlayer {
     pub id: i32,
     pub team: i32,
@@ -89,7 +89,7 @@ pub struct RulesPlayer {
 }
 
 /// The `round` event the rules emit.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum RoundEvent {
     State { state: i32 },
     Start { state: i32, full_round: bool },
@@ -102,6 +102,11 @@ pub enum RoundEvent {
 }
 
 pub trait RulesWorld {
+    /// The game world, for a mode that reads its entities; `None` for a stand-in.
+    fn game_world(&mut self) -> Option<&mut super::world::World> {
+        None
+    }
+
     fn curtime(&self) -> f64;
     /// The players in the game, ascending by entity id.
     fn players(&self) -> Vec<RulesPlayer>;
@@ -131,6 +136,10 @@ pub trait GameMode: Send + Sync {
     ) {
     }
     fn on_player_spawned(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld, _player: i32) {}
+    /// What the mode keeps from one tick to the next, for a checkpoint.
+    fn kept(&self) -> bool {
+        false
+    }
     fn on_round_start(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
     fn on_round_active(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
     fn think(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
@@ -144,15 +153,21 @@ pub trait GameMode: Send + Sync {
     fn force_map_reset_next_round(&self, _rules: &GameRules) -> Option<bool> {
         None
     }
+    /// Whether a new round spawns the living again too (Counter-Strike's does).
+    fn respawns_the_living(&self) -> bool {
+        false
+    }
 }
 
 fn team_index(team: i32) -> Option<usize> {
     usize::try_from(team).ok().filter(|&t| t < 4)
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct GameRules {
     pub options: RulesOptions,
+    /// A checkpoint names it; restoring plugs it in again.
+    #[serde(skip)]
     pub mode: Option<Arc<dyn GameMode>>,
     pub state: i32,
     pub state_entered_at: f64,
@@ -503,6 +518,7 @@ impl GameRules {
     /// `team` 0 is both.
     pub fn respawn_players(&mut self, world: &mut dyn RulesWorld, force: bool, team: i32) {
         let ids: Vec<i32> = world.players().iter().map(|p| p.id).collect();
+        let living = force && self.mode.as_ref().is_some_and(|m| m.respawns_the_living());
         for id in ids {
             let Some(p) = world.player(id) else { continue };
             if (team != 0 && p.team != team)
@@ -527,7 +543,7 @@ impl GameRules {
             if self.mode.as_ref().is_some_and(|m| !m.allows_respawn(self, &p)) {
                 continue;
             }
-            self.respawn_now(world, id, false);
+            self.respawn_now(world, id, living);
         }
     }
 

@@ -7,8 +7,10 @@
 
 #![allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN goes the way the TypeScript takes it
 
+use crate::Detail;
 use crate::camera::{SourceCamera, source_fov_to_vertical};
 use crate::coords::{SOURCE_UNIT, camera_rotation, src_to_gl, transform_matrix};
+use crate::entities::common::World;
 use crate::geometry::{
     ChunkData, WorldGeometryOptions, build_overlay_chunks, build_world_chunks, clusters_visible, leaf_clusters,
     leaves_in_box, normalize_material_name, unpatch_material_name,
@@ -24,12 +26,13 @@ use gl::texture::Format;
 use gl::{
     Attribute, Blend, Camera, Clear, Frame, Geometry, Id, Material, Node, Scene, Shader, Side, Texture, Uniforms, View,
 };
-use source_formats::bsp::{BspFile, decompress_vis, find_leaf};
+use source_formats::bsp::{BspFile, BspWorldLight, decompress_vis, find_leaf, vis_test};
 use source_formats::displacement::build_displacements;
 use source_formats::fs::AssetSource;
 use source_formats::keyvalues::BspEntity;
 use source_formats::math::{QAngle, Vec3, js};
 use source_formats::model::Model;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -158,6 +161,34 @@ pub struct WorldRenderer {
     last_cluster: i32,
     pvs_row: Option<Vec<u8>>,
     camera_leaf: usize,
+    /// Where a model's lights were last looked for from, and which clusters that sees; none sees all.
+    lit_row: RefCell<Option<(Vec3, Option<Vec<u8>>)>>,
+}
+
+impl World for WorldRenderer {
+    fn sample_ambient(&self, pos: Vec3) -> AmbientCube {
+        WorldRenderer::sample_ambient(self, pos)
+    }
+    fn sun(&self) -> Option<SunLight> {
+        self.sun
+    }
+    fn world_lights(&self) -> (&[BspWorldLight], f64) {
+        if self.hdr && !self.bsp.world_lights_hdr.is_empty() {
+            (&self.bsp.world_lights_hdr, self.light_scale)
+        } else {
+            (&self.bsp.world_lights, 1.0)
+        }
+    }
+    fn cluster_visible(&self, from: Vec3, cluster: i32) -> bool {
+        // Asked for every light of the map from one place after another.
+        let mut row = self.lit_row.borrow_mut();
+        if row.as_ref().is_none_or(|had| had.0 != from) {
+            let own = self.bsp.leafs.cluster.get(find_leaf(&self.bsp, from, 0)).map_or(-1, |&c| i32::from(c));
+            let vis = self.bsp.visibility.as_ref().filter(|_| own >= 0);
+            *row = Some((from, vis.map(|vis| decompress_vis(vis, own, 0))));
+        }
+        row.as_ref().and_then(|had| had.1.as_deref()).is_none_or(|row| vis_test(row, cluster))
+    }
 }
 
 fn vec_of(s: Option<&str>) -> Option<[f64; 3]> {
@@ -346,6 +377,7 @@ impl WorldRenderer {
             last_cluster: -2,
             pvs_row: None,
             camera_leaf: usize::MAX,
+            lit_row: RefCell::default(),
         };
         out.water_fog = out.find_water_fog();
         out.build_world(scene, assets, &atlas, sky_area, opts);
@@ -625,6 +657,23 @@ impl WorldRenderer {
     /// The node of a brush model (`None` when it has no drawn faces).
     pub fn brush_model(&self, model: usize) -> Option<Id<Node>> {
         self.brushes.get(&model).map(|b| b.node)
+    }
+
+    /// Holds the map to a quality step: its textures and how far its props are drawn.
+    pub fn set_detail(&mut self, scene: &mut Scene, detail: &Detail) {
+        self.textures.limit(scene, detail.max_texture_size, detail.anisotropy);
+        self.props.max_distance = detail.prop_distance;
+    }
+
+    // --- files ----------------------------------------------------------------------
+
+    /// With an empty asset address: the textures to hand to [`WorldRenderer::give_texture`].
+    pub fn take_wanted_textures(&mut self) -> Vec<String> {
+        self.textures.take_wanted()
+    }
+
+    pub fn give_texture(&mut self, scene: &mut Scene, file: &str, bytes: Option<&[u8]>) {
+        self.textures.give(scene, file, bytes);
     }
 
     // --- models ----------------------------------------------------------------------

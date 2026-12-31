@@ -5,9 +5,13 @@ use crate::events::{DamageEvent, DeathEvent, EffectEvent, EffectKind, SimEvent, 
 use crate::game::damage::{apply_on_damage_modify_rules, apply_push_from_damage, damage_weapon, is_object};
 use crate::game::damage_info::*;
 use crate::game::damage_push::TF_PLAYER_ROCKET_JUMPED;
+use crate::game::items::rules::is_dot_damage;
+use crate::game::items::{effects, rules as items};
 use crate::game::v::remap_clamped;
 use crate::game::weapon::WEAPON_SLOTS;
 use crate::game::weapons;
+
+const PYRO_AFTERBURN_HEALING_REDUCTION: f64 = 0.2;
 
 fn class_of(w: &World, id: i32) -> Option<i32> {
     w.tf_player(id).map(|p| p.player_class)
@@ -119,6 +123,9 @@ fn alive_damage_modifiers(
         }
     }
     let Some(health) = w.entity(id).map(|e| (e.health, e.max_health)) else { return 0.0 };
+    // PlayDamageResistSound, by what the resistances above kept off.
+    let resisted =
+        (base != raw_base && w.options.is_server).then_some(if raw_base > 0.0 { base / raw_base } else { 1.0 });
     // A spun-up Heavy below half health.
     if v.player_class == TF_CLASS_HEAVYWEAPONS && v.cond.has(tf_cond::AIMING) {
         let real = base + bonus;
@@ -144,8 +151,12 @@ fn alive_damage_modifiers(
         && !v.cond.has(tf_cond::TAUNTING)
         && !pierce
     {
-        if v.cond.has(tf_cond::FEIGN_DEATH) {
-            real *= remap_clamped(v.cloak_meter, 50.0, 0.0, 0.35, 0.8);
+        if v.cond.has(tf_cond::FEIGN_DEATH) || v.unlock.feign_death_ready {
+            real *= if v.unlock.feign_death_ready {
+                effects::FEIGN_DEATH_ACTIVATE_DAMAGE_SCALE
+            } else {
+                remap_clamped(v.cloak_meter, 50.0, 0.0, effects::FEIGN_DEATH_DAMAGE_SCALE, 0.8)
+            };
         } else if v.cond.has(tf_cond::STEALTHED) {
             real *= 0.8;
         }
@@ -164,36 +175,22 @@ fn alive_damage_modifiers(
             real = v.hook_weapon(x, true, "blast_dmg_to_self", real);
         }
     }
-    // PlayDamageResistSound.
-    if base != raw_base && w.options.is_server {
-        let ratio = if raw_base > 0.0 { base / raw_base } else { 1.0 };
-        if ratio < 1.0 {
-            let name = if ratio <= 0.25 {
-                "Player.ResistanceHeavy"
-            } else if ratio <= 0.75 {
-                "Player.ResistanceMedium"
-            } else {
-                "Player.ResistanceLight"
-            };
-            w.emit_sound(SoundEvent { name: name.into(), entity: id, ..Default::default() });
-        }
+    if let Some(ratio) = resisted
+        && ratio < 1.0
+    {
+        let name = if ratio <= 0.25 {
+            "Player.ResistanceHeavy"
+        } else if ratio <= 0.75 {
+            "Player.ResistanceMedium"
+        } else {
+            "Player.ResistanceLight"
+        };
+        w.emit_sound(SoundEvent { name: name.into(), entity: id, ..Default::default() });
     }
     real
 }
 
-const TF_DMG_CUSTOM_BLEEDING: i32 = 34;
-const PYRO_AFTERBURN_HEALING_REDUCTION: f64 = 0.2;
-const HEALTH_ON_DAMAGE_RECOVER: f64 = 0.35;
-
-/// The damage-over-time custom kills (`isDotDamage`).
-fn is_dot_damage(custom: i32) -> bool {
-    matches!(
-        custom,
-        TF_DMG_CUSTOM_BURNING | TF_DMG_CUSTOM_BURNING_FLARE | TF_DMG_CUSTOM_BURNING_ARROW | TF_DMG_CUSTOM_BLEEDING
-    )
-}
-
-/// SDK: ApplyOnHitAttributes, as far as it goes without item attributes' own effects.
+/// SDK: ApplyOnHitAttributes.
 fn on_hit(w: &mut World, attacker: i32, victim: i32, info: &DamageInfo) {
     if info.damage_type & DMG_BURN != 0 {
         return;
@@ -213,21 +210,8 @@ fn on_hit(w: &mut World, attacker: i32, victim: i32, info: &DamageInfo) {
         let scale = js::min(1.0, js::max(0.0, if base > 0.0 { info.damage / base } else { 1.0 }));
         health = js::max(3.0, (health * scale).trunc());
     }
-    let mut milk = None;
-    if v.cond.has(tf_cond::MAD_MILK) {
-        let amount = (info.damage * 0.6).trunc();
-        health += amount;
-        milk = Some((v.cond.get_provider(tf_cond::MAD_MILK), amount));
-    }
-    if a.cond.has(tf_cond::REGENONDAMAGEBUFF) {
-        health += (info.damage * HEALTH_ON_DAMAGE_RECOVER).trunc();
-    }
-    if let Some((provider, amount)) = milk
-        && provider != attacker
-        && let Some(p) = w.tf_player_mut(provider)
-    {
-        p.stats.healing += amount;
-    }
+    let uber = hook_int_uber(a, x);
+    health += items::unlock_on_hit(w, attacker, victim, slot, info);
     if health > 0.0 {
         super::think::take_health(w, attacker, health, false);
     } else if health < 0.0
@@ -235,26 +219,18 @@ fn on_hit(w: &mut World, attacker: i32, victim: i32, info: &DamageInfo) {
     {
         e.health = js::max(1.0, e.health + health);
     }
+    if uber != 0.0
+        && let Some(a) = w.tf_player_mut(attacker)
+        && a.player_class == TF_CLASS_MEDIC
+        && let Some(gun) = a.weapons.iter_mut().flatten().find(|x| x.kind == weapons::Kind::Medigun)
+        && !gun.tf.charge_release
+    {
+        gun.tf.charge_level = js::min(1.0, gun.tf.charge_level + uber);
+    }
 }
 
-fn ignite_gas(w: &mut World, id: i32) {
-    if w.entity(id).is_none() {
-        return;
-    }
-    let Some(p) = w.tf_player(id) else { return };
-    if p.life_state != LIFE_ALIVE || !p.cond.has(tf_cond::GAS) {
-        return;
-    }
-    let provider = p.cond.get_provider(tf_cond::GAS);
-    let tosser = w.tf_player(provider).map_or(id, |_| provider);
-    let Some(p) = w.tf_player_mut(id) else { return };
-    if p.player_class == TF_CLASS_PYRO {
-        p.cond.add(tf_cond::BURNING_PYRO, 10.0, NO_ENTITY);
-    }
-    ignite(w, id, tosser, 0, 10.0, None);
-    if let Some(p) = w.tf_player_mut(id) {
-        p.cond.remove(tf_cond::GAS);
-    }
+fn hook_int_uber(p: &Player, x: &crate::game::weapon::Weapon) -> f64 {
+    p.hook_weapon(x, true, "add_onhit_ubercharge", 0.0)
 }
 
 /// SDK: CTFPlayerShared::Burn.
@@ -273,7 +249,8 @@ pub fn ignite(w: &mut World, id: i32, attacker: i32, weapon_id: i32, flame_life:
             })
             .unwrap_or(base)
     };
-    let immune = (p.player_class == TF_CLASS_PYRO && !p.cond.has(tf_cond::BURNING_PYRO)) || afterburn_immune(p);
+    let immune =
+        (p.player_class == TF_CLASS_PYRO && !p.cond.has(tf_cond::BURNING_PYRO)) || effects::afterburn_immune(p);
     let duration = if immune { life(TF_BURNING_FLAME_LIFE_PYRO) } else { life(flame_life) };
     let burn_weapon = weapon.zip(burn_time).map(|((o, _), d)| (o, d));
     let Some(p) = w.tf_player_mut(id) else { return };
@@ -289,20 +266,13 @@ pub fn ignite(w: &mut World, id: i32, attacker: i32, weapon_id: i32, flame_life:
         if immune { duration } else { js::min(TF_AFTERBURN_MAX_DURATION, p.afterburn_duration + duration) };
 }
 
-fn afterburn_immune(p: &Player) -> bool {
-    p.cond.has(tf_cond::AFTERBURN_IMMUNE)
-        || p.active_weapon().is_some_and(|x| hook_int(p.hook_weapon(x, false, "afterburn_immunity", 0.0)) != 0.0)
-        || (p.player_class == TF_CLASS_SNIPER
-            && p.worn_attributes.iter().any(|a| hook_int(a.apply("afterburn_immunity", 0.0)) != 0.0))
-}
-
 fn record_damager(p: &mut Player, id: i32, time: f64) {
     p.damagers.retain(|d| d.0 != id);
     p.damagers.insert(0, (id, time));
     p.damagers.truncate(4);
 }
 
-fn recent_damager(w: &World, id: i32, index: usize, max_elapsed: f64) -> Option<i32> {
+pub(crate) fn recent_damager(w: &World, id: i32, index: usize, max_elapsed: f64) -> Option<i32> {
     let &(other, time) = w.tf_player(id)?.damagers.get(index)?;
     if w.curtime - time > max_elapsed {
         return None;
@@ -357,7 +327,7 @@ pub fn on_take_damage(w: &mut World, rules: &mut GameRules, id: i32, input: &Dam
         dir.normalize();
     }
 
-    if !apply_on_damage_modify_rules(w, &mut info, id, allow_damage) {
+    if !apply_on_damage_modify_rules(w, rules, &mut info, id, allow_damage) {
         if info.damage_type & DMG_PREVENT_PHYSICS_FORCE == 0 && inflictor.is_some() {
             apply_push_from_damage(w, rules, id, &info, dir);
         }
@@ -366,28 +336,14 @@ pub fn on_take_damage(w: &mut World, rules: &mut GameRules, id: i32, input: &Dam
 
     // Bonk!'s phase: only the push.
     if !allow_damage && w.tf_player(id).is_some_and(|p| p.cond.has(tf_cond::PHASE)) {
-        if let Some(a) = attacker_player
-            && let Some(e) = w.entity(id)
-        {
-            let pos = Vec3::new(e.origin.x, e.origin.y, e.origin.z + e.maxs.z * 0.5 + 32.0);
-            let effect = EffectEvent {
-                kind: EffectKind::Particle,
-                system: Some("miss_text".into()),
-                pos,
-                recipients: crate::events::Recipients { to: Some(a), ..Default::default() },
-                ..Default::default()
-            };
-            w.emit_effect(effect);
-        }
-        if inflictor.is_some() {
-            apply_push_from_damage(w, rules, id, &info, dir);
-        }
+        items::phase_dodged(w, rules, id, &info, inflictor.is_some(), dir);
         return 0.0;
     }
 
     let bonus = js::max(0.0, js::min(info.damage_bonus, info.damage));
     let base = info.damage - bonus;
     let real = alive_damage_modifiers(w, id, attacker, &mut info, base, bonus);
+    items::hype_on_damage(w, attacker, id, real);
     info.damage = real;
     if real <= 0.0 && !(info.damage_type & DMG_BLAST != 0 && attacker == Some(id)) {
         return 0.0;
@@ -460,10 +416,8 @@ pub fn on_take_damage(w: &mut World, rules: &mut GameRules, id: i32, input: &Dam
     {
         on_hit(w, a, id, &info);
     }
-    // The unlocks' reactions to a hit are the items', but for gas: the next hit ignites.
-    if removed > 0.0 {
-        ignite_gas(w, id);
-    }
+    // The unlock reactions to a hit (bleeding, rage, hype, feign death, gas).
+    items::on_damaged(w, rules, id, attacker, &info, removed);
 
     if w.entity(id).is_some_and(|e| e.health <= 0.0) {
         if w.tf_player(id).is_some_and(|p| p.buddha) {
@@ -477,7 +431,7 @@ pub fn on_take_damage(w: &mut World, rules: &mut GameRules, id: i32, input: &Dam
     removed
 }
 
-pub(super) fn eye_position(w: &World, id: i32) -> Vec3 {
+pub fn eye_position(w: &World, id: i32) -> Vec3 {
     let origin = w.entity(id).map_or(Vec3::ZERO, |e| e.origin);
     let z = w.tf_player(id).map_or(0.0, |p| p.mv.view_offset_z);
     Vec3::new(origin.x, origin.y, origin.z + z)
@@ -564,7 +518,10 @@ pub fn die(w: &mut World, rules: &mut GameRules, id: i32, info: &DamageInfo) {
     }
     let mut death_flags = 0;
     if let Some(s) = scorer {
-        // On-kill attributes and reactions are the items'.
+        if killer == Some(s) {
+            items::apply_on_kill_attributes(w, s, info);
+        }
+        items::on_kill(w, id, info, s);
         if let Some(a) = w.tf_player_mut(s) {
             a.stats.kills += 1.0;
             if custom == TF_DMG_CUSTOM_BACKSTAB {
@@ -627,7 +584,7 @@ pub fn die(w: &mut World, rules: &mut GameRules, id: i32, info: &DamageInfo) {
     let Some(p) = w.tf_player_mut(id) else { return };
     p.healers.clear();
     p.cond.clear();
-    p.mv.scout_hype = 0.0;
+    effects::on_unlock_owner_died(p);
     p.afterburn_duration = 0.0;
     p.blast_jump_state = 0;
     p.mv.dead = true;

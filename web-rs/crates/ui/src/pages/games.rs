@@ -3,6 +3,7 @@
 //!
 //! Every title is drawn, those a filter leaves out as `hidden`, so that `browser/games.rs` filters what is there.
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use leptos::either::Either;
@@ -11,7 +12,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::games_member::{self as member, Library, Member};
-use super::{Answers, Drawn, Head};
+use super::{Answers, Drawn, Head, steam};
 use crate::address::Address;
 use crate::calc::html::esc;
 use crate::calc::marquee;
@@ -21,7 +22,7 @@ use crate::link::localized;
 use crate::viewer::{User, use_user};
 
 const SITE: &str = "https://rmhstudios.com";
-const FAVORITES: &str = "favorites";
+pub(super) const FAVORITES: &str = "favorites";
 /// How many titles the Recent Games shelf holds.
 const SHELF: usize = 8;
 pub const PLAY: [&str; 3] = ["keyboard", "touch", "gamepad"];
@@ -33,41 +34,62 @@ pub const ACCESS: [&str; 6] = ["no-flashing", "no-timed-input", "assists", "rema
 pub struct Catalogue {
     items: Vec<Title>,
     json_ld: Vec<Value>,
+    /// What each title's own page draws with React's components (`titlePages()` in the bridge).
+    #[serde(default)]
+    pages: HashMap<String, TitlePages>,
+    /// Each achievement's badge, locked and unlocked.
+    #[serde(default)]
+    badges: HashMap<String, [String; 2]>,
+}
+
+#[derive(Default, Deserialize)]
+pub(super) struct TitlePages {
+    pub(super) hero: String,
+    /// Each card of the set: missing, held, and held in foil alone.
+    pub(super) cards: Vec<[String; 3]>,
+}
+
+pub(super) fn title_art(id: &str) -> Option<&'static TitlePages> {
+    catalogue().pages.get(id)
+}
+
+pub(super) fn badge(id: &str, unlocked: bool) -> &'static str {
+    catalogue().badges.get(id).map_or("", |states| &states[usize::from(unlocked)])
 }
 
 #[derive(Deserialize)]
-struct Title {
-    id: String,
-    title: String,
-    game: bool,
+pub(super) struct Title {
+    pub(super) id: String,
+    pub(super) title: String,
+    pub(super) game: bool,
     /// Its page has an address per language.
-    localized: bool,
+    pub(super) localized: bool,
     /// Its place in the catalog, the order Favorites lists it in.
-    at: usize,
-    words: String,
-    play: Vec<String>,
-    access: Vec<String>,
+    pub(super) at: usize,
+    pub(super) words: String,
+    pub(super) play: Vec<String>,
+    pub(super) access: Vec<String>,
     /// Its art, as React draws it on a shelf.
-    capsule: String,
+    pub(super) capsule: String,
     /// Where it is played, or where its newest version is downloaded from.
     #[serde(default)]
-    href: String,
+    pub(super) href: String,
     /// It is downloaded and not played here.
     #[serde(default)]
-    get: bool,
+    pub(super) get: bool,
     #[serde(default)]
-    about: String,
+    pub(super) about: String,
     #[serde(default)]
-    status: String,
+    pub(super) status: String,
     #[serde(default)]
-    genre: Vec<String>,
+    pub(super) genre: Vec<String>,
     /// The stem its key art's variants share, their widths, and the hue the stage is lit in.
     #[serde(default)]
-    art: String,
+    pub(super) art: String,
     #[serde(default)]
-    widths: String,
+    pub(super) widths: String,
     #[serde(default)]
-    hue: u32,
+    pub(super) hue: u32,
 }
 
 static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
@@ -81,9 +103,25 @@ fn catalogue() -> &'static Catalogue {
     CATALOGUE.get_or_init(Catalogue::default)
 }
 
+/// A title's card art, as React draws it on a shelf; its name in type when it has no picture (`.mq-type`).
+pub(super) fn capsule_of(id: &str) -> Option<String> {
+    catalogue().items.iter().find(|title| title.id == id).map(art)
+}
+
+/// Every title, A to Z.
+pub(super) fn titles() -> &'static [Title] {
+    &catalogue().items
+}
+
 /// What the catalog calls a title.
 pub fn title_of(id: &str) -> Option<&'static str> {
     catalogue().items.iter().find(|title| title.id == id).map(|title| title.title.as_str())
+}
+
+/// The stem and widths of a title's key art, as the build made them.
+pub(super) fn art_of(id: &str) -> Option<(&'static str, &'static str)> {
+    let title = catalogue().items.iter().find(|title| title.id == id && !title.art.is_empty())?;
+    Some((title.art.as_str(), title.widths.as_str()))
 }
 
 /// The games a build may be made for: their ids and names.
@@ -111,15 +149,15 @@ fn in_language(value: &Value) -> Value {
 }
 
 /// What the address filters by (`validateSearch`): unknown values are dropped.
-struct Query {
+pub(super) struct Query {
     /// `game`, `app`, or empty for both.
-    kind: &'static str,
-    play: Vec<&'static str>,
-    access: Vec<&'static str>,
+    pub(super) kind: &'static str,
+    pub(super) play: Vec<&'static str>,
+    pub(super) access: Vec<&'static str>,
 }
 
 impl Query {
-    fn of(address: &Address) -> Self {
+    pub(super) fn of(address: &Address) -> Self {
         let chosen = |name, all: &[&'static str]| {
             let wanted: Vec<_> = address.query(name).unwrap_or_default().split(',').collect();
             all.iter().copied().filter(|option| wanted.contains(option)).collect()
@@ -128,11 +166,11 @@ impl Query {
         Query { kind: kind.unwrap_or(""), play: chosen("play", &PLAY), access: chosen("access", &ACCESS) }
     }
 
-    fn filtering(&self) -> bool {
+    pub(super) fn filtering(&self) -> bool {
         !self.play.is_empty() || !self.access.is_empty()
     }
 
-    fn keeps(&self, title: &Title) -> bool {
+    pub(super) fn keeps(&self, title: &Title) -> bool {
         let has = |wanted: &[&str], met: &[String]| wanted.iter().all(|option| met.iter().any(|m| m == option));
         (self.kind.is_empty() || (self.kind == "game") == title.game)
             && has(&self.play, &title.play)
@@ -178,52 +216,14 @@ fn view(query: &Query, signed: Option<&Signed>) -> impl IntoView + use<> {
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <header class="mq-head">
                 <h1 class="mq-title" style=crate::layout::poster(t.s("steam-home-title", "Games and apps"))>{t.s("steam-home-title", "Games and apps")}</h1>
-                {box_office(t, signed).into_any()}
+                {steam::rooms("/games", signed.map_or(0, |(_, mine)| mine.pending_trades))}
             </header>
             {featured.map(|title| stage(t, title).into_any())}
             {ticket_window(t, query, titles).into_any()}
             {signed.and_then(|(_, mine)| member::notice(mine))}
             {wall(t, query, titles, featured.map(|title| title.id.as_str()), signed).into_any()}
-            <footer class="mq-foot">
-                <a href="/create/builds">
-                    {icon(Icon::Plus, "")} {t.s("steam-add-game", "Add a Game")}
-                </a>
-                <a href="/settings/privacy">
-                    {icon(Icon::Settings, "")} {t.s("steam-playtime-settings", "Playtime settings")}
-                </a>
-                <a href="/messages">
-                    {icon(Icon::MessageSquare, "")} {t.s("steam-friends-chat", "Friends & Chat")}
-                </a>
-            </footer>
+            {steam::foot()}
         </div>
-    }
-}
-
-/// The library's other rooms, and the reader's own name or the way in.
-fn box_office(t: T, signed: Option<&Signed>) -> impl IntoView + use<> {
-    let pending = signed.map_or(0, |(_, mine)| mine.pending_trades);
-    let links = [
-        ("/games/store", t.s("steam-nav-store", "Store")),
-        ("/games", t.s("steam-nav-library", "Library")),
-        ("/games/market", t.s("steam-nav-community", "Community")),
-        ("/arcade", t.s("steam-nav-arcade", "Arcade")),
-    ]
-    .map(|(to, label)| {
-        let here = (to == "/games").then_some("page");
-        view! {
-            <a aria-current=here href=localized(to)>
-                {label}
-                {(to == "/games/market" && pending > 0).then(|| member::pending_badge(pending))}
-            </a>
-        }
-    })
-    .collect_view();
-    let user = signed.map(|(user, _)| member::user_link(user));
-    view! {
-        <nav class="mq-rooms" aria-label=t.s("steam-nav", "Main")>
-            {links}
-            {user}
-        </nav>
     }
 }
 
@@ -366,7 +366,7 @@ fn ticket_window(t: T, query: &Query, titles: &[Title]) -> impl IntoView + use<>
     }
 }
 
-fn filter_menu(
+pub(super) fn filter_menu(
     name: &'static str,
     label: &'static str,
     options: &'static [&'static str],
@@ -526,7 +526,7 @@ fn flag(on: bool) -> &'static str {
 }
 
 /// A title with no art is set in type: its name, a word to a line, on a ground of its own colour.
-fn art(title: &Title) -> String {
+pub(super) fn art(title: &Title) -> String {
     if title.capsule.contains("<img") {
         return title.capsule.clone();
     }

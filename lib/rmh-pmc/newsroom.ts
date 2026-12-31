@@ -4,7 +4,7 @@
  */
 import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { getPostBySlug, getPostsByBusiness } from '@/lib/blog';
+import { findPmcPost, listPmcPosts } from '@/lib/rmh-pmc/posts.server';
 
 export const PMC_BUSINESS = 'rmh-pmc';
 
@@ -46,16 +46,7 @@ function isSlug(input: unknown): input is string {
 
 export const fetchPmcPosts = createServerFn({ method: 'GET' })
   .validator(parsePostsInput)
-  .handler(async ({ data }): Promise<PmcPostSummary[]> => {
-    const rows = await getPostsByBusiness(PMC_BUSINESS, ['slug', 'title', 'date', 'description', 'image'], data.limit);
-    return rows.map((r) => ({
-      slug: r.slug as string,
-      title: r.title as string,
-      date: r.date as string,
-      description: (r.description as string) ?? '',
-      ...(r.image ? { image: r.image as string } : {}),
-    }));
-  });
+  .handler(({ data }): Promise<PmcPostSummary[]> => listPmcPosts(data.limit));
 
 export const fetchPmcPost = createServerFn({ method: 'GET' })
   .validator((input: unknown) => {
@@ -63,23 +54,7 @@ export const fetchPmcPost = createServerFn({ method: 'GET' })
     return input;
   })
   .handler(async ({ data: slug }): Promise<PmcPost> => {
-    let post: Awaited<ReturnType<typeof getPostBySlug>>;
-    try {
-      post = await getPostBySlug(slug, ['title', 'date', 'description', 'content', 'image', 'business', 'newsroomOnly'], {
-        newsroom: true,
-      });
-    } catch {
-      throw notFound();
-    }
-    assertPmcPost(post);
-    return {
-      slug,
-      title: post.title as string,
-      date: post.date as string,
-      description: (post.description as string) ?? '',
-      content: post.content as string,
-      business: PMC_BUSINESS,
-      newsroomOnly: post.newsroomOnly === true,
-      ...(post.image ? { image: post.image as string } : {}),
-    };
+    const post = await findPmcPost(slug);
+    if (!post) throw notFound();
+    return post;
   });

@@ -5,6 +5,7 @@ use super::entity::*;
 use super::physics::MOVECOLLIDE_FLY_BOUNCE;
 use super::rules::GameRules;
 use super::v::js;
+use super::weapons::Kind;
 use super::world::{Factory, World};
 use crate::Vec3;
 use crate::constants::*;
@@ -88,6 +89,7 @@ fn give_share(world: &mut World, player: i32, ratio: f64, metal: Option<f64>) ->
 }
 
 /// item_healthkit_* and item_ammopack_* (CTFPowerup).
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Powerup {
     /// An ammo pack, else a health kit.
     pub ammo: bool,
@@ -261,10 +263,12 @@ impl Class for Powerup {
 }
 
 /// A dead player's dropped ammo box (CTFAmmoPack).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct DroppedAmmoPack {
     pub metal: f64,
     pub allow_owner_pickup: bool,
+    /// A destroyed building's gibs: the metal is given, not read from an owner.
+    pub from_object: bool,
 }
 
 impl Class for DroppedAmmoPack {
@@ -273,8 +277,11 @@ impl Class for DroppedAmmoPack {
     fn spawn(&mut self, world: &mut World, rules: &mut GameRules, id: i32) {
         world.base_spawn(rules, id);
         let owner = world.entity(id).map_or(0, |e| e.owner);
-        self.metal =
-            world.tf_player(owner).map_or(5.0, |p| js::min(100.0, js::max(5.0, f64::from(p.ammo[AMMO_METAL]))));
+        if let Some(p) = world.tf_player(owner) {
+            self.metal = js::min(100.0, js::max(5.0, f64::from(p.ammo[AMMO_METAL])));
+        } else if !self.from_object {
+            self.metal = 5.0;
+        }
         // A small random toss.
         let x = world.random.random_float(-0.25, 0.25) * 100.0;
         let y = world.random.random_float(-0.25, 0.25) * 100.0;
@@ -331,7 +338,8 @@ impl Class for DroppedAmmoPack {
         if !world.is_alive(other) || (other == owner && !self.allow_owner_pickup) {
             return;
         }
-        if give_share(world, other, 0.5, Some(self.metal)) > 0 {
+        let ratio = if self.from_object { 0.0 } else { 0.5 };
+        if give_share(world, other, ratio, Some(self.metal)) > 0 {
             sound(world, "AmmoPack.Touch", other, Some(other));
             world.events.push(SimEvent::Pickup { player: other, item: "tf_ammo_pack".into() });
             world.remove(id);
@@ -350,7 +358,129 @@ impl Class for DroppedAmmoPack {
     }
 }
 
-pub const FACTORIES: [(&str, Factory); 6] = [
+/// SecondaryAttack's owner may pick the food back up after this.
+pub const LUNCHBOX_OWNER_PICKUP_DELAY: f64 = 0.3;
+pub const LUNCHBOX_DROP_LIFETIME: f64 = 30.0;
+
+/// A thrown lunch box (tf_dropped_lunchbox_*): a health kit that falls and never comes back.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct DroppedLunchbox {
+    kit: Powerup,
+    allow_owner_pickup: bool,
+}
+
+impl DroppedLunchbox {
+    fn new(size: usize) -> Self {
+        Self { kit: Powerup::new(false, size), allow_owner_pickup: false }
+    }
+
+    /// The owner, a Heavy with a lunch box, only gets the ammunition back; anyone else is healed.
+    fn my_touch(&self, world: &mut World, id: i32, other: i32) -> bool {
+        let owner = world.entity(id).map_or(0, |e| e.owner);
+        let ammo_type = world
+            .tf_player(other)
+            .filter(|p| other == owner && p.player_class == TF_CLASS_HEAVYWEAPONS)
+            .and_then(|p| p.weapons.iter().flatten().find(|x| x.kind == Kind::Lunchbox))
+            .map(|x| x.stats.ammo_type);
+        if let Some(ammo_type) = ammo_type {
+            let Some(p) = world.tf_player_mut(other) else { return false };
+            if p.give_ammo(1.0, ammo_type) <= 0 {
+                return false;
+            }
+            p.meters[3] = 100.0;
+            sound(world, "HealthKit.Touch", other, Some(other));
+            return true;
+        }
+        let given = self.kit.give(world, other);
+        // The owner earns 10 bonus points healing a teammate.
+        if given && owner != other {
+            let team = world.entity(other).map(|e| e.team);
+            if world.entity(owner).map(|e| e.team) == team
+                && let Some(p) = world.tf_player_mut(owner)
+            {
+                p.stats.bonus_points += 10.0;
+            }
+        }
+        given
+    }
+}
+
+impl Class for DroppedLunchbox {
+    any!();
+
+    fn spawn(&mut self, world: &mut World, rules: &mut GameRules, id: i32) {
+        self.kit.spawn(world, rules, id);
+        let now = world.curtime;
+        let Some(e) = world.entity_mut(id) else { return };
+        e.spawnflags |= SF_NORESPAWN;
+        e.move_type = MOVETYPE_FLYGRAVITY;
+        e.move_collide = MOVECOLLIDE_FLY_BOUNCE;
+        e.elasticity = 0.3;
+        e.spawn_time = now;
+        e.next_think = now + LUNCHBOX_OWNER_PICKUP_DELAY;
+    }
+
+    fn think(&mut self, world: &mut World, _: &mut GameRules, id: i32) {
+        if self.allow_owner_pickup {
+            world.remove(id);
+            return;
+        }
+        self.allow_owner_pickup = true;
+        if let Some(e) = world.entity_mut(id) {
+            e.next_think = e.spawn_time + LUNCHBOX_DROP_LIFETIME;
+        }
+    }
+
+    fn wants_toucher(&self, world: &World, _: i32, other: i32) -> bool {
+        world.tf_player(other).is_some()
+    }
+
+    fn touches_box(&self, world: &World, id: i32, mins: Vec3, maxs: Vec3) -> bool {
+        self.kit.touches_box(world, id, mins, maxs)
+    }
+
+    fn touch_disabled(&self) -> bool {
+        self.kit.disabled
+    }
+
+    fn touch(&mut self, world: &mut World, _: &mut GameRules, id: i32, other: i32) {
+        if self.kit.disabled || world.tf_player(other).is_none() || !world.is_alive(other) {
+            return;
+        }
+        let Some((team, classname, owner)) = world.entity(id).map(|e| (e.team, e.classname.clone(), e.owner)) else {
+            return;
+        };
+        if other == owner && !self.allow_owner_pickup {
+            return;
+        }
+        if team != 0 && world.entity(other).map_or(0, |e| e.team) != team {
+            return;
+        }
+        if !self.my_touch(world, id, other) {
+            return;
+        }
+        let who = world.entity(other).map(EntityCore::handle);
+        world.fire_output(id, "OnPlayerTouch", who, "", 0.0);
+        world.events.push(SimEvent::Pickup { player: other, item: classname });
+        world.remove(id);
+    }
+
+    fn accept_input(&mut self, world: &mut World, rules: &mut GameRules, id: i32, input: Input) -> bool {
+        self.kit.accept_input(world, rules, id, input)
+    }
+
+    fn net_schema(&self, _: &EntityCore) -> Option<u32> {
+        Some(NET_PICKUP)
+    }
+
+    fn net_field(&self, core: &EntityCore, name: &str) -> NetValue {
+        self.kit.net_field(core, name)
+    }
+}
+
+pub const FACTORIES: [(&str, Factory); 8] = [
+    ("tf_dropped_lunchbox_small", || Box::new(DroppedLunchbox::new(0))),
+    ("tf_dropped_lunchbox_medium", || Box::new(DroppedLunchbox::new(1))),
     ("item_healthkit_small", || Box::new(Powerup::new(false, 0))),
     ("item_healthkit_medium", || Box::new(Powerup::new(false, 1))),
     ("item_healthkit_full", || Box::new(Powerup::new(false, 2))),

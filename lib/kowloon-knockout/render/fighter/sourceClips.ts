@@ -135,7 +135,7 @@ export function normalizeSides(rig: RigJoints): RigJoints {
   };
 }
 
-function mergePose(base: Pose, over: Pose): Pose {
+export function mergePose(base: Pose, over: Pose): Pose {
   // Limbs merge per segment (an override of just `lower` keeps the base's `upper`); everything else replaces.
   const limb = (a: Limb2 | undefined, b: Limb2 | undefined): Limb2 | undefined =>
     a && b

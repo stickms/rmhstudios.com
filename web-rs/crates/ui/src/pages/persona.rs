@@ -10,7 +10,7 @@ use crate::address::{Address, segment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::localized;
-use crate::ui::{ButtonLink, EmptyState};
+use crate::ui::{ButtonLink, EmptyState, Size, Variant};
 use crate::viewer::use_user;
 
 #[derive(Deserialize)]
@@ -67,12 +67,9 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         };
         return drawn(view).map(|page| page.with_head(head));
     };
-    // A moderator's button is React's.
-    if user.as_ref().is_some_and(|u| u.is_admin) && !chat.persona.is_owner {
-        return None;
-    }
+    let admin = user.as_ref().is_some_and(|u| u.is_admin);
     let head = head(&chat.persona);
-    drawn(view(chat, user.is_some())).map(|page| page.with_head(head))
+    drawn(view(chat, user.is_some(), admin)).map(|page| page.with_head(head))
 }
 
 fn head(p: &Persona) -> Head {
@@ -117,7 +114,7 @@ fn bubble(p: &Persona, from: &str, words: String) -> AnyView {
     .into_any()
 }
 
-fn view(chat: Chat, signed_in: bool) -> impl IntoView {
+fn view(chat: Chat, signed_in: bool, admin: bool) -> impl IntoView {
     let t = use_t("feed");
     let reports = use_t("member-reports");
     let p = chat.persona;
@@ -137,6 +134,23 @@ fn view(chat: Chat, signed_in: bool) -> impl IntoView {
     let report = (signed_in && !p.is_owner).then(|| {
         let label = reports.s("report-persona", "Report this persona");
         view! { <button type="button" class="pc-act" aria-label=label title=label data-pc-report="">{icon(Icon::Flag, "")}</button> }
+    });
+    let moderate = (admin && !p.is_owner).then(|| {
+        let words = [p.name.as_str(), "\n", p.tagline.as_deref().unwrap_or_default()].concat();
+        view! {
+            <button
+                type="button"
+                data-slot="button"
+                data-variant="danger"
+                data-size="sm"
+                class=Variant::Danger.class(Size::Sm)
+                data-admin-moderate=p.id.clone()
+                data-words=words
+            >
+                {icon(Icon::ShieldAlert, "")}
+                {use_t("c-moderation").s("moderate-button", "Moderate")}
+            </button>
+        }
     });
     let removed = p.removed_by_moderator.then(|| {
         view! {
@@ -196,6 +210,7 @@ fn view(chat: Chat, signed_in: bool) -> impl IntoView {
                 </div>
                 {delete}
                 {report}
+                {moderate}
             </div>
             {removed}
             <div class="conversation__thread pc-thread" data-pc-thread="" role="log" aria-live="polite">{greeting}{said}</div>

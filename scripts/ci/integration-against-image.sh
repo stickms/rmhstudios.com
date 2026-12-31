@@ -46,6 +46,7 @@ export PORT=7005
 export MEDSCHOOLS_DEDUPE_SECRET=ci-integration-medschools-dedupe-0123456789
 export INTEGRATION_BASE_URL=http://localhost:7005
 export INTEGRATION_AI_FAKE_PORT=7798
+export INTEGRATION_OSM_FAKE_PORT=7797
 export STRIPE_WEBHOOK_SECRET=whsec_ci_integration_not_a_real_secret
 export STRIPE_STARTER_PRICE_ID=price_ci_starter
 export STRIPE_PRO_PRICE_ID=price_ci_pro
@@ -189,8 +190,16 @@ for i in $(seq 1 90); do
 done
 [ "$ready" = true ] || { echo "server did not become ready" >&2; exit 1; }
 
-pnpm test:integration 2>&1 | tee "$log_dir/integration-against-image.log"
+integration_args=()
+if [ -n "${INTEGRATION_SHARD:-}" ]; then
+  integration_args+=(--shard="$INTEGRATION_SHARD")
+  echo "running integration shard ${INTEGRATION_SHARD}"
+fi
+pnpm test:integration "${integration_args[@]}" 2>&1 | tee "$log_dir/integration-against-image.log"
 
+# Every endpoint takes the better part of an hour here. Each run compares a twelfth, and the next run the next one;
+# RUST_API_PART=1/1 compares them all. Each integration shard compares its own quarter of that twelfth, so the shards
+# finish together and none carries the whole comparison.
 # What Rust answers of the API is compared with Node's (testing/integration/rust-api.test.ts, docs/rust-api.md). The two
 # share a Redis in production, and only there can the test empty what they keep, so this run has one, and an app of its
 # own beside it: the suite above was written for an app without. Node listens 10,000 above the app's port.
@@ -201,6 +210,8 @@ export REDIS_URL=redis://127.0.0.1:6379 PORT=7006 BETTER_AUTH_URL=http://localho
 export INTEGRATION_BASE_URL=http://localhost:7006
 docker rm -f "$web" >/dev/null 2>&1 || true
 docker run -d --name "$compared" --network host "${app_env[@]}" -e REDIS_URL -e NITRO_CLUSTER_WORKERS=1 \
+  -e OSM_NOMINATIM_URL="http://127.0.0.1:${INTEGRATION_OSM_FAKE_PORT}" \
+  -e OSM_OSRM_URL="http://127.0.0.1:${INTEGRATION_OSM_FAKE_PORT}" \
   "$WEB_REF" >/dev/null
 wait_for "the app with a Redis" curl -fs -o /dev/null --max-time 3 "$INTEGRATION_BASE_URL/api/ready"
 # Until its database has answered, Rust leaves everything to Node.
@@ -211,9 +222,12 @@ if ! wait_for "the API in Rust" rust_answers; then
   echo "::error title=The API in Rust answers nothing::Node answers /api/news/stories in the image. Look for [rmh-web] and [api] in the log below: they say why Rust left the API to it." >&2
   exit 1
 fi
-# Every endpoint takes the better part of an hour here. Each run compares a twelfth, and the next run the next one;
-# RUST_API_PART=1/1 compares them all.
-export RUST_API_PART="${RUST_API_PART:-$((${GITHUB_RUN_NUMBER:-0} % 12 + 1))/12}"
+if [ -z "${RUST_API_PART:-}" ]; then
+  shard_at="${INTEGRATION_SHARD:-}"; shard_of="${shard_at##*/}"; shard_at="${shard_at%%/*}"
+  shard_at="${shard_at:-1}"; shard_of="${shard_of:-1}"
+  RUST_API_PART="$(( (${GITHUB_RUN_NUMBER:-0} % 12) * shard_of + shard_at ))/$(( 12 * shard_of ))"
+fi
+export RUST_API_PART
 echo "comparing part ${RUST_API_PART} of the endpoints in Rust with Node's"
 if ! pnpm test:integration testing/integration/rust-api.test.ts 2>&1 | tee "$log_dir/rust-api-against-image.log"; then
   echo "::error title=Rust and Node answer differently::Part ${RUST_API_PART} of testing/integration/rust-api.test.ts. Each failure above names the endpoint, the reader and both answers. WEB_RS_API_OFF gives one endpoint back to Node." >&2

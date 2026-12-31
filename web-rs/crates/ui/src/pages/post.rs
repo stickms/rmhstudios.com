@@ -165,10 +165,6 @@ fn missing() -> AnyView {
 /// A post with its reply box and replies, to stand in another page (/qotd): the post and its replies at `at` and after,
 /// then the badges. None where React's page is wanted, as on the post's own.
 pub(super) fn letter(answers: &Answers, at: usize) -> Option<AnyView> {
-    let user = use_user();
-    if user.as_ref().is_some_and(|user| user.is_admin) {
-        return None;
-    }
     let post: Post = answers.found(at)?;
     let replies: Vec<Reply> = answers.found(at + 1)?;
     let now = now();
@@ -292,26 +288,6 @@ fn orbit() -> AnyView {
         </svg>
     }
     .into_any()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_short_post_is_set_large() {
-        assert_eq!(size_of("Hello."), "xl");
-        assert_eq!(size_of(&"a ".repeat(60)), "l");
-        assert_eq!(size_of(&"a\n".repeat(6)), "m");
-        assert_eq!(size_of(&"a ".repeat(200)), "s");
-    }
-
-    #[test]
-    fn only_a_colour_reaches_the_style() {
-        assert_eq!(ink_of(Some("#f80"), None), Some("#f80"));
-        assert_eq!(ink_of(None, Some("linear-gradient(90deg,#aa0011,#000)")), Some("#aa0011"));
-        assert_eq!(ink_of(Some("red;position:fixed"), None), None);
-    }
 }
 
 fn composer(post: &Post) -> AnyView {
@@ -860,4 +836,24 @@ pub fn author(_: &Address, answers: &Answers) -> Option<Drawn> {
         </section>
     };
     super::drawn(view)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_short_post_is_set_large() {
+        assert_eq!(size_of("Hello."), "xl");
+        assert_eq!(size_of(&"a ".repeat(60)), "l");
+        assert_eq!(size_of(&"a\n".repeat(6)), "m");
+        assert_eq!(size_of(&"a ".repeat(200)), "s");
+    }
+
+    #[test]
+    fn only_a_colour_reaches_the_style() {
+        assert_eq!(ink_of(Some("#f80"), None), Some("#f80"));
+        assert_eq!(ink_of(None, Some("linear-gradient(90deg,#aa0011,#000)")), Some("#aa0011"));
+        assert_eq!(ink_of(Some("red;position:fixed"), None), None);
+    }
 }

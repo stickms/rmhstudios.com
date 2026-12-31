@@ -1,0 +1,53 @@
+# What stands around a running game of the Source engine: loading, click to play, pause, errors, options, the touch
+# controls. With `sp`, the whole page of Half-Life 2 and Portal (docs/rust-source.md).
+[package]
+name = "source-shell"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+sp = ["dep:serde_json", "dep:source-sp", "dep:sp-client"]
+
+[dependencies]
+kit = { path = "../../games/kit" }
+source-play = { path = "../source-play" }
+source-sp = { path = "../source-sp", optional = true }
+sp-client = { path = "../sp-client", optional = true }
+tf2-client = { path = "../tf2-client" }
+tf2-hud = { path = "../tf2-hud" }
+tf2-net = { path = "../tf2-net" }
+tf2-ui = { path = "../tf2-ui" }
+maud.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "BeforeUnloadEvent",
+    "Document",
+    "DomRect",
+    "Element",
+    "EventTarget",
+    "HtmlElement",
+    "KeyboardEvent",
+    "MediaQueryList",
+    "MouseEvent",
+    "Navigator",
+    "WheelEvent",
+    "Window",
+]
+
+[build-dependencies]
+kit = { path = "../../games/kit" }
+serde.workspace = true
+
+[lints]
+workspace = true

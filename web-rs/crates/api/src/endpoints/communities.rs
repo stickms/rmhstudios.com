@@ -9,13 +9,16 @@ use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY};
-use crate::limit::READ;
+use crate::limit::{Limit, READ};
 use crate::reply::{Json, Reply};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/communities", communities).for_whom(Who::Anybody),
         endpoint(Method::GET, "/api/communities/$slug", community).for_whom(Who::Anybody),
+        endpoint(Method::GET, "/api/communities/$slug/invite-preview", invite_preview)
+            .for_whom(Who::Anybody)
+            .limit(READ),
         endpoint(Method::GET, "/api/community-pages", pages).for_whom(Who::Anybody).limit(READ),
     ]
 }
@@ -174,7 +177,35 @@ struct Locked {
     game: Option<Game>,
 }
 
-async fn community(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+/// The locked card of a private community, from the row of `by_slug`.
+fn locked(row: &tokio_postgres::Row, status: Option<&str>) -> Result<Locked, Fail> {
+    Ok(Locked {
+        id: row.try_get(0)?,
+        slug: row.try_get(1)?,
+        name: row.try_get(2)?,
+        description: row.try_get(3)?,
+        icon: row.try_get(4)?,
+        color: row.try_get(5)?,
+        is_private: true,
+        member_count: row.try_get(7)?,
+        created_by_id: "",
+        created_at: "",
+        post_count: 0,
+        joined: false,
+        role: None,
+        announcements: [],
+        locked: true,
+        request_state: request_state(status),
+        flair_required: false,
+        star_threshold: 0,
+        verification_level: "none",
+        verification_value: 0,
+        game: None,
+    })
+}
+
+/// A community with what the viewer is in it and has asked of it.
+async fn by_slug(ctx: &Ctx, viewer: Option<&str>) -> Result<Option<tokio_postgres::Row>, Fail> {
     let sql = r#"select c.id, c.slug, c.name, c.description, c.icon, c.color, c."isPrivate", c."memberCount",
             c."postCount", c."createdById", c."createdAt", c."flairRequired", c."starThreshold", c."verificationLevel",
             c."verificationValue", c."gameId", m.role::text, r.status::text
@@ -182,36 +213,60 @@ async fn community(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         left join community_member m on m."communityId" = c.id and m."userId" = $2
         left join community_join_request r on r."communityId" = c.id and r."userId" = $2
         where c.slug = $1"#;
+    ctx.db.one("community.bySlug", sql, &[&ctx.param("slug"), &viewer]).await
+}
+
+#[derive(Serialize)]
+#[serde(tag = "state", rename_all = "lowercase")]
+enum Preview {
+    Invalid,
+    Member { slug: String },
+    Valid { community: Box<Locked> },
+}
+
+struct Code(String);
+
+impl Input for Code {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Code(given.query.text("code", 0..=64)?.ok_or(Invalid::Query)?.to_owned()))
+    }
+}
+
+/// `getInvitePreview`: a code that cannot be used says only that, and the lookup counts against the address.
+async fn invite_preview(ctx: Ctx, Code(code): Code) -> Result<Json<Preview>, Fail> {
+    let allowed = ctx.limiter.check(&Limit::new("community-invite-page", 30.0, 60_000), &ctx.ip()).await.is_none();
+    if !allowed || js::len(&code) < 16 {
+        return Ok(Json(Preview::Invalid));
+    }
     let viewer = viewer(&ctx);
-    let row = ctx.db.one("community.bySlug", sql, &[&ctx.param("slug"), &viewer]).await?;
+    let Some(row) = by_slug(&ctx, viewer.as_deref()).await? else { return Ok(Json(Preview::Invalid)) };
+    let role: Option<String> = row.try_get(16)?;
+    if !row.try_get::<_, bool>(6)? || role.is_some() {
+        // Only who belongs is told so: the page is for private communities.
+        return Ok(Json(match role {
+            Some(_) => Preview::Member { slug: row.try_get(1)? },
+            None => Preview::Invalid,
+        }));
+    }
+    let id: String = row.try_get(0)?;
+    let sql = r#"select 1 from community_invite
+        where code = $1 and "communityId" = $2 and "revokedAt" is null and ("expiresAt" is null or "expiresAt" > $3)
+            and ("maxUses" is null or uses < "maxUses") limit 1"#;
+    if ctx.db.one("communityInvite.usable", sql, &[&code, &id, &At::now()]).await?.is_none() {
+        return Ok(Json(Preview::Invalid));
+    }
+    let status: Option<String> = row.try_get(17)?;
+    Ok(Json(Preview::Valid { community: Box::new(locked(&row, status.as_deref())?) }))
+}
+
+async fn community(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let row = by_slug(&ctx, viewer(&ctx).as_deref()).await?;
     let Some(row) = row else { return Err(Reply::error(404, "Not found").into()) };
     let id: String = row.try_get(0)?;
     let role: Option<String> = row.try_get(16)?;
     if row.try_get(6)? && role.is_none() {
         let status: Option<String> = row.try_get(17)?;
-        return Reply::json(&Locked {
-            id,
-            slug: row.try_get(1)?,
-            name: row.try_get(2)?,
-            description: row.try_get(3)?,
-            icon: row.try_get(4)?,
-            color: row.try_get(5)?,
-            is_private: true,
-            member_count: row.try_get(7)?,
-            created_by_id: "",
-            created_at: "",
-            post_count: 0,
-            joined: false,
-            role: None,
-            announcements: [],
-            locked: true,
-            request_state: request_state(status.as_deref()),
-            flair_required: false,
-            star_threshold: 0,
-            verification_level: "none",
-            verification_value: 0,
-            game: None,
-        });
+        return Reply::json(&locked(&row, status.as_deref())?);
     }
     let sql = r#"select a.id, a.body, a."createdAt", u.name, u.handle, u.image
         from community_announcement a join "user" u on u.id = a."authorId"
@@ -253,10 +308,10 @@ async fn community(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 }
 
 /// Which community's pages, and which one of them.
-struct Pages {
-    community_id: Option<String>,
-    community_slug: Option<String>,
-    slug: Option<String>,
+pub(super) struct Pages {
+    pub(super) community_id: Option<String>,
+    pub(super) community_slug: Option<String>,
+    pub(super) slug: Option<String>,
 }
 
 impl Input for Pages {
@@ -280,16 +335,21 @@ impl Input for Pages {
 }
 
 /// Who the viewer is to one community's wiki, which they may read (`resolveWikiCommunity`, `pageAccess`).
-struct Access {
-    community: String,
-    role: Option<String>,
-    joined_at: Option<At>,
+pub(super) struct Access {
+    pub(super) community: String,
+    pub(super) role: Option<String>,
+    pub(super) joined_at: Option<At>,
     /// Why they can write to none of it, and until when.
-    refusal: Option<(&'static str, Option<At>)>,
+    pub(super) refusal: Option<(&'static str, Option<At>)>,
 }
 
 /// None for a community that is not there and for one the viewer may not read, which nobody is told apart.
-async fn access(app: &App, asked: &Pages, viewer: Option<&str>, is_admin: bool) -> Result<Option<Access>, Fail> {
+pub(super) async fn access(
+    app: &App,
+    asked: &Pages,
+    viewer: Option<&str>,
+    is_admin: bool,
+) -> Result<Option<Access>, Fail> {
     let (column, value) = match (&asked.community_id, &asked.community_slug) {
         (Some(id), _) => ("id", id),
         (None, Some(slug)) => ("slug", slug),
@@ -345,25 +405,25 @@ struct Summary {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Page {
-    id: String,
-    community_id: String,
-    slug: String,
-    title: String,
-    body: String,
-    edit_policy: String,
-    pinned: bool,
-    updated_at: At,
-    can_edit: bool,
-    refusal: Option<&'static str>,
-    refusal_ends_at: Option<At>,
+pub(super) struct Page {
+    pub(super) id: String,
+    pub(super) community_id: String,
+    pub(super) slug: String,
+    pub(super) title: String,
+    pub(super) body: String,
+    pub(super) edit_policy: String,
+    pub(super) pinned: bool,
+    pub(super) updated_at: At,
+    pub(super) can_edit: bool,
+    pub(super) refusal: Option<&'static str>,
+    pub(super) refusal_ends_at: Option<At>,
 }
 
 /// How long somebody must have been a member to be trusted with a page.
 const TRUSTED: i64 = 30 * DAY;
 
 /// Why a page of this policy is not this member's to edit (`refusalReason`). None when it is.
-fn policy_refusal(
+pub(super) fn policy_refusal(
     policy: &str,
     role: Option<&str>,
     joined: Option<At>,

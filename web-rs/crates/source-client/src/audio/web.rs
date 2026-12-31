@@ -109,11 +109,41 @@ pub struct WebAudioBackend {
     context: AudioContext,
     graph: Graph,
     mobile: bool,
-    url: SoundUrl,
+    /// `None`: the host hands the bytes in.
+    url: Option<SoundUrl>,
+    /// By the path asked for, the file the mixer named.
+    awaited: HashMap<String, String>,
+    wanted: Vec<String>,
     cache: Rc<RefCell<Cache>>,
     playing: HashMap<u32, Playing>,
     ended: Rc<RefCell<Vec<u32>>>,
     next_id: u32,
+}
+
+async fn decode(context: AudioContext, bytes: js_sys::ArrayBuffer) -> Result<AudioBuffer, JsValue> {
+    JsFuture::from(context.decode_audio_data(&bytes)?).await?.dyn_into()
+}
+
+/// Puts what was loaded into the cache, when it is.
+fn keep(
+    cache: Rc<RefCell<Cache>>,
+    file: String,
+    loading: impl Future<Output = Result<AudioBuffer, JsValue>> + 'static,
+) {
+    spawn_local(async move {
+        let loaded = loading.await;
+        let mut cache = cache.borrow_mut();
+        match loaded {
+            Ok(buffer) => {
+                let bytes = decoded_bytes(buffer.length() as usize, buffer.number_of_channels() as usize);
+                cache.buffers.finish(&file, Some((buffer, bytes)));
+            }
+            Err(_) => {
+                cache.buffers.finish(&file, None);
+                cache.failed.insert(file);
+            }
+        }
+    });
 }
 
 async fn fetch_and_decode(context: AudioContext, url: String) -> Result<AudioBuffer, JsValue> {
@@ -123,18 +153,35 @@ async fn fetch_and_decode(context: AudioContext, url: String) -> Result<AudioBuf
         return Err(JsValue::from_f64(f64::from(response.status())));
     }
     let bytes: js_sys::ArrayBuffer = JsFuture::from(response.array_buffer()?).await?.dyn_into()?;
-    JsFuture::from(context.decode_audio_data(&bytes)?).await?.dyn_into()
+    decode(context, bytes).await
+}
+
+/// A context of the page's own and the backend over it, which fetches nothing. Keep the [`PageAudio`] as long as the
+/// backend: with it the first press of a key or button lets the sound start.
+pub fn open(mobile: bool) -> Result<(WebAudioBackend, Option<PageAudio>), JsValue> {
+    let context = AudioContext::new()?;
+    let listeners = attach(&context);
+    Ok((WebAudioBackend::held(context, mobile)?, listeners))
 }
 
 impl WebAudioBackend {
     /// Over the page's context. `mobile` picks the cache budget and equal-power panning.
     pub fn new(context: AudioContext, mobile: bool, url: SoundUrl) -> Result<Self, JsValue> {
+        let mut backend = Self::held(context, mobile)?;
+        backend.url = Some(url);
+        Ok(backend)
+    }
+
+    /// One that fetches nothing: see [`AudioBackend::wanted`].
+    pub fn held(context: AudioContext, mobile: bool) -> Result<Self, JsValue> {
         let budget = if mobile { MOBILE_BUDGET } else { DESKTOP_BUDGET };
         Ok(WebAudioBackend {
             graph: Graph::new(&context)?,
             context,
             mobile,
-            url,
+            url: None,
+            awaited: HashMap::new(),
+            wanted: Vec::new(),
             cache: Rc::new(RefCell::new(Cache {
                 buffers: BufferCache::new(budget.cache_bytes),
                 failed: HashSet::new(),
@@ -240,22 +287,19 @@ impl AudioBackend for WebAudioBackend {
             cache.buffers.begin(file)
         };
         if start {
-            let (context, url, cache, file) =
-                (self.context.clone(), (self.url)(file), self.cache.clone(), file.to_owned());
-            spawn_local(async move {
-                let loaded = fetch_and_decode(context, url).await;
-                let mut cache = cache.borrow_mut();
-                match loaded {
-                    Ok(buffer) => {
-                        let bytes = decoded_bytes(buffer.length() as usize, buffer.number_of_channels() as usize);
-                        cache.buffers.finish(&file, Some((buffer, bytes)));
-                    }
-                    Err(_) => {
-                        cache.buffers.finish(&file, None);
-                        cache.failed.insert(file);
-                    }
+            match &self.url {
+                Some(url) => {
+                    let loading = fetch_and_decode(self.context.clone(), url(file));
+                    keep(self.cache.clone(), file.to_owned(), loading);
                 }
-            });
+                None => {
+                    // As `soundUrl` names it.
+                    let end = if file.ends_with(".mp3") { "" } else { ".mp3" };
+                    let path = format!("snd/{file}{end}");
+                    self.awaited.insert(path.clone(), file.to_owned());
+                    self.wanted.push(path);
+                }
+            }
         }
         Load::Loading
     }
@@ -339,6 +383,27 @@ impl AudioBackend for WebAudioBackend {
 
     fn duck(&mut self, gain: f64) {
         let _ = self.graph.duck.gain().set_target_at_time(gain as f32, self.context.current_time(), 0.15);
+    }
+
+    fn wanted(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.wanted)
+    }
+
+    fn give(&mut self, path: &str, bytes: Option<&[u8]>) -> bool {
+        let Some(file) = self.awaited.remove(path) else { return false };
+        match bytes {
+            // Decoding takes the buffer for itself, so it gets a copy.
+            Some(bytes) => {
+                let bytes = js_sys::Uint8Array::from(bytes).buffer();
+                keep(self.cache.clone(), file, decode(self.context.clone(), bytes));
+            }
+            None => {
+                let mut cache = self.cache.borrow_mut();
+                cache.buffers.finish(&file, None);
+                cache.failed.insert(file);
+            }
+        }
+        true
     }
 
     fn cache_use(&self) -> (usize, usize) {

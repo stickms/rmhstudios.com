@@ -18,14 +18,16 @@ jobs:
     permissions:
       actions: write # delete this pull request's caches
     steps:
-      - name: Delete this pull request's typecheck caches
+      - name: Delete this pull request's typecheck and Rust caches
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           SCOPE: refs/pull/${{ github.event.pull_request.number }}/merge
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=$SCOPE&key=tsc-&per_page=100" \
-              --jq '.actions_caches[].id' > ids.txt
-          while read -r id; do
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "Deleted cache $id."
-          done < ids.txt
+          for prefix in tsc- web-rs-; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=$SCOPE&key=${prefix}&per_page=100" \
+                --jq '.actions_caches[].id' > ids.txt
+            while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "Deleted cache $id (${prefix})."
+            done < ids.txt
+          done

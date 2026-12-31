@@ -8,10 +8,19 @@ mod announcement_related;
 mod arcade;
 mod arena;
 mod blog;
+mod brand_capital;
+mod brand_datacenter;
+mod brand_deeplink;
+mod brand_pmc;
+mod brand_rmhtech;
 mod build_issues;
 mod builds;
 mod calendar;
 mod canvas;
+mod card_inventory;
+mod card_market;
+mod card_trades;
+mod cards_common;
 mod communities;
 mod communities_tabs;
 mod community;
@@ -29,19 +38,28 @@ mod create_manage;
 mod create_personas;
 mod create_submit;
 mod credits;
+mod daily_connections;
+mod deadlock;
 mod deck;
 mod developer;
 mod developer_explorer;
 mod developer_webhooks;
+mod dh_rooms;
 mod door;
 mod drafts;
 mod elections;
+mod exclusion;
 mod explore;
 mod explore_map;
 mod feeds;
 mod follows;
 pub mod games;
+mod games_hub;
 mod games_member;
+mod games_profile;
+mod games_shop;
+pub mod games_store;
+mod games_store_title;
 mod gifting;
 mod groups;
 mod handbook;
@@ -56,6 +74,7 @@ mod inbox;
 mod jam_admin;
 mod jam_team;
 mod jams;
+mod join;
 mod ledger;
 mod legal;
 mod library;
@@ -68,6 +87,7 @@ mod marathon;
 mod meet;
 mod messages;
 mod moment;
+mod moved;
 mod museum;
 mod news;
 mod news_article;
@@ -96,6 +116,7 @@ mod progress;
 mod qotd;
 mod quotes;
 mod requests;
+pub mod research;
 mod review;
 mod rings;
 mod roadmap;
@@ -124,8 +145,11 @@ mod settings_themes;
 mod settings_trash;
 mod share;
 mod site_history;
+mod slice_hub;
+mod slice_pages;
 mod spaces;
 mod speedruns;
+mod steam;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -162,7 +186,119 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
+const STACK_CARD_ALT: &str = "The RMH Stack card: the day’s or week’s leader and the stack’s win rate, KDA and souls.";
+
 pub static PAGES: &[Page] = &[
+    Page {
+        path: "/deadlock/stack",
+        route: "/deadlock/stack",
+        title: "Members | RMH Deadlock",
+        description: "Everyone on the RMH Stack in Deadlock, with callsigns, ranks and records.",
+        image_alt: Some(STACK_CARD_ALT),
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::roster::asks),
+        data: Some("deadlock"),
+        draw: deadlock::roster::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/heroes",
+        route: "/deadlock/heroes/",
+        title: "Hero stats | RMH Deadlock",
+        description: "Every Deadlock hero’s win rate, pick rate, KDA and souls, by rank and patch.",
+        image_alt: Some(STACK_CARD_ALT),
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::heroes::asks),
+        data: Some("deadlock"),
+        draw: deadlock::heroes::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/heroes/:heroId",
+        route: "/deadlock/heroes/$heroId",
+        title: "Hero | RMH Deadlock",
+        description: "A hero in Deadlock: win rate, matchups, items, ability order and builds.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::hero::asks),
+        data: Some("deadlock"),
+        draw: deadlock::hero::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/items",
+        route: "/deadlock/items",
+        title: "Item stats | RMH Deadlock",
+        description: "Every Deadlock item’s win rate, pick rate and buy time, for every hero or one.",
+        image_alt: Some(STACK_CARD_ALT),
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::items::asks),
+        data: Some("deadlock"),
+        draw: deadlock::items::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/builds",
+        route: "/deadlock/builds",
+        title: "Builds | RMH Deadlock",
+        description: "The most played Deadlock community builds for every hero, phase by phase.",
+        image_alt: Some(STACK_CARD_ALT),
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::builds::asks),
+        data: Some("deadlock"),
+        draw: deadlock::builds::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/leaderboard",
+        route: "/deadlock/leaderboard",
+        title: "Leaderboard | RMH Deadlock",
+        description: "Deadlock’s ranked leaderboards by region and hero, and how players spread across the ranks.",
+        image_alt: Some(STACK_CARD_ALT),
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::leaderboard::asks),
+        data: Some("deadlock"),
+        draw: deadlock::leaderboard::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/patches",
+        route: "/deadlock/patches",
+        title: "Patch notes | RMH Deadlock",
+        description: "Deadlock’s latest patch notes, from Valve’s announcements, with every hero change.",
+        image_alt: Some(STACK_CARD_ALT),
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::patches::asks),
+        data: Some("deadlock"),
+        draw: deadlock::patches::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/match/:matchId",
+        route: "/deadlock/match/$matchId",
+        title: "Match scoreboard | RMH Deadlock",
+        description: "A Deadlock match scoreboard: both teams, every player’s line and final build.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::board::asks),
+        data: Some("deadlock"),
+        draw: deadlock::board::draw,
+        ..PAGE
+    },
     Page {
         path: "/library/:slug",
         // The site's sheets and the library's: the reader is outside the frame.
@@ -295,12 +431,10 @@ pub static PAGES: &[Page] = &[
         route: "/_site/blog/$slug",
         kept: Kept::Shortly,
         script: true,
-        parts: &["blog"],
+        parts: &["blog", "story"],
         asks: Some(blog::asks),
-        data: Some("feed"),
+        data: Some("blog-page"),
         sheet: Some(include_str!("../../sheets/blog.css")),
-        // A member's page has highlights, notes, follows and the composer.
-        visitors_only: true,
         draw: blog::page,
         ..PAGE
     },
@@ -455,6 +589,16 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/daily",
+        route: "/daily/",
+        title: "Daily Puzzles | RMH Studios",
+        description: "Seven daily brain puzzles, the daily arcade mutator and member-made Connections grids. A new set at midnight EST.",
+        bare: true,
+        asks: Some(daily_connections::asks),
+        draw: daily_connections::page,
+        ..PAGE
+    },
+    Page {
         path: "/connections/mine",
         route: "/_site/connections/mine",
         script: true,
@@ -569,10 +713,214 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/games/slice-it",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/slice_hub.css"))),
+        title: "Slice It! \u{2014} charts, records and uploaders | RMH Studios",
+        description: "Upload any track and Slice It! charts it automatically \u{2014} four nested difficulties, replays, leaderboards and eight-player races.",
+        kept: Kept::Shortly,
+        script: true,
+        asks: Some(slice_hub::asks),
+        member_asks: Some(slice_hub::member_asks),
+        draw: slice_hub::hub,
+        ..PAGE
+    },
+    // Part of the game: its own frame, on the game's own sheet. `script` keeps the visit among the recents.
+    Page {
+        path: "/slice-it/artist/:key",
+        route: "/slice-it/artist/$key",
+        sheet: Some(include_str!("../../sheets/slice_pages.css")),
+        title: "Slice It! | RMH Studios",
+        description: "Every Slice It! chart by one artist.",
+        bare: true,
+        script: true,
+        asks: Some(slice_pages::artist_asks),
+        draw: slice_pages::artist,
+        ..PAGE
+    },
+    Page {
+        path: "/slice-it/player/:handle",
+        route: "/slice-it/player/$handle",
+        sheet: Some(include_str!("../../sheets/slice_pages.css")),
+        title: "Slice It! | RMH Studios",
+        description: "Slice It! scores: personal bests, clear lamps and recent runs.",
+        bare: true,
+        script: true,
+        asks: Some(slice_pages::player_asks),
+        draw: slice_pages::player,
+        ..PAGE
+    },
+    Page {
+        path: "/games/market",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Community Market | RMH Studios",
+        description: "Buy and sell trading cards with RMH coins. A 10% fee is burned on every sale.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(card_market::market_asks),
+        member_asks: Some(card_market::shell_asks),
+        draw: card_market::market,
+        ..PAGE
+    },
+    Page {
+        path: "/games/market/:game/:card",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Card | RMH Studios",
+        description: "One trading card on the Community Market.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(card_market::card_asks),
+        member_asks: Some(card_market::shell_asks),
+        draw: card_market::card,
+        ..PAGE
+    },
+    Page {
+        path: "/games/marketplace",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Player marketplace | RMH Studios",
+        description: "Cosmetics other players are selling for coins. A tenth of each sale is burned.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(card_inventory::marketplace_asks),
+        member_asks: Some(card_market::shell_asks),
+        draw: card_inventory::marketplace,
+        ..PAGE
+    },
+    Page {
+        path: "/games/inventory",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Inventory | RMH Studios",
+        description: card_inventory::INVENTORY_ABOUT,
+        script: true,
+        parts: &["cards"],
+        // Nothing to ask for a visitor, whom React sends to sign in.
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(card_inventory::inventory_asks),
+        draw: card_inventory::inventory,
+        ..PAGE
+    },
+    Page {
+        path: "/games/trades",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Trade Offers | RMH Studios",
+        description: card_trades::TRADES_ABOUT,
+        script: true,
+        parts: &["cards"],
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(card_trades::trades_asks),
+        draw: card_trades::trades,
+        ..PAGE
+    },
+    Page {
+        path: "/games/trades/new/:id",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "New trade offer | RMH Studios",
+        description: "Choose cards to trade with another member.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(card_trades::composer_asks),
+        draw: card_trades::composer,
+        ..PAGE
+    },
+    Page {
+        path: "/games/store",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/games_store.css"))),
+        title: "Store — games and apps | RMH Studios",
+        description: "Discover what people are playing on RMH Studios: featured, trending, top rated, and browse by tag.",
+        script: true,
+        parts: &["games_store"],
+        asks: Some(games_store::asks),
+        member_asks: Some(|_| vec![steam::SHELL_ASK.to_owned()]),
+        draw: games_store::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/store/:gameId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/games_store.css"))),
+        title: "Store | RMH Studios",
+        description: "Screenshots, features and player reviews.",
+        script: true,
+        parts: &["games_store"],
+        asks: Some(games_store_title::asks),
+        member_asks: Some(|_| vec![steam::SHELL_ASK.to_owned()]),
+        draw: games_store_title::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/hub/:gameId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Community Hub | RMH Studios",
+        description: "Discussions about one game on RMH Studios.",
+        script: true,
+        asks: Some(games_hub::hub_asks),
+        member_asks: Some(games_hub::shell_asks),
+        draw: games_hub::hub,
+        ..PAGE
+    },
+    Page {
+        path: "/games/hub/:gameId/t/:threadId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Discussion | RMH Studios",
+        description: "A game discussion on RMH Studios.",
+        script: true,
+        asks: Some(games_hub::thread_asks),
+        member_asks: Some(games_hub::thread_member_asks),
+        draw: games_hub::thread,
+        ..PAGE
+    },
+    Page {
+        path: "/games/profile/:id",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Profile | RMH Studios",
+        description: "A player's games and badges on RMH Studios.",
+        script: true,
+        asks: Some(games_profile::asks),
+        member_asks: Some(games_hub::shell_asks),
+        data: Some("medals"),
+        draw: games_profile::profile,
+        ..PAGE
+    },
+    Page {
+        path: "/games/shop",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Points shop | RMH Studios",
+        description: "Spend points on cosmetics for your profile and games, then choose which to wear.",
+        script: true,
+        asks: Some(games_shop::shop_asks),
+        member_asks: Some(games_hub::shell_asks),
+        draw: games_shop::shop,
+        ..PAGE
+    },
+    Page {
+        path: "/games/membership",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Membership | RMH Studios",
+        description: "What an RMH Studios membership includes and what it costs, billed monthly and yours to cancel at any time.",
+        script: true,
+        asks: Some(games_shop::membership_asks),
+        member_asks: Some(games_hub::shell_asks),
+        draw: games_shop::membership,
+        ..PAGE
+    },
+    Page {
         path: "/games",
         // A page of the site, on the site's sheets.
         route: "/_site/tools/",
-        sheet: Some(include_str!("../../sheets/games.css")),
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/games.css"))),
         title: "Games and apps | RMH Studios",
         description: "Every game and app made at RMH Studios: party games, puzzles, city builders, racers, multiplayer arenas, and tools to watch, listen, study, type and code. Free to play in the browser, no install.",
         seo: Some("games"),
@@ -1787,7 +2135,11 @@ pub static PAGES: &[Page] = &[
     Page {
         path: "/study/:deckId/edit",
         route: "/_site/study/$deckId_/edit",
-        sheet: Some(concat!(include_str!("../../sheets/study.css"), include_str!("../../sheets/deck.css"))),
+        sheet: Some(concat!(
+            include_str!("../../sheets/study.css"),
+            include_str!("../../sheets/review.css"),
+            include_str!("../../sheets/deck.css")
+        )),
         title: "Edit deck | RMHStudy",
         parts: &["deck"],
         asks: Some(deck::asks),
@@ -1890,6 +2242,20 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/elections/calendar",
+        route: "/elections/calendar",
+        title: "Poll Closings & Calendar | RMH Elections",
+        description: "When the last polls close in every state, Eastern time, and every primary, runoff and special election of the year.",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        asks: Some(elections::asks),
+        then: Some(elections::calendar_then),
+        data: Some("elections"),
+        draw: elections::calendar,
+        ..PAGE
+    },
+    Page {
         path: "/elections/methodology",
         route: "/elections/methodology",
         title: "Methodology | RMH Elections",
@@ -1898,7 +2264,20 @@ pub static PAGES: &[Page] = &[
         parts: &["elections"],
         bare: true,
         asks: Some(elections::asks),
+        data: Some("elections"),
         draw: elections::methodology,
+        ..PAGE
+    },
+    // The microsite's not-found page; after the pages it has, and None for those React draws.
+    Page {
+        path: "/elections/:section",
+        route: "/elections/404",
+        title: "Not found | RMH Elections",
+        description: "",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        draw: elections::not_found,
         ..PAGE
     },
     Page {
@@ -1910,6 +2289,29 @@ pub static PAGES: &[Page] = &[
         parts: &["credits"],
         data: Some("credits"),
         draw: credits::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/join",
+        route: "/join",
+        title: "Join a world | RMH Studios",
+        description: "Type the join code a friend gave you to get into their world, and add it to your own.",
+        script: true,
+        parts: &["join"],
+        bare: true,
+        draw: join::form,
+        ..PAGE
+    },
+    Page {
+        path: "/join/:code",
+        route: "/join_/$code",
+        title: "World invite | RMH Studios",
+        description: "An invite to a world in a game.",
+        script: true,
+        parts: &["join"],
+        bare: true,
+        asks: Some(join::asks),
+        draw: join::invite,
         ..PAGE
     },
     Page {
@@ -2002,6 +2404,44 @@ pub static PAGES: &[Page] = &[
         // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
         asks: Some(|_| Vec::new()),
         draw: out::draw,
+        ..PAGE
+    },
+    // Joining a world, and the phone as a game's controller (`dh_rooms.rs`).
+    Page {
+        path: "/im/join",
+        route: "/im/join",
+        title: "Join a world | RMH Studios",
+        description: "Type the join code a friend gave you to get into their Industrial Messiah world.",
+        sheet: Some(include_str!("../../../../../components/shell/orbit-stand.css")),
+        bare: true,
+        script: true,
+        parts: &["dh_rooms"],
+        draw: dh_rooms::join,
+        ..PAGE
+    },
+    Page {
+        path: "/im/join/:code",
+        route: "/im/join_/$code",
+        title: "World invite | RMH Studios",
+        description: "An invite to a world in Industrial Messiah.",
+        sheet: Some(include_str!("../../../../../components/shell/orbit-stand.css")),
+        bare: true,
+        script: true,
+        parts: &["dh_rooms"],
+        asks: Some(dh_rooms::invite_asks),
+        draw: dh_rooms::invite,
+        ..PAGE
+    },
+    Page {
+        path: "/controller/:code",
+        route: "/controller/$code",
+        title: "Phone Controller | RMH Studios",
+        description: "Use your phone as a game controller.",
+        bare: true,
+        script: true,
+        hub: true,
+        parts: &["dh_rooms"],
+        draw: dh_rooms::pad,
         ..PAGE
     },
     // The stage door: signing in and what is round it (`door.rs`). The top-level routes take the site's sheets.
@@ -2210,6 +2650,7 @@ pub static PAGES: &[Page] = &[
         asks: Some(arena::asks),
         member_asks: Some(arena::member_asks),
         data: Some("arena"),
+        then: Some(arena::then),
         draw: arena::page,
         ..PAGE
     },
@@ -2222,6 +2663,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["arena"],
         asks: Some(arena::wager_asks),
+        member_asks: Some(arena::wager_member_asks),
         draw: arena::wager_page,
         ..PAGE
     },
@@ -2487,6 +2929,85 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    // brand: capital. One `brand_capital::NAME,` line a page.
+    brand_capital::HOME,
+    brand_capital::FIRM,
+    brand_capital::BUSINESSES_PAGE,
+    brand_capital::DEALS_PAGE,
+    brand_capital::PLATFORM,
+    brand_capital::TEAM,
+    brand_capital::HISTORY,
+    brand_capital::INSIGHTS_PAGE,
+    brand_capital::CAREERS,
+    brand_capital::CONTACT,
+    brand_capital::BUSINESS,
+    brand_capital::DEAL,
+    brand_capital::ARTICLE,
+    brand_capital::APPLY_PAGE,
+    // brand: datacenter. One `brand_datacenter::NAME,` line a page.
+    brand_datacenter::HOME,
+    brand_datacenter::FACILITIES,
+    brand_datacenter::CAMPUS,
+    brand_datacenter::POWER,
+    brand_datacenter::COOLING,
+    brand_datacenter::NETWORK,
+    brand_datacenter::PLATFORM,
+    brand_datacenter::SLA,
+    brand_datacenter::SUSTAINABILITY,
+    brand_datacenter::TOUR,
+    brand_datacenter::CONTACT,
+    // brand: pmc. One `brand_pmc::NAME,` line a page.
+    brand_pmc::HOME,
+    brand_pmc::CAPABILITIES,
+    brand_pmc::UMBRELLA,
+    brand_pmc::CAREERS,
+    brand_pmc::COMMAND,
+    brand_pmc::CONTACT,
+    brand_pmc::OPERATIONS,
+    brand_pmc::ARTICLE,
+    // brand: deeplink. One `brand_deeplink::NAME,` line a page.
+    brand_deeplink::HOME,
+    brand_deeplink::OVERVIEW,
+    brand_deeplink::CO_SCIENTIST,
+    brand_deeplink::INSTRUMENT,
+    brand_deeplink::METHODS,
+    brand_deeplink::GLOSSARY,
+    brand_deeplink::BIBLIOGRAPHY,
+    brand_deeplink::OPEN_PROBLEMS,
+    brand_deeplink::ETHICS,
+    brand_deeplink::CHARTER,
+    brand_deeplink::DECODER_DESIGN,
+    brand_deeplink::CALIBRATION_DRIFT,
+    brand_deeplink::CLOSED_LOOP_SIMULATION,
+    brand_deeplink::SIGNAL_QUALITY,
+    brand_deeplink::DATASET_AUDIT,
+    brand_deeplink::WRITE_UP,
+    brand_deeplink::PREFRONTAL,
+    brand_deeplink::MOTOR,
+    brand_deeplink::SOMATOSENSORY,
+    brand_deeplink::VISUAL,
+    brand_deeplink::TEMPORAL,
+    brand_deeplink::HIPPOCAMPUS,
+    brand_deeplink::THALAMUS,
+    brand_deeplink::CEREBELLUM,
+    brand_deeplink::CAPABILITIES,
+    brand_deeplink::ATLAS,
+    // brand: rmhtech. One `brand_rmhtech::NAME,` line a page.
+    brand_rmhtech::HOME,
+    brand_rmhtech::MODELS,
+    brand_rmhtech::MODEL,
+    brand_rmhtech::SIMULATIONS,
+    brand_rmhtech::SIMULATION,
+    brand_rmhtech::LEDGER,
+    brand_rmhtech::METHOD,
+    brand_rmhtech::ETHICS,
+    brand_rmhtech::CREDITS,
+    brand_rmhtech::CAREERS,
+    brand_rmhtech::OPEN_PROBLEMS,
+    brand_rmhtech::CONTACT,
+    brand_rmhtech::COMPUTE,
+    brand_rmhtech::NEUROMORPHIC,
+    brand_rmhtech::EMULATOR,
     Page {
         path: "/roadmap",
         route: "/_site/roadmap",
@@ -3134,11 +3655,302 @@ pub static PAGES: &[Page] = &[
         draw: packs::boxes,
         ..PAGE
     },
+    // RMH Research (`pages/research/`): sheets of paper in a room of their own, outside the site's frame.
+    Page {
+        path: "/rmh-research",
+        title: "RMH Research | A co-scientist for any field",
+        description: "Papers and researchers in every field, free to read and cite, with the r-index to measure how far a result travelled.",
+        sheet: Some(research::SHEET_HOME),
+        asks: Some(research::home::asks),
+        draw: research::home::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/search",
+        title: "Search | RMH Research",
+        description: "Search papers and the researchers who wrote them, in any field, across OpenAlex, Crossref, PubMed, arXiv and DataCite. Paste a DOI, PMID, arXiv id or ORCID to go straight to it.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/search.css")
+        )),
+        asks: Some(research::search::asks),
+        data: Some("rr-cite"),
+        draw: research::search::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/sources",
+        title: "Sources and credits | RMH Research",
+        description: "The open indexes behind RMH Research, what each one gives, its licence and its state today, and the faces, code and pictures credited on the site.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/sources.css")
+        )),
+        asks: Some(research::sources::asks),
+        draw: research::sources::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/psychology",
+        title: "The psychology behind RMH | RMH Research",
+        description: "The psychology research behind how RMH Studios works, the people who did it, and the things we choose not to do.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/psychology.css")
+        )),
+        draw: research::psychology::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/read",
+        title: "Read a PDF | RMH Research",
+        description: "Open a PDF from your device in the RMH Research reader. The file stays in your browser and is never uploaded.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/reader.css")
+        )),
+        asks: Some(research::read::asks),
+        draw: research::read::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/library",
+        title: research::library::TITLE,
+        description: research::library::DESCRIPTION,
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/library.css")
+        )),
+        asks: Some(research::library::asks),
+        draw: research::library::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/authors",
+        title: "Researchers | RMH Research",
+        description: "Find any researcher in any field, and see every researcher whose r-index has been measured here, highest first.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/register.css")
+        )),
+        asks: Some(research::register::asks),
+        draw: research::register::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/authors/:authorId",
+        title: "Researcher | RMH Research",
+        description: "A researcher on RMH Research: their papers, citations and r-index.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/researcher.css")
+        )),
+        asks: Some(research::researcher::asks),
+        draw: research::researcher::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/authors/:authorId/works",
+        title: "A researcher's papers | RMH Research",
+        description: "The papers of one researcher, most cited first.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/register.css")
+        )),
+        asks: Some(research::works::asks),
+        draw: research::works::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/fields",
+        title: "Fields | RMH Research",
+        description: "All 26 fields of science, filed in four domains: physical sciences, life sciences, health sciences and social sciences. Open one to see what it is citing now.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/fields.css")
+        )),
+        asks: Some(research::fields::index_asks),
+        draw: research::fields::index,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/fields/:fieldId",
+        title: "Field | RMH Research",
+        description: "A field of science on RMH Research.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/fields.css")
+        )),
+        asks: Some(research::fields::asks),
+        draw: research::fields::field,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/topics",
+        title: "Papers on a topic | RMH Research",
+        description: "Find the papers OpenAlex files under a keyword or topic, in any field.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/topics.css")
+        )),
+        asks: Some(research::topics::asks),
+        member_asks: Some(research::topics::member_asks),
+        draw: research::topics::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/r-index",
+        title: "The r-index | RMH Research",
+        description: "The r-index measures a body of work by resonance: citations that are independent, that were themselves built on, and that crossed into another field. Measure any researcher from live OpenAlex data.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/r-index.css")
+        )),
+        draw: research::method::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/reports",
+        title: "Reports | RMH Research",
+        description: "The reports written at RMH Research, with the sources and credits they stand on.",
+        sheet: Some(research::SHEET_HOME),
+        draw: research::reports::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/reports/feature-leak",
+        title: "Feature Leak: The True Origins of X | RMH Research",
+        description: "A finding from the RMH Studios Office of Platform Integrity: five facts, a ship-date ledger, and nine departing engineers.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/leak.css")
+        )),
+        draw: research::leak::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/reports/optimization",
+        title: "Speed & Optimization | RMH Research",
+        description: "How RMH Studios stays fast, from a server-seeded first paint, intent prefetching, and optimistic writes to a parallel build and deploy, with the numbers before and after.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/optimization.css")
+        )),
+        draw: research::optimization::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/paper/:paperId",
+        title: "Paper | RMH Research",
+        description: "A paper on RMH Research: its abstract, citations, references and PDF.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/work.css")
+        )),
+        asks: Some(research::paper::asks),
+        member_asks: Some(research::paper::member_asks),
+        then: Some(research::paper::then),
+        data: Some("rr-cite"),
+        draw: research::paper::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/paper/doi/*doi",
+        title: "Paper | RMH Research",
+        description: "A paper on RMH Research: its abstract, citations, references and PDF.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/work.css")
+        )),
+        asks: Some(research::paper::asks),
+        member_asks: Some(research::paper::member_asks),
+        then: Some(research::paper::then),
+        data: Some("rr-cite"),
+        draw: research::paper::draw,
+        ..research::BASE
+    },
+    // The library's title pages. They come last: `:gameId` would take the other rooms' addresses.
+    Page {
+        path: "/games/:gameId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Game hub | RMH Studios",
+        description: "Player reviews, guides and records for a game on RMH Studios.",
+        seo: Some("game-hub"),
+        asks: Some(steam::title::asks),
+        member_asks: Some(steam::title::member_asks),
+        draw: steam::title::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:gameId/updates",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Updates and patch notes | RMH Studios",
+        description: "Every update to a game, newest first, with what changed in each version.",
+        asks: Some(steam::updates::asks),
+        member_asks: Some(steam::title::member_asks),
+        draw: steam::updates::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:gameId/guides/:guideId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Player guide | RMH Studios",
+        description: "A player guide on RMH Studios.",
+        asks: Some(steam::guide::asks),
+        member_asks: Some(steam::title::member_asks),
+        draw: steam::guide::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:gameId/guides/:guideId/history",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Guide history | RMH Studios",
+        description: "The earlier versions of a player guide.",
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(steam::history::member_asks),
+        then: Some(steam::history::then),
+        draw: steam::history::page,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page {
+        path: "/api/rs/store-reviews",
+        asks: Some(games_store_title::part_asks),
+        draw: games_store_title::part,
+        ..PAGE
+    },
     Page { path: "/api/rs/developer-keys", asks: Some(developer::keys_asks), draw: developer::keys_part, ..PAGE },
     Page {
         path: "/api/rs/developer-recipes",
@@ -3171,6 +3983,20 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/gift-exchange", asks: Some(gifting::one_asks), draw: gifting::one_part, ..PAGE },
     Page { path: "/api/rs/packs-emoji", asks: Some(packs::emoji_part_asks), draw: packs::emoji_part, ..PAGE },
     Page { path: "/api/rs/packs-box", asks: Some(packs::box_asks), draw: packs::box_part, ..PAGE },
+    Page { path: "/api/rs/card-market", asks: Some(card_market::market_asks), draw: card_market::market_part, ..PAGE },
+    Page { path: "/api/rs/card-one", asks: Some(card_market::card_part_asks), draw: card_market::card_part, ..PAGE },
+    Page {
+        path: "/api/rs/card-inventory",
+        member_asks: Some(card_inventory::inventory_asks),
+        draw: card_inventory::inventory_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/card-trades",
+        member_asks: Some(card_trades::trades_asks),
+        draw: card_trades::trades_part,
+        ..PAGE
+    },
     Page { path: "/api/rs/wallet", member_asks: Some(wallet::member_asks), draw: wallet::part, ..PAGE },
     Page {
         path: "/api/rs/progress",
@@ -3368,6 +4194,61 @@ pub static PARTS: &[Page] = &[
         draw: store::part,
         ..PAGE
     },
+    Page {
+        path: "/api/rs/research-results",
+        asks: Some(research::search::part_asks),
+        data: Some("rr-cite"),
+        draw: research::search::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-library-notices",
+        member_asks: Some(research::library_notices::asks),
+        draw: research::library_notices::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-rindex",
+        asks: Some(research::rindex_panel::part_asks),
+        draw: research::rindex_panel::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-facts",
+        asks: Some(research::researcher::facts_asks),
+        draw: research::researcher::facts_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-watches",
+        asks: Some(research::topics::member_asks),
+        draw: research::topics::watches_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-watch",
+        asks: Some(research::topics::member_asks),
+        draw: research::topics::watch_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-cites",
+        asks: Some(research::paper_parts::cites_asks),
+        draw: research::paper_parts::cites,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-years",
+        asks: Some(research::paper_parts::years_asks),
+        draw: research::paper_parts::years,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-neighbours",
+        member_asks: Some(research::paper_parts::neighbours_asks),
+        draw: research::paper_parts::neighbours,
+        ..PAGE
+    },
 ];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {
@@ -3379,6 +4260,21 @@ const SERVICE_TABS: [&str; 6] = ["homes", "rmhladder", "rideshare", "restaurant"
 const VENTURE_TABS: [&str; 7] =
     ["rmh-capital", "rmh-datacenter", "rmh-pmc", "rmh-research", "adaptive-intelligence", "deeplink", "elections"];
 
+/// A language in the address of a page with one address only: where the page is (the root route's `beforeLoad`, and
+/// `stripUrlLocale`, which leaves exactly one slash at the start). A title's own page is React's to judge.
+fn without_language(path: &str) -> Option<String> {
+    let after = URL_LOCALES.into_iter().find_map(|code| {
+        let after = path.strip_prefix('/')?.strip_prefix(code)?;
+        (after.is_empty() || after.starts_with('/')).then_some(after)
+    })?;
+    let page = ["/", after.trim_start_matches(['/', '\\'])].concat();
+    let trimmed = match page.trim_end_matches('/') {
+        "" => "/",
+        trimmed => trimmed,
+    };
+    (!crate::i18n::is_localized(trimmed) && !trimmed.starts_with("/games/")).then_some(page)
+}
+
 /// Where an address that has moved leads, as React's routes redirect it.
 pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
     let tab = || {
@@ -3386,6 +4282,14 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         Some(address.query("tab")?.to_owned())
     };
     let to = |status, to: &str| Some((status, to.to_owned()));
+    // Invites that Industrial Messiah 0.5.5 and 0.5.6 hand out (app/routes/im.join_.$code.tsx).
+    if let Some(code) = path.strip_prefix("/im/join/").filter(|code| !code.is_empty() && !code.contains('/')) {
+        return Some((301, ["/join/", code].concat()));
+    }
+    if let Some(page) = without_language(path) {
+        let had = query.filter(|query| !query.is_empty()).map(|query| ["?", query].concat()).unwrap_or_default();
+        return Some((307, [&page, had.as_str()].concat()));
+    }
     match path {
         // The page is one of an address: React writes the empty `url` in (app/routes/_site/out.tsx).
         "/out" if !query.unwrap_or_default().split('&').any(|part| part == "url" || part.starts_with("url=")) => {
@@ -3415,15 +4319,13 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         path if path.strip_prefix("/user-builds/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/')) => {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
-        "/psychology" => to(307, "/rmh-research/psychology"),
-        // RMH Research (app/routes/rmh-research/{credits,archive}.tsx). An archive address with a search term is
-        // React's, which carries the term over as its router writes it.
-        "/rmh-research/credits" => to(301, "/rmh-research/sources#credits"),
-        "/rmh-research/archive"
-            if !query.unwrap_or_default().split('&').any(|part| part == "q" || part.starts_with("q=")) =>
-        {
-            to(301, "/rmh-research/search")
+        // Where typing a code was when only one game had worlds (app/routes/im.join.tsx).
+        "/im/join" => to(301, "/join"),
+        // A group is a community, and `/c/$slug` its one page (app/routes/games/groups.$slug.tsx).
+        path if path.strip_prefix("/games/groups/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/')) => {
+            Some((301, ["/c/", &path["/games/groups/".len()..]].concat()))
         }
+        "/psychology" => to(307, "/rmh-research/psychology"),
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
             let tab = tab().filter(|tab| SERVICE_TABS.contains(&tab.as_str()))?;
@@ -3453,7 +4355,7 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             };
             Some((307, to_path))
         }
-        _ => None,
+        path => brand_deeplink::moved(path).map(|to| (301, to.to_owned())).or_else(|| moved::moved(path, query)),
     }
 }
 
@@ -3527,6 +4429,7 @@ impl Page {
             title: title.to_owned(),
             description: description.to_owned(),
             path: address.path.to_string(),
+            image_alt: self.image_alt.map(str::to_owned),
             ..Head::default()
         }
     }
@@ -3538,7 +4441,7 @@ impl Page {
 
     /// The page before its answers are in: its frame, its title and controls, and still blocks for the rest.
     pub fn early(&self, address: &Address, reader: Reader) -> Option<Body> {
-        self.markup(address, &Answers::default(), reader, true, true)
+        self.markup(address, &Answers::default(), reader, !self.bare, true)
     }
 
     /// In place of a page whose answers did not come after its frame had gone.
@@ -3547,9 +4450,33 @@ impl Page {
         missing.markup(address, &Answers::default(), reader, false, false)
     }
 
+    /// The whole page when it cannot be drawn: the site's frame, a word and "Try again". Its head says nothing of the
+    /// page it stands for, so an admin address tells nobody anything.
+    pub fn broken(&self, address: &Address, reader: Reader) -> Option<Body> {
+        let missing = Page { draw: failed, bare: self.bare, ..PAGE };
+        let head = Head {
+            title: "Something went wrong | RMH Studios".to_owned(),
+            description: "We could not load this page. Try again, or head back home.".to_owned(),
+            path: address.path.to_string(),
+            noindex: true,
+            ..Head::default()
+        };
+        let body = missing.markup(address, &Answers::default(), reader, !self.bare, false)?;
+        Some(Body { head: Some(head), status: 503, ..body })
+    }
+
     /// One of [`PARTS`]: what is drawn and nothing around it.
     pub fn part(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
         self.markup(address, answers, reader, false, false)
+    }
+
+    /// A page of one thing that is not there (or that this reader may not know is there), where `draw` has no word of
+    /// its own for it: the app answered 404 for what the address names, so the page says so, and is not React's. Not
+    /// the blog's or studying's, whose own pages decide.
+    fn gone(&self, address: &Address, answers: &Answers) -> Option<Drawn> {
+        let of_one = self.path.contains("/:") && !self.path.starts_with("/blog/") && !self.path.starts_with("/study/");
+        let missing = answers.0.first().is_some_and(|answer| matches!(answer.status, 404 | 410));
+        (of_one && missing).then(|| not_there(address))?
     }
 
     fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool, early: bool) -> Option<Body> {
@@ -3570,7 +4497,8 @@ impl Page {
             if early {
                 provide_context(Early);
             }
-            let Drawn { view, head, status } = (self.draw)(address, answers)?;
+            let drawn = (self.draw)(address, answers).or_else(|| framed.then(|| self.gone(address, answers))?);
+            let Drawn { view, head, status } = drawn?;
             let view = if early {
                 // Gone from sight as soon as the page is after it (`sheets/ground.css`), and then for good
                 // (`browser::start`).
@@ -3592,6 +4520,55 @@ impl Page {
         owner.unset_with_forced_cleanup();
         body
     }
+}
+
+/// Nothing is at this address, or nothing this reader may be told of.
+pub(super) fn not_there(address: &Address) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let title = t.s("astray-missing-title", "Nothing is at this address");
+    let head = Head {
+        title: format!("{title} | RMH Studios"),
+        path: address.path.to_string(),
+        noindex: true,
+        ..Head::default()
+    };
+    let said = t.s("astray-missing-body", "It may have moved or been removed.");
+    let view = drawn(crate::ui::astray::astray(crate::ui::astray::Kind::Missing, title, said, None))?;
+    Some(view.with_head(head).with_status(404))
+}
+
+/// In place of the app's own "not found", for a browser that asked for a page (`Site::answer`). Not in [`PAGES`]: it
+/// has no address of its own.
+pub static NOWHERE: Page = Page {
+    path: "/not-found",
+    // Any page in the site's frame: its sheets are the frame's.
+    route: "/_site/privacy",
+    title: "Page not found | RMH Studios",
+    description: "Nothing is at this address. It may have moved or been removed.",
+    draw: nowhere,
+    ..PAGE
+};
+
+fn nowhere(address: &Address, _: &Answers) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let head = Head {
+        title: NOWHERE.title.to_owned(),
+        description: NOWHERE.description.to_owned(),
+        path: address.path.to_string(),
+        noindex: true,
+        no_canonical: true,
+        ..Head::default()
+    };
+    Some(
+        drawn(crate::ui::astray::astray(
+            crate::ui::astray::Kind::Missing,
+            t.s("astray-missing-title", "Nothing is at this address"),
+            t.s("astray-missing-body", "It may have moved or been removed."),
+            None,
+        ))?
+        .with_head(head)
+        .with_status(404),
+    )
 }
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
@@ -3705,6 +4682,13 @@ mod tests {
         assert_eq!(to("/out", None), Some((307, "/out?url=".to_owned())));
         assert_eq!(to("/out", Some("x=1")), Some((307, "/out?x=1&url=".to_owned())));
         assert_eq!(to("/out", Some("url=")), None);
+        assert_eq!(to("/es/wallet", Some("a=1")), Some((307, "/wallet?a=1".to_owned())));
+        assert_eq!(to("/es//evil.com", None), Some((307, "/evil.com".to_owned())));
+        assert_eq!(to("/ar/\\evil.com", None), Some((307, "/evil.com".to_owned())));
+        assert_eq!(to("/es", None), None);
+        assert_eq!(to("/es/privacy/", None), None);
+        assert_eq!(to("/es/games/altair", None), None);
+        assert_eq!(to("/arcade", None), None);
         assert_eq!(to("/psychology", Some("a=1")), Some((307, "/rmh-research/psychology".to_owned())));
         assert_eq!(to("/services/fashion", None), Some((301, "/rmh-fashion".to_owned())));
         assert_eq!(to("/services", Some("tab=cars")), Some((307, "/rmh-cars/models".to_owned())));
@@ -3714,7 +4698,8 @@ mod tests {
         let credits = Some((301, "/rmh-research/sources#credits".to_owned()));
         assert_eq!(to("/rmh-research/credits", None), credits);
         assert_eq!(to("/rmh-research/archive", Some("x=1")), Some((301, "/rmh-research/search".to_owned())));
-        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), None);
+        let asked = Some((301, "/rmh-research/search?q=sleep".to_owned()));
+        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), asked);
     }
 
     #[test]
@@ -3737,9 +4722,17 @@ mod tests {
             .map(|slug| serde_json::json!({ "slug": slug, "category": "", "name": [slug, slug], "description": [slug, slug], "keywords": "", "icon": "" }))
             .collect();
         tools::provide(serde_json::from_value(serde_json::json!({ "categories": [], "items": tools })).unwrap());
-        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin) {
+        // A brand site's page for one of many is drawn from its address: its pattern names none of them.
+        let written = |page: &&Page| !(page.bare && page.path.contains("/:"));
+        for page in
+            PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin).filter(written)
+        {
             let html = html(page);
-            assert_eq!(html.matches("<h1").count(), 1, "{}", page.path);
+            // What a `<template>` holds is not in the document: another width's layout, for the script to put in.
+            let mut parts = html.split("<template");
+            let mut shown = parts.next().unwrap_or_default().to_owned();
+            shown.extend(parts.map(|part| part.split_once("</template>").map_or("", |(_, after)| after)));
+            assert_eq!(shown.matches("<h1").count(), 1, "{}", page.path);
             assert!(!html.contains("{{"), "{} has an unfilled placeholder", page.path);
         }
         let dated = PAGES.iter().find(|page| page.path == "/copyright").unwrap();

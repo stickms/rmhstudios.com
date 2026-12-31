@@ -1,12 +1,14 @@
 # The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app, and
-# `client` the part of `ui` that runs in the browser. `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
+# `client` the part of `ui` that runs in the browser. `jobs` is the queue's worker in Rust (docs/rust-jobs.md). `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
 # in one build with the server, Cargo would turn on both halves of `ui` at once. `games/` has a crate for each game, and
 # `games/kit` what they share (docs/rust-games.md); nothing else depends on them. `crates/source-*` are the Source-engine
-# games' engine (docs/rust-source.md).
+# games' engine (docs/rust-source.md); `source-server` is its dedicated match server.
 [workspace]
 resolver = "3"
 members = [
     "crates/live",
+    "crates/live-hub",
+    "crates/cards",
     "crates/rmhbox-rules",
     "crates/rmhbox-server",
     "crates/source-bots",
@@ -19,9 +21,11 @@ members = [
     "crates/tf2-hud",
     "crates/tf2-loadout",
     "crates/tf2-net",
+    "crates/tf2-play",
     "crates/tf2-stage",
     "crates/tf2-ui",
     "crates/ui",
+    "crates/med",
     "crates/server",
     "crates/client",
     "crates/crossing",
@@ -30,10 +34,27 @@ members = [
     "games/gl/proof",
     "crates/tube",
     "crates/api",
+    "crates/jobs",
+    "crates/cs-client",
+    "crates/source-server",
+    "crates/source-shell",
+    "crates/source-cs",
+    "crates/source-play",
+    "crates/source-sp",
+    "crates/sp-client",
+    "crates/sp-client/proof",
+    "crates/svc",
+    "crates/status",
+    "crates/assets",
 ]
 default-members = [
     "crates/live",
+    "crates/api",
+    "crates/jobs",
+    "crates/live-hub",
+    "crates/cards",
     "crates/ui",
+    "crates/med",
     "crates/server",
     "crates/crossing",
     "crates/rmhbox-rules",
@@ -42,14 +63,19 @@ default-members = [
     "crates/source-sim",
     "crates/source-render",
     "crates/source-client",
+    "crates/source-cs",
+    "crates/source-play",
+    "crates/source-sp",
+    "crates/sp-client",
+    "crates/source-server",
+    "crates/tf2-play",
     "crates/tube",
-    "crates/api",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 publish = false
 
 [workspace.dependencies]
@@ -80,6 +106,43 @@ opt-level = 2
 
 # Altair's plays whole runs beside a host: minutes without it.
 [profile.dev.package.altair]
+opt-level = 2
+# A share card takes a minute to draw unoptimised.
+[profile.dev.package.takumi-core]
+opt-level = 2
+[profile.dev.package.takumi-raster]
+opt-level = 2
+[profile.dev.package.image]
+opt-level = 2
+
+# Trace and simulation tests dominated unoptimized test runtime in CI.
+[profile.dev.package.source-sim]
+opt-level = 2
+[profile.dev.package.source-formats]
+opt-level = 2
+[profile.dev.package.source-bots]
+opt-level = 2
+[profile.dev.package.source-sp]
+opt-level = 2
+[profile.dev.package.source-cs]
+opt-level = 2
+[profile.dev.package.tf2-play]
+opt-level = 2
+[profile.dev.package.tf2-hud]
+opt-level = 2
+[profile.dev.package.tf2-hud-editor]
+opt-level = 2
+[profile.dev.package.vega]
+opt-level = 2
+[profile.dev.package.velum2099]
+opt-level = 2
+[profile.dev.package.cursed-logic]
+opt-level = 2
+[profile.dev.package.daily-lights-out]
+opt-level = 2
+[profile.dev.package.void-breaker]
+opt-level = 2
+[profile.dev.package.versecraft]
 opt-level = 2
 
 [profile.release]

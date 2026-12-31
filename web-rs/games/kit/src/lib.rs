@@ -22,7 +22,8 @@ pub mod trace;
 pub mod words;
 
 pub use cx::{
-    Answer, Cx, Edit, Effect, Finger, Hands, Key, Live, Piece, Pointer, Pointing, Send, Sock, Start, Touch, Turned,
+    Answer, Cx, Edit, Effect, Finger, Hands, Kept, Key, Live, Piece, Pointer, Pointing, Query, Send, Sock, Start,
+    Store, Touch, Turned, bytes_of,
 };
 pub use maud::{Html, html};
 pub use words::{T, date, number, use_t};

@@ -15,11 +15,18 @@ fn panel_button(app: &App, panel: Panel, word: &str) -> Html {
     }
 }
 
-/// The street behind the menu: its CSS gradient, until the pixel scene is ported.
-pub fn street() -> Html {
+/// The street behind the menu, with the duel on it: one canvas, over the CSS gradient that stands there until it is
+/// drawn. `canvas`: (drawn, in chunky pixels); None for the cover.
+pub fn street(canvas: Option<(bool, bool)>) -> Html {
     html! {
         div.kk-scene aria-hidden="true" {
-            span.kk-scene__fallback {}
+            @if !canvas.is_some_and(|(drawn, _)| drawn) {
+                span.kk-scene__fallback {}
+            }
+            @if let Some((drawn, pixel)) = canvas {
+                canvas.kk-scene__canvas data-canvas data-ready=[drawn.then_some("true")]
+                    style=[pixel.then_some("image-rendering:pixelated")] {}
+            }
             span.kk-scene__scrim {}
         }
     }
@@ -29,7 +36,7 @@ pub fn main(app: &App) -> Html {
     let t = use_t(NS);
     html! {
         div.menu-container.kk-menu data-key="menu" {
-            (street())
+            (street(Some(app.show.menu_canvas(app))))
             div.kk-menu__scroll {
                 div.menu-content {
                     div.title-container {
@@ -54,7 +61,8 @@ pub fn main(app: &App) -> Html {
                         (panel_button(app, Panel::Controls, t.s("how-to-play", "HOW TO PLAY")))
                         (panel_button(app, Panel::Combos, t.s("combos", "COMBOS")))
                         (panel_button(app, Panel::Graphics, t.s("graphics", "GRAPHICS")))
-                        button.neon-button.neon-button-controls.kk-util.kk-quit type="button" data-do=(act(&Msg::Quit)) {
+                        // A link, so that it can be followed without the game.
+                        a.neon-button.neon-button-controls.kk-util.kk-quit href="/games" {
                             (t.s("quit", "QUIT"))
                         }
                     }
@@ -281,8 +289,11 @@ pub fn select(app: &App) -> Html {
             div.kk-head { h1.kk-title { (t.s("choose-fighter", "CHOOSE YOUR FIGHTER")) } }
             section.kk-panel.kk-select__stage style={ "--c:" (def.color) ";--seat:" (def.color) }
                 aria-label=(t.s("fighter-detail", "Selected fighter")) {
-                // The turning fighter is the arena's to draw.
-                div.kk-stage__preview {}
+                div.kk-stage__preview {
+                    div.kk-model-preview data-key="preview" style="width:100%;height:100%" {
+                        canvas data-canvas aria-hidden="true" style="width:100%;height:100%;display:block" {}
+                    }
+                }
                 div.kk-stage__info {
                     div.kk-stage__nav {
                         button.carousel-arrow type="button" aria-label=(t.s("previous-fighter", "Previous fighter"))

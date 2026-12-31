@@ -34,9 +34,6 @@
   --site-bg-subtle: color-mix(in oklab, var(--pk-on) 16%, transparent);
   --site-border: color-mix(in oklab, var(--pk-on) 55%, transparent);
 }
-.pk-none { padding: 24px 18px; border: 2px dashed currentColor; border-radius: var(--site-radius); }
-.pk-none p { margin: 0; }
-.pk-none p:first-child { font-family: var(--site-font-display); font-size: 1.75rem; font-weight: 620; }
 
 /* Emoji and sticker packs. */
 .pk-new { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px; border-radius: var(--site-radius); background: var(--pk-deep); color: var(--pk-on); }
@@ -85,3 +82,15 @@
 @container (min-width: 860px) {
   .pk-box { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: start; }
 }
+/* A button that cannot be pressed yet is still read: the panel's own ink, and a dashed edge. */
+:is(.pk) [data-slot='button']:disabled{opacity:1;background:transparent;border:1px dashed currentColor;color:inherit;cursor:default}
+/* Places no pack holds yet: the wall keeps its size. */
+.pk-tile--open{justify-content:space-between;background:color-mix(in oklab,var(--pk-deep) 70%,transparent);border:2px dashed color-mix(in oklab,var(--pk-on) 55%,transparent)}
+.pk-tile--open .pk-cover,.pk-first .pk-cover{background:transparent;border:2px dashed color-mix(in oklab,var(--pk-on) 40%,transparent)}
+.pk-first{align-items:flex-start;grid-column:1/-1}
+.pk-first .pk-cover{align-self:stretch;flex:1;min-height:9rem}
+.pk-first p{margin:0}
+.pk-title{font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.75rem,5cqi,3.25rem);line-height:1.05}
+.pk .pk-first>[data-slot='button']{margin-top:0;min-height:44px}
+@container (min-width:36rem){.pk-first{grid-column:span 2;grid-row:span 2}}
+@container (max-width:35.98rem){.pk-tile--open~.pk-tile--open~.pk-tile--open{display:none}}

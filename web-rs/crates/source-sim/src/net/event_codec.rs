@@ -91,7 +91,7 @@ impl WireEvent {
 
     /// Event types whose `team` is who gets it rather than data.
     fn team_filtered(&self) -> bool {
-        matches!(self.kind.as_str(), "sound" | "damage" | "hud" | "chat")
+        matches!(self.kind.as_str(), "sound" | "damage" | "hud" | "chat" | "cs_bomb")
     }
 
     /// Cosmetic events ride the next snapshot. Stopping a loop must arrive, or it plays forever.

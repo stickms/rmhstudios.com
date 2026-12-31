@@ -20,42 +20,59 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 smoke_script="${CANDIDATE_SMOKE_SCRIPT:-$here/candidate-smoke.sh}"
 integration_script="${CANDIDATE_INTEGRATION_SCRIPT:-$here/integration-against-image.sh}"
 export SMOKE_PG_PORT="${SMOKE_PG_PORT:-5433}" SMOKE_PORT="${SMOKE_PORT:-7006}"
-if [ "${1:-}" = prepare ]; then exec bash "$smoke_script" prepare; fi
+run_shared_checks=true
+if [ -n "${INTEGRATION_SHARD:-}" ] && [ "${INTEGRATION_SHARD%%/*}" != 1 ]; then
+  run_shared_checks=false
+fi
+if [ "${1:-}" = prepare ]; then
+  if [ "$run_shared_checks" = true ]; then exec bash "$smoke_script" prepare; fi
+  exit 0
+fi
 : "${IMAGE_EXCHANGE:?}" "${WEB_REF:?}" "${EXCHANGE_REF:?}"
 logs="${RUNNER_TEMP:-$(mktemp -d)}/candidate-tests"
 mkdir -p "$logs"
 
-bash "$smoke_script" > "$logs/smoke.log" 2>&1 &
-smoke_pid=$!
-# A timeout or cancellation still shows what the smoke printed so far.
-printed=false
+smoke_pid=
+printed=true
 show_smoke() { [ "$printed" = true ] || { echo "--- production smoke (so far) ---"; cat "$logs/smoke.log" 2>/dev/null || true; }; }
 trap show_smoke EXIT
 
-exchange_check() {
-  local out
-  out=$(docker run --rm "$EXCHANGE_REF" 2>&1) && { echo "expected a refusal, got: $out"; return 1; }
-  echo "$out" | grep -q 'RMX_INTERNAL_SECRET is required' || { echo "unexpected output: $out"; return 1; }
-  echo "rmx-server refused to start without RMX_INTERNAL_SECRET"
-  docker image ls --digests "${IMAGE_EXCHANGE}" --format 'exchange image: {{.Size}}'
-}
 exchange=0
-exchange_check > "$logs/exchange.log" 2>&1 || exchange=$?
+smoke=0
+if [ "$run_shared_checks" = true ]; then
+  printed=false
+  bash "$smoke_script" > "$logs/smoke.log" 2>&1 &
+  smoke_pid=$!
+
+  exchange_check() {
+    local out
+    out=$(docker run --rm "$EXCHANGE_REF" 2>&1) && { echo "expected a refusal, got: $out"; return 1; }
+    echo "$out" | grep -q 'RMX_INTERNAL_SECRET is required' || { echo "unexpected output: $out"; return 1; }
+    echo "rmx-server refused to start without RMX_INTERNAL_SECRET"
+    docker image ls --digests "${IMAGE_EXCHANGE}" --format 'exchange image: {{.Size}}'
+  }
+  exchange_check > "$logs/exchange.log" 2>&1 || exchange=$?
+fi
 
 integration=0
 bash "$integration_script" || integration=$?
 
-smoke=0
-wait "$smoke_pid" || smoke=$?
-printed=true
-for check in smoke exchange; do
-  echo "::group::${check} log"
-  cat "$logs/${check}.log"
-  echo "::endgroup::"
-done
+if [ "$run_shared_checks" = true ]; then
+  wait "$smoke_pid" || smoke=$?
+  printed=true
+  for check in smoke exchange; do
+    echo "::group::${check} log"
+    cat "$logs/${check}.log"
+    echo "::endgroup::"
+  done
+fi
 verdict() { if [ "$2" = 0 ]; then echo "ok      $1"; else echo "FAILED  $1 (exit $2)"; fi; }
-verdict 'production smoke (candidate-smoke.sh)' "$smoke"
-verdict 'exchange refuses without its secret' "$exchange"
+if [ "$run_shared_checks" = true ]; then
+  verdict 'production smoke (candidate-smoke.sh)' "$smoke"
+  verdict 'exchange refuses without its secret' "$exchange"
+else
+  echo "skipped production smoke and exchange check (runs on integration shard 1)"
+fi
 verdict 'integration suite against the web image' "$integration"
 for check in "smoke:$smoke" "exchange:$exchange" "integration:$integration"; do
   [ "${check#*:}" = 0 ] || echo "::error::candidate ${check%%:*} check failed (exit ${check#*:})"

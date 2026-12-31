@@ -603,8 +603,10 @@ describe('lists and preferences', () => {
     const pressed = (html: string) =>
       Object.fromEntries(
         [
-          ...html.matchAll(/<input type="checkbox" class="medapp-check"([^>]*)\/><span>(MD|MD-PhD|DO|DO-PhD)<\/span>/g),
-        ].map((m) => [m[2], String(m[1]!.includes('checked=""'))]),
+          ...html.matchAll(
+            /<label class="medapp-checkrow medapp-multi__row"><input\b([^>]*)>\s*<span>(MD|MD-PhD|DO|DO-PhD)<\/span>/g,
+          ),
+        ].map((m) => [m[2], String(/\bchecked\b/.test(m[1]!))]),
       );
     expect(pressed(signedIn)).toEqual({ MD: 'false', 'MD-PhD': 'true', DO: 'false', 'DO-PhD': 'false' });
     expect(pressed(signedOut)).toEqual({ MD: 'true', 'MD-PhD': 'true', DO: 'true', 'DO-PhD': 'true' });

@@ -1,10 +1,10 @@
 //! `sim/__fixtures__/box-world.ts`: convex brushes traced as CM_ClipBoxToBrush does. The movement,
 //! weapon and match tests run in it, here and in the crates that build on this one.
 
-use crate::collision::{CollisionWorld, TraceFilter};
+use crate::collision::{BrushModelState, CollisionWorld, MapWorld, TraceFilter};
 use crate::constants::{CONTENTS_SOLID, CONTENTS_WATER};
 use crate::game::v::js;
-use crate::game::v::{Vec3, vec3};
+use crate::game::v::{QAngle, Vec3, vec3};
 use crate::types::{NO_ENTITY, TraceResult, WORLD_ENTITY};
 use std::sync::Arc;
 
@@ -222,5 +222,149 @@ fn clip_box_to_brush(b: &Brush, start: Vec3, end: Vec3, mins: Vec3, maxs: Vec3, 
         out.contents = b.contents;
         out.surface_name = Some(b.surface_name.clone());
         out.entity = b.entity;
+    }
+}
+
+struct BoxModel {
+    mins: Vec3,
+    maxs: Vec3,
+    origin: Vec3,
+    solid: bool,
+    contents: Option<u32>,
+    entity: i32,
+}
+
+/// Still box brushes and box-shaped brush models that the game moves (turning is ignored): a map for the tests,
+/// the same as `traces/brush-world.ts`.
+pub struct BrushWorld {
+    still: BoxWorld,
+    models: Vec<BoxModel>,
+}
+
+impl BrushWorld {
+    /// `models` are the bounds of models 1 and up; model 0 is the world.
+    pub fn new(brushes: Vec<Brush>, models: &[(Vec3, Vec3)]) -> Self {
+        let model = |&(mins, maxs): &(Vec3, Vec3)| BoxModel {
+            mins,
+            maxs,
+            origin: Vec3::ZERO,
+            solid: true,
+            contents: None,
+            entity: 0,
+        };
+        let world = (Vec3::ZERO, Vec3::ZERO);
+        Self { still: BoxWorld::new(brushes), models: std::iter::once(&world).chain(models).map(model).collect() }
+    }
+
+    fn bounds(&self, i: usize) -> (Vec3, Vec3) {
+        let m = &self.models[i];
+        (m.origin + m.mins, m.origin + m.maxs)
+    }
+}
+
+impl CollisionWorld for BrushWorld {
+    fn trace_hull(
+        &self,
+        start: Vec3,
+        end: Vec3,
+        mins: Vec3,
+        maxs: Vec3,
+        mask: u32,
+        filter: Option<TraceFilter<'_>>,
+        out: &mut TraceResult,
+    ) {
+        self.still.trace_hull(start, end, mins, maxs, mask, filter, out);
+        for i in 1..self.models.len() {
+            if out.all_solid {
+                break;
+            }
+            let m = &self.models[i];
+            let contents = m.contents.unwrap_or(1);
+            if !m.solid || contents & mask == 0 || filter.is_some_and(|f| !f(m.entity, mask)) {
+                continue;
+            }
+            let (a, b) = self.bounds(i);
+            let mut brush = box_brush(a, b);
+            brush.contents = contents;
+            let mut t = TraceResult::default();
+            BoxWorld::new(vec![brush]).trace_hull(start, end, mins, maxs, mask, None, &mut t);
+            out.start_solid |= t.start_solid;
+            out.all_solid |= t.all_solid;
+            if t.fraction < out.fraction || t.all_solid {
+                out.fraction = t.fraction;
+                out.entity = m.entity;
+                out.contents = t.contents;
+                out.plane = t.plane;
+                out.end_pos = t.end_pos;
+            }
+        }
+    }
+
+    fn trace_line(&self, start: Vec3, end: Vec3, mask: u32, filter: Option<TraceFilter<'_>>, out: &mut TraceResult) {
+        self.trace_hull(start, end, Vec3::ZERO, Vec3::ZERO, mask, filter, out);
+    }
+
+    fn point_contents(&self, point: Vec3) -> u32 {
+        (1..self.models.len()).fold(self.still.point_contents(point), |c, i| {
+            if self.models[i].solid && self.point_in_model(i, point) {
+                c | self.models[i].contents.unwrap_or(1)
+            } else {
+                c
+            }
+        })
+    }
+}
+
+impl MapWorld for BrushWorld {
+    fn model_count(&self) -> usize {
+        self.models.len()
+    }
+    fn set_model_transform(&mut self, model: usize, origin: Vec3, _: QAngle) {
+        self.models[model].origin = origin;
+    }
+    fn model_transform(&self, model: usize) -> (Vec3, QAngle) {
+        (self.models[model].origin, Vec3::ZERO)
+    }
+    fn set_model_solid(&mut self, model: usize, solid: bool) {
+        self.models[model].solid = solid;
+    }
+    fn is_model_solid(&self, model: usize) -> bool {
+        self.models[model].solid
+    }
+    fn set_model_contents(&mut self, model: usize, contents: Option<u32>) {
+        self.models[model].contents = contents;
+    }
+    fn set_model_entity(&mut self, model: usize, entity: i32) {
+        self.models[model].entity = entity;
+    }
+    fn point_in_model(&self, model: usize, p: Vec3) -> bool {
+        let (a, b) = self.bounds(model);
+        (0..3).all(|i| p.get(i) >= a.get(i) && p.get(i) <= b.get(i))
+    }
+    fn box_touches_model(&self, model: usize, mins: Vec3, maxs: Vec3) -> bool {
+        let (a, b) = self.bounds(model);
+        (0..3).all(|i| mins.get(i) < b.get(i) && maxs.get(i) > a.get(i))
+    }
+    fn model_bounds(&self, model: usize) -> (Vec3, Vec3) {
+        (self.models[model].mins, self.models[model].maxs)
+    }
+    fn capture_model_state(&self) -> BrushModelState {
+        BrushModelState {
+            origin: self.models.iter().map(|m| m.origin).collect(),
+            angles: vec![Vec3::ZERO; self.models.len()],
+            solid: self.models.iter().map(|m| m.solid).collect(),
+            contents: self.models.iter().map(|m| m.contents).collect(),
+            entity: self.models.iter().map(|m| m.entity).collect(),
+        }
+    }
+    fn restore_model_state(&mut self, state: &BrushModelState) -> bool {
+        if state.origin.len() != self.models.len() {
+            return false;
+        }
+        for (i, m) in self.models.iter_mut().enumerate() {
+            (m.origin, m.solid, m.contents, m.entity) =
+                (state.origin[i], state.solid[i], state.contents[i], state.entity[i]);
+        }
+        true
     }
 }

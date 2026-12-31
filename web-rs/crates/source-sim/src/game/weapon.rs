@@ -41,7 +41,7 @@ pub const TF_RELOAD_FINISH: i32 = 3;
 pub const TF_WEAPON_SWITCH_TIME: f64 = 0.5;
 
 /// What a weapon is built from.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct WeaponStats {
     pub classname: String,
     pub defindex: i32,
@@ -68,7 +68,7 @@ pub struct WeaponStats {
     pub speed_mod: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Weapon {
     pub stats: WeaponStats,
     pub clip: f64,
@@ -90,8 +90,11 @@ pub struct Weapon {
     pub tf: TfState,
 }
 
+/// A sound category's name (an alias, so that serde does not take it to be borrowed from the checkpoint).
+pub type Category = &'static str;
+
 /// CTFWeaponBase's state, and each kind's own.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TfState {
     pub vm_activity: i32,
     pub vm_activity_seq: i32,
@@ -133,8 +136,35 @@ pub struct TfState {
     pub started_firing_at: f64,
     pub started_wind_up_at: f64,
     pub crit_shot: bool,
+    /// add_onhit_addammo: metal a hit gave, paid after the shot.
+    pub ammo_to_add: f64,
+    // The unlocks: a jar's throw, a meal's bites, a banner's horn.
+    pub toss_time: f64,
+    pub taunt_attack_time: f64,
+    pub taunt_remove_time: f64,
+    pub horn_time: f64,
+    pub raise_time: f64,
+    /// The Huntsman lowered, waiting for both buttons up; its arrow lit.
+    pub no_fire: bool,
+    pub arrow_alight: bool,
+    /// The Cow Mangler's shot is the charged one.
+    pub charged_shot: bool,
+    /// When the Manmelter last put somebody out.
+    pub last_extinguish_time: f64,
+    /// The Loose Cannon's lit fuse, and whom its balls pushed (victim, until when).
+    pub detonate_time: f64,
+    pub donks: Vec<(i32, f64)>,
+    /// The Dragon's Fury's pressure, 0 to 100, and how fast it comes back.
+    pub pressure: f64,
+    pub recharge_scale: f64,
+    /// The Wrangler: when its dot comes, and whether it is out.
+    pub dot_time: f64,
+    pub deployed: bool,
+    /// The lunch box last thrown.
+    pub thrown_kit: i32,
     /// The category of the sound last asked for.
-    pub sound_cur: &'static str,
+    #[serde(with = "crate::game::checkpoint::category")]
+    pub sound_cur: Category,
     // The Sniper Rifle.
     pub charged_damage: f64,
     pub unzoom_time: f64,
@@ -168,6 +198,14 @@ pub struct TfState {
     pub secondary_anim_time: f64,
     pub reset_burst_effect: f64,
     pub flame_manager: Option<i32>,
+    // The builder and the PDAs.
+    pub object_type: i32,
+    pub object_mode: i32,
+    pub build_state: i32,
+    pub object_being_built: i32,
+    pub next_deny_sound: f64,
+    pub last_buttons: u32,
+    pub sapper_mode: bool,
 }
 
 impl Default for TfState {
@@ -207,6 +245,23 @@ impl Default for TfState {
             started_firing_at: -1.0,
             started_wind_up_at: -1.0,
             crit_shot: false,
+            ammo_to_add: 0.0,
+            toss_time: 0.0,
+            taunt_attack_time: 0.0,
+            taunt_remove_time: 0.0,
+            horn_time: 0.0,
+            raise_time: 0.0,
+            no_fire: false,
+            arrow_alight: false,
+            charged_shot: false,
+            last_extinguish_time: 0.0,
+            detonate_time: 0.0,
+            donks: Vec::new(),
+            pressure: 100.0,
+            recharge_scale: 1.0,
+            dot_time: 0.0,
+            deployed: false,
+            thrown_kit: NO_ENTITY,
             sound_cur: "",
             charged_damage: 0.0,
             unzoom_time: -1.0,
@@ -235,12 +290,31 @@ impl Default for TfState {
             secondary_anim_time: 0.0,
             reset_burst_effect: 0.0,
             flame_manager: None,
+            object_type: -1,
+            object_mode: 0,
+            build_state: 0,
+            object_being_built: NO_ENTITY,
+            next_deny_sound: 0.0,
+            last_buttons: 0,
+            sapper_mode: false,
         }
     }
 }
 
 impl Weapon {
     pub fn new(stats: WeaponStats) -> Self {
+        let mut x = Self::base(stats);
+        if x.kind == Kind::Builder {
+            x.tf.sapper_mode =
+                x.stats.classname == "tf_weapon_sapper" || weapons::builder::is_sapper_item(x.stats.defindex);
+            if x.tf.sapper_mode {
+                x.tf.object_type = super::buildings::OBJ_ATTACHMENT_SAPPER;
+            }
+        }
+        x
+    }
+
+    fn base(stats: WeaponStats) -> Self {
         Self {
             clip: stats.max_clip,
             kind: weapons::kind_of(&stats.classname),
@@ -292,7 +366,19 @@ impl Weapon {
     /// The NET_WEAPON record.
     pub fn net_field(&self, owner: i32, name: &str, player: &Player) -> NetValue {
         let n = NetValue::Num;
-        if self.kind != Kind::Stub
+        if self.kind == Kind::Builder {
+            let aux = match name {
+                "aux0" => Some(self.tf.object_type),
+                "aux1" => Some(self.tf.object_mode),
+                "aux2" => Some(self.tf.build_state),
+                "aux3" => Some(self.tf.object_being_built),
+                _ => None,
+            };
+            if let Some(v) = aux {
+                return n(f64::from(v));
+            }
+        }
+        if !self.kind.is_base()
             && let Some(v) = self.tf_net_field(name, player)
         {
             return v;
@@ -327,15 +413,43 @@ impl Weapon {
                 Kind::Sniper => Some(NetValue::Num(s.zoomed_at)),
                 Kind::Medigun => Some(NetValue::Num(s.release_started_at)),
                 Kind::InvisWatch => Some(NetValue::Num(s.prev_health)),
-                Kind::Flamethrower => Some(NetValue::Num(s.next_attack_anim)),
+                Kind::Flamethrower | Kind::DragonsFury => Some(NetValue::Num(s.next_attack_anim)),
                 Kind::DisguiseKit => Some(NetValue::Num(f64::from(spy.desired_disguise_target))),
                 _ => None,
             };
         }
+        match (self.kind, name) {
+            (Kind::Bow, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
+            (Kind::Bow, "aux1") => {
+                let f = flag(s.no_fire) + 2.0 * flag(s.wants_to_shoot) + 4.0 * flag(s.arrow_alight);
+                return Some(NetValue::Num(f));
+            }
+            (Kind::ParticleCannon | Kind::Manmelter, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
+            (Kind::ParticleCannon, "aux1") => return Some(NetValue::Num(flag(s.charged_shot))),
+            (Kind::Manmelter, "aux1") => return Some(NetValue::Num(s.last_extinguish_time)),
+            (Kind::Cannon, "aux0") => return Some(NetValue::Num(s.detonate_time)),
+            (Kind::Wrangler, "aux0") => return Some(NetValue::Num(s.dot_time)),
+            (Kind::Wrangler, "aux1") => return Some(NetValue::Num(flag(s.deployed))),
+            (Kind::Jar, "aux0") => return Some(NetValue::Num(s.toss_time)),
+            (Kind::Flare, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
+            (Kind::Lunchbox, "aux0") => return Some(NetValue::Num(s.taunt_attack_time)),
+            (Kind::Lunchbox, "aux1") => return Some(NetValue::Num(s.taunt_remove_time)),
+            (Kind::Lunchbox, "aux2") => return Some(NetValue::Num(flag(s.broken))),
+            (Kind::Buff | Kind::Parachute, "aux2") => return Some(NetValue::Num(s.horn_time)),
+            (Kind::Buff | Kind::Parachute, "aux3") => return Some(NetValue::Num(s.raise_time)),
+            _ => {}
+        }
         if name == "aux5" && self.kind == Kind::DisguiseKit {
             return Some(NetValue::Num(pair(spy.last_disguise_team, spy.last_disguise_class)));
         }
-        if self.kind == Kind::Flamethrower {
+        if self.kind == Kind::DragonsFury {
+            match name {
+                "aux1" => return Some(NetValue::Num(s.pressure)),
+                "aux2" => return Some(NetValue::Num(s.recharge_scale)),
+                _ => {}
+            }
+        }
+        if matches!(self.kind, Kind::Flamethrower | Kind::DragonsFury) {
             match name {
                 "aux5" => return Some(NetValue::Num(flag(s.crit_fire) + 2.0 * flag(s.fired_both))),
                 "aux6" => return Some(NetValue::Num(s.secondary_anim_time)),
@@ -344,7 +458,9 @@ impl Weapon {
             }
         }
         let aux: [f64; 4] = match self.kind {
-            Kind::Flamethrower => [f64::from(s.weapon_state), s.start_firing_time, s.min_burst_time, s.ammo_remainder],
+            Kind::Flamethrower | Kind::DragonsFury => {
+                [f64::from(s.weapon_state), s.start_firing_time, s.min_burst_time, s.ammo_remainder]
+            }
             Kind::InvisWatch => [
                 spy.invis_change_complete_time,
                 spy.stealth_no_attack_expire,
@@ -409,6 +525,11 @@ impl Weapon {
 
 const AMMO_NAMES: [&str; 6] = ["primary", "secondary", "metal", "grenades1", "grenades2", "grenades3"];
 
+/// The TF_AMMO_* of a script's ammo name.
+pub fn ammo_index(name: Option<&str>) -> usize {
+    name.and_then(|a| AMMO_NAMES.iter().position(|n| *n == a)).map_or(TF_AMMO_DUMMY, |i| i + 1)
+}
+
 /// Reserve ammo caps by TF_AMMO_* for a class.
 pub fn class_max_ammo(class_index: i32) -> [i32; TF_AMMO_COUNT] {
     let mut out = [0; TF_AMMO_COUNT];
@@ -431,11 +552,21 @@ pub fn stock_weapon_stats(defindex: i32, class_index: i32) -> Option<WeaponStats
         .as_deref()
         .and_then(|a| AMMO_NAMES.iter().position(|n| *n == a))
         .map_or(TF_AMMO_DUMMY, |i| i + 1);
+    // The tools take the slots and ids of their classes.
+    let (slot, weapon_id) = match weapons::kind_of(&script.script_name) {
+        Kind::PdaBuild => (SLOT_PDA, 46),
+        Kind::PdaDestroy => (SLOT_PDA2, 47),
+        Kind::Builder if weapons::builder::is_sapper_item(defindex) => {
+            (super::buildings::object_info(super::buildings::OBJ_ATTACHMENT_SAPPER).selection_slot, 49)
+        }
+        Kind::Builder => (SLOT_BUILDING, 49),
+        _ => (script.bucket, script.weapon_id),
+    };
     Some(WeaponStats {
         classname: script.script_name.clone(),
         defindex,
-        slot: script.bucket,
-        weapon_id: script.weapon_id,
+        slot,
+        weapon_id,
         ammo_type,
         max_clip: script.clip_size,
         ammo_per_shot: mode.ammo_per_shot,
@@ -530,8 +661,15 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
     let ammo = w.tf_player(id).map_or(ammo, |p| p.ammo);
     let x = weapon!(w, id, slot);
     if buttons & IN_ATTACK2 != 0 && x.next_secondary_attack <= t {
-        x.next_secondary_attack = t + 0.5;
-        x.in_attack2 = true;
+        if x.kind.is_tool() {
+            if let Some(mut cx) = weapons::Cx::new(w, rules, id, slot) {
+                weapons::builder::pda_secondary(&mut cx);
+                cx.x().in_attack2 = true;
+            }
+        } else {
+            x.next_secondary_attack = t + 0.5;
+            x.in_attack2 = true;
+        }
     } else if buttons & IN_ATTACK != 0 && x.next_primary_attack <= t && !cannot_attack {
         if x.uses_clip() && x.clip < x.stats.ammo_per_shot && x.stats.ammo_type != TF_AMMO_DUMMY {
             if x.reserve_ammo(&ammo) > 0.0 {
@@ -548,7 +686,13 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
                 if x.stats.reloads_singly {
                     x.abort_reload();
                 }
-                primary_attack(w, rules, id, slot, cmd);
+                if weapon!(w, id, slot).kind.is_tool() {
+                    if let Some(mut cx) = weapons::Cx::new(w, rules, id, slot) {
+                        weapons::builder::pda_primary(&mut cx);
+                    }
+                } else {
+                    primary_attack(w, rules, id, slot, cmd);
+                }
                 weapon!(w, id, slot).in_attack = true;
             }
         }

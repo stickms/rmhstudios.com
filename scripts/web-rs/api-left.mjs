@@ -5,6 +5,7 @@
  *   node scripts/web-rs/api-left.mjs <batch>    # its endpoints: what is left of each, its size, and what it needs
  */
 import { globSync, readFileSync } from 'node:fs';
+import { rustEndpoints, unproven } from './api-endpoints.mjs';
 
 /** By what stands behind `/api/`. A name that is in none is `economy`'s. */
 const BATCHES = {
@@ -33,13 +34,9 @@ const NEEDS = {
   'another way to sign in': /alternateAuth|withDeveloperApi/,
 };
 
-const rust = new Set(
-  globSync('web-rs/crates/api/src/endpoints/**/*.rs').flatMap((file) =>
-    [...readFileSync(file, 'utf8').matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g)].map(
-      ([, method, path]) => `${method} ${path}`,
-    ),
-  ),
-);
+// The list the comparison suite reads. Unproven handlers still go to Node.
+const pending = new Set(unproven());
+const rust = new Set(rustEndpoints().filter((name) => !pending.has(name)));
 
 const batchOf = new Map(
   Object.entries(BATCHES).flatMap(([batch, names]) =>
@@ -78,7 +75,7 @@ if (asked) {
     );
 } else {
   const sum = (of) => of.reduce((n, one) => n + one.open.length, 0);
-  console.log(`Rust answers ${rust.size}, Node alone ${sum(left)} in ${left.length} files.`);
+  console.log(`Rust answers ${rust.size}, Node alone ${sum(left)} in ${left.length} files. Awaiting comparison: ${pending.size}.`);
   for (const batch of Object.keys(BATCHES)) {
     const own = left.filter((one) => one.batch === batch);
     console.log(

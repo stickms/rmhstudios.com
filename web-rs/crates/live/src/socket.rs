@@ -190,6 +190,11 @@ impl Socket {
         }
     }
 
+    /// How many bytes are still to be sent.
+    pub fn waiting(&self) -> u32 {
+        self.0.state.borrow().ws.as_ref().map_or(0, WebSocket::buffered_amount)
+    }
+
     fn wake(&self) {
         {
             let mut state = self.0.state.borrow_mut();

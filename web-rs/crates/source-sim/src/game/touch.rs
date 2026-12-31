@@ -10,7 +10,7 @@ use crate::events::SimEvent;
 use crate::types::NO_ENTITY;
 use std::collections::HashMap;
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Touches {
     /// In registration order.
     volumes: Vec<Handle>,
@@ -202,9 +202,9 @@ impl World {
     }
 
     pub fn clear_ground(&mut self, id: i32) {
-        if let Some(p) = self.tf_player_mut(id) {
-            p.mv.flags &= !FL_ONGROUND;
-            p.mv.ground_entity = NO_ENTITY;
+        if let Some((mv, _)) = self.player_body(id) {
+            mv.flags &= !FL_ONGROUND;
+            mv.ground_entity = NO_ENTITY;
         }
         if let Some(e) = self.entity_mut(id) {
             e.flags &= !FL_ONGROUND;
@@ -214,7 +214,7 @@ impl World {
 
     /// CBaseEntity::Teleport; a player's client drops prediction and interpolation.
     pub fn teleport_entity(&mut self, id: i32, origin: Vec3, angles: Option<Vec3>, velocity: Option<Vec3>) {
-        let player = self.tf_player(id).is_some();
+        let player = self.is_player(id);
         let Some(e) = self.entity_mut(id) else { return };
         e.origin = origin;
         if let Some(v) = velocity {
@@ -230,13 +230,13 @@ impl World {
         }
         if let Some(a) = angles {
             e.angles.y = a.y;
-            if let Some(p) = self.tf_player_mut(id) {
-                p.eye_angles = a;
+            if let Some((_, eyes)) = self.player_body(id) {
+                *eyes = a;
             }
         }
         self.clear_ground(id);
-        if let Some(p) = self.tf_player_mut(id) {
-            p.mv.game_moved = true;
+        if let Some((mv, _)) = self.player_body(id) {
+            mv.game_moved = true;
         }
         self.lagcomp.reset(id as usize);
         self.events.push(SimEvent::Teleport { player: id, yaw: None });

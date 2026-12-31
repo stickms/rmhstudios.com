@@ -162,12 +162,41 @@ impl Redis {
         self.cache.ask::<i64>(redis::cmd("PUBLISH").arg(channel).arg(message)).await;
     }
 
+    /// `redisIncrBy`: adds on the side that is not forgotten, and sets the time on the first touch. None when Redis does
+    /// not say.
+    pub async fn incr_by(&self, key: &str, by: i64, ttl: Duration) -> Option<i64> {
+        const INCR: &str = "
+local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return n
+";
+        self.state.ask(redis::cmd("EVAL").arg(INCR).arg(1).arg(key).arg(by).arg(ttl.as_millis() as u64)).await
+    }
+
+    /// Whether Redis took the message.
+    pub async fn sent(&self, channel: &str, message: &[u8]) -> bool {
+        self.cache.ask::<i64>(redis::cmd("PUBLISH").arg(channel).arg(message)).await.is_some()
+    }
+
+    /// A connection of its own, to listen on.
+    pub async fn pubsub(&self) -> Option<redis::aio::PubSub> {
+        self.cache.client.get_async_pubsub().await.ok()
+    }
+
     /// Which of `members` are in the set at `key`, on the side that is not forgotten.
     pub async fn are_members(&self, key: &str, members: &[&str]) -> Option<Vec<bool>> {
         if members.is_empty() {
             return Some(Vec::new());
         }
         self.state.ask(redis::cmd("SMISMEMBER").arg(key).arg(members)).await
+    }
+
+    /// `redisPresenceCount`: how many are in any of the sets at `keys`.
+    pub async fn union_count(&self, keys: &[&str]) -> Option<usize> {
+        let members = self.state.ask::<Vec<Vec<u8>>>(redis::cmd("SUNION").arg(keys)).await;
+        members.map(|members| members.len())
     }
 
     /// `filterOnlineUsers([member])`: whether a member was here in these two minutes. None when Redis does not say.
@@ -187,6 +216,11 @@ impl Redis {
         let mut call = self.limit.key(key);
         call.arg(window.as_millis() as u64);
         self.state.checked(call.invoke_async(&mut connection).await)
+    }
+
+    /// `redisGetDel`.
+    pub async fn get_del(&self, key: &str) {
+        self.state.ask::<Option<Vec<u8>>>(redis::cmd("GETDEL").arg(key)).await;
     }
 
     /// Hands every message on `channel` to `hear`, and calls `begun` each time it starts to listen: what was said while

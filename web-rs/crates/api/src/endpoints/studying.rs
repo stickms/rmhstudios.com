@@ -472,7 +472,7 @@ async fn stats(ctx: Ctx, asked: Asked) -> Result<Json<Stats>, Fail> {
         for row in &kept {
             if row.try_get::<_, &str>(0)? == kind {
                 let (samples, passed): (i64, i64) = (row.try_get(1)?, row.try_get(2)?);
-                let rate = (samples >= 20).then(|| passed as f64 / samples as f64);
+                let rate = (samples >= 20).then_some(passed as f64 / samples as f64);
                 return Ok(Retention { rate, samples });
             }
         }

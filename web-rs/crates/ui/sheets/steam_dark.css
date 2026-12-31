@@ -1,0 +1,18 @@
+/* The games library's pages under `/games/...` are app pages (lib/prepaint/theme-routes.ts): React gives them Steam's
+   dark palette and no theme of the reader's. Drawn here, they take that palette under the site's own token names, or
+   the site's ink would sit on a dark ground. Values from components/steam/steam.css. `/games` itself is a site page. */
+html.app-route:has(.mq-page) {
+  color-scheme: dark;
+  --site-bg: #171d25;
+  --site-bg-subtle: #24282f;
+  --site-surface: #24282f;
+  --site-surface-hover: #32373d;
+  --site-border: rgba(255, 255, 255, 0.16);
+  --site-edge: rgba(255, 255, 255, 0.24);
+  --site-text: #dcdedf;
+  --site-text-muted: #acb2b8;
+  --site-accent: #66c0f4;
+  --site-accent-fg: #0b1b2a;
+  --site-danger: #ff7b63;
+  --site-success: #a4d007;
+}

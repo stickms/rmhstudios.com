@@ -11,6 +11,9 @@ import { join } from 'node:path';
  *       `app/routes/<name>/`, or a flat route file `app/routes/<name>.*.tsx` or `app/routes/<name>_.*.tsx`;
  *   (c) every entry of ROUTE_UNITS below, for a microsite whose component folder name differs from its route.
  *
+ * A folder `features/<route>/` named after a route that a ROUTE_UNITS entry of another name lists is that unit's, as
+ * `features/portal` is `sp-game`'s.
+ *
  * A unit's files are the `.css`, `.tsx` and `.ts` files under its directories and its route files
  * (`app/routes/<name>.tsx`, `app/routes/<name>/**`, `app/routes/<name>.*.tsx`, `app/routes/<name>_.*.tsx`).
  * `*.test.*`, `__tests__` and `node_modules` are skipped. Entries with the same name merge.
@@ -95,7 +98,9 @@ export function designUnits(root: string): DesignUnit[] {
     return acc.get(name)!;
   };
 
-  for (const name of subdirs(root, 'features')) entry(name).feature = true;
+  const ownerOf = (folder: string) => ROUTE_UNITS.find((u) => u.routes?.includes(folder))?.name ?? folder;
+  const features = subdirs(root, 'features');
+  for (const name of features) entry(ownerOf(name)).feature = true;
   for (const name of subdirs(root, 'components')) if (hasRoute(name)) entry(name).components.add(name);
   for (const u of ROUTE_UNITS) {
     const e = entry(u.name);
@@ -112,7 +117,7 @@ export function designUnits(root: string): DesignUnit[] {
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([name, e]) => {
       const dirs = [
-        ...(e.feature ? [`features/${name}`] : []),
+        ...features.filter((folder) => ownerOf(folder) === name).map((folder) => `features/${folder}`),
         ...[...e.components].sort().map((c) => `components/${c}`),
       ].filter((d) => existsSync(join(root, d)));
       return {

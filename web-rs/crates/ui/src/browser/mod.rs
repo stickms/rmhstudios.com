@@ -24,14 +24,21 @@ mod arrange;
 pub mod avatar;
 mod bedtime;
 mod blog;
+mod brand_capital;
+mod brand_datacenter;
+mod brand_deeplink;
+mod brand_pmc;
+mod brand_rmhtech;
 mod build_issues;
 mod builds;
 pub mod call;
 mod canvas;
+mod cards;
 mod casino;
 mod communities;
 mod community;
 mod community_mod;
+mod community_pages;
 mod community_tabs;
 mod community_tabs_events;
 pub mod compose;
@@ -39,7 +46,10 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deadlock;
 mod deck;
+mod deck_masks;
+mod deck_sound;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -47,6 +57,7 @@ mod developer;
 mod developer_explorer;
 mod developer_webhooks;
 pub mod device_data;
+mod dh_rooms;
 pub mod dom;
 mod door;
 mod door_after;
@@ -64,6 +75,7 @@ mod feedback;
 mod feeds;
 mod follows;
 mod games;
+mod games_store;
 mod gifting;
 mod glide;
 mod globe;
@@ -75,6 +87,7 @@ mod home;
 mod hunt;
 pub mod inbox;
 mod jams;
+mod join;
 mod keys_editor;
 pub mod lazy;
 mod ledger;
@@ -87,6 +100,7 @@ mod marathon;
 mod margin;
 pub mod menu;
 mod messages;
+mod moderate_button;
 pub mod motion;
 mod notices;
 mod office;
@@ -124,6 +138,7 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod research;
 mod review;
 mod rings;
 mod roadmap;
@@ -136,6 +151,8 @@ mod security;
 mod security_desk;
 mod security_passkey;
 mod select;
+/// The list of a `Select`, for a page of another crate.
+pub use select::{HEADING as SELECT_HEADING, wire_with as select_list};
 mod series;
 pub mod session;
 mod settings;
@@ -149,6 +166,7 @@ pub mod socket;
 mod spaces;
 mod spotlight;
 pub mod stay;
+mod steam;
 pub mod storage;
 mod store;
 mod story;
@@ -163,6 +181,7 @@ mod talk_group;
 mod talk_sheets;
 mod theme_studio;
 mod time;
+mod titles;
 mod toolbox;
 mod tools;
 mod tournament;
@@ -250,24 +269,21 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog would take
-    // the focus from a password half typed, and a language picked there loads the page again without the link's token.
-    // React opens none of them on /arcade either, which is no page of the site shell.
-    if document().query_selector(".sd-stage, [data-arcade]").is_ok_and(|found| found.is_none()) {
+    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog takes
+    // the focus from a password half typed. React opens none on /arcade either, which is no page of the site shell,
+    // and RMH Elections and Med Schools (web-rs/crates/med) are sites of their own, without them.
+    if document()
+        .query_selector(".el-root[data-el], .sd-stage, [data-arcade], #med-root")
+        .is_ok_and(|found| found.is_none())
+    {
         when_idle(|| fetch(lazy::overlays()));
     }
 }
 
-/// As `withoutCode` in `crates/client/pages.js`.
+/// Gives a way in to `crates/client/door.js`, plain JavaScript, as `crates/client/pages.js` does.
 fn door_lost() {
-    let page = document().unchecked_into::<web_sys::HtmlDocument>();
-    let told = || page.cookie().is_ok_and(|cookies| cookies.contains("rmh-react=1"));
-    let door = page.query_selector(".sd-stage").is_ok_and(|door| door.is_some());
-    if door && !told() {
-        let _ = page.set_cookie("rmh-react=1; path=/; max-age=120; samesite=lax");
-        if told() {
-            let _ = window().location().reload();
-        }
+    if let Ok(plain) = field(&window(), "__rmhPlainDoor").dyn_into::<js_sys::Function>() {
+        let _ = plain.call0(&JsValue::NULL);
     }
 }
 
@@ -318,8 +334,14 @@ fn parts() {
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
     }
+    if has("[data-dl]") {
+        fetch(lazy::deadlock());
+    }
     if has(".el-root[data-el]") {
         fetch(lazy::elections());
+    }
+    if has("[data-world-door], [data-copy-code]") {
+        fetch(lazy::join());
     }
     if has("[data-gift]") {
         fetch(lazy::gifting());
@@ -333,8 +355,20 @@ fn parts() {
     if has("[data-slot=home-feed]") {
         fetch(lazy::home());
     }
+    if has("[data-steam]") {
+        fetch(lazy::steam());
+    }
+    if has("[data-hubpage]") {
+        fetch(lazy::community_pages());
+    }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has(".tt-page") {
+        fetch(lazy::titles());
+    }
+    if has(".gs") {
+        fetch(lazy::games_store());
     }
     if has("[data-arcade]") {
         fetch(lazy::arcade());
@@ -433,6 +467,9 @@ fn parts() {
     if has("[data-ledger]") {
         fetch(lazy::ledger());
     }
+    if has("[data-cards]") {
+        fetch(lazy::cards());
+    }
     if has(".lo-page") {
         fetch(lazy::lights_out());
     }
@@ -472,10 +509,13 @@ fn parts() {
     if has("[data-time]") {
         fetch(lazy::time());
     }
+    if has("[data-dh-join], [data-dh-enter], [data-dh-copy], [data-dh-pad]") {
+        fetch(lazy::dh_rooms());
+    }
     if has("[data-stage]") {
         fetch(async {
             let part = lazy::door().await;
-            // Without this part the page is shut: loaded again, it asks for everything again, and React has it.
+            // Without this part the page is shut: the plain script works it instead.
             if part.is_err() {
                 door_lost();
             }
@@ -590,6 +630,24 @@ fn parts() {
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
     }
+    if has(".rr[data-rr-page]") {
+        fetch(lazy::research());
+    }
+    if has(".rmhc-root") {
+        fetch(lazy::brand_capital());
+    }
+    if has(".rmhdc-root") {
+        fetch(lazy::brand_datacenter());
+    }
+    if has(".rmhp-root") {
+        fetch(lazy::brand_pmc());
+    }
+    if has(".dl-root") {
+        fetch(lazy::brand_deeplink());
+    }
+    if has(".tmc-root") {
+        fetch(lazy::brand_rmhtech());
+    }
 }
 
 /// The release notes' "seen" mark (`storageKeyFor(CURRENT_RELEASE)`, `lib/whats-new.ts`).
@@ -618,7 +676,7 @@ fn localized(path: &str) -> String {
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
-fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
+pub fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
     begin(Box::pin(part));
 }
 

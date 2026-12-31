@@ -472,6 +472,8 @@
   "player-lamp-fc_other": "{{count}} full combo",
   "player-lamp-perfect_one": "{{count}} perfect",
   "player-lamp-perfect_other": "{{count}} perfect",
+  "player-lamp-name-cleared": "Cleared",
+  "player-lamp-name-failed": "Failed",
   "player-lamps": "Clear lamps",
   "player-no-runs": "No runs recorded yet.",
   "player-no-scores": "No scores on the board yet.",

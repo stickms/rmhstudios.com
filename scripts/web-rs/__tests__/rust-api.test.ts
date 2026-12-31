@@ -4,7 +4,10 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { RESERVED_HANDLES } from '@/lib/handle';
+import { REPORT_ENTITY_TYPES, REPORT_REASONS } from '@/lib/moderation/report-constants';
+import { SECURITY_REPORT_STATUSES } from '@/lib/security-report-schema';
 import { CLOUDFLARE_RANGES } from '@/lib/api/cloudflare-ranges';
 import { MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
 import { MEMBER_FEATURES } from '@/lib/entitlements/features';
@@ -32,7 +35,16 @@ import { MAX_TEST_POINTS, TEST_KINDS } from '@/lib/study/practice-test';
 import { LEECH_RESET } from '@/lib/study/queue';
 import { MAX_NOTEBOOKS, MAX_PLANS } from '@/lib/tools/schemas';
 import { THEME_DERIVATION_VERSION, THEME_VAR_NAMES } from '@/lib/themes/tokens';
+import { variantKeysFor } from '@/lib/media/ingest.server';
+import { PRONUNCIATION_PREFIX } from '@/lib/profile/plus.server';
+import { FEED_IMAGE_PREFIX } from '@/lib/storage/keys';
+import { CARD_SOUND_PREFIX } from '@/lib/study/card-sound';
 import { INSTRUMENTS } from '../../../features/rmexchange/engine/instruments';
+import { domains } from '../../../testing/integration/rust-api/all';
+import { endpointsIn, rustEndpoints, unproven } from '../api-endpoints.mjs';
+
+// The media modules below open a database as they load; nothing here asks it anything.
+vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
 
 const ROOT = join(import.meta.dirname, '../../..');
 const API = join(ROOT, 'web-rs/crates/api/src');
@@ -55,6 +67,29 @@ const list = (file: string, name: string) => {
 };
 
 describe('the API in Rust', () => {
+  it('has a case for each endpoint that is not left to Node, and none for one it has not', () => {
+    const endpoints = rustEndpoints().filter((name) => !name.endsWith('/stream'));
+    const covered = new Set(domains.flatMap((domain) => domain.cases).map((one) => one.endpoint));
+    const left = new Set(unproven());
+    expect([...left].filter((name) => !endpoints.includes(name))).toEqual([]);
+    expect(endpoints.filter((name) => !covered.has(name) && !left.has(name))).toEqual([]);
+    expect([...covered].filter((name) => !endpoints.includes(name))).toEqual([]);
+  });
+
+  it('is read from its source however an endpoint is registered', () => {
+    const source = `
+      let marks = "/api/marks";
+      fn passing(path: &'static str) -> Endpoint { exchange(Method::GET, path, access) }
+      endpoint(Method::GET, "/api/a", a), endpoint::<Body>(Method::PUT, marks, b),
+      v1(
+          Method::POST,
+          "/api/v1/c",
+      ), exchange(Method::DELETE, "/api/v1/d", x), passing("/api/v1/e", x), of_symbol("/api/v1/f", x)`;
+    expect(endpointsIn(source).toSorted()).toEqual(
+      ['GET /api/a', 'PUT /api/marks', 'POST /api/v1/c', 'DELETE /api/v1/d', 'GET /api/v1/e', 'GET /api/v1/f'].toSorted(),
+    );
+  });
+
   it('believes the same proxies', () => {
     expect(list('client_ip.rs', 'CLOUDFLARE')).toEqual([...CLOUDFLARE_RANGES]);
   });
@@ -105,9 +140,13 @@ describe('the API in Rust', () => {
       for (const [, status, name, text] of code.matchAll(
         /(?:Reply::code|Fail::thrown)\(\s*(\d+),\s*"(\w+)",\s*"((?:[^"\\]|\\.)*)"/g,
       )) {
+        // The market's own (lib/cards/trades.server.ts), which has no sentence of the site.
+        if (name === 'NOT_AVAILABLE') continue;
         expect(codes[name!], `${file}: ${name}`).toBeDefined();
         if (!codes[name!]!.text.includes('{{'))
           expect(JSON.parse(`"${text}"`), `${file}: ${name}`).toBe(codes[name!]!.text);
+        // A flashcard's sound says 415 of it (lib/study/card-sound.server.ts), a voice note the code's own 400.
+        if (name === 'AUDIO_FORMAT_UNSUPPORTED' && status === '415') continue;
         expect(Number(status), `${file}: ${name}`).toBe(codes[name!]!.http);
       }
   });
@@ -215,6 +254,32 @@ describe('the API in Rust', () => {
     expect(rust('endpoints/slice_it/boards.rs')).toContain(`const VERSION: &str = "${SLICE_IT_VERSION}";`);
   });
 
+  it('sweeps the same smaller pictures and objects', () => {
+    const source = rust('endpoints/admin_b_sweep.rs');
+    expect(/FEED_VARIANTS: \[u32; \d+\] = \[([^\]]*)\]/.exec(source)![1]!.split(',').map(Number)).toEqual(
+      variantKeysFor('rmharks/a').map((key) => Number(key.slice(key.lastIndexOf('-') + 1))),
+    );
+    expect(source).toContain(`["${FEED_IMAGE_PREFIX}", "${CARD_SOUND_PREFIX}"]`);
+    expect(source).toContain(`CLIPS: &str = "${PRONUNCIATION_PREFIX}"`);
+  });
+
+  it('knows the same reserved handles, kinds of report and statuses', () => {
+    expect(list('endpoints/admin_b_accounts.rs', 'RESERVED_HANDLES')).toEqual([...RESERVED_HANDLES]);
+    // The site's list names one kind twice.
+    expect(list('endpoints/admin_b_moderation.rs', 'ENTITY_TYPES')).toEqual([...new Set(REPORT_ENTITY_TYPES)]);
+    expect(list('endpoints/admin_b_moderation.rs', 'REASONS')).toEqual([...REPORT_REASONS]);
+    expect(list('endpoints/admin_b_moderation.rs', 'SECURITY_STATUSES')).toEqual([...SECURITY_REPORT_STATUSES]);
+  });
+
+  it('says of mail and release notes what Node says', () => {
+    const says = (rustFile: string, name: string, tsFile: string) => {
+      for (const line of list(rustFile, name)) expect(read(tsFile), line).toContain(line);
+    };
+    says('endpoints/admin_b_mail.rs', 'REASONS', 'lib/email/campaign.server.ts');
+    says('endpoints/admin_b_mail.rs', 'REWRITES', 'lib/email/ai.server.ts');
+    says('endpoints/admin_b_desk.rs', 'RELEASE', 'lib/developer/ai.server.ts');
+  });
+
   it('asks the database for no table or cache key by a name that is not there', () => {
     const tables = new Set(
       readdirSync(join(ROOT, 'lib/db/schema'))
@@ -225,10 +290,10 @@ describe('the API in Rust', () => {
     );
     for (const { file, code } of sources.filter((source) => source.file.startsWith('endpoints/')))
       // A name with a bracket right behind it is a function, such as `unnest(`, and no table.
-      for (const [, table] of code.matchAll(/\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g))
-        // Neither is a keyword: a list of words that a search leaves out reads "from as", an error says "from at most", and a statement put together
-        // from two texts reads "update set".
-        if (!tables.has(table!) && !['as', 'at', 'set'].includes(table!))
+      for (const [, table] of code.matchAll(/\b(?:from|join|(?<!do |for )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g))
+        // Neither is a keyword: a list of words that a search leaves out reads "from as", an error says "from at most" or "from creator activity", and a statement put together
+        // from two texts reads "update set", and `is distinct from true` is a comparison. `embedding` is a table that pgvector's migration makes, outside the schema.
+        if (!tables.has(table!) && !['a', 'as', 'at', 'could', 'creator', 'embedding', 'set', 'the', 'this', 'true'].includes(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(new RegExp(`\\b${table} as \\(|lateral|"${table}" as`));
   });
 });

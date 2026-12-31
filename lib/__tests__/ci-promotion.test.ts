@@ -48,9 +48,11 @@ type Step = {
   with?: Record<string, unknown>;
 };
 type Job = {
+  name?: string;
   if?: string;
   needs?: string | string[];
   permissions?: Record<string, string> | string;
+  strategy?: unknown;
   steps?: Step[];
   with?: Record<string, unknown>;
   outputs?: Record<string, string>;
@@ -1237,6 +1239,8 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(test.if).toBe(
       "${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}",
     );
+    expect(test.name).toBe('test (${{ matrix.shard }}/4)');
+    expect(test.strategy).toEqual({ 'fail-fast': false, matrix: { shard: [1, 2, 3, 4] } });
     expect(candidate.jobs.seed!.outputs?.candidate).toBe('${{ steps.classify.outputs.candidate }}');
     expect(hasWrite(test.permissions, 'packages')).toBe(false);
     expect(test.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!.with?.['persist-credentials']).toBe(false);
@@ -1268,6 +1272,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       'web-digest': '${{ steps.digests.outputs.web }}',
       'full-digest': '${{ steps.digests.outputs.full }}',
       'exchange-digest': '${{ steps.digests.outputs.exchange }}',
+      'integration-shard': '${{ matrix.shard }}/4',
       'deps-ready': "${{ needs.seed.outputs.candidate != 'false' }}",
     });
     expect(test.outputs).toEqual({
@@ -1378,9 +1383,11 @@ describe('candidate-image.yml: build, test, then the required check', () => {
 
   it('shares one test definition: the smoke, the exchange check and the integration suite against the digests', () => {
     const action = YAML.parse(read('.github/actions/candidate-test/action.yml')) as {
+      inputs: Record<string, { default?: string }>;
       runs: { using: string; steps: Step[] };
     };
     expect(action.runs.using).toBe('composite');
+    expect(action.inputs['integration-shard']?.default).toBe('1/1');
     const steps = action.runs.steps;
     const at = (pred: (s: Step) => boolean) => steps.findIndex(pred);
     const deps = at((s) => s.uses === './.github/actions/setup-deps');
@@ -1394,6 +1401,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       FULL_DIGEST: '${{ inputs.full-digest }}',
       WEB_REF: '${{ steps.refs.outputs.web }}',
       EXCHANGE_REF: '${{ steps.refs.outputs.exchange }}',
+      INTEGRATION_SHARD: '${{ inputs.integration-shard }}',
     });
     expect(steps[at((s) => s.id === 'refs')]!.run).toContain('web="${IMAGE_WEB}@${WEB_DIGEST}"');
     // The database the smoke uses is started on the smoke's own port.
@@ -1402,7 +1410,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(script).toContain('candidate-smoke.sh');
     expect(script).toContain('integration-against-image.sh');
     expect(script).toContain('RMX_INTERNAL_SECRET is required');
-    expect(read('scripts/ci/integration-against-image.sh')).toContain('pnpm test:integration');
+    const integration = read('scripts/ci/integration-against-image.sh');
+    expect(integration).toContain('pnpm test:integration');
+    expect(integration).toContain('--shard="$INTEGRATION_SHARD"');
+    expect(integration).toContain('Each integration shard compares its own quarter');
   });
 
   it('runs the required check without a checkout or repository code, as the only job here that posts statuses', () => {

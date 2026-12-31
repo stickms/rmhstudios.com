@@ -174,6 +174,10 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/vibe/pkg/:file` | `GET` | `app/routes/api/vibe/pkg/$file.ts` |
 | `/api/vibe/stream` | `POST` | `app/routes/api/vibe/stream.ts` |
 | `/api/vibe/thumb/:slug` | `GET` | `app/routes/api/vibe/thumb/$slug.ts` |
+| `/api/vibe/view/:slug` | `GET` | `lib/rmhvibe/api/vibe.view.$slug.server.ts` |
+| `/api/vibe/view/:slug/head` | `GET` | `lib/rmhvibe/api/vibe.view.$slug.head.server.ts` |
+| `/api/vibe/view/:slug/versions` | `GET` | `lib/rmhvibe/api/vibe.view.$slug.versions.server.ts` |
+| `/api/vibe/view/:slug/versions/:versionId` | `GET` | `lib/rmhvibe/api/vibe.view.$slug.versions.$versionId.server.ts` |
 
 ## `/api/viewer`
 

@@ -57,6 +57,7 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='wager']{--set-glow:var(--site-glow-2);--set-turn:21}
 [data-set='jams']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='games']{--set-glow:var(--site-glow-2);--set-turn:-30}
+[data-set='shop-front']{--set-glow:var(--site-glow-3);--set-turn:24}
 [data-set='news']{--set-glow:var(--site-glow-4);--set-turn:-5}
 [data-set='explore']{--set-glow:var(--site-glow-4);--set-turn:15}
 [data-set='library']{--set-glow:var(--site-glow-3);--set-turn:-25}

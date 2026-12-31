@@ -761,7 +761,7 @@ fn meter(label: &str, value: f64, max: Option<f64>, said: String, tone: Tone) ->
 fn process(p: &data::Process) -> AnyView {
     let t = use_t("f-perf");
     let cg = p.cgroup.as_ref();
-    let heap_pct = (p.memory.heap_limit > 0.0).then(|| p.memory.heap_used / p.memory.heap_limit * 100.0);
+    let heap_pct = (p.memory.heap_limit > 0.0).then_some(p.memory.heap_used / p.memory.heap_limit * 100.0);
     let limit = cg.and_then(|g| g.memory_max);
     let rss_pct = limit.map(|l| p.memory.rss / l * 100.0);
     let worker = p.cluster_worker_id.as_ref().filter(|v| !v.is_null()).map(|v| {
@@ -916,7 +916,7 @@ fn redis(title: &str, plane: Option<&data::Plane>) -> AnyView {
                 (t.s("redis-commands", "Commands processed").into(), int(n("total_commands_processed"))),
                 (
                     t.s("redis-hit", "Keyspace hit ratio").into(),
-                    pct((hits + misses > 0.0).then(|| hits / (hits + misses) * 100.0), 1),
+                    pct((hits + misses > 0.0).then_some(hits / (hits + misses) * 100.0), 1),
                 ),
                 (t.s("redis-rejected", "Rejected connections").into(), int(n("rejected_connections"))),
             ])

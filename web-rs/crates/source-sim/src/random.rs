@@ -9,7 +9,7 @@ const NDIV: i64 = 1 + (IM - 1) / NTAB as i64;
 const AM: f64 = 1.0 / IM as f64;
 const RNMX: f64 = 1.0 - 1.2e-7;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct UniformRandomStream {
     idum: i64,
     iy: i64,

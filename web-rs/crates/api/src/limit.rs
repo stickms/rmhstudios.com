@@ -58,6 +58,26 @@ pub const AI: Limit = Limit::a_minute("ai", 20.0);
 pub const UPLOAD: Limit = Limit::a_minute("upload", 10.0);
 pub const AUTH: Limit = Limit::a_minute("auth", 10.0);
 
+/// The 429, with when to come back.
+fn refusal(limit: &Limit, most: i64, left: i64) -> Reply {
+    let up = |ms: i64| (ms as f64 / 1000.0).ceil().to_string();
+    Reply::error(429, limit.message)
+        .header(header::RETRY_AFTER, &up(left))
+        .header(HeaderName::from_static("x-ratelimit-limit"), &most.to_string())
+        .header(HeaderName::from_static("x-ratelimit-remaining"), "0")
+        .header(HeaderName::from_static("x-ratelimit-reset"), &up(At::now().0 + left))
+}
+
+/// What `spend` found. `reset` is in seconds since 1970, as `X-RateLimit-Reset` says it.
+#[derive(Clone, Copy, Debug)]
+pub struct Spent {
+    pub allowed: bool,
+    pub retry_after: i64,
+    pub limit: i64,
+    pub remaining: i64,
+    pub reset: i64,
+}
+
 const MOST_KEPT: usize = 10_000;
 
 pub struct Limiter {
@@ -94,13 +114,35 @@ impl Limiter {
             return None;
         }
         let left = if left > 0 { left } else { window };
-        let up = |ms: i64| (ms as f64 / 1000.0).ceil().to_string();
-        let reply = Reply::error(429, limit.message)
-            .header(header::RETRY_AFTER, &up(left))
-            .header(HeaderName::from_static("x-ratelimit-limit"), &most.to_string())
-            .header(HeaderName::from_static("x-ratelimit-remaining"), "0")
-            .header(HeaderName::from_static("x-ratelimit-reset"), &up(At::now().0 + left));
-        Some(reply)
+        Some(refusal(limit, most, left))
+    }
+
+    /// `redisRateLimit`, or the process's own `rateLimit` without Redis: the developer API's limiter. Unlike `check`,
+    /// what Redis counts is never multiplied; only the process's own count is, and only for `generous`.
+    pub async fn spend(&self, key: &str, most: f64, window: Duration, generous: bool) -> Spent {
+        let shared = match &self.redis {
+            Some(redis) => redis.count(&format!("rl:{key}"), window).await,
+            None => None,
+        };
+        let (most, (count, left)) = match shared {
+            Some((count, left)) => {
+                let left = if left > 0 { left } else { window.as_millis() as i64 };
+                (most.ceil() as i64, (count, left))
+            }
+            None => {
+                let generosity = if generous { self.generosity } else { 1.0 };
+                ((most * generosity).ceil() as i64, self.count_here(key, window))
+            }
+        };
+        let up = |ms: i64| (ms as f64 / 1000.0).ceil() as i64;
+        let allowed = count <= most;
+        Spent {
+            allowed,
+            retry_after: if allowed { 0 } else { up(left) },
+            limit: most,
+            remaining: (most - count).max(0),
+            reset: up(At::now().0 + left),
+        }
     }
 
     async fn count(&self, key: &str, window: Duration) -> (i64, i64) {

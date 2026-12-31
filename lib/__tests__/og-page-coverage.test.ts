@@ -62,7 +62,7 @@ const PUBLIC = new Set<string>([
 // `definePage<LoaderData>(` counts too: a page whose head reads typed loader
 // data names the type argument, and it is the same helper.
 // `storeTitleHead` calls buildMeta with the title's card on the server, and the route returns what it built.
-const HEAD_HELPER = /\b(buildMeta|definePage|gameRouteHead|appRouteHead|appHubHead|storeTitleHead)(<[\w, ]+>)?\(/;
+const HEAD_HELPER = /\b(buildMeta|definePage|gameRouteHead|appRouteHead|appHubHead|titlePageHead|guidePageHead|vibeHead|storeTitleHead)(<[\w, ]+>)?\(|\bReturnType<typeof storeTitleHead>\s*\}\s*\}\)\s*=>\s*loaderData\?\.head/;
 
 /**
  * A layout: `route.tsx`, or `x.tsx` next to an `x/` directory. Its page is the

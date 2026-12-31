@@ -56,6 +56,7 @@ describe('Dockerfile stable layers', () => {
       'vibe-builder',
       'server-builder',
       'rust-builder',
+      'rust-services',
       'rust-client',
       'rust-games',
       'runner-context',
@@ -75,6 +76,7 @@ describe('Dockerfile stable layers', () => {
     for (const name of [
       'server-builder',
       'rust-builder',
+      'rust-services',
       'rust-client',
       'rust-games',
       'vibe-builder',

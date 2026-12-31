@@ -1,6 +1,8 @@
 //! The page: `components/daily-puzzles/globeset/GlobeSetGame.tsx`, its state and what happens to it.
 
 mod card;
+#[cfg(target_arch = "wasm32")]
+mod device;
 mod globe;
 mod icons;
 mod race;
@@ -43,7 +45,10 @@ pub enum Msg {
     SolveApply(u32),
     Quiet(u32),
     Down,
-    Pointer { at: usize, what: String },
+    Pointer {
+        at: usize,
+        what: String,
+    },
     History,
     Pick(String),
     Saved(String, u16, String),
@@ -58,6 +63,42 @@ pub enum Msg {
     Copied(bool),
     Uncopy(u32),
     Race(race::Msg),
+    /// What `js/device.ts` says.
+    Device(String),
+    Gyro,
+    EnterRoom,
+    LeaveRoom,
+}
+
+/// `js/device.ts`'s words.
+#[derive(Deserialize)]
+enum Said {
+    Can { ar: bool, room: bool },
+    Motion { offered: bool, enabled: bool },
+    Tilt(Option<[f64; 4]>),
+    Denied,
+    Camera(String),
+    Ar(String),
+    Pick(usize),
+}
+
+/// What this device can do, and the gyroscope's state.
+#[derive(Default)]
+pub struct Device {
+    ar: bool,
+    room: bool,
+    tilt: bool,
+    tilting: bool,
+    /// Samples are coming.
+    sensing: bool,
+}
+
+#[derive(Serialize)]
+struct RoomState<'a> {
+    board: &'a [Card],
+    selected: &'a [Card],
+    hinted: &'a [Card],
+    shapes: bool,
 }
 
 /// What the React page's `resultJson` is: `solverFrom` is written even when there was none.
@@ -117,6 +158,12 @@ pub struct Globeset {
     friends: Option<daily::shell::Summary>,
     globe: globe::Globe,
     race: race::Race,
+    device: Device,
+    /// The camera room is open, and whether its picture has come.
+    camera: Option<bool>,
+    /// A WebXR session is asked for, and whether the globe has been put down.
+    xr: Option<bool>,
+    xr_running: bool,
 }
 
 /// What `localStorage` holds under `key` now, or what it held when the page began.
@@ -531,11 +578,91 @@ impl Globeset {
                     self.say(cx, line);
                 }
             }
+            Msg::Device(said) => {
+                if let Some(said) = json::read::<Said>(&said) {
+                    self.device_said(said, cx);
+                }
+            }
+            Msg::Gyro => cx.command("gyro", &()),
+            Msg::EnterRoom => {
+                if self.device.ar {
+                    self.xr = Some(false);
+                    cx.command("ar", &());
+                } else if self.device.room {
+                    self.camera = Some(false);
+                    cx.command("camera", &());
+                }
+            }
+            Msg::LeaveRoom => {
+                if self.camera.take().is_some() {
+                    cx.command("close", &());
+                } else {
+                    cx.command("ar-end", &());
+                }
+            }
+        }
+    }
+
+    fn device_said(&mut self, said: Said, cx: &mut Cx<Msg>) {
+        let t = use_t("c-daily-puzzles");
+        match said {
+            Said::Can { ar, room } => (self.device.ar, self.device.room) = (ar, room),
+            Said::Motion { offered, enabled } => {
+                (self.device.tilt, self.device.tilting) = (offered, enabled);
+                self.device.sensing &= offered && enabled;
+            }
+            Said::Tilt(to) => {
+                self.device.sensing = to.is_some();
+                self.globe.tilt(to);
+            }
+            Said::Denied => {
+                let line = t.s("globeset-gyro-denied", "Motion access was declined — drag to turn the globe instead.");
+                self.say(cx, line.to_owned());
+            }
+            Said::Camera(what) => {
+                if self.camera.is_none() {
+                    return;
+                }
+                if what == "live" {
+                    self.camera = Some(true);
+                    return;
+                }
+                self.camera = None;
+                let line = match what.as_str() {
+                    "denied" => t.s("globeset-room-denied", "Camera access was declined, so the room view has nothing to stand in front of. The globe is still on the page."),
+                    "in-use" => t.s("globeset-room-busy", "Another app is using the camera. Close it and try the room view again."),
+                    "unavailable" => t.s("globeset-room-unavailable", "This device would not open its camera — the globe is still on the page."),
+                    _ => return,
+                };
+                self.say(cx, line.to_owned());
+            }
+            Said::Ar(what) => match what.as_str() {
+                "running" => self.xr_running = true,
+                "placed" => self.xr = self.xr.map(|_| true),
+                _ => {
+                    (self.xr, self.xr_running) = (None, false);
+                    if what == "failed" {
+                        let line = t
+                            .s("globeset-ar-failed", "Could not start the room view — the globe is still on the page.");
+                        self.say(cx, line.to_owned());
+                    }
+                }
+            },
+            Said::Pick(at) => {
+                if self.xr.is_some()
+                    && let Some(&card) = self.run.board.get(at)
+                {
+                    self.toggle(card, cx);
+                }
+            }
         }
     }
 
     /// Whether the globe is what stands on the page.
     fn globe_shown(&self) -> bool {
+        if self.camera.is_some() {
+            return true;
+        }
         !self.flat && if self.race_tab { self.race.board_shown() } else { self.summary().is_none() }
     }
 }
@@ -589,7 +716,16 @@ impl Game for Globeset {
             friends: None,
             globe: globe::Globe::default(),
             race: race::Race::new(start),
+            device: Device::default(),
+            camera: None,
+            xr: None,
+            xr_running: false,
         };
+        #[cfg(target_arch = "wasm32")]
+        cx.attach(device::open, |live| match live {
+            Live::Event(_, said) => Msg::Device(said),
+            _ => Msg::Device(String::new()),
+        });
         game.open(today, cx, Some(start));
         if signed_in && game.summary().is_some() {
             cx.get(stats::STATS_PATH, |a| Msg::Stats(a.status, a.text));
@@ -602,6 +738,17 @@ impl Game for Globeset {
         self.take(msg, cx);
         if self.finished() && !self.completed {
             self.land(cx);
+        }
+        if self.xr.is_some() {
+            cx.command(
+                "ar-state",
+                &RoomState {
+                    board: &self.run.board,
+                    selected: &self.selected,
+                    hinted: &self.hinted,
+                    shapes: self.shapes,
+                },
+            );
         }
     }
 

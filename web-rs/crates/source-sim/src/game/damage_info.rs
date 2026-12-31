@@ -67,6 +67,12 @@ pub const TF_DMG_CUSTOM_CARRIED_BUILDING: i32 = 36;
 pub const TF_DMG_CUSTOM_TRIGGER_HURT: i32 = 40;
 pub const TF_DMG_CUSTOM_FLARE_EXPLOSION: i32 = 44;
 pub const TF_DMG_CUSTOM_HEADSHOT_DECAPITATION: i32 = 51;
+pub const TF_DMG_CUSTOM_BLEEDING: i32 = 34;
+pub const TF_DMG_CUSTOM_PLASMA_CHARGED: i32 = 47;
+pub const TF_DMG_CUSTOM_CLEAVER_CRIT: i32 = 55;
+pub const TF_DMG_CUSTOM_AXTINGUISHER_BOOSTED: i32 = 83;
+pub const TF_DEATH_FEIGN_DEATH: u32 = 0x20;
+
 pub const CRIT_NONE: i32 = 0;
 pub const CRIT_MINI: i32 = 1;
 pub const CRIT_FULL: i32 = 2;
@@ -142,7 +148,7 @@ pub fn is_sniper_rifle_id(id: i32) -> bool {
 }
 
 /// CTakeDamageInfo.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct DamageInfo {
     pub attacker: i32,
     pub inflictor: i32,

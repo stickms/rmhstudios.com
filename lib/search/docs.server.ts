@@ -192,6 +192,7 @@ export async function searchDocs(
   const rows = await dbRead.$queryRaw<DocRow[]>(def.query(terms));
   if (rows.length === 0) return [];
 
+  const now = Date.now();
   const hits = rows
     .map((row): SearchHit | null => {
       const tags = Array.isArray(row.tags) ? row.tags.join(' ') : null;
@@ -203,7 +204,7 @@ export async function searchDocs(
         { value: row.body, weight: WEIGHTS.body },
       ]);
       if (score < floor) return null;
-      const boosted = withRecency(withPopularity(score, row.popularity ?? 0), row.created_at);
+      const boosted = withRecency(withPopularity(score, row.popularity ?? 0), row.created_at, now);
       const snippet = (row.description || row.body || '').slice(0, SNIPPET_CHARS);
       return {
         key: `${def.kind}:${row.id}`,

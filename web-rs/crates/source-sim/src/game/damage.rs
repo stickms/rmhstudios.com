@@ -1,22 +1,17 @@
 //! `sim/damage.ts`, `sim/damage-push.ts`'s effect on a player: what turns a weapon's damage into what a
 //! victim takes (CTFGameRules::ApplyOnDamageModifyRules), and radius damage. Damage spread is off.
-//!
-//! The item rules (`items/damage-rules.ts`: forced crits and mini-crits from attributes, Sydney Sleeper,
-//! the Axtinguisher …) are not written; what they do by condition alone is.
 
 use super::conditions::tf_cond;
 use super::damage_info::*;
 use super::damage_push::{PushVictim, push_from_damage};
+use super::items::rules as items;
 use super::rules::GameRules;
 use super::v::{js, remap_clamped, simple_spline};
 use super::world::World;
 use crate::Vec3;
 use crate::types::{NO_ENTITY, TraceResult};
 
-const CUSTOM_PLASMA_CHARGED: i32 = 47;
-const CUSTOM_CLEAVER_CRIT: i32 = 55;
-
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct DistanceAndCrit {
     pub damage: f64,
     pub current: f64,
@@ -26,6 +21,9 @@ pub struct DistanceAndCrit {
     pub crit: i32,
     pub optimal: f64,
     pub attacker_is_player: bool,
+    /// crit_dmg_falloff (the Ambassador): a crit keeps the distance falloff.
+    #[serde(default)]
+    pub force_crit_falloff: bool,
 }
 
 /// The distance and crit block: (damage, the crit's bonus).
@@ -35,7 +33,8 @@ pub fn apply_distance_and_crit(input: &DistanceAndCrit) -> (f64, f64) {
     let mut damage = input.current;
     let bits = input.damage_type;
     let short_range = !is_crit || crit == CRIT_MINI;
-    let long_range = !is_crit && crit != CRIT_MINI;
+    let forced = input.force_crit_falloff && bits & DMG_USEDISTANCEMOD != 0;
+    let long_range = forced || (!is_crit && crit != CRIT_MINI);
     let mut random_damage = input.damage * TF_DAMAGE_RANGE;
     let spread = 0.1;
     let mut min = 0.5 - spread;
@@ -75,18 +74,25 @@ pub fn apply_distance_and_crit(input: &DistanceAndCrit) -> (f64, f64) {
     } else if is_crit {
         crit_damage = (TF_DAMAGE_CRIT_MULTIPLIER - 1.0) * damage;
     }
-    let bonus = if is_crit || crit == CRIT_MINI { crit_damage + variance.abs() } else { 0.0 };
+    let bonus =
+        if is_crit || crit == CRIT_MINI { crit_damage + if forced { 0.0 } else { variance.abs() } } else { 0.0 };
     (damage + crit_damage, bonus)
 }
 
 /// Mutates `info.damage` and `info.crit_type`. False when the victim is invulnerable.
-pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id: i32, allow_damage: bool) -> bool {
+pub fn apply_on_damage_modify_rules(
+    w: &mut World,
+    rules: &mut GameRules,
+    info: &mut DamageInfo,
+    victim_id: i32,
+    allow_damage: bool,
+) -> bool {
     if info.damage_for_force == 0.0 {
         info.damage_for_force = info.damage;
     }
-    let victim = w.tf_player(victim_id);
+    let victim_player = w.tf_player(victim_id).map(|_| victim_id);
     let attacker = w.entity(info.attacker).map(|e| e.id);
-    let tf_attacker = attacker.and_then(|a| w.tf_player(a));
+    let player_attacker = attacker.filter(|&a| w.tf_player(a).is_some());
     let is_self = attacker == Some(victim_id);
     let mut damage = info.damage;
     if info.base_damage == 0.0 {
@@ -95,12 +101,13 @@ pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id:
     if info.damage_type & DMG_CRITICAL != 0 {
         info.crit_type = CRIT_FULL;
     }
-    if !is_self
-        && info.crit_type == CRIT_NONE
-        && (info.custom_kill == CUSTOM_PLASMA_CHARGED || info.custom_kill == CUSTOM_CLEAVER_CRIT)
-    {
-        info.crit_type = CRIT_MINI;
+    // Item-forced crits and mini-crits.
+    items::forced_crits(w, info, victim_player, player_attacker);
+    if !is_self {
+        damage = items::mini_crits(w, info, victim_player, player_attacker, damage);
     }
+    let victim = w.tf_player(victim_id);
+    let tf_attacker = attacker.and_then(|a| w.tf_player(a));
     if !is_self && info.crit_type == CRIT_NONE {
         let marked = victim.is_some_and(|v| {
             v.cond.has_any(&[tf_cond::URINE, tf_cond::MARKEDFORDEATH, tf_cond::MARKEDFORDEATH_SILENT])
@@ -116,14 +123,22 @@ pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id:
         if marked || buffed {
             info.crit_type = CRIT_MINI;
         }
-        // Reflected projectiles mini-crit; the Direct Hit's airborne one belongs to the unlocks.
+        // Reflected projectiles mini-crit.
         if info.crit_type == CRIT_NONE
             && w.tf_player(info.inflictor).is_none()
             && super::projectiles::is_deflected(w, info.inflictor)
         {
             info.crit_type = CRIT_MINI;
         }
+        // mini_crit_airborne (the Direct Hit).
+        if info.crit_type == CRIT_NONE
+            && victim.is_some_and(items::in_air_due_to_explosion)
+            && items::Hit::of(w, info).is_some_and(|h| h.int(w, "mini_crit_airborne") == 1.0)
+        {
+            info.crit_type = CRIT_MINI;
+        }
     }
+    items::promote_mini_crit(w, info);
 
     if victim.is_some_and(|v| v.cond.invulnerable()) && !allow_damage {
         return false;
@@ -136,6 +151,11 @@ pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id:
     {
         damage = owner.hook_weapon(x, true, "mult_dmg_vs_players", damage);
     }
+    if let Some(v) = victim_player {
+        damage = items::damage_vs_players(w, info, v, player_attacker, damage);
+    }
+    let victim = w.tf_player(victim_id);
+    let tf_attacker = attacker.and_then(|a| w.tf_player(a));
 
     if let Some(v) = victim
         && info.custom_kill != TF_DMG_CUSTOM_BACKSTAB
@@ -167,7 +187,10 @@ pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id:
                 distance = (s.world_space_center() - v.world_space_center()).length();
             }
         }
+        let tf_attacker = tf_attacker.is_some();
+        let force_crit_falloff = items::pre_distance(w, info);
         let (d, bonus) = apply_distance_and_crit(&DistanceAndCrit {
+            force_crit_falloff,
             damage: info.damage,
             current: damage,
             distance,
@@ -175,9 +198,15 @@ pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id:
             weapon_id: info.weapon_id,
             crit: info.crit_type,
             optimal,
-            attacker_is_player: tf_attacker.is_some(),
+            attacker_is_player: tf_attacker,
         });
         damage = d;
+        if info.crit_type == CRIT_NONE
+            && info.damage_type & DMG_CRITICAL == 0
+            && let Some(v) = victim_player
+        {
+            damage = items::energy_buff_damage_taken(w, v, info, damage);
+        }
         if info.crit_type != CRIT_NONE || info.damage_type & DMG_CRITICAL != 0 {
             info.damage_type |= DMG_CRITICAL;
             if info.crit_type == CRIT_NONE {
@@ -186,6 +215,7 @@ pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id:
             info.damage_bonus = bonus;
         }
     }
+    damage = items::post_modify(w, rules, info, victim_player, player_attacker, damage);
     info.damage = damage;
     true
 }
@@ -194,9 +224,11 @@ pub fn is_object(w: &World, id: i32) -> bool {
     w.entity(id).is_some() && w.is_base_object(id)
 }
 
-/// info.GetWeapon(): the attacker's weapon with the hit's defindex, as (owner, slot). A projectile's
-/// launcher is not written.
+/// info.GetWeapon(): a projectile's launcher, else the attacker's weapon with the hit's defindex.
 pub fn damage_weapon(w: &World, info: &DamageInfo) -> Option<(i32, usize)> {
+    if let Some(launcher) = super::projectiles::launcher_weapon(w, info.inflictor) {
+        return Some(launcher);
+    }
     if info.weapon_def_index < 0 {
         return None;
     }
@@ -247,7 +279,7 @@ pub fn apply_push_from_damage(w: &mut World, rules: &GameRules, id: i32, info: &
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RadiusDamageInfo {
     pub info: DamageInfo,
     pub src: Vec3,
@@ -338,6 +370,7 @@ pub fn radius_damage(w: &mut World, rules: &mut GameRules, r: &mut RadiusDamageI
     }
     let falloff = radius_falloff(r.info.damage, r.radius, r.info.damage_type);
     let mut enemies_hit = 0;
+    let mut dealt = 0.0;
     if r.radius > 0.0 {
         let candidates = w.entities_in_sphere(r.src, r.radius);
         let attacker = w.entity(r.info.attacker).map(|e| e.id);
@@ -356,6 +389,7 @@ pub fn radius_damage(w: &mut World, rules: &mut GameRules, r: &mut RadiusDamageI
                 let team = |i| w.entity(i).map(|e| e.team);
                 if attacker.is_some_and(|a| team(a) != team(id)) {
                     enemies_hit += 1;
+                    dealt += f64::trunc(taken);
                 }
             }
         }
@@ -372,7 +406,10 @@ pub fn radius_damage(w: &mut World, rules: &mut GameRules, r: &mut RadiusDamageI
             r.info.base_damage = r.rj_base_damage;
         }
         r.info.damaged_other_players = enemies_hit;
-        // Health from damage done (add_health_on_radius_damage) is the items'.
+        // Health from the damage the blast did to enemies (the Black Box).
+        if dealt > 0.0 {
+            items::apply_radius_heal(w, id, &r.info, dealt, r.info.damage);
+        }
         if let Some(near) = nearest_point(w, id, r.src) {
             let d = r.src - near;
             if d.x * d.x + d.y * d.y + d.z * d.z <= r.radius * r.radius {

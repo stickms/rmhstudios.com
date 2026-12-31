@@ -102,7 +102,7 @@ impl List {
             self.draw();
             self.address();
         } else if let Some(button) = above(event, ".mq-clear") {
-            if let Ok(Some(menu)) = button.closest("details") {
+            if let Ok(Some(menu)) = button.closest("details.mq-menu") {
                 for input in all::<HtmlInputElement>(&menu, "input") {
                     input.set_checked(false);
                 }
@@ -235,7 +235,7 @@ impl List {
             let words = if filtering { words.replace("%s", &matches.to_string()) } else { String::new() };
             status.set_text_content(Some(&words));
         }
-        for menu in all::<Element>(&self.root, "details") {
+        for menu in all::<Element>(&self.root, "details.mq-menu") {
             badge(&menu);
         }
     }
@@ -437,7 +437,7 @@ fn badge(menu: &Element) {
 
 /// A `details` does not close itself: it does on a press outside it and on Escape, which gives its button the focus.
 fn menus(list: &Rc<List>) {
-    let menus = all::<Element>(&list.root, "details");
+    let menus = all::<Element>(&list.root, "details.mq-menu");
     for menu in &menus {
         let own = menu.clone();
         listen(menu, "keydown", false, move |event| {

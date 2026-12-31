@@ -1,21 +1,25 @@
-//! What members sent the desk (`lib/feedback/inbox.server.ts`), read. Answering it notifies its writer, and stays
-//! Node's.
+//! What members sent the desk (`lib/feedback/inbox.server.ts`), read, and one audited edit of it. A new reply is told
+//! to its writer once.
 
 use http::Method;
 use serde::Serialize;
 
+use super::admin::record_action;
 use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::fuzzy::escape_like;
 use crate::js::{self, At, Cut, Json};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::Reply;
+use crate::valid::{object, one_of, text, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/admin/feedback", list).for_whom(Who::Admin).limit(READ),
         endpoint(Method::GET, "/api/admin/feedback/$id", one).for_whom(Who::Admin).limit(READ),
+        endpoint(Method::PATCH, "/api/admin/feedback/$id", update).for_whom(Who::Admin).limit(WRITE),
     ]
 }
 
@@ -185,14 +189,89 @@ struct Context {
     r#where: Option<String>,
 }
 
-/// None for what the schema refuses. A context with error messages is Node's: it scrubs them again as it reads them.
-fn context(stored: &Json) -> Result<Option<Context>, Fail> {
-    let Some(fields) = stored.as_object() else { return Ok(None) };
+/// A run of an address: what is no space and none of `<>"'`.
+fn in_address(c: char) -> bool {
+    !js::is_space(c) && !matches!(c, '<' | '>' | '"' | '\'')
+}
+
+/// `[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+`, each match by `[email]`.
+fn scrub_addresses(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        let end = rest.find(|c| !in_address(c)).unwrap_or(rest.len());
+        let (run, after) = rest.split_at(end);
+        let parts: Vec<&str> = run.split('@').collect();
+        let mut at = 0;
+        while at < parts.len() {
+            if at > 0 {
+                out.push('@');
+            }
+            let domain = parts.get(at + 1).copied().unwrap_or("");
+            let dotted = domain.bytes().enumerate().any(|(i, b)| b == b'.' && i > 0 && i + 1 < domain.len());
+            if !parts[at].is_empty() && dotted {
+                out.push_str("[email]");
+                at += 2;
+            } else {
+                out.push_str(parts[at]);
+                at += 1;
+            }
+        }
+        let mut after = after.chars();
+        out.extend(after.next());
+        rest = after.as_str();
+    }
+    out
+}
+
+/// The query and fragment of every `scheme://` address go.
+fn scrub_queries(text: &str) -> String {
+    let stops = |c: char| js::is_space(c) || matches!(c, '"' | '\'');
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(found) = rest.find("://") {
+        let scheme = rest[..found]
+            .bytes()
+            .rev()
+            .take_while(|b| b.is_ascii_alphanumeric() || b"+.-".contains(b))
+            .any(|b| b.is_ascii_alphabetic());
+        let mut end = found + 3;
+        if scheme {
+            end += rest[end..].find(|c| stops(c) || c == '?' || c == '#').unwrap_or(rest.len() - end);
+        }
+        out.push_str(&rest[..end]);
+        rest = &rest[end..];
+        if scheme && rest.starts_with(['?', '#']) {
+            rest = &rest[rest.find(stops).unwrap_or(rest.len())..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `scrubErrorMessage`: addresses, the queries of URLs and long token-like runs.
+fn scrub(message: &str) -> String {
+    let text = scrub_queries(&scrub_addresses(message));
+    let token = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    let mut out = String::new();
+    let mut rest = text.as_str();
+    while !rest.is_empty() {
+        let run = rest.find(|c| !token(c)).unwrap_or(rest.len());
+        out.push_str(if run >= 24 { "[token]" } else { &rest[..run] });
+        let mut after = rest[run..].chars();
+        out.extend(after.next());
+        rest = after.as_str();
+    }
+    out
+}
+
+/// None for what the schema refuses. Error messages are scrubbed again as they are read.
+fn context(stored: &Json) -> Option<Context> {
+    let fields = stored.as_object()?;
     let mut context = Context::default();
-    let mut errors = false;
     for (name, value) in fields {
         let text = |least: usize, most: usize| {
-            value.as_str().filter(|text| (least..=most).contains(&js::len(text))).map(str::to_owned)
+            value.as_str().filter(|text| (least..=most).contains(&js::points(text))).map(str::to_owned)
         };
         let fine = match name.as_str() {
             "path" => {
@@ -225,19 +304,18 @@ fn context(stored: &Json) -> Result<Option<Context>, Fail> {
             }
             "errors" => {
                 let list = value.as_array().filter(|list| {
-                    list.len() <= 3 && list.iter().all(|one| one.as_str().is_some_and(|one| js::len(one) <= 200))
+                    list.len() <= 3 && list.iter().all(|one| one.as_str().is_some_and(|one| js::points(one) <= 200))
                 });
-                errors = list.is_some_and(|list| !list.is_empty());
-                context.errors = list.map(|_| Vec::new());
+                context.errors = list.map(|list| list.iter().filter_map(Json::as_str).map(scrub).collect());
                 list.is_some()
             }
             _ => true,
         };
         if !fine {
-            return Ok(None);
+            return None;
         }
     }
-    if errors { Err(Fail::Node) } else { Ok(Some(context)) }
+    Some(context)
 }
 
 #[derive(Serialize)]
@@ -263,16 +341,30 @@ struct One {
     feedback: Detail,
 }
 
+fn gone() -> Result<Reply, Fail> {
+    Ok(Reply::error(404, "Feedback not found."))
+}
+
+fn is_id(id: &str) -> bool {
+    (1..=40).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+}
+
 async fn one(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
-    let gone = || Ok(Reply::error(404, "Feedback not found."));
     let id = ctx.param("id");
-    if !(1..=40).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)) {
+    if !is_id(id) {
         return gone();
     }
+    match detail(&ctx, id).await? {
+        Some(feedback) => Reply::json(&One { feedback }),
+        None => gone(),
+    }
+}
+
+async fn detail(ctx: &Ctx, id: &str) -> Result<Option<Detail>, Fail> {
     let sql = r#"select f.category, f.message, f."assistiveTech", f.context::text, f.status, f.outcome, f."adminNote",
         f.reply, f."repliedAt", f."replyNotifiedAt", f."createdAt", u.id, u.name, u.handle
         from feedback f join "user" u on u.id = f."userId" where f.id = $1"#;
-    let Some(row) = ctx.db.one("feedback.byId", sql, &[&id]).await? else { return gone() };
+    let Some(row) = ctx.db.one("feedback.byId", sql, &[&id]).await? else { return Ok(None) };
     let stored: Option<String> = row.try_get(3)?;
     let stored = stored.and_then(|stored| Json::parse(stored.as_bytes()));
     let handle: Option<String> = row.try_get(13)?;
@@ -281,7 +373,7 @@ async fn one(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         category: row.try_get(0)?,
         message: row.try_get(1)?,
         assistive_tech: row.try_get(2)?,
-        context: stored.as_ref().map(context).transpose()?.flatten(),
+        context: stored.as_ref().and_then(context),
         status: row.try_get(4)?,
         outcome: row.try_get(5)?,
         admin_note: row.try_get(6)?,
@@ -291,5 +383,115 @@ async fn one(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         created_at: row.try_get(10)?,
         user: Writer { id: row.try_get(11)?, name: name_of(row.try_get(12)?, handle.as_ref()), handle: Some(handle) },
     };
-    Reply::json(&One { feedback })
+    Ok(Some(feedback))
+}
+
+const OUTCOMES: &[&str] = &["fixed", "wont_fix", "duplicate", "not_reproducible", "answered"];
+
+struct Edit {
+    status: Option<&'static str>,
+    outcome: Option<&'static str>,
+    admin_note: Option<String>,
+    reply: Option<String>,
+}
+
+impl Input for Edit {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let edit = Edit {
+            status: fields.maybe("status", one_of(STATUSES))?,
+            outcome: fields.maybe("outcome", one_of(OUTCOMES))?,
+            admin_note: fields.maybe("adminNote", text(0..=1000))?.map(str::to_owned),
+            reply: fields.maybe("reply", trimmed(1..=1000))?.map(str::to_owned),
+        };
+        let nothing = edit.status.is_none() && edit.admin_note.is_none() && edit.reply.is_none();
+        // A closed status carries an outcome and nothing else does.
+        let mismatched = (edit.status == Some("closed")) != edit.outcome.is_some();
+        if (nothing && edit.outcome.is_none()) || mismatched {
+            return Err(Invalid::Body);
+        }
+        Ok(edit)
+    }
+}
+
+#[derive(Serialize)]
+struct Updated {
+    feedback: Detail,
+    notified: bool,
+}
+
+/// `updateFeedback`, and `notifyReply` behind it.
+async fn update(ctx: Ctx, edit: Edit) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let id = ctx.param("id").to_owned();
+    if !is_id(&id) {
+        return gone();
+    }
+    let Some(before) = ctx.db.one("feedback.reply", "select reply from feedback where id = $1", &[&id]).await? else {
+        return gone();
+    };
+    let replied: Option<String> = before.try_get(0)?;
+    let changed = edit.reply.is_some() && edit.reply != replied;
+    let now = At::now();
+    let sql = r#"update feedback set "updatedAt" = $2, "handledById" = $3, status = coalesce($4, status),
+        outcome = case when $4::text is null then outcome else $5 end,
+        "adminNote" = case when $6 then $7 else "adminNote" end,
+        reply = case when $8 then $9 else reply end, "repliedAt" = case when $8 then $2 else "repliedAt" end,
+        "replyNotifiedAt" = case when $8 then null else "replyNotifiedAt" end where id = $1 returning id"#;
+    let note = edit.admin_note.as_ref().filter(|note| !note.is_empty()).cloned();
+    let args: [&dyn crate::db::Arg; 9] =
+        [&id, &now, &me, &edit.status, &edit.outcome, &edit.admin_note.is_some(), &note, &changed, &edit.reply];
+    let tx = ctx.db.begin().await?;
+    if tx.all("feedback.update", sql, &args).await?.is_empty() {
+        return Err(Fail::broke("the feedback is gone"));
+    }
+    if let Some(status) = edit.status {
+        let detail = match edit.outcome {
+            Some(outcome) => format!("closed: {outcome}"),
+            None => status.to_owned(),
+        };
+        record_action(&tx, &me, "feedback.status", "feedback", &id, Some(&detail)).await?;
+    }
+    // The note's text stays out of the audit log: it is internal and the row already holds it.
+    if edit.admin_note.is_some() {
+        record_action(&tx, &me, "feedback.note", "feedback", &id, None).await?;
+    }
+    if changed {
+        record_action(&tx, &me, "feedback.reply", "feedback", &id, None).await?;
+    }
+    tx.commit().await?;
+
+    let mut notified = false;
+    if edit.reply.is_some() {
+        let claim = r#"update feedback set "replyNotifiedAt" = $2 where id = $1 and "replyNotifiedAt" is null
+            and reply is not null returning "userId""#;
+        if let Some(row) = ctx.db.one("feedback.claimReply", claim, &[&id, &At::now()]).await? {
+            let writer: String = row.try_get(0)?;
+            let notice = Notice {
+                entity: Some(("feedback_reply", &id)),
+                preview: Preview::key("feedback-replied", Vec::new()),
+                link: Some("/settings/feedback"),
+                ..Notice::new(&writer, Type::System)
+            };
+            notify::create(&ctx.app, &notice).await;
+            notified = true;
+        }
+    }
+    match detail(&ctx, &id).await? {
+        Some(feedback) => Reply::json(&Updated { feedback, notified }),
+        None => gone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scrub;
+
+    #[test]
+    fn a_message_loses_addresses_queries_and_tokens() {
+        assert_eq!(scrub("from a.b@c.de, at x@y"), "from [email] at x@y");
+        assert_eq!(scrub("GET https://h.io/p?q=1#f 'failed'"), "GET https://h.io/p 'failed'");
+        assert_eq!(scrub("key abcdefghijklmnopqrstuvwx end"), "key [token] end");
+    }
 }

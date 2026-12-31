@@ -25,6 +25,11 @@ export interface Case {
   bodies?: unknown[] | ((world: World) => unknown[]);
   /** What else a request may carry: each path is also asked with each of these. */
   headers?: (world: World) => Record<string, string>[];
+  /**
+   * For a write: send each request twice at the same moment. The two answers are compared in either order, so both
+   * must end the same way whichever came first.
+   */
+  together?: true;
   /** Run before each request, on each side: puts the rows back that the request will change. */
   before?: (world: World) => Promise<void>;
   /** For a write: queries for all rows it may have touched, in a fixed order. Both sides must leave the same. */
@@ -37,6 +42,11 @@ export interface Case {
   nodesAs?: ReaderName;
   /** Changes what a kept answer was made of, without telling either server. Both must then say the same of it. */
   meanwhile?: (world: World) => Promise<void>;
+  /**
+   * For a write where one of two at the same moment must lose (a vote, a place): each path and body is also sent twice at
+   * once by a member, and the two answers, in either order, and the rows after both must be as Node's.
+   */
+  atOnce?: true;
   /** Only these readers, for an endpoint that is slow to ask or where others say nothing new. */
   readers?: ReaderName[];
   /** Fields of the answer that differ between two calls to one server, such as a clock. Say why beside it. */

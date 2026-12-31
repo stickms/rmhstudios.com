@@ -42,7 +42,7 @@ pub fn endpoints() -> Vec<Endpoint> {
 }
 
 fn json_body(body: String) -> Reply {
-    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.into() }
+    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.into(), stream: None }
         .header(header::CONTENT_TYPE, "application/json")
 }
 

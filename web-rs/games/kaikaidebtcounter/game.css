@@ -1,0 +1,55 @@
+/* The React app's own sheets, in the order its page loads them (`app/globals.css` is written out: it says to leave
+   web-rs/games out of the scan), and Tailwind's classes as this page's Rust names them. */
+@import "tailwindcss" source(none);
+@import "../../../app/fonts/choice/neue-montreal.css";
+@import "../../../app/fonts/choice/dm-mono.css";
+@import "../../../app/fonts/choice-rules.css";
+@import "../../../app/app-theme-tokens.css";
+@import "../../../app/styles/steel-surfaces.css";
+@import "../../../app/styles/setting-focus.css";
+@import "../../../app/styles/steel-type.css";
+@import "../../../app/styles/steel-chrome.css";
+@import "../../../app/styles/steel-overlay.css";
+@import "../../../app/styles/steel-rules.css";
+@import "../../../app/globals/tokens-themes.css";
+@import "../../../app/globals/comfort-suite.css";
+@import "../../../app/globals/base-interaction.css";
+@import "../../../app/globals/page-motion.css";
+@import "../../../app/globals/components-reveal.css";
+@import "../../../app/globals/loader-print-access.css";
+@import "../../../components/ui/liquid.css";
+@import "../../../components/kaikai-debt/kaikai-debt.css";
+@source './src';
+
+/* React's slider is a thumb that is worked by hand; here a range input nobody sees lies over its drawing. */
+.kd-range {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.kd-range:focus-visible ~ span [data-slot='slider-thumb'] {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+/* sonner's place: bottom right, the whole width on a phone. */
+.kd-toasts {
+  position: fixed;
+  z-index: 90;
+  right: 1rem;
+  bottom: calc(16px + var(--safe-bottom));
+  width: min(356px, calc(100% - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .kd-toasts {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+  }
+}

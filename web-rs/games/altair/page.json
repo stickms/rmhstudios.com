@@ -1,7 +1,7 @@
 {
   "ground": "#04080f",
   "ink": "#e6fbff",
-  "most": 340,
+  "most": 350,
   "fonts": ["Michroma-Regular", "Jost-Variable"],
   "namespaces": ["errors"],
   "layout": true,

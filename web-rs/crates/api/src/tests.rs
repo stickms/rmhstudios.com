@@ -9,16 +9,50 @@ use crate::fail::Fail;
 use crate::limit::Limit;
 use crate::reply::Json;
 
+/// A body that the test can still look at once the endpoint has it.
+#[derive(Clone)]
+struct Watched(Arc<std::sync::Mutex<Full<Bytes>>>);
+
+impl Watched {
+    fn new(body: Full<Bytes>) -> Self {
+        Watched(Arc::new(std::sync::Mutex::new(body)))
+    }
+}
+
+impl http_body::Body for Watched {
+    type Data = Bytes;
+    type Error = std::convert::Infallible;
+
+    fn poll_frame(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Result<http_body::Frame<Bytes>, Self::Error>>> {
+        std::pin::Pin::new(&mut *self.0.lock().unwrap()).poll_frame(cx)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.0.lock().unwrap().is_end_stream()
+    }
+
+    fn size_hint(&self) -> http_body::SizeHint {
+        self.0.lock().unwrap().size_hint()
+    }
+}
+
 fn app() -> Arc<App> {
     // Port 9 (discard) has no listener.
     let db = db::Db::open("postgres://a:b@127.0.0.1:9/c", "NOT_SET").unwrap();
     Arc::new(App {
         read: db.clone(),
         db,
+        bus: crate::bus::Bus::new(None),
+        storage: crate::storage::Storage::folder(std::env::temp_dir().join("rmh-api-tests")),
         redis: None,
         cache: cache::Cache::new(None),
         limiter: limit::Limiter::new(None, Some("1")),
         build: Build::default(),
+        usage: crate::developer::Usage::default(),
+        auth: crate::auth::Config::from_environment("0123456789abcdef0123456789abcdef", "http://127.0.0.1:1").unwrap(),
         keys: session::Keys::new("0123456789abcdef0123456789abcdef", false),
         origins: origins(&[Some("https://rmhstudios.com:443/x".to_owned())]),
         trusted_hops: 1,
@@ -71,6 +105,25 @@ async fn nobody_is_refused_before_their_request_is_read() {
     }
     let admin = endpoint(Method::POST, "/api/viewer", hello).for_whom(Who::Admin);
     assert_eq!(ask(&app, &admin, &[COOKIE], "{}").await.status, 401);
+}
+
+#[tokio::test]
+async fn an_early_refusal_discards_a_small_body_but_leaves_large_uploads_alone() {
+    let post = endpoint(Method::POST, "/api/viewer", hello);
+    for (size, drained) in [(1_000_009, true), (3_000_000, false)] {
+        let body = Watched::new(Full::new(Bytes::from(vec![0; size])));
+        let asked = Asked {
+            method: Method::POST,
+            path: "/api/viewer".into(),
+            query: String::new(),
+            params: Vec::new(),
+            headers: HeaderMap::new().into(),
+            body: body.clone(),
+            inner: false,
+        };
+        assert_eq!(answer(app(), &post, asked).await.unwrap().status, 401);
+        assert_eq!(body.0.lock().unwrap().is_end_stream(), drained);
+    }
 }
 
 #[tokio::test]

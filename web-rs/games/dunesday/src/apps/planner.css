@@ -1,0 +1,9 @@
+/* What framer-motion moves in the planner's React page. */
+.ds-ring-arc {
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-ring-arc {
+    transition: none;
+  }
+}

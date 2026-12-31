@@ -5,7 +5,7 @@
 import type { CreditRow } from './credit-types';
 
 /** The records the rows came from, repository-relative. */
-export const CREDIT_RECORDS: readonly string[] = [ "app/fonts/CREDITS.md", "components/homes/CREDITS.md", "components/hubs/wordmarks/CREDITS.md", "components/rmh-capital/CREDITS.md", "components/rmh-research/CREDITS.md", "components/today/CREDITS.md", "components/toolbox/convert/CREDITS.md", "components/toolbox/metadata/CREDITS.md", "components/toolbox/ocr/CREDITS.md", "components/toolbox/pdf/CREDITS.md", "data/rmhbox/rhyme-time/CREDITS.md", "docs/game-art-credits.md", "features/deadlock/CREDITS.md", "go-services/internal/status/assets/CREDITS.md", "public/adaptive-intelligence/CREDITS.md", "public/adaptive-intelligence/keynote/CREDITS.md", "public/deeplink/CREDITS.md", "public/elections/CREDITS.md", "public/fonts/og/CREDITS.md", "public/homes/CREDITS.md", "public/hubs/CREDITS.md", "public/images/adaptive-intelligence/CREDITS.md", "public/images/orbit/CREDITS.md", "public/images/rebar-rutabaga/CREDITS.md", "public/images/rmh-cars/CREDITS.md", "public/images/rmh-research/CREDITS.md", "public/images/rmhladder/CREDITS.md", "public/images/screens/CREDITS.md", "public/music/rmhmusic/instruments/CREDITS.txt", "public/rebar-rutabaga/collage/cellar/CREDITS.md", "public/rebar-rutabaga/collage/chrome/CREDITS.md", "public/rebar-rutabaga/collage/course/birch-caviar/CREDITS.md", "public/rebar-rutabaga/collage/course/cloudberry-frozen/CREDITS.md", "public/rebar-rutabaga/collage/course/cod-nitro/CREDITS.md", "public/rebar-rutabaga/collage/course/gravel/CREDITS.md", "public/rebar-rutabaga/collage/course/marrow-pearls/CREDITS.md", "public/rebar-rutabaga/collage/course/oyster-reverse/CREDITS.md", "public/rebar-rutabaga/collage/course/reindeer-smoke/CREDITS.md", "public/rebar-rutabaga/collage/course/rutabaga-400/CREDITS.md", "public/rebar-rutabaga/collage/course/rye-espuma/CREDITS.md", "public/rebar-rutabaga/collage/house/CREDITS.md", "public/rebar-rutabaga/collage/index/CREDITS.md", "public/rebar-rutabaga/collage/kitchen/CREDITS.md", "public/rebar-rutabaga/collage/menu/CREDITS.md", "public/rebar-rutabaga/collage/private/CREDITS.md", "public/rebar-rutabaga/collage/reservations/CREDITS.md", "public/rebar-rutabaga/collage/rooms/CREDITS.md", "public/rebar-rutabaga/collage/status/CREDITS.md", "public/rebar-rutabaga/collage/visit/CREDITS.md", "public/rmh-capital/plates/CREDITS.md", "public/rmh-datacenter/CREDITS.md", "public/rmh-fashion/CREDITS.md", "public/rmh-pmc/media/SOURCES.md", "public/rmh-pmc/press/SOURCES.md", "public/sprites/deadlock/CREDITS.md" ];
+export const CREDIT_RECORDS: readonly string[] = [ "app/fonts/CREDITS.md", "components/homes/CREDITS.md", "components/hubs/wordmarks/CREDITS.md", "components/rmh-capital/CREDITS.md", "components/rmh-research/CREDITS.md", "components/today/CREDITS.md", "components/toolbox/convert/CREDITS.md", "components/toolbox/metadata/CREDITS.md", "components/toolbox/ocr/CREDITS.md", "components/toolbox/pdf/CREDITS.md", "data/rmhbox/rhyme-time/CREDITS.md", "docs/game-art-credits.md", "features/deadlock/CREDITS.md", "go-services/internal/status/assets/CREDITS.md", "public/adaptive-intelligence/CREDITS.md", "public/adaptive-intelligence/keynote/CREDITS.md", "public/deeplink/CREDITS.md", "public/elections/CREDITS.md", "public/fonts/og/CREDITS.md", "public/homes/CREDITS.md", "public/hubs/CREDITS.md", "public/images/adaptive-intelligence/CREDITS.md", "public/images/orbit/CREDITS.md", "public/images/rebar-rutabaga/CREDITS.md", "public/images/rmh-cars/CREDITS.md", "public/images/rmh-research/CREDITS.md", "public/images/rmhladder/CREDITS.md", "public/images/screens/CREDITS.md", "public/music/rmhmusic/instruments/CREDITS.txt", "public/rebar-rutabaga/collage/cellar/CREDITS.md", "public/rebar-rutabaga/collage/chrome/CREDITS.md", "public/rebar-rutabaga/collage/course/birch-caviar/CREDITS.md", "public/rebar-rutabaga/collage/course/cloudberry-frozen/CREDITS.md", "public/rebar-rutabaga/collage/course/cod-nitro/CREDITS.md", "public/rebar-rutabaga/collage/course/gravel/CREDITS.md", "public/rebar-rutabaga/collage/course/marrow-pearls/CREDITS.md", "public/rebar-rutabaga/collage/course/oyster-reverse/CREDITS.md", "public/rebar-rutabaga/collage/course/reindeer-smoke/CREDITS.md", "public/rebar-rutabaga/collage/course/rutabaga-400/CREDITS.md", "public/rebar-rutabaga/collage/course/rye-espuma/CREDITS.md", "public/rebar-rutabaga/collage/house/CREDITS.md", "public/rebar-rutabaga/collage/index/CREDITS.md", "public/rebar-rutabaga/collage/kitchen/CREDITS.md", "public/rebar-rutabaga/collage/menu/CREDITS.md", "public/rebar-rutabaga/collage/private/CREDITS.md", "public/rebar-rutabaga/collage/reservations/CREDITS.md", "public/rebar-rutabaga/collage/rooms/CREDITS.md", "public/rebar-rutabaga/collage/status/CREDITS.md", "public/rebar-rutabaga/collage/visit/CREDITS.md", "public/rmh-capital/plates/CREDITS.md", "public/rmh-datacenter/CREDITS.md", "public/rmh-fashion/CREDITS.md", "public/rmh-pmc/media/SOURCES.md", "public/rmh-pmc/press/SOURCES.md", "public/sprites/deadlock/CREDITS.md", "web-rs/crates/cards/assets/CREDITS.md" ];
 
 const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"12in-Vinyl-LP-Record-Angle.jpg","a":"Evan-Amos, via Wikimedia Commons","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:12in-Vinyl-LP-Record-Angle.jpg","r":11},
@@ -215,6 +215,7 @@ const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"bride-cover-*.webp","a":"George Baxter (English, 1804-1867)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/59541","r":40},
   {"k":"pictures","n":"bridgedeck-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/ca0234.photos.012673p/","r":46},
   {"k":"pictures","n":"briefer-1.webp to briefer-4.webp","a":"Origin not recorded in the repository","l":"Not recorded","r":17},
+  {"k":"pictures","n":"briefer.png","a":"The bytes of lib/og/elections-portrait.ts, made from public/elections/briefer-4.webp","l":"Not recorded","r":55},
   {"k":"pictures","n":"bronzehook.webp","a":"Minoan","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/251558","r":33},
   {"k":"pictures","n":"bubbles-*.webp","a":"Édouard Manet","l":"CC0 1.0","u":"https://www.artic.edu/artworks/103108","r":43},
   {"k":"pictures","n":"bubbles-*.webp","a":"Jean Siméon Chardin","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/435888","r":39},
@@ -307,10 +308,10 @@ const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"crane-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/la0516.sheet.00011a/","r":46},
   {"k":"pictures","n":"cranes-*.webp","a":"Katsushika Hokusai 葛飾 北斎","l":"CC0 1.0","u":"https://www.artic.edu/artworks/21720","r":43},
   {"k":"pictures","n":"crayfish-*.webp","a":"Moche","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/314476","r":44},
-  {"k":"pictures","n":"crazy-quilt-*.webp","a":"United States","l":"CC0 1.0","u":"https://www.artic.edu/artworks/11791","r":47},
 ];
 
 const ROWS_1: readonly CreditRow[] = [
+  {"k":"pictures","n":"crazy-quilt-*.webp","a":"United States","l":"CC0 1.0","u":"https://www.artic.edu/artworks/11791","r":47},
   {"k":"pictures","n":"crazyquilt-*.webp","a":"United States","l":"CC0 1.0","u":"https://www.artic.edu/artworks/11791","r":45},
   {"k":"pictures","n":"\"Crossword game\" (wooden letter tiles)","a":"via rawpixel","l":"CC0 1.0","u":"https://www.rawpixel.com/image/6026244/crossword-game-free-public-domain-cc0-photo","r":11},
   {"k":"pictures","n":"\"Crosswords newspaper\"","a":"via rawpixel","l":"CC0 1.0","u":"https://www.rawpixel.com/image/5902029/photo-image-public-domain-pen-newspaper","r":11},
@@ -610,10 +611,10 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"mars-*.webp","a":"NASA/JPL-Caltech","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA17068","r":35},
   {"k":"pictures","n":"mars-*.webp","a":"NASA/JPL?Caltech/LANL/CNES/IRAP/LPGN/CNRS","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA16451","r":34},
   {"k":"pictures","n":"Match data","a":"api.deadlock-api.com","l":"Valve's match data, collected by the Deadlock…","r":12},
-  {"k":"pictures","n":"maule-*.webp","a":"Wm. Henry Maule Inc., Philadelphia","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Maule%27s_Seed_Catalogue_1898_cover.jpg","r":43},
 ];
 
 const ROWS_2: readonly CreditRow[] = [
+  {"k":"pictures","n":"maule-*.webp","a":"Wm. Henry Maule Inc., Philadelphia","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Maule%27s_Seed_Catalogue_1898_cover.jpg","r":43},
   {"k":"pictures","n":"mayer-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/283831","r":42},
   {"k":"pictures","n":"medusa-*.webp","a":"Original: Ernst Haeckel . Scan: Ragesoss . Cleanup: Ilmari Karonen","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg","r":29},
   {"k":"pictures","n":"meissonnier-*.webp","a":"Juste Aurèle Meissonnier","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/377490","r":44},
@@ -913,10 +914,10 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"salt-*.webp","a":"U.S. Geological Survey (Minerals in Your World), a U.S. federal government work","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:SaltCrystaUSGOV.jpg","r":38},
   {"k":"pictures","n":"saltcellar-*.webp","a":"Mennecy Factory (French)","l":"CC0 1.0","u":"https://clevelandart.org/art/1953.279","r":38},
   {"k":"pictures","n":"\"Sanborn Fire Insurance Map from Boston, Suffolk County, Massachusetts\" (East Boston, vol. 4 sheet 5, 1900)","a":"Sanborn Map Company, LoC Geography and Map Division","l":"Public domain","u":"https://www.loc.gov/item/sanborn03693_012/","r":11},
-  {"k":"pictures","n":"saturn-*.webp","a":"MSFC","l":"NASA media, public domain","u":"https://images.nasa.gov/details/6864722","r":40},
 ];
 
 const ROWS_3: readonly CreditRow[] = [
+  {"k":"pictures","n":"saturn-*.webp","a":"MSFC","l":"NASA media, public domain","u":"https://images.nasa.gov/details/6864722","r":40},
   {"k":"pictures","n":"saturn-*.webp","a":"NASA/JPL","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA06423","r":42},
   {"k":"pictures","n":"saturn-*.webp","a":"NASA/JPL","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA05983","r":47},
   {"k":"pictures","n":"saturn5-*.webp","a":"MSFC","l":"NASA media, public domain","u":"https://images.nasa.gov/details/6864722","r":40},
@@ -1129,6 +1130,11 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"DMMono-400.woff2, DMMono-500.woff2","a":"The DM Mono Project Authors (Colophon Foundry)","l":"OFL 1.1","u":"https://github.com/googlefonts/dm-mono","r":18},
   {"k":"fonts","n":"EB Garamond (upstream, small capitals) 600, capitals to small capitals (c2sc)","a":"Georg Duffner, Octavio Pardo","l":"OFL 1.1","r":2},
   {"k":"fonts","n":"Ewert","a":"@fontsource/ewert","l":"OFL 1.1","u":"https://fontsource.org/fonts/ewert","r":0},
+  {"k":"fonts","n":"fallback/NotoNaskhArabic.woff2","a":"The Noto Project Authors","l":"OFL 1.1","u":"https://github.com/notofonts","r":18},
+  {"k":"fonts","n":"fallback/NotoSansDevanagari-500.woff2","a":"The Noto Project Authors","l":"OFL 1.1","u":"https://github.com/notofonts","r":18},
+  {"k":"fonts","n":"fallback/NotoSansJP-500.woff2","a":"The Noto Project Authors","l":"OFL 1.1","u":"https://github.com/notofonts","r":18},
+  {"k":"fonts","n":"fallback/NotoSansKR-500.woff2","a":"The Noto Project Authors","l":"OFL 1.1","u":"https://github.com/notofonts","r":18},
+  {"k":"fonts","n":"fallback/NotoSansSC-500.woff2","a":"The Noto Project Authors","l":"OFL 1.1","u":"https://github.com/notofonts","r":18},
   {"k":"fonts","n":"Familjen Grotesk (variable, Latin subset): the wordmark, headings and all text","a":"Fontsource @fontsource-variable/familjen-grotesk","l":"OFL 1.1","u":"https://fontsource.org/fonts/familjen-grotesk","r":1},
   {"k":"fonts","n":"Familjen Grotesk 700","a":"Familjen","l":"OFL 1.1","u":"https://fontsource.org/fonts/familjen-grotesk","r":2},
   {"k":"fonts","n":"Formula: KaTeX_Math-Italic and KaTeX_Main-Regular, unmodified","a":"katex@0.18.10 dist/fonts, by Design Science and Khan Academy","l":"OFL 1.1","r":4},
@@ -1211,15 +1217,15 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"VT323","a":"@fontsource/vt323","l":"OFL 1.1","u":"https://fontsource.org/fonts/vt323","r":0},
   {"k":"fonts","n":"Yellowtail","a":"Brian J. Bonislawsky (Astigmatic)","l":"Apache 2.0","r":11},
   {"k":"fonts","n":"Young Serif (Bastien Sozeau)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/youngserif","r":11},
+];
+
+const ROWS_4: readonly CreditRow[] = [
   {"k":"sounds","n":"Ella Gitauru 5.26.04, from \"Blue Jeans and Moonbeams\" (a Fender DG8S steel-string acoustic guitar)","a":"Malaclypse the Younger","l":"MIT","u":"https://sfzinstruments.github.io/guitars/","r":28},
   {"k":"sounds","n":"Salamander Grand Piano V3 (Yamaha C5)","a":"Alexander Holm","l":"CC BY 3.0","u":"https://archive.org/details/SalamanderGrandPianoV3","r":28},
   {"k":"sounds","n":"Spanish Classical Guitar (FreePats, version 2019-06-18)","a":"Roberto (roberto@zenvoid.org), for the FreePats project","l":"CC0 1.0","u":"https://freepats.zenvoid.org/Guitar/acoustic-guitar.html","r":28},
   {"k":"sounds","n":"Ukulele (FreePats, version 2026-08-11; a Flight Fireball tenor ukulele)","a":"Mateusz Dąbrowski, offered to the FreePats project","l":"CC0 1.0","u":"https://freepats.zenvoid.org/GuitarFamily/ukulele.html","r":28},
   {"k":"sounds","n":"Versilian Community Sample Library: Pipe Organ (quiet stop, manual III)","a":"Simon Dalzell (Ivy Audio) and Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VCSL","r":28},
   {"k":"sounds","n":"VS Chamber Orchestra: Community Edition (solo violin, cello section, flute, clarinet, oboe)","a":"Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VSCO-2-CE","r":28},
-];
-
-const ROWS_4: readonly CreditRow[] = [
   {"k":"code","n":"2D simplex noise (GLSL)","a":"webgl-noise by Ian McEwan","l":"MIT","u":"https://github.com/stegu/webgl-noise","r":50},
   {"k":"code","n":"A typed signature: Pinyon Script, already in app/fonts/vendor/","a":"Nicole Fally","l":"OFL 1.1","u":"https://fonts.google.com/specimen/Pinyon+Script","r":9},
   {"k":"code","n":"Colour values (--dl-* in ui/deadlock.css)","a":"api.deadlock-api.com/v1/assets/colors, the game's own UI colour table","l":"Valve Corporation","r":12},

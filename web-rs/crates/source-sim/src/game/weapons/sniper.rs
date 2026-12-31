@@ -23,7 +23,7 @@ const SNIPER_REZOOM_DELAY: f64 = 0.9;
 const TOGGLE_ZOOM_SECONDARY: f64 = 1.2;
 const MAX_TRACE_LENGTH: f64 = 1.732050807569 * 32768.0;
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct SniperDot {
     pub charge_start_time: f64,
 }
@@ -183,7 +183,7 @@ fn zoom_in(cx: &mut Cx) {
     create_dot(cx);
 }
 
-fn zoom_out(cx: &mut Cx) {
+pub(super) fn zoom_out(cx: &mut Cx) {
     if let Some(p) = cx.w.tf_player_mut(cx.id) {
         p.cond.remove(tf_cond::ZOOMED);
         p.cond.remove(tf_cond::AIMING);

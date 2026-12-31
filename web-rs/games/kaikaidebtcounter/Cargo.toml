@@ -1,0 +1,45 @@
+[package]
+name = "kaikaidebtcounter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+maud.workspace = true
+serde.workspace = true
+
+# No package the workspace does not have: what the canvas, the stream of events and the clock need of the browser.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "CanvasRenderingContext2d",
+    "CssStyleDeclaration",
+    "Document",
+    "DomRect",
+    "Element",
+    "Event",
+    "EventSource",
+    "EventTarget",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "MessageEvent",
+    "Node",
+    "PointerEvent",
+    "VisibilityState",
+    "Window",
+]
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

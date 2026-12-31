@@ -73,6 +73,7 @@ pub struct ModelDef {
     pub id: Text,
     pub label: Text,
     pub group: Text,
+    pub family: Option<Text>,
     pub tf2: Option<Text>,
     pub sources: List<List<Text>>,
 }

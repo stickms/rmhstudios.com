@@ -186,7 +186,7 @@ export function getItemBoard(filters: MetaFilters, heroId: number | null): Promi
     `${key('items', filters)}:${heroId ?? 'all'}`,
     HOUR,
     async () => {
-      const [board, assets] = [await getHeroBoard(filters), await getAssets()];
+      const [board, assets] = await Promise.all([getHeroBoard(filters), getAssets()]);
       const hero = heroId ? board.heroes.find((h) => h.heroId === heroId) : null;
       if (heroId && !hero) return { ...scopeOf(board), heroId, baseWinRate: 0, items: [] };
       const scopeGames = hero ? hero.games : board.heroes.reduce((s, h) => s + h.games, 0);

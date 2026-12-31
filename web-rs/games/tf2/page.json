@@ -1,0 +1,17 @@
+{
+  "ground": "#231f1c",
+  "ink": "#ebe3cb",
+  "most": 2400,
+  "words": ["crates/source-shell/src"],
+  "app": { "path": "/tf2/play", "back": "/tf2", "namespaces": ["c-tf2-game", "c-tf2-hud"] },
+  "pages": [
+    {
+      "path": "/tf2/play",
+      "head": {
+        "title": "Play Team Fortress 2 | RMH Studios",
+        "description": "Team Fortress 2 in your browser: play King of the Hill against bots."
+      }
+    }
+  ],
+  "unfinished": true
+}

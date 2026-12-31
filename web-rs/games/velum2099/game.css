@@ -20,6 +20,27 @@
   background: none;
   border: 0;
 }
+/* With a mouse the map stands bottom left, as `Minimap._defaultPosition` puts it. */
+@media (hover: hover) and (pointer: fine) {
+  .velum2099-root .nd-map {
+    top: auto;
+    bottom: calc(14px + var(--safe-bottom, 0px));
+  }
+}
+/* The terminal writes downwards and stays at its end: a column from the bottom, with one child that keeps to the top
+   while it is short. */
+.velum2099-root #terminal-screen.vl-end {
+  flex-direction: column-reverse;
+}
+.velum2099-root #terminal-screen.vl-end > div {
+  flex-shrink: 0;
+  margin-bottom: auto;
+}
+.velum2099-root a.menu-item {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
 .vl-console {
   flex: 1;
   min-height: 44px;

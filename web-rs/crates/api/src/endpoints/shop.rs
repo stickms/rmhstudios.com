@@ -150,7 +150,7 @@ async fn daily(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 }
 
 /// `dailyFeaturedIds`: the same shuffle of the same list for everybody all day.
-fn featured(shop: &[Any], day: &str) -> Vec<String> {
+pub fn featured(shop: &[Any], day: &str) -> Vec<String> {
     let text = |item: &'_ Any, field: &str| item.get(field).and_then(Any::as_str).unwrap_or_default().to_owned();
     let mut pool: Vec<(String, String)> = shop
         .iter()

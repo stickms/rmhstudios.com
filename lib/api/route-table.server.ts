@@ -545,26 +545,40 @@ import { route as r_lib_games_api_games_friends_activity } from '@/lib/games/api
 import { route as r_lib_games_api_games_gems_buy } from '@/lib/games/api/games.gems.buy.server';
 import { route as r_lib_games_api_games_gems_pack } from '@/lib/games/api/games.gems.pack.server';
 import { route as r_lib_cards_api_games_gems_unpack } from '@/lib/cards/api/games.gems.unpack.server';
+import { route as r_lib_games_api_games_guide_history_gameId_guideId } from '@/lib/games/api/games.guide-history.$gameId.$guideId.server';
+import { route as r_lib_games_api_games_guide_page_gameId_guideId } from '@/lib/games/api/games.guide-page.$gameId.$guideId.server';
 import { route as r_lib_developer_api_games_how_to_play } from '@/lib/developer/api/games.how-to-play.server';
+import { route as r_lib_games_api_games_hub_page_gameId } from '@/lib/games/api/games.hub-page.$gameId.server';
 import { route as r_lib_games_api_games_hub_delete } from '@/lib/games/api/games.hub.delete.server';
 import { route as r_lib_games_api_games_hub_moderate } from '@/lib/games/api/games.hub.moderate.server';
 import { route as r_lib_games_api_games_hub_post } from '@/lib/games/api/games.hub.post.server';
 import { route as r_lib_cards_api_games_hub_thread } from '@/lib/cards/api/games.hub.thread.server';
+import { route as r_lib_cards_api_games_inventory } from '@/lib/cards/api/games.inventory.server';
 import { route as r_lib_games_api_games_library } from '@/lib/games/api/games.library.server';
+import { route as r_lib_cards_api_games_market } from '@/lib/cards/api/games.market.server';
 import { route as r_lib_games_api_games_market_buy } from '@/lib/games/api/games.market.buy.server';
 import { route as r_lib_games_api_games_market_cancel } from '@/lib/games/api/games.market.cancel.server';
+import { route as r_lib_cards_api_games_market_card_gameId_cardIndex } from '@/lib/cards/api/games.market.card.$gameId.$cardIndex.server';
 import { route as r_lib_cards_api_games_market_list } from '@/lib/cards/api/games.market.list.server';
 import { route as r_lib_games_api_games_market_order } from '@/lib/games/api/games.market.order.server';
 import { route as r_lib_games_api_games_market_order_cancel } from '@/lib/games/api/games.market.order-cancel.server';
 import { route as r_lib_playtime_api_games_playtime } from '@/lib/playtime/api/games.playtime.server';
+import { route as r_lib_games_api_games_profile_page_id } from '@/lib/games/api/games.profile-page.$id.server';
+import { route as r_lib_games_api_games_shell } from '@/lib/games/api/games.shell.server';
 import { route as r_lib_cards_api_games_showcase } from '@/lib/cards/api/games.showcase.server';
+import { route as r_lib_games_api_games_store } from '@/lib/games/api/games.store.server';
+import { route as r_lib_games_api_games_store_id } from '@/lib/games/api/games.store.$id.server';
 import { route as r_features_synapse_storm_api_games_synapse_storm_leaderboard } from '@/features/synapse-storm/api/games.synapse-storm.leaderboard.server';
 import { route as r_features_synapse_storm_api_games_synapse_storm_matches } from '@/features/synapse-storm/api/games.synapse-storm.matches.server';
 import { route as r_features_synapse_storm_api_games_synapse_storm_rivals } from '@/features/synapse-storm/api/games.synapse-storm.rivals.server';
 import { route as r_features_synapse_storm_api_games_synapse_storm_save } from '@/features/synapse-storm/api/games.synapse-storm.save.server';
 import { route as r_lib_game_api_games_synapse_storm_score } from '@/lib/game/api/games.synapse-storm.score.server';
+import { route as r_lib_games_api_games_thread_page_gameId_threadId } from '@/lib/games/api/games.thread-page.$gameId.$threadId.server';
+import { route as r_lib_games_api_games_title_page_gameId } from '@/lib/games/api/games.title-page.$gameId.server';
+import { route as r_lib_cards_api_games_trades } from '@/lib/cards/api/games.trades.server';
 import { route as r_lib_cards_api_games_trades_accept } from '@/lib/cards/api/games.trades.accept.server';
 import { route as r_lib_cards_api_games_trades_cancel } from '@/lib/cards/api/games.trades.cancel.server';
+import { route as r_lib_cards_api_games_trades_composer_id } from '@/lib/cards/api/games.trades.composer.$id.server';
 import { route as r_lib_cards_api_games_trades_decline } from '@/lib/cards/api/games.trades.decline.server';
 import { route as r_lib_cards_api_games_trades_propose } from '@/lib/cards/api/games.trades.propose.server';
 import { route as r_lib_gifting_api_gift_exchanges } from '@/lib/gifting/api/gift-exchanges.server';
@@ -964,6 +978,8 @@ import { route as r_lib_rideshare_api_rideshare_rides_id_rate } from '@/lib/ride
 import { route as r_lib_rideshare_api_rideshare_rides_id_sync } from '@/lib/rideshare/api/rideshare.rides.$id.sync.server';
 import { route as r_lib_exchange_api_rmexchange_share_preview } from '@/lib/exchange/api/rmexchange.share.preview.server';
 import { route as r_lib_exchange_api_rmexchange_trade_id } from '@/lib/exchange/api/rmexchange.trade.$id.server';
+import { route as r_lib_rmh_pmc_api_rmh_pmc_posts } from '@/lib/rmh-pmc/api/rmh-pmc.posts.server';
+import { route as r_lib_rmh_pmc_api_rmh_pmc_posts_slug } from '@/lib/rmh-pmc/api/rmh-pmc.posts.$slug.server';
 import { route as r_lib_feed_api_rmharks } from '@/lib/feed/api/rmharks.server';
 import { route as r_lib_feed_api_rmharks_id } from '@/lib/feed/api/rmharks.$id.server';
 import { route as r_lib_feed_api_rmharks_id_alt_text } from '@/lib/feed/api/rmharks.$id.alt-text.server';
@@ -1173,10 +1189,12 @@ import { route as r_features_slice_it_api_slice_it_charts_id_revisions_revisionI
 import { route as r_features_slice_it_api_slice_it_charts_ranking } from '@/features/slice-it/api/slice-it.charts.ranking.server';
 import { route as r_features_slice_it_api_slice_it_daily } from '@/features/slice-it/api/slice-it.daily.server';
 import { route as r_features_slice_it_api_slice_it_daily_submit } from '@/features/slice-it/api/slice-it.daily.submit.server';
+import { route as r_features_slice_it_api_slice_it_hub } from '@/features/slice-it/api/slice-it.hub.server';
 import { route as r_features_slice_it_api_slice_it_leaderboard } from '@/features/slice-it/api/slice-it.leaderboard.server';
 import { route as r_features_slice_it_api_slice_it_packs } from '@/features/slice-it/api/slice-it.packs.server';
 import { route as r_features_slice_it_api_slice_it_packs_id } from '@/features/slice-it/api/slice-it.packs.$id.server';
 import { route as r_features_slice_it_api_slice_it_packs_id_items } from '@/features/slice-it/api/slice-it.packs.$id.items.server';
+import { route as r_features_slice_it_api_slice_it_players_handle } from '@/features/slice-it/api/slice-it.players.$handle.server';
 import { route as r_features_slice_it_api_slice_it_replay } from '@/features/slice-it/api/slice-it.replay.server';
 import { route as r_features_slice_it_api_slice_it_replay_id } from '@/features/slice-it/api/slice-it.replay.$id.server';
 import { route as r_features_slice_it_api_slice_it_score } from '@/features/slice-it/api/slice-it.score.server';
@@ -1381,6 +1399,10 @@ import { route as r_lib_rmhvibe_api_vibe_gallery } from '@/lib/rmhvibe/api/vibe.
 import { route as r_lib_rmhvibe_api_vibe_kv_slug } from '@/lib/rmhvibe/api/vibe.kv.$slug.server';
 import { route as r_lib_rmhvibe_api_vibe_page_slug } from '@/lib/rmhvibe/api/vibe.page.$slug.server';
 import { route as r_lib_rmhvibe_api_vibe_page_slug_tweaks } from '@/lib/rmhvibe/api/vibe.page.$slug.tweaks.server';
+import { route as r_lib_rmhvibe_api_vibe_view_slug } from '@/lib/rmhvibe/api/vibe.view.$slug.server';
+import { route as r_lib_rmhvibe_api_vibe_view_slug_head } from '@/lib/rmhvibe/api/vibe.view.$slug.head.server';
+import { route as r_lib_rmhvibe_api_vibe_view_slug_versions } from '@/lib/rmhvibe/api/vibe.view.$slug.versions.server';
+import { route as r_lib_rmhvibe_api_vibe_view_slug_versions_versionId } from '@/lib/rmhvibe/api/vibe.view.$slug.versions.$versionId.server';
 import { route as r_lib_api_routes_viewer } from '@/lib/api/routes/viewer.server';
 import { route as r_lib_game_api_void_breaker_leaderboard } from '@/lib/game/api/void-breaker.leaderboard.server';
 import { route as r_lib_game_api_void_breaker_score } from '@/lib/game/api/void-breaker.score.server';
@@ -1972,26 +1994,40 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_lib_games_api_games_gems_buy, // /api/games/gems/buy
   r_lib_games_api_games_gems_pack, // /api/games/gems/pack
   r_lib_cards_api_games_gems_unpack, // /api/games/gems/unpack
+  r_lib_games_api_games_guide_history_gameId_guideId, // /api/games/guide-history/$gameId/$guideId
+  r_lib_games_api_games_guide_page_gameId_guideId, // /api/games/guide-page/$gameId/$guideId
   r_lib_developer_api_games_how_to_play, // /api/games/how-to-play
+  r_lib_games_api_games_hub_page_gameId, // /api/games/hub-page/$gameId
   r_lib_games_api_games_hub_delete, // /api/games/hub/delete
   r_lib_games_api_games_hub_moderate, // /api/games/hub/moderate
   r_lib_games_api_games_hub_post, // /api/games/hub/post
   r_lib_cards_api_games_hub_thread, // /api/games/hub/thread
+  r_lib_cards_api_games_inventory, // /api/games/inventory
   r_lib_games_api_games_library, // /api/games/library
+  r_lib_cards_api_games_market, // /api/games/market
   r_lib_games_api_games_market_buy, // /api/games/market/buy
   r_lib_games_api_games_market_cancel, // /api/games/market/cancel
+  r_lib_cards_api_games_market_card_gameId_cardIndex, // /api/games/market/card/$gameId/$cardIndex
   r_lib_cards_api_games_market_list, // /api/games/market/list
   r_lib_games_api_games_market_order, // /api/games/market/order
   r_lib_games_api_games_market_order_cancel, // /api/games/market/order-cancel
   r_lib_playtime_api_games_playtime, // /api/games/playtime
+  r_lib_games_api_games_profile_page_id, // /api/games/profile-page/$id
+  r_lib_games_api_games_shell, // /api/games/shell
   r_lib_cards_api_games_showcase, // /api/games/showcase
+  r_lib_games_api_games_store, // /api/games/store
+  r_lib_games_api_games_store_id, // /api/games/store/$id
   r_features_synapse_storm_api_games_synapse_storm_leaderboard, // /api/games/synapse-storm/leaderboard
   r_features_synapse_storm_api_games_synapse_storm_matches, // /api/games/synapse-storm/matches
   r_features_synapse_storm_api_games_synapse_storm_rivals, // /api/games/synapse-storm/rivals
   r_features_synapse_storm_api_games_synapse_storm_save, // /api/games/synapse-storm/save
   r_lib_game_api_games_synapse_storm_score, // /api/games/synapse-storm/score
+  r_lib_games_api_games_thread_page_gameId_threadId, // /api/games/thread-page/$gameId/$threadId
+  r_lib_games_api_games_title_page_gameId, // /api/games/title-page/$gameId
+  r_lib_cards_api_games_trades, // /api/games/trades
   r_lib_cards_api_games_trades_accept, // /api/games/trades/accept
   r_lib_cards_api_games_trades_cancel, // /api/games/trades/cancel
+  r_lib_cards_api_games_trades_composer_id, // /api/games/trades/composer/$id
   r_lib_cards_api_games_trades_decline, // /api/games/trades/decline
   r_lib_cards_api_games_trades_propose, // /api/games/trades/propose
   r_lib_gifting_api_gift_exchanges, // /api/gift-exchanges
@@ -2424,6 +2460,8 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rideshare_api_rideshare_rides_id_sync, // /api/rideshare/rides/$id/sync
   r_lib_exchange_api_rmexchange_share_preview, // /api/rmexchange/share/preview
   r_lib_exchange_api_rmexchange_trade_id, // /api/rmexchange/trade/$id
+  r_lib_rmh_pmc_api_rmh_pmc_posts, // /api/rmh-pmc/posts
+  r_lib_rmh_pmc_api_rmh_pmc_posts_slug, // /api/rmh-pmc/posts/$slug
   r_lib_feed_api_rmharks, // /api/rmharks
   r_lib_feed_api_rmharks_id, // /api/rmharks/$id
   r_lib_feed_api_rmharks_id_alt_text, // /api/rmharks/$id/alt-text
@@ -2636,10 +2674,12 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_features_slice_it_api_slice_it_charts_ranking, // /api/slice-it/charts/ranking
   r_features_slice_it_api_slice_it_daily, // /api/slice-it/daily
   r_features_slice_it_api_slice_it_daily_submit, // /api/slice-it/daily/submit
+  r_features_slice_it_api_slice_it_hub, // /api/slice-it/hub
   r_features_slice_it_api_slice_it_leaderboard, // /api/slice-it/leaderboard
   r_features_slice_it_api_slice_it_packs, // /api/slice-it/packs
   r_features_slice_it_api_slice_it_packs_id, // /api/slice-it/packs/$id
   r_features_slice_it_api_slice_it_packs_id_items, // /api/slice-it/packs/$id/items
+  r_features_slice_it_api_slice_it_players_handle, // /api/slice-it/players/$handle
   r_features_slice_it_api_slice_it_replay, // /api/slice-it/replay
   r_features_slice_it_api_slice_it_replay_id, // /api/slice-it/replay/$id
   r_features_slice_it_api_slice_it_score, // /api/slice-it/score
@@ -2853,6 +2893,10 @@ const API_ROUTES_V: readonly ApiRoute[] = [
   r_lib_rmhvibe_api_vibe_kv_slug, // /api/vibe/kv/$slug
   r_lib_rmhvibe_api_vibe_page_slug, // /api/vibe/page/$slug
   r_lib_rmhvibe_api_vibe_page_slug_tweaks, // /api/vibe/page/$slug/tweaks
+  r_lib_rmhvibe_api_vibe_view_slug, // /api/vibe/view/$slug
+  r_lib_rmhvibe_api_vibe_view_slug_head, // /api/vibe/view/$slug/head
+  r_lib_rmhvibe_api_vibe_view_slug_versions, // /api/vibe/view/$slug/versions
+  r_lib_rmhvibe_api_vibe_view_slug_versions_versionId, // /api/vibe/view/$slug/versions/$versionId
   r_lib_api_routes_viewer, // /api/viewer
   r_lib_game_api_void_breaker_leaderboard, // /api/void-breaker/leaderboard
   r_lib_game_api_void_breaker_score, // /api/void-breaker/score

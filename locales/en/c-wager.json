@@ -1,6 +1,7 @@
 {
   "accept": "Accept",
   "accepted": "Challenge accepted — play now!",
+  "accepted-2": "Challenge accepted. Play now.",
   "action-failed": "Something went wrong",
   "authoritative": "Server-verified result",
   "authoritative-hint": "✓ games report a server-verified winner. Others settle when both players agree (or an admin decides).",
@@ -19,6 +20,7 @@
   "create-failed": "Could not create challenge",
   "detail-title": "Wager Match",
   "disputed": "Reports disagree — sent to an admin",
+  "disputed-2": "Reports disagree. Sent to an admin",
   "empty-mine": "You haven't played any wager matches yet.",
   "empty-open": "No open challenges right now. Post one and stake some coins!",
   "game": "Game",
@@ -30,7 +32,9 @@
   "play": "Play",
   "pot": "{{pot}} coin pot",
   "reported": "Result reported — waiting on your opponent",
+  "reported-2": "Result reported. Waiting on your opponent",
   "settled": "Result confirmed — pot paid out!",
+  "settled-2": "Result confirmed. Pot paid out.",
   "someone": "Someone",
   "stake": "Stake (coins)",
   "stake-each": "{{stake}} each",
@@ -42,5 +46,7 @@
   "tab-open": "Open challenges",
   "title": "Wager Matches",
   "vs": "vs",
-  "who-won": "Who won?"
+  "who-won": "Who won?",
+  "vacant-open": "The pot is empty",
+  "vacant-mine": "No matches yet"
 }

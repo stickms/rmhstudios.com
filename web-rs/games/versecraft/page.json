@@ -1,8 +1,6 @@
 {
   "ground": "#1a1520",
   "ink": "#e8e0d0",
-  "fonts": ["CormorantGaramond-Variable"],
-  "pages": [
-    { "path": "/versecraft", "waits": "its story screens are being written (port-g-temple)" }
-  ]
+  "most": 230,
+  "fonts": ["CormorantGaramond-Variable", "eb-garamond-latin-wght-normal"]
 }

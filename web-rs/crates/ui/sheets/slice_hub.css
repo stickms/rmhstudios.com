@@ -1,0 +1,182 @@
+/* /games/slice-it: the game's banner and wordmark, one large Play, and the most played as a numbered chart whose places
+   are the page's large figures. Site tokens, as on the rest of the library's pages. */
+.sih-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(12rem, 34vw, 28rem);
+  overflow: hidden;
+  border-radius: var(--site-radius, 0.75rem);
+  background: #0b1241;
+}
+.sih-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sih-logo {
+  position: relative;
+  margin: 0;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  font: 800 2rem / 1 var(--site-font-display);
+  color: #f0f1f6;
+}
+.sih-logo img {
+  display: block;
+  width: clamp(12rem, 40vw, 30rem);
+  max-width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 0.75rem #050921);
+}
+.sih-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2.5rem;
+  padding-block: 1rem;
+}
+.sih-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.5rem;
+  padding-inline: 2rem;
+  background: var(--site-text);
+  color: var(--site-bg);
+  font: 750 1.25rem / 1 var(--site-font-display);
+}
+.sih-totals {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2rem;
+  color: var(--site-text-muted);
+}
+.sih-totals p {
+  margin: 0;
+}
+.sih-totals b {
+  color: var(--site-text);
+  font: 700 clamp(2rem, 5vw, 3rem) / 1.1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.sih-pitch {
+  max-width: 46rem;
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  color: var(--site-text-muted);
+}
+.sih h2 {
+  margin: 1.5rem 0 0.5rem;
+  font: 650 1.5rem / 1.2 var(--site-font-display);
+}
+.sih-chart,
+.sih-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sih-chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  column-gap: 2rem;
+}
+.sih-chart li,
+.sih-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--site-border);
+}
+.sih-rank {
+  flex: none;
+  min-width: 2.2ch;
+  font: 750 3rem / 1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.sih-cover {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  object-fit: cover;
+  background: var(--site-bg-subtle);
+}
+/* First place leads the chart. */
+.sih-chart:not(.sih-chart--open) li:first-child {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.sih-chart:not(.sih-chart--open) li:first-child .sih-rank {
+  font-size: clamp(5rem, 14vw, 10rem);
+}
+.sih-chart:not(.sih-chart--open) li:first-child .sih-cover {
+  width: clamp(5rem, 16vw, 10rem);
+  height: clamp(5rem, 16vw, 10rem);
+}
+.sih-chart:not(.sih-chart--open) li:first-child b {
+  font: 700 clamp(1.4rem, 3.5vw, 2.75rem) / 1.15 var(--site-font-display);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sih-chart--open .sih-rank {
+  color: var(--site-text-muted);
+}
+.sih-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.sih-what b,
+.sih-what > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sih-what > span {
+  font-size: 0.875rem;
+  color: var(--site-text-muted);
+}
+.sih-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  column-gap: 2rem;
+}
+.sih-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--site-bg-subtle);
+  font-weight: 700;
+}
+.sih-img {
+  width: 100%;
+  height: 100%;
+}
+.sih-score {
+  flex: none;
+  font: 700 1.25rem / 1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.sih-none {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--site-text-muted);
+}
+.sih-way {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+}

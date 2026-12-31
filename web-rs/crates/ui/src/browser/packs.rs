@@ -95,7 +95,7 @@ fn make(root: Element) {
         match api::send::<Value>("POST", "/api/emoji-packs", &body).await {
             Ok(_) => {
                 again(&root).await;
-                toast::success(t.s("pack-created", "Pack created \u{2014} add some items"));
+                toast::success(t.s("pack-created-2", "Pack created. Add some items"));
             }
             Err(refused) => {
                 // 402 is the membership refusal.
@@ -235,7 +235,7 @@ fn boxes(root: Element) {
     let held = root.clone();
     listen(&root, "submit", true, move |event| {
         event.prevent_default();
-        let Some(desk) = find::<Element>(&held, "[data-desk]") else { return };
+        let Some(desk) = find::<Element>(&held, "[data-pk-desk]") else { return };
         let Some((game, parsed)) = read(&desk) else { return };
         let name = value(&desk, "input[name=name]").trim().to_owned();
         if BUSY.get() || !parsed.ok || name.chars().count() < 3 {
@@ -346,7 +346,7 @@ fn sentence(error: &LineError) -> String {
 
 /// What the lines typed so far would make: the count, what is wrong, and the first of them.
 fn preview(root: &Element, busy: bool) {
-    let Some(desk) = find::<Element>(root, "form[data-desk]") else { return };
+    let Some(desk) = find::<Element>(root, "form[data-pk-desk]") else { return };
     let Some((game, parsed)) = read(&desk) else { return };
     let more = use_t("more-packs");
     let (min, max) = game.limits();

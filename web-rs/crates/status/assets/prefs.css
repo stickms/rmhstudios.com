@@ -1,0 +1,37 @@
+
+/* ═══ Preferences ══════════════════════════════════════════════════════════ */
+@media (prefers-contrast: more) {
+  :root { --rule: var(--ctrl); --muted: var(--ink); }
+}
+@media (forced-colors: active) {
+  .field, .bar, .keybar, .meter, .histo__bar, .phases, .dist, .lb__track, .cats__bar, .rl2__bar { forced-color-adjust: none; }
+  :root { --f-near: CanvasText; --f-far: CanvasText; --ok: CanvasText; --unk: GrayText; }
+  .sym { color: CanvasText; }
+  .bull, .note, .snip { border-color: CanvasText; }
+}
+@media print {
+  * { animation: none !important; }
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --rule: #999; --ctrl: #555; }
+  html, body { background: #fff; }
+  .topbar, .toolbar, .rail, .tools, .toast, .tier__toggle, .note button, .urgent button, .skip, .foot, .rp__nav, .field, .eye__names, .eye__foot, .read, .links, .filters, .rail-scroll { display: none !important; }
+  @page { size: A4 portrait; margin: 14mm; }
+  .print-only { display: block; margin-block-start: 0.5rem; font-size: 0.941rem; }
+    .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dt--report tr, .ti, .log { break-inside: avoid; }
+  .dt--report td, .dt--report th { font-size: 0.82rem; padding-inline-end: 0.4rem; }
+  .strip--m { inline-size: calc(var(--n) * 7px); --h: 16px; }
+  .dt--report tfoot td { font-size: 1.1rem; }
+  .sec, .blk { content-visibility: visible; break-inside: avoid-page; }
+  .svc { break-inside: avoid; }
+  [data-range='hours'], [data-range='days'] { display: grid !important; }
+  div[data-range] { display: flex !important; }
+  a { color: #000; }
+  .eye__in { display: block; }
+  .eye, .eye__in, .js .eye--time { min-block-size: 0; block-size: auto; position: static; contain: none; }
+  .fovea { position: static; inline-size: auto; block-size: auto; margin: 0; display: block; text-align: start; background: none !important; color: #000 !important; }
+  .fovea__say { inline-size: auto; opacity: 1 !important; }
+  .fovea__line { margin-inline: 0; max-inline-size: none; font-size: 1.1rem; }
+  .verdict__h1, .pg__h1 { font-size: 2.4rem; }
+  .words { padding-block-start: 1rem; }
+  .sec, .blk, .mo, .upd, .rep { margin-block-start: 1.5rem; }
+}

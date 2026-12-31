@@ -292,7 +292,7 @@ describe('every indexable page can be found and described', () => {
       // precisely because a route calling `buildMeta` alone looks complete
       // while silently having no canonical — it always emits both.
       // `storeTitleHead` calls both on the server (lib/games/__tests__/store-title-head.test.ts).
-      const viaHelper = /gameRouteHead|appRouteHead|definePage|storeTitleHead/.test(src);
+      const viaHelper = /gameRouteHead|appRouteHead|definePage|titlePageHead|storeTitleHead/.test(src);
       const hasDescription = viaHelper || /buildMeta|name: 'description'/.test(src);
       const hasCanonical = viaHelper || /buildCanonical|rel: 'canonical'/.test(src);
       if (!hasDescription || !hasCanonical) {

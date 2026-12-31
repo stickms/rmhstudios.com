@@ -83,23 +83,35 @@ fn class_numbers(w: &World, id: i32, out: &mut Vec<f64>) {
 fn every_tick_is_the_typescripts() {
     let data = fixture("world");
     for sc in list(&data["runs"]) {
-        let entities: Vec<BspEntity> = list(&sc["entities"])
-            .iter()
-            .map(|e| BspEntity {
-                props: list(e).iter().map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into())).collect(),
-            })
-            .collect();
-        let floor = box_brush(Vec3::new(-512.0, -512.0, -64.0), Vec3::new(512.0, 512.0, 0.0));
-        let mut w = World::new(
-            Map::Still(Box::new(BoxWorld::new(vec![floor]))),
-            entities,
-            WorldOptions { seed: num(&sc["seed"]) as i32, ..WorldOptions::default() },
-            RulesOptions { loop_forever: sc["loopForever"].as_bool().unwrap(), ..RulesOptions::default() },
-            &[],
-        );
+        let make = || {
+            let entities: Vec<BspEntity> = list(&sc["entities"])
+                .iter()
+                .map(|e| BspEntity {
+                    props: list(e)
+                        .iter()
+                        .map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into()))
+                        .collect(),
+                })
+                .collect();
+            let floor = box_brush(Vec3::new(-512.0, -512.0, -64.0), Vec3::new(512.0, 512.0, 0.0));
+            World::new(
+                Map::Still(Box::new(BoxWorld::new(vec![floor]))),
+                entities,
+                WorldOptions { seed: num(&sc["seed"]) as i32, ..WorldOptions::default() },
+                RulesOptions { loop_forever: sc["loopForever"].as_bool().unwrap(), ..RulesOptions::default() },
+                &[],
+            )
+        };
+        let mut w = make();
         let mut pokes = list(&sc["pokes"]).iter().peekable();
         let mut hashes = list(&sc["hashes"]).iter();
         for t in 0..700 {
+            // Now and then the match goes on in another world, restored from a checkpoint.
+            if t % 97 == 50 {
+                let bytes = w.checkpoint().expect("a checkpoint");
+                w = make();
+                w.restore(&bytes).expect("restored");
+            }
             while let Some(p) = pokes.next_if(|p| num(&p[0]) as usize == t) {
                 let n = |i: usize| num(&p[i]);
                 let text = |i: usize| p[i].as_str().unwrap();

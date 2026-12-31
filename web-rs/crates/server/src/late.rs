@@ -10,11 +10,17 @@ use hyper::body::{Body, Frame};
 pub struct Late {
     first: Option<Bytes>,
     rest: Option<Pin<Box<dyn Future<Output = Bytes> + Send>>>,
+    /// Or a stream of the API, which goes on until it ends itself.
+    events: Option<site_api::stream::Body>,
 }
 
 impl Late {
     pub fn new(first: Bytes, rest: impl Future<Output = Bytes> + Send + 'static) -> Self {
-        Self { first: Some(first), rest: Some(Box::pin(rest)) }
+        Self { first: Some(first), rest: Some(Box::pin(rest)), events: None }
+    }
+
+    pub fn events(events: site_api::stream::Body) -> Self {
+        Self { first: None, rest: None, events: Some(events) }
     }
 }
 
@@ -26,6 +32,9 @@ impl Body for Late {
         if let Some(first) = self.first.take() {
             return Poll::Ready(Some(Ok(Frame::data(first))));
         }
+        if let Some(events) = self.events.as_mut() {
+            return Pin::new(events).poll_frame(cx);
+        }
         let Some(rest) = self.rest.as_mut() else { return Poll::Ready(None) };
         let html = ready!(rest.as_mut().poll(cx));
         self.rest = None;
@@ -33,7 +42,7 @@ impl Body for Late {
     }
 
     fn is_end_stream(&self) -> bool {
-        self.rest.is_none()
+        self.rest.is_none() && self.events.is_none()
     }
 }
 

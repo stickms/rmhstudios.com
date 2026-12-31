@@ -16,6 +16,10 @@ async fn stand_in(listener: TcpListener, second_part: oneshot::Receiver<()>) {
         let second_part = second_part.take();
         tokio::spawn(async move {
             let request = read_until(&mut stream, "\r\n\r\n").await;
+            // A feed that is not there: the app never says.
+            if request.starts_with("GET /api/elections") {
+                return std::future::pending().await;
+            }
             let head = "HTTP/1.1 200 OK\r\nset-cookie: a=1\r\nset-cookie: b=2\r\nkeep-alive: timeout=75\r\n";
             if request.starts_with("GET /slow ") {
                 stream
@@ -133,6 +137,13 @@ async fn an_answer_arrives_as_it_is_written_and_a_stop_waits_for_it() {
     read_until(&mut stream, "two").await;
     drop(stream);
     site.server.await.unwrap();
+}
+
+#[tokio::test]
+async fn a_page_whose_feed_is_late_is_the_apps_and_no_503() {
+    let site = start().await;
+    let answer = site.ask(&format!("GET /elections/calendar HTTP/1.1\r\n{END}")).await;
+    assert!(answer.starts_with("HTTP/1.1 200") && answer.contains("GET /elections/calendar HTTP/1.1"), "{answer}");
 }
 
 #[tokio::test]

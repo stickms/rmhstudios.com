@@ -1,0 +1,32 @@
+# Counter-Strike: Global Offensive on Dust II: its menu, its HUD and the buy menu, around the game of
+# crates/cs-client.
+[package]
+name = "csgo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+cs-client = { path = "../../crates/cs-client" }
+kit = { path = "../kit" }
+source-cs = { path = "../../crates/source-cs" }
+source-play = { path = "../../crates/source-play" }
+source-shell = { path = "../../crates/source-shell" }
+source-sim = { path = "../../crates/source-sim" }
+tf2-client = { path = "../../crates/tf2-client" }
+tf2-net = { path = "../../crates/tf2-net" }
+tf2-ui = { path = "../../crates/tf2-ui" }
+maud.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
+[lints]
+workspace = true

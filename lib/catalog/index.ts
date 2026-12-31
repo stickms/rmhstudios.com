@@ -111,7 +111,7 @@ import velum2099 from '@features/velum2099/catalog';
 import versecraft from './games/versecraft';
 
 // ── Apps not yet in a feature folder ──────────────────────────────────────
-import dunesday from './apps/dunesday';
+import dunesday from '@features/dunesday/catalog';
 import rmhConnections from './apps/rmh-connections';
 import rmhTf2Hud from './apps/rmh-tf2-hud';
 import rmhTf2Loadout from './apps/rmh-tf2-loadout';

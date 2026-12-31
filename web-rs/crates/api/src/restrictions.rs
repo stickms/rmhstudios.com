@@ -59,3 +59,5 @@ pub async fn check(ctx: &Ctx, member: &str, feature: &str) -> Result<(), Fail> {
     let body = Refused { error, code, ends_at: until, feature, until };
     Err(Reply::json(&body)?.status(http::StatusCode::FORBIDDEN).into())
 }
+
+pub use check as refusal;

@@ -31,6 +31,18 @@ pub trait EntityRenderable {
     }
 }
 
+/// Another game's view model, drawn in place of TF2's (CS:GO's). `Any`, so that its game can reach its own type to
+/// tell it more than [`ViewModelInput`] says.
+pub trait ViewModel: std::any::Any {
+    /// Once a frame, after the entities; `None` when the host shows no view model.
+    fn update(&mut self, input: Option<&ViewModelInput>, ctx: &mut Context);
+    fn draw(&self, list: &mut dyn DrawList);
+    fn attachment(&self, name: &str) -> Option<Mat4>;
+}
+
+/// Another game's renderables; `None` leaves a state to [`create`].
+pub type Factory = fn(&EntityState) -> Option<Box<dyn EntityRenderable>>;
+
 /// The frame the host is drawing.
 #[derive(Clone, Copy, Default)]
 pub struct FrameInfo<'a> {
@@ -79,6 +91,7 @@ struct Host<'a> {
     renderables: &'a Renderables,
     states: &'a HashMap<i32, EntityState>,
     view_model: &'a ViewModelRenderer,
+    own_view: Option<&'a dyn ViewModel>,
     local_player: i32,
     first_person: bool,
 }
@@ -86,7 +99,10 @@ struct Host<'a> {
 impl Host<'_> {
     fn find(&self, id: i32, name: &str) -> Option<Mat4> {
         if (id == VIEWMODEL_ENTITY || (id == self.local_player && self.first_person && name == "muzzle"))
-            && let Some(m) = self.view_model.attachment(name)
+            && let Some(m) = match self.own_view {
+                Some(own) => own.attachment(name),
+                None => self.view_model.attachment(name),
+            }
         {
             return Some(m);
         }
@@ -122,6 +138,10 @@ pub struct EntityRenderer<P: ParticleSource> {
     pub loadout: LoadoutLibrary,
     pub effects: EffectSystem<P>,
     pub view_model: ViewModelRenderer,
+    /// Asked before [`create`] what to draw a new state with.
+    pub factory: Option<Factory>,
+    /// In place of [`EntityRenderer::view_model`] when set.
+    pub own_view: Option<Box<dyn ViewModel>>,
     /// sv_gravity, when replicated.
     pub gravity: Option<f64>,
     renderables: Renderables,
@@ -171,6 +191,8 @@ impl<P: ParticleSource> EntityRenderer<P> {
             loadout: LoadoutLibrary::default(),
             effects: EffectSystem::new(particles),
             view_model: ViewModelRenderer::default(),
+            factory: None,
+            own_view: None,
             gravity: None,
             renderables: HashMap::new(),
             states: HashMap::new(),
@@ -225,7 +247,11 @@ impl<P: ParticleSource> EntityRenderer<P> {
             {
                 self.dispose_one(&mut *old, data, &mut fx);
             }
-            let Some((kind, mut r)) = entry.or_else(|| create(s).map(|r| (s.kind.clone(), r))) else { continue };
+            let Some((kind, mut r)) = entry
+                .or_else(|| self.factory.and_then(|make| make(s)).or_else(|| create(s)).map(|r| (s.kind.clone(), r)))
+            else {
+                continue;
+            };
             {
                 let renderables = &self.renderables;
                 let states = &self.states;
@@ -253,7 +279,14 @@ impl<P: ParticleSource> EntityRenderer<P> {
             }
             self.effects.stop_entity(id);
         }
-        {
+        if let Some(mut own) = self.own_view.take() {
+            let attachment = |_: i32, _: &str| None;
+            let streak = |_: i32| 0;
+            let mut ctx = context!(self, data, world, f.visible, &attachment, &streak, 0);
+            own.update(view_model, &mut ctx);
+            fx.0.append(&mut ctx.fx.0);
+            self.own_view = Some(own);
+        } else {
             let hidden = ViewModelInput { defindex: -1, ..Default::default() };
             let attachment = |_: i32, _: &str| None;
             let streak = |_: i32| 0;
@@ -279,6 +312,7 @@ impl<P: ParticleSource> EntityRenderer<P> {
             renderables: &self.renderables,
             states: &self.states,
             view_model: &self.view_model,
+            own_view: self.own_view.as_deref(),
             local_player: self.local_player,
             first_person: self.first_person,
         };
@@ -313,6 +347,7 @@ impl<P: ParticleSource> EntityRenderer<P> {
             renderables: &self.renderables,
             states: &self.states,
             view_model: &self.view_model,
+            own_view: self.own_view.as_deref(),
             local_player: self.local_player,
             first_person: self.first_person,
         };
@@ -343,6 +378,7 @@ impl<P: ParticleSource> EntityRenderer<P> {
             renderables: &self.renderables,
             states: &self.states,
             view_model: &self.view_model,
+            own_view: self.own_view.as_deref(),
             local_player: self.local_player,
             first_person: self.first_person,
         }
@@ -357,7 +393,10 @@ impl<P: ParticleSource> EntityRenderer<P> {
             self.renderables[id].1.draw(list);
         }
         self.effects.draw(list);
-        self.view_model.draw(list);
+        match &self.own_view {
+            Some(own) => own.draw(list),
+            None => self.view_model.draw(list),
+        }
     }
 
     pub fn clear(&mut self) {

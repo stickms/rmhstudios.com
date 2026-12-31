@@ -529,7 +529,7 @@ fn participant_said(body: &Value) -> String {
 fn host_said(body: &Value) -> String {
     let t = use_t("c-tournaments");
     if body["tournamentComplete"] == true {
-        t.s("complete", "Tournament complete — prizes paid out!").to_owned()
+        t.s("complete-2", "Tournament complete. Prizes paid out.").to_owned()
     } else {
         t.s("result-recorded", "Result recorded").to_owned()
     }

@@ -418,7 +418,7 @@ export const ROOMS: Record<RoomId, RoomData> = {
       {
         kind: 'sign',
         id: 'slotSign',
-        col: 8,
+        col: 1,
         row: 16,
         text: 'slotSign',
       },
@@ -434,7 +434,9 @@ export const ROOMS: Record<RoomId, RoomData> = {
       {
         kind: 'lever',
         id: 'lv1',
-        col: 6,
+        // E goes to Vesper, then to the first of these listed, but the prompt to the last: keep the plaque,
+        // Vesper and this lever out of each other's reach. At col 6 the other two took every press.
+        col: 10,
         row: 16,
         group: 'reel1',
       },

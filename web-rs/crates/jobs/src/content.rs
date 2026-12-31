@@ -1,0 +1,63 @@
+//! Posts, messages, feeds, moderation runs and the texts a model writes.
+//!
+//! Here: posts.expire, posts.auto-delete, discovery.post-created, discovery.daily, discovery.today,
+//! doctrine.sahur-activation, doctrine.reputation-decay, communities.contributors, profile-links.reverify.
+//!
+//! Node's, for what `site-api` cannot do yet: messages.send-scheduled and posts.publish-scheduled (no send or publish
+//! pipeline), blog.publish-due (the queued Logs are TypeScript source), daily-puzzles.prewarm and
+//! doctrine.daily-puzzles (their puzzle banks are TypeScript), links.dead-link-rescue, news.ingest, news.feed-pick,
+//! deadlock.sync, bulk.run, bulk.reclaim, moderation.sweep, moderation.sweep-reclaim.
+//!
+//! The group's queues:
+//! messages.send-scheduled, posts.publish-scheduled, posts.expire, posts.auto-delete, links.dead-link-rescue,
+//! blog.publish-due, news.ingest, news.feed-pick, discovery.post-created, discovery.daily, discovery.today,
+//! deadlock.sync, daily-puzzles.prewarm, doctrine.daily-puzzles, doctrine.sahur-activation,
+//! doctrine.reputation-decay, bulk.run, bulk.reclaim, moderation.sweep, moderation.sweep-reclaim,
+//! profile-links.reverify, communities.contributors.
+//!
+//! A queue moved here: a `job(..)` line in `JOBS`, an arm of one name in `run`, and the same name in
+//! `server/jobs/rust-names/content.ts`. Its comparison test: `scripts/web-rs/__tests__/rust-jobs-content.test.ts`.
+
+mod alerts;
+mod communities;
+mod discovery;
+mod doctrine;
+mod links;
+mod posts;
+
+use serde_json::Value;
+use site_api::fail::Fail;
+use tokio::task::JoinSet;
+
+use crate::{Ctx, Job, job, unknown};
+
+pub const JOBS: &[Job] = &[
+    job("posts.expire", 10),
+    job("posts.auto-delete", 30),
+    job("discovery.post-created", 2),
+    job("discovery.daily", 30),
+    job("discovery.today", 30),
+    job("doctrine.sahur-activation", 5),
+    job("doctrine.reputation-decay", 30),
+    job("communities.contributors", 30),
+    job("profile-links.reverify", 30),
+];
+
+pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
+    match name {
+        "posts.expire" => posts::expire(ctx).await,
+        "posts.auto-delete" => posts::auto_delete(ctx).await,
+        "discovery.post-created" => alerts::post_created(ctx, data).await,
+        "discovery.daily" => discovery::daily(ctx).await,
+        "discovery.today" => discovery::today(ctx).await,
+        "doctrine.sahur-activation" => doctrine::sahur(ctx).await,
+        "doctrine.reputation-decay" => doctrine::decay(ctx).await,
+        "communities.contributors" => communities::contributors(ctx).await,
+        "profile-links.reverify" => links::reverify(ctx).await,
+        other => Err(unknown(other)),
+    }
+}
+
+/// What runs beside the queues for as long as the process does. `taken` are the names of `JOBS_RUST` that are this
+/// group's; a task ends when `ctx.stopping` says so.
+pub fn serve(_ctx: &Ctx, _taken: &[&str], _tasks: &mut JoinSet<()>) {}

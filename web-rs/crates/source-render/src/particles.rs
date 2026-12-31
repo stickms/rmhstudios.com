@@ -93,9 +93,11 @@ pub const DECAL_SCORCH: f32 = 0.0;
 pub const DECAL_BULLET: f32 = 1.0;
 pub const DECAL_BLOOD: f32 = 2.0;
 
-/// The decal shader for `gl` (multiplied into the world). Not yet compiled by any browser.
+/// The decal shader for `gl` (multiplied into the world).
 pub const DECAL_VERTEX_SHADER: &str = include_str!("particles/decal.vert");
 pub const DECAL_FRAGMENT_SHADER: &str = include_str!("particles/decal.frag");
+pub const CARD_VERTEX_SHADER: &str = include_str!("particles/card.vert");
+pub const CARD_FRAGMENT_SHADER: &str = include_str!("particles/card.frag");
 
 /// A control point of a particle system, in Source space.
 #[derive(Clone, Copy, Debug)]
@@ -130,6 +132,27 @@ pub struct Sprite {
     pub additive: bool,
 }
 
+/// A particle's card: a square with corners at −1 and 1 that the three vectors place (the renderer's space).
+#[derive(Clone, Copy, Debug)]
+pub struct CardInstance {
+    pub middle: [f32; 3],
+    pub right: [f32; 3],
+    pub up: [f32; 3],
+    /// Linear colour and opacity.
+    pub color: [f32; 4],
+    /// Left, top, right and bottom in the picture.
+    pub uv: [f32; 4],
+}
+
+/// The cards of one renderer of a system.
+#[derive(Clone, Debug)]
+pub struct CardBatch {
+    /// A file of the game's asset folder.
+    pub texture: Option<String>,
+    pub additive: bool,
+    pub instances: Vec<CardInstance>,
+}
+
 /// One running particle system.
 pub trait ParticleSim {
     /// The point of an index, made if it is not there.
@@ -139,6 +162,8 @@ pub trait ParticleSim {
     fn advance(&mut self, dt: f64);
     /// What is alive, to draw.
     fn sprites(&self, _out: &mut Vec<Sprite>) {}
+    /// What is alive as textured cards, seen from `eye_at` by a camera turned `eye_turn` (both the renderer's).
+    fn cards(&self, _eye_at: [f64; 3], _eye_turn: [f64; 4], _out: &mut Vec<CardBatch>) {}
     fn stop_emission(&mut self);
     fn live_particles(&self) -> usize;
     /// Whether every emitter that ends has ended.
@@ -265,6 +290,8 @@ fn normal_rotation(n: Vec3) -> Quat {
 
 pub struct EffectSystem<P: ParticleSource> {
     pub particles: Option<P>,
+    /// Systems alive at once.
+    pub budget: usize,
     /// sv_gravity as the server replicates it: gibs fall by it.
     pub gravity: f64,
     live: Vec<Fx<P::Sim>>,
@@ -288,6 +315,7 @@ impl<P: ParticleSource> EffectSystem<P> {
     pub fn new(particles: Option<P>) -> Self {
         EffectSystem {
             particles,
+            budget: MAX_LIVE_SYSTEMS,
             gravity: GRAVITY,
             live: Vec::new(),
             pool: HashMap::new(),
@@ -371,7 +399,7 @@ impl<P: ParticleSource> EffectSystem<P> {
         if self.particles.is_none() {
             return;
         }
-        if self.live.len() >= MAX_LIVE_SYSTEMS && self.live.iter().all(|f| f.key.is_some()) {
+        if self.live.len() >= self.budget && self.live.iter().all(|f| f.key.is_some()) {
             return;
         }
         match self.take(system) {
@@ -401,7 +429,7 @@ impl<P: ParticleSource> EffectSystem<P> {
         viewmodel: bool,
         host: &dyn EffectHost,
     ) {
-        if self.live.len() >= MAX_LIVE_SYSTEMS {
+        if self.live.len() >= self.budget {
             // Retire the oldest one-shot.
             let Some(victim) = self.live.iter().position(|f| f.key.is_none()) else { return };
             self.retire(victim);

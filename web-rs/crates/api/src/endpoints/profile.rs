@@ -298,9 +298,9 @@ struct Link {
 }
 
 #[derive(Serialize)]
-struct Status {
-    emoji: Option<String>,
-    text: String,
+pub(super) struct Status {
+    pub(super) emoji: Option<String>,
+    pub(super) text: String,
 }
 
 async fn profile(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
@@ -487,7 +487,7 @@ async fn presence(app: &App, id: &str, seen: Option<At>, shows_detail: bool) -> 
 }
 
 /// `resolveStatus`. One whose time is up is none.
-fn status(emoji: Option<String>, text: Option<String>, expires: Option<At>, now: At) -> Option<Status> {
+pub(super) fn status(emoji: Option<String>, text: Option<String>, expires: Option<At>, now: At) -> Option<Status> {
     let trimmed = |text: Option<String>| text.map(|text| js::trim(&text).to_owned()).filter(|text| !text.is_empty());
     let (emoji, text) = (trimmed(emoji), trimmed(text));
     if emoji.is_none() && text.is_none() || expires.is_some_and(|expires| expires < now) {
@@ -529,9 +529,9 @@ fn links(stored: Option<&Any>) -> Vec<Link> {
 
 /// A part of the showcase, with what of its settings is known.
 #[derive(Serialize)]
-struct Module {
-    kind: String,
-    config: Any,
+pub(super) struct Module {
+    pub(super) kind: String,
+    pub(super) config: Any,
 }
 
 const MOST_MODULES: usize = 12;
@@ -540,12 +540,12 @@ const PLAIN_MODULES: [&str; 9] =
 const MADE_KINDS: [&str; 6] = ["connections", "lights-out", "deck", "chart", "build", "deadlock-build"];
 
 /// `parseLayout`: an entry that is not what its kind should be is left out.
-fn modules(stored: Option<&Any>) -> Vec<Module> {
+pub(super) fn modules(stored: Option<&Any>) -> Vec<Module> {
     let entries = stored.and_then(Any::as_array).unwrap_or_default();
     entries.iter().filter_map(|entry| module(entry).ok()).take(MOST_MODULES).collect()
 }
 
-fn module(entry: &Any) -> Result<Module, No> {
+pub(super) fn module(entry: &Any) -> Result<Module, No> {
     let text = |text: &str| Any::String(text.to_owned());
     let one = |name: &str, value: Any| Any::Object(vec![(name.to_owned(), value)]);
     let fields = valid::object(entry)?;

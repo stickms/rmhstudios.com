@@ -1,6 +1,6 @@
 //! `sim/weapons/melee.ts` (CTFWeaponBaseMelee): swing, then smack after the script's delay with a
 //! lag-compensated line trace falling back to an 18³ hull. The bottle breaks, the fists punch with either hand,
-//! the knife backstabs. The wrench on a friendly building belongs to the buildings, which are not written.
+//! the knife backstabs, and the wrench on a friendly building.
 
 use super::super::conditions::tf_cond;
 use super::super::damage_info::*;
@@ -16,6 +16,7 @@ use crate::Vec3;
 use crate::collision::CollisionWorld;
 use crate::constants::*;
 use crate::events::{EffectEvent, EffectKind};
+use crate::game::items::effects;
 use crate::types::{NO_ENTITY, TraceResult, UserCmd, WORLD_ENTITY};
 
 /// ImpulseScale(75 kg, 4 in/s) per point of damage.
@@ -23,6 +24,7 @@ const MELEE_IMPULSE_PER_DAMAGE: f64 = 75.0 * 4.0;
 const MELEE_DAMAGE_TYPE: u32 = DMG_MELEE | DMG_NEVERGIB | DMG_CLUB;
 const TF_WEAPON_SHOVEL: i32 = 9;
 const SHOVEL_DAMAGE_BOOST: i32 = 1;
+const SHOVEL_SPEED_BOOST: i32 = 2;
 
 /// self_mark_for_death (the Escape Plan) marks its wielder.
 pub fn self_mark(cx: &mut Cx) {
@@ -35,6 +37,10 @@ pub fn self_mark(cx: &mut Cx) {
 }
 
 pub fn holster(cx: &mut Cx) {
+    // The charge's crit is lost.
+    if let Some(p) = cx.w.tf_player_mut(cx.id) {
+        p.unlock.next_melee_crit = effects::MELEE_NOCRIT;
+    }
     cx.x().tf.smack_time = -1.0;
     self_mark(cx);
 }
@@ -55,9 +61,11 @@ pub fn primary(cx: &mut Cx, cmd: &UserCmd) {
     let x = cx.x();
     x.tf.weapon_mode = TF_WEAPON_PRIMARY_MODE;
     x.tf.connected = false;
-    // Ending a shield charge and its mini-crit belong to the items.
+    let id = cx.id;
+    effects::end_class_special_skill(cx.w, id);
     swing(cx, cmd);
-    cx.x().tf.mini_crit = false;
+    let mini = cx.player().is_some_and(|p| p.unlock.next_melee_crit == effects::MELEE_MINICRIT);
+    cx.x().tf.mini_crit = mini;
     let t = cx.now();
     if let Some(p) = cx.w.tf_player_mut(cx.id) {
         spy::remove_invisibility(p, t);
@@ -175,7 +183,46 @@ fn smack(cx: &mut Cx, cmd: &UserCmd) {
     }
 }
 
+const WRENCH_BUILDING_RANGE: f64 = 70.0;
+
+/// CTFWrench::Smack: friendly buildings first, 70 units, players ignored.
+fn wrench_smack(cx: &mut Cx) -> bool {
+    let id = cx.id;
+    let Some(angles) = cx.player().map(|p| p.eye_angles) else { return false };
+    let forward = angle_vectors(angles).0;
+    let start = crate::game::player::eye_position(cx.w, id);
+    let end = Vec3::new(
+        start.x + forward.x * WRENCH_BUILDING_RANGE,
+        start.y + forward.y * WRENCH_BUILDING_RANGE,
+        start.z + forward.z * WRENCH_BUILDING_RANGE,
+    );
+    let f = EntityFilter { ignore_players: true, ..Default::default() };
+    let mut tr = TraceResult::default();
+    {
+        let w = &*cx.w;
+        let filter = |o: i32, mask: u32| w.should_hit(&f, o, mask);
+        w.trace_line(start, end, MASK_SOLID, Some(&filter), &mut tr);
+        if tr.fraction >= 1.0 {
+            let half = Vec3::new(18.0, 18.0, 18.0);
+            w.trace_hull(start, end, Vec3::new(-18.0, -18.0, -18.0), half, MASK_SOLID, Some(&filter), &mut tr);
+        }
+    }
+    let team = cx.team();
+    let friendly =
+        tr.fraction < 1.0 && cx.w.is_base_object(tr.entity) && cx.w.entity(tr.entity).is_some_and(|e| e.team == team);
+    if !friendly {
+        return false;
+    }
+    let useful = crate::game::buildings::on_wrench_hit(cx.w, cx.rules, tr.entity, id, cx.slot, None);
+    cx.weapon_sound(if useful { "special1" } else { "special2" });
+    cx.x().tf.connected = true;
+    true
+}
+
 fn smack_now(cx: &mut Cx) {
+    if cx.kind() == Kind::Wrench && wrench_smack(cx) {
+        return;
+    }
     let Some(tr) = swing_trace(cx) else { return };
     let ent = if cx.w.entity(tr.entity).is_some() { tr.entity } else { WORLD_ENTITY };
     let sound = if cx.w.is_player(ent) { "melee_hit" } else { "melee_hit_world" };
@@ -184,6 +231,28 @@ fn smack_now(cx: &mut Cx) {
 }
 
 /// GetMeleeDamage, with its custom kill.
+/// CTFShovel::GetSpeedMod: the Escape Plan runs faster as its owner's health falls. `None` for anything else.
+pub fn shovel_speed_mod(w: &World, id: i32, x: &Weapon) -> Option<f64> {
+    if x.stats.weapon_id != TF_WEAPON_SHOVEL
+        || js::to_int32(w.tf_player(id)?.hook_weapon(x, false, "set_weapon_mode", 0.0)) != SHOVEL_SPEED_BOOST
+    {
+        return None;
+    }
+    let e = w.entity(id)?;
+    let ratio = e.health / js::max(1.0, e.max_health);
+    Some(if ratio > 0.8 {
+        1.0
+    } else if ratio > 0.6 {
+        1.1
+    } else if ratio > 0.4 {
+        1.2
+    } else if ratio > 0.2 {
+        1.4
+    } else {
+        1.6
+    })
+}
+
 fn melee_damage(cx: &mut Cx, target: i32) -> (f64, i32) {
     let mut damage = cx.x().stats.damage;
     let equalizer = cx.x().stats.weapon_id == TF_WEAPON_SHOVEL

@@ -53,7 +53,7 @@ pub fn class_eye_height(class_index: i32) -> f64 {
     class_value(&CLASS_EYE_HEIGHT, class_index, VEC_VIEW_Z)
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum TeamWin {
     #[default]
     None,
@@ -62,7 +62,7 @@ pub enum TeamWin {
 }
 
 /// What TeamFortress_CalculateMaxSpeed reads. `None` is the TypeScript's missing field.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct MaxSpeedInput {
     pub class_index: i32,
     pub is_observer: bool,

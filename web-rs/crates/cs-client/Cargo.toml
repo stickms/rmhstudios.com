@@ -1,0 +1,51 @@
+# What a player of CS:GO sees and does (docs/rust-source.md): the match in the browser with its bots, the client's side
+# of it, the HUD's state and the buy menu. No page.
+[package]
+name = "cs-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kit = { path = "../../games/kit" }
+source-bots = { path = "../source-bots" }
+source-client = { path = "../source-client" }
+source-cs = { path = "../source-cs" }
+source-formats = { path = "../source-formats" }
+source-play = { path = "../source-play" }
+source-render = { path = "../source-render" }
+source-server = { path = "../source-server" }
+source-sim = { path = "../source-sim" }
+tf2-client = { path = "../tf2-client" }
+tf2-net = { path = "../tf2-net" }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The recorded TypeScript numbers must be read back to the bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+gl = { path = "../../games/gl" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "RtcConfiguration",
+    "RtcDataChannel",
+    "RtcDataChannelInit",
+    "RtcDataChannelType",
+    "RtcIceCandidateInit",
+    "RtcPeerConnection",
+    "RtcPeerConnectionState",
+    "RtcSdpType",
+    "RtcSessionDescriptionInit",
+    "Window",
+]

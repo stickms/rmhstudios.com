@@ -170,10 +170,11 @@ pub fn draw(app: &mut Breaker, on: &Canvas) {
     let reduced = app.prefs.reduced;
     if three {
         let deep = app.art.deep.get_or_insert_with(|| {
-            let governor = gl::Governor::for_device();
+            // As the React page: everything at first, and less when frames come late.
+            let governor = gl::Governor::new(gl::Quality::ULTRA);
             Deep {
                 arena: scene::Arena::new(),
-                renderer: gl::Renderer::new(governor.quality()),
+                renderer: gl::Renderer::new(gl::Quality { samples: 0, ..governor.quality() }),
                 governor,
                 drawn: false,
                 blank: 0,
@@ -182,16 +183,21 @@ pub fn draw(app: &mut Breaker, on: &Canvas) {
         if app.screen == Screen::Playing {
             deep.governor.tick(now);
         }
-        deep.renderer.quality = deep.governor.quality();
+        let quality = deep.governor.quality();
+        // The passes after the picture always run, or it would have another colour. The bloom goes at the last step.
+        // No samples against jagged edges: the React page's composer draws into a target that has none.
+        deep.renderer.quality = gl::Quality { post: true, samples: 0, ..quality };
+        app.sharp = quality.scale;
         deep.arena.sync(game, &app.camera, reduced);
-        let frame = deep.arena.frame(game, &app.camera, reduced, deep.renderer.quality.post);
+        let frame = deep.arena.frame(game, &app.camera, reduced, quality.shadows);
         if deep.renderer.draw(on, &mut deep.arena.scene, &frame) {
             deep.drawn = true;
         } else {
             deep.blank += 1;
         }
         if deep.renderer.missing() || (!deep.drawn && deep.blank > 180) {
-            // No WebGL 2, or no first picture in three seconds: the flat renderer, as the React page falls back to it.
+            // No WebGL 2, or the renderer could never be made (three seconds without a first picture): the flat one, as
+            // the React page falls back to it when three.js cannot start.
             app.prefs.three = false;
             return;
         }

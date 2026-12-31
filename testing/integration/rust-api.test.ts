@@ -8,14 +8,13 @@
  * forged, old or of a session that has ended, requests another site had a browser send, bodies that are no JSON or too
  * long, and more requests than its limit allows.
  *
- * `RUST_API=<part of an endpoint's name>` runs only those, and `RUST_API_PART=2/4` every fourth from the second: with a
+ * `RUST_API=<part of an endpoint's name>[,<another>]` runs only those, and `RUST_API_PART=2/4` every fourth from the second: with a
  * database, a Redis and servers for each part, four of them are done in a quarter of the time.
  */
 import { createHmac } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import Redis from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { rustEndpoints, unproven } from '@/scripts/web-rs/api-endpoints.mjs';
 import { BASE_URL, Client, closeDb, db, signUp } from './lib/client';
 import { domains } from './rust-api/all';
 import type { Case, ReaderName, World } from './rust-api/cases';
@@ -27,33 +26,16 @@ const NODE_URL = (() => {
   return url.origin;
 })();
 
-const FOLDER = join(import.meta.dirname, '../../web-rs/crates/api/src/endpoints');
-const sources = readdirSync(FOLDER, {
-  recursive: true,
-  encoding: 'utf8',
-}).filter((name) => name.endsWith('.rs'));
-/** `endpoint(Method::GET, "/api/viewer", …)` in the Rust source. The path may have a name: `let marks = "/api/…";`. */
-const ENDPOINTS = sources.flatMap((name) => {
-  const text = readFileSync(join(FOLDER, name), 'utf8');
-  const named = new Map(
-    [...text.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id!, path!]),
-  );
-  return [...text.matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)].map(
-    ([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`,
-  );
-});
+// A stream never ends, so rust-api-streams.test.ts compares those.
+const ENDPOINTS = rustEndpoints().filter((endpoint) => !endpoint.endsWith('/stream'));
 /** Written and not proven: Node answers them (`UNPROVEN` in endpoints/mod.rs). */
-const UNPROVEN = [
-  .../const UNPROVEN[^=]*= &\[([^\]]*)\]/
-    .exec(readFileSync(join(FOLDER, 'mod.rs'), 'utf8'))![1]!
-    .matchAll(/"([^"]+)"/g),
-].map(([, name]) => name!);
+const UNPROVEN = unproven();
 const only = process.env.RUST_API;
 const part = /^(\d+)\/(\d+)$/.exec(process.env.RUST_API_PART ?? '');
 const cases = domains
   .flatMap((domain) => domain.cases)
   .filter((one) => !UNPROVEN.includes(one.endpoint))
-  .filter((one) => !only || one.endpoint.includes(only))
+  .filter((one) => !only || only.split(',').some((name) => one.endpoint.includes(name)))
   .filter((_, at) => !part || at % Number(part[2]) === Number(part[1]) - 1);
 
 const READERS: ReaderName[] = ['nobody', 'member', 'other', 'admin', 'banned'];
@@ -146,7 +128,14 @@ const isNew = (at: number) => at >= begun && at < Date.now() + 30_000;
 function settled(text: string, unstable: string[] = []): string {
   for (const name of unstable)
     text = text.replace(new RegExp(`"${name}":("(?:[^"\\\\]|\\\\.)*"|[^,}\\]]+)`, 'g'), `"${name}":"…"`);
-  return text.replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (time) => (isNew(Date.parse(time)) ? '<now>' : time));
+  return (
+    text
+      .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (time) => (isNew(Date.parse(time)) ? '<now>' : time))
+      // A calendar's moment has no milliseconds, so it may be up to one second before `begun`.
+      .replace(/\b(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z/g, (time, y, mo, d, h, mi, s) =>
+        isNew(Date.parse(`${y}-${mo}-${d}T${h}:${mi}:${s}.999Z`)) ? '<now>' : time,
+      )
+  );
 }
 /** A row's own id, if it was made during this test. */
 const newIds = (text: string) =>
@@ -199,10 +188,14 @@ const seen = ({ status, headers, body }: Sent, one?: Case) => {
   };
 };
 
-const rowsOf = async (one: Case) =>
-  Promise.all(
-    (one.rows?.(world) ?? []).map(async (query) => settled(newIds(JSON.stringify((await db().query(query)).rows)))),
-  );
+/** One after the other, so that a case may wait first for what Node writes once it has answered. */
+async function rowsOf(one: Case) {
+  const all: string[] = [];
+  for (const query of one.rows?.(world) ?? []) {
+    all.push(settled(newIds(JSON.stringify((await db().query(query)).rows))));
+  }
+  return all;
+}
 
 /** Sends `ask` to both, each from the same start, and compares. */
 async function same(one: Case, ask: Ask, note = '') {
@@ -516,6 +509,8 @@ describe.skipIf(!has)('the API in Rust', () => {
 
     // Zod counts characters and `length` counts UTF-16 units, so an emoji is one long or two. Whatever the most is that a
     // text may have, one of these lies between its half and it.
+    // Twelve lengths in each of up to twelve places, on both servers. An endpoint whose rows come late (`pg_sleep` in its
+    // `rows`) needs more than the usual half a minute for them.
     it('finds a text as long as Node does', async () => {
       const reader = one.readers?.includes('member') === false ? one.readers[0]! : 'member';
       const ask = { method: methodOf(one), cookie: cookies[reader] };
@@ -557,7 +552,7 @@ describe.skipIf(!has)('the API in Rust', () => {
           holder[at.at(-1)!] = text;
           await same(one, { ...ask, path, body: JSON.stringify(body) });
         }
-    });
+    }, 120_000);
 
     it('counts a client once for both servers', async () => {
       const ask = {

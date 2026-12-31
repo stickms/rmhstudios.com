@@ -82,7 +82,43 @@ pub struct Image {
 }
 
 /// A file that was decoded, or was not: whose it is, of which version, and which side of a cube (-1: no cube).
-type File = (Id<Texture>, u32, i32, Option<HtmlImageElement>);
+/// A decoded file: as the browser read it, or made smaller.
+enum Decoded {
+    Image(HtmlImageElement),
+    Small(web_sys::ImageBitmap),
+}
+
+/// The longest side a file's picture may have, and whether its rows are turned over.
+type Most = (u32, bool);
+
+fn most(of: &Texture, side: i32) -> Most {
+    (if side < 0 { of.max_size } else { 0 }, of.flip)
+}
+
+/// The picture at most `how` long on a side, its numbers kept apart from its opacity; None when it is small enough.
+async fn smaller(image: &HtmlImageElement, (most, flip): Most) -> Option<web_sys::ImageBitmap> {
+    let (width, height) = (image.natural_width(), image.natural_height());
+    let long = width.max(height);
+    if most == 0 || long <= most {
+        return None;
+    }
+    let side = |of: u32| ((f64::from(of) * f64::from(most) / f64::from(long)).round() as u32).max(1);
+    let options = web_sys::ImageBitmapOptions::new();
+    options.set_resize_width(side(width));
+    options.set_resize_height(side(height));
+    options.set_resize_quality(web_sys::ResizeQuality::High);
+    options.set_premultiply_alpha(web_sys::PremultiplyAlpha::None);
+    options.set_color_space_conversion(web_sys::ColorSpaceConversion::None);
+    if flip {
+        options.set_image_orientation(web_sys::ImageOrientation::FlipY);
+    }
+    let promise = web_sys::window()?
+        .create_image_bitmap_with_html_image_element_and_image_bitmap_options(image, &options)
+        .ok()?;
+    wasm_bindgen::JsCast::dyn_into(wasm_bindgen_futures::JsFuture::from(promise).await.ok()?).ok()
+}
+
+type File = (Id<Texture>, u32, i32, Option<Decoded>);
 type Arrived = Rc<RefCell<Vec<File>>>;
 type Theirs = (String, WebGlUniformLocation, Option<(i32, u32)>);
 
@@ -481,17 +517,35 @@ impl Gpu {
             let (inner, outer, kind) = layout(Format::Rgba8, of.srgb);
             gl.pixel_storei(Gl::UNPACK_FLIP_Y_WEBGL, i32::from(of.flip));
             let place = if side < 0 { had.target } else { Gl::TEXTURE_CUBE_MAP_POSITIVE_X + side as u32 };
-            let _ = gl.tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_html_image_element(
-                place,
-                0,
-                inner as i32,
-                image.natural_width() as i32,
-                image.natural_height() as i32,
-                0,
-                outer,
-                kind,
-                &image,
-            );
+            match &image {
+                Decoded::Image(image) => {
+                    let _ = gl.tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_html_image_element(
+                        place,
+                        0,
+                        inner as i32,
+                        image.natural_width() as i32,
+                        image.natural_height() as i32,
+                        0,
+                        outer,
+                        kind,
+                        image,
+                    );
+                }
+                // The flip is in the bitmap already: the browser does not flip one as it is sent.
+                Decoded::Small(small) => {
+                    let _ = gl.tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_image_bitmap(
+                        place,
+                        0,
+                        inner as i32,
+                        small.width() as i32,
+                        small.height() as i32,
+                        0,
+                        outer,
+                        kind,
+                        small,
+                    );
+                }
+            }
             gl.pixel_storei(Gl::UNPACK_FLIP_Y_WEBGL, 0);
             // A cube is whole when its last side came; until then its mips cannot be made.
             if of.mips {
@@ -609,20 +663,20 @@ impl Gpu {
                 gl.pixel_storei(Gl::UNPACK_FLIP_Y_WEBGL, 0);
                 false
             }
-            Source::Url(url) => self.fetch(id, version, side, url, false),
+            Source::Url(url) => self.fetch(id, version, side, url, false, most(of, side)),
             Source::Encoded(bytes, kind) => {
                 let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(&bytes[..]));
                 let bag = web_sys::BlobPropertyBag::new();
                 bag.set_type(kind);
                 let blob = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &bag);
                 let url = blob.and_then(|blob| web_sys::Url::create_object_url_with_blob(&blob));
-                url.is_ok_and(|url| self.fetch(id, version, side, &url, true))
+                url.is_ok_and(|url| self.fetch(id, version, side, &url, true, most(of, side)))
             }
             _ => false,
         }
     }
 
-    fn fetch(&mut self, id: Id<Texture>, version: u32, side: i32, url: &str, ours: bool) -> bool {
+    fn fetch(&mut self, id: Id<Texture>, version: u32, side: i32, url: &str, ours: bool, how: Most) -> bool {
         let Ok(image) = HtmlImageElement::new() else { return false };
         image.set_cross_origin(Some("anonymous"));
         image.set_src(url);
@@ -633,7 +687,14 @@ impl Gpu {
             if ours {
                 let _ = web_sys::Url::revoke_object_url(&url);
             }
-            arrived.borrow_mut().push((id, version, side, decoded.then_some(image)));
+            let picture = match decoded {
+                true => Some(match smaller(&image, how).await {
+                    Some(small) => Decoded::Small(small),
+                    None => Decoded::Image(image),
+                }),
+                false => None,
+            };
+            arrived.borrow_mut().push((id, version, side, picture));
         });
         true
     }

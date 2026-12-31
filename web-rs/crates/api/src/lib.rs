@@ -2,38 +2,68 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod ai;
 pub mod arcade_lists;
+pub mod auth;
+pub mod bus;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
+pub mod coins;
+pub mod compress;
 pub mod cursor;
 pub mod days;
 pub mod db;
+pub mod developer;
+pub mod developer_input;
+pub mod discord;
 pub mod endpoint;
 pub mod endpoints;
 pub mod entitle;
 pub mod explore_map;
 pub mod fail;
 pub mod fuzzy;
+pub mod guard;
 pub mod id;
 pub mod idempotency;
 pub mod js;
+pub mod ledger;
 pub mod limit;
+pub mod llm;
+pub mod mail;
+pub mod media;
 pub mod metrics;
+pub mod multipart;
+pub mod notify;
+pub mod outbound;
 pub mod paths;
 pub mod people;
+pub mod picture;
 pub mod play_lists;
 pub mod posts;
+pub mod profile_modules;
+pub mod progress;
+pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
 pub mod restrictions;
+pub mod safe_fetch;
+pub mod scores;
 pub mod session;
+pub mod sniff;
+pub mod steam;
+pub mod storage;
+pub mod stream;
 pub mod time_cursor;
+pub mod unfurl;
 pub mod upsert;
 pub mod valid;
+pub mod video;
 pub mod visible;
+pub mod webhooks;
+pub mod zod;
 pub mod zone;
 
 use std::collections::HashMap;
@@ -58,10 +88,18 @@ pub struct App {
     /// Reads that may be a moment behind: the replica, where there is one (`dbRead`).
     pub read: db::Db,
     pub redis: Option<Arc<redis::Redis>>,
+    /// The channels of the streams, shared with Node.
+    pub bus: Arc<bus::Bus>,
     pub cache: Arc<cache::Cache>,
+    /// Files (`storage::Storage`).
+    pub storage: storage::Storage,
     pub limiter: limit::Limiter,
     pub build: Build,
+    /// What the developer API's keys have used and is not written yet.
+    pub usage: developer::Usage,
     keys: session::Keys,
+    /// What sign-in needs from the environment.
+    auth: auth::Config,
     /// The site's own origins, whose pages may write with a member's cookie.
     origins: Vec<String>,
     trusted_hops: usize,
@@ -97,6 +135,10 @@ pub struct Build {
     pub assisted_games: Vec<String>,
     /// The version of the pictures that stories are shared with.
     pub story_card: String,
+    /// What the desk's mail and release notes are made with.
+    pub mail: endpoints::admin_b_mail::Said,
+    /// The games and businesses a post can be published under, as `/api/admin/publishing` lists them.
+    pub publishing: js::Json,
     /// The businesses a Log can be from, the site's own first.
     pub businesses: Vec<String>,
     /// Every game, by its id.
@@ -127,6 +169,10 @@ pub struct Build {
     pub cdn: String,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
+    /// The metric alarm rules of `lib/ops/alarm-rules.ts`.
+    pub alarms: Vec<js::Json>,
+    /// `REPORT_ENTITY_TYPES`: the kinds of thing a report can be of.
+    pub report_kinds: Vec<String>,
     /// Everything the shop sells.
     pub shop: catalog::Shop,
     pub themes: catalog::Themes,
@@ -136,6 +182,26 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// Every way a coin enters or leaves the economy, and how many of each shape.
+    pub coin_flows: js::Json,
+    pub supply_shape: js::Json,
+    /// The games and apps a census counts: id, title, kind, href and whether playtime is tracked.
+    pub census_catalogue: Vec<js::Json>,
+    /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
+    pub notices: HashMap<String, String>,
+    /// The quests, the arcade's challenges and the rules of scored games.
+    pub progress: progress::Catalog,
+    /// RMexcHange's instruments (`INSTRUMENTS`).
+    #[serde(default)]
+    pub exchange_instruments: Vec<endpoints::exchange::Instrument>,
+    /// What the developer API's wrapper takes from the TypeScript catalogues.
+    #[serde(default)]
+    pub developer: developer::Catalog,
+    /// What the datacenter sells, and how many of them a member may hold in a month.
+    #[serde(default)]
+    pub compute_packs: Vec<endpoints::datacenter::Pack>,
+    #[serde(default)]
+    pub most_compute_packs: i64,
 }
 
 #[derive(Clone, serde::Deserialize)]
@@ -214,6 +280,8 @@ pub struct Found {
 
 pub struct Api {
     app: Arc<App>,
+    /// The paths of `/api/auth` that are Rust's.
+    auth: Arc<auth::Router>,
     endpoints: HashMap<(&'static str, Method), Endpoint>,
     security: Vec<(HeaderName, HeaderValue)>,
     /// The databases have answered once. Until then everything is Node's.
@@ -222,6 +290,11 @@ pub struct Api {
 
 /// Work that a request began and that goes on without it.
 static WORK: LazyLock<TaskTracker> = LazyLock::new(TaskTracker::new);
+
+/// Work that goes on beside an answer, such as a send to another site. A stop waits for it.
+pub fn beside(work: impl Future<Output = ()> + Send + 'static) {
+    WORK.spawn(work);
+}
 
 /// Waits until no such work is left. For a stop, once no request can come any more.
 pub async fn settled() {
@@ -252,6 +325,56 @@ fn set(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
 }
 
+impl App {
+    /// An `App` for a process that answers no request (`rmh-jobs`): the same database, Redis, files and cache, and
+    /// nothing that signs a member in. `BETTER_AUTH_SECRET` is what signs a link in a mail. Call it on the runtime.
+    pub fn for_worker(db: db::Db, build: Build) -> Result<Arc<App>, String> {
+        let redis = redis_from_env()?;
+        let secret = set("BETTER_AUTH_SECRET").or_else(|| set("AUTH_SECRET")).unwrap_or_default();
+        let site = set("BETTER_AUTH_URL");
+        let read = replica(&db)?;
+        let auth = auth::Config::from_environment(&secret, site.as_deref().unwrap_or("http://localhost:7005"))?;
+        let app = Arc::new(App {
+            cache: cache::Cache::new(redis.clone()),
+            limiter: limit::Limiter::new(redis.clone(), std::env::var("RATE_LIMIT_MULTIPLIER").ok().as_deref()),
+            keys: session::Keys::new(&secret, auth.secure),
+            auth,
+            origins: origins(&[site, set("SITE_URL")]),
+            trusted_hops: 1,
+            micro: Micro::new(None),
+            usage: developer::Usage::default(),
+            db,
+            read,
+            bus: bus::Bus::new(redis.clone()),
+            redis,
+            build,
+            storage: storage::Storage::from_env(),
+        });
+        if let Some(redis) = &app.redis {
+            redis.start();
+        }
+        app.cache.start();
+        app.bus.start();
+        Ok(app)
+    }
+}
+
+fn redis_from_env() -> Result<Option<Arc<redis::Redis>>, String> {
+    let Some(url) = set("REDIS_URL").or_else(|| set("REDIS_CONNECTION_STRING")) else { return Ok(None) };
+    let redis = redis::Redis::open(&url, set("REDIS_STATE_URL").as_deref());
+    Ok(Some(Arc::new(redis.map_err(|why| format!("REDIS_URL {why}"))?)))
+}
+
+/// The replica, where there is one, else the database itself.
+fn replica(db: &db::Db) -> Result<db::Db, String> {
+    Ok(match set("DATABASE_REPLICA_URL") {
+        Some(url) => {
+            db::Db::open(&url, "DATABASE_REPLICA_POOL_SIZE").map_err(|why| format!("DATABASE_REPLICA_URL {why}"))?
+        }
+        None => db.clone(),
+    })
+}
+
 impl Api {
     /// The API as the environment says, or why there is none, which leaves all of it to Node:
     ///
@@ -261,6 +384,11 @@ impl Api {
     /// Whatever it cannot do exactly as Node does also turns it off: a database or a Redis that asks for TLS, no Redis
     /// address it can read (the two would count a client's requests apart), or no secret to check sessions with.
     pub fn open(build: Build, security: &Security) -> Result<Api, String> {
+        Api::open_with(build, security, Vec::new())
+    }
+
+    /// `open`, with the endpoints of another crate beside the API's own.
+    pub fn open_with(build: Build, security: &Security, more: Vec<Endpoint>) -> Result<Api, String> {
         if is_off("WEB_RS_API") {
             return Err("turned off (WEB_RS_API=0)".to_owned());
         }
@@ -274,33 +402,32 @@ impl Api {
         let site = set("BETTER_AUTH_URL").ok_or_else(|| missing("BETTER_AUTH_URL"))?;
         let url = set("DATABASE_URL").ok_or_else(|| missing("DATABASE_URL"))?;
         let db = db::Db::open(&url, "DATABASE_POOL_SIZE").map_err(|why| format!("DATABASE_URL {why}"))?;
-        let read = match set("DATABASE_REPLICA_URL") {
-            Some(url) => {
-                db::Db::open(&url, "DATABASE_REPLICA_POOL_SIZE").map_err(|why| format!("DATABASE_REPLICA_URL {why}"))?
-            }
-            None => db.clone(),
-        };
-        let redis = match set("REDIS_URL").or_else(|| set("REDIS_CONNECTION_STRING")) {
-            Some(url) => {
-                let redis = redis::Redis::open(&url, set("REDIS_STATE_URL").as_deref());
-                Some(Arc::new(redis.map_err(|why| format!("REDIS_URL {why}"))?))
-            }
-            None => None,
-        };
+        let read = replica(&db)?;
+        let redis = redis_from_env()?;
+        let auth = auth::Config::from_environment(&secret, &site)?;
         let hops = set("TRUST_PROXY_HOPS").as_deref().map_or(Some(1.0), js::parse_int).unwrap_or(1.0);
         let app = App {
             cache: cache::Cache::new(redis.clone()),
             limiter: limit::Limiter::new(redis.clone(), std::env::var("RATE_LIMIT_MULTIPLIER").ok().as_deref()),
-            keys: session::Keys::new(&secret, site.starts_with("https")),
+            keys: session::Keys::new(&secret, auth.secure),
+            auth,
             origins: origins(&[Some(site), set("SITE_URL")]),
             trusted_hops: hops.max(1.0) as usize,
             micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
+            usage: developer::Usage::default(),
             db,
             read,
+            bus: bus::Bus::new(redis.clone()),
             redis,
             build,
+            storage: storage::Storage::from_env(),
         };
-        let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
+        let off = std::env::var("WEB_RS_API_OFF").unwrap_or_default();
+        let mut of_auth = Vec::new();
+        let router = auth::Router::new(&app.auth, &off, &mut of_auth);
+        let rest: Vec<&str> =
+            off.split(',').map(str::trim).filter(|name| !of_auth.iter().any(|of| of == name)).collect();
+        let endpoints = switched(joined(endpoints::all(), more), &rest.join(","))?;
         let mut headers = vec![
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::REFERRER_POLICY, "strict-origin-when-cross-origin"),
@@ -313,7 +440,7 @@ impl Api {
             .drain(..)
             .map(|(name, value)| Ok((name, HeaderValue::from_str(value).map_err(|e| e.to_string())?)))
             .collect::<Result<_, String>>()?;
-        Ok(Api { app: Arc::new(app), endpoints, security, ready: Arc::default() })
+        Ok(Api { app: Arc::new(app), auth: Arc::new(router), endpoints, security, ready: Arc::default() })
     }
 
     /// What runs beside the requests. Call it once, on the runtime.
@@ -323,6 +450,7 @@ impl Api {
             redis.start();
         }
         app.cache.start();
+        app.bus.start();
         tokio::spawn(app.db.clone().tidy());
         tokio::spawn(app.read.clone().tidy());
         let (db, read) = (app.db.clone(), app.read.clone());
@@ -330,18 +458,26 @@ impl Api {
         tokio::spawn(prove(app.clone(), self.ready.clone()));
     }
 
+    /// What the endpoints work with, for what runs beside them and for tests.
+    pub fn app(&self) -> &Arc<App> {
+        &self.app
+    }
+
     pub fn len(&self) -> usize {
-        self.endpoints.len()
+        self.endpoints.len() + self.auth.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.endpoints.is_empty()
+        self.endpoints.is_empty() && self.auth.is_empty()
     }
 
     /// Which of its endpoints a request is for. None when it is Node's.
     pub fn find(&self, method: &Method, path: &str) -> Option<Found> {
         if !self.ready.load(Ordering::Relaxed) {
             return None;
+        }
+        if self.auth.takes(method, path) {
+            return Some(Found { template: auth::TEMPLATE, method: method.clone(), params: Params::default() });
         }
         let (template, params) = paths::find(path)?;
         let has = |method: &Method| self.endpoints.contains_key(&(template, method.clone()));
@@ -377,17 +513,25 @@ impl Api {
         let mut response = Response::new(reply.body);
         *response.status_mut() = reply.status;
         *response.headers_mut() = reply.headers;
+        if let Some(stream) = reply.stream {
+            response.extensions_mut().insert(stream);
+        }
         let headers = response.headers_mut();
         if !headers.contains_key(header::CACHE_CONTROL) {
             let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };
             headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(kept));
         }
+        // A file that sandboxes itself carries its whole policy, and Node adds `nosniff` alone (`carriesFramePolicy`).
+        let framed = headers
+            .get(header::CONTENT_SECURITY_POLICY)
+            .and_then(|policy| policy.to_str().ok())
+            .is_some_and(|policy| policy.split(';').any(|part| part.split_whitespace().next() == Some("sandbox")));
         for (name, value) in &self.security {
-            if !headers.contains_key(name) {
+            if !headers.contains_key(name) && (!framed || name == header::X_CONTENT_TYPE_OPTIONS) {
                 headers.insert(name, value.clone());
             }
         }
-        if https && !headers.contains_key(header::STRICT_TRANSPORT_SECURITY) {
+        if https && !framed && !headers.contains_key(header::STRICT_TRANSPORT_SECURITY) {
             let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
             headers.insert(header::STRICT_TRANSPORT_SECURITY, year);
         }
@@ -440,6 +584,23 @@ impl Api {
             Method::DELETE => "DELETE",
             _ => "OTHER",
         };
+        if template == auth::TEMPLATE {
+            let work = async move {
+                let started = Instant::now();
+                let Asked { method, path, query, headers, body, .. } = asked;
+                let answered = auth::answer(api.app.clone(), &api.auth, method, &path, &query, headers, body);
+                let (reply, queries) = metrics::counted(auth::TEMPLATE, answered).await;
+                metrics::request(name, auth::TEMPLATE, reply.status.as_u16(), started.elapsed(), queries);
+                Some(reply)
+            };
+            return match WORK.spawn(work).await {
+                Ok(reply) => reply,
+                Err(_) => {
+                    metrics::error(&format!("{name} {path}"), "it panicked", None);
+                    Some(Reply::error(500, "Internal Server Error"))
+                }
+            };
+        }
         let work = async move {
             let started = Instant::now();
             let Some(endpoint) = api.endpoints.get(&(template, of)) else {
@@ -459,6 +620,19 @@ impl Api {
             }
         }
     }
+}
+
+/// The API's own endpoints and those of another crate (`more`). One that both have is the API's own: two crates that
+/// came to the same address by two ways must not take the whole API down.
+fn joined(mut all: Vec<Endpoint>, more: Vec<Endpoint>) -> Vec<Endpoint> {
+    for endpoint in more {
+        if all.iter().any(|own| own.path == endpoint.path && own.method == endpoint.method) {
+            eprintln!("[api] {} {} is the API's own too, which answers it", endpoint.method, endpoint.path);
+        } else {
+            all.push(endpoint);
+        }
+    }
+    all
 }
 
 /// The endpoints without those that `off` names. An endpoint that is declared wrongly, or a name nothing has, is an

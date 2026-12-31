@@ -18,18 +18,40 @@ libm = "0.2"
 http = "1"
 http-body = "1"
 http-body-util = "0.1"
+# Requests to other places: the object store, `safeFetch`, the models. TLS is rustls with ring and the roots it brings,
+# so that the image needs no OpenSSL.
+brotli = "8"
+flate2 = "1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "ring", "tls12", "webpki-tokio"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+# Pictures made smaller: `image` reads them, libwebp (built from its source) writes the site's WebP.
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+md-5 = "0.11"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1"
+webp = { version = "0.3", default-features = false }
+# Signs and seals web push (push.rs).
+ring = "0.17"
 redis = { version = "1", default-features = false, features = ["aio", "script", "tokio-comp"] }
 ryu-js = "1"
 serde = { workspace = true, features = ["rc"] }
 serde_json = { workspace = true, features = ["float_roundtrip", "raw_value"] }
 sha1 = "0.11"
 sha2 = "0.11"
-tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt", "sync", "time"] }
 tokio-postgres = "0.7"
 tokio-util = { version = "0.7", default-features = false, features = ["rt"] }
 unicode-normalization = "0.1"
 unicode-properties = "0.1"
 url = "2"
+scrypt = "0.12.0"
+chacha20poly1305 = "0.11.0"
+p256 = "0.14.0"
+p384 = "0.14.0"
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }
+ed25519-dalek = "3.0.0"
+ciborium = "0.2.2"
 
 # For `examples/serve.rs`.
 [dev-dependencies]

@@ -8,7 +8,7 @@ use crate::engine::Punch;
 use crate::engine::fighter_def;
 use crate::engine::training::{Contact, Dummy, Training};
 use crate::engine::world::{Mode, Phase, TEAM_COLORS};
-use crate::net::session::{Hud, HudFighter};
+use crate::net::session::{Hud, HudFighter, Session};
 
 const SEAT_KANJI: [&str; 4] = ["龍", "武", "港", "夜"];
 const HP_WARN: f64 = 0.5;
@@ -315,6 +315,26 @@ fn training(room: &Training) -> Html {
     }
 }
 
+/// The floating ▼ and P-number over each head.
+fn nameplates(app: &App, session: &Session) -> Html {
+    html! {
+        div aria-hidden="true" style="position:absolute;inset:0;overflow:hidden;pointer-events:none" {
+            @for plate in app.show.plates() {
+                @if let Some(info) = session.seats.iter().find(|s| s.seat == plate.seat) {
+                    @let color = if plate.seat == session.local_seat { "#ffcc00" } else { &fighter_def(info.class).accent };
+                    div data-key=(plate.seat) style={ "position:absolute;left:" (kit::js::short(plate.x))
+                        "%;top:" (kit::js::short(plate.y)) "%;transform:translate(-50%,-50%) scale(" (kit::js::short(plate.scale)) ")" } {
+                        div.kk-nameplate style={ "color:" (color) ";--plate:" (color) } {
+                            div.kk-nameplate-tag { "P" (plate.seat + 1) }
+                            div.kk-nameplate-tri { "▼" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub fn arena(app: &App) -> Html {
     let t = use_t(NS);
     let session = app.session.as_ref();
@@ -327,7 +347,9 @@ pub fn arena(app: &App) -> Html {
             style="position:absolute;inset:0;overflow:hidden" {
             div.kk-canvas-host {
                 canvas data-canvas data-pointer="canvas" data-jelly-zone="playfield" style="width:100%;height:100%;touch-action:none" {}
+                @if let Some(session) = session { (nameplates(app, session)) }
             }
+            (app.show.notice())
             @if let Some(session) = session { (hud(&session.hud())) }
             @if let Some(room) = room { (training(room)) }
             @if app.touch() {

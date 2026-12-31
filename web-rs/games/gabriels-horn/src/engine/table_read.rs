@@ -38,10 +38,10 @@ impl Acc {
     pub fn summary(&self) -> Summary {
         let truths = self.claims - self.lies;
         Summary {
-            bluff_rate: (self.claims > 0.0).then(|| self.lies / self.claims),
-            call_accuracy: (self.calls > 0.0).then(|| self.calls_correct / self.calls),
+            bluff_rate: (self.claims > 0.0).then_some(self.lies / self.claims),
+            call_accuracy: (self.calls > 0.0).then_some(self.calls_correct / self.calls),
             tell_seconds: (self.lies > 0.0 && truths > 0.0)
-                .then(|| (self.lie_claim_ms / self.lies - self.truth_claim_ms / truths) / 1000.0),
+                .then_some((self.lie_claim_ms / self.lies - self.truth_claim_ms / truths) / 1000.0),
         }
     }
 }
@@ -64,7 +64,7 @@ pub fn average(rows: &[Acc]) -> Summary {
             sum += value;
             n += 1.0;
         }
-        (n > 0.0).then(|| sum / n)
+        (n > 0.0).then_some(sum / n)
     };
     Summary {
         bluff_rate: mean(|s| s.bluff_rate),

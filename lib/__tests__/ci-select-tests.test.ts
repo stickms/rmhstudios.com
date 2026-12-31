@@ -398,9 +398,9 @@ describe('in the workflows', () => {
     expect(selectStep.run).toContain('git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA"');
     const test = steps.find((s) => s.name === 'Test')!;
     expect(test.env?.MODE).toBe("${{ steps.select.outputs.mode || 'all' }}");
-    expect(test.run).toContain('pnpm test --shard=${{ matrix.shard }}/3 --passWithNoTests "${files[@]}"');
+    expect(test.run).toContain('pnpm test --shard=${{ matrix.shard }}/6 --passWithNoTests "${files[@]}"');
     expect(test.run).toMatch(/none\) echo/);
-    expect(test.run).toMatch(/\*\)\s+pnpm test --shard=\$\{\{ matrix\.shard \}\}\/3 ;;/);
+    expect(test.run).toMatch(/\*\)\s+pnpm test --shard=\$\{\{ matrix\.shard \}\}\/6 ;;/);
   });
 
   it('selects from the real repository: a deploy module reaches its lifecycle test, a config runs everything', () => {

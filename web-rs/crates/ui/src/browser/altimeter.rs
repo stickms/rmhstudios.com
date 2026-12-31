@@ -63,6 +63,10 @@ fn build() -> Option<Altimeter> {
 }
 
 pub fn attach() {
+    // The site shell's, not an app's with a frame of its own (RMH Med Schools).
+    if document().get_element_by_id("med-root").is_some() {
+        return;
+    }
     when_idle(|| {
         let Some(main) = document().get_element_by_id("main-content") else { return };
         let Some(it) = build().map(Rc::new) else { return };

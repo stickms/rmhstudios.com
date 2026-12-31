@@ -31,6 +31,9 @@ inputs:
   deps-ready:
     description: "'true' when the job already ran setup-deps (candidate-image's test job installs while build runs)"
     default: 'false'
+  integration-shard:
+    description: Vitest integration shard to run (separate runners use isolated databases)
+    default: '1/1'
 
 runs:
   using: composite
@@ -69,6 +72,7 @@ runs:
       shell: bash
       env:
         GIT_SHA: ${{ steps.refs.outputs.git_sha }}
+        INTEGRATION_SHARD: ${{ inputs.integration-shard }}
       run: nohup bash scripts/ci/candidate-tests.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
     # Pushed images are not in the local daemon: start pulling them now, while setup-deps runs. The smoke test
     # and the integration run find them (or join the pull) instead of starting a cold one each.
@@ -79,8 +83,13 @@ runs:
         WEB: ${{ steps.refs.outputs.web }}
         FULL: ${{ steps.refs.outputs.full }}
         EXCHANGE: ${{ steps.refs.outputs.exchange }}
+        INTEGRATION_SHARD: ${{ inputs.integration-shard }}
       run: |
-        for ref in "$WEB" "$FULL" "$EXCHANGE"; do nohup docker pull -q "$ref" > /dev/null 2>&1 & done
+        if [ -z "${INTEGRATION_SHARD:-}" ] || [ "${INTEGRATION_SHARD%%/*}" = 1 ]; then
+          for ref in "$WEB" "$FULL" "$EXCHANGE"; do nohup docker pull -q "$ref" > /dev/null 2>&1 & done
+        else
+          nohup docker pull -q "$WEB" > /dev/null 2>&1 &
+        fi
     # node_modules for the integration suite, which runs from the runner. The ARM tree is saved on main by
     # build-cache.yml (setup-deps saves only on main), and the key carries runner.arch.
     - uses: ./.github/actions/setup-deps
@@ -94,4 +103,5 @@ runs:
         FULL_DIGEST: ${{ inputs.full-digest }}
         WEB_REF: ${{ steps.refs.outputs.web }}
         EXCHANGE_REF: ${{ steps.refs.outputs.exchange }}
+        INTEGRATION_SHARD: ${{ inputs.integration-shard }}
       run: bash scripts/ci/candidate-tests.sh

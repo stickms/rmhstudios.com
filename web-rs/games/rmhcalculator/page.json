@@ -3,8 +3,18 @@
   "ink": "var(--site-text, #0f1012)",
   "fonts": ["geist-mono-latin-wght-normal"],
   "members": true,
-  "app": {"path": "/rmhcalculator", "back": "/games", "namespaces": ["c-rmhcalculator", "calc-graphs", "f-tools", "c-ui", "errors"]},
+  "app": {
+    "path": "/rmhcalculator",
+    "back": "/games",
+    "namespaces": ["c-rmhcalculator", "calc-graphs", "f-tools", "common", "c-ui", "errors"]
+  },
   "pages": [
-    {"path": "/rmhcalculator", "head": {"title": "RMH Calculator", "description": "A scientific and graphing calculator. A reasoning model computes every answer and plots every curve, with its working shown as it goes."}}
+    {
+      "path": "/rmhcalculator",
+      "head": {
+        "title": "RMH Calculator",
+        "description": "A scientific and graphing calculator. A reasoning model computes every answer and plots every curve, with its working shown as it goes."
+      }
+    }
   ]
 }

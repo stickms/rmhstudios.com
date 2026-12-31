@@ -16,9 +16,19 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
 import { arcadeLists } from './arcade-lists';
 import { keyArt } from './key-art';
+import { AchievementIcon } from '@/components/steam/AchievementIcon';
+import { WideArt } from '@/components/steam/WideCapsule';
+import { OptimizedImage } from '@/components/ui/OptimizedImage';
+import { CardArt } from '@/components/steam/CardArt';
+import { GameHero } from '@/components/steam/GameHero';
+import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { achievementsForTitle } from '@/lib/games/achievement-groups';
+import { storeCategories } from '@/lib/games/store-categories';
+import { ASSIST_CAPABLE, OWN_ASSIST_IMPLEMENTATION } from '@/lib/game/assist';
 import { writePlay } from './play';
 import { playLists } from './play-lists';
-import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
+import { hueFromString, listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
 import sites from '@/data/medschools/program-sites.json';
@@ -49,29 +59,50 @@ import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
 import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
+import { STATIC_CARDS } from '@/lib/og/static-cards';
+import { catalogStatsFor } from '@/lib/og/catalog-stats';
 import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
-import { ASSIST_CAPABLE } from '@/lib/game/assist';
-import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
-import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
-import { BUSINESS_IDS } from '@/lib/businesses';
-import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
+import { QUESTS } from '@/lib/quests/catalog';
+import { POOL as ARCADE_POOL } from '@/lib/quests/arcade';
 import { GAME_SCORE_RULES } from '@/lib/game/registry';
+import { HONOURED_SETTINGS } from '@/lib/game/assist';
+import { INSTRUMENTS } from '@features/rmexchange/engine/instruments';
+import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
+import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
+import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
+import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
+import { isTrackableTitle } from '@/lib/games/route-match';
+import { BUSINESS_IDS, BUSINESSES } from '@/lib/businesses';
+import { EMAIL_REWRITE, SAFETY_FRAME, systemFor } from '@/lib/ai/prompts';
+import { BRAND } from '@/lib/email/brand';
+import { SITE_URL } from '@/lib/seo';
 import { catalogIconPath } from '@/lib/catalog/icons';
 import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { BUILTIN_QOTD_PROMPTS } from '@/lib/posts-plus/qotd-builtin';
-import { QUESTS } from '@/lib/quests/catalog';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
+import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
 import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
 import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
-import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
+import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document-head';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
+import { ENDPOINTS } from '@/lib/api/registry';
+import { buildOpenApiDocument } from '@/lib/api/openapi';
+import { ALL_SCOPES, DEFAULT_SCOPES, SCOPES } from '@/lib/api/scopes';
+import { tierMinuteLimit } from '@/lib/api/tier-limits';
+import { DEFAULT_STATUS, ERROR_TYPES } from '@/lib/api/errors';
+import { listCatalogGames } from '@/lib/api/games-serializers.server';
+import { WEBHOOK_EVENT_NAMES } from '@/lib/webhooks/events';
+import { gameTitleOf } from '@/lib/webhooks/game-events';
+import { COMPUTE_PACKS, MAX_PACKS_PER_MONTH } from '@/lib/datacenter/compute';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
@@ -122,17 +153,27 @@ async function stylesheets(): Promise<Record<string, string[]>> {
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     // The Arcade tab wears the same frame, outside `/games`.
     if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The pages of an invite to a world, outside the frame and on the site's sheet (`SITE_SHEET_ROUTES`).
+    if (id === '/join' || id === '/join_/$code') out[id] = [...new Set(css)];
+    // The daily hub is a full-screen page of the app tier (web-rs/crates/ui/src/pages/daily_connections.rs).
+    if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // /med (web-rs/crates/med) is a top-level route that links its own sheet in `head()`, on the site's.
+  // Its menus are `AnchoredMenu`s, whose sheet React loads with their chunk.
+  out['/med'] = [asset('site-tier', 'css'), asset('medschools', 'css'), asset('anchored-menu', 'css')];
+  // Slice It's artist and player pages are part of the game: the sheet their layout links in `head()`
+  // (app/routes/slice-it.tsx) gives them its faces, tokens and material.
+  for (const id of ['/slice-it/artist/$key', '/slice-it/player/$handle'])
+    out[id] = [asset('site-tier', 'css'), asset('slice-it', 'css')];
   // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
-  const ai = [
-    asset('adaptive-intelligence', 'css', '@font-face'),
-    asset('venture-fx', 'css'),
-    asset('rmhtech', 'css'),
-  ];
+  const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
     if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
+  // Top-level pages the Rust server draws: the site's sheet for the invites, the app tier's for the controller.
+  out['/im/join'] = out['/im/join_/$code'] = [asset('site-tier', 'css')];
+  out['/controller/$code'] = [asset('app-tier', 'css')];
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
   // RMH Elections is a site of its own, on the app tier's sheet, with the sheets its routes link in `head()`
@@ -146,10 +187,95 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     asset('status', 'css', '[data-page=status]'),
     asset('base', 'css', '.pg'),
   ];
-  for (const page of ['methodology']) {
+  for (const page of ['calendar', 'methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  // The not-found page links none of the pages' sheets.
+  out['/elections/404'] = elections.slice(0, -1);
+  // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
+  // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
+  const deadlock = [
+    asset('app-tier', 'css'),
+    ...(routes['__root__']?.css ?? []),
+    asset('deadlock', 'css', '@font-face'),
+    asset('deadlock', 'css', '.app-theme'),
+  ];
+  for (const page of [
+    'stack',
+    'heroes/',
+    'heroes/$heroId',
+    'items',
+    'builds',
+    'leaderboard',
+    'patches',
+    'match/$matchId',
+  ])
+    out[`/deadlock/${page}`] = deadlock;
+  // RMH Research is a site of its own, on the app tier's sheet, with the sheets its layout route links in `head()`
+  // (app/routes/rmh-research.tsx).
+  out['/rmh-research'] = [
+    asset('app-tier', 'css'),
+    asset('rmh-research', 'css', '@font-face'),
+    asset('room', 'css'),
+    asset('silo', 'css'),
+    asset('paper', 'css'),
+  ];
+  brandRoutes(routes, out);
   return out;
+}
+
+/**
+ * The brand sites have a frame, sheets and faces of their own. Their routes link them from `head()`, which the manifest
+ * does not list, so they are read from the route files: the `?url` imports, in the order the links name them.
+ */
+const BRANDS = ['/rmh-capital', '/rmh-datacenter', '/rmh-pmc', '/deeplink', '/adaptive-intelligence'];
+/** The faces each brand route preloads, by route id (`Page::route`). */
+const routeFonts: Record<string, string[]> = {};
+
+function brandRoutes(routes: Record<string, { css?: string[]; children?: string[] }>, out: Record<string, string[]>) {
+  // By the source's path in the repository; Vite names some of them in full and some from the root.
+  const built = Object.fromEntries(
+    Object.entries(
+      JSON.parse(readFileSync(join(output, 'public/brand-assets.json'), 'utf8')) as Record<string, string>,
+    ).map(([source, url]) => [source.replace(`${process.cwd()}/`, ''), url]),
+  );
+  const linked = (id: string) => {
+    const file = [`app/routes${id}.tsx`, `app/routes${id}index.tsx`].find((name) => existsSync(name));
+    const sheets: string[] = [];
+    const fonts: string[] = [];
+    if (!file) return { sheets, fonts };
+    const source = readFileSync(file, 'utf8');
+    const imports = new Map([...source.matchAll(/^import (\w+) from '@\/([^']+)\?url';/gm)].map((m) => [m[1], m[2]]));
+    const url = (name: string) => {
+      const from = imports.get(name);
+      if (!from) return null;
+      const found = built[from];
+      if (!found) throw new Error(`${file} links ${from}, which the client build did not emit`);
+      return found;
+    };
+    for (const [, name] of source.matchAll(/rel: 'stylesheet', href: (\w+)/g)) {
+      const sheet = url(name!);
+      if (sheet && !sheets.includes(sheet)) sheets.push(sheet);
+    }
+    for (const [, name] of source.matchAll(/preloadFont\((\w+)\)/g)) {
+      const font = url(name!);
+      if (font) fonts.push(font);
+    }
+    return { sheets, fonts };
+  };
+  const visit = (id: string, above: { sheets: string[]; fonts: string[] }) => {
+    const own = linked(id);
+    const here = {
+      sheets: [...above.sheets, ...own.sheets, ...(routes[id]?.css ?? [])],
+      fonts: [...above.fonts, ...own.fonts],
+    };
+    out[id] = [...new Set(here.sheets)];
+    routeFonts[id] = [...new Set(here.fonts)];
+    for (const child of routes[id]?.children ?? []) visit(child, here);
+  };
+  const root = { sheets: [asset('app-tier', 'css')], fonts: [] };
+  for (const id of routes['__root__']?.children ?? [])
+    if (BRANDS.some((brand) => id === brand || id.startsWith(`${brand}/`))) visit(id, root);
 }
 
 /** The namespaces the Rust pages read, in every language with an address. A missing one is drawn in English. */
@@ -230,6 +356,7 @@ async function games() {
         // The stage behind the marquee: its key art and the hue it is lit in.
         ...arts[titles.indexOf(build)],
       })),
+    ...titlePages(),
     jsonLd: [
       catalogItemListSchema('game'),
       catalogItemListSchema('app'),
@@ -256,6 +383,139 @@ function titles() {
 }
 
 /**
+ * What a title's library page draws with React's components: each title's hero and its six trading cards (missing,
+ * held, and held in foil alone), and each achievement's badge, locked and unlocked.
+ */
+function titlePages() {
+  const once = (element: Parameters<typeof renderToStaticMarkup>[0], prefix: string) =>
+    renderToStaticMarkup(element, {
+      identifierPrefix: prefix.replace(/\W/g, '-'),
+    });
+  return {
+    pages: Object.fromEntries(
+      [...catalogGames, ...catalogApps].map((entry) => {
+        const hue = hueFromString(entry.id);
+        const hero = renderToStaticMarkup(
+          createElement(GameHero, {
+            title: entry.title,
+            image: entry.imagePath ?? null,
+            bannerUrl: entry.bannerPath ?? null,
+            logoUrl: entry.logoPath ?? null,
+            hue,
+          }),
+        );
+        const cards = Array.from({ length: SET_SIZE }, (_, cardIndex) =>
+          [
+            { owned: false, foil: false },
+            { owned: true, foil: false },
+            { owned: true, foil: true },
+          ].map((state, at) =>
+            once(
+              createElement(CardArt, {
+                gameId: entry.id,
+                title: entry.title,
+                hue,
+                cardIndex,
+                width: 104,
+                ...state,
+              }),
+              `${entry.id}-${cardIndex}-${at}`,
+            ),
+          ),
+        );
+        return [entry.id, { hero, cards }] as const;
+      }),
+    ),
+    badges: Object.fromEntries(
+      ACHIEVEMENTS.map((a) => [
+        a.id,
+        [false, true].map((unlocked) =>
+          once(
+            createElement(AchievementIcon, {
+              id: a.id,
+              tier: a.tier,
+              unlocked,
+              target: a.target,
+              size: 56,
+            }),
+            `${a.id}-${unlocked ? 'on' : 'off'}`,
+          ),
+        ),
+      ]),
+    ),
+  };
+}
+
+/**
+ * What the Rust Store pages draw from the Vite build: each title's art as the React Store draws it (`SIZES` where the
+ * page writes the slot's width), what it says it supports, the category tiles and the achievement badges.
+ */
+function store() {
+  const builds = listCuratedBuilds();
+  const badges: Record<string, string> = {};
+  const titles = builds.map((build) => {
+    const shown = achievementsForTitle(
+      build.id,
+      ACHIEVEMENTS.filter((a) => !a.secret),
+    ).slice(0, 4);
+    for (const a of shown) {
+      badges[a.id] = renderToStaticMarkup(
+        createElement(AchievementIcon, {
+          id: a.id,
+          tier: a.tier,
+          unlocked: true,
+          target: a.target,
+          size: 48,
+        }),
+        { identifierPrefix: a.id.replace(/\W/g, '-') },
+      );
+    }
+    const caps = capabilitiesFor(build.id);
+    return [
+      build.id,
+      {
+        wide: renderToStaticMarkup(
+          createElement(WideArt, {
+            build: { ...build, logoUrl: build.logoUrl ?? null },
+            sizes: 'SIZES',
+          }),
+        ),
+        tall: renderToStaticMarkup(
+          build.thumbnailUrl
+            ? createElement(OptimizedImage, {
+                src: build.thumbnailUrl,
+                alt: '',
+                width: 390,
+                height: 585,
+                sizes: 'SIZES',
+                className: 'stm-art',
+              })
+            : createElement(TitleArt, { build, width: 390, height: 585 }),
+        ),
+        ...(caps && {
+          caps: {
+            ...caps,
+            sharedAssists: ASSIST_CAPABLE.has(build.id),
+            ownAssists: OWN_ASSIST_IMPLEMENTATION.has(build.id),
+          },
+        }),
+      },
+    ] as const;
+  });
+  // "a or b" and "a, b, or c" as each language writes them, with the names left out (`PlayingThisGame.tsx`).
+  const either = LOCALES.map((code) => {
+    const list = new Intl.ListFormat(code, { type: 'disjunction' });
+    return [code, [list.format(['{0}', '{1}']), list.format(['{0}', '{1}', '{2}'])]] as const;
+  });
+  return {
+    titles: Object.fromEntries(titles),
+    categories: storeCategories(builds),
+    badges,
+    either: Object.fromEntries(either),
+  };
+}
+
+/**
  * The toolbox as the Rust index draws and filters it: each name and line as its translation key and English, which is
  * what `toolCopy` asks a translator for, and its icon drawn by the component React uses.
  */
@@ -269,7 +529,10 @@ function tools() {
         return src ? [[name, src]] : [];
       }),
     ),
-    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    categories: TOOL_CATEGORIES.map((category) => ({
+      id: category,
+      label: categoryLabel(t, category),
+    })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -426,7 +689,58 @@ function zones(): Record<string, string> {
   >;
 }
 
+/**
+ * What `withDeveloperApi` takes from the TypeScript catalogues: the endpoints a test key is answered for, the scopes a
+ * wildcard never grants, a tier's limit and each refusal code's kind and status.
+ */
+function developer() {
+  return {
+    endpoints: ENDPOINTS.map(({ method, path, operationId, status, paginated, responseExample }) => ({
+      method,
+      path,
+      operationId,
+      status,
+      paginated,
+      example: responseExample,
+    })),
+    openapi: JSON.stringify(buildOpenApiDocument(), null, 2),
+    explicitScopes: SCOPES.filter((scope) => scope.explicit).map((scope) => scope.id),
+    minuteLimits: Object.fromEntries(['free', 'starter', 'pro', 'enterprise'].map((t) => [t, tierMinuteLimit(t)])),
+    errorTypes: ERROR_TYPES,
+    errorStatuses: DEFAULT_STATUS,
+    games: listCatalogGames(),
+    allScopes: ALL_SCOPES,
+    defaultScopes: DEFAULT_SCOPES,
+    webhookEvents: WEBHOOK_EVENT_NAMES,
+    trackable: [...catalogGames, ...catalogApps].map((entry) => entry.id).filter(isTrackableTitle),
+    gameTitles: Object.fromEntries([...catalogGames, ...catalogApps].map(({ id }) => [id, gameTitleOf(id)])),
+    achievementGroups: Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID),
+  };
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
+
+/** The catalog and the copy of the section cards, for the share cards (`Data` in web-rs/crates/cards). */
+function shareCards() {
+  const files = new Set(STATIC_CARD_INDEX.map(([, file]) => file));
+  const kinds = ['post', 'story', 'profile', 'med-school', 'deadlock-player', 'deadlock-match'];
+  return {
+    statics: STATIC_CARDS,
+    stats: Object.fromEntries(
+      STATIC_CARDS.flatMap((card) => {
+        const stats = catalogStatsFor(card.file);
+        return stats ? [[card.file, stats]] : [];
+      }),
+    ),
+    index: STATIC_CARD_INDEX,
+    versions: Object.fromEntries([
+      ['', OG_CARD_VERSION],
+      ...[...files, ...kinds].map((name) => [name, cardVersionFor(name)]),
+    ]),
+    games: catalogGames,
+    apps: catalogApps,
+  };
+}
 
 /** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
 function announcements() {
@@ -473,6 +787,8 @@ function medSchools() {
   };
 }
 
+const pages = (await import('./data')).pageData({ ...sheets(false), ...sheets(true) });
+
 const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
@@ -484,8 +800,11 @@ const bridge = {
   adaptiveFonts: ['inter-latin-wght-normal', 'dm-mono-latin-400-normal', 'dm-mono-latin-500-normal'].map((name) =>
     asset(name, 'woff2'),
   ),
+  routeFonts,
   // The returns edition's headline face, preloaded on `/elections*` (`app/routes/elections.tsx`).
   electionsFonts: ['libre-franklin-latin-wght-normal'].map((name) => asset(name, 'woff2')),
+  // Valve's two faces, preloaded on `/deadlock*` (`app/routes/deadlock.tsx`).
+  deadlockFonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],
@@ -499,6 +818,8 @@ const bridge = {
   viewTransitionCss: STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
   cards: Object.fromEntries(STATIC_CARD_INDEX.map(([path, file]) => [path, { file, version: cardVersionFor(file) }])),
   cardVersion: OG_CARD_VERSION,
+  // What the share cards in Rust draw from (web-rs/crates/cards).
+  shareCards: shareCards(),
   csp: {
     enforced: FRAME_ANCESTORS,
     // These pages run the same inline scripts, the same bytes on every request, so each is named by its hash. With no
@@ -507,6 +828,8 @@ const bridge = {
       hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)],
     }),
     reportingEndpoints: REPORTING_ENDPOINTS,
+    // What a route that is no page of React's is sent with, before its nonce (crates/server/src/affairs.rs).
+    bare: buildCspPolicy({}),
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
@@ -529,6 +852,9 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    exchangeInstruments: INSTRUMENTS.map(({ symbol, name, kind }) => ({ symbol, name, kind })),
+    alarms: METRIC_ALARMS,
+    reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,
     themes: {
       official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
@@ -542,6 +868,19 @@ const bridge = {
     assistedGames: [...ASSIST_CAPABLE].sort(),
     storyCard: cardVersionFor('story'),
     businesses: BUSINESS_IDS,
+    mail: {
+      site: SITE_URL,
+      brand: BRAND,
+      rewrite: systemFor(EMAIL_REWRITE),
+      rewriteId: EMAIL_REWRITE.id,
+      rewriteVersion: EMAIL_REWRITE.version,
+      rewriteMost: EMAIL_REWRITE.maxChars,
+      safety: SAFETY_FRAME,
+    },
+    publishing: {
+      games: catalogGames.map((g) => [g.id, g.title]),
+      businesses: BUSINESSES.map((b) => [b.id, b.name]),
+    },
     savedGames: SHARED_SAVE_GAMES,
     play: playLists(),
     scoreRules: GAME_SCORE_RULES,
@@ -561,20 +900,57 @@ const bridge = {
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
+    developer: developer(),
+    computePacks: COMPUTE_PACKS,
+    mostComputePacks: MAX_PACKS_PER_MONTH,
     med: medSchools(),
+    // What the desk's economy page and census name (lib/economy/flows.ts, `catalogue` in lib/admin/census.server.ts).
+    coinFlows: COIN_FLOWS,
+    supplyShape: supplyShape(),
+    censusCatalogue: [
+      ...catalogGames.map((g) => ({ id: g.id, title: g.title, kind: 'game', href: g.href })),
+      ...catalogApps.map((a) => ({ id: a.id, title: a.title, kind: 'app', href: a.href })),
+    ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
+    notices: NOTICE_TEMPLATES,
+    progress: {
+      quests: QUESTS,
+      arcade: ARCADE_POOL,
+      scoreRules: GAME_SCORE_RULES,
+      achievementGames: Object.fromEntries(
+        Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID).map(([gameId, group]) => [group, gameId]),
+      ),
+      assistHonoured: HONOURED_SETTINGS,
+      seasonEpoch: SEASON_EPOCH,
+      seasonMs: SEASON_MS,
+    },
   },
   catalogs: catalogs(),
   days: days(),
   games: await games(),
+  store: store(),
   tools: tools(),
   data: {
-    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    ...pages,
+    // A Log: what its related posts are drawn with, and the reading tools' widget.
+    'blog-page': { ...pages.feed, tools: widget('components/reading/rust-widget.ts') },
+    // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
+    elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
+    // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
+    deadlock: {
+      ...(await import('./deadlock')).deadlockData(),
+      // Valve's two faces, which every screen opens on: preloaded, as the React layout route preloads them.
+      fonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
+    },
+    // RMH Deeplink's pages, drawn by its React components.
+    ...(await (await import('./deeplink')).deeplinkData()),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
     'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
     // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
     'news-reading': { src: widget('components/reading/rust-widget.ts') },
+    // The citation formats of RMH Research, for its search and paper pages.
+    'rr-cite': { src: widget('components/rmh-research/rust-cite.ts') },
     // The reader of a picked book, for /library's upload dialog.
     'library-analyze': { src: widget('components/library/analyze.widget.ts') },
     // The book reader's programs of others (pdf.js, epub-ts) and the faces a book may be set in.

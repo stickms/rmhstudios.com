@@ -54,8 +54,10 @@ import {
 } from '../../lib/rmhladder/worker-lease';
 import {
   startScheduledConsumer,
+  leaveToRust,
   type ScheduledConsumer,
 } from '../../lib/jobs/scheduled-consumer.server';
+import { movedToRust } from '../jobs/rust-jobs';
 
 /** The pg-boss queue (and schedule) the `jobs` worker's timekeeper fires into. */
 const LADDER_QUEUE = 'ladder.pipeline';
@@ -335,6 +337,7 @@ const cronSchedule = resolveLadderCron(process.env.LADDER_CRON_SCHEDULE);
 let consumer: ScheduledConsumer | null = null;
 
 async function main() {
+  leaveToRust(movedToRust());
   const runImmediately = await bootstrap();
   if (stopping) return;
 

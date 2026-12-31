@@ -26,6 +26,12 @@ export const PROGRESSION_QUEUE = 'engagement.progression';
 const QUEUES = [PROGRESSION_QUEUE];
 
 /**
+ * With `scheduler` in `JOBS_RUST`, `rmh-jobs` writes the schedules, fires them and supervises (docs/rust-jobs.md). No
+ * instance here does any of the three; queues are still created, which changes nothing when they exist.
+ */
+const rustSchedules = () => (process.env.JOBS_RUST ?? '').split(',').some((name) => name.trim() === 'scheduler');
+
+/**
  * Memoised per mode. A single promise used to be cached for whichever mode was
  * asked first, so a later `getBoss(true)` silently got a send-only instance;
  * and a failed start was cached forever, so one blip at boot meant the queue
@@ -42,16 +48,21 @@ const RETRY_AFTER_MS = 30_000;
 async function create(worker: boolean): Promise<PgBoss | null> {
   if (!CONN) return null;
   try {
+    const supervising = worker && !rustSchedules();
     const boss = new PgBoss({
       connectionString: CONN,
       schema: SCHEMA,
       // Only the dedicated worker performs maintenance/scheduling; producers
       // just insert jobs, so they skip the supervisor loops and use a tiny pool.
-      supervise: worker,
-      schedule: worker,
+      supervise: supervising,
+      schedule: supervising,
       max: worker ? 8 : 2,
       application_name: worker ? 'rmh-jobs' : 'rmh-web-producer',
     });
+    if (rustSchedules()) {
+      const theirs = async () => undefined;
+      Object.assign(boss, { schedule: theirs, unschedule: theirs, deleteQueue: theirs });
+    }
     boss.on('error', (e: Error) => console.error('[pg-boss] error:', e?.message));
     try {
       await boss.start();
