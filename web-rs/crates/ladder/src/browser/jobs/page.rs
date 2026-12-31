@@ -124,9 +124,13 @@ fn focus_key(element: &Element) -> Option<String> {
             return Some(format!("[{name}=\"{value}\"]"));
         }
     }
-    let row = element.closest("[data-job]").ok().flatten()?.get_attribute("data-job")?;
     let track = element.get_attribute("data-track")?;
-    Some(format!("[data-job=\"{row}\"] [data-track=\"{track}\"]"))
+    // The document of one job has one of each; a row of the list is named too.
+    let row = element.closest("[data-job]").ok().flatten().and_then(|r| r.get_attribute("data-job"));
+    Some(row.map_or_else(
+        || format!("[data-doc] [data-track=\"{track}\"]"),
+        |row| format!("[data-job=\"{row}\"] [data-track=\"{track}\"]"),
+    ))
 }
 
 /// Puts the page at `url`, as the server draws it now, where the ledger or the document is.

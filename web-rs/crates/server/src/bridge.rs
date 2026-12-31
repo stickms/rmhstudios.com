@@ -209,7 +209,7 @@ impl Bridge {
         }
         let above = path.rmatch_indices('/').filter(|(at, _)| *at > 0).find_map(|(at, _)| self.cards.get(&path[..at]));
         let plain = path.len() <= 300
-            && path[1..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '@')
+            && path.get(1..).unwrap_or_default().starts_with(|c: char| c.is_ascii_alphanumeric() || c == '@')
             && path[1..].bytes().all(|b| b.is_ascii_alphanumeric() || b"_./@-".contains(&b))
             && !path.contains("..");
         if plain {

@@ -30,6 +30,13 @@ impl Cabinet {
         dom::find(&self.root, &format!("li[data-key=\"{key}\"]"))
     }
 
+    /// Focus to a key's own button. A redrawn row has a new one, which the dialog cannot return focus to.
+    fn focus_key(&self, key: &str) {
+        if let Some(tag) = self.key(key).and_then(|slot| dom::find::<Element>(&slot, ".km-tag")) {
+            dom::focus(&tag);
+        }
+    }
+
     fn fill(&self) {
         let key = self.open.borrow().clone();
         let Some(slot) = self.key(&key) else {
@@ -83,7 +90,15 @@ impl Cabinet {
         let at = self.clone();
         leptos::task::spawn_local(async move {
             if let Some(served) = dom::served(&here()).await {
+                let held = document()
+                    .active_element()
+                    .filter(|e| e.class_list().contains("km-tag"))
+                    .and_then(|e| e.closest("li[data-key]").ok().flatten())
+                    .map(|slot| attr(&slot, "data-key"));
                 swap(&at.root, &served, &["rows"]);
+                if let Some(key) = held {
+                    at.focus_key(&key);
+                }
                 at.compare();
                 if !at.open.borrow().is_empty() {
                     at.fill();
@@ -149,8 +164,10 @@ pub fn run(root: Element) {
         if closed.dialog.has_attribute("data-asking") {
             return;
         }
-        let saved = closed.open.borrow().starts_with("saved:");
+        let key = closed.open.borrow().clone();
+        let saved = key.starts_with("saved:");
         closed.hang();
+        closed.focus_key(&key);
         // A note or the price switch may have changed on the card: the key and its template are drawn again.
         if saved {
             closed.redraw();
