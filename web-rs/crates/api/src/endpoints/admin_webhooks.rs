@@ -24,7 +24,7 @@ pub fn endpoints() -> Vec<Endpoint> {
 const PAGE: usize = 50;
 const AUTO_DISABLE_FAILURES: i32 = 20;
 
-const SELECT: &str = r#"select w.id, w.url, coalesce(w.events, '{}')::text[], w.enabled, w."failureCount",
+pub(super) const SELECT: &str = r#"select w.id, w.url, coalesce(w.events, '{}')::text[], w.enabled, w."failureCount",
     w."lastDeliveryAt", w."createdAt", w."adminDisabledAt", w."adminDisabledReason", u.id, u.handle, u.name
     from webhook_endpoint w join "user" u on u.id = w."userId""#;
 
@@ -46,7 +46,7 @@ struct Owner {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Hook {
+pub(super) struct Hook {
     id: String,
     owner: Owner,
     url: String,
@@ -66,6 +66,11 @@ struct Parts {
     host: String,
     path: String,
     tail: String,
+}
+
+/// The host of a webhook as written, or nothing when it is no address.
+pub(super) fn host_of(url: &str) -> String {
+    parse(url).map(|parts| parts.host).unwrap_or_default()
 }
 
 /// `parse`: `^(https?):\/\/([^/?#]*)([^?#]*)(.*)$`.
@@ -99,7 +104,7 @@ fn looks_like_token(segment: &str) -> bool {
 }
 
 /// `redactWebhookUrl`.
-fn redact_url(url: &str) -> Option<String> {
+pub(super) fn redact_url(url: &str) -> Option<String> {
     let parts = parse(url)?;
     let segments: Vec<&str> = parts.path.split('/').filter(|segment| !segment.is_empty()).collect();
     let first = segments.first().copied();
@@ -300,7 +305,7 @@ async fn figures(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, Figures>, 
     Ok(out)
 }
 
-async fn hooks(ctx: &Ctx, rows: &[Row]) -> Result<Vec<Hook>, Fail> {
+pub(super) async fn hooks(ctx: &Ctx, rows: &[Row]) -> Result<Vec<Hook>, Fail> {
     let ids = rows.iter().map(|row| row.try_get::<_, String>(0)).collect::<Result<Vec<_>, _>>()?;
     let mut figures = figures(ctx, &ids).await?;
     let none = Figures { deliveries: 0, failed: 0, failure_rate: None, median_ms: None };
