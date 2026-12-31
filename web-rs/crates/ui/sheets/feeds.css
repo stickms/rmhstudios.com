@@ -66,3 +66,28 @@
 html[data-jelly-motion='still'] .mix { animation: none; }
 html[data-jelly-motion='still'] :is(.mix > a, .lines a) { transition: none; }
 @media (forced-colors: active) { .mix > a, .kept li, .lines a { border: 1px solid CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.feeds-title[style][dir], .site-main h1.feeds-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }
+/* Nothing yet, or next to nothing: the page keeps its size, and the way to begin is inside it. */
+.blank { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; min-height: min(32rem, 60svh); margin-block: 12px; padding: 24px; text-align: center; border: 3px dashed var(--site-edge); border-radius: var(--lq-bead, 28px); }
+.blank p { margin: 0; max-inline-size: 48ch; }
+.blank > span svg { width: 72px; height: 72px; }
+.blank-ask { margin: 8px 0; max-inline-size: 40ch; font: 620 clamp(1.35rem, 3cqi, 2rem) / 1.3 var(--site-font-display); }
+.one-field.blank { flex-direction: column; max-inline-size: none; }
+.one-field.blank input { max-inline-size: 28rem; text-align: center; font-size: 1.25rem; min-height: 56px; flex: none; }
+.blank .recipe { font-size: clamp(3rem, 14cqi, 8rem); justify-content: center; }
+.recipe-form { max-inline-size: none; grid-template-columns: repeat(3, minmax(0, 1fr)); background: none; box-shadow: none; padding: 0; gap: 8px; }
+.recipe-form > label { order: 2; grid-column: 1 / -1; }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords) { order: 1; grid-column: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: min(20rem, 40svh); padding: 20px; border: 3px dashed var(--site-edge); border-radius: var(--lq-bead, 28px); background: var(--site-surface); font: 620 1.25rem / 1.3 var(--site-font-display); }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords):focus-within { border-style: solid; border-color: var(--site-text); }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords)::before { content: '#'; font-size: 5rem; line-height: 1; order: -1; }
+.recipe-form > .f-people::before { content: '@'; }
+.recipe-form > .f-keywords::before { content: 'abc'; font-style: italic; font-weight: 450; }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords) input { min-height: 56px; font-size: 1.125rem; }
+.recipe-form > :is(.feed-public, .feed-send) { order: 3; grid-column: 1 / -1; }
+@media (max-width: 639px) { .recipe-form { grid-template-columns: minmax(0, 1fr); } .recipe-form > :is(.f-tags, .f-people, .f-keywords) { grid-column: 1 / -1; min-height: 9rem; flex-direction: column; } .recipe-form > :is(.f-tags, .f-people, .f-keywords)::before { font-size: 3rem; } }
+.mixes.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.mixes.few .mix > a, .mix-rows.few .mix > a { min-height: min(26rem, 52svh); }
+.mix-rows.few .mixes { grid-template-columns: minmax(0, 1fr); }
+.mixes.few .recipe, .mix-rows.few .recipe { font-size: clamp(2rem, 8cqi, 4.5rem); }
+.mixes.few .mix-n { font-size: clamp(8rem, 22cqi, 16rem); }

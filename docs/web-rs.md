@@ -59,32 +59,41 @@ What a page fetches of itself later (the next rows of a feed, another tab) is dr
 The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island
 build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
 
+A news story written for the site loads one more, `components/reading/rust-widget.ts`, so that highlights, passage
+links, Listen and the reading clock are worked out by the same modules as on React's page. It draws nothing:
+`browser/story/` draws the controls.
+
 ### What React still draws
 
-`PAGES` is the whole list of what Rust draws: if a path is not in it, React answers. That is every full-screen game and
-app, `/admin`, `/study`, `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
+`PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
+path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
+`app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
-| Page                      | Left to React                                                                                                                                                                                                   | Decided in                      |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Any                       | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
-| `/`, `/games`             | A reader saving data: React asks for smaller pictures                                                                                                                                                           | `Page::full_pictures`           |
-| `/blog/:slug`             | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit                                               | `blog.rs`                       |
-| `/c/:slug`                | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |
-| `/communities`            | `?tab=events`, `?tab=spaces`                                                                                                                                                                                    | `communities.rs`                |
-| `/developer`              | A member, whose keys are there                                                                                                                                                                                  | `developer.rs`                  |
-| `/games`                  | `?sub=`, an old address React sends on                                                                                                                                                                          | `games.rs`                      |
-| `/library`                | An admin, `?add`, `?view=reading`, a member's `?view=playlists` and `music`                                                                                                                                     | `library.rs`                    |
-| `/news/:slug`             | Anything but a wire story, and every story in a build with an `article-end` ad unit                                                                                                                             | `news_article.rs`               |
-| `/predictions`            | `?tab=games`, `?tab=forecasting`, and a member who shut themselves out of money games                                                                                                                           | `predictions.rs`                |
-| `/u/:userid`              | `?edit`, `?showcase`, the guestbook, a profile with a showcase or a pet                                                                                                                                         | `profile.rs`                    |
-| `/u/:userid/post/:postid` | A site admin, and a post with an embed, a vibe page, a trade, or a poll whose ballot only React has; a reply that links to a GIF's page                                                                         | `post.rs`, `Post::can_draw`     |
+| Page                    | Left to React                                                                                                                                                     | Decided in           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Any                     | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics               | `crates/server/src/` |
+| `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                     | `pages/mod.rs`       |
+| `/blog/:slug`           | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit | `blog.rs`            |
+| `/spaces/:id`           | A site admin: moderating a room is there                                                                                                                          | `pages/spaces.rs`    |
+| `/compete`              | `?tab=speedruns`, and a member who shut themselves out of money games at `?tab=wagers`                                                                            | `compete.rs`         |
+| `/jams`, `/jams/:slug`  | A site admin; on a jam, a member who is on, or invited to, a team in it (the team and feedback panels)                                                            | `jams.rs`            |
+| `/wager/:id`            | A member who shut themselves out of money games                                                                                                                   | `wager.rs`           |
+| `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                  | `trade.rs`           |
+| `/developer`            | A member, whose keys are there                                                                                                                                    | `developer.rs`       |
+| `/library`              | An admin, `?add`, `?view=reading`                                                                                                                                 | `library.rs`         |
+| `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                  | `news_article.rs`    |
+| `/predictions`          | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                                         | `predictions.rs`     |
 
-`draw` answers `None` to leave a request to React. In a list, a post that cannot be drawn is left out (Home, the posts
-like this one) or is a link to its own page (a tag, a profile, Explore), so the list stays Rust's. A community is the
-exception: one such post in it leaves the whole page to React.
+`draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
+post): in a list such an item is left out or is a link to its own page, and a community with one is React's.
+
+A post's own page is Rust's for every reader. What a post carries besides its words is asked for and worked on by a part
+of its own (`browser/post_extras.rs`): a vote, a ranked ballot, a code snippet, a vibe and a trade card. A running vibe
+talks to the site through the TypeScript bridge (`components/rmhvibe/feed-widget.ts`, a widget of the island build), and
+a build without its islands shows the vibe's card with a Run that does nothing.
 
 ### What a refused request says
 
@@ -247,6 +256,8 @@ in production: set it in the environment file and deploy again. `crates/server/s
 - `testing/e2e/early-page.mjs` checks [a page before its lists](#a-page-before-its-lists) in both browsers.
 - `scripts/web-rs/__tests__/web-rs.test.ts` holds the words, icons, addresses and compiler version to the site's own.
 - `server/__tests__/web-cluster.test.ts` covers starting, replacing and stopping it.
+- `testing/e2e/rust-games.mjs` and `games-kit.mjs` do the same for the games and what they share
+  ([games](./rust-games.md#move-a-game)).
 - The `web-rs` job in `ci-checks.yml` runs format, clippy and the crates' own tests.
 
 ## What was measured

@@ -129,6 +129,19 @@ fn sign_in(words: &str, back: &str) -> AnyView {
     .into_any()
 }
 
+/// A board nobody has filled, with what to do about it in its middle.
+fn blank_board(inside: AnyView) -> AnyView {
+    view! {
+        <div class="cn-blank">
+            <span aria-hidden="true">
+                {(0..16).map(|i| view! { <i class=["band-", &(i / 4).to_string()].concat()></i> }).collect_view()}
+            </span>
+            <div>{inside}</div>
+        </div>
+    }
+    .into_any()
+}
+
 fn band(group: &Group, at: usize, missed: bool) -> impl IntoView + use<> {
     view! {
         <li class=["cn-band band-", &(at % 4).to_string()].concat() class:cn-missed=missed>
@@ -277,11 +290,11 @@ fn board(grid: &Grid, admin: bool, member: bool) -> impl IntoView + use<> {
     }
 }
 
-/// A grid as it is edited: its title, and its groups as a label and four items.
-type Draft<'a> = (&'a str, &'a [(String, Vec<String>)]);
+/// The title and groups a form starts with.
+type Written<'a> = (&'a str, &'a [(String, Vec<String>)]);
 
 /// The form of a grid: a title, four labelled bands of four, and the ways out.
-pub fn editor(initial: Option<Draft<'_>>, id: &str, draft: bool, cancel: bool) -> impl IntoView + use<> {
+fn editor(initial: Option<Written>, id: &str, draft: bool, cancel: bool) -> impl IntoView + use<> {
     let t = use_t("connections-maker");
     let title = initial.map(|(title, _)| title.to_owned()).unwrap_or_default();
     let name = t.s("grid-title", "Grid title");
@@ -370,7 +383,7 @@ pub fn new(_: &Address, _: &Answers) -> Option<Drawn> {
     let title = t.s("make-grid", "Make a grid").to_owned();
     let width = poster(&title);
     let body = if use_user().is_none() {
-        sign_in(t.s("grid-sign-in", "Sign in to make a grid."), "/connections/new")
+        blank_board(sign_in(t.s("grid-sign-in", "Sign in to make a grid."), "/connections/new"))
     } else {
         view! {
             <p class="cn-note">
@@ -469,24 +482,23 @@ pub fn mine(_: &Address, answers: &Answers) -> Option<Drawn> {
     let body = if early() {
         view! { <Waiting count=4 class="cn-mine" height="18rem" /> }.into_any()
     } else if signed_out {
-        sign_in(t.s("mine-sign-in", "Sign in to see your grids."), "/connections/mine")
+        blank_board(sign_in(t.s("mine-sign-in", "Sign in to see your grids."), "/connections/mine"))
     } else {
         let found: Mine = answers.found(0)?;
         let make = link("/connections/new", Variant::Primary, t.s("make-grid", "Make a grid"));
         if found.grids.is_empty() {
-            view! {
-                <EmptyState
-                    title=t.s("mine-empty-title", "You have not made a grid yet")
-                    description=t.s("mine-empty-description", "Save a draft, try it, then publish it.").to_owned()
-                >
+            blank_board(
+                view! {
+                    <p class="cn-ask">{t.s("mine-empty-title", "You have not made a grid yet")}</p>
+                    <p>{t.s("mine-empty-description", "Save a draft, try it, then publish it.")}</p>
                     {make}
-                </EmptyState>
-            }
-            .into_any()
+                }
+                .into_any(),
+            )
         } else {
             view! {
                 <div class="cn-acts cn-top">{make}</div>
-                <ul class="cn-mine">{found.grids.iter().map(own_card).collect_view()}</ul>
+                <ul class="cn-mine" class:few={found.grids.len() < 3}>{found.grids.iter().map(own_card).collect_view()}</ul>
             }
             .into_any()
         }

@@ -370,7 +370,9 @@ pub(crate) fn filters(path: &str, keep: Vec<(&'static str, String)>, fields: imp
     let go = t.s("desk-apply", "Show");
     let clear = t.s("desk-clear", "Clear");
     let to = localized(path);
-    let clear_to = to.clone();
+    // Clearing keeps what is not a filter: the tab, the record that is open.
+    let kept: Vec<(&str, Option<&str>)> = keep.iter().map(|(n, v)| (*n, Some(v.as_str()))).collect();
+    let clear_to = localized(&href(path, &kept));
     let keep = keep.into_iter().map(|(n, v)| view! { <input type="hidden" name=n value=v /> }).collect_view();
     view! {
         <form class="dk-filters" method="get" action=to role="search">
@@ -454,8 +456,19 @@ pub(crate) fn num_cell(value: f64) -> AnyView {
     view! { <td data-num="" data-v=value.to_string()>{said}</td> }.into_any()
 }
 
+/// How many columns `n` cards fill without leaving one alone.
+pub(crate) fn columns(n: usize) -> String {
+    let cols = match n {
+        0..=4 => n.max(1),
+        5 | 6 | 9 => 3,
+        _ => 4,
+    };
+    format!("--cols:{cols}")
+}
+
 /// Large figures over small labels: `(label, value, note)`.
 pub(crate) fn stats(of: Vec<(String, String, String)>) -> AnyView {
+    let cols = columns(of.len());
     let of = of
         .into_iter()
         .map(|(label, value, note)| {
@@ -468,7 +481,7 @@ pub(crate) fn stats(of: Vec<(String, String, String)>) -> AnyView {
             }
         })
         .collect_view();
-    view! { <dl class="dk-stats">{of}</dl> }.into_any()
+    view! { <dl class="dk-stats" style=cols>{of}</dl> }.into_any()
 }
 
 /// A bar chart of `(label, value)`, readable as a list: each bar says its own figure.
@@ -619,7 +632,26 @@ pub(crate) struct Act {
     done: Option<String>,
     then: Option<String>,
     each: bool,
+    out: Option<String>,
     ids: Option<&'static str>,
+    ask_one: Option<String>,
+    said_one: Option<String>,
+    failed: Option<String>,
+    codes: Option<String>,
+    into: Option<&'static str>,
+    note: Option<Note>,
+    csv: bool,
+    again: bool,
+    one: bool,
+    off: bool,
+}
+
+/// An optional note asked for before sending: the field it goes in, the question, and how long it may be.
+struct Note {
+    field: &'static str,
+    ask: String,
+    max: usize,
+    long: String,
 }
 
 impl Act {
@@ -640,6 +672,12 @@ impl Act {
     pub(crate) fn ask(mut self, ask: impl Into<String>, about: impl Into<String>) -> Self {
         self.ask = Some(ask.into());
         self.about = Some(about.into());
+        self
+    }
+
+    /// What the question's agreeing button says.
+    pub(crate) fn yes(mut self, said: impl Into<String>) -> Self {
+        self.yes = Some(said.into());
         self
     }
 
@@ -666,6 +704,13 @@ impl Act {
         self
     }
 
+    /// Where the answer is shown: an element with a `<template>` of lines and an empty `<div>`. A line says
+    /// `data-say="… {{a.b}} …"`, stays only `data-if="a.b"` or `data-unless="a.b"`, or lists an array (`data-list`).
+    pub(crate) fn out(mut self, selector: impl Into<String>) -> Self {
+        self.out = Some(selector.into());
+        self
+    }
+
     /// Once for each picked row, `{id}` in the address and the body being its id.
     pub(crate) fn each(mut self) -> Self {
         self.each = true;
@@ -678,8 +723,80 @@ impl Act {
         self
     }
 
+    /// The question when exactly one row is picked; `{{count}}` in [`Self::ask`] is how many are.
+    pub(crate) fn ask_one(mut self, ask: impl Into<String>) -> Self {
+        self.ask_one = Some(ask.into());
+        self
+    }
+
+    /// What [`Self::done`] says when the answer's `count` is 1. `{{name}}` in either is that field of the answer.
+    pub(crate) fn done_one(mut self, said: impl Into<String>) -> Self {
+        self.said_one = Some(said.into());
+        self
+    }
+
+    /// What is said when it fails and the server gave no words.
+    pub(crate) fn failed(mut self, said: impl Into<String>) -> Self {
+        self.failed = Some(said.into());
+        self
+    }
+
+    /// A line of ours for each refusal code (or error word) of the server; `*` for any other.
+    pub(crate) fn codes(mut self, lines: &[(&str, &str)]) -> Self {
+        let lines: serde_json::Map<_, _> = lines.iter().map(|(c, l)| ((*c).to_owned(), (*l).into())).collect();
+        self.codes = Some(serde_json::Value::Object(lines).to_string());
+        self
+    }
+
+    /// What it says goes into the element this selector finds, not into a toast.
+    pub(crate) fn into_element(mut self, selector: &'static str) -> Self {
+        self.into = Some(selector);
+        self
+    }
+
+    pub(crate) fn note(
+        mut self,
+        field: &'static str,
+        ask: impl Into<String>,
+        max: usize,
+        long: impl Into<String>,
+    ) -> Self {
+        self.note = Some(Note { field, ask: ask.into(), max, long: long.into() });
+        self
+    }
+
+    /// [`Self::ids`] as one string with commas.
+    pub(crate) fn csv(mut self, field: &'static str) -> Self {
+        self.csv = true;
+        self.ids(field)
+    }
+
+    /// The page is drawn again when it fails too: what was on it is out of date.
+    pub(crate) fn again(mut self) -> Self {
+        self.again = true;
+        self
+    }
+
+    /// Not while another thing is being sent.
+    pub(crate) fn one(mut self) -> Self {
+        self.one = true;
+        self
+    }
+
+    /// Drawn, but not to be pressed.
+    pub(crate) fn off(mut self, off: bool) -> Self {
+        self.off = off;
+        self
+    }
+
     pub(crate) fn view(self) -> AnyView {
         let bulk = self.each || self.ids.is_some();
+        let off = bulk || self.off;
+        let note = self.note.map(|n| (n.field, n.ask, n.max.to_string(), n.long));
+        let (field, asks, max, long) = match note {
+            Some((field, ask, max, long)) => (Some(field), Some(ask), Some(max), Some(long)),
+            None => (None, None, None, None),
+        };
         let class = if self.danger { "dk-btn dk-btn--danger" } else { "dk-btn" };
         view! {
             <button
@@ -695,9 +812,22 @@ impl Act {
                 data-danger=self.danger.then_some("")
                 data-said=self.done
                 data-then=self.then
+                data-out=self.out
                 data-each=self.each.then_some("")
                 data-ids=self.ids
-                disabled=bulk
+                data-ask-one=self.ask_one
+                data-said-one=self.said_one
+                data-failed=self.failed
+                data-codes=self.codes
+                data-into=self.into
+                data-note=field
+                data-note-ask=asks
+                data-note-max=max
+                data-note-long=long
+                data-csv=self.csv.then_some("")
+                data-again=self.again.then_some("")
+                data-one=self.one.then_some("")
+                disabled=off
             >
                 {self.label}
             </button>

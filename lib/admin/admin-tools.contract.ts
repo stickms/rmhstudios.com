@@ -8,6 +8,7 @@
  */
 import type { z } from 'zod';
 import type { LogStatus } from '@/lib/blog/publication';
+import type { findLogForAdmin, listLogsForAdmin } from '@/lib/blog/publication.server';
 import { endpoint } from '@/lib/contract/endpoint';
 import type { blogPostSchema } from '@/lib/admin/schemas';
 import type { reviewRedemption } from '@/lib/creator/earnings.server';
@@ -67,6 +68,31 @@ export const saveBlogPostApi = endpoint<{
 }>()({
   method: 'POST',
   path: '/api/admin/blog',
+});
+
+/** Every Log in every state, or with `slug` that one Log as the editor opens it (404 when there is none). */
+export const getAdminBlogApi = endpoint<{
+  query: {
+    slug?: string;
+  };
+  res: {
+    posts?: Awaited<ReturnType<typeof listLogsForAdmin>>;
+    post?: Awaited<ReturnType<typeof findLogForAdmin>>;
+  };
+}>()({
+  method: 'GET',
+  path: '/api/admin/blog',
+});
+
+/** What the admin publishing pages offer in their selects: games for a patch note, businesses for a Log. */
+export const getAdminPublishingApi = endpoint<{
+  res: {
+    games: [string, string][];
+    businesses: [string, string][];
+  };
+}>()({
+  method: 'GET',
+  path: '/api/admin/publishing',
 });
 
 export const deleteBlogPostApi = endpoint<{

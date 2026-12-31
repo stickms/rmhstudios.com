@@ -66,5 +66,7 @@
   "title": "Community canvas",
   "wait": "Next pixel in {{time}}",
   "zoom-in": "Zoom in",
-  "zoom-out": "Zoom out"
+  "zoom-out": "Zoom out",
+  "replay-loading": "Loading the timelapse",
+  "desk-no-events": "No canvas events yet."
 }

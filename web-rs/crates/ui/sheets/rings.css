@@ -126,3 +126,23 @@
 html[data-jelly-motion='still'] :is(.hoop-beads, .seats ul) { animation: none; }
 html[data-jelly-motion='still'] :is(.hoop-beads, .seats li a, .roster a) { transition: none; }
 @media (forced-colors: active) { .hoop > a, .seats { border: 2px solid CanvasText; } .hoop-beads i { background: CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.rings-title[style][dir], .site-main h1.rings-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }
+/* Next to nothing to show: what there is stands large, and an open ring of the same size asks to be started. */
+@container (min-width: 46rem) { .hoops.few { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hoops-all.few > .hoop:first-child { grid-column: auto; grid-row: auto; } }
+.hoops.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); max-inline-size: 60rem; }
+.ring-open { position: relative; display: grid; place-items: center; width: min(100%, 46rem, max(34rem, calc(100svh - 190px))); margin: 32px auto; padding: 56px 24px; container-type: inline-size; border: 3px dashed var(--site-edge); border-radius: 10rem; }
+.ring-open-beads { position: absolute; inset: -1px; pointer-events: none; }
+.ring-open-beads i { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: 34px; height: 34px; border-radius: 50%; border: 3px dashed var(--site-edge); background: var(--on-surface, var(--site-surface)); }
+.ring-open-beads i.first { width: 56px; height: 56px; border: 3px solid var(--site-text); background: var(--site-text); }
+.ring-open-beads i.first::before, .ring-open-beads i.first::after { content: ''; position: absolute; inset: 0; margin: auto; width: 22px; height: 3px; background: var(--on-surface, var(--site-surface)); }
+.ring-open-beads i.first::after { rotate: 90deg; }
+.ring-open-in { display: grid; justify-items: center; gap: 6px; width: min(100%, 24rem); text-align: center; }
+.ring-open-in h2 { margin: 0 0 8px; font-size: clamp(1.75rem, 6cqi, 2.75rem); }
+.ring-open-in form { display: grid; gap: 6px; justify-items: center; width: 100%; }
+.ring-open-in :is(input, textarea) { width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-bottom: 2px solid var(--site-edge); border-radius: var(--lq-cling, 6px); background: var(--on-surface, var(--site-surface)); color: var(--site-text); font: inherit; text-align: center; }
+.ring-open-in label { font-weight: 600; font-size: 0.875rem; }
+.ring-open-in p { margin: 4px 0; }
+@media (min-width: 640px) { .ring-open { aspect-ratio: 1; border-radius: 50%; padding: 0; } .ring-open-beads { display: block; } }
+@media (max-width: 639px) { .hoops.few > .hoop { grid-column: 1 / -1; } .hoops.few .hoop-said { display: -webkit-box; } .ring-open-beads { display: none; } .ring-open { margin-inline: 0; width: 100%; border-radius: 48px; } }
+.seats li.seat-free { width: clamp(32px, 11cqi, 68px); aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--site-edge); }

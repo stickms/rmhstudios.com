@@ -58,6 +58,9 @@ html[data-style='graphite'] .post-letter {
   --site-surface-hover: color-mix(in srgb, black 30%, transparent);
   --site-bg-subtle: color-mix(in srgb, black 18%, transparent);
   --site-border: color-mix(in srgb, white 45%, transparent);
+  /* A quiz's verdict and a trade's figures: pale enough to be read on the letter and on a card's black. */
+  --site-success: oklch(0.94 0.11 150);
+  --site-danger: oklch(0.91 0.06 20);
   position: relative;
   margin: 0;
   padding: 16px 18px 4px;
@@ -497,6 +500,31 @@ html[data-style='graphite'] .post-letter {
 html.media-reveal .post-reply__media:not([data-loaded]) {
   width: min(100%, 26rem);
   aspect-ratio: 4 / 3;
+}
+.post-reply__link {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+/* A GIF's page, while its picture is asked for, and a picture that did not load. */
+.post-reply__gif {
+  width: 12rem;
+  height: 8rem;
+  margin-top: 8px;
+  border-radius: var(--site-radius-sm);
+  background: var(--site-surface);
+}
+.post-reply__lost {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: var(--site-radius-sm);
+  background: var(--site-surface);
+  color: var(--site-text-muted);
+  font-size: 0.75rem;
 }
 .post-reply__translated {
   margin-top: 8px;

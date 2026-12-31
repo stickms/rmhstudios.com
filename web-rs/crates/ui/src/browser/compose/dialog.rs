@@ -143,6 +143,10 @@ fn closed(composer: Composer) {
     tools::close_dialog_menu(&composer);
     composer.menu().close();
     composer.drop_listeners();
+    // /share goes home when the composer is shut (`browser/share.rs`).
+    if let Ok(event) = web_sys::Event::new("rmh:composed-closed") {
+        let _ = leptos::prelude::document().dispatch_event(&event);
+    }
 }
 
 fn close() {

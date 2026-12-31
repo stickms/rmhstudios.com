@@ -1,5 +1,5 @@
-//! `ModerateContentDialog` (`components/moderation/moderation-ui.tsx`) as a post's menu opens it: remove or edit, with
-//! a strike and a timeout. Restoring is only offered where the post is already removed, which this menu never is.
+//! `ModerateContentDialog` (`components/moderation/moderation-ui.tsx`): remove or edit a post or a reply, with a strike
+//! and a timeout, or restore a removed post.
 
 use std::rc::Rc;
 
@@ -173,6 +173,9 @@ fn flip(button: &Element) {
 }
 
 fn action(content: &Element) -> String {
+    if content.has_attribute("data-restore") {
+        return "restore".to_owned();
+    }
     find::<web_sys::HtmlInputElement>(content, "input[name='mod-action']:checked")
         .map(|input| input.value())
         .unwrap_or_default()
@@ -195,7 +198,9 @@ fn draw(content: &Element) {
         set_attr(&field, "hidden", (!edit).then_some(""));
     }
     let Some(send) = find::<Element>(content, "[data-act='send']") else { return };
-    let (variant, class, words) = if edit {
+    let (variant, class, words) = if content.has_attribute("data-restore") {
+        ("primary", PRIMARY, t.s("moderate-action-restore", "Restore"))
+    } else if edit {
         ("primary", PRIMARY, t.s("moderate-action-edit", "Edit"))
     } else {
         ("danger", DANGER, t.s("moderate-action-remove", "Remove"))
@@ -232,6 +237,44 @@ fn area(id: &str, rows: &str, max: &str, more: &str, holder: &str, text: &str) -
     .concat()
 }
 
+/// The fields an edit offers (`EDITABLE_FIELDS`, `lib/moderation/content.ts`).
+fn fields(kind: &str, text: &str) -> String {
+    let t = use_t("c-moderation");
+    let field = |id: &str, label: &str, rows: &str, max: &str, text: &str| {
+        [
+            r#"<label for=""#,
+            id,
+            r#"" class="t-label block">"#,
+            &esc(label),
+            "</label>",
+            &area(id, rows, max, "", "", text),
+        ]
+        .concat()
+    };
+    if kind == "community" {
+        let (name, about) = text.split_once('\n').unwrap_or((text, ""));
+        return [
+            field("mod-text", t.s("moderate-field-name", "Name"), "1", "60", name),
+            field("mod-desc", t.s("moderate-field-description", "Description"), "3", "500", about),
+        ]
+        .concat();
+    }
+    let max = if kind == "comment" { "2000" } else { "5000" };
+    field("mod-text", t.s("moderate-field-content", "Text"), "4", max, text)
+}
+
+/// What is being moderated.
+pub struct Subject {
+    /// `rmhark`, `comment` or `community`, whose words are its name and then, on the next lines, its description.
+    pub kind: &'static str,
+    pub id: String,
+    /// Already removed by moderation: restoring is all there is to do.
+    pub removed: bool,
+}
+
+/// Told the action the server accepted.
+pub type Done = Box<dyn Fn(&str)>;
+
 /// The words the edit starts from, then the dialog.
 pub fn open(post: Post) {
     spawn_local(async move {
@@ -245,11 +288,12 @@ pub fn open(post: Post) {
         }
         let history = api::get::<History>(&url(&post, "/history")).await.ok();
         let text = history.and_then(|mut history| history.versions.pop()).map(|now| now.content);
-        show(&post, &text.unwrap_or_default());
+        let subject = Subject { kind: "rmhark", id: post.id.clone(), removed: false };
+        show(subject, &text.unwrap_or_default(), Box::new(|_| {}));
     });
 }
 
-fn show(post: &Post, text: &str) {
+pub fn show(subject: Subject, text: &str, done: Done) {
     let t = use_t("c-moderation");
     let choice = |value: &str, words: &str, checked: &str| {
         [
@@ -271,12 +315,39 @@ fn show(post: &Post, text: &str) {
     .concat();
     let timeout = [
         r#"<div data-when-on hidden class="grid gap-2 sm:grid-cols-2">"#,
-        &select("feature", "post", t.s("moderate-timeout-feature", "Feature")),
+        &select(
+            "feature",
+            if subject.kind == "comment" { "comment" } else { "post" },
+            t.s("moderate-timeout-feature", "Feature"),
+        ),
         &select("duration", "7", t.s("moderate-timeout-duration", "Duration")),
         "</div>",
     ]
     .concat();
-    let remove = html("danger", "default", DANGER, "send", t.s("moderate-action-remove", "Remove"));
+    let remove = if subject.removed {
+        html("primary", "default", PRIMARY, "send", t.s("moderate-action-restore", "Restore"))
+    } else {
+        html("danger", "default", DANGER, "send", t.s("moderate-action-remove", "Remove"))
+    };
+    let kind = subject.kind;
+    let actions = [
+        r#"<fieldset class="flex flex-wrap gap-2"><legend class="t-label mb-1.5">"#,
+        &esc(t.s("moderate-action-legend", "Action")),
+        "</legend>",
+        &choice("remove", t.s("moderate-action-remove", "Remove"), " checked"),
+        &choice("edit", t.s("moderate-action-edit", "Edit"), ""),
+        r#"</fieldset><div data-text hidden class="space-y-1.5">"#,
+        &fields(kind, text),
+        "</div>",
+    ]
+    .concat();
+    let penalties = [
+        r#"<div class="divide-y divide-site-border border-y border-site-border">"#,
+        &switch("strike", t.s("moderate-strike-toggle", "Add a strike"), &strike),
+        &switch("timeout", t.s("moderate-timeout-toggle", "Time out the owner from a feature"), &timeout),
+        "</div>",
+    ]
+    .concat();
     let body = [
         r#"<div class=""#,
         dialog::HEADER,
@@ -284,16 +355,9 @@ fn show(post: &Post, text: &str) {
         &esc(t.s("moderate-title", "Moderate")),
         r#"</h2><p data-dialog-description class="text-sm text-site-text-muted">"#,
         &esc(t.s("moderate-description", "The owner is notified with the reason you give.")),
-        r#"</p></div><div class="space-y-4"><fieldset class="flex flex-wrap gap-2"><legend class="t-label mb-1.5">"#,
-        &esc(t.s("moderate-action-legend", "Action")),
-        "</legend>",
-        &choice("remove", t.s("moderate-action-remove", "Remove"), " checked"),
-        &choice("edit", t.s("moderate-action-edit", "Edit"), ""),
-        r#"</fieldset><div data-text hidden class="space-y-1.5"><label for="mod-text" class="t-label block">"#,
-        &esc(t.s("moderate-field-content", "Text")),
-        "</label>",
-        &area("mod-text", "4", "5000", "", "", text),
-        r#"</div><div class="space-y-1.5"><label for="mod-reason" class="t-label block">"#,
+        r#"</p></div><div class="space-y-4">"#,
+        &if subject.removed { String::new() } else { actions },
+        r#"<div class="space-y-1.5"><label for="mod-reason" class="t-label block">"#,
         &esc(t.s("moderate-reason-label", "Reason (sent to the owner)")),
         "</label>",
         &area(
@@ -304,10 +368,9 @@ fn show(post: &Post, text: &str) {
             t.s("moderate-reason-placeholder", "For example: harassment of another member"),
             "",
         ),
-        r#"</div><div class="divide-y divide-site-border border-y border-site-border">"#,
-        &switch("strike", t.s("moderate-strike-toggle", "Add a strike"), &strike),
-        &switch("timeout", t.s("moderate-timeout-toggle", "Time out the owner from a feature"), &timeout),
-        r#"</div></div><div class=""#,
+        "</div>",
+        &if subject.removed { String::new() } else { penalties },
+        r#"</div><div class=""#,
         dialog::FOOTER,
         "\">",
         &html("ghost", "default", GHOST, "cancel", t.s("cancel", "Cancel")),
@@ -318,10 +381,13 @@ fn show(post: &Post, text: &str) {
     let popover = Popover::default();
     let shut = popover.clone();
     let Some(dialog) = Dialog::open(Look::new(dialog::SM_LG), &body, move || shut.close()) else { return };
+    if subject.removed {
+        set_attr(dialog.content(), "data-restore", Some(""));
+    }
     draw(dialog.content());
     dialog.on("input", |content, _| draw(content));
     dialog.on("change", |content, _| draw(content));
-    let (open, id) = (dialog.clone(), post.id.clone());
+    let (open, id, done) = (dialog.clone(), subject.id, Rc::new(done));
     dialog.on("click", move |content, event| {
         use wasm_bindgen::JsCast;
         let Some(at) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
@@ -336,13 +402,13 @@ fn show(post: &Post, text: &str) {
                     list(&popover, &button);
                 }
             }
-            Some("send") => send(&open, content, &id),
+            Some("send") => send(&open, content, kind, &id, done.clone()),
             _ => {}
         }
     });
 }
 
-fn send(open: &Dialog, content: &Element, id: &str) {
+fn send(open: &Dialog, content: &Element, kind: &str, id: &str, then: Rc<Done>) {
     let value = |name: &str| {
         find::<Element>(content, &["[data-name='", name, "']"].concat())
             .and_then(|select| select.get_attribute("data-value"))
@@ -358,9 +424,13 @@ fn send(open: &Dialog, content: &Element, id: &str) {
     if why.is_empty() || content.has_attribute("data-busy") {
         return;
     }
-    let mut body = json!({ "entityType": "rmhark", "entityId": id, "action": chosen, "reason": why });
+    let mut body = json!({ "entityType": kind, "entityId": id, "action": chosen, "reason": why });
     if chosen == "edit" {
-        body["fields"] = json!({ "content": written("#mod-text") });
+        body["fields"] = if kind == "community" {
+            json!({ "name": written("#mod-text"), "description": written("#mod-desc") })
+        } else {
+            json!({ "content": written("#mod-text") })
+        };
     }
     if on("strike") {
         let days = value("strike").parse::<u32>().ok();
@@ -381,13 +451,15 @@ fn send(open: &Dialog, content: &Element, id: &str) {
         }
         #[derive(Deserialize, Default)]
         #[serde(default)]
-        struct Done {
+        struct Answered {
             strike: Option<Strike>,
         }
         let t = use_t("c-moderation");
-        match api::send::<Done>("POST", "/api/admin/moderation/content", &body).await {
+        match api::send::<Answered>("POST", "/api/admin/moderation/content", &body).await {
             Ok(done) => {
-                toast::success(if chosen == "edit" {
+                toast::success(if chosen == "restore" {
+                    t.s("moderate-toast-restored", "Restored. The owner has been notified.")
+                } else if chosen == "edit" {
                     t.s("moderate-toast-edited", "Saved. The owner has been notified.")
                 } else {
                     t.s("moderate-toast-removed", "Removed. The owner has been notified.")
@@ -397,6 +469,7 @@ fn send(open: &Dialog, content: &Element, id: &str) {
                     Toast::new(Kind::Info, t.s("moderate-toast-autobanned", words)).show();
                 }
                 open.close();
+                then(&chosen);
             }
             Err(error) => {
                 let failed = t.s("moderate-toast-error", "That did not go through. Try again.");

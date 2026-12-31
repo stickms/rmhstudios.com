@@ -22,6 +22,9 @@ type Loaded<T> = Result<T, SplitLoaderError>;
 #[wasm_split(admin, fallible)]
 pub fn admin() -> Loaded<()> {
     super::admin::attach();
+    super::admin_people::attach();
+    super::admin_lookup::attach();
+    super::admin_bots::attach();
     Ok(())
 }
 
@@ -45,6 +48,20 @@ pub fn emoji(host: Element, pick: Rc<dyn Fn(String)>) -> Loaded<Vec<Listener>> {
     Ok(super::emoji::mount(host, pick))
 }
 
+/// A community's wiki, read-along and invite.
+#[wasm_split(handbook, fallible)]
+pub fn handbook() -> Loaded<()> {
+    super::handbook::attach();
+    Ok(())
+}
+
+/// The fight bill of /tournaments/:id.
+#[wasm_split(tournament, fallible)]
+pub fn tournament() -> Loaded<()> {
+    super::tournament::attach();
+    Ok(())
+}
+
 /// The bug report form of /security.
 #[wasm_split(security, fallible)]
 pub fn security() -> Loaded<()> {
@@ -56,6 +73,27 @@ pub fn security() -> Loaded<()> {
 #[wasm_split(blog, fallible)]
 pub fn blog() -> Loaded<()> {
     super::blog::attach();
+    Ok(())
+}
+
+/// The presses of /wallet and /progress.
+#[wasm_split(ledger, fallible)]
+pub fn ledger() -> Loaded<()> {
+    super::ledger::attach();
+    Ok(())
+}
+
+/// The advent wall, the exchanges and a shared trade.
+#[wasm_split(gifting, fallible)]
+pub fn gifting() -> Loaded<()> {
+    super::gifting::attach();
+    Ok(())
+}
+
+/// The emoji and prompt packs.
+#[wasm_split(packs, fallible)]
+pub fn packs() -> Loaded<()> {
+    super::packs::attach();
     Ok(())
 }
 
@@ -187,6 +225,41 @@ pub fn office() -> Loaded<()> {
     Ok(())
 }
 
+/// /compete, /wager/:id and /jams.
+#[wasm_split(arena, fallible)]
+pub fn arena() -> Loaded<()> {
+    super::arena::attach();
+    Ok(())
+}
+
+/// The boards of /lights-out.
+#[wasm_split(lights_out, fallible)]
+pub fn lights_out() -> Loaded<()> {
+    super::lights_out::attach();
+    Ok(())
+}
+
+/// The board of /canvas.
+#[wasm_split(canvas, fallible)]
+pub fn canvas() -> Loaded<()> {
+    super::canvas::attach();
+    Ok(())
+}
+
+/// The planner of /marathon.
+#[wasm_split(marathon, fallible)]
+pub fn marathon() -> Loaded<()> {
+    super::marathon::attach();
+    Ok(())
+}
+
+/// The clue and board of /hunt.
+#[wasm_split(hunt, fallible)]
+pub fn hunt() -> Loaded<()> {
+    super::hunt::attach();
+    Ok(())
+}
+
 /// The departures board of /predictions.
 #[wasm_split(predictions, fallible)]
 pub fn predictions() -> Loaded<()> {
@@ -258,6 +331,13 @@ pub fn connections() -> Loaded<()> {
     Ok(())
 }
 
+/// /spaces/$id: the room's hub and voice.
+#[wasm_split(spaces, fallible)]
+pub fn spaces() -> Loaded<()> {
+    super::spaces::attach();
+    Ok(())
+}
+
 /// /follows: its search, rows and bulk bar.
 #[wasm_split(follows, fallible)]
 pub fn follows() -> Loaded<()> {
@@ -272,6 +352,20 @@ pub fn profile() -> Loaded<()> {
     Ok(())
 }
 
+/// The profile's editor, which its owner alone opens.
+#[wasm_split(profile_edit, fallible)]
+pub fn profile_edit(person: super::profile::Person) -> Loaded<()> {
+    super::profile_edit::open(person);
+    Ok(())
+}
+
+/// The showcase's editor, in the same part.
+#[wasm_split(profile_edit, fallible)]
+pub fn showcase_edit(person: super::profile::Person) -> Loaded<()> {
+    super::profile_showcase::open(person);
+    Ok(())
+}
+
 #[wasm_split(calls, fallible)]
 pub fn call(person: super::call::Person) -> Loaded<Answer<()>> {
     Ok(Box::pin(super::call::start(person, None)))
@@ -280,6 +374,13 @@ pub fn call(person: super::call::Person) -> Loaded<Answer<()>> {
 #[wasm_split(calls, fallible)]
 pub fn group_call(user: String) -> Loaded<()> {
     super::call::group_with(user);
+    Ok(())
+}
+
+/// A post's poll, code snippet, vibe and trade card.
+#[wasm_split(post_extras, fallible)]
+pub fn post_extras() -> Loaded<()> {
+    super::post_extras::attach();
     Ok(())
 }
 
@@ -329,6 +430,20 @@ pub fn rum() -> Loaded<()> {
 #[wasm_split(reading, fallible)]
 pub fn reading() -> Loaded<()> {
     super::reading::attach();
+    Ok(())
+}
+
+/// A community's other tabs, and the directory's events and spaces.
+#[wasm_split(community_tabs, fallible)]
+pub fn community_tabs() -> Loaded<()> {
+    super::community_tabs::attach();
+    Ok(())
+}
+
+/// The reading tools of a news article written for the site.
+#[wasm_split(story, fallible)]
+pub fn story() -> Loaded<()> {
+    super::story::attach();
     Ok(())
 }
 
@@ -418,6 +533,34 @@ pub fn tool_colour() -> Loaded<()> {
     Ok(())
 }
 
+/// /settings/device: what this browser keeps, and clearing it.
+#[wasm_split(device, fallible)]
+pub fn device() -> Loaded<()> {
+    super::settings_device::attach();
+    Ok(())
+}
+
+/// /share: what was shared, into the composer.
+#[wasm_split(share, fallible)]
+pub fn share() -> Loaded<()> {
+    super::share::attach();
+    Ok(())
+}
+
+/// A persona's chat.
+#[wasm_split(persona, fallible)]
+pub fn persona() -> Loaded<()> {
+    super::persona::attach();
+    Ok(())
+}
+
+/// /settings/profile: what is worn, the links, the tabs about a member and their birthday.
+#[wasm_split(profile_settings, fallible)]
+pub fn profile_settings() -> Loaded<()> {
+    super::profile_settings::attach();
+    Ok(())
+}
+
 /// The credits' search and filters.
 #[wasm_split(credits, fallible)]
 pub fn credits() -> Loaded<()> {
@@ -483,6 +626,7 @@ pub fn arrange() -> Loaded<()> {
 #[wasm_split(desk, fallible)]
 pub fn desk() -> Loaded<()> {
     super::desk::attach();
+    super::privacy::attach();
     Ok(())
 }
 
@@ -490,6 +634,13 @@ pub fn desk() -> Loaded<()> {
 #[wasm_split(theme_studio, fallible)]
 pub fn theme_studio() -> Loaded<()> {
     super::theme_studio::attach();
+    Ok(())
+}
+
+/// A build's page and its issues.
+#[wasm_split(builds, fallible)]
+pub fn builds() -> Loaded<()> {
+    super::builds::attach();
     Ok(())
 }
 
@@ -581,6 +732,8 @@ pub enum PostAsk {
     History(String),
     /// The reactions to start a card's with, at a point of the window.
     React(web_sys::Element, (i32, i32)),
+    /// A site admin's dialog for a reply, or for a removed post: what, the words it says, and what follows.
+    Moderate(super::post_menu::Subject, String, Box<dyn Fn(&str)>),
 }
 
 #[wasm_split(post_menu, fallible)]
@@ -588,6 +741,7 @@ pub fn post_ask(ask: PostAsk) -> Loaded<()> {
     match ask {
         PostAsk::History(id) => super::post_menu::history(id),
         PostAsk::React(card, at) => super::post_menu::reactions(card, Some(at)),
+        PostAsk::Moderate(subject, words, done) => super::post_menu::moderate(subject, &words, done),
     }
     Ok(())
 }
@@ -619,5 +773,94 @@ pub fn pile_on() -> Loaded<()> {
 #[wasm_split(translate, fallible)]
 pub fn translate() -> Loaded<()> {
     super::translate::attach();
+    Ok(())
+}
+
+/// A community's page for a member.
+#[wasm_split(community, fallible)]
+pub fn community() -> Loaded<()> {
+    super::community::attach();
+    Ok(())
+}
+
+/// A community's mod tools.
+#[wasm_split(community_mod, fallible)]
+pub fn community_mod() -> Loaded<()> {
+    super::community_mod::attach();
+    Ok(())
+}
+
+/// The dialog that times a community's member out (`"timeout"`) or bans them (`"ban"`). `done` hears which was done.
+#[wasm_split(community_mod, fallible)]
+pub fn community_sanction(
+    kind: &'static str,
+    slug: String,
+    member: String,
+    name: String,
+    done: Rc<dyn Fn(&'static str)>,
+) -> Loaded<()> {
+    super::community_mod::sanction::open(kind, &slug, &member, &name, done);
+    Ok(())
+}
+
+/// The menu a moderator has on a member, under `trigger`: "Time out…" and "Ban…", each opening its dialog.
+#[wasm_split(community_mod, fallible)]
+pub fn community_sanction_menu(
+    trigger: Element,
+    slug: String,
+    member: String,
+    name: String,
+    done: Rc<dyn Fn(&'static str)>,
+) -> Loaded<()> {
+    super::community_mod::sanction::menu(&trigger, &slug, &member, &name, done);
+    Ok(())
+}
+
+/// The moderators' notes about a member. `changed` hears how many there are, when read and after each change.
+#[wasm_split(community_mod, fallible)]
+pub fn community_notes(slug: String, member: String, name: String, changed: Box<dyn Fn(usize)>) -> Loaded<()> {
+    super::community_mod::notes::open(&slug, &member, &name, changed);
+    Ok(())
+}
+
+/// The controls of /settings/security.
+#[wasm_split(security_desk, fallible)]
+pub fn security_desk() -> Loaded<()> {
+    super::security_desk::attach();
+    Ok(())
+}
+
+/// The admin pages whose work the desk's script cannot do.
+#[wasm_split(admin_ops, fallible)]
+pub fn admin_ops() -> Loaded<()> {
+    super::admin_ops::attach();
+    Ok(())
+}
+
+/// What the admin publishing pages do besides the desk: release drafts, cap grants, album uploads and order.
+#[wasm_split(admin_publish, fallible)]
+pub fn admin_publish() -> Loaded<()> {
+    super::admin_publish::attach();
+    Ok(())
+}
+
+/// The desk a Log is written at.
+#[wasm_split(admin_blog, fallible)]
+pub fn admin_blog() -> Loaded<()> {
+    super::admin_blog::attach();
+    Ok(())
+}
+
+/// The composing table of /admin/email.
+#[wasm_split(admin_email, fallible)]
+pub fn admin_email() -> Loaded<()> {
+    super::admin_email::attach();
+    Ok(())
+}
+
+/// What a few admin pages do besides the desk's own acts.
+#[wasm_split(admin_more, fallible)]
+pub fn admin_more() -> Loaded<()> {
+    super::admin_more::attach();
     Ok(())
 }

@@ -69,7 +69,7 @@ export function ToolboxHub() {
           </p>
         ) : (
           groups.map((group) => (
-            <Section key={group.key} title={group.title} className="mt-0">
+            <Section key={group.key} id={`tools-${group.key}`} title={group.title} className="mt-0">
               <Cells columns={2} className="mt-3">
                 {group.tools.map((tool) => {
                   const copy = toolCopy(t, tool.slug);
