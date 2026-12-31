@@ -228,14 +228,15 @@ fn replace_runs(text: &str) -> String {
     while at < bytes.len() {
         if boundary(bytes, at) {
             let end = at + bytes[at..].iter().take_while(|b| opaque(b)).count();
-            if end - at >= 32 && bytes[at..end].iter().any(u8::is_ascii_digit) {
-                if let Some(last) = (at + 32..=end).rev().find(|last| boundary(bytes, *last)) {
-                    out.push_str(&text[kept..at]);
-                    out.push_str(REDACTED);
-                    kept = last;
-                    at = last;
-                    continue;
-                }
+            if end - at >= 32
+                && bytes[at..end].iter().any(u8::is_ascii_digit)
+                && let Some(last) = (at + 32..=end).rev().find(|last| boundary(bytes, *last))
+            {
+                out.push_str(&text[kept..at]);
+                out.push_str(REDACTED);
+                kept = last;
+                at = last;
+                continue;
             }
         }
         at += 1;
