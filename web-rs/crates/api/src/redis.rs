@@ -165,6 +165,24 @@ impl Redis {
         self.state.checked(call.invoke_async(&mut connection).await)
     }
 
+    /// `redisIncrBy`: `by` more under `key`, on the side that is not forgotten, and `window` to live if this made it.
+    /// None when Redis does not say.
+    pub async fn incr_by(&self, key: &str, by: i64, window: Duration) -> Option<i64> {
+        const ADD: &str = "
+local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return n";
+        let ms = window.as_millis() as u64;
+        self.state.ask(redis::cmd("EVAL").arg(ADD).arg(1).arg(key).arg(by).arg(ms)).await
+    }
+
+    /// `redisGetDel`.
+    pub async fn get_del(&self, key: &str) {
+        self.state.ask::<Option<Vec<u8>>>(redis::cmd("GETDEL").arg(key)).await;
+    }
+
     /// Hands every message on `channel` to `hear`, and calls `begun` each time it starts to listen: what was said while
     /// nobody listened is lost.
     pub async fn listen(&self, channel: &str, begun: impl Fn(), hear: impl Fn(&[u8])) {

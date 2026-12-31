@@ -2,6 +2,7 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod auth;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
@@ -55,6 +56,8 @@ pub struct App {
     pub limiter: limit::Limiter,
     pub build: Build,
     keys: session::Keys,
+    /// What sign-in needs from the environment.
+    auth: auth::Config,
     /// The site's own origins, whose pages may write with a member's cookie.
     origins: Vec<String>,
     trusted_hops: usize,
@@ -183,6 +186,8 @@ pub struct Found {
 
 pub struct Api {
     app: Arc<App>,
+    /// The paths of `/api/auth` that are Rust's.
+    auth: Arc<auth::Router>,
     endpoints: HashMap<(&'static str, Method), Endpoint>,
     security: Vec<(HeaderName, HeaderValue)>,
     /// The databases have answered once. Until then everything is Node's.
@@ -256,11 +261,13 @@ impl Api {
             }
             None => None,
         };
+        let auth = auth::Config::from_environment(&secret, &site)?;
         let hops = set("TRUST_PROXY_HOPS").as_deref().map_or(Some(1.0), js::parse_int).unwrap_or(1.0);
         let app = App {
             cache: cache::Cache::new(redis.clone()),
             limiter: limit::Limiter::new(redis.clone(), std::env::var("RATE_LIMIT_MULTIPLIER").ok().as_deref()),
-            keys: session::Keys::new(&secret, site.starts_with("https")),
+            keys: session::Keys::new(&secret, auth.secure),
+            auth,
             origins: origins(&[Some(site), set("SITE_URL")]),
             trusted_hops: hops.max(1.0) as usize,
             micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
@@ -269,7 +276,12 @@ impl Api {
             redis,
             build,
         };
-        let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
+        let off = std::env::var("WEB_RS_API_OFF").unwrap_or_default();
+        let mut of_auth = Vec::new();
+        let router = auth::Router::new(&app.auth, &off, &mut of_auth);
+        let rest: Vec<&str> =
+            off.split(',').map(str::trim).filter(|name| !of_auth.iter().any(|of| of == name)).collect();
+        let endpoints = switched(endpoints::all(), &rest.join(","))?;
         let mut headers = vec![
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::REFERRER_POLICY, "strict-origin-when-cross-origin"),
@@ -282,7 +294,7 @@ impl Api {
             .drain(..)
             .map(|(name, value)| Ok((name, HeaderValue::from_str(value).map_err(|e| e.to_string())?)))
             .collect::<Result<_, String>>()?;
-        Ok(Api { app: Arc::new(app), endpoints, security, ready: Arc::default() })
+        Ok(Api { app: Arc::new(app), auth: Arc::new(router), endpoints, security, ready: Arc::default() })
     }
 
     /// What runs beside the requests. Call it once, on the runtime.
@@ -300,17 +312,20 @@ impl Api {
     }
 
     pub fn len(&self) -> usize {
-        self.endpoints.len()
+        self.endpoints.len() + self.auth.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.endpoints.is_empty()
+        self.endpoints.is_empty() && self.auth.is_empty()
     }
 
     /// Which of its endpoints a request is for. None when it is Node's.
     pub fn find(&self, method: &Method, path: &str) -> Option<Found> {
         if !self.ready.load(Ordering::Relaxed) {
             return None;
+        }
+        if self.auth.takes(method, path) {
+            return Some(Found { template: auth::TEMPLATE, method: method.clone(), params: Params::default() });
         }
         let (template, params) = paths::find(path)?;
         let has = |method: &Method| self.endpoints.contains_key(&(template, method.clone()));
@@ -409,6 +424,23 @@ impl Api {
             Method::DELETE => "DELETE",
             _ => "OTHER",
         };
+        if template == auth::TEMPLATE {
+            let work = async move {
+                let started = Instant::now();
+                let Asked { method, path, query, headers, body, .. } = asked;
+                let answered = auth::answer(api.app.clone(), &api.auth, method, &path, &query, headers, body);
+                let (reply, queries) = metrics::counted(auth::TEMPLATE, answered).await;
+                metrics::request(name, auth::TEMPLATE, reply.status.as_u16(), started.elapsed(), queries);
+                Some(reply)
+            };
+            return match WORK.spawn(work).await {
+                Ok(reply) => reply,
+                Err(_) => {
+                    metrics::error(&format!("{name} {path}"), "it panicked", None);
+                    Some(Reply::error(500, "Internal Server Error"))
+                }
+            };
+        }
         let work = async move {
             let started = Instant::now();
             let Some(endpoint) = api.endpoints.get(&(template, of)) else {

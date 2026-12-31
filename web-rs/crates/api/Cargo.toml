@@ -28,6 +28,13 @@ tokio-util = { version = "0.7", default-features = false, features = ["rt"] }
 unicode-normalization = "0.1"
 unicode-properties = "0.1"
 url = "2"
+scrypt = "0.12.0"
+chacha20poly1305 = "0.11.0"
+p256 = "0.14.0"
+p384 = "0.14.0"
+rsa = "0.10.0"
+ed25519-dalek = "3.0.0"
+ciborium = "0.2.2"
 
 # For `examples/serve.rs`.
 [dev-dependencies]

@@ -19,6 +19,7 @@ fn app() -> Arc<App> {
         cache: cache::Cache::new(None),
         limiter: limit::Limiter::new(None, Some("1")),
         build: Build::default(),
+        auth: crate::auth::Config::from_environment("0123456789abcdef0123456789abcdef", "http://127.0.0.1:1").unwrap(),
         keys: session::Keys::new("0123456789abcdef0123456789abcdef", false),
         origins: origins(&[Some("https://rmhstudios.com:443/x".to_owned())]),
         trusted_hops: 1,
