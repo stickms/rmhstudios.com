@@ -28,6 +28,9 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
   feature's `feature.ts` and the catalog into `.output/server/play/`.
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
+- **A page under a feature** (the chart editor, `/slice-it/edit/*`) is a crate of its own. Its `page.json` names the
+  `feature`, the `path` (a last step of `*` is any one step), the `title` and `noindex`; its `e2e.mjs` says what
+  `rust-games.mjs` cannot guess: `where`, `back`, `refused`.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   `"unfinished": true` in `page.json` keeps a game out of what ships: it is built only when it is named
   (`machine.sh game <id>`). Take it out when the game can be played. So a change to a rule goes into both until the
@@ -85,6 +88,7 @@ frame in a large scene belongs on a canvas.
 | Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
 | Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
 | Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                      |
+| Bytes over the hub   | `cx.emit_bytes(name, bytes, lossy)`; one that comes is a `Live::Event`, and `kit::bytes_of(&data)` reads it                       |
 | Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types              |
 | A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                                 |
 | What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                    |
@@ -107,11 +111,18 @@ frame in a large scene belongs on a canvas.
 | Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                 |
 | Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                 |
 
+An app of several addresses that keeps one connection (`/rmhstudy`) is one crate whose links change the address itself
+(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `under`. Left to React there: nothing by address;
+the chat's searchable emoji picker and `:names:` are not in the Rust page, which has a short row of emoji.
+
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.
 
 It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
 gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube).
+
+A track of music is played by House Always Wins with an `audio` element of its own (`src/ui/dom.rs`): `page.json` names
+the files under `media`, and the page's head says where each one is, the CDN where the site has one.
 
 A thing two games need goes into the kit in a commit of its own.
 
@@ -284,7 +295,7 @@ sign-in page. Sizes: S under 8,000 lines, M to 15,000, L to 30,000, XL over.
 
 | Order | Page                                         | Lines   | Load     | Size | What is particular                                                             |
 | ----- | -------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------------------ |
-| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | The first with a canvas; already an island                                     |
+| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | Moved: 117 KB, the first with a canvas                                         |
 | 3     | `/gabriels-horn`                             | 9,100   | 520 KB   | M    | The first on the hub                                                           |
 | 4     | `/house-always-wins`                         | 8,600   | 503 KB   | M    | 2D canvas                                                                      |
 | 5     | `/synapse-storm`                             | 10,700  | 535 KB   | M    | Hub                                                                            |

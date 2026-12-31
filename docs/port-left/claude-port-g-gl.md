@@ -214,9 +214,10 @@ For others to change:
 - The catalog's card is still in `lib/catalog/games/csgo.ts`, and `page.json` still says `unfinished`.
 - `cargo clippy -D warnings` stops in `crates/tf2-client`; with `--no-deps` both of these crates pass.
 
-## Before CS:GO may drop `unfinished`
+## CS:GO's rooms
 
-- The host has no way to kick: React has it in the developer's console, which has no panel in Rust.
-- The hub's relay: `crates/live` has no binary events, so a player with no direct or TURN path gets an error.
-- Seen once: two browsers on one machine in one room on Dust II, over the real hub and WebRTC. The member said
-  "Connection lost, reconnecting" for some seconds first; the machine was at its limit, so the cause is not known.
+- Seen once each, on one machine, over the real hub: a room with a direct path, one through the hub's relay (direct
+  paths forbidden), a kick, and the kicked player refused when they came back. Not seen: two machines, TURN, a match
+  that another member takes over, and a page of React's in a room of Rust's.
+- The list of players with its kick is in the pause menu, and a chip beside the invitation opens it; React has a popover
+  there. "Make host" is not ported.

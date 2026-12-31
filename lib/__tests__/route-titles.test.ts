@@ -6,7 +6,7 @@
  * same page. This holds, for every page route file under `app/routes/`:
  *
  *   1. its `head()` gives a title: a literal `title`, or a helper that always sets one
- *      (`buildMeta`, `definePage`, `noindexHead`, the catalog heads);
+ *      (`buildMeta`, `definePage`, `noindexHead`, the catalog heads, `sharedResultHead`);
  *   2. no two static pages (no `$param` in the path) share one literal title.
  *
  * `ROUTE_TITLE_DUPLICATES` and `ROUTE_TITLE_MISSING` are the pages that break the rule today.
@@ -72,7 +72,8 @@ function isLayout(file: string): boolean {
 }
 
 /** Helpers that always set a title. */
-const TITLE_HELPER = /\b(buildMeta|definePage|noindexHead|gameRouteHead|appRouteHead|appHubHead|storeTitleHead)(<[\w, ]+>)?\(/;
+const TITLE_HELPER =
+  /\b(buildMeta|definePage|noindexHead|gameRouteHead|appRouteHead|appHubHead|storeTitleHead|sharedResultHead)(<[\w, ]+>)?\(/;
 
 /** The source of the `head:` property's value, by bracket matching (strings are skipped whole). */
 export function headBlock(src: string): string {

@@ -389,6 +389,215 @@ function DebtMarker({ extra }: { extra: number }) {
   );
 }
 
+/**
+ * The banner come to life: every layer of the menu that never changes. Rust's page takes it as markup
+ * (`web-rs/games/house-always-wins/tables.ts`).
+ */
+export function MenuArt() {
+  return (
+    <>
+      <div className="haw-ground" aria-hidden="true" />
+
+      {/* The banner, with live layers in its own coordinates. */}
+      <div className="haw-scene" aria-hidden="true">
+        <img
+          className="haw-scene__img"
+          src="/images/games/banners/house-always-wins.webp"
+          alt=""
+          draggable={false}
+          decoding="async"
+        />
+        <svg
+          className="haw-scene__fx"
+          viewBox={`0 0 ${BANNER_W} ${BANNER_H}`}
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <defs>
+            <radialGradient id="haw-g-bulb">
+              <stop offset="0" stopColor="#fff2b8" stopOpacity="0.95" />
+              <stop offset="0.4" stopColor="#ffd05a" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#ffb830" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="haw-g-mouth">
+              <stop offset="0" stopColor="#ff8a4a" stopOpacity="0.85" />
+              <stop offset="0.45" stopColor="#ff3d5a" stopOpacity="0.4" />
+              <stop offset="1" stopColor="#ff3d5a" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="haw-g-sign">
+              <stop offset="0" stopColor="#ffe48a" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#ffd05a" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="haw-g-eye">
+              <stop offset="0" stopColor="#fff" stopOpacity="1" />
+              <stop offset="0.35" stopColor="#ff8da0" stopOpacity="0.9" />
+              <stop offset="1" stopColor="#ff2d55" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          {/* Light inside the mouth, behind the Dealer. */}
+          <ellipse className="haw-mouth" cx="2570" cy="640" rx="380" ry="330" fill="url(#haw-g-mouth)" />
+
+          {/* The Dealer, redrawn flat black so the mouth light can sit under him. */}
+          <g transform="translate(2150 150)" fill="#000" stroke="#000" strokeWidth="5" strokeLinejoin="round">
+            <ellipse cx="320" cy="418" rx="81" ry="17" />
+            <path d="M283 408 C283 380 292 358 320 357 C348 358 357 380 357 408 Z" />
+            <circle cx="320" cy="452" r="31" />
+            <rect x="262" y="478" width="116" height="197" rx="50" />
+            <path d="M283 410 L357 410 L357 398 L283 398 Z" fill="#7e1830" stroke="none" />
+          </g>
+
+          {/* His eyes open when a button is lit. */}
+          <g className="haw-eyes">
+            {[2458, 2482].map((x) => (
+              <g key={x}>
+                <circle cx={x} cy={604} r="15" fill="url(#haw-g-eye)" />
+                <ellipse className="haw-eye" cx={x} cy={604} rx="5.5" ry="5" fill="#fff4f4" />
+                <circle className="haw-pupil" cx={x} cy={604} r="2.4" fill="#2a0008" />
+              </g>
+            ))}
+          </g>
+
+          {/* Marquee bulbs chasing round the arch. */}
+          {BULBS.map((b, i) => (
+            <g
+              key={i}
+              style={
+                {
+                  '--i': i,
+                } as React.CSSProperties
+              }
+            >
+              <circle className="haw-bulb__glow" cx={b.x} cy={b.y} r="19" fill="url(#haw-g-bulb)" />
+              <circle className="haw-bulb__core" cx={b.x} cy={b.y} r="4.5" fill="#fff6cf" />
+            </g>
+          ))}
+
+          {/* CASINO sign neon. */}
+          <g className="haw-sign">
+            <rect
+              x={SIGN.x - 26}
+              y={SIGN.y - 22}
+              width={SIGN.w + 52}
+              height={SIGN.h + 44}
+              rx="44"
+              fill="url(#haw-g-sign)"
+            />
+          </g>
+
+          {/* Slot machine: reel flicker and the dome gem. */}
+          {[
+            {
+              x: 3020,
+              d: '0s',
+            },
+            {
+              x: 3078,
+              d: '-1.1s',
+            },
+            {
+              x: 3128,
+              d: '-2.1s',
+            },
+          ].map((r) => (
+            <rect
+              key={r.x}
+              className="haw-reel"
+              x={r.x}
+              y="322"
+              width="44"
+              height="84"
+              rx="8"
+              fill="#fff0b0"
+              style={
+                {
+                  '--d': r.d,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+          <circle className="haw-gem" cx="3085" cy="190" r="26" fill="url(#haw-g-bulb)" />
+
+          {/* Glitter on cards, chips and dice. */}
+          {SPARKLES.map((s, i) => (
+            <g key={i} transform={`translate(${s.x} ${s.y}) scale(${s.s})`}>
+              <path
+                className="haw-sparkle"
+                d={SPARKLE_PATH}
+                fill="#fff6cf"
+                style={
+                  {
+                    '--d': `${s.d}s`,
+                  } as React.CSSProperties
+                }
+              />
+            </g>
+          ))}
+
+          {/* A ting along the teeth when Play is lit. */}
+          {TINGS.map((s, i) => (
+            <g key={i} transform={`translate(${s.x} ${s.y})`}>
+              <path
+                className="haw-ting"
+                d={SPARKLE_PATH}
+                fill="#fffbe6"
+                style={
+                  {
+                    '--d': `${s.d}s`,
+                  } as React.CSSProperties
+                }
+              />
+            </g>
+          ))}
+        </svg>
+      </div>
+
+      <div className="haw-scrim" aria-hidden="true" />
+
+      <div className="haw-motes" aria-hidden="true">
+        {MOTES.map((m, i) => (
+          <span
+            key={i}
+            className="haw-mote"
+            style={
+              {
+                '--x': m.x,
+                '--s': m.s,
+                '--dur': m.dur,
+                '--dl': m.dl,
+                '--dx': m.dx,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      <div className="haw-floaters" aria-hidden="true">
+        {FLOATERS.map((f) => (
+          <div
+            key={f.key}
+            className="haw-floater"
+            data-side={f.side}
+            style={
+              {
+                '--x': f.x,
+                '--y': f.y,
+                '--w': f.w,
+                '--r0': f.r0,
+                '--r1': f.r1,
+                '--dur': f.dur,
+                '--dl': f.dl,
+              } as React.CSSProperties
+            }
+          >
+            {f.node}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /* ── The menu ────────────────────────────────────────────────────────────── */
 
 interface MainMenuProps {
@@ -547,204 +756,7 @@ export function MainMenu({ hasSave, onPlay }: MainMenuProps) {
   return (
     <div ref={rootRef} className="haw-menu">
       <div className="haw-stage" data-active={active ?? undefined}>
-        <div className="haw-ground" aria-hidden="true" />
-
-        {/* The banner, with live layers in its own coordinates. */}
-        <div className="haw-scene" aria-hidden="true">
-          <img
-            className="haw-scene__img"
-            src="/images/games/banners/house-always-wins.webp"
-            alt=""
-            draggable={false}
-            decoding="async"
-          />
-          <svg
-            className="haw-scene__fx"
-            viewBox={`0 0 ${BANNER_W} ${BANNER_H}`}
-            preserveAspectRatio="none"
-            focusable="false"
-          >
-            <defs>
-              <radialGradient id="haw-g-bulb">
-                <stop offset="0" stopColor="#fff2b8" stopOpacity="0.95" />
-                <stop offset="0.4" stopColor="#ffd05a" stopOpacity="0.55" />
-                <stop offset="1" stopColor="#ffb830" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="haw-g-mouth">
-                <stop offset="0" stopColor="#ff8a4a" stopOpacity="0.85" />
-                <stop offset="0.45" stopColor="#ff3d5a" stopOpacity="0.4" />
-                <stop offset="1" stopColor="#ff3d5a" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="haw-g-sign">
-                <stop offset="0" stopColor="#ffe48a" stopOpacity="0.55" />
-                <stop offset="1" stopColor="#ffd05a" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="haw-g-eye">
-                <stop offset="0" stopColor="#fff" stopOpacity="1" />
-                <stop offset="0.35" stopColor="#ff8da0" stopOpacity="0.9" />
-                <stop offset="1" stopColor="#ff2d55" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            {/* Light inside the mouth, behind the Dealer. */}
-            <ellipse className="haw-mouth" cx="2570" cy="640" rx="380" ry="330" fill="url(#haw-g-mouth)" />
-
-            {/* The Dealer, redrawn flat black so the mouth light can sit under him. */}
-            <g transform="translate(2150 150)" fill="#000" stroke="#000" strokeWidth="5" strokeLinejoin="round">
-              <ellipse cx="320" cy="418" rx="81" ry="17" />
-              <path d="M283 408 C283 380 292 358 320 357 C348 358 357 380 357 408 Z" />
-              <circle cx="320" cy="452" r="31" />
-              <rect x="262" y="478" width="116" height="197" rx="50" />
-              <path d="M283 410 L357 410 L357 398 L283 398 Z" fill="#7e1830" stroke="none" />
-            </g>
-
-            {/* His eyes open when a button is lit. */}
-            <g className="haw-eyes">
-              {[2458, 2482].map((x) => (
-                <g key={x}>
-                  <circle cx={x} cy={604} r="15" fill="url(#haw-g-eye)" />
-                  <ellipse className="haw-eye" cx={x} cy={604} rx="5.5" ry="5" fill="#fff4f4" />
-                  <circle className="haw-pupil" cx={x} cy={604} r="2.4" fill="#2a0008" />
-                </g>
-              ))}
-            </g>
-
-            {/* Marquee bulbs chasing round the arch. */}
-            {BULBS.map((b, i) => (
-              <g
-                key={i}
-                style={
-                  {
-                    '--i': i,
-                  } as React.CSSProperties
-                }
-              >
-                <circle className="haw-bulb__glow" cx={b.x} cy={b.y} r="19" fill="url(#haw-g-bulb)" />
-                <circle className="haw-bulb__core" cx={b.x} cy={b.y} r="4.5" fill="#fff6cf" />
-              </g>
-            ))}
-
-            {/* CASINO sign neon. */}
-            <g className="haw-sign">
-              <rect
-                x={SIGN.x - 26}
-                y={SIGN.y - 22}
-                width={SIGN.w + 52}
-                height={SIGN.h + 44}
-                rx="44"
-                fill="url(#haw-g-sign)"
-              />
-            </g>
-
-            {/* Slot machine: reel flicker and the dome gem. */}
-            {[
-              {
-                x: 3020,
-                d: '0s',
-              },
-              {
-                x: 3078,
-                d: '-1.1s',
-              },
-              {
-                x: 3128,
-                d: '-2.1s',
-              },
-            ].map((r) => (
-              <rect
-                key={r.x}
-                className="haw-reel"
-                x={r.x}
-                y="322"
-                width="44"
-                height="84"
-                rx="8"
-                fill="#fff0b0"
-                style={
-                  {
-                    '--d': r.d,
-                  } as React.CSSProperties
-                }
-              />
-            ))}
-            <circle className="haw-gem" cx="3085" cy="190" r="26" fill="url(#haw-g-bulb)" />
-
-            {/* Glitter on cards, chips and dice. */}
-            {SPARKLES.map((s, i) => (
-              <g key={i} transform={`translate(${s.x} ${s.y}) scale(${s.s})`}>
-                <path
-                  className="haw-sparkle"
-                  d={SPARKLE_PATH}
-                  fill="#fff6cf"
-                  style={
-                    {
-                      '--d': `${s.d}s`,
-                    } as React.CSSProperties
-                  }
-                />
-              </g>
-            ))}
-
-            {/* A ting along the teeth when Play is lit. */}
-            {TINGS.map((s, i) => (
-              <g key={i} transform={`translate(${s.x} ${s.y})`}>
-                <path
-                  className="haw-ting"
-                  d={SPARKLE_PATH}
-                  fill="#fffbe6"
-                  style={
-                    {
-                      '--d': `${s.d}s`,
-                    } as React.CSSProperties
-                  }
-                />
-              </g>
-            ))}
-          </svg>
-        </div>
-
-        <div className="haw-scrim" aria-hidden="true" />
-
-        <div className="haw-motes" aria-hidden="true">
-          {MOTES.map((m, i) => (
-            <span
-              key={i}
-              className="haw-mote"
-              style={
-                {
-                  '--x': m.x,
-                  '--s': m.s,
-                  '--dur': m.dur,
-                  '--dl': m.dl,
-                  '--dx': m.dx,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
-
-        <div className="haw-floaters" aria-hidden="true">
-          {FLOATERS.map((f) => (
-            <div
-              key={f.key}
-              className="haw-floater"
-              data-side={f.side}
-              style={
-                {
-                  '--x': f.x,
-                  '--y': f.y,
-                  '--w': f.w,
-                  '--r0': f.r0,
-                  '--r1': f.r1,
-                  '--dur': f.dur,
-                  '--dl': f.dl,
-                } as React.CSSProperties
-              }
-            >
-              {f.node}
-            </div>
-          ))}
-        </div>
+        <MenuArt />
 
         <div className="haw-sound" inert={helpOpen}>
           <button

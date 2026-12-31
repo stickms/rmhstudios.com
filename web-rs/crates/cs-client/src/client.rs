@@ -1228,6 +1228,16 @@ impl Client for CsClient {
     fn stats(&self) -> Stats {
         Stats { entities: self.entities.len(), ping_ms: self.ping(), ..self.runtime.stats() }
     }
+    fn seats(&self) -> Option<Vec<tf2_net::session::SeatInfo>> {
+        match &self.online.as_ref()?.role {
+            Role::Host(host) => Some(host.seats()),
+            Role::Member(_) => None,
+        }
+    }
+    fn kick(&mut self, player: i32) {
+        let now = self.at;
+        self.as_host(now, |host, out| host.kick(player, now, out));
+    }
     fn stop(&mut self) {
         self.go_offline();
         self.listen.stop();

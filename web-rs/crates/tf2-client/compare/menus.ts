@@ -28,7 +28,6 @@ import {
   controlValue,
   hasOptionCvar,
   OPTIONS_TABS,
-  resText,
   setControl,
   tabControls,
 } from '@/lib/tf2-game/client/menus/options';
@@ -78,7 +77,8 @@ const RAW = [
 
 function options(d: Dice): Case {
   const game = d.pick(GAMES);
-  let { text, settings } = kept(d, game);
+  const { text, settings: stored } = kept(d, game);
+  let settings = stored;
   const names = settingsCvarNames(game);
   const all = OPTIONS_TABS.flatMap((tab) => [tabControls(game, tab), tabControls(game, tab, true)]);
   const controls = all.flat();
@@ -86,7 +86,7 @@ function options(d: Dice): Case {
   const got: unknown[] = [];
   const first = names.map((name) => readSettingsCvar(game, settings, name));
   for (let i = few ? 8 : 25; i > 0; i--) {
-    let said: unknown = null;
+    let said: unknown;
     if (d.chance(0.5)) {
       const [name, raw] = [d.chance(0.97) ? d.pick(names) : 'nope', d.pick(RAW)];
       acts.push([name, raw]);
@@ -164,14 +164,20 @@ function advanced(d: Dice): Case {
   const read = parseUserScr(text);
   const items = read.length ? read : ADVANCED_FALLBACK;
   const has = (cvar: string) => hasOptionCvar(game, cvar);
-  const flat = ({ items: list, ...item }: ScrItem) => ({ ...item, items: list?.map((one) => [one.label, one.value]) });
+  const flat = ({ items: list, ...item }: ScrItem) => ({
+    ...item,
+    items: list?.map((one) => [one.label, one.value]),
+  });
   const groups = advancedGroups(items, has);
   const controls = groups.flatMap((group) => group.items).map((item) => advancedControl(game, item));
   return {
     ask: { advanced: text, game },
     got: {
       items: items.map(flat),
-      groups: groups.map((group) => ({ title: group.title ?? null, items: group.items.map(flat) })),
+      groups: groups.map((group) => ({
+        title: group.title ?? null,
+        items: group.items.map(flat),
+      })),
       controls: controls.map((c) => [c.kind, c.step ?? null, c.format ?? null, c.key, controlRange(game, c).min]),
     },
   };
@@ -448,7 +454,12 @@ function menu(d: Dice): Case {
     minmode: ask.minmode,
     strings: new Map(Object.entries(WORDS)),
   };
-  const has = missing === null ? {} : { hasImage: (path: string) => (path.length % 3 === 0 ? undefined : missing) };
+  const has =
+    missing === null
+      ? {}
+      : {
+          hasImage: (path: string) => (path.length % 3 === 0 ? undefined : missing),
+        };
   const made = buildGameMenu({
     source,
     screen: ask.screen,
@@ -476,7 +487,11 @@ function menu(d: Dice): Case {
   return {
     ask: { ...ask, words: WORDS, raw, chapters, characters },
     got: {
-      made: made && { scene: plain(made.scene), targets: made.targets, tall: made.buttonTall },
+      made: made && {
+        scene: plain(made.scene),
+        targets: made.targets,
+        tall: made.buttonTall,
+      },
       raw: menuCommand(raw),
       chapters: parseChapterBackgrounds(chapters),
       characters: parseCharacterBackgrounds(characters),
@@ -524,10 +539,20 @@ function loadout(d: Dice): Case {
     minmode: ask.minmode,
     strings: new Map(Object.entries(words)),
   };
-  const made = buildLoadoutPanel({ source, screen: ask.screen, cls: ask.cls, className: ask.name, slots: ask.slots });
+  const made = buildLoadoutPanel({
+    source,
+    screen: ask.screen,
+    cls: ask.cls,
+    className: ask.name,
+    slots: ask.slots,
+  });
   return {
     ask,
-    got: made && { ...made, scene: plain(made.scene), slots: made.slots.map((one) => [one.slot, one.rect]) },
+    got: made && {
+      ...made,
+      scene: plain(made.scene),
+      slots: made.slots.map((one) => [one.slot, one.rect]),
+    },
   };
 }
 
@@ -652,7 +677,15 @@ function gameui(d: Dice): Case {
   const [chapter, aspect] = [d.upTo(6) - 1, d.pick([1.3, 1.6, 1.78])];
   const style = gameUiStyle(channel);
   return {
-    ask: { gameui: { files, images, fonts }, menu, info, chapters, words, chapter, aspect },
+    ask: {
+      gameui: { files, images, fonts },
+      menu,
+      info,
+      chapters,
+      words,
+      chapter,
+      aspect,
+    },
     got: {
       entries: parseGameMenu(menu),
       title: parseGameTitle(info),

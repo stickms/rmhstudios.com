@@ -11,6 +11,7 @@ import {
   type MenuAction,
 } from '@/lib/tf2-game/client/custom-hud/menus';
 import { buildMvmScoreboard } from '@/lib/tf2-game/client/custom-hud/mvm-scoreboard';
+import { LiveOverlay } from '@/lib/tf2-game/client/custom-hud/live-overlay';
 import {
   parseHudLink,
   parseSelection,
@@ -49,7 +50,7 @@ const COMMANDS = [
   'select x',
   'joinclass heavyweapons',
   'join_class random',
-  'joinclass',
+  'joinclass nobody',
   'openloadout',
   'Close',
   'cancelmenu',
@@ -128,7 +129,11 @@ function menus(d: Dice): Case {
   const shown = [];
   for (const kind of ['team', 'class', 'scoreboard'] as const) {
     const { team, ...rest } = input;
-    const made = buildMenu({ ...rest, ...(kind === 'class' && team ? { team } : {}), kind });
+    const made = buildMenu({
+      ...rest,
+      ...(kind === 'class' && team ? { team } : {}),
+      kind,
+    });
     shown.push({
       scene: { ...plain(made.scene), images: [...made.scene.images].sort() },
       targets: made.targets.map((t) => [
@@ -145,9 +150,20 @@ function menus(d: Dice): Case {
     });
   }
   const mvm = state.mvm ? buildMvmScoreboard({ ...input, team: undefined, kind: 'scoreboard' }).scene : null;
+  // TypeScript asks for the picture of the class "undefined" while the player has none. Neither name is a file.
+  const got = {
+    shown,
+    mvm: mvm && { ...plain(mvm), images: [...mvm.images].sort() },
+    keys: [...teamMenuHotkeys(source)],
+  };
   return {
-    ask: { menu: JSON.parse(JSON.stringify({ ...input, source: null })), files, minmode: source.minmode, words: WORDS },
-    got: { shown, mvm: mvm && { ...plain(mvm), images: [...mvm.images].sort() }, keys: [...teamMenuHotkeys(source)] },
+    ask: {
+      menu: JSON.parse(JSON.stringify({ ...input, source: null })),
+      files,
+      minmode: source.minmode,
+      words: WORDS,
+    },
+    got: JSON.parse(JSON.stringify(got).replaceAll('hud/class_undefined', 'hud/class_')),
   };
 }
 
@@ -166,7 +182,12 @@ function little(d: Dice): Case {
   ];
   const kept = (s: ReturnType<typeof parseSelection>) => {
     let out: string | null = null;
-    if (s) saveSelection(s, { getItem: () => null, setItem: (_, value) => (out = value), removeItem: () => undefined });
+    if (s)
+      saveSelection(s, {
+        getItem: () => null,
+        setItem: (_, value) => (out = value),
+        removeItem: () => undefined,
+      });
     return s && [selectionKey(s), out, testInGameUrl(s)];
   };
   return {
@@ -181,9 +202,45 @@ function little(d: Dice): Case {
   };
 }
 
+/** A HUD while it is typed, a state after another. */
+function typing(d: Dice): Case {
+  const good = '"a.res"\n{\n\t"P"\n\t{\n\t\t"wide"\t"10"\n\t}\n}\n';
+  const texts = [
+    good,
+    good.replace('10"', '10'),
+    good.replace('10', '20'),
+    `${good}}`,
+    good.slice(0, d.upTo(good.length)),
+    '"',
+    '{{{',
+    '',
+    '"a" [$X',
+  ];
+  const names = ['resource/ui/a.res', 'resource/ui/B.RES', 'scripts/hudanimations.txt'];
+  const first: Record<string, string> = {};
+  for (const name of names) if (d.chance(0.6)) first[name] = d.pick(texts);
+  const live = new LiveOverlay((path) => first[path]);
+  const states: [string, string | null][][] = [];
+  const got = [];
+  for (let i = 0; i < 8; i++) {
+    const files = names
+      .filter(() => d.chance(0.8))
+      .map((name): [string, string | null] => [name, d.chance(0.1) ? null : d.pick(texts)]);
+    states.push(files);
+    const { overlay, waiting } = live.take(
+      new Map(files.map(([name, text]) => [name, text === null ? null : { kind: 'text', text, sha1: text }])),
+    );
+    got.push([
+      Object.fromEntries([...overlay].map(([name, file]) => [name, file?.kind === 'text' ? file.text : null])),
+      waiting,
+    ]);
+  }
+  return { ask: { base: first, states }, got };
+}
+
 export function* cases(count: number): Generator<Case> {
   for (let i = 0; i < count; i++) {
     const d = dice(i * 7001 + 77);
-    yield i % 3 ? little(d) : menus(d);
+    yield i % 3 === 0 ? menus(d) : i % 9 === 1 ? typing(d) : little(d);
   }
 }

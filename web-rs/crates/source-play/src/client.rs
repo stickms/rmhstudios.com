@@ -8,6 +8,7 @@ use tf2_client::input::{Action, Input};
 use tf2_client::quality::Tier;
 use tf2_client::settings::Settings;
 use tf2_net::load::{ClientError, Phase, Progress};
+use tf2_net::session::SeatInfo;
 
 /// What the HUD and the menus ask of the game.
 #[derive(Clone, Debug, PartialEq)]
@@ -126,6 +127,12 @@ pub trait Client {
     /// Volumes, keys, the field of view at once; the picture's quality from the next level on.
     fn settings_changed(&mut self, settings: Settings);
     fn stats(&self) -> Stats;
+    /// The players in this page's own room, for its host; `None` for everybody else.
+    fn seats(&self) -> Option<Vec<SeatInfo>> {
+        None
+    }
+    /// The host sends a player away, for as long as the room lives.
+    fn kick(&mut self, _player: i32) {}
     /// Ends the game and gives everything back.
     fn stop(&mut self);
 }

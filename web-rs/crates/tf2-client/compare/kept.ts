@@ -49,6 +49,9 @@ export function some(d: Dice, game: (typeof GAMES)[number]): { text: string; set
 }
 export function written(game: (typeof GAMES)[number], settings: GameSettings): string {
   let text = '';
-  saveSettings(game, settings, { getItem: () => null, setItem: (_, value) => (text = value) });
+  saveSettings(game, settings, {
+    getItem: () => null,
+    setItem: (_, value) => (text = value),
+  });
   return text;
 }

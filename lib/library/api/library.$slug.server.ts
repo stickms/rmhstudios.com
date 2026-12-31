@@ -1,10 +1,15 @@
 import { apiRoute } from '@/lib/api/route.server';
+import { implement } from '@/lib/api/implement.server';
+import { getBookApi } from '@/lib/library/book.contract';
+import { getBook } from '@/lib/library/library.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { db } from '@/lib/db.server';
 import { deleteObject } from '@/lib/storage/s3.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 
 /**
+ * GET    /api/library/$slug — the book as the reader opens it, for anyone; a hidden or missing one is not found
+ *        (the check of the /library/$slug loader).
  * DELETE /api/library/$slug — remove an uploaded book (owner or admin only).
  * POST   /api/library/$slug — report an uploaded book (any signed-in user).
  *
@@ -12,6 +17,11 @@ import { logAdminAction } from '@/lib/admin-audit.server';
  * catalog is immutable.
  */
 export const route = apiRoute('/api/library/$slug', {
+  GET: implement(getBookApi, { auth: 'optional', rateLimit: 'read' }, async ({ params }) => {
+    const book = await getBook(params.slug);
+    return book ? { book } : Response.json({ error: 'Not found.' }, { status: 404 });
+  }),
+
   DELETE: defineHandler({}, async ({ params, session }) => {
     const doc = await db.libraryDocument.findUnique({ where: { slug: params.slug } });
     if (!doc) {

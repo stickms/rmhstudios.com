@@ -6,6 +6,7 @@
 //! WEB_RS_BUILD    the file the Vite build left for it (.output/server/web-rs.json)
 //! WEB_RS_CLIENT   the folder with what the browser runs (web-rs/client)
 //! WEB_RS_MEMBERS  0 to leave signed-in readers to React, should their pages need to be taken back
+//! WEB_RS_API      0 to leave the whole API to Node, and WEB_RS_API_OFF for single endpoints (docs/rust-api.md)
 
 mod asks;
 mod bridge;
@@ -72,12 +73,20 @@ struct Site {
 
 impl Site {
     async fn answer(self: &Arc<Self>, request: Request<Incoming>) -> Response<Body> {
+        if let Some(api) = &self.app.api
+            && let Some(found) = api.find(request.method(), request.uri().path())
+        {
+            return match api.answer(found, request).await {
+                Ok(response) => response.map(|body| Either::Left(Full::new(body))),
+                Err(nodes) => self.app.send(nodes.map(|()| Either::Left(Full::default()))).await,
+            };
+        }
         if let Some(own) = self.own(&request).await {
             return own;
         }
         // Who asked for a page, and would be shown it, is kept before the request goes.
         let reader = wants_page(&request).then(|| (Visitor::of(request.headers()).language(), is_https(&request)));
-        let response = self.app.send(request).await;
+        let response = self.app.send(request.map(|body| Either::Right(Either::Left(body)))).await;
         match reader {
             Some((language, https)) if response.extensions().get::<proxy::NotUp>().is_some() => {
                 whole_of(self.documents.down(language), https)
@@ -125,6 +134,9 @@ impl Site {
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
         if page.visitors_only && visitor.session {
+            return None;
+        }
+        if visitor.plain && matches!(page.path, "/login" | "/reset-password" | "/oauth/consent" | "/account/connect") {
             return None;
         }
         // A page that loads no script is the same either way.
@@ -333,7 +345,10 @@ async fn serve(listener: TcpListener, site: Arc<Site>, stop: impl Future<Output 
     let connections = GracefulShutdown::new();
     // An idle connection is Apache's to close. If this side closed it, Apache could be sending on it at that instant,
     // and the visitor would get an error page (server/nitro/keepalive.ts).
-    let server = hyper::server::conn::http1::Builder::new();
+    // So it waits longer than Node's 75 s. This also ends whoever sends a request's head a letter at a time. Never a
+    // timer without the time: hyper's own is 30 s, and would close idle connections before Apache does.
+    let mut server = hyper::server::conn::http1::Builder::new();
+    server.timer(hyper_util::rt::TokioTimer::new()).header_read_timeout(Duration::from_secs(80));
     tokio::pin!(stop);
     loop {
         let stream = tokio::select! {
@@ -359,7 +374,12 @@ async fn serve(listener: TcpListener, site: Arc<Site>, stop: impl Future<Output 
         tokio::spawn(async move { drop(connection.await) });
     }
     drop(listener);
-    if tokio::time::timeout(SHUTDOWN_GRACE, connections.shutdown()).await.is_err() {
+    // A write whose reader has left goes on without a connection, and is waited for too.
+    let ended = async {
+        connections.shutdown().await;
+        site_api::settled().await;
+    };
+    if tokio::time::timeout(SHUTDOWN_GRACE, ended).await.is_err() {
         eprintln!("[rmh-web] still answering after {} s, stopping anyway", SHUTDOWN_GRACE.as_secs());
     }
 }
@@ -384,11 +404,23 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let play = build.parent().unwrap_or(&build).join("play");
     client.add(Games::files(&play));
     let games = Games::load(play, &client.games)?;
-    let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?));
+    let bridge = Bridge::load(&build)?;
+    let api = match bridge.open_api() {
+        Ok(api) => {
+            api.start();
+            println!("[rmh-web] {} endpoints of the API are Rust's", api.len());
+            Some(Arc::new(api))
+        }
+        Err(why) => {
+            eprintln!("[rmh-web] the API is Node's alone: {why}");
+            None
+        }
+    };
+    let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?, api));
     let site = Site {
-        documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())).with_games(games),
+        documents: Documents::new(bridge, Some(client.entry.clone())).with_games(games),
         client: Some(client),
-        members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
+        members: !site_api::is_off("WEB_RS_MEMBERS"),
         asks: Asks::new(app.clone()),
         app,
     };

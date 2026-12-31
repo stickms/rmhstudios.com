@@ -7,6 +7,8 @@ use tf2_client::Game;
 use tf2_client::input::{Action, key_label};
 use tf2_client::settings::{self, Settings, Switch};
 use tf2_net::load::STAGES;
+use tf2_net::session::SeatInfo;
+use tf2_net::words::Path;
 use tf2_ui::{Btn, IconBtn, Kind, Size, icons};
 
 use crate::files::Files;
@@ -315,6 +317,12 @@ impl Shell {
                     run.upright = true;
                 }
             }
+            Msg::Players => self.pause(Some(Pause::List), cx.now),
+            Msg::Kick(player) => {
+                if let Some(run) = &mut self.run {
+                    run.client.kick(player);
+                }
+            }
             Msg::Invite => {
                 let room = self.run.as_ref().and_then(|run| run.room.clone());
                 if let Some((path, room)) = self.invites.zip(room) {
@@ -565,6 +573,11 @@ impl Shell {
                         span class="font-mono text-xs" { (room) }
                     }
                 }
+                @if let Some(seats) = run.client.seats() {
+                    button type="button" class="tf2g-play-chip tf2g-play-chip-wide" data-key="players" data-do=(to(Msg::Players)) {
+                        span class="text-xs" { (Self::players_name(&seats)) }
+                    }
+                }
                 @if let Some(own) = &around.corner { (own) }
                 button type="button" class="tf2g-play-chip" data-key="full" data-do=(to(Msg::Full)) aria-label=(self.full_name()) title=(self.full_name()) {
                     (self.full_icon("size-4"))
@@ -656,6 +669,43 @@ impl Shell {
     }
 
     /// The pause menu (`shared/PauseMenu.tsx`): a list, and the options in the same dialog.
+    fn players_name(seats: &[SeatInfo]) -> String {
+        t().with("p2p_players", "Players ({{n}})", &[("n", &(seats.len() + 1).to_string())]).into()
+    }
+
+    /// Who is in this page's room and how they are connected, and a way to send them away (`P2pHostPlayers.tsx`).
+    fn players(seats: &[SeatInfo], to: To) -> Html {
+        let t = t();
+        html! {
+            section class="mt-4 border-t border-app-border pt-3" aria-labelledby="pause-players" {
+                h3 id="pause-players" class="text-sm text-app-text-muted" { (Self::players_name(seats)) }
+                @if seats.is_empty() {
+                    p class="py-2 text-sm text-app-text-dim" { (t.s("p2p_players_empty", "Nobody has joined yet. Share the invite link.")) }
+                }
+                ul class="grid gap-1 py-1" {
+                    @for seat in seats {
+                        li data-key=(seat.user_id) class="flex items-center gap-2 text-sm" {
+                            span class="min-w-0 flex-1 truncate" { (seat.name) }
+                            span class="text-xs text-app-text-dim" {
+                                (match (seat.dropped_at, seat.path) {
+                                    (Some(_), _) => t.s("p2p_seat_held", "Reconnecting"),
+                                    (None, Some(Path::Relayed)) => t.s("scores_link_relayed", "Relayed"),
+                                    (None, Some(Path::Turn)) => t.s("scores_link_turn", "TURN"),
+                                    (None, Some(Path::Direct)) => t.s("scores_link_direct", "Direct"),
+                                    (None, _) => t.s("p2p_seat_connecting", "Connecting"),
+                                })
+                            }
+                            button type="button" class="tf2g-play-button tf2g-play-button-quiet" data-do=(to(Msg::Kick(seat.player_id)))
+                                aria-label=(t.with("p2p_kick_named", "Kick {{name}}", &[("name", &seat.name)])) {
+                                (t.s("p2p_kick", "Kick"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn paused(&self, pause: Pause, to: To) -> Html {
         let (t, close) = (t(), to(Msg::Resume));
         let options = pause == Pause::Options;
@@ -680,6 +730,7 @@ impl Shell {
                             (Btn { size: Size::Md, text: t.s("settings", "Options"), press: to(Msg::Settings(true)), ..Btn::default() }.html())
                             (Btn { size: Size::Md, kind: Kind::Danger, text: t.s("quit_game", "Quit game"), press: to(Msg::Leave), ..Btn::default() }.html())
                         }
+                        @if let Some(seats) = self.run.as_ref().and_then(|run| run.client.seats()) { (Self::players(&seats, to)) }
                     }
                 }
             }

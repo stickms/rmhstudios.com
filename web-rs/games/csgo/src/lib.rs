@@ -162,6 +162,9 @@ impl Csgo {
                 cx.emit(emit.event, &data);
             }
         }
+        for (packet, reliable) in std::mem::take(&mut self.wire.borrow_mut().relayed) {
+            cx.emit_bytes("tf2:p2p:relay", packet, !reliable);
+        }
     }
 
     fn ask_rooms(&mut self, cx: &mut Cx<Msg>) {
