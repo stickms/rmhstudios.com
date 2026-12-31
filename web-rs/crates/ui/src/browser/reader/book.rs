@@ -117,6 +117,9 @@ impl State {
     }
 }
 
+/// The stage's watcher and what it calls.
+type Observed = (ResizeObserver, Closure<dyn FnMut()>);
+
 pub struct Book {
     pub wrap: HtmlElement,
     bleed: Element,
@@ -130,8 +133,7 @@ pub struct Book {
     hold: Cell<Option<TimeoutHandle>>,
     on_show: Box<dyn Fn(&Shown)>,
     on_raster: Box<dyn Fn(u32)>,
-    #[allow(clippy::type_complexity)]
-    observer: RefCell<Option<(ResizeObserver, Closure<dyn FnMut()>)>>,
+    observer: RefCell<Option<Observed>>,
 }
 
 impl Drop for Book {

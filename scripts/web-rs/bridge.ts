@@ -55,17 +55,26 @@ import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { ASSIST_CAPABLE } from '@/lib/game/assist';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
+import { QUESTS } from '@/lib/quests/catalog';
+import { POOL as ARCADE_POOL } from '@/lib/quests/arcade';
+import { GAME_SCORE_RULES } from '@/lib/game/registry';
+import { HONOURED_SETTINGS } from '@/lib/game/assist';
+import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
+import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
+import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
+import { isTrackableTitle } from '@/lib/games/route-match';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
-import { GAME_SCORE_RULES } from '@/lib/game/registry';
 import { catalogIconPath } from '@/lib/catalog/icons';
 import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { BUILTIN_QOTD_PROMPTS } from '@/lib/posts-plus/qotd-builtin';
-import { QUESTS } from '@/lib/quests/catalog';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
+import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
 import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
 import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
@@ -122,15 +131,16 @@ async function stylesheets(): Promise<Record<string, string[]>> {
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     // The Arcade tab wears the same frame, outside `/games`.
     if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The daily hub is a full-screen page of the app tier (web-rs/crates/ui/src/pages/daily_connections.rs).
+    if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // /med (web-rs/crates/med) is a top-level route that links its own sheet in `head()`, on the site's.
+  // Its menus are `AnchoredMenu`s, whose sheet React loads with their chunk.
+  out['/med'] = [asset('site-tier', 'css'), asset('medschools', 'css'), asset('anchored-menu', 'css')];
   // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
-  const ai = [
-    asset('adaptive-intelligence', 'css', '@font-face'),
-    asset('venture-fx', 'css'),
-    asset('rmhtech', 'css'),
-  ];
+  const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
     if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
@@ -145,7 +155,7 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     asset('status', 'css', '[data-page=status]'),
     asset('base', 'css', '.pg'),
   ];
-  for (const page of ['methodology']) {
+  for (const page of ['calendar', 'methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
   // RMH Research is a site of its own, on the app tier's sheet, with the sheets its layout route links in `head()`
@@ -157,6 +167,26 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     asset('silo', 'css'),
     asset('paper', 'css'),
   ];
+  // The not-found page links none of the pages' sheets.
+  out['/elections/404'] = elections.slice(0, -1);
+  // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
+  // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
+  const deadlock = [
+    asset('site-tier', 'css'),
+    asset('deadlock', 'css', '@font-face'),
+    asset('deadlock', 'css', '.app-theme'),
+  ];
+  for (const page of [
+    'stack',
+    'heroes/',
+    'heroes/$heroId',
+    'items',
+    'builds',
+    'leaderboard',
+    'patches',
+    'match/$matchId',
+  ])
+    out[`/deadlock/${page}`] = deadlock;
   return out;
 }
 
@@ -277,7 +307,10 @@ function tools() {
         return src ? [[name, src]] : [];
       }),
     ),
-    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    categories: TOOL_CATEGORIES.map((category) => ({
+      id: category,
+      label: categoryLabel(t, category),
+    })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -481,6 +514,8 @@ function medSchools() {
   };
 }
 
+const pages = (await import('./data')).pageData({ ...sheets(false), ...sheets(true) });
+
 const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
@@ -535,6 +570,8 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    alarms: METRIC_ALARMS,
+    reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,
     themes: {
       official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
@@ -568,13 +605,42 @@ const bridge = {
     zones: zones(),
     diacritics: diacritics(),
     med: medSchools(),
+    // What the desk's economy page and census name (lib/economy/flows.ts, `catalogue` in lib/admin/census.server.ts).
+    coinFlows: COIN_FLOWS,
+    supplyShape: supplyShape(),
+    censusCatalogue: [
+      ...catalogGames.map((g) => ({ id: g.id, title: g.title, kind: 'game', href: g.href })),
+      ...catalogApps.map((a) => ({ id: a.id, title: a.title, kind: 'app', href: a.href })),
+    ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
+    notices: NOTICE_TEMPLATES,
+    progress: {
+      quests: QUESTS,
+      arcade: ARCADE_POOL,
+      scoreRules: GAME_SCORE_RULES,
+      achievementGames: Object.fromEntries(
+        Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID).map(([gameId, group]) => [group, gameId]),
+      ),
+      assistHonoured: HONOURED_SETTINGS,
+      seasonEpoch: SEASON_EPOCH,
+      seasonMs: SEASON_MS,
+    },
   },
   catalogs: catalogs(),
   days: days(),
   games: await games(),
   tools: tools(),
   data: {
-    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    ...pages,
+    // A Log: what its related posts are drawn with, and the reading tools' widget.
+    'blog-page': { ...pages.feed, tools: widget('components/reading/rust-widget.ts') },
+    // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
+    elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
+    // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
+    deadlock: {
+      ...(await import('./deadlock')).deadlockData(),
+      // Valve's two faces, which every screen opens on: preloaded, as the React layout route preloads them.
+      fonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
+    },
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.

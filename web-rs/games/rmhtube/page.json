@@ -2,7 +2,7 @@
   "ground": "#fdf8f9",
   "ink": "#2a1a24",
   "fonts": ["fraunces-latin-opsz-normal", "neue-montreal-latin-400-normal"],
-  "most": 260,
+  "most": 280,
   "members": true,
   "app": {"path": "/rmhtube", "back": "/apps", "namespaces": ["c-rmhtube", "watch-parties", "tube-subscriptions", "rmhtube-stats", "errors", "c-ui", "f-watch", "c-moderation", "my-reports", "tube-room-reports", "tube-chat-reports", "rmhtube-playlists", "rmhtube-subtitles", "feed", "f-safety"]},
   "hub": "VITE_RMHTUBE_SOCKET_URL",

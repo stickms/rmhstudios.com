@@ -540,6 +540,13 @@ pub fn games() -> Loaded<()> {
     Ok(())
 }
 
+/// The games' own frame: its drawer, and the buttons of the shop, market, trades and updates.
+#[wasm_split(steam, fallible)]
+pub fn steam() -> Loaded<()> {
+    super::steam::attach();
+    Ok(())
+}
+
 /// The toolbox's filter and pins.
 #[wasm_split(tools, fallible)]
 pub fn tools() -> Loaded<()> {
@@ -996,6 +1003,13 @@ pub fn community_notes(slug: String, member: String, name: String, changed: Box<
 #[wasm_split(security_desk, fallible)]
 pub fn security_desk() -> Loaded<()> {
     super::security_desk::attach();
+    Ok(())
+}
+
+/// The presses of the Deadlock tracker's pages.
+#[wasm_split(deadlock, fallible)]
+pub fn deadlock() -> Loaded<()> {
+    super::deadlock::attach();
     Ok(())
 }
 

@@ -1,0 +1,1 @@
+[{"id":"road","name":"Road","cost":5},{"id":"plot","name":"Farm plot","cost":20},{"id":"cottage","name":"Cottage","cost":120},{"id":"stall","name":"Market stall","cost":80},{"id":"kitchen","name":"Kitchen","cost":150},{"id":"park","name":"Pocket park","cost":60},{"id":"harvester","name":"Auto-harvester","cost":300}]

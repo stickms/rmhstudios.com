@@ -149,7 +149,7 @@ pub struct Balatro {
 impl Balatro {
     fn ask(&mut self, cx: &mut Cx<Msg>, what: Ask) {
         #[cfg(target_arch = "wasm32")]
-        cx.run(move |say| crate::host::page::carry(what, say));
+        cx.run(move |send| crate::host::page::carry(what, send));
         #[cfg(not(target_arch = "wasm32"))]
         {
             let _ = cx;

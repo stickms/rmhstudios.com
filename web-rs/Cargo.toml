@@ -7,6 +7,7 @@
 resolver = "3"
 members = [
     "crates/live",
+    "crates/live-hub",
     "crates/rmhbox-rules",
     "crates/rmhbox-server",
     "crates/source-bots",
@@ -22,6 +23,7 @@ members = [
     "crates/tf2-stage",
     "crates/tf2-ui",
     "crates/ui",
+    "crates/med",
     "crates/server",
     "crates/client",
     "crates/crossing",
@@ -36,7 +38,10 @@ members = [
 ]
 default-members = [
     "crates/live",
+    "crates/api",
+    "crates/live-hub",
     "crates/ui",
+    "crates/med",
     "crates/server",
     "crates/crossing",
     "crates/rmhbox-rules",

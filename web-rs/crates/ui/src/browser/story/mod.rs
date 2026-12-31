@@ -1,4 +1,5 @@
-//! The reading tools of a news article written for the site, on the markup `pages/news_story.rs` draws: footnote and
+//! The reading tools of a news article written for the site and of a Log, on the markup `pages/news_story.rs` and
+//! `pages/blog.rs` draw: footnote and
 //! glossary popovers, sidenotes, the reading ruler, Listen, highlights and notes with their dialogs, passage links and
 //! the reading clock (`components/reading/`). Anchoring, painting and speaking are the site's own TypeScript, a widget
 //! of the island build (`components/reading/rust-widget.ts`). A part of its own, fetched on such a page only.
@@ -74,6 +75,8 @@ struct Story {
     /// The wrapper of the toolbar, the article and what stands under it.
     holder: Element,
     article: Element,
+    /// "news" or "blog".
+    kind: &'static str,
     slug: String,
     title: String,
 }
@@ -81,9 +84,9 @@ struct Story {
 pub fn attach() {
     let Ok(Some(holder)) = document().query_selector("[data-rf-tools]") else { return };
     let Some(article) = find::<Element>(&holder, ".rf-article") else { return };
-    let Some((_, slug)) = article.get_attribute("data-rf-doc").and_then(|doc| {
+    let Some((kind, slug)) = article.get_attribute("data-rf-doc").and_then(|doc| {
         let (kind, slug) = doc.split_once(':')?;
-        Some((kind.to_owned(), slug.to_owned()))
+        Some((if kind == "blog" { "blog" } else { "news" }, slug.to_owned()))
     }) else {
         return;
     };
@@ -96,7 +99,7 @@ pub fn attach() {
         .trim()
         .to_owned();
     let src = holder.get_attribute("data-rf-tools").unwrap_or_default();
-    let story = Rc::new(Story { holder, article, slug, title });
+    let story = Rc::new(Story { holder, article, kind, slug, title });
     popover::attach(&story.article);
     ruler::attach(&story);
     sidenotes(&story.article);

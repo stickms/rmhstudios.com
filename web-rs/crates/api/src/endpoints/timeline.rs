@@ -264,7 +264,7 @@ async fn repost_mutes(app: &App, viewer: &str) -> Vec<String> {
 }
 
 /// `getFollowingIds`.
-async fn follows(app: &App, viewer: &str) -> Result<Vec<String>, Fail> {
+pub(crate) async fn follows(app: &App, viewer: &str) -> Result<Vec<String>, Fail> {
     let sql = r#"select "followingId" from follow where "followerId" = $1 order by "createdAt" desc, id limit 5000"#;
     let load = async || visible::ids(app, "follow.ids", sql, viewer).await;
     Ok((*app.cache.get(&format!("following-ids:{viewer}"), Keep::ms(30_000), load).await?).clone())

@@ -136,6 +136,8 @@ pub struct Head {
     pub feed: Option<(String, String)>,
     /// schema.org nodes as JSON.
     pub json_ld: Vec<serde_json::Value>,
+    /// Nobody may store it (`private, no-store`): a draft an admin reads.
+    pub unkept: bool,
 }
 
 #[derive(Clone)]

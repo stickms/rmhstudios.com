@@ -39,16 +39,32 @@ export default {
     await page.getByRole('button', { name: /Line 1:/ }).waitFor();
   },
 
-  /** The unlocked lines are one save: what React kept opens here, and what this device holds goes to the account. */
+  /** The unlocked lines are one save: what React holds on its own origin goes to the account, and is open here. */
   async 'lines opened in React are open here'({ page, started, base, react, game, wrong }) {
-    if (react) await page.goto(react + game.path);
-    else await page.goto(base + game.path);
+    if (!react) return;
+    await page.goto(react + game.path);
     await page.evaluate(() => {
       localStorage.setItem('nightrail.unlocks', '[1,2,3]');
       localStorage.removeItem('nightrail.unlocks::meta');
     });
+    // React writes only what the account does not have yet.
+    const written = page
+      .waitForResponse((a) => a.url().endsWith('/api/game-saves/nightrail') && a.request().method() === 'POST', {
+        timeout: 15_000,
+      })
+      .catch(() => null);
+    await page.reload();
+    await written;
     await page.goto(base + game.path);
     await started(page);
+    await page.evaluate(() => {
+      localStorage.removeItem('nightrail.unlocks');
+      localStorage.removeItem('nightrail.unlocks::meta');
+    });
+    const read = page.waitForResponse((a) => a.url().endsWith('/api/game-saves/nightrail'));
+    await page.reload();
+    await started(page);
+    await read;
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     if (await page.getByRole('button', { name: /Line 3:/ }).isDisabled()) wrong.push('line 3 is shut');
   },
