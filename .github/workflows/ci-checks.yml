@@ -307,6 +307,9 @@ jobs:
             /web-rs/
             # A test holds the theme's version to React's (crates/ui/src/calc/upkeep.rs).
             /lib/themes/tokens.ts
+            # Tests hold the passwords' words and the error pages' words to the site's.
+            /lib/toolbox/password-words.ts
+            /locales/en/c-ui.json
             # What the pages compile in: the site's stylesheets and the views of the space. The Dockerfile's rust stages copy
             # the same.
             /lib/planet/space/views.json
