@@ -103,6 +103,7 @@ const QUERY = {
 const SENDS_ON = ['/login', '/account/connect'];
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
+  '/library/albums/:albumId': '/library?view=albums',
   '/blog/:slug': '/library',
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',
@@ -225,7 +226,7 @@ async function check(browser, path, view) {
       return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
     if (answer.status() !== 200) wrong.push(`answered ${answer.status()}`);
     await page.waitForLoadState('load');
-    if (args.member && !(await page.locator('.site-shell[data-member]').count())) wrong.push('drawn for a visitor');
+    if (args.member && !(await page.locator('.site-shell[data-member], [data-arcade][data-member]').count())) wrong.push('drawn for a visitor');
 
     const seen = await page.evaluate(async (themes) => {
       await document.fonts.ready;

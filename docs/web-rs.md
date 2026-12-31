@@ -72,6 +72,19 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
 `app/routes/_site/`. They have not moved yet.
 
+Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are
+Rust's, for a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the
+crate's `page.json` does not list it. The room is written in Rust too (`src/ui/room`, `shim/room.ts`, the watch-party
+games with it) and was tried with two members in Chromium and Firefox on Node's hub. It stays React's for what is left:
+
+| Left                                                                                        | What it takes                              |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| The pop-out window with video and chat (Document Picture-in-Picture); Rust opens video only | A second root for the kit to draw and hear |
+| Vimeo and Twitch never seen playing (they play on neither side on the test machine)         | A machine that can play them               |
+
+An address `/rmhtube/$code` among the `pages` of `page.json` turns it on. The reducer, the sync maths, the drift planner and the link rules
+are held to the TypeScript by traces (`pnpm games:traces rmhtube`). A change to any of these pages is made in both.
+
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
@@ -84,6 +97,10 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                          | `compete.rs`         |
 | `/wager/:id`            | A member who shut themselves out of money games                                                                                                                            | `wager.rs`           |
 | `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                           | `trade.rs`           |
+| `/elections/*`          | Every page but `/elections/methodology`. On that page, any `?room=`: the Briefing Room opens over it                                                                       | `pages/elections/`   |
+| `/library`              | An admin, `?add`, `?view=reading`                                                                                                                                          | `library.rs`         |
+| `/library/:slug`        | All of it until highlights, notes, listening and offline copies are in the Rust reader (`SHIPS`); after that `?p=` links                                                   | `library_book.rs`    |
+| `/library/albums/:id`   | An album that is not there or is empty, which React answers as not found                                                                                                   | `album.rs`           |
 | `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                           | `news_article.rs`    |
 | `/study/:deckId/edit`   | A reader who may not edit (React's 404), `?tool=` (the way to the mask editor and the sound recorder), and a deck that has a picture-occlusion card or a card with a sound | `deck.rs`            |
 

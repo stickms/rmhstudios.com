@@ -1,0 +1,10 @@
+{
+  "ground": "var(--site-bg, #efeeea)",
+  "ink": "var(--site-text, #0f1012)",
+  "app": {"path": "/daily/lights-out", "back": "/daily", "namespaces": ["c-lights-out", "lights-out-replays", "lights-out-maker", "c-daily-puzzles", "daily-stats", "daily-following", "c-ui"]},
+  "listed": "daily-puzzles",
+  "layout": true,
+  "pages": [
+    {"path": "/daily/lights-out", "head": {"title": "Lights Out | Daily Puzzles | RMH Studios", "description": "Switch every light off in today's daily Lights Out puzzle."}}
+  ]
+}

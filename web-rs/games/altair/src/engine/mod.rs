@@ -1,0 +1,36 @@
+//! The rules: `features/altair/engine`, a module for each TypeScript file (docs/rust-games.md).
+
+pub mod animation;
+pub mod boss_system;
+pub mod camera;
+pub mod catalyst_system;
+pub mod collisions;
+pub mod data;
+pub mod dmath;
+pub mod enemy_navigation;
+pub mod enemy_system;
+pub mod game_loop;
+pub mod input;
+pub mod interpolation;
+pub mod level_up_system;
+pub mod loadout;
+pub mod multiplayer;
+pub mod obstacle_avoidance;
+pub mod particle_system;
+pub mod pickup_system;
+pub mod player_system;
+pub mod rng;
+pub mod run_log;
+pub mod sim_runtime;
+pub mod sim_step;
+pub mod sim_version;
+pub mod solo_log;
+pub mod solo_run;
+pub mod spatial_hash;
+pub mod status_effects;
+pub mod store;
+pub mod tables;
+pub mod tile_generator;
+pub mod types;
+pub mod wave_director;
+pub mod weapon_system;

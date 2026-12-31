@@ -1,0 +1,63 @@
+[package]
+name = "rmhcharacters"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+maud.workspace = true
+serde.workspace = true
+
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+
+# Files, the clipboard, printing and the address: what the screens do that the kit has no effect for.
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "Blob",
+    "BlobPropertyBag",
+    "CanvasRenderingContext2d",
+    "Clipboard",
+    "DataTransfer",
+    "Document",
+    "DragEvent",
+    "Element",
+    "Event",
+    "EventTarget",
+    "File",
+    "FileList",
+    "History",
+    "HtmlAnchorElement",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlSelectElement",
+    "HtmlTextAreaElement",
+    "ImageBitmap",
+    "KeyboardEvent",
+    "Location",
+    "MediaQueryList",
+    "MutationObserver",
+    "MutationObserverInit",
+    "Navigator",
+    "NodeList",
+    "Url",
+    "Window",
+]
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,5 +1,5 @@
-//! Loss, jitter and choke of a link, from the sequence header of its real traffic: the numbers that the net graph and the
-//! scoreboard show.
+//! Loss, jitter and choke of a link, from the sequence header of its real traffic: the numbers that the net graph and
+//! the scoreboard show.
 
 use crate::wire::Sequence;
 

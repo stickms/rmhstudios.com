@@ -1,0 +1,50 @@
+/* The daily pages' sheet (the site's theme) and this page's own classes. */
+@import 'tailwindcss' source(none);
+@import '../daily/daily.css';
+
+@source './src';
+
+.gs-fade,
+.gs-in {
+  animation: gs-in var(--m2, 220ms) ease both;
+}
+@keyframes gs-in {
+  from {
+    opacity: 0;
+  }
+}
+.gs-progress {
+  transition: transform 300ms ease;
+}
+.gs-stage {
+  cursor: grab;
+}
+.gs-card {
+  touch-action: none;
+}
+.gs-stage ~ div button,
+.gs-card {
+  user-select: none;
+}
+.gs-card:active:not(:disabled) {
+  transform: scale(0.96);
+}
+/* The gyroscope and the room views are offered where a device can be held and moved. */
+a.gs-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  a.gs-touch {
+    display: inline-flex;
+  }
+}
+:root[data-jelly-motion='still'] a.gs-tilt {
+  display: none;
+}
+:root[data-jelly-motion='still'] .gs-fade,
+:root[data-jelly-motion='still'] .gs-in {
+  animation: none;
+}
+:root[data-jelly-motion='still'] .gs-progress {
+  transition: none;
+}

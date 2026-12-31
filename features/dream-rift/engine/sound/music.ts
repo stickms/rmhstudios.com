@@ -23,7 +23,7 @@ import { getMasterGain } from './context';
 export type MusicTrack = 'menu' | 'stage1' | 'boss1' | 'stage2' | 'boss2' | 'stage3' | 'boss3' | 'victory' | 'gameover';
 
 /** Semitone offsets from the track root for one octave of the chosen scale. */
-const SCALES = {
+export const SCALES = {
   minor: [0, 2, 3, 5, 7, 8, 10],
   harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
   phrygian: [0, 1, 3, 5, 7, 8, 10],
@@ -63,7 +63,7 @@ const BUSY_HAT = [0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1] as const;
  * Per-track musical identity. Roots are picked in moody minor-ish keys for the
  * Touhou feel; victory flips to major and game-over slows to a dirge.
  */
-const TRACKS: Record<MusicTrack, TrackDef> = {
+export const TRACKS: Record<MusicTrack, TrackDef> = {
   menu: {
     bpm: 124,
     root: 57, // A3

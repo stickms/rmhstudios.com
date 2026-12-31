@@ -1,7 +1,7 @@
-//! The clock of a match: time that has passed becomes whole ticks of 15 ms on a fixed grid. A wakeup that is late runs its
-//! tick late, and the next one is still due where it was. Several that are due run one after another, five at most; what
-//! is owed beyond that is dropped and counted, for a page that cannot keep up at 66 ticks a second cannot at 132 either.
-//! A browser's timer may fire a little early, so a tick may run up to a millisecond before its place.
+//! The clock of a match: time that has passed becomes whole ticks of 15 ms on a fixed grid. A wakeup that is late runs
+//! its tick late, and the next one is still due where it was. Several that are due run one after another, five at most;
+//! what is owed beyond that is dropped and counted, for a page that cannot keep up at 66 ticks a second cannot at 132
+//! either. A browser's timer may fire a little early, so a tick may run up to a millisecond before its place.
 
 use source_formats::math::js;
 use source_sim::constants::TICK_INTERVAL;

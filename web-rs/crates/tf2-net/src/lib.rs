@@ -1,10 +1,10 @@
 //! TF2's connections, as state machines: what `lib/tf2-game/client/net`, `lib/tf2-game/net/p2p` and the loading half of
 //! `client/game-client.ts` decide, with no page, no socket and no renderer.
 //!
-//! Something that happens is a call with the time, in milliseconds of one clock that never goes back. What is to be done
-//! about it is a list, in order: what to send where, and what to say to whom. A machine that has to do something later
-//! says when (`wake_at`) and is called then (`wake`). Whoever holds the sockets, the timers and the `RTCPeerConnection`s
-//! carries the lists out.
+//! Something that happens is a call with the time, in milliseconds of one clock that never goes back. What is to be
+//! done about it is a list, in order: what to send where, and what to say to whom. A machine that has to do something
+//! later says when (`wake_at`) and is called then (`wake`). Whoever holds the sockets, the timers and the
+//! `RTCPeerConnection`s carries the lists out.
 //!
 //! - [`host::Host`] opens this page's match to others, [`join::Joining`] plays in somebody else's. Both speak through
 //!   [`signal`] with the hub, [`direct`] with the browser's WebRTC, and [`link`] with each other.

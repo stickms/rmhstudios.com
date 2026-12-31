@@ -1,6 +1,6 @@
 //! What the games hub says and hears about hosted rooms. The hub carries no game for them: it lists rooms, vouches for
-//! accounts, passes offers and candidates between a host and one member, and relays for a member that has no path of its
-//! own. What it passes on is checked here again, since it comes from a stranger.
+//! accounts, passes offers and candidates between a host and one member, and relays for a member that has no path of
+//! its own. What it passes on is checked here again, since it comes from a stranger.
 
 use serde_json::Value;
 

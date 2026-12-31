@@ -43,7 +43,7 @@ pub fn names(scheme: &Rc<Scheme>) -> Rc<Names> {
 
 fn sorted<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut out: Vec<String> = all.map(str::to_owned).collect();
-    out.sort_by(|a, b| compare(a, b, false));
+    kit::js::sort_by(&mut out, |a, b| compare(a, b, false));
     out
 }
 

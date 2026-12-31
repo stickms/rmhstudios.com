@@ -47,7 +47,7 @@ export default defineFeature({
     'app/routes/strategies/safehouse/recruit.tsx',
     'app/routes/strategies/sahur.tsx',
   ],
-  namespaces: ['c-doctrine', 'doctrine-ledger'],
+  namespaces: ['c-doctrine', 'doctrine-ledger', 'nav', 'r-strategies'],
   catalog: 'features/doctrine/catalog.ts',
   listed: true,
 });

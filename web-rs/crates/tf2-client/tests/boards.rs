@@ -10,9 +10,11 @@ use serde_json::{Value, json};
 use tf2_client::hud::State;
 use tf2_client::panels::menus::{self, Action, Menu, Target, TeamChoice};
 use tf2_client::panels::selection::Selection;
+use tf2_client::panels::typing::Typing;
 use tf2_client::panels::{Live, Moments, test, words as names};
 use tf2_client::scene::Source;
 use tf2_hud::cond::PC;
+use tf2_hud::project::{File, Overlay};
 use tf2_hud::scene::Scene;
 
 fn class(class: Option<i32>) -> &'static str {
@@ -99,7 +101,33 @@ fn little(ask: &Value) -> Value {
     ])
 }
 
+fn typing(ask: &Value) -> Value {
+    let mut typing = Typing::default();
+    let base = |path: &str| ask["base"][path].as_str().map(Into::into);
+    let states = ask["states"].as_array().unwrap().iter().map(|files| {
+        let mut overlay = Overlay::default();
+        for file in files.as_array().unwrap() {
+            overlay.set(text(&file[0]), file[1].as_str().map(File::text));
+        }
+        let (out, waiting) = typing.take(&overlay, &base);
+        let out: std::collections::BTreeMap<_, _> = out
+            .iter()
+            .map(|(path, file)| (path.to_string(), file.and_then(File::as_text).map(ToString::to_string)))
+            .collect();
+        json!([out, waiting])
+    });
+    states.collect()
+}
+
 #[test]
 fn menus_are_as_the_typescript_draws_them() {
-    compare("boards", |ask| if ask["menu"].is_object() { answer(ask) } else { little(ask) });
+    compare("boards", |ask| {
+        if ask["menu"].is_object() {
+            answer(ask)
+        } else if ask["states"].is_array() {
+            typing(ask)
+        } else {
+            little(ask)
+        }
+    });
 }
