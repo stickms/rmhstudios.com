@@ -3,9 +3,10 @@
 # in one build with the server, Cargo would turn on both halves of `ui` at once. `games/` has a crate for each game, and
 # `games/kit` what they share (docs/rust-games.md); nothing else depends on them. `crates/source-*` are the Source-engine
 # games' engine (docs/rust-source.md).
+# `crates/pack` is `scripts/web-rs/client.mjs` and `games.mjs` in Rust (docs/no-react.md); no build uses it yet.
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/ladder", "crates/homes", "crates/cars", "crates/dunesday", "crates/doctrine", "crates/odds", "crates/api", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof"]
+members = ["crates/live", "crates/ladder", "crates/homes", "crates/cars", "crates/dunesday", "crates/doctrine", "crates/odds", "crates/api", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/pack", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof"]
 default-members = [
     "crates/live",
     "crates/ui",
