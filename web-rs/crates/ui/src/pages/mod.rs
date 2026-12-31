@@ -3203,7 +3203,7 @@ pub static PAGES: &[Page] = &[
             include_str!("../../sheets/research.css"),
             include_str!("../../../../../components/rmh-research/pages/library.css")
         )),
-        member_asks: Some(research::library::asks),
+        asks: Some(research::library::asks),
         draw: research::library::draw,
         ..research::BASE
     },
