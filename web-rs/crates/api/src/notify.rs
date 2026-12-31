@@ -201,6 +201,11 @@ impl<'a> Preview<'a> {
     }
 }
 
+/// `noticeColumns`, for a row written or reworded without `create`: the English, the key and the params.
+pub fn columns(app: &App, preview: &Preview<'_>) -> Result<Words, Fail> {
+    preview.read(app)
+}
+
 /// "1 Dec 2026, 14:30 UTC" (`formatNoticeInstantUtc`).
 fn utc(iso: &str) -> String {
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

@@ -27,6 +27,8 @@ pub struct Send<'a> {
     pub singleton_key: Option<&'a str>,
     pub singleton_seconds: Option<i64>,
     pub start_after_seconds: i64,
+    pub retry_limit: Option<i32>,
+    pub retry_delay: Option<i32>,
 }
 
 impl Queue {
@@ -77,8 +79,9 @@ impl Queue {
              select gen_random_uuid(), q.name, $2::text::jsonb, 0, t.at, {schema}.job_now(), $3::text,
                     case when $4::int8 is not null then 'epoch'::timestamp + interval '1s'
                       * ($4::int8 * floor(date_part('epoch', {schema}.job_now()) / $4::int8)) end,
-                    q.expire_seconds, q.deletion_seconds, t.at + q.retention_seconds * interval '1s', q.retry_limit,
-                    q.retry_delay, q.retry_backoff, q.retry_delay_max, q.policy, q.dead_letter, q.heartbeat_seconds
+                    q.expire_seconds, q.deletion_seconds, t.at + q.retention_seconds * interval '1s',
+                    coalesce($6::int4, q.retry_limit), coalesce($7::int4, q.retry_delay), q.retry_backoff,
+                    q.retry_delay_max, q.policy, q.dead_letter, q.heartbeat_seconds
                from {schema}.queue q, (select {schema}.job_now() + $5::int8 * interval '1s' as at) t
               where q.name = $1
              on conflict do nothing returning id::text"
@@ -91,7 +94,15 @@ impl Queue {
     pub async fn send(&self, db: &Db, name: &str, data: &Value, options: Send<'_>) -> Result<Option<String>, Fail> {
         let (name, data) = (name.to_owned(), data.to_string());
         let key = options.singleton_key.map(str::to_owned);
-        let args: Args<'_> = &[&name, &data, &key, &options.singleton_seconds, &options.start_after_seconds];
+        let args: Args<'_> = &[
+            &name,
+            &data,
+            &key,
+            &options.singleton_seconds,
+            &options.start_after_seconds,
+            &options.retry_limit,
+            &options.retry_delay,
+        ];
         let row = db.one("jobs.send", &self.send, args).await?;
         row.map(|row| Ok(row.try_get(0)?)).transpose()
     }
