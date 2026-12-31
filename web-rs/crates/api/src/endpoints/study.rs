@@ -59,7 +59,7 @@ pub async fn can_read(ctx: &Ctx, me: &str, deck: &str, owner: &str, public: bool
 // ── Folders ──
 
 #[derive(Serialize)]
-struct Folder {
+pub struct Folder {
     id: String,
     name: String,
     position: i32,
@@ -72,13 +72,18 @@ struct Folders {
 }
 
 async fn folders(ctx: Ctx, (): ()) -> Result<Json<Folders>, Fail> {
+    Ok(Json(Folders { folders: folders_of(&ctx, &ctx.me()?.id).await? }))
+}
+
+/// `listFolders`.
+pub async fn folders_of(ctx: &Ctx, me: &str) -> Result<Vec<Folder>, Fail> {
     let sql = r#"select id, name, position, collapsed from deck_folder where "userId" = $1
         order by position, "createdAt", id"#;
-    let rows = ctx.db.all("deckFolder.own", sql, &[&ctx.me()?.id]).await?;
+    let rows = ctx.db.all("deckFolder.own", sql, &[&me.to_owned()]).await?;
     let folders = rows.iter().map(|row| {
         Ok(Folder { id: row.try_get(0)?, name: row.try_get(1)?, position: row.try_get(2)?, collapsed: row.try_get(3)? })
     });
-    Ok(Json(Folders { folders: folders.collect::<Result<_, Fail>>()? }))
+    folders.collect()
 }
 
 /// `normalizeFolderName`.

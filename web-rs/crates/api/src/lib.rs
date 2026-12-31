@@ -28,6 +28,7 @@ pub mod reply;
 pub mod session;
 pub mod valid;
 pub mod visible;
+pub mod zone;
 
 use std::collections::HashMap;
 use std::sync::Arc;

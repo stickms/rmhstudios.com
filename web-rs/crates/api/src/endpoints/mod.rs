@@ -9,6 +9,7 @@ mod communities;
 mod creations;
 mod creator;
 mod deadlock;
+mod decks;
 mod discovery;
 mod doctrine;
 mod explore;
@@ -36,15 +37,16 @@ mod predictions;
 mod preferences;
 mod profile;
 mod reading;
+mod review;
 mod recipes;
 mod research;
 mod saves;
 mod search;
 mod settings;
 mod shop;
+mod study;
 mod themes;
 mod timeline;
-mod study;
 mod viewer;
 mod waiting;
 
@@ -93,6 +95,8 @@ pub fn all() -> Vec<Endpoint> {
         study::endpoints(),
         recipes::endpoints(),
         planner::endpoints(),
+        decks::endpoints(),
+        review::endpoints(),
         calc::endpoints(),
     ]
     .into_iter()
