@@ -124,6 +124,10 @@ pub(crate) fn update(msg: Msg, desk: &mut Desk, cx: &mut Cx<Desktop>) -> Option<
     };
     match msg {
         Msg::Enable => {
+            // A second press while the first is on its way makes no second copy.
+            if desk.sync.slot.is_some() || desk.sync.status == Status::Saving {
+                return None;
+            }
             desk.sync.status = Status::Saving;
             let kind = vec![("content-type", "application/json".to_owned())];
             cx.send_once("POST", "/api/dunesday/sync", body(&desk.book.state), kind, answer(Msg::Enabled));
@@ -134,8 +138,14 @@ pub(crate) fn update(msg: Msg, desk: &mut Desk, cx: &mut Cx<Desktop>) -> Option<
                 desk.sync.slot = Some(slot);
                 desk.sync.status = Status::Saved;
                 desk.sync.discord = Some(r#"{"webhook":null,"daily":true,"progress":true,"name":null}"#.to_owned());
+                let text = t.s("sync-on", "Sync is on. Your calendar, RSS and Discord links are ready.");
+                desk.notify(cx, "Dunesday".to_owned(), text.to_owned());
             }
-            None => desk.sync.status = Status::Error,
+            None => {
+                desk.sync.status = Status::Error;
+                let text = t.s("sync-failed", "Couldn’t turn sync on. Try again in a moment.");
+                desk.notify(cx, "Dunesday".to_owned(), text.to_owned());
+            }
         },
         Msg::Disable => {
             // Stopping is local either way: a refusing or unreachable server must not keep sync on.
@@ -144,7 +154,10 @@ pub(crate) fn update(msg: Msg, desk: &mut Desk, cx: &mut Cx<Desktop>) -> Option<
             }
             desk.sync.forget(cx);
         }
-        Msg::Disabled => {}
+        Msg::Disabled => {
+            let text = t.s("sync-off", "Sync is off and the online copy is deleted.");
+            desk.notify(cx, "Dunesday".to_owned(), text.to_owned());
+        }
         Msg::Due(change) => {
             if let Some(slot) = desk.sync.slot.as_ref().filter(|_| change == desk.sync.change) {
                 let then = |a: Answer| Desktop::Sync(Msg::Saved(a.status));

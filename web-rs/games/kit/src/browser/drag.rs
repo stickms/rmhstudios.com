@@ -4,6 +4,7 @@
 //! height. A press on a control or a drawing inside is the control's own, unless the element says `data-drag-all`: then
 //! only a control inside it keeps its press, and the element may itself be one. Also said: `over`, the `data-drop` of
 //! what is under the pointer, and whether it is a `touch`, with `ctrl` (or Meta) or `shift` held.
+//! With `data-drag-other` the mouse's other button drags too, and `button` is 2 in what it sends (else 0).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -55,6 +56,9 @@ pub fn listen(root: &Element, send: impl Fn(String) + 'static) {
                 flag(finger.ctrl_key() || finger.meta_key()),
                 ",\"shift\":",
                 flag(finger.shift_key()),
+                ",\"button\":",
+                // Held, not `button`: a move has none of its own.
+                if finger.buttons() & 2 != 0 || finger.button() == 2 { "2" } else { "0" },
                 "}",
             ]
             .concat();
@@ -73,7 +77,8 @@ pub fn listen(root: &Element, send: impl Fn(String) + 'static) {
             let inside: &Node = control;
             !all || element.contains(Some(inside)) && !element.is_same_node(Some(inside))
         });
-        if !finger.is_primary() || finger.button() != 0 || own.is_some() {
+        let other = finger.button() == 2 && element.has_attribute("data-drag-other");
+        if !finger.is_primary() || finger.button() != 0 && !other || own.is_some() {
             return;
         }
         let _ = element.set_pointer_capture(finger.pointer_id());

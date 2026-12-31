@@ -19,6 +19,7 @@ pub struct Item {
     pub checked: Option<bool>,
     pub bold: bool,
     pub icon: Option<&'static str>,
+    pub hint: String,
 }
 
 impl Item {
@@ -109,6 +110,7 @@ impl Popup {
                                 }
                             }
                             span class="ds-menu7-label" { (item.label) }
+                            @if !item.hint.is_empty() { span class="ds-menu7-hint" { (item.hint) } }
                         }
                     }
                 }
@@ -124,6 +126,18 @@ fn items(desk: &Desk, menu: &Menu, selected: &[String]) -> (String, Vec<Item>) {
     let set = |label: &str, pref: Pref| Item::new(label, &Msg::Set(pref));
     let context = || t.s("ctx-menu", "Context menu").to_owned();
     match menu {
+        Menu::App { label, items } => {
+            let items = items.iter().map(|e| Item {
+                label: e.label.clone(),
+                then: e.then.clone(),
+                disabled: e.off,
+                checked: e.checked,
+                bold: e.bold,
+                icon: None,
+                hint: e.hint.clone(),
+            });
+            (label.clone(), items.collect())
+        }
         Menu::Desk(None) => {
             let size = |key, english, size: &str| {
                 set(t.s(key, english), Pref::IconSize(size.to_owned())).checked(prefs.icon_size == size)

@@ -93,9 +93,10 @@ async function signIn(who) {
 }
 
 /** What says something about this machine and not about a game. Firefox also calls it an error that a page it hides
- *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
+ *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). The other games'
+ *  model lists are not on a machine without their asset packs: Kowloon Knockout asks which models it may offer. */
 const OUTSIDE =
-  /\/api\/v1\/exchange\/|\/exchange-ws\/|\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
+  /\/api\/v1\/exchange\/|\/exchange-ws\/|\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850|-game\/assets\/mdl\/index\.json/;
 
 async function open(
   browser,

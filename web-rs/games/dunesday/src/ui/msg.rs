@@ -41,18 +41,24 @@ impl Serialize for Drag {
     }
 }
 
-/// Where `data-context` was asked for: `"$at"`.
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
+/// A point of the window. [`Pos::asked`] is `"$at"` in the markup, where `data-context` puts where it was asked for.
+#[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Pos(pub [f64; 2]);
+
+impl Pos {
+    pub fn asked() -> Self {
+        Self([f64::NAN; 2])
+    }
+}
 
 impl Serialize for Pos {
     fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
-        to.serialize_str("$at")
+        if self.0[0].is_nan() { to.serialize_str("$at") } else { self.0.serialize(to) }
     }
 }
 
 /// How the session ends.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum End {
     Shutdown,
     Restart,
@@ -70,6 +76,22 @@ pub enum Menu {
     Power,
     /// The Start menu's other ways to leave.
     Leave,
+    /// An app's own menu, made as it was asked for ([`crate::ui::app::Ctx::menu`]).
+    App { label: String, items: Vec<Entry> },
+}
+
+/// An item of an app's menu. An empty `then` is a separator.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Entry {
+    pub label: String,
+    /// The message, as `kit::act` writes it.
+    pub then: String,
+    pub bold: bool,
+    pub off: bool,
+    pub checked: Option<bool>,
+    /// The keys that do the same.
+    pub hint: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -147,6 +169,8 @@ pub enum Msg {
 
     Sync(super::sync::Msg),
     App(u32, AppMsg),
+    /// An app's own clock: as `App`, but not something the reader did, so the screensaver may still come.
+    Timer(u32, AppMsg),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

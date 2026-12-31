@@ -61,7 +61,8 @@ pub fn main(app: &App) -> Html {
                         (panel_button(app, Panel::Controls, t.s("how-to-play", "HOW TO PLAY")))
                         (panel_button(app, Panel::Combos, t.s("combos", "COMBOS")))
                         (panel_button(app, Panel::Graphics, t.s("graphics", "GRAPHICS")))
-                        button.neon-button.neon-button-controls.kk-util.kk-quit type="button" data-do=(act(&Msg::Quit)) {
+                        // A link, so that it can be followed without the game.
+                        a.neon-button.neon-button-controls.kk-util.kk-quit href="/games" {
                             (t.s("quit", "QUIT"))
                         }
                     }

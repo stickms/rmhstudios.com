@@ -36,6 +36,8 @@ pub struct Show {
     missing: bool,
     /// The graphics card is away.
     lost: bool,
+    /// CSS pixels at the canvas's foot that the touch pad covers.
+    band: f64,
     plates: Vec<Nameplate>,
 }
 
@@ -197,11 +199,11 @@ impl App {
         let roster = &self.roster;
         let sources = |id: &str| roster.url(id);
         arena.step(scene, library, &sources, &shown, &events, hitboxes, dt, now, show.still);
-        let (width, height) = show.size;
+        let (width, height) = (show.size.0, show.size.1 - show.band);
         if width > 0.0 && height > 0.0 {
             show.plates = arena.plates(scene, (width / height) as f32);
             for plate in &mut show.plates {
-                (plate.x, plate.y) = (plate.x * 100.0, plate.y * 100.0);
+                (plate.x, plate.y) = (plate.x * 100.0, plate.y * 100.0 * height / show.size.1);
             }
         }
         show.due = true;
@@ -260,17 +262,27 @@ impl App {
     #[cfg(target_arch = "wasm32")]
     pub(super) fn paint(&mut self, on: &kit::browser::Canvas) {
         let screen = self.screen;
+        let band = if screen == Screen::Fight && self.show.portrait { band(&on.element) } else { 0.0 };
         let quality = self.show.quality(self);
         let show = &mut self.show;
         let resized = show.size != (on.width, on.height);
         show.size = (on.width, on.height);
+        show.band = band;
         if !(show.due || on.fresh || resized) {
             return;
         }
         let Some(world) = &mut show.world else { return };
         let World { scene, arena, menu, preview, .. } = &mut **world;
         let frame = match screen {
-            Screen::Fight => arena.frame(),
+            Screen::Fight => {
+                // Upright on a touch screen the pad has the bottom band: the ring is drawn above it.
+                let mut frame = arena.frame();
+                if let Some(view) = frame.views.last_mut() {
+                    let low = show.band as f32 / on.height.max(1.0) as f32;
+                    view.part = (low > 0.0).then(|| gl::vec4(0.0, low, 1.0, 1.0 - low));
+                }
+                frame
+            }
             Screen::Menu => menu.frame(scene, show.size, show.portrait),
             Screen::Select => preview.frame(),
             Screen::Lobby | Screen::Result => return,
@@ -290,6 +302,13 @@ impl App {
         show.lost = !drew && !show.missing;
         show.due = !drew;
     }
+}
+
+/// How much of the canvas's foot lies under the pad.
+#[cfg(target_arch = "wasm32")]
+fn band(canvas: &web_sys::HtmlCanvasElement) -> f64 {
+    let pad = canvas.closest(".kk-arena").ok().flatten().and_then(|arena| arena.query_selector(".kk-pad").ok()?);
+    pad.map_or(0.0, |pad| (canvas.get_bounding_client_rect().bottom() - pad.get_bounding_client_rect().top()).max(0.0))
 }
 
 /// Where the automatic choice starts: a phone or a browser that draws in software gets the least.

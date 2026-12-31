@@ -7,6 +7,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::json;
+use crate::pictures::Picture;
 use crate::sound::Sound;
 use crate::tape::{Command, Music};
 
@@ -235,7 +236,27 @@ impl Answer {
 
 pub type Then<M> = Box<dyn FnOnce(Answer) -> M>;
 
+/// Reads a picture. A function's address, so that only a game that asks has the reader in it.
+pub(crate) type Read = fn(String, u32, (u32, u32), Box<dyn FnOnce(Option<Picture>)>);
+pub type Seen<M> = Box<dyn FnOnce(Option<Picture>) -> M>;
+
+#[cfg(target_arch = "wasm32")]
+fn read_picture(url: String, most: u32, blank: (u32, u32), then: Box<dyn FnOnce(Option<Picture>)>) {
+    wasm_bindgen_futures::spawn_local(async move { then(crate::browser::pictures::read(url, most, blank).await) });
+}
+/// A test answers for itself (`headless::Stage::seen`).
+#[cfg(not(target_arch = "wasm32"))]
+fn read_picture(_: String, _: u32, _: (u32, u32), _: Box<dyn FnOnce(Option<Picture>)>) {}
+
 pub enum Effect<M> {
+    /// Reads the picture at an address.
+    Picture {
+        url: String,
+        most: u32,
+        blank: (u32, u32),
+        then: Seen<M>,
+        read: Read,
+    },
     /// A message after so many milliseconds.
     Later(f64, M),
     Ask {
@@ -368,6 +389,19 @@ impl<M> Cx<M> {
         then: impl FnOnce(Answer) -> M + 'static,
     ) {
         self.effects.push(Effect::Submit { method, path: path.into(), form, then: Box::new(then) });
+    }
+
+    /// Reads the picture at `url` (a `data:` address, or one of this site): its pixels at its own size, or at `blank`
+    /// where it says none, no side over `most`. `most` 0 asks only for the size. None when it is no picture.
+    pub fn picture(
+        &mut self,
+        url: &str,
+        most: u32,
+        blank: (u32, u32),
+        then: impl FnOnce(Option<Picture>) -> M + 'static,
+    ) {
+        let effect = Effect::Picture { url: url.into(), most, blank, then: Box::new(then), read: read_picture };
+        self.effects.push(effect);
     }
 
     pub fn go(&mut self, url: &str) {

@@ -3,6 +3,7 @@
 pub mod apps;
 pub mod base64;
 pub mod date;
+pub mod ics;
 pub mod os;
 pub mod schedule;
 pub mod state;

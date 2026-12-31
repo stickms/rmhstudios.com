@@ -2,7 +2,7 @@
 
 use kit::Html;
 use kit::data::{Map, Text};
-use maud::{PreEscaped, html};
+use maud::html;
 
 static ICONS: Map<Text> = kit::table!("icons");
 
@@ -22,7 +22,7 @@ pub fn drawn(name: &str, size: u32, shortcut: bool) -> Html {
     }
     html! {
         svg viewBox="0 0 64 64" width=(size) height=(size) aria-hidden="true" focusable="false" {
-            (PreEscaped(inside))
+            (Html::from_already_escaped(inside))
         }
     }
 }

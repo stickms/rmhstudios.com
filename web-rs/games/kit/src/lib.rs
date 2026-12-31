@@ -14,6 +14,7 @@ pub mod diff;
 pub mod headless;
 pub mod js;
 pub mod json;
+pub mod pictures;
 pub mod sound;
 pub mod tape;
 #[cfg(not(target_arch = "wasm32"))]
@@ -22,6 +23,7 @@ pub mod words;
 
 pub use cx::{Answer, Cx, Effect, Finger, Hands, Key, Live, Point, Pointer, Sock, Start, Touch, Turned};
 pub use maud::{Html, html};
+pub use pictures::{Picture, Pixels};
 pub use words::{T, number, use_t};
 
 use serde::Serialize;
@@ -87,6 +89,13 @@ pub trait Game: Sized + 'static {
     /// too much for a device says less.
     fn sharpness(&self) -> f64 {
         2.0
+    }
+    /// Whether the view has `canvas data-pixels`, `data-sized`, `data-wheel`, `data-pinch` or `data-hover`
+    /// (`browser/pictures.rs`).
+    const PICTURES: bool = false;
+    /// The picture of `canvas data-pixels="name"`, asked for after each message.
+    fn pixels(&self, _name: &str) -> Option<Pixels<'_>> {
+        None
     }
     /// The reader looks away: another tab, another app, a locked phone.
     fn away(&self) -> Option<Self::Msg> {

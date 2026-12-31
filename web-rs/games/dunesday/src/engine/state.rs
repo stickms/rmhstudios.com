@@ -142,9 +142,8 @@ impl State {
         let base = Self::default(today);
         let s = raw.object("settings");
         let day = |v: Option<String>| v.filter(|v| date::is_day(v));
-        let number = |o: &Object, key: &str, low: f64, high: f64, or: f64| {
-            o.get::<f64>(key).map_or(or, |v| v.clamp(low, high))
-        };
+        let number =
+            |o: &Object, key: &str, low: f64, high: f64, or: f64| o.get::<f64>(key).map_or(or, |v| v.clamp(low, high));
         let one = |v: Option<String>, all: &[&str], or: &str| {
             v.filter(|v| all.contains(&v.as_str())).unwrap_or_else(|| or.to_owned())
         };
@@ -251,9 +250,8 @@ impl State {
     pub fn ordered(&self) -> Vec<Entry> {
         let mut titles = self.all_titles();
         if self.order == "custom" && !self.custom_order.is_empty() {
-            let at = |t: &Entry| {
-                self.custom_order.iter().position(|id| *id == t.id).map_or(1e6 + t.chrono, |i| i as f64)
-            };
+            let at =
+                |t: &Entry| self.custom_order.iter().position(|id| *id == t.id).map_or(1e6 + t.chrono, |i| i as f64);
             titles.sort_by(|a, b| at(a).total_cmp(&at(b)));
             return titles;
         }
@@ -545,7 +543,8 @@ impl Book {
             fit_minutes = (!fit.impossible).then_some(fit.minutes_per_day);
             let essentials: Vec<Remaining> = work.iter().filter(|w| w.title.essential).cloned().collect();
             if essentials.len() != work.len() {
-                let pace = Settings { mode: "pace".to_owned(), minutes_per_day: plan.minutes_per_day, ..settings.clone() };
+                let pace =
+                    Settings { mode: "pace".to_owned(), minutes_per_day: plan.minutes_per_day, ..settings.clone() };
                 essentials_finish = schedule::build(&essentials, &pace).finish_date;
             }
         }
@@ -565,8 +564,7 @@ impl Book {
     /// The achievements held now, by key: one that is new during a visit is told of.
     pub fn earned(&self) -> BTreeSet<String> {
         let mut out = BTreeSet::new();
-        let titles: Vec<Entry> =
-            self.state.all_titles().into_iter().filter(|x| self.state.is_included(x)).collect();
+        let titles: Vec<Entry> = self.state.all_titles().into_iter().filter(|x| self.state.is_included(x)).collect();
         let seen = titles.iter().filter(|x| self.state.is_watched(x)).count();
         let mut add = |yes: bool, key: &str| {
             if yes {

@@ -5,6 +5,7 @@ use std::path::Path;
 
 use crate::cx::{Answer, Cx, Effect, Hands, Hear, HearSock, Hub, Key, Line, Live, Sock, Start, Then, Wire};
 use crate::diff::{check, unescape};
+use crate::pictures::Picture;
 use crate::sound::Sound;
 use crate::tape::{Command, Music};
 use crate::{Game, act};
@@ -27,6 +28,8 @@ pub struct Stage<G: Game> {
     pub game: G,
     pub html: String,
     pub now: f64,
+    /// Pictures being read, oldest first: the address, the longest side asked for, and what hears of it.
+    pub pictures: Vec<(String, u32, crate::cx::Seen<G::Msg>)>,
     /// Requests under way, oldest first.
     pub asked: Vec<Asked<G::Msg>>,
     pub sounds: Vec<Sound>,
@@ -64,6 +67,7 @@ impl<G: Game> Stage<G> {
             game,
             html: String::new(),
             now: 0.0,
+            pictures: Vec::new(),
             asked: Vec::new(),
             sounds: Vec::new(),
             stored: start.kept,
@@ -89,6 +93,7 @@ impl<G: Game> Stage<G> {
     fn after(&mut self, cx: Cx<G::Msg>) {
         for effect in cx.effects {
             match effect {
+                Effect::Picture { url, most, then, .. } => self.pictures.push((url, most, then)),
                 Effect::Later(ms, msg) => self.waits.push((self.now + ms, msg)),
                 Effect::Ask { method, path, body, then } => self.asked.push(Asked { method, path, body, then }),
                 Effect::Store(key, Some(value)) => drop(self.stored.insert(key, value)),
@@ -130,6 +135,13 @@ impl<G: Game> Stage<G> {
         cx.hands = self.hands.clone();
         cx.music = self.music.clone();
         cx
+    }
+
+    /// The oldest picture being read is read, or is none.
+    pub fn seen(&mut self, picture: Option<Picture>) {
+        assert!(!self.pictures.is_empty(), "no picture is being read");
+        let then = self.pictures.remove(0).2;
+        self.send(then(picture));
     }
 
     /// Something comes over the plain socket.

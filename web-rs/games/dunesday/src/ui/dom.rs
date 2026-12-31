@@ -50,11 +50,7 @@ pub fn date_text(ms: f64, options: &[(&str, &str)]) -> String {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let [y, m, d, h, min, ..] = local(ms);
-        if options.iter().any(|(name, _)| *name == "hour") {
-            format!("{h}:{min:02}")
-        } else {
-            format!("{m}/{d}/{y}")
-        }
+        if options.iter().any(|(name, _)| *name == "hour") { format!("{h}:{min:02}") } else { format!("{m}/{d}/{y}") }
     }
 }
 
@@ -119,6 +115,26 @@ pub fn reduced_motion() -> bool {
     false
 }
 
+/// Hands the reader a file: a link with its contents in the address, pressed for them.
+pub fn download(name: &str, address: &str) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        use wasm_bindgen::JsCast;
+        if let Ok(link) = kit::browser::document().create_element("a") {
+            let _ = link.set_attribute("href", address);
+            let _ = link.set_attribute("download", name);
+            link.unchecked_into::<web_sys::HtmlElement>().click();
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (name, address);
+}
+
+pub fn print() {
+    #[cfg(target_arch = "wasm32")]
+    let _ = kit::browser::window().print();
+}
+
 /// The document behind the desktop, as `paintDocumentGround` has it.
 pub fn ground(night: bool) {
     let colour = if night { "#04102a" } else { "#bfe6ff" };
@@ -142,8 +158,8 @@ pub fn watch_hands() {
         use wasm_bindgen::JsCast;
         for kind in ["pointermove", "pointerdown", "keydown", "wheel"] {
             let heard = wasm_bindgen::prelude::Closure::<dyn FnMut()>::new(|| STIRRED.set(js_sys::Date::now()));
-            let _ = kit::browser::window()
-                .add_event_listener_with_callback(kind, heard.into_js_value().unchecked_ref());
+            let _ =
+                kit::browser::window().add_event_listener_with_callback(kind, heard.into_js_value().unchecked_ref());
         }
     }
 }

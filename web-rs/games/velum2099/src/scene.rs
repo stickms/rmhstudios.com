@@ -98,12 +98,42 @@ fn repeated(mut material: Material, times: f32) -> Material {
     material
 }
 
+/// A block's lines, one pixel wide: the outlines of its buildings and, over a road, its cables.
+///
+/// The React page means to outline only when `/edges` says so, but the loop that hides what is out of sight shows every
+/// mesh it keeps, the outlines too: they are always there, and so they are here.
+fn lines(chunk: &Chunk, palette: usize) -> Geometry {
+    let (mut ends, mut colors) = (Vec::new(), Vec::new());
+    for building in &chunk.buildings {
+        let [x, y, z] = building.pos.map(|v| v as f32);
+        let half = Vec3::from(building.size.map(|v| v as f32 + 0.1)) / 2.0;
+        let color = neon(palette, chunk.cx, chunk.cz, 2100.0 + f64::from(building.idx)).extend(1.0);
+        let corner = |i: usize| {
+            let side = |bit: usize| if i & bit == 0 { -1.0 } else { 1.0 };
+            vec3(x, y, z) + half * vec3(side(1), side(2), side(4))
+        };
+        for i in 0..8 {
+            for bit in [1, 2, 4] {
+                if i & bit == 0 {
+                    ends.extend([corner(i), corner(i | bit)]);
+                    colors.extend([color; 2]);
+                }
+            }
+        }
+    }
+    if matches!(chunk.block, Block::RoadNs | Block::RoadEw) {
+        cables(chunk, &mut ends, &mut colors);
+    }
+    let mut lines = Geometry::lines(ends);
+    lines.colors = colors;
+    lines
+}
+
 /// The cables of a block of road (`_addPowerLines`): three sagging across it, and four from its posts to its ends.
-fn cables(chunk: &Chunk) -> Geometry {
+fn cables(chunk: &Chunk, ends: &mut Vec<Vec3>, colors: &mut Vec<Vec4>) {
     let ns = chunk.block == Block::RoadNs;
     let (wx, wz) = (chunk.cx as f32 * SIZE, chunk.cz as f32 * SIZE);
     let [a, b] = lamp_posts(wx.into(), wz.into(), ns).map(|(x, z)| vec3(x as f32, 0.0, z as f32));
-    let (mut ends, mut colors) = (Vec::new(), Vec::new());
     let mut hang = |from: Vec3, mid: Vec3, to: Vec3, parts: usize, opacity: f32| {
         let point = |t: f32| from.lerp(mid, t).lerp(mid.lerp(to, t), t);
         for i in 0..parts {
@@ -123,9 +153,6 @@ fn cables(chunk: &Chunk) -> Geometry {
             hang(post + Vec3::Y * 7.0, post.lerp(end, 0.5) + Vec3::Y * 5.8, end + Vec3::Y * 6.8, 8, 0.6);
         }
     }
-    let mut lines = Geometry::lines(ends);
-    lines.colors = colors;
-    lines
 }
 
 /// A group whose batches are made anew when what they show changes.
@@ -348,7 +375,7 @@ impl City {
             pole: scene.geometry(shape::cylinder(0.5, 0.5, 1.0, 8)),
             ball: scene.geometry(shape::sphere(0.5, 8, 8)),
             cone: scene.geometry(shape::cone(0.5, 1.0, 8)),
-            lampshade: scene.geometry(shape::cone(0.5, 1.0, 12)),
+            lampshade: scene.geometry(shape::cylinder_part(0.0, 0.5, 1.0, 12, 1, true, 0.0, std::f32::consts::TAU)),
             disc: scene.geometry(shape::circle(1.0, 28).turned(-FRAC_PI_2, 0.0, 0.0)),
             ring: scene.geometry(shape::ring(0.75, 1.0, 36).turned(-FRAC_PI_2, 0.0, 0.0)),
             torus: scene.geometry(shape::torus(4.2, 0.32, 8, 28)),
@@ -364,22 +391,16 @@ impl City {
         let atlas = picture(&mut scene, "billboards/billboard_atlas.png");
         let words = scene.texture(scroll_texture());
         let live = scene.texture(Texture::data(1, 1, gl::texture::Format::Rgba8, vec![0; 4]));
-        let wall_shader = scene.shader(Shader {
-            fragment_head: WALL_HEAD.into(),
-            color: WALL_COLOR.into(),
-            ..Shader::default()
-        });
-        let sign_shader = scene.shader(Shader {
-            fragment_head: SIGN_HEAD.into(),
-            color: SIGN_COLOR.into(),
-            ..Shader::default()
-        });
+        let wall_shader =
+            scene.shader(Shader { fragment_head: WALL_HEAD.into(), color: WALL_COLOR.into(), ..Shader::default() });
+        let sign_shader =
+            scene.shader(Shader { fragment_head: SIGN_HEAD.into(), color: SIGN_COLOR.into(), ..Shader::default() });
         let white = Vec3::ONE;
         let materials = [
             scene.material(Material::standard(white).rough(0.6).metal(0.2)),
             scene.material(Material::basic(white)),
             scene.material(Material::basic(white).blend(Blend::Add).side(Side::Both).depth(false)),
-            scene.material(Material::basic(white).blend(Blend::Alpha).side(Side::Both).depth(false)),
+            scene.material(Material::basic(white).blend(Blend::Alpha).depth(false)),
             scene.material(Material::standard(white).rough(0.75).metal(0.2).shader(wall_shader).set("uWall", wall)),
             scene.material(repeated(Material::standard(white).rough(0.5).metal(0.15).map(road), SIZE / 16.0)),
             scene.material(repeated(Material::standard(white).rough(0.85).map(ground), SIZE / 12.0)),
@@ -502,7 +523,7 @@ impl City {
         self.scene[self.car_light].at = pos + vec3(0.0, 8.0, -5.0);
         self.scene[self.fill].at = pos + vec3(5.0, 12.0, -15.0);
 
-        self.blocks(sim, palette, settings);
+        self.blocks(sim, palette);
         self.trail(car);
         self.name_cars(ghosts);
         let mut batch = Batch::default();
@@ -513,7 +534,8 @@ impl City {
         self.markers(&mut batch, sim, time);
         for g in &ghosts.0 {
             let at = vec3(g.pos[0] as f32, g.pos[1] as f32, g.pos[2] as f32);
-            self.body(&mut batch, place(at, turn(0.0, g.ry as f32, 0.0), Vec3::ONE), hex(g.color), hex(g.color));
+            let to = place(at, turn(0.0, g.ry as f32, 0.0), Vec3::ONE);
+            self.body(&mut batch, to, hex(g.color), hex(g.color).extend(0.4));
         }
         self.moving.fill(&mut self.scene, &self.materials, batch);
 
@@ -608,7 +630,7 @@ impl City {
         }
     }
 
-    fn blocks(&mut self, sim: &Sim, palette: usize, settings: &Settings) {
+    fn blocks(&mut self, sim: &Sim, palette: usize) {
         let gone: Vec<(i32, i32)> =
             self.chunks.keys().copied().filter(|&(cx, cz)| sim.world.chunk(cx, cz).is_none()).collect();
         for key in gone {
@@ -619,11 +641,12 @@ impl City {
         for chunk in &sim.world.chunks {
             if !self.chunks.contains_key(&(chunk.cx, chunk.cz)) {
                 let mut batch = Batch::default();
-                self.block(&mut batch, chunk, palette, settings.building_edges);
+                self.block(&mut batch, chunk, palette);
                 let mut set = Set::new(&mut self.scene, self.root);
                 set.fill(&mut self.scene, &self.materials, batch);
-                if matches!(chunk.block, Block::RoadNs | Block::RoadEw) {
-                    let geometry = self.scene.geometry(cables(chunk));
+                let lines = lines(chunk, palette);
+                if !lines.positions.is_empty() {
+                    let geometry = self.scene.geometry(lines);
                     let node = self.scene.add(set.root, Node::mesh(geometry, self.wire));
                     set.wires = Some((node, geometry));
                 }
@@ -636,7 +659,7 @@ impl City {
         b.put(self.shapes.cube, paint, at(pos, vec3(w, 0.01, d), 0.0), color, 1.0);
     }
 
-    fn block(&self, b: &mut Batch, chunk: &Chunk, palette: usize, edges: bool) {
+    fn block(&self, b: &mut Batch, chunk: &Chunk, palette: usize) {
         let s = self.shapes;
         let (cx, cz) = (chunk.cx, chunk.cz);
         let (wx, wz) = (cx as f32 * SIZE, cz as f32 * SIZE);
@@ -712,7 +735,7 @@ impl City {
             Block::Empty => {}
         }
         for building in &chunk.buildings {
-            self.building(b, chunk, building, palette, edges);
+            self.building(b, chunk, building, palette);
         }
         if let Some(block) = chunk.roadblock {
             let (x, z) = (block.x as f32, block.z as f32);
@@ -787,14 +810,7 @@ impl City {
         self.flat(b, Paint::Road, vec3(wx, 0.003, wz), size.0, size.1, hex(0x2a2a2a));
     }
 
-    fn building(
-        &self,
-        b: &mut Batch,
-        chunk: &Chunk,
-        building: &crate::engine::world::Building,
-        palette: usize,
-        edges: bool,
-    ) {
+    fn building(&self, b: &mut Batch, chunk: &Chunk, building: &crate::engine::world::Building, palette: usize) {
         let s = self.shapes;
         let (cx, cz) = (chunk.cx, chunk.cz);
         let [x, y, z] = building.pos.map(|v| v as f32);
@@ -832,17 +848,6 @@ impl City {
         for ey in [f64::from(h) / 2.0, -f64::from(h) / 2.0 + 0.5] {
             if seeded(cx, cz, 300.0 + idx + ey) >= 0.4 {
                 b.put(s.cube, Paint::Neon, at(vec3(x, y + ey as f32, z), vec3(w + 0.1, 0.06, 0.06), 0.0), trim, 1.0);
-            }
-        }
-        if edges {
-            for (sx, sz) in [(-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)] {
-                b.put(
-                    s.cube,
-                    Paint::Neon,
-                    at(vec3(x + sx * w / 2.0, y, z + sz * d / 2.0), vec3(0.05, h, 0.05), 0.0),
-                    trim,
-                    1.0,
-                );
             }
         }
         let toward = if building.face < 0 { 1.0 } else { -1.0 };
@@ -909,7 +914,7 @@ impl City {
     }
 
     /// The other drivers' car, and the frame of the player's.
-    fn body(&self, b: &mut Batch, to: Mat4, paint: Vec3, glow: Vec3) {
+    fn body(&self, b: &mut Batch, to: Mat4, paint: Vec3, glow: Vec4) {
         let s = self.shapes;
         let mut part = |p: Paint, pos: Vec3, size: Vec3, color: Vec3, opacity: f32| {
             b.put(s.cube, p, to * at(pos, size, 0.0), color, opacity);
@@ -924,7 +929,7 @@ impl City {
         for side in [-0.55, 0.55] {
             part(Paint::Neon, vec3(side, 0.94, -2.01), vec3(0.28, 0.12, 0.05), hex(0xffffee), 1.0);
         }
-        part(Paint::Haze, vec3(0.0, 0.06, 0.0), vec3(2.2, 0.01, 5.0), glow, 0.4);
+        part(Paint::Haze, vec3(0.0, 0.06, 0.0), vec3(2.2, 0.01, 5.0), glow.truncate(), glow.w);
     }
 
     fn wheels(&self, b: &mut Batch, to: Mat4, spin: f32) {
@@ -952,7 +957,8 @@ impl City {
         let to = place(pos, turn(0.0, (car.ry + car.drift_angle) as f32, 0.0), Vec3::ONE);
         let glow = u32::from_str_radix(settings.neon_underglow.trim_start_matches('#'), 16).unwrap_or(0x00ffff);
         let white = hex(0xf0f0f0) * (1.0 + settings.vehicle_emissive as f32);
-        self.body(b, to, white, hex(glow) * (1.0 + if car.drifting { 0.6 } else { 0.35 } + 0.15 * (time * 3.0).sin()));
+        let shown = if car.drifting { 0.6 } else { 0.35 } + 0.15 * (time * 3.0).sin();
+        self.body(b, to, white, hex(glow).extend(shown));
         self.wheels(b, to, self.wheel);
         let s = self.shapes;
         for side in [-1.0, 1.0] {
@@ -965,7 +971,7 @@ impl City {
             );
             b.put(
                 s.cube,
-                Paint::Beam,
+                Paint::Haze,
                 to * at(vec3(side * 0.55, 0.15, -3.7), vec3(0.6, 0.01, 3.5), 0.0),
                 hex(0xffffdd),
                 0.08,

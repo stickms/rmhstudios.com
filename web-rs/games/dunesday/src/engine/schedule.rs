@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{date, round};
 use super::state::Entry as Watch;
+use super::{date, round};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,7 +67,6 @@ struct Unit {
     episode: Option<u32>,
     part: Option<[u32; 2]>,
 }
-
 
 fn units(items: &[Remaining], cap: f64, split: bool) -> Vec<Unit> {
     let mut units = Vec::new();
@@ -169,15 +168,7 @@ fn summarise(days: Vec<PlanDay>, avg: f64, settings: &Settings, impossible: bool
     let finish_date = days.last().map(|day| day.date.clone());
     let total_minutes = days.iter().map(|day| day.minutes).sum();
     let slack_days = date::between(finish_date.as_deref().unwrap_or(&settings.start_date), &settings.deadline);
-    Plan {
-        days,
-        finish_date,
-        total_minutes,
-        minutes_per_day: avg,
-        on_time: slack_days >= 0,
-        slack_days,
-        impossible,
-    }
+    Plan { days, finish_date, total_minutes, minutes_per_day: avg, on_time: slack_days >= 0, slack_days, impossible }
 }
 
 pub fn build(items: &[Remaining], settings: &Settings) -> Plan {

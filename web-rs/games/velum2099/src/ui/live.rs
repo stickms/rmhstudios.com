@@ -7,7 +7,9 @@ use std::rc::Rc;
 use gl::texture::Picture;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
-use web_sys::{BinaryType, Blob, BlobPropertyBag, Event, HtmlCanvasElement, HtmlImageElement, MessageEvent, Url, WebSocket};
+use web_sys::{
+    BinaryType, Blob, BlobPropertyBag, Event, HtmlCanvasElement, HtmlImageElement, MessageEvent, Url, WebSocket,
+};
 
 const SERVER: &str = "ws://localhost:8765/ws";
 const SIDE: u32 = 512;

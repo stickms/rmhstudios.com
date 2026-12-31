@@ -1,12 +1,12 @@
 //! What an app is: a module with its own state, messages, view, keys, saved data and server calls
 //! (docs/rust-dunesday.md). `apps/mod.rs` lists them.
 
-use kit::{Answer, Cx, Html, T, Touch, use_t};
+use kit::{Answer, Cx, Html, Picture, Pixels, T, Touch, use_t};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::desk::Desk;
-use super::msg::Msg;
+use super::msg::{Entry, Menu, Msg, Pos};
 use super::sfx::Sfx;
 use crate::apps::AppMsg;
 use crate::engine::apps::AppId;
@@ -29,6 +29,10 @@ pub trait App: Sized + 'static {
     }
     /// A finger or the mouse's button on a `data-touch` of the app's (`"app"` as its value), down and up.
     fn touch(&self, _touch: &Touch) -> Option<Self::Msg> {
+        None
+    }
+    /// What the window's `canvas data-pixels=(at.win.id)` shows.
+    fn pixels(&self) -> Option<Pixels<'_>> {
         None
     }
     /// The window is about to close. False keeps it: the app then asks, and closes with [`Ctx::close`].
@@ -140,6 +144,19 @@ impl<M: 'static> Ctx<'_, M> {
         let (win, wrap) = self.wrapped();
         self.cx.later(ms, Msg::App(win, wrap(msg)));
     }
+    /// [`Ctx::later`] for a clock that goes round: the screensaver does not take it for the reader's hand.
+    pub fn tick(&mut self, ms: f64, msg: M) {
+        let (win, wrap) = self.wrapped();
+        self.cx.later(ms, Msg::Timer(win, wrap(msg)));
+    }
+    /// What a menu's item holds to send the app `msg`.
+    pub fn act(&self, msg: M) -> String {
+        kit::act(&Msg::App(self.win, (self.wrap)(msg)))
+    }
+    /// Opens a Windows 7 popup menu at a point of the window.
+    pub fn menu(&mut self, label: &str, items: Vec<Entry>, at: [f64; 2]) {
+        self.then.push(Msg::Context(Menu::App { label: label.to_owned(), items }, Pos(at)));
+    }
     /// `GET` of the site's API.
     pub fn get(&mut self, path: &str, then: impl FnOnce(Answer) -> M + 'static) {
         let (win, wrap) = self.wrapped();
@@ -166,6 +183,17 @@ impl<M: 'static> Ctx<'_, M> {
     ) {
         let (win, wrap) = self.wrapped();
         self.cx.send_once(method, path, body, headers, move |answer| Msg::App(win, wrap(then(answer))));
+    }
+    /// Reads the picture at an address (`Cx::picture`). The answer is a message.
+    pub fn picture(
+        &mut self,
+        url: &str,
+        most: u32,
+        blank: (u32, u32),
+        then: impl FnOnce(Option<Picture>) -> M + 'static,
+    ) {
+        let (win, wrap) = self.wrapped();
+        self.cx.picture(url, most, blank, move |picture| Msg::App(win, wrap(then(picture))));
     }
     pub fn copy(&mut self, text: &str) {
         self.cx.copy(text);

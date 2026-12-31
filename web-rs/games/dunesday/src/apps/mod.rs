@@ -11,6 +11,11 @@ use crate::ui::app::{App, At, Ctx};
 use crate::ui::desk::Desk;
 use crate::ui::msg::Msg;
 
+pub(crate) mod field;
+
+/// What Solitaire, Spider and Minesweeper share.
+pub mod cards;
+
 /// What a window shows while its app is not written.
 pub(crate) fn missing() -> Html {
     html! { div class="ds-app-missing" { p { "This program is not yet part of this version." } } }
@@ -71,6 +76,12 @@ macro_rules! apps {
         pub(crate) fn view(state: &State, desk: &Desk, win: &Win) -> Html {
             match state {
                 $(State::$id(app) => app.view(&At::new(desk, win, AppMsg::$id)),)*
+            }
+        }
+
+        pub(crate) fn pixels(state: &State) -> Option<kit::Pixels<'_>> {
+            match state {
+                $(State::$id(app) => app.pixels(),)*
             }
         }
 
@@ -138,4 +149,3 @@ apps! {
     Run => run::Run,
     Dialog => dialog::Dialog,
 }
-

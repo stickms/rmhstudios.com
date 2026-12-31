@@ -88,7 +88,8 @@ impl Menu {
         let backdrop = scene.add(None, Node::group());
         let picture = {
             let mut texture = Texture::data(1, 1, Format::Rgba8, vec![5, 2, 13, 255]).sharp();
-            texture.mips = false;
+            // Colours as a screen has them.
+            (texture.mips, texture.srgb) = (false, true);
             scene.texture(texture)
         };
         let mut paint = Material::basic(vec3(1.0, 1.0, 1.0)).map(picture);

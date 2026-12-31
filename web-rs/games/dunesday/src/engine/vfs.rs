@@ -95,7 +95,7 @@ pub struct Ids {
 }
 
 impl Ids {
-    pub fn next(&mut self) -> String {
+    pub fn make(&mut self) -> String {
         self.counter = (self.counter + 1) % 1_000_000;
         let mut tail = String::new();
         for _ in 0..4 {
@@ -220,19 +220,13 @@ fn split_ext(name: &str) -> (&str, &str) {
 
 /// A name not yet taken in `parent`: `New folder`, `New folder (2)`.
 pub fn unique_name(vfs: &Vfs, parent: &str, wanted: &str, except: Option<&str>) -> String {
-    let taken: BTreeSet<String> = children(vfs, parent)
-        .iter()
-        .filter(|n| Some(n.id.as_str()) != except)
-        .map(|n| n.name.to_lowercase())
-        .collect();
+    let taken: BTreeSet<String> =
+        children(vfs, parent).iter().filter(|n| Some(n.id.as_str()) != except).map(|n| n.name.to_lowercase()).collect();
     if !taken.contains(&wanted.to_lowercase()) {
         return wanted.to_owned();
     }
     let (base, end) = split_ext(wanted);
-    (2..)
-        .map(|i| format!("{base} ({i}){end}"))
-        .find(|name| !taken.contains(&name.to_lowercase()))
-        .unwrap_or_default()
+    (2..).map(|i| format!("{base} ({i}){end}")).find(|name| !taken.contains(&name.to_lowercase())).unwrap_or_default()
 }
 
 /// The size of the tree as it is stored.
@@ -266,7 +260,7 @@ pub fn create(vfs: &mut Vfs, parent: &str, new: New, ids: &mut Ids) -> Result<St
         return no(Code::System, "You can’t add files to this library here.");
     }
     let name = unique_name(vfs, parent, &validate(&new.name)?, None);
-    let id = ids.next();
+    let id = ids.make();
     let node = Node {
         id: id.clone(),
         parent: Some(parent.to_owned()),
@@ -368,7 +362,7 @@ pub fn copy(vfs: &mut Vfs, id: &str, parent: &str, ids: &mut Ids) -> Result<Stri
         top.name.clone()
     };
     let top_name = unique_name(vfs, parent, &wanted, None);
-    let mapping: Vec<(String, String)> = subtree(vfs, id).into_iter().map(|old| (old, ids.next())).collect();
+    let mapping: Vec<(String, String)> = subtree(vfs, id).into_iter().map(|old| (old, ids.make())).collect();
     let mut made = Vec::new();
     for (old, fresh) in &mapping {
         let Some(mut node) = vfs.get(old).cloned() else { continue };
@@ -520,13 +514,14 @@ pub fn seed(user: &str, apps: &[(&str, &str)], ids: &mut Ids) -> Vfs {
         folder.made = (id == VIDEOS).then(|| "watchlist".to_owned());
         vfs.insert(folder.id.clone(), folder);
     }
-    let mut add = |vfs: &mut Vfs, parent: &str, name: &str, kind: Kind, content: Option<String>, target: Option<String>| {
-        let id = ids.next();
-        let mut new = node(&id, Some(parent), name, kind);
-        (new.content, new.target) = (content, target);
-        vfs.insert(id.clone(), new);
-        id
-    };
+    let mut add =
+        |vfs: &mut Vfs, parent: &str, name: &str, kind: Kind, content: Option<String>, target: Option<String>| {
+            let id = ids.make();
+            let mut new = node(&id, Some(parent), name, kind);
+            (new.content, new.target) = (content, target);
+            vfs.insert(id.clone(), new);
+            id
+        };
     for (id, name) in apps {
         add(&mut vfs, DESKTOP, name, Kind::Shortcut, None, Some(["app:", id].concat()));
     }

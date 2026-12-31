@@ -14,7 +14,9 @@ async function colours(page) {
     const flat = new OffscreenCanvas(64, 40).getContext('2d');
     flat.drawImage(image, 0, 0, image.width, image.height, 0, 0, 64, 40);
     const { data } = flat.getImageData(0, 0, 64, 40);
-    return new Set(Array.from({ length: 64 * 40 }, (_, i) => `${data[i * 4] >> 4},${data[i * 4 + 1] >> 4},${data[i * 4 + 2] >> 4}`)).size;
+    return new Set(
+      Array.from({ length: 64 * 40 }, (_, i) => `${data[i * 4] >> 4},${data[i * 4 + 1] >> 4},${data[i * 4 + 2] >> 4}`),
+    ).size;
   }, picture);
 }
 
@@ -72,13 +74,20 @@ export default {
       };
     });
     const size = page.viewportSize();
-    if (picture.width < size.width || picture.height < size.height) wrong.push(`the picture is ${picture.width} by ${picture.height}`);
+    if (picture.width < size.width || picture.height < size.height)
+      wrong.push(`the picture is ${picture.width} by ${picture.height}`);
     if (picture.shades < 4) wrong.push(`the picture has ${picture.shades} shades`);
     if (picture.coloured > 20) wrong.push(`Noir left ${picture.coloured} coloured pixels`);
-    const saved = page.waitForEvent('download');
-    await page.getByRole('link', { name: 'Download' }).click();
-    const name = (await saved).suggestedFilename();
-    if (!/^neon-driftway-\d+\.(webp|png)$/.test(name)) wrong.push(`it is saved as ${name}`);
+    const link = page.getByRole('link', { name: 'Download' });
+    const [name, address] = [await link.getAttribute('download'), await link.getAttribute('href')];
+    if (!/^neon-driftway-\d+\.(webp|png)$/.test(name) || !address.startsWith('blob:'))
+      wrong.push(`it is saved as ${name} from ${address}`);
+    // The test's Firefox never ends a press on a blob's download link, on any page: only Chromium follows it.
+    if (page.context().browser().browserType().name() === 'chromium') {
+      const saved = page.waitForEvent('download');
+      await link.click();
+      if ((await saved).suggestedFilename() !== name) wrong.push('it is saved under another name');
+    }
     await button(page, 'Again').click();
     await button(page, 'Take photo').waitFor();
     await page.keyboard.press('Escape');

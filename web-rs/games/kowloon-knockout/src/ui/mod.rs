@@ -48,7 +48,6 @@ pub enum Msg {
     Training,
     Panel(Panel),
     ClosePanel,
-    Quit,
     Quality(usize),
     MenuFighters(usize),
     // Choosing.
@@ -601,7 +600,6 @@ impl Game for App {
             }
             Msg::Panel(panel) => self.panel = (self.panel != Some(panel)).then_some(panel),
             Msg::ClosePanel => self.panel = None,
-            Msg::Quit => cx.go("/games"),
             Msg::Quality(i) => {
                 if let Some((value, ..)) = save::PRESETS.get(i) {
                     self.graphics.preference = (*value).to_owned();

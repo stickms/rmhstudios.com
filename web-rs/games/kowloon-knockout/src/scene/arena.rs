@@ -261,8 +261,8 @@ impl Arena {
 
         let mirror = scene.texture(Texture::target(640, 360));
         let mirrored = scene.shader(Shader {
-            fragment_head: "uniform sampler2D uMirror;".to_owned(),
-            color: "base.rgb = mix(base.rgb, texture(uMirror, vec2(gl_FragCoord.x / uScreen.x, 1.0 - gl_FragCoord.y / uScreen.y)).rgb, 0.35);".to_owned(),
+            fragment_head: "uniform sampler2D uWetRoof;".to_owned(),
+            color: "base.rgb = mix(base.rgb, texture(uWetRoof, vec2(gl_FragCoord.x / uScreen.x, 1.0 - gl_FragCoord.y / uScreen.y)).rgb, 0.35);".to_owned(),
             ..Shader::default()
         });
         let floor = standard(scene, 0x0d0a16, 0.25, 0.6);
@@ -446,7 +446,7 @@ impl Arena {
         let floor = &mut scene[self.floor];
         (floor.roughness, floor.metalness) = if wet { (0.08, 0.9) } else { (0.25, 0.6) };
         floor.shader = wet.then_some(self.mirrored);
-        floor.uniforms.set("uMirror", gl::Value::Tex(self.mirror));
+        floor.uniforms.set("uWetRoof", gl::Value::Tex(self.mirror));
         if let gl::What::Light(light) = &mut scene[self.sun].what {
             *light =
                 Light::sun(hex(0xffe0c0) * 1.4).shadow(Shadow::square(self.tier.shadow(), 12.0).bias(-0.0004, 0.0));
@@ -625,6 +625,9 @@ impl Arena {
             frame.views.insert(0, mirrored);
         }
         let mut frame = frame.tone(Tone::Aces, 1.05);
+        // React's renderer mixes fog in light and tones the finished picture, at every tier: so the picture is made in
+        // light and worked on even where nothing else is done to it (a vignette too faint to be seen asks for that).
+        frame.post.vignette = 1e-6;
         if self.tier >= Tier::Medium {
             frame = frame.bloom(0.9, 0.4, 0.85);
         }

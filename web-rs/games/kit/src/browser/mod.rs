@@ -7,6 +7,7 @@ mod drag;
 pub(crate) mod hub;
 mod net;
 pub mod page;
+pub(crate) mod pictures;
 mod report;
 mod site;
 pub(crate) mod socket;
@@ -156,6 +157,10 @@ impl<G: Game> Stage<G> {
     fn carry(self: &Rc<Self>, cx: Cx<G::Msg>) {
         for effect in cx.effects {
             match effect {
+                Effect::Picture { url, most, blank, then, read } => {
+                    let stage = self.clone();
+                    read(url, most, blank, Box::new(move |picture| stage.send(then(picture))));
+                }
                 Effect::Later(ms, msg) => {
                     let stage = self.clone();
                     after(ms, move || stage.send(msg));
@@ -300,8 +305,24 @@ impl<G: Game> Stage<G> {
         self.mind(dialog);
         self.wake.set(playing);
         self.draw();
+        if G::PICTURES {
+            self.pictures();
+        }
         if moving && !self.running.replace(true) {
             self.next_frame();
+        }
+    }
+
+    fn pictures(self: &Rc<Self>) {
+        {
+            let game = self.game.borrow();
+            pictures::show(&self.root, |name| game.pixels(name));
+        }
+        for msg in pictures::sizes(&self.root) {
+            if let Some(msg) = crate::json::read(&msg) {
+                let stage = self.clone();
+                after(0.0, move || stage.send(msg));
+            }
         }
     }
 
@@ -508,6 +529,14 @@ impl<G: Game> Stage<G> {
                 stage.send(msg);
             }
         });
+        if G::PICTURES {
+            let stage = self.clone();
+            pictures::listen(&self.root, move |msg| {
+                if let Some(msg) = crate::json::read(&msg) {
+                    stage.send(msg);
+                }
+            });
+        }
         let stage = self.clone();
         on(&self.root, "contextmenu", move |event| {
             let mouse: &web_sys::MouseEvent = event.unchecked_ref();
@@ -559,9 +588,15 @@ impl<G: Game> Stage<G> {
                     return;
                 }
                 let listens = element.get_attribute("data-listen").unwrap_or_default();
-                if listens.split(' ').any(|wanted| wanted == name) {
+                // `ctrl+shift+z` where it is asked for; elsewhere it is heard as `ctrl+z`, as before.
+                let shifted = (key.shift_key() && key.key().len() == 1)
+                    .then(|| name.strip_prefix("ctrl+").map(|rest| ["ctrl+shift+", rest].concat()))
+                    .flatten()
+                    .filter(|shifted| listens.split(' ').any(|wanted| wanted == shifted));
+                let heard = shifted.as_deref().unwrap_or(&name);
+                if listens.split(' ').any(|wanted| wanted == heard) {
                     let Some(template) = element.get_attribute("data-keydown") else { return };
-                    let Some(said) = crate::json::write(&name) else { return };
+                    let Some(said) = crate::json::write(heard) else { return };
                     if let Some(msg) = crate::json::read(&template.replace("\"$key\"", &said)) {
                         event.prevent_default();
                         stage.send_at(msg, Some(event.time_stamp()));

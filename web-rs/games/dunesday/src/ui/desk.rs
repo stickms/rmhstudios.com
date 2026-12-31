@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use kit::{Cx, T, User, use_t};
+use kit::cx::User;
+use kit::{Cx, T, use_t};
 
 use super::msg::{Drag, Msg};
 use super::sfx::Sfx;

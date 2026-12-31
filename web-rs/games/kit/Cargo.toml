@@ -64,6 +64,8 @@ features = [
     "Headers",
     "HtmlCanvasElement",
     "HtmlElement",
+    "HtmlImageElement",
+    "ImageData",
     "HtmlInputElement",
     "HtmlTextAreaElement",
     "HtmlSelectElement",

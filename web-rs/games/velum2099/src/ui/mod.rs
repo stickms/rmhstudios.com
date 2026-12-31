@@ -910,6 +910,11 @@ impl Game for Velum {
             live: live::Stream::default(),
         };
         game.apply_settings();
+        // A finger's device has its buttons from the start (`MobileControls.isTouch`).
+        #[cfg(target_arch = "wasm32")]
+        {
+            game.fingers.used = js_sys::Reflect::has(&kit::browser::window(), &"ontouchstart".into()).unwrap_or(false);
+        }
         if invited {
             game.open_lobby(cx);
         }

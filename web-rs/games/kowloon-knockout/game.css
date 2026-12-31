@@ -18,6 +18,13 @@
 .kowloon-knockout .kk-arena--touch .kk-canvas-host {
   bottom: 0;
 }
+/* Quit is a link here: it stands as the button beside it does. */
+.kowloon-knockout a.neon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 a,
 .kowloon-knockout button {
   touch-action: manipulation;
