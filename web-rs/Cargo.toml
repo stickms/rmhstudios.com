@@ -100,11 +100,10 @@ lto = "fat"
 panic = "abort"
 strip = "none" # wasm-bindgen reads the custom sections, and wasm-opt drops them after
 
-# Games compile 40+ crates across parallel runners; ThinLTO + 16 CGUs compiles much faster while wasm-opt -Oz keeps sizes well under budget.
+# Games keep the browser profile's size (their budgets in `page.json` were set with it: ThinLTO with 16 CGUs came out 1 to 3 per cent
+# over on four of them) and are built a shard to a runner, so what is not shared between them is the cost.
 [profile.browser-games]
 inherits = "browser"
-codegen-units = 16
-lto = "thin"
 
 # `pnpm web-rs:client --quick`: the same code for a look at it, not made small.
 [profile.browser-quick]
