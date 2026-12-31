@@ -13,8 +13,9 @@ import { MOST, STRANDS, WILD, twigsOf } from './tree';
 type GL = WebGLRenderingContext;
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 
-/** Every line and light of the tree: a corner (4), what it is (4), how fat (1). */
-function mesh(): { data: Float32Array; index: Uint16Array } {
+type Mesh = { data: Float32Array; index: Uint16Array };
+/** Lines and lights: a corner (4), what it is (4), how fat (1). */
+function shapes() {
   const data: number[] = [];
   const index: number[] = [];
   const strip = (steps: number, make: (t: number, side: number) => number[]) => {
@@ -36,6 +37,18 @@ function mesh(): { data: Float32Array; index: Uint16Array } {
       data.push(x!, y!, limb, kind, ...b, fat);
     index.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
   };
+  return {
+    strip,
+    light,
+    done: (): Mesh => ({
+      data: new Float32Array(data),
+      index: new Uint16Array(index),
+    }),
+  };
+}
+/** Every line and light of the tree. */
+function mesh(): Mesh {
+  const { strip, light, done } = shapes();
   const twigs = Array.from({ length: MOST + WILD }, (_, i) => twigsOf(i, i >= MOST)).flat();
   const every = Array.from({ length: LIMBS }, (_, i) => i);
   for (const i of every) strip(22, (t, side) => [t, side, i, 1, 0, 9.5, 0.006, 0, 1]);
@@ -50,7 +63,19 @@ function mesh(): { data: Float32Array; index: Uint16Array } {
   for (const w of twigs) light(w.limb, 4, [w.from, w.turn, w.long, w.curl], 0.8 + 0.4 * Math.abs(w.turn));
   for (const i of every) light(i, 5, [(i * 0.618) % 1, 0.16 + 0.05 * ((i * 7) % 3), 0.02, 0], 1);
   for (const i of every) light(i, 3, [0, 9.5, 0, 0], i < MOST ? 1 : 0.55);
-  return { data: new Float32Array(data), index: new Uint16Array(index) };
+  return done();
+}
+/** The boughs of the great tree, by which its small names hang: of each its limb, where it leaves that, and its end. */
+function leaves(boughs: Float32Array): Mesh {
+  const { strip, light, done } = shapes();
+  for (let i = 0; i * 4 < boughs.length; i++) {
+    const [limb, from, x, y] = boughs.subarray(i * 4) as unknown as [number, number, number, number];
+    const own = [from, x, y, i];
+    strip(12, (t, side) => [t, side, limb, 7, ...own, 1]);
+    strip(20, (t, side) => [t, side, limb, 6, ...own, 1]);
+    light(limb, 8, own, 1);
+  }
+  return done();
 }
 
 /** Where everything is, for both canvases: they show one ball. */
@@ -62,8 +87,11 @@ export class Life {
   private last = new Float32Array(SIZE).fill(1);
   /** Until when a number is on its way to its end, and whether they have all been brought there. */
   private lands = 0;
-  private there = true;
+  there = true;
   strikes = new Float64Array(LIMBS).fill(-1e9);
+  /** The great tree's boughs, and the one a hand is on. */
+  boughs: Float32Array | undefined;
+  bough = { at: -1, heat: 0, want: 0 };
   hand = { x: 0, y: 0, pull: 0, tx: 0, ty: 0, want: 0 };
   ink = new Float32Array(COLOURS);
   private wanted: Float32Array | undefined;
@@ -134,6 +162,8 @@ export class Life {
       fromWheel(this.wheel, this.ink);
       if (most < 0.002) this.arrive();
     }
+    const b = this.bough;
+    b.heat += (b.want - b.heat) * (1 - Math.exp(-dt * 14));
     const h = this.hand;
     const quick = 1 - Math.exp(-dt * 16);
     h.pull += (h.want - h.pull) * (1 - Math.exp(-dt * (h.want ? 12 : 6)));
@@ -152,7 +182,13 @@ export class Life {
   }
   /** Whether something is under way that was asked for. */
   busy(at: number): boolean {
-    return at < this.until + 80 || this.hand.want > 0 || this.hand.pull > 0.02 || at < this.struck + 900;
+    return (
+      at < this.until + 80 ||
+      this.bough.want !== Math.round(this.bough.heat) ||
+      this.hand.want > 0 ||
+      this.hand.pull > 0.02 ||
+      at < this.struck + 900
+    );
   }
   struck = -1e9;
   /** Nothing is on its way any more. */
@@ -177,6 +213,8 @@ export class Light {
   warm = false;
   pace = new Pace();
   part: Part = [-1, -1, 1, 1];
+  /** What of it can be seen once nothing is on its way. */
+  seen: Part | undefined;
   /** Frames it has shown since it was cleared. */
   drawn = 0;
   private programs: WebGLProgram[] = [];
@@ -184,7 +222,14 @@ export class Light {
   private slots: number[] = [];
   private buffers: WebGLBuffer[] = [];
   private count = 0;
-  private small: { texture: WebGLTexture; frame: WebGLFramebuffer; w: number; h: number } | null = null;
+  /** The boughs that were made into lines, and how many corners they have. */
+  private grown: { of: Float32Array; count: number; buffers: [WebGLBuffer, WebGLBuffer] } | undefined;
+  private small: {
+    texture: WebGLTexture;
+    frame: WebGLFramebuffer;
+    w: number;
+    h: number;
+  } | null = null;
   private wait: { COMPLETION_STATUS_KHR: number } | null = null;
   private G = new Float32Array(LIMBS * 4);
   private K = new Float32Array(LIMBS * 4);
@@ -225,6 +270,7 @@ export class Light {
       return p;
     });
     this.small = null;
+    this.grown = undefined;
     this.lost = this.ready = this.warm = false;
     this.drawn = 0;
   }
@@ -268,7 +314,8 @@ export class Light {
       gl.bufferData(gl.ARRAY_BUFFER, numbers, gl.STATIC_DRAW);
       return buffer;
     });
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    this.buffers.push(gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.buffers[2]!);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
     gl.enable(gl.BLEND);
     this.ready = true;
@@ -293,7 +340,7 @@ export class Light {
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
   }
 
-  draw({ now, ink, hand, strikes, time }: Life, at: number): void {
+  draw({ now, ink, hand, strikes, time, boughs, bough, there: landed }: Life, at: number): void {
     const gl = this.gl!;
     const [W, H] = [this.canvas.width, this.canvas.height];
     const [w, h] = [Math.round(W * this.pace.share), Math.round(H * this.pace.share)];
@@ -309,6 +356,14 @@ export class Light {
     const one = wide / w;
     gl.bindFramebuffer(gl.FRAMEBUFFER, aside ? this.beside(W, H) : null);
     gl.viewport(0, 0, w, h);
+    const { seen } = this;
+    if (seen && landed && ball.grown > 0.99) {
+      const px = (v: number, from: number, to: number, all: number) => Math.round(((v - from) / (to - from)) * all);
+      const [left, right] = [px(seen[0], x0, x1, w), px(seen[2], x0, x1, w)];
+      const [low, up] = [h - px(seen[3], y0, y1, h), h - px(seen[1], y0, y1, h)];
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(left, low, right - left, up - low);
+    }
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     let struck = 0;
@@ -353,13 +408,15 @@ export class Light {
     gl.uniform4fv(light.uN!, now.subarray(NAMES));
     gl.uniform4f(light.uQ!, ball.fat, ball.weave, ball.twigs, ball.up);
     gl.uniform3f(light.uHot!, ink[9]!, ink[10]!, ink[11]!);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[1]!);
-    this.slots.forEach((slot, i) => {
-      gl.enableVertexAttribArray(slot);
-      gl.vertexAttribPointer(slot, i === 2 ? 1 : 4, gl.FLOAT, false, 36, i * 16);
-    });
-    gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
+    gl.uniform3f(light.uW!, ball.grown, bough.at, bough.heat);
+    this.lines(this.buffers[1]!, this.buffers[2]!, this.count);
+    if (boughs?.length && ball.grown > 0.01) {
+      if (this.grown?.of !== boughs) this.grow(boughs);
+      const { buffers, count } = this.grown!;
+      this.lines(...buffers, count);
+    }
     this.drawn++;
+    gl.disable(gl.SCISSOR_TEST);
     if (!aside) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
@@ -367,6 +424,28 @@ export class Light {
     gl.blendFunc(gl.ONE, gl.ZERO);
     gl.uniform2f(this.uniforms[2]!.uPart!, w / W, h / H);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  private lines(corners: WebGLBuffer, index: WebGLBuffer, count: number): void {
+    const gl = this.gl!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
+    this.slots.forEach((slot, i) => {
+      gl.enableVertexAttribArray(slot);
+      gl.vertexAttribPointer(slot, i === 2 ? 1 : 4, gl.FLOAT, false, 36, i * 16);
+    });
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+  }
+  /** Lines for other boughs than it had. */
+  private grow(of: Float32Array): void {
+    const gl = this.gl!;
+    const { data, index } = leaves(of);
+    const buffers = this.grown?.buffers ?? ([gl.createBuffer(), gl.createBuffer()] as [WebGLBuffer, WebGLBuffer]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
+    this.grown = { of, count: index.length, buffers };
   }
 
   /** Where the small picture is drawn: as large as the canvas, so that it is made once. */

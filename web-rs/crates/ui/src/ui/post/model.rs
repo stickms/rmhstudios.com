@@ -69,6 +69,8 @@ pub struct Poll {
     pub total_votes: u64,
     pub options: Vec<Choice>,
     pub my_votes: Vec<String>,
+    /// A ranked poll: the reader's ballot, best first.
+    pub my_ranking: Vec<String>,
     pub closes_at: Option<String>,
     pub ended: bool,
     pub extended: bool,
@@ -170,21 +172,10 @@ pub struct Post {
 }
 
 impl Post {
-    /// Whether the card here is the whole of React's for this reader. A page with a post for which it is not is left
-    /// to React.
-    pub fn can_draw(&self, reader: Option<&str>, now: Moment) -> bool {
-        let widget = self.has_embed || self.has_vibe || self.has_trade;
-        let own = reader.is_some() && self.user.as_ref().map(|user| user.id.as_str()) == reader;
-        // A member's open ranked or quiz poll has a ballot, which only React has.
-        let ballot = reader.is_some()
-            && self.poll.as_ref().is_some_and(|poll| {
-                poll.open(now)
-                    && (poll.ranked
-                        || (poll.quiz && poll.my_votes.is_empty() && !(own && poll.correct_option_id.is_some())))
-            });
+    /// Whether this is a post, which the card draws whole. Anything else in a list (a release) is not the card's.
+    pub fn can_draw(&self) -> bool {
         self.kind.as_deref().is_none_or(|kind| kind == "rmhark")
-            && !(widget || ballot)
-            && self.original.as_ref().is_none_or(|original| original.can_draw(reader, now))
+            && self.original.as_ref().is_none_or(|original| original.can_draw())
     }
 }
 

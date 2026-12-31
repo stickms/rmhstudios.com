@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import { drawing } from '@/lib/planet/space/drawing';
-import { groundOf, middleOf, type Set } from '@/lib/planet/space/sets';
+import { drawing, middleOf } from '@/lib/planet/space/drawing';
+import { groundOf, type Set } from '@/lib/planet/space/sets';
 import '@/web-rs/crates/ui/sheets/ground.css';
 
 /**
@@ -20,6 +20,7 @@ function Drawing({ set }: { set: Set }) {
     const el = space.current;
     if (!el || el.childElementCount) return;
     void import('@/lib/planet/space/drawing').then((made) => {
+      for (const [name, value] of Object.entries(made.middleOf(set))) el.style.setProperty(name, value);
       el.innerHTML = made.drawing(set);
     });
   }, [set]);
@@ -28,7 +29,7 @@ function Drawing({ set }: { set: Set }) {
       ref={space}
       className="set-ground"
       aria-hidden="true"
-      style={middleOf(set) as CSSProperties}
+      style={import.meta.env.SSR ? (middleOf(set) as CSSProperties) : undefined}
       suppressHydrationWarning
       dangerouslySetInnerHTML={{ __html: import.meta.env.SSR ? drawing(set) : '' }}
     />
