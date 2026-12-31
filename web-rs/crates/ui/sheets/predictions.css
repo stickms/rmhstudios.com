@@ -143,3 +143,29 @@ html[data-jelly-motion='still'] .dep-split i{transition:none}
   .dep-split{border:1px solid CanvasText}.dep-split i{background:Highlight}
   .dep-flap::after{display:none}
 }
+/* Forecasting: the season's standings and a member's own record, on the board's face. */
+.dep-sheets{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
+.dep-sheet{min-width:0;padding:1.25rem;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--dep-board);color:var(--dep-ink);overflow-wrap:anywhere}
+.dep-sheet>*+*{margin-top:.75rem}
+.dep-sheet .t-label,.dep-sheet .t-meta{color:var(--dep-dim)}
+.dep-standings li{display:grid;grid-template-columns:3ch minmax(0,1fr) auto minmax(5ch,auto);align-items:center;gap:.75rem;padding:.6rem 0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);font-variant-numeric:tabular-nums}
+.dep-standings bdi{font-family:var(--site-font-display);font-size:1.25rem;font-weight:620}
+.dep-standings b{justify-self:end;font-size:1.5rem}
+.dep-profile{display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem}
+.dep-profile dl{display:grid;grid-template-columns:auto auto;gap:.5rem 1rem;font-variant-numeric:tabular-nums}
+.dep-curve{width:10rem;height:10rem;flex:none}
+.dep-curve line{stroke:currentColor;opacity:.35}
+.dep-curve polyline{stroke:currentColor;stroke-width:2}
+.dep-curve circle{fill:currentColor}
+.dep-season summary{min-height:44px;cursor:pointer;font-weight:600}
+.dep-season form{display:flex;flex-direction:column;gap:.75rem}
+.dep-season ul{max-height:14rem;overflow-y:auto}
+.dep-season label{display:flex;gap:.5rem;align-items:flex-start;min-height:44px;padding:.5rem 0}
+.dep-input{width:100%;min-width:0;height:2.75rem;padding:0 .75rem;border:1px solid var(--site-border);border-radius:var(--site-radius);background:var(--site-surface);color:var(--site-text)}
+.dep-season .dep-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.dep-season button[type=submit]{align-self:flex-end}
+.dep-standings--open bdi{height:1.5rem;width:60%;border-radius:.25rem;background:var(--dep-tile)}
+.dep-standings--open{opacity:.7}
+.dep-count{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(3.5rem,9cqi,6rem);line-height:1;color:var(--dep-lamp)}
+.dep-count small{font-size:.4em;color:var(--dep-dim)}
+.dep-page .dep-sheet a[data-slot=button][data-variant=default]{min-height:44px;background:var(--dep-lamp);border-color:transparent;color:var(--dep-tile)}

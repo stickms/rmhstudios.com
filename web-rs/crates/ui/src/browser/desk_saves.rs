@@ -19,7 +19,7 @@ const LARGEST: usize = 500_000;
 const AROUND: usize = 2_000;
 
 /// A moment as the reader's clock and language write it: the date and the time.
-fn said(at: &str) -> String {
+pub(super) fn said(at: &str) -> String {
     let date = js_sys::Date::new(&JsValue::from_str(at));
     if !date.get_time().is_finite() {
         return at.to_owned();

@@ -13,7 +13,8 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
-use crate::ui::{Badges, EmptyState, Post, PostCard, Size, Variant};
+use crate::ui::astray::{Kind, astray};
+use crate::ui::{Badges, Post, PostCard, Size, Variant};
 use crate::viewer::use_user;
 
 #[derive(Deserialize, Default)]
@@ -243,18 +244,8 @@ fn missing(path: String) -> Option<Drawn> {
         noindex: true,
         ..Head::default()
     };
-    let view = view! {
-        <div data-slot="site-main-column" class="series-page">
-            <h1 class="series-title" style=poster(t.s("series-page-title", "Series"))>
-                {t.s("series-page-title", "Series")}
-            </h1>
-            <EmptyState title=t.s("series-missing", "This series does not exist")>
-                <a data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm) href=localized("/")>
-                    {t.s("series-home", "Back to the feed")}
-                </a>
-            </EmptyState>
-        </div>
-    };
+    let said = use_t("c-ui").s("astray-missing-body", "It may have moved or been removed.");
+    let view = astray(Kind::Missing, t.s("series-missing", "This series does not exist"), said, None);
     Some(drawn(view)?.with_head(head).with_status(404))
 }
 
@@ -351,7 +342,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                     .map(|(i, post)| {
                         let k = (i + 1).to_string();
                         let id = post.actual_id.clone().unwrap_or_else(|| post.id.clone());
-                        let card = match (post.can_draw(reader.as_deref(), now), &post.user) {
+                        let card = match (post.can_draw(), &post.user) {
                             (true, _) => view! { <PostCard post=post now=now /> }.into_any(),
                             (false, user) => {
                                 let who = user

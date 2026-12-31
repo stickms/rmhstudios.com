@@ -16,9 +16,15 @@ import {
   resolveTransition,
   revisionChanged,
 } from '@/lib/blog/publication';
-import { invalidateLogCaches, publishDay, saveRevision } from '@/lib/blog/publication.server';
+import {
+  findLogForAdmin,
+  invalidateLogCaches,
+  listLogsForAdmin,
+  publishDay,
+  saveRevision,
+} from '@/lib/blog/publication.server';
 import { implement } from '@/lib/api/implement.server';
-import { saveBlogPostApi } from '@/lib/admin/admin-tools.contract';
+import { getAdminBlogApi, saveBlogPostApi } from '@/lib/admin/admin-tools.contract';
 
 /** What a refused status change tells the editor; never an echo of a caught error. */
 const TRANSITION_ERRORS = {
@@ -29,6 +35,16 @@ const TRANSITION_ERRORS = {
 } as const;
 
 export const route = apiRoute('/api/admin/blog', {
+  // The admin list and editor drawn by Rust read the Logs here, drafts and scheduled ones included.
+  GET: implement(getAdminBlogApi, { auth: 'admin', rateLimit: 'read' }, async ({ request }) => {
+    const slug = new URL(request.url).searchParams.get('slug');
+    const headers = { 'Cache-Control': 'private, no-store' };
+    if (slug === null) return Response.json({ posts: await listLogsForAdmin() }, { headers });
+    const post = await findLogForAdmin(slug);
+    return post
+      ? Response.json({ post }, { headers })
+      : Response.json({ error: 'Post not found' }, { status: 404 });
+  }),
   POST: implement(
     saveBlogPostApi,
     {

@@ -59,6 +59,9 @@ const PATTERN: Record<string, Encode> = {
   endsWith: (v) => `%${v}`,
 };
 
+/** Whole values compared without regard to case: `%` and `_` in them stand for themselves. */
+const literal: Encode = (v) => (typeof v === 'string' ? v.replace(/[\\%_]/g, '\\$&') : v);
+
 function jsonFilter(target: SQL | PgColumn, filter: unknown): SQL | undefined {
   if (filter === null) return sql`${target} is null`;
   if (filter instanceof JsonSentinel) {
@@ -114,21 +117,23 @@ export function compare(target: SQL | PgColumn, encode: Encode, filter: unknown,
       switch (op) {
         case 'equals':
           if (value === null) return sql`${target} is null`;
-          return insensitive ? sql`${target} ilike ${bind(value)}` : sql`${target} = ${bind(value, whole)}`;
+          return insensitive ? sql`${target} ilike ${bind(value, literal)}` : sql`${target} = ${bind(value, whole)}`;
         case 'not': {
           if (value === null) return sql`${target} is not null`;
           if (!isPlain(value))
-            return insensitive ? sql`${target} not ilike ${bind(value)}` : sql`${target} <> ${bind(value, whole)}`;
+            return insensitive
+              ? sql`${target} not ilike ${bind(value, literal)}`
+              : sql`${target} <> ${bind(value, whole)}`;
           const inner = compare(target, encode, mode ? { ...value, mode } : value, list);
           return inner && not(inner);
         }
         case 'in':
           return insensitive
-            ? sql`${target} ilike any(${bind(value)}::text[])`
+            ? sql`${target} ilike any(${bind(value, each(literal))}::text[])`
             : sql`${target} = any(${bind(value, each(encode))})`;
         case 'notIn':
           return insensitive
-            ? sql`${target} not ilike all(${bind(value)}::text[])`
+            ? sql`${target} not ilike all(${bind(value, each(literal))}::text[])`
             : sql`${target} <> all(${bind(value, each(encode))})`;
         case 'lt':
         case 'lte':
@@ -183,7 +188,8 @@ export function whereSql(model: ModelMeta, table: Table, node: unknown, depth = 
     else if (model.columns.has(key)) {
       const test = columnFilter(table, model.columns.get(key)!, value);
       parts.push(test && (negate ? not(test) : test));
-    } else if (model.relations.has(key)) parts.push(relationFilter(model, table, key, value as Node | null, depth, negate));
+    } else if (model.relations.has(key))
+      parts.push(relationFilter(model, table, key, value as Node | null, depth, negate));
     else parts.push(whereSql(model, table, value, depth, negate));
   }
   return both(parts);
@@ -252,7 +258,8 @@ export function orderKeys(model: ModelMeta, orderBy: unknown): OrderKey[] {
       if (value === undefined) continue;
       const column = model.columns.get(name);
       if (column) {
-        const { sort, nulls } = typeof value === 'string' ? { sort: value } : (value as { sort: string; nulls?: string });
+        const { sort, nulls } =
+          typeof value === 'string' ? { sort: value } : (value as { sort: string; nulls?: string });
         const desc = sort === 'desc';
         out.push({
           of: (table) => table[name]!,
@@ -335,8 +342,14 @@ export function cursorSql(model: ModelMeta, table: Table, cursor: Node, keys: Or
   const from = sql`from ${model.table} as ${sql.identifier('c')} where ${whereSql(model, row, cursor, 50)}`;
   if (keys.every((k) => !k.nullable && k.desc === keys[0]!.desc)) {
     // One row comparison, which an index on the same columns answers directly.
-    const mine = sql.join(keys.map((k) => sql`${k.of(table)}`), sql`, `);
-    const theirs = sql.join(keys.map((k) => sql`${k.of(row)}`), sql`, `);
+    const mine = sql.join(
+      keys.map((k) => sql`${k.of(table)}`),
+      sql`, `,
+    );
+    const theirs = sql.join(
+      keys.map((k) => sql`${k.of(row)}`),
+      sql`, `,
+    );
     return keys.length === 1
       ? sql`${mine} ${keys[0]!.desc ? sql`<=` : sql`>=`} (select ${theirs} ${from})`
       : sql`(${mine}) ${keys[0]!.desc ? sql`<=` : sql`>=`} (select ${theirs} ${from})`;
@@ -356,13 +369,26 @@ export function cursorSql(model: ModelMeta, table: Table, cursor: Node, keys: Or
 }
 
 /** The first row, in the given order, of each combination of the named fields. */
-export function distinctSql(model: ModelMeta, table: Table, fields: string[], where: Node | undefined, keys: OrderKey[]): SQL {
+export function distinctSql(
+  model: ModelMeta,
+  table: Table,
+  fields: string[],
+  where: Node | undefined,
+  keys: OrderKey[],
+): SQL {
   const inner = aliasedTable(model.table, 'u') as unknown as Table;
-  const list = (t: Table, names: string[]): SQL => sql.join(names.map((n) => sql`${t[n]}`), sql`, `);
+  const list = (t: Table, names: string[]): SQL =>
+    sql.join(
+      names.map((n) => sql`${t[n]}`),
+      sql`, `,
+    );
   const pk = model.primaryKey;
   const numbered = sql`select ${list(inner, pk)}, row_number() over (partition by ${list(inner, fields)} order by ${sql.join(orderSql(inner, withTieBreak(model, keys)), sql`, `)}) as "n" from ${model.table} as ${sql.identifier('u')}`;
   const filter = whereSql(model, inner, where, 20);
-  const names = sql.join(pk.map((n) => sql`"k".${sql.identifier(model.columns.get(n)!.column.name)}`), sql`, `);
+  const names = sql.join(
+    pk.map((n) => sql`"k".${sql.identifier(model.columns.get(n)!.column.name)}`),
+    sql`, `,
+  );
   return sql`(${list(table, pk)}) in (select ${names} from (${numbered}${filter ? sql` where ${filter}` : sql``}) as "k" where "k"."n" = 1)`;
 }
 

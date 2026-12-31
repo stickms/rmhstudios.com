@@ -24,8 +24,8 @@
   /* Sheets on it, with a breath of the same colour. */
   --on-surface:color-mix(in oklab,var(--site-surface) 91%,var(--set));
   /* Over the plain ground the script in the head gives the root: it shows beside the page (the scrollbar's gutter) and past
-     its ends, and iOS tints its bars from it. */
-  background-color:var(--ground)!important;
+     its ends, and iOS tints its bars from it. A page whose first screen is another colour says so in `--bar`. */
+  background-color:var(--bar,var(--ground))!important;
 }
 /* A theme's own text can be softer and its ground greyer than Day's and Night's (Latte, Fjord), so the drawing keeps closer
    to the ground there and the inks closer to the text. */
@@ -51,6 +51,11 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n+3){--theme-dye:var(--site
 html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-glow-4)}
 
 [data-set='home']{--set-turn:8}
+[data-set='blog']{--set-glow:var(--site-glow-1);--set-turn:-28}
+[data-set='admin']{--set-turn:22;--set-c:.05}
+[data-set='compete']{--set-glow:var(--site-glow-1);--set-turn:24}
+[data-set='wager']{--set-glow:var(--site-glow-2);--set-turn:21}
+[data-set='jams']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='games']{--set-glow:var(--site-glow-2);--set-turn:-30}
 [data-set='news']{--set-glow:var(--site-glow-4);--set-turn:-5}
 [data-set='explore']{--set-glow:var(--site-glow-4);--set-turn:15}
@@ -58,11 +63,18 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='communities']{--set-glow:var(--site-glow-2);--set-turn:-12}
 [data-set='store']{--set-turn:-16}
 [data-set='predictions']{--set-glow:var(--site-glow-4);--set-turn:-25}
+[data-set='tournament']{--set-glow:var(--site-glow-2);--set-turn:-20}
 [data-set='create']{--set-glow:var(--site-glow-1);--set-turn:-14}
 [data-set='inbox']{--set-glow:var(--site-glow-3);--set-turn:-10}
 [data-set='tools']{--set-glow:var(--site-glow-1);--set-turn:10}
+[data-set='lights-out']{--set-glow:var(--site-glow-1);--set-turn:-28}
+[data-set='canvas']{--set-glow:var(--site-glow-2);--set-turn:14}
+[data-set='marathon']{--set-glow:var(--site-glow-4);--set-turn:-15}
+[data-set='hunt']{--set-glow:var(--site-glow-3);--set-turn:-20}
 [data-set='services']{--set-glow:var(--site-glow-3);--set-turn:17}
 [data-set='ventures']{--set-glow:var(--site-glow-3);--set-turn:-30}
+[data-set='wallet']{--set-glow:var(--site-glow-1);--set-turn:-4}
+[data-set='progress']{--set-glow:var(--site-glow-3);--set-turn:13}
 [data-set='developer']{--set-glow:var(--site-glow-4);--set-turn:22}
 [data-set='post']{--set-glow:var(--site-glow-3);--set-turn:5}
 [data-set='profile']{--set-glow:var(--site-glow-4);--set-turn:28}
@@ -70,11 +82,27 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='paper']{--set-glow:var(--site-glow-1);--set-turn:6;--set-c:.055}
 [data-set='credits']{--set-glow:var(--site-glow-4);--set-turn:-20;--set-c:.08}
 [data-set='museum']{--set-turn:0}
+[data-set='roadmap']{--set-glow:var(--site-glow-3);--set-turn:22}
+[data-set='strata']{--set-glow:var(--site-glow-1);--set-turn:-20}
 [data-set='security']{--set-glow:var(--site-glow-4);--set-turn:-12;--set-c:.09}
 [data-set='history']{--set-glow:var(--site-glow-2);--set-turn:-24}
 [data-set='quotes']{--set-glow:var(--site-glow-1);--set-turn:24}
 [data-set='sections']{--set-glow:var(--site-glow-3);--set-turn:-6}
 [data-set='out']{--set-glow:var(--site-glow-1);--set-turn:-20}
+[data-set='study']{--set-glow:var(--site-glow-2);--set-turn:20}
+[data-set='study-browse']{--set-glow:var(--site-glow-3);--set-turn:26}
+[data-set='study-review']{--set-glow:var(--site-glow-2);--set-turn:14}
+[data-set='study-practice']{--set-glow:var(--site-glow-3);--set-turn:18}
+[data-set='door']{--set-glow:var(--site-glow-1);--set-turn:18}
+[data-set='study-stats']{--set-glow:var(--site-glow-4);--set-turn:8}
+[data-set='help']{--set-glow:var(--site-glow-1);--set-turn:-4}
+[data-set='rope']{--set-glow:var(--site-glow-2);--set-turn:12}
+[data-set='stones']{--set-glow:var(--site-glow-4);--set-turn:-16;--set-c:.11}
+[data-set='calendar']{--set-glow:var(--site-glow-1);--set-turn:30}
+[data-set='when']{--set-glow:var(--site-glow-2);--set-turn:30}
+[data-set='office-hours']{--set-glow:var(--site-glow-3);--set-turn:-18}
+[data-set='qotd']{--set-glow:var(--site-glow-1);--set-turn:-28}
+[data-set='photo-of-the-day']{--set-glow:var(--site-glow-2);--set-turn:5}
 [data-set='settings']{--set-glow:var(--site-glow-2);--set-turn:-8;--set-c:.14}
 [data-set='rings']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='series']{--set-glow:var(--site-glow-1);--set-turn:-28}
@@ -82,6 +110,10 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='feeds']{--set-glow:var(--site-glow-4);--set-turn:-28}
 [data-set='connections']{--set-glow:var(--site-glow-2);--set-turn:22}
 [data-set='spaces']{--set-glow:var(--site-glow-2);--set-turn:-28;--set-c:.14}
+[data-set='advent']{--set-glow:var(--site-glow-2);--set-turn:14}
+[data-set='exchange']{--set-glow:var(--site-glow-2);--set-turn:-18}
+[data-set='packs']{--set-glow:var(--site-glow-3);--set-turn:24}
+[data-set='trade']{--set-glow:var(--site-glow-4);--set-turn:-28}
 
 html[data-set] body{
   position:relative;
@@ -95,7 +127,7 @@ html[data-set] body{
   --site-danger:var(--on-danger);
   --site-success:var(--on-success);
   --site-warning:var(--on-warning);
-  background-color:var(--ground);
+  background-color:var(--bar,var(--ground));
 }
 /* What a page is made of is cut from the globe's glass: the space shows through, light runs along the top edge and the
    page's colour gathers at the foot. No blur, which is paid on every frame the space moves. What floats over a page, or
@@ -150,6 +182,9 @@ html:not([data-set]) .set-ground{display:none}
   .set-ground{--u:max(.0625vw,.088lvh);--cx:clamp(34%,100% - (1600 - var(--x))*var(--u),66%)}
   [data-set=home] .set-ground:not([data-rmh-ahead]),[data-rmh-ahead=home]{--cx:50%}
 }
+/* The year of /study/stats stands in the ring of its space, so in a wide window the ring keeps to the wheel's middle
+   (study.css), whatever a browser makes of `--u`. Found by its own middle, which it keeps when it lingers. */
+@media (min-width:1280px){.set-ground:is([style*='--y:545'],[style*='--y: 545']){--cx:calc(64.5vw - 251px);--cy:calc(min(200px,5vw + 117px) + min(46rem,29.25vw + 146px,max(21rem,100vh - 12.5rem))/2)}}
 /* It is alive from the first paint: the two families of circles turn against each other and the ribbons between them, and
    each leans as it turns. The lean is begun halfway, so that it starts from the picture as it is drawn. One of these to
    an element, and none of them `reverse`: Firefox takes two off the compositor as soon as a script watches what is on

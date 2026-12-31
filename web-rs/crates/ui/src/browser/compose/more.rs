@@ -614,7 +614,7 @@ fn capsule(composer: &Composer) {
         busy.set(true);
         say(content, "");
         let date = js_sys::Date::new(&open_at.into());
-        let mut body = this.read(|p| p.body(false));
+        let mut body = this.body(false);
         if body.get("content").is_none() {
             body["content"] = "".into();
         }
@@ -660,7 +660,8 @@ fn thread_offer(composer: &Composer, slot: &Element) {
         return;
     }
     let (over, content, blocked) = composer.read(|p| (p.remaining() < 0, p.content.clone(), p.thread_blocked_by()));
-    if !over {
+    // A thread is public, and has no community (`rmharks.thread.server.ts`).
+    if !over || composer.in_community() {
         return set_html(slot, "");
     }
     let t = use_t("f-feed-plus");
@@ -720,7 +721,7 @@ pub const THREAD: Tool = Tool { id: "thread", place: |_| None, press: |c, _, _| 
 fn post_thread(composer: &Composer) {
     let Some(slot) = composer.slot("thread") else { return };
     let segments = composer.read(|p| thread::split(&p.content));
-    if slot.has_attribute("data-busy") {
+    if slot.has_attribute("data-busy") || composer.in_community() {
         return;
     }
     let _ = slot.set_attribute("data-busy", "");

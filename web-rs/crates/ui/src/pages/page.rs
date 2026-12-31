@@ -29,10 +29,11 @@ pub struct Page {
     pub member_asks: Option<fn(&Address) -> Vec<String>>,
     /// Its frame is its own: it is not drawn inside the site's.
     pub bare: bool,
-    /// React draws it for a reader saving data, whose pictures it asks for smaller.
-    pub full_pictures: bool,
     /// React draws it for a reader with a session, and nothing is asked for it first.
     pub visitors_only: bool,
+    /// It is drawn for a site admin and for nobody else, whatever `draw` says: React answers the rest, and sends them
+    /// away (`pages/admin/desk.rs`).
+    pub admin: bool,
     /// A list the build took from the React app's modules (`scripts/web-rs/data.ts`), answered after [`Page::asks`].
     pub data: Option<&'static str>,
     /// It can be sent before its answers are in: [`Page::draw`] draws it from none of them, its lists as
@@ -41,6 +42,8 @@ pub struct Page {
     /// Its `<body>` says where the realtime hub is for a visitor too, not only for a member: a room anyone may watch.
     pub hub: bool,
     /// None hands the page to React.
+    /// Asked once the others are answered, and added after them: what only an answer can name.
+    pub then: Option<fn(&Address, &Answers) -> Vec<String>>,
     pub draw: fn(&Address, &Answers) -> Option<Drawn>,
 }
 
@@ -68,10 +71,11 @@ pub const PAGE: Page = Page {
     asks: None,
     member_asks: None,
     bare: false,
-    full_pictures: false,
     visitors_only: false,
+    admin: false,
     data: None,
     early: false,
+    then: None,
     hub: false,
     draw: |_, _| None,
 };

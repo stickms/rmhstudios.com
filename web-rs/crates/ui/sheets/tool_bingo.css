@@ -1,0 +1,877 @@
+/* Bingo (/tools/bingo and a set's page): the hall. Starts are dealt on the table across the window; a set is its card,
+   drawn huge, and the caller's ball over a flashboard that reads B to O.
+
+   References (SR1, docs/design-sources.md), those the React sheet was made from. Ideas and measurements only, no
+   markup, styles, pictures or copy (SR2):
+   - Google Docs, https://docs.google.com: a row of things to start from over the documents you have, each shown by its
+     first page.
+   - Readymag templates, https://readymag.com/community-templates: work shown large on a quiet ground, one line of words
+     under it.
+   - Perspective Cards, https://www.perspective.cards: cards dealt onto the page, lifting under the pointer.
+
+   On screen a card takes the reader's theme; on paper, and in the picture, it is black on white. Everything inside a
+   card is sized in cqw of the card. Cost: static paint. The only motion is the dab, a new call and the deal, each once,
+   transform and opacity, none under Still. */
+
+.bingo-card {
+  --bingo-paper: var(--site-surface);
+  --bingo-ink: var(--site-text);
+  --bingo-quiet: var(--site-text-muted);
+  --bingo-line: var(--site-edge);
+  --bingo-edge: max(1px, 0.2cqw);
+  container-type: inline-size;
+  width: 100%;
+}
+.bingo-card__sheet {
+  padding: 4.5cqw;
+  border-radius: var(--site-radius-card);
+  background: var(--bingo-paper);
+  color: var(--bingo-ink);
+  box-shadow: 0 0 0 1px var(--site-border), 0 0.75rem 1.5rem rgb(0 0 0 / 0.18);
+}
+.bingo-card__title {
+  padding-block-end: 3cqw;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.bingo-card__title:is(:lang(ar), :lang(ur), :lang(fa)) {
+  letter-spacing: 0;
+}
+.bingo-card__banner,
+.bingo-card__letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--site-radius-pill);
+  corner-shape: round;
+  background: var(--bingo-accent);
+  color: var(--bingo-accent-ink);
+  font-weight: 700;
+  line-height: 1;
+}
+.bingo-card__banner {
+  height: 9.5cqw;
+  margin-block-end: 2.5cqw;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The letters are the balls: one disc over each column. */
+.bingo-card__letter {
+  width: 11cqw;
+  height: 11cqw;
+  margin: 0 auto 2.5cqw;
+  font-size: 6cqw;
+}
+/* The grid never mirrors: B-I-N-G-O and the number columns run left to right in every language. */
+.bingo-card__body {
+  overflow: hidden;
+  border: var(--bingo-edge) solid var(--bingo-line);
+  border-radius: min(var(--site-radius-card), 2.6cqw);
+}
+.bingo-card__row {
+  display: grid;
+  grid-template-columns: repeat(var(--bingo-cols), minmax(0, 1fr));
+}
+.bingo-card__cell {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1 / var(--bingo-ratio);
+  border: solid var(--bingo-line);
+  border-width: 0 var(--bingo-edge) var(--bingo-edge) 0;
+}
+.bingo-card__cell:last-child {
+  border-right-width: 0;
+}
+.bingo-card__row:last-child > .bingo-card__cell {
+  border-bottom-width: 0;
+}
+.bingo-card__cell[data-type='blank'] {
+  background: color-mix(in srgb, var(--bingo-accent) 16%, var(--bingo-paper));
+}
+.bingo-card__cell[data-type='free'] {
+  background: color-mix(in srgb, var(--bingo-accent) 10%, var(--bingo-paper));
+}
+.bingo-card__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* 91cqw is the card less its padding. */
+  font-size: calc(var(--bingo-fit) * 91cqw / var(--bingo-cols));
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+.bingo-card__cell:is([data-won], [data-type='free']) > .bingo-card__face {
+  font-weight: 600;
+}
+button.bingo-card__face {
+  width: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  button.bingo-card__face:hover {
+    background: var(--site-bg-subtle);
+  }
+}
+button.bingo-card__face:focus-visible {
+  z-index: 1;
+  border-radius: min(var(--site-radius-card), 1.6cqw);
+  outline: 2px solid var(--bingo-ink);
+  outline-offset: -4px;
+}
+/* The dab: a disc behind the words. A third of the maker's colour into the paper keeps the ink on it over 4.5:1, and its
+   ring leans to the ink so a pale colour still shows an edge. */
+.bingo-card__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 84%;
+  aspect-ratio: 1;
+  margin: auto;
+  border: max(1.5px, 0.45cqw) solid color-mix(in srgb, var(--bingo-accent) 65%, var(--bingo-ink));
+  border-radius: 50%;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--bingo-accent) 30%, var(--bingo-paper));
+  scale: 0;
+}
+.bingo-card__face[data-marked]::before {
+  scale: 1;
+}
+.bingo-card__face > span {
+  position: relative;
+}
+.bingo-card__cell[data-won] {
+  box-shadow: inset 0 0 0 0.7cqw var(--bingo-ink);
+}
+.bingo-card__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 2.4cqw 1cqw 0;
+  color: var(--bingo-quiet);
+  font-family: var(--site-font-mono);
+  font-size: 2.5cqw;
+  line-height: 1.2;
+}
+
+.bingo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 44%), 1fr));
+  gap: 1.5rem 1rem;
+}
+/* Six things to start from: two rows of three on a phone, one row from a tablet up. */
+.bingo-grid[data-start] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+}
+@media (min-width: 640px) {
+  .bingo-grid[data-start] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.bingo-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.bingo-tile__link {
+  display: block;
+  color: var(--site-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* The whole tile is the link; its menu stands over it. */
+.bingo-tile__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--site-radius-card);
+}
+.bingo-tile__link:focus-visible {
+  outline: none;
+}
+.bingo-tile__link:focus-visible::after {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+.bingo-tile > div > button {
+  position: relative;
+  z-index: 1;
+}
+
+.bingo-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--site-radius-card);
+  background: var(--site-bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--site-border);
+  contain: paint;
+  content-visibility: auto;
+}
+.bingo-thumb__card {
+  display: block;
+  width: 78%;
+  margin: 13% auto 0;
+}
+/* What is too small to read here is left off. */
+.bingo-thumb .bingo-card__foot {
+  display: none;
+}
+.bingo-thumb[data-wide] .bingo-thumb__card {
+  width: 128%;
+  margin-inline-start: 11%;
+}
+.bingo-thumb__plus {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--site-text);
+}
+.bingo-thumb__plus > svg {
+  width: 32%;
+  height: 32%;
+  stroke-width: 1.5;
+}
+
+/* What a new set starts from: a button whose picture is the card it deals. */
+.site-shell .bingo-start,
+.bingo-start {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--site-radius-card);
+  background: none;
+  color: var(--site-text);
+  font: 600 0.9375rem/1.4 var(--site-font-body, inherit);
+  text-align: center;
+  cursor: pointer;
+}
+.bingo-start:focus-visible {
+  outline: none;
+}
+.bingo-start:focus-visible > .bingo-thumb {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+.bingo-start:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+html:not([data-jelly-motion='still']) :is(.bingo-thumb__card, .bingo-thumb__plus) {
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  html:not([data-jelly-motion='still'])
+    :is(.bingo-tile, .bingo-start):hover
+    :is(.bingo-thumb__card, .bingo-thumb__plus) {
+    transform: translateY(-6px);
+  }
+}
+
+/* The table: six cards dealt across the window, the largest thing on the page. */
+.bg-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem clamp(0.875rem, 2vw, 1.5rem) 1.5rem;
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+/* Three to a row and two rows: each card large enough to read what it deals. */
+.bg-deal {
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 0.75rem;
+}
+@container (min-width: 90rem) {
+  .bg-deal {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+.bg-deal > li {
+  min-width: 0;
+}
+.bg-deal .bingo-thumb {
+  transform: rotate(-2deg);
+}
+.bg-deal > li:nth-child(even) .bingo-thumb {
+  transform: rotate(2deg);
+}
+html:not([data-jelly-motion='still']) .bg-deal > li {
+  animation: bg-deal 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--deal, 0) * 40ms);
+}
+@keyframes bg-deal {
+  from {
+    transform: translateY(14px) rotate(-3deg);
+  }
+}
+
+.bg-library,
+.bg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+  min-width: 0;
+}
+.bg-library {
+  align-items: stretch;
+  padding: 0.5rem clamp(0.875rem, 2vw, 1.5rem) 1.5rem;
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+.bg-empty {
+  padding-block: 2rem;
+}
+.bg-search {
+  max-width: 24rem;
+}
+.bg-blank {
+  display: block;
+  background: var(--site-bg-subtle);
+  border-radius: var(--site-radius-card);
+}
+.bingo-grid > li {
+  min-width: 0;
+}
+.bg-icon,
+.tl-root .bg-icon {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.bg-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.bg-action--primary {
+  background: var(--site-accent);
+  border-color: transparent;
+  color: var(--site-accent-fg);
+}
+.bg-inline {
+  display: inline-block;
+  min-width: 2.75rem;
+  padding-block: 0.75rem;
+}
+.bg-alert {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.bg-alert svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.125rem;
+}
+
+/* ── One set ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* On the slab the kit's buttons take the slab's inks. */
+.bg-head {
+  --site-surface: var(--foam);
+  --site-accent-fg: var(--foam);
+}
+.bg-head .tl-title-row {
+  flex-wrap: wrap;
+}
+.bg-head .tl-names {
+  flex: 1 1 14rem;
+}
+.bg-standing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 1.5rem;
+  margin-top: 0.625rem;
+  color: var(--site-text-muted);
+}
+.bg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+.bg-actions [data-slot='button'] {
+  min-height: 2.75rem;
+}
+.bg-room,
+.bg-panels {
+  min-width: 0;
+}
+.bg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--site-border);
+}
+.bg-panel {
+  min-width: 0;
+  padding-top: 1rem;
+}
+.bg-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.bg-notices:empty {
+  display: none;
+}
+.bg-desk,
+.bg-game {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+.bg-desk > *,
+.bg-game > * {
+  min-width: 0;
+}
+.bg-controls,
+.bg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.bg-controls {
+  gap: 1rem;
+}
+.bg-controls > .bg-field,
+.bg-sheet,
+.bg-shown,
+.bg-hall,
+.bg-hand {
+  padding: 1rem clamp(0.875rem, 2vw, 1.5rem) 1.25rem;
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+.bg-sheet,
+.bg-shown,
+.bg-hall,
+.bg-hand,
+.bg-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+}
+.bg-ai {
+  border-top: 1px solid var(--site-border);
+  padding-top: 0.875rem;
+}
+.bg-sheet__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-height: 2.75rem;
+}
+.bg-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.875rem;
+}
+.tl-work .bg-fields input[type='color'] {
+  padding: 0.25rem;
+  cursor: pointer;
+}
+.bg-row,
+.bg-pager,
+.bg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bg-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.bg-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius-pill);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.bg-chip svg {
+  display: none;
+  width: 1rem;
+  height: 1rem;
+}
+.bg-chip[aria-pressed='true'] {
+  background: var(--site-text);
+  border-color: var(--site-text);
+  color: var(--site-bg);
+  font-weight: 700;
+}
+.bg-chip[aria-pressed='true'] svg {
+  display: block;
+}
+/* The card the set makes, as large as the column, never taller than the window. */
+.bg-big {
+  width: 100%;
+  max-width: min(100%, 46rem, 82vh);
+  margin-inline: auto;
+}
+.bg-big[data-wide] {
+  max-width: 100%;
+}
+@container (min-width: 52rem) {
+  .bg-desk {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .bg-shown {
+    position: sticky;
+    top: 1rem;
+  }
+}
+@container (min-width: 48rem) {
+  .bg-game {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* ── The caller ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.bg-hall {
+  container-type: inline-size;
+}
+.bg-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem 2rem;
+  min-height: clamp(11rem, 46cqi, 21rem);
+  text-align: center;
+}
+.bg-before {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.bg-before:empty {
+  display: none;
+}
+.bg-word {
+  margin: 0;
+  font: 620 clamp(2.5rem, 11cqi, 6.5rem) / 1.1 var(--site-font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.bg-word[data-empty] {
+  color: var(--site-text-muted);
+  font-size: clamp(1.5rem, 5cqi, 2.5rem);
+}
+.bingo-ball {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(10rem, 44cqi, 20rem);
+  aspect-ratio: 1;
+  border: clamp(0.75rem, 3cqi, 1.5rem) solid var(--bingo-accent);
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-surface);
+  color: var(--site-text);
+  line-height: 1;
+}
+.bingo-ball__letter {
+  font: 700 clamp(1.5rem, 7cqi, 3rem) / 1 var(--site-font-display);
+}
+.bingo-ball__number {
+  font: 700 clamp(4rem, 19cqi, 9rem) / 1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.bingo-ball[data-empty] {
+  border-width: 2px;
+  border-style: dashed;
+  border-color: var(--site-edge);
+  background: transparent;
+}
+.bg-won {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The flashboard. A called key is filled, heavier and ticked. */
+.bingo-board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.bg-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.bg-key svg {
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 1px;
+  width: 0.625rem;
+  height: 0.625rem;
+  visibility: hidden;
+}
+.bg-key[aria-pressed='true'] {
+  background: var(--site-text);
+  border-color: var(--site-text);
+  color: var(--site-bg);
+  font-weight: 700;
+}
+.bg-key[aria-pressed='true'] svg {
+  visibility: visible;
+}
+.bingo-board[data-kind='words'] .bg-key {
+  padding-inline: 0.75rem;
+}
+.bingo-board[data-kind='balls75'],
+.bingo-board[data-kind='balls90'] {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+/* Narrow: B I N G O stand as columns. Wide: each letter is a row of fifteen. */
+.bingo-board[data-kind='balls75'] {
+  grid-template-rows: repeat(15, auto);
+  grid-auto-flow: column;
+}
+.bingo-board:is([data-kind='balls75'], [data-kind='balls90']) .bg-key {
+  min-width: 0;
+  padding-inline: 0;
+  font-size: 1rem;
+}
+@container (min-width: 34rem) {
+  .bingo-board[data-kind='balls90'] {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+@container (min-width: 46rem) {
+  .bingo-board[data-kind='balls75'] {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+}
+
+/* A 90-ball ticket is nine squares wide: while it is played on, each square keeps a 44px target and the ticket scrolls
+   inside its own box. */
+.bingo-play[data-wide] {
+  overflow-x: auto;
+}
+.bingo-play[data-wide] > .bingo-card {
+  min-width: 28.5rem;
+}
+.bingo-play > .bingo-card {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+html:not([data-jelly-motion='still']) .bingo-card__face::before {
+  transition: scale 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+html:not([data-jelly-motion='still']) .bingo-call {
+  animation: bg-call 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes bg-call {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+/* 44px on every press, over the site's own trim of a ghost button. */
+html:not(.app-route) .bg-root [data-slot='button'][data-variant],
+html:not(.app-route) .bg-share [data-slot='button'][data-variant] {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+}
+.bg-tabs [role='tab'],
+.bg-head .tl-back {
+  min-height: 2.75rem;
+}
+
+/* The set's menu, on <body>: this route's own sheets do not place it. */
+body > .anchored-menu {
+  position: fixed;
+  z-index: var(--z-menu, 60);
+}
+
+/* The share sheet, on <body>. */
+.bg-share {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-height: 80dvh;
+  overflow-y: auto;
+}
+.bg-share select {
+  min-height: 2.75rem;
+  flex: none;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  color: var(--site-text);
+  font-size: 0.875rem;
+}
+.bg-person {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding-block: 0.375rem;
+  border-bottom: 1px solid var(--site-border);
+  text-align: start;
+}
+button.bg-person {
+  cursor: pointer;
+}
+.bg-who {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+.bg-who svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+@media (forced-colors: active) {
+  .bg-table,
+  .bg-library,
+  .bg-sheet,
+  .bg-shown,
+  .bg-hall,
+  .bg-hand,
+  .bingo-ball {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ── Paper ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+   The sheets are a portal on <body>, hidden on screen. While they are there, printing prints them and nothing else. */
+.bingo-print {
+  display: none;
+}
+@media print {
+  body:has(> .bingo-print) > :not(.bingo-print) {
+    /* The app's root is a span with an inline display: contents, which only this flag beats. */
+    display: none !important;
+  }
+  .bingo-print {
+    display: block;
+  }
+  .bingo-print__page {
+    display: grid;
+    grid-template-columns: repeat(var(--bingo-across), minmax(0, 1fr));
+    justify-items: center;
+    align-items: start;
+    gap: 6mm;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .bingo-print__page:last-child {
+    break-after: auto;
+  }
+  /* Paper is not a theme: the sheet is white and its ink dark whatever the reader chose (PAPER in card-style.ts). */
+  .bingo-print .bingo-card {
+    --bingo-paper: var(--bingo-print-paper);
+    --bingo-ink: var(--bingo-print-ink);
+    --bingo-quiet: var(--bingo-print-quiet);
+    --bingo-line: var(--bingo-print-line);
+    max-width: var(--bingo-width);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .bingo-print .bingo-card__sheet {
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .bingo-print .bingo-card__face {
+    font-size: calc(var(--bingo-fit) * 100cqw / var(--bingo-cols));
+  }
+  .bingo-print__list {
+    columns: 3;
+    column-gap: 8mm;
+    font-size: 11pt;
+  }
+  .bingo-print__list[data-dense] {
+    columns: 6;
+  }
+  .bingo-print__list > li {
+    display: flex;
+    gap: 2mm;
+    align-items: baseline;
+    padding: 1mm 0;
+    break-inside: avoid;
+    overflow-wrap: anywhere;
+  }
+  .bingo-print__list > li::before {
+    content: '';
+    flex: none;
+    width: 3mm;
+    height: 3mm;
+    border: 0.3mm solid currentColor;
+  }
+}

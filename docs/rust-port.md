@@ -1,5 +1,7 @@
 # Moving a page to Rust
 
+For a full-screen game or app read [rust-games.md](./rust-games.md).
+
 How a page of the site goes from React to `web-rs/`, by several people at once, each on a machine of their own.
 [The Rust web server](web-rs.md) explains how the pieces work; this is the way of working.
 
@@ -52,13 +54,20 @@ frame gives every page the globe, its space, the glass and the kit. What a page 
 - One idea that does the page's work, as bold as it can be and usable first. One thing three to six times the scale of
   the rest. The window's whole width. Not a column of cards, and no decoration that says nothing. If a plain table does
   the task fastest, it is a plain table, large and well set.
-- A space of its own: a view in `lib/planet/space/views.json`, a line in `sheets/ground.css`, a name in
-  `lib/planet/space/sets.ts`. Colours follow the reader's theme. Headings are in the site's heading face.
+- A space of its own: a view in `lib/planet/space/views.json` and its name in `names.json` beside it, a line in
+  `sheets/ground.css`, a name in `lib/planet/space/sets.ts`. Colours follow the reader's theme. Headings are in the
+  site's heading face.
 - The first paint has everything. Nothing pops in, fades in or shifts. A place that is still loading has the size of
   what comes. Movement is `transform` and `opacity` on the compositor, begun from the first paint, and off under Still.
 - Everything the React page does: every control, menu, refusal, toast, key and state, signed out and signed in; one
   item, very many, very long words; Arabic. No press more than before. What is not carried over falls back to React by a
   condition the code states, and is named in [the table of what React still draws](web-rs.md#what-react-still-draws).
+
+**The empty page is the page most people see first.** It is designed like the full one, and says with the page's own
+idea what will be here: the empty ring with its first place open, the first volume on the shelf, a feed's recipe with
+nothing in it yet, each at the size the full page would have, with the way to begin inside it. Not the shared empty
+state in the middle of nothing, and not a form at the foot of the page. The same goes for one item, for a visitor who
+has to sign in, and for a wide window: look at 1280 with nothing in the database before anything else.
 
 Pages that do the same work share a layout. The tools are one bench with different things on it, and the admin pages one
 desk. Those are designed once, well, and then filled.
@@ -93,9 +102,9 @@ Each has a batch of pages and a branch of its own, `claude/port-<batch>`, begun 
 push a page as soon as it is finished; nothing that is only on a machine is safe. One person joins the branches into one
 pull request, so nobody else opens one.
 
-Batches meet in the lists: `PAGES`, `views.json`, `sets.ts`, `ground.css`, `sets.md`, `lazy.rs`, `parts()`. Add to them,
-in one place, and do not sort or reformat what is there. Whoever needs a change to a shared piece (the kit, the frame,
-the page moves, the globe) makes it small, in a commit of its own, and says so.
+Batches meet in the lists: `PAGES`, `views.json`, `names.json`, `sets.ts`, `ground.css`, `sets.md`, `lazy.rs`,
+`parts()`. Add to them, in one place, and do not sort or reformat what is there. Whoever needs a change to a shared
+piece (the kit, the frame, the page moves, the globe) makes it small, in a commit of its own, and says so.
 
 - Work and push only on your own branch. No merge into `main`, no change to another's branch or to the repository's
   settings. No model names in files, comments or commits.

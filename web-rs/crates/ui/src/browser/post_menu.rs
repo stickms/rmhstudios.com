@@ -25,6 +25,7 @@ use crate::ui::button::{DEFAULT, GHOST, html};
 
 mod edit;
 mod moderate;
+pub use moderate::{Subject, show as moderate};
 mod more;
 pub(super) use more::{heading, refusal, refused, remind};
 mod owner;
@@ -418,6 +419,12 @@ async fn redraw(post: &Post) {
     match fresh {
         Some(fresh) => {
             let _ = post.card.replace_with_with_node_1(&fresh);
+            // What it carries is started again (`post.rs`).
+            let init = CustomEventInit::new();
+            init.set_bubbles(true);
+            if let Ok(event) = CustomEvent::new_with_event_init_dict("rmh:rows", &init) {
+                let _ = fresh.dispatch_event(&event);
+            }
         }
         // React's page now: only a load shows it.
         None => {
