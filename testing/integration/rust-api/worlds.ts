@@ -1,7 +1,7 @@
 import { createHash, scryptSync } from "node:crypto";
 import Redis from "ioredis";
 import type { Case, Domain, World } from "./cases";
-import { insert } from "./insert";
+import { insertAll as insert } from "./batch";
 import { people } from "./rows";
 
 const GAME = "industrial-messiah";
@@ -184,6 +184,17 @@ const bearer =
     names.map((name) => ({ authorization: `Bearer ${token(world, name)}` }));
 
 const one = (more: Omit<Case, "before" | "rows">): Case => ({ before: reset, rows, ...more });
+const read = (more: Case): Case => more;
+/** A write: every reader and token with the first of `bodies`, and every body by the two it is meant for. */
+function write(more: Omit<Case, "before" | "rows">): Case[] {
+  const { bodies, headers, ...rest } = more;
+  if (!bodies) return [one(more)];
+  const first = (world: World) => (typeof bodies === "function" ? bodies(world) : bodies).slice(0, 1);
+  return [
+    one({ ...rest, headers, bodies: first }),
+    one({ ...rest, bodies, readers: ["member", "other"] }),
+  ];
+}
 const world_ = (name: string) => (world: World) => `/api/worlds/${id(world, name)}`;
 const paths =
   (suffix: string, ...names: string[]) =>
@@ -200,7 +211,7 @@ export const worlds: Domain = {
     await people(db, [{ id: past, name: "", email: `${past}@example.test` }]);
     await db.query(
       `insert into user_profile (id, "userId", "displayName", "updatedAt") values ($1, $2, $3, now()) on conflict do nothing`,
-      [`${past}-p`, ids.other, 'Otto "the" 👷 Otherson with a name past forty letters long'],
+      [`${past}-p`, ids.other, 'Otto "the" 👷 Otherson, past forty letters'],
     );
     await insert(db, "oauth_client", [{ id: id(world, "client"), clientId: id(world, "client"), redirectUris: ["x://y"] }]);
     const later = new Date(Date.now() + 24 * HOUR).toISOString();
@@ -225,12 +236,12 @@ export const worlds: Domain = {
     return { worldsBase };
   },
   cases: [
-    one({
+    read({
       endpoint: "GET /api/worlds/me",
       paths: ["/api/worlds/me"],
       headers: bearer(...TOKENS),
     }),
-    one({
+    read({
       endpoint: "GET /api/worlds",
       paths: (world) => {
         const list = `/api/worlds?game=${GAME}`;
@@ -262,12 +273,12 @@ export const worlds: Domain = {
       nodes: () => [`/api/worlds?game=${GAME}&cursor=-5_x`, `/api/worlds?game=${GAME}&cursor=1e20_x`],
       headers: bearer("good", "scope"),
     }),
-    one({
+    read({
       endpoint: "GET /api/worlds/mine",
       paths: [`/api/worlds/mine?game=${GAME}`, "/api/worlds/mine?game=other", "/api/worlds/mine"],
       headers: bearer("good", "banned", "over"),
     }),
-    one({
+    read({
       endpoint: "GET /api/worlds/code/$code",
       paths: (world) => {
         const of = (name: string) => `/api/worlds/code/${codeOf(world, name)}`;
@@ -287,16 +298,18 @@ export const worlds: Domain = {
       },
       headers: bearer("good", "scope"),
     }),
-    one({
+    read({
       endpoint: "GET /api/worlds/$id/saves",
       paths: paths("/saves", "mine", "open", "admins", "banneds"),
       headers: bearer("good"),
     }),
-    one({
+    ...write({
       endpoint: "POST /api/worlds",
       paths: ["/api/worlds"],
       // The member has two worlds here, so a third is made; the other has many.
+      // The first is refused before the cap of worlds is looked at, whose answer reads as a used-up limit does.
       bodies: [
+        {},
         { game: GAME, name: "  New\n\u200b  world ", visibility: "public", maxPlayers: 4 },
         { game: GAME, name: "e\u0301 👍", visibility: "unlisted", password: "a b", maxPlayers: 32 },
         { game: GAME, name: "x".repeat(40), visibility: "unlisted", maxPlayers: 1 },
@@ -314,7 +327,7 @@ export const worlds: Domain = {
       ],
       unstable: ["code"],
     }),
-    one({
+    ...write({
       endpoint: "PATCH /api/worlds/$id",
       paths: paths("", "mine", "open", "banneds"),
       bodies: [
@@ -334,7 +347,7 @@ export const worlds: Domain = {
       unstable: ["code"],
       headers: bearer("good", "banned"),
     }),
-    one({
+    ...write({
       endpoint: "POST /api/worlds/$id/ban",
       paths: paths("/ban", "hosted", "mine", "open"),
       bodies: (world) => [
@@ -350,7 +363,7 @@ export const worlds: Domain = {
         { userId: world.ids.other, banned: "true" },
       ],
     }),
-    one({
+    ...write({
       endpoint: "POST /api/worlds/$id/beat",
       paths: paths("/beat", "hosted", "open"),
       bodies: (world) => [
@@ -377,7 +390,7 @@ export const worlds: Domain = {
       paths: paths("/leave", "open", "shut", "secret"),
       headers: bearer("good", "banned"),
     }),
-    one({
+    ...write({
       endpoint: "POST /api/worlds/$id/pass",
       paths: paths("/pass", "hosted", "open"),
       bodies: (world) => [
@@ -389,13 +402,13 @@ export const worlds: Domain = {
         { epoch: 3 },
       ],
     }),
-    one({
+    ...write({
       endpoint: "POST /api/worlds/$id/rest",
       paths: paths("/rest", "hosted", "open"),
       bodies: [{ epoch: 3 }, { epoch: 2 }, { epoch: 1.5 }, {}],
       headers: bearer("good"),
     }),
-    one({
+    ...write({
       endpoint: "POST /api/worlds/enter",
       paths: ["/api/worlds/enter"],
       bodies: (world) => [
@@ -415,7 +428,7 @@ export const worlds: Domain = {
         {},
       ],
     }),
-    one({
+    ...write({
       endpoint: "POST /api/worlds/join",
       paths: ["/api/worlds/join"],
       bodies: (world) => {

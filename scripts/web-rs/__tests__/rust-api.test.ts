@@ -6,6 +6,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CLOUDFLARE_RANGES } from "@/lib/api/cloudflare-ranges";
+import { HUD_LIMITS } from "@/lib/tf2-hud/api-types";
+import {
+  ALLOWED_HUD_EXTENSIONS,
+  FONT_EXTENSIONS,
+  HUD_ROOT_FOLDERS,
+  TEXT_EXTENSIONS,
+} from "@/lib/tf2-hud/project/paths";
+import { TF_CLASSES } from "@/lib/tf2-loadout/catalog-types";
 import { MONO_FONT_IDS, TEXT_FONT_IDS } from "@/lib/appearance/fonts";
 import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
@@ -13,6 +21,14 @@ import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { CURRENCY_CODES, currencyDigits } from "@/lib/rmhladder/offers";
 import { WAGER_ELIGIBLE_GAMES } from "@/lib/wager/eligible-games";
+import {
+  ANNUAL_INTEREST_RATE,
+  DEBT_CATEGORIES,
+  DEBT_EPOCH_MS,
+  GENERATE_AHEAD_ROWS,
+  LEDGER_PAGE_SIZE,
+} from "@/lib/kaikai-debt/debt";
+import { DISTRIBUTION_EDGES } from "@/lib/kaikai-debt/stats";
 import { STATE_NAMES } from "@/lib/elections/states";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
@@ -23,6 +39,15 @@ import {
   DAILY_FEATURED_COUNT,
 } from "@/lib/shop/daily-shop";
 import { LOADOUT_MAX_PRESETS } from "@/lib/shop/loadouts";
+import { STATEMENT_CSV_MAX_ROWS } from "@/lib/economy/statement";
+import { GIFT_MAX, GIFT_MIN } from "@/lib/gifting/coin-gift-limits";
+import {
+  EXCHANGE_MAX_EXCLUDES,
+  EXCHANGE_MAX_MEMBERS,
+  MIXTAPE_MAX_TRACKS,
+} from "@/lib/gifting/exchange";
+import { SCHEDULED_GIFT_MAX_PENDING } from "@/lib/gifting/scheduled-gift";
+import { TRADABLE_KINDS } from "@/lib/market/tradable";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const API = join(ROOT, "web-rs/crates/api/src");
@@ -191,6 +216,31 @@ describe("the API in Rust", () => {
     expect(games).toEqual([...WAGER_ELIGIBLE_GAMES]);
   });
 
+  it("keeps Kaikai's tab by the same numbers", () => {
+    const code = rust("endpoints/kaikai.rs");
+    const constant = (name: string) =>
+      new RegExp(`const ${name}: [^=]*= ([^;]*);`).exec(code)![1]!;
+    const number = (name: string) =>
+      Number(constant(name).replace(/^At\(|\)$|_/g, ""));
+    expect([
+      number("EPOCH"),
+      number("RATE"),
+      number("PAGE"),
+      number("AHEAD"),
+    ]).toEqual([
+      DEBT_EPOCH_MS,
+      ANNUAL_INTEREST_RATE,
+      LEDGER_PAGE_SIZE,
+      GENERATE_AHEAD_ROWS,
+    ]);
+    expect(list("endpoints/kaikai.rs", "CATEGORIES")).toEqual([
+      ...DEBT_CATEGORIES,
+    ]);
+    expect([...constant("EDGES").matchAll(/[\d.e]+/g)].map(Number)).toEqual([
+      ...DISTRIBUTION_EDGES,
+    ]);
+  });
+
   it("asks the database for no table or cache key by a name that is not there", () => {
     const tables = new Set(
       readdirSync(join(ROOT, "lib/db/schema"))
@@ -211,5 +261,81 @@ describe("the API in Rust", () => {
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );
+  });
+
+  it("holds a HUD, a loadout and a webhook to the same lists", () => {
+    const huds = "endpoints/tf2_hud.rs";
+    expect(list(huds, "ROOT_FOLDERS")).toEqual([...HUD_ROOT_FOLDERS]);
+    expect(
+      [
+        ...list(huds, "TEXT_EXTENSIONS"),
+        ...list(huds, "IMAGE_EXTENSIONS"),
+        ...list(huds, "FONT_EXTENSIONS"),
+        ...list(huds, "SOUND_EXTENSIONS"),
+      ].sort(),
+    ).toEqual([...ALLOWED_HUD_EXTENSIONS].sort());
+    expect(list(huds, "TEXT_EXTENSIONS")).toEqual([...TEXT_EXTENSIONS]);
+    expect(list(huds, "FONT_EXTENSIONS")).toEqual([...FONT_EXTENSIONS]);
+    for (const [name, limit] of [
+      ["MAX_FILES: usize", HUD_LIMITS.maxFiles],
+      ["MAX_BLOB_BYTES: i64", "8 * MB"],
+      ["MAX_TOTAL_BYTES: i64", "40 * MB"],
+      ["MAX_HUDS: i64", HUD_LIMITS.maxHudsPerUser],
+      ["MAX_TAGS: usize", HUD_LIMITS.maxTags],
+      ["MAX_VERSIONS: i32", HUD_LIMITS.maxVersionsKept],
+    ])
+      expect(rust(huds)).toContain(`const ${name} = ${limit};`);
+    expect([HUD_LIMITS.maxBlobBytes, HUD_LIMITS.maxTotalBytes]).toEqual([
+      8 * 1024 * 1024,
+      40 * 1024 * 1024,
+    ]);
+    expect(list("endpoints/tf2_loadout.rs", "CLASSES")).toEqual([
+      ...TF_CLASSES,
+    ]);
+    const hosts = /const ALLOWED_HOSTS = new Set\(\[([^\]]*)\]\)/.exec(
+      read("lib/discord/webhook.server.ts"),
+    )![1]!;
+    expect(list("endpoints/dunesday.rs", "HOSTS")).toEqual(
+      [...hosts.matchAll(/'([^']*)'/g)].map((match) => match[1]),
+    );
+  });
+});
+
+describe("the shop's and the gifts' endpoints in Rust", () => {
+  it("stops at the same numbers", () => {
+    const has = (file: string, text: string) =>
+      expect(rust(file), `${file}: ${text}`).toContain(text);
+    has(
+      "endpoints/gifting.rs",
+      `const MOST_PENDING: i64 = ${SCHEDULED_GIFT_MAX_PENDING};`,
+    );
+    has(
+      "endpoints/exchanges.rs",
+      `const MOST_MEMBERS: i64 = ${EXCHANGE_MAX_MEMBERS};`,
+    );
+    has(
+      "endpoints/exchanges.rs",
+      `const MOST_EXCLUDES: usize = ${EXCHANGE_MAX_EXCLUDES};`,
+    );
+    has(
+      "endpoints/exchanges.rs",
+      `const MOST_TRACKS: usize = ${MIXTAPE_MAX_TRACKS};`,
+    );
+    has("endpoints/exchanges.rs", `valid::integer(${GIFT_MIN}..=10_000)`);
+    expect(GIFT_MAX).toBe(10_000);
+    has("endpoints/coins.rs", "const MOST_ROWS: i64 = 20_000;");
+    expect(STATEMENT_CSV_MAX_ROWS).toBe(20_000);
+    has(
+      "endpoints/locker.rs",
+      `const MOST_LOADOUTS: i64 = ${LOADOUT_MAX_PRESETS};`,
+    );
+    const kinds = [...TRADABLE_KINDS].map((kind) => `"${kind}"`).join(" | ");
+    has("endpoints/locker.rs", `matches!(text("kind"), ${kinds})`);
+    // Its module reads the database, so its text is read.
+    const prices = /GIFT_PRICES[^=]*= \{([^}]*)\}/.exec(
+      read("lib/gifting/gift.server.ts"),
+    )![1]!;
+    for (const [, tier, price] of prices.matchAll(/(\w+): (\d+)/g))
+      has("endpoints/gifting.rs", `${tier}: ${price}`);
   });
 });

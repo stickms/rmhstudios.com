@@ -167,7 +167,8 @@ async function restoreRooms({ db, ids }: World) {
     code: code(ids.member, 100 + n),
     name: `Room "${n}" <b> 🗳️`,
     visibility: "PUBLIC",
-    ownerId: ids.other,
+    // Banned members create none, so this many takes nobody's allowance.
+    ownerId: ids.banned,
     electionDate: "2028-11-07",
     config: STORED[n % STORED.length],
     createdAt: new Date(Date.UTC(2026, 0, 1, 0, Math.floor(n / 3))).toISOString(),
@@ -269,6 +270,10 @@ const roomBodies = [
   newRoom({ cycle: "" }),
   newRoom({ cycle: "20280000000" }),
   newRoom({ name: " a " }),
+  newRoom({ name: "👍" }),
+  newRoom({ name: "👍".repeat(60) }),
+  newRoom({ config: one({ kind: "chat", id: "👍".repeat(24) }) }),
+  newRoom({ config: one(stream(`https://youtu.be/dQw4w9WgXcQ?${"👍".repeat(200)}`)) }),
   newRoom({ name: "a".repeat(61) }),
   newRoom({ visibility: "public" }),
   newRoom({ config: null }),
@@ -308,6 +313,9 @@ const electionCases: Case[] = [
       { name: "a", cycle: "2028" },
       { name: " \u0001a ", cycle: "2028" },
       { name: "👍", cycle: "2028" },
+      { name: "👍👍", cycle: "2028" },
+      { name: "👍".repeat(60), cycle: "2028" },
+      { name: "👍".repeat(61), cycle: "2028" },
       { name: "a".repeat(61), cycle: "2028" },
       { name: 5, cycle: "2028" },
       { name: "No cycle" },
@@ -370,7 +378,10 @@ const electionCases: Case[] = [
       "/api/elections/rooms",
     ],
     before: restoreRooms,
-    rows: roomRows,
+    // The read sweeps the expired rooms away, which Node does not wait for.
+    rows: ({ ids }) => [
+      { text: `select rust_expired_rooms($1)`, values: [`${of(ids, "r")}%`] },
+    ],
   },
   {
     endpoint: "POST /api/elections/rooms",
@@ -423,6 +434,12 @@ export const elections: Domain = {
         createdAt: new Date(Date.UTC(2031, 0, 1, 0, Math.floor(n / 2))).toISOString(),
         updatedAt: "2026-01-01",
       })),
+    );
+    // Its own statement inside, so that it looks after it has waited.
+    await db.query(
+      `create or replace function rust_expired_rooms(text) returns bigint language plpgsql volatile as $$
+       begin perform pg_sleep(0.1);
+       return (select count(*) from election_room where id like $1 and "expiresAt" <= now()); end $$`,
     );
     await restoreLeagues(world);
     await restoreRooms(world);

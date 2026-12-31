@@ -8,7 +8,7 @@ const gift = ({ ids }: World, name: string) => `${ids.member}-sg-${name}`;
 const stranger = ({ ids }: World, name: string) => `${ids.member}-sg-${name}`;
 
 /** Gifts in every state, coins, nothing delivered to anybody, no retry keys. */
-async function plant(world: World, held: (keyof World["ids"])[] = []) {
+export async function plant(world: World, held: (keyof World["ids"])[] = []) {
   const { db, ids } = world;
   const { member, other, admin } = ids;
   const users = Object.values(ids);
@@ -46,8 +46,8 @@ async function plant(world: World, held: (keyof World["ids"])[] = []) {
   );
   for (const who of held)
     await db.query(
-      `insert into admin_audit_log (id, "adminId", action, "targetType", "targetId", "createdAt") values ($1, $2, 'account.recovery.completed', 'user', $2, $3)`,
-      [gift(world, `held-${who}`), ids[who], day(-1)],
+      `insert into admin_audit_log (id, "adminId", action, "targetType", "targetId", "createdAt") values ($1, $2, 'account.recovery.completed', 'user', $4, $3)`,
+      [gift(world, `held-${who}`), ids[who], day(-1), ids[who]],
     );
   await purses(world, [
     ["member", "1000"],

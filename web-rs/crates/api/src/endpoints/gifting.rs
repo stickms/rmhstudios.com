@@ -50,10 +50,7 @@ struct ByTier<T> {
 
 /// `GIFT_PRICES` and `GIFT_TIER_LABELS` (`lib/gifting/gift.server.ts`).
 async fn prices(_: Ctx, (): ()) -> Result<Json<Prices>, Fail> {
-    Ok(Json(Prices {
-        prices: ByTier { starter: 600, pro: 1800 },
-        labels: ByTier { starter: "Pro", pro: "Max" },
-    }))
+    Ok(Json(Prices { prices: ByTier { starter: 600, pro: 1800 }, labels: ByTier { starter: "Pro", pro: "Max" } }))
 }
 
 /// `z.string().datetime()`: a day that is in the calendar, a time with its seconds, and `Z`.
@@ -186,16 +183,12 @@ async fn send(ctx: Ctx, asked: Send) -> Result<Reply, Fail> {
     let message = asked.message.as_deref().filter(|message| !message.is_empty());
     let sql = r#"insert into scheduled_gift (id, "senderId", "recipientId", "itemId", price, message, "deliverAt")
         values ($1, $2, $3, $4, $5, $6, $7)"#;
-    tx.all("scheduledGift.create", sql, &[&gift, me, &recipient, &item_id, &price, &message, &asked.deliver_at]).await?;
+    tx.all("scheduledGift.create", sql, &[&gift, me, &recipient, &item_id, &price, &message, &asked.deliver_at])
+        .await?;
     let note = format!("Scheduled gift: {name}");
     let key = format!("sgift-pay:{gift}");
-    let entry = Entry {
-        kind: "GIFT",
-        note: Some(&note),
-        entity_type: Some("sgift"),
-        entity_id: Some(&gift),
-        key: Some(&key),
-    };
+    let entry =
+        Entry { kind: "GIFT", note: Some(&note), entity_type: Some("sgift"), entity_id: Some(&gift), key: Some(&key) };
     if ledger::debit(&tx, me, i64::from(price), &entry, false).await? == Paid::Not {
         return refusal(400, "INSUFFICIENT_COINS");
     }

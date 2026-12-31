@@ -70,6 +70,9 @@ const onOpen = (end: string): Case["paths"] => (world) => [
 ];
 
 const trades = [
+  // The market's own size, whose exponential V8 answers by name.
+  { side: "YES", amount: 120 },
+  { side: "NO", amount: 120 },
   { side: "YES", amount: 100 },
   { side: "NO", amount: 1 },
   { side: "YES", amount: 151 },

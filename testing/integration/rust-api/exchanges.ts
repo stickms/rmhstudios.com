@@ -16,7 +16,7 @@ const track = (n: number) => ({
 });
 
 /** Every state an exchange can be in, as it was before the request. */
-async function plant(world: World) {
+export async function plant(world: World) {
   const { db, ids } = world;
   const { member, other, admin } = ids;
   const users = Object.values(ids);
@@ -25,7 +25,8 @@ async function plant(world: World) {
     [extra(world), `Xx_${extra(world).slice(-30)}`],
   );
   await db.query(
-    `delete from gift_exchange where "organizerId" = any($1) or id like $2`,
+    // By title too: a session kept from an earlier run is another member's.
+    `delete from gift_exchange where "organizerId" = any($1) or id like $2 or title = 'New one'`,
     [users, `${member}-ex-%`],
   );
   const exchange = (

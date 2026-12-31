@@ -42,9 +42,11 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/tf2-hud/huds/$id", get).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::PUT, "/api/tf2-hud/huds/$id", update).limit(by_member("tf2hud-update", 120.0)),
         endpoint(Method::DELETE, "/api/tf2-hud/huds/$id", delete).limit(writes("tf2hud-delete")),
-        endpoint(Method::POST, "/api/tf2-hud/huds/$id/download", download)
-            .for_whom(Who::Anybody)
-            .limit(Limit::new("tf2hud-dl", 20.0, 60_000)),
+        endpoint(Method::POST, "/api/tf2-hud/huds/$id/download", download).for_whom(Who::Anybody).limit(Limit::new(
+            "tf2hud-dl",
+            20.0,
+            60_000,
+        )),
         endpoint(Method::POST, "/api/tf2-hud/huds/$id/fork", fork).limit(writes("tf2hud-fork")),
         endpoint(Method::POST, "/api/tf2-hud/huds/$id/like", like).limit(writes("tf2hud-like")),
         endpoint(Method::POST, "/api/tf2-hud/huds/$id/share", share).limit(writes("tf2hud-share")),
@@ -62,8 +64,12 @@ fn refused(status: u16, error: &str) -> Fail {
 
 /// A write to a HUD that a moderator removed.
 fn removed() -> Fail {
-    Reply::code(409, "GAME_CONTENT_REMOVED_BY_MODERATOR", "A moderator removed this, so it cannot be changed or deleted")
-        .into()
+    Reply::code(
+        409,
+        "GAME_CONTENT_REMOVED_BY_MODERATOR",
+        "A moderator removed this, so it cannot be changed or deleted",
+    )
+    .into()
 }
 
 fn not_found() -> Fail {
@@ -392,11 +398,8 @@ async fn list(ctx: Ctx, ask: ListQuery) -> Result<Json<Page>, Fail> {
     }
     let rows = sql.all(&ctx.db, "tf2Hud.list").await?;
     let more = rows.len() as i64 > ask.limit;
-    let mut items = rows
-        .iter()
-        .take(ask.limit as usize)
-        .map(|row| Ok(Hud::of(row)?.summary))
-        .collect::<Result<Vec<_>, Fail>>()?;
+    let mut items =
+        rows.iter().take(ask.limit as usize).map(|row| Ok(Hud::of(row)?.summary)).collect::<Result<Vec<_>, Fail>>()?;
     let ids: Vec<String> = items.iter().map(|item| item.id.clone()).collect();
     let liked = liked_set(&ctx, viewer.as_deref(), &ids).await?;
     for item in &mut items {
@@ -439,11 +442,8 @@ async fn detail(ctx: &Ctx, mut hud: Hud, viewer: Option<&str>, via_share: bool) 
         let row = ctx.db.one("tf2HudShare.of", sql, &[&id]).await?;
         Ok::<_, Fail>(row.map(|row| row.try_get::<_, String>(0)).transpose()?)
     };
-    let (manifest, liked, share_token) = tokio::try_join!(
-        latest_manifest(ctx, &id),
-        liked_set(ctx, viewer, std::slice::from_ref(&id)),
-        share
-    )?;
+    let (manifest, liked, share_token) =
+        tokio::try_join!(latest_manifest(ctx, &id), liked_set(ctx, viewer, std::slice::from_ref(&id)), share)?;
     hud.summary.liked = liked.contains(&id);
     Ok(Detail {
         summary: hud.summary,
@@ -654,7 +654,8 @@ async fn checked(ctx: &Ctx, user: &str, manifest: &[Entry]) -> Result<Checked, F
 /// A stored manifest, to be checked again.
 fn stored(entries: &[Any]) -> Result<Vec<Entry>, Fail> {
     let entry = |value: &Any| {
-        let path = value.get("path").and_then(Any::as_str).ok_or_else(|| Fail::broke("a manifest entry has no path"))?;
+        let path =
+            value.get("path").and_then(Any::as_str).ok_or_else(|| Fail::broke("a manifest entry has no path"))?;
         let deleted = match value.get("deleted") {
             None | Some(Any::Null | Any::Bool(false)) => false,
             Some(Any::Number(number)) => *number != 0.0,
@@ -684,9 +685,7 @@ async fn write_version(ctx: &Ctx, hud: &str, what: &Checked, message: &str, auto
     };
     let now = At::now();
     let fold = match &latest {
-        Some(row) if autosave => {
-            row.try_get::<_, bool>(0)? && now.0 - row.try_get::<_, At>(1)?.0 < AUTOSAVE_WINDOW_MS
-        }
+        Some(row) if autosave => row.try_get::<_, bool>(0)? && now.0 - row.try_get::<_, At>(1)?.0 < AUTOSAVE_WINDOW_MS,
         _ => false,
     };
     if fold {

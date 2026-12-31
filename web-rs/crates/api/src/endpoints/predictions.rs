@@ -121,7 +121,10 @@ async fn comments(ctx: Ctx, From(from): From) -> Result<Reply, Fail> {
 /// The market maker (`lib/predictions/lmsr.ts`). The exponential and the logarithm are V8's own, those of fdlibm, to
 /// the last bit: a sale is rounded down to whole coins, and a bit can be a coin.
 mod lmsr {
-    pub use libm::exp;
+    /// V8's `Math.exp`: fdlibm's, which is `libm`'s, but for one number it answers by name.
+    pub fn exp(x: f64) -> f64 {
+        if x == 1.0 { std::f64::consts::E } else { libm::exp(x) }
+    }
 
     /// fdlibm's `__ieee754_log`, as V8 has it. The one in `libm` differs from it in the last bit of some numbers.
     pub fn ln(mut x: f64) -> f64 {
@@ -977,6 +980,9 @@ mod tests {
     fn the_market_maker_is_nodes() {
         assert_eq!(lmsr::ln(2.0), std::f64::consts::LN_2);
         assert_eq!(lmsr::price(0.0, 0.0, 120.0), 0.5);
+        // A budget of the market's own size, whose exponential V8 and fdlibm write differently.
+        assert_eq!(lmsr::exp(1.0), std::f64::consts::E);
+        assert_eq!(lmsr::shares_for(0.0, 351.302_025_385_115_14, 120.0, true, 120.0), 426.015_528_915_418_54);
         let shares = lmsr::shares_for(0.0, 0.0, 120.0, true, 100.0);
         assert!(lmsr::proceeds(shares, 0.0, 120.0, true, shares) <= 100.0);
         assert!(is_datetime("2030-01-01T00:00:00.5Z") && is_datetime("2028-02-29T23:59:59Z"));

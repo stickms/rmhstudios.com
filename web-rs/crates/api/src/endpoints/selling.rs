@@ -100,8 +100,9 @@ impl Patch {
             None => Ok(None),
             Some(Any::Null) => Ok(Some(None)),
             // `?.trim() || null`.
-            Some(value) => string(value, 0, most)
-                .map(|text| Some(Some(js::trim(text).to_owned()).filter(|text| !text.is_empty()))),
+            Some(value) => {
+                string(value, 0, most).map(|text| Some(Some(js::trim(text).to_owned()).filter(|text| !text.is_empty())))
+            }
         };
         let title = body.get("title").map(|value| string(value, 2, 80)).transpose()?;
         let description = nullable("description", 500)?;
