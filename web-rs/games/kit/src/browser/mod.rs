@@ -558,6 +558,18 @@ impl<G: Game> Stage<G> {
                 stage.send(msg);
             }
         });
+        // A picture that does not load shows what `data-fallback` names. The news of it does not rise, so it is heard
+        // on its way down.
+        let swap = Closure::<dyn FnMut(Event)>::new(|event: Event| {
+            let Some(picture) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
+            if let Some(to) = picture.get_attribute("data-fallback") {
+                let _ = picture.remove_attribute("data-fallback");
+                let _ = picture.remove_attribute("srcset");
+                let _ = picture.set_attribute("src", &to);
+            }
+        });
+        let _ =
+            self.root.add_event_listener_with_callback_and_bool("error", swap.into_js_value().unchecked_ref(), true);
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
@@ -610,6 +622,12 @@ impl<G: Game> Stage<G> {
             return;
         }
         let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+        if let Some(tab) = target.as_ref().filter(|el| el.get_attribute("role").as_deref() == Some("tab"))
+            && arrowed(tab, &key)
+        {
+            event.prevent_default();
+            return;
+        }
         let ticks = target.as_ref().is_some_and(|el| el.matches("[type=checkbox],[type=radio]").unwrap_or(false));
         let writing = !ticks && target.as_ref().is_some_and(|el| typed(el).is_some());
         if writing && key != "Escape" {
@@ -639,6 +657,31 @@ fn rewritten(event: &Event) {
     {
         field.set_value(&value);
     }
+}
+
+/// A tab strip's own keys (WAI-ARIA): the arrows go round, Home and End to the ends, and the tab arrived at is pressed.
+/// Says whether `key` was one of them. React's strip reads Left and Right the same way in every script.
+fn arrowed(tab: &Element, key: &str) -> bool {
+    let step = match key {
+        "ArrowRight" | "ArrowDown" => 1,
+        "ArrowLeft" | "ArrowUp" => -1,
+        "Home" | "End" => 0,
+        _ => return false,
+    };
+    let Ok(Some(list)) = tab.closest("[role=tablist]") else { return false };
+    let Ok(found) = list.query_selector_all("[role=tab]:not([disabled])") else { return false };
+    let tabs: Vec<HtmlElement> = (0..found.length()).filter_map(|i| found.item(i)?.dyn_into().ok()).collect();
+    let Some(at) = tabs.iter().position(|other| other.is_same_node(Some(tab))) else { return false };
+    let to = match key {
+        "Home" => 0,
+        "End" => tabs.len() - 1,
+        _ => (at as isize + step).rem_euclid(tabs.len() as isize) as usize,
+    };
+    if to != at {
+        let _ = tabs[to].focus();
+        tabs[to].click();
+    }
+    true
 }
 
 /// Whether a press of the space bar here is a control's own.
