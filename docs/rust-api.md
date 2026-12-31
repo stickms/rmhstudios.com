@@ -257,6 +257,10 @@ addresses, the connection to the address that was checked, every redirect checke
 `assertPublicHttpsUrl`. A place the site names itself is asked with `outbound::send`. Tests fake what is asked; nothing
 is sent to a real service.
 
+Already there for what is asked of others: `unfurl` (a page's metadata, its icon, `canonicalize_url`, `read_capped` for
+a body cut at a number of bytes, and the unfurler), `steam` (every form of an id, the Web API, custom names) and
+`discord` (an Activity's token within its budget, who is in an instance, the code exchange).
+
 ## How an endpoint pays, notifies and counts
 
 The same rows and the same words as the TypeScript, so an endpoint that does one of these need not stay Node's for it.

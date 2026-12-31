@@ -9,7 +9,7 @@ mod globe;
 mod margin;
 mod sidebar;
 mod still;
-mod tree;
+pub mod tree;
 
 use leptos::prelude::*;
 

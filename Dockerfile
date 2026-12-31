@@ -320,7 +320,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
      --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage --exclude='web-rs/crates/source-*' \
-     --exclude=web-rs/crates/api --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
+     --exclude=web-rs/crates/api --exclude=web-rs/crates/cards --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage
@@ -595,7 +595,7 @@ RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/
 # page compiles the workspace's crates and nothing else. build-cache.yml keeps that stage in the registry cache
 # `cache-rust` (docker-bake.hcl). The Alpine image builds against musl and links it in, so the binary needs nothing
 # from the runner.
-FROM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS rust-chef
+FROM rust:1.101.0-alpine@sha256:8d4d01b8a90fa378730b35ca7a07c6dae02c95a3b4ca5e4905807206f26ae997 AS rust-chef
 RUN apk add --no-cache build-base \
     && cargo install cargo-chef --locked --version =0.1.79
 # The repository's own layout: a page's stylesheet may be one of the site's (`include_str!` out of web-rs/).

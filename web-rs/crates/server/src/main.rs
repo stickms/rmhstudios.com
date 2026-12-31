@@ -10,6 +10,7 @@
 
 mod asks;
 mod bridge;
+mod cards;
 mod client;
 mod document;
 mod late;
@@ -433,7 +434,11 @@ async fn run() -> Result<(), Box<dyn Error>> {
     client.add(Games::files(&play));
     let games = Games::load(play, &client.games)?;
     let bridge = Bridge::load(&build)?;
-    let api = match bridge.open_api() {
+    let shares = cards::endpoints(&bridge, &build, own, app).unwrap_or_else(|why| {
+        eprintln!("[rmh-web] the share cards are Node's: {why}");
+        Vec::new()
+    });
+    let api = match bridge.open_api(shares) {
         Ok(api) => {
             api.start();
             println!("[rmh-web] {} endpoints of the API are Rust's", api.len());

@@ -830,7 +830,7 @@ fn sharing_available() -> bool {
     std::env::var("MEDSCHOOLS_DEDUPE_SECRET").is_ok_and(|secret| js::len(&secret) >= 16)
 }
 
-async fn applications(ctx: &Ctx, cycle: &str) -> Result<Vec<Application>, Fail> {
+pub(super) async fn applications(ctx: &Ctx, cycle: &str) -> Result<Vec<Application>, Fail> {
     // By the school's name as `localeCompare` sorts it, then the program.
     let sql = r#"select a.id, a.program::text, a.notes, s.slug, s.name, s."shortName", s.degree::text, s.state,
             s.active
@@ -895,6 +895,11 @@ pub(super) async fn read_tracker(ctx: &Ctx, asked: Option<i64>) -> Result<(Vec<i
 }
 
 async fn tracker(ctx: Ctx, Cycle(asked): Cycle) -> Result<Reply, Fail> {
-    let (cycles, cycle) = read_tracker(&ctx, asked).await?;
+    tracker_reply(&ctx, asked).await
+}
+
+/// `getTracker`, said.
+pub(super) async fn tracker_reply(ctx: &Ctx, asked: Option<i64>) -> Result<Reply, Fail> {
+    let (cycles, cycle) = read_tracker(ctx, asked).await?;
     Reply::json(&Tracker { sharing_available: sharing_available(), cycles, cycle })
 }

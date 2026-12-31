@@ -655,7 +655,7 @@ struct Compared {
 impl Compared {
     fn new(value: f64, previous: f64) -> Compared {
         let change = value - previous;
-        Compared { value, previous, change, fraction: (previous > 0.0).then(|| change / previous) }
+        Compared { value, previous, change, fraction: (previous > 0.0).then_some(change / previous) }
     }
 }
 

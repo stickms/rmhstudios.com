@@ -7,6 +7,7 @@
 resolver = "3"
 members = [
     "crates/live",
+    "crates/cards",
     "crates/rmhbox-rules",
     "crates/rmhbox-server",
     "crates/source-bots",
@@ -36,6 +37,7 @@ members = [
 ]
 default-members = [
     "crates/live",
+    "crates/cards",
     "crates/ui",
     "crates/server",
     "crates/crossing",
@@ -52,7 +54,7 @@ default-members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 publish = false
 
 [workspace.dependencies]
@@ -83,6 +85,13 @@ opt-level = 2
 
 # Altair's plays whole runs beside a host: minutes without it.
 [profile.dev.package.altair]
+opt-level = 2
+# A share card takes a minute to draw unoptimised.
+[profile.dev.package.takumi-core]
+opt-level = 2
+[profile.dev.package.takumi-raster]
+opt-level = 2
+[profile.dev.package.image]
 opt-level = 2
 
 [profile.release]

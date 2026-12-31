@@ -49,6 +49,8 @@ import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
 import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
+import { STATIC_CARDS } from '@/lib/og/static-cards';
+import { catalogStatsFor } from '@/lib/og/catalog-stats';
 import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
@@ -79,7 +81,7 @@ import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
 import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
-import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
+import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document-head';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
@@ -437,6 +439,26 @@ function zones(): Record<string, string> {
 
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
+/** The catalog and the copy of the section cards, for the share cards (`Data` in web-rs/crates/cards). */
+function shareCards() {
+  const files = new Set(STATIC_CARD_INDEX.map(([, file]) => file));
+  const kinds = ['post', 'story', 'profile', 'med-school', 'deadlock-player', 'deadlock-match'];
+  return {
+    statics: STATIC_CARDS,
+    stats: Object.fromEntries(STATIC_CARDS.flatMap((card) => {
+      const stats = catalogStatsFor(card.file);
+      return stats ? [[card.file, stats]] : [];
+    })),
+    index: STATIC_CARD_INDEX,
+    versions: Object.fromEntries([
+      ['', OG_CARD_VERSION],
+      ...[...files, ...kinds].map((name) => [name, cardVersionFor(name)]),
+    ]),
+    games: catalogGames,
+    apps: catalogApps,
+  };
+}
+
 /** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
 function announcements() {
   const card = (type: string) => (entry: (typeof catalogGames)[number] | (typeof catalogApps)[number]) => {
@@ -506,6 +528,8 @@ const bridge = {
   viewTransitionCss: STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
   cards: Object.fromEntries(STATIC_CARD_INDEX.map(([path, file]) => [path, { file, version: cardVersionFor(file) }])),
   cardVersion: OG_CARD_VERSION,
+  // What the share cards in Rust draw from (web-rs/crates/cards).
+  shareCards: shareCards(),
   csp: {
     enforced: FRAME_ANCESTORS,
     // These pages run the same inline scripts, the same bytes on every request, so each is named by its hash. With no

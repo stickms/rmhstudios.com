@@ -5,6 +5,7 @@ use crate::endpoint::Endpoint;
 mod account;
 mod achievements;
 mod activity;
+mod activity_sync;
 mod admin;
 mod admin_actions;
 mod admin_albums;
@@ -53,7 +54,9 @@ mod builds;
 mod calc;
 mod calls;
 mod cards;
+mod cloud_saves;
 mod communities;
+mod connections;
 mod creations;
 mod creator;
 mod cursed_logic;
@@ -77,6 +80,7 @@ mod history;
 mod home;
 mod hunt;
 mod inbox;
+mod jams;
 mod laundry_sort;
 mod leaderboards;
 mod library;
@@ -92,6 +96,7 @@ mod med_member;
 mod med_public;
 mod med_release;
 mod med_secondaries;
+mod med_tracker;
 mod media_files;
 mod member_safety;
 mod messages;
@@ -115,14 +120,18 @@ mod push;
 mod qotd;
 mod ranked;
 mod reading;
+mod reading_marking;
 mod recipes;
 mod referrals;
 mod reminders;
 mod removal;
 mod removals;
+mod replays;
 mod research;
 mod review;
+mod rmhbox;
 mod rmhcharacters;
+mod rmhmusic;
 mod rmhtype;
 mod saves;
 mod schedule;
@@ -134,16 +143,20 @@ mod shop;
 mod signal_forge;
 mod sitewide_announcement;
 mod slice_it;
+mod slice_rest;
 mod speedrun;
 mod streak;
 mod streams;
 mod studio;
 mod study;
+mod study_test;
 mod studying;
+mod subtitles;
 mod temple_of_joy;
 mod themes;
 mod timeline;
 mod today;
+mod tournament_claim;
 mod tournaments;
 mod tube;
 mod uploads;
@@ -208,6 +221,12 @@ pub fn all() -> Vec<Endpoint> {
         admin_uploads::endpoints(),
         builds::endpoints(),
         calls::endpoints(),
+        rmhmusic::endpoints(),
+        rmhbox::endpoints(),
+        subtitles::endpoints(),
+        activity_sync::endpoints(),
+        cloud_saves::endpoints(),
+        replays::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
@@ -248,6 +267,7 @@ pub fn all() -> Vec<Endpoint> {
         med_flows::endpoints(),
         med_insight::endpoints(),
         med_secondaries::endpoints(),
+        med_tracker::endpoints(),
         med_public::endpoints(),
         member_safety::endpoints(),
         media_files::endpoints(),
@@ -268,6 +288,7 @@ pub fn all() -> Vec<Endpoint> {
         preferences::endpoints(),
         profile::endpoints(),
         reading::endpoints(),
+        reading_marking::endpoints(),
         research::endpoints(),
         ranked::endpoints(),
         rmhtype::endpoints(),
@@ -294,6 +315,10 @@ pub fn all() -> Vec<Endpoint> {
         timeline::endpoints(),
         tube::endpoints(),
         tournaments::endpoints(),
+        jams::endpoints(),
+        connections::endpoints(),
+        slice_rest::endpoints(),
+        tournament_claim::endpoints(),
         vega::endpoints(),
         sitewide_announcement::endpoints(),
         studio::endpoints(),
@@ -305,6 +330,7 @@ pub fn all() -> Vec<Endpoint> {
         void_breaker::endpoints(),
         waiting::endpoints(),
         study::endpoints(),
+        study_test::endpoints(),
         recipes::endpoints(),
         planner::endpoints(),
         decks::endpoints(),

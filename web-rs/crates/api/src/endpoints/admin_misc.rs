@@ -615,7 +615,7 @@ fn burn(points: &[Point]) -> Burn {
         [first, .., last] => ((last.hour.0 - first.hour.0) as f64 / HOUR as f64 + 0.5).floor(),
         _ => 0.0,
     };
-    let per_hour = (span > 0.0).then(|| spent / span);
+    let per_hour = (span > 0.0).then_some(spent / span);
     let hours = per_hour.filter(|rate| *rate > 0.0).zip(latest).map(|(rate, latest)| latest / rate);
     Burn {
         spent: round4(spent),
