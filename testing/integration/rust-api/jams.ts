@@ -51,9 +51,10 @@ async function entries(world: World) {
   const { db, ids } = world;
   const jam = id(world, "live");
   await db.query('delete from game_jam_entry where "jamId" = $1', [jam]);
-  await db.query('delete from notification where "userId" = any($1)', [
-    [ids.member, ids.other, ...voters(world)],
-  ]);
+  await db.query(
+    `delete from notification where "userId" = any($1) and "entityType" like 'jam%'`,
+    [[ids.member, ids.other, ...voters(world)]],
+  );
   await put(db, "game_jam_entry", [
     {
       id: id(world, "e1"),
@@ -164,7 +165,7 @@ async function doomed(world: World) {
 }
 
 const told = (world: World) => ({
-  text: 'select "userId", "actorId", type, "entityType", preview, link from notification where "userId" = any($1) order by 1, 4, 5',
+  text: `select "userId", "actorId", type, "entityType", preview, link from notification where "userId" = any($1) and "entityType" like 'jam%' order by 1, 4, 5`,
   values: [[world.ids.member, world.ids.other, ...voters(world)]],
 });
 const ofLive = (world: World, text: string) => ({
@@ -388,7 +389,7 @@ const more: Domain["cases"] = [
   {
     endpoint: "DELETE /api/jams/$slug",
     paths: (world) =>
-      ["doomed", "live", "open", "nothing"].map(
+      ["doomed", "live", "settled", "nothing"].map(
         (name) => `/api/jams/${slug(world, name)}`,
       ),
     before: doomed,

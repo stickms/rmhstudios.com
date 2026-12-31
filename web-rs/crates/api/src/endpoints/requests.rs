@@ -418,10 +418,8 @@ async fn answer(ctx: Ctx, given: Answered) -> Result<Reply, Fail> {
     }
     let shown = find(&ctx, request, None).await?;
     // `logAdminAction`, which never fails the action.
-    let detail = [
-        given.status.map(|status| format!("status:{status}")),
-        target.map(|target| format!("merged:{target}")),
-    ];
+    let detail =
+        [given.status.map(|status| format!("status:{status}")), target.map(|target| format!("merged:{target}"))];
     let detail = detail.into_iter().flatten().collect::<Vec<_>>().join(" ");
     let sql = r#"insert into admin_audit_log (id, "adminId", action, "targetType", "targetId", detail)
         values ($1, $2, 'request.update', 'FeatureRequest', $3, $4)"#;

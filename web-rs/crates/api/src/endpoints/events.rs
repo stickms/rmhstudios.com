@@ -7,7 +7,6 @@ use std::collections::HashMap;
 use http::Method;
 use serde::Serialize;
 
-use crate::{App, valid};
 use crate::db::Tx;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
@@ -16,6 +15,7 @@ use crate::limit::{READ, WRITE};
 use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::Reply;
+use crate::{App, valid};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![

@@ -202,19 +202,19 @@ async fn summary(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 }
 
 /// A TEXT value of a calendar file (RFC 5545 §3.3.11).
-fn escape(value: &str) -> String {
+pub(super) fn escape(value: &str) -> String {
     value.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace("\r\n", "\\n").replace('\n', "\\n")
 }
 
 /// `20261231T235959Z`.
-fn stamp(at: At) -> String {
+pub(super) fn stamp(at: At) -> String {
     let text = at.to_string();
     let whole = text.split('.').next().unwrap_or_default();
     format!("{}Z", whole.replace(['-', ':'], ""))
 }
 
 /// Lines of at most 75 bytes, the next ones behind a space, no character cut. Control characters but the tab are gone.
-fn fold(line: &str) -> String {
+pub(super) fn fold(line: &str) -> String {
     let mut folded = String::new();
     let (mut bytes, mut most) = (0, 75);
     for c in line.chars().filter(|c| !matches!(c, '\0'..='\u{8}' | '\n'..='\u{1f}' | '\u{7f}')) {
@@ -268,20 +268,6 @@ async fn ics(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         .header(header::CACHE_CONTROL, "private, no-store"))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_calendar_line_is_written_as_node_writes_it() {
-        assert_eq!(escape("a,b;c\\d\r\ne"), "a\\,b\\;c\\\\d\\ne");
-        assert_eq!(stamp(At(0)), "19700101T000000Z");
-        let long = format!("{}é", "a".repeat(74));
-        assert_eq!(fold(&long), format!("{}\r\n é", "a".repeat(74)));
-        assert_eq!(fold("a\rb\tc"), "ab\tc");
-    }
-}
-
 /// `cancelBooking`: the host or the guest, and the other is told.
 async fn cancel(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
@@ -320,4 +306,18 @@ async fn cancel(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         ok: bool,
     }
     Reply::json(&Done { ok: true })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_calendar_line_is_written_as_node_writes_it() {
+        assert_eq!(escape("a,b;c\\d\r\ne"), "a\\,b\\;c\\\\d\\ne");
+        assert_eq!(stamp(At(0)), "19700101T000000Z");
+        let long = format!("{}é", "a".repeat(74));
+        assert_eq!(fold(&long), format!("{}\r\n é", "a".repeat(74)));
+        assert_eq!(fold("a\rb\tc"), "ab\tc");
+    }
 }

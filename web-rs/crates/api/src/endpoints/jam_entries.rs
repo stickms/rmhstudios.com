@@ -364,7 +364,8 @@ async fn tell_of_feedback(ctx: &Ctx, entry: &str, author: &str) -> Result<(), Fa
             Preview::key("jam-feedback-many", vec![("count", count.into()), ("jam", title.clone().into())])
         };
         let entity = Some(("jam_feedback", entry));
-        notify::create(&ctx.app, &Notice { entity, preview, link: Some(&link), ..Notice::new(user, Type::System) }).await;
+        notify::create(&ctx.app, &Notice { entity, preview, link: Some(&link), ..Notice::new(user, Type::System) })
+            .await;
     }
     Ok(())
 }
@@ -868,8 +869,7 @@ impl Window {
     }
 }
 
-const WINDOW: &str =
-    r#"select id, "createdById", "startsAt", "themeVoting", "themeVoteOpensAt" from game_jam where "#;
+const WINDOW: &str = r#"select id, "createdById", "startsAt", "themeVoting", "themeVoteOpensAt" from game_jam where "#;
 
 /// `suggestionKey`.
 fn key(text: &str) -> String {

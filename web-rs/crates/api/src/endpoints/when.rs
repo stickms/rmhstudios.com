@@ -1,5 +1,5 @@
 //! Availability polls (`lib/calendar/polls.server.ts`). Making one and locking it in tell people, and an answer is
-//! measured against the slots of a time zone, which needs a database of them: those, and the calendar file, are Node's.
+//! measured against the slots of a time zone, which needs a database of them: those are Node's.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use crate::App;
 use crate::endpoint::{Ctx, Endpoint, endpoint};
+use crate::endpoints::office_hours::{escape, fold, stamp};
 use crate::fail::Fail;
 use crate::js::{At, DAY};
 use crate::limit::{READ, WRITE};
@@ -20,6 +21,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/when", list).limit(READ),
         endpoint(Method::GET, "/api/when/$id", view).limit(READ),
         endpoint(Method::DELETE, "/api/when/$id", remove).limit(WRITE),
+        endpoint(Method::GET, "/api/when/$id/ics", ics).limit(READ),
     ]
 }
 
@@ -241,4 +243,47 @@ async fn remove(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         ok: bool,
     }
     Reply::json(&Done { ok: true })
+}
+
+/// `pollIcs`: the time that was locked in, for whoever takes part.
+async fn ics(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let poll = ctx.param("id");
+    let sql = r#"select id, title, description, "lockedStartMin", "lockedEndMin" from availability_poll p
+        where id = $1 and ("creatorId" = $2
+            or exists (select 1 from availability_poll_invitee i where i."pollId" = p.id and i."userId" = $2)
+            or exists (select 1 from availability_poll_response a where a."pollId" = p.id and a."userId" = $2))"#;
+    let missing = || Ok(Reply::error(404, "Not found"));
+    let Some(row) = ctx.db.one("availabilityPoll.ics", sql, &[&poll, me]).await? else { return missing() };
+    let (Some(starts), Some(ends)) = (row.try_get::<_, Option<i32>>(3)?, row.try_get::<_, Option<i32>>(4)?) else {
+        return missing();
+    };
+    let (id, title, description): (String, String, String) = (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
+    let at = |minute: i32| At(i64::from(minute) * 60_000);
+    let mut lines = vec![
+        "BEGIN:VCALENDAR".to_owned(),
+        "VERSION:2.0".to_owned(),
+        "PRODID:-//RMH Studios//RMHEvents//EN".to_owned(),
+        "CALSCALE:GREGORIAN".to_owned(),
+        "METHOD:PUBLISH".to_owned(),
+        "BEGIN:VEVENT".to_owned(),
+        format!("UID:poll-{id}@rmhstudios.com"),
+        format!("DTSTAMP:{}", stamp(At::now())),
+        format!("DTSTART:{}", stamp(at(starts))),
+        format!("DTEND:{}", stamp(at(ends))),
+        format!("SUMMARY:{}", escape(&title)),
+    ];
+    if !description.is_empty() {
+        lines.push(format!("DESCRIPTION:{}", escape(&description)));
+    }
+    let url = url::Url::parse(&format!("https://rmhstudios.com/when/{id}")).map_err(Fail::broke)?;
+    lines.push(format!("URL:{url}"));
+    lines.extend(["STATUS:CONFIRMED".to_owned(), "END:VEVENT".to_owned(), "END:VCALENDAR".to_owned()]);
+    let body = lines.iter().map(|line| fold(line)).collect::<Vec<_>>().join("\r\n") + "\r\n";
+    let mut reply = Reply::empty(200)
+        .header(header::CONTENT_TYPE, "text/calendar; charset=utf-8")
+        .header(header::CONTENT_DISPOSITION, "attachment; filename=\"poll.ics\"")
+        .header(header::CACHE_CONTROL, "private, no-store");
+    reply.body = body.into();
+    Ok(reply)
 }

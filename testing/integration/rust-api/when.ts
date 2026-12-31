@@ -97,5 +97,12 @@ export const when: Domain = {
         },
       ],
     },
+    {
+      endpoint: "GET /api/when/$id/ics",
+      paths: (world) =>
+        ["mine", "invited", "answered", "stranger", "nothing"].map(
+          (name) => `/api/when/${id(world, name)}/ics`,
+        ),
+    },
   ],
 };
