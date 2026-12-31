@@ -1,0 +1,8 @@
+- source-render: MapView and EntityView have not been drawn in a browser by this branch; their shaders compile and link in Chromium (SwiftShader).
+- source-render: nothing was tried with real TF2 assets (map package, prop and player GLBs, particle bundles, sounds).
+- source-render: particle cards draw the first texture and first sequence frame only; no second texture, ramp, frame blending, soft edges, refraction, alpha test or material scroll.
+- source-render: particles collide with nothing (the loadout's simulation gets no map or model to trace).
+- source-render: unusual effects (`unusual:<id>`, the loadout particle channel) are not loaded and draw nothing.
+- source-render: particle systems are not preloaded, so the first muzzle flash or impact of a match may be missed.
+- source-render: decals and tracers have not been looked at.
+- source-client: the Web Audio backend has not been heard in a browser; a page has to hand `AudioBackend::wanted` and `give` through (source-play's `Mixer` does not yet).

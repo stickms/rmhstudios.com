@@ -1,4 +1,3 @@
-in vec4 aData;
 out vec2 vUv;
 out float vKind;
 out float vFade;

@@ -5,11 +5,17 @@ use super::draw::{DrawList, ModelDraw};
 use super::math::{Mat4, SOURCE_UNIT, src_to_three};
 use super::model_asset::ModelAsset;
 use super::model_material::{FRAGMENT_SHADER, InstanceLook, MaterialDesc, VERTEX_SHADER};
-use crate::particles::{DECAL_FRAGMENT_SHADER, DECAL_VERTEX_SHADER, DecalInstance, EffectDraw, Sprite, TracerInstance};
+use crate::camera::SourceCamera;
+use crate::coords::camera_rotation;
+use crate::particles::{
+    CARD_FRAGMENT_SHADER, CARD_VERTEX_SHADER, CardBatch, DECAL_FRAGMENT_SHADER, DECAL_VERTEX_SHADER, DecalInstance,
+    EffectDraw, Sprite, TracerInstance,
+};
 use crate::textures::TextureCache;
+use gl::texture::Source;
 use gl::{
-    Blend, Geometry, Id, Instance, Instances, Material, Node, Scene, Shader, Side, Skin, Uniforms, Value, vec2, vec3,
-    vec4,
+    Blend, Geometry, Id, Instance, Instances, Material, Node, Scene, Shader, Side, Skin, Texture, Uniforms, Value,
+    vec2, vec3, vec4,
 };
 use source_formats::fs::AssetSource;
 use source_formats::math::Vec3;
@@ -58,8 +64,8 @@ fn geometry(asset: &ModelAsset, mesh: usize) -> Geometry {
 
 fn look_uniforms(look: &InstanceLook, out: &mut Uniforms) {
     out.set("uAmbientCube", Value::V3s(look.ambient_cube.iter().map(|c| v3(*c)).collect()));
-    out.set("uSunDir", v3(look.sun_dir));
-    out.set("uSunColor", v3(look.sun_color));
+    out.set("uModelSunDir", v3(look.sun_dir));
+    out.set("uModelSunColor", v3(look.sun_color));
     out.set("uLocalDir", Value::V3s(look.local_dir.iter().map(|c| v3(*c)).collect()));
     out.set("uLocalColor", Value::V3s(look.local_color.iter().map(|c| v3(*c)).collect()));
     out.set("uTint", v3(look.tint));
@@ -91,6 +97,20 @@ pub struct GlEntities {
     sprites: [Option<(Id<Node>, Id<Instances>)>; 2],
     pending_sprites: [Vec<Instance>; 2],
     scratch: Vec<Sprite>,
+    /// The camera in the scene, for particle cards.
+    eye: ([f64; 3], [f64; 4]),
+    batches: Vec<CardBatch>,
+    /// By picture, additive and whether with the view model.
+    cards: HashMap<CardKey, CardGpu>,
+    card_shader: Option<Id<Shader>>,
+    card_quad: Option<Id<Geometry>>,
+}
+
+type CardKey = (Option<String>, bool, bool);
+
+struct CardGpu {
+    instances: Id<Instances>,
+    pending: Vec<Instance>,
 }
 
 impl GlEntities {
@@ -110,7 +130,27 @@ impl GlEntities {
             sprites: [None, None],
             pending_sprites: Default::default(),
             scratch: Vec::new(),
+            eye: ([0.0; 3], [0.0, 0.0, 0.0, 1.0]),
+            batches: Vec::new(),
+            cards: HashMap::new(),
+            card_shader: None,
+            card_quad: None,
         }
+    }
+
+    /// Where the frame is seen from; particle cards face it.
+    pub fn look(&mut self, camera: &SourceCamera) {
+        let turn = gl::Quat::from_mat4(&gl::Mat4::from_cols_array(&camera_rotation(camera.angles).to_f32()));
+        self.eye = (camera.position(), turn.to_array().map(f64::from));
+    }
+
+    /// With an empty asset address: the textures to hand to [`GlEntities::give_texture`].
+    pub fn take_wanted_textures(&mut self) -> Vec<String> {
+        self.textures.take_wanted()
+    }
+
+    pub fn give_texture(&mut self, scene: &mut Scene, file: &str, bytes: Option<&[u8]>) {
+        self.textures.give(scene, file, bytes);
     }
 
     fn shader(&mut self, scene: &mut Scene, m: &MaterialDesc) -> Id<Shader> {
@@ -137,6 +177,11 @@ impl GlEntities {
         if let Some(file) = image.and_then(|i| i.uri.as_deref()) {
             let file = file.trim_start_matches("../");
             u.set("uMap", self.textures.acquire(scene, Some(files), file));
+        } else if let Some((data, kind)) = image.and_then(|i| Some((i.data.as_ref()?, &i.mime_type))) {
+            // A picture inside the GLB.
+            let mut own = Texture::new(Source::Encoded(data.clone(), kind.clone())).repeat();
+            own.flip = false;
+            u.set("uMap", scene.texture(own));
         }
         u.set("uHasMap", f32::from(u8::from(desc.has_map)));
         u.set("uColor", v3(desc.color));
@@ -240,6 +285,59 @@ impl GlEntities {
                 (scene.add(self.stage, Node::sprites(m, instances)), instances)
             });
             scene[instances].0 = list;
+        }
+        for card in self.cards.values_mut() {
+            scene[card.instances].0 = std::mem::take(&mut card.pending);
+        }
+    }
+
+    fn draw_cards(&mut self, scene: &mut Scene, files: &dyn AssetSource, viewmodel: bool) {
+        let quad = *self.card_quad.get_or_insert_with(|| {
+            let at = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+            scene.geometry(Geometry::new(
+                at.iter().map(|&(x, y)| vec3(x, y, 0.0)).collect(),
+                vec![vec3(0.0, 0.0, 1.0); 4],
+                vec![vec2(0.0, 0.0); 4],
+                vec![0, 1, 2, 0, 2, 3],
+            ))
+        });
+        let shader = *self
+            .card_shader
+            .get_or_insert_with(|| scene.shader(Shader::whole(CARD_VERTEX_SHADER, CARD_FRAGMENT_SHADER)));
+        let parent = if viewmodel { self.viewmodel } else { self.stage };
+        for batch in std::mem::take(&mut self.batches) {
+            let key = (batch.texture, batch.additive, viewmodel);
+            if !self.cards.contains_key(&key) {
+                let mut u = Uniforms::default();
+                if let Some(file) = &key.0 {
+                    u.set("uMap", self.textures.acquire(scene, Some(files), file));
+                }
+                u.set("uHasMap", f32::from(u8::from(key.0.is_some())));
+                let material = scene.material(Material {
+                    shader: Some(shader),
+                    uniforms: u,
+                    side: Side::Both,
+                    blend: if key.1 { Blend::Add } else { Blend::Alpha },
+                    writes_depth: Some(false),
+                    ..Material::default()
+                });
+                let instances = scene.instances(Instances::default());
+                scene.add(parent, Node::many(quad, material, instances).always().order(1));
+                self.cards.insert(key.clone(), CardGpu { instances, pending: Vec::new() });
+            }
+            let Some(card) = self.cards.get_mut(&key) else { continue };
+            card.pending.extend(batch.instances.iter().map(|c| {
+                let column = |v: [f32; 3], w: f32| vec4(v[0], v[1], v[2], w);
+                let mut i = Instance::new(gl::Mat4::from_cols(
+                    column(c.right, 0.0),
+                    column(c.up, 0.0),
+                    vec4(0.0, 0.0, 1.0, 0.0),
+                    column(c.middle, 1.0),
+                ));
+                i.color = vec4(c.color[0], c.color[1], c.color[2], c.color[3]);
+                i.data = vec4(c.uv[0], c.uv[1], c.uv[2], c.uv[3]);
+                i
+            }));
         }
     }
 
@@ -353,7 +451,9 @@ impl DrawList for Painter<'_> {
         match draw {
             EffectDraw::Tracers(list) => e.draw_tracers(scene, list),
             EffectDraw::Decals(list) => e.draw_decals(scene, list),
-            EffectDraw::Particles { sim, .. } => {
+            EffectDraw::Particles { sim, viewmodel, .. } => {
+                sim.cards(e.eye.0, e.eye.1, &mut e.batches);
+                e.draw_cards(scene, self.files, viewmodel);
                 e.scratch.clear();
                 sim.sprites(&mut e.scratch);
                 for s in &e.scratch {

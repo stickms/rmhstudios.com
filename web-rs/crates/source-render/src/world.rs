@@ -9,6 +9,7 @@
 
 use crate::camera::{SourceCamera, source_fov_to_vertical};
 use crate::coords::{SOURCE_UNIT, camera_rotation, src_to_gl, transform_matrix};
+use crate::entities::common::World;
 use crate::geometry::{
     ChunkData, WorldGeometryOptions, build_overlay_chunks, build_world_chunks, clusters_visible, leaf_clusters,
     leaves_in_box, normalize_material_name, unpatch_material_name,
@@ -24,7 +25,7 @@ use gl::texture::Format;
 use gl::{
     Attribute, Blend, Camera, Clear, Frame, Geometry, Id, Material, Node, Scene, Shader, Side, Texture, Uniforms, View,
 };
-use source_formats::bsp::{BspFile, decompress_vis, find_leaf};
+use source_formats::bsp::{BspFile, BspWorldLight, decompress_vis, find_leaf};
 use source_formats::displacement::build_displacements;
 use source_formats::fs::AssetSource;
 use source_formats::keyvalues::BspEntity;
@@ -158,6 +159,19 @@ pub struct WorldRenderer {
     last_cluster: i32,
     pvs_row: Option<Vec<u8>>,
     camera_leaf: usize,
+}
+
+impl World for WorldRenderer {
+    fn sample_ambient(&self, pos: Vec3) -> AmbientCube {
+        WorldRenderer::sample_ambient(self, pos)
+    }
+    fn sun(&self) -> Option<SunLight> {
+        self.sun
+    }
+    fn world_lights(&self) -> (&[BspWorldLight], f64) {
+        let lights = if self.hdr { &self.bsp.world_lights_hdr } else { &self.bsp.world_lights };
+        (lights, self.light_scale)
+    }
 }
 
 fn vec_of(s: Option<&str>) -> Option<[f64; 3]> {
