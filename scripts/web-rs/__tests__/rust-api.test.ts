@@ -31,6 +31,15 @@ import {
   DAILY_FEATURED_COUNT,
 } from "@/lib/shop/daily-shop";
 import { LOADOUT_MAX_PRESETS } from "@/lib/shop/loadouts";
+import { STATEMENT_CSV_MAX_ROWS } from "@/lib/economy/statement";
+import { GIFT_MAX, GIFT_MIN } from "@/lib/gifting/coin-gift-limits";
+import {
+  EXCHANGE_MAX_EXCLUDES,
+  EXCHANGE_MAX_MEMBERS,
+  MIXTAPE_MAX_TRACKS,
+} from "@/lib/gifting/exchange";
+import { SCHEDULED_GIFT_MAX_PENDING } from "@/lib/gifting/scheduled-gift";
+import { TRADABLE_KINDS } from "@/lib/market/tradable";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const API = join(ROOT, "web-rs/crates/api/src");
@@ -244,5 +253,44 @@ describe("the API in Rust", () => {
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );
+  });
+});
+
+describe("the shop's and the gifts' endpoints in Rust", () => {
+  it("stops at the same numbers", () => {
+    const has = (file: string, text: string) =>
+      expect(rust(file), `${file}: ${text}`).toContain(text);
+    has(
+      "endpoints/gifting.rs",
+      `const MOST_PENDING: i64 = ${SCHEDULED_GIFT_MAX_PENDING};`,
+    );
+    has(
+      "endpoints/exchanges.rs",
+      `const MOST_MEMBERS: i64 = ${EXCHANGE_MAX_MEMBERS};`,
+    );
+    has(
+      "endpoints/exchanges.rs",
+      `const MOST_EXCLUDES: usize = ${EXCHANGE_MAX_EXCLUDES};`,
+    );
+    has(
+      "endpoints/exchanges.rs",
+      `const MOST_TRACKS: usize = ${MIXTAPE_MAX_TRACKS};`,
+    );
+    has("endpoints/exchanges.rs", `valid::integer(${GIFT_MIN}..=10_000)`);
+    expect(GIFT_MAX).toBe(10_000);
+    has("endpoints/coins.rs", "const MOST_ROWS: i64 = 20_000;");
+    expect(STATEMENT_CSV_MAX_ROWS).toBe(20_000);
+    has(
+      "endpoints/locker.rs",
+      `const MOST_LOADOUTS: i64 = ${LOADOUT_MAX_PRESETS};`,
+    );
+    const kinds = [...TRADABLE_KINDS].map((kind) => `"${kind}"`).join(" | ");
+    has("endpoints/locker.rs", `matches!(text("kind"), ${kinds})`);
+    // Its module reads the database, so its text is read.
+    const prices = /GIFT_PRICES[^=]*= \{([^}]*)\}/.exec(
+      read("lib/gifting/gift.server.ts"),
+    )![1]!;
+    for (const [, tier, price] of prices.matchAll(/(\w+): (\d+)/g))
+      has("endpoints/gifting.rs", `${tier}: ${price}`);
   });
 });
