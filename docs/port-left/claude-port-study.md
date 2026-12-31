@@ -12,3 +12,4 @@ One line each: what is missing or not proven.
 - /study/review: reading aloud and recorded sounds not heard in a browser.
 - English "Study {{count}} due card" has no plural in `locales/en/feed.json` (React has the same).
 - Calendar batch mends not re-checked in a browser (New York time, Japanese month names, the poll grid at 390px).
+- /discord, /discord/lights-out, /discord/rmhbox stay React's: each mounts React games inside the Discord Activity with the Discord SDK, so it can move only when the Rust crates of RMHbox, Slice It, Lights Out and Vibes have a Discord mode.
