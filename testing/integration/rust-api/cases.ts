@@ -25,6 +25,11 @@ export interface Case {
   bodies?: unknown[] | ((world: World) => unknown[]);
   /** What else a request may carry: each path is also asked with each of these. */
   headers?: (world: World) => Record<string, string>[];
+  /**
+   * For a write: send each request twice at the same moment. The two answers are compared in either order, so both
+   * must end the same way whichever came first.
+   */
+  together?: true;
   /** Run before each request, on each side: puts the rows back that the request will change. */
   before?: (world: World) => Promise<void>;
   /** For a write: queries for all rows it may have touched, in a fixed order. Both sides must leave the same. */

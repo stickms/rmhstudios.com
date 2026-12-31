@@ -10,6 +10,36 @@ export const slug = (world: World, name: string) => `${at(world, name)}-s`;
 export const base = (world: World, name: string) =>
   `/api/communities/${slug(world, name)}`;
 
+/** Fixed for the run, so that rows put back are the rows that were there. */
+const then = ago(2, "day");
+const [dayAgo, threeAgo, hourAgo, fresh] = [
+  ago(1, "day"),
+  ago(3, "day"),
+  ago(1, "hour"),
+  ago(1, "minute"),
+];
+
+/** Numbers of this run's own, for the rows whose id a path names. */
+export const serial = ({ ids }: World, n: number) =>
+  ([...ids.member].reduce(
+    (sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 1_000_000,
+    7,
+  ) +
+    1) *
+    1000 +
+  n;
+
+/** Puts both communities back as `inside` made them. */
+export async function anew(world: World) {
+  const both = [at(world, "den"), at(world, "yard")];
+  for (const table of ["mod_macro", "community_member_note"])
+    await world.db.query(`delete from ${table} where "communityId" = any($1)`, [
+      both,
+    ]);
+  await world.db.query("delete from community where id = any($1)", [both]);
+  await inside(world);
+}
+
 /**
  * `den` is private: `member` moderates it, `other` is in it, `banned` is banned from it, `admin` asked to be let in.
  * `yard` is open: `other` owns it, `member` is in it, `banned` is timed out in it.
@@ -18,7 +48,6 @@ export async function inside(world: World) {
   const { db, ids } = world;
   const { member, other, admin, banned } = ids;
   const id = (name: string) => at(world, name);
-  const then = ago(2, "day");
   const community = (name: string, more: Record<string, unknown>) => ({
     id: id(name),
     slug: slug(world, name),
@@ -46,7 +75,7 @@ export async function inside(world: World) {
     communityId: id(name),
     userId: who,
     role,
-    joinedAt: ago(days, "day"),
+    joinedAt: new Date(then.getTime() - days * 86_400_000),
     ...more,
   });
   await insert(db, "community_member", [
@@ -76,7 +105,7 @@ export async function inside(world: World) {
       communityId: id("den"),
       userId: other,
       kind: "timeout",
-      endsAt: ago(1, "day"),
+      endsAt: dayAgo,
       createdById: null,
       createdAt: then,
     },
@@ -87,7 +116,7 @@ export async function inside(world: World) {
       kind: "ban",
       endsAt: null,
       createdById: other,
-      createdAt: ago(3, "day"),
+      createdAt: threeAgo,
       liftedAt: then,
     },
     {
@@ -144,9 +173,9 @@ export async function inside(world: World) {
     ...more,
   });
   await insert(db, "community_invite", [
-    invite("live", { maxUses: 5, uses: 1 }),
+    invite("live", { id: serial(world, 1), maxUses: 5, uses: 1 }),
     invite("spent", { maxUses: 1, uses: 1 }),
-    invite("over", { expiresAt: ago(1, "hour") }),
+    invite("over", { expiresAt: hourAgo }),
     invite("revoked", { revokedAt: then }),
   ]);
   const item = (name: string, more: Record<string, unknown>) => ({
@@ -196,7 +225,7 @@ export async function inside(world: World) {
       createdById: member,
       title: "Again",
       body: "No.",
-      createdAt: ago(1, "day"),
+      createdAt: dayAgo,
     },
   ]);
   const note = (name: string, more: Record<string, unknown>) => ({
@@ -210,9 +239,21 @@ export async function inside(world: World) {
   });
   await insert(db, "community_member_note", [
     note("note1", {}),
-    note("note2", { authorId: null, createdAt: ago(1, "day") }),
+    note("note2", { authorId: null, createdAt: dayAgo }),
     note("note3", { deletedAt: then }),
+    note("fresh", { createdAt: fresh }),
   ]);
+  await insert(
+    db,
+    "community_flair",
+    ["flair1", "flair2"].map((name, position) => ({
+      id: id(name),
+      communityId: id("den"),
+      name,
+      position,
+      createdAt: then,
+    })),
+  );
   const actions = [
     "content_removed",
     "member_banned",

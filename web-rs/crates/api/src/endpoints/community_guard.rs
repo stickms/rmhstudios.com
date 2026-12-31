@@ -2,8 +2,9 @@
 //! `sanction-read.server.ts`). Every endpoint under `/api/communities/$slug` asks here first.
 
 use crate::App;
+use crate::db::Tx;
 use crate::fail::Fail;
-use crate::js::At;
+use crate::js::{self, At, Json};
 use crate::reply::Reply;
 
 /// The community, and what the caller is in it (`communityWithRole`).
@@ -123,6 +124,29 @@ impl Sanction {
         let denied = Denied { error, code, ends_at: self.ends_at };
         Ok(Reply::json(&denied)?.status(http::StatusCode::FORBIDDEN))
     }
+}
+
+/// One row of the moderators' log (`logModAction`), written in the transaction of what it records.
+#[derive(Default)]
+pub struct Logged<'a> {
+    pub community: &'a str,
+    pub actor: &'a str,
+    pub action: &'static str,
+    pub target_user: Option<&'a str>,
+    pub target_type: Option<&'static str>,
+    pub target_id: Option<&'a str>,
+    pub detail: Option<Json>,
+}
+
+pub async fn log(tx: &Tx, row: Logged<'_>) -> Result<(), Fail> {
+    let sql = r#"insert into community_mod_action
+        ("communityId", "actorId", action, "targetUserId", "targetType", "targetId", detail)
+        values ($1, $2, $3, $4, $5, $6, $7)"#;
+    let target = row.target_id.filter(|id| !id.is_empty()).map(|id| js::head(id, 64));
+    let args: [&dyn crate::db::Arg; 7] =
+        [&row.community, &row.actor, &row.action, &row.target_user, &row.target_type, &target, &row.detail];
+    tx.all("communityModAction.create", sql, &args).await?;
+    Ok(())
 }
 
 #[cfg(test)]

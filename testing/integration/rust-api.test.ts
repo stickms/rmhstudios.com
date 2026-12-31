@@ -228,16 +228,25 @@ async function same(one: Case, ask: Ask, note = "") {
     // A member's own limit counts across both.
     if (ask.cookie && redis)
       for (const key of await redis.keys("rl:*:u:*")) await redis.del(key);
-    const answer = await send(base, ask);
-    results.push({ answer, rows: await rowsOf(one) });
+    const answers = await Promise.all(
+      Array.from({ length: one.together ? 2 : 1 }, () => send(base, ask)),
+    );
+    // Whichever of two came first, the pair says the same.
+    answers.sort((a, b) =>
+      JSON.stringify(seen(a, one)) < JSON.stringify(seen(b, one)) ? -1 : 1,
+    );
+    results.push({ answers, rows: await rowsOf(one) });
   }
   const [node, rust] = results as [(typeof results)[0], (typeof results)[0]];
   const name = `${ask.method} ${ask.path} ${note} ${ask.body?.slice(0, 200) ?? ""}`;
-  expect(node.answer.isRust, `${name}: ${NODE_URL} is Node`).toBe(false);
-  expect(rust.answer.isRust, `${name}: Rust did not answer`).toBe(true);
-  expect(seen(rust.answer, one), name).toEqual(seen(node.answer, one));
+  for (const [i, answer] of node.answers.entries()) {
+    const other = rust.answers[i]!;
+    expect(answer.isRust, `${name}: ${NODE_URL} is Node`).toBe(false);
+    expect(other.isRust, `${name}: Rust did not answer`).toBe(true);
+    expect(seen(other, one), name).toEqual(seen(answer, one));
+  }
   expect(rust.rows, `the rows after ${name}`).toEqual(node.rows);
-  return node.answer;
+  return node.answers[0]!;
 }
 
 const methodOf = (one: Case) => one.endpoint.split(" ")[0]!;

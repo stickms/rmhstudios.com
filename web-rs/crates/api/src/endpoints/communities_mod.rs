@@ -4,17 +4,19 @@
 
 use std::collections::HashMap;
 
-use http::Method;
+use http::{Method, StatusCode};
 use serde::Serialize;
 use tokio_postgres::Row;
 
 use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
+use crate::id::cuid;
 use crate::js::{self, At, Json as Value};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
+use crate::valid::{object, text, trimmed};
 
 use super::community_guard as guard;
 
@@ -28,6 +30,13 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/communities/$slug/notes/$userId", notes).limit(READ),
         endpoint(Method::GET, "/api/communities/$slug/notes/counts", note_counts).limit(READ),
         endpoint(Method::GET, "/api/communities/$slug/modlog", modlog).for_whom(Who::Anybody).limit(READ),
+        // Node gives this one no limit.
+        endpoint(Method::DELETE, "/api/communities/$slug/announcements/$id", remove_announcement),
+        endpoint(Method::POST, "/api/communities/$slug/macros", add_macro).limit(WRITE),
+        endpoint(Method::DELETE, "/api/communities/$slug/macros", remove_macro).limit(WRITE),
+        endpoint(Method::POST, "/api/communities/$slug/notes/$userId", add_note).limit(WRITE),
+        endpoint(Method::PATCH, "/api/communities/$slug/notes/$userId/$noteId", edit_note).limit(WRITE),
+        endpoint(Method::DELETE, "/api/communities/$slug/notes/$userId/$noteId", remove_note).limit(WRITE),
     ]
 }
 
@@ -699,6 +708,228 @@ async fn modlog(ctx: Ctx, query: LogQuery) -> Result<Reply, Fail> {
         Vec::new()
     };
     Reply::json(&FullLog { scope: "full", entries, next_cursor: next_cursor(&rows, 13)?, moderators })
+}
+
+#[derive(Serialize)]
+struct Done {
+    success: bool,
+}
+
+async fn remove_announcement(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::find(&ctx, ctx.param("slug"), Some(me)).await?.ok_or_else(guard::not_found)?;
+    let sql = r#"select id, "authorId" from community_announcement where id = $1 and "communityId" = $2"#;
+    let row = ctx.db.one("communityAnnouncement.byId", sql, &[&ctx.param("id"), &community.id]).await?;
+    let Some(row) = row else { return Err(guard::not_found()) };
+    let (id, author): (String, String) = (row.try_get(0)?, row.try_get(1)?);
+    let moderates = community.may_moderate();
+    if &author != me && !moderates {
+        return Err(Reply::code(403, "COMMUNITY_NOT_ALLOWED", "Not allowed").into());
+    }
+    let tx = ctx.db.begin().await?;
+    let sql = "delete from community_announcement where id = $1 returning id";
+    if tx.all("communityAnnouncement.delete", sql, &[&id]).await?.is_empty() {
+        return Err(Fail::broke("the announcement is gone"));
+    }
+    // A moderator's taking it down is a moderation action; an author's who is none is not.
+    if moderates {
+        let row = guard::Logged {
+            community: &community.id,
+            actor: me,
+            action: "announcement_removed",
+            target_user: Some(&author),
+            target_type: Some("announcement"),
+            target_id: Some(&id),
+            ..Default::default()
+        };
+        guard::log(&tx, row).await?;
+    }
+    tx.commit().await?;
+    Ok(Json(Done { success: true }))
+}
+
+struct NewMacro {
+    title: String,
+    body: String,
+}
+
+impl Input for NewMacro {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        Ok(NewMacro {
+            title: fields.must("title", trimmed(1..=80))?.to_owned(),
+            body: fields.must("body", trimmed(1..=1000))?.to_owned(),
+        })
+    }
+}
+
+async fn add_macro(ctx: Ctx, new: NewMacro) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let sql = r#"select count(*) from mod_macro where "communityId" = $1"#;
+    let row = ctx.db.one("modMacro.count", sql, &[&community.id]).await?;
+    if row.map_or(Ok(0), |row| row.try_get::<_, i64>(0))? >= 50 {
+        return Err(Reply::code(409, "COMMUNITY_MACRO_LIMIT", "Macro limit reached").into());
+    }
+    let sql = r#"insert into mod_macro (id, "communityId", "createdById", title, body) values ($1, $2, $3, $4, $5)"#;
+    let id = cuid();
+    ctx.db.all("modMacro.create", sql, &[&id, &community.id, me, &new.title, &new.body]).await?;
+    let made = Macro { id, title: new.title, body: new.body };
+    Ok(Reply::json(&made)?.status(StatusCode::CREATED))
+}
+
+/// `?id=`.
+struct MacroId(String);
+
+impl Input for MacroId {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(MacroId(given.query.text("id", 1..=40)?.ok_or(Invalid::Query)?.to_owned()))
+    }
+}
+
+async fn remove_macro(ctx: Ctx, MacroId(id): MacroId) -> Result<Reply, Fail> {
+    let community = guard::moderator(&ctx, ctx.param("slug"), &ctx.me()?.id).await?;
+    let sql = r#"delete from mod_macro where id = $1 and "communityId" = $2 returning id"#;
+    let found = !ctx.db.all("modMacro.delete", sql, &[&id, &community.id]).await?.is_empty();
+    let status = if found { StatusCode::OK } else { StatusCode::NOT_FOUND };
+    Ok(Reply::json(&Done { success: found })?.status(status))
+}
+
+struct NewNote {
+    body: String,
+    ban_id: Option<String>,
+    mod_item_id: Option<String>,
+}
+
+impl Input for NewNote {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        Ok(NewNote {
+            body: fields.must("body", trimmed(1..=500))?.to_owned(),
+            ban_id: fields.maybe("banId", text(1..=64))?.map(str::to_owned),
+            mod_item_id: fields.maybe("modItemId", text(1..=64))?.map(str::to_owned),
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Written {
+    note: Note,
+}
+
+/// The row as it now is, with who wrote it.
+async fn read_note(ctx: &Ctx, id: &str, viewer: &str) -> Result<Note, Fail> {
+    let sql = format!(
+        r#"select {NOTE_COLUMNS} from community_member_note n left join "user" u on u.id = n."authorId"
+        where n.id = $1"#
+    );
+    let row = ctx.db.one("communityMemberNote.byId", &sql, &[&id]).await?;
+    note(&row.ok_or_else(|| Fail::broke("the note is gone"))?, viewer, At::now())
+}
+
+async fn there(ctx: &Ctx, name: &'static str, sql: &str, args: &[&dyn crate::db::Arg]) -> Result<bool, Fail> {
+    Ok(!ctx.db.all(name, sql, args).await?.is_empty())
+}
+
+async fn add_note(ctx: Ctx, new: NewNote) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let subject = ctx.param("userId");
+    let refused = |status, why| Err::<Reply, Fail>(Reply::error(status, why).into());
+    let sql = r#"select id from "user" where id = $1"#;
+    if !there(&ctx, "user.exists", sql, &[&subject]).await? {
+        return refused(404, "Member not found");
+    }
+    if let Some(ban) = &new.ban_id {
+        let sql = r#"select id from community_ban where id = $1 and "communityId" = $2 and "userId" = $3"#;
+        if !there(&ctx, "communityBan.ofMember", sql, &[ban, &community.id, &subject]).await? {
+            return refused(400, "Sanction not found");
+        }
+    }
+    if let Some(item) = &new.mod_item_id {
+        let sql = r#"select id from community_mod_item where id = $1 and "communityId" = $2 and "authorId" = $3"#;
+        if !there(&ctx, "communityModItem.ofMember", sql, &[item, &community.id, &subject]).await? {
+            return refused(400, "Queue item not found");
+        }
+    }
+    let tx = ctx.db.begin().await?;
+    let key = format!("community-note:{}:{subject}", community.id);
+    tx.all("advisory.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&key]).await?;
+    let sql = r#"select count(*) from community_member_note
+        where "communityId" = $1 and "subjectId" = $2 and "deletedAt" is null"#;
+    let row = tx.one("communityMemberNote.count", sql, &[&community.id, &subject]).await?;
+    if row.map_or(Ok(0), |row| row.try_get::<_, i64>(0))? >= MOST_NOTES {
+        return refused(409, "A member can have at most 50 notes");
+    }
+    let sql = r#"insert into community_member_note
+        (id, "communityId", "subjectId", "authorId", body, "banId", "modItemId") values ($1, $2, $3, $4, $5, $6, $7)"#;
+    let id = cuid();
+    let args: [&dyn crate::db::Arg; 7] = [&id, &community.id, &subject, me, &new.body, &new.ban_id, &new.mod_item_id];
+    tx.all("communityMemberNote.create", sql, &args).await?;
+    tx.commit().await?;
+    let note = read_note(&ctx, &id, me).await?;
+    Ok(Reply::json(&Written { note })?.status(StatusCode::CREATED))
+}
+
+struct Edited(String);
+
+impl Input for Edited {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Edited(object(given.body)?.must("body", trimmed(1..=500))?.to_owned()))
+    }
+}
+
+fn no_note() -> Fail {
+    Reply::error(404, "Note not found").into()
+}
+
+async fn edit_note(ctx: Ctx, Edited(body): Edited) -> Result<Json<Written>, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let (subject, id) = (ctx.param("userId"), ctx.param("noteId"));
+    let sql = r#"select "authorId" from community_member_note
+        where id = $1 and "communityId" = $2 and "subjectId" = $3 and "deletedAt" is null"#;
+    let row = ctx.db.one("communityMemberNote.own", sql, &[&id, &community.id, &subject]).await?;
+    let author: Option<String> = row.ok_or_else(no_note)?.try_get(0)?;
+    if author.as_deref() != Some(me) {
+        return Err(Reply::error(403, "Only the author can edit a note").into());
+    }
+    // The window is judged by the database's clock, in the statement that writes.
+    let sql = r#"update community_member_note set body = $1, "editedAt" = now()
+        where id = $2 and "communityId" = $3 and "authorId" = $4 and "deletedAt" is null
+            and "createdAt" > now() - make_interval(secs => 900) returning id"#;
+    if !there(&ctx, "communityMemberNote.edit", sql, &[&body, &id, &community.id, me]).await? {
+        return Err(Reply::error(409, "Notes can only be edited for 15 minutes after they are written").into());
+    }
+    Ok(Json(Written { note: read_note(&ctx, id, me).await? }))
+}
+
+async fn remove_note(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let (subject, id) = (ctx.param("userId"), ctx.param("noteId"));
+    let tx = ctx.db.begin().await?;
+    let sql = r#"update community_member_note set "deletedAt" = $4, "deletedById" = $5
+        where id = $1 and "communityId" = $2 and "subjectId" = $3 and "deletedAt" is null returning id"#;
+    let args: [&dyn crate::db::Arg; 5] = [&id, &community.id, &subject, &At::now(), me];
+    if tx.all("communityMemberNote.remove", sql, &args).await?.is_empty() {
+        return Err(no_note());
+    }
+    let row = guard::Logged {
+        community: &community.id,
+        actor: me,
+        action: "note_deleted",
+        target_user: Some(subject),
+        target_type: Some("member"),
+        target_id: Some(subject),
+        ..Default::default()
+    };
+    guard::log(&tx, row).await?;
+    tx.commit().await?;
+    Ok(Json(Done { success: true }))
 }
 
 #[cfg(test)]

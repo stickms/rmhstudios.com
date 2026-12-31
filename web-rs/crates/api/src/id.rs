@@ -7,7 +7,7 @@ use crate::js::At;
 
 const BLOCK: u32 = 36u32.pow(4);
 
-fn random<const N: usize>() -> [u8; N] {
+pub fn random<const N: usize>() -> [u8; N] {
     let mut bytes = [0; N];
     // Without the system's randomness ids could be guessed or meet. There is no going on.
     getrandom::fill(&mut bytes).unwrap_or_else(|error| panic!("no randomness: {error}"));

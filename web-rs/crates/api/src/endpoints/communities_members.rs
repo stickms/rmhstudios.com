@@ -5,12 +5,13 @@ use http::Method;
 use serde::Serialize;
 use tokio_postgres::Row;
 
-use crate::endpoint::{Ctx, Endpoint, Who, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{At, Json as Value};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
+use crate::valid::{array, object, one_of, text};
 
 use super::community_guard as guard;
 
@@ -22,6 +23,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/communities/$slug/join-requests", join_requests).limit(READ),
         endpoint(Method::GET, "/api/communities/$slug/invites", invites).limit(READ),
         endpoint(Method::GET, "/api/communities/$slug/contributors", contributors).for_whom(Who::Anybody).limit(READ),
+        endpoint(Method::PUT, "/api/communities/$slug/alerts", set_alerts).limit(WRITE),
+        endpoint(Method::PUT, "/api/communities/$slug/flair-follows", follow_flairs).limit(WRITE),
     ]
 }
 
@@ -118,6 +121,68 @@ async fn alerts(ctx: Ctx, (): ()) -> Result<Json<Alerts>, Fail> {
     let me = &ctx.me()?.id;
     let community = guard::member(&ctx, ctx.param("slug"), me).await?;
     alerts_of(&ctx, &community.id, me).await?.map(Json).ok_or_else(join_first)
+}
+
+struct Level(&'static str);
+
+impl Input for Level {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Level(object(given.body)?.must("level", one_of(&["off", "all"]))?))
+    }
+}
+
+async fn set_alerts(ctx: Ctx, Level(level): Level) -> Result<Json<Alerts>, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::member(&ctx, ctx.param("slug"), me).await?;
+    let sql = r#"update community_member set "postAlerts" = $3 where "communityId" = $1 and "userId" = $2
+        returning id"#;
+    let written = ctx.db.all("communityMember.setPostAlerts", sql, &[&community.id, me, &level]).await?;
+    if written.is_empty() {
+        return Err(join_first());
+    }
+    alerts_of(&ctx, &community.id, me).await?.map(Json).ok_or_else(join_first)
+}
+
+/// `FLAIR_MAX_PER_COMMUNITY`.
+const MOST_FLAIRS: usize = 20;
+
+struct Followed(Vec<String>);
+
+impl Input for Followed {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let ids = object(given.body)?.must("flairIds", array(0..=MOST_FLAIRS, text(0..=64)))?;
+        Ok(Followed(ids.into_iter().map(str::to_owned).collect()))
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Following {
+    followed_flair_ids: Vec<String>,
+}
+
+async fn follow_flairs(ctx: Ctx, Followed(asked): Followed) -> Result<Json<Following>, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::member(&ctx, ctx.param("slug"), me).await?;
+    // `listFlairs`: the community's own and the one a challenge's winner is given.
+    let sql = r#"select id from community_flair where "communityId" = $1 order by position, "createdAt", id limit $2"#;
+    let rows = ctx.db.all("communityFlair.ids", sql, &[&community.id, &(MOST_FLAIRS as i64 + 1)]).await?;
+    let there = rows.iter().map(|row| row.try_get(0)).collect::<Result<Vec<String>, _>>()?;
+    let mut next: Vec<String> = Vec::new();
+    for id in asked {
+        if there.contains(&id) && !next.contains(&id) {
+            next.push(id);
+        }
+    }
+    let sql = r#"update community_member set "followedFlairIds" = $3 where "communityId" = $1 and "userId" = $2
+        returning id"#;
+    let written = ctx.db.all("communityMember.followFlairs", sql, &[&community.id, me, &next]).await?;
+    if written.is_empty() {
+        return Err(Reply::error(404, "Join the community first").into());
+    }
+    Ok(Json(Following { followed_flair_ids: next }))
 }
 
 #[derive(Serialize)]
