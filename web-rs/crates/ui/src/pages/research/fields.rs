@@ -65,7 +65,7 @@ pub fn index_asks(_: &Address) -> Vec<String> {
 
 fn articles(t: T, n: i64) -> String {
     let count = usize::try_from(n).unwrap_or(0);
-    t.count("rr-silo-articles_one", "{{n}} article", "{{n}} articles", count).replace("{{n}}", &kit::fig(n))
+    t.count("rr-silo-articles", "{{n}} article", "{{n}} articles", count).replace("{{n}}", &kit::fig(n))
 }
 
 /// "As a table" with the table under it.
@@ -188,7 +188,7 @@ pub fn field(address: &Address, answers: &Answers) -> Option<Drawn> {
     let domain_name = kit::domain_name(t, domain);
     let typed = match pulse.as_ref().and_then(|p| Some((p, p.fields.iter().find(|f| f.id == id)?.count))) {
         Some((p, n)) if n > 0 => t
-            .count("pp-pl-field-typed_one", "{{domain}} · {{n}} article since {{since}}", "{{domain}} · {{n}} articles since {{since}}", usize::try_from(n).unwrap_or(0))
+            .count("pp-pl-field-typed", "{{domain}} · {{n}} article since {{since}}", "{{domain}} · {{n}} articles since {{since}}", usize::try_from(n).unwrap_or(0))
             .replace("{{domain}}", &isolate(domain_name))
             .replace("{{n}}", &kit::fig(n))
             .replace("{{since}}", &isolate(&since(&p.since))),

@@ -318,6 +318,19 @@ jobs:
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css
             /components/library/library/reader.css
+            /components/rmh-research/pages/fields.css
+            /components/rmh-research/pages/leak.css
+            /components/rmh-research/pages/library.css
+            /components/rmh-research/pages/optimization.css
+            /components/rmh-research/pages/psychology.css
+            /components/rmh-research/pages/r-index.css
+            /components/rmh-research/pages/reader.css
+            /components/rmh-research/pages/register.css
+            /components/rmh-research/pages/researcher.css
+            /components/rmh-research/pages/search.css
+            /components/rmh-research/pages/sources.css
+            /components/rmh-research/pages/topics.css
+            /components/rmh-research/pages/work.css
             /components/reading/reading.css
             /app/palettes/pdf.css
             /lib/emoji/shortcodes.json

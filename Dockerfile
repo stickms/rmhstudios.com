@@ -613,6 +613,7 @@ COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY components/reading/reading.css /src/components/reading/
 COPY app/palettes/pdf.css /src/app/palettes/
 COPY components/library/library/reader.css /src/components/library/library/
+COPY components/rmh-research/pages/fields.css components/rmh-research/pages/leak.css components/rmh-research/pages/library.css components/rmh-research/pages/optimization.css components/rmh-research/pages/psychology.css components/rmh-research/pages/r-index.css components/rmh-research/pages/reader.css components/rmh-research/pages/register.css components/rmh-research/pages/researcher.css components/rmh-research/pages/search.css components/rmh-research/pages/sources.css components/rmh-research/pages/topics.css components/rmh-research/pages/work.css /src/components/rmh-research/pages/
 COPY lib/planet/space/views.json /src/lib/planet/space/
 # What two games read as they are built: RMHbox's emoji words and Balatro's pack.
 COPY lib/emoji/shortcodes.json /src/lib/emoji/
