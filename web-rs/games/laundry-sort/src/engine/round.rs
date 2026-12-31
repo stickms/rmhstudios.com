@@ -24,14 +24,14 @@ pub fn schedule(seed: u32, seconds: f64, difficulty: Difficulty) -> Vec<Drop> {
         let progress = (t / seconds).min(1.0);
         let wanted = lerp(tuning.start_batch, tuning.end_batch, progress);
         // A part of a garment is that chance of one.
-        let more = usize::from(rng.next() < wanted % 1.0);
+        let more = usize::from(rng.draw() < wanted % 1.0);
         let batch = (wanted.floor() as usize + more).max(1);
         // One lane for each, so that they do not fall in one column.
         let usable = RULES.arena.half_width * 2.0 - 1.2;
         let lane_width = usable / batch as f64;
         for (b, lane) in rng.shuffled(batch).into_iter().enumerate() {
             let middle = -usable / 2.0 + lane_width * (lane as f64 + 0.5);
-            let roll = rng.next();
+            let roll = rng.draw();
             let mut sum = 0.0;
             let kind = RULES.kinds.iter().find(|cut| {
                 sum += cut.weight;
@@ -51,7 +51,7 @@ pub fn schedule(seed: u32, seconds: f64, difficulty: Difficulty) -> Vec<Drop> {
                     vx: rng.range(-0.6, 0.6),
                     vy: rng.range(-0.5, 0.0),
                     spin: [rng.range(-2.2, 2.2), rng.range(-2.6, 2.6), rng.range(-3.4, 3.4)],
-                    bow: rng.range(0.05, 0.16) * if rng.next() < 0.5 { -1.0 } else { 1.0 },
+                    bow: rng.range(0.05, 0.16) * if rng.draw() < 0.5 { -1.0 } else { 1.0 },
                 },
             });
         }

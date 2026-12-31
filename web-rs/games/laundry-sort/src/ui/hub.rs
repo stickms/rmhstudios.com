@@ -142,7 +142,11 @@ impl Laundry {
             Msg::Start => self.emit(c2s::START, Out::Nothing {}, true, cx),
             Msg::Retry => drop(self.connect(cx)),
             Msg::Heard(what) => self.heard(what, cx),
-            Msg::ConnectOver => self.waiting = false,
+            Msg::ConnectOver => {
+                if std::mem::take(&mut self.waiting) {
+                    self.say(t().s("error-connect", "Could not reach the game server."), true, cx);
+                }
+            }
             Msg::LostLong(loss) if loss == self.losses && self.wire == Wire::Lost => self.wire = Wire::Dead,
             Msg::RaceSettings(race, answer) if race == self.races && self.versus => {
                 // A race's clock is everybody's: only the marks are the player's own.
@@ -251,7 +255,11 @@ impl Laundry {
                 self.refuse(code.unwrap_or_else(|| "error".into()), cx);
             }
             // The page is older than the hub, and will be until it is loaded anew.
-            "protocol:outdated" => self.wire = Wire::Dead,
+            "protocol:outdated" => {
+                self.wire = Wire::Dead;
+                self.waiting = false;
+                self.say(t().s("error-connect", "Could not reach the game server."), true, cx);
+            }
             // `ls:hostChanged`: the room that follows carries it.
             _ => {}
         }

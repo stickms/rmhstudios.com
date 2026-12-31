@@ -10,11 +10,14 @@ const ROUND = 280_000;
 
 /** Another window of the same member: a tab behind this one would not move. */
 async function beside(page) {
-  const context = await page.context().browser().newContext({
-    storageState: await page.context().storageState(),
-    viewport: page.viewportSize(),
-    serviceWorkers: 'block',
-  });
+  const context = await page
+    .context()
+    .browser()
+    .newContext({
+      storageState: await page.context().storageState(),
+      viewport: page.viewportSize(),
+      serviceWorkers: 'block',
+    });
   await context.addInitScript(() => {
     for (const key of ['rmh-lang-picked-v1', 'rmh-welcome-seen-v1']) localStorage.setItem(key, '1');
     localStorage.setItem('rmh-cookie-consent', 'essential');
@@ -27,7 +30,9 @@ export default {
   async 'a round with the mouse, scored'({ page, started, base, game, wrong }) {
     await page.goto(base + game.path + SHORT);
     await started(page);
-    const scored = page.waitForResponse((answer) => answer.url().endsWith('/api/laundry-sort/score'), { timeout: ROUND });
+    const scored = page.waitForResponse((answer) => answer.url().endsWith('/api/laundry-sort/score'), {
+      timeout: ROUND,
+    });
     const filed = page.waitForResponse((answer) => answer.url().endsWith('/api/arcade/runs'), { timeout: ROUND });
     for (const one of [scored, filed]) one.catch(() => {});
     await start(page).click();
@@ -35,7 +40,10 @@ export default {
     const { x, y, width, height } = await room(page);
     const move = (to, up, steps) => page.mouse.move(x + width * to, y + height * up, { steps });
     let over = false;
-    scored.then(() => (over = true), () => (over = true));
+    scored.then(
+      () => (over = true),
+      () => (over = true),
+    );
     // Sweeps up whatever falls, over the edge of the room and back, and drops it over a bin.
     for (let i = 0; !over; i++) {
       await move(0.1, 0.35, 2);
@@ -52,7 +60,8 @@ export default {
     if (!seeds.ok()) wrong.push(`the seed's board answered ${seeds.status()}`);
     await page.getByText('Score saved').waitFor();
     const [sorted, bad, missed] = await counts(page);
-    if (sorted + bad < 5 || !missed) wrong.push(`${sorted} sorted, ${bad} wrong, ${missed} missed: the hand holds nothing`);
+    if (sorted + bad < 5 || !missed)
+      wrong.push(`${sorted} sorted, ${bad} wrong, ${missed} missed: the hand holds nothing`);
     await page.getByText('Rust games').waitFor();
     await page.getByRole('button', { name: 'Back to menu' }).click();
     await start(page).waitFor();
@@ -78,6 +87,17 @@ export default {
   async 'the keyboard alone'({ page, started, base, game, wrong }) {
     await page.goto(base + game.path);
     await started(page);
+    // A tab strip: the arrows go round it, and the Tab key passes it by.
+    const on = () =>
+      page.evaluate(() => [document.activeElement.textContent, document.activeElement.ariaSelected].join());
+    const strip = page.getByRole('tablist').last().getByRole('tab');
+    await strip.and(page.locator('[aria-selected=true]')).focus();
+    const before = await on();
+    await page.keyboard.press('ArrowRight');
+    const after = await on();
+    if (after === before || !after.endsWith('true')) wrong.push(`an arrow went from ${before} to ${after}`);
+    await page.keyboard.press('ArrowLeft');
+    if ((await on()) !== before) wrong.push(`and did not come back to ${before}`);
     await start(page).focus();
     await page.keyboard.press('Enter');
     await page.locator('.ls-legend').waitFor({ state: 'attached' });
@@ -95,7 +115,7 @@ export default {
   },
 
   /** A finger on the room has it until it lifts, and a second one gets nothing. */
-  async 'fingers'({ page, started, base, game, wrong }) {
+  async fingers({ page, started, base, game, wrong }) {
     await page.goto(base + game.path);
     await started(page);
     await start(page).click();
@@ -105,7 +125,12 @@ export default {
       const at = room.getBoundingClientRect();
       const finger = (kind, pointerId, x) => {
         const event = new PointerEvent(kind, {
-          bubbles: true, cancelable: true, pointerId, pointerType: 'touch', clientX: at.left + x, clientY: at.top + 60,
+          bubbles: true,
+          cancelable: true,
+          pointerId,
+          pointerType: 'touch',
+          clientX: at.left + x,
+          clientY: at.top + 60,
         });
         room.dispatchEvent(event);
         return event.defaultPrevented;
@@ -128,7 +153,8 @@ export default {
     // As the settings page asks: a request of the page, with its origin.
     const set = (data) =>
       page.evaluate(
-        async ([url, body]) => (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status,
+        async ([url, body]) =>
+          (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status,
         [settings, JSON.stringify(data)],
       );
     await page.goto(base + game.path);

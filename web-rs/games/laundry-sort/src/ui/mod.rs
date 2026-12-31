@@ -500,7 +500,7 @@ impl Laundry {
     }
 
     /// Leaves the round's end: into the room of a race, or to the menu.
-    fn to_menu(&mut self, cx: &mut Cx<Msg>) {
+    fn leave_round(&mut self, cx: &mut Cx<Msg>) {
         self.round = None;
         self.awaiting = false;
         self.results = None;
@@ -677,7 +677,7 @@ impl Game for Laundry {
                 self.show(Screen::Lobby, cx);
             }
             Msg::Again => self.solo(cx),
-            Msg::Menu => self.to_menu(cx),
+            Msg::Menu => self.leave_round(cx),
             Msg::Finish => {
                 if let Some(round) = self.round.as_mut().filter(|round| round.untimed && !round.finished) {
                     round.finish();

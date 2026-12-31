@@ -1,0 +1,300 @@
+{"ask":{"scheme":"resource/clientscheme.res","env":"linux","height":480},"got":2468603654}
+{"ask":{"file":"resource/ui/hudobjectivekothtimepanel.res","env":"mac","minmode":false},"got":2037375162}
+{"ask":{"file":"materials/vgui/achievements/tf_scout_kill_from_behind.vmt","env":"x360","minmode":false},"got":2999012076}
+{"ask":{"text":"\"Unli a tGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_cp_granary\"\"\n\t\"$transl a cent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"linux","minmode":false},"got":1194104314}
+{"ask":{"file":"materials/console/characters/hwn_medic.vmt","env":"mac","minmode":true},"got":1820979921}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_kill_balloonicorn_owners\"\r\n}\r\n","path":["UnlitGeneric","$baseTexture","new","key"],"value":"1","env":"windows","by":28.714285714285715,"top":"UnlitGeneric"},"got":2455958030}
+{"ask":{"text":"\"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"console/characters/pauling_tough_break_title\"\r\n//\t\"$vertexcolor\" 1\r\n//\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$no_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"$translucent\" \"1\"\r\n\t\"%keywords\" \"tf[$X360]","env":"linux","minmode":true},"got":16508868}
+{"ask":{"file":"resource/sourcescheme.res","env":"windows","minmode":false},"got":1424994221}
+{"ask":{"file":"materials/hud/objectives_flagpanel_briefcase.vmt","env":"windows","minmode":false},"got":1593724999}
+{"ask":{"text":"\"Resource/UI/WarInfoPanel_FriendsLeaderboard.res\"\r\n{\r\n\t\"ScoresContainer\"\r\n\t{\r\n\t\t\"ControlName\"\t\t\"EditablePanel\"\r\n\t\t\"fieldName\"\t\t\t\"ScoresContainer\"\r\n\t\t\"xpos\"\t\t\t\t\"p0.1\"\r\n\t\t\"ypos\"\t\t\t\t\"s0.1\"\r\n\t\t\"wide\"\t\t\t\t\"p0.8\"\r\n\t\t\"tall\"\t\t\t\t\"f0\"\r\n\t\t\"visible\"\t\t\t\"0\"\r\n\t\t\"proportionaltoparent\" \"1\"\r\n\t\t\"asynchandling\"\t\"content\"\r\n\t}\r\n\r\n\t\"LoadingImage\"\r\n\t{\r\n\t\t\"ControlName\"\t\"ImagePanel\"\r\n\t\t\"fieldName\"\t\t\"LoadingImage\"\r\n\t\t\"xpos\"\t\t\t\"cs-0.5\"\r\n\t\t\"ypos\"\t\t\t\"cs-0.5\"\r\n\t\t\"zpos\"\t\t\t\"1\"\r\n\t\t\"wide\"\t\t\t\"p0.75\"\r\n\t\t\"tall\"\t\t\t\"w1\"\r\n\t\t\"visible\"\t\t\"1\"\r\n\t\t\"enabled\"\t\t\"1\"\r\n\t\t\"image\"\t\t\t\"animated/tf2_logo_h a \r\n\t\t\"scaleImage\"\t\"1\"\r\n\t\t\"proportionaltoparent\" \"1\"\r\n\t\t\"asynchandling\"\t\"loading\"\r\n\t}\r\n}\r\n","env":"windows","minmode":true},"got":3668293091}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$translucent\" 1\r\n\t\"$baseTexture\" \"hud\\class_demored\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","path":["UnlitGeneric","$translucent","new","key"],"value":"é","env":"x360","by":-10.142857142857142,"top":"UnlitGeneric"},"got":3606539766}
+{"ask":{"file":"resource/ui/statsummary.res","env":"x360","minmode":false},"got":3580181330}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$\r\nure\" \"vgui\\maps\\menu_thumb_koth_slime\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"x360","minmode":false},"got":3880530831}
+{"ask":{"file":"resource/gamelogo.res","env":"x360","minmode":false},"got":1006366734}
+{"ask":{"file":"materials/vgui/achievements/tf_heavy_kill_while_spunup_bw.vmt","env":"linux","minmode":false},"got":3078449060}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_pd\"rgate\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n","path":["UnlitGeneric","$translucent","new","key"],"value":"é","env":"mac","by":24,"top":"UnlitGeneric"},"got":3463578381}
+{"ask":{"file":"materials/console/title_team_tough_break_widescreen.vmt","env":"windows","minmode":true},"got":3907728867}
+{"ask":{"file":"resource/ui/notifications/notify_enemy_flag_dropped_blue.res","env":"windows","minmode":false},"got":1623936369}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$translucent\" 1\r\n\t\"$baseTexture\" \"hud\\comp_round_counter_centerline\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$v}ertexalpha\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\" a $ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","env":"mac","minmode":true},"got":1828542559}
+{"ask":{"file":"resource/ui/econ/confirmdialogabandonpenalty.res","env":"x360","minmode":false},"got":3045491697}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\maps\\menu_photos_cppl_gavle\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}","path":["UnlitGeneric","$translucent"],"value":"[$X]","env":"mac","by":3.2857142857142847,"top":"UnlitGeneric"},"got":350240335}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\ac\\ements/tf_maps_doomsday_achieve_progress[$X360]1_bw\"\r\n}\r\n","env":"windows","minmode":false},"got":556286536}
+{"ask":{"file":"resource/ui/itemrenameinvaliddialog.res","env":"linux","minmode":false},"got":3193526804}
+{"ask":{"file":"resource/ui/econ/itemmodelpanelcollectioncosmeticitem.res","env":"x360","minmode":true},"got":471610566}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t[!$WIN32nslucent\" 1\r\n\t\"$baseTexture\" \"vgui\\pve\\mvm_timeout_active_large\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r//}\r\n\r\n","env":"mac","minmode":false},"got":420593612}
+{"ask":{"scheme":"resource/gamemenu.res","env":"windows","height":1440},"got":756640026}
+{"ask":{"file":"materials/hud/hud_bot_worker_blue.vmt","env":"mac","minmode":false},"got":4275693686}
+{"ask":{"text":"\"Unl[!$WIN32Generic\"\r\n{\r\n\t\"$basetexture\\ \"vgui\\training\\screenshots\\koth_lakeside_final\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}","env":"mac","minmode":false},"got":2512813878}
+{"ask":{"file":"materials/console/title_invasion.vmt","env":"x360","minmode":true},"got":1693345679}
+{"ask":{"file":"resource/ui/quests/cyoa/regions/region_support.res","env":"windows","minmode":false},"got":1684300535}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui/cyoa/node_view_contrac\\t_scream_fortress_slime\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\"  a 1\r\n\t\"$ve}exalph\\\r\n","path":["UnlitGeneric","$IGNOREZ"],"value":"é","env":"windows","by":-2,"top":"UnlitGeneric"},"got":3706741607}
+{"ask":{"file":"resource/ui/mvminworldcurrency.res","env":"windows","minmode":false},"got":1386880020}
+{"ask":{"file":"materials/vgui/achievements/tf_pass_time_grind.vmt","env":"windows","minmode":false},"got":3025543202}
+{"ask":{"text":"#base \"base_already_built.res\"\r\n\r\n\"Resource/UI/build_menu/dispenser_already_built.res\"\r\n{\r\n\t\"\"ItemNameLabel\"\r\n\t{\t\r\n\t\t\"labelText\"\t\t\"#TF_Object_dispenser\"\r\n{\t}\r\n\t\r\n\t\"NumberLabel\"\r\n\t{\t\r\n\t\t\"labelText\"\t\t\"2\"\r\n\t}\r\n}","env":"linux","minmode":false},"got":1250568887}
+{"ask":{"file":"materials/vgui/contracts/contracts_folder1_base_collapsed.vmt","env":"x360","minmode":true},"got":1627119214}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\trade_ups\\trade_ups_stamp_01\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","path":["UnlitGeneric","$translucent"],"value":"","env":"windows","by":31.57142857142857,"top":"UnlitGeneric"},"got":4206641395}
+{"ask":{"text":"\"UnlitGe{neric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_pyro_kill_tea[$X360]bw\"\r[!$WIN32}\r\n","env":"linux","minmode":false},"got":464198602}
+{"ask":{"file":"resource/ui/econ/store/v1/storehome_winter1.res","env":"linux","minmode":true},"got":4108475789}
+{"ask":{"file":"materials/vgui/achievements/tf_maps_foundry_back_and_forth_battle_bw.vmt","env":"x360","minmode":true},"got":699246550}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_pl_borneo\"\r\n\t\"$translucent\" 1\r\n\t\"$ign{orez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","env":"linux","minmode":false},"got":934065422}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\main_menu\\motd_arkhamcontest\"\r\n\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\r\n\r\n}","path":["UNLITGENERIC"],"value":"[$X]","env":"x360","by":8.428571428571427,"top":"UnlitGeneric"},"got":992542000}
+{"ask":{"file":"resource/ui/training/basictraining/classselection.res","env":"mac","minmode":false},"got":407803935}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\"\r\n\t\"$baseTexture\" \"vgui\\ach\r\nievements/tf_snip\\er_classic_rifle_headshot_jumper\"\r\n}\r\n","env":"mac","minmode":false},"got":2590117673}
+{"ask":{"file":"resource/ui/matchmakingdashboard.res","env":"windows","minmode":true},"got":2719300595}
+{"ask":{"file":"materials/hud/leaderboard_class_soldier_giant.vmt","env":"windows","minmode":false},"got":1277874930}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_scout_backscatter_kill_heavy_medic_pa[$X360]ir\"\r\n}\r\n","path":["UnlitGeneric"],"value":"é","env":"linux","by":20.57142857142857,"top":"UnlitGeneric"},"got":3940023224}
+{"ask":{"file":"materials/hud/color_panel_brown_opaque.vmt","env":"linux","minmode":false},"got":324954200}
+{"ask":{"file":"resource/ui/build_menu/base_active.res","env":"x360","minmode":true},"got":2277357280}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\contracts\\accepted_danish\"\r\n\t\"$tran\\sl[!$WIN32cent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$//vertexco a 1\r\n\t\"$vertexalpha\" 1\r\n}","env":"mac","minmode":false},"got":2973800568}
+{"ask":{"file":"resource/ui/econ/store/v1/storeprice_bundles.res","env":"x360","minmode":false},"got":2033080511}
+{"ask":{"scheme":"resource/clientscheme.res","env":"x360","height":1440},"got":262750164}
+{"ask":{"text":"\"UnlitG\"neric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_spy_backstab_medic_healing_you_bw\"\r\n}\r\n","env":"linux","minmode":false},"got":1398083365}
+{"ask":{"file":"materials/vgui/cyoa/node_view_contract_huntsman.vmt","env":"linux","minmode":false},"got":1868778479}
+{"ask":{"file":"resource/ui/lobbycontainerframe_comp.res","env":"linux","minmode":false},"got":2967691286}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"hud\\ico_health_cluster\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ig[$X360 a ]\" 1\r\n\t\"%keywords\" \"tf\"\r\n\t\"$translucent\" 1\r\n}\r\n\r\n","env":"x360","minmode":false},"got":2809319758}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_pl_cashworks\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}","path":["UnlitGeneric","$BASETEXTURE"],"value":"a \"b\" \\c","env":"mac","by":36,"top":"UnlitGeneric"},"got":872374049}
+{"ask":{"file":"materials/vgui/maps/menu_screen_cp_granary.vmt","env":"windows","minmode":true},"got":631048099}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$base\\\" \"vgui\\cyoa\\node_view_cont\r\nract_sniper\"\r\n\t\"$trans\\\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexalpha\"\t\"1\"\r\n}\r\n","env":"mac","minmode":true},"got":1683205708}
+{"ask":{"file":"materials/vgui/maps/menu_thumb_ctf_doublecross_snowy.vmt","env":"x360","minmode":false},"got":3747572169}
+{"ask":{"file":"resource/ui/training/basictraining/classdetails.res","env":"linux","minmode":false},"got":1871140705}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"co\r\nitle_team_smissmas_2017_widescreen\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$no_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","path":["UnlitGeneric","$ignorez"],"value":"a \"b\" \\c","env":"linux","by":1,"top":"UnlitGeneric"},"got":2235897213}
+{"ask":{"file":"resource/ui/disguise_menu_sc/medic_blue.res","env":"x360","minmode":false},"got":4086306811}
+{"ask":{"file":"materials/console/characters/xms2011_demoman.vmt","env":"linux","minmode":true},"got":4180611376}
+{"ask":{"text":"\"UnlitG[$X360]eneric\"\r\n{\r\n\t\"$baseTexture\" \"HUD/objectives_corepanel_bg\"\r\n\t$translucent 1\r\n}\r\n","env":"linux","minmode":true},"got":666202502}
+{"ask":{"file":"materials/vgui/achievements/tf_demoman_parachute_distance_bw.vmt","env":"windows","minmode":false},"got":2555943479}
+{"ask":{"text":" \"Refract\"\r\n{\r\n\r\n \t\"$model\" 1\r\n \t\"$refractamount\" \"0\"\r\n \t\"$bluramount\" \"1\"\r\n\t\"$scale\" \"[1 1]\"\r\n \t\"$normalmap\" \"hud\\class_engi_normal\"\r\n \t\"$dudvmap\" \"hud\\class_engi_dudv\"\r\n\t\"$bumpframe\" \"0\"\r\n\t\"$translucent\" \"1\"\r\n\t\"$ignorez\" \"1\"\r\n\t\"$forcerefract\" 1\r\n\t\"$nofog\" \"1\"\r\n\t\"$refracttinttexture\" \"hud\\class_engired_cloak\"\r\n\t\"$nocull\" \"1\"\t\r\n\r\n}\r\n\r\n\r\n","path":["Refract","$bluramount"],"value":"é","env":"mac","by":-6.142857142857142,"top":"Refract"},"got":436018178}
+{"ask":{"text":"\"//eric\"\r\n{\r\n\t\"$basetexture\"\t\"logo/inferno_logo_green_anim\"\r\n\t\"$surfaceprop\"\t\"default\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\r\n\r\n\t\"Proxies\"\r\n\t\t{\r\n\t\t\t\"AnimatedTexture\"\r\n\t\t\t{\r\n\t\t\t\t\"animatedtexturevar\" \"$basetexture\"\r\n\t\t\t\t\"animatedtextureframenumvar\" \"$frame\"\r\n\t\t\t\t\"animatedtextureframerate\" 16\r\n\t\t\t}\r\n\t\t}\r\n}","env":"x360","minmode":true},"got":2861196587}
+{"ask":{"file":"resource/ui/mvminworldcurrency.res","env":"mac","minmode":false},"got":1386880020}
+{"ask":{"file":"resource/ui/disguise_menu_sc/pyro_blue.res","env":"x360","minmode":false},"got":3765276391}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\[!$WIN32cyoa\\node_v[$X360]iew_contract_heavy\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$verte}\t\"1\"\r\n}\r\n","env":"mac","minmode":false},"got":487560775}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\"$basetexture\" \"vgui\\maps\\menu_thumb_cp_brew\"\r\n\"$translucent\" 1\r\n\"$ignorez\" 1\r\n\"$vertexcolor\" 1\r\n}","path":["UnlitGeneric","$vertexcolor","new","key"],"value":"c-50","env":"windows","by":2.571428571428573,"top":"UnlitGeneric"},"got":468722719}
+{"ask":{"file":"resource/ui/quests/cyoa/regions/region_halloween_community_maps.res","env":"linux","minmode":false},"got":847974191}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"{basetexture\" \"vgui\\class_sel_sm_demo_red\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexalpha\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","env":"windows","minmode":false},"got":506410168}
+{"ask":{"file":"resource/ui/annotationspanelcallout.res","env":"x360","minmode":true},"got":1862032128}
+{"ask":{"file":"materials/vgui/maps/menu_photos_cp_junction_final.vmt","env":"x360","minmode":true},"got":1027443738}
+{"ask":{"scheme":"resource/sourcescheme.res","env":"x360","height":600},"got":900605984}
+{"ask":{"file":"materials/hud/ico_powerup_refill_ammo_red.vmt","env":"windows","minmode":false},"got":899369318}
+{"ask":{"file":"resource/ui/build_menu_360/sentry_already_built.res","env":"x360","minmode":false},"got":1947720610}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\contontracts_folder1_back\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\"\\ 1\r\n\t\"$vertexalpha\" \\","env":"windows","minmode":false},"got":2510693780}
+{"ask":{"file":"resource/ui/destroy_menu/tele_exit_inactive.res","env":"windows","minmode":false},"got":2573651381}
+{"ask":{"text":"\"unlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_halloween_boss_kill_melee_bw\"\r\n}\r\n","path":["unlitGeneric","$baseTexture"],"value":"[$X]","env":"mac","by":4.428571428571427,"top":"unlitGeneric"},"got":432947096}
+{"ask":{"text":"\"unlitGeneric\"\r\n[!$WIN}32{\r\n\t\"$baseT{\" \"vgui/store/po\r\nstcard_alamo\"\r\n\t\"$translucent\" 1\r\n}\r\n\r\n","env":"linux","minmode":true},"got":4252626353}
+{"ask":{"file":"materials/vgui/maps/menu_photos_koth_lazarus.vmt","env":"linux","minmode":false},"got":808767441}
+{"ask":{"file":"resource/ui/mapinfomenu.res","env":"windows","minmode":false},"got":2659993111}
+{"ask":{"text":"\"Resource/UI/LoadoutPresetPanel.res\"\r\n{\r\n\t\"loadout_preset_panel\"\r\n\t{\r\n\t\t\"ControlName\"\t\"CLoadoutPresetPanel\"\r\n\t\t\"fieldName\"\t\t\"loadout_preset_panel\"\r\n\t\t\r\n\t\t\"presetbutton_kv\"\r\n\t\t{\r\n\t\t\t\"zpos\"\t\t\t\"20\"\r\n\t\t\t\"wide\"\t\t\t\"25\"\r\n\t\t\t\"tall\"\t\t\t\"25\"\r\n\t\t\t\"autoResize\"\t\"0\"\r\n\t\t\t\"pinCorner\"\t\t\"0\"\r\n\t\t\t\"visible\"\t\t\"0\"\r\n\t\t\t\"enabled\"\t\t\"1\"\r\n\t\t\t\"tabPosition\"\t\"0\"\r\n\t\t\t\"font\"\t\t\t\"Hu//dFontMediumSmallBold\"\r\n\t\t\t\"textAlignment\"\t\"center\"\r\n\t\t\t\"textinsetx\"\t\"0\"\r\n\t\t\t\"dulltext\"\t\t\"0\"\r\n\t\t\t\"brighttext\"\t\"0\"\r\n\t\t\t\"Command\"\t\t\"\"\r\n\"und_depressed\"\t\"UI/buttonclick.wav\"\r\n\t\t\t\"sound_released\"\t\"UI/buttonclickrelease.wav\"\r\n\t\t\t\"centerwrap\"\t\"1\"\r\n\t\t}\t\t\t\r\n\t}\r\n}\r\n","env":"x360","minmode":true},"got":2063422937}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_scout_achieve_progress2\"\r\n}\r\n","path":["UnlitGeneric","new","key"],"value":"1","env":"linux","by":-16,"top":"UnlitGeneric"},"got":3026269436}
+{"ask":{"file":"materials/vgui/servers/icon_replay.vmt","env":"mac","minmode":false},"got":2551482344}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\contracts\\tough_break{cts_base1\"\r\n\t//\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}","env":"windows","minmode":false},"got":1895555171}
+{"ask":{"file":"materials/vgui/achievements/tf_sniper_bow_kill_medic_pair.vmt","env":"mac","minmode":false},"got":259546472}
+{"ask":{"file":"resource/ui/quests/cyoa/regions/region_halloween_bosses.res","env":"linux","minmode":false},"got":2341817744}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{ a $baseTexture\" \"vgui\\achievements/tf_heavy_kill_taunt\"\r\n}\r\n","path":["UnlitGeneric","a"],"value":"[$X]","env":"linux","by":1.571428571428573,"top":"UnlitGeneric"},"got":378102424}
+{"ask":{"file":"resource/ui/econ/inputstringforitembackpackoverlaydialog.res","env":"linux","minmode":false},"got":3087398593}
+{"ask":{"file":"materials/backpack/player/items/all_class/stamp_egypt_large.vmt","env":"windows","minmode":true},"got":3248194676}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_cp_gorg[!$WIN32e\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n[$X360]\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"mac","minmode":true},"got":1868227877}
+{"ask":{"file":"materials/vgui/maps/menu_photos_pl_thundermountain.vmt","env":"windows","minmode":false},"got":3400455896}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\gc_dc\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","path":["UnlitGeneric","$translucent","new","key"],"value":"[$X]","env":"mac","by":15.42857142857143,"top":"UnlitGeneric"},"got":3777916053}
+{"ask":{"text":"\"UnlitGe a \r\n\t\"$baseTexture\" \"vgui\\achievements/tf_scout_kill_charged_medics_bw\"\r\n}\r\n","env":"mac","minmode":false},"got":989204673}
+{"ask":{"file":"resource/ui/disguise_menu_360/scout_red.res","env":"windows","minmode":false},"got":1588887663}
+{"ask":{"file":"materials/vgui/maps/menu_photos_koth_dryfield.vmt","env":"mac","minmode":false},"got":3121297421}
+{"ask":{"text":"{\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"hud\\hud_obj_status_kill_64\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\r\n\" \"tf\"\r\n\t\"$translucent\" 1\r\n}\r\n\r\n","env":"windows","minmode":true},"got":811207015}
+{"ask":{"scheme":"resource/clientscheme.res","env":"windows","height":720},"got":2387085235}
+{"ask":{"file":"resource/ui/notifications/notify_your_flag_captured_red.res","env":"windows","minmode":false},"got":2495862626}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\cyoa\\node_view_contract_map_yeti_park_02\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1//\n\t\"$vertexalpha\r\n\"\t\"1\"\r\n}\r\n","env":"windows","minmode":true},"got":2248161592}
+{"ask":{"file":"resource/ui/hudteamgoaltournament.res","env":"windows","minmode":true},"got":917646378}
+{"ask":{"file":"materials/vgui/achievements/tf_medic_save_falling_teammate.vmt","env":"linux","minmode":true},"got":4125335044}
+{"ask":{"text":"\"unlitGeneric\"\r\n{\r\n\t\"$baseTex a ture\" \"vgui\\achievements/tf_maps_foundry_play_game_friends\"\r\n}\r\n","path":["unlitGeneric","$baseTex a ture"],"value":"1","env":"windows","by":17.142857142857146,"top":"unlitGeneric"},"got":3244248368}
+{"ask":{"file":"materials/vgui/drg_alt_header.vmt","env":"x360","minmode":true},"got":3699871670}
+{"ask":{"file":"resource/ui/disguise_menu_360/base.res","env":"x360","minmode":false},"got":667258324}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseText[!$WIN32ure\" \"vgu\\hievements/tf_engineer_kill_assist\"\r\n}\r\n","env":"windows","minmode":false},"got":537429474}
+{"ask":{"file":"resource/ui/disguise_menu_360/pyro_red.res","env":"windows","minmode":false},"got":2708914204}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"HUD/cart_icon\"\r\n\t\"$translucent\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","path":["UnlitGeneric","$vertexcolor"],"value":"[$X]","env":"linux","by":19.285714285714285,"top":"UnlitGeneric"},"got":2599256725}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\class_icons/filter_soldier_mot\"{d\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"}excol\r\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"windows","minmode":false},"got":1175976799}
+{"ask":{"file":"materials/vgui/achievements/tf_medic_heal_large_bw.vmt","env":"linux","minmode":false},"got":3025545257}
+{"ask":{"file":"resource/ui/matchmakingdashboardcompaccess.res","env":"windows","minmode":false},"got":1684461143}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\a[![!$WIN32$WIN32chievements/tf_pyro_kill_taunters_bw\"\r\n}\r\n","env":"mac","minmode":false},"got":2768406766}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_halloween_doomsday_respawn_teammates\"\r\n}\r\n","path":["UnlitGeneric","$baseTexture","new","KEY"],"value":"","env":"mac","by":24.142857142857146,"top":"UnlitGeneric"},"got":1285831839}
+{"ask":{"file":"materials/vgui/maps/menu_thumb_pl_phoenix.vmt","env":"windows","minmode":true},"got":1202336741}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"console/characters/bbq_summer2023_blu\"\r\n//\t\"$vertexcolor\" 1\r\n//\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$no_fullbright\" \"1\"}\r\n\t\"$nolod\" \"1\"\r\n\t\"$translucent\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","env":"linux","minmode":false},"got":1124155361}
+{"ask":{"file":"materials/vgui/achievements/tf_spy_backstab_dominating_enemy.vmt","env":"linux","minmode":true},"got":2727435549}
+{"ask":{"file":"resource/chatscheme.res","env":"linux","minmode":true},"got":4122542501}
+{"ask":{"text":"\"litGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_ctf_gorge\"\r\n\t\"$tr[!$WIN32ucent\" 1\r\n\t\"$ign[!$WIN32ez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexa\"lpha\" 1\r\n}\r\n","path":["litGeneric","$basetexture"],"value":"é","env":"windows","by":-16,"top":"litGeneric"},"got":73884374}
+{"ask":{"file":"resource/ui/mvmbombcarrierprogresspanel.res","env":"x360","minmode":true},"got":3516172028}
+{"ask":{"file":"materials/vgui/maps/menu_thumb_pd_pit_of_death_event.vmt","env":"linux","minmode":true},"got":2814261938}
+{"ask":{"text":"\"unlitGeneric\"\r\n{[$X360]\t\"$baseTexture\" \"vgui/store/store_home_background\"\r\n\t\"$cent\" 1\r\n}\r\n\r\n","env":"x360","minmode":true},"got":3021726483}
+{"ask":{"file":"materials/vgui/contracts/contracts_folder2_back_expanded.vmt","env":"x360","minmode":false},"got":970439401}
+{"ask":{"scheme":"resource/sourcescheme.res","env":"linux","height":720},"got":385336192}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseText{ui\\mvm\\upgradeicons/upgrade_resis[$X360]tance_fire\"\r\n}\r\n","env":"mac","minmode":false},"got":296785850}
+{"ask":{"file":"resource/ui/build_menu/pipboy/hudmenuengybuild.res","env":"windows","minmode":true},"got":2991821790}
+{"ask":{"file":"materials/vgui/competitive/12v12_background001.vmt","env":"x360","minmode":false},"got":3970952499}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$translucent\" 1\r\n\t\"$baseTexture\" \"hud\\gradient_red\"\r\n\t\"$detail\" \"hud\\class_bg_mask_clipped\"\r\n\t$detailscale 1\r\n\t$detailblendmode 8\r\n\t$distancealphafromdetail 1\r\n\r\n\t// give it a slight out//er soft edge\r\n\t$softedges 1\r\n\t$edgesoftnessstart 0.5\r\n    $edgesoftnessend 0.4\r\n\t$scaleedgesoftnessbasedonscreenres 1\r\n\r\n\t// give it a white outline\r\n\t$outline 1\r\n\t$outlinecolor \"[0.7 0.7 0.5]\"\r\n\t$outlinestart0 0.1\r\n\t$outlinestart1 0.4\r\n\t$outlineend0 0.5\r\n\t$outlineend1 0.8\r\n\t$scaleoutlinesoftnessbasedonscreenres 1\r\n\t// and a drop shadow\r\n\t$glow 1\r\n\t$glowcolor \"[0 0 0]\"\r\n\t$glowalpha 0.45\r\n\t$glowstart 0.1\r\n\t$glowend 0.5\r\n\t$glowx -0.001\r\n\t$glowy -0.001\r\n\r\n\r\n//\t\"$vertexcolor\" 1\r\n\t$distancealpha 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","env":"mac","minmode":false},"got":3500064549}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_halloween_doomsday_respawn_teammates\"\r\n}\r\n","path":["UnlitGeneric","$baseTexture","new","key"],"value":"a \"b\" \\c","env":"windows","by":28.857142857142854,"top":"UnlitGeneric"},"got":3180230529}
+{"ask":{"file":"resource/ui/revivedialog.res","env":"x360","minmode":false},"got":259006988}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\maps/menu_thumb_cp_pr[!$WIN32ocess_final\"\r\n\t\"$translucent\" 1\r\n\t\"$\\ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n\r\n","env":"x360","minmode":true},"got":599041862}
+{"ask":{"file":"resource/ui/notifications/notify_enemy_flag_taken_red.res","env":"x360","minmode":true},"got":348840246}
+{"ask":{"file":"materials/vgui/achievements/tf_mvm_maps_mannhattan_bomb_bot_grind.vmt","env":"windows","minmode":false},"got":3377407598}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui/achievements/tf_medic\\_assist_demoman_bw\"\r\n}\r\n","path":["UnlitGeneric"],"value":"","env":"mac","by":14,"top":"UnlitGeneric"},"got":1721665376}
+{"ask":{"file":"materials/vgui/slowed.vmt","env":"windows","minmode":false},"got":3208410165}
+{"ask":{"file":"resource/ui/build_menu/base_already_built.res","env":"mac","minmode":true},"got":2721317767}
+{"ask":{"text":"#base \"base.res\"\r\n\r\n\"Resource/UI/disguise_menu/scout_red.res\"\r\n{\r\n\t\"ItemNameLabel\"\r\n\t{\t\r\n\t\t\"labelText\"\t\t\"#TF_Class_Name_Scout\"\r\n\t}\r\n\t\r\n\t\"ClassIcon\"\t\r\n\t{\r//\n\t\t\"icon\"\t\t\t\"hud_menu_scout_red\"\r\n\t}\r\n}","env":"windows","minmode":true},"got":3315330774}
+{"ask":{"file":"resource/ui/trainingdialog.res","env":"linux","minmode":false},"got":2613566788}
+{"ask":{"text":"\"unlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui/store/store_featured_item_bg01\"\r\n\t\"$translucent\" 1\r\n}\r\n\r\n","path":["unlitGeneric","$baseTexture"],"value":"[$X]","env":"x360","by":-14,"top":"unlitGeneric"},"got":3370460209}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"\"[!$WIN32e\" \"hu a d\\leaderboard_dom3\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$igno\r\nrez\" 1\r\n\t\"%keywords\" \"tf\"\r\n\t\"$translucent\" 1\r\n}\r\n","env":"mac","minmode":true},"got":3888387547}
+{"ask":{"file":"materials/vgui/achievements/tf_soldier_kill_group_with_crocket.vmt","env":"x360","minmode":true},"got":3448957261}
+{"ask":{"file":"resource/ui/disguise_menu_360/engineer_red.res","env":"x360","minmode":false},"got":2570314499}
+{"ask":{"text":"\"unlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui/store/store_redeam\"\r\n\t\"$translucent\" 1\r\n\t\"$vertexalpha\"\t\"1\"\r\n}\r\n\r\n","env":"windows","minmode":false},"got":3235752857}
+{"ask":{"text":"\"Resource/UI/HudObjectiveStatus.res\"\r\n{\t}\r\n","path":["RESOURCE/UI/HUDOBJECTIVESTATUS.RES"],"value":"[$X]","env":"x360","by":29.42857142857143,"top":"Resource/UI/HudObjectiveStatus.res"},"got":3936891892}
+{"ask":{"file":"materials/hud/leaderboard_dom15.vmt","env":"linux","minmode":true},"got":363857301}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"[!$WIN3//2competitive/comp_background_tier004a\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$no_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","env":"mac","minmode":false},"got":814236487}
+{"ask":{"file":"materials/vgui/competitive/competitive_logo_laurel.vmt","env":"linux","minmode":true},"got":1008854700}
+{"ask":{"file":"resource/ui/hudobjectiveplayerdestruction.res","env":"mac","minmode":false},"got":3821563904}
+{"ask":{"scheme":"resource/sourcescheme.res","env":"mac","height":600},"got":3799325218}
+{"ask":{"file":"resource/reportplayerdialog.res","env":"windows","minmode":false},"got":2891033912}
+{"ask":{"file":"materials/vgui/achievements/tf_scout_stun_into_train.vmt","env":"linux","minmode":true},"got":2809875217}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_soldier_crouch_rocke\r\n_jump\"\r\n}\r\n","env":"linux","minmode":true},"got":4203107331}
+{"ask":{"file":"materials/hud/leaderboard_class_demoknight_giant.vmt","env":"x360","minmode":true},"got":23245362}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"hud\\hud_mvm_bomb_upgrade_3_disabled\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n\t\"$translucent\" 1\r\n}\r\n\r\n","path":["UnlitGeneric","$ignorez","new","key"],"value":"1","env":"windows","by":-13.142857142857142,"top":"UnlitGeneric"},"got":2752697570}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"\r\ntexture\" \"vgui\\contracts\\halloween\\accepted\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\"} 1\r\n\t\"$vertexalpha\" 1\r\n}","env":"linux","minmode":false},"got":1516411474}
+{"ask":{"file":"resource/sourcescheme.res","env":"mac","minmode":false},"got":2973687280}
+{"ask":{"file":"materials/vgui/casual/gametype_arena.vmt","env":"mac","minmode":false},"got":4294600147}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"cons[!$WIN32aracters/s\"/\t\"$vertexcolor\" 1\r\n//\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$no_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"$translucent\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","env":"mac","minmode":true},"got":2676653706}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_soldier_destroy_sentry_out_of_range_bw\"\r\n}\r\n","path":["UnlitGeneric","new","KEY"],"value":"é","env":"windows","by":37,"top":"UnlitGeneric"},"got":1397429519}
+{"ask":{"file":"resource/ui/hudarenateammenu_sc.res","env":"windows","minmode":false},"got":1149799719}
+{"ask":{"text":"\"Unli}ric\"\r\n{\r\n\t\"$baseTe\\xture\" \"vgui\\achievements/tf_engineer_dispenser_heal_grind\"_}}\r\n","env":"mac","minmode":false},"got":2829481025}
+{"ask":{"file":"resource/ui/tfhudrobotdestruction_activestate.res","env":"linux","minmode":false},"got":3101201568}
+{"ask":{"file":"materials/vgui/flagtime_empty.vmt","env":"mac","minmode":false},"got":4100740778}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture{\" \r\nchievements/tf_scout_well_early_kill_bw\"\r\n}\r\n","path":["UnlitGeneric"],"value":"c-50","env":"linux","by":12.57142857142857,"top":"UnlitGeneric"},"got":3460939117}
+{"ask":{"file":"materials/vgui/achievements/tf_pyro_reflect_crocket_kill_bw.vmt","env":"x360","minmode":false},"got":1749565032}
+{"ask":{"file":"resource/ui/hudobjectivetimepanel.res","env":"x360","minmode":false},"got":3668194600}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_cp_metalworks\"\r\n\t\"$translucent\" 1\r//\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"x360","minmode":false},"got":4266817093}
+{"ask":{"file":"resource/ui/econ/inspectionpanel.res","env":"mac","minmode":false},"got":376008856}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"HUD/cart_icon\"\r\n\t\"$translucent\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","path":["UnlitGeneric","$vertexcolor"],"value":"é","env":"windows","by":17,"top":"UnlitGeneric"},"got":2392983875}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\a[!$WIN32me_soldier_achieve_progress3_bw\"\r\n}\r\n[!$WIN32","env":"x360","minmode":true},"got":2891427927}
+{"ask":{"file":"resource/ui/quests/pauling/operation 2/questitempanel_pauling_heavy.res","env":"windows","minmode":false},"got":2281161217}
+{"ask":{"file":"resource/ui/matchmakingdatacenterpopulationpanel.res","env":"x360","minmode":false},"got":1435304322}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$translucent\" \"1\"\r\n\t\"$baseTexture\" \"vgui\\replay\\fatlineborder\"\r\n\t\"$ a alpha\" \"1\"\r\n\t\"$vertexalpha\" \"1\"\t\r\n\t\"$vertexcolor\" \"1\"\r\n\t}\"$no_fullbright\" \"1\"\r\n\t\"$ignorez\" \"1\"\r\n\t\"%keywords\" \"f\"\r\n}\r\n\r\n","env":"windows","minmode":false},"got":1191894917}
+{"ask":{"scheme":"resource/clientscheme.res","env":"mac","height":1080},"got":3253623898}
+{"ask":{"file":"resource/ui/coachedbypanel.res","env":"x360","minmode":false},"got":1573279483}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$b\r\naseTexture\" \"vgui\\maps\\menu_thumb_2koth_abb\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\"\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"windows","minmode":false},"got":2925135717}
+{"ask":{"file":"materials/vgui/cyoa/node_view_contract_scream_fortress_monoculus.vmt","env":"windows","minmode":true},"got":3768609989}
+{"ask":{"file":"resource/ui/notifications/notify_special.res","env":"mac","minmode":true},"got":3269658224}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievem\r\nents/[!$WIN32stroy_tan\r\nile_deploying\"\r\n}\r\n","path":["UnlitGeneric","new","KEY"],"value":"[$X]","env":"mac","by":4.285714285714285,"top":"UnlitGeneric"},"got":4022606994}
+{"ask":{"file":"resource/loadcommentarydialog.res","env":"mac","minmode":true},"got":3909753422}
+{"ask":{"file":"resource/ui/disguise_menu/demoman_blue.res","env":"x360","minmode":false},"got":542708900}
+{"ask":{"text":"\"Refract\"\r\n{\r\n\t<dx90\r\n\t{\r\n\t\t \t\"$fallbackmaterial\" \"HUD/scope_sniper_alt_lr_dx80\"\r\n\t}\r\n \t\"$model\" 1\r\n \t\"$refractamount\" \".1\"\r\n \t\"$bluramount\" \"1\"\r\n\t\"$scale\" \"[1 1]\"\r\n\t\"$dudvmap\" \"HUD\\scope_dudv_ul\"\r\n \t\"$normalmap\" \"HUD\\scope_normal_alt_ul\"\r\n\t\"$bumpframe\" \"0\"\r\n\t\"$translucent\" \"1\"\r\n\t\"$ignorez\" \"1\"\r\n\t\"$forcerefract\" 1\r\n\t\"$nofog\"\r\n \"1\"\r\n\t\"$refracttinttexture\" \"HUD\\scope_sniper_alt_ul\"\r\n//\t\"$nocull\" \"1\"\t\r\n\t\"$forcealphawrite\" \"1\"\r\n\t\r\n\t\"$scaleamount\" \"[-1 -1]\"\r\n\r\n\t\"Proxies\"\r\n\t{\r\n\t\r\n\r\n\t\t\"TextureTransform\"\r\n\t\t{\r\n\t\t\t\"scaleVar\" \"$scaleamount\"\r\n\t\t\t\"resultVar\" \"$bumptransform\"\r\n\t\t}\r\n\t}\r\n\r\n}\r\n\r\n\r\n","env":"windows","minmode":true},"got":3011391281}
+{"ask":{"file":"materials/vgui/maps/menu_thumb_koth_mannhole.vmt","env":"linux","minmode":true},"got":3379966178}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\contracts\\contracts_staples1\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}","path":["UnlitGeneric","$ignorez"],"value":"é","env":"x360","by":-5.428571428571429,"top":"UnlitGeneric"},"got":3925982975}
+{"ask":{"text":"\"UnlitGeneric\"\r\n\\{\r\n\t\"$baseTexture\" \"hud\\freezecam_callout_arrow_left\"\r\n\t\"$vertexcol{or\" \r\n1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n\t\"$translucent\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n\r\n","env":"windows","minmode":false},"got":1156968903}
+{"ask":{"file":"resource/ui/hudplayerclass.res","env":"linux","minmode":false},"got":604352702}
+{"ask":{"file":"resource/ui/build_menu/pipboy/tele_exit_cant_afford.res","env":"linux","minmode":false},"got":3571041665}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$translucent\" 1\r\n\t\"$baseTextu\"re\" \"vgui\\viewmode_unusual\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","env":"mac","minmode":false},"got":531889781}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"HUD/death_wheel_6_icon\"\r\n\t\"$ignorez\" 1\r\n}","path":["UnlitGeneric","$baseTexture"],"value":"é","env":"windows","by":18.857142857142854,"top":"UnlitGeneric"},"got":3302390283}
+{"ask":{"file":"resource/ui/textwindow_sc.res","env":"x360","minmode":false},"got":3687030610}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\ac[!$WIN32hievements/tf_replay_youtube_views_highest_bw\"\r\n}\r\n","env":"mac","minmode":false},"got":1552598772}
+{"ask":{"file":"resource/ui/classtipslist.res","env":"linux","minmode":false},"got":29971964}
+{"ask":{"file":"materials/vgui/class_portraits/sniper_blue_alpha.vmt","env":"mac","minmode":false},"got":5289174}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"[!$WIN32ui\\class_portraits\\soldier\" a texcolor\" 1\r\n\t\"$no a \" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","path":["UnlitGeneric","$baseTexture"],"value":"é","env":"linux","by":26.57142857142857,"top":"UnlitGeneric"},"got":2362084258}
+{"ask":{"file":"materials/hud/class_heavyblue_cloak.vmt","env":"linux","minmode":true},"got":3237869919}
+{"ask":{"file":"resource/ui/steamworkshopitem.res","env":"mac","minmode":false},"got":4098234040}
+{"ask":{"text":"\"UnlitGe[$X360]eric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\{ment\r\nf_pyro_ignite_with_\"rainbow\"\r\n}\r\n","env":"windows","minmode":false},"got":3626519432}
+{"ask":{"file":"resource/ui/itemrenameconfirmationdialog.res","env":"linux","minmode":false},"got":743078917}
+{"ask":{"scheme":"resource/gamemenu.res","env":"linux","height":1080},"got":756640026}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTextur//console/characters/eotl_soldier\"\r\n//\t\"$vertexcolor\" 1\r{exalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$no_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"$translucent\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","env":"windows","minmode":false},"got":3491926963}
+{"ask":{"file":"materials/vgui/spellbook_athletic.vmt","env":"windows","minmode":false},"got":3665138979}
+{"ask":{"file":"resource/ui/econ/store/v2/storehome_freetrial.res","env":"windows","minmode":false},"got":3428881863}
+{"ask":{"text":"\"\\neric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_thumb_ctf_2for[$X360]\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$verte\\\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"windows","minmode":true},"got":3120165788}
+{"ask":{"text":"\"unlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_halloween_helltower_skeleton_grind\"\r\n}\r\n","path":["unlitGeneric","$baseTexture"],"value":"1","env":"x360","by":17.285714285714285,"top":"unlitGeneric"},"got":1764431933}
+{"ask":{"file":"materials/hud/leaderboard_streak.vmt","env":"mac","minmode":false},"got":3010613387}
+{"ask":{"text":"\"unlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_halloween_dominate_for_h a at\"\r\n}\r\n","env":"mac","minmode":false},"got":1940779117}
+{"ask":{"file":"materials/vgui/achievements/tf_engineer_kill_assist.vmt","env":"mac","minmode":false},"got":1082770413}
+{"ask":{"file":"resource/ui/disguise_menu/engineer_red.res","env":"windows","minmode":true},"got":2066451464}
+{"ask":{"text":"\"Un[!$WIN32Ge[$X360]eric\"\r\n{\r\n\t\"$basetex a  \"vgui\\cyoa\\node_view_contract_map_2fort\"\r\n\t\"$translucent\" 1\r[$X360]\n\t\"$ignorez\" 1\r\n\t\"$vertexalpha\"\t\"1\"\r\n}\r\n","path":["Un[!$WIN32Ge[$X360]eric","\r","new","key"],"value":"[$X]","env":"mac","by":22.285714285714285,"top":"Un[!$WIN32Ge[$X360]eric"},"got":4144939750}
+{"ask":{"file":"resource/ui/econ/store/v1/storepanel.res","env":"mac","minmode":false},"got":928736090}
+{"ask":{"file":"materials/vgui/maps/menu_thumb_pass_district.vmt","env":"mac","minmode":false},"got":2693117052}
+{"ask":{"text":"#base \"base_cant_afford.res\"\r\n\r\n\"Resource/UI/build_menu/tele\\_cant_afford.res\"\r\n{\r\n\t\"ItemNameLabel\"\r\n\t{\t\r\n\t\t\"labelTe{TF_Object_tele_entrance_360\"\r\n\t}\r\n}","env":"x360","minmode":false},"got":4202463374}
+{"ask":{"file":"resource/ui/hud_obj_tele_exit.res","env":"linux","minmode":true},"got":2174371733}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"<dx90\"\r\n\t{\r\n\t\t$outlinecolor \"[0.9 0.9 0.8]\"\r\n\t}\r\n\t\r\n\t\"$translucent\" 1\r\n\t\"$baseTexture\" \"hud\\gradient_red\"\r\n\t\"$detail\" \"hud\\clock_area_mask\"\r\n\t$detailscale 1\r\n\t$detailblendmode 8\r\n\t$distancealphafromdetail 1\r\n\r\n\t// give it a slight outer soft edge\r\n\t$softedges 1\r\n\t$edgesoftnessstart 0.5\r\n    $edgesoftnessend 0.4\r\n\t$scaleedgesoftnessbasedonscreenres 1\r\n\r\n\t// give it a white outline\r\n\t$outline 1\r\n\t$outlinecolor \"[0.9 0.9 0.5]\"\r\n\t$outlinestart0 0.4\r\n\t$outlinestart1 0.55\r\n\t$outlineend0 0.55\r\n\t$outlineend1 0.7\r\n\t$scaleoutlinesoftnessbasedonscreenres 1\r\n\t// and a drop shadow\r\n\t$glow 1\r\n\t$glowcolor \"[0 0 0]\"\r\n\t$glowalpha 0.5\r\n\t$glowstart 0\r\n\t$glowend 0.5\r\n\t$glowx -0.005\r\n\t$glowy -0.01\r\n\r\n\r\n//\t\"$vertexcolor\" 1\r\n\t$distancealpha 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","path":["UnlitGeneric","$OUTLINE"],"value":"[$X]","env":"x360","by":-1,"top":"UnlitGeneric"},"got":1102942182}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\class_s}el_sm_pyro_red\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}\r\n","env":"windows","minmode":true},"got":3573889351}
+{"ask":{"file":"resource/ui/econ/store/v2/storepreviewitempanel_maps.res","env":"windows","minmode":true},"got":3549092106}
+{"ask":{"file":"resource/ui/build_menu_sc/dispenser_cant_afford.res","env":"linux","minmode":false},"got":3487944353}
+{"ask":{"text":"\"unlitGeneric\"\r\n{\r\n\t\"$ba{\" \"vgui\\achi{ents/tf_maps_foundry_play_each_class\"\r\n}\r\n","env":"linux","minmode":false},"got":2868702524}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_heavy_kill_medic_pair_bw\"\r\n}\r\n","path":["UNLITGENERIC"],"value":"1","env":"windows","by":-18.285714285714285,"top":"UnlitGeneric"},"got":210836887}
+{"ask":{"file":"resource/ui/mmissuedialog.res","env":"linux","minmode":true},"got":1578420065}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\training\\class_engineer_off\"\r\n\t\"$translucent\" 1}\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n}","env":"windows","minmode":false},"got":2177226623}
+{"ask":{"file":"resource/ui/destroy_menu/tele_entrance_active.res","env":"x360","minmode":false},"got":1788454402}
+{"ask":{"file":"materials/vgui/store/store_featured_item_bg01.vmt","env":"mac","minmode":false},"got":3711984087}
+{"ask":{"scheme":"resource/sourcescheme.res","env":"linux","height":480},"got":3213864852}
+{"ask":{"file":"materials/console/title_eotl01.vmt","env":"linux","minmode":false},"got":599789713}
+{"ask":{"file":"resource/ui/lobbypanel_comp.res","env":"linux","minmode":false},"got":2974120403}
+{"ask":{"text":"\"Unl\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\maps/menu_photos_cp_process_final\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexc a WIN[$X360]32","env":"x360","minmode":true},"got":958755711}
+{"ask":{"file":"resource/ui/hudupgradepanel.res","env":"x360","minmode":true},"got":3658279935}
+{"ask":{"text":"\"unlitgeneric\"\r\n{\r\n\t\"$translucent\" 1\r\n\t\"$baseTexture\" \"vgui\\pve\\mvm_timeout_active\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","path":["unlitgeneric","new","key"],"value":"","env":"linux","by":17.714285714285715,"top":"unlitgeneric"},"got":2862857607}
+{"ask":{"text":"\"UnlitGeneric\" a \r\n{\r\n\t\"$baseTextuvgui\\achievements/tf_team_pyrovision\"\r\n}\r\n","env":"x360","minmode":true},"got":811459592}
+{"ask":{"file":"materials/vgui/achievements/tf_mvm_kill_medics_charged_bw.vmt","env":"linux","minmode":false},"got":1474737284}
+{"ask":{"file":"resource/ui/publishfiledialog.res","env":"linux","minmode":true},"got":815038839}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"HUD/leaderboard_clas[$X360]_soldier_barrage\"\r\n\t\"$vertexcol[$X360]no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n\t\"$translucent\" 1\r\n}\r\n\r\n","env":"mac","minmode":false},"got":3775742163}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\achievements/tf_heavy_survive_crocket_bw\"\r\n}\r\n","path":["UnlitGeneric","new","key"],"value":"a \"b\" \\c","env":"windows","by":-1.571428571428573,"top":"UnlitGeneric"},"got":1952696650}
+{"ask":{"file":"materials/vgui/achievements/tf_soldier_destroy_sentry_out_of_range.vmt","env":"linux","minmode":false},"got":2264501190}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTex[$X360]ui\\achievements/tf_mvm_use}teleport_bottle_bw\"\r\n}\r\n","env":"x360","minmode":false},"got":2362586294}
+{"ask":{"file":"materials/vgui/store_retro_bg.vmt","env":"windows","minmode":true},"got":1275691399}
+{"ask":{"file":"resource/ui/quests/pauling/questitempanel_pauling_sniper.res","env":"linux","minmode":false},"got":1197282017}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n \"$basetexture\" \"vguips\\menu_photos_pl_breadspace\"\r\n \"$translucent\" 1\r\n \"$ignorez[$X360]rtexcolor\" 1\r\n}\r\n","path":["UnlitGeneric","$BASETEXTURE"],"value":"1","env":"mac","by":-14.714285714285715,"top":"UnlitGeneric"},"got":2782430573}
+{"ask":{"file":"resource/ui/destroy_menu/base_inactive.res","env":"linux","minmode":false},"got":2397801201}
+{"ask":{"file":"materials/vgui/achievements/tf_scout_first_blood_kill_bw.vmt","env":"linux","minmode":false},"got":423368748}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseT\"exture\" \"vgui\\achievements/tf_mvm_use_teleport_bottle_bw\"\r\n}\r\n","env":"windows","minmode":false},"got":2959805058}
+{"ask":{"file":"resource/ui/quests/pauling/questobjectivepanel_ingame.res","env":"linux","minmode":false},"got":369092204}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps\\menu_photos_koth_trainsawlaser\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","path":["UnlitGeneric","$translucent","new","key"],"value":"c-50","env":"windows","by":21.285714285714285,"top":"UnlitGeneric"},"got":2767789241}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{{\r\n\t\"$baseTex a ure\" \"vgui/cyoa/cyoa_icon_sf_merasmus\"\r\n\t\"$translucent\" 1\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n[!$WIN32\t\"$no_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","env":"windows","minmode":false},"got":49325665}
+{"ask":{"file":"resource/ui/quests/pauling/questitempanel_pauling_soldier.res","env":"windows","minmode":false},"got":3485906769}
+{"ask":{"file":"materials/hud/eng_status_area_sentry_blue.vmt","env":"linux","minmode":false},"got":231882782}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\trade_ups\\\\trade_ups_letter_back_fro\"t_halloween\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","env":"x360","minmode":false},"got":1136374767}
+{"ask":{"scheme":"resource/gamemenu.res","env":"linux","height":720},"got":756640026}
+{"ask":{"file":"resource/ui/huditemeffectmeter_raygun.res","env":"linux","minmode":false},"got":1609145053}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"console/title_team_halloween2011\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha[$X360]\" 1\r\n\t\"$ign[!$WIN32orez\" 1\r\n\t\"$no_fu\"\"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","env":"linux","minmode":false},"got":699290729}
+{"ask":{"file":"resource/ui/build_menu/pipboy/tele_exit_already_built.res","env":"x360","minmode":false},"got":1606269798}
+{"ask":{"file":"materials/vgui/achievements/tf_heavy_survive_crocket_bw.vmt","env":"linux","minmode":false},"got":3169766284}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"console/characters/xms2011_sniper\"\r\n//\t\"$vertexcolor\" 1\r\n//\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$n[$X360]o_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"$translucent\" \"1\"\r\n\t\"%keywords[$X360] \"tf\"\r\n}\r\n","path":["UnlitGeneric","\r"],"value":"","env":"linux","by":5.571428571428573,"top":"UnlitGeneric"},"got":3733107808}
+{"ask":{"file":"materials/vgui/pve/mvm_backpack.vmt","env":"windows","minmode":false},"got":1155985237}
+{"ask":{"file":"resource/ui/intromenu.res","env":"linux","minmode":false},"got":2545534564}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"[$X360]base\\Texture\" \"[!$WIN32vgui\\achievements/tf_f[$X360]rjump_bw\"\r\n}\r\n","env":"mac","minmode":false},"got":752554293}
+{"ask":{"file":"resource/ui/econ/store/v1/storepage_drgrordbort.res","env":"mac","minmode":false},"got":870033438}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui/maps/menu_photos_plr_hacksaw\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","path":["UnlitGeneric"],"value":"é","env":"mac","by":24.857142857142854,"top":"UnlitGeneric"},"got":2298012110}
+{"ask":{"text":"#base \"base_unavailable_teleport_target.res\"\r\n\r\n\"Resource/UI/build_menu/tele_exit_unavailable.res\"\r\n{\r\n\"mNameLabel\"\r\n\t{\t\r\n\t\t\"labelText\"\t\t\"#TF_Object_tele_exit_360\"\r\n\t}\r\n\t\r\n\t\"NumberLabel\"\r\n\t{\t\r\n\t\t\"labelText\"\t\t\"2\"\r\n\t}\r\n}","env":"x360","minmode":false},"got":1508231070}
+{"ask":{"file":"materials/vgui/glyph_muted.vmt","env":"windows","minmode":false},"got":3742580678}
+{"ask":{"file":"resource/ui/spectatortournament.res","env":"mac","minmode":false},"got":2091836900}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$bas{ \"vgui\\class_portraits\\heavy\"\r\n\t\"$vertexcolor\" {\n\t\"$no_f a \" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","env":"windows","minmode":false},"got":2628046591}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"console/background_gravelpit\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$vertexalpha\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$no_fullbright\" \"1\"\r\n\t\"$nolod\" \"1\"\r\n\t\"%keywords\" \"tf\"\r\n}\r\n","path":["UnlitGeneric","$baseTexture"],"value":"[$X]","env":"windows","by":23.714285714285715,"top":"UnlitGeneric"},"got":2519777665}
+{"ask":{"file":"materials/vgui/button_glow.vmt","env":"x360","minmode":false},"got":782379762}
+{"ask":{"text":"\"\r\nUnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\maps//\\menu_photos_ctf_penguin_peak\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}\r\n","env":"mac","minmode":true},"got":823178918}
+{"ask":{"file":"resource/ui/disguise_menu/heavy_blue.res","env":"x360","minmode":true},"got":974637919}
+{"ask":{"file":"resource/ui/disguise_menu/heavy_blue.res","env":"mac","minmode":true},"got":974637919}
+{"ask":{"text":"\"UnlitGener[$X360]ic\"\r\n{\r\n\t\"$basetexture\" \"vgui/cyoa/node_view_{contract_scream_fortress_spineyard\"\r\n[$X360]lucen\"$ignorez\" 1\r\n\t\"$vertexalpha\"\t\"1\"\r\n}\r\n","path":["UnlitGener[$X360]ic"],"value":"a \"b\" \\c","env":"mac","by":-9,"top":"UnlitGener[$X360]ic"},"got":3315071544}
+{"ask":{"file":"resource/ui/quests/pauling/questitempanel_pauling_sniper.res","env":"x360","minmode":false},"got":1197282017}
+{"ask":{"file":"materials/vgui/achievements/tf_maps_doomsday_play_each_class.vmt","env":"x360","minmode":false},"got":3348861817}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"HUD/leaderboard_class{_soldier_blackbox\"\r\n\t\"$vertexcolor\" 1\r\n[$X360]\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf[$X360]ranslucent\" 1\r\n}\r\n","env":"windows","minmode":true},"got":2491861116}
+{"ask":{"file":"materials/vgui/maps/menu_photos_cp_overgrown.vmt","env":"mac","minmode":false},"got":51827403}
+{"ask":{"scheme":"resource/gamemenu.res","env":"linux","height":720},"got":756640026}
+{"ask":{"text":"hudanimations_manifest\r\n{\r\n\r\n\t\"file\"\t\t\"scripts/huda a nimations.txt\"\r\n\t\"file\"\t\t//\"scripts/hudanim\"ations_tf.txt\"\r\n}","env":"mac","minmode":true},"got":4199156714}
+{"ask":{"file":"resource/ui/econ/store/v2/storepage_items.res","env":"windows","minmode":false},"got":3507056269}
+{"ask":{"file":"materials/vgui/achievements/tf_mvm_complete_wave_without_dying.vmt","env":"x360","minmode":false},"got":1936023031}
+{"ask":{"text":"\"Unl//c\"\r\n{\r\n\t\"$baseTexture\" \"signs/death_w\\heel_bar\"\r\n\r\n\t$translucent 1\r\n\t$alphatest 1\r\n\t\"$ignorez\" 1\r\n}","env":"windows","minmode":false},"got":3507477952}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\class_portraits\\scout\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n\t\"$translucent\" 1\r\n}\r\n\r\n","path":["UnlitGeneric","$no_fullbright","new","key"],"value":"1","env":"x360","by":36.57142857142857,"top":"UnlitGeneric"},"got":2969320828}
+{"ask":{"file":"resource/ui/playerticketstatus.res","env":"mac","minmode":false},"got":3651136164}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$base}Texture\" \"hud\\leaderboard_class_soldier_sergeant_crits\"\r\n\t\"$vertexcolor\" 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" {\t\"%keywords\" \"tf\"\r\n\t\"$translucent\" 1\r\n}\r\n","env":"windows","minmode":false},"got":2606005730}
+{"ask":{"file":"resource/ui/huditemeffectmeter_sodapopper.res","env":"windows","minmode":false},"got":520279371}
+{"ask":{"file":"materials/vgui/accept_button.vmt","env":"x360","minmode":false},"got":560270003}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\class_sel_sm_sniper_red\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexalpha\" 1\r\n\t\"$vert a olor\" 1\r\n}\r\n","path":["UnlitGeneric","$translucent"],"value":"é","env":"x360","by":-2.571428571428573,"top":"UnlitGeneric"},"got":1746596624}
+{"ask":{"file":"resource/ui/hudalert.res","env":"linux","minmode":true},"got":909062991}
+{"ask":{"file":"resource/ui/roundinfo.res","env":"x360","minmode":false},"got":118542734}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\main_menu\\motd_m a eet_your_match\"\r\n\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n//\r\n\r\n}","env":"windows","minmode":false},"got":1924882920}
+{"ask":{"file":"resource/ui/econ/halloweenofferingdialog.res","env":"windows","minmode":false},"got":3798718758}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$baseTexture\" \"vgui\\maps/menu_photos_mvm_mannworks\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexcolor\" 1\r\n}","path":["UnlitGeneric","new","key"],"value":"a \"b\" \\c","env":"x360","by":23.142857142857146,"top":"UnlitGeneric"},"got":1158558674}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$translucent\" 1\r\n\t\"$baseTexture\" \"hud\\color_white\"\r\n\t\"$detail\" \"hud\\objectives_corepanel_mask_left\"\r\n\t$detailscale 1\r\n\t$detailblendmode 8\r\n\t$distancealpha//t//ail 1\r\n\r\n\t// give it a slight outer soft edge\r\n\t$softedges 1\r\n\t$edgesoftnessstar[!$WIN32t 0.5\r\n    $edgesoftnessend 0.4\r\n\t$scaleedgesoftnessbasedonscreenres 1\r\n\r\n\t// give it a white outline\r\n\t$outline 0\r\n\r\n\t// and a drop shadow\r\n\t$glow 0\r\n\r\n\t\"$vertexcolor\" 1\r\n\t$distancealpha 1\r\n\t\"$no_fullbright\" 1\r\n\t\"$ignorez\" 1\r\n\t\"%keywords\" \"tf\"\r\n}\r\n\r\n","env":"x360","minmode":false},"got":1467706195}
+{"ask":{"file":"resource/ui/surveypanel_casualinquiry.res","env":"x360","minmode":true},"got":2144195046}
+{"ask":{"file":"resource/ui/disguise_menu_sc/base.res","env":"mac","minmode":false},"got":667258324}
+{"ask":{"text":"\"Un}litGeneric\"\r\n{\r\n\t\"$b//aseTextu[$X360]re\" \"vgui/achievements/tf_medic_heal_ca}\r\n}\r\n","env":"linux","minmode":false},"got":294736553}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetexture\" \"vgui\\cyoa\\node_view_contract_map_goldrush\"\r\n\t\"$translucent\" 1\r\n\t\"$ignorez\" 1\r\n\t\"$vertexalpha\"\t\"1\"\r\n}\r\n","path":["UnlitGeneric","$vertexalpha","new","key"],"value":"1","env":"linux","by":-18,"top":"UnlitGeneric"},"got":4273526740}
+{"ask":{"file":"materials/vgui/casual/gametype_koth.vmt","env":"mac","minmode":false},"got":3702580429}
+{"ask":{"text":"\"UnlitGeneric\"\r\n{\r\n\t\"$basetextu[$X360]ui\\replay\\replaybrowser_solidline\"\r\n\t\"$translucent\" 1\r\n\tignorez\" 1\r\n}\r\n","env":"windows","minmode":false},"got":1648915198}
+{"ask":{"file":"materials/vgui/polaroid_overlay.vmt","env":"windows","minmode":true},"got":2615171303}
+{"ask":{"file":"resource/ui/destroy_menu/base_active.res","env":"windows","minmode":false},"got":2303448635}

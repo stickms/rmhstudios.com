@@ -8,15 +8,15 @@ impl Rng {
         Self(seed as i32)
     }
     /// From 0 up to 1.
-    pub fn next(&mut self) -> f64 {
+    pub fn draw(&mut self) -> f64 {
         kit::js::mulberry32(&mut self.0)
     }
     pub fn range(&mut self, min: f64, max: f64) -> f64 {
-        min + self.next() * (max - min)
+        min + self.draw() * (max - min)
     }
     /// A whole number below `n`.
     pub fn below(&mut self, n: usize) -> usize {
-        (self.next() * n as f64) as usize
+        (self.draw() * n as f64) as usize
     }
     /// 0 up to `n`, in any order.
     pub fn shuffled(&mut self, n: usize) -> Vec<usize> {
