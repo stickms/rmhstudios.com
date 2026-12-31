@@ -133,10 +133,12 @@ export const feeds: Domain = {
       post("secret", at("author"), 1, "private zebra", { audience: "PRIVATE" }),
       post("gone", at("author"), 1, "deleted zebra", { deletedAt: new Date() }),
     ]);
-    await put(db, "hashtag", [{ id: at("tag"), tag: tag(world) }]);
+    await put(db, "hashtag", [
+      { id: at("tag"), tag: tag(world), updatedAt: new Date() },
+    ]);
     await put(db, "post_hashtag", [
-      { rmheetId: at("tagged"), hashtagId: at("tag") },
-      { rmheetId: at("secret"), hashtagId: at("tag") },
+      { id: at("h1"), rmheetId: at("tagged"), hashtagId: at("tag") },
+      { id: at("h2"), rmheetId: at("secret"), hashtagId: at("tag") },
     ]);
     await put(db, "custom_feed", [
       feed(world, "mixed", ids.member, {
