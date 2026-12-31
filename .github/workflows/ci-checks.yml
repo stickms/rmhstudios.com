@@ -307,6 +307,7 @@ jobs:
             /components/explore/explore-index.css
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css
+            /components/library/library/reader.css
             /components/reading/reading.css
       # The dependencies' build only: the workspace's own crates change with every pull request.
       - name: Restore the Rust build
