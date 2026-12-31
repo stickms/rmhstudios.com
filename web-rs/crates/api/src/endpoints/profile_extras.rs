@@ -1,7 +1,7 @@
 //! What stands around a profile: who follows whom, the showcase, the status, the guestbook and the first checklist
 //! (`lib/profile/api/`, `lib/social/follow-list-privacy.server.ts`, `lib/guestbook/`, `lib/onboarding.server.ts`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use http::{Method, StatusCode, header};
 use serde::Serialize;
@@ -14,6 +14,7 @@ use crate::id::cuid;
 use crate::js::{self, At, DAY, Json as Any};
 use crate::limit::{Limit, READ, WRITE};
 use crate::people::{self, Person};
+use crate::posts::{self, Card};
 use crate::reply::{Json, Reply};
 use crate::valid::{self, object};
 use crate::visible;
@@ -23,6 +24,7 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/profile/$id/followers", followers).for_whom(Who::Anybody),
         endpoint(Method::GET, "/api/profile/$id/following", following).for_whom(Who::Anybody),
+        endpoint(Method::GET, "/api/profile/$id/likes", likes).for_whom(Who::Anybody),
         endpoint(Method::GET, "/api/profile/me", me),
         endpoint(Method::GET, "/api/profile/layout", layout),
         endpoint(Method::PUT, "/api/profile/layout", set_layout).limit(Limit::new("profile-layout", 20.0, 60_000)),
@@ -195,6 +197,78 @@ async fn follow_list(ctx: Ctx, query: Query, own: &str, other: &str) -> Result<R
         })
         .collect();
     Reply::json(&Users { users, next_cursor, has_more })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Likes {
+    items: Vec<Card>,
+    next_cursor: Option<At>,
+    has_more: bool,
+}
+
+/// What somebody liked, newest like first, if they show it: each post as the viewer may see it now.
+async fn likes(ctx: Ctx, query: Query) -> Result<Json<Likes>, Fail> {
+    // `new Date(cursor)`: one that Rust cannot read may be one that JavaScript can.
+    let cursor = match query.first("cursor").filter(|cursor| !cursor.is_empty()) {
+        Some(cursor) => Some(At::parse(cursor).ok_or(Fail::Node)?),
+        None => None,
+    };
+    let limit = js::page_size(query.first("limit"), 20, 50);
+    let member = by_handle_or_id(&ctx).await?;
+    let viewer = ctx.member().map(|user| user.id.as_str());
+    let nothing = || Ok(Json(Likes { items: Vec::new(), next_cursor: None, has_more: false }));
+    // Blocks apply to the whole profile.
+    if viewer.is_some_and(|viewer| viewer != member) && visible::blocked(&ctx, viewer).await?.contains(&member) {
+        return nothing();
+    }
+    if viewer != Some(member.as_str()) {
+        let sql = r#"select "showLikes" from user_profile where "userId" = $1"#;
+        let shows = ctx.db.one("userProfile.showLikes", sql, &[&member]).await?;
+        if shows.map(|row| row.try_get::<_, bool>(0)).transpose()? != Some(true) {
+            return nothing();
+        }
+    }
+    // The whole of what makes a post visible is in the query, so that no page is short of rows that are there.
+    let mut sql =
+        Sql::new(r#"select l."rmheetId", l."createdAt" from rmheet_like l join rmheet p on p.id = l."rmheetId""#);
+    let of = sql.arg(member);
+    sql.push(&format!(r#" where l."userId" = {of}"#));
+    visible::posts(&ctx, &mut sql, "p", viewer, false).await?;
+    if let Some(cursor) = cursor {
+        let cursor = sql.arg(cursor);
+        sql.push(&format!(r#" and l."createdAt" < {cursor}"#));
+    }
+    let most = sql.arg(limit);
+    sql.push(&format!(r#" order by l."createdAt" desc, l.id limit {most}"#));
+    let liked = sql
+        .all(&ctx.db, "rmheetLike.ofMember")
+        .await?
+        .iter()
+        .map(|row| Ok((row.try_get(0)?, row.try_get(1)?)))
+        .collect::<Result<Vec<(String, At)>, Fail>>()?;
+    let ids: Vec<String> = liked.iter().map(|(id, _)| id.clone()).collect();
+    let found = posts::rows(&ctx, "rmheet.liked", viewer, async |sql| {
+        let ids = sql.arg(ids);
+        sql.push(&format!(" and p.id = any({ids})"));
+        Ok(())
+    })
+    .await?;
+    let mut found: HashMap<String, _> = found.into_iter().map(|post| (post.id.clone(), post)).collect();
+    // Posts past their time are hidden as they are read (`isExpired`).
+    let now = At::now();
+    let (live, times): (Vec<_>, Vec<At>) = liked
+        .iter()
+        .filter_map(|(id, at)| Some((found.remove(id)?, *at)))
+        .filter(|(post, _)| post.expires_at.is_none_or(|end| end > now))
+        .unzip();
+    let mut items = posts::cards(&ctx, &live, viewer).await?;
+    for (item, at) in items.iter_mut().zip(times) {
+        item.created_at = at;
+    }
+    let has_more = liked.len() as i64 == limit;
+    let next_cursor = liked.last().filter(|_| has_more).map(|(_, at)| *at);
+    Ok(Json(Likes { items, next_cursor, has_more }))
 }
 
 #[derive(Serialize)]

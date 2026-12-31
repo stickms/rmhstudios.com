@@ -172,6 +172,46 @@ export const profileExtras: Domain = {
       { id: at("k2"), blockerId: ids.other, blockedId: at("f1") },
       { id: at("k3"), blockerId: at("f2"), blockedId: ids.other },
     ]);
+    await db.query(
+      `update user_profile set "showLikes" = true where "userId" = any($1)`,
+      [["open", "blocks"].map(at)],
+    );
+    const post = (
+      name: string,
+      userId: string,
+      more: Record<string, unknown> = {},
+    ) => ({
+      id: at(name),
+      userId,
+      content: `${name} "liked" é`,
+      createdAt: ago(9, "day"),
+      updatedAt: new Date(),
+      ...more,
+    });
+    const posts = [
+      post("plain", at("f4")),
+      post("gone", at("f4"), { deletedAt: new Date() }),
+      post("secret", at("f4"), { audience: "PRIVATE" }),
+      post("followers", at("f3"), { audience: "FOLLOWERS" }),
+      post("priced", at("f4"), { unlockPrice: 5 }),
+      post("over", at("f4"), { expiresAt: ago(1, "hour") }),
+      post("blocked", at("f2")),
+      post("quote", at("f5"), { originalId: at("plain") }),
+      post("mine", ids.member, { audience: "PRIVATE" }),
+    ];
+    await insert(db, "rmheet", posts);
+    await insert(
+      db,
+      "rmheet_like",
+      ["open", "blocks"].flatMap((who) =>
+        posts.map((liked, i) => ({
+          id: at(`like-${who}-${i}`),
+          rmheetId: liked.id,
+          userId: at(who),
+          createdAt: ago(i + 1, "hour"),
+        })),
+      ),
+    );
     await resetBook(world);
     return {};
   },
@@ -198,6 +238,21 @@ export const profileExtras: Domain = {
         `/api/profile/${id(world, "open")}/${list}?cursor=yesterday`,
       ],
     })),
+    {
+      endpoint: "GET /api/profile/$id/likes",
+      paths: (world) => {
+        const at = `/api/profile/${id(world, "open")}/likes`;
+        return [
+          ...profiles(world).map((who) => `/api/profile/${who}/likes`),
+          `${at}?limit=2`,
+          `${at}?limit=2&cursor=${ago(3, "hour").toISOString()}`,
+          `${at}?cursor=`,
+        ];
+      },
+      nodes: (world) => [
+        `/api/profile/${id(world, "open")}/likes?cursor=yesterday`,
+      ],
+    },
     { endpoint: "GET /api/profile/me", paths: ["/api/profile/me"] },
     { endpoint: "GET /api/profile/layout", paths: ["/api/profile/layout"] },
     {
