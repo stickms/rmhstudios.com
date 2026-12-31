@@ -1,14 +1,13 @@
-/** Contracts for /api/admin/security-reports (admin only). Client-safe: types only. */
+/** Contracts for the bug bounty's triage. Client-safe: types only, by `import type`. */
 import { endpoint } from '@/lib/contract/endpoint';
-import type { SecurityReportChange, SecurityReportDTO } from '@/lib/security-reports';
+import type { SecurityReportDTO } from '@/lib/security-reports';
 
-export const listSecurityReportsApi = endpoint<{
-  query: { status: string };
+export const listAdminSecurityReportsApi = endpoint<{
+  query: { status?: string | undefined };
   res: { items: SecurityReportDTO[]; counts: Record<string, number> };
 }>()({ method: 'GET', path: '/api/admin/security-reports' });
 
-/** One change: a status, the triage notes, or `delete: true`. A refusal answers `{ error }`. */
-export const changeSecurityReportApi = endpoint<{
-  body: { id: string; status?: string; adminNotes?: string; delete?: boolean };
-  res: SecurityReportChange;
+export const changeAdminSecurityReportApi = endpoint<{
+  body: { id: string; status?: string | undefined; adminNotes?: string | undefined; delete?: boolean | undefined };
+  res: { ok: true };
 }>()({ method: 'POST', path: '/api/admin/security-reports' });

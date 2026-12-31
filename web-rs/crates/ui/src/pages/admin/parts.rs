@@ -26,30 +26,6 @@ pub(super) fn hollow(title: impl Into<String>, said: impl Into<String>, way: Opt
     .into_any()
 }
 
-/// Tabs that keep the rest of the address: `(value, said)`, the first being the one left out of it.
-pub(super) fn kept_tabs(
-    label: impl Into<String>,
-    path: &str,
-    keep: &[(&str, &str)],
-    name: &str,
-    current: &str,
-    of: Vec<(&'static str, String)>,
-) -> AnyView {
-    let label = label.into();
-    let first = of.first().map(|t| t.0).unwrap_or_default();
-    let links = of
-        .into_iter()
-        .map(|(value, said)| {
-            let mut query: Vec<(&str, Option<&str>)> =
-                keep.iter().map(|(n, v)| (*n, (!v.is_empty()).then_some(*v))).collect();
-            query.push((name, (value != first).then_some(value)));
-            let to = localized(&href(path, &query));
-            view! { <a href=to aria-current=(value == current).then_some("page")>{said}</a> }
-        })
-        .collect_view();
-    view! { <nav class="dk-tabs" aria-label=label>{links}</nav> }.into_any()
-}
-
 /// A button that opens a small form under itself: what a dialog asks in React.
 pub(super) fn ask(label: impl Into<String>, danger: bool, form: impl IntoView + 'static) -> AnyView {
     let label = label.into();

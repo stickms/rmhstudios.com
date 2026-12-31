@@ -62,7 +62,7 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 ### What React still draws
 
 `PAGES` is the whole list of what Rust draws: if a path is not in it, React answers. That is every full-screen game and
-app, `/admin`, `/study`, `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
+app, `/study`, `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
@@ -70,6 +70,7 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | Page                      | Left to React                                                                                                                                                                                                   | Decided in                      |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | Any                       | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
+| `/admin/*`                | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                                                                   | `pages/mod.rs`, `admin/desk.rs` |
 | `/`, `/games`             | A reader saving data: React asks for smaller pictures                                                                                                                                                           | `Page::full_pictures`           |
 | `/blog/:slug`             | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit                                               | `blog.rs`                       |
 | `/c/:slug`                | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |

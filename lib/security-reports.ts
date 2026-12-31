@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { auth } from '@/lib/auth';
-import { changeSecurityReport, securityReportsByStatus } from '@/lib/security-reports-admin.server';
+import { changeSecurityReport, listSecurityQueue } from '@/lib/security-reports.server';
 import type { SecurityReportStatus } from '@/lib/security-report-schema';
 
 /**
@@ -47,13 +47,6 @@ async function requireAdminSession() {
   return session;
 }
 
-export interface SecurityReportChange {
-  ok: boolean;
-  error?: string;
-  deleted?: boolean;
-  item?: SecurityReportDTO;
-}
-
 // ─── Admin: list by status (+ per-status counts) ────────────────────────────
 export const listSecurityReports = createServerFn({
   method: 'GET',
@@ -62,7 +55,8 @@ export const listSecurityReports = createServerFn({
   .handler(async ({ data: status }) => {
     const session = await requireAdminSession();
     if (!session) throw new Error('Forbidden');
-    return securityReportsByStatus(status);
+
+    return listSecurityQueue(status);
   });
 
 // ─── Admin: update status / notes, or delete ────────────────────────────────
@@ -70,8 +64,18 @@ export const updateSecurityReport = createServerFn({
   method: 'POST',
 })
   .validator((data: unknown) => data)
-  .handler(async ({ data }): Promise<SecurityReportChange> => {
-    const session = await requireAdminSession();
-    if (!session) throw new Error('Forbidden');
-    return changeSecurityReport(data, session.user.id);
-  });
+  .handler(
+    async ({
+      data,
+    }): Promise<{
+      ok: boolean;
+      error?: string;
+      deleted?: boolean;
+      item?: SecurityReportDTO;
+    }> => {
+      const session = await requireAdminSession();
+      if (!session) throw new Error('Forbidden');
+
+      return changeSecurityReport(session.user.id, data);
+    },
+  );

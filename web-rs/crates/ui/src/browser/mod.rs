@@ -3,10 +3,15 @@
 
 mod admin;
 mod admin_blog;
+mod admin_bots;
 mod admin_email;
+mod admin_lookup;
 mod admin_more;
 mod admin_ops;
+mod admin_people;
+mod admin_profiler;
 mod admin_publish;
+mod admin_queues;
 pub mod ago;
 mod ahead;
 mod altimeter;

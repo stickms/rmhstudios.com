@@ -1,34 +1,31 @@
 import { z } from 'zod';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { changeSecurityReportApi, listSecurityReportsApi } from '@/lib/security-reports.contract';
-import { changeSecurityReport, securityReportsByStatus } from '@/lib/security-reports-admin.server';
+import { changeAdminSecurityReportApi, listAdminSecurityReportsApi } from '@/lib/security-reports.contract';
+import { changeSecurityReport, listSecurityQueue } from '@/lib/security-reports.server';
 
-/** GET ?status= — the bug-bounty reports and the count of each status. POST — one change to one report. Admin only. */
+/** GET ?status= the bug bounty's queue · POST one change to a report. Admin only. */
 export const route = apiRoute('/api/admin/security-reports', {
   GET: implement(
-    listSecurityReportsApi,
-    { auth: 'admin', rateLimit: 'read', query: z.object({ status: z.string().max(32).default('NEW') }) },
-    async ({ query }) => securityReportsByStatus(query.status),
+    listAdminSecurityReportsApi,
+    { auth: 'admin', rateLimit: 'read', query: z.object({ status: z.string().max(40).optional() }) },
+    async ({ query }) => listSecurityQueue(query.status ?? 'NEW'),
   ),
   POST: implement(
-    changeSecurityReportApi,
+    changeAdminSecurityReportApi,
     {
       auth: 'admin',
       rateLimit: 'write',
       body: z.object({
         id: z.string().min(1).max(64),
-        status: z.string().max(32).optional(),
-        adminNotes: z.string().optional(),
+        status: z.string().max(40).optional(),
+        adminNotes: z.string().max(4000).optional(),
         delete: z.boolean().optional(),
       }),
     },
     async ({ userId, body }) => {
-      const done = await changeSecurityReport(body, userId);
-      if (!done.ok) {
-        return Response.json({ error: done.error }, { status: done.error === 'Report not found.' ? 404 : 400 });
-      }
-      return done;
+      const done = await changeSecurityReport(userId, body);
+      return done.ok ? { ok: true as const } : Response.json({ error: done.error }, { status: 400 });
     },
   ),
 });

@@ -53,7 +53,7 @@ struct PerDay {
 }
 
 fn this_week(n: u64) -> String {
-    use_t("admin").with("stat-new-this-week", "+{{count}} this week", &[("count", &desk::num(n))]).into_owned()
+    use_t("admin").count("stat-new-this-week", "+{{count}} this week", "+{{count}} this week", n as usize).into_owned()
 }
 
 pub(super) fn headline(data: &Analytics) -> AnyView {

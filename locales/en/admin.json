@@ -797,7 +797,17 @@
   "email-preview-throttled": "{{count}} had an email in the last {{hours}} hours and are left out.",
   "pub-release-empty": "No release notes yet. Paste the merged work above and draft the first one.",
   "desk-more": "Show more",
-  "desk-newest": "Back to the newest",
+  "desk-newest": "Newest first",
   "desk-coins": "coins",
-  "desk-build": "Submit a build"
+  "desk-build": "Submit a build",
+  "desk-close": "Close",
+  "desk-told": "The member was told on",
+  "desk-tells-again": "Changing the reply tells them again.",
+  "desk-col-builds": "Builds",
+  "desk-col-posts": "Posts",
+  "desk-col-coins": "Coins",
+  "desk-col-strikes": "Strikes",
+  "desk-record": "Record",
+  "desk-snapshot-saved": "Snapshot saved.",
+  "desk-snapshot-title": "Take a snapshot now?"
 }

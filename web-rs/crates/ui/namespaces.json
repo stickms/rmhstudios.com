@@ -145,5 +145,10 @@
   "f-arcade",
   "game-updates",
   "c-admin",
-  "log-drafts"
+  "log-drafts",
+  "report-triage",
+  "slice-reports",
+  "flag-targeting",
+  "admin-batch-lookup",
+  "durable-reclaims"
 ]

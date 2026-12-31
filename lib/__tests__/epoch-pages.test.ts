@@ -17,12 +17,6 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 /** By the first part of the address, what is left of it. */
 const STILL_OLD: Record<string, string> = {
   account: '/connect',
-  admin: [
-    '/alarms /api-keys /bots',
-    '/census /communities /deletions /delight /economy',
-    '/feedback /flags /insights /jobs /lookup /market /media-sweep',
-    '/performance /reports',
-  ].join(' '),
   advent: '.',
   builds: '/$ /$/issues',
   c: '/$/invite/$ /$/read/$ /$/wiki/$ /$/wiki',
