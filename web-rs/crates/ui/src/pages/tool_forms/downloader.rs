@@ -204,14 +204,11 @@ fn music(f: &mut Form) -> String {
 
 /// The empty strip: the three shapes a post's files come in.
 fn strip() -> String {
-    let frames: String = [("X", "16 / 9"), ("Instagram", "4 / 5"), ("TikTok", "9 / 16"), ("Instagram", "1 / 1")]
+    let frames: String = [("X", "1.5"), ("Instagram", "0.8"), ("TikTok", "0.56"), ("Instagram", "1")]
         .iter()
         .enumerate()
-        .map(|(i, (site, shape))| {
-            format!(
-                r#"<li style="aspect-ratio: {shape}"><span dir="ltr">{}</span><span dir="ltr">{site}</span></li>"#,
-                i + 1
-            )
+        .map(|(i, (site, share))| {
+            format!(r#"<li style="flex-grow: {share}"><span dir="ltr">{}</span><span dir="ltr">{site}</span></li>"#, i + 1)
         })
         .collect();
     format!(r#"<ol class="dl-strip" data-if="empty" aria-hidden="true">{frames}</ol>"#)

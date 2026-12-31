@@ -66,9 +66,11 @@
 }
 .dl-strip li {
   display: flex;
-  flex: none;
+  flex-basis: 0;
+  min-width: 0;
   flex-direction: column;
   justify-content: space-between;
+  overflow-wrap: anywhere;
   height: clamp(9rem, 26vw, 20rem);
   padding: 0.75rem;
   color: oklch(from var(--hue) 0.96 min(calc(c * 1.2), 0.012) h);

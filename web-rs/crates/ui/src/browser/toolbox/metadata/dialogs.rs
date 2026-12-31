@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use wasm_bindgen::JsCast;
-use web_sys::{Element, HtmlInputElement};
+use web_sys::{Element, HtmlInputElement, HtmlSelectElement};
 
 use super::super::kit;
 use super::draw::{W, button, group_title, select, switch};
@@ -369,7 +369,7 @@ pub fn open(app: &Shared, which: &str, group: Id) {
         sheet.on(event, move |_, event| {
             let Some(on) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
             let Some(name) = on.get_attribute("data-d") else { return };
-            let value = kit::value_of(&on);
+            let value = on.dyn_ref::<HtmlSelectElement>().map_or_else(|| kit::value_of(&on), HtmlSelectElement::value);
             {
                 let mut st = st.borrow_mut();
                 match name.as_str() {

@@ -103,7 +103,7 @@
   background: var(--site-bg-subtle);
   border-radius: var(--site-radius-sm);
 }
-.oc-sheet :is(img, svg, .oc-mark) {
+.oc-sheet > :is(img, svg, .oc-mark) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -117,13 +117,16 @@
   place-items: center;
   color: var(--site-text-muted);
 }
+/* The plain mark stands in only until there is a picture of the page. */
+.oc-sheet:has(> img:not([hidden])) .oc-mark {
+  display: none;
+}
 .oc-mark svg {
-  position: static;
   width: 3rem;
   height: 3rem;
 }
 /* A page is read as on paper, so the marks are drawn dark with a light edge: they show on any scan. */
-.oc-sheet rect {
+.oc-sheet [data-p='boxes'] rect {
   fill: oklch(from var(--site-accent) l c h / 0.14);
   stroke: var(--site-accent);
   stroke-width: 2px;

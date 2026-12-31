@@ -240,6 +240,8 @@ impl App {
             let Some(input) = self.tool.get::<web_sys::HtmlInputElement>(&["[data-p=", name, "]"].concat()) else {
                 continue;
             };
+            // A button presses this from inside the tool's own listener, which must not hear it again.
+            listen(&input, "click", false, |event| event.stop_propagation());
             let (held, taken) = (self.clone(), input.clone());
             listen(&input, "change", false, move |_| {
                 let files = kit::list(taken.files());
@@ -360,7 +362,9 @@ impl App {
                     }
                 }
                 "view" => {
-                    self.state.borrow_mut().pages_view = value == "pages";
+                    // The strip holds the choice, not the tab that was pressed.
+                    let pages = self.tool.text("view") == "pages";
+                    self.state.borrow_mut().pages_view = pages;
                     self.select(None);
                     self.render();
                 }
@@ -802,8 +806,9 @@ impl App {
         if let Some(switch) = self.tool.get::<Element>("[data-f=searchable]") {
             self.tool.check(&switch, true);
         }
+        // Pressed once this press is over: a listener cannot be entered while it runs.
         if let Some(edit) = self.tool.get::<HtmlElement>("[data-tab=edit]") {
-            edit.click();
+            set_timeout(move || edit.click(), std::time::Duration::ZERO);
         }
         self.tool.put("password", "");
         self.check_radio("shape", "pen");
