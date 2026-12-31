@@ -9,8 +9,9 @@
  * every such request and WebSocket to `rmh-live`, byte for byte; every other socket, the games' among them, is served
  * here as before. With the switch off nothing here runs and the query is ignored, so turning it off is the way back.
  *
- * Parties live in this process, and a party's voice room lives in the Rust one: it asks here who is in a party, and is
- * told when somebody leaves. Both over the compose network with `INTERNAL_API_SECRET`; without the secret the Rust hub
+ * Parties and queues are the Rust hub's too (`?hub=party`), which asks here for a room in a game still served by this
+ * process. While they are here instead (`LIVE_HUB_OFF=party`), a party's voice room, which lives in the Rust one, asks
+ * here who is in a party and is told when somebody leaves. All over the compose network with `INTERNAL_API_SECRET`; without the secret the Rust hub
  * admits nobody to a party room.
  *
  * Relative imports into lib/ only (server/CLAUDE.md gotcha 7).
@@ -27,6 +28,7 @@ import {
 } from "node:http";
 import { connect, type Socket } from "node:net";
 import type { Duplex } from "node:stream";
+import { partyGames, PARTY_ROOM_GRACE_MS, type PartyMember } from "./party-contract";
 
 interface HubLogger {
   warn(entry: Record<string, unknown>): void;
@@ -102,13 +104,15 @@ export function runLiveHub(
  * The handlers of games and rooms that the Rust hub serves (web-rs/crates/live-hub/src/games/). A handler is named here
  * once its recorded script hears the same from both hubs (web-rs/crates/live-hub/e2e/).
  */
-export const AGREED_HANDLERS: readonly string[] = ["rmhstudy", "rmhtype", "controller", "studio-jam", "lights-out", "velum", "neon-driftway", "kowloon-knockout"];
+export const AGREED_HANDLERS: readonly string[] = ["rmhstudy", "rmhtype", "controller", "studio-jam", "lights-out", "velum", "neon-driftway", "kowloon-knockout", "party", "matchmaking", "globeset", "vibe-room"];
 
 const names = (value: string | undefined): string[] =>
   (value ?? "")
     .split(",")
     .map((name) => name.trim())
     .filter(Boolean);
+
+const NEEDS_SECRET: readonly string[] = ["party", "matchmaking", "kowloon-knockout", "globeset"];
 
 /**
  * Whether `?hub=<name>` goes to the Rust hub: `live` (calls, group calls, live rooms) always, a handler when it has
@@ -117,8 +121,14 @@ const names = (value: string | undefined): string[] =>
 export function servedByLiveHub(name: string | null): boolean {
   if (name === "live") return true;
   if (!name || names(process.env.LIVE_HUB_OFF).includes(name)) return false;
-  // Node asks for Kowloon's party rooms with the secret; without it parties and queues would lose the game.
-  if (name === "kowloon-knockout" && !process.env.INTERNAL_API_SECRET)
+  // Parties, queues and their games' rooms cross between the hubs with the secret; without it they would be lost.
+  if (NEEDS_SECRET.includes(name) && !process.env.INTERNAL_API_SECRET)
+    return false;
+  // A queue reads the parties: both are on one hub.
+  if (
+    (name === "party" || name === "matchmaking") &&
+    names(process.env.LIVE_HUB_OFF).some((off) => off === "party" || off === "matchmaking")
+  )
     return false;
   return (
     AGREED_HANDLERS.includes(name) ||
@@ -276,12 +286,13 @@ export function tellPartyRemoved(
 }
 
 /**
- * A room for a party or a match in a game the Rust hub serves: parties and queues stay here, the game's rooms are
- * there. Undefined when the game is served by this process.
+ * A room for a party or a match in a game the Rust hub serves, while parties and queues are here. Undefined when the
+ * game is served by this process.
  */
 export function liveHubPartyRoom(
   game: string,
   size: number,
+  leader?: string,
 ): Promise<string> | undefined {
   const secret = process.env.INTERNAL_API_SECRET;
   if (!secret || !liveHubEnabled() || !servedByLiveHub(game)) return undefined;
@@ -291,10 +302,59 @@ export function liveHubPartyRoom(
       "content-type": "application/json",
       "x-internal-secret": secret,
     },
-    body: JSON.stringify({ game, size }),
+    body: JSON.stringify({ game, size, leader }),
     signal: AbortSignal.timeout(3_000),
   }).then(async (answer) => {
     if (!answer.ok) throw new Error(`live_hub_party_room_${answer.status}`);
     return ((await answer.json()) as { roomId: string }).roomId;
   });
+}
+
+/**
+ * `POST /internal/party-room`: the Rust hub, which holds the parties and queues, wants a room. It is told to make its
+ * own when it serves the game. True when the request was for this.
+ */
+export function handlePartyRoomRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  logger: HubLogger,
+): boolean {
+  if (req.url !== "/internal/party-room" || req.method !== "POST") return false;
+  if (!trusted(req)) {
+    res.writeHead(403);
+    res.end();
+    return true;
+  }
+  const answer = (status: number, body: object) => {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(body));
+  };
+  let text = "";
+  req.setEncoding("utf8");
+  req.on("data", (chunk: string) => {
+    text += chunk;
+    if (text.length > 16_384) req.destroy();
+  });
+  req.on("end", () => {
+    void (async () => {
+      const { game, members } = JSON.parse(text) as { game: string; members: PartyMember[] };
+      if (servedByLiveHub(game)) return answer(200, { here: true });
+      const impl = partyGames.get(game);
+      if (!impl) return answer(404, {});
+      const { roomId } = await impl.createRoomForParty(members);
+      // As the party system does: a room nobody reaches is taken back.
+      setTimeout(() => {
+        try {
+          impl.reapIfEmpty?.(roomId);
+        } catch (err) {
+          logger.warn({ event: "party_room_reap_failed", game, roomId, error: String(err) });
+        }
+      }, PARTY_ROOM_GRACE_MS).unref?.();
+      answer(200, { roomId });
+    })().catch((err: unknown) => {
+      logger.warn({ event: "party_queue_room_failed", error: String(err) });
+      answer(500, {});
+    });
+  });
+  return true;
 }

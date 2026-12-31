@@ -240,6 +240,7 @@
   "home.thick.mm": "{{mm}} mm",
   "home.thick.title": "Layering is a distance, not a stacking order.",
   "lede": "A wardrobe built around the person wearing it. Nothing here has a shape of its own — every garment is the part of the body it covers, plus its own thickness, so change the figure and the clothes change with it. Dress it, dye it, turn it, and poke it to send a wave across the whole outfit.",
+  "lede-fit": "A wardrobe built around the person wearing it. Nothing here has a shape of its own: every garment is the part of the body it covers, plus its own thickness, so change the figure and the clothes change with it. Dress it, dye it, turn it, and poke it to send a wave across the whole outfit.",
   "loading": "Preparing the fitting room…",
   "look.dress": "Dress this look in 3D",
   "look.figure": "Figure {{height}} cm · outermost layer {{mm}} mm off the skin",

@@ -599,7 +599,7 @@ impl Hub {
             Origin::Adhoc => false,
             Origin::Party => {
                 let since = self.world().serial();
-                let member = self.outside.party_member(origin_id, user_id).await == Some(true);
+                let member = crate::games::party::is_member(self, origin_id, user_id).await == Some(true);
                 member && !Self::removed_since(&self.world(), origin_id, user_id, since)
             }
             Origin::Profile => {
@@ -1453,7 +1453,7 @@ impl Hub {
             tokio::time::sleep(PARTY_SWEEP).await;
             for (party, users) in self.audiences(Origin::Party).await {
                 for user in users {
-                    if self.outside.party_member(&party, &user).await == Some(false) {
+                    if crate::games::party::is_member(&self, &party, &user).await == Some(false) {
                         self.evict(&mut self.world(), Origin::Party, &party, &user);
                     }
                 }

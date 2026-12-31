@@ -67,6 +67,7 @@ import {
   type RaceStartPayload,
   type RejectReason,
 } from '../../../lib/globeset/net/events';
+import { liveHubPartyRoom } from '../live-hub';
 
 /* ─── Constants ─────────────────────────────────────────────────────────── */
 
@@ -680,6 +681,8 @@ function ensureGc(): void {
 registerPartyGame('globeset', {
   maxPartySize: MAX_RACE_PLAYERS,
   async createRoomForParty(members: PartyMember[]) {
+    const there = liveHubPartyRoom('globeset', members.length, members[0]?.userId);
+    if (there) return { game: 'globeset', roomId: await there };
     const lobby = createLobby({
       isPublic: false,
       goal: DEFAULT_GOAL,

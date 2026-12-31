@@ -16,6 +16,12 @@ use crate::log;
 use crate::store::Store;
 
 const API: &str = "https://discord.com/api/v10";
+
+/// Discord's API, or the stand-in a test names in `DISCORD_API_BASE_TEST`. Never that in production: it is sent the
+/// bot's token and believed about who people are.
+fn api_base(test: Option<String>, node_env: Option<&str>) -> String {
+    test.filter(|url| !url.is_empty() && node_env != Some("production")).unwrap_or_else(|| API.to_owned())
+}
 const CACHE_MS: i64 = 60_000;
 const MEMBERS_MS: i64 = 30_000;
 const REFRESH_MS: i64 = 5_000;
@@ -91,6 +97,7 @@ enum Lookup {
 }
 
 pub struct Discord {
+    api: String,
     app_id: String,
     bot_token: String,
     http: reqwest::Client,
@@ -139,6 +146,7 @@ impl Discord {
             );
         }
         Discord {
+            api: api_base(std::env::var("DISCORD_API_BASE_TEST").ok(), std::env::var("NODE_ENV").ok().as_deref()),
             app_id: app_id.to_owned(),
             bot_token: bot_token.to_owned(),
             http: reqwest::Client::builder().timeout(Duration::from_secs(5)).build().unwrap_or_default(),
@@ -204,7 +212,7 @@ impl Discord {
         if self.app_id.is_empty() {
             return Ok(None);
         }
-        let answer = self.http.get(format!("{API}/oauth2/@me")).bearer_auth(token).send().await;
+        let answer = self.http.get(format!("{}/oauth2/@me", self.api)).bearer_auth(token).send().await;
         let answer = answer.map_err(|e| e.without_url().to_string())?;
         let status = answer.status();
         if status.as_u16() == 429 || status.is_server_error() {
@@ -292,7 +300,7 @@ impl Discord {
 
     /// The instance's id is held to `INSTANCE_ID` by the caller, so it needs no encoding.
     async fn lookup(&self, instance: &str) -> Lookup {
-        let url = format!("{API}/applications/{}/activity-instances/{instance}", self.app_id);
+        let url = format!("{}/applications/{}/activity-instances/{instance}", self.api, self.app_id);
         let request = self.http.get(url).header("authorization", format!("Bot {}", self.bot_token));
         let Ok(answer) = request.send().await else { return Lookup::Transient };
         let status = answer.status().as_u16();
@@ -324,6 +332,15 @@ pub fn address(header: impl Fn(&str) -> Option<String>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stand_in_is_never_asked_in_production() {
+        let test = || Some("http://127.0.0.1:1".to_owned());
+        assert_eq!(api_base(test(), None), "http://127.0.0.1:1");
+        assert_eq!(api_base(test(), Some("production")), API);
+        assert_eq!(api_base(Some(String::new()), None), API);
+        assert_eq!(api_base(None, None), API);
+    }
 
     #[test]
     fn only_what_could_be_a_token_is_asked_about() {

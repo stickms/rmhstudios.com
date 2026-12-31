@@ -328,9 +328,8 @@ pub async fn serve(
         }
     };
     // The plane the web tier counts its refusals on.
-    let plane = ["REDIS_STATE_URL", "REDIS_URL", "REDIS_CONNECTION_STRING"]
-        .iter()
-        .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()));
+    let plane =
+        ["REDIS_URL", "REDIS_CONNECTION_STRING"].iter().find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()));
     let redis = match plane {
         Some(url) => crate::store::connect(&url).await.ok(),
         None => None,

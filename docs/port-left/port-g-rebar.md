@@ -15,11 +15,17 @@
 - Live hub RMH Type: race progress is not sent as volatile; a kick goes to the seated socket (Node: the member's newest); a signed-out player's room is cleared on disconnect (Node keeps it for good).
 - Live hub RMH Study: a streak zone must be a Postgres zone name, so an offset such as `+05:00`, which Node takes, is not stored.
 - Live hub RMH Study and Type scripts do not cover: grace and reconnect, the quiz reveal and editors, a match room, lore, code and AI passages, a challenge race and its notices.
-- Hub games: `globeset` is ported and agrees, but is left off `AGREED_HANDLERS`: parties are made in Node, so `create_room_for_party`/`reap_if_empty` in `games/globeset.rs` need a call from there (or `party` moved) first.
 - Hub games: the Rust hub has no connection-state recovery (Node's adds an offset to what it sends), and its standings are not sent as volatile.
-- Live hub party and matchmaking: stay in Node. `createRoomForParty` of synapse-storm, hold'em, laundry-sort and gabriels-horn is in Node's memory, so moving them would end queuing for those games.
-- Live hub Discord sign-in and the vibe room's instance check: no script plays them (both ask discord.com); only the token shape, address and avatar have tests.
+- Live hub Discord sign-in and vibe room: compared against a stand-in only; a full room, a Redis-shared refusal budget, the budgets reopening and calls that time out are not played.
 - Live hub Discord sign-in: with no proxy header every address counts as `unknown` in the 30-a-minute budget (the peer is the Node hub).
+- Live hub Discord sign-in: a spent site-wide refusal budget stays closed a minute from the refusal (Node: to the end of the window).
 - Live hub Kowloon: a host who joins their own room by its code gets no lobby update for the room that this ends (Node sends one for it).
 - Live hub: no connection-state recovery (Node replays missed events to a socket that comes back).
-- Hub: Discord Activity sign-in is written but never compared with Node (needs discord.com): accepted only with `LIVE_HUB_DISCORD=1`, and `vibe-room` stays off until it is.
+- RMHbox hub in Rust (on by default, `RMHBOX_RS=0` for Node): no socket.io connection-state recovery (the client takes the snapshot on reconnect).
+- RMHbox hub in Rust: no Redis adapter (one instance; `REALTIME_REDIS_ADAPTER` is ignored).
+- RMHbox hub in Rust: with no `RMHBOX_CORS_ORIGIN` it allows no other origin (Node allows any); production proxies same-origin.
+- RMHbox hub in Rust: one database pool of `SERVER_DB_POOL_SIZE` (`AUTH_DB_POOL_SIZE` is ignored); `/internal/metrics` has fewer counters.
+- RMHbox hub in Rust: Discord sign-in was checked against a stand-in only, voice-channel auto-join was only read against Node, not run.
+- Live hub parties: a restart of `rmh-live` alone ends parties and queues.
+- Live hub parties: the game list and party sizes are a copy (`web-rs/crates/live-hub/src/games/party.rs` `GAMES`); a new `registerPartyGame` must be added there.
+- Live hub parties: the Rust party bar (`?hub=party`) was not opened in a browser.

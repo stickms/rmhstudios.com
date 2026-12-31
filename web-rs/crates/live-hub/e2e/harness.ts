@@ -45,7 +45,8 @@ export interface Client {
   ask: <T = unknown>(event: string, ...data: unknown[]) => Promise<T>;
 }
 
-export type Connect = (name: string | null) => Promise<Client>;
+/** `auth` is added to the handshake and `headers` to the request. */
+export type Connect = (name: string | null, auth?: Record<string, string>, headers?: Record<string, string>) => Promise<Client>;
 
 async function ready(port: number): Promise<void> {
   for (let i = 0; i < 300; i++) {
@@ -93,13 +94,13 @@ export async function compare(
     try {
       if (rust) await ready(PORT.rust);
       await ready(PORT.node);
-      const connect: Connect = async (name) => {
+      const connect: Connect = async (name, extra, headers) => {
         const socket = io(`http://127.0.0.1:${PORT.node}`, {
           path: "/socket/",
           query: { hub: handler },
           transports: ["websocket"],
-          extraHeaders: { origin: ORIGIN },
-          auth: { protocol: PROTOCOL_VERSION, ...(name ? { token: `t-${name}` } : {}) },
+          extraHeaders: { origin: ORIGIN, ...headers },
+          auth: { protocol: PROTOCOL_VERSION, ...(name ? { token: `t-${name}` } : {}), ...extra },
         });
         sockets.push(socket);
         const heard: Client["heard"] = [];

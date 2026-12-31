@@ -374,13 +374,13 @@ services:
       - AUTH_DB_POOL_SIZE=${AUTH_DB_POOL_SIZE:-4}
       # Cap V8 old-space below the 512m cgroup (perf audit §1.5).
       - NODE_OPTIONS=--max-old-space-size=384
-      # RMHBOX_RS=1 runs the Rust server (web-rs/crates/rmhbox-server) in the Node one's place: the same port, path,
-      # events and stored lobbies. Empty = Node.
-      - RMHBOX_RS=${RMHBOX_RS:-}
+      # The Rust server (web-rs/crates/rmhbox-server) serves the hub: the same port, path, events and stored
+      # lobbies. RMHBOX_RS=0 puts the Node one back.
+      - RMHBOX_RS=${RMHBOX_RS:-1}
     command:
       - sh
       - -c
-      - if [ "$$RMHBOX_RS" = 1 ]; then exec web-rs/rmh-box; else exec node dist-server/server/rmhbox/index.cjs; fi
+      - if [ "$$RMHBOX_RS" = 0 ]; then exec node dist-server/server/rmhbox/index.cjs; else exec web-rs/rmh-box; fi
     healthcheck:
       # /health, not / (404) — see the socket service above.
       test: ['CMD', 'curl', '-f', 'http://localhost:${PORT_RMHBOX:-7676}/health']

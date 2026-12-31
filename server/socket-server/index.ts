@@ -59,6 +59,7 @@ import {
   forwardToLiveHub,
   runLiveHub,
   handlePartyMemberRequest,
+  handlePartyRoomRequest,
   tellPartyRemoved,
 } from './live-hub';
 import { registerMatchmakingHandlers, handleMatchmakingDisconnect } from './handlers/matchmaking';
@@ -176,6 +177,7 @@ function requestHandler(_req: IncomingMessage, res: ServerResponse): void {
   // lib/perf/hub.ts).
   if (handleInternalMetrics(_req, res)) return;
   if (liveHubEnabled() && handlePartyMemberRequest(_req, res, isPartyMember)) return;
+  if (liveHubEnabled() && handlePartyRoomRequest(_req, res, logger)) return;
   if (_req.url === '/health' && _req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', uptime: process.uptime() }));

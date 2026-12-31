@@ -9,6 +9,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
+use axum::serve::ListenerExt;
 use serde_json::{Value, json};
 use site_api::db::Db;
 use site_api::js::At;
@@ -230,6 +231,19 @@ impl Hub {
         });
     }
 
+    /// A ban or a revoked session reaches a socket that says nothing, as `watchSocketSession` does in Node.
+    async fn sweep_sessions(self: Arc<Self>) {
+        let mut tick = tokio::time::interval(Duration::from_millis(CACHE_MS as u64 / 4));
+        loop {
+            tick.tick().await;
+            for socket in self.io.sockets() {
+                if let Some(session) = socket.extensions.get::<Session>() {
+                    self.recheck(&socket, &session);
+                }
+            }
+        }
+    }
+
     /// The handshake: the page's protocol first, with no database, then who they are.
     async fn admit(&self, socket: &SocketRef, auth: Value) -> Result<(), &'static str> {
         if let Some(received) = auth::outdated(&auth, self.strict) {
@@ -248,12 +262,10 @@ impl Hub {
             None => (None, true),
         };
         let signed = token.filter(|_| member.is_some()).map(str::to_owned);
-        // A Discord Activity's token is tried only when there is no usable session. Not until `LIVE_HUB_DISCORD=1`:
-        // this sign-in has not been compared with Node's, which needs discord.com.
+        // A Discord Activity's token is tried only when there is no usable session.
         let mut discord = None;
         if member.is_none()
             && known
-            && std::env::var("LIVE_HUB_DISCORD").is_ok_and(|on| on == "1")
             && let Some(token) = auth.get("discordToken").and_then(Value::as_str).filter(|t| !t.is_empty())
         {
             let headers = &socket.req_parts().headers;
@@ -339,13 +351,14 @@ async fn health(State(web): State<Web>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "application/json")], body.to_string())
 }
 
-/// The Node hub, which holds the parties and the queues, asks for a room for one in a game served here.
+/// The Node hub, when it holds the parties and the queues, asks for a room for one in a game served here.
 async fn party_room(State(web): State<Web>, headers: HeaderMap, body: axum::Json<Value>) -> impl IntoResponse {
     if !web.0.is_node(&headers) {
         return (StatusCode::FORBIDDEN, String::new());
     }
-    let size = body["size"].as_u64().unwrap_or(0);
-    match crate::games::kowloon::party_room(&web.0, size) {
+    let size = body["size"].as_u64().unwrap_or(0) as usize;
+    let leader = body["leader"].as_str().map(str::to_owned);
+    match crate::games::party::local_room(&web.0, body["game"].as_str().unwrap_or_default(), size, leader) {
         Some(code) => (StatusCode::OK, json!({ "roomId": code }).to_string()),
         None => (StatusCode::SERVICE_UNAVAILABLE, String::new()),
     }
@@ -435,12 +448,17 @@ pub async fn serve(
             }
         }
     });
+    tokio::spawn(hub.clone().sweep_sessions());
     tokio::spawn(hub.clone().sweep_communities());
     tokio::spawn(hub.clone().sweep_parties());
 
     log::info("server_started", json!({ "port": config.port, "socketPath": config.path }));
     let (stopping, mut stopped) = tokio::sync::watch::channel(false);
     let server = tokio::spawn(async move {
+        // As Node's sockets are: else a small message can wait some 40 ms for the one before it to be acknowledged.
+        let listener = listener.tap_io(|stream| {
+            let _ = stream.set_nodelay(true);
+        });
         axum::serve(listener, app)
             .with_graceful_shutdown(async move {
                 let _ = stopped.wait_for(|stopped| *stopped).await;

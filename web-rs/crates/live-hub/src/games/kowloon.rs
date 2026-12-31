@@ -1,6 +1,5 @@
 //! `server/socket-server/handlers/kowloon-knockout.ts`: rooms of up to four seats, the first of which is the host's,
-//! whose browser runs the fight. Parties and queues stay with Node, which asks here for their rooms
-//! (`/internal/party-room`).
+//! whose browser runs the fight. A party or a queue gets its room by `party_room`.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -283,7 +282,7 @@ fn peer_status(hub: &Arc<Hub>, room: &Room, seat: usize, connected: bool) {
     }
 }
 
-/// A room with every seat empty, for a party or a match made by Node: not listed, and dropped if nobody comes.
+/// A room with every seat empty, for a party or a match: not listed, and dropped if nobody comes.
 pub fn party_room(hub: &Arc<Hub>, size: u64) -> Option<String> {
     let (code, serial) = {
         let mut world = hub.world();

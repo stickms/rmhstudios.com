@@ -263,7 +263,7 @@ fn hub() -> Option<Socket> {
             Map::from_iter(token.is_string().then(|| ("token".into(), token)))
         })
     });
-    Some(Socket::open(&origin, "/socket/", protocol, auth, heard))
+    Some(Socket::open(&origin, "/socket/?hub=party", protocol, auth, heard))
 }
 
 fn heard(socket: &Socket, what: Heard) {

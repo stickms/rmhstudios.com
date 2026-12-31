@@ -2,8 +2,7 @@
 //! works their own board; a submission names cards, and the hub judges it and keeps the clock. The payloads are
 //! `lib/globeset/net/events.ts`, and one that does not fit them ends the connection, as `bindEvents` does.
 //!
-//! Parties are still made in the Node process, so this is not in `AGREED_HANDLERS`: `create_room_for_party` and
-//! `reap_if_empty` are what a party has to reach here first.
+//! A party's room is made by `create_room_for_party`, from `games/party.rs` or for the Node hub.
 
 use std::collections::HashMap;
 use std::sync::Arc;

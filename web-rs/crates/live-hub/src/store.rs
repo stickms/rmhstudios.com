@@ -198,6 +198,33 @@ impl Store {
         rows.iter().map(|r| Ok(r.try_get(0)?)).collect()
     }
 
+    /// The row an invitee finds when they were away.
+    pub async fn party_invited(&self, target: &str, actor: &str, party: &str, name: &str) -> Answer<()> {
+        let preview: String = format!("{name} invited you to a party").chars().take(280).collect();
+        let params = serde_json::json!({ "name": name }).to_string();
+        self.run(
+            "live.party.invite",
+            r#"insert into "notification" (id, "userId", "actorId", type, "entityType", "entityId", preview,
+                   "previewKey", "previewParams", link)
+               values ($1, $2, $3, 'SYSTEM', 'party', $4, $5, 'party-invite', $6::text::jsonb, '/')"#,
+            &[&id::cuid(), &target, &actor, &party, &preview, &params],
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub async fn rating(&self, user_id: &str, game: &str) -> Answer<Option<i32>> {
+        let rows = self
+            .0
+            .all(
+                "live.rating",
+                r#"select rating from "elo_rating" where "userId" = $1 and game = $2"#,
+                &[&user_id, &game],
+            )
+            .await?;
+        first(rows).map(|r| Ok(r.try_get(0)?)).transpose()
+    }
+
     // ─── 1:1 calls ───
 
     pub async fn call_facts(&self, caller: &str, callee: &str, now: At) -> Answer<CallFacts> {
@@ -237,7 +264,7 @@ impl Store {
         })
     }
 
-    async fn follows(&self, follower: &str, following: &str) -> Answer<bool> {
+    pub async fn follows(&self, follower: &str, following: &str) -> Answer<bool> {
         self.exists(
             "live.follows",
             r#"select 1 from "follow" where "followerId" = $1 and "followingId" = $2 limit 1"#,

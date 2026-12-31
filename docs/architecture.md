@@ -393,7 +393,7 @@ or just `pnpm check:consistency`, which runs the changed-file subset of all thre
 | 7005               | web: `rmh-web`, with the Node workers inside the container on 17005 (blue) | Rust, Node | Apache `/`                          |
 | 7015               | web, green (hotswap spare)                                                 | Rust, Node | Apache flip target                  |
 | 7001               | socket-server (games)                                                      | Node       | Apache `/socket/`                   |
-| 7676               | rmhbox                                                                     | Node       | Apache `/rmhbox-ws/`                |
+| 7676               | rmhbox                                                                     | Rust       | Apache `/rmhbox-ws/`                |
 | 7003               | rmhtube                                                                    | Node       | Apache `/rmhtube-ws/`               |
 | 7020               | exchange, RMexcHange's engine (`exchange` profile)                         | Rust       | Apache `/exchange-ws/`              |
 | UDP 24600 to 25000 | crossing, for [hosted worlds](./hosted-worlds.md) (`crossing` profile)     | Rust       | open to the internet, no Apache     |

@@ -47,6 +47,7 @@ export function useParty() {
       name: 'Party',
       url: base,
       path: '/socket/',
+      query: { hub: 'party' },
       auth: async () => {
         const current = await authClient.getSession();
         return { token: current?.data?.session?.token };

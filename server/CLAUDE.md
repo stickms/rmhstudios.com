@@ -135,13 +135,14 @@ Consequences:
     `LIVE_HUB_RS=1` on `socket` is the whole switch: the Node hub starts `rmh-live` beside itself (port 7006, not
     published) and hands it every request and WebSocket of `/socket/` whose query says `hub=live`, byte for byte
     (`socket-server/live-hub.ts`). Only the three sockets of calls, group calls and live rooms say so
-    (`LIVE_HUB_QUERY`; `browser/call/mod.rs` in Rust pages), so games, party, matchmaking, studio jam, the phone
-    controller and the Vibes room stay with Node, and no client event needs routing of its own. The two hubs share
+    (`LIVE_HUB_QUERY`; `browser/call/mod.rs` in Rust pages) say `live`; the games and rooms in `AGREED_HANDLERS` say
+    their own name, parties and matchmaking among them, and no client event needs routing of its own. The two hubs share
     Postgres and nothing else: each holds its own live calls and who is busy, so a page loaded before the query existed
     is served by Node and reads as offline to the others until it is reloaded (and may ring into a tab that does not
-    listen). No Redis adapter is involved. Parties stay in Node: `rmh-live` asks `GET /internal/party-member` and is
-    told `POST /internal/party-removed`, both with `INTERNAL_API_SECRET`; without the secret nobody enters a party's
-    voice room. Switched on, the Node hub leaves the sweep of orphaned group-call rows to `rmh-live` (it still sweeps
+    listen). No Redis adapter is involved. Parties and queues are
+    `rmh-live`'s: it asks `POST /internal/party-room` for a room in a game Node still serves. With
+    `LIVE_HUB_OFF=party` they are Node's, and `rmh-live` asks `GET /internal/party-member` and is told
+    `POST /internal/party-removed`. All need `INTERNAL_API_SECRET`. Switched on, the Node hub leaves the sweep of orphaned group-call rows to `rmh-live` (it still sweeps
     community membership for the rooms it serves), and there are up to 5 more database connections. A change to
     `handlers/{call,group-call,spaces}.ts`, their rate limits or `lib/{call,groupcall,spaces}` rules goes into both:
     `pnpm exec tsx web-rs/crates/live-hub/e2e.ts` plays one script through both hubs with `socket.io-client` and
@@ -178,8 +179,8 @@ Consequences:
     returning user their seat because `userToLobby` is restored. Sequence numbers continue `RESTORED_SEQ_GAP` above the
     stored value. Corrupt or wrong-version entries are logged and deleted. Tests:
     `rmhbox/__tests__/durable-lobbies.test.ts`.
-  - **In Rust (`web-rs/crates/rmhbox-server`, binary `rmh-box`, OFF by default).** `RMHBOX_RS=1` makes the `rmhbox`
-    service run it in the Node server's place: same port, path, events, database rows and stored-lobby JSON. A change to
+  - **In Rust (`web-rs/crates/rmhbox-server`, binary `rmh-box`, ON by default in compose).** The `rmhbox` service runs
+    it in the Node server's place (`RMHBOX_RS=0` puts Node back): same port, path, events, database rows and stored-lobby JSON. A change to
     this hub or a minigame handler goes into both; the traces (`traces/<game>.ts`) and `tests/platform.rs` hold them
     together, and `smoke.ts` plays the Node client against the binary. It has no socket.io connection-state recovery (a
     returning client gets its snapshot, as after any reconnect) and no Redis adapter.
