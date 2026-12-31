@@ -21,6 +21,7 @@ pub mod id;
 pub mod idempotency;
 pub mod js;
 pub mod limit;
+pub mod llm;
 pub mod mail;
 pub mod media;
 pub mod metrics;
