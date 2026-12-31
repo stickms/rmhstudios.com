@@ -29,6 +29,8 @@ pub struct Stage<G: Game> {
     /// Requests under way, oldest first.
     pub asked: Vec<Asked<G::Msg>>,
     pub sounds: Vec<Sound>,
+    /// The music and how loud, as last asked for.
+    pub track: Option<(String, f64)>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
     /// The hub's path, while the game is on it.
@@ -51,6 +53,7 @@ impl<G: Game> Stage<G> {
             now: 0.0,
             asked: Vec::new(),
             sounds: Vec::new(),
+            track: None,
             stored: start.kept,
             gone: None,
             joined: None,
@@ -71,6 +74,7 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, Some(value)) => drop(self.stored.insert(key, value)),
                 Effect::Store(key, None) => drop(self.stored.remove(&key)),
                 Effect::Sound(sounds) => self.sounds.extend(sounds),
+                Effect::Track(url, volume) => self.track = Some((url, volume)),
                 Effect::Go(url) => self.gone = Some(url),
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),

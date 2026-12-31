@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use web_sys::{
     AudioBuffer, AudioContext, AudioContextState, AudioNode, AudioParam, AudioScheduledSourceNode, BiquadFilterType,
-    OscillatorType,
+    HtmlAudioElement, OscillatorType,
 };
 
 use crate::sound::{Filter, Sound, Step, To, Wave};
@@ -13,6 +13,7 @@ use crate::sound::{Filter, Sound, Step, To, Wave};
 pub struct Audio {
     context: RefCell<Option<AudioContext>>,
     noise: RefCell<Option<AudioBuffer>>,
+    music: RefCell<Option<HtmlAudioElement>>,
 }
 
 fn move_along(param: &AudioParam, steps: &[Step], from: f64) {
@@ -27,6 +28,32 @@ fn move_along(param: &AudioParam, steps: &[Step], from: f64) {
 }
 
 impl Audio {
+    pub fn track(&self, url: &str, volume: f64) {
+        if self.music.borrow().is_none() {
+            if volume <= 0.0 {
+                return;
+            }
+            self.music.replace(HtmlAudioElement::new().ok());
+        }
+        let music = self.music.borrow();
+        let Some(music) = music.as_ref() else { return };
+        if music.get_attribute("src").as_deref() != Some(url) {
+            music.set_loop(true);
+            music.set_src(url);
+        }
+        music.set_volume(volume.clamp(0.0, 1.0));
+        if volume <= 0.0 {
+            let _ = music.pause();
+        } else if music.paused() {
+            // Refused before the first press: the next call asks again.
+            if let Ok(playing) = music.play() {
+                wasm_bindgen_futures::spawn_local(async move {
+                    let _ = wasm_bindgen_futures::JsFuture::from(playing).await;
+                });
+            }
+        }
+    }
+
     pub fn play(&self, sounds: &[Sound]) {
         if self.context.borrow().is_none() {
             self.context.replace(AudioContext::new().ok());
@@ -54,8 +81,15 @@ impl Audio {
                 Filter::Low => BiquadFilterType::Lowpass,
                 Filter::High => BiquadFilterType::Highpass,
                 Filter::Band => BiquadFilterType::Bandpass,
+                Filter::Sweep { low: true, .. } => BiquadFilterType::Lowpass,
+                Filter::Sweep { low: false, .. } => BiquadFilterType::Bandpass,
             });
             filter.frequency().set_value(hz as f32);
+            if let Filter::Sweep { to, q, .. } = kind {
+                filter.q().set_value(q as f32);
+                filter.frequency().set_value_at_time(hz as f32, from)?;
+                filter.frequency().exponential_ramp_to_value_at_time(to as f32, from + sound.secs - 0.02)?;
+            }
             filter.connect_with_audio_node(&into)?;
             into = filter.into();
         }

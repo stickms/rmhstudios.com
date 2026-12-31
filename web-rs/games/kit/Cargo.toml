@@ -49,6 +49,8 @@ features = [
     "EventTarget",
     "FocusOptions",
     "GainNode",
+    "HtmlAudioElement",
+    "HtmlMediaElement",
     "Headers",
     "HtmlCanvasElement",
     "HtmlElement",

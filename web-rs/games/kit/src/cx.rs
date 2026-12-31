@@ -139,6 +139,8 @@ pub enum Effect<M> {
     },
     Store(String, Option<String>),
     Sound(Vec<Sound>),
+    /// A recorded piece of music: its address and how loud.
+    Track(String, f64),
     /// Leaves for a page of the site.
     Go(String),
     /// Puts the keyboard on the first element a selector finds.
@@ -212,6 +214,12 @@ impl<M> Cx<M> {
 
     pub fn play(&mut self, sounds: Vec<Sound>) {
         self.effects.push(Effect::Sound(sounds));
+    }
+
+    /// Plays a recording at `url` over and over, at `volume` from 0 to 1. At 0 it is paused, and goes on from there.
+    /// One at a time; like every sound it starts only after the reader has pressed something.
+    pub fn track(&mut self, url: &str, volume: f64) {
+        self.effects.push(Effect::Track(url.into(), volume));
     }
 
     pub fn go(&mut self, url: &str) {
