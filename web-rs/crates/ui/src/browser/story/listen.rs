@@ -33,7 +33,7 @@ pub struct Player {
     menu: RefCell<Option<(menu::Open, HtmlElement)>>,
 }
 
-pub fn attach(story: &Story, tools: &Tools) {
+pub(super) fn attach(story: &Story, tools: &Tools) {
     let Some(host) = find::<Element>(&story.holder, "[data-listen]") else { return };
     let Some(player) = mount(host, story.article.clone(), tools) else { return };
     hear(&window(), "pagehide", false, move |_| reset(&player));

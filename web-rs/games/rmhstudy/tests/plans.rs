@@ -19,11 +19,8 @@ fn plans_are_the_typescripts() {
     let cases: Vec<Case> = serde_json::from_str(include_str!("plans.json")).unwrap();
     assert!(cases.len() > 100);
     for (at, case) in cases.into_iter().enumerate() {
-        let topics: Vec<Topic> = case
-            .topics
-            .into_iter()
-            .map(|(id, hours, confidence)| Topic { id, hours, confidence })
-            .collect();
+        let topics: Vec<Topic> =
+            case.topics.into_iter().map(|(id, hours, confidence)| Topic { id, hours, confidence }).collect();
         let plan = plan_exam(&case.today, &case.exam_day, &topics, &case.hours);
         let days: Vec<_> = plan
             .days

@@ -682,7 +682,7 @@ fn line(app: &App, room: &Room, line: &ChatLine) -> Html {
             @if !line.reactions.is_empty() {
                 div class="flex flex-wrap gap-1 mt-1 pl-3" {
                     @for (emoji, users) in &line.reactions {
-                        @let mine = users.iter().any(|id| *id == room.my_user_id);
+                        @let mine = users.contains(&room.my_user_id);
                         button type="button" data-do=(react(emoji)) aria-pressed=(mine.to_string())
                             class={ "study-hit inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs transition-colors "
                                 @if mine { "border-app-accent bg-app-accent-dim text-app-accent" } @else { "border-app-border bg-app-surface text-app-text-muted" } } {
@@ -790,90 +790,105 @@ fn settings(room: &Room, host: bool) -> Html {
             }
         }
     };
-    dialog(title, "max-w-md", close.clone(), html! {
-        div class="flex items-center justify-between mb-5" {
-            h3 class="text-lg font-semibold flex items-center gap-2" {
-                (icon(if host { icons::SETTINGS } else { icons::INFO }, "h-5 w-5 text-app-accent")) (title)
-            }
-            button type="button" data-do=(close) aria-label=(use_t("shared").s("dismiss", "Dismiss"))
-                class="inline-flex size-11 items-center justify-center rounded-app-sm text-app-text-muted hover:text-app-text transition-colors" { (icon(icons::CLOSE, "h-5 w-5")) }
-        }
-        @if host && !idle {
-            p class="text-xs text-app-warning mb-4" { (t.s("settings-idle-only", "Settings can only be changed while the timer is idle.")) }
-        }
-        div class="space-y-5" {
-            (duration(t.s("focus-duration", "Focus Duration"), Setting::Work, s.work_duration_ms, &[15, 25, 30, 45, 60, 90]))
-            (duration(t.s("short-break", "Short Break"), Setting::Short, s.short_break_ms, &[3, 5, 10, 15]))
-            (duration(t.s("long-break", "Long Break"), Setting::Long, s.long_break_ms, &[10, 15, 20, 30]))
-            div {
-                div class="flex items-center justify-between mb-2" {
-                    span class="text-sm font-medium text-app-text-muted" { (t.s("sessions-before-long-break", "Sessions before long break")) }
-                    span class="text-sm font-mono font-bold text-app-text" { (s.sessions_before_long_break) }
+    dialog(
+        title,
+        "max-w-md",
+        close.clone(),
+        html! {
+            div class="flex items-center justify-between mb-5" {
+                h3 class="text-lg font-semibold flex items-center gap-2" {
+                    (icon(if host { icons::SETTINGS } else { icons::INFO }, "h-5 w-5 text-app-accent")) (title)
                 }
-                @if may {
-                    input type="range" min="1" max="12" value=(s.sessions_before_long_break)
-                        aria-label=(t.s("field-sessions-before-long-break", "Sessions before a long break"))
-                        data-change=(room_act(Msg::Sessions("$value".into()))) class="w-full accent-app-accent min-h-11";
-                } @else {
-                    div class=(read) { (t.count("n-sessions", "{{count}} session", "{{count}} sessions", s.sessions_before_long_break as i64)) }
+                button type="button" data-do=(close) aria-label=(use_t("shared").s("dismiss", "Dismiss"))
+                    class="inline-flex size-11 items-center justify-center rounded-app-sm text-app-text-muted hover:text-app-text transition-colors" { (icon(icons::CLOSE, "h-5 w-5")) }
+            }
+            @if host && !idle {
+                p class="text-xs text-app-warning mb-4" { (t.s("settings-idle-only", "Settings can only be changed while the timer is idle.")) }
+            }
+            div class="space-y-5" {
+                (duration(t.s("focus-duration", "Focus Duration"), Setting::Work, s.work_duration_ms, &[15, 25, 30, 45, 60, 90]))
+                (duration(t.s("short-break", "Short Break"), Setting::Short, s.short_break_ms, &[3, 5, 10, 15]))
+                (duration(t.s("long-break", "Long Break"), Setting::Long, s.long_break_ms, &[10, 15, 20, 30]))
+                div {
+                    div class="flex items-center justify-between mb-2" {
+                        span class="text-sm font-medium text-app-text-muted" { (t.s("sessions-before-long-break", "Sessions before long break")) }
+                        span class="text-sm font-mono font-bold text-app-text" { (s.sessions_before_long_break) }
+                    }
+                    @if may {
+                        input type="range" min="1" max="12" value=(s.sessions_before_long_break)
+                            aria-label=(t.s("field-sessions-before-long-break", "Sessions before a long break"))
+                            data-change=(room_act(Msg::Sessions("$value".into()))) class="w-full accent-app-accent min-h-11";
+                    } @else {
+                        div class=(read) { (t.count("n-sessions", "{{count}} session", "{{count}} sessions", s.sessions_before_long_break as i64)) }
+                    }
+                }
+                div class="space-y-3" {
+                    (toggle(t.s("auto-start-breaks", "Auto-start breaks"), Setting::AutoBreaks, s.auto_start_breaks))
+                    (toggle(t.s("auto-start-work-sessions", "Auto-start work sessions"), Setting::AutoWork, s.auto_start_work))
                 }
             }
-            div class="space-y-3" {
-                (toggle(t.s("auto-start-breaks", "Auto-start breaks"), Setting::AutoBreaks, s.auto_start_breaks))
-                (toggle(t.s("auto-start-work-sessions", "Auto-start work sessions"), Setting::AutoWork, s.auto_start_work))
-            }
-        }
-    })
+        },
+    )
 }
 
 fn ban_confirm(page: &RoomPage, name: &str) -> Html {
     let t = use_t("c-rmhstudy");
     let title = t.with("ban-confirm-title", "Ban {{userName}}?", &[("userName", &name)]);
-    dialog(&title, "max-w-sm", room_act(Msg::CancelBan), html! {
-        h3 class="text-lg font-semibold mb-2" { (title) }
-        p class="text-sm text-app-text-muted mb-4" { (t.s("ban-confirm-desc", "This member will be removed and cannot rejoin this room.")) }
-        input type="text" maxlength="200" value=(page.reason) placeholder=(t.s("ban-reason-placeholder", "Reason (optional)"))
-            aria-label=(t.s("field-ban-reason", "Reason for removing this member"))
-            data-input=(room_act(Msg::Reason("$value".into()))) class={ "w-full mb-4 " (FIELD) };
-        div class="flex gap-2" {
-            button type="button" data-do=(room_act(Msg::CancelBan)) class="flex-1 min-h-11 py-2 rounded-app-sm font-medium text-sm transition-colors bg-app-bg text-app-text-muted hover:text-app-text" { (t.s("cancel", "Cancel")) }
-            button type="button" data-do=(room_act(Msg::Ban)) class="flex-1 min-h-11 py-2 rounded-app-sm font-medium text-sm text-app-bg transition-colors bg-app-danger hover:opacity-90" { (t.s("ban", "Ban")) }
-        }
-    })
+    dialog(
+        &title,
+        "max-w-sm",
+        room_act(Msg::CancelBan),
+        html! {
+            h3 class="text-lg font-semibold mb-2" { (title) }
+            p class="text-sm text-app-text-muted mb-4" { (t.s("ban-confirm-desc", "This member will be removed and cannot rejoin this room.")) }
+            input type="text" maxlength="200" value=(page.reason) placeholder=(t.s("ban-reason-placeholder", "Reason (optional)"))
+                aria-label=(t.s("field-ban-reason", "Reason for removing this member"))
+                data-input=(room_act(Msg::Reason("$value".into()))) class={ "w-full mb-4 " (FIELD) };
+            div class="flex gap-2" {
+                button type="button" data-do=(room_act(Msg::CancelBan)) class="flex-1 min-h-11 py-2 rounded-app-sm font-medium text-sm transition-colors bg-app-bg text-app-text-muted hover:text-app-text" { (t.s("cancel", "Cancel")) }
+                button type="button" data-do=(room_act(Msg::Ban)) class="flex-1 min-h-11 py-2 rounded-app-sm font-medium text-sm text-app-bg transition-colors bg-app-danger hover:opacity-90" { (t.s("ban", "Ban")) }
+            }
+        },
+    )
 }
 
 fn ban_list(app: &App, room: &Room) -> Html {
     let t = use_t("c-rmhstudy");
     let title = t.s("banned-users", "Banned Users");
     let close = room_act(Msg::BanList(false));
-    dialog(title, "max-w-sm", close.clone(), html! {
-        div class="flex items-center justify-between mb-4" {
-            div class="flex items-center gap-2" { (icon(icons::USER_X, "h-5 w-5 text-app-danger")) h3 class="text-lg font-semibold text-app-text" { (title) } }
-            button type="button" data-do=(close) aria-label=(use_t("shared").s("dismiss", "Dismiss"))
-                class="inline-flex size-11 items-center justify-center rounded-app-sm text-app-text-muted hover:text-app-text" { (icon(icons::CLOSE, "h-5 w-5")) }
-        }
-        @if room.banned_users.is_empty() {
-            p class="text-sm text-center py-6 text-app-text-dim" { (t.s("no-banned-users", "No banned users")) }
-        } @else {
-            div class="space-y-2 max-h-72 overflow-y-auto" {
-                @for ban in &room.banned_users {
-                    div data-key=(ban.user_id) class="flex items-center justify-between p-3 rounded-app-sm bg-app-bg border border-app-border" {
-                        div class="min-w-0 flex-1" {
-                            p class="text-sm font-medium truncate text-app-text" { (ban.user_name) }
-                            p class="text-xs text-app-text-dim" {
-                                (t.with("banned-at", "Banned {{time}}", &[("time", &fmt::since(ban.banned_at, app.now))]))
-                                @if let Some(reason) = ban.reason.as_ref().filter(|r| !r.is_empty()) { " · " (reason) }
+    dialog(
+        title,
+        "max-w-sm",
+        close.clone(),
+        html! {
+            div class="flex items-center justify-between mb-4" {
+                div class="flex items-center gap-2" { (icon(icons::USER_X, "h-5 w-5 text-app-danger")) h3 class="text-lg font-semibold text-app-text" { (title) } }
+                button type="button" data-do=(close) aria-label=(use_t("shared").s("dismiss", "Dismiss"))
+                    class="inline-flex size-11 items-center justify-center rounded-app-sm text-app-text-muted hover:text-app-text" { (icon(icons::CLOSE, "h-5 w-5")) }
+            }
+            @if room.banned_users.is_empty() {
+                p class="text-sm text-center py-6 text-app-text-dim" { (t.s("no-banned-users", "No banned users")) }
+            } @else {
+                div class="space-y-2 max-h-72 overflow-y-auto" {
+                    @for ban in &room.banned_users {
+                        div data-key=(ban.user_id) class="flex items-center justify-between p-3 rounded-app-sm bg-app-bg border border-app-border" {
+                            div class="min-w-0 flex-1" {
+                                p class="text-sm font-medium truncate text-app-text" { (ban.user_name) }
+                                p class="text-xs text-app-text-dim" {
+                                    (t.with("banned-at", "Banned {{time}}", &[("time", &fmt::since(ban.banned_at, app.now))]))
+                                    @if let Some(reason) = ban.reason.as_ref().filter(|r| !r.is_empty()) { " · " (reason) }
+                                }
                             }
-                        }
-                        button type="button" data-do=(room_act(Msg::Unban(ban.user_id.clone()))) title=(t.s("unban-user", "Unban user"))
-                            class="shrink-0 ms-2 flex min-h-11 items-center gap-1 rounded-app-sm px-2 py-1 text-xs transition-colors bg-app-surface-hover text-app-text-muted hover:text-app-success hover:bg-app-success-dim" {
-                            (icon(icons::UNDO, "h-3 w-3")) (t.s("unban", "Unban"))
+                            button type="button" data-do=(room_act(Msg::Unban(ban.user_id.clone()))) title=(t.s("unban-user", "Unban user"))
+                                class="shrink-0 ms-2 flex min-h-11 items-center gap-1 rounded-app-sm px-2 py-1 text-xs transition-colors bg-app-surface-hover text-app-text-muted hover:text-app-success hover:bg-app-success-dim" {
+                                (icon(icons::UNDO, "h-3 w-3")) (t.s("unban", "Unban"))
+                            }
                         }
                     }
                 }
             }
-        }
-    })
+        },
+    )
 }
 
 fn quiz_dialog(state: &QuizDialog) -> Html {
@@ -887,57 +902,62 @@ fn quiz_dialog(state: &QuizDialog) -> Html {
     });
     let chosen = chosen.unwrap_or_default();
     let option = |d: &Deck| html! { option data-key=(d.id) value=(d.id) selected[d.id == chosen] { (d.title) } };
-    dialog(title, "max-w-md", close.clone(), html! {
-        h3 class="text-lg font-semibold" { (title) }
-        p class="text-sm text-app-text-muted mb-4" { (t.s("hint", "Everyone answers at once, 20 seconds a question, with standings at the end. Nothing is saved.")) }
-        div class="space-y-4" {
-            @match decks {
-                None => {
-                    div role="status" aria-label=(t.s("decks-loading", "Loading your decks…")) class="space-y-1" {
-                        p class="text-sm font-medium" { (t.s("deck", "Deck")) }
-                        div aria-hidden="true" class="app-skeleton h-9 w-full" {}
-                    }
-                }
-                Some(Err(())) => { p role="alert" class="text-sm text-app-danger" { (t.s("decks-failed", "Could not load your decks.")) } }
-                Some(Ok(all)) if all.mine.is_empty() && all.shared.is_empty() => {
-                    p class="text-sm text-app-text-muted" { (t.s("no-decks", "You have no flashcard decks yet. Make one in Flashcards first.")) }
-                }
-                Some(Ok(all)) => {
-                    div class="space-y-1" {
-                        label for="quiz-deck" class="text-sm font-medium" { (t.s("deck", "Deck")) }
-                        select id="quiz-deck" data-change=(room_act(Msg::Deck("$value".into())))
-                            class="h-11 w-full rounded-app-sm border border-app-border bg-app-bg px-2 text-sm text-app-text" {
-                            @if !all.mine.is_empty() { optgroup label=(t.s("your-decks", "Your decks")) { @for d in &all.mine { (option(d)) } } }
-                            @if !all.shared.is_empty() { optgroup label=(t.s("shared-decks", "Shared with you")) { @for d in &all.shared { (option(d)) } } }
-                        }
-                        @if all.shared.iter().any(|d| d.id == chosen) {
-                            p class="text-xs text-app-text-muted" { (t.s("shared-hint", "A deck shared with you can be quizzed only while its owner has it public.")) }
+    dialog(
+        title,
+        "max-w-md",
+        close.clone(),
+        html! {
+            h3 class="text-lg font-semibold" { (title) }
+            p class="text-sm text-app-text-muted mb-4" { (t.s("hint", "Everyone answers at once, 20 seconds a question, with standings at the end. Nothing is saved.")) }
+            div class="space-y-4" {
+                @match decks {
+                    None => {
+                        div role="status" aria-label=(t.s("decks-loading", "Loading your decks…")) class="space-y-1" {
+                            p class="text-sm font-medium" { (t.s("deck", "Deck")) }
+                            div aria-hidden="true" class="app-skeleton h-9 w-full" {}
                         }
                     }
-                    fieldset class="space-y-1" {
-                        legend class="text-sm font-medium" { (t.s("questions", "Questions")) }
-                        div class="flex gap-2" {
-                            @for n in QUIZ_COUNTS {
-                                button type="button" role="radio" aria-checked=((state.count == n).to_string()) data-do=(room_act(Msg::Count(n)))
-                                    class={ "flex h-11 min-w-12 items-center justify-center rounded-app-sm border px-3 text-sm "
-                                        @if state.count == n { "border-app-accent text-app-text" } @else { "border-app-border text-app-text-muted" } } { (n) }
+                    Some(Err(())) => { p role="alert" class="text-sm text-app-danger" { (t.s("decks-failed", "Could not load your decks.")) } }
+                    Some(Ok(all)) if all.mine.is_empty() && all.shared.is_empty() => {
+                        p class="text-sm text-app-text-muted" { (t.s("no-decks", "You have no flashcard decks yet. Make one in Flashcards first.")) }
+                    }
+                    Some(Ok(all)) => {
+                        div class="space-y-1" {
+                            label for="quiz-deck" class="text-sm font-medium" { (t.s("deck", "Deck")) }
+                            select id="quiz-deck" data-change=(room_act(Msg::Deck("$value".into())))
+                                class="h-11 w-full rounded-app-sm border border-app-border bg-app-bg px-2 text-sm text-app-text" {
+                                @if !all.mine.is_empty() { optgroup label=(t.s("your-decks", "Your decks")) { @for d in &all.mine { (option(d)) } } }
+                                @if !all.shared.is_empty() { optgroup label=(t.s("shared-decks", "Shared with you")) { @for d in &all.shared { (option(d)) } } }
+                            }
+                            @if all.shared.iter().any(|d| d.id == chosen) {
+                                p class="text-xs text-app-text-muted" { (t.s("shared-hint", "A deck shared with you can be quizzed only while its owner has it public.")) }
                             }
                         }
-                    }
-                    @if all.mine.iter().any(|d| d.id == chosen && !d.is_public) {
-                        label class="flex items-start gap-2 text-sm" {
-                            input type="checkbox" checked[state.confirmed] data-change=(room_act(Msg::Confirm("$value".into()))) class="mt-1 size-5";
-                            span { (t.s("confirm-private", "This deck is private. Everyone in this room will see these cards.")) }
+                        fieldset class="space-y-1" {
+                            legend class="text-sm font-medium" { (t.s("questions", "Questions")) }
+                            div class="flex gap-2" {
+                                @for n in QUIZ_COUNTS {
+                                    button type="button" role="radio" aria-checked=((state.count == n).to_string()) data-do=(room_act(Msg::Count(n)))
+                                        class={ "flex h-11 min-w-12 items-center justify-center rounded-app-sm border px-3 text-sm "
+                                            @if state.count == n { "border-app-accent text-app-text" } @else { "border-app-border text-app-text-muted" } } { (n) }
+                                }
+                            }
+                        }
+                        @if all.mine.iter().any(|d| d.id == chosen && !d.is_public) {
+                            label class="flex items-start gap-2 text-sm" {
+                                input type="checkbox" checked[state.confirmed] data-change=(room_act(Msg::Confirm("$value".into()))) class="mt-1 size-5";
+                                span { (t.s("confirm-private", "This deck is private. Everyone in this room will see these cards.")) }
+                            }
                         }
                     }
                 }
             }
-        }
-        div class="mt-4 flex justify-end gap-2" {
-            button type="button" data-do=(close) class=(QUIET) { (t.s("cancel", "Cancel")) }
-            button type="button" data-do=(room_act(Msg::StartQuiz)) disabled[ready(state).is_none()] class={ (LOUD) " disabled:opacity-50" } { (t.s("start", "Start quiz")) }
-        }
-    })
+            div class="mt-4 flex justify-end gap-2" {
+                button type="button" data-do=(close) class=(QUIET) { (t.s("cancel", "Cancel")) }
+                button type="button" data-do=(room_act(Msg::StartQuiz)) disabled[ready(state).is_none()] class={ (LOUD) " disabled:opacity-50" } { (t.s("start", "Start quiz")) }
+            }
+        },
+    )
 }
 
 pub fn view(app: &App, code: &str) -> Html {

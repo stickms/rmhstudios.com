@@ -169,7 +169,12 @@ fn unit(value: i64, name: &str) -> String {
             &languages,
             &options(&[("style", "unit"), ("unit", name), ("unitDisplay", "short")]),
         );
-        format.format().call1(&JsValue::NULL, &(value as f64).into()).ok().and_then(|t| t.as_string()).unwrap_or_default()
+        format
+            .format()
+            .call1(&JsValue::NULL, &(value as f64).into())
+            .ok()
+            .and_then(|t| t.as_string())
+            .unwrap_or_default()
     }
     #[cfg(not(target_arch = "wasm32"))]
     [value.to_string().as_str(), " ", if name == "hour" { "hr" } else { "min" }].concat()

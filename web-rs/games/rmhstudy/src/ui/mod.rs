@@ -69,9 +69,17 @@ pub struct Toast {
 #[derive(Serialize, Deserialize)]
 pub enum Msg {
     /// The address changed, or was first read.
-    Went { path: String, search: String },
-    Heard { name: String, data: String },
-    Connected { again: bool },
+    Went {
+        path: String,
+        search: String,
+    },
+    Heard {
+        name: String,
+        data: String,
+    },
+    Connected {
+        again: bool,
+    },
     Lost,
     /// Once a second, while the loop of this number is the one that runs.
     Tick(u32),
@@ -323,8 +331,7 @@ impl App {
                 }
             }
             "rmhstudy:peers:waiting" => {
-                self.waiting =
-                    kit::json::read::<PeerWait>(data).filter(|wait| !wait.peers.is_empty());
+                self.waiting = kit::json::read::<PeerWait>(data).filter(|wait| !wait.peers.is_empty());
             }
             "rmhstudy:timer:tick" => {
                 if let (Some(room), Some(timer)) = (self.room.as_mut(), kit::json::read::<Timer>(data)) {

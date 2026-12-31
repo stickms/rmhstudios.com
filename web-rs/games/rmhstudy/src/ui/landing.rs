@@ -276,9 +276,8 @@ pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Top>) {
                 }
                 None => {
                     let said = reply.error();
-                    let said = said.unwrap_or_else(|| {
-                        calendar.s("request-error", "Could not send your request.").to_owned()
-                    });
+                    let said =
+                        said.unwrap_or_else(|| calendar.s("request-error", "Could not send your request.").to_owned());
                     app.toast(Kind::Error, said, cx);
                 }
             }
@@ -475,7 +474,11 @@ pub fn view(app: &App) -> Html {
 const CHIP: &str = "rounded-full border px-3 py-1.5 text-sm transition-colors";
 
 fn chip(chosen: bool) -> String {
-    let tone = if chosen { "border-app-accent bg-app-accent text-app-accent-fg" } else { "border-app-border hover:border-app-accent" };
+    let tone = if chosen {
+        "border-app-accent bg-app-accent text-app-accent-fg"
+    } else {
+        "border-app-border hover:border-app-accent"
+    };
     [CHIP, " ", tone].concat()
 }
 

@@ -78,9 +78,9 @@ pub fn embeds(content: &str) -> Vec<Embed<'_>> {
                 continue;
             }
             Some(["https://media1.giphy.com/media/", id, "/giphy.gif"].concat())
-        } else if (media_host(&host, ".giphy.com") || host == "i.giphy.com") && ends_in(path, &["gif", "mp4", "webp"]) {
-            Some(url.to_owned())
-        } else if media_host(&host, ".tenor.com") && ends_in(path, &["gif", "mp4", "webp", "png"]) {
+        } else if (media_host(&host, ".giphy.com") || host == "i.giphy.com") && ends_in(path, &["gif", "mp4", "webp"])
+            || media_host(&host, ".tenor.com") && ends_in(path, &["gif", "mp4", "webp", "png"])
+        {
             Some(url.to_owned())
         } else if host == "tenor.com" && path.starts_with("/view/") {
             None

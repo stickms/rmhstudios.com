@@ -392,6 +392,10 @@ impl Reader {
                 .and_then(|host| listen::mount(host, body.clone(), tools));
             *self.tools.player.borrow_mut() = player;
         }
+        // The paragraphs are made again: a voice reading the old ones stops.
+        if let Some(player) = self.tools.player.borrow().as_ref() {
+            listen::reset(player);
+        }
         let label = use_t("f-reading").s("glossary-term", "Glossary: {{term}}");
         let args = [body.clone().into(), text.as_str().into(), kit.glossary().into(), label.into()];
         tools.call("fill", &args);

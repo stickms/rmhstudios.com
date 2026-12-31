@@ -116,6 +116,7 @@ impl Reader {
                     let _ = fold.append_child(&body);
                 }
             }
+            self.update_bar();
             return;
         }
         self.panels.close_menu();
@@ -139,6 +140,8 @@ impl Reader {
         let _ = wrap.append_child(&panel);
         let _ = button.set_attribute("aria-expanded", "true");
         *self.panels.menu.borrow_mut() = Some((panel, button.clone()));
+        // The rows of the ⋯ menu that stay on or off say which.
+        self.update_bar();
     }
 
     fn menu_body(self: &Rc<Self>, name: &str) -> String {

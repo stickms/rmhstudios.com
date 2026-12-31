@@ -1,7 +1,7 @@
 //! The pages, drawn and pressed without a browser.
 
-use kit::headless::Stage;
 use kit::cx::User;
+use kit::headless::Stage;
 use kit::{Live, Start, act};
 use rmhstudy::ui::{App, Msg, history, landing, planner, room};
 use serde_json::json;
@@ -81,10 +81,14 @@ fn the_history_shows_what_it_was_told_and_saves_a_goal() {
 fn a_plan_is_saved_as_react_sends_it() {
     let mut stage = start();
     went(&mut stage, "/rmhstudy/planner");
-    assert!(stage.answer("/api/study-plans", 200, json!({ "plans": [{
+    assert!(stage.answer(
+        "/api/study-plans",
+        200,
+        json!({ "plans": [{
         "id": "p1", "title": "Finals", "examDate": "2099-01-01",
         "topics": [{ "id": "t1", "name": "Maths", "hours": 2, "confidence": 0.5 }],
-        "hoursByWeekday": [1, 1, 1, 1, 1, 1, 1] }] })));
+        "hoursByWeekday": [1, 1, 1, 1, 1, 1, 1] }] })
+    ));
     assert!(stage.html.contains("Day-by-day plan") && stage.html.contains("Maths"));
     stage.press(&Msg::Planner(planner::Msg::Save));
     let put = stage.asked.iter().find(|a| a.path == "/api/study-plans/p1").unwrap();
@@ -149,14 +153,22 @@ fn the_quiz_is_answered_and_a_kick_leads_back() {
     went(&mut stage, "/rmhstudy/AB12CD");
     stage.hear(Live::Connected { again: false });
     hub(&mut stage, "rmhstudy:room:state", room_state("u2", "short_break"));
-    hub(&mut stage, "rmhstudy:quiz:question",
+    hub(
+        &mut stage,
+        "rmhstudy:quiz:question",
         json!({ "deckTitle": "Deck", "index": 0, "total": 5, "prompt": "2+2?", "options": ["3", "4"],
-                "deadline": 1_900_000_000_000.0_f64, "durationMs": 20_000 }).to_string());
+                "deadline": 1_900_000_000_000.0_f64, "durationMs": 20_000 })
+        .to_string(),
+    );
     stage.press(&Msg::Room(room::Msg::Answer(1)));
     assert_eq!(sent(&stage, "rmhstudy:quiz:answer").unwrap(), r#"{"choice":1}"#);
-    hub(&mut stage, "rmhstudy:quiz:reveal",
+    hub(
+        &mut stage,
+        "rmhstudy:quiz:reveal",
         json!({ "index": 0, "total": 5, "answerIndex": 1, "counts": [0, 1], "correctUserIds": [],
-                "standings": [], "last": false }).to_string());
+                "standings": [], "last": false })
+        .to_string(),
+    );
     assert!(stage.html.contains("The answer is 4."));
     hub(&mut stage, "rmhstudy:room:kicked", "{}".into());
     assert!(stage.html.contains("Create Study Room") && stage.html.contains("kicked"));
