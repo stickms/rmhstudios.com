@@ -45,14 +45,28 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
           <path d="M10 46 H30 M90 46 H110 M10 74 H30 M90 74 H110" stroke={ink.trim} strokeWidth={3} />
           <circle cx={60} cy={60} r={13} fill={core} />
           <circle cx={60} cy={60} r={13} fill="none" stroke={ink.trim} strokeWidth={2} />
-          <Rivets pts={[[38, 42], [82, 42], [38, 78], [82, 78]]} color={ink.trim} />
+          <Rivets
+            pts={[
+              [38, 42],
+              [82, 42],
+              [38, 78],
+              [82, 78],
+            ]}
+            color={ink.trim}
+          />
         </g>
       );
     case 'crawler':
       return (
         <g>
           {[24, 40, 80, 96].map((x, i) => (
-            <path key={i} d={`M${x} 70 L${x + (x < 60 ? -12 : 12)} 96`} stroke={ink.trim} strokeWidth={4} strokeLinecap="round" />
+            <path
+              key={i}
+              d={`M${x} 70 L${x + (x < 60 ? -12 : 12)} 96`}
+              stroke={ink.trim}
+              strokeWidth={4}
+              strokeLinecap="round"
+            />
           ))}
           <path d="M18 70 C18 44 40 34 60 34 C80 34 102 44 102 70 Z" {...P} />
           <path d="M30 70 H90" stroke={ink.trim} strokeWidth={2} />
@@ -81,13 +95,26 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
           <rect x={30} y={88} width={60} height={12} {...D} />
           <path d="M34 64 H86" stroke={ink.glow} strokeWidth={2} strokeDasharray="6 4" />
           <circle cx={60} cy={25} r={6} fill={core} />
-          <Rivets pts={[[28, 20], [92, 20], [28, 30], [92, 30], [26, 64], [94, 64]]} color={ink.trim} />
+          <Rivets
+            pts={[
+              [28, 20],
+              [92, 20],
+              [28, 30],
+              [92, 30],
+              [26, 64],
+              [94, 64],
+            ]}
+            color={ink.trim}
+          />
         </g>
       );
     case 'wraith':
       return (
         <g>
-          <path d="M60 14 C86 14 98 36 98 60 C98 80 92 96 86 106 L76 94 L68 106 L60 94 L52 106 L44 94 L34 106 C28 96 22 80 22 60 C22 36 34 14 60 14 Z" {...P} />
+          <path
+            d="M60 14 C86 14 98 36 98 60 C98 80 92 96 86 106 L76 94 L68 106 L60 94 L52 106 L44 94 L34 106 C28 96 22 80 22 60 C22 36 34 14 60 14 Z"
+            {...P}
+          />
           <path d="M34 56 Q60 44 86 56" fill="none" stroke={ink.trim} strokeWidth={2} />
           <path d="M40 60 L52 66 M80 60 L68 66" stroke={ink.glow} strokeWidth={4} strokeLinecap="round" />
           <circle cx={60} cy={80} r={7} fill={core} opacity={0.9} />
@@ -100,7 +127,15 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
           <path d="M60 22 L80 32 V62 C80 76 72 88 60 96 C48 88 40 76 40 62 V32 Z" {...D} />
           <path d="M44 52 H76" stroke={ink.glow} strokeWidth={4} />
           <circle cx={60} cy={70} r={8} fill={core} />
-          <Rivets pts={[[36, 30], [84, 30], [34, 60], [86, 60]]} color={ink.trim} />
+          <Rivets
+            pts={[
+              [36, 30],
+              [84, 30],
+              [34, 60],
+              [86, 60],
+            ]}
+            color={ink.trim}
+          />
         </g>
       );
     case 'core':
@@ -108,7 +143,11 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
         <g>
           <polygon points="60,10 103,35 103,85 60,110 17,85 17,35" {...P} />
           <polygon points="60,26 89,43 89,77 60,94 31,77 31,43" {...D} />
-          <path d="M17 35 L31 43 M103 35 L89 43 M17 85 L31 77 M103 85 L89 77 M60 10 V26 M60 110 V94" stroke={ink.trim} strokeWidth={2} />
+          <path
+            d="M17 35 L31 43 M103 35 L89 43 M17 85 L31 77 M103 85 L89 77 M60 10 V26 M60 110 V94"
+            stroke={ink.trim}
+            strokeWidth={2}
+          />
           <circle cx={60} cy={60} r={17} fill={core} />
           <circle cx={60} cy={60} r={23} fill="none" stroke={ink.glow} strokeWidth={1.5} strokeDasharray="3 4" />
         </g>
@@ -116,7 +155,10 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
     case 'hound':
       return (
         <g>
-          <path d="M14 64 L30 42 L52 46 L70 38 L92 44 L106 34 L104 56 L92 62 L90 86 L80 86 L76 66 L46 68 L40 88 L30 88 L30 68 Z" {...P} />
+          <path
+            d="M14 64 L30 42 L52 46 L70 38 L92 44 L106 34 L104 56 L92 62 L90 86 L80 86 L76 66 L46 68 L40 88 L30 88 L30 68 Z"
+            {...P}
+          />
           <path d="M92 44 L100 30 L106 34" fill={ink.trim} />
           <path d="M40 54 H80" stroke={ink.glow} strokeWidth={2} strokeDasharray="4 3" />
           <circle cx={98} cy={44} r={4} fill={core} />
@@ -126,7 +168,10 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
     case 'anvil':
       return (
         <g>
-          <path d="M10 36 H90 C90 46 98 52 112 52 V60 H82 L72 76 H82 V96 H32 V76 H42 L32 60 H18 C12 56 10 46 10 36 Z" {...P} />
+          <path
+            d="M10 36 H90 C90 46 98 52 112 52 V60 H82 L72 76 H82 V96 H32 V76 H42 L32 60 H18 C12 56 10 46 10 36 Z"
+            {...P}
+          />
           <path d="M20 44 H84" stroke={ink.trim} strokeWidth={2} />
           <path d="M48 62 L56 70 L64 60 L70 68" fill="none" stroke={ink.glow} strokeWidth={3} strokeLinecap="round" />
           <circle cx={57} cy={86} r={6} fill={core} />
@@ -140,7 +185,17 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
           <path d="M34 50 H86 V92 H34 Z" {...D} />
           <path d="M40 92 C40 70 50 76 52 60 C58 72 64 64 66 54 C74 66 80 72 80 92 Z" fill={core} />
           <path d="M34 50 H86" stroke={ink.glow} strokeWidth={2} />
-          <Rivets pts={[[28, 34], [92, 34], [24, 96], [96, 96], [28, 64], [92, 64]]} color={ink.trim} />
+          <Rivets
+            pts={[
+              [28, 34],
+              [92, 34],
+              [24, 96],
+              [96, 96],
+              [28, 64],
+              [92, 64],
+            ]}
+            color={ink.trim}
+          />
         </g>
       );
     case 'arc':
@@ -149,7 +204,12 @@ export function Body({ shape, ink, coreId }: { shape: EnemyDef['shape']; ink: Ac
           <path d="M30 104 L44 70 H76 L90 104 Z" {...D} />
           <path d="M44 70 L52 30 H68 L76 70 Z" {...P} />
           <circle cx={60} cy={26} r={14} fill={core} />
-          <path d="M60 12 L54 4 M70 16 L80 8 M50 16 L40 8 M74 26 H86 M34 26 H46" stroke={ink.glow} strokeWidth={2.5} strokeLinecap="round" />
+          <path
+            d="M60 12 L54 4 M70 16 L80 8 M50 16 L40 8 M74 26 H86 M34 26 H46"
+            stroke={ink.glow}
+            strokeWidth={2.5}
+            strokeLinecap="round"
+          />
           <path d="M52 44 H68 M50 56 H70" stroke={ink.trim} strokeWidth={2} />
         </g>
       );
@@ -180,8 +240,24 @@ export function EnemyArt({ def, size = 120 }: { def: EnemyDef; size?: number }) 
       {/* Ground shadow, a soot ellipse. */}
       <ellipse cx={60} cy={118} rx={40} ry={6} fill="#000" opacity={0.45} />
       <Body shape={def.shape} ink={ink} coreId={coreId} />
-      {elite && <path d="M40 4 L48 -6 L54 4 L60 -8 L66 4 L72 -6 L80 4" fill="none" stroke="#D7894A" strokeWidth={3} strokeLinejoin="round" />}
-      {boss && <path d="M30 2 L40 -8 L50 2 L60 -10 L70 2 L80 -8 L90 2" fill="none" stroke={ink.core} strokeWidth={3.5} strokeLinejoin="round" />}
+      {elite && (
+        <path
+          d="M40 4 L48 -6 L54 4 L60 -8 L66 4 L72 -6 L80 4"
+          fill="none"
+          stroke="#D7894A"
+          strokeWidth={3}
+          strokeLinejoin="round"
+        />
+      )}
+      {boss && (
+        <path
+          d="M30 2 L40 -8 L50 2 L60 -10 L70 2 L80 -8 L90 2"
+          fill="none"
+          stroke={ink.core}
+          strokeWidth={3.5}
+          strokeLinejoin="round"
+        />
+      )}
     </svg>
   );
 }

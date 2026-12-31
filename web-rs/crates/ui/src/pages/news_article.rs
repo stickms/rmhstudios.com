@@ -1,10 +1,13 @@
-//! One wire article (`app/routes/_site/news/$slug.tsx`). `browser/reading.rs` works its controls.
+//! One news article (`app/routes/_site/news/$slug.tsx`), from the wire or written for the site (`news_story.rs`).
+//! `browser/reading.rs` works its controls, and `browser/story.rs` a written one's reading tools.
 
 use leptos::prelude::*;
 use serde::Deserialize;
+use serde_json::{Value, json};
 
 use super::news::{Story, byline, categories, category_name, feed, fit, hue, rows};
 use super::news_picture::picture;
+use super::news_story::{self, Term};
 use super::{Answers, Drawn, Head, Image, drawn};
 use crate::address::{Address, href, segment};
 use crate::i18n::use_t;
@@ -15,6 +18,11 @@ use crate::viewer::use_user;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Article {
+    origin: String,
+    content: String,
+    glossary: Vec<Term>,
+    source_title: String,
+    date: String,
     title: String,
     description: String,
     category: String,
@@ -26,7 +34,6 @@ struct Article {
     story: Option<StoryRef>,
     related: Vec<Story>,
     discussion: Discussion,
-    ads: bool,
 }
 
 #[derive(Deserialize)]
@@ -57,12 +64,12 @@ pub fn asks(address: &Address) -> Vec<String> {
 }
 
 pub fn article(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // A 404 (no such story, or one React draws) and a build with an ad unit both go to React.
+    // A 404 (no such story, or not published and the reader no admin) goes to React, which says it is gone.
     let article: Article = answers.found(0)?;
-    if article.ads {
-        return None;
-    }
     let slug = address.param("slug");
+    let written = article.origin != "WIRE";
+    // A written story's reading tools run the widget of the island build; a build without its islands leaves it to React.
+    let tools = if written { answers.found::<Tools>(1)?.src? } else { String::new() };
     let described = article
         .summary
         .as_ref()
@@ -78,16 +85,52 @@ pub fn article(address: &Address, answers: &Answers) -> Option<Drawn> {
         kind: "article",
         // The root's 1200 by 630 stays on React's page, whatever the outlet's picture measures.
         image: picture.clone().map(|url| Image { url, size: Some((1200, 630)), alt: None }),
-        hidden: true,
+        hidden: !written,
         picture,
         feed: Some(feed()),
+        json_ld: if written { vec![schema(&article, slug)] } else { Vec::new() },
         ..Head::default()
     };
-    Some(drawn(view(article, slug.to_owned()))?.with_head(head))
+    Some(drawn(view(article, slug.to_owned(), tools))?.with_head(head))
 }
 
-fn view(article: Article, slug: String) -> impl IntoView {
+#[derive(Deserialize)]
+struct Tools {
+    src: Option<String>,
+}
+
+/// `articleSchema` (`lib/schema.ts`) as the React route calls it.
+fn schema(article: &Article, slug: &str) -> Value {
+    const SITE: &str = "https://rmhstudios.com";
+    let url = format!("{SITE}/news/{slug}");
+    let organization = json!({ "@type": "Organization", "name": "RMH Studios" });
+    let mut node = json!({
+        "@context": "https://schema.org",
+        "@type": "NewsArticle",
+        "headline": article.title,
+        "image": format!("{SITE}/images/og/default.png"),
+        "mainEntityOfPage": { "@type": "WebPage", "@id": url },
+        "url": url,
+        "author": organization,
+        "publisher": organization,
+    });
+    node["author"]["url"] = SITE.into();
+    node["publisher"]["logo"] = json!({ "@type": "ImageObject", "url": format!("{SITE}/favicon.svg") });
+    for (key, value) in
+        [("description", &article.description), ("datePublished", &article.date), ("articleSection", &article.category)]
+    {
+        if !value.is_empty() {
+            node[key] = value.as_str().into();
+        }
+    }
+    node
+}
+
+fn view(article: Article, slug: String, tools: String) -> impl IntoView {
     let t = use_t("c-news");
+    let pages = use_t("pages");
+    let written = article.origin != "WIRE";
+    let minutes = if written { news_story::minutes(&article.content) } else { 0 };
     let copy = use_t("c-blog").s("copy-link", "Copy Link");
     let publisher = article.source_publisher.clone();
     let known = categories(t).iter().any(|(id, _)| *id == article.category);
@@ -109,6 +152,12 @@ fn view(article: Article, slug: String) -> impl IntoView {
                     </h1>
                     <div class="np-meta" style=format!("view-transition-name:liquid-news-{slug}")>
                         {byline(&article.category, &publisher, &article.published_at)}
+                        {(minutes > 0)
+                            .then(|| {
+                                let text = pages
+                                    .with("blog-reading-time", "{{minutes}} min read", &[("minutes", &minutes)]);
+                                view! { <span class="np-minutes">{text}</span> }
+                            })}
                         <button
                             data-slot="button"
                             data-variant="ghost"
@@ -135,25 +184,22 @@ fn view(article: Article, slug: String) -> impl IntoView {
                 <div class="np-col space-y-8">
                     {article.story.map(banner)}
                     {summary(article.summary, &publisher)}
-                    <section aria-labelledby="news-excerpt-heading" class="np-part space-y-3">
-                        <h2 id="news-excerpt-heading" class="t-label">
-                            {t.with("excerpt-heading", "From {{publisher}}", &[("publisher", &publisher)])}
-                        </h2>
-                        {(!article.description.is_empty())
-                            .then(|| view! { <p class="t-prose text-site-text" dir="auto">{article.description}</p> })}
-                        <a
-                            href=article.source_url
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            data-slot="button"
-                            data-variant="primary"
-                            data-size="default"
-                            class=Variant::Primary.class(Size::Default)
-                        >
-                            {t.with("read-at-publisher", "Read at {{publisher}}", &[("publisher", &publisher)])}
-                            {icon(Icon::ExternalLink, "size-4")}
-                        </a>
-                    </section>
+                    {if written {
+                        let original = (!article.source_url.is_empty())
+                            .then(|| {
+                                let title = Some(article.source_title)
+                                    .filter(|t| !t.is_empty())
+                                    .unwrap_or(article.title);
+                                original(article.source_url.clone(), title)
+                            });
+                        view! {
+                            {original}
+                            {news_story::body(&slug, &article.content, &article.glossary, tools)}
+                        }
+                            .into_any()
+                    } else {
+                        excerpt(&publisher, article.description, article.source_url).into_any()
+                    }}
                     {discussion(article.discussion, &slug)}
                 </div>
                 {ad("article-end", "border-b border-site-border")}
@@ -180,6 +226,52 @@ fn view(article: Article, slug: String) -> impl IntoView {
                         }
                     })}
             </article>
+        </div>
+    }
+}
+
+/// What the feed gave of a wire article, and the way to the whole of it.
+fn excerpt(publisher: &str, description: String, source_url: String) -> impl IntoView + use<> {
+    let t = use_t("c-news");
+    view! {
+        <section aria-labelledby="news-excerpt-heading" class="np-part space-y-3">
+            <h2 id="news-excerpt-heading" class="t-label">
+                {t.with("excerpt-heading", "From {{publisher}}", &[("publisher", &publisher)])}
+            </h2>
+            {(!description.is_empty())
+                .then(|| view! { <p class="t-prose text-site-text" dir="auto">{description}</p> })}
+            <a
+                href=source_url
+                target="_blank"
+                rel="noopener noreferrer"
+                data-slot="button"
+                data-variant="primary"
+                data-size="default"
+                class=Variant::Primary.class(Size::Default)
+            >
+                {t.with("read-at-publisher", "Read at {{publisher}}", &[("publisher", &publisher)])}
+                {icon(Icon::ExternalLink, "size-4")}
+            </a>
+        </section>
+    }
+}
+
+/// Where a written story came from.
+fn original(source_url: String, title: String) -> impl IntoView {
+    let t = use_t("pages");
+    view! {
+        <div class="np-part">
+            <p class="t-label">{t.s("original-source", "Original Source")}</p>
+            <p class="t-heading mt-1" dir="auto">{title}</p>
+            <a
+                href=source_url
+                target="_blank"
+                rel="noopener noreferrer"
+                class="t-body mt-2 inline-flex min-h-11 items-center gap-2 font-medium underline"
+            >
+                {t.s("read-original-article", "Read Original Article")}
+                {icon(Icon::ExternalLink, "size-4")}
+            </a>
         </div>
     }
 }

@@ -39,7 +39,12 @@ const SIZES = [
 let failed = 0;
 const say = (name, wrong) => {
   if (wrong.length) failed += 1;
-  console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${name}${wrong.slice(0, 6).map((line) => `\n       ${line}`).join('')}`);
+  console.log(
+    `${wrong.length ? 'FAIL' : 'ok  '} ${name}${wrong
+      .slice(0, 6)
+      .map((line) => `\n       ${line}`)
+      .join('')}`,
+  );
 };
 
 /** A member of this site's own database, made on the first run. */
@@ -63,7 +68,8 @@ async function signIn(who) {
 
 /** What says something about this machine and not about a game. Firefox also calls it an error that a page it hides
  *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
-const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
+const OUTSIDE =
+  /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
 
 async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
@@ -93,7 +99,8 @@ async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } 
   page.on('pageerror', (error) => wrong.push(`script: ${error}`));
   page.on('console', (message) => {
     const at = message.location().url;
-    if (message.type() === 'error' && !OUTSIDE.test(at + message.text())) wrong.push(`console: ${message.text()} ${at}`);
+    if (message.type() === 'error' && !OUTSIDE.test(at + message.text()))
+      wrong.push(`console: ${message.text()} ${at}`);
   });
   page.on('response', (answer) => {
     if (answer.status() >= 400 && answer.url().startsWith(BASE) && !OUTSIDE.test(answer.url()))
@@ -208,9 +215,15 @@ async function failures(browser, game) {
   );
   await page.goto(BASE + game.path);
   const said = page.locator('[role=alert] a');
-  await said.first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => wrong.push('broken, and it says nothing'));
+  await said
+    .first()
+    .waitFor({ state: 'visible', timeout: 5000 })
+    .catch(() => wrong.push('broken, and it says nothing'));
   await context.close();
-  say(`${game.id}, when it does not come`, wrong.filter((line) => /says nothing/.test(line)));
+  say(
+    `${game.id}, when it does not come`,
+    wrong.filter((line) => /says nothing/.test(line)),
+  );
 }
 
 for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
@@ -238,7 +251,12 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
         try {
           await check({ ...opened, open: () => opened.context.newPage(), started, base: BASE, react, game });
         } catch (error) {
-          opened.wrong.push(String(error.stack ?? error).split('\n').slice(0, 3).join(' '));
+          opened.wrong.push(
+            String(error.stack ?? error)
+              .split('\n')
+              .slice(0, 3)
+              .join(' '),
+          );
         }
         await opened.context.close();
         say(`${game.id}, ${what}`, opened.wrong);

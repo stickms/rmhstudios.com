@@ -1832,6 +1832,7 @@ name = "site-ui"
 version = "0.1.0"
 dependencies = [
  "icu_locale_core",
+ "icu_normalizer",
  "icu_plurals",
  "js-sys",
  "leptos",

@@ -400,14 +400,6 @@ html .xn[data-nebula='off'] .xn-stat,
 html .xn[data-nebula='off'] .xn-moon__pic {
   opacity: 1;
 }
-/* The still sky: the dusk's own gradients, not the flat colour the opening starts from. */
-.xn:not([data-xn-drawn])::before {
-  background:
-    radial-gradient(40% 45% at 30% 35%, rgb(196 176 232 / 0.45), transparent 70%),
-    radial-gradient(35% 40% at 72% 60%, rgb(240 182 196 / 0.35), transparent 70%),
-    radial-gradient(30% 35% at 55% 80%, rgb(240 204 170 / 0.3), transparent 70%),
-    radial-gradient(120% 90% at 50% 40%, var(--nebula-deep-1), var(--nebula-deep-2) 55%, var(--nebula-deep-3));
-}
 @keyframes ex-names {
   to {
     opacity: 1;

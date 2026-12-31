@@ -111,7 +111,7 @@ ready() {
 serve_app() {
   stop app
   PORT=1$PORT WEB_RS=0 NITRO_CLUSTER_WORKERS=1 NODE_ENV=production LOG_LEVEL=error \
-    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null &
+    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/app.pid"
   ready "http://127.0.0.1:1$PORT/api/ready" app
 }
@@ -120,7 +120,7 @@ serve_rust() {
   stop rust
   WEB_RS_MEMBERS=1 WEB_RS_UNFINISHED=1 PORT=$PORT APP_PORT=1$PORT WEB_RS_CLIENT="$HOME_DIR/client" \
     WEB_RS_BUILD=.output/server/web-rs.json \
-    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null &
+    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/rust.pid"
   ready "http://127.0.0.1:$PORT/privacy" rust
 }
@@ -156,7 +156,8 @@ clippy_games() {
 }
 # shellcheck disable=SC2046
 game_tests() { (cd web-rs && CARGO_TARGET_DIR="$ROOT/web-rs/target/games" cargo test --locked $(every_game)); }
-rust_tests() { (cd web-rs && cargo test --locked); }
+# Four test builds with their line numbers, beside the running servers, are more than 16 GB.
+rust_tests() { (cd web-rs && CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -j 3); }
 
 [ -f "$HOME_DIR/env" ] || environment
 . "$HOME_DIR/env"

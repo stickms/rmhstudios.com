@@ -24,19 +24,18 @@ import { Button } from '@/components/ui/button';
 import { BuildDetail } from '@/components/user-builds';
 import { WatchControl } from '@/components/discovery/WatchControl';
 import { BlurImage, blurImagePreload } from '@/components/ui/BlurImage';
-import { games, apps } from '@/lib/catalog';
+import { games } from '@/lib/catalog';
 import { getPublicBuildDetail } from '@/lib/user-builds-detail.server';
+import { officialBuild } from '@/lib/builds/page.server';
 import { RssLink } from '@/components/feed/RssLink';
 import { cardLine } from '@/lib/og/page-copy';
 import { SITE_URL, buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
-
-const allOfficial = [...games, ...apps];
 
 const fetchBuild = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: slug }) => {
     // 1. Check official (code-defined) builds first — content lives in code
-    const official = allOfficial.find((b) => b.id === slug);
+    const official = officialBuild(slug);
     if (official) {
       return { kind: 'official' as const, data: official };
     }

@@ -28,7 +28,9 @@ const browser = await playwright[kind].launch({
 
 const member = process.argv.includes('--member');
 const VISITOR = [
+  ['/emoji-packs', '/rmhbox-packs'],
   ['/games', '/library'],
+  ['/compete', '/jams'],
   ['/library', '/news'],
   ['/news', '/communities'],
   ['/communities', '/services'],
@@ -39,27 +41,68 @@ const VISITOR = [
   ['/predictions', '/store'],
   ['/store', '/developer'],
   ['/developer', '/credits'],
+  ['/credits', '/roadmap'],
+  ['/roadmap', '/site-history'],
+  ['/site-history', '/credits'],
   ['/credits', '/explore'],
   ['/explore', '/games'],
+  ['/study', '/study/browse'],
+  ['/study/browse', '/games'],
+  ['/canvas', '/hunt'],
+  ['/lights-out/boards', '/marathon'],
   ['/es/games', '/es/library'],
   ['/ar/library', '/ar/games'],
+  ['/library', '/rings'],
+  ['/rings', '/series'],
+  ['/calendar', '/qotd'],
+  ['/qotd', '/photo-of-the-day'],
+  ['/photo-of-the-day', '/calendar'],
+  // A build's page is drawn from what the server says of it.
+  ['/builds/csgo', '/library'],
 ];
 const MEMBER = [
+  ['/advent', '/exchange'],
+  ['/exchange', '/emoji-packs'],
   ['/', '/messages'],
   ['/messages', '/settings'],
   ['/settings', '/store'],
+  ['/settings', '/settings/profile'],
+  ['/settings', '/settings/security'],
+  ['/settings', '/settings/privacy'],
+  ['/settings', '/settings/device'],
+  ['/settings', '/settings/lists'],
+  ['/settings', '/settings/preview'],
   ['/store', '/library'],
   ['/library', '/create'],
   ['/create', '/history'],
   ['/history', '/'],
   ['/predictions', '/follows'],
+  ['/study', '/study/stats'],
+  ['/study/stats', '/study'],
+  ['/follows', '/rings'],
+  ['/rings', '/series'],
+  ['/series', '/saves'],
+  ['/saves', '/feeds'],
+  ['/feeds', '/connections/mine'],
+  ['/connections/mine', '/connections/new'],
+  ['/calendar', '/when'],
+  ['/when', '/office-hours'],
+  ['/office-hours', '/calendar'],
+  ['/marathon', '/lights-out/new'],
+  ['/wallet', '/progress'],
+  ['/progress', '/progress/compare'],
+  ['/hunt', '/canvas'],
 ];
 const PAGES = member ? MEMBER : VISITOR;
 
 let session = [];
 if (member) {
   const site = await playwright.request.newContext();
-  const data = { name: 'Page Moves', email: 'page-moves@example.test', password: 'page-moves-local-only' };
+  const data = {
+    name: 'Page Moves',
+    email: 'page-moves@example.test',
+    password: 'page-moves-local-only',
+  };
   for (const way of ['sign-up', 'sign-in']) {
     await site.post(`${base}/api/auth/${way}/email`, { data });
     session = (await site.storageState()).cookies;
@@ -78,7 +121,10 @@ const check = (name, ok, more = '') => {
 };
 
 async function visitor(options = {}) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    ...options,
+  });
   await context.addCookies(session);
   await context.addInitScript(() => {
     for (const key of ['rmh-lang-picked-v1', 'rmh-whatsnew-seen-calls-and-packs-v1', 'rmh-welcome-seen-v1'])
@@ -125,7 +171,10 @@ const settled = async (page, path) => {
           clearTimeout(quiet);
           quiet = setTimeout(() => (clearTimeout(most), over()), 1000);
         });
-        watch.observe(document.querySelector('main'), { childList: true, subtree: true });
+        watch.observe(document.querySelector('main'), {
+          childList: true,
+          subtree: true,
+        });
       }),
   );
 };
@@ -160,7 +209,12 @@ const state = () => {
     html: attributes(document.documentElement, ['style', 'data-moved', 'data-globe']),
     ground: ['--own-h', '--own-c'].map((name) => document.documentElement.style.getPropertyValue(name)).join(),
     body: attributes(document.body, ['style']),
-    look: { fontFamily, backgroundColor, color, root: getComputedStyle(document.documentElement).backgroundColor },
+    look: {
+      fontFamily,
+      backgroundColor,
+      color,
+      root: getComputedStyle(document.documentElement).backgroundColor,
+    },
     head: head.sort(),
     sheets: [...new Set(sheets)].sort(),
     outline: outline(document.querySelector('main')),
@@ -187,7 +241,10 @@ async function same([from, to]) {
   await settled(moved, to);
   const kept = await moved.evaluate(() => {
     const canvas = document.querySelector('.globe-nav__water--rest');
-    return { document: Boolean(window.stayed), canvas: canvas === window.stayed };
+    return {
+      document: Boolean(window.stayed),
+      canvas: canvas === window.stayed,
+    };
   });
   check(`${from} > ${to}: the document stays`, kept.document);
   check(`${from} > ${to}: the canvas stays`, kept.canvas);
@@ -226,7 +283,11 @@ async function back() {
   await settled(page, '/library');
   await page.goBack();
   await settled(page, '/games');
-  const was = await page.evaluate(() => ({ top: scrollY, stayed: window.stayed === 1, title: document.title }));
+  const was = await page.evaluate(() => ({
+    top: scrollY,
+    stayed: window.stayed === 1,
+    title: document.title,
+  }));
   check('Back twice, without a load', was.stayed);
   check('Back stands where the page was left', Math.abs(was.top - at) < 2, `${was.top} of ${at}`);
   check('Back has what was typed', (await field.inputValue()) === 'al');
