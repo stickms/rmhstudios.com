@@ -40,7 +40,7 @@ type CloudSaveVersion = {
   device: string | null; // what kind of computer: "Windows"
   savedAt: string;
 };
-type CloudSave = CloudSaveVersion & { id: string; name: string }; // with its newest version
+type CloudSave = CloudSaveVersion & { id: string; name: string; createdAt: string }; // with its newest version
 ```
 
 | Call                                | Query                                                                                  | Answer                                               |
@@ -50,6 +50,9 @@ type CloudSave = CloudSaveVersion & { id: string; name: string }; // with its ne
 | `GET /api/cloud-saves/$id/data`     | `rev?`                                                                                 | the bytes, of the newest version without `rev`       |
 | `GET /api/cloud-saves/$id/versions` |                                                                                        | `{ versions: CloudSaveVersion[] }`, the newest first |
 | `DELETE /api/cloud-saves/$id`       |                                                                                        | `{ ok }`: off the account, with all versions         |
+
+`name` comes with every version, so a world that gets another name is sent like one that was played on. `createdAt` is
+when the account got the world first.
 
 `$id` is 32 small hex digits that the game draws at random before it first sends a world. `base` is the `rev` the save
 was made from, `0` for a world the account does not have yet.

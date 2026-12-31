@@ -27,6 +27,7 @@ const VERSION = {
 const SAVE = {
   id: true,
   name: true,
+  createdAt: true,
   versions: { orderBy: { rev: 'desc' }, take: 1, select: VERSION },
 } as const;
 
@@ -35,9 +36,11 @@ type Row = Omit<CloudSaveVersion, 'savedAt'> & { createdAt: Date };
 const showVersion = ({ createdAt, ...row }: Row): CloudSaveVersion => ({ ...row, savedAt: createdAt.toISOString() });
 
 /** Null for one without a version, which no write leaves behind. */
-function show(row: { id: string; name: string; versions: Row[] } | null): CloudSave | null {
+function show(row: { id: string; name: string; createdAt: Date; versions: Row[] } | null): CloudSave | null {
   const head = row?.versions[0];
-  return row && head ? { id: row.id, name: row.name, ...showVersion(head) } : null;
+  return row && head
+    ? { id: row.id, name: row.name, createdAt: row.createdAt.toISOString(), ...showVersion(head) }
+    : null;
 }
 
 async function find(userId: string, id: string): Promise<CloudSave> {

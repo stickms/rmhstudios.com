@@ -21,6 +21,8 @@ export interface CloudSaveVersion {
 export interface CloudSave extends CloudSaveVersion {
   id: string;
   name: string;
+  /** When the account got it first. */
+  createdAt: string;
 }
 
 export type CloudSaveErrorCode = 'sign_in' | 'not_found' | 'conflict' | 'newer_save' | 'full' | 'damaged' | 'bad_input';

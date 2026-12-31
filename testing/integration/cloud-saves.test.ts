@@ -63,6 +63,16 @@ describe('cloud saves', () => {
     expect((await a.call('GET', `/${id}/versions`)).body.versions).toHaveLength(1);
   });
 
+  it('takes another name along with the next version', async () => {
+    const other = newId();
+    const { save } = (await put(a, other, 0, randomBytes(60))).body;
+    const again = (await put(a, other, 1, randomBytes(60), { name: 'Nod: "East" 冒険 🌳' })).body.save;
+    expect(again).toMatchObject({ name: 'Nod: "East" 冒険 🌳', rev: 2, createdAt: save.createdAt });
+    expect((await put(a, newId(), 0, randomBytes(60), { name: '🌳'.repeat(30) })).status).toBe(200);
+    for (const { id: made } of (await list(a)).saves.filter((s: JsonBody) => s.id !== id))
+      expect((await a.call('DELETE', `/${made}`)).status).toBe(200);
+  });
+
   it('refuses what came damaged, and an id that is none', async () => {
     expect(
       (await put(a, id, 1, second, { sha256: sha(first).replace(/^./, (c) => (c === '0' ? '1' : '0')) })).body.code,
