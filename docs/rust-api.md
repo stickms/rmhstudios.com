@@ -82,7 +82,8 @@ until somebody writes it, in a commit of its own.
 The checks and their order are in `endpoint::answer` and nowhere else. An endpoint cannot skip one, so do not write any
 of them by hand. What a handler checks **itself** is yours to carry over, line by line: whose row it is, who may see it,
 who is blocked, what a community allows, `withRateLimit` or `checkRateLimit` inside the handler
-(`ctx.limiter.check(&limit, who)`), `isAdmin` (`ctx.is_admin()`).
+(`ctx.limiter.check(&limit, who)`; `withRateLimit` of `lib/rate-limit.ts` counts in the process alone, which is
+`check_here`), `isAdmin` (`ctx.is_admin()`).
 
 ### What it says
 
@@ -139,6 +140,7 @@ refused.
 - **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives the
   work a task of its own, which ends by itself and leaves its answer in the cache.
 - A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every other an `At`.
+- An `upsert` of only the fields that were said is `db::Upsert`.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache

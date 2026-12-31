@@ -24,7 +24,10 @@ mod decks;
 mod discovery;
 mod doctrine;
 mod dream_rift;
+mod emoji;
+mod engagement;
 mod explore;
+mod feed_tools;
 mod follows;
 mod gabriels_horn;
 mod games;
@@ -56,17 +59,20 @@ mod notifications;
 mod planner;
 mod playlists;
 mod post;
+mod post_actions;
 mod predictions;
 mod preferences;
 mod profile;
 mod ranked;
 mod reading;
 mod recipes;
+mod reminders;
 mod research;
 mod review;
 mod rmhtype;
 mod saves;
 mod search;
+mod series;
 mod settings;
 mod shop;
 mod signal_forge;
@@ -81,6 +87,8 @@ mod timeline;
 mod tournaments;
 mod tube;
 mod vega;
+mod versecraft;
+mod vibe;
 mod viewer;
 mod void_breaker;
 mod waiting;
@@ -121,6 +129,7 @@ const UNPROVEN: &[&str] = &[
     "GET /api/toolbox/bingo-sets/$id/people",
     "GET /api/toolbox/bingo-sets/public",
 ];
+mod wrapped;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
@@ -144,7 +153,10 @@ pub fn all() -> Vec<Endpoint> {
         cursed_logic::endpoints(),
         daily_puzzles::endpoints(),
         dream_rift::endpoints(),
+        emoji::endpoints(),
+        engagement::endpoints(),
         explore::endpoints(),
+        feed_tools::endpoints(),
         follows::endpoints(),
         gabriels_horn::endpoints(),
         games::endpoints(),
@@ -173,6 +185,7 @@ pub fn all() -> Vec<Endpoint> {
         notifications::endpoints(),
         playlists::endpoints(),
         post::endpoints(),
+        post_actions::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
@@ -180,8 +193,10 @@ pub fn all() -> Vec<Endpoint> {
         research::endpoints(),
         ranked::endpoints(),
         rmhtype::endpoints(),
+        reminders::endpoints(),
         saves::endpoints(),
         search::endpoints(),
+        series::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
         slice_it::endpoints(),
@@ -194,6 +209,8 @@ pub fn all() -> Vec<Endpoint> {
         tube::endpoints(),
         tournaments::endpoints(),
         vega::endpoints(),
+        versecraft::endpoints(),
+        vibe::endpoints(),
         viewer::endpoints(),
         void_breaker::endpoints(),
         waiting::endpoints(),
@@ -206,6 +223,7 @@ pub fn all() -> Vec<Endpoint> {
         bingo::endpoints(),
         calc::endpoints(),
         wheel::endpoints(),
+        wrapped::endpoints(),
     ]
     .into_iter()
     .flatten()

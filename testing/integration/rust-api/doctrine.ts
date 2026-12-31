@@ -454,7 +454,11 @@ const reads: Case[] = [
         (id) => `${BASE}/incidents/${id}`,
       ),
   },
-  read("/puzzles/today", [""], { fresh: false, before: undefined }),
+  read("/puzzles/today", [""], {
+    fresh: false,
+    before: undefined,
+    anyOrder: [""],
+  }),
   read(
     "/puzzles/leaderboard",
     [

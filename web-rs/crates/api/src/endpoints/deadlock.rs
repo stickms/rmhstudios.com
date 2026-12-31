@@ -93,11 +93,14 @@ async fn toggle_save(ctx: Ctx, (): ()) -> Result<Json<Saved>, Fail> {
     let held = r#"select 1 from deadlock_build_save where "userId" = $1 and "buildId" = $2"#;
     let saved = tx.one("deadlockBuildSave.one", held, &[&me, &build.id]).await?.is_none();
     let (change, step) = if saved {
-        (r#"insert into deadlock_build_save ("userId", "buildId") values ($1, $2)"#, 1)
+        (r#"insert into deadlock_build_save ("userId", "buildId") values ($1, $2) returning 1"#, 1)
     } else {
-        (r#"delete from deadlock_build_save where "userId" = $1 and "buildId" = $2"#, -1)
+        (r#"delete from deadlock_build_save where "userId" = $1 and "buildId" = $2 returning 1"#, -1)
     };
-    tx.all("deadlockBuildSave.toggle", change, &[&me, &build.id]).await?;
+    // Two presses at once: the second finds nothing left to delete, and must not count it twice.
+    if tx.one("deadlockBuildSave.toggle", change, &[&me, &build.id]).await?.is_none() {
+        return Err(Fail::broke("the save was gone before it could be taken back"));
+    }
     let count = r#"update deadlock_build set "saveCount" = "saveCount" + $1, "updatedAt" = $2 where id = $3
         returning "saveCount""#;
     let args: [&dyn Arg; 3] = [&step, &At::now(), &build.id];

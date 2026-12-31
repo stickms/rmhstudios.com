@@ -102,7 +102,7 @@ struct Summary {
 const SUMMARY: &str = r#"select t.id, t.name, t."gameId", t.format::text, t.status::text, t."entryFeeCoins",
         t."prizePoolCoins", t."seedPoolCoins", t."maxPlayers", t."swissRounds",
         (select count(*) from tournament_entrant e where e."tournamentId" = t.id), t."createdById", t."startsAt",
-        t."checkInMinutes", t.seeding, t."matchDeadlineHours", t."createdAt", t."rakeBps"
+        t."checkInMinutes", t.seeding, t."matchDeadlineHours", t."createdAt", t."rakeBps", t.visibility
     from tournament t"#;
 
 fn opens_at(starts_at: Option<At>, minutes: Option<i32>) -> Option<At> {
@@ -213,8 +213,60 @@ struct Full {
     matches: Vec<Match>,
     payouts: Vec<Payout>,
     rake_bps: i32,
+    visibility: String,
+    rating_seeding: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    swiss: Option<Vec<SwissLine>>,
     viewer_entered: bool,
     viewer_checked_in: bool,
+}
+
+/// A line of a Swiss tournament's table (`lib/tournaments/swiss.ts`).
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SwissLine {
+    id: String,
+    points: f64,
+    buchholz: f64,
+    opponents: Vec<String>,
+    had_bye: bool,
+}
+
+/// `swissTable`. `seeded`: the entrants by their seeds, which settles a full tie. A finished match without an opponent
+/// is a bye, and a win.
+fn standings(seeded: &[String], matches: &[Match]) -> Vec<SwissLine> {
+    let at: HashMap<&str, usize> = seeded.iter().enumerate().map(|(at, id)| (id.as_str(), at)).collect();
+    let new =
+        |id: &String| SwissLine { id: id.clone(), points: 0.0, buchholz: 0.0, opponents: Vec::new(), had_bye: false };
+    let mut table: Vec<SwissLine> = seeded.iter().map(new).collect();
+    for played in matches.iter().filter(|played| played.state == "COMPLETE") {
+        let some = |id: &Option<String>| id.clone().filter(|id| !id.is_empty());
+        let Some(winner) = some(&played.winner_entrant_id) else { continue };
+        let (a, b) = (some(&played.entrant_a), some(&played.entrant_b));
+        let Some(first) = a.clone().or(played.entrant_b.clone()).filter(|id| !id.is_empty()) else { continue };
+        let Some(&one) = at.get(first.as_str()) else { continue };
+        let Some(b) = b.filter(|_| a.is_some()) else {
+            table[one].had_bye = true;
+            table[one].points += 1.0;
+            continue;
+        };
+        let Some(&other) = at.get(b.as_str()) else { continue };
+        table[one].opponents.push(b);
+        table[other].opponents.push(first);
+        for of in [one, other] {
+            if table[of].id == winner {
+                table[of].points += 1.0;
+                break;
+            }
+        }
+    }
+    let points: HashMap<String, f64> = table.iter().map(|line| (line.id.clone(), line.points)).collect();
+    for line in &mut table {
+        line.buchholz = line.opponents.iter().filter_map(|id| points.get(id)).sum();
+    }
+    // The sort is stable, so a full tie stays in the order of the seeds.
+    table.sort_by(|x, y| y.points.total_cmp(&x.points).then(y.buchholz.total_cmp(&x.buchholz)));
+    table
 }
 
 #[derive(Serialize)]
@@ -309,7 +361,15 @@ async fn one(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         .iter()
         .map(|row| Ok(Payout { user_id: row.try_get(0)?, placement: row.try_get(1)?, amount_coins: row.try_get(2)? }));
     let entered = viewer.and_then(|viewer| whose.values().find(|(member, _)| *member == viewer));
+    let swiss = (base.format == "SWISS").then(|| {
+        let mut seeded: Vec<&Entrant> = entrants.iter().collect();
+        seeded.sort_by_key(|entrant| entrant.seed.unwrap_or(0));
+        standings(&seeded.into_iter().map(|entrant| entrant.id.clone()).collect::<Vec<_>>(), &matches)
+    });
     let full = Full {
+        visibility: row.try_get(18)?,
+        rating_seeding: RANKED.contains(&base.game_id.as_str()),
+        swiss,
         base,
         entrants,
         matches,

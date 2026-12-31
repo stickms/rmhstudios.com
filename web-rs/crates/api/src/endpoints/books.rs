@@ -10,7 +10,6 @@ use serde::{Serialize, Serializer};
 use tokio_postgres::Row;
 
 use super::library::{self, Unfinished};
-use crate::client_ip::limited;
 use crate::db::{Arg, Tx};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
@@ -648,7 +647,7 @@ struct Created {
 async fn create(ctx: Ctx, body: Value) -> Result<Reply, Fail> {
     let Some(me) = ctx.member().map(|user| user.id.clone()) else { return refuse(401, "You must be signed in.") };
     let limit = Limit::new("library-collection", 20.0, 10 * 60_000);
-    if ctx.limiter.check(&limit, &limited(&ctx.ip())).await.is_some() {
+    if ctx.limiter.check_here(&limit, &ctx.ip()).is_some() {
         return refuse(429, "Too many requests. Try again later.");
     }
     let title = match loose(&body, "title")? {
@@ -671,15 +670,23 @@ async fn create(ctx: Ctx, body: Value) -> Result<Reply, Fail> {
         }
     }
     let last = "select coalesce(max(position), 0) from library_collection";
-    let (slug, max) = tokio::try_join!(free_slug(&ctx, slugify(&title)), async {
-        ctx.db.one("libraryCollection.last", last, &[]).await
-    })?;
-    let max: i32 = max.map_or(Ok(0), |row| row.try_get(0))?;
     let sql = r#"insert into library_collection (id, slug, title, description, "ownerUserId", official, position,
             "updatedAt") values ($1, $2, $3, $4, $5, $6, $7, $8)"#;
-    let (row, official, position, now) = (id::cuid(), ctx.is_admin(), max + 1, At::now());
-    let args: [&dyn Arg; 8] = [&row, &slug, &title, &description, &me, &official, &position, &now];
-    ctx.db.all("libraryCollection.create", sql, &args).await?;
+    let (row, official, now) = (id::cuid(), ctx.is_admin(), At::now());
+    let mut tries = 0;
+    let slug = loop {
+        let (slug, max) = tokio::try_join!(free_slug(&ctx, slugify(&title)), async {
+            ctx.db.one("libraryCollection.last", last, &[]).await
+        })?;
+        let position = max.map_or(Ok(0), |row| row.try_get::<_, i32>(0))? + 1;
+        let args: [&dyn Arg; 8] = [&row, &slug, &title, &description, &me, &official, &position, &now];
+        match ctx.db.all("libraryCollection.create", sql, &args).await {
+            Ok(_) => break slug,
+            // Another one took the name between the look and the insert.
+            Err(fail) if fail.is_unique_violation() && tries < 3 => tries += 1,
+            Err(fail) => return Err(fail),
+        }
+    };
     audit(&ctx, "library.collection.create", &row, Some(title)).await;
     Ok(Reply::json(&Created { id: row, slug })?.status(StatusCode::CREATED))
 }

@@ -38,9 +38,11 @@ export const people = (db: pg.Pool, rows: Record<string, unknown>[]) =>
     rows.map((row) => ({ updatedAt: new Date(), ...row })),
   );
 
+/** One moment for all rows, so that a row that is put back is the row that was there. */
+const start = Date.now();
 /** So long ago, in milliseconds or with a unit: `ago(3, 'day')`. */
 export const ago = (n: number, unit: "ms" | "minute" | "hour" | "day" = "ms") =>
   new Date(
-    Date.now() -
+    start -
       n * { ms: 1, minute: 60_000, hour: 3_600_000, day: 86_400_000 }[unit],
   );

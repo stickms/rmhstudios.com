@@ -15,6 +15,8 @@ export async function put(
   }
 }
 
+/** One moment for all rows, so that a row that is put back is the row that was there. */
+const start = Date.now();
 /** So many days ago, and some minutes more. */
 export const ago = (days: number, minutes = 0) =>
-  new Date(Date.now() - days * 86_400_000 - minutes * 60_000);
+  new Date(start - days * 86_400_000 - minutes * 60_000);

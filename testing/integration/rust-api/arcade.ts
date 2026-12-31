@@ -6,7 +6,8 @@ import { challengesForDay } from '@/lib/quests/arcade';
 const TODAY = utcDayKey();
 const MUTATOR = dailyMutator(TODAY);
 /** When an attempt that is long enough to be a run was begun. */
-const begun = () => new Date(Date.now() - 10 * 60_000).toISOString();
+const start = Date.now();
+const begun = () => new Date(start - 10 * 60_000).toISOString();
 
 const runs = async ({ db, ids }: World) => {
   const everyone = Object.values(ids);

@@ -650,7 +650,7 @@ async fn assemble(ctx: &Ctx, viewer: &str, friends: Vec<Friend>) -> Result<Activ
     let (since, played_since, live_since) = (now.plus(-14 * DAY), now.plus(-7 * DAY), now.plus(-90_000));
     let achievements = r#"select "userId", "achievementId", "unlockedAt" from user_achievement
         where "userId" = any($1) and "unlockedAt" >= $2 order by "unlockedAt" desc, id limit 40"#;
-    let badges = r#"select "userId", "gameId", foil, level, "craftedAt" from game_badge
+    let badges = r#"select "userId", "gameId", foil, level::int4, "craftedAt" from game_badge
         where "userId" = any($1) and "craftedAt" >= $2 order by "craftedAt" desc, "userId", "gameId", foil limit 40"#;
     let reviews = r#"select "userId", "gameId", stars, "createdAt" from game_review
         where "userId" = any($1) and "createdAt" >= $2 and "moderatedAt" is null order by "createdAt" desc, id limit 40"#;
@@ -967,7 +967,7 @@ struct Saved {
 /// `saveLook`: what the member's badges have not unlocked becomes nothing.
 async fn customize(ctx: Ctx, look: Look) -> Result<Json<Saved>, Fail> {
     let member = ctx.me()?.id.as_str();
-    let sql = r#"select "gameId", foil, level from game_badge where "userId" = $1"#;
+    let sql = r#"select "gameId", foil, level::int4 from game_badge where "userId" = $1"#;
     let rows = ctx.db.all("gameBadge.own", sql, &[&member]).await?;
     let (mut backgrounds, mut frames) = (HashSet::new(), HashSet::new());
     for row in &rows {

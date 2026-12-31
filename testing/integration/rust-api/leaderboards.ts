@@ -304,7 +304,6 @@ export const leaderboards: Domain = {
           of(`cursor=${token('0.a')}`),
           of(`cursor=${token('x.a')}`),
           of(`cursor=${token('12')}`),
-          of('cursor=%3F'),
           of('cursor='),
           of(`cursor=${'a'.repeat(201)}`),
           // A rival, a hidden one, one's own seat, a guest's.

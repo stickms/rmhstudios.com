@@ -35,14 +35,20 @@ const sources = readdirSync(FOLDER, {
   recursive: true,
   encoding: "utf8",
 }).filter((name) => name.endsWith(".rs"));
-/** `endpoint(Method::GET, "/api/viewer", …)` in the Rust source. */
-const ENDPOINTS = sources.flatMap((name) =>
-  [
-    ...readFileSync(join(FOLDER, name), "utf8").matchAll(
-      /\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g,
+/** `endpoint(Method::GET, "/api/viewer", …)` in the Rust source. The path may have a name: `let marks = "/api/…";`. */
+const ENDPOINTS = sources.flatMap((name) => {
+  const text = readFileSync(join(FOLDER, name), "utf8");
+  const named = new Map(
+    [
+      ...text.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g),
+    ].map(([, id, path]) => [id!, path!]),
+  );
+  return [
+    ...text.matchAll(
+      /\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g,
     ),
-  ].map(([, method, path]) => `${method} ${path}`),
-);
+  ].map(([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`);
+});
 /** Written and not proven: Node answers them (`UNPROVEN` in endpoints/mod.rs). */
 const UNPROVEN = [
   .../const UNPROVEN[^=]*= &\[([^\]]*)\]/
@@ -203,6 +209,15 @@ function inOrder(text: string, lists: string[] = []): string {
       visit(inside);
     }
   };
+  // The answer is itself the list.
+  if (lists.includes("") && text.startsWith("[")) {
+    const all = JSON.parse(text) as unknown[];
+    if (JSON.stringify(all) !== text) return text;
+    return `[${all
+      .map((one) => JSON.stringify(one))
+      .sort()
+      .join()}]`;
+  }
   if (text.startsWith("{") && (lists.length || text.includes('"cosmetics"')))
     visit(JSON.parse(text));
   return text;

@@ -47,9 +47,9 @@ const chart = (world: World, id: string, more: Record<string, unknown>) => ({
 async function restore(world: World) {
   const { db, ids } = world;
   const n = names(world);
-  await db.query(`delete from "SongLike" where "songId" = $1`, [n.song]);
-  await db.query(`delete from "SongPlay" where "songId" = $1`, [n.song]);
-  await db.query(`update "Song" set plays = 40 where id = $1`, [n.song]);
+  await db.query(`delete from "SongLike" where "songId" = any($1)`, [[n.song, n.hidden]]);
+  await db.query(`delete from "SongPlay" where "songId" = any($1)`, [[n.song, n.hidden]]);
+  await db.query(`update "Song" set plays = 40 where id = any($1)`, [[n.song, n.hidden]]);
   await db.query(`delete from chart_review where "chartId" = $1`, [n.ranked]);
   await db.query(`delete from "ChartPack" where "curatorId" = any($1) and id <> all($2::uuid[])`, [
     Object.values(ids),
@@ -89,8 +89,18 @@ async function restore(world: World) {
     { packId: n.pack, songId: n.hidden, position: 20 },
     { packId: n.album, songId: n.song, position: 10 },
   ]);
-  await db.query(`delete from slice_setlist where id = $1`, [n.list]);
+  await db.query(`delete from slice_setlist where id = any($1)`, [[n.list, n.closed]]);
   await put(world, 'slice_setlist', [
+    {
+      id: n.closed,
+      ownerId: ids.other,
+      name: 'Public',
+      description: 'd',
+      isPublic: true,
+      songIds: [n.other],
+      createdAt: ago(1),
+      updatedAt: ago(0),
+    },
     {
       id: n.list,
       ownerId: ids.member,
@@ -297,18 +307,6 @@ export const sliceIt: Domain = {
         data: '{}',
         sizeBytes: 1,
         visibility: 'private',
-      },
-    ]);
-    await put(world, 'slice_setlist', [
-      {
-        id: n.closed,
-        ownerId: ids.other,
-        name: 'Public',
-        description: 'd',
-        isPublic: true,
-        songIds: [n.other],
-        createdAt: ago(1),
-        updatedAt: ago(0),
       },
     ]);
     await restore(world);

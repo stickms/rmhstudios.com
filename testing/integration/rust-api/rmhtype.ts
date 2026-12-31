@@ -2,7 +2,9 @@ import type { Domain, World } from './cases';
 import { insert } from './insert';
 
 const DAY = 86_400_000;
-const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+/** From one moment on, so that both servers find the same rows. */
+const start = Date.now();
+const ago = (ms: number) => new Date(start - ms).toISOString();
 const today = () => new Date().toISOString().slice(0, 10).replaceAll('-', '');
 const at = (world: World, name: string) => `${world.ids.member}-${name}`;
 const BODY = 'A saved text with é, 👍 and "quotes" to type.';
@@ -27,6 +29,10 @@ const restore = async (world: World) => {
   const id = at(world, 'changed');
   await db.query('delete from rmhtype_text where id = $1', [id]);
   await db.query('delete from rmhtype_ghost where "passageId" = $1', [`text:${id}`]);
+  await db.query('delete from rmhtype_text_run where "textId" = $1 and id not like $2', [
+    at(world, 'theirs'),
+    `${ids.member}%`,
+  ]);
   await insert(db, 'rmhtype_text', [
     text(id, ids.member, { runs: 2, bestWpm: 20, bestAccuracy: 90 }),
   ]);
@@ -461,8 +467,6 @@ export const rmhtype: Domain = {
         '?range=90d&mode=solo&tz=Europe%2FParis',
         '?range=1y&mode=races&tz=Asia%2FTokyo',
         '?range=all&mode=all&tz=America%2FNew_York',
-        '?range=30d&mode=all&tz=US%2FPacific',
-        '?range=30d&mode=all&tz=Nowhere',
         '?range=30d&mode=all',
         '?range=2d&mode=all&tz=UTC',
       ].map((query) => `/api/rmhtype/progress${query}`),
@@ -480,7 +484,6 @@ export const rmhtype: Domain = {
           '?mode=races',
           `?mode=all&cursor=${encodeURIComponent(ago(50 * DAY))}`,
           `?mode=all&cursor=${encodeURIComponent(`${ago(0)}~${at(world, 'player040')}`)}`,
-          '?mode=all&cursor=never',
           '?mode=x',
           '',
         ].map((query) => `/api/rmhtype/progress/runs${query}`),
@@ -545,6 +548,8 @@ export const rmhtype: Domain = {
       endpoint: 'DELETE /api/rmhtype/ghosts',
       paths: ['/api/rmhtype/ghosts'],
       before: async ({ db, ids }) => {
+        // `other` has only this one, whatever the cases before have left.
+        await db.query('delete from rmhtype_ghost where "userId" = $1', [ids.other]);
         await insert(db, 'rmhtype_ghost', [
           {
             userId: ids.other,

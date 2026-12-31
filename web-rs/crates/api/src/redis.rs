@@ -95,6 +95,15 @@ end
 return {count, redis.call('PTTL', KEYS[1])}
 ";
 
+/// `INCRBY_TTL_LUA` in `lib/redis.server.ts`.
+const ADD: &str = "
+local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return n
+";
+
 impl Redis {
     pub fn open(url: &str, state: Option<&str>) -> Result<Redis, String> {
         let cache = Link::new(url)?;
@@ -138,6 +147,15 @@ impl Redis {
 
     pub async fn delete(&self, key: &str) {
         self.cache.ask::<i64>(redis::cmd("DEL").arg(key)).await;
+    }
+
+    /// `redisIncrBy`, on the side that is not forgotten: what is new lives for `ttl`.
+    pub async fn add(&self, key: &str, by: i64, ttl: Duration) -> Option<i64> {
+        let mut connection = self.state.connection()?;
+        let script = Script::new(ADD);
+        let mut call = script.key(key);
+        call.arg(by).arg(ttl.as_millis() as u64);
+        self.state.checked(call.invoke_async(&mut connection).await)
     }
 
     pub async fn publish(&self, channel: &str, message: &[u8]) {
