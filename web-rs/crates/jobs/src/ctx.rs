@@ -29,7 +29,22 @@ impl Ctx {
     /// What `site-api`'s functions work with (Redis, the files, the cache, what the Vite build says), made when a job
     /// first asks: a process that only sweeps tables needs none of it.
     pub async fn app(&self) -> Result<&Arc<App>, Fail> {
-        self.app.get_or_try_init(|| async { App::for_worker(self.db.clone(), build()?).map_err(Fail::broke) }).await
+        self.app
+            .get_or_try_init(|| async {
+                let app = App::for_worker(self.db.clone(), build()?).map_err(Fail::broke)?;
+                // Not connected the moment it is made, and a command sent then is dropped without a word. With Redis
+                // down, jobs go on as the site does without it.
+                if let Some(redis) = &app.redis {
+                    for _ in 0..100 {
+                        if redis.sent("jobs:ping", b"").await {
+                            break;
+                        }
+                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    }
+                }
+                Ok(app)
+            })
+            .await
     }
 }
 
