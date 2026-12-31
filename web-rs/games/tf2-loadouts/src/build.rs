@@ -51,7 +51,11 @@ pub fn warnings(all: &[Warning], index: &Index) -> Html {
             )
             .replace("{{limit}}", &COSMETIC_SLOTS.to_string()),
         Warning::Overlap(a, b) => t
-            .with("warn-overlap", "{{a}} and {{b}} cover the same part of the body.", &[("a", &name(a)), ("b", &name(b))])
+            .with(
+                "warn-overlap",
+                "{{a}} and {{b}} cover the same part of the body.",
+                &[("a", &name(a)), ("b", &name(b))],
+            )
             .into(),
         Warning::Twice(id) => {
             t.with("warn-duplicate", "{{item}} is equipped more than once.", &[("item", &name(id))]).into()

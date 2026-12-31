@@ -45,7 +45,8 @@ interface PageFile {
   /**
    * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
    * title of a page kept out of the index, as its React route says it, and `head` what the route gives `buildMeta`;
-   * without either the page has the catalog's head. `crumbs` are the pages above it.
+   * without either the page has the catalog's head. `crumbs` are the pages above it. One that `waits` for something is
+   * React's until then; `WEB_RS_WAITING=1` draws it, to work on it.
    */
   pages?: {
     path: string;
@@ -53,6 +54,7 @@ interface PageFile {
     description?: string;
     head?: { title: string; description: string };
     crumbs?: { name: string; path: string }[];
+    waits?: string;
   }[];
 }
 
@@ -175,7 +177,7 @@ async function page(id: string, files: Map<string, Buffer>) {
     path: feature.basePath,
     head: renderHead([root, listed]) + assets,
     members: own.members ?? false,
-    pages: (own.pages ?? []).map((page) => ({
+    pages: (own.pages ?? []).filter((page) => !page.waits || process.env.WEB_RS_WAITING === '1').map((page) => ({
       path: page.path,
       head: renderHead([root, pageHead(page) ?? listed]) + assets,
       title: matchCatalogRoute(page.path),

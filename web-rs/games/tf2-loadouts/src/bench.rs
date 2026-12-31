@@ -273,12 +273,14 @@ impl Bench {
         let (slots, _) = rules::equip(&index, &self.slots, &key, item, true);
         self.edit(slots, cx);
         let slot = build::slot_name(&key);
-        self.said =
-            t().with("announce-equipped", "{{item}} equipped in {{slot}}.", &[("item", &item.name), ("slot", &slot)]).into();
+        self.said = t()
+            .with("announce-equipped", "{{item}} equipped in {{slot}}.", &[("item", &item.name), ("slot", &slot)])
+            .into();
     }
 
     fn change(&mut self, change: Change, cx: &mut Cx<Msg>) {
-        let Some((key, mut entry)) = self.selected().and_then(|key| Some((key.to_owned(), *self.slots.get(key)?))) else {
+        let Some((key, mut entry)) = self.selected().and_then(|key| Some((key.to_owned(), *self.slots.get(key)?)))
+        else {
             return;
         };
         match change {
@@ -463,7 +465,8 @@ impl Bench {
                 let mut slots = self.slots.clone();
                 slots.remove(key.as_str());
                 self.edit(slots, cx);
-                self.said = t().with("announce-emptied", "{{slot}} emptied.", &[("slot", &build::slot_name(&key))]).into();
+                self.said =
+                    t().with("announce-emptied", "{{slot}} emptied.", &[("slot", &build::slot_name(&key))]).into();
             }
             Msg::Change(change) => {
                 shared.menu = None;

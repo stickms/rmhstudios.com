@@ -93,7 +93,7 @@ pub fn about(core: &Core, panel: &Panel, props: &Props, block: Option<&Block>) -
     ai::panel_context(&about, core.scheme())
 }
 
-/// The words for what a value is and does. `all` is only asked for the lines of a select that is open.
+/// A select of what a value can be. `all`, each with its words, is only asked for when it is open.
 fn select(
     core: &Core,
     what: &For,
@@ -125,7 +125,8 @@ fn words(all: &[&str]) -> Vec<(String, String)> {
     all.iter().map(|word| ((*word).to_owned(), (*word).to_owned())).collect()
 }
 
-/// The control for one setting, `what`, with this value. `more` are the attributes of a plain field.
+/// The control for the setting `what`, which has this value. `side` is the measure the preview shows while its field is
+/// looked at.
 pub fn control(core: &Core, picker: &Picker, what: &For, id: &str, key: &str, value: &str, side: Option<Side>) -> Html {
     let t = t();
     match kind_of(key) {
@@ -451,9 +452,10 @@ impl Sheet<'_> {
     /// What a value comes to, where the value itself does not say.
     fn detail(&self, key: &str, side: Option<Side>, value: &str) -> Option<String> {
         let Some(side) = side else {
-            let is_text = TEXT_KEYS.iter().any(|text| same(text, key));
-            let shown = Some(label_text(value, &self.vars, Some(self.core.tokens())))
-                .filter(|_| is_text && !value.is_empty())?;
+            if value.is_empty() || !TEXT_KEYS.iter().any(|text| same(text, key)) {
+                return None;
+            }
+            let shown = label_text(value, &self.vars, Some(self.core.tokens()));
             return (shown != value).then(|| ["→ ", &shown].concat());
         };
         let screen = self.core.scene().map_or_else(|| self.core.view.screen(), |scene| scene.screen);

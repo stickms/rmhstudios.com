@@ -136,7 +136,10 @@ impl Chat {
                 let text = if found.is_empty() {
                     t.s("ai-none", "The assistant is not available right now and nothing matched your words. Try a colour, a theme or a weapon name.")
                 } else {
-                    t.s("ai-fallback", "The assistant is not available right now, so these are items whose names match your words:")
+                    t.s(
+                        "ai-fallback",
+                        "The assistant is not available right now, so these are items whose names match your words:",
+                    )
                 };
                 (text.to_owned(), found)
             }

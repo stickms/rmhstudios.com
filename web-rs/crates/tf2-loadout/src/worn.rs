@@ -108,8 +108,8 @@ pub fn taunt_effect(index: &Index, slots: &LoadoutSlots) -> Option<EffectSpec> {
     taunt_keys().find_map(|key| effect(index, slots.get(key.as_str())?))
 }
 
-/// A likely inventory of a class, to show item panels with before anyone has built a loadout. The same catalog gives the
-/// same one every time.
+/// A likely inventory of a class, to show item panels with before anyone has built a loadout. The same catalog gives
+/// the same one every time.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sample {
     pub slots: LoadoutSlots,

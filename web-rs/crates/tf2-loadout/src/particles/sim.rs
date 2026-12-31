@@ -88,7 +88,8 @@ impl Particle {
 
 #[derive(Debug)]
 enum Rate {
-    /// All at once: the most, and the least or below 0 for always the most. The last is a part of a point that sizes it.
+    /// All at once: the most, and the least or below 0 for always the most. The last is a part of a point that sizes
+    /// it.
     Once(f64, f64, Option<(i32, usize)>),
     Steady(f64),
     /// Between two, as noise goes: the time's offset and scale, and whether it is folded and turned over.

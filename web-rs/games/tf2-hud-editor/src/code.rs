@@ -14,7 +14,6 @@ use tf2_hud::completions::{WORDS, values};
 use tf2_hud::kv::{Doc, Kind};
 use tf2_hud::project::paths::{self, is_text};
 use tf2_hud::validate::{self, Severity};
-use tf2_hud::view::Mode;
 use tf2_ui::icons;
 use tf2_ui::{FIELD, IconBtn, Tab, Tabs, empty_note, icon, t, tick};
 
@@ -113,7 +112,6 @@ fn on(msg: Msg) -> String {
 struct Places {
     /// The first byte and the first unit of each line.
     lines: Vec<(usize, usize)>,
-    units: usize,
 }
 
 fn units(text: &str) -> usize {
@@ -130,7 +128,7 @@ impl Places {
                 lines.push((at + 1, unit));
             }
         }
-        Self { lines, units: unit }
+        Self { lines }
     }
 
     /// The line a byte is in, from 0.
@@ -532,11 +530,7 @@ impl Code {
     pub fn view(&self, core: &Core) -> Html {
         let t = t();
         let Some(path) = core.active.as_deref().filter(|_| !core.open.is_empty()) else {
-            return empty_note(if core.prefs.mode == Mode::Live {
-                t.s("code-empty-live", "Open a file from the tree, or press Pick a panel and click one in the game, to edit its source.")
-            } else {
-                t.s("code-empty", "Open a file from the tree, or double-click a panel in the preview, to edit its source.")
-            });
+            return empty_note(t.s("code-empty", "Open a file from the tree, or double-click a panel in the preview, to edit its source."));
         };
         let tabs = core.open.iter().map(|open| Tab {
             label: paths::file_name(open),
@@ -718,7 +712,7 @@ mod tests {
             assert_eq!((places.unit(text, byte), places.byte(text, unit)), (unit, byte));
         }
         assert_eq!((places.line(9), places.range(text, 1), places.range(text, 3)), (1, (2, 9), (11, 12)));
-        assert_eq!((places.byte(text, 99), places.units), (text.len(), 9));
+        assert_eq!(places.byte(text, 99), text.len());
     }
 
     #[test]

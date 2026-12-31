@@ -18,6 +18,7 @@ use std::rc::Rc;
 use kit::js::short;
 use kit::{Cx, Html, Key, act, html};
 use serde::{Deserialize, Serialize};
+use tf2_hud::assets::fonts::Fonts;
 use tf2_hud::blocks::actions::{Change, Desk, block_of, panels_of, shift};
 use tf2_hud::blocks::apply::key_to_write;
 use tf2_hud::blocks::arrange::by;
@@ -29,7 +30,7 @@ use tf2_hud::pages::{Backdrop, FIRST};
 use tf2_hud::play::{self, KEYS};
 use tf2_hud::props::{Props, Reading};
 use tf2_hud::scene::paint::{Axis, Guide, Handle, handle_at};
-use tf2_hud::scene::{Control, Panel, Scene, control_of, read_cached};
+use tf2_hud::scene::{Control, Face, Panel, Scene, control_of, read_cached};
 use tf2_hud::view::{Behind, View};
 use tf2_ui::{Btn, Size, Tone, icons, t};
 
@@ -181,6 +182,17 @@ fn px(value: f64) -> String {
 pub fn stop(core: &mut Core) {
     core.tour.settle(&mut core.state, f64::INFINITY);
     core.play(false);
+}
+
+/// How wide a line is in a face of the scheme.
+pub fn width(text: &str, face: &Face, fonts: &Fonts) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    return web::width(text, face, fonts);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = fonts;
+        tf2_hud::scene::guess_width(text, face)
+    }
 }
 
 /// The topmost button at a point.
@@ -510,7 +522,11 @@ impl Preview {
                 self.faces.came(core);
                 // The widths of letters were those of another face.
                 #[cfg(target_arch = "wasm32")]
-                (self.easel = web::Easel::default());
+                {
+                    self.easel = web::Easel::default();
+                    web::forget_widths();
+                }
+                core.measure_again();
                 self.turn += 1;
             }
             "screen" => {
@@ -531,7 +547,10 @@ impl Preview {
         }
         self.keep_time(core, cx);
         self.turn += u32::from(self.textures.follow(core, cx));
-        self.turn += u32::from(self.faces.follow(core));
+        if self.faces.follow(core) {
+            self.turn += 1;
+            core.measure_again();
+        }
         self.turn += u32::from(self.items.follow(core, cx));
         self.find_members(core);
         self.find_guide(core);

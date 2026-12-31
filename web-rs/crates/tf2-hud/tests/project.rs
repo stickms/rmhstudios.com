@@ -397,3 +397,19 @@ fn a_zip_that_means_harm() {
     let read = zip::import(&zip::zip("hud", many, 0), None, zip::LIMITS).unwrap();
     assert_eq!(read.overlay.len(), 1);
 }
+
+/// An account refuses a file that is not what its name says, and with it the whole HUD.
+#[test]
+fn a_text_that_is_no_utf8_is_named_by_what_it_holds_now() {
+    let (path, latin) = ("resource/a.res", &b"\"\xe9\""[..]);
+    let zip = zip::zip("hud", [(path, latin)], 0);
+    let read = zip::import(&zip, None, zip::LIMITS).unwrap();
+    let file = read.overlay.file(path).unwrap();
+    assert_eq!(file.bytes(), "\"\u{fffd}\"".as_bytes());
+    let entry = &drafts::entries(&read.overlay)[0];
+    assert_eq!((entry.sha1, entry.size), (Some(Sha1::of(file.bytes())), Some(5.0)));
+
+    let own = Index::new(2.0, Source::default(), [(path, Entry { size: 3.0, sha1: Some(Sha1::of(latin)) })]);
+    let read = zip::import(&zip, Some(&own), zip::LIMITS).unwrap();
+    assert_eq!((read.unchanged, read.overlay.len()), (1, 0));
+}

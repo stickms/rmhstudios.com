@@ -11,6 +11,9 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 use web_sys::HtmlCanvasElement;
 
+/// What draws a frame, and asks for the next.
+type Next = RefCell<Option<Closure<dyn FnMut()>>>;
+
 struct Shown {
     id: &'static str,
     canvas: HtmlCanvasElement,
@@ -37,7 +40,7 @@ pub fn wake(say: &Say) {
     if RUNNING.replace(true) {
         return;
     }
-    let next: Rc<RefCell<Option<Closure<dyn FnMut()>>>> = Rc::default();
+    let next: Rc<Next> = Rc::default();
     let (again, say) = (next.clone(), say.clone());
     *next.borrow_mut() = Some(Closure::new(move || {
         if frame(&say) {
@@ -52,7 +55,7 @@ pub fn wake(say: &Say) {
     ask(&next);
 }
 
-fn ask(next: &RefCell<Option<Closure<dyn FnMut()>>>) {
+fn ask(next: &Next) {
     if let Some(next) = &*next.borrow() {
         let _ = window().request_animation_frame(next.as_ref().unchecked_ref());
     }
@@ -63,11 +66,9 @@ fn is_still() -> bool {
     let motion = document().document_element().and_then(|html| html.get_attribute("data-jelly-motion"));
     match motion {
         Some(motion) => motion == "still",
-        None => window()
-            .match_media("(prefers-reduced-motion: reduce)")
-            .ok()
-            .flatten()
-            .is_some_and(|query| query.matches()),
+        None => {
+            window().match_media("(prefers-reduced-motion: reduce)").ok().flatten().is_some_and(|query| query.matches())
+        }
     }
 }
 

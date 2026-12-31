@@ -199,7 +199,9 @@ fn pages(core: &Core) -> Vec<Choice<'_>> {
 }
 
 fn labels() -> Vec<(String, String)> {
-    SCREENS.into_iter().map(|screen| (screen_id(screen), screen_label(screen))).collect()
+    // In a page from right to left the numbers would change places without the marks around them.
+    let label = |screen| ["\u{2066}", &screen_label(screen), "\u{2069}"].concat();
+    SCREENS.into_iter().map(|screen| (screen_id(screen), label(screen))).collect()
 }
 
 fn resolutions<'a>(now: &str, labels: &'a [(String, String)]) -> Vec<Choice<'a>> {

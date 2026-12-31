@@ -199,7 +199,8 @@ fn as_the_typescript() {
 
 #[test]
 fn drafts_of_others_are_left_as_they_are() {
-    let text = r#"{"spy":{"melee":{"item":4,"later":[1]}},"civilian":{"x":"y"},"scout":{"primary":{"item":"13"},"melee":{"item":0}}}"#;
+    let text = r#"{"spy":{"melee":{"item":4,"later":[1]}},"civilian":{"x":"y"},
+        "scout":{"primary":{"item":"13"},"melee":{"item":0}}}"#;
     let mut drafts = Drafts::read(Some(text));
     assert_eq!(drafts.get(TfClass::Heavy), None);
     // One slot that cannot be read is empty, and the rest of the class is there.

@@ -2,8 +2,8 @@
 //! the names the game's files have, and then done for every particle at every step. All of it is in the game's space:
 //! its own units, Z up.
 //!
-//! What a particle draws at random comes from its own number and a channel, so it is the same however long a step is and
-//! whichever particles are gone. An operator's channel is its place in its list, 31 apart.
+//! What a particle draws at random comes from its own number and a channel, so it is the same however long a step is
+//! and whichever particles are gone. An operator's channel is its place in its list, 31 apart.
 
 use std::f64::consts::{PI, TAU};
 

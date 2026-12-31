@@ -61,7 +61,12 @@ fn dot(color: Option<&str>) -> Html {
 
 impl<'a> Search<'a> {
     /// `lines` is asked only while the list is open. `pick` is what choosing one does, and closing the list is part of it.
-    pub fn html(self, shared: &Shared, lines: impl FnOnce() -> Vec<Line<'a>>, pick: impl Fn(Option<i32>) -> String) -> Html {
+    pub fn html(
+        self,
+        shared: &Shared,
+        lines: impl FnOnce() -> Vec<Line<'a>>,
+        pick: impl Fn(Option<i32>) -> String,
+    ) -> Html {
         let open = shared.is_open(self.id);
         let label = self.chosen.as_ref().map_or(self.none, |line| line.label);
         html! {

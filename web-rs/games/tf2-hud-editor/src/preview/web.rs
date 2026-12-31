@@ -6,10 +6,10 @@ use js_sys::{Array, Reflect, Uint8Array};
 use kit::Live;
 use kit::browser::{Canvas, document, on, window};
 use tf2_hud::assets::Drawn;
-use tf2_hud::assets::fonts::bundled;
+use tf2_hud::assets::fonts::{Fonts, bundled};
 use tf2_hud::layout::Rect;
-use tf2_hud::scene::Tile;
 use tf2_hud::scene::paint::{Blend, Options, Overlay, Painter, Pen, Picture, overlay};
+use tf2_hud::scene::{Face, Tile, guess_width};
 use tf2_ui::page::{Say, picked, read_file, save, save_assets};
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{Clamped, JsCast, JsValue};
@@ -41,6 +41,8 @@ thread_local! {
     static WENT: Cell<Option<Finger>> = const { Cell::new(None) };
     static MADE: RefCell<Vec<Made>> = const { RefCell::new(Vec::new()) };
     static LOADED: RefCell<Vec<Loaded>> = const { RefCell::new(Vec::new()) };
+    /// A canvas that lines are measured on, and nothing is painted.
+    static RULER: RefCell<Option<(Painter<ImageBitmap>, Ink)>> = const { RefCell::new(None) };
     /// The faces of the HUD's files that the page has, by their names.
     static FACES: RefCell<Vec<(String, FontFace)>> = const { RefCell::new(Vec::new()) };
 }
@@ -342,10 +344,36 @@ pub fn draw(preview: &mut Preview, core: &Core, canvas: &Canvas) {
     overlay(&mut ink, &over);
 }
 
+pub fn width(text: &str, face: &Face, fonts: &Fonts) -> f64 {
+    RULER.with_borrow_mut(|ruler| {
+        if ruler.is_none() {
+            *ruler = Ink::sheet_of(1, 1).map(|ink| (Painter::default(), ink));
+        }
+        match ruler {
+            Some((painter, ink)) => painter.line_width(ink, text, face, fonts),
+            None => guess_width(text, face),
+        }
+    })
+}
+
+pub fn forget_widths() {
+    RULER.set(None);
+}
+
 /// The canvas as the painter knows it.
 struct Ink {
     g: CanvasRenderingContext2d,
     on: HtmlCanvasElement,
+}
+
+impl Ink {
+    fn sheet_of(w: u32, h: u32) -> Option<Self> {
+        let on: HtmlCanvasElement = document().create_element("canvas").ok()?.dyn_into().ok()?;
+        on.set_width(w);
+        on.set_height(h);
+        let g = on.get_context("2d").ok()??.dyn_into().ok()?;
+        Some(Self { g, on })
+    }
 }
 
 // What a canvas refuses (a picture without a size, a number that is none) is not drawn, and nothing else is lost by it.
@@ -485,11 +513,7 @@ impl Pen for Ink {
         };
     }
     fn sheet(&mut self, w: f64, h: f64) -> Option<Self> {
-        let on: HtmlCanvasElement = document().create_element("canvas").ok()?.dyn_into().ok()?;
-        on.set_width(w as u32);
-        on.set_height(h as u32);
-        let g = on.get_context("2d").ok()??.dyn_into().ok()?;
-        Some(Self { g, on })
+        Self::sheet_of(w as u32, h as u32)
     }
     fn into_image(self) -> ImageBitmap {
         self.on.unchecked_into()

@@ -488,7 +488,8 @@ impl Open {
                 label class={ "block " (LABEL) } {
                     (t.s("cp-alpha", "Opacity")) " · " (percent(alpha / 255.0)) "%"
                     input type="range" dir="ltr" min="0" max="255" value=(short(alpha)) data-input=(on(Msg::Alpha("$value".into()))) data-down=(on(Msg::Hold))
-                        class={ "tf2hud-checker " (BAR) } style={ "background-image:linear-gradient(to right,transparent," (Rgba { a: 255.0, ..color }.css(1.0)) ")" };
+                        class=(BAR)
+                        style={ "background:linear-gradient(to right,transparent," (Rgba { a: 255.0, ..color }.css(1.0)) "),repeating-conic-gradient(var(--tf2-checker-b) 0 25%,var(--tf2-checker-a) 0 50%) 0 0/12px 12px" };
                 }
                 div class="flex gap-2" {
                     input value=(hex) spellcheck="false" autocomplete="off" aria-label=(t.s("cp-hex", "Hex or RGB value")) data-change=(on(Msg::Typed("$value".into())))

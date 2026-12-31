@@ -17,8 +17,8 @@ pub enum Press {
 
 /// What is left after a sixtieth of a second of what a drag began.
 const KEPT: f32 = 0.95;
-/// What a key does, in pixels of a drag.
-const KEY: f32 = 60.0;
+/// What a key turns, as a part of the way round.
+const KEY: f32 = 1.0 / 24.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Place {
@@ -77,7 +77,7 @@ impl Orbit {
 
     /// The keys' share: arrows turn, plus and minus go nearer and away, and 0 goes back. False for any other.
     pub fn key(&mut self, key: &str) -> bool {
-        let turn = |x, y| Press::Turn(Vec2::new(x, y) * KEY);
+        let turn = |x, y| Press::Turn(Vec2::new(x, y) * KEY * self.height.max(1.0));
         self.press(match key {
             "ArrowLeft" => turn(1.0, 0.0),
             "ArrowRight" => turn(-1.0, 0.0),
@@ -112,7 +112,7 @@ impl Orbit {
         self.at.far = self.at.far.clamp(self.far[0], self.far[1]);
         self.turning *= kept;
         self.shifting *= kept;
-        if self.turning.length_squared() < 1e-9 && self.shifting.length_squared() < 1e-9 * self.at.far * self.at.far {
+        if self.turning.length_squared() < 1e-7 && self.shifting.length_squared() < 1e-7 * self.at.far * self.at.far {
             (self.turning, self.shifting) = (Vec2::ZERO, Vec3::ZERO);
         }
     }

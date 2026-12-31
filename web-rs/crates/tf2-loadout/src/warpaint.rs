@@ -200,8 +200,8 @@ pub fn war_paint(index: &Index, entry: &LoadoutEntry) -> Option<WarPaint> {
 
 // ── The picture ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/// A picture, 8 bits a channel. A map of a weapon's parts holds numbers in its red, so it must be read with no change of
-/// colours (`colorSpaceConversion: 'none'`).
+/// A picture, 8 bits a channel. A map of a weapon's parts holds numbers in its red, so it must be read with no change
+/// of colours (`colorSpaceConversion: 'none'`).
 #[derive(Clone, Debug)]
 pub struct Texture {
     width: usize,

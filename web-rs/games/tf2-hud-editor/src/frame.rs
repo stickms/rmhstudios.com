@@ -1,7 +1,7 @@
 //! The editor's page around its panels (`Tf2HudEditor.tsx`, `TopBar.tsx`, `ShortcutsDialog.tsx`).
 
 use kit::{Html, act, html};
-use tf2_hud::view::{Mode, Tab};
+use tf2_hud::view::Tab;
 use tf2_ui::icons;
 use tf2_ui::{Btn, Hue, IconBtn, Kind, Modal, Tab as Leaf, Tabs, icon, pill, t};
 
@@ -66,14 +66,6 @@ impl Editor {
                 input value=(core.project.meta.name) maxlength="80" aria-label=(t.s("hud-name", "HUD name")) data-input=(r#"{"Name":"$value"}"#)
                     class="tf2hud-title h-9 max-w-64 min-w-0 flex-1 rounded-app-sm border border-transparent bg-transparent px-2 text-xl text-app-text hover:border-app-border-bright focus-visible:border-app-accent pointer-coarse:h-11";
                 span class="hidden md:inline" { (pill(hue, &status)) }
-                (Tabs {
-                    id: "mode", label: t.s("editor-mode", "Editor mode"), small: true, open: core.menu.as_deref() == Some("mode"),
-                    toggle: on(Msg::Menu("mode".into())), close: on(Msg::Close),
-                    tabs: vec![
-                        Leaf { label: t.s("mode-live", "Live"), icon: Some(icons::GAMEPAD_2), count: None, press: on(Msg::Live), on: core.prefs.mode == Mode::Live },
-                        Leaf { label: t.s("mode-design", "Design"), icon: Some(icons::PENCIL_RULER), count: None, press: on(Msg::Design), on: core.prefs.mode == Mode::Design },
-                    ],
-                }.html())
                 div class="ms-auto flex w-full items-center justify-end gap-1 sm:w-auto" {
                     (IconBtn { icon: Some(icons::UNDO_2), label: &[t.s("undo", "Undo"), " (Ctrl+Z)"].concat(), off: core.project.past.is_empty(), press: on(Msg::Undo), ..IconBtn::default() }.html())
                     (IconBtn { icon: Some(icons::REDO_2), label: &[t.s("redo", "Redo"), " (Ctrl+Shift+Z)"].concat(), off: core.project.future.is_empty(), press: on(Msg::Redo), ..IconBtn::default() }.html())

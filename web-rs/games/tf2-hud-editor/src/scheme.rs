@@ -218,7 +218,7 @@ impl SchemePanel {
     }
 
     /// The field for a new name, and its button.
-    fn new(&self, hint: &str, off: bool) -> Html {
+    fn adder(&self, hint: &str, off: bool) -> Html {
         html! {
             div class="flex gap-2" {
                 input value=(self.name) placeholder=(hint) aria-label=(hint) autocomplete="off" spellcheck="false" data-input=(on(Msg::Name("$value".into()))) data-enter=(on(Msg::Add)) class={ (FIELD) "h-8 w-full" };
@@ -283,7 +283,7 @@ impl SchemePanel {
                             class={ (FIELD) "h-8 w-full" };
                         (Btn { icon: Some(icons::SPARKLES), text: t.s("look-go", "Recolour"), off: trim(&self.look).is_empty(), press: on(Msg::Recolour), ..Btn::default() }.html())
                     }
-                    (self.new(t.s("new-color-name", "New colour name"), self.base))
+                    (self.adder(t.s("new-color-name", "New colour name"), self.base))
                 }
                 div class="min-h-0 flex-1 overflow-y-auto p-2" {
                     @if some.is_empty() { (empty_note(t.s("no-colors", "No colours match."))) } @else {
@@ -328,7 +328,7 @@ impl SchemePanel {
             div data-key="fonts" class="flex min-h-0 flex-1 flex-col" {
                 div class="space-y-2 border-b border-app-border p-2" {
                     (self.find(t.s("font-search", "Search scheme fonts")))
-                    (self.new(t.s("new-font-name", "New font name"), scheme.fonts.has(&self.name.to_lowercase())))
+                    (self.adder(t.s("new-font-name", "New font name"), scheme.fonts.has(&self.name.to_lowercase())))
                     p class="text-[11px] text-app-text-dim" { (t.with("fonts-at", "Shown at {{h}}p", &[("h", &short(high))])) }
                 }
                 div class="min-h-0 flex-1 overflow-y-auto" {

@@ -1852,6 +1852,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "source-bots"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "source-formats",
+ "source-sim",
+]
+
+[[package]]
 name = "source-client"
 version = "0.1.0"
 dependencies = [
@@ -1971,6 +1980,18 @@ dependencies = [
  "throw_error",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "tf2-client"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "serde",
+ "serde_json",
+ "source-formats",
+ "source-sim",
+ "tf2-hud",
 ]
 
 [[package]]

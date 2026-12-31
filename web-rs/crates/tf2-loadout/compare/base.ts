@@ -12,6 +12,8 @@ import {
 } from '@/lib/tf2-loadout/catalog-types';
 import { STOCK_ITEMS } from '@/lib/tf2-loadout/rules';
 
+export const short = (v: number) => Math.round(v * 1e4) / 1e4;
+
 /** mulberry32. */
 export function dice(seed: number) {
   let s = seed | 0;
@@ -29,7 +31,8 @@ export function dice(seed: number) {
     pick: <T>(list: readonly T[]): T => list[upTo(list.length)]!,
     /** Whether something with this chance happens. */
     odds: (chance: number) => next() < chance,
-    range: (a: number, b: number) => a + (b - a) * next(),
+    /** With few decimals, for what is asked is kept. */
+    range: (a: number, b: number) => short(a + (b - a) * next()),
   };
 }
 export type Dice = ReturnType<typeof dice>;

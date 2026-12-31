@@ -738,6 +738,11 @@ impl Core {
         }
     }
 
+    /// Other faces are there than when lines were measured.
+    pub fn measure_again(&mut self) {
+        self.made = None;
+    }
+
     /// Whether something in the HUD moves.
     pub fn moving(&self) -> bool {
         self.controller.busy()
@@ -803,6 +808,7 @@ impl Core {
                 player: Some((state.player_class, state.team)),
                 style: moved.as_ref().map(|moved| moved as _),
                 armed: self.armed.as_deref(),
+                measure: &|text, face| crate::preview::width(text, face, &self.fonts),
                 ..Context::new(&read, &self.scheme, self.view.screen())
             },
             names,

@@ -125,16 +125,22 @@ impl Picker {
         let hint = t.count("search-items", "Search {{count}} item", "Search {{count}} items", self.all.len() as i64);
         let shown = self.shown.min(self.found.len());
         let pick = |kind: &str| act(&Msg::Kind(kind.into()));
+        let mut kinds =
+            vec![Choice { label: t.s("all-types", "All types"), pick: pick(""), on: self.kind.is_empty(), group: "" }];
+        kinds.extend(self.kinds.iter().map(|kind| Choice {
+            label: kind,
+            pick: pick(kind),
+            on: self.kind == *kind,
+            group: "",
+        }));
         let top = if inside { "top-0" } else { "top-9 pointer-coarse:top-11" };
         html! {
             div class={ "sticky z-10 flex flex-wrap gap-2 border-b border-app-border bg-app-bg-subtle p-3 [@media(max-height:560px)]:static " (top) } {
                 div class="relative min-w-40 flex-1" { (search(&self.query, &hint, r#"{"Query":"$value"}"#)) }
                 @if self.kinds.len() > 1 {
-                    @let mut choices = vec![Choice { label: t.s("all-types", "All types"), pick: pick(""), on: self.kind.is_empty(), group: "" }];
-                    @let _ = choices.extend(self.kinds.iter().map(|kind| Choice { label: kind, pick: pick(kind), on: self.kind == *kind, group: "" }));
                     (Select {
                         id: "kind", label: t.s("item-type", "Item type"), open: shared.is_open("kind"), toggle: act(&Msg::Menu("kind".into())),
-                        close: act(&Msg::Close), choices, class: "h-10 w-40", off: false,
+                        close: act(&Msg::Close), choices: kinds, class: "h-10 w-40", off: false,
                     }.html())
                 }
                 p role="status" class="basis-full text-[11px] text-app-text-dim pointer-coarse:text-xs" {
@@ -193,7 +199,11 @@ impl Picker {
         let looking = self.looking.and_then(|id| bench.index.item(id));
         let plain = looking.map(|item| (item, LoadoutEntry::plain(item.id)));
         let current = bench.current().and_then(|(entry, item)| Some((item?, *entry)));
-        let places = [("slot", current), ("look", plain), ("customize", current.filter(|_| self.customizing && plain.is_none()))];
+        let places = [
+            ("slot", current),
+            ("look", plain),
+            ("customize", current.filter(|_| self.customizing && plain.is_none())),
+        ];
         let there = places.into_iter().filter_map(|(id, one)| Some((id, one?)));
         there.map(|(id, (item, entry))| (id, player::seen_item(item, &entry, bench, shared))).collect()
     }

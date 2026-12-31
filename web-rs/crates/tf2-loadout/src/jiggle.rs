@@ -1,6 +1,7 @@
-//! The bones of a cosmetic that swing by themselves, which the sync notes in the file (`extras.jiggle`). Each has a tip,
-//! `length` out along its own X axis: a weight on springs that pull it to where the animation has it, so that it lags
-//! behind and swings as the body moves. It is the game's own model without its base spring and its limits of each angle.
+//! The bones of a cosmetic that swing by themselves, which the sync notes in the file (`extras.jiggle`). Each has a
+//! tip, `length` out along its own X axis: a weight on springs that pull it to where the animation has it, so that it
+//! lags behind and swings as the body moves. It is the game's own model without its base spring and its limits of each
+//! angle.
 //!
 //! All of it is in the scene's space, which is glTF's: metres and Y up, the matrices by columns ([`Mat4`]).
 
@@ -70,9 +71,9 @@ impl<B> JiggleBone<B> {
         self.rest
     }
 
-    /// Goes on by `dt` seconds and gives the bone's turn in its parent. Asked after the frame's animation, for each bone
-    /// in the order of [`setup`]: `parent` is where the parent is in the world now, its own swing with it, and `at` and
-    /// `scale` are the bone's place and size in it.
+    /// Goes on by `dt` seconds and gives the bone's turn in its parent. Asked after the frame's animation, for each
+    /// bone in the order of [`setup`]: `parent` is where the parent is in the world now, its own swing with it, and
+    /// `at` and `scale` are the bone's place and size in it.
     pub fn step(&mut self, dt: f64, parent: &Mat4, at: V3, scale: V3) -> Quat {
         let spec = &self.spec;
         let world = *parent * Mat4::place(at, self.rest, scale);

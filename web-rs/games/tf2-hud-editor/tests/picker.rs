@@ -59,7 +59,7 @@ fn a_drag_in_the_square_is_one_step_however_slow() {
     assert_eq!(now(&stage), first, "the hue is kept through white");
     device(&mut stage, "picker:up", json!(null));
     assert_eq!(steps(&stage), 1);
-    assert_eq!(stage.game.core.prefs.recent_colors, [first.clone()]);
+    assert_eq!(stage.game.core.prefs.recent_colors, std::slice::from_ref(&first));
     // The next one is another step, even at once.
     device(&mut stage, "picker:down", json!([0.5, 0.5]));
     device(&mut stage, "picker:up", json!(null));

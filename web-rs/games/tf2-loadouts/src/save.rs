@@ -46,7 +46,8 @@ impl Form {
             Visibility::Unlisted => t.s("unlisted", "Unlisted"),
             Visibility::Public => t.s("public-workshop", "Public (workshop)"),
         };
-        let choice = |seen| Choice { label: words(seen), pick: act(&Msg::Seen(seen)), on: self.seen == seen, group: "" };
+        let choice =
+            |seen| Choice { label: words(seen), pick: act(&Msg::Seen(seen)), on: self.seen == seen, group: "" };
         let title = t.s("title", "Title");
         let about = t.s("description", "Description");
         let visibility = t.s("visibility", "Visibility");

@@ -39,7 +39,8 @@ pub fn player(id: &'static str, class: TfClass, look: &Look, shared: &Shared, hi
     let t = t();
     let seen = seen(class, look, shared);
     let there = matches!(seen, Seen::Some(_));
-    let tab = |team, label| Tab { label, icon: None, count: None, press: act(&Msg::Team(team)), on: shared.team == team };
+    let tab =
+        |team, label| Tab { label, icon: None, count: None, press: act(&Msg::Team(team)), on: shared.team == team };
     let menu = ["team-", id].concat();
     html! {
         div class="flex flex-col gap-1 lg:shrink-0" {
@@ -73,9 +74,11 @@ pub fn clips(bench: &Bench, shared: &Shared) -> Html {
         hint: t.s("animation-search", "Search animations"),
         chosen: at.map(line),
     }
-    .html(shared, || (0..labels.len()).map(line).collect(), |at| {
-        act(&Msg::Clip(at.and_then(|at| usize::try_from(at).ok())))
-    })
+    .html(
+        shared,
+        || (0..labels.len()).map(line).collect(),
+        |at| act(&Msg::Clip(at.and_then(|at| usize::try_from(at).ok()))),
+    )
 }
 
 /// What a taunt's place shows: the class performing it.

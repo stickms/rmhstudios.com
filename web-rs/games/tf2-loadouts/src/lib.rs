@@ -222,7 +222,9 @@ impl Previewer {
 
     /// Lays the bench once the catalog is here: with the loadout the address names, or with the class's draft.
     fn begin(&mut self, cx: &mut Cx<Msg>) {
-        let (Some(index), Page::Builder { id, class, early, kept, bench }) = (self.shared.index.clone(), &mut self.page) else {
+        let (Some(index), Page::Builder { id, class, early, kept, bench }) =
+            (self.shared.index.clone(), &mut self.page)
+        else {
             return;
         };
         let named = bench.insert(Box::new(Bench::new(index, std::mem::take(kept))));
@@ -276,7 +278,9 @@ impl Previewer {
             // Not where this browser cannot, or has not said that it can.
             _ if shared.draws != Some(true) => Vec::new(),
             Page::Seen(seen) => seen.stages(shared),
-            Page::Builder { bench, .. } => bench.as_deref().map(|bench| build::stages(bench, shared)).unwrap_or_default(),
+            Page::Builder { bench, .. } => {
+                bench.as_deref().map(|bench| build::stages(bench, shared)).unwrap_or_default()
+            }
         };
         self.shared.stages.show(wanted, cx);
     }

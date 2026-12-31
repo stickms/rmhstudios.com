@@ -11,7 +11,7 @@ pub use write::{Export, Scope, dos_time, export, info_vdf, readme, slug, zip};
 use crate::js::units;
 use crate::project::paths::{self, clean, is_folder};
 use crate::project::text::decode;
-use crate::project::{File, Index, Overlay};
+use crate::project::{File, Index, Overlay, Sha1};
 
 /// A zip is anybody's: it can have thousands of files, or a small one that unpacks to gigabytes.
 #[derive(Clone, Copy, Debug)]
@@ -161,15 +161,15 @@ pub fn import(data: &[u8], base: Option<&Index>, limits: Limits) -> Result<Impor
             continue;
         }
         found = true;
-        let content = File::read(&path, &bytes);
         if overlay.get(&path).is_some() {
             twice.push(format!("\"{path}\" appears twice; the last copy was used"));
         }
-        if base.is_some_and(|base| base.sha1(&path) == Some(content.sha1)) {
+        // The bytes as they came: a file of the base that is no UTF-8 is still the base's.
+        if base.and_then(|base| base.sha1(&path)).is_some_and(|sha1| sha1 == Sha1::of(&bytes)) {
             unchanged += 1;
             overlay.revert(&path);
         } else {
-            overlay.set(&path, Some(content));
+            overlay.set(&path, Some(File::read(&path, &bytes)));
         }
     }
     if !found {

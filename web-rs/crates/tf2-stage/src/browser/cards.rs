@@ -44,6 +44,8 @@ struct Picture {
 #[derive(Default)]
 pub struct Cards {
     card: Option<Card>,
+    /// Pictures are on their way: it has to be drawn again.
+    pub waits: bool,
 }
 
 struct Card {
@@ -90,6 +92,7 @@ impl Cards {
         behind: &[Option<WebGlTexture>; 2],
     ) {
         let mut begun = false;
+        self.waits = false;
         for effect in effects {
             if self.card.is_none() {
                 self.card = Card::new(gl);
@@ -104,6 +107,8 @@ impl Cards {
                 for layer in &effect.layers {
                     card.layer(gl, effect, layer, camera, size, behind);
                 }
+            } else {
+                self.waits = true;
             }
         }
         if let Some(card) = &mut self.card {

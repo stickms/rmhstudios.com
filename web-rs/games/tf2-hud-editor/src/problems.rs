@@ -87,8 +87,13 @@ impl Problems {
                 (core.all_files, self.more) = (all, 0);
                 if all {
                     // Only a file that is here can be looked through. A material has little to go wrong, and there are
-                    // thousands.
-                    let is_wanted = |path: &str| is_text(path) && ext(path) != "vmt" && core.text(path).is_none();
+                    // thousands. An animation script is another language, in which `validate` finds a slip in every event.
+                    let is_wanted = |path: &str| {
+                        is_text(path)
+                            && ext(path) != "vmt"
+                            && !path.contains("hudanimations")
+                            && core.text(path).is_none()
+                    };
                     let missing: Vec<_> = core.paths().into_iter().filter(|path| is_wanted(path)).collect();
                     core.want_many(cx, missing.iter().map(|path| &**path));
                 }

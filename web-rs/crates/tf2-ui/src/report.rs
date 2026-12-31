@@ -69,7 +69,7 @@ impl Report {
             Msg::Reason(at) => self.reason = Some(at),
             Msg::Details(text) => self.details = text,
             Msg::Send => {
-                let Some((reason, ..)) = self.reason.and_then(|at| REASONS.get(at)) else { return None };
+                let (reason, ..) = self.reason.and_then(|at| REASONS.get(at))?;
                 if std::mem::replace(&mut self.sending, true) {
                     return None;
                 }

@@ -460,7 +460,7 @@ impl Blocks {
         html! {
             div data-key="shared" class="space-y-1.5" {
                 h4 class="text-[11px] font-semibold uppercase tracking-wider text-app-text-dim" { (t.s("shared-values", "Shared values")) }
-                @if block.shared.len() == 0 {
+                @if block.shared.is_empty() {
                     p class="text-[11px] text-app-text-dim" { (t.s("shared-none", "Nothing is shared yet. Add a property to set it on every panel at once.")) }
                 }
                 @for (key, value) in values {

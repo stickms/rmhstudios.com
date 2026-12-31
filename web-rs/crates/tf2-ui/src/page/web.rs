@@ -230,7 +230,8 @@ impl Page {
             let Some(from) = target(&event).and_then(|el| el.closest("[data-pick]").ok().flatten()) else { return };
             let field = from.get_attribute("data-pick").and_then(|id| document().get_element_by_id(&id));
             if let Some(field) = field.and_then(|field| field.dyn_into::<HtmlInputElement>().ok()) {
-                field.click();
+                // That is a press too, and comes here once this one is over.
+                wasm_bindgen_futures::spawn_local(async move { field.click() });
             }
         });
         on(&self.root, "pointermove", |event| {

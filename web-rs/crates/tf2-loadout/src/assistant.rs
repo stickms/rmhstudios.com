@@ -69,8 +69,8 @@ fn is_slot(key: &str) -> bool {
     }
 }
 
-/// What of `wishes` can be put on, and how many were dropped. `current` is the loadout it goes in: one that names no slot
-/// goes in the next free one, over nothing.
+/// What of `wishes` can be put on, and how many were dropped. `current` is the loadout it goes in: one that names no
+/// slot goes in the next free one, over nothing.
 pub fn check(index: &Index, class: TfClass, wishes: &[Wish], current: &LoadoutSlots) -> (Vec<Action>, usize) {
     let mut out: Vec<Action> = Vec::new();
     let mut dropped = 0;

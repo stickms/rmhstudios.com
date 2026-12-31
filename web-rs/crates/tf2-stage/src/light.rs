@@ -1,7 +1,7 @@
 //! The studio: soft light from every side, so that no side of a model is ever black, and one lamp that goes with the
 //! camera, so that the side that is looked at is the bright one.
 
-use gl::{Camera, Environment, Id, Light, Material, Node, Scene, Side, Vec3, hex, shape, vec3};
+use gl::{Camera, Environment, Id, Light, Material, Node, Scene, Vec3, hex, shape, vec3};
 
 pub const STRENGTH: f32 = 0.85;
 /// Where the lamp is from the camera, as parts of how far that is from the middle of the world: up, and to the left.
@@ -54,11 +54,14 @@ impl Studio {
 fn room(scene: &mut Scene) -> Id<Node> {
     let root = scene.add(None, Node::group().at(0.0, -3.5, 0.0));
     let cube = scene.geometry(shape::cuboid(1.0, 1.0, 1.0));
-    let white = Material::standard(Vec3::ONE);
-    let walls = scene.material(Material { side: Side::Back, ..white.clone() });
-    let white = scene.material(white);
+    // Seen from inside, and lit there: the renderer draws the back of a material with the light of its front.
+    let mut inside = shape::cuboid(1.0, 1.0, 1.0);
+    inside.normals.iter_mut().for_each(|normal| *normal = -*normal);
+    inside.index.reverse();
+    let inside = scene.geometry(inside);
+    let white = scene.material(Material::standard(Vec3::ONE));
     scene.add(root, Node::light(Light::lamp(Vec3::splat(900.0), 28.0)).at(0.418, 16.199, 0.3));
-    scene.add(root, Node::mesh(cube, walls).at(-0.757, 13.219, 0.717).scaled(31.713, 28.305, 28.591));
+    scene.add(root, Node::mesh(inside, white).at(-0.757, 13.219, 0.717).scaled(31.713, 28.305, 28.591));
     for ([x, y, z], turn, [w, h, d]) in BOXES {
         scene.add(root, Node::mesh(cube, white).at(x, y, z).turned(0.0, turn, 0.0).scaled(w, h, d));
     }

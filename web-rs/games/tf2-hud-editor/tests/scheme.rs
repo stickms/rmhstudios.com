@@ -93,7 +93,10 @@ fn a_font_is_edited_face_by_face() {
 #[test]
 fn borders_are_drawn() {
     let mut stage = stage(Part::Borders);
-    stage.send(Msg::Scheme(Own::Search("outlined".into())));
+    let scheme = stage.game.core.scheme().clone();
+    let seen = |color: &str| scheme.color(Some(color)).is_some_and(|color| color.a > 0.0);
+    let lines = scheme.borders.iter().find(|(_, border)| border.left.iter().any(|layer| seen(&layer.color)));
+    stage.send(Msg::Scheme(Own::Search(lines.unwrap().0.to_owned())));
     assert!(stage.html.contains("viewBox=\"0 0 96 48\"") && stage.html.contains("<rect "));
 }
 

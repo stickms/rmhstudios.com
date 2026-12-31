@@ -110,8 +110,6 @@ pub enum Msg {
     /// Ctrl+S: saves at once what is in the account already.
     QuickSave,
     TryOut,
-    Live,
-    Design,
     /// A zip was picked, and then what was asked about it.
     Zip,
     ZipYes,
@@ -418,9 +416,6 @@ impl Editor {
                 }
             }
             Msg::TryOut => self.try_out(cx),
-            // The running game is React's until it is Rust's.
-            Msg::Live => core.prefer(cx, |prefs| prefs.mode = tf2_hud::view::Mode::Live),
-            Msg::Design => core.prefer(cx, |prefs| prefs.mode = tf2_hud::view::Mode::Design),
             Msg::Zip => {
                 if core.project.overlay.is_empty() {
                     self.import(cx);

@@ -31,7 +31,7 @@ const games = readdirSync(GAMES)
     const manifest = () => readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
     const path = app?.path ?? /basePath: '([^']+)'/.exec(manifest())[1];
     // Its other addresses, but for those that name something.
-    const more = (pages ?? []).map((page) => page.path).filter((other) => other !== path && !other.includes('$'));
+    const more = (pages ?? []).filter((page) => !page.waits).map((page) => page.path).filter((other) => other !== path && !other.includes('$'));
     return { id, path, more, ground, back: app?.back ?? '/games' };
   });
 const SIZES = [

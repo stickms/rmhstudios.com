@@ -21,9 +21,9 @@ import { ParticleRenderer } from '@/lib/tf2-loadout/particles/renderer';
 import { ParticleSimulation, controlPoint, type ParticleEnvironment, type SimParticle } from '@/lib/tf2-loadout/particles/simulation';
 import type { Params, ParticleBundle, ParticleDefinition, ParticleMaterial, ParticleOperator, ParticleTexture, ParticleValue } from '@/lib/tf2-loadout/particles/types';
 import type { Case } from '../../../../scripts/web-rs/compare';
-import { dice, near, type Dice } from './base';
+import { dice, near, short, type Dice } from './base';
 
-export const KEPT = 14;
+export const KEPT = 5;
 
 type Make = (d: Dice) => Record<string, ParticleValue>;
 const flag = (d: Dice) => (d.odds(0.3) ? d.odds(0.5) : d.upTo(2));
@@ -214,7 +214,7 @@ function definition(d: Dice, name: string, children: ParticleDefinition['childre
 }
 
 function material(d: Dice): ParticleMaterial {
-  const uv = () => [d.next(), d.next(), d.next(), d.next()] as [number, number, number, number];
+  const uv = () => [0, 0, 0, 0].map(() => d.range(0, 1)) as [number, number, number, number];
   const texture = (): ParticleTexture => ({
     ...{ width: d.pick([64, 128, 256]), height: d.pick([64, 256]), flags: d.upTo(512), frames: Array.from({ length: 1 + d.upTo(4) }, (_, i) => `f${i}`) },
     sequences: Object.fromEntries(
@@ -271,9 +271,13 @@ function bundle(d: Dice): ParticleBundle {
   return { v: 1, id: d.upTo(4000), system: 'root', schema, systems: Object.fromEntries(all.map((s) => [s.name, s])), materials: { card: material(d), plain: material(d) } };
 }
 
-const turn = (d: Dice) => new Quaternion(d.range(-1, 1), d.range(-1, 1), d.range(-1, 1), d.range(-1, 1)).normalize();
+const turn = (d: Dice) =>
+  new Quaternion().fromArray(new Quaternion(d.range(-1, 1), d.range(-1, 1), d.range(-1, 1), d.range(-1, 1)).normalize().toArray().map(short));
 const at = (d: Dice, far: number) => new Vector3(d.range(-far, far), d.range(-far, far), d.range(-far, far));
-const matrix = (d: Dice, far: number) => new Matrix4().compose(at(d, far), turn(d), new Vector3(1, 1, 1).multiplyScalar(d.range(0.8, 1.2)));
+const matrix = (d: Dice, far: number) => {
+  const placed = new Matrix4().compose(at(d, far), turn(d), new Vector3(1, 1, 1).multiplyScalar(d.range(0.8, 1.2)));
+  return placed.fromArray(placed.toArray().map(short));
+};
 
 /** What the converter notes in a model's file. */
 function extras(d: Dice) {

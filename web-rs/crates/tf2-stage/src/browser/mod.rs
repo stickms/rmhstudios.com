@@ -112,7 +112,7 @@ impl Viewer {
         for (url, picture) in self.hands.decoded() {
             self.world.decoded(&url, picture);
         }
-        if !self.world.is_moving() && self.drew == Some(true) {
+        if !self.world.is_moving() && !self.cards.waits && self.drew == Some(true) {
             return false;
         }
         self.picture(&on);

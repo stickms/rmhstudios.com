@@ -182,38 +182,41 @@ fn war_paint(entry: &LoadoutEntry, item: &CatalogItem, bench: &Bench, shared: &S
         Some(Choice { label: wear_name(wear)?, pick: on(Change::Wear(wear)), on: on_now, group: "" })
     });
     let (wear, seed) = (t.s("wear", "Wear"), t.s("pattern-seed", "Pattern seed"));
-    group(t.s("war-paint", "War paint"), html! {
-        @if let Some(decorated) = &item.decorated {
-            @let pattern = index.kit(decorated.kit).map_or("", |kit| kit.name.as_str());
-            p class="text-xs text-app-text-muted" {
-                (t.with("decorated-pattern", "This weapon is a {{pattern}} skin; its pattern is fixed.", &[("pattern", &pattern)]))
-            }
-        } @else if kits().next().is_some() {
-            (field(label, Search {
-                id: "kit", label, none, hint: t.s("search-war-paints", "Search war paints"),
-                chosen: entry.kit.and_then(|id| index.kit(id)).map(|kit| Line::new(kit.id, &kit.name)),
-            }.html(shared, lines, |id| on(Change::Kit(id)))))
-        } @else {
-            p class="text-xs text-app-text-dim" {
-                (t.s("war-paint-unavailable", "War paints appear here once the game files have been synced."))
-            }
-        }
-        @if entry.kit.is_some() || item.decorated.is_some() {
-            (field(wear, select("wear", wear, wears.collect(), shared)))
-            (field(seed, html! {
-                div class="flex items-center gap-2" {
-                    (Number {
-                        label: seed, value: f64::from(entry.seed.unwrap_or(0)), least: 0.0, most: f64::from(MAX_SEED), step: 1.0,
-                        input: &on(Change::Seed("$value".into())), class: "w-full",
-                    }.html())
-                    (Btn { icon: Some(icons::SHUFFLE), text: t.s("randomize", "Randomize"), press: on(Change::Shuffle), ..Btn::default() }.html())
+    group(
+        t.s("war-paint", "War paint"),
+        html! {
+            @if let Some(decorated) = &item.decorated {
+                @let pattern = index.kit(decorated.kit).map_or("", |kit| kit.name.as_str());
+                p class="text-xs text-app-text-muted" {
+                    (t.with("decorated-pattern", "This weapon is a {{pattern}} skin; its pattern is fixed.", &[("pattern", &pattern)]))
                 }
-            }))
-            p class="text-[11px] text-app-text-dim pointer-coarse:text-xs" {
-                (t.s("war-paint-preview-approx", "The preview paints the weapon with the game's own pattern for this war paint. The pattern's random parts come from the seed here, so the same seed can differ from the game in detail."))
+            } @else if kits().next().is_some() {
+                (field(label, Search {
+                    id: "kit", label, none, hint: t.s("search-war-paints", "Search war paints"),
+                    chosen: entry.kit.and_then(|id| index.kit(id)).map(|kit| Line::new(kit.id, &kit.name)),
+                }.html(shared, lines, |id| on(Change::Kit(id)))))
+            } @else {
+                p class="text-xs text-app-text-dim" {
+                    (t.s("war-paint-unavailable", "War paints appear here once the game files have been synced."))
+                }
             }
-        }
-    })
+            @if entry.kit.is_some() || item.decorated.is_some() {
+                (field(wear, select("wear", wear, wears.collect(), shared)))
+                (field(seed, html! {
+                    div class="flex items-center gap-2" {
+                        (Number {
+                            label: seed, value: f64::from(entry.seed.unwrap_or(0)), least: 0.0, most: f64::from(MAX_SEED), step: 1.0,
+                            input: &on(Change::Seed("$value".into())), class: "w-full",
+                        }.html())
+                        (Btn { icon: Some(icons::SHUFFLE), text: t.s("randomize", "Randomize"), press: on(Change::Shuffle), ..Btn::default() }.html())
+                    }
+                }))
+                p class="text-[11px] text-app-text-dim pointer-coarse:text-xs" {
+                    (t.s("war-paint-preview-approx", "The preview paints the weapon with the game's own pattern for this war paint. The pattern's random parts come from the seed here, so the same seed can differ from the game in detail."))
+                }
+            }
+        },
+    )
 }
 
 fn killstreak(entry: &LoadoutEntry, shared: &Shared) -> Html {

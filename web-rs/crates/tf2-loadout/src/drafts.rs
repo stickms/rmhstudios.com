@@ -90,8 +90,8 @@ impl Presets {
         self.of(class).on
     }
 
-    /// Puts the class on preset `to` and keeps `now` as the one it leaves. Gives what `to` holds: None when it was never
-    /// used, and `now` when it is the one in use, with nothing to write.
+    /// Puts the class on preset `to` and keeps `now` as the one it leaves. Gives what `to` holds: None when it was
+    /// never used, and `now` when it is the one in use, with nothing to write.
     pub fn switch(&mut self, class: TfClass, to: usize, now: &LoadoutSlots) -> Option<LoadoutSlots> {
         let Kept { on, mut kept } = self.of(class);
         if to == on {

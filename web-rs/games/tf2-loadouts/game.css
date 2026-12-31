@@ -1,3 +1,4 @@
 /* The TF2 pages' one sheet (web-rs/crates/tf2-ui), and the classes this crate names. */
+@import 'tailwindcss' source(none);
 @import '../../crates/tf2-ui/tf2.css';
 @source './src';

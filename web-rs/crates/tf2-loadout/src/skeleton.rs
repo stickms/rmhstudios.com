@@ -13,11 +13,11 @@ pub struct Joint<'a> {
 /// What becomes of a cosmetic's bones.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Merge {
-    /// For each, the player's bone that takes its place, or None for one the player lacks (a spring, cloth, a prop). The
-    /// ways to the bones at rest stay the cosmetic's own for all of them.
+    /// For each, the player's bone that takes its place, or None for one the player lacks (a spring, cloth, a prop).
+    /// The ways to the bones at rest stay the cosmetic's own for all of them.
     pub joints: Vec<Option<usize>>,
-    /// Those the player lacks that hung under one it has: each goes under that bone of the player, with the place it had
-    /// under its own. Whatever hangs under it goes with it. They are taken off with the cosmetic.
+    /// Those the player lacks that hung under one it has: each goes under that bone of the player, with the place it
+    /// had under its own. Whatever hangs under it goes with it. They are taken off with the cosmetic.
     pub moved: Vec<(usize, usize)>,
 }
 

@@ -1,7 +1,7 @@
 //! What an effect has around it: the points of a model it hangs on, the model's hitboxes and the floor.
 //!
-//! The model is in the scene's space (glTF's: metres, Y up, matrices by columns), and what an effect asks and is told is
-//! in the game's.
+//! The model is in the scene's space (glTF's: metres, Y up, matrices by columns), and what an effect asks and is told
+//! is in the game's.
 
 use serde::Deserialize;
 

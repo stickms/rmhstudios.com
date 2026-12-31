@@ -268,9 +268,9 @@ fn bundle() -> Json {
         "options": { "max_particles": 20, "radius": 4 }, "material": "m", "children": [], "forces": [], "constraints": [],
         "renderers": [op("render_animated_sprites", json!({}))],
         "emitters": [op("emit_continuously", json!({ "emission_rate": 20 }))],
-        "initializers": [op("Lifetime Random", json!({ "lifetime_min": 1, "lifetime_max": 1 })),
-            op("Position Within Sphere Random", json!({ "distance_max": 1 }))],
-        "operators": [op("Lifespan Decay", json!({}))],
+        "initializers": [op("lifetime random", json!({ "lifetime_min": 1, "lifetime_max": 1 })),
+            op("position within sphere random", json!({ "distance_max": 1 }))],
+        "operators": [op("lifespan decay", json!({}))],
     } }, "materials": { "m": { "shader": "spritecard", "params": { "$additive": "1" }, "proxies": [],
         "textures": { "$basetexture": { "width": 8, "height": 8, "flags": 0, "frames": [], "sequences": {} } } } } })
 }

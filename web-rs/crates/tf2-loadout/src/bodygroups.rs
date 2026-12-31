@@ -1,6 +1,6 @@
-//! The parts of a body that what is worn replaces. A class's model has groups (`hat`, `headphones`, `shoes_socks`), each
-//! with a few versions, of which one is seen: the first, unless something worn picks another, which is most often an
-//! empty one. That is how a hat takes the class's own cap off.
+//! The parts of a body that what is worn replaces. A class's model has groups (`hat`, `headphones`, `shoes_socks`),
+//! each with a few versions, of which one is seen: the first, unless something worn picks another, which is most often
+//! an empty one. That is how a hat takes the class's own cap off.
 
 use crate::catalog::{Bodygroups, CatalogItem, TfClass};
 

@@ -32,13 +32,10 @@ impl File {
         let bytes = bytes.into();
         Self { sha1: Sha1::of(&bytes), body: Body::Bytes(bytes) }
     }
-    /// A file from outside, text or not by its path. It is named by the bytes that came, whether or not they are UTF-8.
+    /// A file from outside, text or not by its path. Bytes of a text that are no UTF-8 are U+FFFD from then on, and it is
+    /// named by the text as it is now: an account refuses a file that is not what its name says.
     pub fn read(path: &str, bytes: &[u8]) -> Self {
-        if paths::is_text(path) {
-            Self { sha1: Sha1::of(bytes), body: Body::Text(decode(bytes)) }
-        } else {
-            Self::binary(bytes)
-        }
+        if paths::is_text(path) { Self::text(decode(bytes)) } else { Self::binary(bytes) }
     }
     /// A file of the base, as a project would hold it.
     pub fn copy(path: &str, bytes: &Rc<[u8]>) -> Self {
