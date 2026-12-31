@@ -3,11 +3,11 @@
 use crate::endpoint::Endpoint;
 
 mod achievements;
+mod admin;
 mod altair;
 mod arcade;
 mod battlepass;
 mod bingo;
-mod admin;
 mod bookmarks;
 mod books;
 mod builds;
