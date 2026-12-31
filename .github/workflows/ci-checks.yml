@@ -286,17 +286,23 @@ jobs:
       - name: Casino restart test
         run: pnpm exec vitest run --config vitest.casino-restart.config.ts
 
-  # The Rust web server and its pages (web-rs/, docs/web-rs.md): format, clippy, tests. The image build compiles the
-  # release binary itself, and the candidate image's integration run compares each page with React's.
+  # The Rust web server and its pages (web-rs/, docs/web-rs.md): format, clippy, tests. Split into three parallel shards
+  # (`site`, `games-1`, `games-2`) so server/UI crates and the 40+ game crates run concurrently with lld linking.
   web-rs:
     if: inputs.checks
+    name: web-rs (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Forty games' crates among them: from nothing they take most of it.
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [site, games-1, games-2]
     env:
       # One type for every element, as in the image (web-rs/Cargo.toml), and no line numbers: with a type for each, the pages'
       # tests took more memory than the 16 GB there are.
-      RUSTFLAGS: --cfg erase_components
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: --cfg erase_components -Clink-arg=-fuse-ld=lld
+      CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: --cfg erase_components
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
     steps:
@@ -365,7 +371,7 @@ jobs:
             /app/globals/page-motion.css
             /public/kowloon/fighter/
             /public/tf2-hud/base/
-      # The dependencies' build only: the workspace's own crates change with every pull request.
+      # Restore this shard's newest build cache, falling back across Cargo.lock changes so PRs never build cold.
       - name: Restore the Rust build
         id: cargo
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -374,32 +380,50 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             web-rs/target
-          key: web-rs-${{ runner.os }}-${{ hashFiles('web-rs/rust-toolchain.toml', 'web-rs/Cargo.lock') }}
-      - name: Install the pinned toolchain
+          key: web-rs-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('web-rs/rust-toolchain.toml', 'web-rs/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            web-rs-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('web-rs/rust-toolchain.toml', 'web-rs/Cargo.lock') }}-
+            web-rs-${{ matrix.shard }}-${{ runner.os }}-
+            web-rs-${{ runner.os }}-
+      - name: Install lld and pinned toolchain
         working-directory: web-rs
-        run: rustup toolchain install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lld
+          rustup toolchain install
       - name: Format
+        if: matrix.shard == 'site'
         working-directory: web-rs
         run: cargo fmt --all --check
       - name: Clippy
+        if: matrix.shard == 'site'
         working-directory: web-rs
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Clippy, the browser's part
+        if: matrix.shard == 'site'
         working-directory: web-rs
         run: cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings
       - name: Tests
+        if: matrix.shard == 'site'
         working-directory: web-rs
         run: cargo test --locked --no-fail-fast
-      # Each game is a crate of its own that nothing else depends on (docs/rust-games.md).
+      # Each game is a crate of its own that nothing else depends on (docs/rust-games.md); split across two shards.
       - name: Games
+        if: matrix.shard != 'site'
         working-directory: web-rs
         run: |
-          games=$(for game in games/*/; do echo "-p $(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live")
+          all=($(for game in games/*/; do basename "$game"; done | sort))
+          mid=$(( (${#all[@]} + 1) / 2 ))
+          if [ "${{ matrix.shard }}" = "games-1" ]; then
+            slice=("${all[@]:0:$mid}" kit-proof gl-proof live)
+          else
+            slice=("${all[@]:$mid}")
+          fi
+          games=$(for crate in "${slice[@]}"; do echo "-p $crate"; done)
           cargo clippy --all-targets --locked $games -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --locked $games -- -D warnings
           cargo test --locked --no-fail-fast $games
       - name: Save the Rust build
-        if: success() && github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
+        if: success() && github.event_name != 'merge_group'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |

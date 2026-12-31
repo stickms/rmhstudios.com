@@ -10,7 +10,7 @@
  * Needs the wasm32-unknown-unknown target, `wasm-bindgen` at the version web-rs/Cargo.lock has, and `wasm-opt`
  * (binaryen). Without wasm-opt the file is a fifth larger, so only a local build goes on.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   mkdirSync,
@@ -22,9 +22,27 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { brotliCompressSync, constants } from 'node:zlib';
+import { promisify } from 'node:util';
+import { brotliCompress, brotliCompressSync, constants } from 'node:zlib';
+
+const execFileAsync = promisify(execFile);
+const brotliAsync = promisify(brotliCompress);
+const CONCURRENCY = Math.max(1, availableParallelism());
+async function mapPool(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i], i);
+      }
+    }),
+  );
+  return results;
+}
 
 const ROOT = join(import.meta.dirname, '../..');
 const WORKSPACE = join(ROOT, 'web-rs');
@@ -138,14 +156,21 @@ try {
     [4096, 0.005],
     [4096, 0.002],
   ];
-  const tried = (QUICK ? costs.slice(0, 1) : costs).map(([request, chance]) => {
+  const tried = await mapPool(QUICK ? costs.slice(0, 1) : costs, CONCURRENCY, async ([request, chance]) => {
     const folder = join(work, `cut-${request}-${chance}`);
     const cost = ['--cost-model', 'binary', '--request-cost', `${request}`, '--load-probability', `${chance}`];
     // It only warns of a part that nothing asks for, and puts all of it in the main file.
-    const said = spawnSync('wasm-split-cli', [...cost, '--out-name', 'site', built, folder], { encoding: 'utf8' });
-    if (said.error) throw said.error;
-    const words = said.stdout + said.stderr;
-    if (said.status !== 0) throw new Error(`wasm-split-cli failed: ${words}`);
+    let words = '';
+    try {
+      const { stdout, stderr } = await execFileAsync('wasm-split-cli', [...cost, '--out-name', 'site', built, folder], {
+        cwd: WORKSPACE,
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      words = stdout + stderr;
+    } catch (error) {
+      throw new Error(`wasm-split-cli failed: ${(error.stdout ?? '') + (error.stderr ?? error.message)}`, { cause: error });
+    }
     const unasked = /No corresponding imports for split export\(s\) (.*)/.exec(words)?.[1];
     if (unasked) throw new Error(`nothing calls this part of browser/lazy.rs, so every page would load it: ${unasked}`);
     const size = statSync(join(folder, 'site.wasm')).size + 1024 * readdirSync(folder).length;
@@ -159,20 +184,22 @@ try {
   // The parts share the main file's table of functions, which wasm-bindgen drops unless told.
   const how = ['--target', 'web', '--no-typescript', '--keep-lld-exports'];
   run('wasm-bindgen', [...how, '--out-dir', work, '--out-name', 'site', main]);
+  const features = [
+    'bulk-memory',
+    'multivalue',
+    'mutable-globals',
+    'nontrapping-float-to-int',
+    'reference-types',
+    'sign-ext',
+  ];
   /** The bytes of a WebAssembly file, as small as they get. */
-  const smallest = (file) => {
+  const smallest = async (file) => {
     const [from, to] = [join(work, file), join(work, `small-${file}`)];
     if (QUICK) return readFileSync(from);
-    const features = [
-      'bulk-memory',
-      'multivalue',
-      'mutable-globals',
-      'nontrapping-float-to-int',
-      'reference-types',
-      'sign-ext',
-    ];
     try {
-      run('wasm-opt', ['-Oz', ...features.map((f) => `--enable-${f}`), from, '-o', to]);
+      await execFileAsync('wasm-opt', ['-Oz', ...features.map((f) => `--enable-${f}`), from, '-o', to], {
+        cwd: WORKSPACE,
+      });
       return readFileSync(to);
     } catch (error) {
       if (error.code !== 'ENOENT' || process.env.CI || process.env.WEB_RS_STRICT) throw error;
@@ -197,13 +224,30 @@ try {
     );
     return name;
   };
-  const wasmName = write('wasm', smallest('site_bg.wasm'));
+  const writeWasm = async (file, stem) => {
+    const content = await smallest(file);
+    const hash = createHash('sha256').update(content).digest('base64url').slice(0, 10);
+    const name = `${stem}-${hash}.wasm`;
+    const small = await brotliAsync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: QUICK ? 1 : 11 } });
+    writeFileSync(join(out, name), content);
+    writeFileSync(join(out, `${name}.br`), small);
+    console.log(
+      `[web-rs] ${name}: ${(content.length / 1024).toFixed(0)} KB, ${(small.length / 1024).toFixed(0)} KB compressed`,
+    );
+    return { file, name, compressedKb: small.length / 1024 };
+  };
+  const wasmTasks = [
+    { file: 'site_bg.wasm', stem: 'site' },
+    ...cut.map((file) => ({ file, stem: file.replace(/^split_|\.wasm$/g, '') })),
+  ];
+  const wasmDone = await mapPool(wasmTasks, CONCURRENCY, ({ file, stem }) => writeWasm(file, stem));
+  const wasmName = wasmDone[0].name;
+  total += wasmDone[0].compressedKb;
   // The splitter's loaders are a module of their own, which the glue imports and which imports the glue. They go in the
   // glue's file, as the object the import would have been.
   let loaders = readFileSync(join(work, '__wasm_split.js'), 'utf8').replace(/^import .*$/m, '');
-  for (const file of cut) {
-    const stem = file.replace(/^split_|\.wasm$/g, '');
-    loaders = loaders.replaceAll(`"./${file}"`, JSON.stringify(`./${write('wasm', smallest(file), stem)}`));
+  for (const { file, name } of wasmDone.slice(1)) {
+    loaders = loaders.replaceAll(`"./${file}"`, JSON.stringify(`./${name}`));
   }
   const load = [...loaders.matchAll(/^export const (\w+)/gm)].map(([, name]) => name);
   loaders = loaders.replace(/^export const /gm, 'const ');

@@ -634,18 +634,23 @@ ENV RUSTFLAGS="--cfg erase_components"
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json
 
-# What the browser runs (web-rs/crates/client), built for WebAssembly by scripts/web-rs/client.mjs. The version of
-# wasm-bindgen-cli is the crate's in web-rs/Cargo.lock (scripts/web-rs/__tests__/web-rs.test.ts), and
-# wasm_split_cli_support cuts out what is fetched later (web-rs/crates/ui/src/browser/lazy.rs).
-FROM rust-chef AS rust-client-deps
+# What the browser runs (web-rs/crates/client and web-rs/games/*), built for WebAssembly by scripts/web-rs/client.mjs
+# and games.mjs. The version of wasm-bindgen-cli is the crate's in web-rs/Cargo.lock (scripts/web-rs/__tests__/web-rs.test.ts),
+# and wasm_split_cli_support cuts out what is fetched later (web-rs/crates/ui/src/browser/lazy.rs).
+FROM rust-chef AS rust-client-tools
 RUN apk add --no-cache binaryen nodejs \
     && rustup target add wasm32-unknown-unknown \
     && cargo install wasm-bindgen-cli --locked --version =0.2.131
 RUN cargo install wasm_split_cli_support --locked --version =0.2.5 --features build-binary
+
+FROM rust-client-tools AS rust-client-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 # The flags are client.mjs's, so that what is cooked here is used there.
 RUN RUSTFLAGS="--cfg erase_components -Clink-args=--emit-relocs" cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
-# And the games', in the folder and with the flags of games.mjs.
+
+FROM rust-client-tools AS rust-games-deps
+COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
+# The games' dependencies, cooked in parallel with site-client in the folder and with the flags of games.mjs.
 RUN CARGO_TARGET_DIR=target/games cargo chef cook --profile browser --target wasm32-unknown-unknown -p kit --locked --recipe-path recipe.json
 
 FROM rust-client-deps AS rust-client
@@ -659,11 +664,23 @@ COPY --from=rust-planner /src/lib ./lib
 COPY --from=rust-planner /src/data ./data
 COPY --from=rust-planner /src/app ./app
 COPY --from=rust-planner /src/features ./features
-COPY scripts/web-rs/client.mjs scripts/web-rs/games.mjs ./scripts/web-rs/
+COPY scripts/web-rs/client.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
-    && WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-client/app/web-rs/client/games \
     && chown -R 1001:1001 /layers/web-rs-client/app \
     && find /layers/web-rs-client -exec touch -h -d @0 {} +
+
+FROM rust-games-deps AS rust-games
+WORKDIR /src
+COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
+COPY web-rs/.cargo ./web-rs/.cargo
+COPY web-rs/crates ./web-rs/crates
+COPY web-rs/games ./web-rs/games
+COPY --from=rust-planner /src/lib ./lib
+COPY --from=rust-planner /src/features ./features
+COPY scripts/web-rs/games.mjs ./scripts/web-rs/
+RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-games/app/web-rs/client/games \
+    && chown -R 1001:1001 /layers/web-rs-games/app \
+    && find /layers/web-rs-games -exec touch -h -d @0 {} +
 
 FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
@@ -859,6 +876,7 @@ COPY --link --from=server-builder /layers/dist/ /
 # ─── The Rust web server, rmh-crossing, rmh-box, rmh-tube and rmh-live (the `crossing`, `rmhbox`, `rmhtube` and `socket` services in docker-compose.yml) ───
 COPY --link --from=rust-builder /layers/web-rs/ /
 COPY --link --from=rust-client /layers/web-rs-client/ /
+COPY --link --from=rust-games /layers/web-rs-games/ /
 
 # ─── Supporting files (from build context, not a builder stage) ─────────
 # NOTE: content/ is intentionally NOT copied. It's untracked, host-only seed
