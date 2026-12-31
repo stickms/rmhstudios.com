@@ -170,6 +170,44 @@ pub fn build<T: serde::de::DeserializeOwned + fmt::Debug>(name: &str) {
     std::fs::write(&out, format!("{table:?}")).unwrap_or_else(|error| panic!("{}: {error}", out.display()));
 }
 
+/// Copies a crate's shaders (`<folder>/*.glsl`) to where `shader!` reads them, without what only a reader of them needs.
+/// For `build.rs`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn shaders(folder: &str) {
+    println!("cargo:rerun-if-changed={folder}");
+    let out = std::env::var("OUT_DIR").unwrap_or_else(|_| panic!("shaders are copied by a build script"));
+    let files = std::fs::read_dir(folder).unwrap_or_else(|error| panic!("{folder}: {error}"));
+    for file in
+        files.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|end| end == "glsl"))
+    {
+        let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        let name = file.file_name().unwrap_or_default();
+        std::fs::write(std::path::Path::new(&out).join(name), bare(&text)).unwrap_or_else(|error| panic!("{error}"));
+    }
+}
+
+/// GLSL without comments, indents and empty lines.
+#[cfg(not(target_arch = "wasm32"))]
+fn bare(text: &str) -> String {
+    let mut rest = text;
+    let mut said = String::new();
+    while let Some((before, after)) = rest.split_once("/*") {
+        said += before;
+        rest = after.split_once("*/").map_or("", |(_, after)| after);
+    }
+    said += rest;
+    let lines = said.lines().map(|line| line.split_once("//").map_or(line, |(code, _)| code).trim());
+    lines.filter(|line| !line.is_empty()).flat_map(|line| [line, "\n"]).collect()
+}
+
+/// The text of a shader that [`shaders`] copied.
+#[macro_export]
+macro_rules! shader {
+    ($file:literal) => {
+        include_str!(concat!(env!("OUT_DIR"), "/", $file))
+    };
+}
+
 /// The table `build` made, for a `static`.
 #[macro_export]
 macro_rules! table {
