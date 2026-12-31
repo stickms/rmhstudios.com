@@ -8,6 +8,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use site_api::coins::{self, Kind, Move};
 use site_api::notify::{self, Category, Notice, Param, Preview, Type};
+use site_api::push;
 use site_api::{Api, App, Build, Security};
 
 fn text<'a>(call: &'a Value, name: &str) -> Option<&'a str> {
@@ -107,6 +108,14 @@ async fn call(app: Arc<App>, call: Value) -> Value {
                 notify::dispatch(&app, &notice, call["critical"] == true).await;
                 Value::Null
             }
+        }
+        // What a device would get: the sealed body and the line that says who sends it.
+        "seal" => {
+            let said = |name| text(&call, name).unwrap_or_default();
+            let vapid = push::Vapid::new(said("public"), said("private"), said("subject")).expect("a key pair");
+            let body = push::seal(said("p256dh"), said("auth"), said("payload").as_bytes()).expect("sealed");
+            let line = vapid.authorization(said("audience"), site_api::js::At::now()).expect("signed");
+            json!({ "body": body, "authorization": line })
         }
         "remove" => {
             let types =
