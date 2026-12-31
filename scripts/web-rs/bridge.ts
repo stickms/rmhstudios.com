@@ -36,6 +36,7 @@ import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { ASSIST_CAPABLE } from '@/lib/game/assist';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
@@ -435,6 +436,7 @@ const bridge = {
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
+    notices: NOTICE_TEMPLATES,
   },
   catalogs: catalogs(),
   days: days(),

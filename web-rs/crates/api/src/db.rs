@@ -428,6 +428,12 @@ impl Tx {
         only(name, self.all(name, sql, args).await?)
     }
 
+    /// Nothing of this transaction is kept: for a refusal that is no failed statement, after which a caller must not go
+    /// on to commit.
+    pub fn doom(&self) {
+        self.failed.store(true, Ordering::Relaxed);
+    }
+
     pub async fn commit(mut self) -> Result<(), Fail> {
         let Some(connection) = &self.connection else { return Err(Fail::broke("the transaction is over")) };
         // Postgres takes `commit` after a failed statement for a rollback, and reports no error.
