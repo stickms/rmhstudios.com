@@ -1191,6 +1191,7 @@ import { route as r_lib_spaces_api_spaces_id_end } from '@/lib/spaces/api/spaces
 import { route as r_lib_spaces_api_spaces_id_start } from '@/lib/spaces/api/spaces.$id.start.server';
 import { route as r_lib_speedrun_api_speedrun_categories } from '@/lib/speedrun/api/speedrun.categories.server';
 import { route as r_lib_speedrun_api_speedrun_leaderboard } from '@/lib/speedrun/api/speedrun.leaderboard.server';
+import { route as r_lib_speedrun_api_speedrun_page } from '@/lib/speedrun/api/speedrun.page.server';
 import { route as r_lib_speedrun_api_speedrun_queue } from '@/lib/speedrun/api/speedrun.queue.server';
 import { route as r_lib_speedrun_api_speedrun_replays } from '@/lib/speedrun/api/speedrun.replays.server';
 import { route as r_lib_speedrun_api_speedrun_runs } from '@/lib/speedrun/api/speedrun.runs.server';
@@ -1255,6 +1256,7 @@ import { route as r_lib_study_api_study_decks_id_pace } from '@/lib/study/api/st
 import { route as r_lib_study_api_study_decks_id_rating } from '@/lib/study/api/study.decks.$id.rating.server';
 import { route as r_lib_study_api_study_decks_id_review } from '@/lib/study/api/study.decks.$id.review.server';
 import { route as r_lib_study_api_study_decks_id_suggestions } from '@/lib/study/api/study.decks.$id.suggestions.server';
+import { route as r_lib_study_api_study_decks_id_test } from '@/lib/study/api/study.decks.$id.test.server';
 import { route as r_lib_study_api_study_decks_id_tests } from '@/lib/study/api/study.decks.$id.tests.server';
 import { route as r_lib_study_api_study_decks_id_updates } from '@/lib/study/api/study.decks.$id.updates.server';
 import { route as r_lib_study_api_study_folders } from '@/lib/study/api/study.folders.server';
@@ -2636,6 +2638,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_spaces_api_spaces_id_start, // /api/spaces/$id/start
   r_lib_speedrun_api_speedrun_categories, // /api/speedrun/categories
   r_lib_speedrun_api_speedrun_leaderboard, // /api/speedrun/leaderboard
+  r_lib_speedrun_api_speedrun_page, // /api/speedrun/page
   r_lib_speedrun_api_speedrun_queue, // /api/speedrun/queue
   r_lib_speedrun_api_speedrun_replays, // /api/speedrun/replays
   r_lib_speedrun_api_speedrun_runs, // /api/speedrun/runs
@@ -2700,6 +2703,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_study_api_study_decks_id_rating, // /api/study/decks/$id/rating
   r_lib_study_api_study_decks_id_review, // /api/study/decks/$id/review
   r_lib_study_api_study_decks_id_suggestions, // /api/study/decks/$id/suggestions
+  r_lib_study_api_study_decks_id_test, // /api/study/decks/$id/test
   r_lib_study_api_study_decks_id_tests, // /api/study/decks/$id/tests
   r_lib_study_api_study_decks_id_updates, // /api/study/decks/$id/updates
   r_lib_study_api_study_folders, // /api/study/folders
