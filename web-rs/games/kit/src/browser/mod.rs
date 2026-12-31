@@ -6,6 +6,7 @@ mod dom;
 pub(crate) mod hub;
 mod net;
 mod report;
+mod seen;
 mod site;
 mod wake;
 
@@ -53,6 +54,7 @@ struct Stage<G: Game> {
     frame: RefCell<Option<Closure<dyn FnMut()>>>,
     canvas: canvas::Place,
     hands: RefCell<Hands>,
+    seen: RefCell<Option<web_sys::IntersectionObserver>>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
 }
@@ -89,6 +91,7 @@ pub fn run<G: Game>() {
         frame: RefCell::default(),
         canvas: canvas::Place::default(),
         hands: RefCell::default(),
+        seen: RefCell::default(),
         hub,
         line: RefCell::default(),
     });
@@ -182,7 +185,16 @@ impl<G: Game> Stage<G> {
         };
         diff::update(&Real, &self.root, &self.html.borrow(), &html);
         let dialog = html.contains("aria-modal=\"true\"");
+        let lists = html.contains("data-seen=");
         self.html.replace(html);
+        if lists {
+            let stage = self.clone();
+            seen::watch(&self.root, &self.seen, move |msg| {
+                if let Some(msg) = crate::json::read(&msg) {
+                    stage.send(msg);
+                }
+            });
+        }
         self.mind(dialog);
         self.wake.set(playing);
         self.draw();

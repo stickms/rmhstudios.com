@@ -46,23 +46,24 @@ frame in a large scene belongs on a canvas.
 
 ## The kit
 
-| For                 | Use                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| A game              | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                      |
-| A press             | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                         |
-| A field             | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                      |
-| Same element?       | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                     |
-| A dialog            | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                     |
-| What a message does | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                           |
-| Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
-| Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
-| Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                             |
-| Sounds              | `kit::sound`: oscillators and noise, said as data                                                                              |
-| Words               | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
-| Tables              | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                               |
-| JSON                | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                      |
-| Sums                | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                              |
-| Tests               | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                              |
+| For                 | Use                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A game              | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                        |
+| A press             | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                           |
+| A field             | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                        |
+| A list that grows   | `data-seen` on what stands at its end: the message, once it comes near the window. Its `data-key` changes with the list's length |
+| Same element?       | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                       |
+| A dialog            | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                       |
+| What a message does | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                             |
+| Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself       |
+| Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again   |
+| Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                               |
+| Sounds              | `kit::sound`: oscillators and noise, said as data                                                                                |
+| Words               | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                    |
+| Tables              | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                                 |
+| JSON                | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                        |
+| Sums                | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                |
+| Tests               | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                |
 
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.
