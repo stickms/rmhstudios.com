@@ -111,8 +111,16 @@ impl Find {
             r#"<aside class="rd-find" data-find aria-label="{title}"><div class="flex items-center justify-between"><h2 class="t-heading">{title}</h2>{}</div><form role="search" aria-label="{search_label}" class="flex flex-col gap-3"><div class="flex items-center gap-2"><input type="search" dir="auto" class="rd-input" placeholder="{}" aria-label="{search_label}" autocomplete="off" spellcheck="false" enterkeyhint="search">{}{}</div><div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-site-text-muted">{}{}</div></form><p class="t-meta" data-progress></p><p role="status" aria-live="polite" class="t-label" data-status></p><ol class="rd-results" aria-label="{}"></ol><p class="t-meta" data-truncated></p></aside>"#,
             icon(r#"data-do="find-close""#, t.s("close", "Close find"), Icon::X),
             title,
-            icon(r#"data-find-step="-1" aria-keyshortcuts="Shift+Enter" disabled"#, t.s("previous", "Previous match"), Icon::ChevronUp),
-            icon(r#"data-find-step="1" aria-keyshortcuts="Enter" disabled"#, t.s("next", "Next match"), Icon::ChevronDown),
+            icon(
+                r#"data-find-step="-1" aria-keyshortcuts="Shift+Enter" disabled"#,
+                t.s("previous", "Previous match"),
+                Icon::ChevronUp
+            ),
+            icon(
+                r#"data-find-step="1" aria-keyshortcuts="Enter" disabled"#,
+                t.s("next", "Next match"),
+                Icon::ChevronDown
+            ),
             switch("case", t.s("match-case", "Match case")),
             switch("words", t.s("whole-words", "Whole words")),
             esc(t.s("results", "Results")),
@@ -253,7 +261,10 @@ impl Find {
                 )
             })
             .collect();
-        format!(r#"<li class="border-b border-site-border py-2"><p class="t-label mb-1">{}</p><ul>{rows}</ul></li>"#, esc(&label))
+        format!(
+            r#"<li class="border-b border-site-border py-2"><p class="t-label mb-1">{}</p><ul>{rows}</ul></li>"#,
+            esc(&label)
+        )
     }
 }
 
@@ -300,7 +311,11 @@ async fn run(reader: Rc<Reader>, query: String, generation: u32) {
         let progress = if pdf {
             t.with("searching-page", "Searching page {{done}} of {{total}}", &[("done", &unit), ("total", &total)])
         } else {
-            t.with("searching-chapter", "Searching chapter {{done}} of {{total}}", &[("done", &unit), ("total", &total)])
+            t.with(
+                "searching-chapter",
+                "Searching chapter {{done}} of {{total}}",
+                &[("done", &unit), ("total", &total)],
+            )
         };
         find.say("[data-progress]", &progress);
     }

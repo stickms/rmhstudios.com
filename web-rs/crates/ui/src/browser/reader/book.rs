@@ -588,8 +588,7 @@ impl Book {
     }
 
     fn pointer_down(self: &Rc<Self>, event: PointerEvent) {
-        let on_control =
-            target_of(&event).is_some_and(|t| t.closest("button, a, input").ok().flatten().is_some());
+        let on_control = target_of(&event).is_some_and(|t| t.closest("button, a, input").ok().flatten().is_some());
         let mut s = self.state.borrow_mut();
         if on_control || s.turns.iter().any(|t| t.dragging) {
             return;
@@ -742,7 +741,13 @@ impl Book {
             if s.single == single {
                 return;
             }
-            let logical = if s.single { s.k + 1 } else if s.k == 0 { 1 } else { s.k * 2 };
+            let logical = if s.single {
+                s.k + 1
+            } else if s.k == 0 {
+                1
+            } else {
+                s.k * 2
+            };
             s.single = single;
             s.turns.clear();
             s.drag = Drag::default();

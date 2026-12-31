@@ -207,11 +207,8 @@ impl Reader {
 
     /// The part's text as plain paragraphs, for the moment before the widget is in: the same split as its own.
     pub(super) fn plain_part(body: &Element, text: &str) {
-        let paragraphs: String = text
-            .split("\n\n")
-            .map(|p| p.trim_start_matches('\n'))
-            .map(|p| format!("<p>{}</p>", esc(p)))
-            .collect();
+        let paragraphs: String =
+            text.split("\n\n").map(|p| p.trim_start_matches('\n')).map(|p| format!("<p>{}</p>", esc(p))).collect();
         body.set_inner_html(&paragraphs);
     }
 

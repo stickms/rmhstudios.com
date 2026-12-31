@@ -345,7 +345,10 @@ impl Reader {
                 };
                 self.info.toc.iter().map(at).collect()
             } else {
-                epub.toc.iter().map(|(t, page, depth)| Chapter { title: t.clone(), page: *page, depth: *depth }).collect()
+                epub.toc
+                    .iter()
+                    .map(|(t, page, depth)| Chapter { title: t.clone(), page: *page, depth: *depth })
+                    .collect()
             };
             self.ui.borrow_mut().chapters = chapters;
         }
@@ -595,13 +598,11 @@ impl Reader {
         if page == 0 || self.source().is_none() {
             return;
         }
-        let here: Vec<String> =
-            self.marks().0.iter().filter(|m| m.page == page).map(|m| m.id.clone()).collect();
+        let here: Vec<String> = self.marks().0.iter().filter(|m| m.page == page).map(|m| m.id.clone()).collect();
         if !here.is_empty() {
             return self.store.remove_bookmarks(&here);
         }
-        let chapter =
-            self.ui.borrow().chapters.iter().rev().find(|c| c.page <= page).map(|c| c.title.clone());
+        let chapter = self.ui.borrow().chapters.iter().rev().find(|c| c.page <= page).map(|c| c.title.clone());
         let (saved, loc) = match self.source() {
             Some(Source::Epub(epub)) => {
                 let (saved, loc) = epub.pages.place_of(page);
@@ -642,7 +643,8 @@ impl Reader {
         let bookmarks = state.bookmarks.iter().map(|b| {
             let page = screen(b.page, b.loc.as_deref());
             // A caption that is only a page number follows the screen.
-            let text = if epub.is_some() && b.label == numbered(b.page) { numbered(page.into()) } else { b.label.clone() };
+            let text =
+                if epub.is_some() && b.label == numbered(b.page) { numbered(page.into()) } else { b.label.clone() };
             Mark { id: b.id.clone(), page, text }
         });
         let notes = state.notes.iter().map(|n| Mark {
@@ -758,7 +760,11 @@ impl Reader {
             if code == "escape" && reader.escape() {
                 return key.prevent_default();
             }
-            if key.default_prevented() || key.meta_key() || key.ctrl_key() || key.alt_key() || book::blocked(key.target())
+            if key.default_prevented()
+                || key.meta_key()
+                || key.ctrl_key()
+                || key.alt_key()
+                || book::blocked(key.target())
             {
                 return;
             }

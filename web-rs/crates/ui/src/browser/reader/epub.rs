@@ -54,9 +54,8 @@ struct Style {
 /// The face's own stylesheet with full addresses, as a section has none to resolve them against.
 async fn face(face: &Face) -> Res<(String, String)> {
     let base = window().location().href()?;
-    let absolute = |url: &str, base: &str| {
-        web_sys::Url::new_with_base(url, base).map_or_else(|_| url.to_owned(), |u| u.href())
-    };
+    let absolute =
+        |url: &str, base: &str| web_sys::Url::new_with_base(url, base).map_or_else(|_| url.to_owned(), |u| u.href());
     let sheet = absolute(&face.sheet, &base);
     let init = js::object(&[("headers", js::object(&[("accept", "text/css".into())]))]);
     let answer = js::call_wait(window().unchecked_ref(), "fetch", &[sheet.as_str().into(), init]).await?;
@@ -159,12 +158,8 @@ async fn read_layout(slug: &str, key: &str) -> Option<Layout> {
 async fn write_layout(slug: String, key: String, layout: Layout) {
     let Ok(db) = idb::open(DB, STORE, Some("at")).await else { return };
     if let Some(layout) = serde_json::to_string(&layout).ok().and_then(|t| js_sys::JSON::parse(&t).ok()) {
-        let row = js::object(&[
-            ("slug", slug.into()),
-            ("key", key.into()),
-            ("at", js::now().into()),
-            ("layout", layout),
-        ]);
+        let row =
+            js::object(&[("slug", slug.into()), ("key", key.into()), ("at", js::now().into()), ("layout", layout)]);
         if idb::put(&db, STORE, &row).await.is_ok() {
             let _ = idb::trim(&db, STORE, "at", KEEP).await;
         }

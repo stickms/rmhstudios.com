@@ -13,8 +13,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use wasm_bindgen::{JsCast, JsValue};
 
-use super::js::{self, Res};
 use super::idb;
+use super::js::{self, Res};
 use crate::browser::{listen, storage, visible};
 use crate::calc::reader::pages::percent_of_loc;
 use crate::calc::reader::sync::{self, BookState, Bookmark, Note, Record};
@@ -493,8 +493,7 @@ impl Store {
         }
         let percent = {
             let state = self.state.borrow();
-            percent_of_loc(state.loc.as_deref())
-                .map_or_else(|| sync::percent_read(state.page, pages), i64::from)
+            percent_of_loc(state.loc.as_deref()).map_or_else(|| sync::percent_read(state.page, pages), i64::from)
         };
         {
             let mut sync = self.sync.borrow_mut();
@@ -503,8 +502,7 @@ impl Store {
             }
             sync.beat_percent = Some(percent);
         }
-        let body: Value =
-            json!({ "entityType": "library_doc", "entityId": self.slug, "position": percent * 100, "duration": 10_000 });
+        let body: Value = json!({ "entityType": "library_doc", "entityId": self.slug, "position": percent * 100, "duration": 10_000 });
         let store = self.clone();
         spawn_local(async move {
             let answer = request("POST", "/api/history/beat", Some(&body.to_string()), hiding).await;

@@ -388,8 +388,8 @@ impl Reader {
             if let Some(under) = dom::find::<Element>(&view, "[data-reading-tools]") {
                 highlights::view(&kit, &body, &under);
             }
-            let player = dom::find::<Element>(&view, "[data-listen]")
-                .and_then(|host| listen::mount(host, body.clone(), tools));
+            let player =
+                dom::find::<Element>(&view, "[data-listen]").and_then(|host| listen::mount(host, body.clone(), tools));
             *self.tools.player.borrow_mut() = player;
         }
         // The paragraphs are made again: a voice reading the old ones stops.

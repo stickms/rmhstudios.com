@@ -168,10 +168,8 @@ pub async fn measure(m: Measure<'_>) -> Res<Layout> {
                 let _ = js::call(&frame, "remove", &[]);
                 continue;
             }
-            let contents = js::construct(
-                &js::get(lib, "Contents"),
-                &[doc.clone(), body, base.as_str().into(), index.into()],
-            )?;
+            let contents =
+                js::construct(&js::get(lib, "Contents"), &[doc.clone(), body, base.as_str().into(), index.into()])?;
             js::call(&layout, "format", &[contents.clone(), section.clone()])?;
             // The book's own fonts change where its lines break.
             js::wait(js::path(&doc, "fonts.ready")).await?;

@@ -308,7 +308,8 @@ impl Reader {
         };
         // Escape and fullscreen on a phone: the row works where the browser allows it.
         html += &row("fullscreen", full.0, full.1);
-        let download = if self.epub { t.s("download-book", "Download book") } else { t.s("download-pdf", "Download PDF") };
+        let download =
+            if self.epub { t.s("download-book", "Download book") } else { t.s("download-pdf", "Download PDF") };
         html += &format!(
             r#"<a href="{}" download class="lib-reader__row">{}<span>{}</span></a>"#,
             esc(&self.info.url),
@@ -354,7 +355,10 @@ impl Reader {
                 radio(
                     on,
                     &format!(r#"data-theme-pick="{id}""#),
-                    &format!(r#"<span class="lib-look__swatch" aria-hidden="true">{swatch}</span><span>{}</span>"#, esc(name)),
+                    &format!(
+                        r#"<span class="lib-look__swatch" aria-hidden="true">{swatch}</span><span>{}</span>"#,
+                        esc(name)
+                    ),
                     &format!("--look-page:{page};--look-text:{text}"),
                 )
             })
@@ -468,7 +472,15 @@ impl Reader {
     /// Draws the appearance panel again, keeping the focus and the scroll where they were.
     fn refill_look(&self, from: &Element) {
         let Some(panel) = from.closest(".lib-look").ok().flatten() else { return };
-        let marks = ["data-theme-pick", "data-part", "data-font", "data-line", "data-around-pick", "data-size-step", "data-color"];
+        let marks = [
+            "data-theme-pick",
+            "data-part",
+            "data-font",
+            "data-line",
+            "data-around-pick",
+            "data-size-step",
+            "data-color",
+        ];
         let held = marks.iter().find_map(|m| Some((*m, from.get_attribute(m)?)));
         panel.set_inner_html(&self.look_body());
         if let Some((name, value)) = held
@@ -622,8 +634,20 @@ impl Reader {
         let to = match code.as_str() {
             "ArrowDown" => next,
             "ArrowUp" => back,
-            "ArrowRight" => if rtl { back } else { next },
-            "ArrowLeft" => if rtl { next } else { back },
+            "ArrowRight" => {
+                if rtl {
+                    back
+                } else {
+                    next
+                }
+            }
+            "ArrowLeft" => {
+                if rtl {
+                    next
+                } else {
+                    back
+                }
+            }
             "Home" => 0,
             "End" => count - 1,
             _ => return,
@@ -796,7 +820,9 @@ fn show_backdrop(reader: &Reader, pixels: &Pixels) -> Option<()> {
     let holder = match reader.root.query_selector(".lib-reader__backdrop").ok().flatten() {
         Some(holder) => holder,
         None => {
-            let holder = dom::build(r#"<div class="lib-reader__backdrop" aria-hidden="true"><canvas></canvas><canvas></canvas></div>"#)?;
+            let holder = dom::build(
+                r#"<div class="lib-reader__backdrop" aria-hidden="true"><canvas></canvas><canvas></canvas></div>"#,
+            )?;
             reader.root.prepend_with_node_1(&holder).ok()?;
             holder
         }
@@ -853,9 +879,7 @@ pub fn surround(reader: &Reader) {
         let seen = reader.panels.seen.borrow().clone();
         let style_key = format!("{}{page}{text}{}", chosen.around, chosen.theme);
         let average = match seen {
-            Some((ids, held)) if ids == key && held.starts_with(&style_key) => {
-                Some(held[style_key.len()..].to_owned())
-            }
+            Some((ids, held)) if ids == key && held.starts_with(&style_key) => Some(held[style_key.len()..].to_owned()),
             _ => {
                 let pages: Vec<Pixels> = images
                     .iter()

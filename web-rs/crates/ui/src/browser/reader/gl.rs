@@ -189,8 +189,24 @@ pub struct Renderer {
 }
 
 const NAMES: [&str; 18] = [
-    "uMode", "uCx", "uZ", "uGroup", "uSpan", "uView", "uProgress", "uBend", "uTilt", "uW", "uSide", "uHasMap",
-    "uMirror", "uInk", "uOpacity", "uHasL", "uHasR", "uPaper",
+    "uMode",
+    "uCx",
+    "uZ",
+    "uGroup",
+    "uSpan",
+    "uView",
+    "uProgress",
+    "uBend",
+    "uTilt",
+    "uW",
+    "uSide",
+    "uHasMap",
+    "uMirror",
+    "uInk",
+    "uOpacity",
+    "uHasL",
+    "uHasR",
+    "uPaper",
 ];
 
 fn shader(gl: &Gl, kind: u32, source: &str) -> Option<WebGlShader> {

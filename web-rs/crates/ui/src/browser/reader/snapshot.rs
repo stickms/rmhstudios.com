@@ -115,7 +115,8 @@ async fn markup(doc: &JsValue) -> Res<String> {
     // In the frame a page's `overflow: hidden` belongs to the frame's window; here it would cut the text off.
     let body = root.query_selector("body").ok().flatten();
     for el in [Some(root.clone()), body].into_iter().flatten() {
-        let _ = js::call(&js::get(&el, "style"), "setProperty", &["overflow".into(), "visible".into(), "important".into()]);
+        let _ =
+            js::call(&js::get(&el, "style"), "setProperty", &["overflow".into(), "visible".into(), "important".into()]);
     }
     let serializer = js::construct(&js::get(window().unchecked_ref(), "XMLSerializer"), &[])?;
     let mut markup = js::call(&serializer, "serializeToString", &[root.into()])?.as_string().ok_or(JsValue::NULL)?;

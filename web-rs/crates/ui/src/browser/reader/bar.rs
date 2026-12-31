@@ -56,8 +56,14 @@ impl Reader {
                 esc(t.s("jump-to-a-page", "Jump to a page")),
             )
         };
-        let bookmark = button("bookmark", Icon::Bookmark, t.s("add-bookmark", "Bookmark this page"), r#"aria-pressed="false" aria-keyshortcuts="B""#);
-        let download = if self.epub { t.s("download-book", "Download book") } else { t.s("download-pdf", "Download PDF") };
+        let bookmark = button(
+            "bookmark",
+            Icon::Bookmark,
+            t.s("add-bookmark", "Bookmark this page"),
+            r#"aria-pressed="false" aria-keyshortcuts="B""#,
+        );
+        let download =
+            if self.epub { t.s("download-book", "Download book") } else { t.s("download-pdf", "Download PDF") };
         let mut html = String::new();
         if compact {
             html += &counter;
@@ -78,13 +84,23 @@ impl Reader {
                 use_t("f-reading").s("text-view", "Text view: highlights and notes"),
                 r#"aria-pressed="false""#,
             );
-            html += &button("ruler", Icon::ScanLine, use_t("f-reading").s("ruler-label", "Reading ruler"), r#"aria-pressed="false""#);
+            html += &button(
+                "ruler",
+                Icon::ScanLine,
+                use_t("f-reading").s("ruler-label", "Reading ruler"),
+                r#"aria-pressed="false""#,
+            );
             html += &menu_button("look", Icon::Palette, t.s("appearance", "Appearance"), "dialog");
             if !self.epub {
                 html += &menu_button("quality", Icon::SlidersHorizontal, t.s("page-quality", "Page quality"), "menu");
             }
             html += &button("details", Icon::Info, t.s("book-details", "Book details"), "");
-            html += &button("fullscreen", Icon::Maximize2, t.s("enter-fullscreen", "Enter fullscreen"), r#"aria-keyshortcuts="F""#);
+            html += &button(
+                "fullscreen",
+                Icon::Maximize2,
+                t.s("enter-fullscreen", "Enter fullscreen"),
+                r#"aria-keyshortcuts="F""#,
+            );
             html += &format!(
                 r#"<a class="lib-reader__btn" href="{}" download aria-label="{}">{}</a>"#,
                 esc(&self.info.url),
@@ -287,11 +303,8 @@ impl Reader {
         let (bookmarks, notes) = self.marks();
         if let Some(mark) = find("[data-do=bookmark]") {
             let on = bookmarks.iter().any(|b| b.page == shown.page);
-            let label = if on {
-                t.s("remove-bookmark", "Remove bookmark")
-            } else {
-                t.s("add-bookmark", "Bookmark this page")
-            };
+            let label =
+                if on { t.s("remove-bookmark", "Remove bookmark") } else { t.s("add-bookmark", "Bookmark this page") };
             let was = mark.get_attribute("aria-pressed");
             if was.as_deref() != Some(if on { "true" } else { "false" }) {
                 let _ = mark.set_attribute("aria-pressed", if on { "true" } else { "false" });

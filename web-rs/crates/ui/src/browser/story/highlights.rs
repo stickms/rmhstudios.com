@@ -288,7 +288,9 @@ fn reading_time(kit: Rc<Kit>, start: bool) {
 }
 
 fn time_line(kit: &Kit) {
-    let (Some(host), Some(seconds)) = (find::<Element>(&kit.under.borrow(), "[data-time]"), kit.seconds.get()) else { return };
+    let (Some(host), Some(seconds)) = (find::<Element>(&kit.under.borrow(), "[data-time]"), kit.seconds.get()) else {
+        return;
+    };
     // `minutesOf`: whole minutes, at least one once anything was read.
     let minutes = if seconds <= 0.0 { 0 } else { (seconds / 60.0).round().max(1.0) as usize };
     let words = use_t("reading-time").count(
