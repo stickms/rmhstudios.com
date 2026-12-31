@@ -45,6 +45,7 @@ mod home;
 mod inbox;
 mod library;
 mod market;
+mod member_safety;
 mod messages;
 mod mutes;
 mod news;
@@ -111,6 +112,7 @@ pub fn all() -> Vec<Endpoint> {
         inbox::endpoints(),
         library::endpoints(),
         market::endpoints(),
+        member_safety::endpoints(),
         messages::endpoints(),
         mutes::endpoints(),
         news::endpoints(),
