@@ -1,0 +1,73 @@
+/* A Log: one entry of the studio's log book. The title stands on a slab of the page's own colour, as large as the window
+   holds, then the words run in one readable column with their contents beside them. Nothing moves at rest and the
+   sheet paints nothing every frame.
+   References (docs/design-sources.md SR1; ideas only, SR2):
+   - The Fold (https://thefold.news): a headline set across the whole sheet over one quiet column of text.
+   - Matteo Munno (https://matteomunno.com/en): a masthead ruled off as one band, the matter under hairlines.
+   - Dazed MENA 100 (https://dazed100.dazed.me): a flat block of one colour carries the rank, with no card or shadow. */
+.bl-page{container-type:inline-size;--bl-ink:oklch(from var(--set-hue,var(--site-accent)) .3 min(calc(c*1.2),.12) h);--bl-on:oklch(.97 .012 90);--bl-dim:oklch(.88 .02 90)}
+.bl-page [hidden]{display:none!important}
+.bl{margin:0}
+.bl-open{display:grid;gap:clamp(.75rem,2cqi,1.5rem);padding:clamp(1rem,4cqi,3.5rem);margin-block-start:.5rem;background:var(--bl-ink);color:var(--bl-on);border-radius:var(--site-radius-card)}
+.bl-back{display:inline-flex;justify-self:start;align-items:center;gap:.4rem;min-height:44px;color:var(--bl-on);font-weight:600}
+.bl-title{margin:0;font-family:var(--site-font-display);font-weight:620;line-height:1.02;letter-spacing:-.025em;text-wrap:balance;overflow-wrap:anywhere}
+.bl-title--xl{font-size:clamp(2.8rem,10cqi,7rem)}
+.bl-title--l{font-size:clamp(2.3rem,7.4cqi,5.25rem)}
+.bl-title--m{font-size:clamp(1.9rem,5.6cqi,3.75rem);line-height:1.08}
+:is(:lang(ar),:lang(ur),:lang(fa)) .bl-title{letter-spacing:0;line-height:1.25}
+.bl-stand{margin:0;max-width:56ch;font-size:clamp(1.05rem,1.8cqi,1.3rem);line-height:1.5;color:var(--bl-dim)}
+.bl-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.25rem;padding-block-start:.75rem;border-block-start:1px solid oklch(from var(--bl-on) l c h/.35);font-family:var(--site-font-mono);font-size:13.6px;font-variant-numeric:tabular-nums}
+.bl-date{font-weight:600}
+.bl-tag{padding:.1rem .6rem;border:1px solid currentColor;border-radius:var(--site-radius-pill)}
+.bl-meta .bl-copy{min-width:44px;min-height:44px;color:var(--bl-on);cursor:pointer}
+.bl-meta .bl-copy:hover{background:oklch(from var(--bl-on) l c h/.16)}
+.bl-page .bl-open :focus-visible{outline:2px solid var(--bl-on);outline-offset:2px}
+.bl-cover{margin-block-start:1rem;overflow:hidden;border-radius:var(--site-radius-card)}
+.bl-cover img{display:block;width:100%;height:auto}
+
+.bl-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem 3rem;margin-block-start:1.5rem}
+.bl-side{display:grid;gap:1rem;align-content:start;min-width:0}
+.bl-read{min-width:0;max-width:40rem;width:100%}
+@container (min-width:860px){
+  .bl-cols{grid-template-columns:14rem minmax(0,40rem)}
+  .bl-side{position:sticky;inset-block-start:1rem;align-self:start;max-height:calc(100dvh - 2rem);overflow:auto}
+}
+
+.bl-contents{border-block:1px solid var(--site-border);font-size:14px}
+.bl-contents summary{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
+.bl-contents summary::-webkit-details-marker{display:none}
+.bl-contents ol{list-style:none;margin:0;padding:0 0 .5rem}
+.bl-contents a{display:flex;align-items:center;min-height:44px;padding-block:.25rem;color:var(--site-text-muted);text-decoration:none}
+.bl-contents a:hover{color:var(--site-text);text-decoration:underline}
+.bl-contents a.bl-sub{padding-inline-start:1rem}
+.rf-article :is(h2,h3){scroll-margin-block-start:1rem}
+
+.bl-take{font-size:14px;line-height:1.5}
+.bl-take__title{display:flex;align-items:center;gap:.5rem;margin:0 0 .75rem;font-family:var(--site-font-display);font-size:1.05rem;font-weight:620}
+.bl-take ul{margin:0;padding-inline-start:1.1rem;display:grid;gap:.75rem;color:var(--site-text-muted)}
+.bl-take li::marker{color:var(--site-accent)}
+.bl-take__said{margin:.75rem 0 0;font-size:12px;color:var(--site-text-muted)}
+.bl-bar{display:block;height:.7em;margin-block:.4em;border-radius:var(--site-radius-sm);background:var(--site-bg-subtle)}
+
+.bl-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin-block-end:1.5rem;min-height:44px;font-size:14px;color:var(--site-text-muted)}
+.bl-tools__run,.bl-ruler,.bl-listen{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.bl-tools [data-slot=button],.bl-marks [data-slot=button],.rf-seltool [data-slot=button]{min-height:44px;cursor:pointer}
+.bl-tools [data-size=icon-sm]{min-width:44px}
+.bl-listen select{box-sizing:border-box;min-height:44px;max-width:12rem;padding:0 .5rem;border:1px solid var(--site-text-muted);border-radius:var(--site-radius);background:var(--on-surface);color:var(--site-text);font:inherit;font-size:16px}
+.bl-mine{display:inline-flex;align-items:center;min-height:44px;color:var(--site-accent)}
+.bl-mine:hover{text-decoration:underline;text-underline-offset:4px}
+
+.bl-marks{display:grid;gap:1rem;margin-block-start:2.5rem;padding-block-start:1.25rem;border-block-start:1px solid var(--site-border);font-size:14px}
+.bl-marks__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.bl-marks__head h2{display:flex;align-items:center;gap:.5rem;margin:0;font-family:var(--site-font-display);font-size:1.15rem;font-weight:620}
+.bl-marks__head>span{display:flex;flex-wrap:wrap;gap:.5rem}
+.bl-marks p{margin:0}
+.bl-end{margin:1.5rem 0 0;padding-block-start:1rem;border-block-start:1px solid var(--site-border)}
+.bl-talk{margin-block-start:2rem;padding-block-start:1.25rem;border-block-start:1px solid var(--site-border)}
+.bl-talk ul{list-style:none;margin-inline:0;padding:0}
+.bl-comment{display:flex;gap:.75rem;padding-block:1rem;border-block-end:1px solid var(--site-border)}
+.bl-comment__who{display:flex;align-items:center;gap:.5rem;margin:0;min-width:0}
+
+.rf-seltool[hidden]{display:none}
+.rf-pop{inset:auto;border:1px solid var(--site-border)}
+@media (forced-colors:active){.bl-open{border:2px solid CanvasText}}

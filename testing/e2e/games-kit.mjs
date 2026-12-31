@@ -19,7 +19,11 @@ const WORKSPACE = new URL('../../web-rs/', import.meta.url).pathname;
 const target = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), 'quick-browser');
 const out = mkdtempSync(join(tmpdir(), 'games-kit-'));
 const build = (command, with_) =>
-  execFileSync(command, with_, { cwd: WORKSPACE, env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(command, with_, {
+    cwd: WORKSPACE,
+    env: { ...process.env, CARGO_TARGET_DIR: target },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
 const wasm = ['--target', 'wasm32-unknown-unknown', '--profile', 'browser-quick'];
 build('cargo', ['build', '--locked', '--quiet', '-p', 'kit-proof', ...wasm]);
 const built = join(target, 'wasm32-unknown-unknown/browser-quick/kit_proof.wasm');
@@ -80,7 +84,8 @@ try {
         if (data[i + 1] === 255 && data[i + 3] === 255) {
           sum += at % width;
           count += 1;
-        } else if (data[i] === 255 && data[i + 3] === 255) red ??= [(at % width) / scale, Math.floor(at / width) / scale];
+        } else if (data[i] === 255 && data[i + 3] === 255)
+          red ??= [(at % width) / scale, Math.floor(at / width) / scale];
       }
       return { x: sum / count / scale, red, width, count: count / scale ** 2 };
     });
@@ -113,7 +118,12 @@ try {
   await page.waitForTimeout(100);
   holds('a canvas of another size has its pixels', (await look()).width === 400);
 
-  const heard = (text, count = 1) => page.waitForFunction(([text, count]) => [...document.querySelectorAll('li')].filter((li) => li.textContent === text).length === count, [text, count], { timeout: 12_000 });
+  const heard = (text, count = 1) =>
+    page.waitForFunction(
+      ([text, count]) => [...document.querySelectorAll('li')].filter((li) => li.textContent === text).length === count,
+      [text, count],
+      { timeout: 12_000 },
+    );
   await page.getByRole('button', { name: 'Join' }).click();
   await heard('Connected { again: false }');
   await heard('welcome: hello');

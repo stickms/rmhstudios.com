@@ -11,7 +11,6 @@ use crate::address::{Address, segment};
 use crate::dates::Moment;
 use crate::i18n::use_t;
 use crate::ui::{Badges, Post, PostCard};
-use crate::viewer::use_user;
 
 #[derive(Deserialize)]
 struct Related {
@@ -27,8 +26,7 @@ pub fn draw(_: &Address, answers: &Answers) -> Option<Drawn> {
     let now = Moment::from_ms(
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
     );
-    let reader = use_user().map(|user| user.id);
-    let items: Vec<_> = items.into_iter().filter(|post| post.can_draw(reader.as_deref(), now)).collect();
+    let items: Vec<_> = items.into_iter().filter(|post| post.can_draw()).collect();
     provide_context(Arc::new(Badges::default()));
     drawn(view(items, now))
 }

@@ -431,6 +431,17 @@
   display: inline-flex;
   align-items: center;
 }
+/* A written story's words and tools. A term or a note's number in a sentence is not a 44px control. */
+.np-col .rf-article button.rf-term {
+  min-block-size: 0;
+}
+.np-minutes {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.np-tools button[role='switch'] {
+  min-block-size: 0;
+}
 .np-part {
   padding-block-start: 0.75rem;
   border-block-start: 4px solid var(--np-type);
