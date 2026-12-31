@@ -21,7 +21,6 @@ import * as N from '@/lib/temple-of-joy/numbers';
 import {
   exportSave,
   importSave,
-  readSave,
   saveToState,
   stateToSave,
   templeCounters,
@@ -34,7 +33,10 @@ import { computeAlerts } from '@/components/temple-of-joy/panels/alerts';
 import { chooseSave } from '@/lib/game-saves/conflict';
 
 type Act = string | Record<string, unknown>;
+// The state as JSON has it, and what is damaged in it: anything goes.
+// oxlint-disable-next-line typescript/no-explicit-any
 type Obj = Record<string, any>;
+type Entity = { id: number };
 
 // The real cloud save parses through storage: give it one.
 const stored = new Map<string, string>();
@@ -102,63 +104,163 @@ function run(act: Act, now: number): boolean {
   const s = before;
   const set = (partial: Partial<GameState>) => useTempleStore.setState(partial);
   const [name, arg] = typeof act === 'string' ? [act, undefined] : Object.entries(act)[0]!;
+  // oxlint-disable-next-line typescript/no-explicit-any
   const a = arg as any;
   switch (name) {
-    case 'tick': s.tick(); break;
-    case 'touch': s.touch(); break;
-    case 'buy': s.buySource(a); break;
-    case 'sell': s.sellSource(a[0], a[1]); break;
-    case 'buyGlobe': s.buyGlobe(); break;
-    case 'buyBlessing': s.buyBlessing(a); break;
-    case 'level': s.levelSource(a); break;
-    case 'catchHalo': s.catchHalo(a); break;
-    case 'strikeSinner': s.strikeSinner(a); break;
-    case 'strikeAll': s.strikeAllSinners(); break;
-    case 'sow': s.sow(a); break;
-    case 'harvest': s.harvest(a); break;
-    case 'harvestAll': s.harvestAll(); break;
-    case 'selectSeed': s.selectSeed(a); break;
-    case 'till': s.till(a); break;
-    case 'seatSaint': s.seatSaint(a[0], a[1]); break;
-    case 'buyGood': s.buyGood(a[0], a[1]); break;
-    case 'sellGood': s.sellGood(a[0], a[1]); break;
-    case 'focusGood': s.focusGood(a); break;
-    case 'pray': s.pray(a); break;
-    case 'openBowl': s.openBowl(); break;
-    case 'closeBowl': s.closeBowl(); break;
-    case 'finishFrame': s.finishFrame(a[0], a[1]); break;
-    case 'buyLegacy': s.buyLegacy(a); break;
-    case 'setKeepsakes': s.setKeepsakes(a); break;
-    case 'ascend': s.ascend(); break;
-    case 'setTab': s.setTab(a); break;
-    case 'setBlessingFilter': s.setBlessingFilter(a); break;
-    case 'setBuyQty': s.setBuyQty(a); break;
-    case 'setLevelMode': s.setLevelMode(a); break;
-    case 'setTheme': s.setTheme(a); break;
-    case 'setNumberFormat': s.setNumberFormat(a); break;
-    case 'setSoundEnabled': s.setSoundEnabled(a); break;
-    case 'setMusicVolume': s.setMusicVolume(a); break;
-    case 'setSfxVolume': s.setSfxVolume(a); break;
-    case 'setStewardEnabled': s.setStewardEnabled(a); break;
-    case 'setConfirmAscend': s.setConfirmAscend(a); break;
-    case 'setReducedFlourish': s.setReducedFlourish(a); break;
-    case 'showAscendDialog': s.setShowAscendDialog(a); break;
-    case 'showVigilDialog': s.setShowVigilDialog(a); break;
-    case 'showMannaDialog': s.setShowMannaDialog(a); break;
-    case 'showResetDialog': s.setShowResetDialog(a); break;
-    case 'showBowl': s.setShowBowl(a); break;
-    case 'dismissNotice': s.dismissNotice(a); break;
-    case 'reset': s.reset(); break;
-    case 'open': open(a, now); break;
-    case 'wake': wake(now); break;
-    case 'saved': set({ lastSaved: now }); break;
+    case 'tick':
+      s.tick();
+      break;
+    case 'touch':
+      s.touch();
+      break;
+    case 'buy':
+      s.buySource(a);
+      break;
+    case 'sell':
+      s.sellSource(a[0], a[1]);
+      break;
+    case 'buyGlobe':
+      s.buyGlobe();
+      break;
+    case 'buyBlessing':
+      s.buyBlessing(a);
+      break;
+    case 'level':
+      s.levelSource(a);
+      break;
+    case 'catchHalo':
+      s.catchHalo(a);
+      break;
+    case 'strikeSinner':
+      s.strikeSinner(a);
+      break;
+    case 'strikeAll':
+      s.strikeAllSinners();
+      break;
+    case 'sow':
+      s.sow(a);
+      break;
+    case 'harvest':
+      s.harvest(a);
+      break;
+    case 'harvestAll':
+      s.harvestAll();
+      break;
+    case 'selectSeed':
+      s.selectSeed(a);
+      break;
+    case 'till':
+      s.till(a);
+      break;
+    case 'seatSaint':
+      s.seatSaint(a[0], a[1]);
+      break;
+    case 'buyGood':
+      s.buyGood(a[0], a[1]);
+      break;
+    case 'sellGood':
+      s.sellGood(a[0], a[1]);
+      break;
+    case 'focusGood':
+      s.focusGood(a);
+      break;
+    case 'pray':
+      s.pray(a);
+      break;
+    case 'openBowl':
+      s.openBowl();
+      break;
+    case 'closeBowl':
+      s.closeBowl();
+      break;
+    case 'finishFrame':
+      s.finishFrame(a[0], a[1]);
+      break;
+    case 'buyLegacy':
+      s.buyLegacy(a);
+      break;
+    case 'setKeepsakes':
+      s.setKeepsakes(a);
+      break;
+    case 'ascend':
+      s.ascend();
+      break;
+    case 'setTab':
+      s.setTab(a);
+      break;
+    case 'setBlessingFilter':
+      s.setBlessingFilter(a);
+      break;
+    case 'setBuyQty':
+      s.setBuyQty(a);
+      break;
+    case 'setLevelMode':
+      s.setLevelMode(a);
+      break;
+    case 'setTheme':
+      s.setTheme(a);
+      break;
+    case 'setNumberFormat':
+      s.setNumberFormat(a);
+      break;
+    case 'setSoundEnabled':
+      s.setSoundEnabled(a);
+      break;
+    case 'setMusicVolume':
+      s.setMusicVolume(a);
+      break;
+    case 'setSfxVolume':
+      s.setSfxVolume(a);
+      break;
+    case 'setStewardEnabled':
+      s.setStewardEnabled(a);
+      break;
+    case 'setConfirmAscend':
+      s.setConfirmAscend(a);
+      break;
+    case 'setReducedFlourish':
+      s.setReducedFlourish(a);
+      break;
+    case 'showAscendDialog':
+      s.setShowAscendDialog(a);
+      break;
+    case 'showVigilDialog':
+      s.setShowVigilDialog(a);
+      break;
+    case 'showMannaDialog':
+      s.setShowMannaDialog(a);
+      break;
+    case 'showResetDialog':
+      s.setShowResetDialog(a);
+      break;
+    case 'showBowl':
+      s.setShowBowl(a);
+      break;
+    case 'dismissNotice':
+      s.dismissNotice(a);
+      break;
+    case 'reset':
+      s.reset();
+      break;
+    case 'open':
+      open(a, now);
+      break;
+    case 'wake':
+      wake(now);
+      break;
+    case 'saved':
+      set({ lastSaved: now });
+      break;
     case 'import': {
       const parsed = importSave(a);
       if (parsed) s.load(parsed);
       break;
     }
-    case 'audit': set(doAudit(s)); break;
-    default: throw new Error(`no act ${name}`);
+    case 'audit':
+      set(doAudit(s));
+      break;
+    default:
+      throw new Error(`no act ${name}`);
   }
   return useTempleStore.getState() !== before;
 }
@@ -171,7 +273,12 @@ function look(state: GameState, now: number, earlier: string | null): Obj {
   const save = JSON.parse(JSON.stringify(stateToSave(state, now))) as SaveData;
   const old = earlier ? parse(earlier) : null;
   const summary = templeSave.summarize(save);
-  const choice = chooseSave<SaveData>({ local: old, cloud: save, monotonic: templeCounters, savedAt: (s) => s.lastSaved });
+  const choice = chooseSave<SaveData>({
+    local: old,
+    cloud: save,
+    monotonic: templeCounters,
+    savedAt: (s) => s.lastSaved,
+  });
   const modifiers = E.computeRateModifiers(state);
   const vigil = E.computeVigil(state);
   const gift = E.computeStartingGift(state);
@@ -213,10 +320,18 @@ function look(state: GameState, now: number, earlier: string | null): Obj {
     minigames: ['garden', 'choir', 'exchange', 'hours'].map((m) => E.computeMinigameUnlocked(state, m)),
     fervent: isFervent(state, now),
     steward: E.computeStewardActive(state),
-    plots: state.garden.plots.filter((p) => p.seed).map((p) => [freshness(p, state.garden.soil), harvestValue(p, jps, state.garden.soil)]),
+    plots: state.garden.plots
+      .filter((p) => p.seed)
+      .map((p) => [freshness(p, state.garden.soil), harvestValue(p, jps, state.garden.soil)]),
     sow: SEEDS.map((s) => sowCost(s.id, jps)),
-    market: [deskValue(state.exchange, jps), ...GOODS.map((g) => [trendOf(state.exchange.goods[g.id]), priceBand(g.id, 3).high])],
-    prayers: PRAYERS.map((p) => [prayerCost(p.id, state.hours.maxMana), backfireChance(p.id, state.hours.said, state.rapture)]),
+    market: [
+      deskValue(state.exchange, jps),
+      ...GOODS.map((g) => [trendOf(state.exchange.goods[g.id]), priceBand(g.id, 3).high]),
+    ],
+    prayers: PRAYERS.map((p) => [
+      prayerCost(p.id, state.hours.maxMana),
+      backfireChance(p.id, state.hours.said, state.rapture),
+    ]),
     manna: ripenDuration(state.manna.kind, modifiers.mannaSpeed),
     words: [
       N.fmt(state.joy, format),
@@ -257,8 +372,7 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
 
   const rng = { s: (seed * 2654435761) | 0 };
   let now = 1_700_000_000_000 + seed * 977;
-  let dice = () => draw(rng);
-  Math.random = () => dice();
+  Math.random = () => draw(rng);
   let clock = now;
   Date.now = () => clock;
 
@@ -269,7 +383,7 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
   const start = { now, rng: rng.s, nextId: base + 1 };
   yield [start];
   let kept = plain(held());
-  let lastSave: string | null = null;
+  let lastSave: string | null;
 
   /** A temple far along, as a save. */
   function strong(): Obj {
@@ -295,7 +409,13 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
     save.graceEarned = next() < 0.7 ? save.grace : 0;
     save.ascensions = upTo(30);
     save.keepsakes = some(save.blessings as string[], 0.1);
-    save.manna = { held: upTo(200), gathered: upTo(120), ripening: upTo(70_000_000), kind: pick(['plain', 'twin', 'gilded', 'rich', 'bitter']), revealed: true };
+    save.manna = {
+      held: upTo(200),
+      gathered: upTo(120),
+      ripening: upTo(70_000_000),
+      kind: pick(['plain', 'twin', 'gilded', 'rich', 'bitter']),
+      revealed: true,
+    };
     save.totalTouches = upTo(3) === 0 ? 0 : upTo(2_000_000);
     save.halosCaught = upTo(1100);
     save.haloStreak = upTo(30);
@@ -309,17 +429,47 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
     }));
     save.sinnersStruck = upTo(1200);
     save.garden.unlocked = next() < 0.8;
-    save.garden.known = ['wheat', 'vine', ...some(SEEDS, next()).map((s) => s.id).filter((id) => id !== 'wheat' && id !== 'vine')];
+    save.garden.known = [
+      'wheat',
+      'vine',
+      ...some(SEEDS, next())
+        .map((s) => s.id)
+        .filter((id) => id !== 'wheat' && id !== 'vine'),
+    ];
     save.garden.soil = pick(SOILS).id;
     save.garden.plots = save.garden.plots.map(() =>
-      next() < 0.5 ? { seed: pick(SEEDS).id, growth: next() < 0.5 ? 100 : next() * 100, age: upTo(200_000) } : { seed: null, growth: 0, age: 0 },
+      next() < 0.5
+        ? { seed: pick(SEEDS).id, growth: next() < 0.5 ? 100 : next() * 100, age: upTo(200_000) }
+        : { seed: null, growth: 0, age: 0 },
     );
-    save.choir = { unlocked: next() < 0.8, stalls: [0, 1, 2].map(() => (next() < 0.7 ? pick(SAINTS).id : null)), cooldown: 0, swaps: upTo(30) };
+    save.choir = {
+      unlocked: next() < 0.8,
+      stalls: [0, 1, 2].map(() => (next() < 0.7 ? pick(SAINTS).id : null)),
+      cooldown: 0,
+      swaps: upTo(30),
+    };
     save.exchange.unlocked = next() < 0.8;
     save.exchange.lifetimeProfit = next() < 0.5 ? 0 : size();
     for (const good of GOODS) save.exchange.goods[good.id].held = next() < 0.5 ? upTo(50) : 0;
-    save.hours = { unlocked: next() < 0.8, mana: upTo(400), maxMana: 100 + upTo(300), carry: 0, said: upTo(400), backfired: upTo(3), last: null };
-    save.bowl = { cooldown: next() < 0.6 ? 0 : upTo(90_000), remaining: next() < 0.7 ? 0 : upTo(3600), multiplier: 1 + next() * 3, frames: upTo(60), bestPins: upTo(11), strikes: upTo(3), lastPins: upTo(11), revealed: next() < 0.5 };
+    save.hours = {
+      unlocked: next() < 0.8,
+      mana: upTo(400),
+      maxMana: 100 + upTo(300),
+      carry: 0,
+      said: upTo(400),
+      backfired: upTo(3),
+      last: null,
+    };
+    save.bowl = {
+      cooldown: next() < 0.6 ? 0 : upTo(90_000),
+      remaining: next() < 0.7 ? 0 : upTo(3600),
+      multiplier: 1 + next() * 3,
+      frames: upTo(60),
+      bestPins: upTo(11),
+      strikes: upTo(3),
+      lastPins: upTo(11),
+      revealed: next() < 0.5,
+    };
     save.playtime = upTo(4_000_000);
     save.runPlaytime = upTo(20_000);
     save.numberFormat = pick(['named', 'scientific']);
@@ -339,7 +489,8 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
         delete s.bowl;
         break;
       case 1: // missing things
-        for (const key of Object.keys(s)) if (!['version', 'joy', 'sources'].includes(key) && next() < 0.4) delete s[key];
+        for (const key of Object.keys(s))
+          if (!['version', 'joy', 'sources'].includes(key) && next() < 0.4) delete s[key];
         break;
       case 2:
         for (const part of ['manna', 'garden', 'choir', 'hours', 'bowl', 'exchange']) {
@@ -361,7 +512,16 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
         s.globes = pick([-3, 0, 2.7, 99]);
         s.rapture = pick([-1, 1.5, 9]);
         s.musicVolume = pick([-1, 2, null]);
-        s.bowl = { cooldown: 1e12, remaining: 1e9, multiplier: 1e9, frames: -4.5, bestPins: 99, strikes: 2.5, lastPins: -1, revealed: 1 };
+        s.bowl = {
+          cooldown: 1e12,
+          remaining: 1e9,
+          multiplier: 1e9,
+          frames: -4.5,
+          bestPins: 99,
+          strikes: 2.5,
+          lastPins: -1,
+          revealed: 1,
+        };
         s.lastSaved = pick([0, now + HOUR]);
         break;
       case 5: // the old game
@@ -378,9 +538,19 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
           musicVolume: next() * 2,
         });
       case 6: // no temple
-        return pick(['{"version":3}', '{"version":2,"score":5}', '{"version":3,"joy":"x","sources":[1]}', 'null', '[1]', 'nonsense', '{}', JSON.stringify({ ...s, blessings: 5 })]);
+        return pick([
+          '{"version":3}',
+          '{"version":2,"score":5}',
+          '{"version":3,"joy":"x","sources":[1]}',
+          'null',
+          '[1]',
+          'nonsense',
+          '{}',
+          JSON.stringify({ ...s, blessings: 5 }),
+        ]);
       case 7: // nulls where num() reads them
-        for (const key of ['runJoy', 'peakJoy', 'grace', 'playtime', 'totalTouches', 'lastSaved']) if (next() < 0.5) s[key] = null;
+        for (const key of ['runJoy', 'peakJoy', 'grace', 'playtime', 'totalTouches', 'lastSaved'])
+          if (next() < 0.5) s[key] = null;
         break;
       default:
         break;
@@ -390,7 +560,16 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
 
   function blind(state: Obj): Act {
     const acts: Act[] = [
-      'tick', 'touch', 'buyGlobe', 'strikeAll', 'harvestAll', 'openBowl', 'closeBowl', 'ascend', 'wake', 'audit',
+      'tick',
+      'touch',
+      'buyGlobe',
+      'strikeAll',
+      'harvestAll',
+      'openBowl',
+      'closeBowl',
+      'ascend',
+      'wake',
+      'audit',
       { buy: pick(SOURCES).id },
       { sell: [pick(SOURCES).id, pick([1, 10, 100, 0, -1])] },
       { buyBlessing: pick([...BLESSINGS.map((b) => b.id), 'nothing']) },
@@ -439,24 +618,43 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
 
   /** What somebody who plays would do. */
   function wise(state: Obj): Act {
-    if (state.halos.length && next() < 0.5) return { catchHalo: pick<any>(state.halos).id };
-    if (state.sinners.length && next() < 0.08) return next() < 0.3 ? 'strikeAll' : { strikeSinner: pick<any>(state.sinners).id };
+    if (state.halos.length && next() < 0.5) return { catchHalo: pick<Entity>(state.halos).id };
+    if (state.sinners.length && next() < 0.08)
+      return next() < 0.3 ? 'strikeAll' : { strikeSinner: pick<Entity>(state.sinners).id };
     const roll = upTo(100);
     if (roll < 30) return 'tick';
     if (roll < 40) return 'touch';
     if (roll < 56) {
-      const best = E.computeBestPurchase(data({ ...state, blessings: new Set(state.blessings), legacy: new Set(state.legacy), trophies: new Set(state.trophies) }));
+      const best = E.computeBestPurchase(
+        data({
+          ...state,
+          blessings: new Set(state.blessings),
+          legacy: new Set(state.legacy),
+          trophies: new Set(state.trophies),
+        }),
+      );
       if (best && next() < 0.7) return best.kind === 'source' ? { buy: best.id } : { buyBlessing: best.id };
-      const offered = E.computeAvailableBlessings(data({ ...state, blessings: new Set(state.blessings), trophies: new Set(state.trophies) }));
-      return offered.length && next() < 0.6 ? { buyBlessing: pick(offered.slice(0, 6)).id } : { buy: pick(SOURCES.slice(0, 8)).id };
+      const offered = E.computeAvailableBlessings(
+        data({ ...state, blessings: new Set(state.blessings), trophies: new Set(state.trophies) }),
+      );
+      return offered.length && next() < 0.6
+        ? { buyBlessing: pick(offered.slice(0, 6)).id }
+        : { buy: pick(SOURCES.slice(0, 8)).id };
     }
     if (roll < 58) return 'buyGlobe';
     if (roll < 62) return { level: pick(SOURCES.slice(0, 10)).id };
     if (roll < 72) {
       return pick<Act>([
-        { sow: pick([14, 15, 20, 21, 7, 0]) }, { harvest: upTo(36) }, 'harvestAll', { selectSeed: pick<string>(state.garden.known) },
-        { till: pick(SOILS).id }, { seatSaint: [upTo(3), pick(SAINTS).id] }, { buyGood: [pick(GOODS).id, 10] },
-        { sellGood: [pick(GOODS).id, 100] }, { pray: pick(PRAYERS).id }, { pray: pick(PRAYERS).id },
+        { sow: pick([14, 15, 20, 21, 7, 0]) },
+        { harvest: upTo(36) },
+        'harvestAll',
+        { selectSeed: pick<string>(state.garden.known) },
+        { till: pick(SOILS).id },
+        { seatSaint: [upTo(3), pick(SAINTS).id] },
+        { buyGood: [pick(GOODS).id, 10] },
+        { sellGood: [pick(GOODS).id, 100] },
+        { pray: pick(PRAYERS).id },
+        { pray: pick(PRAYERS).id },
       ]);
     }
     if (roll < 75) return state.showBowl ? { finishFrame: [upTo(11), upTo(11)] } : 'openBowl';
@@ -475,7 +673,7 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
     const rngBefore = rng.s;
     let said: Obj | undefined;
     if (act === 'look' || (typeof act === 'object' && 'look' in act)) {
-      said = look(held(), clock, (act as any).look ?? null);
+      said = look(held(), clock, (act as { look: string | null }).look);
     } else if (!run(act, clock)) {
       rng.s = rngBefore;
       return [line, null];
@@ -511,7 +709,10 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
       dt = pick([60_000, 130_000, 11 * MINUTE, HOUR * next() * 10, HOUR * 24 * 3 * next()]);
       act = 'wake';
     } else if (r < 0.058) {
-      const code = next() < 0.8 ? exportSave(held()) : pick(['', '!!', 'aGVsbG8', ` ${btoa(damage(strong()).replace(/[^ -~]/g, '?'))} `]);
+      const code =
+        next() < 0.8
+          ? exportSave(held())
+          : pick(['', '!!', 'aGVsbG8', ` ${btoa(damage(strong()).replace(/[^ -~]/g, '?'))} `]);
       act = { import: code };
     } else if (r < 0.061) {
       act = 'reset';

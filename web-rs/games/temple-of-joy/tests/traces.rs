@@ -352,3 +352,17 @@ fn every_state_is_the_typescript_engines() {
     println!("{games} games, {acts} acts ({refused} refused): every state is the TypeScript engine's");
     assert!(games > 0);
 }
+
+/// The code the Rust game gives is a save it reads back whole (TypeScript's codes are in the games above).
+#[test]
+fn its_own_export_is_read_back() {
+    let mut state = State::new(1_700_000_000_000.0);
+    let mut dice = || 0.5;
+    let save = r#"{"version":3,"joy":1.9e24,"sources":{"acolyte":7,"ghost":1},"sinners":[{"id":9,"swallowed":5}],"legacy":["ladder"],"manna":{"newer":"é"}}"#;
+    assert!(state.apply(&Action::Open(Some(save.into())), 1_700_000_000_000.0, &mut dice));
+    let at = 1_700_000_000_000.0;
+    let mut again = State::new(at);
+    assert!(again.import(&state.export_code(at), at));
+    assert_eq!(parse(&again.save_text(at)), parse(&state.save_text(at)));
+    assert_eq!(again.next_id, 10.0);
+}
