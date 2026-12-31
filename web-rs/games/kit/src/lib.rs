@@ -20,7 +20,7 @@ pub mod tape;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Start, Touch};
+pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Pointer, Pointing, Start, Touch};
 pub use maud::{Html, html};
 pub use words::{T, date, number, use_t};
 
@@ -45,6 +45,10 @@ pub trait Game: Sized + 'static {
     fn update(&mut self, msg: Self::Msg, cx: &mut Cx<Self::Msg>);
     fn view(&self) -> Html;
 
+    /// The page is a tool that is worked by the keyboard, as an editor is: a key with Ctrl, Meta or Alt held comes to
+    /// [`Game::key`] too (and stays the browser's if that returns None), the space bar is the game's even where a button
+    /// has the keyboard (Enter still presses it), and a checkbox or radio keeps its keys as a text field does.
+    const KEYBOARD: bool = false;
     /// A key pressed outside a text field.
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
         None
@@ -57,6 +61,19 @@ pub trait Game: Sized + 'static {
     /// when.
     fn touch(&self, _touch: &Touch) -> Option<Self::Msg> {
         None
+    }
+    /// The mouse or a finger on `data-pointer`. A message for [`crate::Pointing::Wheel`] also keeps the page from
+    /// scrolling.
+    fn pointer(&self, _pointer: &Pointer) -> Option<Self::Msg> {
+        None
+    }
+    /// The canvas is another size than before, or new: for a game whose view depends on it.
+    fn resized(&self, _width: f64, _height: f64) -> Option<Self::Msg> {
+        None
+    }
+    /// Work that is not saved yet: the browser then asks before the page is left.
+    fn unsaved(&self) -> bool {
+        false
     }
     /// Whether something moves by itself: [`Game::frame`] is then called before each frame.
     fn moving(&self) -> bool {

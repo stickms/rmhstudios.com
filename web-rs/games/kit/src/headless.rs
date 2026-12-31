@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
+use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Pointer, Start, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::tape::{Command, Music, Samples};
@@ -196,8 +196,19 @@ impl<G: Game> Stage<G> {
 
     pub fn key(&mut self, key: &str) {
         let dialog = self.html.contains("aria-modal=\"true\"");
-        let key = Key { key: key.into(), code: String::new(), repeat: false, dialog };
+        self.chord(Key { key: key.into(), dialog, ..Key::default() });
+    }
+
+    /// A key with what is held, or with where the keyboard is.
+    pub fn chord(&mut self, key: Key) {
         if let Some(msg) = self.game.key(&key) {
+            self.send(msg);
+        }
+    }
+
+    /// The pointer does something on a `data-pointer`.
+    pub fn pointer(&mut self, pointer: Pointer) {
+        if let Some(msg) = self.game.pointer(&pointer) {
             self.send(msg);
         }
     }

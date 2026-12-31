@@ -1,5 +1,6 @@
 //! What a message does besides changing the game.
 
+use std::borrow::Cow;
 #[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
 
@@ -73,6 +74,8 @@ pub struct Start {
     /// This device's storage, in a test.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) kept: BTreeMap<String, String>,
+    /// The address's path.
+    pub(crate) path: String,
     /// What follows the address's `?`.
     pub(crate) query: String,
     pub(crate) hub: Option<Hub>,
@@ -95,6 +98,18 @@ impl Start {
     /// The address of a file of `public/`, which a CDN may serve: `path` begins with `/`.
     pub fn asset(&self, path: &str) -> String {
         [&self.assets, path].concat()
+    }
+
+    /// The path of the page's address: for a page of one thing (`/slice-it/edit/<song>`).
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// In a test: the page at `path`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn at(mut self, path: &str) -> Self {
+        path.clone_into(&mut self.path);
+        self
     }
 
     /// `?name=` of the address, as it is written there.
@@ -151,7 +166,7 @@ pub enum Effect<M> {
     /// Leaves for a page of the site.
     Go(String),
     /// Puts the keyboard on the first element a selector finds.
-    Focus(&'static str),
+    Focus(Cow<'static, str>),
     Vibrate(u32),
     Join(String, Hear<M>, Open),
     /// The recorded sound.
@@ -221,6 +236,17 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Ask { method, path: path.into(), body, then: Some(Box::new(then)) });
     }
 
+    /// [`Cx::send`] with a body that is JSON already.
+    pub fn send_json(
+        &mut self,
+        method: &'static str,
+        path: &str,
+        body: Option<String>,
+        then: impl FnOnce(Answer) -> M + 'static,
+    ) {
+        self.effects.push(Effect::Ask { method, path: path.into(), body, then: Some(Box::new(then)) });
+    }
+
     /// Sends and does not wait to hear.
     pub fn tell(&mut self, method: &'static str, path: &str, body: Option<&impl Serialize>) {
         let body = body.and_then(|body| json::write(body));
@@ -279,8 +305,8 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Go(url.into()));
     }
 
-    pub fn focus(&mut self, selector: &'static str) {
-        self.effects.push(Effect::Focus(selector));
+    pub fn focus(&mut self, selector: impl Into<Cow<'static, str>>) {
+        self.effects.push(Effect::Focus(selector.into()));
     }
 
     /// Connects to the site's hub under `path` (`/socket/`), as the member who is signed in or as a guest, and stays
@@ -327,7 +353,43 @@ pub struct Touch {
     pub up: bool,
 }
 
-/// A key that went down, with no Ctrl, Alt or Meta held.
+/// What a pointer does on an element that carries `data-pointer`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Pointing {
+    /// A button went down, or a finger touched. The pointer then stays with the element until it is lifted.
+    #[default]
+    Down,
+    Move,
+    /// Lifted, or taken away by the browser.
+    Up,
+    Leave,
+    Wheel,
+}
+
+/// The mouse, or the first finger, on an element that carries `data-pointer`: for a surface that is dragged on. Its
+/// context menu does not open.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Pointer {
+    /// What `data-pointer` says.
+    pub on: String,
+    pub what: Pointing,
+    /// From the element's corner, in CSS pixels.
+    pub x: f64,
+    pub y: f64,
+    /// The element's size.
+    pub width: f64,
+    pub height: f64,
+    /// 0 is the main button, 2 the other.
+    pub button: i16,
+    pub shift: bool,
+    /// Ctrl, or Meta.
+    pub ctrl: bool,
+    /// How far the wheel turned, in pixels: down is more. 0 for any other.
+    pub wheel: f64,
+}
+
+/// A key that went down. With Ctrl, Alt or Meta held it is the browser's, unless the game has [`crate::Game::KEYBOARD`].
+#[derive(Clone, Debug, Default)]
 pub struct Key {
     /// `KeyboardEvent.key`.
     pub key: String,
@@ -336,4 +398,10 @@ pub struct Key {
     pub repeat: bool,
     /// A dialog is open.
     pub dialog: bool,
+    pub shift: bool,
+    /// Ctrl or Meta, which mean the same. Only with [`crate::Game::KEYBOARD`].
+    pub ctrl: bool,
+    pub alt: bool,
+    /// What `data-keys` says on the element that has the keyboard, or on the nearest around it: empty where none does.
+    pub at: String,
 }
