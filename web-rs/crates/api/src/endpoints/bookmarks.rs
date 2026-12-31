@@ -445,7 +445,8 @@ async fn note(ctx: Ctx, new: NewNote) -> Result<Reply, Fail> {
     }
     let sql = r#"update saved_item set note = $4 where "userId" = $1 and "entityType" = $2 and "entityId" = $3
         returning id"#;
-    let args: [&dyn Arg; 4] = [&ctx.me()?.id, &new.kind, &new.id, &new.note];
+    let kept = new.note.as_deref().map(|note| js::stored(note, 500));
+    let args: [&dyn Arg; 4] = [&ctx.me()?.id, &new.kind, &new.id, &kept];
     match ctx.db.all("savedItem.setNote", sql, &args).await?.is_empty() {
         true => Ok(Reply::error(404, "Not saved")),
         false => Reply::json(&Noted { note: new.note }),

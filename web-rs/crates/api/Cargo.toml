@@ -13,11 +13,11 @@ deadpool-postgres = { version = "0.15", default-features = false, features = ["r
 getrandom = "0.4"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hmac = "0.13"
+# The `exp` of fdlibm, which is JavaScript's.
 libm = "0.2"
 http = "1"
 http-body = "1"
 http-body-util = "0.1"
-# The `exp` of fdlibm, which is JavaScript's.
 redis = { version = "1", default-features = false, features = ["aio", "script", "tokio-comp"] }
 ryu-js = "1"
 serde = { workspace = true, features = ["rc"] }

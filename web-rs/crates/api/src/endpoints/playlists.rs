@@ -161,8 +161,8 @@ async fn one(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 
 /// `name.trim().slice(0, 100) || 'Untitled'`.
 fn kept_name(name: &str) -> String {
-    let name = js::head(js::trim(name), 100);
-    if name.is_empty() { "Untitled".to_owned() } else { name.to_owned() }
+    let name = js::stored(js::trim(name), 100);
+    if name.is_empty() { "Untitled".to_owned() } else { name }
 }
 
 struct NewName(String);
@@ -239,7 +239,7 @@ struct NewItem {
 
 fn new_item(fields: Fields<'_>) -> Result<NewItem, No> {
     let optional = |name: &str, most: usize| {
-        Ok::<_, No>(fields.nullable(name, text(0..=most))?.flatten().map(|value| js::head(value, most).to_owned()))
+        Ok::<_, No>(fields.nullable(name, text(0..=most))?.flatten().map(|value| js::stored(value, most)))
     };
     Ok(NewItem {
         external_id: fields.must("externalId", text(1..=255))?.to_owned(),
@@ -277,8 +277,8 @@ async fn insert(tx: &Tx, playlist: &str, position: i32, item: &NewItem) -> Resul
         &id::cuid(),
         &playlist,
         &position,
-        &item.external_id,
-        &item.title,
+        &js::stored(&item.external_id, 255),
+        &js::stored(&item.title, 300),
         &item.subtitle,
         &item.thumbnail,
         &item.url,
@@ -346,7 +346,8 @@ async fn add_many(ctx: Ctx, NewItems(items): NewItems) -> Result<Reply, Fail> {
     let rows = tx.all("playlistItem.externalIds", sql, &[&id]).await?;
     let mut have = rows.iter().map(|row| row.try_get(0)).collect::<Result<HashSet<String>, _>>()?;
     let all = items.len();
-    let fresh: Vec<NewItem> = items.into_iter().filter(|item| have.insert(item.external_id.clone())).collect();
+    let fresh: Vec<NewItem> =
+        items.into_iter().filter(|item| have.insert(js::stored(&item.external_id, 255))).collect();
     let duplicates = all - fresh.len();
     let added = fresh.len().min(usize::try_from(500 - count).unwrap_or(0));
     for (position, item) in (count..).zip(&fresh[..added]) {

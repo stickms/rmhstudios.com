@@ -104,17 +104,17 @@ async fn vote_take(ctx: Ctx, vote: Vote) -> Result<Json<Take>, Fail> {
         return Err(Reply::error(403, "You cannot vote on your own take").into());
     }
     let tx = ctx.db.begin().await?;
-    let sql = r#"insert into rmheet_take_vote (id, "rmheetId", "userId", agree) values ($1, $2, $3, $4)
-        on conflict ("rmheetId", "userId") do nothing returning id"#;
+    // A second vote is a 500, as Node's is: its `castTakeVote` means to answer with the standing vote, but the error it
+    // catches by the code `P2002` does not come with that code.
+    let sql = r#"insert into rmheet_take_vote (id, "rmheetId", "userId", agree) values ($1, $2, $3, $4) returning id"#;
     let row = id::cuid();
     let args: [&dyn Arg; 4] = [&row, &post, me, &vote.agree];
-    if !tx.all("rmheetTakeVote.create", sql, &args).await?.is_empty() {
-        let column = if vote.agree { "takeAgreeCount" } else { "takeDisagreeCount" };
-        let sql = format!(r#"update rmheet set "{column}" = "{column}" + 1, "updatedAt" = $2 where id = $1"#);
-        let now = At::now();
-        let args: [&dyn Arg; 2] = [&post, &now];
-        tx.all("rmheet.countTake", &sql, &args).await?;
-    }
+    tx.all("rmheetTakeVote.create", sql, &args).await?;
+    let column = if vote.agree { "takeAgreeCount" } else { "takeDisagreeCount" };
+    let sql = format!(r#"update rmheet set "{column}" = "{column}" + 1, "updatedAt" = $2 where id = $1"#);
+    let now = At::now();
+    let args: [&dyn Arg; 2] = [&post, &now];
+    tx.all("rmheet.countTake", &sql, &args).await?;
     tx.commit().await?;
     let Some(of) = take(&ctx, Some(me), post).await? else { return Err(no_take()) };
     Ok(Json(told(&ctx, Some(me), post, of).await?))

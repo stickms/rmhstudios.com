@@ -454,7 +454,9 @@ export const studio: Domain = {
       before: putBack,
       rows: ({ ids }) => [
         {
-          text: `select id, data, "revokedAt" from studio_project_share where "userId" = any($1) order by id`,
+          // A revoke in Node writes its `Db.DbNull` marker into the column as an object; Rust writes null. Both are cleared.
+          text: `select id, nullif(data::text, '{"name": "DbNull"}')::jsonb as data, "revokedAt"
+            from studio_project_share where "userId" = any($1) order by id`,
           values: [[ids.member, ids.other, ids.banned]],
         },
       ],

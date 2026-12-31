@@ -67,7 +67,7 @@ async fn save(ctx: Ctx, new: NewSearch) -> Result<Reply, Fail> {
         return Ok(Reply::error(400, "LIMIT"));
     }
     let (id, now) = (cuid(), At::now());
-    let name = js::head(&new.query, 60).to_owned();
+    let name = js::stored(&new.query, 60);
     let none: Vec<String> = Vec::new();
     let sql = r#"insert into custom_feed (id, "ownerId", kind, name, query, types, notify, tags, keywords, "updatedAt")
         values ($1, $2, 'search', $3, $4, $5, $6, $7, $7, $8) returning "createdAt""#;
