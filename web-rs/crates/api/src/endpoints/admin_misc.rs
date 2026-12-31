@@ -182,7 +182,7 @@ fn as_number(value: Option<&Json>) -> f64 {
     }
 }
 
-fn list<'a>(value: Option<&'a Json>) -> &'a [Json] {
+fn list(value: Option<&Json>) -> &[Json] {
     value.and_then(Json::as_array).unwrap_or_default()
 }
 

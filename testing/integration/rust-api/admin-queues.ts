@@ -387,12 +387,10 @@ export const adminQueues: Domain = {
     },
     {
       endpoint: `GET ${FEEDBACK}/$id`,
-      paths: [1, 2, 3, 4, 5, 6, 8]
+      paths: [1, 2, 3, 4, 5, 6, 7, 8]
         .map((n) => `${FEEDBACK}/case-feedback-${n}`)
         .concat(`${FEEDBACK}/nothing`, `${FEEDBACK}/no%20such`),
       before: inbox,
-      nodesAs: "admin",
-      nodes: () => [`${FEEDBACK}/case-feedback-7`],
     },
   ],
 };
