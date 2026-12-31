@@ -1,0 +1,12 @@
+/* The React page's own sheet: one source while both are drawn. */
+@import '../../../features/signal-forge/ui/signal-forge.css';
+
+/* A tap on a card is not held back for a second one, and a held one selects nothing. */
+.sf-page button,
+.sf-page a {
+  touch-action: manipulation;
+  user-select: none;
+}
+a.sf-btn {
+  text-decoration: none;
+}

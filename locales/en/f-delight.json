@@ -104,5 +104,6 @@
   "desk-on": "On",
   "desk-off": "Off",
   "desk-fools-on": "Switch on",
-  "desk-fools-off": "Switch off"
+  "desk-fools-off": "Switch off",
+  "hunt-unread": "Could not load the hunt. Reload to try again."
 }

@@ -19,6 +19,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/account/export` | `GET` | `lib/account/api/account.export.server.ts` |
 | `/api/account/reports` | `GET` | `lib/moderation/api/account.reports.server.ts` |
 | `/api/account/reports/:id/withdraw` | `POST` | `lib/moderation/api/account.reports.$id.withdraw.server.ts` |
+| `/api/account/sign-in-providers` | `GET` | `lib/auth/api/account.sign-in-providers.server.ts` |
 | `/api/account/standing` | `GET` | `lib/account/api/account.standing.server.ts` |
 | `/api/account/strikes/:id/appeal` | `POST` | `lib/account/api/account.strikes.$id.appeal.server.ts` |
 
@@ -28,6 +29,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/achievements/:userId` | `GET` | `lib/achievements/api/achievements.$userId.server.ts` |
 | `/api/achievements/compare` | `GET` | `lib/achievements/api/achievements.compare.server.ts` |
+| `/api/achievements/mine` | `GET` | `lib/achievements/api/achievements.mine.server.ts` |
 | `/api/achievements/tracked` | `GET` | `lib/achievements/api/achievements.tracked.server.ts` |
 | `/api/achievements/tracked/:achievementId` | `DELETE` `PUT` | `lib/achievements/api/achievements.tracked.$achievementId.server.ts` |
 

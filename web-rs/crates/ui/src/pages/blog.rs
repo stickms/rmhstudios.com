@@ -135,7 +135,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     };
     let now = Moment::from_ms(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64));
     provide_context(Arc::new(art.badges));
-    let related: Vec<Post> = related.into_iter().filter(|post| post.can_draw(None, now)).collect();
+    let related: Vec<Post> = related.into_iter().filter(|post| post.can_draw()).collect();
     let cover = log.cover.as_deref().map(|src| first_picture(&art.images, src, 1280, 85));
     provide_context(Arc::new(art.images));
     Some(drawn(view(log, slug, cover, talk, related, now))?.with_head(head))

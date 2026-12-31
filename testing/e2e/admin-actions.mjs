@@ -126,7 +126,9 @@ function harness(area, page, cleanups) {
     },
     /** A toast saying `text` (a string or a RegExp). */
     async said(text) {
-      await page.locator('[data-sonner-toast], [data-slot=toast], [role=status], [role=alert]').filter({ hasText: text })
+      await page
+        .locator('[data-sonner-toast], [data-slot=toast], [role=status], [role=alert]')
+        .filter({ hasText: text })
         .first()
         .waitFor();
     },
