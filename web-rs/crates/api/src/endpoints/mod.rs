@@ -43,11 +43,13 @@ mod profile;
 mod profile_extras;
 mod read_alongs;
 mod recurring;
+mod requests;
 mod reviews;
 mod saves;
 mod search;
 mod settings;
 mod shop;
+mod spaces;
 mod stamps;
 mod themes;
 mod timeline;
@@ -98,11 +100,13 @@ pub fn all() -> Vec<Endpoint> {
         profile_extras::endpoints(),
         read_alongs::endpoints(),
         recurring::endpoints(),
+        requests::endpoints(),
         reviews::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
+        spaces::endpoints(),
         stamps::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
