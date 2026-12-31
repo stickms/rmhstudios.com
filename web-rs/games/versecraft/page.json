@@ -1,6 +1,6 @@
 {
   "ground": "#1a1520",
   "ink": "#e8e0d0",
-  "fonts": ["CormorantGaramond-Variable"],
+  "fonts": ["CormorantGaramond-Variable", "eb-garamond-latin-wght-normal"],
   "assets": "sprites"
 }
