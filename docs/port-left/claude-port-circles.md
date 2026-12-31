@@ -28,3 +28,10 @@
 - A non-owner editor's form not pressed in a browser: it sends no sound fields, and the server strips and keeps them anyway.
 - The mask editor's picture keeps its old description as alt text until the picture or a mask changes (React follows each key).
 - TypeScript fault: `CardForm` sends `frontSound: null` and `backSound: null` for an editor, who has no sound fields (the server ignores them).
+
+## deeplink-homes
+
+- Not ported: every /deeplink route (a microsite of about 15,000 lines of TSX with its own layout, data and figures) and every /homes route (about 7,000 lines: map, forms, uploads). Each needs writers of its own.
+- Not ported: /discord, /discord/lights-out, /discord/rmhbox are Discord Activities: the Discord SDK handshake and then an embedded React game, with no page of their own.
+- /controller/:code: pressed in no browser against a live hub (this machine has no VITE_SOCKET_URL, so it stays on "Connecting"); a build without that variable connects nowhere, where React uses the same origin. React also sets user-scalable=no in the viewport; the Rust document does not. No controller:leave is sent: closing the page drops the socket.
+- /im/join and /im/join/:code: Chromium at 390px only; not Night, Arabic, Firefox or 1280px; no page-moves entries. The copy button shows a toast but not the check mark.

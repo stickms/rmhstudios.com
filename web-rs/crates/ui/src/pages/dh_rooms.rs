@@ -137,7 +137,7 @@ fn found(world: &Value, code: String) -> Option<AnyView> {
     let t = use_t("pages");
     let name = world["name"].as_str()?.to_owned();
     let owner = world["owner"]["name"].as_str()?;
-    let whose = t.with("world-invite-owner", "{{owner}}'s world in {{game}}", &[("owner", owner), ("game", GAME)]);
+    let whose = t.with("world-invite-owner", "{{owner}}'s world in {{game}}", &[("owner", &owner), ("game", &GAME)]);
     let playing = if world["running"].as_bool()? {
         let (players, places) = (world["players"].to_string(), world["maxPlayers"].to_string());
         t.with(
@@ -146,7 +146,7 @@ fn found(world: &Value, code: String) -> Option<AnyView> {
             &[("players", &players), ("places", &places)],
         )
     } else {
-        t.s("world-invite-empty", "Nobody is playing right now").to_owned()
+        t.s("world-invite-empty", "Nobody is playing right now").into()
     };
     let inside = world["mine"].as_bool()? || world["member"].as_bool()?;
     let locked = world["locked"].as_bool()?;
@@ -158,7 +158,7 @@ fn found(world: &Value, code: String) -> Option<AnyView> {
                 .with(
                     "world-invite-inside",
                     "It is among your worlds. Open {{game}}, choose Online and join it there.",
-                    &[("game", GAME)],
+                    &[("game", &GAME)],
                 )}
         </p>
     };
@@ -237,7 +237,7 @@ fn found(world: &Value, code: String) -> Option<AnyView> {
                         class="inline-flex min-h-11 items-center gap-1.5 text-site-text-muted underline underline-offset-4 hover:text-site-text"
                     >
                         {icon(Icon::Download, "size-4")}
-                        {t.with("world-invite-get", "Get {{game}}", &[("game", GAME)])}
+                        {t.with("world-invite-get", "Get {{game}}", &[("game", &GAME)])}
                     </a>
                 </p>
             </div>
