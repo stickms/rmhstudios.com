@@ -14,7 +14,6 @@ use crate::data::menu::{MAX_DIAMETER_MM, MIN_DIAMETER_MM};
 use crate::data::pages::{PAGE_GROUNDS, PageGlyph, PageKey, collage_key_for};
 use crate::organic::{Arrow, Blob, Torn, Wobble, arrow_path, blob_path, rng, torn_rect_path, wobble_line};
 
-const NS: &str = "c-rebar-rutabaga";
 const PIC: &str = "/rebar-rutabaga/collage/chrome";
 
 /// Kronor as the reader's locale writes them (`useKronor`).
@@ -373,7 +372,7 @@ fn is_current(path: &str, to: &str) -> Option<&'static str> {
 const SCRAP_FIELD: [&str; 9] = ["acid", "hot", "cyan", "lilac", "tang", "lemon", "candy", "cobalt", "acid"];
 
 fn menu_overlay(path: &str) -> impl IntoView + use<> {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let items = pages(t)
         .into_iter()
         .enumerate()
@@ -418,7 +417,7 @@ fn strip(seed: u32, h: f64, tear: f64, per_side: usize) -> String {
 }
 
 fn nav(path: &str) -> impl IntoView + use<> {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let ticker = t.s(
         "chrome.max.ticker",
         "Doors 17:15 and 20:30 · Wednesday to Saturday · Verkstadsgatan 4, Göteborg · Nine courses, every one a sphere · Two stars ·",
@@ -467,7 +466,7 @@ fn nav(path: &str) -> impl IntoView + use<> {
 
 /// Tonight at the house in one or two sentences, and the sentences the script picks from later.
 fn tonight_stamp() -> impl IntoView {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let before = t.s("chrome.max.tonightBefore", "Open tonight. Doors at {{time}}.");
     let doors1 = t.s("chrome.max.tonightDoors1", "Doors are open. The first seating sits at {{time}}.");
     let doors2 = t.s("chrome.max.tonightDoors2", "Doors are open. The second seating sits at {{time}}.");
@@ -565,7 +564,7 @@ fn tile(name: &str, class_name: &str, sizes: &'static str) -> impl IntoView + us
 
 /// The cells of the certificate from the name to the booking card.
 fn certificate_first() -> impl IntoView {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let tag_eye = format!(
         "{}{}",
         blob_path(Blob {
@@ -684,7 +683,7 @@ fn certificate_first() -> impl IntoView {
 
 /// The cells from the closures to the links.
 fn certificate_last(path: &str) -> impl IntoView + use<> {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let (small, big) = sphere_gram_range();
     let grams_line = t.with(
         "chrome.max.gramsLine",
@@ -753,7 +752,7 @@ fn certificate_last(path: &str) -> impl IntoView + use<> {
 }
 
 fn footer(path: &str) -> impl IntoView + use<> {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let edge = torn_rect_path(Torn { seed: 421, w: 1200.0, h: 120.0, tear: Some(18.0), per_side: 60, t: 0.0 });
     let pieces = collage(
         1811,
@@ -806,7 +805,7 @@ fn footer(path: &str) -> impl IntoView + use<> {
 
 /// The page inside the chrome: skip link, nav, menu, `<main>`, footer. The splash is the script's.
 pub fn framed(address: &Address, content: impl IntoView + 'static) -> AnyView {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let path: &str = &address.path;
     view! {
         <div class="rr-root" data-rr-tier="still">

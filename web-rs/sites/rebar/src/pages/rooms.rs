@@ -16,7 +16,6 @@ use crate::organic::{
     jitter_polygon_css, polygon_css, ribbon_path, rng, scribble_path, splat_css, starburst_css, tape_css, wobble_line,
 };
 
-const NS: &str = "c-rebar-rutabaga";
 const DIR: &str = "/rebar-rutabaga/collage/rooms";
 /// `HALL_SEATS` of `dining.ts`, and the pattern shop's fewest and most.
 const HALL_SEATS: [u32; 6] = [4, 4, 3, 4, 4, 3];
@@ -1298,7 +1297,7 @@ fn closing(t: T) -> impl IntoView {
 }
 
 fn page() -> impl IntoView {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let sky = seven_pm(crate::shell::now_ms());
     let band = bands(t);
     let cards = rooms(t).into_iter().enumerate().map(|(i, room)| card(t, i, room, sky).into_any()).collect_view();

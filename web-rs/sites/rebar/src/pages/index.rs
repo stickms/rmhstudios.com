@@ -20,7 +20,6 @@ use crate::organic::{
 use crate::shell::{framed, kronor, now_ms};
 use data::*;
 
-const NS: &str = "c-rebar-rutabaga";
 const DIR: &str = "/rebar-rutabaga/collage/index";
 /// One millimetre as a CSS pixel count (the 96 dpi reference pixel).
 const PX_PER_MM: f64 = 3.78;
@@ -1676,7 +1675,7 @@ fn restaurant() -> serde_json::Value {
 }
 
 pub fn draw(address: &Address, _: &Answers) -> Option<Drawn> {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let body = view! {
         <div class="rp-page rp-p-index ix">
             {scene(t)}

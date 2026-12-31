@@ -19,7 +19,6 @@ use crate::organic::{
     starburst_path, tape_css, wobble_line,
 };
 
-const NS: &str = "c-rebar-rutabaga";
 const DIR: &str = "/rebar-rutabaga/collage/kitchen";
 
 pub fn draw(address: &Address, _: &Answers) -> Option<Drawn> {
@@ -1459,7 +1458,7 @@ fn suppliers(t: T) -> impl IntoView {
 // ── the page ─────────────────────────────────────────────────────────────
 
 fn page() -> impl IntoView {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let words = pass_words(t);
     let board = pass_board(crate::shell::now_ms());
     let mut sheets = quad(["bg-kitchenscene", "bg-hucksters", "bg-balaklava", "bg-sampler"], 1001);

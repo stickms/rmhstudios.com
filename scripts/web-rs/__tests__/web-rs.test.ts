@@ -43,6 +43,14 @@ function calls({ file, code }: { file: string; code: string }) {
   // `pages/tool_forms/` write with the `Form` of `pages/tool.rs`, whose `t` is the toolbox's.
   const own = [...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!);
   const names = [...new Set(file.startsWith('pages/tool_forms/') ? ['toolbox', ...own] : own)];
+  // A brand site's file of words takes its caller's `t`: it says one of what its site reads.
+  const site = /sites\/[\w-]+\//.exec(file)?.[0];
+  if (!names.length && site)
+    names.push(
+      ...sources
+        .filter((other) => other.file.includes(site))
+        .flatMap((other) => [...other.code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!)),
+    );
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   for (const [, kind, key, first, second] of code.matchAll(pattern)) {
     const at = `${file} ${key}`;

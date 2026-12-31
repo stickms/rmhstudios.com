@@ -28,7 +28,6 @@ pub fn draw(address: &Address, _: &Answers) -> Option<Drawn> {
 }
 
 const DIR: &str = "/rebar-rutabaga/collage/reservations";
-const NS: &str = "c-rebar-rutabaga";
 
 // ── dates, as the reader's language writes them ────────────────────
 
@@ -1075,7 +1074,7 @@ fn almanac(t: T, month: Month) -> AnyView {
 
 /// The page at an instant: it names today and the open month, both read in Göteborg.
 fn page(now: i64) -> AnyView {
-    let t = use_t(NS);
+    let t = use_t("c-rebar-rutabaga");
     let today = hours::stockholm_now(now).date();
     view! {
         <div class="rp-page rp-p-res">
