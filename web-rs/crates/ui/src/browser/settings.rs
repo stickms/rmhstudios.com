@@ -322,7 +322,7 @@ fn device(key: &str, value: &str) {
         } else {
             storage::write("rmh-tab-badge", "0");
         }
-        announce("rmh:tab-badge");
+        announce("rmh:tab-badge-pref");
         return;
     }
     if key == "saver" {

@@ -10,11 +10,12 @@ import { getWagerGame } from '@/lib/wager/eligible-games';
 import { TOURNAMENT_RAKE_BPS } from '@/lib/wager/constants';
 import { MIN_DOUBLE_ELIM_PLAYERS } from './tournament-schema';
 import { generateBracket, rankDoubleElim, resolveBracketRows } from './bracket';
-import { pairRound, recommendedRounds, type Pairing } from './swiss';
+import { pairRound, recommendedRounds, type Pairing, type Standing } from './swiss';
 import {
   computePayouts,
   resultsFromMatches as resultsFromRows,
   swissSettlement,
+  swissTable,
 } from './swiss-flow';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { checkInShortfall, isCheckInOpen, isCheckInMinutes, noShows, checkInOpensAt } from './checkin';
@@ -920,6 +921,11 @@ export interface SerializedTournament {
   payouts?: { userId: string; placement: number; amountCoins: number }[];
   /** The house's cut of the pool in basis points (100 = 1%); on the detail read only. */
   rakeBps?: number;
+  /** On the detail read only: who may find it (the page's head), whether rating seeding can be chosen, and a Swiss
+   *  tournament's standings. */
+  visibility?: Tournament['visibility'];
+  ratingSeeding?: boolean;
+  swiss?: Standing[];
   viewerEntered?: boolean;
   viewerCheckedIn?: boolean;
 }
@@ -1034,6 +1040,15 @@ export async function getTournament(
       amountCoins: p.amountCoins,
     })),
     rakeBps: t.rakeBps,
+    visibility: t.visibility,
+    ratingSeeding: ratingSeedingAvailable(t.gameId),
+    swiss:
+      t.format === 'SWISS'
+        ? swissTable(
+            [...t.entrants].sort((a, b) => (a.seed ?? 0) - (b.seed ?? 0)).map((e) => e.id),
+            t.matches,
+          )
+        : undefined,
     viewerEntered: viewerId ? t.entrants.some((e) => e.userId === viewerId) : false,
     viewerCheckedIn: viewerId
       ? t.entrants.some((e) => e.userId === viewerId && e.checkedInAt != null)

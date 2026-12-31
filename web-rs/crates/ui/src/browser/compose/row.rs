@@ -33,8 +33,20 @@ fn start(root: Element) {
     // What was typed before the code arrived is not a draft to restore over.
     let typed: Option<web_sys::HtmlTextAreaElement> = dom::find(&root, "textarea");
     let post = Post { content: typed.map(|t| t.value()).unwrap_or_default(), ..Post::default() };
-    let Some(composer) = Composer::new(Surface::Row, root, post, true) else { return };
-    *composer.0.pending.borrow_mut() = stored_draft();
+    let area = root.closest("[data-community-compose]").ok().flatten();
+    let fixed: Option<serde_json::Map<String, serde_json::Value>> =
+        root.get_attribute("data-fields").and_then(|fields| serde_json::from_str(&fields).ok());
+    // The stored draft is the home composer's.
+    let keeps = fixed.is_none();
+    let Some(composer) = Composer::new(Surface::Row, root, post, keeps) else { return };
+    match fixed {
+        Some(fixed) => *composer.0.fixed.borrow_mut() = fixed,
+        None => *composer.0.pending.borrow_mut() = stored_draft(),
+    }
+    // A community may want every picture described.
+    if area.as_ref().is_some_and(|area| area.has_attribute("data-need-alt")) {
+        composer.0.requires_alt.set(Some(true));
+    }
     let this = composer.clone();
     composer.listen("click", move |event| {
         let act = dom::act(&event);
@@ -168,15 +180,27 @@ fn banner(draft: &Draft) -> String {
 /// The form empties at once and the post goes behind it; a refusal gives the text back.
 pub fn submit(composer: &Composer) {
     let post = composer.read(Post::clone);
-    let body = post.body(false);
+    let body = composer.body(false);
+    let area = composer.area();
     composer.menu().close();
     tools::clear_saved(composer);
-    composer.reset(true);
+    composer.reset(composer.0.keeps);
     composer.0.pending.take();
     let composer = composer.clone();
     leptos::task::spawn_local(async move {
         match send_post(&body).await {
-            Sent::Posted(item) => posted(&item),
+            Sent::Posted(item) if item["held"] == true => {
+                let said = item["message"].as_str().map(str::to_owned);
+                let said = said.or_else(|| area.and_then(|area| area.get_attribute("data-say-held")));
+                crate::islands::toast::info(said.unwrap_or_default());
+            }
+            Sent::Posted(item) => {
+                posted(&item);
+                // The panel a row with its own fields stands in draws itself again (`community_tabs.rs`).
+                if !composer.0.fixed.borrow().is_empty() {
+                    super::posted_on(composer.root(), "rmh:posted-here", &item);
+                }
+            }
             Sent::Queued => queued(),
             Sent::Refused(said) => {
                 composer.change(|now| {

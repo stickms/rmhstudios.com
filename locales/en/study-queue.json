@@ -1,4 +1,5 @@
 {
+  "answer-undone": "Answer taken back",
   "back-to-decks": "Back to decks",
   "deck-due_one": "· {{count}} due",
   "deck-due_other": "· {{count}} due",
@@ -19,6 +20,7 @@
   "grade-hard": "Hard",
   "keep-going": "Keep going",
   "leech-edit": "Edit",
+  "leech-line-named": "Set aside after {{count}} misses: {{card}}",
   "leech-line_one": "Set aside: you have missed this card {{count}} time. Edit it or unsuspend it from the deck.",
   "leech-line_other": "Set aside: you have missed this card {{count}} times. Edit it or unsuspend it from the deck.",
   "leeches-title_one": "Leech: {{count}} card set aside after repeated misses",
@@ -31,6 +33,7 @@
   "review-all-due_one": "Review all · {{count}} due",
   "review-all-due_other": "Review all · {{count}} due",
   "show-answer": "Show answer",
+  "sign-in-again": "Sign in again to send your saved answers.",
   "signed-out-title": "Sign in to review your cards",
   "suspend": "Suspend",
   "suspend-card": "Suspend this card",
@@ -39,5 +42,7 @@
   "title": "Review all",
   "undo": "Undo",
   "unsuspend": "Unsuspend",
-  "unsuspended": "Card is back in your reviews"
+  "unsuspended": "Card is back in your reviews",
+  "waiting_one": "{{count}} answer is kept on this device and not sent yet.",
+  "waiting_other": "{{count}} answers are kept on this device and not sent yet."
 }

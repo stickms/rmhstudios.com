@@ -719,10 +719,13 @@ pub fn away(talk: &Held) {
             return;
         }
         let Some(state) = talk.within(".talk-state") else { return };
-        let at = js_sys::Date::new(&said["endsAt"].as_str().unwrap_or_default().into());
+        let (Some(ends), Some(zone)) = (said["endsAt"].as_str(), said["tz"].as_str()) else { return };
+        // The last day they are away is the one before the moment it ends, where they are.
+        let at = js_sys::Date::new(&(js_sys::Date::new(&ends.into()).get_time() - 1.0).into());
         let options = js_sys::Object::new();
         let _ = js_sys::Reflect::set(&options, &"month".into(), &"short".into());
         let _ = js_sys::Reflect::set(&options, &"day".into(), &"numeric".into());
+        let _ = js_sys::Reflect::set(&options, &"timeZone".into(), &zone.into());
         let day = String::from(at.to_locale_date_string(crate::browser::page_locale().code, &options));
         let line =
             dom::build(&["<span class=\"talk-away\">", &markup(Icon::Moon, "size-4"), "<span></span></span>"].concat());

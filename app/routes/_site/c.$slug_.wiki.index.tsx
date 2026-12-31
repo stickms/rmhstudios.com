@@ -5,35 +5,17 @@ import { PageFrame } from '@/components/feed/PageLayout';
 import { WikiIndex } from '@/components/communities/wiki/WikiIndex';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { buildCanonical, buildMeta } from '@/lib/seo';
-import { isModerator } from '@/lib/communities/page-policy';
-import { resolveWikiCommunity, type WikiCommunity } from '@/lib/communities/page-access.server';
-import { listCommunityPages, type CommunityPageSummary } from '@/lib/communities/pages.server';
+import type { WikiIndexData } from '@/lib/communities/wiki-view.contract';
+import { getWikiIndex } from '@/lib/communities/wiki-view.server';
 
-export interface WikiIndexData {
-  community: WikiCommunity;
-  pages: CommunityPageSummary[];
-  /** A moderator or site admin who is not refused by a timeout or a ban. */
-  canCreate: boolean;
-  signedIn: boolean;
-}
-
-// The guard is inside the handler (a server function is its own HTTP endpoint): `resolveWikiCommunity` answers
-// null, and the loader a 404, for a missing community and for a private one the viewer may not read alike.
+// The guard is inside the handler (a server function is its own HTTP endpoint): `getWikiIndex` answers null, and the
+// loader a 404, for a missing community and for a private one the viewer may not read alike.
 const fetchWikiIndex = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: slug }): Promise<WikiIndexData | null> => {
     const session = await getRequestSession();
-    const viewerId = session?.user?.id ?? null;
     const isAdmin = Boolean((session?.user as { isAdmin?: boolean } | undefined)?.isAdmin);
-    const resolved = await resolveWikiCommunity({ slug }, viewerId, isAdmin);
-    if (!resolved) return null;
-    const { community, access } = resolved;
-    return {
-      community,
-      pages: await listCommunityPages(access),
-      canCreate: (isAdmin || isModerator(access.role)) && access.writeRefusal === null,
-      signedIn: viewerId !== null,
-    };
+    return getWikiIndex(slug, session?.user?.id ?? null, isAdmin);
   });
 
 export const Route = createFileRoute('/_site/c/$slug_/wiki/')({

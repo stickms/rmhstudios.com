@@ -311,6 +311,8 @@ fn carry_on(page: &Page, days: &Element) {
             let _ = sections.append_child(&section);
         }
     }
+    let order: Vec<String> = [&here, days].iter().filter_map(|d| d.get_attribute("data-order")).collect();
+    set_attr(&here, "data-order", Some(&order.join(",")));
     set_attr(&here, "data-next", days.get_attribute("data-next").as_deref());
     if let (Some(old), Some(new)) = (find::<Element>(&here, ".tape-more"), find::<Element>(days, ".tape-more")) {
         let _ = old.replace_with_with_node_1(&new);
@@ -464,14 +466,17 @@ fn dismiss(page: &Rc<Page>, row: Element) {
             return;
         }
         spawn_local(async move {
-            let body = json!({ "ids": waiting });
-            if api::send::<Value>("POST", "/api/notifications/dismiss", &body).await.is_ok() {
-                row.remove();
-                inbox::pulse();
-            } else {
-                set_attr(&row, "hidden", None);
-                toast::error(page.word("data-dismiss-failed"));
+            for chunk in waiting.chunks(BATCH) {
+                let body = json!({ "ids": chunk });
+                if api::send::<Value>("POST", "/api/notifications/dismiss", &body).await.is_err() {
+                    set_attr(&row, "hidden", None);
+                    toast::error(page.word("data-dismiss-failed"));
+                    return;
+                }
+                forget(&page, chunk);
             }
+            row.remove();
+            inbox::pulse();
         });
     });
     let _ = window().set_timeout_with_callback_and_timeout_and_arguments_0(commit.unchecked_ref(), UNDO_MS);
@@ -490,6 +495,19 @@ fn dismiss(page: &Rc<Page>, row: Element) {
         .show();
 }
 
+/// Takes deleted notices out of the order they came in. The next page is asked for after a notice that is still there:
+/// after a deleted one the server finds nothing.
+fn forget(page: &Page, ids: &[String]) {
+    let Some(days) = find::<Element>(&page.body, ".tape-days") else { return };
+    let gone = |id: &str| ids.iter().any(|other| other == id);
+    let order = days.get_attribute("data-order").unwrap_or_default();
+    let kept: Vec<&str> = order.split(',').filter(|id| !id.is_empty() && !gone(id)).collect();
+    set_attr(&days, "data-order", Some(&kept.join(",")));
+    if days.get_attribute("data-next").is_some_and(|next| gone(&next)) {
+        set_attr(&days, "data-next", kept.last().copied());
+    }
+}
+
 /// Removes one dismissal from those waiting. False when it was not among them.
 fn take(page: &Page, ids: &[String]) -> bool {
     let mut tape = page.state.borrow_mut();
@@ -500,9 +518,12 @@ fn take(page: &Page, ids: &[String]) -> bool {
 /// The page is going: what waited to be taken back is told now.
 fn flush(page: &Page) {
     for ids in std::mem::take(&mut page.state.borrow_mut().dismissing) {
-        let body = Object::new();
-        let _ = Reflect::set(&body, &"ids".into(), &ids.iter().map(|i| JsValue::from(i.as_str())).collect::<Array>());
-        api::beacon("/api/notifications/dismiss", &body);
+        for chunk in ids.chunks(BATCH) {
+            let body = Object::new();
+            let named: Array = chunk.iter().map(|id| JsValue::from(id.as_str())).collect();
+            let _ = Reflect::set(&body, &"ids".into(), &named);
+            api::beacon("/api/notifications/dismiss", &body);
+        }
     }
 }
 
@@ -530,17 +551,20 @@ async fn wait(promise: Option<js_sys::Promise>) -> Option<JsValue> {
     JsFuture::from(promise?).await.ok()
 }
 
-/// The browser's push manager for the registered worker, where there is one.
-async fn manager() -> Option<JsValue> {
+/// The browser's workers, where it can push.
+fn workers() -> Option<JsValue> {
     let window: JsValue = window().into();
-    if get(&window, "PushManager").is_undefined() || get(&window, "Notification").is_undefined() {
-        return None;
-    }
+    let can = |name: &str| !get(&window, name).is_undefined();
     let workers = get(&get(&window, "navigator"), "serviceWorker");
-    if workers.is_undefined() {
+    (can("PushManager") && can("Notification") && !workers.is_undefined()).then_some(workers)
+}
+
+/// The push manager of the registered worker. None on a first visit, until `sw.rs` has registered it.
+async fn manager() -> Option<JsValue> {
+    let registration = wait(call(&workers()?, "getRegistration", &JsValue::UNDEFINED)).await?;
+    if registration.is_undefined() {
         return None;
     }
-    let registration = wait(call(&workers, "getRegistration", &JsValue::UNDEFINED)).await?;
     Some(get(&registration, "pushManager")).filter(|m| !m.is_undefined())
 }
 
@@ -549,16 +573,22 @@ async fn subscription() -> Option<JsValue> {
     wait(call(&manager, "getSubscription", &JsValue::UNDEFINED)).await.filter(|s| !s.is_null() && !s.is_undefined())
 }
 
+/// What the browser signs up with (`lib/push/public-key.contract.ts`). None where this site sends no push.
+async fn push_key() -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct Site {
+        key: String,
+    }
+    api::get::<Site>("/api/push/public-key").await.ok().map(|site| site.key).filter(|key| !key.is_empty())
+}
+
 /// Shows the button where this browser and this site can push.
 fn push_ready(page: Rc<Page>) {
     spawn_local(async move {
-        let Some(manager) = manager().await else { return };
-        let key = api::get::<Value>("/api/push/public-key").await.ok();
-        if key.as_ref().and_then(|k| k["publicKey"].as_str()).is_none_or(str::is_empty) {
+        if workers().is_none() || push_key().await.is_none() {
             return;
         }
-        let now = wait(call(&manager, "getSubscription", &JsValue::UNDEFINED)).await;
-        let on = now.is_some_and(|s| !s.is_null() && !s.is_undefined());
+        let on = subscription().await.is_some();
         if let Some(button) = find::<Element>(&page.root, "[data-notice='push']") {
             pushed(&page, &button, on);
             set_attr(&button, "hidden", None);
@@ -598,16 +628,16 @@ async fn subscribe() -> Option<()> {
     if allowed.as_string().as_deref() != Some("granted") {
         return None;
     }
-    let key = api::get::<Value>("/api/push/public-key").await.ok()?;
-    let key = key["publicKey"].as_str()?;
+    let key = push_key().await?;
     let mut text = key.replace('-', "+").replace('_', "/");
     text += &"=".repeat((4 - text.len() % 4) % 4);
     let bytes: Vec<u8> = window().atob(&text).ok()?.chars().map(|c| c as u8).collect();
     let options = Object::new();
     Reflect::set(&options, &"userVisibleOnly".into(), &true.into()).ok()?;
     Reflect::set(&options, &"applicationServerKey".into(), &Uint8Array::from(bytes.as_slice())).ok()?;
-    let manager = manager().await?;
-    let subscription = wait(call(&manager, "subscribe", &options)).await?;
+    // By a press the worker is there or nearly: `ready` waits for it.
+    let registration = wait(get(&workers()?, "ready").dyn_into().ok()).await?;
+    let subscription = wait(call(&get(&registration, "pushManager"), "subscribe", &options)).await?;
     // Its JSON is the browser's own `{ endpoint, keys: { p256dh, auth } }`.
     let text = js_sys::JSON::stringify(&subscription).ok()?.as_string()?;
     let whole: Value = serde_json::from_str(&text).ok()?;

@@ -94,9 +94,12 @@ impl Hub {
         self.to_room(&room(id), "space:state", &told);
     }
 
-    /// Takes the room into memory on first touch. None for one that is not there or has ended.
+    /// Takes the room into memory on first touch. None for one that is not there or has ended. A room kept as
+    /// scheduled is read again: its host goes live over HTTP, which the hub does not hear.
     async fn ensure_space(&self, id: &str) -> Option<()> {
-        if let Some(space) = self.world().spaces.live.get(id) {
+        if let Some(space) = self.world().spaces.live.get(id)
+            && space.status != "SCHEDULED"
+        {
             return (space.status != "ENDED").then_some(());
         }
         let row = match self.store.space(id).await {
@@ -112,8 +115,8 @@ impl Hub {
             _ => return None,
         };
         let pinned = row.pinned.and_then(|p| serde_json::to_value(p).ok()).and_then(|p| pinned_of(&p));
-        // Another's first touch may have got there first: its listeners stay.
-        self.world().spaces.live.entry(row.id).or_insert(Space {
+        // A room read again, or one that another's first touch has put there, keeps its people.
+        self.world().spaces.live.entry(row.id).and_modify(|held| held.status = status).or_insert(Space {
             host_id: row.host_id,
             status,
             record_chat: row.record_chat,

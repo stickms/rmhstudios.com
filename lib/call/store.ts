@@ -51,6 +51,10 @@ export const useCallStore = create<CallStore>((set) => ({
 
 const store = () => useCallStore.getState();
 
+// A link to a page of its own document would end the call (lib/router/rust-pages.ts).
+if (typeof document !== 'undefined')
+  useCallStore.subscribe((state) => document.documentElement.toggleAttribute('data-on-call', isBusy(state)));
+
 let client: RealtimeClient | null = null;
 let peerConn: CallPeer | null = null;
 let iceServers: IceServer[] = [];

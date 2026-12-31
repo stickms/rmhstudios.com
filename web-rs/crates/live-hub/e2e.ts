@@ -726,6 +726,28 @@ async function scenario(): Promise<void> {
   clients = [];
   await sleep(500);
 
+  // ─── A room that is scheduled, and goes live over HTTP ───
+  await db.query(
+    `insert into "group_call" (id, "hostId", origin, status, title, "recordChat", "scheduledAt")
+     values ('space-later', 'alice', 'PROFILE', 'SCHEDULED', 'later', false, now())`,
+  );
+  const early = await connect("bob");
+  send(early, "space:join", { spaceId: "space-later" });
+  await step("before it starts", 400);
+  send(early, "space:chat", { spaceId: "space-later", body: "too early" });
+  await step("no lines yet", 400);
+  await db.query(
+    `update "group_call" set status = 'ACTIVE', "startedAt" = now() where id = 'space-later'`,
+  );
+  const host = await connect("alice");
+  send(host, "space:join", { spaceId: "space-later" });
+  await sleep(300);
+  send(early, "space:chat", { spaceId: "space-later", body: "now" });
+  await step("live, and the early one is heard", 600);
+  drop(early, host);
+  clients = [];
+  await sleep(300);
+
   // ─── A session that ends while its socket is open ───
   await db.query(
     `insert into "session" (id, "userId", token, "expiresAt", "updatedAt") values ('gone', 'nina', 't-gone', now() + interval '1 day', now())`,

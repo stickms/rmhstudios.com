@@ -5,12 +5,9 @@
  */
 import { createServerFn } from '@tanstack/react-start';
 import type { SignInProviderId } from '@/lib/auth/providers';
+import type { LoginConfig } from '@/lib/auth/sign-in-config.contract';
 
-export interface LoginConfig {
-  providers: SignInProviderId[];
-  /** Cloudflare Turnstile public site key; null when bot checks are off. */
-  turnstileSiteKey: string | null;
-}
+export type { LoginConfig };
 
 export const getSignInProviders = createServerFn({
   method: 'GET',
@@ -22,9 +19,6 @@ export const getSignInProviders = createServerFn({
 export const getLoginConfig = createServerFn({
   method: 'GET',
 }).handler(async (): Promise<LoginConfig> => {
-  const [{ enabledSignInProviders }, { turnstileSiteKey }] = await Promise.all([
-    import('@/lib/auth/provider-config.server'),
-    import('@/lib/auth/turnstile.server'),
-  ]);
-  return { providers: enabledSignInProviders(), turnstileSiteKey: turnstileSiteKey() };
+  const { loginConfig } = await import('@/lib/auth/login-config.server');
+  return loginConfig();
 });
