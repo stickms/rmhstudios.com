@@ -2,10 +2,15 @@
 //! `window_event_listener`).
 
 mod admin;
+mod admin_blog;
 mod admin_bots;
+mod admin_email;
 mod admin_lookup;
+mod admin_more;
+mod admin_ops;
 mod admin_people;
 mod admin_profiler;
+mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
@@ -255,6 +260,15 @@ fn parts() {
     if has("[data-rf-tools]") {
         fetch(lazy::story());
     }
+    if has("[data-release-draft], [data-grants], [data-uploader]") {
+        fetch(lazy::admin_publish());
+    }
+    if has("[data-blog-editor]") {
+        fetch(lazy::admin_blog());
+    }
+    if has("[data-mail-desk]") {
+        fetch(lazy::admin_email());
+    }
     if has(post::CARD) {
         fetch(lazy::posts());
     }
@@ -447,6 +461,9 @@ fn parts() {
     if has(".sh-page") {
         fetch(lazy::site_history());
     }
+    if has("[data-desk] [data-more]") {
+        fetch(lazy::admin_more());
+    }
     if has(".hp-page") {
         fetch(lazy::help());
     }
@@ -455,6 +472,9 @@ fn parts() {
     }
     if has(".tr-page") {
         fetch(lazy::translate());
+    }
+    if has("[data-desk] [data-dk-more]") {
+        fetch(lazy::admin_ops());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());

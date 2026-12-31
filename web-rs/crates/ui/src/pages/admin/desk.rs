@@ -634,6 +634,24 @@ pub(crate) struct Act {
     each: bool,
     out: Option<String>,
     ids: Option<&'static str>,
+    ask_one: Option<String>,
+    said_one: Option<String>,
+    failed: Option<String>,
+    codes: Option<String>,
+    into: Option<&'static str>,
+    note: Option<Note>,
+    csv: bool,
+    again: bool,
+    one: bool,
+    off: bool,
+}
+
+/// An optional note asked for before sending: the field it goes in, the question, and how long it may be.
+struct Note {
+    field: &'static str,
+    ask: String,
+    max: usize,
+    long: String,
 }
 
 impl Act {
@@ -657,15 +675,15 @@ impl Act {
         self
     }
 
-    /// The word the reader types to agree: for what cannot be undone.
-    pub(crate) fn word(mut self, word: impl Into<String>) -> Self {
-        self.word = Some(word.into());
+    /// What the question's agreeing button says.
+    pub(crate) fn yes(mut self, said: impl Into<String>) -> Self {
+        self.yes = Some(said.into());
         self
     }
 
-    /// What the agreeing button says, instead of "Confirm".
-    pub(crate) fn yes(mut self, said: impl Into<String>) -> Self {
-        self.yes = Some(said.into());
+    /// The word the reader types to agree: for what cannot be undone.
+    pub(crate) fn word(mut self, word: impl Into<String>) -> Self {
+        self.word = Some(word.into());
         self
     }
 
@@ -705,8 +723,80 @@ impl Act {
         self
     }
 
+    /// The question when exactly one row is picked; `{{count}}` in [`Self::ask`] is how many are.
+    pub(crate) fn ask_one(mut self, ask: impl Into<String>) -> Self {
+        self.ask_one = Some(ask.into());
+        self
+    }
+
+    /// What [`Self::done`] says when the answer's `count` is 1. `{{name}}` in either is that field of the answer.
+    pub(crate) fn done_one(mut self, said: impl Into<String>) -> Self {
+        self.said_one = Some(said.into());
+        self
+    }
+
+    /// What is said when it fails and the server gave no words.
+    pub(crate) fn failed(mut self, said: impl Into<String>) -> Self {
+        self.failed = Some(said.into());
+        self
+    }
+
+    /// A line of ours for each refusal code (or error word) of the server; `*` for any other.
+    pub(crate) fn codes(mut self, lines: &[(&str, &str)]) -> Self {
+        let lines: serde_json::Map<_, _> = lines.iter().map(|(c, l)| ((*c).to_owned(), (*l).into())).collect();
+        self.codes = Some(serde_json::Value::Object(lines).to_string());
+        self
+    }
+
+    /// What it says goes into the element this selector finds, not into a toast.
+    pub(crate) fn into_element(mut self, selector: &'static str) -> Self {
+        self.into = Some(selector);
+        self
+    }
+
+    pub(crate) fn note(
+        mut self,
+        field: &'static str,
+        ask: impl Into<String>,
+        max: usize,
+        long: impl Into<String>,
+    ) -> Self {
+        self.note = Some(Note { field, ask: ask.into(), max, long: long.into() });
+        self
+    }
+
+    /// [`Self::ids`] as one string with commas.
+    pub(crate) fn csv(mut self, field: &'static str) -> Self {
+        self.csv = true;
+        self.ids(field)
+    }
+
+    /// The page is drawn again when it fails too: what was on it is out of date.
+    pub(crate) fn again(mut self) -> Self {
+        self.again = true;
+        self
+    }
+
+    /// Not while another thing is being sent.
+    pub(crate) fn one(mut self) -> Self {
+        self.one = true;
+        self
+    }
+
+    /// Drawn, but not to be pressed.
+    pub(crate) fn off(mut self, off: bool) -> Self {
+        self.off = off;
+        self
+    }
+
     pub(crate) fn view(self) -> AnyView {
         let bulk = self.each || self.ids.is_some();
+        let off = bulk || self.off;
+        let note = self.note.map(|n| (n.field, n.ask, n.max.to_string(), n.long));
+        let (field, asks, max, long) = match note {
+            Some((field, ask, max, long)) => (Some(field), Some(ask), Some(max), Some(long)),
+            None => (None, None, None, None),
+        };
         let class = if self.danger { "dk-btn dk-btn--danger" } else { "dk-btn" };
         view! {
             <button
@@ -725,7 +815,19 @@ impl Act {
                 data-out=self.out
                 data-each=self.each.then_some("")
                 data-ids=self.ids
-                disabled=bulk
+                data-ask-one=self.ask_one
+                data-said-one=self.said_one
+                data-failed=self.failed
+                data-codes=self.codes
+                data-into=self.into
+                data-note=field
+                data-note-ask=asks
+                data-note-max=max
+                data-note-long=long
+                data-csv=self.csv.then_some("")
+                data-again=self.again.then_some("")
+                data-one=self.one.then_some("")
+                disabled=off
             >
                 {self.label}
             </button>

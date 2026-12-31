@@ -137,6 +137,7 @@ import { route as r_lib_admin_api_admin_perf_profile } from '@/lib/admin/api/adm
 import { route as r_lib_predictions_api_admin_predictions } from '@/lib/predictions/api/admin.predictions.server';
 import { route as r_lib_predictions_api_admin_predictions_id_moderate } from '@/lib/predictions/api/admin.predictions.$id.moderate.server';
 import { route as r_lib_predictions_api_admin_predictions_id_resolve } from '@/lib/predictions/api/admin.predictions.$id.resolve.server';
+import { route as r_lib_admin_api_admin_publishing } from '@/lib/admin/api/admin.publishing.server';
 import { route as r_lib_admin_api_admin_qotd } from '@/lib/admin/api/admin.qotd.server';
 import { route as r_lib_admin_api_admin_qotd_id } from '@/lib/admin/api/admin.qotd.$id.server';
 import { route as r_lib_reading_api_admin_reading_glossary } from '@/lib/reading/api/admin.reading.glossary.server';
@@ -1527,6 +1528,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_predictions_api_admin_predictions, // /api/admin/predictions
   r_lib_predictions_api_admin_predictions_id_moderate, // /api/admin/predictions/$id/moderate
   r_lib_predictions_api_admin_predictions_id_resolve, // /api/admin/predictions/$id/resolve
+  r_lib_admin_api_admin_publishing, // /api/admin/publishing
   r_lib_admin_api_admin_qotd, // /api/admin/qotd
   r_lib_admin_api_admin_qotd_id, // /api/admin/qotd/$id
   r_lib_reading_api_admin_reading_glossary, // /api/admin/reading/glossary
