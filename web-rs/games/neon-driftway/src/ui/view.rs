@@ -4,7 +4,7 @@
 use kit::{Html, act, html, number, use_t};
 
 use super::device::Gyro;
-use super::{Driftway, Msg, Screen, View, hud, livery_editor, lobby};
+use super::{Driftway, Msg, Screen, View, hud, livery_editor, lobby, moment, photo};
 use crate::engine::constants::{ICONS, KMH_PER_UNIT, level};
 use crate::engine::game::{RunStats, round};
 use crate::engine::ghost::Mode;
@@ -38,7 +38,7 @@ pub fn page(game: &Driftway) -> Html {
                 div class="max-w-sm space-y-3" {
                     h2 class="text-xl font-black tracking-tight text-cyan-400" { (t.s("webgl-required-title", "3D not available")) }
                     p class="text-sm text-zinc-400" { (t.s("webgl-required-body", "Neon Driftway needs WebGL, and this browser could not start it. Try a different browser, or enable hardware acceleration in your settings.")) }
-                    button type="button" data-do=(act(&Msg::Quit)) class={ (BUTTON) " bg-zinc-800 text-white" } { (t.s("quit", "Quit")) }
+                    a href="/games" class={ (BUTTON) " bg-zinc-800 text-white" } { (t.s("quit", "Quit")) }
                 }
             }
         };
@@ -53,6 +53,13 @@ pub fn page(game: &Driftway) -> Html {
                 }
             }
             (hud::touch(game))
+            (photo::panel(game))
+            @if game.lost {
+                div data-key="lost" role="alert" class="absolute inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center" {
+                    p class="max-w-xs text-sm text-white/80" { (t.s("context-lost", "The browser reset the graphics. They should come back on their own.")) }
+                    button type="button" data-do=(act(&Msg::Reload)) class="min-h-11 rounded bg-white/15 px-4 py-2 text-sm font-bold text-white" { (t.s("context-lost-reload", "Reload")) }
+                }
+            }
             @if game.driving() && game.assist.active { (assist_line(game)) }
             (match game.screen {
                 Screen::Menu => menu(game),
@@ -197,7 +204,7 @@ fn menu(game: &Driftway) -> Html {
                             }
                         }
                     }
-                    button type="button" data-do=(act(&Msg::Quit)) class={ (BUTTON) " w-full bg-zinc-800 py-3 text-white hover:bg-zinc-700" } {
+                    a href="/games" class={ (BUTTON) " w-full bg-zinc-800 py-3 text-white hover:bg-zinc-700" } {
                         (svg(&ICONS.log_out, "w-5 h-5")) (t.s("quit", "Quit"))
                     }
                 }
@@ -346,6 +353,8 @@ fn result(game: &Driftway, complete: bool) -> Html {
         (Msg::Restart, t.s("restart", "Restart"), "bg-cyan-600 hover:bg-cyan-700", Some(ICONS.rotate))
     };
     html! {
+        (moment::card(game))
+        (moment::sheet(game))
         div data-key=(if complete { "complete" } else { "crashed" }) role="region" aria-live="polite" class={ (OVERLAY) " bg-black/80" } {
             div class="w-full max-w-md space-y-3 px-4 py-6 sm:space-y-4" {
                 h2 class={ "text-center text-3xl font-black tracking-tight sm:text-4xl " (if complete { "text-green-400" } else { "text-red-500" }) } {

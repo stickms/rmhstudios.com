@@ -4,7 +4,9 @@ pub mod device;
 mod hud;
 mod livery_editor;
 mod lobby;
+mod moment;
 mod net;
+mod photo;
 mod view;
 
 use kit::{Answer, Cx, Game, Html, Key, Live, Point, Pointer, Start, html, use_t};
@@ -19,6 +21,8 @@ use crate::engine::look::{self, Look};
 use crate::engine::unlocks::{self, Unlocks};
 use device::{Device, Gyro};
 pub use lobby::Msg as Lobby;
+pub use moment::Msg as Moment;
+pub use photo::{Camera as PhotoCamera, Msg as Photo};
 
 const VIEW_KEY: &str = "neon-driftway.vr";
 const LEADERBOARD: &str = "/api/neon-driftway/leaderboard";
@@ -77,7 +81,6 @@ pub struct Zone {
 pub enum Msg {
     ToMenu,
     ToLevels,
-    Quit,
     SignIn,
     StartLevel(u8),
     Restart,
@@ -144,6 +147,10 @@ pub enum Msg {
     #[serde(skip)]
     Heard(Live),
     MultiplayerMenu,
+    Photo(photo::Msg),
+    Moment(moment::Msg),
+    /// After the graphics were reset and did not come back.
+    Reload,
 }
 
 impl Msg {
@@ -207,6 +214,14 @@ pub struct Driftway {
     pub livery: livery_editor::Editor,
     pub lobby: lobby::Lobby,
     last: f64,
+    pub photo: Option<photo::Photo>,
+    pub sheet: Option<moment::Sheet>,
+    pub confetti: bool,
+    bursts: u32,
+    /// The window had the reader at the last frame.
+    focused: bool,
+    /// The browser took the graphics card away.
+    pub lost: bool,
     /// The 3D road, made at the first frame.
     #[cfg(feature = "scene")]
     pub road: Option<Box<crate::scene::Road>>,
@@ -361,6 +376,8 @@ impl Driftway {
         self.run += 1;
         self.held.clear();
         self.fingers_boost.clear();
+        self.close_photo();
+        (self.sheet, self.confetti) = (None, false);
     }
 
     fn load_ghost(&mut self, level: u8, cx: &mut Cx<Msg>) {
@@ -474,6 +491,9 @@ impl Driftway {
         self.ranked = body.ranked.and_then(|ranked| ranked.flag);
         let moment = body.moment.and_then(|raw| kit::json::read::<net::Moment>(&raw.0));
         self.moment = moment.filter(|m| matches!(m.kind.as_str(), "pb" | "first-score") && m.score.number.is_some());
+        if self.moment.is_some() {
+            self.celebrate(cx);
+        }
         // A new best becomes this level's ghost. An assisted run is no record, and its ghost is never saved.
         if self.moment.is_some()
             && self.ranked != Some(false)
@@ -553,6 +573,9 @@ impl Driftway {
             return;
         }
         let was_held = self.held.iter().any(|h| h.0 == id);
+        if self.photo.is_some() {
+            return;
+        }
         self.held.retain(|held| held.0 != id);
         self.fingers_boost.retain(|finger| *finger != id);
         // A tap on the road resumes.
@@ -585,11 +608,23 @@ impl Driftway {
         let dt = if self.last > 0.0 { ((cx.now - self.last) / 1000.0).min(0.1) } else { 0.0 };
         self.last = cx.now;
         self.mind_device(cx);
+        // Another window has the reader, or the card is away: a run alone waits for them.
+        let focused = device::focused();
+        if (self.focused && !focused) || self.lost {
+            self.release();
+            self.engine.pause();
+        }
+        self.focused = focused;
+        self.collect_shot();
         let sample = device::gyro_sample();
         let state = self.engine.state;
         if matches!(state, Phase::Playing | Phase::Paused | Phase::Countdown) {
             let input = self.input(cx);
+            let charges = self.engine.car.ability_charges;
             self.engine.update(dt, &input);
+            if self.engine.is_multiplayer && self.engine.car.ability_charges > charges {
+                self.lobby.pickup(cx);
+            }
             if !self.engine.is_multiplayer {
                 if self.engine.state == Phase::Playing {
                     self.recorder.sample(self.engine.elapsed_ms, self.engine.car.x, self.engine.distance);
@@ -716,6 +751,12 @@ impl Game for Driftway {
             livery: livery_editor::Editor::new(Livery::read(start.read(livery::KEY).as_deref())),
             lobby: lobby::Lobby::default(),
             last: 0.0,
+            photo: None,
+            sheet: None,
+            confetti: false,
+            bursts: 0,
+            focused: false,
+            lost: false,
             #[cfg(feature = "scene")]
             road: None,
         };
@@ -751,7 +792,6 @@ impl Game for Driftway {
                 self.fetch_board(cx);
             }
             Msg::ToLevels => self.screen = Screen::LevelSelect,
-            Msg::Quit => cx.go("/games"),
             Msg::SignIn => cx.go("/login"),
             Msg::StartLevel(level) => {
                 if self.ghost_mode == Mode::Friend && self.screen == Screen::LevelSelect && self.unlocked.has(level) {
@@ -865,6 +905,9 @@ impl Game for Driftway {
                 }
             }
             Msg::Lobby(msg) => self.lobby_msg(msg, cx),
+            Msg::Photo(msg) => self.photo_msg(msg, cx),
+            Msg::Moment(msg) => self.moment_msg(msg, cx),
+            Msg::Reload => cx.go("/neon-driftway"),
             Msg::Heard(live) => self.heard(live, cx),
             Msg::MultiplayerMenu => {
                 if self.signed_in() && self.has_hub {
@@ -882,12 +925,23 @@ impl Game for Driftway {
     fn key(&self, key: &Key) -> Option<Msg> {
         if key.dialog {
             return (key.key == "Escape").then(|| {
-                if self.picker.is_some() { Msg::ClosePicker } else { Msg::Livery(livery_editor::Msg::Close) }
+                if self.sheet.is_some() {
+                    Msg::Moment(moment::Msg::Close)
+                } else if self.picker.is_some() {
+                    Msg::ClosePicker
+                } else {
+                    Msg::Livery(livery_editor::Msg::Close)
+                }
             });
+        }
+        // In photo mode Escape closes the panel; it must not also unpause.
+        if self.photo.is_some() && (key.code == "Escape" || key.code == "KeyP") {
+            return (!key.repeat).then_some(Msg::Photo(photo::Msg::Close));
         }
         match key.code.as_str() {
             "Escape" if !key.repeat && self.driving() => Some(Msg::PauseKey),
             "KeyC" => Some(Msg::Recenter),
+            "KeyP" if !key.repeat && self.can_photograph() => Some(Msg::Photo(photo::Msg::Open)),
             "KeyE" if self.driving() => Some(Msg::Ability),
             _ => None,
         }
@@ -917,6 +971,14 @@ impl Game for Driftway {
 
     fn playing(&self) -> bool {
         self.driving()
+    }
+
+    fn sharpness(&self) -> f64 {
+        #[cfg(all(target_arch = "wasm32", feature = "scene"))]
+        if let Some(road) = &self.road {
+            return road.renderer.quality.scale;
+        }
+        2.0
     }
 
     #[cfg(target_arch = "wasm32")]

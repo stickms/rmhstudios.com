@@ -139,6 +139,7 @@ pub struct Moment {
     pub kind: String,
     pub score: Loose,
     pub previous: Loose,
+    pub rank: Loose,
 }
 
 #[derive(Default, Deserialize)]

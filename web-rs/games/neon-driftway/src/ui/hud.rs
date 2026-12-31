@@ -129,6 +129,7 @@ fn panel(game: &Driftway) -> Html {
                 div data-key="paused" class="absolute inset-0 flex flex-col items-center justify-center bg-black/55 text-center" {
                     span class="font-black text-white" style="font-size:2.2em" { (t.s("paused", "PAUSED")) }
                     span class="text-zinc-300" style="font-size:0.9em;margin-top:0.4em" { (t.s("paused-hint", "Tap the screen or press Esc to resume")) }
+                    span class="text-zinc-300" style="font-size:0.75em;margin-top:0.3em" { (t.s("paused-photo-hint", "Press P for photo mode")) }
                 }
             }
         }
@@ -157,7 +158,7 @@ fn scoreboard(game: &Driftway) -> Html {
 
 pub fn hud(game: &Driftway) -> Html {
     html! {
-        @if game.driving() {
+        @if game.driving() && game.photo.is_none() {
             div data-key="hud" aria-hidden="true" class="pointer-events-none absolute inset-0 z-30 select-none" {
                 @if game.stereo() {
                     div class="flex h-full w-full" dir="ltr" {
@@ -198,7 +199,7 @@ fn pad(game: &Driftway, at: usize, small: bool, colours: [&str; 2], label: &str,
 }
 
 pub fn touch(game: &Driftway) -> Html {
-    if !game.pad_shown() {
+    if !game.pad_shown() || game.photo.is_some() {
         return html! {};
     }
     let t = use_t("c-neon-driftway");
@@ -214,6 +215,9 @@ pub fn touch(game: &Driftway) -> Html {
         div data-key="tools" class="pointer-events-none absolute z-40 flex gap-2" style="top:calc(var(--safe-top,0px) + 0.65rem);right:calc(var(--safe-right,0px) + 0.65rem)" {
             @if game.gyro == super::Gyro::Active {
                 button type="button" data-do=(act(&Msg::Recenter)) class=(round_button) aria-label=(t.s("recenter-view", "Recenter view")) { (small_icon(&ICONS.rotate)) }
+            }
+            @if game.screen == super::Screen::Playing {
+                button type="button" data-do=(act(&Msg::Photo(super::Photo::Open))) class=(round_button) aria-label=(t.s("photo-mode", "Photo mode")) { (small_icon(&ICONS.camera)) }
             }
             button type="button" data-do=(act(&Msg::TouchPause)) class=(round_button) aria-label=(t.s("pause", "Pause")) { (small_icon(&ICONS.pause)) }
         }

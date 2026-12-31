@@ -128,6 +128,11 @@ class NDWMultiplayerClient {
         this.client?.emit('ndw:scoreUpdate', { roomId, score });
     }
 
+    /** A pickup was collected: the hub counts it, and spends from that count. */
+    sendAbilityPickup(roomId: string): void {
+        this.client?.emit('ndw:abilityPickup', { roomId });
+    }
+
     /** Use ability — server picks random target */
     sendAbilityUsed(roomId: string): void {
         this.client?.emit('ndw:abilityUsed', { roomId });

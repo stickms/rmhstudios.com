@@ -46,7 +46,7 @@ const games = readdirSync(GAMES)
     const { ground } = JSON.parse(
       readFileSync(new URL(`${id}/page.json`, GAMES), "utf8"),
     );
-    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground };
+    return { id, path: /basePath: ['"]([^'"]+)['"]/.exec(manifest)[1], ground };
   });
 const SIZES = [
   { width: 1280, height: 800 },

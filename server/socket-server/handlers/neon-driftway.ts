@@ -20,6 +20,7 @@ interface NDWPlayer {
   finished: boolean;
   abilityCharges: number;
   lastAbilityTime: number;
+  lastPickupTime: number;
 }
 
 interface NDWLobby {
@@ -32,6 +33,14 @@ interface NDWLobby {
 
 const ndwLobbies = new Map<string, NDWLobby>();
 const ABILITY_COOLDOWN_MS = 5000;
+/** The most a car holds, as in `lib/neon-driftway/game.ts`. */
+const MAX_ABILITY_CHARGES = 3;
+/**
+ * The least time between two pickups that are counted. A race ends at 1,500 m, up to where the road puts out at most
+ * 2.1 things a second (level 3), so two pickups leave the horizon at least 476 ms apart, and a car that speeds up on
+ * the way still has about 370 ms between them. 250 ms allows for that and for packets that arrive close together.
+ */
+const ABILITY_PICKUP_MIN_MS = 250;
 const MAX_NDW_PLAYERS = 6;
 
 function broadcastLobby(io: Server, lobbyId: string): void {
@@ -107,6 +116,7 @@ export function registerNeonDriftwayHandlers(io: Server, socket: Socket): void {
       finished: false,
       abilityCharges: 0,
       lastAbilityTime: 0,
+      lastPickupTime: 0,
     });
     socket.join(`ndw:${roomId}`);
     broadcastLobby(io, roomId);
@@ -135,6 +145,7 @@ export function registerNeonDriftwayHandlers(io: Server, socket: Socket): void {
       p.distance = 0;
       p.finished = false;
       p.abilityCharges = 0;
+      p.lastPickupTime = 0;
     });
     io.to(`ndw:${roomId}`).emit('ndw:startCountdown', {
       countdownSeconds: 3,
@@ -190,6 +201,19 @@ export function registerNeonDriftwayHandlers(io: Server, socket: Socket): void {
       score: player.score,
       name: player.name,
     });
+  });
+
+  // The road is each client's own, so a pickup is its word; the hub bounds how many and how fast.
+  socket.on('ndw:abilityPickup', (payload: { roomId?: string }) => {
+    const roomId = sanitizeLobbyId(payload?.roomId);
+    const lobby = ndwLobbies.get(roomId);
+    if (!lobby || lobby.status !== 'PLAYING') return;
+    const player = lobby.players.get(socket.id);
+    if (!player || player.finished || player.abilityCharges >= MAX_ABILITY_CHARGES) return;
+    const now = Date.now();
+    if (now - player.lastPickupTime < ABILITY_PICKUP_MIN_MS) return;
+    player.abilityCharges++;
+    player.lastPickupTime = now;
   });
 
   socket.on('ndw:abilityUsed', (payload: { roomId?: string }) => {

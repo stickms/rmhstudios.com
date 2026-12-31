@@ -56,6 +56,28 @@ fn line_ms(line: &crate::engine::tables::Boot) -> f64 {
     line.text.chars().count().div_ceil(3) as f64 * line.delay
 }
 
+/// `MM.DD.YYYY  HH:MM:SS`, here.
+fn stamp(clock: f64) -> String {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(clock));
+        format!(
+            "{:02}.{:02}.{}  {:02}:{:02}:{:02}",
+            d.get_month() + 1,
+            d.get_date(),
+            d.get_full_year(),
+            d.get_hours(),
+            d.get_minutes(),
+            d.get_seconds()
+        )
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let s = (clock / 1000.0) as u64 % 86_400;
+        format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+    }
+}
+
 fn hex(color: u32) -> String {
     format!("#{color:06x}")
 }
@@ -66,6 +88,11 @@ fn banner() -> Html {
         div class="term-line cyan" { "        神 经 驾 驶  —  自 动 驾 驶 数 据 采 集 平 台  v2.077" }
         div class="term-line" {}
     }
+}
+
+/// What the boot begins with.
+pub fn cover() -> Html {
+    html! { div class="velum2099-root" { div id="terminal-screen" { (banner()) } } }
 }
 
 /// A button of the campaign's menu and the lobby.
@@ -127,6 +154,8 @@ impl Velum {
         html! {
             div id="terminal-screen" {
                 (banner())
+                // The boot is long: the way out is there while it types.
+                a class="term-line dim menu-item" href="/games" { "   退出 · QUIT" }
                 @for (text, look) in &typed {
                     div class={ "term-line " (look) } { (text) }
                 }
@@ -146,12 +175,18 @@ impl Velum {
                 div class="term-line magenta" aria-hidden="true" { "══════════════════════════════════════════" }
                 div class="term-line" {}
                 @for (i, item) in SCREENS.menu.0.iter().enumerate() {
-                    button type="button" data-do=(act(&Msg::Pick(i)))
-                        class={ "term-line menu-item" @if i == self.selected { " selected" } } {
-                        "   " (item.label)
+                    @let look = if i == self.selected { "term-line menu-item selected" } else { "term-line menu-item" };
+                    // The way out is a link, to where the React page's quit goes.
+                    @if &*item.action == "quit" {
+                        a class=(look) href="/games" { "   " (item.label) }
+                    } @else {
+                        button type="button" class=(look) data-do=(act(&Msg::Pick(i))) { "   " (item.label) }
                     }
                 }
                 div class="term-line" {}
+                @if !self.notice.is_empty() {
+                    div class="term-line yellow" role="alert" { "   " (self.notice) }
+                }
                 div class="term-line" aria-hidden="true" { "  > " span class="cursor" {} }
             }
         }
@@ -412,6 +447,9 @@ impl Velum {
                         (SCREENS.phrases[p.which])
                     }
                 }
+            }
+            div id="vhs-timestamp" aria-hidden="true" {
+                span class="rec-dot" {} "REC  " (stamp(self.clock)) "\nPLAY  ▶"
             }
             div class="vl-fps" aria-hidden="true" { (short((self.frames.2 * 10.0).round() / 10.0)) " FPS" }
             @if self.radio.station != Station::Off {

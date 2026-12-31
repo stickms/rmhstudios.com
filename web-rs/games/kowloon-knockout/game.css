@@ -1,9 +1,18 @@
 /* The React page's own sheets: one source while both are drawn. */
+@import '../../../app/fonts/press-start-2p.css';
 @import '../../../components/kowloon-knockout/kowloon-knockout.css';
 @import '../../../components/kowloon-knockout/kk-backdrop.css';
 @import '../../../components/kowloon-knockout/kk-menu.css';
 @import '../../../components/kowloon-knockout/kk-screens.css';
 @import '../../../components/kowloon-knockout/kk-hud.css';
+
+/* React's route wrapper: the window, and the HUD's face. */
+.kowloon-knockout {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  font-family: 'Press Start 2P', cursive;
+}
 
 /* The thumb that steers is heard by the canvas, which so fills the screen under the pad too. */
 .kowloon-knockout .kk-arena--touch .kk-canvas-host {

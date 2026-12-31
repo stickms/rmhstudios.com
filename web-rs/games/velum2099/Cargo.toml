@@ -9,11 +9,38 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+gl = { path = "../gl" }
 kit = { path = "../kit" }
 # The sums as V8 has them (fdlibm), so that a knife-edge falls the same way in both.
 libm = "0.2"
 maud.workspace = true
 serde.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "BinaryType",
+    "Blob",
+    "BlobPropertyBag",
+    "CanvasRenderingContext2d",
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "HtmlAnchorElement",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlImageElement",
+    "ImageData",
+    "MessageEvent",
+    "Url",
+    "WebSocket",
+    "Window",
+]
 
 [build-dependencies]
 kit = { path = "../kit" }

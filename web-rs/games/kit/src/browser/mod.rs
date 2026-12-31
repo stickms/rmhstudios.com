@@ -3,6 +3,7 @@
 mod audio;
 mod canvas;
 mod dom;
+mod drag;
 pub(crate) mod hub;
 mod net;
 pub mod page;
@@ -497,12 +498,96 @@ impl<G: Game> Stage<G> {
         });
     }
 
+    /// What a window system needs: `data-drag` (see `drag`), `data-context` for the other button or a long press (the
+    /// message, with `"$at"` where `[x,y]` goes), and `data-listen="enter ctrl+s"` with `data-keydown`, which hears
+    /// those keys on an element, fields included (the message, with `"$key"` where the key's name goes).
+    fn mind_desk(self: &Rc<Self>) {
+        let stage = self.clone();
+        drag::listen(&self.root, move |msg| {
+            if let Some(msg) = crate::json::read(&msg) {
+                stage.send(msg);
+            }
+        });
+        let stage = self.clone();
+        on(&self.root, "contextmenu", move |event| {
+            let mouse: &web_sys::MouseEvent = event.unchecked_ref();
+            let Some(from) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return };
+            let Ok(Some(element)) = from.closest("[data-context]") else { return };
+            // A field keeps the browser's own menu, unless it is the one that asks.
+            if typed(&from).is_some() && from != element {
+                return;
+            }
+            let Some(template) = element.get_attribute("data-context") else { return };
+            event.prevent_default();
+            let at = [f64::from(mouse.client_x()), f64::from(mouse.client_y())];
+            let Some(at) = crate::json::write(&at[..]) else { return };
+            if let Some(msg) = crate::json::read(&template.replace("\"$at\"", &at)) {
+                stage.send(msg);
+            }
+        });
+        let stage = self.clone();
+        on(&window(), "keydown", move |event| {
+            let key: &KeyboardEvent = event.unchecked_ref();
+            if event.default_prevented() {
+                return;
+            }
+            let mut name = String::new();
+            if key.ctrl_key() || key.meta_key() {
+                name.push_str("ctrl+");
+            }
+            if key.alt_key() {
+                name.push_str("alt+");
+            }
+            if key.shift_key() && key.key().len() > 1 {
+                name.push_str("shift+");
+            }
+            match key.key().as_str() {
+                " " => name.push_str("space"),
+                other => name.push_str(&other.to_lowercase()),
+            }
+            let mut from = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+            // With the keyboard on nothing, the outermost element that listens hears it.
+            if from.as_ref().is_none_or(|el| el.closest("[data-listen]").ok().flatten().is_none()) {
+                from = stage.root.query_selector("[data-listen]").ok().flatten();
+            }
+            // What is typed in a field is the field's: only it hears a plain key, though Escape goes up.
+            let field = event.target().filter(|target| typed(target).is_some());
+            let own = name != "escape" && !name.starts_with("ctrl+") && !name.starts_with("alt+");
+            while let Some(element) = from.and_then(|el| el.closest("[data-listen]").ok()?) {
+                let at: &JsValue = element.as_ref();
+                if own && field.as_ref().is_some_and(|field| AsRef::<JsValue>::as_ref(field) != at) {
+                    return;
+                }
+                let listens = element.get_attribute("data-listen").unwrap_or_default();
+                if listens.split(' ').any(|wanted| wanted == name) {
+                    let Some(template) = element.get_attribute("data-keydown") else { return };
+                    let Some(said) = crate::json::write(&name) else { return };
+                    if let Some(msg) = crate::json::read(&template.replace("\"$key\"", &said)) {
+                        event.prevent_default();
+                        stage.send_at(msg, Some(event.time_stamp()));
+                    }
+                    return;
+                }
+                from = element.parent_element();
+            }
+        });
+    }
+
     fn listen(self: &Rc<Self>) {
+        // Before the game's own keys: what an element listens for is its own.
+        self.mind_desk();
         // First, so that a message knows the press it comes from.
         if G::CANVAS {
             self.mind_hands();
         }
-        for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
+        let presses = [
+            ("click", "data-do"),
+            ("pointerdown", "data-down"),
+            ("pointerover", "data-over"),
+            ("pointerout", "data-out"),
+            ("dblclick", "data-twice"),
+        ];
+        for (kind, attribute) in presses {
             let stage = self.clone();
             on(&self.root, kind, move |event| {
                 if attribute == "data-do" && !stays(&event) {

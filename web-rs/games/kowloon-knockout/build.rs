@@ -6,6 +6,11 @@ use kit::data::build;
 #[path = "src/engine/tables.rs"]
 mod tables;
 
+#[allow(dead_code)]
+#[path = "src/scene/tables.rs"]
+mod scene;
+
 fn main() {
     build::<tables::Tables>("tables");
+    build::<scene::Scene>("scene");
 }

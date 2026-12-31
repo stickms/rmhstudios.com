@@ -4,12 +4,12 @@
 pub mod fight;
 pub mod lobby;
 pub mod menu;
+mod picture;
 pub mod save;
 
 use std::collections::BTreeMap;
 
 use kit::cx::{Live, Point};
-use kit::json::Raw;
 use kit::{Answer, Cx, Game, Html, Key, Pointer, Start, html};
 use serde::{Deserialize, Serialize};
 
@@ -86,6 +86,8 @@ pub enum Msg {
     Spacing,
     Hitbox,
     Exit,
+    Dance,
+    Reload,
     // The result.
     Again,
     MainMenu,
@@ -117,7 +119,8 @@ pub enum Msg {
 pub struct Roster {
     answered: [bool; 4],
     tf2: Vec<String>,
-    mdl: BTreeMap<&'static str, Vec<String>>,
+    /// For each game, its MDL paths and where each one's GLB is.
+    mdl: BTreeMap<&'static str, BTreeMap<String, Option<String>>>,
 }
 
 const GAMES: [(&str, &str); 3] = [
@@ -143,9 +146,37 @@ impl Roster {
             Some(body) => self.tf2.iter().any(|had| had == body.0),
             None => def.sources.iter().any(|source| {
                 let paths = self.mdl.get(source[0].0);
-                paths.is_some_and(|paths| paths.iter().any(|path| path == source[1].0))
+                paths.is_some_and(|paths| paths.contains_key(source[1].0))
             }),
         }
+    }
+
+    /// The models the site holds, the Y-Bot first; none while it has not said.
+    pub fn ids(&self) -> Vec<&'static str> {
+        if !self.known() {
+            return Vec::new();
+        }
+        TABLES.models.0.iter().map(|def| def.id.0).filter(|id| self.has(id)).collect()
+    }
+
+    /// Where another game's model is to be had. None while the site has not said, `Some(None)` when it has not got it.
+    pub fn url(&self, id: &str) -> Option<Option<String>> {
+        if !self.known() {
+            return None;
+        }
+        let def = model(id);
+        Some(match def.tf2 {
+            Some(body) => self.tf2.iter().any(|had| had == body.0).then(|| {
+                let version = crate::scene::SCENE.builder.to_string();
+                ["/api/tf2-loadout/models/", body.0, ".glb?v=", &version].concat()
+            }),
+            // The first game whose index names a file for it.
+            None => def.sources.iter().find_map(|source| {
+                let glb = self.mdl.get(source[0].0)?.get(source[1].0)?.as_deref()?;
+                let folder = if glb.starts_with("mdl/") { "" } else { "mdl/" };
+                Some(["/api/", &source[0], "-game/assets/", folder, glb].concat())
+            }),
+        })
     }
 
     fn hear(&mut self, index: usize, answer: Answer) {
@@ -157,8 +188,13 @@ impl Roster {
             }
             self.tf2 = answer.found::<Body>().map(|body| body.ids).unwrap_or_default();
         } else {
-            let body = answer.found::<BTreeMap<String, Raw>>().unwrap_or_default();
-            self.mdl.insert(GAMES[index - 1].0, body.into_keys().map(|path| path.to_lowercase()).collect());
+            #[derive(Deserialize)]
+            struct Entry {
+                glb: Option<String>,
+            }
+            let body = answer.found::<BTreeMap<String, Entry>>().unwrap_or_default();
+            let paths = body.into_iter().map(|(path, entry)| (path.to_lowercase(), entry.glb));
+            self.mdl.insert(GAMES[index - 1].0, paths.collect());
         }
     }
 }
@@ -212,6 +248,7 @@ pub struct App {
     pub result: Option<MatchResult>,
     dice: i32,
     pub width: f64,
+    pub show: picture::Show,
     pub lefty: bool,
     pub stick: Option<Stick>,
 }
@@ -301,6 +338,7 @@ impl App {
         self.session = Some(session);
         self.screen = Screen::Fight;
         self.result = None;
+        self.show.new_match();
         cx.later(250.0, Msg::Tick(self.matches));
     }
 
@@ -518,7 +556,7 @@ impl Game for App {
         html! {
             div.kowloon-knockout {
                 div.app-container {
-                    div.menu-container.kk-menu data-key="menu" { (menu::street()) }
+                    div.menu-container.kk-menu data-key="menu" { (menu::street(None)) }
                 }
             }
         }
@@ -707,6 +745,8 @@ impl Game for App {
                     _ => room.show_hitbox = !room.show_hitbox,
                 }
             }
+            Msg::Dance => self.show.dance(),
+            Msg::Reload => cx.go(PAGE),
             Msg::Exit => {
                 self.end_match();
                 self.screen = Screen::Menu;
@@ -803,6 +843,7 @@ impl Game for App {
                 "ArrowRight" => Some(Msg::Step(1)),
                 _ => None,
             },
+            Screen::Fight if !key.repeat && key.code == "KeyG" => Some(Msg::Dance),
             Screen::Fight if !key.repeat => punch_key(&key.code).map(Msg::Punch),
             _ => None,
         }
@@ -818,11 +859,20 @@ impl Game for App {
     }
 
     fn moving(&self) -> bool {
-        self.screen == Screen::Fight && self.session.is_some()
+        self.animates()
     }
 
     fn frame(&mut self, cx: &mut Cx<Msg>) {
-        self.run(cx);
+        self.picture(cx);
+    }
+
+    fn sharpness(&self) -> f64 {
+        self.sharp()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn draw(&mut self, on: &kit::browser::Canvas) {
+        self.paint(on);
     }
 
     fn playing(&self) -> bool {

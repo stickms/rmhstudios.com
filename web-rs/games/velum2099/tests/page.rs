@@ -1,8 +1,9 @@
 //! The screens, drawn and pressed with no browser.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
-use kit::headless::Stage;
+use kit::headless::{Stage, cover};
 use kit::{Live, Start, act};
 use velum2099::engine::save::SAVE_KEY;
 use velum2099::ui::{Msg, Page, Screen, Velum};
@@ -145,4 +146,42 @@ fn anything_pressed_in_any_order_draws() {
     for screen in ["Menu", "Console", "Story", "Drive"] {
         assert!(seen.contains(screen), "{seen:?}");
     }
+}
+
+#[test]
+fn the_capture_keeps_to_the_keys() {
+    let mut s = booted(&[]);
+    // Nothing taken: the menu says so.
+    s.press(&Msg::Pick(3));
+    assert!(s.html.contains("没有数据可以导出"));
+    s.press(&Msg::Pick(0));
+    assert!(s.game.data().recording && !s.game.data().continuous);
+    s.key("c");
+    run(&mut s, 0.1);
+    s.key("t");
+    assert!(s.game.data().continuous);
+    s.key("l");
+    s.key("Escape");
+    assert!(!s.game.data().recording);
+}
+
+#[test]
+fn the_city_is_built_around_a_car_and_others() {
+    let mut s = booted(&[]);
+    s.press(&Msg::Pick(0));
+    run(&mut s, 2.0);
+    let mut city = velum2099::scene::City::new(0.35, "");
+    let mut ghosts = velum2099::engine::online::Ghosts::default();
+    ghosts.hear(velum2099::engine::online::State { id: "b".into(), name: "Nyx".into(), ..Default::default() });
+    let settings = s.game.settings().clone();
+    for palette in [0, 3] {
+        let frame = city.frame(s.game.sim().unwrap(), palette, &settings, &ghosts, 1.0, 0.016);
+        assert_eq!(frame.post.passes.len(), 1);
+    }
+    city.frame(s.game.sim().unwrap(), 3, &settings, &Default::default(), 1.1, 0.016);
+}
+
+#[test]
+fn the_cover_is_what_the_boot_begins_with() {
+    cover::<Velum>(&Path::new(env!("CARGO_MANIFEST_DIR")).join("cover.html"));
 }

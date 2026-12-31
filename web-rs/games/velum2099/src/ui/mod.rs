@@ -1,13 +1,18 @@
 //! The screens (`game/main.ts` and what it opens): the terminal, the campaign's menu, the lobby and the drive. The city
 //! itself is the renderer's (`src/scene.rs`), on the canvas behind them.
 
+#[cfg(target_arch = "wasm32")]
+mod capture;
 mod dock;
+#[cfg(target_arch = "wasm32")]
+mod live;
 mod map;
 mod view;
 
 use kit::{Cx, Game, Html, Key, Live, Point, Pointer, Start, html, use_t};
 use serde::{Deserialize, Serialize};
 
+use crate::engine::data::Collector;
 use crate::engine::online::{self, Ghosts, Lobby};
 use crate::engine::save::{BEST_KEY, SAVE_KEY, Save};
 use crate::engine::settings::{self, Settings};
@@ -76,6 +81,10 @@ pub enum Msg {
     /// Escape, or the finger's EXIT.
     Exit,
     Capture,
+    /// T: capture by hand, or every few frames.
+    DataMode,
+    /// L: the stylized live stream, from a server on the player's own machine.
+    Live,
     NextPalette,
     Console,
     Radio,
@@ -200,6 +209,16 @@ pub struct Velum {
     fingers: Fingers,
     frames: (u32, f64, f64),
     signed_in: bool,
+    data: Collector,
+    /// What the menu has to say: nothing to export.
+    notice: &'static str,
+    /// What goes before a path of `public/`.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    assets: String,
+    #[cfg(target_arch = "wasm32")]
+    painter: Option<crate::scene::Painter>,
+    #[cfg(target_arch = "wasm32")]
+    live: live::Stream,
 }
 
 fn pool(mode: &str) -> Vec<usize> {
@@ -224,6 +243,9 @@ impl Velum {
     }
     pub fn settings(&self) -> &Settings {
         &self.settings
+    }
+    pub fn data(&self) -> &Collector {
+        &self.data
     }
 
     fn toast(&mut self, text: impl Into<String>, kind: ToastKind, life: f64, post: bool) {
@@ -297,6 +319,8 @@ impl Velum {
         let pool = pool(&s.palette_mode);
         self.palette = if pool.contains(&chosen) { chosen } else { pool.first().copied().unwrap_or(0) };
         self.palette_t = 0.0;
+        self.data.continuous = s.data_mode == "continuous";
+        self.data.interval = u32::try_from(s.data_capture_interval).unwrap_or(5).max(1);
         if let Some(sim) = &mut self.sim {
             sim.car.max_speed = f64::from(s.max_speed);
             sim.car.drift_kick = s.drift_kick;
@@ -320,6 +344,8 @@ impl Velum {
             sim.start(mission, &mut || cx.random(), &mut out);
         }
         self.apply_settings();
+        self.data.start(cx.now);
+        self.notice = "";
         self.screen = Screen::Drive;
         self.last = cx.now;
         self.toasts.clear();
@@ -342,6 +368,9 @@ impl Velum {
         if let Some(sim) = &mut self.sim {
             sim.stop();
         }
+        self.data.stop();
+        #[cfg(target_arch = "wasm32")]
+        self.live.shut();
         self.radio = Radio::default();
         self.board.open = false;
         self.board.active = None;
@@ -463,10 +492,21 @@ impl Velum {
             "story" => self.screen = Screen::Story(Page::Main),
             "multiplayer" => self.open_lobby(cx),
             "settings" => self.open_console(false),
-            "quit" => cx.go("/"),
-            // The capture of driving data is the React page's: it needs OpenCV.
-            _ => cx.go("/velum2099?react=1"),
+            "quit" => cx.go("/games"),
+            "export" => self.export(),
+            _ => {}
         }
+    }
+
+    /// The frames of the last drive, as a ZIP the browser saves.
+    fn export(&mut self) {
+        if self.data.frames.is_empty() {
+            self.notice = "没有数据可以导出。请先在模拟中采集数据（按 C 键采集）。";
+            return;
+        }
+        self.notice = "";
+        #[cfg(target_arch = "wasm32")]
+        capture::save(&self.data);
     }
 
     fn open_console(&mut self, over: bool) {
@@ -698,6 +738,7 @@ impl Velum {
         let mut out = Vec::new();
         let Some(sim) = &mut self.sim else { return };
         sim.step(input, dt, &mut || cx.random(), &mut out);
+        self.data.tick();
         let car = sim.car.clone();
         let (x, z) = (car.pos[0], car.pos[2]);
         let mut near = f64::INFINITY;
@@ -810,6 +851,10 @@ impl Game for Velum {
     const CANVAS: bool = true;
     type Msg = Msg;
 
+    fn cover() -> Html {
+        view::cover()
+    }
+
     fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
         let settings = Settings::load(start.read(settings::KEY).as_deref());
         let save = Save::load(start.read(SAVE_KEY).as_deref());
@@ -856,6 +901,13 @@ impl Game for Velum {
             fingers: Fingers::default(),
             frames: (0, 0.0, 0.0),
             signed_in: start.user.is_some(),
+            data: Collector::default(),
+            notice: "",
+            assets: start.asset(""),
+            #[cfg(target_arch = "wasm32")]
+            painter: None,
+            #[cfg(target_arch = "wasm32")]
+            live: live::Stream::default(),
         };
         game.apply_settings();
         if invited {
@@ -975,9 +1027,15 @@ impl Game for Velum {
                 _ => self.screen = Screen::Menu,
             },
             Msg::Capture => {
+                self.data.ask();
                 if let Some(story) = self.sim.as_mut().and_then(|s| s.story.as_mut()) {
                     story.capture_pressed = true;
                 }
+            }
+            Msg::DataMode => self.data.continuous = !self.data.continuous,
+            Msg::Live => {
+                #[cfg(target_arch = "wasm32")]
+                self.live.toggle();
             }
             Msg::NextPalette => self.next_palette(),
             Msg::Console => self.open_console(true),
@@ -1040,7 +1098,7 @@ impl Game for Velum {
                 self.board.list = None;
             }
             Msg::Stick(p) => self.finger(p),
-            Msg::Quit => cx.go("/"),
+            Msg::Quit => cx.go("/games"),
             Msg::Width(width) => self.width = width,
         }
     }
@@ -1066,6 +1124,8 @@ impl Game for Velum {
             Screen::Drive if !key.repeat => match key.key.to_lowercase().as_str() {
                 "escape" => Some(if self.board.open { Msg::Board(false) } else { Msg::Exit }),
                 "c" => Some(Msg::Capture),
+                "t" => Some(Msg::DataMode),
+                "l" => Some(Msg::Live),
                 "e" => Some(Msg::NextPalette),
                 "r" => Some(Msg::Radio),
                 "/" => Some(Msg::Console),
@@ -1079,11 +1139,24 @@ impl Game for Velum {
         Some(Msg::Width(width))
     }
 
-    /// The canvas is the city's. Its size is what a finger is measured against; the renderer draws here once it is in
-    /// the tree (`src/scene.rs`).
+    /// The canvas is the city's: its size is what a finger is measured against.
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, on: &kit::browser::Canvas) {
         (self.width, self.height) = (on.width, on.height);
+        let Some(sim) = &self.sim else { return };
+        let painter = self.painter.get_or_insert_with(|| crate::scene::Painter::new(&self.assets));
+        let live = self.live.picture();
+        painter.draw(on, sim, self.palette, &self.settings, &self.ghosts, self.clock, live);
+        // Both read the canvas before the browser takes it back.
+        self.live.send(&on.element, self.clock);
+        if self.data.take_due() {
+            capture::keep(&mut self.data, &on.element, &sim.car);
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn sharpness(&self) -> f64 {
+        self.painter.as_ref().map_or(2.0, crate::scene::Painter::sharpness)
     }
 
     fn pointer(&self, p: &Pointer) -> Option<Msg> {
@@ -1095,12 +1168,14 @@ impl Game for Velum {
     }
 
     fn frame(&mut self, cx: &mut Cx<Msg>) {
-        let dt = ((cx.now - self.last) / 1000.0).clamp(0.0, 0.05);
+        let elapsed = cx.now - self.last;
+        let dt = (elapsed / 1000.0).clamp(0.0, 0.05);
         self.last = cx.now;
         self.clock = cx.clock;
         match self.screen {
             Screen::Boot => {
-                self.boot += dt * 1000.0;
+                // Typed by the clock, however slowly the frames come.
+                self.boot += elapsed.clamp(0.0, 500.0);
                 if self.boot >= view::boot_ms() {
                     self.screen = Screen::Menu;
                 }

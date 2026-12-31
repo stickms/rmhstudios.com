@@ -408,6 +408,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "669a445ee724c5c69b1b06fe0b63e70a1c84bc9bb7d9696cd4f4e3ec45050408"
 
 [[package]]
+name = "dunesday"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1073,6 +1086,7 @@ checksum = "a4933f3f57a8e9d9da04db23fb153356ecaf00cbd14aee46279c33dc80925c37"
 name = "kowloon-knockout"
 version = "0.1.0"
 dependencies = [
+ "gl",
  "kit",
  "libm",
  "maud",
@@ -1360,6 +1374,7 @@ dependencies = [
 name = "neon-driftway"
 version = "0.1.0"
 dependencies = [
+ "gl",
  "js-sys",
  "kit",
  "maud",
@@ -2366,11 +2381,15 @@ dependencies = [
 name = "velum2099"
 version = "0.1.0"
 dependencies = [
+ "gl",
+ "js-sys",
  "kit",
  "libm",
  "maud",
  "serde",
  "serde_json",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

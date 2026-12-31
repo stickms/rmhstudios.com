@@ -10,7 +10,7 @@ use super::world::{Hit, Solid};
 const BRAKE_FORCE: f64 = 30.0;
 const ACCELERATION: f64 = 18.0;
 const FRICTION: f64 = 5.0;
-const MAX_STEER: f64 = 0.65;
+pub const MAX_STEER: f64 = 0.65;
 const STEER_SPEED: f64 = 2.8;
 const STEER_RETURN: f64 = 4.5;
 const DRIFT_STEER: f64 = 1.8;

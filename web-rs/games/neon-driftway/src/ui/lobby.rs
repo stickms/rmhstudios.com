@@ -148,6 +148,13 @@ impl Lobby {
         }
     }
 
+    /// A pickup was collected: the hub counts it, and spends from that count.
+    pub fn pickup(&mut self, cx: &mut Cx<Game>) {
+        if let Some(room) = &self.race {
+            cx.emit("ndw:abilityPickup", &net::Room { room_id: room });
+        }
+    }
+
     /// Asks the hub to slow somebody. It picks whom, and may refuse.
     pub fn ability(&mut self, cx: &mut Cx<Game>) -> bool {
         let Some(room) = &self.race else { return false };
