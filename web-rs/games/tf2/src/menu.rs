@@ -227,6 +227,7 @@ impl Tf2 {
         let t = t();
         html! {
             div class="mx-auto flex max-w-xl flex-col gap-4 p-6 text-stone-100" {
+                a href="/tf2" class={ (BUTTON) " " (OFF) " self-start" } { (t.s("rs_back", "Back")) }
                 h1 class="text-3xl font-bold" { "Team Fortress 2" }
                 p { (t.s("rs_about", "A match against bots.")) }
                 label class="flex items-center gap-2" {
