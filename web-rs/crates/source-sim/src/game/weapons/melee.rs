@@ -6,13 +6,12 @@ use super::super::conditions::tf_cond;
 use super::super::damage_info::*;
 use super::super::data::{knife, melee};
 use super::super::entity::{DAMAGE_NO, collision_group};
-use super::super::hitscan::with_rewind;
 use super::super::v::{angle_vectors, js, remap_clamped};
 use super::super::weapon::Weapon;
 use super::super::world::{EntityFilter, World};
 use super::gun::{eye_position, on_attack};
 use super::tf::*;
-use super::{Cx, Kind, spy};
+use super::{Cx, Kind, rewound, spy};
 use crate::Vec3;
 use crate::collision::CollisionWorld;
 use crate::constants::*;
@@ -164,17 +163,6 @@ fn swing_trace(cx: &mut Cx) -> Option<TraceResult> {
         w.trace_hull(start, end, Vec3::new(-h, -h, -h), Vec3::new(h, h, h), MASK_SOLID, Some(&hit), &mut tr);
     }
     (tr.fraction < 1.0).then_some(tr)
-}
-
-/// Runs `f` with the others where the wielder saw them.
-fn rewound(cx: &mut Cx, cmd: &UserCmd, f: fn(&mut Cx)) {
-    let (id, slot) = (cx.id, cx.slot);
-    let rules = &mut *cx.rules;
-    with_rewind(cx.w, id, i64::from(cmd.tick_count), |w| {
-        if let Some(mut inner) = Cx::new(w, rules, id, slot) {
-            f(&mut inner);
-        }
-    });
 }
 
 fn smack(cx: &mut Cx, cmd: &UserCmd) {

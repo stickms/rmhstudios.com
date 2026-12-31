@@ -49,7 +49,7 @@ const BUTTONS = [1, 2, 4, 8, 16, 512, 1024, 2048, 8192];
 for (const name of [
   "scattergun", "shotgun_primary", "shotgun_soldier", "shotgun_hwg", "shotgun_pyro", "pistol", "pistol_scout",
   "smg", "syringegun_medic", "rocketlauncher", "grenadelauncher", "revolver", "pipebomblauncher", "bat",
-  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle",
+  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun",
 ])
   registerWeapon(`tf_weapon_${name}`, STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!);
 

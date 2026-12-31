@@ -15,6 +15,7 @@ mod think;
 
 pub use damage::{commit_suicide, die, ignite, on_take_damage};
 pub use spawn::{regenerate, request_class, request_team, spawn_player};
+pub(crate) use think::max_buffed_health;
 pub use think::{run_command, server_think};
 
 use super::conditions::{Conditions, tf_cond};
@@ -446,7 +447,12 @@ impl Player {
             "carriedFlag" => n(f64::from(self.carried_flag)),
             "observerMode" => n(f64::from(self.observer_mode)),
             "observerTarget" => n(f64::from(self.observer_target)),
-            "uber" => n(0.0),
+            "uber" => n(self
+                .weapons
+                .iter()
+                .flatten()
+                .rfind(|x| x.kind == super::weapons::Kind::Medigun)
+                .map_or(0.0, |x| (x.tf.charge_level * 100.0 + 1e-6).floor())),
             "healTarget" => n(f64::from(self.heal_target)),
             "items" => NetValue::Str(self.items.as_str().into()),
             "ammo1" => n(f64::from(self.ammo[1])),

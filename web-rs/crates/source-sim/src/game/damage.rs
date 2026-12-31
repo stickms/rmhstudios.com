@@ -271,7 +271,7 @@ pub fn radius_falloff(damage: f64, radius: f64, damage_type: u32) -> f64 {
     }
 }
 
-fn nearest_point(w: &World, id: i32, p: Vec3) -> Option<Vec3> {
+pub(super) fn nearest_point(w: &World, id: i32, p: Vec3) -> Option<Vec3> {
     let e = w.entity(id)?;
     Some(Vec3::new(
         js::min(js::max(p.x, e.origin.x + e.mins.x), e.origin.x + e.maxs.x),

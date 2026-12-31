@@ -328,7 +328,7 @@ fn copy_last_cmd(w: &mut World, id: i32, cmd: &UserCmd) {
 }
 
 /// SDK: GetMaxBuffedHealth.
-fn max_buffed_health(health: f64, max_health: f64, mult: f64, ignore_over: bool) -> f64 {
+pub(crate) fn max_buffed_health(health: f64, max_health: f64, mult: f64, ignore_over: bool) -> f64 {
     let boosted = (max_health * mult / 5.0).floor() * 5.0;
     if ignore_over { boosted } else { js::max(js::max(boosted, max_health), health) }
 }

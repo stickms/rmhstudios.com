@@ -7,7 +7,7 @@ use super::super::player::Player;
 use super::super::rules::{GR_STATE_TEAM_WIN, LIFE_ALIVE};
 use super::super::v::js;
 use super::super::weapon::*;
-use super::{Cx, Kind, gun, melee, minigun, sniper, spy, weapon_script};
+use super::{Cx, Kind, gun, medigun, melee, minigun, sniper, spy, weapon_script};
 use crate::constants::*;
 use crate::events::CHAN_WEAPON;
 use crate::events::SoundEvent;
@@ -546,10 +546,16 @@ pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
 pub fn item_holster_frame(cx: &mut Cx) {
     update_crit_tracker(cx);
     cx.check_effect_bar();
+    if cx.kind() == Kind::Medigun {
+        medigun::charge_think(cx);
+    }
 }
 
 /// What `Deploy` adds to the base's.
 pub fn deployed(cx: &mut Cx) {
+    if cx.kind() == Kind::Medigun {
+        medigun::deployed(cx);
+    }
     if cx.kind() == Kind::Sticky {
         cx.x().tf.charge_begin_time = 0.0;
     }
@@ -562,6 +568,13 @@ pub fn deployed(cx: &mut Cx) {
 }
 
 fn item_busy_frame(cx: &mut Cx, cmd: &UserCmd) {
+    busy_frame(cx, cmd);
+    if cx.kind() == Kind::Medigun {
+        medigun::charge_think(cx);
+    }
+}
+
+fn busy_frame(cx: &mut Cx, cmd: &UserCmd) {
     // Stickies detonate while busy too.
     if cx.kind() == Kind::Sticky && cmd.buttons & IN_ATTACK2 != 0 {
         secondary_attack(cx, cmd);
@@ -600,6 +613,10 @@ fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     let kind = cx.kind();
     if kind == Kind::Sniper {
         sniper::item_post_frame(cx, cmd);
+        return;
+    }
+    if kind == Kind::Medigun {
+        medigun::item_post_frame(cx, cmd);
         return;
     }
     if kind == Kind::Minigun {

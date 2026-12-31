@@ -3,6 +3,7 @@
 //! and the `match`es on it. A classname with no kind here is the TypeScript's unregistered `StubWeapon`.
 
 pub mod gun;
+pub mod medigun;
 pub mod melee;
 pub mod minigun;
 pub mod sniper;
@@ -10,6 +11,7 @@ pub mod spy;
 pub mod tf;
 
 use super::data::{self, WeaponScript};
+use super::hitscan::with_rewind;
 use super::rules::GameRules;
 use super::weapon::Weapon;
 use super::world::World;
@@ -25,6 +27,7 @@ pub enum Kind {
     Sticky,
     Minigun,
     Sniper,
+    Medigun,
     /// Bat, shovel, fire axe, kukri, bonesaw.
     Melee,
     Bottle,
@@ -56,6 +59,7 @@ fn stock_kind(classname: &str) -> Kind {
         "tf_weapon_revolver" => Kind::Revolver,
         "tf_weapon_minigun" => Kind::Minigun,
         "tf_weapon_sniperrifle" => Kind::Sniper,
+        "tf_weapon_medigun" => Kind::Medigun,
         "tf_weapon_pipebomblauncher" => Kind::Sticky,
         "tf_weapon_bat" | "tf_weapon_shovel" | "tf_weapon_fireaxe" | "tf_weapon_club" | "tf_weapon_bonesaw" => {
             Kind::Melee
@@ -121,6 +125,17 @@ impl<'a> Cx<'a> {
     }
 }
 
+/// Runs `f` with the others where the wielder saw them.
+fn rewound(cx: &mut Cx, cmd: &UserCmd, f: fn(&mut Cx)) {
+    let (id, slot) = (cx.id, cx.slot);
+    let rules = &mut *cx.rules;
+    with_rewind(cx.w, id, i64::from(cmd.tick_count), |w| {
+        if let Some(mut inner) = Cx::new(w, rules, id, slot) {
+            f(&mut inner);
+        }
+    });
+}
+
 // ── What the player calls ───────────────────────────────────────────────────
 
 /// `Weapon::itemPostFrame`, for the active weapon.
@@ -176,6 +191,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Sticky => gun::sticky_holster(&mut cx),
         Kind::Minigun => minigun::holster(&mut cx),
         Kind::Sniper => sniper::holster(&mut cx),
+        Kind::Medigun => medigun::holster(&mut cx),
         Kind::Knife => cx.x().tf.ready_to_backstab = false,
         k if k.is_melee() => melee::holster(&mut cx),
         _ => {}
@@ -202,6 +218,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
         Kind::Minigun => minigun::refilled(&mut cx),
         Kind::Sniper => sniper::refilled(&mut cx),
+        Kind::Medigun => medigun::refilled(&mut cx, alive),
         _ => {}
     }
     if cx.kind() == Kind::Sticky {
@@ -217,6 +234,7 @@ pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
         Kind::Minigun => minigun::owner_died(&mut cx),
         Kind::Sniper => sniper::owner_died(&mut cx),
+        Kind::Medigun => medigun::owner_died(&mut cx),
         _ => {}
     }
 }

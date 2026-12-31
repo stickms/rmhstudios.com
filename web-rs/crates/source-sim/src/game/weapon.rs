@@ -16,7 +16,7 @@ use super::world::World;
 use crate::Vec3;
 use crate::constants::*;
 use crate::net::snapshot::NetValue;
-use crate::types::UserCmd;
+use crate::types::{NO_ENTITY, UserCmd};
 
 pub const SLOT_PRIMARY: i32 = 0;
 pub const SLOT_SECONDARY: i32 = 1;
@@ -143,6 +143,18 @@ pub struct TfState {
     pub zoomed_at: f64,
     /// Its laser dot's entity id.
     pub dot: Option<i32>,
+    // The Medi Gun.
+    pub heal_target: i32,
+    pub charge_level: f64,
+    pub charge_release: bool,
+    pub release_started_at: f64,
+    pub healing: bool,
+    pub holstered: bool,
+    pub next_target_check_time: f64,
+    pub ready_notified: bool,
+    pub found_target: bool,
+    /// Patients let go during a charge, and when.
+    pub detached: [(i32, f64); 8],
 }
 
 impl Default for TfState {
@@ -189,6 +201,16 @@ impl Default for TfState {
             rezoom_after_shot: false,
             zoomed_at: 0.0,
             dot: None,
+            heal_target: NO_ENTITY,
+            charge_level: 0.0,
+            charge_release: false,
+            release_started_at: 0.0,
+            healing: false,
+            holstered: true,
+            next_target_check_time: 0.0,
+            ready_notified: false,
+            found_target: false,
+            detached: [(NO_ENTITY, 0.0); 8],
         }
     }
 }
@@ -275,7 +297,11 @@ impl Weapon {
         let s = &self.tf;
         let flag = |b: bool| f64::from(u8::from(b));
         if name == "aux4" {
-            return (self.kind == Kind::Sniper).then_some(NetValue::Num(s.zoomed_at));
+            return match self.kind {
+                Kind::Sniper => Some(NetValue::Num(s.zoomed_at)),
+                Kind::Medigun => Some(NetValue::Num(s.release_started_at)),
+                _ => None,
+            };
         }
         let aux: [f64; 4] = match self.kind {
             Kind::Revolver => [s.last_accuracy_check, 0.0, 0.0, 0.0],
@@ -284,6 +310,12 @@ impl Weapon {
                 s.started_firing_at,
                 s.started_wind_up_at,
                 flag(s.crit_shot) + 2.0 * flag(s.weapon_mode != 0),
+            ],
+            Kind::Medigun => [
+                s.charge_level,
+                flag(s.charge_release) + 2.0 * flag(s.healing) + 4.0 * flag(s.holstered) + 8.0 * flag(s.ready_notified),
+                f64::from(s.heal_target),
+                s.next_target_check_time,
             ],
             Kind::Sniper => [s.charged_damage, s.unzoom_time, s.rezoom_time, flag(s.rezoom_after_shot)],
             Kind::Sticky => [s.charge_begin_time, s.pipebomb_count, s.last_deny_sound_time, flag(s.wants_to_shoot)],
