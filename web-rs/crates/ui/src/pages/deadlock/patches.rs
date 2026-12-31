@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Kit, asking, kit, page, search, when};
+use super::{asking, kit, page, search, when};
 use crate::i18n::use_t;
 use crate::address::Address;
 use crate::pages::{Answers, Drawn};
@@ -91,7 +91,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
             view! { <p class="dl-scope" role="status">{said.into_owned()}</p> }
         });
         let all = !term.is_empty();
-        let list = notes.into_iter().enumerate().map(|(at, note)| patch(&kit, note, all || at < 2)).collect_view();
+        let list = notes.into_iter().enumerate().map(|(at, note)| patch(note, all || at < 2)).collect_view();
         view! {
             {found}
             <ol class="dl-patches">{list}</ol>
@@ -120,7 +120,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     page(&kit, address, view)
 }
 
-fn patch(kit: &Kit, note: Note, open: bool) -> impl IntoView + use<> {
+fn patch(note: Note, open: bool) -> impl IntoView + use<> {
     let t = use_t("deadlock");
     let changes = note.blocks.iter().filter(|block| block.kind == "item").count();
     let show = (!open).then(|| {

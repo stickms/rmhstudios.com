@@ -113,7 +113,7 @@ pub fn table(kit: &Kit, mut rows: Vec<Row>, base: f64, cap: usize) -> impl IntoV
             let by = format!("{},{},{},{}", i.pick_rate, i.win_rate, i.buy_minute, i.games);
             let minute = t.with("minute-mark", "{{m}} min", &[("m", &f.int(i.buy_minute))]).into_owned();
             view! {
-                <tr data-dl-row=by data-slot=item.and_then(|item| item.slot.clone()) hidden=at >= cap>
+                <tr data-dl-row=by data-slot=item.and_then(|item| item.slot.clone()) hidden={at >= cap}>
                     <td>
                         <span class="dl-who">
                             {kit.item_icon(i.item_id, None, "sm")}

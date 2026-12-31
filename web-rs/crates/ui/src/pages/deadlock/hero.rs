@@ -293,7 +293,7 @@ fn abilities(kit: &Kit, abilities: Vec<Ability>, paths: Vec<Path>) -> impl IntoV
                 })
                 .collect_view();
             view! {
-                <div class="dl-table-wrap" hidden=at > 0 data-dl-grid=at>
+                <div class="dl-table-wrap" hidden={at > 0} data-dl-grid=at>
                     <table class="dl-table dl-abilities">
                         <caption class="dl-visually-hidden">{caption.into_owned()}</caption>
                         <thead>

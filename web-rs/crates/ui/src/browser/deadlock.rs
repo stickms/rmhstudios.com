@@ -310,7 +310,12 @@ fn live(root: &Element) {
                         }
                     }
                     wasm_bindgen_futures::spawn_local(async move {
-                        if results(&url).await && typed.get() == turn {
+                        if !results(&url).await {
+                            // The page at that address is not one to take rows from: go to it.
+                            if typed.get() == turn {
+                                stay::go(&url);
+                            }
+                        } else if typed.get() == turn {
                             if let Ok(history) = window().history() {
                                 let state = history.state().unwrap_or(JsValue::NULL);
                                 let _ = history.replace_state_with_url(&state, "", Some(&url));

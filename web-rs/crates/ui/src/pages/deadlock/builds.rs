@@ -204,7 +204,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         view! { {by} {lang} }.into_any()
     };
     let find = view! {
-        <form method="get" action=address.path.to_string() data-dl-live="">
+        <form method="get" action=address.path.to_string() style="display:contents" data-dl-live="">
             {kept(address, "q", &[])}
             <div class="dl-field">
                 <label class="dl-label" for="dl-builds-q">{t.s("builds-search", "Build name")}</label>
@@ -301,7 +301,7 @@ pub fn card(kit: &Kit, build: Build, show_hero: bool) -> impl IntoView + use<> {
                 .map(|item| view! { <li>{kit.item_icon(item.item_id, item.note.as_deref(), "md")}</li> })
                 .collect_view();
             view! {
-                <li class="dl-build__phase" hidden=at >= 2 data-dl-extra=(at >= 2).then_some("")>
+                <li class="dl-build__phase" hidden={at >= 2} data-dl-extra=(at >= 2).then_some("")>
                     <h4 class="dl-label">{name}</h4>
                     {phase.note.map(|note| view! { <p class="dl-build__note">{note}</p> })}
                     <ul class="dl-build__items">{items}</ul>

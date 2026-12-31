@@ -263,12 +263,13 @@ fn keys_and_thumbs_drive_and_pause() {
     frames(&mut stage, 60.0, 0.05);
     assert_eq!(stage.game.run.train.trick.map(|t| t.direction), Some(Direction::Up));
 
-    hold(&mut stage, &["Escape"]);
+    stage.key("Escape");
     frames(&mut stage, 60.0, 0.2);
     assert_eq!(stage.game.run.phase, Phase::Paused);
     assert!(stage.html.contains("PAUSED") && !stage.game.playing());
-    hold(&mut stage, &[]);
-    frames(&mut stage, 60.0, 0.1);
+    stage.key("Escape");
+    assert_eq!(stage.game.run.phase, Phase::Playing);
+    stage.key("Escape");
     stage.press(&Msg::Resume);
     assert_eq!(stage.game.run.phase, Phase::Playing);
     stage.send(stage.game.away().unwrap());
@@ -327,7 +328,11 @@ fn anything_pressed_in_any_order() {
         stage.answer(SCORE, 200, json!({ "success": true, "ranked": true, "moment": null }));
         let keys: [&[&str]; 8] =
             [&[], &["KeyA"], &["KeyD"], &["Space"], &["Escape"], &["ArrowDown"], &["ShiftLeft"], &[]];
-        hold(&mut stage, keys[(mulberry32(&mut dice) * 8.0) as usize]);
+        let held = keys[(mulberry32(&mut dice) * 8.0) as usize];
+        hold(&mut stage, held);
+        if held == ["Escape"] {
+            stage.key("Escape");
+        }
         frames(&mut stage, 10.0, 0.5);
         seen.insert(format!("{:?}", stage.game.screen));
     }

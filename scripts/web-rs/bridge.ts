@@ -107,9 +107,11 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     asset('status', 'css', '[data-page=status]'),
     asset('base', 'css', '.pg'),
   ];
-  for (const page of ['methodology']) {
+  for (const page of ['calendar', 'methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  // The not-found page links none of the pages' sheets.
+  out['/elections/404'] = elections.slice(0, -1);
   // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
   // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
   const deadlock = [

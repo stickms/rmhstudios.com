@@ -1,10 +1,12 @@
 //! RMH Elections (`app/routes/elections.tsx`, `components/elections/site/`): a microsite with its own bar, menu and
 //! footer, outside the site's frame (`chrome.rs`). `browser/elections.rs` keeps its count live.
 //!
-//! Drawn here: `/elections/methodology`. The other pages are React's, and so is every address with `?room=`: the
-//! Briefing Room opens over a page and is React's.
+//! Drawn here: `/elections/calendar`, `/elections/methodology` and the not-found page. The other pages are React's, and
+//! so is every address with `?room=`: the Briefing Room opens over a page and is React's.
 
+mod calendar_page;
 mod chrome;
+mod lost;
 mod methodology;
 
 use leptos::prelude::*;
@@ -16,7 +18,7 @@ use crate::dates::Moment;
 use crate::i18n::Locale;
 
 /// `?cycle=` as React's router reads it: its own links write a year in quotes (`?cycle=%222028%22`).
-fn carried(address: &Address) -> Option<String> {
+pub fn carried(address: &Address) -> Option<String> {
     let raw = address.query("cycle")?;
     let value = serde_json::from_str::<String>(raw).unwrap_or_else(|_| raw.to_owned());
     (!value.is_empty() && value.chars().count() <= 10).then_some(value)
@@ -37,6 +39,8 @@ pub struct Live {
     pub cycle: calendar::Cycle,
     pub options: Vec<calendar::Cycle>,
     pub board: Board,
+    /// [`calc::print`] of the snapshot.
+    pub print: String,
     pub phase: String,
     /// The app's clock when it answered, in ms.
     pub now: i64,
@@ -58,10 +62,12 @@ fn live(address: &Address, answers: &Answers) -> Option<Live> {
     }
     let response: calc::Response = answers.found(0)?;
     let now = Moment::read(&response.server_time)?.ms();
-    let built: Built = answers.found(1)?;
+    // The build's list is the last answer.
+    let built: Built = answers.found(answers.0.len().checked_sub(1)?)?;
     Some(Live {
         font: built.font,
         board: Board::of(&response),
+        print: calc::print(&response.snapshot),
         options: calendar::cycle_options(now),
         cycle: response.cycle,
         phase: response.phase,
@@ -131,6 +137,41 @@ fn edition_head(live: &Live, page: &'static str) -> impl IntoView + use<> {
     }
 }
 
+/// The pages under `/elections` that React still draws.
+const REACT: [&str; 7] = ["map", "races", "ballot", "forecast", "leagues", "newswire", "watch"];
+
+pub fn not_found(address: &Address, _: &Answers) -> Option<Drawn> {
+    let section = address.param("section");
+    if REACT.contains(&section) || chrome::SECTIONS.contains(&section) || address.query("room").is_some() {
+        return None;
+    }
+    let carried = carried(address);
+    let body = lost::body(&address.path, carried.as_deref());
+    let head = Head { title: "Not found | RMH Elections".to_owned(), no_canonical: true, ..Head::default() };
+    drawn(chrome::frame(None, carried.as_deref(), "", body)).map(|drawn| drawn.with_head(head).with_status(404))
+}
+
+/// The year's election days, asked for once the snapshot has said which year is shown.
+pub fn calendar_then(_: &Address, answers: &Answers) -> Vec<String> {
+    let year = answers.found::<calc::Response>(0).map(|response| response.cycle.year.to_string());
+    year.map(|year| href("/api/elections/calendar", &[("year", Some(&year))])).into_iter().collect()
+}
+
+pub fn calendar(address: &Address, answers: &Answers) -> Option<Drawn> {
+    let live = live(address, answers)?;
+    let response: calc::Response = answers.found(0)?;
+    let head = head(
+        &live,
+        "calendar",
+        "Poll Closings & Calendar",
+        "When the last polls close in every state, Eastern time, and every primary, runoff and special election of the year.",
+    );
+    // Its own answer is not the page: without it the page says the calendar is unavailable.
+    let days = (answers.0.len() > 2).then(|| answers.found(1)).flatten();
+    let body = calendar_page::body(&live, &response.snapshot, days);
+    drawn(chrome::frame(Some(&live), live.carried.as_deref(), "calendar", body)).map(|drawn| drawn.with_head(head))
+}
+
 pub fn methodology(address: &Address, answers: &Answers) -> Option<Drawn> {
     let live = live(address, answers)?;
     let head = head(
@@ -140,7 +181,7 @@ pub fn methodology(address: &Address, answers: &Answers) -> Option<Drawn> {
         "Where the numbers come from, how often they refresh, what a call means, how swing and the predictor grade are computed.",
     );
     let body = methodology::body(&live);
-    drawn(chrome::frame(&live, "methodology", body)).map(|drawn| drawn.with_head(head))
+    drawn(chrome::frame(Some(&live), live.carried.as_deref(), "methodology", body)).map(|drawn| drawn.with_head(head))
 }
 
 #[cfg(test)]

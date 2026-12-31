@@ -13,6 +13,8 @@ import {
 } from "@/lib/elections/calendar";
 import { shouldAlert, type AlertPrefs } from "@/lib/elections/alerts";
 import { buildFacts, headline } from "@/lib/elections/summary";
+import { watchByClosing } from "@/lib/elections/watch";
+import { minutesOfET } from "@/components/elections/site/MareyChart";
 import type { ElectionEvent } from "@/lib/elections/events";
 import type { ElectionSnapshot } from "@/lib/elections/types";
 
@@ -170,7 +172,51 @@ const alerts = prefs.map((p) => ({
   })),
 }));
 
+const closings = {
+  PA: { iso: "2026-11-04T01:00:00.000Z", displayET: "8 p.m." },
+  OH: { iso: "2026-11-04T00:30:00.000Z", displayET: "7:30 p.m." },
+  NH: { iso: "2026-11-04T01:00:00.000Z", displayET: "8 p.m." },
+};
+const contests = ["tossup", "lean-dem", "lean-rep", "solid-dem", null].flatMap(
+  (rating, i) =>
+    ["president", "senate", "house", "governor"].flatMap((office, j) =>
+      ["PA", "OH", "NH", "TX"].map((state, k) => ({
+        id: `${i}-${j}-${k}`,
+        office,
+        state,
+        rating,
+        candidates: [],
+        status: (i + j + k) % 5 === 0 ? "called" : "counting",
+        label: `${office} · ${state}-${(i * 7 + k) % 12}`,
+      })),
+    ),
+);
+const watch = {
+  closings,
+  races: contests,
+  groups: watchByClosing(
+    { races: contests, pollClosings: closings } as unknown as ElectionSnapshot,
+    new Date(0),
+  ).map((g) => ({
+    iso: g.iso,
+    display: g.displayET,
+    races: g.races.map((r) => r.id),
+  })),
+};
+const clocks = [
+  "7 p.m.",
+  "7:30 p.m.",
+  "12 a.m.",
+  "12 p.m.",
+  "1 a.m.",
+  "11 P.M.",
+  "8pm",
+  "midnight",
+  "at 9 p.m. sharp",
+  "",
+].map((raw) => [raw, minutesOfET(raw)]);
+
 writeFileSync(
   new URL("./cases.json", import.meta.url),
-  JSON.stringify({ calendar, summary, alerts }) + "\n",
+  JSON.stringify({ calendar, summary, alerts, watch, clocks }) + "\n",
 );

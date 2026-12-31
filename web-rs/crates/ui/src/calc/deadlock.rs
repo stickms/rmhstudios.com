@@ -74,6 +74,8 @@ fn rounded(n: f64, shift: i32, places: usize) -> (bool, String, String) {
     let written: String = digits.iter().map(|d| char::from(b'0' + d)).collect();
     let (whole, fraction) = written.split_at(point + carried);
     let negative = n < 0.0 && digits.iter().any(|d| *d != 0);
+    // Zero moved two places is still one digit.
+    let whole = &whole[whole.find(|c| c != '0').unwrap_or(whole.len() - 1)..];
     (negative, whole.to_owned(), fraction.to_owned())
 }
 

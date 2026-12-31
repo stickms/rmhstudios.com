@@ -37,16 +37,15 @@ function numbers(locale: string) {
     .formatToParts(0.5)
     .map((p) => (p.type === "integer" ? "{n}" : p.value))
     .join("");
-  const minus = new Intl.NumberFormat(locale)
-    .formatToParts(-1)
-    .find((p) => p.type === "minusSign");
+  // Arabic writes a direction mark before the sign.
+  const minus = plain.format(-1).replace(plain.format(1), "");
   return {
     group: of("group", ","),
     decimal: of("decimal", "."),
     // Some languages group only from five digits; India groups by two above the thousand.
     min: plain.format(1000).length === 4 ? 2 : 1,
     indian: /^\d\d\D\d\d\D\d{3}/.test(plain.format(1234567)),
-    minus: minus?.value ?? "-",
+    minus,
     percent,
     units,
   };

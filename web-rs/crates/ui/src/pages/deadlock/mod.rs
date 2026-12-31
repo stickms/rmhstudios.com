@@ -303,11 +303,11 @@ pub fn hero_select(
         .heroes()
         .into_iter()
         .map(|hero| {
-            view! { <option value=hero.id selected=value == Some(hero.id)>{hero.name.clone()}</option> }
+            view! { <option value=hero.id selected={value == Some(hero.id)}>{hero.name.clone()}</option> }
         })
         .collect_view();
     view! {
-        <form method="get" action=address.path.to_string()>
+        <form method="get" action=address.path.to_string() style="display:contents">
             {kept(address, "hero", &[])}
             <div class="dl-field">
                 <label class="dl-label" for=id>{label.to_owned()}</label>
