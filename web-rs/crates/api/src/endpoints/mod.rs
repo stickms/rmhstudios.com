@@ -34,6 +34,7 @@ mod messages;
 mod news;
 mod notifications;
 mod office_hours;
+mod photo;
 mod post;
 mod predictions;
 mod preferences;
@@ -41,10 +42,12 @@ mod profile;
 mod profile_extras;
 mod read_alongs;
 mod recurring;
+mod reviews;
 mod saves;
 mod search;
 mod settings;
 mod shop;
+mod stamps;
 mod themes;
 mod timeline;
 mod viewer;
@@ -85,6 +88,7 @@ pub fn all() -> Vec<Endpoint> {
         news::endpoints(),
         notifications::endpoints(),
         office_hours::endpoints(),
+        photo::endpoints(),
         post::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
@@ -92,10 +96,12 @@ pub fn all() -> Vec<Endpoint> {
         profile_extras::endpoints(),
         read_alongs::endpoints(),
         recurring::endpoints(),
+        reviews::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
+        stamps::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
         viewer::endpoints(),
