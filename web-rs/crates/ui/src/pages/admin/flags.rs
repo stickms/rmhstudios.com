@@ -135,6 +135,7 @@ fn create(taken: &[Flag]) -> AnyView {
             <div class="dk-form__row">
                 <input
                     name="key"
+                    data-flag-key=""
                     required=""
                     pattern=pattern(taken)
                     title=t.s(
@@ -168,6 +169,7 @@ fn row(address: &Address, answers: &Answers, flag: Flag) -> AnyView {
             t.s("flags-delete-title", "Delete this flag?"),
             t.s("flags-delete-description", "Anything that checks it will treat it as off."),
         )
+        .yes(t.s("flags-delete", "Delete"))
         .danger()
         .view();
     let panel = open.then(|| targeting(address, answers, &flag.key));

@@ -611,6 +611,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY components/reading/reading.css /src/components/reading/
+COPY app/palettes/pdf.css /src/app/palettes/
 COPY lib/planet/space/views.json /src/lib/planet/space/
 # The solver and sim the idle takeover compiles in (crates/mjify-sim).
 COPY features/mjify/core/src /src/features/mjify/core/src/
@@ -644,6 +645,7 @@ COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/components ./components
 COPY --from=rust-planner /src/lib ./lib
 COPY --from=rust-planner /src/features ./features
+COPY --from=rust-planner /src/app ./app
 COPY scripts/web-rs/client.mjs scripts/web-rs/games.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-client/app/web-rs/client/games \
@@ -657,6 +659,7 @@ COPY web-rs/crates ./crates
 COPY web-rs/games ./games
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
+COPY --from=rust-planner /src/app /src/app
 RUN cargo build --release --locked -p site-server -p site-crossing \
     && mkdir -p /layers/web-rs/app/web-rs \
     && cp target/release/rmh-web target/release/rmh-crossing /layers/web-rs/app/web-rs/ \

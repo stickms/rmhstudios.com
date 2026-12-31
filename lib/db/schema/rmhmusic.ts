@@ -193,7 +193,7 @@ export const musicShare = pgTable(
     userId: text().notNull(),
     kind: varchar({ length: 8 }).notNull(),
     subject: varchar({ length: 80 }).notNull(),
-    rowId: varchar({ length: 32 }).notNull(),
+    rowId: varchar({ length: 64 }).notNull(),
     payload: jsonb().$type<JsonValue>().notNull(),
     showName: boolean().notNull().default(false),
     createdAt: timestamp({ precision: 3 })

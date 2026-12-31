@@ -128,6 +128,7 @@
 /api/admin/predictions
 /api/admin/predictions/$id/moderate
 /api/admin/predictions/$id/resolve
+/api/admin/publishing
 /api/admin/qotd
 /api/admin/qotd/$id
 /api/admin/reading/glossary
@@ -1239,6 +1240,7 @@
 /api/spaces/live
 /api/speedrun/categories
 /api/speedrun/leaderboard
+/api/speedrun/page
 /api/speedrun/queue
 /api/speedrun/replays
 /api/speedrun/runs
@@ -1303,6 +1305,7 @@
 /api/study/decks/$id/rating
 /api/study/decks/$id/review
 /api/study/decks/$id/suggestions
+/api/study/decks/$id/test
 /api/study/decks/$id/tests
 /api/study/decks/$id/updates
 /api/study/folders
