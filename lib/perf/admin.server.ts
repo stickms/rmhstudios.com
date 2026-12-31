@@ -116,7 +116,8 @@ export async function collectPerfOverview(): Promise<PerfOverview> {
     generatedAt: Date.now(),
     self: { ...me, service: live.service },
     processes,
-    cluster: mergeSnapshots(processes.filter((p) => p.service === 'web')),
+    // Both answer the site's requests, Node and the server in Rust.
+    cluster: mergeSnapshots(processes.filter((p) => p.service === 'web' || p.service === 'web-rs')),
     hubs,
     redis: { enabled, distinct, cache, state },
   };

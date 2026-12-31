@@ -320,7 +320,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
      --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage --exclude='web-rs/crates/source-*' \
-     --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
+     --exclude=web-rs/crates/api --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage

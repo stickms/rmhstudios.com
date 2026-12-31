@@ -5,10 +5,35 @@
 # games' engine (docs/rust-source.md).
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof"]
+members = [
+    "crates/live",
+    "crates/rmhbox-rules",
+    "crates/rmhbox-server",
+    "crates/source-bots",
+    "crates/source-formats",
+    "crates/source-sim",
+    "crates/source-render",
+    "crates/source-client",
+    "crates/tf2-client",
+    "crates/tf2-flow",
+    "crates/tf2-hud",
+    "crates/tf2-loadout",
+    "crates/tf2-net",
+    "crates/tf2-stage",
+    "crates/tf2-ui",
+    "crates/ui",
+    "crates/api",
+    "crates/server",
+    "crates/client",
+    "crates/crossing",
+    "games/*",
+    "games/kit/proof",
+    "games/gl/proof",
+]
 default-members = [
     "crates/live",
     "crates/ui",
+    "crates/api",
     "crates/server",
     "crates/crossing",
     "crates/rmhbox-rules",
