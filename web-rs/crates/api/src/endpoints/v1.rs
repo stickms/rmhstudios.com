@@ -5,7 +5,7 @@ use http::{Method, header};
 use serde::Serialize;
 
 use crate::db::Arg;
-use crate::developer::{Dev, UNSCOPED, scope, v1};
+use crate::developer::{self, Dev, UNSCOPED, scope, v1};
 use crate::endpoint::Endpoint;
 use crate::fail::Fail;
 use crate::js::{At, Big, Json};
@@ -16,6 +16,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         v1(Method::GET, "/api/v1/games", UNSCOPED, games),
         v1(Method::GET, "/api/v1/me", scope("read:profile"), me),
         v1(Method::GET, "/api/v1/me/notifications/unread-count", scope("read:notifications"), unread_count),
+        developer::openapi(),
     ]
 }
 

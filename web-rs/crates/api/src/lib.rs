@@ -117,8 +117,6 @@ pub struct Build {
     pub diacritics: Vec<(u32, u32)>,
     /// What the developer API's wrapper takes from the TypeScript catalogues.
     pub developer: developer::Catalog,
-    /// `/api/v1/openapi.json`, as `buildOpenApiDocument` writes it.
-    pub openapi: String,
     /// What the datacenter sells, and how many of them a member may hold in a month.
     pub compute_packs: Vec<endpoints::datacenter::Pack>,
     pub most_compute_packs: i64,
