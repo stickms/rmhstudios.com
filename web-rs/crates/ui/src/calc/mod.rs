@@ -44,8 +44,8 @@ pub mod group_call;
 pub mod grow;
 pub mod html;
 pub mod hue;
-pub mod lights;
 pub mod join_code;
+pub mod lights;
 pub mod link_risk;
 #[cfg(any(feature = "hydrate", test))]
 pub mod link_title;

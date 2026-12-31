@@ -75,7 +75,8 @@ fn busy(button: Option<&Element>, is: bool) {
 
 /// The words of the `<template>` named for why it was refused, or those for anything else.
 fn words(form: &Element, why: &str) -> String {
-    let named = |name: &str| find::<web_sys::HtmlTemplateElement>(form, &["template[data-said=\"", name, "\"]"].concat());
+    let named =
+        |name: &str| find::<web_sys::HtmlTemplateElement>(form, &["template[data-said=\"", name, "\"]"].concat());
     let known = why.chars().all(|c| c.is_ascii_lowercase() || c == '_');
     let template = known.then(|| named(why)).flatten().or_else(|| named(""));
     template.and_then(|t| t.content().text_content()).map(|said| said.trim().to_owned()).unwrap_or_default()
@@ -94,7 +95,7 @@ fn enter(form: &Element) {
         let button = find::<Element>(&form, "button[type=submit]");
         let error = find::<Element>(&form, "#invite-error");
         busy(button.as_ref(), true);
-        wrong(field.as_deref(), error.as_ref(), "invite-error", false);
+        wrong(field.as_ref().map(AsRef::as_ref), error.as_ref(), "invite-error", false);
         let mut body = json!({ "code": form.get_attribute("data-enter").unwrap_or_default() });
         if let Some(password) = field.as_ref().map(HtmlInputElement::value).filter(|p| !p.is_empty()) {
             body["password"] = password.into();
@@ -121,7 +122,7 @@ fn enter(form: &Element) {
                     if let Some(error) = &error {
                         error.set_text_content(Some(&words(&form, &why)));
                     }
-                    wrong(field.as_deref(), error.as_ref(), "invite-error", true);
+                    wrong(field.as_ref().map(AsRef::as_ref), error.as_ref(), "invite-error", true);
                     busy(button.as_ref(), false);
                     sending.set(false);
                 }
