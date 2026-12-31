@@ -110,6 +110,8 @@ pub struct Build {
     pub cdn: String,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
+    /// The metric alarm rules of `lib/ops/alarm-rules.ts`.
+    pub alarms: Vec<js::Json>,
     /// Everything the shop sells.
     pub shop: catalog::Shop,
     pub themes: catalog::Themes,
