@@ -26,6 +26,7 @@ import { datesInOrder, validateJamEdit, type JamEditField, type JamPatch } from 
 import { notifyJamDeadlineMoved, type JamDeadlineMove } from './jam-notices.server';
 import { candidatesLockKey, effectiveThemes } from './jam-themes.server';
 import { resolveVoteOpensAt, themeVotingPhase, validateCandidates, CANDIDATE_PROBLEM_MESSAGE } from './jam-themes';
+import { listTeam } from './jam-teams.server';
 import { feedbackCounts, myFeedbackFor, notifyTeamOfFeedback, saveFeedback, type FeedbackSaveOutcome } from './jam-feedback.server';
 
 const ENTRY_CAP = 200;
@@ -227,6 +228,7 @@ export async function getJam(slug: string, viewerId: string | null) {
       ...base,
       entries: [],
       myEntryId: null,
+      myTeam: null,
       teamEntryId: null,
       myRatings: {},
       myFeedback: {} as Awaited<ReturnType<typeof myFeedbackFor>>,
@@ -358,10 +360,15 @@ export async function getJam(slug: string, viewerId: string | null) {
   });
   if (results) rows.sort((x, y) => y.score - x.score || y.ratingCount - x.ratingCount);
 
+  // The submitter's own team, pending invitations included, so their page is whole when it is drawn.
+  const ownEntry = rows.find((r) => r.own);
+  const team = ownEntry ? await listTeam({ slug: jam.slug, entryId: ownEntry.id, actorId: viewerId }) : null;
+
   return {
     ...base,
     entries: rows,
-    myEntryId: rows.find((r) => r.own)?.id ?? null,
+    myEntryId: ownEntry?.id ?? null,
+    myTeam: team?.ok ? team.value : null,
     // The entry the viewer is credited on as a teammate (they cannot submit their own).
     teamEntryId: rows.find((r) => r.viewerTeamState === 'teammate')?.id ?? null,
     myRatings,

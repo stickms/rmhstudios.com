@@ -249,7 +249,7 @@ pub(super) struct Goal {
 async fn front(ctx: Ctx, (): ()) -> Result<Json<Front>, Fail> {
     let viewer = ctx.member().map(|user| user.id.as_str());
     let (books, posts, collections, albums, playlists, reading) = tokio::try_join!(
-        books(&ctx),
+        books(&ctx, ctx.is_admin()),
         logs(&ctx),
         collections(&ctx, viewer),
         albums(&ctx),
@@ -269,11 +269,16 @@ async fn front(ctx: Ctx, (): ()) -> Result<Json<Front>, Fail> {
     Ok(Json(Front { books, posts, collections, albums, playlists, reading }))
 }
 
-async fn books(app: &App) -> Result<Vec<Book>, Fail> {
+/// The shelf. An admin manages the hidden books too, and is given them with their chapters.
+async fn books(app: &App, all: bool) -> Result<Vec<Book>, Fail> {
     // By the shelf's own order, then by title.
-    let sql =
-        format!(r#"select {BOOK} from {BOOKS} order by d.position, d.title collate "en-x-icu", d."createdAt" desc"#);
-    app.db.all("libraryDocument.shelf", &sql, &[]).await?.iter().map(|row| Book::read(row, None)).collect()
+    let sql = format!(
+        r#"select {BOOK}, case when $1 then d.toc end, d.hidden
+        from library_document d left join "user" u on u.id = d."uploadedByUserId" where not d.hidden or $1
+        order by d.position, d.title collate "en-x-icu", d."createdAt" desc"#
+    );
+    let read = |row: &Row| Ok(Book { hidden: row.try_get(15)?, ..Book::read(row, row.try_get(14)?)? });
+    app.db.all("libraryDocument.shelf", &sql, &[&all]).await?.iter().map(read).collect()
 }
 
 async fn logs(app: &App) -> Result<Vec<Log>, Fail> {

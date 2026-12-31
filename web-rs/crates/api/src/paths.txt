@@ -1240,6 +1240,7 @@
 /api/spaces/live
 /api/speedrun/categories
 /api/speedrun/leaderboard
+/api/speedrun/page
 /api/speedrun/queue
 /api/speedrun/replays
 /api/speedrun/runs
@@ -1304,6 +1305,7 @@
 /api/study/decks/$id/rating
 /api/study/decks/$id/review
 /api/study/decks/$id/suggestions
+/api/study/decks/$id/test
 /api/study/decks/$id/tests
 /api/study/decks/$id/updates
 /api/study/folders

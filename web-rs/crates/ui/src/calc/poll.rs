@@ -388,6 +388,8 @@ pub fn grid_html(poll: &Poll, grid: &Grid, ranked: &Ranked, state: &State, say: 
         &(grid.days.len() + 1).to_string(),
         "\"",
         if group || locked.is_some() { r#" aria-readonly="true""# } else { "" },
+        // The group's picture: everybody's heat, and no marks of one's own.
+        if group { " data-heat" } else { "" },
         r#" style="--n:"#,
         &grid.days.len().to_string(),
         r#""><div role="row"><div role="columnheader"></div>"#,
