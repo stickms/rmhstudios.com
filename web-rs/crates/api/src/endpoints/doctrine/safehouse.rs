@@ -3,7 +3,7 @@
 use http::{Method, header};
 use serde::Serialize;
 
-use super::{audit, body, caught, is_admin, scalar, tier, truthy, xp, Counts, INSIDER, OPERATOR};
+use super::{Counts, INSIDER, OPERATOR, audit, body, caught, is_admin, scalar, tier, truthy, xp};
 use crate::endpoint::{Ctx, Endpoint, Query, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
@@ -21,9 +21,15 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/doctrine/safehouse/content", content).limit(CONTENT),
         endpoint(Method::GET, "/api/doctrine/safehouse/disclosures", disclosures).limit(DISCLOSURES),
-        endpoint(Method::POST, "/api/doctrine/admin/disclosures", disclose).limit(DISCLOSE).most_body(MOST_BODY),
-        endpoint(Method::PATCH, "/api/doctrine/admin/disclosures", transition).limit(DISCLOSE).most_body(MOST_BODY),
-        endpoint(Method::POST, "/api/doctrine/admin/tiers", set_tier).limit(TIERS).most_body(MOST_BODY),
+        endpoint(Method::POST, "/api/doctrine/admin/disclosures", disclose)
+            .limit(DISCLOSE)
+            .most_body(MOST_BODY)
+            .own_body(),
+        endpoint(Method::PATCH, "/api/doctrine/admin/disclosures", transition)
+            .limit(DISCLOSE)
+            .most_body(MOST_BODY)
+            .own_body(),
+        endpoint(Method::POST, "/api/doctrine/admin/tiers", set_tier).limit(TIERS).most_body(MOST_BODY).own_body(),
     ]
 }
 
@@ -203,12 +209,8 @@ async fn disclosures(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
             String::from_utf8(js::stringify(&items)?).map_err(Fail::broke)
         };
         let body = ctx.cache.get(&format!("doctrine:disclosures:rust:{key}"), xp::here(60_000), load).await?;
-        Ok(Reply {
-            status: http::StatusCode::OK,
-            headers: http::HeaderMap::new(),
-            body: (*body).clone().into(),
-        }
-        .header(header::CONTENT_TYPE, "application/json"))
+        Ok(Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: (*body).clone().into() }
+            .header(header::CONTENT_TYPE, "application/json"))
     };
     caught("GET /api/doctrine/safehouse/disclosures", done.await)
 }

@@ -112,7 +112,8 @@ async fn audit(app: &App, admin: &str, action: &str, target_type: &str, target: 
     let sql = r#"insert into admin_audit_log (id, "adminId", action, "targetType", "targetId", detail, "createdAt")
         values ($1, $2, $3, $4, $5, $6, $7)"#;
     let (id, detail, now) = (cuid(), slice(detail, 500), At::now());
-    let done = app.db.all("adminAuditLog.create", sql, &[&id, &admin, &action, &target_type, &target, &detail, &now]).await;
+    let done =
+        app.db.all("adminAuditLog.create", sql, &[&id, &admin, &action, &target_type, &target, &detail, &now]).await;
     if let Err(error) = done {
         eprintln!("[audit] failed to log action: {error:?}");
     }

@@ -3,7 +3,7 @@
 use http::Method;
 use serde::Serialize;
 
-use super::{body, caught, slice, tier, xp, zone, OPERATOR};
+use super::{OPERATOR, body, caught, slice, tier, xp, zone};
 use crate::endpoint::{Ctx, Endpoint, Query, Who, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
@@ -18,8 +18,14 @@ const MOST_BODY: usize = 4_000_000;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        endpoint(Method::POST, "/api/doctrine/recruitment/create", create).limit(RECRUIT).most_body(MOST_BODY),
-        endpoint(Method::POST, "/api/doctrine/recruitment/redeem", redeem).limit(REDEEM).most_body(MOST_BODY),
+        endpoint(Method::POST, "/api/doctrine/recruitment/create", create)
+            .limit(RECRUIT)
+            .most_body(MOST_BODY)
+            .own_body(),
+        endpoint(Method::POST, "/api/doctrine/recruitment/redeem", redeem)
+            .limit(REDEEM)
+            .most_body(MOST_BODY)
+            .own_body(),
         // Node's wrapper does not ask who it is, the handler does.
         endpoint(Method::GET, "/api/doctrine/sahur/status", sahur).for_whom(Who::Unasked).limit(SAHUR),
     ]

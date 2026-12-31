@@ -3,7 +3,7 @@
 use http::{Method, header};
 use serde::Serialize;
 
-use super::{audit, body, caught, is_admin, scalar, slice, truthy, xp, Counts};
+use super::{Counts, audit, body, caught, is_admin, scalar, slice, truthy, xp};
 use crate::endpoint::{Ctx, Endpoint, LIVE_LIST, Query, Who, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
@@ -26,14 +26,14 @@ pub fn endpoints() -> Vec<Endpoint> {
             .limit(LIST)
             .cached(LIVE_LIST)
             .not_micro(),
-        endpoint(Method::POST, "/api/doctrine/incidents", report).limit(REPORT).most_body(MOST_BODY),
+        endpoint(Method::POST, "/api/doctrine/incidents", report).limit(REPORT).most_body(MOST_BODY).own_body(),
         endpoint(Method::GET, "/api/doctrine/incidents/$id", one)
             .for_whom(Who::Unasked)
             .limit(ONE)
             .cached(LIVE_LIST)
             .not_micro(),
-        endpoint(Method::POST, "/api/doctrine/reactions", react).limit(REACT).most_body(MOST_BODY),
-        endpoint(Method::PATCH, "/api/doctrine/admin/incidents", update).limit(ADMIN).most_body(MOST_BODY),
+        endpoint(Method::POST, "/api/doctrine/reactions", react).limit(REACT).most_body(MOST_BODY).own_body(),
+        endpoint(Method::PATCH, "/api/doctrine/admin/incidents", update).limit(ADMIN).most_body(MOST_BODY).own_body(),
     ]
 }
 
@@ -133,9 +133,10 @@ async fn reactions(ctx: &Ctx, ids: &[String]) -> Result<Vec<Reaction>, Fail> {
 struct Listed {
     #[serde(flatten)]
     incident: Incident,
+    #[serde(rename = "_count")]
+    count: ReportCount,
     timeline: Vec<Event>,
     reactions: Vec<Reaction>,
-    _count: ReportCount,
 }
 
 #[derive(Serialize)]
@@ -179,7 +180,7 @@ async fn list(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
                 .map(|incident| Listed {
                     timeline: of(&mut events, &incident.id, |event| Some(&event.incident_id)),
                     reactions: of(&mut reacted, &incident.id, |reaction| reaction.incident_id.as_deref()),
-                    _count: ReportCount { reports: reports.get(&incident.id).copied().unwrap_or(0) },
+                    count: ReportCount { reports: reports.get(&incident.id).copied().unwrap_or(0) },
                     incident,
                 })
                 .collect();
@@ -197,10 +198,11 @@ async fn list(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
 struct Single {
     #[serde(flatten)]
     incident: Incident,
+    #[serde(rename = "_count")]
+    count: Counted,
     timeline: Vec<Event>,
     reactions: Vec<Reaction>,
     reports: Vec<Report>,
-    _count: Counted,
     reaction_counts: Counts,
     divisiveness: f64,
 }
@@ -266,7 +268,7 @@ async fn one(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         let count = count.map(|row| row.try_get(0)).transpose()?.unwrap_or(0);
         let divisiveness = counts.divisiveness();
         Reply::json(&Single {
-            _count: Counted { reports: count, reactions: reactions.len() as i64 },
+            count: Counted { reports: count, reactions: reactions.len() as i64 },
             incident: found,
             timeline,
             reactions,
@@ -321,7 +323,8 @@ async fn report(ctx: Ctx, given: Any) -> Result<Reply, Fail> {
             .unwrap_or("COSMETIC");
         // `contains` of the query builder does not escape `%` and `_`, so this does not either.
         let like = format!("%{}%", slice(title, 20));
-        let open = r#"select id from doctrine_incident where status in ('ACTIVE', 'MITIGATED') and title ilike $1 limit 1"#;
+        let open =
+            r#"select id from doctrine_incident where status in ('ACTIVE', 'MITIGATED') and title ilike $1 limit 1"#;
         if let Some(row) = ctx.db.one("doctrineIncident.open", open, &[&like]).await? {
             let incident: String = row.try_get(0)?;
             let sql = r#"insert into doctrine_incident_report (id, "incidentId", "userId", message, "createdAt")

@@ -40,9 +40,8 @@ impl Rng {
 /// `getSeedForDate`. `Math.abs` of the lowest int is one past the column, which the insert then refuses.
 pub fn seed_for(date: &str, mode: &str) -> i64 {
     let input = format!("{date}:{mode}:doctrine");
-    let hash = input
-        .encode_utf16()
-        .fold(0i32, |hash, unit| (hash << 5).wrapping_sub(hash).wrapping_add(i32::from(unit)));
+    let hash =
+        input.encode_utf16().fold(0i32, |hash, unit| (hash << 5).wrapping_sub(hash).wrapping_add(i32::from(unit)));
     i64::from(hash).abs()
 }
 
@@ -59,21 +58,31 @@ pub fn difficulty(date: At) -> usize {
 }
 
 const SUSPECTS: [&str; 16] = [
-    "Alice", "Bob", "Charlie", "Diana", "Eve", "Frank", "Grace", "Hank", "Iris", "Jack", "Kate", "Leo", "Maya",
-    "Nick", "Olivia", "Pete",
+    "Alice", "Bob", "Charlie", "Diana", "Eve", "Frank", "Grace", "Hank", "Iris", "Jack", "Kate", "Leo", "Maya", "Nick",
+    "Olivia", "Pete",
 ];
 const LOCATIONS: [&str; 14] = [
     "Library", "Kitchen", "Garden", "Office", "Garage", "Attic", "Basement", "Balcony", "Pool", "Theater", "Workshop",
     "Rooftop", "Cellar", "Study",
 ];
 const ACTIVITIES: [&str; 12] = [
-    "reading", "cooking", "painting", "sleeping", "exercising", "calling someone", "watching TV", "writing",
-    "cleaning", "playing music", "meditating", "working",
+    "reading",
+    "cooking",
+    "painting",
+    "sleeping",
+    "exercising",
+    "calling someone",
+    "watching TV",
+    "writing",
+    "cleaning",
+    "playing music",
+    "meditating",
+    "working",
 ];
 const WORDS: [&str; 32] = [
     "shadow", "light", "storm", "flame", "frost", "dream", "steel", "cloud", "stone", "river", "blade", "crown",
-    "ghost", "pulse", "forge", "drift", "ember", "bloom", "void", "surge", "nexus", "prism", "omega", "alpha",
-    "raven", "crypt", "tower", "field", "ocean", "chaos", "order", "night",
+    "ghost", "pulse", "forge", "drift", "ember", "bloom", "void", "surge", "nexus", "prism", "omega", "alpha", "raven",
+    "crypt", "tower", "field", "ocean", "chaos", "order", "night",
 ];
 const SPECTRUMS: [(&str, &str); 7] = [
     ("Cold", "Hot"),

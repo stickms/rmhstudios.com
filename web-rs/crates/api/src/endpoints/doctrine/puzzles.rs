@@ -3,8 +3,8 @@
 use http::{Method, header};
 use serde::{Deserialize, Serialize};
 
-use super::{caught, generator, xp, zone};
 use super::reputation::Player;
+use super::{caught, generator, xp, zone};
 use crate::cache::Keep;
 use crate::db::Sql;
 use crate::endpoint::{Cached, Ctx, DERIVED_CONTENT, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
@@ -214,13 +214,7 @@ async fn replay(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
         let (id, now) = (cuid(), At::now());
         ctx.db.all("doctrinePuzzleReplay.create", sql, &[&id, &known.user.id, &upper, &seed, &data, &now]).await?;
         let midnight = At((At::now().0.div_euclid(DAY) + 1) * DAY);
-        Reply::json(&Fresh {
-            id,
-            mode: upper,
-            difficulty: 3,
-            resets_at: midnight,
-            data: generator::strip(mode, data),
-        })
+        Reply::json(&Fresh { id, mode: upper, difficulty: 3, resets_at: midnight, data: generator::strip(mode, data) })
     };
     caught("GET /api/doctrine/puzzles/replay", done.await)
 }
@@ -228,8 +222,8 @@ async fn replay(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
 /// `doctrinePuzzleSubmitBody`.
 struct Answered {
     puzzle: String,
-    /// `z.unknown()`: it may be missing altogether.
-    answer: Option<Any>,
+    /// `z.unknown()`: anything, `null` too, but it has to be there.
+    answer: Any,
     time_ms: i64,
     attempts: i64,
 }
@@ -240,7 +234,7 @@ impl Input for Answered {
         let fields = object(given.body)?;
         Ok(Answered {
             puzzle: fields.must("puzzleId", text(1..=64))?.to_owned(),
-            answer: fields.get("answer").cloned(),
+            answer: fields.get("answer").cloned().ok_or(Invalid::Body)?,
             time_ms: fields.must("timeMs", integer(0..=2_147_483_647))?,
             attempts: fields.must("attempts", integer(1..=100))?,
         })
@@ -291,7 +285,7 @@ async fn answer_replay(ctx: Ctx, given: Answered) -> Result<Reply, Fail> {
         }
         let mode: String = row.try_get::<_, String>(1)?.to_ascii_lowercase();
         let data: Any = row.try_get(3)?;
-        let correct = generator::validate(&mode, &data, given.answer.as_ref())?;
+        let correct = generator::validate(&mode, &data, Some(&given.answer))?;
         let score = score(given.time_ms, given.attempts, row.try_get(2)?, correct);
         // Only where it has no answer yet: two at once are not both paid, where Node's check before the write lets them.
         let mut update = Sql::new(r#"update doctrine_puzzle_replay set "timeMs" = "#);
@@ -300,12 +294,11 @@ async fn answer_replay(ctx: Ctx, given: Answered) -> Result<Reply, Fail> {
         let (right, points) = (update.arg(correct), update.arg(score));
         update.push(&format!(r#"{time}, attempts = {attempts}, correct = {right}, score = {points}"#));
         match given.answer {
-            Some(Any::Null) => drop(update.push(", answer = null")),
-            Some(answer) => {
+            Any::Null => drop(update.push(", answer = null")),
+            answer => {
                 let answer = update.arg(answer);
                 update.push(&format!(", answer = {answer}"));
             }
-            None => {}
         }
         let id = update.arg(given.puzzle.clone());
         update.push(&format!(r#" where id = {id} and (answer is null or answer = 'null'::jsonb) returning id"#));
@@ -356,10 +349,13 @@ async fn submit(ctx: Ctx, given: Answered) -> Result<Reply, Fail> {
             return Ok(Reply::error(409, "Already submitted. No second chances. TUNG TUNG TUNG."));
         }
         let lower = mode.to_ascii_lowercase();
-        let correct = generator::validate(&lower, &data, given.answer.as_ref())?;
+        let correct = generator::validate(&lower, &data, Some(&given.answer))?;
         let score = score(given.time_ms, given.attempts, difficulty, correct);
-        // The column is not null, and a missing answer or a `null` one is Postgres's error.
-        let answer = given.answer.filter(|answer| !answer.is_null()).ok_or_else(|| Fail::broke("no answer"))?;
+        // The column is not null, and a `null` answer is Postgres's error.
+        if given.answer.is_null() {
+            return Err(Fail::broke("no answer"));
+        }
+        let answer = given.answer;
         // One answer a member and puzzle: the unique key stops a second, and nothing is paid for it.
         let sql = r#"insert into doctrine_puzzle_submission
             (id, "puzzleId", "userId", answer, "timeMs", attempts, correct, score, "createdAt")

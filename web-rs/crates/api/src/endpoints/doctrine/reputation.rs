@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::{caught, xp::here, zone};
 use crate::db::Sql;
-use crate::endpoint::{Cached, Ctx, Endpoint, Query, Who, endpoint};
+use crate::endpoint::{Cached, Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY, Json as Any};
 use crate::limit::{Limit, READ};
@@ -58,12 +58,8 @@ fn rank(xp: i64) -> Rank {
 
 /// An answer that was written when it was made.
 fn kept(body: &str) -> Reply {
-    Reply {
-        status: http::StatusCode::OK,
-        headers: http::HeaderMap::new(),
-        body: body.to_owned().into(),
-    }
-    .header(header::CONTENT_TYPE, "application/json")
+    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.to_owned().into() }
+        .header(header::CONTENT_TYPE, "application/json")
 }
 
 fn text<T: Serialize>(value: &T) -> Result<String, Fail> {
@@ -191,7 +187,7 @@ fn decode_token(token: &str) -> Option<String> {
     let mut text = token.replace('-', "+").replace('_', "/");
     text.push_str(&"=".repeat((4 - token.len() % 4) % 4));
     text.retain(|c| !matches!(c, '\t' | '\n' | '\u{c}' | '\r' | ' '));
-    if text.len() % 4 == 0 {
+    if text.len().is_multiple_of(4) {
         text = text.strip_suffix("==").or_else(|| text.strip_suffix('=')).unwrap_or(&text).to_owned();
     }
     let loose = base64::engine::general_purpose::GeneralPurpose::new(
@@ -261,21 +257,33 @@ async fn summary(ctx: &Ctx, reputation: &str, now: At) -> Result<Summary, Fail> 
     }
     summary.by_action =
         net.into_iter().filter(|(_, xp)| *xp != 0).map(|(action, xp)| ByAction { action, xp }).collect();
-    summary
-        .by_action
-        .sort_by(|a, b| b.xp.abs().cmp(&a.xp.abs()).then_with(|| js::compare_ids(&a.action, &b.action)));
+    summary.by_action.sort_by(|a, b| b.xp.abs().cmp(&a.xp.abs()).then_with(|| js::compare_ids(&a.action, &b.action)));
     Ok(summary)
 }
 
-async fn ledger(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
-    let token = query.last("cursor");
-    if token.is_some_and(|token| !(1..=200).contains(&js::len(token))) {
-        return Ok(Reply::error(400, "Invalid query"));
+/// `cursor: z.string().min(1).max(200).optional()`.
+struct Asked(Option<String>);
+
+impl Input for Asked {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Asked(given.query.text("cursor", 1..=200)?.map(str::to_owned)))
     }
-    let after = match token {
+}
+
+/// `tz: z.string().max(64).optional()`.
+struct Zone(Option<String>);
+
+impl Input for Zone {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Zone(given.query.text("tz", 0..=64)?.map(str::to_owned)))
+    }
+}
+
+async fn ledger(ctx: Ctx, Asked(token): Asked) -> Result<Reply, Fail> {
+    let after = match token.as_deref() {
         Some(token) => match cursor(token) {
-            // Past the year 9999 is a date that only JavaScript and the database spell alike.
-            Some((ms, _)) if !(0..253_402_300_800_000).contains(&ms) => return Err(Fail::Node),
+            // Outside the years 1 to 9999 the two spell a date apart.
+            Some((ms, _)) if !(-62_135_596_800_000..253_402_300_800_000).contains(&ms) => return Err(Fail::Node),
             Some(after) => Some(after),
             None => return Ok(Reply::code(400, "INVALID_INPUT", "Check the form and try again")),
         },
@@ -319,14 +327,10 @@ struct Days {
     days: Any,
 }
 
-async fn activity(ctx: Ctx, query: Query) -> Result<Json<Days>, Fail> {
-    let asked = query.last("tz");
-    if asked.is_some_and(|tz| js::len(tz) > 64) {
-        return Err(Reply::error(400, "Invalid query").into());
-    }
+async fn activity(ctx: Ctx, Zone(asked): Zone) -> Result<Json<Days>, Fail> {
     let user = ctx.me()?.id.clone();
     // A zone only `Intl` knows, or none at all, which counts in UTC: Node says which.
-    let tz = match asked.filter(|tz| !tz.is_empty()) {
+    let tz = match asked.as_deref().filter(|tz| !tz.is_empty()) {
         Some(tz) => zone::known(&ctx, tz).await?.ok_or(Fail::Node)?,
         None => "UTC",
     };

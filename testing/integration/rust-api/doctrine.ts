@@ -1,4 +1,3 @@
-import type pg from "pg";
 import type { Case, Domain, Ids, World } from "./cases";
 import { insert } from "./insert";
 import { ago, put } from "./put";
@@ -14,7 +13,7 @@ const made = "id not like '%-d-%'";
 async function tiers({ db, ids }: World) {
   const set = (id: string, tier: string) =>
     db.query(
-      `update "user" set "doctrineTier" = $2, "doctrineTierChangedAt" = null, "doctrineRecruitedById" = null where id = $1`,
+      `update "user" set "doctrineTier" = $2, "doctrineTierChangedAt" = null, "doctrineRecruitedById" = null, "updatedAt" = '2026-01-01' where id = $1`,
       [id, tier],
     );
   await set(ids.member, "PUBLIC");
@@ -38,6 +37,10 @@ async function clean({ db, ids }: World) {
   await run(
     `update doctrine_reputation set "totalXp" = 640, "currentStreak" = 2, "longestStreak" = 4, "lastActiveAt" = '2026-01-01' where id = $1`,
     [at(ids, "rep")],
+  );
+  await run(
+    `update doctrine_reputation set "totalXp" = 15000, "currentStreak" = 0, "longestStreak" = 0, "lastActiveAt" = '2026-01-01' where id = any($1)`,
+    [[at(ids, "rep-a"), at(ids, "rep-b")]],
   );
   await run(
     `delete from doctrine_puzzle_submission where "userId" = any($1) and ${made}`,
@@ -129,6 +132,10 @@ async function seed(world: World) {
   const { db, ids } = world;
   const id = (name: string) => at(ids, name);
   const now = new Date();
+  // A puzzle is one a day and mode, so what an earlier run left goes. The database is thrown away.
+  await db.query(
+    "truncate doctrine_puzzle, doctrine_incident, doctrine_disclosure, doctrine_safehouse_content, doctrine_recruitment_code cascade",
+  );
   await tiers(world);
   await insert(db, "doctrine_reputation", [
     {
@@ -194,12 +201,24 @@ async function seed(world: World) {
       solution: ["a", "b"],
     }),
     puzzle("chain", "CHAINLINK", "2026-01-05", { chain: ["a", "b", "c"] }),
-    puzzle("over", "OUTCAST", "2026-01-05", { outcast: "x" }, {
-      resetsAt: "2026-01-06",
-    }),
-    puzzle("sahur", "SAHUR_SPECIAL", "2026-01-05", { generated: true }, {
-      isSahur: true,
-    }),
+    puzzle(
+      "over",
+      "OUTCAST",
+      "2026-01-05",
+      { outcast: "x" },
+      {
+        resetsAt: "2026-01-06",
+      },
+    ),
+    puzzle(
+      "sahur",
+      "SAHUR_SPECIAL",
+      "2026-01-05",
+      { generated: true },
+      {
+        isSahur: true,
+      },
+    ),
     // The day after, for the streak; and a board.
     puzzle("next", "IMPOSTOR", "2026-01-06", { impostor: "epoch" }),
     puzzle("done", "ALIBI", "2026-01-04", { solution: "Bob" }),
@@ -234,14 +253,14 @@ async function seed(world: World) {
     title: `${name} of ${ids.member} 100%_\\`,
     narrative: 'It "broke" 👍',
     status: "ACTIVE",
-    createdAt: ago(2, "day"),
+    createdAt: ago(2),
     ...more,
   });
   await insert(db, "doctrine_incident", [
-    incident("open", { createdAt: ago(1, "day") }),
-    incident("resolved", { status: "RESOLVED", resolvedAt: ago(1, "hour") }),
+    incident("open", { createdAt: ago(1) }),
+    incident("resolved", { status: "RESOLVED", resolvedAt: ago(0, 60) }),
     incident("quiet", {
-      createdAt: ago(3, "day"),
+      createdAt: ago(3),
       firstReporterId: ids.other,
       postmortemId: "p",
     }),
@@ -252,7 +271,7 @@ async function seed(world: World) {
       incidentId: id(i === 2 ? "resolved" : "open"),
       type: "update",
       message: `event ${n}`,
-      createdAt: ago(10 - i, "minute"),
+      createdAt: ago(0, 10 - i),
     })),
   ]);
   await insert(db, "doctrine_incident_report", [
@@ -261,7 +280,7 @@ async function seed(world: World) {
       incidentId: id("open"),
       userId,
       message: `report ${n} <b>`,
-      createdAt: ago(30 - n, "minute"),
+      createdAt: ago(0, 30 - n),
     })),
   ]);
   const content = (
@@ -309,7 +328,7 @@ async function seed(world: World) {
   const kinds = ["FIRE", "BASED", "MID", "CRINGE", "TRASH", "TUNG"];
   const voters = Array.from({ length: 14 }, (_, n) => `${ids.member}-v${n}`);
   await put(
-    db,
+    world,
     "user",
     voters.map((voter) => ({
       id: voter,
@@ -333,7 +352,7 @@ async function seed(world: World) {
         userId,
         reaction: kinds[(n * (k + 1)) % 6],
         [column]: id(target),
-        createdAt: ago(5, "minute"),
+        createdAt: ago(0, 5),
       })),
     ),
   );
@@ -407,17 +426,24 @@ const reads: Case[] = [
         `?cursor=${"a".repeat(201)}`,
       ].map((query) => `${BASE}/reputation/ledger${query}`),
   },
-  read("/reputation/activity", [
-    "",
-    "?tz=",
-    "?tz=UTC",
-    "?tz=Pacific/Kiritimati",
-    "?tz=america/new_york",
-    "?tz=Asia/Kolkata",
-    "?tz=Nowhere/Here",
-    "?tz=%2B05:30",
-    `?tz=${"x".repeat(65)}`,
-  ]),
+  read(
+    "/reputation/activity",
+    [
+      "",
+      "?tz=",
+      "?tz=UTC",
+      "?tz=Pacific/Kiritimati",
+      "?tz=america/new_york",
+      "?tz=Asia/Kolkata",
+      `?tz=${"x".repeat(65)}`,
+    ],
+    {
+      nodes: () =>
+        ["?tz=Nowhere/Here", "?tz=%2B05:30"].map(
+          (query) => `${BASE}/reputation/activity${query}`,
+        ),
+    },
+  ),
   read("/incidents", ["", "?limit=1", "?limit=100", "?limit=x"], {
     anyOrder: ["reactions"],
   }),
@@ -429,16 +455,19 @@ const reads: Case[] = [
       ),
   },
   read("/puzzles/today", [""], { fresh: false, before: undefined }),
-  read("/puzzles/leaderboard", [
-    "?date=2026-01-06&mode=IMPOSTOR",
-    "?date=2026-01-06&mode=IMPOSTOR&limit=2",
-    "?date=2026-01-04",
-    "?mode=ALIBI",
-    "",
-    "?date=2026-02-31",
-    "?mode=NOPE",
-    "?date=x",
-  ]),
+  read(
+    "/puzzles/leaderboard",
+    [
+      "?date=2026-01-06&mode=IMPOSTOR",
+      "?date=2026-01-06&mode=IMPOSTOR&limit=2",
+      "?date=2026-01-04",
+      "?mode=ALIBI",
+      "",
+      "?date=2026-02-31",
+      "?mode=NOPE",
+    ],
+    { nodes: () => [`${BASE}/puzzles/leaderboard?date=x`] },
+  ),
   // What it makes is drawn by lot: the generator has its own test.
   read("/puzzles/replay", ["?mode=nothing", "", "?mode=ALIB"]),
   {
@@ -478,9 +507,11 @@ const reads: Case[] = [
       "?timezone=asia/kolkata",
       "?timezone=UTC",
       "?timezone=",
-      "?timezone=Nowhere",
     ],
-    { unstable: ["minutesRemaining"] },
+    {
+      unstable: ["minutesRemaining"],
+      nodes: () => [`${BASE}/sahur/status?timezone=Nowhere`],
+    },
   ),
 ];
 
