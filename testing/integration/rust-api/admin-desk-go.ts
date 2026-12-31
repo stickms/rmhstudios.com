@@ -224,6 +224,8 @@ async function captured(world: World) {
 
 async function limits(world: World) {
   const { db, ids } = world;
+  await forget(world);
+  await db.query(`delete from notification where "entityType" = 'medschools-qa-limit'`);
   await db.query(`delete from med_qa_limit_request where "userId" in ($1, $2)`, [ids.member, ids.other]);
   const ask = (name: string, userId: string, status: string, more: Record<string, unknown> = {}) => ({
     id: id(world, `l${name}`),
@@ -292,6 +294,32 @@ const medschools: Case[] = [
     endpoint: "GET /api/admin/medschools/qa-limit-requests",
     paths: ["/api/admin/medschools/qa-limit-requests"],
     before: limits,
+  },
+  {
+    endpoint: "POST /api/admin/medschools/qa-limit-requests",
+    paths: ["/api/admin/medschools/qa-limit-requests"],
+    bodies: (w) => [
+      { id: id(w, "lp"), action: "approve", adminNote: "  yes é  " },
+      { id: id(w, "lp"), action: "decline" },
+      { id: id(w, "lp"), action: "revoke" },
+      { id: id(w, "la"), action: "revoke", adminNote: "no more" },
+      { id: id(w, "la"), action: "approve" },
+      { id: "nothing", action: "approve" },
+      { id: id(w, "lp"), action: "drop" },
+      { id: id(w, "lp"), action: "approve", adminNote: "a\u0000b" },
+      {},
+    ],
+    before: limits,
+    rows: (w) => [
+      {
+        text: `select id, status::text, "adminNote", "decidedBy", "revokedBy", "revokeNote", "decidedAt" is null as open
+          from med_qa_limit_request where id like $1 order by id`,
+        values: [`${id(w, "l")}%`],
+      },
+      // Node waits for neither the audit row nor the notice.
+      { text: "select * from rust_go_late_audit($1)", values: [w.ids.admin] },
+      { text: "select * from rust_go_late_notices($1)", values: [`${id(w, "l")}%`] },
+    ],
   },
 ];
 
@@ -449,6 +477,7 @@ const tools: Case[] = [
 
 // ── Background jobs ──
 
+const lookup: Case[] = [];
 const QUEUE = "rust-go-test";
 const job = (world: World, n: number) =>
   `${Buffer.from(short(world)).toString("hex").slice(0, 8)}-0000-4000-8000-00000000000${n}`;
@@ -539,6 +568,104 @@ const jobs: Case[] = [
   },
 ];
 
+// ── The lookup ──
+
+/** An id of the shape the lookup asks about. */
+const cuid = (world: World, n: number) =>
+  `c${Buffer.from(short(world)).toString("hex").slice(0, 20)}${String(n).padStart(4, "0")}`;
+
+async function findable(world: World) {
+  const { db, ids } = world;
+  await forget(world);
+  const slug = `rgl-${short(world)}`;
+  await insert(db, "community", [
+    { id: cuid(world, 1), slug, name: "Lookup é", isPrivate: false, createdById: ids.member, createdAt: day(1) },
+  ]);
+  await insert(db, "rmheet", [
+    { id: cuid(world, 2), userId: ids.member, content: `  a\n\n  post ${"é".repeat(100)}`, createdAt: day(2), updatedAt: day(2) },
+  ]);
+  await insert(db, "rmheet_comment", [
+    { id: cuid(world, 3), rmheetId: cuid(world, 2), userId: ids.other, content: "c", createdAt: day(2), updatedAt: day(2), hiddenAt: day(3) },
+  ]);
+  await insert(db, "content_report", [
+    { id: cuid(world, 4), reporterId: ids.other, entityType: "rmhark", entityId: cuid(world, 2), reason: "SPAM", status: "PENDING", createdAt: day(3) },
+  ]);
+  await insert(db, "moderator_note", [
+    { id: cuid(world, 5), subjectId: ids.member, authorId: ids.admin, body: "secret", createdAt: day(3), updatedAt: day(3) },
+  ]);
+  await insert(db, "library_document", [
+    { id: cuid(world, 6), slug, title: "L", description: "", pages: 1, pdfKey: "library/x.pdf", sizeBytes: 1, format: "pdf", createdAt: day(1), hidden: true, reported: true },
+  ]);
+  await insert(db, "game_jam", [
+    {
+      id: cuid(world, 7),
+      slug,
+      title: "J",
+      description: "",
+      theme: "t",
+      startsAt: day(1),
+      submitEndsAt: day(2),
+      ratingEndsAt: day(3),
+      createdById: ids.member,
+      createdAt: day(1),
+    },
+  ]);
+}
+
+const lookupAudit = (w: World) => ({
+  text: `select action, "targetType", "targetId", detail from admin_audit_log
+    where "adminId" = $1 and action like 'admin.lookup%' order by action, detail`,
+  values: [w.ids.admin],
+});
+
+const pasted = (w: World) => [
+  `@h_${w.ids.member.toLowerCase()}`,
+  `h_${w.ids.other.toLowerCase()}`.slice(0, 20),
+  w.ids.member,
+  `/u/${w.ids.member}`,
+  cuid(w, 1),
+  cuid(w, 2),
+  cuid(w, 3),
+  cuid(w, 4),
+  cuid(w, 5),
+  "00000000-0000-4000-8000-000000000000",
+  "12",
+  `https://rmhstudios.com/c/rgl-${short(w)}`,
+  `/library/rgl-${short(w)}`,
+  `/jams/rgl-${short(w)}`,
+  `/news/nothing`,
+  `/blog/nothing`,
+  "/nowhere",
+  "https://example.com/x",
+  "??",
+];
+
+lookup.push(
+  {
+    endpoint: "GET /api/admin/lookup",
+    paths: (w) =>
+      pasted(w)
+        .map((q) => `/api/admin/lookup?q=${encodeURIComponent(q)}`)
+        .concat("/api/admin/lookup", "/api/admin/lookup?q=%20", "/api/admin/lookup?q=a%40b.co"),
+    before: findable,
+    rows: (w) => [lookupAudit(w)],
+  },
+  {
+    endpoint: "POST /api/admin/lookup",
+    paths: ["/api/admin/lookup"],
+    bodies: (w) => [
+      { items: [...pasted(w), " ", pasted(w)[0], "integ-nobody@example.com"] },
+      { items: [] },
+      { items: [" "] },
+      { items: Array.from({ length: 51 }, (_, n) => `x${n}`) },
+      { items: [1] },
+      {},
+    ],
+    before: findable,
+    rows: (w) => [lookupAudit(w)],
+  },
+);
+
 export const adminDeskGo: Domain = {
   name: "admin-desk-go",
   seed: async ({ db }) => {
@@ -547,9 +674,19 @@ export const adminDeskGo: Domain = {
       begin
         perform pg_sleep(0.3);
         return query select a.action::text, a."targetId"::text, a.detail::text from admin_audit_log a
-          where a."adminId" = by and a.action like 'library.%' order by 1, 2, 3;
+          where a."adminId" = by and (a.action like 'library.%' or a.action like 'medschools.qa%') order by 1, 2, 3;
+      end $$`);
+    await db.query(`create or replace function rust_go_late_notices(like_id text)
+      returns table (who text, kind text, entity text, words text, key text, params text, link text)
+      language plpgsql volatile as $$
+      begin
+        perform pg_sleep(0.3);
+        return query select n."userId"::text, n.type::text, n."entityId"::text, n.preview::text, n."previewKey"::text,
+          n."previewParams"::text, n.link::text from notification n
+          where n."entityType" = 'medschools-qa-limit' and n."entityId" like like_id order by 3, 4;
       end $$`);
     return {};
   },
-  cases: [...library, ...medschools, ...tools, ...jobs],
+  cases: [...library, ...medschools, ...tools, ...jobs, ...lookup],
 };
+

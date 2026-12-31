@@ -20,8 +20,10 @@ pub mod id;
 pub mod idempotency;
 pub mod js;
 pub mod limit;
+pub mod mail;
 pub mod metrics;
 pub mod notify;
+pub mod outbound;
 pub mod paths;
 pub mod people;
 pub mod posts;
@@ -116,6 +118,8 @@ pub struct Build {
     pub faces: HashMap<String, Face>,
     /// The metric alarm rules of `lib/ops/alarm-rules.ts`.
     pub alarms: Vec<js::Json>,
+    /// `REPORT_ENTITY_TYPES`: the kinds of thing a report can be of.
+    pub report_kinds: Vec<String>,
     /// Everything the shop sells.
     pub shop: catalog::Shop,
     pub themes: catalog::Themes,
@@ -211,6 +215,11 @@ pub struct Api {
 
 /// Work that a request began and that goes on without it.
 static WORK: LazyLock<TaskTracker> = LazyLock::new(TaskTracker::new);
+
+/// Work that goes on beside an answer, such as a send to another site. A stop waits for it.
+pub fn beside(work: impl Future<Output = ()> + Send + 'static) {
+    WORK.spawn(work);
+}
 
 /// Waits until no such work is left. For a stop, once no request can come any more.
 pub async fn settled() {

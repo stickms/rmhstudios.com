@@ -11,3 +11,7 @@
 - Admin desk a-f, stays Node for calls to outside services: DeepSeek balance and refresh, generating or replacing a daily puzzle, saving a Log (IndexNow), the email designer, rewriter and picture maker.
 - Admin desk a-f, stays Node: previewing, rendering, testing, sending and resuming an email campaign (the audience, design and mail code).
 - TypeScript fault, ported as it is: deleting a Log that is not there answers 500, not 404.
+- Admin desk g-o, stays Node for calls to the watchdog and its remediations: `/api/admin/oncall`, `/oncall/alarm`, `/oncall/remediate`.
+- Admin desk g-o, stays Node: recomputing cohorts, previewing and running a media sweep (files), correcting a school's secondary prompts (text parsing), content moderation (strikes, timeouts, hashtags, feed events).
+- `GET /api/admin/jobs` goes to Node for a schedule that is not a plain five-field expression in UTC, and until Node has made pg-boss's tables.
+- Jobs retry, cancel and delete run pg-boss 12's statements themselves: an upgrade of pg-boss is a change to `admin_jobs.rs`.
