@@ -10,6 +10,7 @@ mod admin_appeals;
 mod admin_bots;
 mod admin_canvas;
 mod admin_census;
+mod admin_coins;
 mod admin_communities;
 mod admin_content;
 mod admin_delight;
@@ -80,6 +81,7 @@ pub fn all() -> Vec<Endpoint> {
         admin_bots::endpoints(),
         admin_census::endpoints(),
         admin_canvas::endpoints(),
+        admin_coins::endpoints(),
         admin_communities::endpoints(),
         admin_content::endpoints(),
         admin_delight::endpoints(),
