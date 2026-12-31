@@ -11,7 +11,9 @@ use crate::avatar::UserAvatar;
 use crate::calc::html::apart;
 use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
+use crate::icons::{Icon, icon};
 use crate::layout::poster;
+use crate::link::localized;
 use crate::ui::button::{Size, Variant};
 use crate::ui::{PageTabs, Tab};
 use crate::viewer::Viewer;
@@ -97,6 +99,72 @@ fn link_button(to: String, label: &'static str) -> impl IntoView {
 
 fn empty(text: &'static str) -> impl IntoView {
     view! { <p class="ar-empty" data-slot="empty-state">{text}</p> }
+}
+
+/// A list with nothing in it: what will be here, the way in, and the list's own drawing at the size of the full page.
+pub(super) fn vacant(
+    title: &'static str,
+    note: &'static str,
+    next: impl IntoView + 'static,
+    drawing: impl IntoView + 'static,
+) -> impl IntoView {
+    view! {
+        <section class="ar-vacant">
+            <div class="ar-vacant-say">
+                <h2 class="ar-big">{title}</h2>
+                <p>{note}</p>
+                <div class="ar-acts">{next}</div>
+            </div>
+            {drawing}
+        </section>
+    }
+}
+
+/// The way to a page, as the one button of an empty one.
+pub(super) fn onward(to: &str, label: &'static str) -> impl IntoView + use<> {
+    view! {
+        <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href=localized(to)>{label}</a>
+    }
+}
+
+pub(super) fn sign_in(back: &str) -> impl IntoView + use<> {
+    onward(&["/login?callbackURL=", &segment(back)].concat(), use_t("common").s("sign-in", "Sign in"))
+}
+
+pub(super) fn open_word() -> &'static str {
+    use_t("c-tournaments").s("place-open", "Place open")
+}
+
+/// The places of a ladder that nobody holds yet, from `from` to the fifth.
+pub(super) fn open_places(from: usize) -> impl IntoView {
+    (from..=5)
+        .map(|place| {
+            view! {
+                <li class="ar-rank ar-rank--open">
+                    <span class="ar-place">{place}</span>
+                    <span class="ar-seat" aria-hidden="true"></span>
+                    <span class="ar-who">{open_word()}</span>
+                    <span class="ar-score" aria-hidden="true">"–"</span>
+                </li>
+            }
+        })
+        .collect_view()
+}
+
+/// An empty knockout of eight: the first round, the semifinals, the final and the winner's place.
+fn bracket() -> impl IntoView {
+    let round = |matches: usize| {
+        let matches = (0..matches)
+            .map(|_| view! { <div class="ar-match"><span class="ar-slot">{open_word()}</span><span class="ar-slot">{open_word()}</span></div> })
+            .collect_view();
+        view! { <div class="ar-round">{matches}</div> }
+    };
+    view! {
+        <div class="ar-tree" aria-hidden="true">
+            {round(4)}{round(2)}{round(1)}
+            <div class="ar-round"><span class="ar-slot ar-slot--cup">{icon(Icon::Trophy, "")}</span></div>
+        </div>
+    }
 }
 
 /// The head of every arena page: the name as a poster.
@@ -433,11 +501,20 @@ fn ranked(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyVi
                             <h2 id="ar-ladder" class="ar-h">{title}</h2>
                             <form data-form="ladder">{select("ladder", title, &overview.games, &chosen)}</form>
                         </div>
-                        {if board.leaderboard.is_empty() {
-                            empty(t.s("no-ranked-players", "No ranked players yet.")).into_any()
-                        } else {
-                            view! { <ol class="ar-ladder">{rows}</ol> }.into_any()
-                        }}
+                        {board.leaderboard.is_empty().then(|| view! {
+                            <div class="ar-vacant-say">
+                                <p class="ar-big">{t.s("ladder-open", "First place is open")}</p>
+                                <p>{t.s("no-ranked-players", "No ranked players yet.")}</p>
+                                <div class="ar-acts">
+                                    {if signed_in {
+                                        onward("#ar-challenge", t.s("challenge-a-player", "Challenge a player")).into_any()
+                                    } else {
+                                        sign_in("/compete").into_any()
+                                    }}
+                                </div>
+                            </div>
+                        })}
+                        <ol class="ar-ladder">{rows}{open_places(board.leaderboard.len() + 1)}</ol>
                     </section>
                 </div>
                 <div class="ar-side">{mine}</div>
@@ -760,8 +837,25 @@ fn tournaments(address: &Address, answers: &Answers, signed_in: bool) -> Option<
         .collect::<Vec<_>>();
     let host = if signed_in { Some(host_template(lists(answers)?)) } else { None };
     let none = found.tournaments.is_empty();
+    let one = found.tournaments.len() == 1;
     let more = found.next_cursor.filter(|_| yours);
     let cards = found.tournaments.into_iter().map(|x| tournament_card(x, yours)).collect_view();
+    let next = move || {
+        if signed_in {
+            view! {
+                {act(Variant::Primary, "host", use_t("c-tournaments").s("host-tournaments-index", "Host"))}
+                {yours.then(|| link_button(base.to_owned(), use_t("c-tournaments").s("see-open", "See open brackets")))}
+            }
+            .into_any()
+        } else {
+            sign_in(base).into_any()
+        }
+    };
+    let heading = if yours {
+        t.s("vacant-yours", "Your bracket starts here")
+    } else {
+        t.s("vacant-title", "The bracket is open")
+    };
     let nothing = if yours {
         use_t("tournament-prizes").s("yours-empty", "You have not entered or hosted a tournament yet.")
     } else {
@@ -771,11 +865,12 @@ fn tournaments(address: &Address, answers: &Answers, signed_in: bool) -> Option<
         view! {
             <div class="ar-bar ar-intro">
                 <p class="ar-note">{t.s("description", "Join open brackets, follow live matches, or host your own competition.")}</p>
-                {signed_in.then(|| act(Variant::Primary, "host", t.s("host-tournaments-index", "Host")))}
+                {(signed_in && !none).then(|| act(Variant::Primary, "host", t.s("host-tournaments-index", "Host")))}
             </div>
             <PageTabs label=t.s("title", "Tournaments") tabs=tabs />
-            {none.then(|| empty(nothing))}
+            {none.then(|| vacant(heading, nothing, next(), bracket()))}
             <ul class="ar-grid">{cards}</ul>
+            {one.then(|| view! { <div class="ar-vacant">{bracket()}</div> })}
             {more.map(|cursor| view! {
                 <p class="ar-more" data-cursor=cursor>
                     {act(Variant::Default, "yours-more", use_t("tournament-prizes").s("yours-more", "Show more"))}
@@ -1070,15 +1165,36 @@ fn wagers(address: &Address, answers: &Answers, viewer: Option<&str>) -> Option<
         t.s("empty-mine", "You haven't played any wager matches yet.")
     };
     let create = if viewer.is_some() { Some(wager_template(lists(answers)?)) } else { None };
+    let signed_in = viewer.is_some();
+    let heading =
+        if current == "open" { t.s("vacant-open", "The pot is empty") } else { t.s("vacant-mine", "No matches yet") };
+    let vacancy = none.then(|| {
+        let next = if signed_in {
+            act(Variant::Primary, "new-wager", t.s("new-challenge", "New challenge")).into_any()
+        } else {
+            sign_in("/compete?tab=wagers").into_any()
+        };
+        let table = view! {
+            <div class="ar-table" aria-hidden="true">
+                <div class="ar-versus">
+                    {side(None, false, true)}
+                    <span class="ar-vs">{t.s("vs", "vs")}</span>
+                    {side(None, false, true)}
+                </div>
+                <p class="ar-kitty">"? ●"</p>
+            </div>
+        };
+        vacant(heading, nothing, next, table)
+    });
     let rows = found.wagers.into_iter().map(|w| view! { <li>{duel(w, viewer, false)}</li> }).collect_view();
     Some(
         view! {
             <div class="ar-bar ar-intro">
                 <p class="ar-note">{t.s("compete-description", "Challenge anyone to a coin-staked head-to-head match on any skill game.")}</p>
-                {viewer.is_some().then(|| act(Variant::Primary, "new-wager", t.s("new-challenge", "New challenge")))}
+                {(signed_in && !none).then(|| act(Variant::Primary, "new-wager", t.s("new-challenge", "New challenge")))}
             </div>
             <PageTabs label=t.s("title", "Wager Matches") tabs=tabs />
-            {none.then(|| empty(nothing))}
+            {vacancy}
             <ul class="ar-grid">{rows}</ul>
             {create}
         }
@@ -1172,18 +1288,30 @@ fn players(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyV
         view! {
             <PageTabs label=t.s("leaderboard-scope-aria", "Leaderboard scope") tabs=tabs />
             <p class="ar-note">{t.s("leaderboard-subtitle", "Ranked by lifetime XP. Earn XP by posting, playing, studying, and more.")}</p>
-            {none.then(|| {
-                if current == "friends" {
-                    view! {
-                        {empty(t.s("leaderboard-empty-friends", "Follow some people to see how you stack up."))}
-                        <p>{link_button("/explore?q=&tab=top".to_owned(), t.s("leaderboard-find-people", "Find people"))}</p>
-                    }
-                    .into_any()
-                } else {
-                    empty(t.s("leaderboard-empty", "No ranked players yet.")).into_any()
-                }
+            {(none && current == "friends").then(|| view! {
+                <div class="ar-vacant-say">
+                    <p class="ar-big">{t.s("leaderboard-friends-open", "Your friends go here")}</p>
+                    <p>{t.s("leaderboard-empty-friends", "Follow some people to see how you stack up.")}</p>
+                    <div class="ar-acts">{onward("/explore?q=&tab=top", t.s("leaderboard-find-people", "Find people"))}</div>
+                </div>
             })}
-            <ol class="ar-ladder ar-ladder--all">{board.entries.iter().map(player).collect_view()}</ol>
+            {(none && current != "friends").then(|| view! {
+                <div class="ar-vacant-say">
+                    <p class="ar-big">{t.s("ladder-open", "First place is open")}</p>
+                    <p>{t.s("leaderboard-empty", "No ranked players yet.")}</p>
+                    <div class="ar-acts">
+                        {if signed_in {
+                            onward("/games", t.s("leaderboard-play", "Play a game")).into_any()
+                        } else {
+                            sign_in("/compete?tab=leaderboard").into_any()
+                        }}
+                    </div>
+                </div>
+            })}
+            <ol class="ar-ladder ar-ladder--all">
+                {board.entries.iter().map(player).collect_view()}
+                {open_places(board.entries.len() + 1)}
+            </ol>
             {near.map(|near| view! {
                 <section aria-labelledby="ar-near">
                     <h3 id="ar-near" class="ar-h">{t.s("leaderboard-near-you", "Around your rank")}</h3>

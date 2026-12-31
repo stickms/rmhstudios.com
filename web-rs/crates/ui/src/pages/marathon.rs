@@ -11,7 +11,7 @@ use crate::calc::html::esc;
 use crate::calc::marathon::{Item, MAX_ITEMS, editor, intro, schedule};
 use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
-use crate::ui::button::{DEFAULT, Size, Variant};
+use crate::ui::button::{PRIMARY, Size, Variant};
 use crate::viewer::use_user;
 
 const FIELD: &str = "flex h-11 w-full rounded-site border border-site-border bg-site-surface px-3 text-base sm:text-sm \
@@ -160,7 +160,7 @@ pub(super) fn draw(_: &Address, answers: &Answers) -> Option<Drawn> {
         view! {
             <div class="mr-empty">
                 <p>{t.s("marathon-signin", "Sign in to build and share a watch list.")}</p>
-                <a data-slot="button" data-variant="default" class=format!("{DEFAULT} h-11 px-5")
+                <a data-slot="button" data-variant="primary" class=format!("{PRIMARY} h-11 px-5")
                     href="/login?callbackURL=%2Fmarathon">
                     {use_t("common").s("sign-in", "Sign in")}
                 </a>

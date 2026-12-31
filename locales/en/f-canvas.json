@@ -67,5 +67,7 @@
   "wait": "Next pixel in {{time}}",
   "zoom-in": "Zoom in",
   "zoom-out": "Zoom out",
-  "replay-loading": "Loading the timelapse"
+  "replay-loading": "Loading the timelapse",
+  "none-about": "When one opens, everyone paints this grid together, one pixel at a time.",
+  "none-calendar": "See what is on this week"
 }
