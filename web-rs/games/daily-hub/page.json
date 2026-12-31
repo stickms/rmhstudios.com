@@ -3,7 +3,7 @@
   "ink": "var(--site-text, #0f1012)",
   "app": {
     "path": "/daily",
-    "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "f-arcade"],
+    "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "f-arcade", "f-party", "connections-maker"],
     "kind": "game"
   },
   "listed": "daily-puzzles",
@@ -16,6 +16,5 @@
         "description": "Seven daily brain puzzles, the daily arcade mutator and member-made Connections grids. A new set at midnight EST."
       }
     }
-  ],
-  "reactQuery": "tab=connections"
+  ]
 }

@@ -31,7 +31,7 @@ export default {
     onward(wrong);
   },
 
-  async 'the tabs: the mutator here, Connections on React'({ page, started, base, wrong }) {
+  async 'the tabs: the mutator and Connections here'({ page, started, base, wrong }) {
     await page.goto(`${base}/daily`);
     await started(page);
     await page.getByRole('tab', { name: 'Mutator' }).click();
@@ -40,8 +40,11 @@ export default {
     await page.getByRole('heading', { name: 'Daily mutator' }).waitFor();
     await page.getByRole('heading', { name: /leaderboard/ }).waitFor();
     await page.getByRole('tab', { name: 'Connections' }).click();
+    await page.waitForURL('**/daily?tab=connections');
+    await started(page);
     await page.getByRole('heading', { name: 'Connections grids' }).waitFor();
-    if (await page.locator('#play').count()) wrong.push('Rust answered for Connections');
+    await page.getByRole('link', { name: 'Make a grid' }).waitFor();
+    await page.locator('[aria-busy="true"]').waitFor({ state: 'detached' });
     onward(wrong);
   },
 

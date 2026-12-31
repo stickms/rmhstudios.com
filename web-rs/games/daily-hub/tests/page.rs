@@ -76,3 +76,16 @@ fn the_mutator_tab() {
         assert!(stage.html.contains(part), "{part}");
     }
 }
+
+#[test]
+fn the_connections_tab_lists_the_grids_and_keeps_their_shape() {
+    let mut stage =
+        Stage::<Hub>::new(Start::with(None, &[("rmh-connections-shape", "1:0:2")]).at("/daily?tab=connections"));
+    assert!(stage.html.contains("Loading grids"));
+    let grid = json!({ "id": "g1", "title": "Birds", "author": { "name": null, "handle": "ann" }, "plays": 4, "solveRate": 50, "rating": 4.5, "ratingCount": 2, "dailyDate": null });
+    assert!(stage.answer("/api/connections/grids", 200, json!({ "daily": null, "top": [], "recent": [grid] })));
+    for part in ["href=\"/connections/u/g1\"", "by ann · 4 plays · 50% solved", "4.5", "/connections/new"] {
+        assert!(stage.html.contains(part), "{part}");
+    }
+    assert_eq!(stage.stored["rmh-connections-shape"], "0:0:1");
+}

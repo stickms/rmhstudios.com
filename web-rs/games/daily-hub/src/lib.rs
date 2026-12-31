@@ -1,6 +1,6 @@
-//! `/daily`: today's puzzles (`components/daily-puzzles/DailyPuzzlesHub.tsx`) and the Mutator tab. The Connections tab
-//! is React's: its address is left to it (`page.json`).
+//! `/daily`: today's puzzles (`components/daily-puzzles/DailyPuzzlesHub.tsx`) and the Mutator and Connections tabs.
 
+pub mod connections;
 pub mod mutator;
 
 use daily::icons::Icon;
@@ -21,6 +21,24 @@ pub enum Filter {
     Done,
 }
 
+/// The page's three sections, each an address of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tab {
+    Puzzles,
+    Mutator,
+    Connections,
+}
+
+impl Tab {
+    fn address(self) -> &'static str {
+        match self {
+            Self::Puzzles => "/daily",
+            Self::Mutator => "/daily?tab=mutator",
+            Self::Connections => "/daily?tab=connections",
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Msg {
     Tick,
@@ -36,6 +54,7 @@ pub enum Msg {
     Stats(u16, String),
     Friends(u16, String),
     Mutator(u16, String),
+    Grids(u16, String),
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -47,7 +66,7 @@ struct FriendsBody {
 #[derive(Debug)]
 pub struct Hub {
     signed_in: bool,
-    mutator_tab: bool,
+    tab: Tab,
     today: Day,
     clock: f64,
     store: Store,
@@ -57,6 +76,9 @@ pub struct Hub {
     server: Option<DailyStats>,
     friends: Vec<Summary>,
     mutator: mutator::State,
+    grids: connections::State,
+    /// The shape of the grid lists this device last saw.
+    shape: Option<String>,
     filter: Filter,
     /// Whether the last copy worked, while it is said.
     copied: Option<bool>,
@@ -203,8 +225,14 @@ impl Game for Hub {
         let today = seed::today(cx.clock);
         let date = today.key();
         let signed_in = start.user.is_some();
-        let mutator_tab = start.query("tab") == Some("mutator");
-        if mutator_tab {
+        let tab = match start.query("tab") {
+            Some("mutator") => Tab::Mutator,
+            Some("connections") => Tab::Connections,
+            _ => Tab::Puzzles,
+        };
+        if tab == Tab::Connections {
+            cx.get(connections::PATH, |a| Msg::Grids(a.status, a.text));
+        } else if tab == Tab::Mutator {
             cx.get(mutator::PATH, |a| Msg::Mutator(a.status, a.text));
         } else if signed_in {
             for mode in MODES.iter().filter(|m| m.id != LIGHTS_OUT) {
@@ -218,7 +246,7 @@ impl Game for Hub {
         cx.later(1000.0, Msg::Tick);
         Self {
             signed_in,
-            mutator_tab,
+            tab,
             today,
             clock: cx.clock,
             store: Store::load(start),
@@ -227,6 +255,8 @@ impl Game for Hub {
             server: None,
             friends: Vec::new(),
             mutator: mutator::State::Loading,
+            grids: connections::State::Loading,
+            shape: start.read(connections::SHAPE_KEY),
             filter: Filter::All,
             copied: None,
             copies: 0,
@@ -239,7 +269,7 @@ impl Game for Hub {
                 self.clock = cx.clock;
                 // A tab left open past the drop is drawn anew for the new puzzle.
                 if seed::today(cx.clock) != self.today {
-                    cx.go(if self.mutator_tab { "/daily?tab=mutator" } else { "/daily" });
+                    cx.go(self.tab.address());
                     return;
                 }
                 self.reread();
@@ -276,12 +306,22 @@ impl Game for Hub {
                 self.friends = Answer { status, text }.found::<FriendsBody>().unwrap_or_default().modes;
             }
             Msg::Mutator(status, text) => self.mutator = mutator::State::heard(&Answer { status, text }),
+            Msg::Grids(status, text) => {
+                self.grids = connections::State::heard(&Answer { status, text });
+                if let connections::State::Found(lists) = &self.grids {
+                    let shape = lists.shape();
+                    if self.shape.as_ref() != Some(&shape) {
+                        cx.store(connections::SHAPE_KEY, &shape);
+                        self.shape = Some(shape);
+                    }
+                }
+            }
         }
     }
 
     fn key(&self, key: &Key) -> Option<Msg> {
         let n: usize = key.key.parse().ok()?;
-        (!self.mutator_tab && !key.dialog && (1..=MODES.len()).contains(&n)).then(|| Msg::Open(n - 1))
+        (self.tab == Tab::Puzzles && !key.dialog && (1..=MODES.len()).contains(&n)).then(|| Msg::Open(n - 1))
     }
 
     fn view(&self) -> Html {
@@ -290,15 +330,22 @@ impl Game for Hub {
             true,
             html! {
                 div class="relative flex flex-col gap-4 sm:gap-6" {
-                    @if !self.mutator_tab { (aurora()) }
+                    @if self.tab == Tab::Puzzles { (aurora()) }
                     (self.sections())
-                    @if self.mutator_tab {
-                        div {
-                            h1 class="t-title mb-2 text-site-text" { (t.s("daily-mutator-heading", "Daily mutator")) }
-                            (mutator::view(&self.mutator, self.signed_in, self.clock))
+                    @match self.tab {
+                        Tab::Puzzles => (self.puzzles()),
+                        Tab::Mutator => {
+                            div {
+                                h1 class="t-title mb-2 text-site-text" { (t.s("daily-mutator-heading", "Daily mutator")) }
+                                (mutator::view(&self.mutator, self.signed_in, self.clock))
+                            }
                         }
-                    } @else {
-                        (self.puzzles())
+                        Tab::Connections => {
+                            div {
+                                h1 class="t-title mb-2 text-site-text" { (t.s("daily-connections-heading", "Connections grids")) }
+                                (connections::view(&self.grids, self.signed_in, self.shape.as_deref()))
+                            }
+                        }
                     }
                 }
             },
@@ -407,15 +454,16 @@ impl Hub {
     fn sections(&self) -> Html {
         let t = use_t("c-daily-puzzles");
         let tabs = [
-            ("/daily", t.s("daily-tab-puzzles", "Puzzles"), !self.mutator_tab),
-            ("/daily?tab=mutator", t.s("daily-tab-mutator", "Mutator"), self.mutator_tab),
-            ("/daily?tab=connections", t.s("daily-tab-connections", "Connections"), false),
+            (Tab::Puzzles, t.s("daily-tab-puzzles", "Puzzles")),
+            (Tab::Mutator, t.s("daily-tab-mutator", "Mutator")),
+            (Tab::Connections, t.s("daily-tab-connections", "Connections")),
         ];
         strip(
             t.s("daily-sections-label", "Daily sections"),
             html! {
-                @for (href, label, on) in tabs {
-                    a href=(href) role="tab" aria-selected=(if on { "true" } else { "false" }) aria-current=[on.then_some("page")]
+                @for (tab, label) in tabs {
+                    @let on = tab == self.tab;
+                    a href=(tab.address()) role="tab" aria-selected=(if on { "true" } else { "false" }) aria-current=[on.then_some("page")]
                         data-tab-active=(if on { "true" } else { "false" }) class={ (tab_class(on)) " min-h-10 px-4.5 py-2.5 text-sm" } {
                         (thumb(on))
                         span class="liquid-tabs__label relative z-1" { (label) }
