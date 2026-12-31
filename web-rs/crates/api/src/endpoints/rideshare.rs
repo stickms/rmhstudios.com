@@ -30,7 +30,8 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/rideshare/driver", driver),
         endpoint(Method::PATCH, "/api/rideshare/driver", set_online).empty_body(),
-        endpoint(Method::POST, "/api/rideshare/driver", apply).empty_body(),
+        // Node reads this body itself and stops at no size. Ten million bytes is this side's own stop.
+        endpoint(Method::POST, "/api/rideshare/driver", apply).empty_body().most_body(10_000_000),
         endpoint(Method::GET, "/api/rideshare/earnings", earnings),
         endpoint(Method::POST, "/api/rideshare/location", location),
         endpoint(Method::GET, "/api/rideshare/places", places),

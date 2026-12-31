@@ -33,7 +33,10 @@ const FOLDER = join(
 const sources = readdirSync(FOLDER, {
   recursive: true,
   encoding: "utf8",
-}).filter((name) => name.endsWith(".rs"));
+})
+  .filter((name) => name.endsWith(".rs"))
+  // `GET /api/v1/openapi.json` is declared beside the developer API's wrapper.
+  .concat("../developer.rs");
 /** `endpoint(Method::GET, "/api/viewer", …)` in the Rust source. */
 const ENDPOINTS = sources.flatMap((name) =>
   [

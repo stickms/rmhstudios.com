@@ -7,7 +7,6 @@
 - Fault carried over: `POST /api/rmhcode/auth/validate` accepts a banned member's token, which `validateRmhCodeToken` refuses.
 - `POST /api/handles/change` and `POST /api/services/rebar-reservations` stay Node's: not compared in full, so no Rust for them is committed (rebar's needs a 500 for a double booking, as Node answers).
 - Fault in Node: booking a table one already holds answers 500, not the 409 `already-booked` that the code means.
-- `GET /api/handles/change`, `/history`, `/impersonation`: the comparison stopped at timestamps made anew by the cases (since fixed); not run again.
 - `/api/v1/exchange/*` (all 15 routes) stays with Node: 14 forward to the exchange engine, and `stream-token` needs the exchange's own wrapper (key or session) and `RMX_INTERNAL_SECRET`.
 - `/api/rmexchange/share/preview` stays with Node: it prices the card from the exchange engine.
 - `web-rs/crates/api/src/ledger.rs` is a copy, byte for byte, of the one on `claude/port-g-altair`, for the datacenter's purchase; a later change to either is a change to both.
@@ -23,8 +22,8 @@
 - rideshare (as Node): a location heartbeat that races the trip's end can leave the point stored after Node cleared it; sync shows it to nobody outside that trip.
 - rideshare (as Node): two saves of a place at once can pass the limit of 12, as the count is not locked.
 - rideshare (as Node): rating tells a member who is no party whether a ride is completed (409 before 403), and fails with 500 when the driver has no driver row.
-- rideshare: NEVER COMPARED with Node. The Rust endpoints and testing/integration/rust-api/rideshare.ts only build (clippy clean); run `machine.sh api rideshare` before shipping, or set WEB_RS_API_OFF for them.
-- rideshare: at once requests (rating, location, saved places) are unproven, and scripts/web-rs/__tests__/rust-api.test.ts has not been run since its new test.
+- rideshare: `POST /api/rideshare/driver` stops at a body of ten million bytes; Node reads any size there.
+- rideshare: requests at once (rating, location, saved places) were compared for none, and scripts/web-rs/__tests__/rust-api.test.ts has not been run since its new test.
 # Left by claude/port-q-api-developer
 
 ## Not ported: stays with Node
