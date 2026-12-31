@@ -27,6 +27,7 @@ mod admin_members;
 mod admin_misc;
 mod admin_notes;
 mod admin_outbox;
+mod admin_payouts;
 mod admin_reads;
 mod admin_records;
 mod admin_rideshare;
@@ -97,6 +98,7 @@ pub fn all() -> Vec<Endpoint> {
         admin_members::endpoints(),
         admin_notes::endpoints(),
         admin_outbox::endpoints(),
+        admin_payouts::endpoints(),
         admin_reads::endpoints(),
         admin_records::endpoints(),
         admin_rideshare::endpoints(),
