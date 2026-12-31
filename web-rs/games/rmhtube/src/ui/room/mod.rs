@@ -1349,9 +1349,27 @@ impl RoomUi {
 
     /// Escape closes what is open; the other keys are the room's shortcuts, which the page's side hands over.
     pub fn key(&self, key: &Key) -> Option<Msg> {
-        (key.key == "Escape").then(|| {
-            if self.sheet.is_some() { Msg::Close } else { Msg::Port("escape".into()) }
-        })
+        // While `:names:` are offered the composer hands its keys here.
+        if self.chat.suggesting() {
+            return match key.key.as_str() {
+                "ArrowDown" => Some(Msg::Chat(chat::Act::Move(1))),
+                "ArrowUp" => Some(Msg::Chat(chat::Act::Move(-1))),
+                "Enter" | "Tab" => Some(Msg::Chat(chat::Act::Take)),
+                "Escape" => Some(Msg::Chat(chat::Act::Dismiss)),
+                _ => None,
+            };
+        }
+        if key.key == "Escape" {
+            return Some(if self.sheet.is_some() { Msg::Close } else { Msg::Port("escape".into()) });
+        }
+        // `SHORTCUTS`: by the place on the keyboard, and the help by its `?`.
+        let shortcut = match key.code.as_str() {
+            "Slash" => key.key == "?",
+            "Space" | "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" => true,
+            "KeyM" | "KeyF" | "KeyT" | "KeyC" | "KeyN" | "KeyP" => true,
+            _ => false,
+        };
+        shortcut.then(|| Msg::Port(["shortcut|", &key.code].concat()))
     }
 
     /// A press or an answer of the watch-party games.
