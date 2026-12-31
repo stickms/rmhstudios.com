@@ -34,7 +34,7 @@ macro_rules! any_class {
 }
 pub(crate) use any_class;
 
-/// The classes Counter-Strike adds to the engine's.
+/// The classes of Counter-Strike's own.
 pub const FACTORIES: [(&str, Factory); 10] = [
     ("info_player_terrorist", || Box::<CsTeamSpawn>::default()),
     ("info_player_counterterrorist", || Box::<CsTeamSpawn>::default()),
@@ -49,7 +49,7 @@ pub const FACTORIES: [(&str, Factory); 10] = [
 ];
 
 /// A spawn point, of a team or for deathmatch.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct CsTeamSpawn {
     pub base: TeamSpawn,
 }
@@ -81,7 +81,7 @@ pub fn team_spawn(w: &World, id: i32) -> Option<&TeamSpawn> {
 macro_rules! zone {
     ($(#[$doc:meta])* $name:ident) => {
         $(#[$doc])*
-        #[derive(Default)]
+        #[derive(Default, serde::Serialize, serde::Deserialize)]
         pub struct $name {
             pub base: TriggerBase,
         }
@@ -140,7 +140,7 @@ fn bounds_from_keys(w: &mut World, id: i32) {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct MapParameters {
     pub bomb_radius: f64,
 }
@@ -162,8 +162,9 @@ impl Class for MapParameters {
 
 /// The round state on the wire: always sent, and it outlives the map's reset. It carries what the match said at the
 /// last capture (`world::refresh_records`).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct RulesProxy {
+    #[serde(skip)]
     pub record: RulesRecord,
 }
 
@@ -223,7 +224,7 @@ impl Class for RulesProxy {
 // ── Weapons on the ground ────────────────────────────────────────────────
 
 /// Walked over, it goes into an empty slot.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct DroppedWeapon {
     pub weapon: Option<CsWeapon>,
     /// Who may not have it back at once; −1 nobody.

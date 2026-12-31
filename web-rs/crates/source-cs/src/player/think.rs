@@ -26,7 +26,7 @@ pub fn run_player(w: &mut World, rules: &mut GameRules, id: i32) {
     if cmds.is_empty() {
         cmds.push(UserCmd { weapon_select: 0, ..p.last_cmd });
     }
-    let start = cmds.len().saturating_sub(MAX_CMDS_PER_TICK);
+    let start = if p.frozen { cmds.len() } else { cmds.len().saturating_sub(MAX_CMDS_PER_TICK) };
     for cmd in &cmds[start..] {
         run_command(w, rules, id, cmd);
     }

@@ -57,7 +57,7 @@ impl Category {
 }
 
 /// The kinds the pouch carries, in its order.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, Deserialize)]
 pub enum GrenadeKind {
     #[default]
     He,

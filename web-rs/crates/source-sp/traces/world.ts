@@ -320,15 +320,20 @@ export async function record(run: number): Promise<unknown> {
         const what = e.type === 'effect' ? e.kind : e.type;
         seen[what] = (seen[what] ?? 0) + 1;
       }
+      const p = w.player;
+      const t = w.portals.lastTeleport;
+      for (const [what, is] of Object.entries({ held: p.held, onLadder: p.ladder, dead: p.dead, ducked: p.ducked, view: w.viewControl, rides: p.move.groundEntity > 0, passed: t && t.tick === w.tickCount && (t.entity === 1 ? 1 : 0), bodyPassed: t && t.tick === w.tickCount && t.entity !== 1 }))
+        if (is) seen[`~${what}`] = (seen[`~${what}`] ?? 0) + 1;
       const s = stateText(w, events);
       hashes.push(hashText(s));
       if (detailed(run)) texts.push(s);
     };
     note();
+    const until = Date.now() + 1500; // templates and makers that make each other
     let at = 0;
     let yaw = w.player.eyeAngles.y;
     let n = 0;
-    for (const [ticks, forwardMove, sideMove, upMove, hold, tap, turn, pitch, impulse, repeat] of spec.cmds)
+    cmds: for (const [ticks, forwardMove, sideMove, upMove, hold, tap, turn, pitch, impulse, repeat] of spec.cmds)
       for (let i = 0; i < ticks; i++) {
         n++;
         for (; at < spec.inputs.length && (spec.inputs[at][0] as number) <= n; at++) {
@@ -342,6 +347,7 @@ export async function record(run: number): Promise<unknown> {
             : { commandNumber: n, tickCount: n, viewAngles: { x: pitch, y: yaw, z: 0 }, forwardMove, sideMove, upMove, buttons: hold | (i === 0 ? tap : 0), weaponSelect: 0, randomSeed: 0, ...(i === 0 && impulse ? { impulse } : {}) },
         );
         note();
+        if (Date.now() > until) break cmds;
       }
     w.dispose();
   } catch (e) {

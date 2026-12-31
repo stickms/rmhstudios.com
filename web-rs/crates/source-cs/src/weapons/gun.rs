@@ -17,7 +17,7 @@ use source_sim::random::UniformRandomStream;
 use source_sim::types::UserCmd;
 
 /// The last shot, for effects and the crosshair.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct GunState {
     pub last_shot_dirs: [Vec3; MAX_PELLETS],
     pub last_inaccuracy: f64,

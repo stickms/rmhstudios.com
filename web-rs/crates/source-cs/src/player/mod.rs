@@ -38,7 +38,7 @@ pub const PLAYERANIMEVENT_ATTACK_PRIMARY: i32 = 0;
 pub const PLAYERANIMEVENT_ATTACK_SECONDARY: i32 = 1;
 pub const PLAYERANIMEVENT_RELOAD: i32 = 3;
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct CsPlayer {
     pub name: String,
     pub is_bot: bool,
@@ -59,6 +59,9 @@ pub struct CsPlayer {
     pub last_slot: i32,
     pub stats: PlayerStats,
     pub pending_cmds: Vec<UserCmd>,
+    /// No command came for this tick: none runs, not even the last one again (the match host).
+    #[serde(skip)]
+    pub frozen: bool,
     pub last_cmd: UserCmd,
     /// `buddha`: hurt, but never below 1.
     pub buddha: bool,
@@ -97,6 +100,7 @@ pub struct CsPlayer {
     pub last_noise_at: f64,
     pub noise_range: f64,
     /// What the record needs of the world, as it was at the last capture (`world::refresh_records`).
+    #[serde(skip)]
     pub(crate) net: NetExtras,
 }
 
@@ -127,6 +131,7 @@ impl CsPlayer {
             last_slot: -1,
             stats: PlayerStats::default(),
             pending_cmds: Vec::new(),
+            frozen: false,
             last_cmd: UserCmd::default(),
             buddha: false,
             buttons: 0,

@@ -25,7 +25,7 @@ pub use c4::C4_ENTITY;
 pub use grenades::Pouch;
 pub use gun::GunState;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     Gun(Box<GunState>),
     Knife,
@@ -36,8 +36,9 @@ pub enum Kind {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct CsWeapon {
+    #[serde(with = "crate::checkpoint::item")]
     pub info: Arc<WeaponInfo>,
     pub kind: Kind,
     pub clip: i32,

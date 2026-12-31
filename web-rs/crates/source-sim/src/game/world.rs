@@ -9,7 +9,7 @@ use super::lagcomp::LagCompensation;
 use super::physics::{is_toss_move_type, physics_toss};
 use super::player::{self, Player};
 use super::rules::{
-    GR_STATE_TEAM_WIN, GameRules, LIFE_DEAD, LIFE_DYING, RoundEvent, RulesOptions, RulesPlayer, RulesWorld,
+    GR_STATE_TEAM_WIN, GameMode, GameRules, LIFE_DEAD, LIFE_DYING, RoundEvent, RulesOptions, RulesPlayer, RulesWorld,
 };
 use super::text::atoi;
 use super::v::js;
@@ -118,6 +118,9 @@ struct Slot {
 /// Makes a class for a classname.
 pub type Factory = fn() -> Box<dyn Class>;
 
+/// What another game keeps on the world.
+pub type GameState = Box<dyn std::any::Any + Send>;
+
 /// What another game on this world does with its players (Counter-Strike). TF2's own are built in.
 pub trait PlayerGame: Send + Sync {
     /// One player's tick: the queued commands, then what the player does each tick.
@@ -125,6 +128,25 @@ pub trait PlayerGame: Send + Sync {
     /// The rules' spawn; false when it could not.
     fn spawn_player(&self, world: &mut World, rules: &mut GameRules, id: i32) -> bool;
     fn take_damage(&self, world: &mut World, rules: &mut GameRules, id: i32, info: &DamageInfo) -> f64;
+
+    // The game's part of a checkpoint. Its classes have numbers from `checkpoint::GAME_CLASSES` up.
+    fn save_class(&self, _class: &dyn Class) -> Result<(u8, Vec<u8>), CheckpointError> {
+        Err(CheckpointError::UnknownClass)
+    }
+    fn load_class(&self, _world: &World, _tag: u8, _bytes: &[u8]) -> Result<Box<dyn Class>, CheckpointError> {
+        Err(CheckpointError::UnknownClass)
+    }
+    /// One of the game's modes, by its name.
+    fn mode(&self, _name: &str) -> Option<Arc<dyn GameMode>> {
+        None
+    }
+    /// What the game keeps on the world (`World::game_state`).
+    fn save_state(&self, _world: &World) -> Result<Vec<u8>, CheckpointError> {
+        Ok(Vec::new())
+    }
+    fn load_state(&self, _world: &World, _bytes: &[u8]) -> Result<Option<GameState>, CheckpointError> {
+        Ok(None)
+    }
 }
 
 /// What to trace through, besides the map.
@@ -320,7 +342,7 @@ pub struct World {
     initial_model_solid: Vec<bool>,
     /// Another game's players, and what that game keeps on the world.
     pub game: Option<Arc<dyn PlayerGame>>,
-    pub game_state: Option<Box<dyn std::any::Any + Send>>,
+    pub game_state: Option<GameState>,
 }
 
 impl World {
@@ -1377,7 +1399,10 @@ impl World {
         for slot in &self.slots {
             entities.push(match slot {
                 Some(Slot { core, class: Some(class) }) => {
-                    let (tag, state) = checkpoint::save_class(class.as_ref())?;
+                    let (tag, state) = match (checkpoint::save_class(class.as_ref()), &self.game) {
+                        (Err(CheckpointError::UnknownClass), Some(game)) => game.save_class(class.as_ref())?,
+                        (saved, _) => saved?,
+                    };
                     Some((core, tag, state))
                 }
                 _ => None,
@@ -1401,6 +1426,9 @@ impl World {
             self.round_state,
             &self.initial_model_solid,
         ))?);
+        if let Some(game) = &self.game {
+            bytes.extend(postcard::to_stdvec(&game.save_state(self)?)?);
+        }
         Ok(bytes)
     }
 
@@ -1416,21 +1444,38 @@ impl World {
         let ((entities, mut rules, mode, brushes), rest) = postcard::take_from_bytes::<Rules>(rest)?;
         let ((lagcomp, last_spawn, queue, random), rest) = postcard::take_from_bytes(rest)?;
         let ((serials, free_slots, next_id, bbox), rest) = postcard::take_from_bytes(rest)?;
-        let (first_round, touches, objectives, round_state, initial_model_solid) = postcard::from_bytes(rest)?;
+        let ((first_round, touches, objectives, round_state, initial_model_solid), rest) =
+            postcard::take_from_bytes(rest)?;
+        let game = self.game.clone();
+        let game_state: Vec<u8> = if game.is_some() { postcard::from_bytes(rest)? } else { Vec::new() };
         let mut slots = Vec::with_capacity(entities.len());
         for entity in entities {
             slots.push(match entity {
-                Some((core, tag, state)) => Some(Slot { core, class: Some(checkpoint::load_class(tag, &state)?) }),
+                Some((core, tag, state)) => {
+                    let class = match &game {
+                        Some(game) if tag >= checkpoint::GAME_CLASSES => game.load_class(self, tag, &state)?,
+                        _ => checkpoint::load_class(tag, &state)?,
+                    };
+                    Some(Slot { core, class: Some(class) })
+                }
                 None => None,
             });
         }
         if let Some((name, kept)) = mode {
-            rules.mode = Some(super::modes::restored(&name, kept).ok_or(CheckpointError::UnknownClass)?);
+            let mode = game.as_ref().and_then(|g| g.mode(&name)).or_else(|| super::modes::restored(&name, kept));
+            rules.mode = Some(mode.ok_or(CheckpointError::UnknownClass)?);
         }
+        let game_state = match &game {
+            Some(game) => game.load_state(self, &game_state)?,
+            None => None,
+        };
         if let (Some(state), Map::Brushes(b)) = (&brushes, &mut self.map)
             && !b.restore_model_state(state)
         {
             return Err(CheckpointError::OtherMap);
+        }
+        if game_state.is_some() {
+            self.game_state = game_state;
         }
         (self.tick_count, self.curtime, self.gravity) = (tick_count, curtime, gravity);
         self.slots = slots;

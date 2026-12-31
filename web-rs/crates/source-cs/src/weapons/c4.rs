@@ -98,7 +98,7 @@ pub(super) fn leave_hand(w: &mut World, rules: &mut GameRules, id: i32, slot: us
 }
 
 /// The bomb down in this round.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PlantedBomb {
     pub entity: Handle,
     /// Who planted it.
@@ -138,6 +138,7 @@ pub fn stop_defuse(w: &mut World, defuser: i32) {
 }
 
 /// The bomb's entity: its think, and its record.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct PlantedC4 {
     /// As it was at the last capture.
     pub bomb: PlantedBomb,

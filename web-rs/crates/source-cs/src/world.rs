@@ -1,25 +1,27 @@
 //! `world.ts`: the shared world running Counter-Strike. [`CsWorld`] is that world with the match's state on it
 //! ([`CsState`]) and Counter-Strike's players in it; what the weapons and the players ask of the map is here too.
 
+use crate::checkpoint;
 use crate::constants::*;
 use crate::data::WeaponTable;
 use crate::entities::{BombTarget, BuyZone, FACTORIES, MapParameters, RulesProxy, team_spawn};
 use crate::movement::{CS_MOVE_PARAMS, HULL_MAX, HULL_MIN};
 use crate::net_schema::{self, NET_CS_C4, NET_CS_RULES, NET_CS_WEAPON};
 use crate::player::{self, CsPlayer, NetExtras, cs_player, cs_player_mut};
-use crate::rules::{self, CsSettings, Deathmatch, Defuse, apply_settings};
+use crate::rules::{self, CsSettings, apply_settings};
 use crate::weapons::bullets::pose_of;
 use crate::weapons::c4::{PlantedBomb, PlantedC4};
 use source_formats::keyvalues::BspEntity;
 use source_sim::Vec3;
 use source_sim::collision::CollisionWorld;
 use source_sim::constants::*;
+use source_sim::game::checkpoint::CheckpointError;
 use source_sim::game::damage_info::DamageInfo;
-use source_sim::game::entity::{Handle, collision_group};
+use source_sim::game::entity::{Class, EntityCore, Handle, collision_group};
 use source_sim::game::movement::MoveParams;
 use source_sim::game::rules::{GameMode, GameRules, RulesOptions};
 use source_sim::game::v::js;
-use source_sim::game::world::{EntityFilter, Factory, Map, PlayerGame, World, WorldOptions};
+use source_sim::game::world::{EntityFilter, Factory, GameState, Map, PlayerGame, World, WorldOptions};
 use source_sim::net::schema;
 use source_sim::net::snapshot::{CaptureOptions, CapturedFrame, NetValue, Pvs, capture_record, weapon_key};
 use source_sim::types::{NO_ENTITY, TraceResult, UserCmd};
@@ -27,7 +29,7 @@ use std::collections::HashMap;
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CsMode {
     /// Bomb defusal.
     #[default]
@@ -46,10 +48,11 @@ impl CsMode {
 }
 
 /// What `CsGameRules` keeps beside the shared rules, on the world (`World::game_state`).
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct CsState {
     pub mode: CsMode,
     pub settings: CsSettings,
+    #[serde(skip, default = "crate::checkpoint::table")]
     pub weapons: Arc<WeaponTable>,
     /// Movement as the server's cvars have it.
     pub move_params: MoveParams,
@@ -72,7 +75,10 @@ pub struct CsState {
     /// The bomb is handed out in the first tick of the freeze time.
     pub c4_pending: bool,
     /// The other players are where a shooter saw them.
+    #[serde(skip)]
     pub(crate) rewinding: bool,
+    /// The round state's record.
+    proxy: Handle,
 }
 
 /// The match's state.
@@ -96,6 +102,22 @@ impl PlayerGame for Players {
     fn take_damage(&self, w: &mut World, rules: &mut GameRules, id: i32, info: &DamageInfo) -> f64 {
         player::on_take_damage(w, rules, id, info)
     }
+    fn save_class(&self, class: &dyn Class) -> Result<(u8, Vec<u8>), CheckpointError> {
+        checkpoint::save_class(class)
+    }
+    fn load_class(&self, w: &World, tag: u8, bytes: &[u8]) -> Result<Box<dyn Class>, CheckpointError> {
+        checkpoint::load_class(&cs(w).weapons, tag, bytes)
+    }
+    fn mode(&self, name: &str) -> Option<Arc<dyn GameMode>> {
+        [CsMode::De, CsMode::Dm].into_iter().map(rules::game_mode).find(|m| m.name() == name)
+    }
+    fn save_state(&self, w: &World) -> Result<Vec<u8>, CheckpointError> {
+        Ok(postcard::to_stdvec(cs(w))?)
+    }
+    fn load_state(&self, w: &World, bytes: &[u8]) -> Result<Option<GameState>, CheckpointError> {
+        let state: CsState = checkpoint::with_items(&cs(w).weapons, || postcard::from_bytes(bytes))?;
+        Ok(Some(Box::new(state)))
+    }
 }
 
 /// What a match is made of.
@@ -111,8 +133,6 @@ pub struct CsWorldInit<'a> {
 
 pub struct CsWorld {
     world: World,
-    /// The round state's record.
-    proxy: Handle,
 }
 
 impl Deref for CsWorld {
@@ -131,7 +151,7 @@ impl DerefMut for CsWorld {
 impl CsWorld {
     pub fn new(init: CsWorldInit) -> Self {
         net_schema::register();
-        let mut world = World::new(init.map, init.entities, init.options, RulesOptions::default(), &FACTORIES);
+        let mut world = World::new(init.map, init.entities, init.options, RulesOptions::default(), &factories());
         let mode = init.mode;
         let mut settings = CsSettings::new(mode);
         (init.settings)(&mut settings);
@@ -154,19 +174,24 @@ impl CsWorld {
             match_ends_at: 0.0,
             c4_pending: false,
             rewinding: false,
+            proxy: Handle { id: NO_ENTITY, serial: 0 },
         };
-        let proxy = world.with_rules(|w, rules| {
-            rules.mode = Some(match mode {
-                CsMode::De => Arc::new(Defuse) as Arc<dyn GameMode>,
-                CsMode::Dm => Arc::new(Deathmatch),
-            });
+        world.with_rules(|w, rules| {
+            rules.mode = Some(rules::game_mode(mode));
             apply_settings(&state, rules);
             w.game = Some(Arc::new(Players));
             w.game_state = Some(Box::new(state));
             let id = w.spawn_entity(rules, "cs_gamerules", |_| {});
-            w.entity(id).map_or(Handle { id, serial: 0 }, |e| e.handle())
+            if let Some(proxy) = w.entity(id).map(EntityCore::handle) {
+                cs_mut(w).proxy = proxy;
+            }
         });
-        Self { world, proxy }
+        Self { world }
+    }
+
+    /// The shared world, for a match host; the functions of this module take it.
+    pub fn into_world(self) -> World {
+        self.world
     }
 
     pub fn state(&self) -> &CsState {
@@ -185,42 +210,20 @@ impl CsWorld {
 
     /// `None` when the server is full.
     pub fn add_player(&mut self, name: &str, bot: bool) -> Option<i32> {
-        self.world.add_player_class(Box::new(CsPlayer::new(name, bot)), bot)
+        add_player(&mut self.world, name, bot)
     }
 
-    /// Dies without credit; what they threw goes with them.
     pub fn remove_player(&mut self, id: i32) {
-        self.world.with_rules(|w, rules| {
-            if cs_player(w, id).is_none() {
-                return;
-            }
-            player::commit_suicide(w, rules, id);
-            for e in w.ids() {
-                let theirs = w.class::<crate::weapons::grenades::GrenadeProjectile>(e).is_some();
-                if theirs && w.entity(e).is_some_and(|e| e.owner == id) {
-                    w.remove(e);
-                }
-            }
-            w.remove(id);
-        });
+        remove_player(&mut self.world, id);
     }
 
-    /// Queues a command for the player's next tick.
     pub fn queue_command(&mut self, id: i32, cmd: UserCmd) {
-        if let Some(p) = cs_player_mut(&mut self.world, id) {
-            p.pending_cmds.push(cmd);
-        }
+        queue_command(&mut self.world, id, cmd);
     }
 
     /// One server tick.
     pub fn step(&mut self) {
-        self.world.step();
-        let time = self.world.curtime;
-        for id in 1..=MAX_PLAYERS as i32 {
-            if let Some((pose, alive)) = pose_of(&self.world, id) {
-                self.world.lagcomp.record(id as usize, time, pose, alive);
-            }
-        }
+        step(&mut self.world);
     }
 
     /// Runs one of a player's own functions, which want the rules.
@@ -246,59 +249,110 @@ impl CsWorld {
 
     /// Puts what the records need of the world where they can read it.
     pub fn refresh_records(&mut self) {
-        let proxy = self.proxy;
-        self.world.with_rules(|w, rules| {
-            let record = rules::record(w, rules);
-            if w.get(proxy).is_some()
-                && let Some(p) = w.class_mut::<RulesProxy>(proxy.id)
-            {
-                p.record = record;
-            }
-            for id in 1..=MAX_PLAYERS as i32 {
-                let now = w.curtime;
-                let defusing = player::defusing(w, id);
-                if let Some(p) = cs_player_mut(w, id) {
-                    p.net = NetExtras { defusing, spawn_protected: now < p.immune_until };
-                }
-            }
-            if let Some(bomb) = cs(w).planted.clone()
-                && w.get(bomb.entity).is_some()
-                && let Some(c4) = w.class_mut::<PlantedC4>(bomb.entity.id)
-            {
-                c4.bomb = bomb;
-            }
-        });
+        refresh_records(&mut self.world);
     }
 
-    /// Every networked entity and, for their owners alone, the weapons (`WorldCapture`).
     pub fn capture(&mut self, tick: f64, pvs: Option<&dyn Pvs>, previous: &CapturedFrame) -> CapturedFrame {
-        self.refresh_records();
-        let mut frame = self.world.capture(tick, pvs, previous);
-        for c in &mut frame.list {
-            // The round state and the bomb are sent wherever they are.
-            if matches!(c.schema.id, NET_CS_RULES | NET_CS_C4) {
-                c.always = true;
-                c.cluster = -1;
-            }
-        }
-        let Some(s) = schema::by_id(NET_CS_WEAPON) else { return frame };
-        let old: HashMap<u64, usize> = previous.list.iter().enumerate().map(|(i, c)| (c.key, i)).collect();
-        for id in 1..=MAX_PLAYERS as i32 {
-            let (Some(e), Some(p)) = (self.world.entity(id), cs_player(&self.world, id)) else { continue };
-            for (slot, x) in p.weapons.iter().enumerate() {
-                let Some(x) = x else { continue };
-                let key = weapon_key(id as u32, slot as u32);
-                // Another item in the slot is another entity.
-                let serial = f64::from(1 + (x.defindex().abs() % 0x7fff));
-                let rec: Vec<NetValue> = s.fields.iter().map(|f| x.net_field(id, f.name)).collect();
-                let opts = CaptureOptions { owner_id: id, owner_only: true, pos: e.origin, ..Default::default() };
-                let prior = old.get(&key).map(|&i| &previous.list[i]);
-                frame.list.push(capture_record(key, serial, &s, &rec, opts, prior));
-            }
-        }
-        frame.list.sort_by_key(|c| c.key);
-        frame
+        capture(&mut self.world, tick, pvs, previous)
     }
+}
+
+// ── A match's world, by whoever holds it ─────────────────────────────────
+
+/// `None` when the server is full.
+pub fn add_player(w: &mut World, name: &str, bot: bool) -> Option<i32> {
+    w.add_player_class(Box::new(CsPlayer::new(name, bot)), bot)
+}
+
+/// Dies without credit; what they threw goes with them.
+pub fn remove_player(w: &mut World, id: i32) {
+    w.with_rules(|w, rules| {
+        if cs_player(w, id).is_none() {
+            return;
+        }
+        player::commit_suicide(w, rules, id);
+        for e in w.ids() {
+            let theirs = w.class::<crate::weapons::grenades::GrenadeProjectile>(e).is_some();
+            if theirs && w.entity(e).is_some_and(|e| e.owner == id) {
+                w.remove(e);
+            }
+        }
+        w.remove(id);
+    });
+}
+
+/// Queues a command for the player's next tick.
+pub fn queue_command(w: &mut World, id: i32, cmd: UserCmd) {
+    if let Some(p) = cs_player_mut(w, id) {
+        p.pending_cmds.push(cmd);
+    }
+}
+
+/// One server tick.
+pub fn step(w: &mut World) {
+    w.step();
+    let time = w.curtime;
+    for id in 1..=MAX_PLAYERS as i32 {
+        if let Some((pose, alive)) = pose_of(w, id) {
+            w.lagcomp.record(id as usize, time, pose, alive);
+        }
+    }
+}
+
+/// Puts what the records need of the world where they can read it.
+pub fn refresh_records(w: &mut World) {
+    let proxy = cs(w).proxy;
+    w.with_rules(|w, rules| {
+        let record = rules::record(w, rules);
+        if w.get(proxy).is_some()
+            && let Some(p) = w.class_mut::<RulesProxy>(proxy.id)
+        {
+            p.record = record;
+        }
+        for id in 1..=MAX_PLAYERS as i32 {
+            let now = w.curtime;
+            let defusing = player::defusing(w, id);
+            if let Some(p) = cs_player_mut(w, id) {
+                p.net = NetExtras { defusing, spawn_protected: now < p.immune_until };
+            }
+        }
+        if let Some(bomb) = cs(w).planted.clone()
+            && w.get(bomb.entity).is_some()
+            && let Some(c4) = w.class_mut::<PlantedC4>(bomb.entity.id)
+        {
+            c4.bomb = bomb;
+        }
+    });
+}
+
+/// Every networked entity and, for their owners alone, the weapons (`WorldCapture`).
+pub fn capture(w: &mut World, tick: f64, pvs: Option<&dyn Pvs>, previous: &CapturedFrame) -> CapturedFrame {
+    refresh_records(w);
+    let mut frame = w.capture(tick, pvs, previous);
+    for c in &mut frame.list {
+        // The round state and the bomb are sent wherever they are.
+        if matches!(c.schema.id, NET_CS_RULES | NET_CS_C4) {
+            c.always = true;
+            c.cluster = -1;
+        }
+    }
+    let Some(s) = schema::by_id(NET_CS_WEAPON) else { return frame };
+    let old: HashMap<u64, usize> = previous.list.iter().enumerate().map(|(i, c)| (c.key, i)).collect();
+    for id in 1..=MAX_PLAYERS as i32 {
+        let (Some(e), Some(p)) = (w.entity(id), cs_player(w, id)) else { continue };
+        for (slot, x) in p.weapons.iter().enumerate() {
+            let Some(x) = x else { continue };
+            let key = weapon_key(id as u32, slot as u32);
+            // Another item in the slot is another entity.
+            let serial = f64::from(1 + (x.defindex().abs() % 0x7fff));
+            let rec: Vec<NetValue> = s.fields.iter().map(|f| x.net_field(id, f.name)).collect();
+            let opts = CaptureOptions { owner_id: id, owner_only: true, pos: e.origin, ..Default::default() };
+            let prior = old.get(&key).map(|&i| &previous.list[i]);
+            frame.list.push(capture_record(key, serial, &s, &rec, opts, prior));
+        }
+    }
+    frame.list.sort_by_key(|c| c.key);
+    frame
 }
 
 // ── What the game asks of the match and the map ──────────────────────────
@@ -470,7 +524,7 @@ fn deathmatch_spot(w: &mut World, player: i32, all: Vec<i32>) -> Option<i32> {
     choice.get(at as usize).copied()
 }
 
-/// The classes a world of another make needs to hold Counter-Strike's map entities.
-pub fn factories() -> &'static [(&'static str, Factory)] {
-    &FACTORIES
+/// The classes Counter-Strike adds to the engine's.
+fn factories() -> Vec<(&'static str, Factory)> {
+    [FACTORIES.as_slice(), &crate::props::FACTORIES].concat()
 }

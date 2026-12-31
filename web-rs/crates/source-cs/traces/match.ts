@@ -269,7 +269,6 @@ function run(seed: number, ticks: number) {
     state.push(["clock", matchHost.roundTimeLeft.call({ csWorld: world, world }) ?? -1], ...players.map((p): [string, number] => [`score${p.id}`, csScore(p, world.csMode)]));
     for (const [k, e] of world.drainEvents().entries()) {
       const ev = { ...e } as Record<string, unknown>;
-      if (e.type === "sound") ev.entity ??= 0;
       state.push([`event${k}.${e.type}${ev.name ?? ev.kind ?? ""}`, valueHash(ev)]);
     }
     if (t % 10 === 9) state.push(...captured(capture, world, t));

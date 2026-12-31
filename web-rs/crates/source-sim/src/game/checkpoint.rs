@@ -6,6 +6,8 @@ use super::entity::Class;
 
 /// The format's version: a change to any state written here moves it.
 pub const VERSION: u32 = 1;
+/// The first number of a class that is another game's (`PlayerGame::save_class`).
+pub const GAME_CLASSES: u8 = 128;
 
 #[derive(Debug)]
 pub enum CheckpointError {

@@ -131,6 +131,14 @@ fn trigger(w: &SpWorld, e: Ent) -> &Trigger {
 
 /// CBaseFilter::PassesFilter.
 fn passes_filter(w: &SpWorld, f: Ent, other: Ent) -> bool {
+    filter_at(w, f, other, 0)
+}
+
+/// A filter_multi that leads back to itself passes nothing (the TypeScript runs out of stack on it).
+fn filter_at(w: &SpWorld, f: Ent, other: Ent, depth: usize) -> bool {
+    if depth > 32 {
+        return false;
+    }
     let Kind::Filter(s) = &w[f].kind else { return true };
     let pass = match s.class {
         FilterClass::Name => {
@@ -141,8 +149,8 @@ fn passes_filter(w: &SpWorld, f: Ent, other: Ent) -> bool {
         FilterClass::Class => w[other].classname == w[f].kv_str("filterclass").to_lowercase(),
         FilterClass::Ball => matches!(w[other].classname.as_str(), "prop_energy_ball" | "prop_combine_ball"),
         FilterClass::Multi if s.filters.is_empty() => true,
-        FilterClass::Multi if s.any => s.filters.iter().any(|&f| passes_filter(w, f, other)),
-        FilterClass::Multi => s.filters.iter().all(|&f| passes_filter(w, f, other)),
+        FilterClass::Multi if s.any => s.filters.iter().any(|&f| filter_at(w, f, other, depth + 1)),
+        FilterClass::Multi => s.filters.iter().all(|&f| filter_at(w, f, other, depth + 1)),
     };
     pass != s.negated
 }
