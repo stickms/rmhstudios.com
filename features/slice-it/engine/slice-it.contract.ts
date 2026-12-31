@@ -14,6 +14,8 @@ import type { ArtistSummary } from '@features/slice-it/engine/library-query.serv
 import type { LibrarySong } from '@features/slice-it/engine/library-filters';
 import type { PackSummary } from '@features/slice-it/engine/packs';
 import type { SliceItShowcaseStats } from '@features/slice-it/engine/showcase.server';
+import type { HubPayload } from '@features/slice-it/engine/hub.server';
+import type { PlayerProfile } from '@features/slice-it/engine/player.server';
 
 /** The top artists across the public library (a facet, not a page). */
 export const listSliceArtistsApi = endpoint<{
@@ -179,4 +181,20 @@ export const getSliceArtistApi = endpoint<{
 }>()({
   method: 'GET',
   path: '/api/slice-it/songs/artist/$key',
+});
+
+/** The public hub page at `/games/slice-it`: public rows only, the same for every reader. */
+export const getSliceItHubApi = endpoint<{
+  res: HubPayload;
+}>()({
+  method: 'GET',
+  path: '/api/slice-it/hub',
+});
+
+/** One player's page, by handle or user id. 404 when nobody holds it. */
+export const getSlicePlayerApi = endpoint<{
+  res: PlayerProfile;
+}>()({
+  method: 'GET',
+  path: '/api/slice-it/players/$handle',
 });

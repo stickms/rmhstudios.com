@@ -29,6 +29,7 @@ mod canvas;
 mod casino;
 mod communities;
 mod community;
+mod community_pages;
 mod community_mod;
 mod community_tabs;
 mod community_tabs_events;
@@ -55,6 +56,7 @@ mod feedback;
 mod feeds;
 mod follows;
 mod games;
+mod games_store;
 mod gifting;
 mod glide;
 mod globe;
@@ -68,6 +70,7 @@ pub mod inbox;
 mod jams;
 mod keys_editor;
 pub mod lazy;
+mod cards;
 mod ledger;
 mod library;
 mod library_admin;
@@ -153,6 +156,7 @@ mod talk_group;
 mod talk_sheets;
 mod theme_studio;
 mod time;
+mod titles;
 mod toolbox;
 mod tools;
 mod tournament;
@@ -297,8 +301,17 @@ fn parts() {
     if has("[data-slot=home-feed]") {
         fetch(lazy::home());
     }
+    if has("[data-hubpage]") {
+        fetch(lazy::community_pages());
+    }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has(".tt-page") {
+        fetch(lazy::titles());
+    }
+    if has(".gs") {
+        fetch(lazy::games_store());
     }
     if has("[data-community-page]") {
         fetch(lazy::community());
@@ -393,6 +406,9 @@ fn parts() {
     }
     if has("[data-ledger]") {
         fetch(lazy::ledger());
+    }
+    if has("[data-cards]") {
+        fetch(lazy::cards());
     }
     if has(".lo-page") {
         fetch(lazy::lights_out());

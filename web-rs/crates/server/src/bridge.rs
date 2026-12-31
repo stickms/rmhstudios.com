@@ -56,6 +56,7 @@ pub struct Bridge {
     days: HashMap<String, DayWords>,
     #[serde(default)]
     games: Option<site_ui::pages::games::Catalogue>,
+    store: Option<site_ui::pages::games_store::Shelves>,
     #[serde(default)]
     tools: Option<site_ui::pages::tools::Catalogue>,
     /// What pages take from the React app's modules, by name.
@@ -172,6 +173,9 @@ impl Bridge {
         if let Some(games) = bridge.games.take() {
             site_ui::pages::games::provide(games);
         }
+        if let Some(store) = bridge.store.take() {
+            site_ui::pages::games_store::provide(store);
+        }
         if let Some(tools) = bridge.tools.take() {
             site_ui::pages::tools::provide(tools);
         }
@@ -259,6 +263,7 @@ pub fn for_tests() -> &'static Bridge {
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
         games: None,
+        store: None,
         tools: None,
         data: HashMap::new(),
         data_answers: HashMap::new(),

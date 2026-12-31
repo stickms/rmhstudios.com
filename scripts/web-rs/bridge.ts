@@ -15,8 +15,19 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
 import { keyArt } from './key-art';
+import { AchievementIcon } from '@/components/steam/AchievementIcon';
+import { WideArt } from '@/components/steam/WideCapsule';
+import { OptimizedImage } from '@/components/ui/OptimizedImage';
+import { CardArt } from '@/components/steam/CardArt';
+import { GameHero } from '@/components/steam/GameHero';
+import { SET_SIZE } from '@/lib/cards/cards';
+import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { achievementsForTitle } from '@/lib/games/achievement-groups';
+import { storeCategories } from '@/lib/games/store-categories';
+import { ASSIST_CAPABLE, OWN_ASSIST_IMPLEMENTATION } from '@/lib/game/assist';
 import { writePlay } from './play';
-import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
+import { hueFromString, listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
@@ -87,6 +98,10 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // Slice It's artist and player pages are part of the game: the sheet their layout links in `head()`
+  // (app/routes/slice-it.tsx) gives them its faces, tokens and material.
+  for (const id of ['/slice-it/artist/$key', '/slice-it/player/$handle'])
+    out[id] = [asset('site-tier', 'css'), asset('slice-it', 'css')];
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
   return out;
@@ -168,11 +183,145 @@ async function games() {
         // The stage behind the marquee: its key art and the hue it is lit in.
         ...arts[titles.indexOf(build)],
       })),
+    ...titlePages(),
     jsonLd: [
       catalogItemListSchema('game'),
       catalogItemListSchema('app'),
       breadcrumbSchema([{ name: 'Games', path: '/games' }]),
     ],
+  };
+}
+
+/**
+ * What a title's library page draws with React's components: each title's hero and its six trading cards (missing,
+ * held, and held in foil alone), and each achievement's badge, locked and unlocked.
+ */
+function titlePages() {
+  const once = (element: Parameters<typeof renderToStaticMarkup>[0], prefix: string) =>
+    renderToStaticMarkup(element, {
+      identifierPrefix: prefix.replace(/\W/g, '-'),
+    });
+  return {
+    pages: Object.fromEntries(
+      [...catalogGames, ...catalogApps].map((entry) => {
+        const hue = hueFromString(entry.id);
+        const hero = renderToStaticMarkup(
+          createElement(GameHero, {
+            title: entry.title,
+            image: entry.imagePath ?? null,
+            bannerUrl: entry.bannerPath ?? null,
+            logoUrl: entry.logoPath ?? null,
+            hue,
+          }),
+        );
+        const cards = Array.from({ length: SET_SIZE }, (_, cardIndex) =>
+          [
+            { owned: false, foil: false },
+            { owned: true, foil: false },
+            { owned: true, foil: true },
+          ].map((state, at) =>
+            once(
+              createElement(CardArt, {
+                gameId: entry.id,
+                title: entry.title,
+                hue,
+                cardIndex,
+                width: 104,
+                ...state,
+              }),
+              `${entry.id}-${cardIndex}-${at}`,
+            ),
+          ),
+        );
+        return [entry.id, { hero, cards }] as const;
+      }),
+    ),
+    badges: Object.fromEntries(
+      ACHIEVEMENTS.map((a) => [
+        a.id,
+        [false, true].map((unlocked) =>
+          once(
+            createElement(AchievementIcon, {
+              id: a.id,
+              tier: a.tier,
+              unlocked,
+              target: a.target,
+              size: 56,
+            }),
+            `${a.id}-${unlocked ? 'on' : 'off'}`,
+          ),
+        ),
+      ]),
+    ),
+  };
+}
+
+/**
+ * What the Rust Store pages draw from the Vite build: each title's art as the React Store draws it (`SIZES` where the
+ * page writes the slot's width), what it says it supports, the category tiles and the achievement badges.
+ */
+function store() {
+  const builds = listCuratedBuilds();
+  const badges: Record<string, string> = {};
+  const titles = builds.map((build) => {
+    const shown = achievementsForTitle(
+      build.id,
+      ACHIEVEMENTS.filter((a) => !a.secret),
+    ).slice(0, 4);
+    for (const a of shown) {
+      badges[a.id] = renderToStaticMarkup(
+        createElement(AchievementIcon, {
+          id: a.id,
+          tier: a.tier,
+          unlocked: true,
+          target: a.target,
+          size: 48,
+        }),
+        { identifierPrefix: a.id.replace(/\W/g, '-') },
+      );
+    }
+    const caps = capabilitiesFor(build.id);
+    return [
+      build.id,
+      {
+        wide: renderToStaticMarkup(
+          createElement(WideArt, {
+            build: { ...build, logoUrl: build.logoUrl ?? null },
+            sizes: 'SIZES',
+          }),
+        ),
+        tall: renderToStaticMarkup(
+          build.thumbnailUrl
+            ? createElement(OptimizedImage, {
+                src: build.thumbnailUrl,
+                alt: '',
+                width: 390,
+                height: 585,
+                sizes: 'SIZES',
+                className: 'stm-art',
+              })
+            : createElement(TitleArt, { build, width: 390, height: 585 }),
+        ),
+        ...(caps && {
+          caps: {
+            ...caps,
+            sharedAssists: ASSIST_CAPABLE.has(build.id),
+            ownAssists: OWN_ASSIST_IMPLEMENTATION.has(build.id),
+          },
+        }),
+      },
+    ] as const;
+  });
+  // "a or b" and "a, b, or c" as each language writes them, with the names left out (`PlayingThisGame.tsx`).
+  const either = LOCALES.map((code) => {
+    const list = new Intl.ListFormat(code, { type: 'disjunction' });
+    return [code, [list.format(['{0}', '{1}']), list.format(['{0}', '{1}', '{2}'])]] as const;
+  });
+  return {
+    titles: Object.fromEntries(titles),
+    categories: storeCategories(builds),
+    badges,
+    either: Object.fromEntries(either),
   };
 }
 
@@ -190,7 +339,10 @@ function tools() {
         return src ? [[name, src]] : [];
       }),
     ),
-    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    categories: TOOL_CATEGORIES.map((category) => ({
+      id: category,
+      label: categoryLabel(t, category),
+    })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -216,7 +368,10 @@ const sheets = (mono: boolean) =>
 
 const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
-const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
+const cssCookie = {
+  value: `${CSS_COOKIE}=${cssVersion}`,
+  script: cookieScript(cssVersion),
+};
 
 /** The address of a widget of the island build (vite.islands.config.ts), or null on a build without its islands. */
 function widget(source: string): string | null {
@@ -267,7 +422,9 @@ const bridge = {
     enforced: FRAME_ANCESTORS,
     // These pages run the same inline scripts, the same bytes on every request, so each is named by its hash. With no
     // nonce the whole document is the same on every request too, and is drawn once.
-    reportOnly: buildCspPolicy({ hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)] }),
+    reportOnly: buildCspPolicy({
+      hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)],
+    }),
     reportingEndpoints: REPORTING_ENDPOINTS,
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
@@ -287,6 +444,7 @@ const bridge = {
   catalogs: catalogs(),
   days: days(),
   games: await games(),
+  store: store(),
   tools: tools(),
   data: {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),

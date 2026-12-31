@@ -490,7 +490,7 @@ fn head(
             Escaped(path)
         );
     }
-    if page.seo.is_some() {
+    if page.seo.is_some() && !said.alone {
         if let Some(code) = address {
             for other in std::iter::once("en").chain(URL_LOCALES).filter(|l| *l != code) {
                 meta(out, "property", "og:locale:alternate", og_locale(other));

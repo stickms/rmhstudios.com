@@ -76,6 +76,13 @@ pub fn blog() -> Loaded<()> {
     Ok(())
 }
 
+/// The market, the inventory, trade offers and the marketplace.
+#[wasm_split(cards, fallible)]
+pub fn cards() -> Loaded<()> {
+    super::cards::attach();
+    Ok(())
+}
+
 /// The presses of /wallet and /progress.
 #[wasm_split(ledger, fallible)]
 pub fn ledger() -> Loaded<()> {
@@ -498,10 +505,31 @@ pub fn communities() -> Loaded<()> {
     Ok(())
 }
 
+/// The hub, discussions, profiles, the points shop and the membership plans.
+#[wasm_split(community_pages, fallible)]
+pub fn community_pages() -> Loaded<()> {
+    super::community_pages::attach();
+    Ok(())
+}
+
 /// The games library's search, filters, folds and favourites.
 #[wasm_split(games, fallible)]
 pub fn games() -> Loaded<()> {
     super::games::attach();
+    Ok(())
+}
+
+/// What is done on a title's pages under /games.
+#[wasm_split(titles, fallible)]
+pub fn titles() -> Loaded<()> {
+    super::titles::attach();
+    Ok(())
+}
+
+/// The games Store's shelves, screenshots, follow button and reviews.
+#[wasm_split(games_store, fallible)]
+pub fn games_store() -> Loaded<()> {
+    super::games_store::attach();
     Ok(())
 }
 

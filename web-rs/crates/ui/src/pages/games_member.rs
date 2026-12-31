@@ -156,7 +156,7 @@ pub fn notice(member: &Member) -> Option<AnyView> {
 }
 
 /// "42 min" under an hour, "10.5 h" above (`formatPlaytime`).
-fn playtime_words(seconds: f64) -> String {
+pub(super) fn playtime_words(seconds: f64) -> String {
     if !seconds.is_finite() || seconds <= 0.0 {
         return "0 min".to_owned();
     }

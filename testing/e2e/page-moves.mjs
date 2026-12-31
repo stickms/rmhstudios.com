@@ -28,8 +28,12 @@ const browser = await playwright[kind].launch({
 
 const member = process.argv.includes('--member');
 const VISITOR = [
+  ['/games/market', '/games/marketplace'],
   ['/emoji-packs', '/rmhbox-packs'],
   ['/games', '/library'],
+  ['/games', '/games/store'],
+  ['/games/store', '/games/store/slice-it'],
+  ['/games', '/games/slice-it'],
   ['/compete', '/jams'],
   ['/library', '/news'],
   ['/news', '/communities'],
@@ -54,6 +58,11 @@ const VISITOR = [
   ['/study/browse', '/games'],
   ['/canvas', '/hunt'],
   ['/lights-out/boards', '/marathon'],
+  ['/games', '/games/csgo'],
+  ['/games/csgo', '/games/csgo/updates'],
+  ['/games', '/games/shop'],
+  ['/games/shop', '/games/membership'],
+  ['/games/membership', '/games/hub/csgo'],
   ['/es/games', '/es/library'],
   ['/ar/library', '/ar/games'],
   ['/library', '/rings'],
@@ -65,6 +74,9 @@ const VISITOR = [
   ['/builds/csgo', '/library'],
 ];
 const MEMBER = [
+  // The card pages: offers, the inventory and the market they are sold on.
+  ['/games/inventory', '/games/trades'],
+  ['/games/trades', '/games/market'],
   ['/advent', '/exchange'],
   ['/exchange', '/emoji-packs'],
   ['/', '/messages'],

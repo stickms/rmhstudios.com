@@ -8,6 +8,7 @@ pub mod arrange;
 pub mod ballot;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
+pub mod cards;
 pub mod casino;
 pub mod caught;
 pub mod chart;
@@ -51,6 +52,7 @@ pub mod mentions;
 pub mod notices;
 #[cfg(any(feature = "hydrate", test))]
 pub mod packs;
+pub mod post_text;
 pub mod palette;
 #[cfg(any(feature = "hydrate", test))]
 pub mod passage;

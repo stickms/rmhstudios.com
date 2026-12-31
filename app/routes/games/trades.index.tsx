@@ -13,7 +13,7 @@ const fetchTrades = createServerFn({ method: 'GET' }).handler(async () => {
 });
 
 export const Route = createFileRoute('/games/trades/')({
-  head: () => noindexHead('Trade Offers'),
+  head: () => noindexHead('Trade Offers', 'Your incoming and outgoing trading card offers.'),
   loader: async () => {
     const data = await fetchTrades();
     if (!data) throw redirect({ href: '/login?callbackURL=%2Fgames%2Ftrades' });

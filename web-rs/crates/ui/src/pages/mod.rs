@@ -10,6 +10,10 @@ mod build_issues;
 mod builds;
 mod calendar;
 mod canvas;
+mod card_inventory;
+mod card_market;
+mod card_trades;
+mod cards_common;
 mod communities;
 mod communities_tabs;
 mod community;
@@ -36,7 +40,12 @@ mod explore_map;
 mod feeds;
 mod follows;
 pub mod games;
+mod games_hub;
 mod games_member;
+mod games_profile;
+mod games_shop;
+pub mod games_store;
+mod games_store_title;
 mod gifting;
 mod groups;
 mod handbook;
@@ -118,8 +127,11 @@ mod settings_themes;
 mod settings_trash;
 mod share;
 mod site_history;
+mod slice_hub;
+mod slice_pages;
 mod spaces;
 mod speedruns;
+mod steam;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -517,10 +529,214 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/games/slice-it",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/slice_hub.css"))),
+        title: "Slice It! \u{2014} charts, records and uploaders | RMH Studios",
+        description: "Upload any track and Slice It! charts it automatically \u{2014} four nested difficulties, replays, leaderboards and eight-player races.",
+        kept: Kept::Shortly,
+        script: true,
+        asks: Some(slice_hub::asks),
+        member_asks: Some(slice_hub::member_asks),
+        draw: slice_hub::hub,
+        ..PAGE
+    },
+    // Part of the game: its own frame, on the game's own sheet. `script` keeps the visit among the recents.
+    Page {
+        path: "/slice-it/artist/:key",
+        route: "/slice-it/artist/$key",
+        sheet: Some(include_str!("../../sheets/slice_pages.css")),
+        title: "Slice It! | RMH Studios",
+        description: "Every Slice It! chart by one artist.",
+        bare: true,
+        script: true,
+        asks: Some(slice_pages::artist_asks),
+        draw: slice_pages::artist,
+        ..PAGE
+    },
+    Page {
+        path: "/slice-it/player/:handle",
+        route: "/slice-it/player/$handle",
+        sheet: Some(include_str!("../../sheets/slice_pages.css")),
+        title: "Slice It! | RMH Studios",
+        description: "Slice It! scores: personal bests, clear lamps and recent runs.",
+        bare: true,
+        script: true,
+        asks: Some(slice_pages::player_asks),
+        draw: slice_pages::player,
+        ..PAGE
+    },
+    Page {
+        path: "/games/market",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Community Market | RMH Studios",
+        description: "Buy and sell trading cards with RMH coins. A 10% fee is burned on every sale.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(card_market::market_asks),
+        member_asks: Some(card_market::shell_asks),
+        draw: card_market::market,
+        ..PAGE
+    },
+    Page {
+        path: "/games/market/:game/:card",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Card | RMH Studios",
+        description: "One trading card on the Community Market.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(card_market::card_asks),
+        member_asks: Some(card_market::shell_asks),
+        draw: card_market::card,
+        ..PAGE
+    },
+    Page {
+        path: "/games/marketplace",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Player marketplace | RMH Studios",
+        description: "Cosmetics other players are selling for coins. A tenth of each sale is burned.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(card_inventory::marketplace_asks),
+        member_asks: Some(card_market::shell_asks),
+        draw: card_inventory::marketplace,
+        ..PAGE
+    },
+    Page {
+        path: "/games/inventory",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Inventory | RMH Studios",
+        description: card_inventory::INVENTORY_ABOUT,
+        script: true,
+        parts: &["cards"],
+        // Nothing to ask for a visitor, whom React sends to sign in.
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(card_inventory::inventory_asks),
+        draw: card_inventory::inventory,
+        ..PAGE
+    },
+    Page {
+        path: "/games/trades",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "Trade Offers | RMH Studios",
+        description: card_trades::TRADES_ABOUT,
+        script: true,
+        parts: &["cards"],
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(card_trades::trades_asks),
+        draw: card_trades::trades,
+        ..PAGE
+    },
+    Page {
+        path: "/games/trades/new/:id",
+        route: "/_site/tools/",
+        sheet: Some(cards_common::SHEET),
+        title: "New trade offer | RMH Studios",
+        description: "Choose cards to trade with another member.",
+        script: true,
+        parts: &["cards"],
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(card_trades::composer_asks),
+        draw: card_trades::composer,
+        ..PAGE
+    },
+    Page {
+        path: "/games/store",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/games_store.css"))),
+        title: "Store — games and apps | RMH Studios",
+        description: "Discover what people are playing on RMH Studios: featured, trending, top rated, and browse by tag.",
+        script: true,
+        parts: &["games_store"],
+        asks: Some(games_store::asks),
+        member_asks: Some(|_| vec![steam::SHELL_ASK.to_owned()]),
+        draw: games_store::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/store/:gameId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/games_store.css"))),
+        title: "Store | RMH Studios",
+        description: "Screenshots, features and player reviews.",
+        script: true,
+        parts: &["games_store"],
+        asks: Some(games_store_title::asks),
+        member_asks: Some(|_| vec![steam::SHELL_ASK.to_owned()]),
+        draw: games_store_title::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/hub/:gameId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Community Hub | RMH Studios",
+        description: "Discussions about one game on RMH Studios.",
+        script: true,
+        asks: Some(games_hub::hub_asks),
+        member_asks: Some(games_hub::shell_asks),
+        draw: games_hub::hub,
+        ..PAGE
+    },
+    Page {
+        path: "/games/hub/:gameId/t/:threadId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Discussion | RMH Studios",
+        description: "A game discussion on RMH Studios.",
+        script: true,
+        asks: Some(games_hub::thread_asks),
+        member_asks: Some(games_hub::thread_member_asks),
+        draw: games_hub::thread,
+        ..PAGE
+    },
+    Page {
+        path: "/games/profile/:id",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Profile | RMH Studios",
+        description: "A player's games and badges on RMH Studios.",
+        script: true,
+        asks: Some(games_profile::asks),
+        member_asks: Some(games_hub::shell_asks),
+        data: Some("medals"),
+        draw: games_profile::profile,
+        ..PAGE
+    },
+    Page {
+        path: "/games/shop",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Points shop | RMH Studios",
+        description: "Spend points on cosmetics for your profile and games, then choose which to wear.",
+        script: true,
+        asks: Some(games_shop::shop_asks),
+        member_asks: Some(games_hub::shell_asks),
+        draw: games_shop::shop,
+        ..PAGE
+    },
+    Page {
+        path: "/games/membership",
+        route: "/_site/tools/",
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/steam_hub.css"))),
+        title: "Membership | RMH Studios",
+        description: "What an RMH Studios membership includes and what it costs, billed monthly and yours to cancel at any time.",
+        script: true,
+        asks: Some(games_shop::membership_asks),
+        member_asks: Some(games_hub::shell_asks),
+        draw: games_shop::membership,
+        ..PAGE
+    },
+    Page {
         path: "/games",
         // A page of the site, on the site's sheets.
         route: "/_site/tools/",
-        sheet: Some(include_str!("../../sheets/games.css")),
+        sheet: Some(concat!(include_str!("../../sheets/steam.css"), include_str!("../../sheets/games.css"))),
         title: "Games and apps | RMH Studios",
         description: "Every game and app made at RMH Studios: party games, puzzles, city builders, racers, multiplayer arenas, and tools to watch, listen, study, type and code. Free to play in the browser, no install.",
         seo: Some("games"),
@@ -2987,11 +3203,83 @@ pub static PAGES: &[Page] = &[
         draw: packs::boxes,
         ..PAGE
     },
+    // The library's title pages. They come last: `:gameId` would take the other rooms' addresses.
+    Page {
+        path: "/games/:gameId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Game hub | RMH Studios",
+        description: "Player reviews, guides and records for a game on RMH Studios.",
+        seo: Some("game"),
+        asks: Some(steam::title::asks),
+        member_asks: Some(steam::title::member_asks),
+        draw: steam::title::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:gameId/updates",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Updates and patch notes | RMH Studios",
+        description: "Every update to a game, newest first, with what changed in each version.",
+        asks: Some(steam::updates::asks),
+        member_asks: Some(steam::title::member_asks),
+        draw: steam::updates::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:gameId/guides/:guideId",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Player guide | RMH Studios",
+        description: "A player guide on RMH Studios.",
+        asks: Some(steam::guide::asks),
+        member_asks: Some(steam::title::member_asks),
+        draw: steam::guide::page,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:gameId/guides/:guideId/history",
+        route: "/_site/tools/",
+        sheet: Some(concat!(
+            include_str!("../../sheets/steam.css"),
+            include_str!("../../sheets/games.css"),
+            include_str!("../../sheets/titles.css"),
+        )),
+        script: true,
+        parts: &["games", "titles"],
+        title: "Guide history | RMH Studios",
+        description: "The earlier versions of a player guide.",
+        asks: Some(|_| Vec::new()),
+        member_asks: Some(steam::history::member_asks),
+        then: Some(steam::history::then),
+        draw: steam::history::page,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/store-reviews", asks: Some(games_store_title::part_asks), draw: games_store_title::part, ..PAGE },
     Page { path: "/api/rs/developer-keys", asks: Some(developer::keys_asks), draw: developer::keys_part, ..PAGE },
     Page {
         path: "/api/rs/developer-recipes",
@@ -3024,6 +3312,20 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/gift-exchange", asks: Some(gifting::one_asks), draw: gifting::one_part, ..PAGE },
     Page { path: "/api/rs/packs-emoji", asks: Some(packs::emoji_part_asks), draw: packs::emoji_part, ..PAGE },
     Page { path: "/api/rs/packs-box", asks: Some(packs::box_asks), draw: packs::box_part, ..PAGE },
+    Page { path: "/api/rs/card-market", asks: Some(card_market::market_asks), draw: card_market::market_part, ..PAGE },
+    Page { path: "/api/rs/card-one", asks: Some(card_market::card_part_asks), draw: card_market::card_part, ..PAGE },
+    Page {
+        path: "/api/rs/card-inventory",
+        member_asks: Some(card_inventory::inventory_asks),
+        draw: card_inventory::inventory_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/card-trades",
+        member_asks: Some(card_trades::trades_asks),
+        draw: card_trades::trades_part,
+        ..PAGE
+    },
     Page { path: "/api/rs/wallet", member_asks: Some(wallet::member_asks), draw: wallet::part, ..PAGE },
     Page {
         path: "/api/rs/progress",
@@ -3266,6 +3568,10 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         }
         path if path.strip_prefix("/user-builds/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/')) => {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
+        }
+        // A group is a community, and `/c/$slug` its one page (app/routes/games/groups.$slug.tsx).
+        path if path.strip_prefix("/games/groups/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/')) => {
+            Some((301, ["/c/", &path["/games/groups/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
         "/services/fashion" => to(301, "/rmh-fashion"),

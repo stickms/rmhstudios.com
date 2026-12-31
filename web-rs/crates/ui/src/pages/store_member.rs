@@ -23,7 +23,7 @@ fn rank(tier: &str) -> usize {
 }
 
 /// A plan's name, its billing period and what it holds (`planCopy`).
-fn plan(at: usize) -> (&'static str, &'static str, Vec<&'static str>) {
+pub(super) fn plan(at: usize) -> (&'static str, &'static str, Vec<&'static str>) {
     let t = use_t("site");
     match at {
         0 => (

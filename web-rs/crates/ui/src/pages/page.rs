@@ -123,6 +123,8 @@ pub struct Head {
     pub no_canonical: bool,
     /// The canonical address, when it is not `path` (a page with several addresses).
     pub canonical: Option<String>,
+    /// It has no address per language, though others at its path do: no alternates are named.
+    pub alone: bool,
     /// `article:published_time`.
     pub published: Option<String>,
     /// The oEmbed address and its title.

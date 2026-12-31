@@ -151,6 +151,7 @@ pub enum Icon {
     Map,
     MapPin,
     MapPinOff,
+    Maximize2,
     Medal,
     Megaphone,
     Merge,
@@ -169,6 +170,7 @@ pub enum Icon {
     MousePointer2,
     Music,
     Music2,
+    Music4,
     Newspaper,
     NotebookPen,
     Package,
@@ -238,6 +240,7 @@ pub enum Icon {
     Sticker,
     StickyNote,
     Store,
+    Swords,
     Tablet,
     Target,
     Terminal,
@@ -871,6 +874,10 @@ impl Icon {
                 r#"lucide lucide-map-pin-off"#,
                 r#"<path d="M12.75 7.09a3 3 0 0 1 2.16 2.16"></path><path d="M17.072 17.072c-1.634 2.17-3.527 3.912-4.471 4.727a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 1.432-4.568"></path><path d="m2 2 20 20"></path><path d="M8.475 2.818A8 8 0 0 1 20 10c0 1.183-.31 2.377-.81 3.533"></path><path d="M9.13 9.13a3 3 0 0 0 3.74 3.74"></path>"#,
             ),
+            Icon::Maximize2 => (
+                r#"lucide lucide-maximize-2"#,
+                r#"<path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path>"#,
+            ),
             Icon::Medal => (
                 r#"lucide lucide-medal"#,
                 r#"<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"></path><path d="M11 12 5.12 2.2"></path><path d="m13 12 5.88-9.8"></path><path d="M8 7h8"></path><circle cx="12" cy="17" r="5"></circle><path d="M12 18v-2h-.5"></path>"#,
@@ -942,6 +949,10 @@ impl Icon {
             Icon::Music2 => (
                 r#"lucide lucide-eighth-note lucide-music-2"#,
                 r#"<path d="m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18"></path><circle cx="9" cy="18" r="4"></circle>"#,
+            ),
+            Icon::Music4 => (
+                r#"lucide lucide-sixteenth-notes lucide-music-4"#,
+                r#"<path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"></path><path d="M21 6 9 9.5"></path><circle cx="18" cy="16" r="3"></circle><circle cx="6" cy="19" r="3"></circle>"#,
             ),
             Icon::Newspaper => (
                 r#"lucide lucide-newspaper"#,
@@ -1218,6 +1229,10 @@ impl Icon {
             Icon::Store => (
                 r#"lucide lucide-store"#,
                 r#"<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"></path><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"></path><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"></path>"#,
+            ),
+            Icon::Swords => (
+                r#"lucide lucide-swords"#,
+                r#"<path d="m13 19 6-6"></path><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"></path><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"></path><path d="m16 16 4 4"></path><path d="m19 21 2-2"></path><path d="m5 14 4 4"></path><path d="m5 21-2-2"></path><path d="M7.5 16.5 4 20"></path>"#,
             ),
             Icon::Tablet => (
                 r#"lucide lucide-tablet"#,

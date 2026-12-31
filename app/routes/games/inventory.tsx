@@ -13,7 +13,7 @@ const fetchInventory = createServerFn({ method: 'GET' }).handler(async () => {
 });
 
 export const Route = createFileRoute('/games/inventory')({
-  head: () => noindexHead('Inventory'),
+  head: () => noindexHead('Inventory', 'Your trading cards, badges and gems, grouped by title.'),
   // An inventory is one person's own; signed out, send them to sign in and back.
   loader: async () => {
     const data = await fetchInventory();

@@ -10,6 +10,8 @@ import { reportKindLabel } from '@/components/feed/report-kind-label';
 import { NOTICE_TEMPLATES, noticeParamNames } from '@/lib/notifications/notice-keys';
 import { MEMBER_FEATURES } from '@/lib/entitlements/features';
 import { createElement } from 'react';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { AchievementIcon } from '@/components/steam/AchievementIcon';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CREDIT_KINDS, licencePage } from '@/components/credits/credit-types';
 import { CREDIT_RECORDS, CREDIT_ROWS } from '@/components/credits/credits.gen';
@@ -59,11 +61,17 @@ function developer() {
     docs: DEVELOPER_DOCS_URL,
     groups: scopesByGroup().map((g) => ({
       group: g.group,
-      scopes: g.scopes.map((s) => ({ id: s.id, explicit: s.explicit ?? false })),
+      scopes: g.scopes.map((s) => ({
+        id: s.id,
+        explicit: s.explicit ?? false,
+      })),
     })),
     all: WILDCARD_SCOPES,
     defaults: DEFAULT_SCOPES,
-    events: WEBHOOK_EVENTS.map(({ name, group }) => ({ name, group: group ?? '' })),
+    events: WEBHOOK_EVENTS.map(({ name, group }) => ({
+      name,
+      group: group ?? '',
+    })),
   };
 }
 
@@ -260,7 +268,13 @@ function inbox() {
     ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'].map((mode) => [mode, reviewed(mode, 'fault').mode]),
   );
   const outcomes = Object.fromEntries(['fault', 'stands'].map((o) => [o, reviewed('alibi', o).outcome]));
-  return { notices, kinds, modes, outcomes, games: Object.fromEntries(games.map((g) => [g.id, g.title])) };
+  return {
+    notices,
+    kinds,
+    modes,
+    outcomes,
+    games: Object.fromEntries(games.map((g) => [g.id, g.title])),
+  };
 }
 
 /**
@@ -324,7 +338,10 @@ function history() {
       const src = old
         ? `${origin}/site-archive/play.html?v=${encodeURIComponent(old.id)}&path=${encodeURIComponent(old.path)}`
         : undefined;
-      return { ...entry, ...(old ? { archive: { src, commit: old.commit } } : {}) };
+      return {
+        ...entry,
+        ...(old ? { archive: { src, commit: old.commit } } : {}),
+      };
     }),
   };
 }
@@ -342,11 +359,34 @@ function deviceData() {
 function profileSettings() {
   const months = Object.fromEntries(
     LOCALES.map((locale) => {
-      const format = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
+      const format = new Intl.DateTimeFormat(locale, {
+        month: 'long',
+        timeZone: 'UTC',
+      });
       return [locale, Array.from({ length: 12 }, (_, i) => format.format(new Date(Date.UTC(2024, i, 1))))];
     }),
   );
-  return { ...store(), months, topFour: topFourChoices().map((c) => [c.kind, c.id, c.title]) };
+  return {
+    ...store(),
+    months,
+    topFour: topFourChoices().map((c) => [c.kind, c.id, c.title]),
+  };
+}
+
+/** /games/profile/$id: every achievement's medal, unlocked. Its gradients are named apart, several share a page. */
+function medals() {
+  return Object.fromEntries(
+    ACHIEVEMENTS.map((a) => {
+      const medal = createElement(AchievementIcon, {
+        id: a.id,
+        tier: a.tier,
+        unlocked: true,
+        target: a.target,
+        size: 64,
+      });
+      return [a.id, renderToStaticMarkup(medal, { identifierPrefix: `m-${a.id}-` })];
+    }),
+  );
 }
 
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
@@ -363,9 +403,13 @@ export function pageData(sheets: Record<string, string>) {
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
     // /roadmap's line map.
-    roadmap: roadmap.map((era) => ({ ...era, committed: eraKindFor(era.year) === 'committed' })),
+    roadmap: roadmap.map((era) => ({
+      ...era,
+      committed: eraKindFor(era.year) === 'committed',
+    })),
     history: history(),
     store: store(),
+    medals: medals(),
     'profile-settings': profileSettings(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
@@ -380,7 +424,11 @@ export function pageData(sheets: Record<string, string>) {
     arena: {
       ranked: RANKED_GAMES,
       handicap: Object.keys(HANDICAP_HOOKS),
-      wager: WAGER_ELIGIBLE_GAMES.map(({ id, title, authoritative }) => ({ id, title, authoritative })),
+      wager: WAGER_ELIGIBLE_GAMES.map(({ id, title, authoritative }) => ({
+        id,
+        title,
+        authoritative,
+      })),
       minStake: MIN_WAGER_STAKE,
       maxStake: MAX_WAGER_STAKE,
     },
