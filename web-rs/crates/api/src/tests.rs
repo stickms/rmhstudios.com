@@ -19,6 +19,7 @@ fn app() -> Arc<App> {
         cache: cache::Cache::new(None),
         limiter: limit::Limiter::new(None, Some("1")),
         build: Build::default(),
+        usage: Default::default(),
         keys: session::Keys::new("0123456789abcdef0123456789abcdef", false),
         origins: origins(&[Some("https://rmhstudios.com:443/x".to_owned())]),
         trusted_hops: 1,

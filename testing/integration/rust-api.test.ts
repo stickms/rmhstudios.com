@@ -38,7 +38,7 @@ const sources = readdirSync(FOLDER, {
 const ENDPOINTS = sources.flatMap((name) =>
   [
     ...readFileSync(join(FOLDER, name), "utf8").matchAll(
-      /\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g,
+      /\b(?:endpoint|v1)(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g,
     ),
   ].map(([, method, path]) => `${method} ${path}`),
 );
@@ -52,6 +52,10 @@ const READERS: ReaderName[] = ["nobody", "member", "other", "admin", "banned"];
 const HEADERS = [
   "accept-ranges",
   "access-control-allow-credentials",
+  "access-control-allow-headers",
+  "access-control-allow-methods",
+  "access-control-expose-headers",
+  "access-control-max-age",
   "access-control-allow-origin",
   "cache-control",
   "content-disposition",
@@ -69,6 +73,10 @@ const HEADERS = [
   "vary",
   "x-content-type-options",
   "x-permitted-cross-domain-policies",
+  "x-accepted-scope",
+  "x-ratelimit-daily-limit",
+  "x-ratelimit-daily-remaining",
+  "x-rmh-test-mode",
   "x-ratelimit-limit",
   "x-ratelimit-remaining",
 ];

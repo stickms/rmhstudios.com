@@ -8,6 +8,7 @@ pub mod chats;
 pub mod client_ip;
 pub mod cursor;
 pub mod db;
+pub mod developer;
 pub mod endpoint;
 pub mod endpoints;
 pub mod entitle;
@@ -52,6 +53,8 @@ pub struct App {
     pub cache: Arc<cache::Cache>,
     pub limiter: limit::Limiter,
     pub build: Build,
+    /// What the developer API's keys have used and is not written yet.
+    pub usage: developer::Usage,
     keys: session::Keys,
     /// The site's own origins, whose pages may write with a member's cookie.
     origins: Vec<String>,
@@ -110,6 +113,8 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// What the developer API's wrapper takes from the TypeScript catalogues.
+    pub developer: developer::Catalog,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]
@@ -246,6 +251,7 @@ impl Api {
             read,
             redis,
             build,
+            usage: developer::Usage::default(),
         };
         let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
         let mut headers = vec![

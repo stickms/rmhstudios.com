@@ -58,6 +58,16 @@ pub const AI: Limit = Limit::a_minute("ai", 20.0);
 pub const UPLOAD: Limit = Limit::a_minute("upload", 10.0);
 pub const AUTH: Limit = Limit::a_minute("auth", 10.0);
 
+/// What `spend` found. `reset` is in seconds since 1970, as `X-RateLimit-Reset` says it.
+#[derive(Clone, Copy, Debug)]
+pub struct Spent {
+    pub allowed: bool,
+    pub retry_after: i64,
+    pub limit: i64,
+    pub remaining: i64,
+    pub reset: i64,
+}
+
 const MOST_KEPT: usize = 10_000;
 
 pub struct Limiter {
@@ -94,12 +104,44 @@ impl Limiter {
         Some(reply)
     }
 
+    /// `redisRateLimit`, or the process's own `rateLimit` without Redis: the developer API's limiter. Unlike `check`,
+    /// what Redis counts is never multiplied; only the process's own count is, and only for `generous`.
+    pub async fn spend(&self, key: &str, most: f64, window: Duration, generous: bool) -> Spent {
+        let shared = match &self.redis {
+            Some(redis) => redis.count(&format!("rl:{key}"), window).await,
+            None => None,
+        };
+        let (most, (count, left)) = match shared {
+            Some((count, left)) => {
+                let left = if left > 0 { left } else { window.as_millis() as i64 };
+                (most.ceil() as i64, (count, left))
+            }
+            None => {
+                let generosity = if generous { self.generosity } else { 1.0 };
+                ((most * generosity).ceil() as i64, self.own(key, window))
+            }
+        };
+        let up = |ms: i64| (ms as f64 / 1000.0).ceil() as i64;
+        let allowed = count <= most;
+        Spent {
+            allowed,
+            retry_after: if allowed { 0 } else { up(left) },
+            limit: most,
+            remaining: (most - count).max(0),
+            reset: up(At::now().0 + left),
+        }
+    }
+
     async fn count(&self, key: &str, window: Duration) -> (i64, i64) {
         if let Some(redis) = &self.redis
             && let Some(counted) = redis.count(&format!("rl:{key}"), window).await
         {
             return counted;
         }
+        self.own(key, window)
+    }
+
+    fn own(&self, key: &str, window: Duration) -> (i64, i64) {
         let now = At::now().0;
         let mut own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
         if !own.contains_key(key) && own.len() >= MOST_KEPT {

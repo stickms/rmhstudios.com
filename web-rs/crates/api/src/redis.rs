@@ -84,6 +84,7 @@ pub struct Redis {
     cache: Arc<Link>,
     state: Arc<Link>,
     limit: Script,
+    add: Script,
 }
 
 /// `RATE_LIMIT_LUA` in `lib/redis.server.ts`, to the letter: both servers count in the same key.
@@ -95,6 +96,15 @@ end
 return {count, redis.call('PTTL', KEYS[1])}
 ";
 
+/// `INCRBY_TTL_LUA`.
+const ADD: &str = "
+local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return n
+";
+
 impl Redis {
     pub fn open(url: &str, state: Option<&str>) -> Result<Redis, String> {
         let cache = Link::new(url)?;
@@ -102,7 +112,7 @@ impl Redis {
             Some(state) if state != url => Link::new(state)?,
             _ => cache.clone(),
         };
-        Ok(Redis { cache, state, limit: Script::new(LIMIT) })
+        Ok(Redis { cache, state, limit: Script::new(LIMIT), add: Script::new(ADD) })
     }
 
     pub fn start(&self) {
@@ -162,6 +172,14 @@ impl Redis {
         let mut connection = self.state.connection()?;
         let mut call = self.limit.key(key);
         call.arg(window.as_millis() as u64);
+        self.state.checked(call.invoke_async(&mut connection).await)
+    }
+
+    /// `redisIncrBy`: adds `by` under `key` on the side that is not forgotten, which then lasts `ttl` from the first.
+    pub async fn add(&self, key: &str, by: i64, ttl: Duration) -> Option<i64> {
+        let mut connection = self.state.connection()?;
+        let mut call = self.add.key(key);
+        call.arg(by).arg(ttl.as_millis() as u64);
         self.state.checked(call.invoke_async(&mut connection).await)
     }
 

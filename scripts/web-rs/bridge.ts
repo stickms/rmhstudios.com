@@ -49,6 +49,11 @@ import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
+import { ENDPOINTS } from '@/lib/api/registry';
+import { SCOPES } from '@/lib/api/scopes';
+import { DEFAULT_STATUS, ERROR_TYPES } from '@/lib/api/errors';
+import { tierMinuteLimit } from '@/lib/api/tier-limits';
+import { listCatalogGames } from '@/lib/api/games-serializers.server';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
@@ -345,6 +350,28 @@ function zones(): Record<string, string> {
   >;
 }
 
+/**
+ * What `withDeveloperApi` takes from the TypeScript catalogues: the endpoints a test key is answered for, the scopes a
+ * wildcard never grants, a tier's limit and each refusal code's kind and status.
+ */
+function developer() {
+  return {
+    endpoints: ENDPOINTS.map(({ method, path, operationId, status, paginated, responseExample }) => ({
+      method,
+      path,
+      operationId,
+      status,
+      paginated,
+      example: responseExample,
+    })),
+    explicitScopes: SCOPES.filter((scope) => scope.explicit).map((scope) => scope.id),
+    minuteLimits: Object.fromEntries(['free', 'starter', 'pro', 'enterprise'].map((t) => [t, tierMinuteLimit(t)])),
+    errorTypes: ERROR_TYPES,
+    errorStatuses: DEFAULT_STATUS,
+    games: listCatalogGames(),
+  };
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 /** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
@@ -427,6 +454,7 @@ const bridge = {
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
+    developer: developer(),
   },
   catalogs: catalogs(),
   days: days(),
