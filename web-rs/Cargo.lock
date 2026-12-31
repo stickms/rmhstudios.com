@@ -1455,6 +1455,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "hearthworks"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "kit",
+ "libm",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3636,6 +3648,7 @@ dependencies = [
 name = "site-client"
 version = "0.1.0"
 dependencies = [
+ "site-med",
  "site-ui",
  "wasm-bindgen",
 ]
@@ -3654,6 +3667,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-med"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_split_helpers",
+ "web-sys",
+]
+
+[[package]]
 name = "site-server"
 version = "0.1.0"
 dependencies = [
@@ -3669,6 +3697,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "site-api",
+ "site-med",
  "site-ui",
  "time",
  "tokio",

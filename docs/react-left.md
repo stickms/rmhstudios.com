@@ -3,7 +3,7 @@
 Written by `node scripts/web-rs/react-left.mjs` (after `pnpm gen` and a fetch). Do not edit the tables; change the
 script, whose `PARTLY` list holds what a script cannot see. React goes when both are empty.
 
-607 addresses in the router, 328 of them drawn by Rust on this branch, 279 not.
+607 addresses in the router, 329 of them drawn by Rust on this branch, 278 not.
 
 ## Rust's, but not for every request
 
@@ -62,7 +62,6 @@ script, whose `PARTLY` list holds what a script cannot see. React goes when both
 | `/games` | shares | `/games/$gameId/updates/rss.xml` |
 | `/half-life-2` | port-g-gl, port-q-tf2-a | `/half-life-2` |
 | `/handle` | shares | `/handle` |
-| `/hearthworks` | port-g-med | `/hearthworks` |
 | `/im` | port-circles | `/im/join` `/im/join/$code` |
 | `/join` | port-study | `/join` `/join/$code` |
 | `/kaikaidebtcounter` | claimed: dunesday | `/kaikaidebtcounter` |

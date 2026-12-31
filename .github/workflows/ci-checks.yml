@@ -320,6 +320,8 @@ jobs:
             /components/explore/explore-index.css
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css
+            /data/medschools/crests.json
+            /data/medschools/schools.json
             /components/library/library/reader.css
             /components/reading/reading.css
             /app/palettes/pdf.css

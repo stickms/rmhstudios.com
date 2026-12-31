@@ -117,6 +117,13 @@ fn decode(text: &str, query: bool) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+impl Address {
+    /// The query as it came, name and value, for a page that writes it anew.
+    pub fn pairs(&self) -> &[(String, String)] {
+        &self.query
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

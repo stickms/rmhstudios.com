@@ -30,7 +30,7 @@
     "clean": "rm -rf .output dist-server .tanstack tsconfig.tsbuildinfo dist-server/tsconfig.server.tsbuildinfo",
     "web-rs:bridge": "pnpm exec tsx --tsconfig tsconfig.site.json scripts/web-rs/bridge.ts",
     "web-rs:icons": "node scripts/web-rs/icons.mjs",
-    "web-rs:build": "cargo build --release --locked --manifest-path web-rs/Cargo.toml",
+    "web-rs:build": "cd web-rs && cargo build --release --locked",
     "web-rs:client": "node scripts/web-rs/client.mjs",
     "web-rs:games": "node scripts/web-rs/games.mjs",
     "games:tables": "pnpm exec tsx --tsconfig tsconfig.site.json scripts/web-rs/tables.ts",

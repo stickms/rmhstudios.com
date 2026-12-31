@@ -151,7 +151,11 @@ impl Site {
         if let Some(found) = self.documents.games.find(request.uri().path(), request.uri().query()) {
             return self.game(request, found, &visitor).await;
         }
-        let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
+        let med = site_med::pages::find(request.uri().path(), request.uri().query());
+        let (page, address, named) = match med {
+            Some((page, address)) => (page, address, None),
+            None => site_ui::find(request.uri().path(), request.uri().query())?,
+        };
         if page.visitors_only && visitor.session {
             return None;
         }

@@ -136,6 +136,9 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // /med (web-rs/crates/med) is a top-level route that links its own sheet in `head()`, on the site's.
+  // Its menus are `AnchoredMenu`s, whose sheet React loads with their chunk.
+  out['/med'] = [asset('site-tier', 'css'), asset('medschools', 'css'), asset('anchored-menu', 'css')];
   // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
   const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
