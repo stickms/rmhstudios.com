@@ -316,7 +316,7 @@ pub fn run_command(w: &mut World, rules: &mut GameRules, id: i32, cmd: &UserCmd)
     if !alive(w, id) {
         return;
     }
-    // Trigger touches are not written.
+    w.touch_triggers(rules, id);
     copy_last_cmd(w, id, &cmd);
 }
 

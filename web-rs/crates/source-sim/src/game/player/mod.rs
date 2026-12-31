@@ -48,6 +48,8 @@ pub const TF_KILLS_DOMINATION: u32 = 4;
 pub const TF_TIME_ASSIST_KILL: f64 = 3.0;
 pub const TF_TIME_SUICIDE_KILL_CREDIT: f64 = 10.0;
 pub const TF_DEATH_ANIMATION_TIME: f64 = 2.0;
+/// TF_REGENERATE_NEXT_USE_TIME, between two uses of a resupply cabinet.
+pub const TF_REGENERATE_NEXT_USE_TIME: f64 = 3.0;
 pub const MAX_CMDS_PER_TICK: usize = 8;
 
 pub const PLAYERANIMEVENT_JUMP: i32 = 6;
@@ -144,6 +146,8 @@ pub struct Player {
     pub(super) accumulated_regen: f64,
     pub(super) heal_fraction: f64,
     pub next_regen_time: f64,
+    /// Touching func_respawnroom volumes of any team.
+    pub respawn_touch_count: i32,
     pub own_respawn_room_count: i32,
     pub afterburn_duration: f64,
     pub(super) flame_burn_time: f64,
@@ -216,6 +220,7 @@ impl Player {
             accumulated_regen: 0.0,
             heal_fraction: 0.0,
             next_regen_time: 0.0,
+            respawn_touch_count: 0,
             own_respawn_room_count: 0,
             afterburn_duration: 0.0,
             flame_burn_time: 0.0,

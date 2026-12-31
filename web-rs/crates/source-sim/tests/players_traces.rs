@@ -140,6 +140,20 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         n.extend(m.points.iter().flat_map(|q| [q.pos.x, q.pos.y, q.pos.z, q.vel.x, q.vel.y, q.vel.z]));
         state.push((format!("fm{id}"), f64::from(hash(&n))));
     }
+    for id in w.ids() {
+        if let Some(c) = w.class::<source_sim::game::entities::MathCounter>(id) {
+            state.push((format!("count{id}"), c.value));
+        } else if let Some(p) = w.class::<source_sim::game::pickups::Powerup>(id) {
+            let e = w.entity(id).unwrap();
+            let h = hash(&[
+                f64::from(u8::from(p.respawning)),
+                f64::from(u8::from(p.disabled)),
+                f64::from(e.effects),
+                e.next_think,
+            ]);
+            state.push((format!("item{id}"), f64::from(h)));
+        }
+    }
     state.push(("rules".into(), f64::from(w.rules().unwrap().state)));
     for (k, e) in w.drain_events().iter().enumerate() {
         let wire = WireEvent::from(e);
@@ -259,6 +273,15 @@ fn every_tick_is_the_typescripts() {
                 ("TeamNum", format!("{}", n[4])),
             ]));
         }
+        let volumes: &[Json] = sc["volumes"].as_array().map_or(&[], Vec::as_slice);
+        for v in volumes {
+            entities.push(BspEntity {
+                props: list(&v["kv"])
+                    .iter()
+                    .map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into()))
+                    .collect(),
+            });
+        }
         let mut w = World::new(
             Map::Still(Box::new(BoxWorld::new(brushes))),
             entities,
@@ -275,6 +298,15 @@ fn every_tick_is_the_typescripts() {
             },
             &[],
         );
+        for (i, v) in volumes.iter().enumerate() {
+            if v["size"].is_null() {
+                continue;
+            }
+            let n = nums(&v["size"]);
+            let e = w.entity_mut((33 + list(&sc["spawns"]).len() + i) as i32).unwrap();
+            e.mins = Vec3::new(n[0], n[1], n[2]);
+            e.maxs = Vec3::new(n[3], n[4], n[5]);
+        }
         let mut ids = Vec::new();
         for (i, j) in list(&sc["joins"]).iter().enumerate() {
             let j = nums(j);

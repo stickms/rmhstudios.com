@@ -1,7 +1,7 @@
 /**
  * Records the TypeScript `GameWorld` running players with stock loadouts (movement, the weapon base,
  * damage, death, healing, afterburn, respawning) for `tests/players_traces.rs`. The weapons that are in Rust are
- * registered (the rest stay `StubWeapon`s), and triggers are not touched: they are not in Rust yet. Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
+ * registered (the rest stay `StubWeapon`s). Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
  */
 import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
 import {
@@ -19,6 +19,9 @@ import { requestDisguise } from "../../../../lib/tf2-game/sim/weapons";
 import { registerWeapon } from "../../../../lib/tf2-game/sim/weapon-api";
 import { STOCK_WEAPON_FACTORIES } from "../../../../lib/tf2-game/sim/weapons";
 import { GameWorld } from "../../../../lib/tf2-game/sim/world";
+import "../../../../lib/tf2-game/sim/entities/logic";
+import "../../../../lib/tf2-game/sim/triggers";
+import "../../../../lib/tf2-game/sim/pickups";
 import { hashNumbers, hashString, rng, writeFixture } from "./record";
 
 const num = (v: unknown): number =>
@@ -79,6 +82,46 @@ function run(seed: number) {
       int(-180, 180),
       i % 2 ? 3 : 2,
     ]);
+  // The later runs add triggers, filters and pickups, sized after the world is made (there are no brush models).
+  const volumes: { kv: [string, string][]; size: number[] | null }[] = [];
+  if (seed > 8) {
+    const at = () => `${int(-arena + 60, arena - 60)} ${int(-arena + 60, arena - 60)} ${pick([0, 0, 0, 40, 160])}`;
+    const box = () => {
+      const w = int(40, 180), d = int(40, 180), h = int(48, 200);
+      return [-w, -d, 0, w, d, h];
+    };
+    const add = (cls: string, kv: Record<string, string>, size: number[] | null) =>
+      volumes.push({ kv: [["classname", cls], ...Object.entries(kv)], size });
+    add("math_counter", { targetname: "count" }, null);
+    add("math_counter", { targetname: "other" }, null);
+    add("filter_activator_tfteam", { targetname: "red", TeamNum: "2" }, null);
+    add("filter_activator_tfteam", { targetname: "blue", TeamNum: "3", Negated: "0" }, null);
+    add("filter_activator_class", { targetname: "isplayer", filterclass: "player" }, null);
+    add("filter_multi", { targetname: "both", FilterType: `${seed % 2}`, Filter01: "red", Filter02: "isplayer" }, null);
+    add("info_target", { targetname: "dest", origin: at(), angles: "0 90 0" }, null);
+    add("info_target", { targetname: "mark", origin: at() }, null);
+    const wired = {
+      "OnStartTouch": "count,Add,1,0,-1",
+      "OnEndTouch": "count,Add,100,0.1,-1",
+      "OnStartTouchAll": "other,Add,1,0,-1",
+      "OnEndTouchAll": "other,Add,1000,0,-1",
+    };
+    for (let i = 0; i < 2; i++)
+      add("trigger_multiple", { origin: at(), spawnflags: pick(["1", "64", "4097"]), wait: pick(["0", "1", "-1"]), filtername: pick(["", "red", "both"]), ...wired, OnTrigger: "count,Add,10,0,-1" }, box());
+    add("trigger_once", { origin: at(), spawnflags: "1", ...wired, OnTrigger: "other,Add,5,0,-1" }, box());
+    for (let i = 0; i < 2; i++)
+      add("trigger_hurt", { origin: at(), spawnflags: pick(["1", "64", "9"]), damage: pick(["10", "40", "-20", "200"]), damagetype: pick(["0", "8", "32"]), damagemodel: pick(["0", "1"]), damagecap: "80", filtername: pick(["", "blue"]), OnHurtPlayer: "count,Add,1000,0,-1" }, box());
+    add("trigger_push", { origin: at(), spawnflags: pick(["1", "1", "129", "64"]), pushdir: pick(["0 90 0", "-90 0 0", "-45 180 0"]), speed: pick(["0", "300", "900"]) }, box());
+    add("trigger_teleport", { origin: at(), spawnflags: pick(["1", "33"]), target: "dest", landmark: pick(["", "mark"]), filtername: pick(["", "red"]) }, box());
+    for (const team of ["2", "3"])
+      add("func_respawnroom", { origin: at(), TeamNum: pick([team, team, "0"]), ...wired }, box());
+    add("func_regenerate", { origin: at(), TeamNum: pick(["0", "2", "3"]) }, box());
+    add("func_nobuild", { origin: at() }, box());
+    for (const size of ["small", "medium", "full"]) {
+      for (const what of ["healthkit", "ammopack"])
+        add(`item_${what}_${size}`, { origin: at(), TeamNum: pick(["0", "0", "2"]), OnPlayerTouch: "count,Add,1,0,-1", ...(r() < 0.3 ? { spawnflags: `${1 << 30}` } : {}) }, null);
+    }
+  }
   const world = new GameWorld({
     collision: new BoxWorld(
       boxes.map(([a, b, c, d, e, f]) =>
@@ -96,6 +139,7 @@ function run(seed: number) {
             ["TeamNum", `${team}`],
           ]),
       ),
+      ...volumes.map((v) => new BspEntity(v.kv)),
     ],
     options: {
       seed: seed * 131,
@@ -103,9 +147,15 @@ function run(seed: number) {
       rules: { preroundTime: 1, respawnWaveTime: 2, instantRespawn: seed % 2 === 0 },
     },
   });
-  Object.assign(world, {
-    touchTriggers: () => {},
-    updateTouches: () => {},
+
+  const first = (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities;
+  // The map's entities take the slots after the players', in the lump's order.
+  volumes.forEach((v, i) => {
+    const e = first[33 + spawns.length + i]!;
+    if (v.size) {
+      const [a, b, c, d, e2, f] = v.size;
+      e.setSize({ x: a!, y: b!, z: c! }, { x: d!, y: e2!, z: f! });
+    }
   });
 
   const count = 6;
@@ -286,6 +336,13 @@ function run(seed: number) {
       const pts = (e as unknown as { points: { pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }[] }).points;
       state.push([`fm${e.id}`, hashNumbers([pts.length, ...pts.flatMap((q) => [q.pos.x, q.pos.y, q.pos.z, q.vel.x, q.vel.y, q.vel.z])])]);
     }
+    for (const e of (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities) {
+      if (e?.classname === "math_counter" && !e.removed) state.push([`count${e.id}`, (e as unknown as { value: number }).value]);
+      else if (e && !e.removed && /^item_/.test(e.classname)) {
+        const p = e as unknown as { respawning: boolean; disabled: boolean };
+        state.push([`item${e.id}`, hashNumbers([+p.respawning, +p.disabled, e.effects, e.nextThink])]);
+      }
+    }
     state.push(["rules", world.rules.state]);
     for (const [k, e] of world.drainEvents().entries()) {
       const ev = e as unknown as Record<string, unknown>;
@@ -301,7 +358,7 @@ function run(seed: number) {
     ticks.push([pokes, cmds]);
     hashes.push(hashNumbers(state.map((s) => s[1])));
   }
-  return { seed: seed * 131, friendlyFire: seed % 4 === 0, instant: seed % 2 === 0, boxes, spawns, joins, ticks, hashes };
+  return { seed: seed * 131, friendlyFire: seed % 4 === 0, instant: seed % 2 === 0, boxes, spawns, volumes, joins, ticks, hashes };
 }
 
-writeFixture(process.argv[2]!, { runs: Array.from({ length: Number(process.env.RUNS ?? 8) }, (_, i) => run(i + 1)) });
+writeFixture(process.argv[2]!, { runs: Array.from({ length: Number(process.env.RUNS ?? 14) }, (_, i) => run(i + 1)) });
