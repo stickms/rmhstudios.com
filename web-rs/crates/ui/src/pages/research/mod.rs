@@ -22,6 +22,8 @@ pub mod library;
 pub mod library_notices;
 pub mod method;
 pub mod optimization;
+pub mod paper;
+pub mod paper_parts;
 pub mod place;
 pub mod psychology;
 mod psychology_data;

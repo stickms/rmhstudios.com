@@ -14,7 +14,9 @@ use super::{appearance, listen, shell_data, storage};
 use crate::calc::research::sheet::{Corner, Entry, Kept, LATELY_KEY, valid, with};
 
 mod ask;
+mod keep;
 mod library;
+mod paper;
 mod people;
 mod search;
 
@@ -27,6 +29,8 @@ pub fn attach() {
     people::attach(&page);
     library::attach(&page);
     search::attach(&page);
+    keep::attach(&page);
+    paper::attach(&page);
     widgets(&page);
     presses(&page);
     corner(&page);
