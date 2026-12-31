@@ -112,7 +112,7 @@ function run(seed: number) {
   const r = rng(seed * 9973 + 5);
   const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
   const pick = <T>(a: readonly T[]): T => a[int(0, a.length - 1)]!;
-  const kind = (seed - 1) % 4;
+  const kind = (seed - 1) % 6;
   const map = build(kind, r);
   const world = new GameWorld({
     map: {
