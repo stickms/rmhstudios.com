@@ -9,7 +9,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tokio_postgres::Row;
 
-use super::review::{self, Picture, Sides, SIDE_WIDTH};
+use super::review::{self, Picture, SIDE_WIDTH, Sides};
 use super::study::Folder;
 use crate::db::{Arg, Sql, Tx};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
@@ -395,7 +395,9 @@ async fn updates(ctx: &Ctx, me: &str, source: &str, synced: Option<At>) -> Resul
     };
     let (public, owner, changed): (bool, String, Option<At>) = (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
     let banned: Option<At> = row.try_get(3)?;
-    if !public || banned.is_some_and(|until| until > At::now()) || visible::blocked(&ctx.app, Some(me)).await?.contains(&owner)
+    if !public
+        || banned.is_some_and(|until| until > At::now())
+        || visible::blocked(&ctx.app, Some(me)).await?.contains(&owner)
     {
         return Ok(Some(gone()));
     }
@@ -501,10 +503,11 @@ async fn detail(ctx: Ctx, (): ()) -> Result<Json<Detail>, Fail> {
     }
     if let (Some(me), true, Some(source)) = (&me, is_owner, &source) {
         let sql = r#"select "userId", "acceptsSuggestions" from flashcard_deck where id = $1"#;
-        if let Some(origin) = ctx.db.one("flashcardDeck.origin", sql, &[source]).await? {
-            if origin.try_get::<_, String>(0)? != *me && origin.try_get(1)? {
-                suggest = Some(source.clone());
-            }
+        if let Some(origin) = ctx.db.one("flashcardDeck.origin", sql, &[source]).await?
+            && origin.try_get::<_, String>(0)? != *me
+            && origin.try_get(1)?
+        {
+            suggest = Some(source.clone());
         }
     }
 
@@ -659,14 +662,20 @@ async fn marketplace(ctx: Ctx, asked: Browse) -> Result<Json<Market>, Fail> {
             where d."isPublic" and d."moderatedAt" is null and d."cardCount" > 0"#,
     );
     if let Some(q) = &asked.q {
-        let mut pattern = String::from("%");
-        for c in q.chars() {
-            if matches!(c, '\\' | '%' | '_') {
-                pattern.push('\\');
+        // "Best rated" escapes the wildcards of the search; the other orders let them stand, as Node's two queries do.
+        let pattern = match asked.sort {
+            Some("rated") => {
+                let mut escaped = String::new();
+                for c in q.chars() {
+                    if matches!(c, '\\' | '%' | '_') {
+                        escaped.push('\\');
+                    }
+                    escaped.push(c);
+                }
+                format!("%{escaped}%")
             }
-            pattern.push(c);
-        }
-        pattern.push('%');
+            _ => format!("%{q}%"),
+        };
         let pattern = sql.arg(pattern);
         sql.push(&format!(" and (d.title ilike {pattern} or d.description ilike {pattern})"));
     }
@@ -675,9 +684,7 @@ async fn marketplace(ctx: Ctx, asked: Browse) -> Result<Json<Market>, Fail> {
             r#" order by (17.5::float8 + d."ratingSum") / (5::float8 + d."ratingCount") desc, d."cardCount" desc,
                 d."updatedAt" desc, d.id asc limit 60"#
         }
-        Some("copied") => {
-            r#" order by d."copyCount" desc, d."cardCount" desc, d."updatedAt" desc, d.id asc limit 60"#
-        }
+        Some("copied") => r#" order by d."copyCount" desc, d."cardCount" desc, d."updatedAt" desc, d.id asc limit 60"#,
         _ => r#" order by d."cardCount" desc, d."updatedAt" desc, d.id asc limit 60"#,
     });
     let found = sql.all(&ctx.db, "flashcardDeck.marketplace").await?;
@@ -797,9 +804,11 @@ async fn change(ctx: Ctx, settings: Settings) -> Result<Json<Success>, Fail> {
         let place = sql.arg(Some(description).filter(|text| !text.is_empty()));
         set(&mut sql, "description", place);
     }
-    for (column, value) in
-        [("isPublic", settings.is_public), ("notifyUpdates", settings.notify), ("acceptsSuggestions", settings.suggests)]
-    {
+    for (column, value) in [
+        ("isPublic", settings.is_public),
+        ("notifyUpdates", settings.notify),
+        ("acceptsSuggestions", settings.suggests),
+    ] {
         if let Some(value) = value {
             let place = sql.arg(value);
             set(&mut sql, column, place);
@@ -943,9 +952,8 @@ struct Source {
 fn siblings(card: &Source, masks: Option<&review::Occlusion>) -> Vec<(&'static str, String, String, Option<i32>)> {
     match card.kind.as_str() {
         "occlusion" => masks.map_or_else(Vec::new, |found| {
-            let sibling = |mask: &review::Mask| {
-                ("occlusion", card.front.clone(), mask.label.clone(), Some(mask.id as i32))
-            };
+            let sibling =
+                |mask: &review::Mask| ("occlusion", card.front.clone(), mask.label.clone(), Some(mask.id as i32));
             found.masks.iter().map(sibling).collect()
         }),
         "reversible" => vec![("reversible", card.back.clone(), card.front.clone(), None)],
@@ -962,7 +970,8 @@ fn siblings(card: &Source, masks: Option<&review::Occlusion>) -> Vec<(&'static s
 fn hash(card: &Source, pictures: &[Option<String>; 4], masks: Option<&review::Occlusion>) -> Result<String, Fail> {
     let text = |value: &str| js::stringify(value);
     let mut parts = vec![text(&card.kind)?, text(&card.front)?, text(&card.back)?];
-    if pictures[0].as_deref().is_some_and(|url| !url.is_empty()) || pictures[2].as_deref().is_some_and(|url| !url.is_empty())
+    if pictures[0].as_deref().is_some_and(|url| !url.is_empty())
+        || pictures[2].as_deref().is_some_and(|url| !url.is_empty())
     {
         for picture in pictures {
             parts.push(js::stringify(picture)?);
@@ -1108,7 +1117,8 @@ async fn clone(ctx: Ctx, (): ()) -> Result<Json<Cloned>, Fail> {
                 &back_alt,
             ];
             tx.all("flashcard.create", sql, &args).await?;
-            let generated = Source { kind: kind.to_owned(), id: String::new(), front: card.front.clone(), back: card.back.clone() };
+            let generated =
+                Source { kind: kind.to_owned(), id: String::new(), front: card.front.clone(), back: card.back.clone() };
             for (kind, front, back, cloze) in siblings(&generated, masks.as_ref()) {
                 let sql = r#"insert into flashcard (id, "deckId", "sourceId", kind, "clozeIndex", front, back, position)
                     values ($1, $2, $3, $4, $5, $6, $7, $8)"#;

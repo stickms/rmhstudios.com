@@ -233,9 +233,7 @@ impl Input for NewPace {
         let asked = NewPace {
             per_day: fields.nullable("newPerDay", |value| integer(0..=200)(value).map(|n| n as i32))?,
             test_date: fields.nullable("testDate", dated)?,
-            learn_more: fields
-                .maybe("learnMore", |value| value.as_bool().filter(|yes| *yes).ok_or(No))?
-                .is_some(),
+            learn_more: fields.maybe("learnMore", |value| value.as_bool().filter(|yes| *yes).ok_or(No))?.is_some(),
             tz: fields.maybe("tz", |value| text(1..=64)(value).map(str::to_owned))?,
         };
         let empty = asked.per_day.is_none() && asked.test_date.is_none();

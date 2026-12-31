@@ -31,8 +31,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::POST, "/api/toolbox/bingo-sets", create).limit(WRITE),
         endpoint(Method::GET, "/api/toolbox/bingo-sets/public", public).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/toolbox/bingo-sets/$id", open).for_whom(Who::Anybody).limit(READ),
-        endpoint(Method::PUT, "/api/toolbox/bingo-sets/$id", save)
-            .limit(Limit::new("bingo-set-save", 90.0, 60_000)),
+        endpoint(Method::PUT, "/api/toolbox/bingo-sets/$id", save).limit(Limit::new("bingo-set-save", 90.0, 60_000)),
         endpoint(Method::PATCH, "/api/toolbox/bingo-sets/$id", show).limit(WRITE),
         endpoint(Method::DELETE, "/api/toolbox/bingo-sets/$id", remove).limit(WRITE),
         endpoint(Method::GET, "/api/toolbox/bingo-sets/$id/people", people_of).limit(READ),
@@ -77,7 +76,10 @@ fn seed(text: &str) -> bool {
 /// `parseSetup`: each field is checked and falls back on its own.
 fn parse(stored: &Any, title: &str) -> Setup {
     let text = |name: &str, most: usize, fallback: &str| {
-        stored.get(name).and_then(Any::as_str).map_or_else(|| fallback.to_owned(), |text| js::head(text, most).to_owned())
+        stored
+            .get(name)
+            .and_then(Any::as_str)
+            .map_or_else(|| fallback.to_owned(), |text| js::head(text, most).to_owned())
     };
     let named = |name: &str, list: &'static [&'static str]| {
         let held = stored.get(name).and_then(Any::as_str);
@@ -244,8 +246,9 @@ fn deal(setup: &Setup) -> Option<Card> {
             Some(Card { rows: size, cols: size, cells })
         }
         "balls75" => {
-            let columns: Vec<Vec<usize>> =
-                (0..5).map(|c| source.shuffled((c * 15 + 1..=c * 15 + 15).collect()).into_iter().take(5).collect()).collect();
+            let columns: Vec<Vec<usize>> = (0..5)
+                .map(|c| source.shuffled((c * 15 + 1..=c * 15 + 15).collect()).into_iter().take(5).collect())
+                .collect();
             let cells =
                 (0..25).map(|i| if free && i == 12 { Cell::Free } else { item(columns[i % 5][i / 5]) }).collect();
             Some(Card { rows: 5, cols: 5, cells })
@@ -376,7 +379,7 @@ async fn mine(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         let role = if row.try_get(6)? { "editor" } else { "viewer" };
         sets.push(listed(&ctx, row, role)?);
     }
-    sets.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+    sets.sort_by_key(|set| std::cmp::Reverse(set.updated_at));
     private(&Sets { sets })
 }
 

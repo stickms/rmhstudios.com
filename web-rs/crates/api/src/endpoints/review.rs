@@ -47,8 +47,9 @@ pub fn card_kind(kind: &str) -> &'static str {
 }
 
 const LANGUAGES: [&str; 33] = [
-    "ar", "zh-CN", "zh-TW", "cs", "da", "nl", "en-US", "en-GB", "fi", "fr-FR", "fr-CA", "de-DE", "el", "he", "hi", "hu",
-    "id", "it-IT", "ja", "ko", "nb", "pl", "pt-BR", "pt-PT", "ro", "ru", "es-ES", "es-MX", "sv", "th", "tr", "uk", "vi",
+    "ar", "zh-CN", "zh-TW", "cs", "da", "nl", "en-US", "en-GB", "fi", "fr-FR", "fr-CA", "de-DE", "el", "he", "hi",
+    "hu", "id", "it-IT", "ja", "ko", "nb", "pl", "pt-BR", "pt-PT", "ro", "ru", "es-ES", "es-MX", "sv", "th", "tr",
+    "uk", "vi",
 ];
 
 pub fn is_language(tag: &str) -> bool {
@@ -349,8 +350,7 @@ pub async fn review_all_count(ctx: &Ctx, me: &str, now: At, tz: Option<&str>) ->
         let zone = read_zone(ctx, tz).await?;
         let (today, start) = today(ctx, &zone, now).await?;
         let decks = paced.iter().map(|row| row.try_get(0)).collect::<Result<Vec<String>, _>>()?;
-        let (seen, have) =
-            tokio::try_join!(introduced(ctx, me, &decks, start), fresh_counts(ctx, me, &decks))?;
+        let (seen, have) = tokio::try_join!(introduced(ctx, me, &decks, start), fresh_counts(ctx, me, &decks))?;
         for (row, deck) in paced.iter().zip(&decks) {
             let new = have.get(deck).copied().unwrap_or(0);
             let extra_day: Option<String> = row.try_get(2)?;
@@ -805,13 +805,8 @@ async fn deck_queue(ctx: Ctx, (): ()) -> Result<Json<DueCards>, Fail> {
             }
             _ => None,
         };
-        let sides = Sides::shown(
-            Sides::read(row, 8)?,
-            Sides::read(row, 8 + SIDE_WIDTH)?,
-            &kind,
-            source_id.is_some(),
-            cloze,
-        );
+        let sides =
+            Sides::shown(Sides::read(row, 8)?, Sides::read(row, 8 + SIDE_WIDTH)?, &kind, source_id.is_some(), cloze);
         let Sides { images: [front_image, back_image], sounds: [front_sound, back_sound] } = sides;
         Ok(Due {
             id: row.try_get(0)?,

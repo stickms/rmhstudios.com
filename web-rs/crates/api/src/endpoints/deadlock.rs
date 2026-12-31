@@ -512,10 +512,7 @@ async fn community(ctx: Ctx, asked: Listing) -> Result<Reply, Fail> {
     let hidden = visible::hidden(&ctx.app, me.as_deref()).await;
     let mut sql = Sql::new(&builds_from());
     let now = sql.arg(At::now());
-    sql.push(&format!(
-        r#" where b.visibility::text = 'PUBLIC' and b."moderatedAt" is null and {}"#,
-        not_banned(&now)
-    ));
+    sql.push(&format!(r#" where b.visibility::text = 'PUBLIC' and b."moderatedAt" is null and {}"#, not_banned(&now)));
     if let Some(author) = asked.author {
         let author = sql.arg(author);
         sql.push(&format!(r#" and b."ownerId" = {author}"#));
