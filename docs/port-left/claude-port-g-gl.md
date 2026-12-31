@@ -237,7 +237,7 @@ For others to change:
   bodies, and whether any of it sounds right.
 - Setting the predicted player from the server's record is compared field by field for six classes on the test map; a
   whole predicted run is not compared with the TypeScript's.
-- Cosmetics, paints, killstreaks and unlocks have no look: `data.rs` knows the stock weapons only (`held_item` and
-  `cosmetics` of `GameData` are not answered).
+- An unlock is drawn as the stock weapon of its slot and moves by its script's kind, not by the item's own `anim_slot`.
+  Cosmetics, paints and killstreaks are not drawn (`held_item` and `cosmetics` of `GameData` are not answered).
 - Only the bodies and the arms are asked for before the match; weapons come as they are seen, as in React.
 - Footsteps, chat, MvM, the console and `thirdperson` are not there.

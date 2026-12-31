@@ -5,11 +5,13 @@ use source_formats::keyvalues::BspEntity;
 use source_sim::Vec3;
 use source_sim::constants::TICK_INTERVAL;
 use source_sim::events::SimEvent;
+use source_sim::game::items::schema::Catalog;
 use source_sim::game::player::{Player, Record, restore, run_command};
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::world::{Map, World, WorldOptions};
 use source_sim::net::snapshot::{EntityState, NetValue};
 use source_sim::types::UserCmd;
+use std::sync::Arc;
 use tf2_net::predict::Predicted;
 use tf2_net::snapshots::field;
 
@@ -19,9 +21,10 @@ pub struct Tf2Predicted {
 }
 
 impl Tf2Predicted {
-    pub fn new(map: Map, entities: Vec<BspEntity>, seed: i32, name: &str) -> Option<Self> {
+    pub fn new(map: Map, entities: Vec<BspEntity>, catalog: Arc<Catalog>, seed: i32, name: &str) -> Option<Self> {
         let options = WorldOptions { seed, is_server: false, lag_compensation: false, ..WorldOptions::default() };
         let mut world = World::new(map, entities, options, RulesOptions::default(), &[]);
+        world.catalog = catalog;
         let id = world.add_player(name, false)?;
         // What a new world says is not for anybody.
         world.drain_events();
@@ -102,7 +105,8 @@ mod tests {
             client.start();
             let package = crate::map::package().expect("the test map");
             let map = Map::Brushes(Box::new(package.collision()));
-            let mut ahead = Tf2Predicted::new(map, package.bsp.entities.clone(), 1, "T").expect("a place");
+            let mut ahead =
+                Tf2Predicted::new(map, package.bsp.entities.clone(), Arc::default(), 1, "T").expect("a place");
             let (mut wrong, mut alive) = (Vec::new(), 0);
             for i in 0..1200 {
                 if i > 300 {

@@ -43,6 +43,9 @@ use tf2_net::listen::{Failure, Listen, Out};
 use tf2_net::load::{ClientError, Phase, Progress, Stage as Part, Trouble};
 use tf2_net::session::SeatInfo;
 
+#[path = "loadout.rs"]
+pub mod loadout;
+
 /// A match that this page runs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Room {
@@ -71,6 +74,7 @@ pub(crate) struct World {
 }
 
 pub struct Tf2Client {
+    pub(crate) kit: loadout::Kit,
     pub(crate) room: Room,
     pub(crate) rooms: Rooms,
     pub(crate) runtime: Runtime,
@@ -179,6 +183,7 @@ impl Tf2Client {
             trace: &|_, to| (to, 1.0),
         });
         Self {
+            kit: loadout::Kit::default(),
             room,
             rooms: Rooms::default(),
             runtime,
@@ -264,7 +269,7 @@ impl Tf2Client {
         self.progress.begin(Part::Textures, 1.0);
         self.progress.begin(Part::Models, 1.0);
         let mut options = StageOptions::new(self.runtime.plan);
-        options.data = Box::new(Tables);
+        options.data = Box::new(Tables { catalog: self.kit.catalog.clone() });
         let mut stage = stage::open(&package, options);
         if let Some(entities) = stage.entities() {
             for model in crate::data::models() {
@@ -301,7 +306,9 @@ impl Tf2Client {
         }
         let map = Map::Brushes(Box::new(world.package.collision()));
         let entities = world.package.bsp.entities.clone();
-        if let Some(player) = Tf2Predicted::new(map, entities, self.net.seed(), &self.net.name()) {
+        if let Some(player) =
+            Tf2Predicted::new(map, entities, self.kit.catalog.clone(), self.net.seed(), &self.net.name())
+        {
             self.net.predict(player);
         }
     }
@@ -356,6 +363,7 @@ impl Tf2Client {
                     self.progress.finish(Part::Connect);
                     self.connected = true;
                     self.runtime.tell(ClientEvent::Connection(Connection::Connected));
+                    self.equip();
                     self.choose_class(now);
                     // One that took a match over has its room already.
                     self.as_host(now, |host, out| host.start(out));

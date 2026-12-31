@@ -4248,6 +4248,7 @@ dependencies = [
  "serde_json",
  "source-play",
  "source-shell",
+ "source-sim",
  "tf2-client",
  "tf2-net",
  "tf2-play",

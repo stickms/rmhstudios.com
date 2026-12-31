@@ -20,6 +20,7 @@ tf2-ui = { path = "../../crates/tf2-ui" }
 maud.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+source-sim = { path = "../../crates/source-sim" }
 
 [lints]
 workspace = true

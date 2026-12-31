@@ -56,7 +56,7 @@ fn died(stage: &mut dyn Stage, death: &DeathEvent) {
         burning: death.burning,
     };
     if let Some(entities) = stage.entities() {
-        entities.death(&notice, &Tables);
+        entities.death(&notice, &Tables::default());
     }
 }
 
@@ -92,7 +92,7 @@ impl Tf2Client {
         if self.hud_age >= 1.0 / HUD_HZ {
             self.hud_age = 0.0;
             let (fps, map) = (self.runtime.meter.fps, self.room.map.as_str());
-            self.state = self.net.hud(map, self.connected, fps, self.shown.angles.y);
+            self.state = self.net.hud(map, self.connected, fps, self.shown.angles.y, &self.kit);
         }
     }
 
