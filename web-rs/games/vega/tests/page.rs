@@ -333,3 +333,41 @@ fn a_message_reads_as_it_was_written() {
         assert_eq!(act(&kit::json::read::<Msg>(&text).unwrap()), text);
     }
 }
+
+#[test]
+fn containment_is_said_and_goes_on_into_overtime_or_is_filed() {
+    // A ward full of instruments at tier III, one wave short, with more integrity than a wave can take.
+    let mut sim = Sim::new(MapId::Intake, 9);
+    sim.serum = 1_000_000.0;
+    let benches: Vec<_> = sim.grid().benches().collect();
+    for (i, (cx, cy)) in benches.into_iter().step_by(3).enumerate() {
+        let kind = if i % 2 == 0 { TowerType::Lobotomizer } else { TowerType::Cautery };
+        sim.place(kind, cx, cy).unwrap();
+    }
+    for id in sim.towers.iter().map(|t| t.id).collect::<Vec<_>>() {
+        sim.upgrade(id).unwrap();
+        sim.upgrade(id).unwrap();
+    }
+    (sim.wave, sim.cleared, sim.integrity) = (39, 39, 1000.0);
+    let save = serde_json::to_string(&sim.save(0.0).unwrap()).unwrap();
+    for close in [false, true] {
+        let mut stage = signed_in(&[(RUN, &save), ("rmh:vega:tutorial-done", "1")]);
+        begin(&mut stage, Msg::Resume, plain());
+        stage.press(&Msg::Start);
+        for _ in 0..600 {
+            if stage.html.contains("vg-victory-title") {
+                break;
+            }
+            run_for(&mut stage, 1000.0, 30.0);
+        }
+        assert!(stage.html.contains("Containment achieved") && stage.html.contains("aria-modal"));
+        if close {
+            stage.press(&Msg::CloseCase);
+            assert!(stage.html.contains("Contained, then filed"));
+            assert_eq!(stage.asked.iter().find(|a| a.path == SCORE).unwrap().sent()["cleared"], 40);
+        } else {
+            stage.press(&Msg::Overtime);
+            assert!(!stage.html.contains("aria-modal") && stage.html.contains("Start wave 41"));
+        }
+    }
+}
