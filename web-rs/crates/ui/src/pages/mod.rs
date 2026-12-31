@@ -27,9 +27,11 @@ mod create_manage;
 mod create_personas;
 mod create_submit;
 mod credits;
+mod deck;
 mod developer;
 mod developer_explorer;
 mod developer_webhooks;
+mod door;
 mod drafts;
 mod explore;
 mod explore_map;
@@ -150,7 +152,6 @@ pub use crate::i18n::{is_localized, with_locale};
 use crate::layout::Early;
 use crate::link::AddressLocale;
 use crate::shell::SiteShell;
-use crate::ui::{ButtonLink, EmptyState};
 use crate::viewer::{Scripted, Viewer};
 
 /// The year a page says it is, handed in so that a page kept in memory is redrawn when it changes.
@@ -1715,6 +1716,35 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/study/:deckId",
+        route: "/_site/study/$deckId",
+        sheet: Some(concat!(
+            include_str!("../../sheets/study.css"),
+            include_str!("../../sheets/review.css"),
+            include_str!("../../sheets/deck.css")
+        )),
+        title: "Deck | RMHStudy",
+        description: "A flashcard deck on RMHStudy that only its owner can open.",
+        script: true,
+        parts: &["deck"],
+        asks: Some(deck::asks),
+        member_asks: Some(deck::member_asks),
+        then: Some(deck::then),
+        draw: deck::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId/edit",
+        route: "/_site/study/$deckId_/edit",
+        sheet: Some(concat!(include_str!("../../sheets/study.css"), include_str!("../../sheets/deck.css"))),
+        title: "Edit deck | RMHStudy",
+        parts: &["deck"],
+        asks: Some(deck::asks),
+        then: Some(deck::then),
+        draw: deck::draw_editor,
+        ..PAGE
+    },
+    Page {
         path: "/communities",
         route: "/_site/communities",
         title: "Communities | RMH Studios",
@@ -1909,6 +1939,60 @@ pub static PAGES: &[Page] = &[
         // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
         asks: Some(|_| Vec::new()),
         draw: out::draw,
+        ..PAGE
+    },
+    // The stage door: signing in and what is round it (`door.rs`). The top-level routes take the site's sheets.
+    Page {
+        path: "/login",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Login | RMH",
+        description: "Sign in to RMH Studios, or make an account to post, play and save your progress.",
+        asks: Some(door::login_asks),
+        data: Some("sign-in"),
+        draw: door::login,
+        ..PAGE
+    },
+    Page {
+        path: "/reset-password",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Reset password | RMH Studios",
+        description: "Choose a new password for your RMH Studios account with the link from your email.",
+        draw: door::reset,
+        ..PAGE
+    },
+    Page {
+        path: "/oauth/consent",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Sign in with RMH Studios | RMH Studios",
+        description: "A game or app asks to sign you in with your RMH Studios account. See what it gets, then allow it or not.",
+        data: Some("sign-in"),
+        // Its request is in the address: no drawing of it may be kept for the next reader.
+        asks: Some(|_| Vec::new()),
+        draw: door::consent,
+        ..PAGE
+    },
+    Page {
+        path: "/account/connect",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Connect accounts | RMH Studios",
+        description: "Join a new sign-in method to the RMH account you already have, after confirming that it is yours.",
+        member_asks: Some(door::connect_asks),
+        data: Some("sign-in"),
+        // Where it leads is in the address.
+        asks: Some(|_| Vec::new()),
+        draw: door::connect,
         ..PAGE
     },
     Page {
@@ -3143,6 +3227,7 @@ pub static PARTS: &[Page] = &[
         draw: library_playlist::part,
         ..PAGE
     },
+    Page { path: "/api/rs/study-deck", asks: Some(deck::asks), then: Some(deck::then), draw: deck::again, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
@@ -3325,7 +3410,9 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
 pub fn moves() -> String {
     let (mut pages, mut members, mut visitors) = (Vec::new(), Vec::new(), Vec::new());
     for page in PAGES.iter().filter(|page| !page.bare) {
-        if !page.script {
+        // /login is loaded as a document for a visitor: `document.referrer` then names the page they came from, which
+        // is where they go back to when the link named nowhere, and no page holds what was typed into it.
+        if !page.script || page.path == "/login" {
             members.push(page.path);
         } else if page.visitors_only {
             visitors.push(page.path);
@@ -3438,19 +3525,14 @@ impl Page {
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
-    let again = address.whole();
-    drawn(view! {
-        <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
-            <EmptyState
-                title=t.s("page-error-title", "Something went wrong")
-                description=t
-                    .s("page-error-description", "We could not load this page. Try again, or head back home.")
-                    .to_owned()
-            >
-                <ButtonLink to=again>{t.s("page-error-retry", "Try again")}</ButtonLink>
-            </EmptyState>
-        </div>
-    })
+    let said = t.s("page-error-description", "We could not load this page. Try again, or head back home.");
+    let again = (address.whole(), t.s("page-error-retry", "Try again").to_owned());
+    drawn(crate::ui::astray::astray(
+        crate::ui::astray::Kind::Broke,
+        t.s("page-error-title", "Something went wrong"),
+        said,
+        Some(again),
+    ))
 }
 
 /// `html` without the marks Leptos leaves for the script that takes a page over (`<!>`), which only islands need. In

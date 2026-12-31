@@ -115,8 +115,23 @@ fn opener(text: &str) -> Option<(u32, usize)> {
     Some((digits[..end].parse().unwrap_or(u32::MAX), 3 + end + 2))
 }
 
+/// Why a cloze text does not parse (`ClozeError` in `lib/study/card-types.ts`).
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum ClozeError {
+    Unterminated,
+    Nested,
+    Empty,
+    BadIndex,
+    NoDeletions,
+    TooMany,
+}
+
 /// The card's text in parts; none when it does not parse, and is then shown as written.
 pub fn cloze(text: &str) -> Option<Vec<Segment>> {
+    cloze_checked(text).ok()
+}
+
+pub fn cloze_checked(text: &str) -> Result<Vec<Segment>, ClozeError> {
     let mut segments = Vec::new();
     let mut plain = String::new();
     let mut indices = Vec::new();
@@ -124,18 +139,18 @@ pub fn cloze(text: &str) -> Option<Vec<Segment>> {
     while let Some(c) = rest.chars().next() {
         if let Some((index, length)) = opener(rest) {
             let body = &rest[length..];
-            let close = body.find("}}")?;
+            let close = body.find("}}").ok_or(ClozeError::Unterminated)?;
             let body = &body[..close];
             if (0..body.len()).any(|i| body.is_char_boundary(i) && opener(&body[i..]).is_some()) {
-                return None;
+                return Err(ClozeError::Nested);
             }
             if !(1..=999).contains(&index) {
-                return None;
+                return Err(ClozeError::BadIndex);
             }
             let (answer, hint) = body.split_once("::").unwrap_or((body, ""));
             let (answer, hint) = (answer.trim(), hint.trim());
             if answer.is_empty() {
-                return None;
+                return Err(ClozeError::Empty);
             }
             if !plain.is_empty() {
                 segments.push(Segment::Text(std::mem::take(&mut plain)));
@@ -157,10 +172,14 @@ pub fn cloze(text: &str) -> Option<Vec<Segment>> {
     if !plain.is_empty() {
         segments.push(Segment::Text(plain));
     }
-    (!indices.is_empty() && indices.len() <= 20).then_some(segments)
+    match indices.len() {
+        0 => Err(ClozeError::NoDeletions),
+        1..=20 => Ok(segments),
+        _ => Err(ClozeError::TooMany),
+    }
 }
 
-fn cloze_html(text: &str, active: u32, reveal: bool) -> String {
+pub fn cloze_html(text: &str, active: u32, reveal: bool) -> String {
     let Some(segments) = cloze(text) else { return esc(text) };
     let t = use_t("flashcard-types");
     segments
