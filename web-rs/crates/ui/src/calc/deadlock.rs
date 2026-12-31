@@ -87,7 +87,7 @@ impl Numbers {
         let mut out = String::with_capacity(whole.len() + 8);
         for (at, digit) in whole.char_indices() {
             let left = whole.len() - at;
-            let breaks = if self.indian && left > 3 { (left - 3) % 2 == 0 } else { left % 3 == 0 };
+            let breaks = if self.indian && left > 3 { (left - 3).is_multiple_of(2) } else { left.is_multiple_of(3) };
             if at > 0 && breaks {
                 out.push_str(&self.group);
             }

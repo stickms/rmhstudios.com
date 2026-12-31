@@ -57,7 +57,7 @@ fn filtered(notes: Vec<Note>, term: &str) -> Vec<Note> {
                     kept.push(block.clone());
                 }
             }
-            kept.iter().any(is_line).then(|| Note { blocks: kept, ..note })
+            kept.iter().any(is_line).then_some(Note { blocks: kept, ..note })
         })
         .collect()
 }
