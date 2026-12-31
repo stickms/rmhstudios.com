@@ -2,16 +2,19 @@
 //! queue (`startOncallChecks`, `startMetricsRollup` in server/jobs/index.ts): for `serve`.
 //!
 //! In `JOBS`: platform.maintenance, communities.modlog-prune, media.sweep, media.clip-sweep, research.pdf-prune,
-//! ops.cohort-retention, ops.deepseek-balance.
+//! ops.cohort-retention, ops.deepseek-balance, account.after-erasure, ops.db-census.
 //!
-//! Node's still: account.finalize-deletions and account.after-erasure (the erasure and its per-game scrubs),
-//! search.embedding-sweep (the indexer and the embedding client), ops.db-census (the product catalogue of the
-//! census), research.r-index (the OpenAlex client), slice-it.analyse and slice-it.regen-stale (the beatmap
-//! generator), vibe-worker.thumbnails (a headless browser), and the two timers.
+//! Node's still: account.finalize-deletions (the erasure transaction: the statements of some forty feature modules,
+//! the group, event and billing hand-overs), search.embedding-sweep (the indexer, and `site_api::llm` has no
+//! embeddings), research.r-index (the OpenAlex client and its credit gate), slice-it.analyse and
+//! slice-it.regen-stale (the beatmap generator, some 4,000 lines of audio analysis), vibe-worker.thumbnails (a
+//! headless browser), and the two timers.
 //!
 //! A queue moved here: a `job(..)` line in `JOBS`, an arm of one name in `run`, and the same name in
 //! `server/jobs/rust-names/upkeep.ts`. Its comparison test: `scripts/web-rs/__tests__/rust-jobs-upkeep.test.ts`.
 
+mod census;
+mod erasure;
 mod maintenance;
 mod ops;
 mod sweeps;
@@ -30,9 +33,11 @@ pub const JOBS: &[Job] = &[
     job("research.pdf-prune", 30),
     job("ops.cohort-retention", 30),
     job("ops.deepseek-balance", 30),
+    job("account.after-erasure", 2).workers(2),
+    job("ops.db-census", 30),
 ];
 
-pub async fn run(ctx: &Ctx, name: &str, _data: &Value) -> Result<(), Fail> {
+pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
     match name {
         "platform.maintenance" => maintenance::run(ctx).await,
         "communities.modlog-prune" => ops::modlog(ctx).await,
@@ -41,6 +46,8 @@ pub async fn run(ctx: &Ctx, name: &str, _data: &Value) -> Result<(), Fail> {
         "research.pdf-prune" => sweeps::pdfs(ctx).await,
         "ops.cohort-retention" => ops::cohorts(ctx).await,
         "ops.deepseek-balance" => ops::deepseek(ctx).await,
+        "account.after-erasure" => erasure::after(ctx, data).await,
+        "ops.db-census" => census::run(ctx).await,
         other => Err(unknown(other)),
     }
 }

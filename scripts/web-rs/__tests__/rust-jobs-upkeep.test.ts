@@ -2,10 +2,10 @@
  * The upkeep queues of `rmh-jobs` beside Node's (see `jobs-harness.ts`). Stored files are a folder of this test's own
  * and DeepSeek is a server on this machine.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ago, jobsDatabase, NOW, type Register } from "./jobs-harness";
@@ -316,5 +316,208 @@ describe.skipIf(!url)("upkeep jobs in Rust: files, and two runs at once", () => 
     );
     expect(rows[0].marked).toBe(true);
     expect(rows[0].c - 450).toBeGreaterThan(0);
+  }, 60_000);
+});
+
+// ── account.after-erasure ──
+// Every table of the database is compared: the job may change the match records and nothing else.
+const everyTable: string[] = [];
+beforeAll(async () => {
+  if (!url) return;
+  const { rows } = await client.query(
+    "select tablename from pg_tables where schemaname = 'public' order by 1",
+  );
+  everyTable.push(...rows.map((r: { tablename: string }) => r.tablename));
+});
+
+/** What `rmh-jobs` reads of the Vite build. This job reads none of it, but the cache is made with it. */
+const build = `${store}-build.json`;
+writeFileSync(
+  build,
+  JSON.stringify({
+    api: {
+      cosmetics: {}, announcements: { games: [], apps: [] }, postCard: "", tools: [], shortcuts: [],
+      assistedGames: [], storyCard: "", articleAds: false, businesses: [], games: {}, releases: {}, mapGames: [],
+      mapApps: [], officialBuilds: null, savedGames: [], achievements: [], cdn: "", faces: {}, shop: [],
+      themes: { official: {}, fallback: null }, titles: {}, zones: {}, diacritics: [], notices: {},
+    },
+  }),
+);
+
+/** `me` is erased; `you` shares matches with them; `m2` is a match `me` is not in. */
+const matches = () => {
+  const entry = (userId: string, name: string, more: object = {}) => ({
+    userId, userName: name, name, displayName: name, handle: name, avatarUrl: `https://a/${userId}`, score: 12.5, ...more,
+  });
+  const doc = JSON.stringify([
+    entry("me", "Mia"),
+    entry("you", "Yan"),
+    { rounds: [{ actions: [entry("me", "Mia", { avatarUrl: null, big: 12345678901234568, name: 7 })] }], userId: "me" },
+    { userId: "me", userName: "Deleted user", avatarUrl: { url: "x" }, nested: { userName: "kept" } },
+    "Mia", 3, null,
+  ]);
+  const odd = JSON.stringify({ players: { userId: "me", name: "Mia", "2": 1.5e-7, "1": 1e21 } });
+  return [
+    user("me"),
+    user("you"),
+    ...["me", "you"].flatMap((id) => [
+      `insert into rmhbox_profile (id, "userId", "updatedAt") values ('${id}', '${id}', '${ago(1)}')`,
+      `insert into rmhtype_profile (id, "userId", "updatedAt") values ('${id}', '${id}', '${ago(1)}')`,
+    ]),
+    ...[["m1", "me", doc], ["m2", "you", doc], ["m3", "me", odd], ["m4", "me", null]].flatMap(([id, who, json]) => {
+      const value = json === null ? "null" : q(json!);
+      return [
+        `insert into rmhbox_match (id, "minigameId", "lobbyId", "playerCount", "gameLog", results)
+         values ('${id}', 'g', 'l', 2, ${value}, ${value === "null" ? "'[]'" : value})`,
+        `insert into rmhbox_match_player (id, "matchId", "profileId", "userId", "userName", rank, score)
+         values ('${id}', '${id}', '${who}', '${who}', 'n', 1, 1)`,
+        `insert into rmhtype_match (id, "roomId", difficulty, "passageId", "passageLength", rounds, "playerCount", results)
+         values ('${id}', 'r', 'd', 'p', 's', 1, 2, ${value === "null" ? "'{}'" : value})`,
+        `insert into rmhtype_match_player (id, "matchId", "profileId", "userId", "userName", rank, wpm, accuracy, "timeMs", score)
+         values ('${id}', '${id}', '${who}', '${who}', 'n', 1, 1, 1, 1, 1)`,
+        `insert into altair_match (id, "lobbyId", "playerCount", results) values ('${id}', 'l', 2, ${value})`,
+        `insert into altair_match_player (id, "matchId", "userId", "userName", "classId", slot)
+         values ('${id}', '${id}', '${who}', 'n', 'c', 0)`,
+      ];
+    }),
+  ];
+};
+
+compare({
+  tables: everyTable,
+  seed: matches,
+  register: async (): Promise<Register[]> => [
+    (await import("@/lib/account/after-erasure-jobs.server")).registerAfterErasureWorker,
+  ],
+  jobs: [{ name: "account.after-erasure", env: { WEB_RS_BUILD: build }, data: { userId: "me" } }],
+});
+
+// ── ops.db-census ──
+/** The catalogue `rmh-jobs` carries. `UPDATE_RUST_CATALOGUE=1` rewrites it from `lib/catalog`. */
+const catalogueFile = join(__dirname, "../../../web-rs/crates/jobs/src/upkeep/catalogue.json");
+
+describe("the census catalogue of rmh-jobs", () => {
+  it("is lib/catalog", async () => {
+    const { apps, games } = await import("@/lib/catalog");
+    const { isTrackableTitle } = await import("@/lib/games/route-match");
+    const now = [
+      ...games.map((g) => ({ id: g.id, title: g.title, kind: "game", href: g.href })),
+      ...apps.map((a) => ({ id: a.id, title: a.title, kind: "app", href: a.href })),
+    ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) }));
+    if (process.env.UPDATE_RUST_CATALOGUE) writeFileSync(catalogueFile, `${JSON.stringify(now, null, 1)}\n`);
+    expect(JSON.parse(readFileSync(catalogueFile, "utf8"))).toEqual(now);
+  });
+});
+
+describe.skipIf(!url)("the census in Rust, beside Node", () => {
+  it("stores the month Node stores, once", async () => {
+    const { apps, games } = await import("@/lib/catalog");
+    const [first, second] = [games[0]!.id, apps[0]!.id];
+    await client.query(`truncate "user", game_playtime_day, game_playtime, history_entry, db_census_snapshot cascade`);
+    for (const statement of [
+      user("a"), user("b"),
+      ...["a", "b"].map((who) => `insert into game_playtime_day ("userId", "gameId", day) values ('${who}', '${first}', current_date)`),
+      `insert into game_playtime_day ("userId", "gameId", day) values ('a', 'retired', current_date - 29)`,
+      `insert into game_playtime_day ("userId", "gameId", day) values ('b', '${second}', current_date - 30)`,
+      `insert into game_playtime ("userId", "gameId", "lastHeartbeatAt", "lastPlayedAt") values ('a', '${first}', '${ago(1)}', '${ago(1)}')`,
+      `insert into history_entry (id, "userId", "entityType", "entityId", "updatedAt") values ('h1', 'a', 'tube_video', 'v', '${ago(2)}')`,
+      `insert into history_entry (id, "userId", "entityType", "entityId", "updatedAt") values ('h2', 'b', 'game', '${second}', '${ago(40)}')`,
+      // A table over the size that is read whole, so that both ways of reading a newest row are used.
+      `insert into history_entry (id, "userId", "entityType", "entityId", "updatedAt")
+       select 'x' || i, 'a', 'song', repeat('s', 100) || i, '${ago(3)}' from generate_series(1, 8000) i`,
+      "select pg_stat_force_next_flush()",
+    ])
+      await client.query(statement);
+    await client.query("analyze");
+    await new Promise((done) => setTimeout(done, 1500));
+
+    const read = async () => {
+      const { rows } = await client.query(`select month, "takenAt"::text, source, data from db_census_snapshot`);
+      for (const row of rows) {
+        for (const table of row.data.tables) {
+          delete table.indexScans; // the census's own reads count
+          delete table.lastAutoanalyze;
+          if (table.table === "db_census_snapshot")
+            for (const key of ["liveRows", "inserts", "updates", "deletes", "bytes", "lastAnalyze"]) delete table[key];
+        }
+      }
+      return rows;
+    };
+    let handler: (() => Promise<void>) | undefined;
+    const { registerCensusCron } = await import("@/lib/admin/census.server");
+    await registerCensusCron({
+      createQueue: async () => {},
+      schedule: async () => {},
+      work: async (_: string, run: () => Promise<void>) => void (handler = run),
+    } as never);
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    try {
+      await handler!();
+    } finally {
+      vi.useRealTimers();
+    }
+    const node = await read();
+    expect(node).toHaveLength(1);
+    expect(node[0].data.products[0]).toMatchObject({ id: first, actives: 2 });
+
+    await client.query("delete from db_census_snapshot");
+    await rust(["run", "ops.db-census", String(NOW.getTime())]);
+    expect(await read()).toEqual(node);
+    const before = await client.query(`select xmin::text from db_census_snapshot`);
+    await rust(["run", "ops.db-census", String(NOW.getTime())]);
+    expect((await client.query(`select xmin::text from db_census_snapshot`)).rows).toEqual(before.rows);
+  }, 120_000);
+});
+
+describe.skipIf(!url)("the caches account.after-erasure drops", () => {
+  it("asks Redis for what Node asks", async () => {
+    const port = 6500 + (process.pid % 400);
+    const server = spawn("redis-server", ["--port", String(port), "--save", "", "--appendonly", "no"], { stdio: "ignore" });
+    const REDIS_URL = `redis://127.0.0.1:${port}`;
+    const { default: Redis } = await import("ioredis");
+    const redis = new Redis(REDIS_URL, { maxRetriesPerRequest: null });
+    redis.on("error", () => {});
+    try {
+      await redis.ping(); // queued until the server is up
+      const monitor = await redis.monitor();
+      const seen: string[] = [];
+      monitor.on("monitor", (_: string, args: string[]) => {
+        const [command, key, value] = [args[0]!.toUpperCase(), args[1]!, args[2]!];
+        if (["DEL", "UNLINK", "INCRBY", "PEXPIRE"].includes(command)) seen.push(`${command} ${key} ${value ?? ""}`.trim());
+        if (command === "PUBLISH" && key === "cache:invalidate") seen.push(`${command} ${JSON.parse(value).key}`);
+      });
+      const quiet = () => new Promise((done) => setTimeout(done, 1000));
+      const asked = () => seen.splice(0).sort();
+
+      vi.resetModules();
+      vi.stubEnv("REDIS_URL", REDIS_URL);
+      const { handleAfterErasureJob } = await import("@/lib/account/after-erasure-jobs.server");
+      // The first run connects; what is compared is the second.
+      await handleAfterErasureJob({ data: { userId: "me" } });
+      await quiet();
+      await redis.flushall();
+      await quiet();
+      seen.length = 0;
+      vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+      try {
+        await handleAfterErasureJob({ data: { userId: "me" } });
+      } finally {
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+      }
+      await quiet();
+      const node = asked();
+      expect(node.length).toBeGreaterThan(5);
+      await redis.flushall();
+      await quiet();
+      seen.length = 0;
+      await rust(["run", "account.after-erasure", String(NOW.getTime()), '{"userId":"me"}'], { REDIS_URL, WEB_RS_BUILD: build });
+      await quiet();
+      expect(asked()).toEqual(node);
+      monitor.disconnect();
+    } finally {
+      redis.disconnect();
+      server.kill();
+    }
   }, 60_000);
 });

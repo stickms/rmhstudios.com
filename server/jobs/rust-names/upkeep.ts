@@ -7,4 +7,6 @@ export const NAMES: readonly string[] = [
   'research.pdf-prune',
   'ops.cohort-retention',
   'ops.deepseek-balance',
+  'account.after-erasure',
+  'ops.db-census',
 ];
