@@ -16,8 +16,13 @@ pub mod session;
 pub mod verification;
 pub mod wire;
 
+mod account;
+mod merge;
+mod passkeys;
 mod passwords;
+mod provider;
 mod sessions;
+mod social;
 mod two_factor;
 
 use std::collections::HashMap;
@@ -172,7 +177,19 @@ pub(crate) use route;
 
 /// Every path Rust has. A line for each file that has routes.
 fn all() -> Vec<Route> {
-    [sessions::routes(), passwords::routes()].into_iter().flatten().collect()
+    [
+        account::routes(),
+        merge::routes(),
+        passkeys::routes(),
+        passwords::routes(),
+        provider::routes(),
+        sessions::routes(),
+        social::routes(),
+        two_factor::routes(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 pub struct Router {
