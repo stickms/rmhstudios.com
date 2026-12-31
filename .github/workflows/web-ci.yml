@@ -24,6 +24,7 @@ jobs:
       checks: ${{ steps.classify.outputs.checks }}
       frontend: ${{ steps.classify.outputs.frontend }}
       deps: ${{ steps.classify.outputs.deps }}
+      rust: ${{ steps.classify.outputs.rust }}
       tree: ${{ steps.tree.outputs.tree }}
     steps:
       # Every other job waits on this one, and a full checkout of the ~19k-file tree took 22 s of
@@ -70,6 +71,8 @@ jobs:
     with:
       checks: ${{ needs.changes.outputs.checks == 'true' }}
       frontend: ${{ github.event_name != 'pull_request' && needs.changes.outputs.frontend == 'true' }}
+      # Keep full Rust checks for Rust/unknown changes and all non-PR runs; the candidate image still validates runtime changes.
+      rust: ${{ github.event_name != 'pull_request' || needs.changes.outputs.rust == 'true' }}
       # Pull requests run the unit tests that can observe the change (scripts/ci/select-tests.mjs); main, the
       # nightly run and the full run after a promoted merge (ci-after-promotion.yml) run all of them.
       test-scope: ${{ github.event_name == 'pull_request' && 'affected' || 'all' }}

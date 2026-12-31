@@ -678,9 +678,9 @@ COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
 COPY web-rs/.cargo ./web-rs/.cargo
 # Exclude server/UI/API crates that no game depends on (they keep their cargo-chef stubs) so edits to them never invalidate game builds.
 COPY --exclude=api --exclude=ui --exclude=server --exclude=med --exclude=jobs \
-     --exclude=crossing --exclude=tube --exclude=client --exclude=live-hub \
+    --exclude=crossing --exclude=tube --exclude=client --exclude=live-hub \
      --exclude=rmhbox-server --exclude=svc \
-     --exclude=status --exclude=assets web-rs/crates ./web-rs/crates
+    --exclude=status --exclude=assets web-rs/crates ./web-rs/crates
 COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/lib ./lib
 COPY --from=rust-planner /src/features ./features

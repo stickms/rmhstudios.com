@@ -70,6 +70,7 @@ import { QUESTS } from '@/lib/quests/catalog';
 import { POOL as ARCADE_POOL } from '@/lib/quests/arcade';
 import { GAME_SCORE_RULES } from '@/lib/game/registry';
 import { HONOURED_SETTINGS } from '@/lib/game/assist';
+import { INSTRUMENTS } from '@features/rmexchange/engine/instruments';
 import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
 import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';

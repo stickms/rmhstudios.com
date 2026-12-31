@@ -10,6 +10,8 @@ use crate::calc::elections::{self as calc, Words};
 use crate::dates::Moment;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
+use crate::shell::cookie::CookieNotice;
+use crate::viewer::scripted;
 
 /// The pages under `/elections`, in the bar's order (`lib/elections/site.ts`). The overview is apart.
 pub const SECTIONS: [&str; 9] =
@@ -103,7 +105,7 @@ pub fn frame<V: IntoView + 'static>(
 ) -> impl IntoView + use<V> {
     let t = use_t("c-elections");
     let words = words();
-    let board = live.map(|live| &live.board);
+    let board = live.and_then(|live| live.board.has_data().then_some(&live.board));
     let now_iso = Moment::from_ms(live.map_or(0, |live| live.now)).iso();
     let [called, races, calendar_line] = calc::menu_lines(board, &now_iso, &words);
     let config = live.map_or_else(String::new, |live| {
@@ -237,6 +239,7 @@ pub fn frame<V: IntoView + 'static>(
                 </div>
             </footer>
         </div>
+        {scripted().then(|| view! { <CookieNotice /> })}
     }
 }
 
@@ -244,7 +247,11 @@ pub fn frame<V: IntoView + 'static>(
 fn tools(live: &Live, words: &Words) -> impl IntoView + use<> {
     let t = use_t("c-elections");
     let board = live.board.has_data().then_some(&live.board);
-    let (lamp, lit) = calc::lamp(board, &live.cycle.date, &live.phase, live.now, words);
+    let (lamp, lit) = if live.phase == "upcoming" && !live.board.has_data() {
+        (words.lamp_open.replace("{{days}}", "--"), false)
+    } else {
+        calc::lamp(board, &live.cycle.date, &live.phase, live.now, words)
+    };
     let mut cycles = live.options.clone();
     if !live.cycle.general() {
         cycles.insert(0, live.cycle.clone());
@@ -261,7 +268,7 @@ fn tools(live: &Live, words: &Words) -> impl IntoView + use<> {
 
     view! {
         <label class="el-sr" for="el-cycle">{t.s("bar.cycle", "Election")}</label>
-        <select id="el-cycle" class="el-cb__select" autocomplete="off">{cycles}</select>
+        <select id="el-cycle" class="el-cb__select">{cycles}</select>
         <button type="button" class="el-cb__room">
             {icon(Icon::MonitorPlay, "size-3.5")}
             <span>{t.s("bar.briefing", "Briefing Room")}</span>

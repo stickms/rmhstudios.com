@@ -563,6 +563,13 @@ jobs:
     # instead of before (`eager` below).
     # `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests.
     if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    name: test (${{ matrix.shard }}/4)
+    strategy:
+      fail-fast: false
+      # Each shard has its own runner, app and database, so files stay serial within each process without sharing
+      # rate limits or fixtures across shards.
+      matrix:
+        shard: [1, 2, 3, 4]
     # ARM64 images: the same runner family as the build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
     # The wait for `build` (45 minutes, or while build runs, up to 2 minutes past its own 50 counted from its start),
@@ -696,6 +703,7 @@ jobs:
           web-digest: ${{ steps.digests.outputs.web }}
           full-digest: ${{ steps.digests.outputs.full }}
           exchange-digest: ${{ steps.digests.outputs.exchange }}
+          integration-shard: '${{ matrix.shard }}/4'
           # Installed above unless seed said no image can change; then the action installs.
           deps-ready: ${{ needs.seed.outputs.candidate != 'false' }}
 

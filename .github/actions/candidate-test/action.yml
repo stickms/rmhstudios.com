@@ -31,6 +31,9 @@ inputs:
   deps-ready:
     description: "'true' when the job already ran setup-deps (candidate-image's test job installs while build runs)"
     default: 'false'
+  integration-shard:
+    description: Vitest integration shard to run (separate runners use isolated databases)
+    default: '1/1'
 
 runs:
   using: composite
@@ -94,4 +97,5 @@ runs:
         FULL_DIGEST: ${{ inputs.full-digest }}
         WEB_REF: ${{ steps.refs.outputs.web }}
         EXCHANGE_REF: ${{ steps.refs.outputs.exchange }}
+        INTEGRATION_SHARD: ${{ inputs.integration-shard }}
       run: bash scripts/ci/candidate-tests.sh
