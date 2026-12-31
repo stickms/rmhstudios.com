@@ -1,10 +1,12 @@
 //! The Med Schools ingest (server/medschools-worker, features/medschools/scrape).
 //!
-//! The group's queues, all Node's until they are in `JOBS`:
-//! medschools.cycletrack, medschools.backfill, medschools.admit-live, medschools.interviews,
+//! In Rust (`JOBS`): medschools.rmh-publish.
+//!
+//! Node's: medschools.cycletrack, medschools.backfill, medschools.admit-live, medschools.interviews,
 //! medschools.admit-history, medschools.admit-school-results, medschools.admit-forums,
-//! medschools.admit-curriculum, medschools.sdn-live, medschools.sdn-backfill, medschools.sdn-interviews,
-//! medschools.secondaries, medschools.rmh-publish, medschools.forecast.
+//! medschools.admit-curriculum, medschools.sdn-live, medschools.sdn-backfill, medschools.sdn-interviews and
+//! medschools.secondaries (other sites, HTML, model reading), and medschools.forecast (the statistics engine of
+//! `features/medschools/engine/stats`, which Rust does not have).
 //!
 //! A queue moved here: a `job(..)` line in `JOBS`, an arm of one name in `run`, and the same name in
 //! `server/jobs/rust-names/medschools.ts`. Its comparison test: `scripts/web-rs/__tests__/rust-jobs-medschools.test.ts`.
@@ -13,13 +15,15 @@ use serde_json::Value;
 use site_api::fail::Fail;
 use tokio::task::JoinSet;
 
-use crate::{Ctx, Job, unknown};
+use crate::{Ctx, Job, job, unknown};
 
-pub const JOBS: &[Job] = &[];
+mod publish;
 
-#[allow(clippy::match_single_binding)]
-pub async fn run(_ctx: &Ctx, name: &str, _data: &Value) -> Result<(), Fail> {
+pub const JOBS: &[Job] = &[job("medschools.rmh-publish", 30)];
+
+pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
     match name {
+        "medschools.rmh-publish" => publish::run(ctx, data["manual"] == Value::Bool(true)).await,
         other => Err(unknown(other)),
     }
 }
